@@ -253,16 +253,16 @@ export function TurnParts({
 
   const active = !failed && (isStreaming || waiting !== undefined);
   const browserCalls = browseCalls(runs);
-  // Keep ambiguous legacy transcripts intact. Explicit output, active
-  // streams and interrupted turns all have a known presentation state.
+  // What the agent says between its steps stays where it was said while it works;
+  // once the answer comes, all of it folds into the one line over that answer.
+  // Ambiguous legacy transcripts are kept intact.
   const groups = groupWorkParts(runs, {
     foldProgress:
       !isUser &&
-      (isStreaming ||
-        stopped ||
+      (stopped ||
         failed ||
         parts.some((p) => p.phase === "final") ||
-        browserCalls.length > 0),
+        (!active && browserCalls.length > 0)),
   });
   const workCount = groups.filter((group) => group.kind === "work").length;
   const lastWork = groups.findLast((group) => group.kind === "work");
@@ -286,10 +286,6 @@ export function TurnParts({
     }
     const latestWork = group === lastWork;
     const live = latestWork && active && (waiting !== undefined || index === groups.length - 1);
-    const current =
-      live && index === groups.length - 1
-        ? group.runs.findLast((r) => r.kind === "other" && r.part.type === "text")
-        : undefined;
     const first = group.runs[0];
     const steps = group.runs.reduce(
       (count, run) => count + (run.kind === "tools" ? run.parts.length : 0),
@@ -311,9 +307,8 @@ export function TurnParts({
         className="space-y-2"
       >
         <WorkFold
-          current={current ? render(current) : undefined}
           steps={steps}
-          durationMs={workCount === 1 && !hasQuestion ? (durationMs ?? elapsed) : null}
+          durationMs={(workCount === 1 || live) && !hasQuestion ? (durationMs ?? elapsed) : null}
           stopped={latestWork && stopped}
           failed={latestWork && failed}
           running={live && isStreaming && !waiting}

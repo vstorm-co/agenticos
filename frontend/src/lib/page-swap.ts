@@ -99,9 +99,22 @@ async function shown(surface: Element, change: () => void): Promise<void> {
   watch.disconnect();
 }
 
-/** Shows another tab of the sheet or dialog `from` sits in, crossfading the two. */
+/**
+ * Shows another tab of the sheet `from` lies on, crossfading the two.
+ *
+ * What floats changes at once and its new panel fades in by itself: a picture of a
+ * dialog fades with its own surface, which let the page show through half-way.
+ */
 export function crossfade(from: Element | null, change: () => void): void {
   const surface = from?.closest<HTMLElement>('[role="dialog"], [data-chat-pane], #main');
+  if (surface?.matches('[role="dialog"]')) {
+    change();
+    requestAnimationFrame(() => {
+      for (const panel of surface.querySelectorAll<HTMLElement>('.tab-panel[data-state="active"]'))
+        if (!panel.parentElement?.closest(".tab-panel")) fadeIn(panel);
+    });
+    return;
+  }
   if (!surface || !canSwap(surface)) {
     change();
     return;

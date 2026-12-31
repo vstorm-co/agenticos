@@ -259,12 +259,10 @@ it("heads the panel with the chat, its actions first and what it used last", asy
   expect(screen.queryByRole("dialog", { name: "Chat controls" })).not.toBeInTheDocument();
 });
 
-it("offers no workspace outside a project", async () => {
+it("has nothing to open where the chat has nothing to say", () => {
   state.project = null;
   render(<ChatComposerControls desktop={false} harnesses={[]} agentCapabilities={["sandbox"]} />);
-  await userEvent.click(screen.getByRole("button", { name: "Chat controls" }));
-  const panel = screen.getByRole("dialog", { name: "Chat controls" });
-  expect(within(panel).queryByText("Project workspace summary")).not.toBeInTheDocument();
+  expect(screen.getByRole("button", { name: "Chat controls" })).toBeDisabled();
 });
 
 it("stays closed before the first message, unless the chat has something to work on", () => {

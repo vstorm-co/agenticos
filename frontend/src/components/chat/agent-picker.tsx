@@ -13,6 +13,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { useComposerOverlay } from "./use-composer-overlay";
 import { AgentAvatar } from "@/components/agents/agent-avatar";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui";
+import { CHOICE_LIST, CHOICE_ROW, ChoiceSearch } from "@/components/ui/choice-panel";
 import { useAgents, usePermissions, useWorkflows } from "@/hooks";
 import { useTriggers } from "@/hooks/use-triggers";
 import { useWatches } from "@/hooks/use-watches";
@@ -190,7 +191,7 @@ export function AgentPicker({
   );
   const filters = (
     <div
-      className={cn("space-y-2 p-1.5", hidePhoneSearch && "max-md:hidden")}
+      className={cn(hidePhoneSearch && "max-md:hidden", header && "space-y-2 p-1.5")}
       onKeyDown={(event) => {
         if (event.key === "ArrowDown" && event.target instanceof HTMLInputElement) {
           event.preventDefault();
@@ -198,14 +199,21 @@ export function AgentPicker({
         }
       }}
     >
-      <SearchInput
-        className="w-full sm:w-full"
-        placeholder={header && chattable.length ? common("search") : discovery("searchAgents")}
-        value={query}
-        onChange={search}
-      />
+      {header ? (
+        <SearchInput
+          className="w-full sm:w-full"
+          placeholder={chattable.length ? common("search") : discovery("searchAgents")}
+          value={query}
+          onChange={search}
+        />
+      ) : (
+        <ChoiceSearch label={discovery("searchAgents")} query={query} onQuery={search} />
+      )}
       {!visible.length && (searching ? !visibleWorkflows.length : runnable.length > 0) && (
-        <p role="status" className="text-muted-foreground px-2 py-1 text-sm">
+        <p
+          role="status"
+          className={cn("text-muted-foreground text-sm", header ? "px-2 py-1" : "px-4 pt-3")}
+        >
           {discovery("empty")}
         </p>
       )}
@@ -238,8 +246,7 @@ export function AgentPicker({
         }}
         className={cn(
           "scrollbar-thin",
-          !searching &&
-            "max-h-[min(60vh,26rem)] overflow-y-auto max-md:max-h-[min(36dvh,16.75rem)]",
+          header && !searching && "max-h-[min(36dvh,16.75rem)] overflow-y-auto",
         )}
       >
         <div
@@ -419,10 +426,10 @@ export function AgentPicker({
         side="top"
         sideOffset={8}
         collisionPadding={12}
-        className="border-border bg-popover w-[min(300px,calc(100vw-1.5rem))] rounded-xl border p-1.5 shadow-md"
+        className="flex w-80 flex-col overflow-hidden p-0"
       >
         {filters}
-        {list}
+        <div className={cn(CHOICE_LIST, "min-h-0")}>{list}</div>
       </PopoverContent>
     </Popover>
   );
@@ -448,18 +455,13 @@ function AgentOption({
   // replaces gave every agent its own bordered card inside an already bordered popover,
   // which is four nested boxes to say "pick one of these".
   return (
-    <div
-      className={cn(
-        "group flex items-center rounded-lg pr-1 transition-colors",
-        selected ? "bg-accent" : "hover:bg-accent/60",
-      )}
-    >
+    <div className="group hover:bg-foreground/[0.09] relative flex items-center rounded-lg transition-colors">
       <button
         type="button"
         role="radio"
         aria-checked={selected}
         onClick={onSelect}
-        className="phone-press focus-visible:ring-ring flex min-w-0 flex-1 items-center gap-2 rounded-lg px-2 py-1.5 text-left outline-none focus-visible:ring-2 focus-visible:ring-inset max-md:min-h-11"
+        className="phone-press focus-visible:ring-ring flex min-w-0 flex-1 items-center gap-2.5 rounded-lg px-2.5 py-2 text-left outline-none focus-visible:ring-2 focus-visible:ring-inset max-md:min-h-11"
       >
         <AgentAvatar
           agentId={agent.id}
@@ -478,9 +480,6 @@ function AgentOption({
             </span>
           )}
         </span>
-        {selected && (
-          <Check className="phone-choice-check text-foreground h-3.5 w-3.5 shrink-0" aria-hidden />
-        )}
       </button>
       <button
         type="button"
@@ -493,7 +492,7 @@ function AgentOption({
         title={isDefault ? t("defaultForNewChats") : t("makeDefaultForNewChats")}
         onClick={onToggleDefault}
         className={cn(
-          "shrink-0 rounded-md p-1.5 transition-colors max-md:grid max-md:size-11 max-md:place-items-center",
+          "me-1 shrink-0 rounded-md p-1.5 transition-colors max-md:grid max-md:size-11 max-md:place-items-center",
           // Touch users need to see the separate target before tapping it.
           isDefault
             ? "text-foreground"
@@ -502,6 +501,12 @@ function AgentOption({
       >
         <Star className={cn("h-3.5 w-3.5", isDefault && "fill-current")} />
       </button>
+      {selected && (
+        <Check
+          className="phone-choice-check pointer-events-none me-2.5 size-4 shrink-0"
+          aria-hidden
+        />
+      )}
     </div>
   );
 }
@@ -529,18 +534,13 @@ function WorkflowOption({
       role="radio"
       aria-checked={selected}
       onClick={onSelect}
-      className={cn(
-        "phone-press flex w-full min-w-0 items-center gap-2 rounded-lg px-2 py-1.5 text-left transition-colors max-md:min-h-11",
-        selected ? "bg-accent" : "hover:bg-accent/60",
-      )}
+      className={cn(CHOICE_ROW, "phone-press min-w-0")}
     >
       <WorkflowMark />
       <span className="min-w-0 flex-1 text-sm font-medium max-md:[overflow-wrap:anywhere] md:truncate">
         {workflow.name}
       </span>
-      {selected && (
-        <Check className="phone-choice-check text-foreground h-3.5 w-3.5 shrink-0" aria-hidden />
-      )}
+      {selected && <Check className="phone-choice-check size-4 shrink-0" aria-hidden />}
     </button>
   );
 }

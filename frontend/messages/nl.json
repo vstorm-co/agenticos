@@ -3867,9 +3867,6 @@
       "refused": "Afgewezen: {action}"
     },
     "notes": {
-      "label": "Over deze chat",
-      "read": "Gelezen bestanden",
-      "made": "Gemaakt in deze chat",
       "all": "Alle {count} bronnen"
     },
     "answerComing": "Antwoordt",
@@ -5695,7 +5692,9 @@
       "pausedCount": "Gepauzeerd {count}",
       "refusedCount": "Geweigerd {count}",
       "untitled": "Chat {id}",
-      "unreachable": "Kan de server niet bereiken. Je ziet wat op {time} op dit apparaat is opgeslagen."
+      "unreachable": "Kan de server niet bereiken. Je ziet wat op {time} op dit apparaat is opgeslagen.",
+      "reconnecting": "Je bent offline. We maken opnieuw verbinding.",
+      "back": "Weer online."
     },
     "staleRead": "Een deel van deze pagina wordt niet meer bijgewerkt en is mogelijk verouderd. {reason}",
     "install": {
@@ -7730,7 +7729,7 @@
       },
       "chat-workspace-tabs": {
         "title": "Eén workspace naast je chat",
-        "body": "Wissel hier tussen Visuals, Browser en Bestanden. Je geselecteerde pagina en bestand blijven open wanneer je van tabblad wisselt. Sluit de workspace om terug te keren naar het gesprek."
+        "body": "Wie antwoordt, de browser en computer, de gelezen bronnen en alle bestanden in één paneel. Open er een en ga terug met de pijl. Sluit het paneel om terug te keren naar het gesprek."
       },
       "chat-visual-workspace": {
         "title": "Een pagina naast je chat",
@@ -12670,7 +12669,6 @@
     "noteOptional": "Notitie (optioneel)",
     "onlyMe": "Alleen ik",
     "openVault": "De Vault openen",
-    "openVault2": "De Vault openen",
     "pasteHere": "Plak het hier",
     "purposeConnector": "Documentbron",
     "purposeConnectorHint": "Google Drive, S3",
@@ -12694,7 +12692,7 @@
     "showKey": "Sleutel tonen",
     "shownNextPickerWhich": "Getoond naast de keuzelijst - welk account dit is, van wie het is, alles wat de volgende persoon nodig heeft.",
     "storeSecret": "Sleutel opslaan",
-    "storedOrganizationAposS": "Opgeslagen in de vault van deze organisatie, versleuteld, en nooit meer getoond.",
+    "storedOrganizationAposS": "Versleuteld opgeslagen, nooit meer getoond.",
     "storingNeedsPermission": "Een sleutel opslaan vereist een recht dat je niet hebt. Iemand die de vault van deze organisatie mag beheren, moet hem toevoegen.",
     "usedBy": "Gebruikt door",
     "visibilityOrg": "Organisatie",
@@ -16909,8 +16907,6 @@
     "organization": "Voor de organisatie",
     "openBuilder": "Openen in de Agent Builder",
     "suggestions": {
-      "title": "Automatische suggesties",
-      "description": "Kies of AgenticOS automatische suggesties voor je voorbereidt. Bekijk suggesties en haal afgewezen items terug in Inbox.",
       "forMe": "Nachtelijke suggesties voor mij",
       "orgOff": "Je organisatie heeft nachtelijke suggesties uitgeschakeld, dus er worden er nog geen gemaakt.",
       "turnedOn": "Nachtelijke suggesties staan aan voor jou",

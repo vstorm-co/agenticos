@@ -103,7 +103,7 @@ import type { Browse } from "@/lib/browse";
 import { BrowserPanelAutoOpen, LiveBrowsesProvider } from "./browser-card";
 import { CurrentBrowserAdmissionProvider } from "./current-browser-admission";
 import { ConversationVisualsProvider } from "./visual-panel";
-import { ChatNotes } from "./chat-notes";
+import { ChatOverview } from "./chat-overview";
 import {
   ChatWorkspaceProvider,
   useRequiredChatWorkspace,
@@ -125,6 +125,7 @@ import { RoomCatchUp } from "@/components/rooms/room-catch-up";
 import { RoomHeader } from "@/components/rooms/room-header";
 import { RoomIntro } from "@/components/rooms/room-intro";
 import { RoomKeepsLine } from "@/components/rooms/room-keeps";
+import { RoomKeepsRows } from "@/components/rooms/room-keeps";
 import { RoomKeepsPanel } from "@/components/rooms/room-keeps-panel";
 import { useRoomMessageActions } from "@/components/rooms/use-room-message-actions";
 import { RoomMentionInvite } from "@/components/rooms/room-mention-invite";
@@ -3091,13 +3092,6 @@ function ChatUIContent({
           onComment={commentOnPage}
           onResume={() => sendMessage(t("browserResumePrompt"))}
         />
-        {mainChat && !phoneLayout && !inRoom && (
-          <ChatNotes
-            messages={messages}
-            agent={knownAgents.find((agent) => agent.id === answeredBy)}
-            cost={<UsageSummary readings={usageReadings} />}
-          />
-        )}
         <ChatAppPanel agents={agentNames} contained={compact} autoOpen={showRail} />
         <WorkspaceFiles
           beforeFirstMessage={mainChat && (conversationId === null || messages.length === 0)}
@@ -3107,6 +3101,20 @@ function ChatUIContent({
           defaultItems={workspace?.items}
           attachments={attachments}
           buttonSlot={environmentControls ? null : filesSlot}
+          title={room?.name}
+          overview={
+            compact ? undefined : room ? (
+              <ChatOverview messages={messages}>
+                <RoomKeepsRows room={room} />
+              </ChatOverview>
+            ) : (
+              <ChatOverview
+                messages={messages}
+                agent={knownAgents.find((agent) => agent.id === (answeredBy ?? selectedAgentId))}
+                cost={<UsageSummary readings={usageReadings} />}
+              />
+            )
+          }
         />
         {environmentControls && (
           <ConversationEnvironments

@@ -17,6 +17,7 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from "@/components/ui";
+import { CHOICE_ROW } from "@/components/ui/choice-panel";
 import { usePhoneLayout } from "@/hooks/use-phone-layout";
 import { useAddToAgent, useAgents, usePermissions } from "@/hooks";
 import type { AgentResourceRef } from "@/lib/agent-spec";
@@ -102,8 +103,8 @@ export function AddToAgent({
           {contents}
         </Button>
       </PopoverTrigger>
-      <PopoverContent align="end" className="w-72 p-1">
-        <p className="text-muted-foreground px-2 py-1.5 text-xs">{t("addToAgentHint")}</p>
+      <PopoverContent align="end" className="w-72 p-2">
+        <p className="text-muted-foreground px-2.5 py-1.5 text-xs">{t("addToAgentHint")}</p>
         {open && (
           <AgentChoices resource={resource} name={name} has={has} onDone={() => setOpen(false)} />
         )}
@@ -169,7 +170,7 @@ export function AgentChoices({
             type="button"
             disabled={add.isPending}
             onClick={() => pick(agent.id, agent.name)}
-            className="hover:bg-accent flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-sm focus-visible:outline-offset-[-2px] disabled:opacity-50 max-md:min-h-12 max-md:gap-3 max-md:rounded-2xl"
+            className={cn(CHOICE_ROW, "disabled:opacity-50 max-md:min-h-12")}
           >
             <AgentAvatar
               agentId={agent.id}

@@ -1,5 +1,5 @@
 ---
-source_sha: "1c482fd335a0"
+source_sha: "a94b72011198"
 ---
 
 **Refresh models** en el catálogo del proveedor vuelve a obtener la lista y conserva la búsqueda y la selección. Junto a los modelos guardados de la organización, vuelve a cargar los perfiles guardados. Actualizar no guarda un modelo ni inicia un agente. Endpoint, clave de Vault, tipo de API y región aparecen según las capacidades del proveedor; las suscripciones personales utilizan los ajustes de su cuenta conectada.
@@ -52,7 +52,7 @@ La lista de conversaciones de /chat empieza desplegada, con el control para pleg
 
 /chat también empieza con la navegación de la aplicación en iconos, con cualquier ancho de ventana, y deja el ancho a la conversación. Desplegarla ahí se recuerda solo para el chat; las demás páginas conservan su propio ajuste.
 
-El espacio de trabajo está disponible desde el primer mensaje. El botón de carpeta abre o cierra el panel y recuerda la última pestaña. Para cerrarlo, selecciona la pestaña activa o usa el icono para contraer el panel situado encima de las pestañas en el ordenador. Si el escritorio está disponible en el chat, al pulsar una captura de Computer use se abre ese panel.
+El botón del panel está disponible desde el primer mensaje y abre o cierra un único panel junto al chat. Arriba aparecen quién responde, el modelo y el coste; debajo, el navegador, el ordenador, los elementos visuales, las aplicaciones, las fuentes y los archivos del chat. En una sala empieza por las tareas, las decisiones, los mensajes fijados y los pendientes de enviar. Al abrir un elemento, este sustituye a la lista, y la flecha de su cabecera vuelve a ella. El panel no se abre porque termine una respuesta, sino cuando el agente empieza a usar un navegador, un ordenador o una aplicación. Al pulsar una captura de Computer use se abre el ordenador.
 
 Pulsa la tarjeta de una App en el chat para abrir la vista previa. Vuelve
 a pulsarla para cerrar el panel. La tarjeta aparece cuando el agente empieza
@@ -1987,7 +1987,7 @@ La cabecera de Chats ofrece **Actividad más reciente (lista plana)**. Combina c
 
 La barra de Browser usa un icono de control con descripción emergente y estado pulsado. La visualización pasiva no añade una etiqueta de estado visible. Los enlaces compactos de páginas visitadas se agrupan a la izquierda y se ajustan en varias líneas; Workspace permanece junto al agente en el editor.
 
-En un chat privado propio, **Workspace** abre con un clic el último panel disponible. Sin selección previa, abre un Browser o Desktop activo y, en otro caso, Files. Browser y Desktop están disponibles cuando el agente publicado seleccionado habilita esa capability y puedes ejecutarlo. Puedes crear un chat de proyecto vacío sin mensaje ni llamada al modelo. Abrir el panel no crea un entorno; **Open environment** lo inicia explícitamente. Los dispositivos locales emparejados mantienen sus controles actuales.
+En un chat privado propio, el panel muestra Browser y Desktop encima de los archivos. Browser y Desktop están disponibles cuando el agente publicado seleccionado habilita esa capability y puedes ejecutarlo. Puedes crear un chat de proyecto vacío sin mensaje ni llamada al modelo. Abrir el panel no crea un entorno; **Open environment** lo inicia explícitamente. Los dispositivos locales emparejados mantienen sus controles actuales.
 
 Browser incluye además una fila de páginas realmente abiertas, separada de las vistas de Workspace. Seleccionar una página conserva sus formularios y su estado de JavaScript. La lista contiene hasta ocho destinos registrados activos de esta conversación; los enlaces históricos y los contextos ajenos nunca se convierten en pestañas. Los metadatos se actualizan por el stream existente en cinco segundos. Cambiar una página inactiva no requiere Take over; el control del agente o la concesión de entrada de otra persona bloquean la selección. La pantalla espera una imagen nueva de la página seleccionada antes de mostrar píxeles o aceptar entradas.
 

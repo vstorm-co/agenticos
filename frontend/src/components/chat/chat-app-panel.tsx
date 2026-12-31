@@ -39,14 +39,10 @@ export function ChatAppPanel({
     if (autoOpen && latest) showApp(latest.id);
   }, [autoOpen, apps, showApp]);
   if (activePanel !== "apps" || !selectedApp) return null;
-  return (
-    <ChatWorkspaceFrame panel="apps" contained={contained}>
-      <AppView app={selectedApp} agents={agents} />
-    </ChatWorkspaceFrame>
-  );
+  return <AppView app={selectedApp} agents={agents} contained={contained} />;
 }
 
-function AppView({ app, agents }: { app: ChatApp; agents: Agents }) {
+function AppView({ app, agents, contained }: { app: ChatApp; agents: Agents; contained: boolean }) {
   const t = useTranslations("chat");
   const path = usePathname();
   const params = useSearchParams();
@@ -60,32 +56,37 @@ function AppView({ app, agents }: { app: ChatApp; agents: Agents }) {
   };
   const label = title || t("workspace.livePreview");
   return (
-    <>
-      <div className="border-foreground/10 flex shrink-0 items-center gap-2 border-b px-3 py-2 max-md:py-1.5 max-md:pe-1">
-        <span className="relative shrink-0" title={agent?.name}>
-          <AgentAvatar {...avatar} size="row" mood={published ? "done" : "working"} />
-          {!published && (
-            <span
-              aria-hidden
-              className="ring-background absolute right-0 bottom-0 size-2 rounded-full bg-emerald-500 ring-2"
-            />
-          )}
-        </span>
-        <div className="relative min-w-0 flex-1">
-          <ChatAppSwitcher app={app} label={label} />
-          <div role="status" className="text-muted-foreground truncate text-xs">
-            {published ? (
-              t("tools.artifactVersion", { version: published.version })
-            ) : (
-              <>
-                {agent?.name ?? t("rail.agent")} ·{" "}
-                {t(call.status === "pending" ? "workspace.writing" : "workspace.publishing")}
-              </>
+    <ChatWorkspaceFrame
+      panel="apps"
+      contained={contained}
+      title={
+        <div className="flex min-w-0 items-center gap-2">
+          <span className="relative shrink-0" title={agent?.name}>
+            <AgentAvatar {...avatar} size="row" mood={published ? "done" : "working"} />
+            {!published && (
+              <span
+                aria-hidden
+                className="ring-background absolute right-0 bottom-0 size-2 rounded-full bg-emerald-500 ring-2"
+              />
             )}
+          </span>
+          <div className="relative min-w-0 flex-1">
+            <ChatAppSwitcher app={app} label={label} />
+            <div role="status" className="text-muted-foreground truncate text-xs">
+              {published ? (
+                t("tools.artifactVersion", { version: published.version })
+              ) : (
+                <>
+                  {agent?.name ?? t("rail.agent")} ·{" "}
+                  {t(call.status === "pending" ? "workspace.writing" : "workspace.publishing")}
+                </>
+              )}
+            </div>
           </div>
         </div>
-        {published && <AppActions app={published} origin={path + "?" + params.toString()} />}
-      </div>
+      }
+      actions={published && <AppActions app={published} origin={path + "?" + params.toString()} />}
+    >
       <ChatAppPreview
         key={app.id}
         published={published}
@@ -100,7 +101,7 @@ function AppView({ app, agents }: { app: ChatApp; agents: Agents }) {
           </span>
         }
       />
-    </>
+    </ChatWorkspaceFrame>
   );
 }
 

@@ -9,17 +9,18 @@ import {
   type ReactNode,
   type RefObject,
 } from "react";
-import { Code2, Shapes, X } from "lucide-react";
+import { Code2, Shapes } from "lucide-react";
 import { useTranslations } from "next-intl";
 
 import { HighlightedCode } from "@/components/files/code-highlight";
-import { IconButton, Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui";
 import { PortalContainerContext } from "@/components/ui/portal-container";
 import { ConsoleToaster } from "@/components/ui/console-toaster";
 import { cn } from "@/lib/utils";
 import { ChatPanelResize } from "./chat-panel-resize";
 import { useVisualWorkspace } from "./chat-workspace-context";
-import { ChatWorkspaceTabs, WORKSPACE_RAIL } from "./chat-workspace-tabs";
+import { ChatPanelHeader } from "./chat-panel-parts";
+import { ChatWorkspaceHeader } from "./chat-workspace-header";
 import { FULLSCREEN_SAFE } from "@/lib/safe-area";
 import { useVisualWorkspaceLayout } from "./use-visual-workspace-layout";
 
@@ -109,10 +110,7 @@ export function VisualWorkspace({
           id={id}
           popover={workspace.open ? "manual" : undefined}
           tabIndex={workspace.open ? -1 : undefined}
-          role={workspace.open ? (workspace.shared ? "tabpanel" : "region") : undefined}
-          aria-labelledby={
-            workspace.shared && workspace.open ? `${workspace.id}-tab-visuals` : undefined
-          }
+          role={workspace.open ? "region" : undefined}
           aria-label={workspace.open ? t("workspaceTitle", { title }) : undefined}
           data-visual-workspace={workspace.open ? (docked ? "docked" : "fullscreen") : "inline"}
           data-native-browser-blocked={workspace.open ? "" : undefined}
@@ -123,10 +121,8 @@ export function VisualWorkspace({
               ? "bg-background fixed z-30 flex min-h-0 min-w-0 flex-col border-l shadow-xl"
               : "bg-transparent",
             workspace.open && !docked && FULLSCREEN_SAFE,
-            workspace.open && workspace.shared && WORKSPACE_RAIL,
           )}
         >
-          {workspace.open && <ChatWorkspaceTabs panel="visuals" />}
           {workspace.open && <ConsoleToaster id={id} closeLabel={common("close")} />}
           {docked && (
             <ChatPanelResize
@@ -138,23 +134,23 @@ export function VisualWorkspace({
               className="hover:bg-foreground/10 focus-visible:bg-foreground/10 absolute inset-y-0 left-0 z-50 w-2 cursor-col-resize touch-none bg-transparent focus-visible:outline-none"
             />
           )}
-          {workspace.open && (
-            <header className="flex min-h-14 shrink-0 items-center gap-2 border-b px-3">
-              <Shapes className="text-muted-foreground size-4 shrink-0" aria-hidden />
-              <div className="min-w-0 flex-1">
-                <h2 className="truncate text-sm font-medium">{title}</h2>
-                {subtitle}
-              </div>
-              <div className="flex shrink-0 items-center gap-0.5">
-                {actions}
-                {!workspace.shared && (
-                  <IconButton aria-label={t("closeWorkspace")} onClick={dismiss}>
-                    <X />
-                  </IconButton>
-                )}
-              </div>
-            </header>
-          )}
+          {workspace.open &&
+            (workspace.shared ? (
+              <ChatWorkspaceHeader
+                panel="visuals"
+                title={title}
+                subtitle={subtitle}
+                actions={actions}
+              />
+            ) : (
+              <ChatPanelHeader
+                title={title}
+                subtitle={subtitle}
+                actions={actions}
+                closeLabel={t("closeWorkspace")}
+                onClose={dismiss}
+              />
+            ))}
           <Tabs
             value={code ? "code" : "preview"}
             onValueChange={(value) => onCodeChange(value === "code")}

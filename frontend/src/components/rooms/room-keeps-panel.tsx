@@ -174,25 +174,28 @@ function Tab({
 }) {
   const t = useTranslations("rooms.keeps");
   return (
-    <ChatWorkspaceFrame panel={panel}>
-      <div className="border-foreground/10 flex min-h-14 shrink-0 items-center gap-2 border-b px-4 py-2">
-        <h2 className="text-sm font-semibold">{t(`tab.${panel}`)}</h2>
-        {count > 0 && <span className="text-muted-foreground text-xs tabular-nums">{count}</span>}
-        <span className="flex-1" />
-        {action}
-        {add && count > 0 && (
-          <Button
-            type="button"
-            variant="secondary"
-            size="sm"
-            className="-my-1"
-            onClick={add.onClick}
-          >
-            <Plus aria-hidden />
-            {add.label}
-          </Button>
-        )}
-      </div>
+    <ChatWorkspaceFrame
+      panel={panel}
+      title={
+        <h2 className="truncate text-sm font-semibold">
+          {t(`tab.${panel}`)}{" "}
+          {count > 0 && (
+            <span className="text-muted-foreground font-normal tabular-nums">{count}</span>
+          )}
+        </h2>
+      }
+      actions={
+        <>
+          {action}
+          {add && count > 0 && (
+            <Button type="button" variant="secondary" size="sm" onClick={add.onClick}>
+              <Plus aria-hidden />
+              {add.label}
+            </Button>
+          )}
+        </>
+      }
+    >
       <div className="min-h-0 flex-1 scrollbar-thin overflow-y-auto p-4">
         {count === 0 ? (
           <PanelEmpty

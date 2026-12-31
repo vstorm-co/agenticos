@@ -7,6 +7,8 @@ const READS =
 
 function callMood(call: ToolCall): AvatarMood {
   if (call.status === "awaiting_approval" || call.status === "awaiting_answer") return "waiting";
+  // The agent got an error back and goes on by itself.
+  if (call.status === "error") return "retrying";
   if (call.status !== "pending" && call.status !== "running") return "thinking";
   return READS.test(call.name.toLowerCase()) ? "reading" : "working";
 }
@@ -19,7 +21,9 @@ function callMood(call: ToolCall): AvatarMood {
  */
 export function answerMood(message: ChatMessage): AvatarMood | undefined {
   if (message.runWaitingFor) return "waiting";
-  if (message.runFailed || message.runError) return "stopped";
+  if (message.runOverBudget) return "asleep";
+  if (message.runFailed || message.runError) return "failed";
+  if (message.wasStopped) return "stopped";
   if (!message.isStreaming) return undefined;
   const last = message.parts?.at(-1);
   if (last?.toolCall) return callMood(last.toolCall);

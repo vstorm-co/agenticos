@@ -112,12 +112,10 @@ export function AggregateFooterCell({
           value={active ?? NONE}
           onValueChange={(value) => onChoose(asKind(value))}
         >
-          <DropdownMenuRadioItem value={NONE} indicator="check">
-            {t("none")}
-          </DropdownMenuRadioItem>
+          <DropdownMenuRadioItem value={NONE}>{t("none")}</DropdownMenuRadioItem>
           <DropdownMenuSeparator />
           {offered.map((option) => (
-            <DropdownMenuRadioItem key={option} value={option} indicator="check">
+            <DropdownMenuRadioItem key={option} value={option}>
               {t(`kinds.${option}`)}
             </DropdownMenuRadioItem>
           ))}

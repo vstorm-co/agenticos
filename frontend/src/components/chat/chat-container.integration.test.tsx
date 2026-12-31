@@ -274,11 +274,14 @@ function mount(requestedConversationId?: string, mainChat = false, sidebar?: Rea
   );
 }
 
-function openChatMenu(container: HTMLElement) {
+function chatMenu(container: HTMLElement) {
   const floating = container.querySelector<HTMLElement>("[data-chat-floating-controls]");
   if (!floating) throw new Error("Expected the chat’s floating controls");
-  const trigger = within(floating).getByRole("button", { name: "Chat controls" });
-  fireEvent.click(trigger);
+  return within(floating).getByRole("button", { name: "Chat controls" });
+}
+
+function openChatMenu(container: HTMLElement) {
+  fireEvent.click(chatMenu(container));
   return within(screen.getByRole("dialog"));
 }
 
@@ -2430,9 +2433,8 @@ describe("the chat container - a conversation shared with the reader", () => {
       SETTLE,
     );
     expect(screen.queryByText("Shared with you as read-only")).toBeNull();
-    const menu = openChatMenu(container);
-    expect(menu.queryByRole("button", { name: "Share" })).toBeNull();
-    expect(menu.queryByRole("button", { name: "Status" })).toBeNull();
+    // Neither sharing nor a status is theirs, which leaves the menu nothing to open for.
+    expect(chatMenu(container)).toBeDisabled();
   });
 
   it("says an archived shared thread is archived, even to somebody who may edit it", async () => {
@@ -4193,10 +4195,8 @@ it("allows continuing a teammate's project chat without management actions", asy
   const composer = await screen.findByRole("textbox", { name: /^Message / });
   expect(composer).toHaveAttribute("contenteditable", "true");
   expect(composer).not.toHaveAttribute("aria-disabled", "true");
-  const menu = openChatMenu(container);
-  expect(menu.queryByRole("button", { name: "Rename" })).toBeNull();
-  expect(menu.queryByRole("button", { name: "Archive" })).toBeNull();
-  expect(menu.queryByRole("button", { name: "Delete" })).toBeNull();
+  // Renaming, archiving and deleting are the starter's, which leaves the menu nothing to open for.
+  expect(chatMenu(container)).toBeDisabled();
 });
 
 it("marks an open shared thread read again when its cached row receives another answer", async () => {

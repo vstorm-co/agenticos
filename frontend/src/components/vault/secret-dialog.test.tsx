@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from "vitest";
 import { render as baseRender, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { toast } from "sonner";
-import type { ReactElement } from "react";
+import type { ComponentProps, ReactElement } from "react";
 
 import { AddSecretDialog, RotateSecretDialog } from "./secret-dialog";
 import { ApiError, parseErrorMessage } from "@/lib/api-error";
@@ -185,6 +185,7 @@ function openHeld(control: DropboxHoldControl, onSubmit = vi.fn(), purposeId?: s
   const onOpenChange = vi.fn();
   render(
     <AddSecretDialog
+      asksName
       open
       onOpenChange={onOpenChange}
       kinds={[DROPBOX_APP]}
@@ -292,6 +293,7 @@ describe("AddSecretDialog with a Dropbox grant on hold", () => {
   function openOnDropbox(control: DropboxHoldControl) {
     render(
       <AddSecretDialog
+        asksName
         open
         onOpenChange={vi.fn()}
         kinds={[DROPBOX_APP]}
@@ -339,6 +341,7 @@ describe("AddSecretDialog for a Dropbox app", () => {
   it("offers the authorization beside the paste form, with what was typed so far", async () => {
     render(
       <AddSecretDialog
+        asksName
         open
         onOpenChange={vi.fn()}
         kinds={[DROPBOX_APP]}
@@ -349,6 +352,7 @@ describe("AddSecretDialog for a Dropbox app", () => {
       />,
     );
 
+    await userEvent.clear(screen.getByRole("textbox", { name: "Name" }));
     await userEvent.type(screen.getByRole("textbox", { name: "Name" }), "  Team Dropbox ");
     await userEvent.type(screen.getByLabelText(/App key/, { selector: "input" }), "abc123");
 
@@ -365,6 +369,7 @@ describe("AddSecretDialog for a Dropbox app", () => {
   function openDropbox(onSubmit = vi.fn().mockResolvedValue({})) {
     render(
       <AddSecretDialog
+        asksName
         open
         onOpenChange={vi.fn()}
         kinds={[DROPBOX_APP]}
@@ -440,6 +445,7 @@ describe("AddSecretDialog for a Dropbox app", () => {
   it("offers pasting alone where the return from Dropbox cannot be received", async () => {
     render(
       <AddSecretDialog
+        asksName
         open
         onOpenChange={vi.fn()}
         kinds={[DROPBOX_APP]}
@@ -457,6 +463,7 @@ describe("AddSecretDialog for a Dropbox app", () => {
   it("offers it for no other kind", () => {
     render(
       <AddSecretDialog
+        asksName
         open
         onOpenChange={vi.fn()}
         kinds={KINDS}
@@ -474,6 +481,7 @@ describe("AddSecretDialog with the kind fixed", () => {
   it("starts from what the caller hands it", () => {
     render(
       <AddSecretDialog
+        asksName
         open
         onOpenChange={vi.fn()}
         kinds={KINDS}
@@ -491,6 +499,7 @@ describe("AddSecretDialog with the kind fixed", () => {
     const onSubmit = vi.fn().mockResolvedValue({});
     render(
       <AddSecretDialog
+        asksName
         open
         onOpenChange={vi.fn()}
         kinds={KINDS}
@@ -502,6 +511,7 @@ describe("AddSecretDialog with the kind fixed", () => {
 
     expect(screen.queryByRole("combobox", { name: "Which one" })).toBeNull();
     expect(screen.queryByRole("combobox", { name: "Kind" })).toBeNull();
+    await userEvent.clear(screen.getByRole("textbox", { name: "Name" }));
     await userEvent.type(screen.getByRole("textbox", { name: "Name" }), "Drive reader");
     await userEvent.type(
       screen.getByLabelText(/Service Account Json/, { selector: "input" }),
@@ -523,6 +533,7 @@ describe("AddSecretDialog", () => {
   function open(onSubmit = vi.fn().mockResolvedValue({})) {
     render(
       <AddSecretDialog
+        asksName
         open
         onOpenChange={vi.fn()}
         kinds={KINDS}
@@ -688,6 +699,7 @@ describe("AddSecretDialog", () => {
   it("wires every label to the control it names", () => {
     const { container } = render(
       <AddSecretDialog
+        asksName
         open
         onOpenChange={vi.fn()}
         kinds={KINDS}
@@ -876,6 +888,7 @@ describe("AddSecretDialog · choosing what a key is for", () => {
     // between three, not a hunt through every model provider.
     render(
       <AddSecretDialog
+        asksName
         open
         onOpenChange={vi.fn()}
         kinds={KINDS}
@@ -895,6 +908,7 @@ describe("AddSecretDialog · choosing what a key is for", () => {
     const onSubmit = vi.fn();
     render(
       <AddSecretDialog
+        asksName
         open
         onOpenChange={vi.fn()}
         kinds={KINDS}
@@ -916,6 +930,7 @@ describe("AddSecretDialog · choosing what a key is for", () => {
     // somebody to disagree with the server, which then refuses the pair.
     render(
       <AddSecretDialog
+        asksName
         open
         onOpenChange={vi.fn()}
         kinds={KINDS}
@@ -938,6 +953,7 @@ describe("AddSecretDialog · choosing what a key is for", () => {
     const onSubmit = vi.fn().mockResolvedValue({});
     render(
       <AddSecretDialog
+        asksName
         open
         onOpenChange={vi.fn()}
         kinds={KINDS}
@@ -984,6 +1000,7 @@ describe("AddSecretDialog · the name that follows the service", () => {
   const open = () =>
     render(
       <AddSecretDialog
+        asksName
         open
         onOpenChange={vi.fn()}
         kinds={KINDS}
@@ -1031,6 +1048,7 @@ it("keeps an ingress credential shared when the caller requires organization vis
   const onSubmit = vi.fn().mockResolvedValue({});
   render(
     <AddSecretDialog
+      asksName
       open
       onOpenChange={vi.fn()}
       kinds={KINDS}
@@ -1050,4 +1068,46 @@ it("keeps an ingress credential shared when the caller requires organization vis
       value: { kind: "api_key", api_key: "signing-value" },
     }),
   );
+});
+
+describe("AddSecretDialog opened from the form that needs the key", () => {
+  const added = (over: Partial<ComponentProps<typeof AddSecretDialog>> = {}) => {
+    const onSubmit = vi.fn().mockResolvedValue({});
+    render(
+      <AddSecretDialog
+        open
+        onOpenChange={vi.fn()}
+        kinds={KINDS}
+        isPending={false}
+        onSubmit={onSubmit}
+        {...over}
+      />,
+    );
+    return onSubmit;
+  };
+  const taken = (name: string) =>
+    new ApiError(409, "taken", {
+      error: { code: "ALREADY_EXISTS", message: "taken", details: { name } },
+    });
+
+  it("asks for no name, and numbers the service's own when it is taken", async () => {
+    const onSubmit = added({ purposeId: "openai" });
+    onSubmit.mockRejectedValueOnce(taken("OpenAI"));
+    await waitFor(() => expect(screen.queryByLabelText("Name")).toBeNull());
+
+    await userEvent.type(screen.getByLabelText(/Api Key/, { selector: "input" }), "sk-1");
+    await userEvent.click(screen.getByRole("button", { name: "Store key" }));
+
+    expect(onSubmit.mock.calls.map(([data]) => data.name)).toEqual(["OpenAI", "OpenAI 2"]);
+  });
+
+  it("names a fixed kind after the kind", async () => {
+    const onSubmit = added({ kind: "api_key" });
+    expect(screen.queryByLabelText("Name")).toBeNull();
+
+    await userEvent.type(screen.getByLabelText(/Api Key/, { selector: "input" }), "sk-1");
+    await userEvent.click(screen.getByRole("button", { name: "Store key" }));
+
+    expect(onSubmit).toHaveBeenCalledWith(expect.objectContaining({ name: "API key" }));
+  });
 });

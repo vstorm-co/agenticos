@@ -166,11 +166,22 @@ describe("a tab", () => {
     expect(change).toHaveBeenCalledOnce();
   });
 
-  it("captures only the dialog it is in", () => {
-    link("main").insertAdjacentHTML("beforeend", '<div role="dialog" id="d"><b id="in"></b></div>');
-    crossfade(link("in"), vi.fn());
-    expect(link("d")).toHaveAttribute("data-swap-surface");
-    expect(link("main")).not.toHaveAttribute("data-swap-surface");
+  it("changes a dialog's tab at once, fading in its new panel and not the dialog", async () => {
+    link("main").insertAdjacentHTML(
+      "beforeend",
+      '<div role="dialog" id="d"><b id="in"></b><p class="tab-panel" id="panel" data-state="active"><i class="tab-panel" id="inner" data-state="active"></i></p></div>',
+    );
+    const animate = vi.fn();
+    link("panel").animate = animate;
+    link("inner").animate = vi.fn();
+    const change = vi.fn();
+    crossfade(link("in"), change);
+    expect(change).toHaveBeenCalledOnce();
+    expect(swaps).toHaveLength(0);
+
+    await new Promise((resolve) => requestAnimationFrame(resolve));
+    expect(animate).toHaveBeenCalledOnce();
+    expect(link("inner").animate).not.toHaveBeenCalled();
   });
 
   it("changes at once outside a page, and without view transitions", () => {

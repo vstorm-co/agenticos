@@ -7,6 +7,7 @@ import { useTranslations } from "next-intl";
 
 import { ModelIcon } from "@/components/icons/model-icon";
 import { Badge, Button, Popover, PopoverContent, PopoverTrigger } from "@/components/ui";
+import { CHOICE_LIST, CommandSearch } from "@/components/ui/choice-panel";
 import { COMMAND_ITEM_FOCUS, FORM_CONTROL, MENU_ROW } from "@/components/ui/control-styles";
 import { hasKey, runsAgents, usableForAgents } from "@/lib/model-profiles";
 import { cn } from "@/lib/utils";
@@ -77,12 +78,8 @@ export function PipelineProfileSelect({
           className="w-[var(--radix-popover-trigger-width)] overflow-hidden p-0"
         >
           <Command>
-            <Command.Input
-              aria-label={t("searchModels")}
-              placeholder={t("searchModels")}
-              className="placeholder:text-muted-foreground h-10 w-full border-b bg-transparent px-3 text-sm outline-none"
-            />
-            <Command.List id={listId} className="max-h-64 overflow-y-auto overscroll-contain p-1.5">
+            <CommandSearch label={t("searchModels")} />
+            <Command.List id={listId} className={cn(CHOICE_LIST, "max-h-64")}>
               <Command.Empty className="text-muted-foreground px-3 py-6 text-center text-sm">
                 {t("pipelineNoMatches")}
               </Command.Empty>

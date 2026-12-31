@@ -32,7 +32,7 @@ const CLOSE_DELAY_MS = 150;
 
 /** The face's expression; a thinking, working or waiting agent keeps a calm one, the dot says it. */
 const MOOD: Partial<Record<PresenceState, AvatarMood>> = {
-  stopped: "stopped",
+  stopped: "failed",
   done: "done",
 };
 

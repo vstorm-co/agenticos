@@ -46,7 +46,7 @@ The /chat conversation list starts open, with its fold control, New chat and sea
 
 /chat also starts the application navigation as icons, at any window width, leaving the width to the conversation. Widening it there is remembered for the chat alone; other pages keep their own setting.
 
-The workspace becomes available after the first message. The folder button opens or closes the panel and remembers the last tab. Select the active tab to close the panel, or use the collapse icon above the desktop tabs. When Desktop is available, clicking a Computer use screenshot opens that panel.
+The panel button is available after the first message and opens or closes one panel beside the chat. It starts with who answers, the model and the cost; under that are the browser, the computer, visuals, apps, sources and files the chat has. In a room it starts with tasks, decisions, pinned messages and messages to send. Opening one replaces the list, and the arrow in its header leads back. The panel never opens because an answer finished; it does when the agent starts to use a browser, a computer or an app. Clicking a Computer use screenshot opens the computer.
 
 Select an App card in chat to open its preview. Select it again to close
 the panel. The card appears when the agent starts writing and keeps the
@@ -1891,7 +1891,7 @@ The Chats header offers **Most recent first (flat list)**. It combines project a
 
 The Browser toolbar uses one input-control icon with a tooltip and pressed state. Passive viewing has no visible status label. Compact visited-page links wrap together at the left edge, and the composer keeps Workspace beside the agent rather than spreading those controls across the row.
 
-In your own private chat, **Workspace** opens the last available pane with one click. Without an earlier selection it opens a live Browser or Desktop, otherwise Files. Browser and Desktop are available when the selected published agent enables that capability and you can run it. An empty project chat can first be created without sending a message or starting a model. Opening the panel never provisions an environment; **Open environment** explicitly starts one. Paired local-device flows keep their existing controls.
+In your own private chat, the panel lists Browser and Desktop above the files. Browser and Desktop are available when the selected published agent enables that capability and you can run it. An empty project chat can first be created without sending a message or starting a model. Opening the panel never provisions an environment; **Open environment** explicitly starts one. Paired local-device flows keep their existing controls.
 
 Browser also has a row of actual open pages, separate from the Workspace views. Select a page to keep its existing form and JavaScript state. The list contains only live registered targets owned by this conversation, with at most eight entries; historical links and foreign browser contexts never become tabs. Page metadata updates on the existing stream, within five seconds. Switching an idle page does not require Take over; agent control or another person’s input lease prevents selection. The screen waits for a fresh frame from the selected page before showing pixels or accepting input.
 

@@ -21,7 +21,8 @@ import { AppTaskResults } from "@/components/app-tasks/app-task-results";
 import { AppTaskStatusBadge } from "@/components/app-tasks/app-task-status";
 import { AppTaskUnsaved } from "@/components/app-tasks/app-task-unsaved";
 import { NewAppTaskDialog } from "@/components/app-tasks/new-app-task-dialog";
-import { Badge, Button, Input, Popover, PopoverContent, PopoverTrigger } from "@/components/ui";
+import { Badge, Button, Popover, PopoverContent, PopoverTrigger } from "@/components/ui";
+import { CHOICE_LIST, CHOICE_ROW, ChoiceSearch } from "@/components/ui/choice-panel";
 import type { OpenTask } from "@/hooks/use-artifact-actions";
 import { useAppTasks } from "@/hooks/use-app-tasks";
 import { ROUTES } from "@/lib/constants";
@@ -150,15 +151,9 @@ function TaskPicker({
           <ChevronsUpDown className="text-muted-foreground h-3.5 w-3.5 shrink-0" aria-hidden />
         </Button>
       </PopoverTrigger>
-      <PopoverContent align="start" className="w-80 space-y-2 p-2">
-        <Input
-          value={search}
-          onChange={(event) => setSearch(event.target.value)}
-          placeholder={t("findTask")}
-          aria-label={t("findTask")}
-          className="h-8"
-        />
-        <div className="max-h-64 space-y-0.5 overflow-y-auto">
+      <PopoverContent align="start" className="w-80 overflow-hidden p-0">
+        <ChoiceSearch label={t("findTask")} query={search} onQuery={setSearch} />
+        <div className={cn(CHOICE_LIST, "max-h-64")}>
           {!searching && (
             <TaskOption selected={taskId === null} onClick={() => choose(null)}>
               {t("none")}
@@ -182,7 +177,7 @@ function TaskPicker({
           )}
         </div>
         {total > tasks.length && (
-          <p className="text-muted-foreground px-2 text-xs">
+          <p className="text-muted-foreground px-4 pb-3 text-xs">
             {t("moreTasks", { count: total - tasks.length })}
           </p>
         )}
@@ -208,14 +203,11 @@ function TaskOption({
       type="button"
       onClick={onClick}
       aria-current={selected ? "true" : undefined}
-      className={cn(
-        "hover:bg-accent flex w-full items-center gap-2 rounded-sm px-2 py-1.5 text-left",
-        selected && "font-medium",
-      )}
+      className={CHOICE_ROW}
     >
-      <Check className={cn("h-3.5 w-3.5 shrink-0", !selected && "invisible")} aria-hidden />
       <span className="min-w-0 flex-1 truncate">{children}</span>
       {status !== undefined && <AppTaskStatusBadge status={status} />}
+      {selected && <Check aria-hidden />}
     </button>
   );
 }

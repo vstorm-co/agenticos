@@ -96,7 +96,6 @@ export function reasoningHeadline(text: string | undefined): string | null {
  */
 export function WorkFold({
   steps,
-  current,
   durationMs,
   stopped = false,
   failed = false,
@@ -108,8 +107,6 @@ export function WorkFold({
 }: {
   /** Tool calls folded away; none means the turn only thought. */
   steps: number;
-  /** Keep the newest update visible while its tools are running. */
-  current?: ReactNode;
   durationMs: number | null;
   /** The run was stopped, which the line says instead of "Worked". */
   stopped?: boolean;
@@ -223,7 +220,6 @@ export function WorkFold({
           </>
         )}
       </button>
-      {!open && current}
       {phone ? (
         <Sheet open={open} onOpenChange={setOpen}>
           <SheetContent

@@ -336,12 +336,7 @@ test.describe("desktop pointer controls", () => {
       await expect(expandConversations).toBeVisible();
       await settleEntrances(page);
       await page.getByRole("button", { name: "Open workspace", exact: true }).click();
-      // The rail's open tab closes the panel, so Files is chosen only if another is open.
-      const filesTab = page.getByRole("tab", { name: "Files", exact: true });
-      await expect(filesTab).toBeVisible();
-      if ((await filesTab.getAttribute("aria-selected")) !== "true") await filesTab.click();
-      await expect(filesTab).toHaveAttribute("aria-selected", "true");
-      const panel = page.getByRole("tabpanel", { name: "Files", exact: true });
+      const panel = page.locator('[data-workspace-panel="files"]:visible');
       const close = panel.getByRole("button", { name: "Close workspace", exact: true });
       // Files open as tiles; the list is the long, narrow column this test scrolls.
       await panel.getByRole("button", { name: "Show as a list", exact: true }).click();
@@ -360,32 +355,11 @@ test.describe("desktop pointer controls", () => {
           return {
             container: Math.round(container.width),
             files: Math.round(files.width),
-            percentage: (100 * files.width) / container.width,
             rightGap: Math.round(chat.right - files.right),
           };
         });
-      const resize = panel.getByRole("separator", { name: "Resize workspace" });
-      await expect.poll(async () => (await dockGeometry()).percentage).toBeCloseTo(55, 1);
+      await expect.poll(async () => (await dockGeometry()).files).toBe(400);
       await expect.poll(async () => (await dockGeometry()).rightGap).toBe(0);
-      const initialFiles = (await dockGeometry()).files;
-      const handle = await resize.boundingBox();
-      if (!handle) throw new Error("The docked Files panel has no visible resize handle");
-      const x = handle.x + handle.width / 2;
-      const y = handle.y + handle.height / 2;
-      await page.mouse.move(x, y);
-      await page.mouse.down();
-      await page.mouse.move(x - 40, y, { steps: 4 });
-      await page.mouse.up();
-      await expect
-        .poll(async () => Math.abs((await dockGeometry()).files - initialFiles - 40))
-        .toBeLessThanOrEqual(1);
-      await expect.poll(async () => (await dockGeometry()).rightGap).toBe(0);
-      await expect(panel.getByRole("button", { name: "Expand workspace" })).toHaveCount(0);
-
-      await resize.press("Home");
-      await expect.poll(async () => (await dockGeometry()).percentage).toBeCloseTo(35, 1);
-      await resize.press("End");
-      await expect.poll(async () => (await dockGeometry()).percentage).toBeCloseTo(65, 1);
 
       const initialClose = await close.boundingBox();
       const before = await composer.boundingBox();
@@ -417,12 +391,11 @@ test.describe("desktop pointer controls", () => {
       await expect.poll(dockGeometry).toEqual(beforeDrawer);
       await conversations.getByRole("button", { name: "Close", exact: true }).click();
       await expect(expandConversations).toBeVisible();
-      await expect(resize).toBeVisible();
+      await expect(close).toBeVisible();
       expect(beforeDrawer.container - beforeDrawer.files).toBeGreaterThanOrEqual(360);
 
       // Only a genuinely narrow chat falls back to filling its own column.
       await page.setViewportSize({ width: 900, height: 1000 });
-      await expect(resize).toBeHidden();
       const constrained = await dockGeometry();
       expect(constrained.container).toBeLessThan(900);
       await expect

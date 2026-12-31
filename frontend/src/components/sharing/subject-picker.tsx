@@ -20,6 +20,7 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from "@/components/ui";
+import { CHOICE_LIST, CommandSearch } from "@/components/ui/choice-panel";
 import { useNarrowScreen } from "@/hooks/use-narrow-screen";
 import { DIALOG_BODY, DIALOG_COLUMN, DIALOG_CONFIRM } from "@/lib/dialog-sizes";
 import { cn } from "@/lib/utils";
@@ -104,21 +105,13 @@ export function SubjectPicker({
       shouldFilter
       className={cn(HEADINGS, "flex min-h-0 flex-1 flex-col")}
     >
-      <div className="border-border shrink-0 border-b px-3 py-2">
-        <Command.Input
-          placeholder={t("searchSubjects")}
-          inputMode="search"
-          autoCapitalize="none"
-          className="placeholder:text-muted-foreground w-full bg-transparent text-base outline-none sm:text-sm"
-        />
-      </div>
+      <CommandSearch label={t("searchSubjects")} inputMode="search" autoCapitalize="none" />
 
       <Command.List
         className={cn(
-          "overscroll-contain",
           narrow
-            ? DIALOG_BODY
-            : cn(SUBJECT_LIST_HEIGHT, "min-h-0 scrollbar-thin overflow-y-auto p-1"),
+            ? cn("overscroll-contain", DIALOG_BODY)
+            : cn(CHOICE_LIST, SUBJECT_LIST_HEIGHT, "min-h-0"),
         )}
       >
         <Command.Empty className="text-muted-foreground px-3 py-6 text-center text-sm">
@@ -193,7 +186,7 @@ export function SubjectPicker({
     <Popover modal open={open} onOpenChange={setOpen}>
       <PopoverTrigger asChild>{trigger}</PopoverTrigger>
       <PopoverContent
-        className="flex min-h-0 w-[min(22rem,90vw)] flex-col overflow-hidden rounded-lg p-0"
+        className="flex min-h-0 w-[min(22rem,90vw)] flex-col overflow-hidden p-0"
         align="start"
       >
         {picker}

@@ -43,7 +43,7 @@ const ROW = cn(
   MENU_ITEM_FOCUS,
   MENU_BUTTON_HOVER,
   MENU_ROW,
-  "focus-visible:ring-ring hover:bg-foreground/[0.09] w-full gap-3 rounded-lg text-left text-sm focus-visible:ring-2 focus-visible:ring-inset disabled:opacity-50",
+  "focus-visible:ring-ring hover:bg-foreground/[0.09] w-full text-left focus-visible:ring-2 focus-visible:ring-inset disabled:opacity-50",
 );
 
 /** A row whose choices open beside it, the menu and the chat both staying in view. */

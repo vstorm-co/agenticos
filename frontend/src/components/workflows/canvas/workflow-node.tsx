@@ -288,8 +288,8 @@ const STEP_MOOD: Partial<Record<NodeRunState, AvatarMood>> = {
   running: "writing",
   waiting: "waiting",
   done: "done",
-  failed: "stopped",
-  attention: "stopped",
+  failed: "failed",
+  attention: "failed",
 };
 
 /** How a card's name and summary are cut once they pass the lines the card gives them. */

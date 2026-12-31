@@ -1,5 +1,7 @@
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+
+import { ApiError } from "@/lib/api-error";
 import { beforeEach, expect, it, vi } from "vitest";
 
 import { Perm } from "@/types/permissions";
@@ -160,6 +162,11 @@ it("runs nothing on a refused key, and the next one replaces it", async () => {
 it("stores a new key beside a refused one the vault held, and never replaces that", async () => {
   env.secrets = [{ id: "v1", name: "OpenAI", kind: "api_key", purpose: "openai" }];
   env.listing.mockResolvedValueOnce({ source: "catalog", items: [model("gpt-5.5")] });
+  env.create.mockRejectedValueOnce(
+    new ApiError(409, "taken", {
+      error: { code: "ALREADY_EXISTS", message: "taken", details: { name: "OpenAI" } },
+    }),
+  );
   const user = await open(/API key/);
   await user.click(screen.getByRole("button", { name: "Use OpenAI from the vault" }));
   expect(await screen.findByText(/OpenAI did not accept this key/)).toBeVisible();
@@ -167,7 +174,7 @@ it("stores a new key beside a refused one the vault held, and never replaces tha
   await user.type(screen.getByLabelText("OpenAI key"), "sk-good");
   await user.click(screen.getByRole("button", { name: "Connect" }));
   expect(env.rotate).not.toHaveBeenCalled();
-  expect(env.create).toHaveBeenCalledWith(expect.objectContaining({ name: "OpenAI (2)" }));
+  expect(env.create).toHaveBeenLastCalledWith(expect.objectContaining({ name: "OpenAI 2" }));
   expect(ready).toHaveBeenCalledTimes(1);
 });
 

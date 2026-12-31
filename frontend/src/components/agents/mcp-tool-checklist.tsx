@@ -535,7 +535,7 @@ function ToolVisibility({
           onValueChange={(value) => onSeen(value as ToolUIVisibility)}
         >
           {Object.entries(VISIBILITY_WORDS).map(([value, label]) => (
-            <DropdownMenuRadioItem key={value} value={value} indicator="check">
+            <DropdownMenuRadioItem key={value} value={value}>
               {t(label)}
             </DropdownMenuRadioItem>
           ))}

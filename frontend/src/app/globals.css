@@ -3754,8 +3754,8 @@ body .tour-spotlight {
   .workspace-arrive {
     animation: workspace-rise var(--duration-base) var(--ease-out);
   }
-  /* Another tab: what it holds fades in, the panel and its rail stay as they are. */
-  .workspace-swap > :not([data-workspace-rail]) {
+  /* Another tab: what it holds fades in, the panel and its head stay as they are. */
+  .workspace-swap > :not(header) {
     animation: workspace-swap var(--duration-base) var(--ease-out);
   }
   .sidebar-group-content {

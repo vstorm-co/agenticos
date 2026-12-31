@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
-import { ArrowLeft, Download } from "lucide-react";
+import { ArrowLeft, X, Download } from "lucide-react";
 import { FileContent, FileIcon, type ViewerFile } from "@/components/files";
 import { FileCarousel, type ViewerNavigation } from "@/components/files/file-viewer";
 import { IconButton } from "@/components/ui";
@@ -17,12 +17,14 @@ export function WorkspaceFilePreview({
   file,
   access,
   onBack,
+  onClose,
   navigation,
   location,
 }: {
   file: ViewerFile;
   access: FileAccess;
   onBack: () => void;
+  onClose: () => void;
   location?: string;
   navigation?: ViewerNavigation;
 }) {
@@ -84,6 +86,9 @@ export function WorkspaceFilePreview({
         {hasSourceView(kind) && <MarkdownModeToggle mode={mode} onChange={setMode} />}
         <IconButton aria-label={t("download")} title={t("download")} onClick={download}>
           <Download />
+        </IconButton>
+        <IconButton aria-label={workspace("close")} title={workspace("close")} onClick={onClose}>
+          <X />
         </IconButton>
       </header>
       {error !== null && (

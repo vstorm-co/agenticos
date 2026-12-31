@@ -3856,9 +3856,6 @@
       "refused": "Refusé : {action}"
     },
     "notes": {
-      "label": "À propos de cette discussion",
-      "read": "Fichiers lus",
-      "made": "Créé dans cette discussion",
       "all": "Les {count} sources"
     },
     "answerComing": "Répond",
@@ -5683,7 +5680,9 @@
       "pausedCount": "En pause {count}",
       "refusedCount": "Refusés {count}",
       "untitled": "Conversation {id}",
-      "unreachable": "Impossible de joindre le serveur. Affichage de ce qui a été enregistré sur cet appareil à {time}."
+      "unreachable": "Impossible de joindre le serveur. Affichage de ce qui a été enregistré sur cet appareil à {time}.",
+      "reconnecting": "Vous êtes hors ligne. Reconnexion en cours.",
+      "back": "De nouveau en ligne."
     },
     "staleRead": "Une partie de cette page a cessé de se mettre à jour et peut être obsolète. {reason}",
     "install": {
@@ -7702,7 +7701,7 @@
       },
       "chat-workspace-tabs": {
         "title": "Un workspace à côté du chat",
-        "body": "Basculez ici entre Visuels, Navigateur et Fichiers. La page et le fichier sélectionnés restent ouverts lorsque vous changez d’onglet. Fermez le workspace pour revenir à la conversation."
+        "body": "Qui répond, son navigateur et son ordinateur, les sources lues et tous les fichiers, dans un seul panneau. Ouvrez l’un d’eux et revenez avec la flèche. Fermez le panneau pour revenir à la conversation."
       },
       "chat-visual-workspace": {
         "title": "Une page à côté du chat",
@@ -12648,7 +12647,6 @@
     "noteOptional": "Note (facultatif)",
     "onlyMe": "Moi seul",
     "openVault": "Ouvrir le Vault",
-    "openVault2": "Ouvrir le Vault",
     "pasteHere": "Collez-la ici",
     "purposeConnector": "Source de documents",
     "purposeConnectorHint": "Google Drive, S3",
@@ -12698,7 +12696,7 @@
     "showKey": "Afficher la clé",
     "shownNextPickerWhich": "Affiché à côté du sélecteur - quel compte c’est, à qui il appartient, tout ce dont la personne suivante a besoin.",
     "storeSecret": "Stocker la clé",
-    "storedOrganizationAposS": "Stockée dans le vault de cette organisation, chiffrée, et jamais réaffichée.",
+    "storedOrganizationAposS": "Stockée chiffrée, jamais réaffichée.",
     "storingNeedsPermission": "Stocker une clé exige une permission que vous n’avez pas. Une personne pouvant gérer le vault de cette organisation doit l’ajouter.",
     "usedBy": "Utilisée par",
     "visibilityOrg": "Organisation",
@@ -16887,8 +16885,6 @@
     "organization": "Pour l’organisation",
     "openBuilder": "Ouvrir dans Agent Builder",
     "suggestions": {
-      "title": "Suggestions automatiques",
-      "description": "Choisissez si AgenticOS prépare des suggestions automatiques pour vous. Examinez les suggestions et restaurez les éléments écartés dans la boîte de réception.",
       "forMe": "Suggestions nocturnes pour moi",
       "orgOff": "Votre organisation a désactivé les suggestions nocturnes, donc aucune n’est encore générée.",
       "turnedOn": "Les suggestions nocturnes sont activées pour vous",

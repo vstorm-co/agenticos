@@ -9,6 +9,7 @@ import { Check, ChevronDown, UserPlus } from "lucide-react";
 import { MemberIdentity, displayName } from "./member-identity";
 import type { IdentifiedMember } from "./member-identity";
 import { Button, Popover, PopoverContent, PopoverTrigger } from "@/components/ui";
+import { CHOICE_LIST, CommandSearch } from "@/components/ui/choice-panel";
 import { cn } from "@/lib/utils";
 import { useTranslations } from "next-intl";
 
@@ -68,23 +69,11 @@ export function MemberPicker({
         </Button>
       </PopoverTrigger>
 
-      {/* `rounded-lg`, not the popover's own `rounded-xl`: that radius is for a card
-          with padding, and on a flush list it curves away from the first and last
-          rows. `p-0` for the same reason - the list brings its own. */}
-      <PopoverContent className="w-[min(22rem,90vw)] rounded-lg p-0" align="start">
+      <PopoverContent className="w-[min(22rem,90vw)] p-0" align="start">
         <Command shouldFilter>
-          <div className="border-border border-b px-3 py-2">
-            {/* No `autoFocus`: Radix moves focus into the panel when it opens, and
-                the search field is the first thing in it. */}
-            <Command.Input
-              value={search}
-              onValueChange={setSearch}
-              placeholder={t("searchPeople")}
-              className="placeholder:text-muted-foreground w-full bg-transparent text-sm outline-none"
-            />
-          </div>
+          <CommandSearch label={t("searchPeople")} value={search} onValueChange={setSearch} />
 
-          <Command.List className={cn(TEN_ROWS, "scrollbar-thin overflow-y-auto p-1")}>
+          <Command.List className={cn(CHOICE_LIST, TEN_ROWS)}>
             <Command.Empty className="text-muted-foreground px-3 py-6 text-center text-sm">
               {t("nobodyHereMatches")}
             </Command.Empty>

@@ -82,7 +82,7 @@ function AppOption({ app }: { app: ChatApp }) {
   const { title } = useAppPreview(app);
   const label = title || t("workspace.livePreview");
   return (
-    <DropdownMenuRadioItem value={app.id} indicator="check" textValue={label} className="gap-3">
+    <DropdownMenuRadioItem value={app.id} textValue={label} className="gap-3">
       <AppIcon aria-hidden className="text-muted-foreground" />
       <span className="min-w-0">
         <span className="line-clamp-2 font-medium wrap-anywhere" title={label}>

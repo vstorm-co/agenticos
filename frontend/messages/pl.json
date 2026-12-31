@@ -2777,9 +2777,6 @@
       "refused": "Odmowa: {action}"
     },
     "notes": {
-      "label": "O tej rozmowie",
-      "read": "Przeczytane pliki",
-      "made": "Zrobione w tej rozmowie",
       "all": "Wszystkie źródła: {count}"
     },
     "answerComing": "Odpowiada",
@@ -8140,7 +8137,9 @@
       "pausedCount": "Wstrzymane {count}",
       "refusedCount": "Odrzucone {count}",
       "untitled": "Rozmowa {id}",
-      "unreachable": "Brak połączenia z serwerem. Widzisz kopię zapisaną na tym urządzeniu o {time}."
+      "unreachable": "Brak połączenia z serwerem. Widzisz kopię zapisaną na tym urządzeniu o {time}.",
+      "reconnecting": "Brak sieci. Próbujemy połączyć się ponownie.",
+      "back": "Znowu online."
     },
     "staleRead": "Część tej strony przestała się odświeżać i może być nieaktualna. {reason}",
     "install": {
@@ -9579,7 +9578,7 @@
       },
       "chat-workspace-tabs": {
         "title": "Jeden obszar roboczy obok czatu",
-        "body": "Przełączaj się między Wizualizacjami, Przeglądarką i Plikami. Wybrana strona i plik pozostają otwarte po zmianie karty. Zamknij obszar roboczy, by wrócić do rozmowy."
+        "body": "Kto odpowiada, jego przeglądarka i komputer, przeczytane źródła i wszystkie pliki w jednym panelu. Otwórz dowolną z tych rzeczy i wróć strzałką. Zamknij panel, by wrócić do rozmowy."
       },
       "chat-visual-workspace": {
         "title": "Strona obok rozmowy",
@@ -11327,7 +11326,6 @@
     "noteOptional": "Notatka (opcjonalnie)",
     "onlyMe": "Tylko ja",
     "openVault": "Otwórz Vault",
-    "openVault2": "Otwórz Vault",
     "pasteHere": "Wklej go tutaj",
     "purposeConnector": "Źródło dokumentów",
     "purposeConnectorHint": "Google Drive, S3",
@@ -11351,7 +11349,7 @@
     "showKey": "Pokaż klucz",
     "shownNextPickerWhich": "Pokazywane obok pickera - które to konto, czyje jest, cokolwiek, czego potrzebuje następna osoba.",
     "storeSecret": "Zapisz klucz",
-    "storedOrganizationAposS": "Zapisany w vaulcie tej organizacji, zaszyfrowany i nigdy więcej niepokazywany.",
+    "storedOrganizationAposS": "Zapisany w zaszyfrowanej formie, już się nie pokaże.",
     "storingNeedsPermission": "Zapisanie klucza wymaga uprawnienia, którego nie masz. Musi go dodać ktoś, kto może zarządzać vaultem tej organizacji.",
     "usedBy": "Używany przez",
     "visibilityOrg": "Organizacja",
@@ -17922,8 +17920,6 @@
     "organization": "Dla organizacji",
     "openBuilder": "Otwórz w Agent Builderze",
     "suggestions": {
-      "title": "Automatyczne sugestie",
-      "description": "Wybierz, czy AgenticOS przygotowuje dla Ciebie automatyczne sugestie. Przeglądaj sugestie i przywracaj odłożone elementy w Inbox.",
       "forMe": "Nocne propozycje dla mnie",
       "orgOff": "Twoja organizacja ma nocne propozycje wyłączone, więc na razie żadne nie powstają.",
       "turnedOn": "Nocne propozycje są dla Ciebie włączone",

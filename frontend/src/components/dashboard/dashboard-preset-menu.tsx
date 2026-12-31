@@ -5,6 +5,7 @@ import { useTranslations } from "next-intl";
 import { useState } from "react";
 import { toast } from "sonner";
 import { Button, Popover, PopoverContent, PopoverTrigger } from "@/components/ui";
+import { CHOICE_ROW } from "@/components/ui/choice-panel";
 import type { DashboardPreset } from "@/lib/dashboard-preset-api";
 import { cn } from "@/lib/utils";
 
@@ -21,8 +22,7 @@ interface DashboardPresetMenuProps {
   onDelete: (presetId: string) => Promise<void>;
 }
 
-const ROW =
-  "hover:bg-accent focus-visible:ring-ring flex min-h-9 w-full min-w-0 items-center gap-2 rounded-lg px-2 text-left text-sm outline-none focus-visible:ring-2 disabled:opacity-50 max-md:min-h-11 [&_svg]:size-4 [&_svg]:shrink-0";
+const ROW = cn(CHOICE_ROW, "min-w-0 disabled:opacity-50 max-md:min-h-11");
 
 /** The layouts to arrange from: the default, the saved ones and an empty page. */
 export function DashboardPresetMenu({
@@ -64,10 +64,10 @@ export function DashboardPresetMenu({
           <ChevronDown aria-hidden />
         </Button>
       </PopoverTrigger>
-      <PopoverContent align="end" className="w-64 p-1">
+      <PopoverContent align="end" className="w-64 p-2">
         <button type="button" className={ROW} aria-pressed={isDefault} onClick={pick(onUseDefault)}>
-          <Check className={cn(!isDefault && "invisible")} aria-hidden />
-          {t("presets.default")}
+          <span className="min-w-0 flex-1 truncate">{t("presets.default")}</span>
+          {isDefault && <Check aria-hidden />}
         </button>
         {presets.map((preset) => (
           <div key={preset.id} className="group/preset flex items-center">
@@ -77,8 +77,8 @@ export function DashboardPresetMenu({
               aria-pressed={preset.id === appliedId}
               onClick={pick(() => onApply(preset))}
             >
-              <Check className={cn(preset.id !== appliedId && "invisible")} aria-hidden />
-              <span className="truncate">{preset.name}</span>
+              <span className="min-w-0 flex-1 truncate">{preset.name}</span>
+              {preset.id === appliedId && <Check aria-hidden />}
             </button>
             <Button
               variant="destructive-ghost"

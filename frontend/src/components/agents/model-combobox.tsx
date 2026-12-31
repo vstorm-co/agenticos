@@ -5,6 +5,7 @@ import { Command } from "cmdk";
 import { Check, ChevronDown, Pencil, RefreshCw } from "lucide-react";
 
 import { Badge, Button, Popover, PopoverContent, PopoverTrigger } from "@/components/ui";
+import { CHOICE_LIST, CommandSearch } from "@/components/ui/choice-panel";
 import { COMMAND_ITEM_FOCUS, FORM_CONTROL, MENU_ROW } from "@/components/ui/control-styles";
 import { catalogModelName } from "@/lib/model-profiles";
 import { cn } from "@/lib/utils";
@@ -145,18 +146,9 @@ export function ModelCombobox({
 
       <PopoverContent className="w-[min(28rem,90vw)] p-0" align="start">
         <Command shouldFilter>
-          <div className="border-border border-b px-3 py-2">
-            {/* No `autoFocus`: Radix moves focus into the panel when it opens,
-                and the search field is the first thing in it. */}
-            <Command.Input
-              value={search}
-              onValueChange={setSearch}
-              placeholder={t("searchModels")}
-              className="placeholder:text-muted-foreground w-full bg-transparent text-base outline-none md:text-sm"
-            />
-          </div>
+          <CommandSearch label={t("searchModels")} value={search} onValueChange={setSearch} />
 
-          <Command.List id={listId} className="max-h-72 scrollbar-thin overflow-y-auto p-1.5">
+          <Command.List id={listId} className={cn(CHOICE_LIST, "max-h-72")}>
             {/* Not `Command.Empty`: when something has been typed there *is* an
                 option - itself - and an "no matches" line above an offer to use
                 what you typed contradicts it. */}

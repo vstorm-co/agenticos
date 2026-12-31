@@ -83,7 +83,7 @@ export function DocumentColumnMenu({
           )}
         </button>
       </PopoverTrigger>
-      <PopoverContent align="start" aria-label={label} className="w-64 p-1.5">
+      <PopoverContent align="start" aria-label={label} className="w-64 p-2">
         {(["asc", "desc"] as const).map((order) => {
           const SortIcon = order === "asc" ? ArrowUp : ArrowDown;
           return (

@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import Link from "next/link";
 import { Inbox, type LucideIcon } from "lucide-react";
 
@@ -7,6 +8,8 @@ import { cn } from "@/lib/utils";
 
 interface EmptyStateProps {
   icon?: LucideIcon;
+  /** Drawn instead of the icon, for the one page with a picture of its own. */
+  illustration?: ReactNode;
   title: string;
   description?: string;
   cta?: { label: string; href?: string; onClick?: () => void };
@@ -23,6 +26,7 @@ interface EmptyStateProps {
  */
 export function EmptyState({
   icon: Icon,
+  illustration,
   title,
   description,
   cta,
@@ -38,7 +42,7 @@ export function EmptyState({
         className,
       )}
     >
-      <EmptyIllustration icon={Icon ?? Inbox} className="mb-3" />
+      {illustration ?? <EmptyIllustration icon={Icon ?? Inbox} className="mb-3" />}
       <h3 className="text-foreground max-w-full text-base font-semibold tracking-tight break-words">
         {title}
       </h3>

@@ -10,7 +10,7 @@ import { useMcpCatalog } from "@/hooks/use-mcp-servers";
 import { ownAccountStatus } from "@/lib/mcp-servers";
 import type { McpCatalogEntry } from "@/types/mcp";
 import type { Mentionable } from "@/types/mention";
-import { CHOICE_ROW } from "./choice-panel";
+import { CHOICE_ROW } from "@/components/ui/choice-panel";
 
 /**
  * The services the person has no account on, under the ones this agent has: picking

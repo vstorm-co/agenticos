@@ -645,7 +645,9 @@
       "pausedCount": "Duraklatılan {count}",
       "refusedCount": "Reddedilen {count}",
       "untitled": "Sohbet {id}",
-      "unreachable": "Sunucuya ulaşılamıyor. Bu cihazda {time} tarihinde kaydedilen içerik gösteriliyor."
+      "unreachable": "Sunucuya ulaşılamıyor. Bu cihazda {time} tarihinde kaydedilen içerik gösteriliyor.",
+      "reconnecting": "Çevrimdışısınız. Yeniden bağlanmaya çalışılıyor.",
+      "back": "Yeniden çevrimiçi."
     },
     "staleRead": "Bu sayfanın bir bölümü güncellenmeyi durdurdu ve güncel olmayabilir. {reason}",
     "install": {
@@ -11693,7 +11695,7 @@
       },
       "chat-workspace-tabs": {
         "title": "Sohbetinin yanında tek çalışma alanı",
-        "body": "Buradan Görseller, Tarayıcı ve Dosyalar arasında geçiş yap. Sekme değiştirdiğinde seçtiğin sayfa ve dosya açık kalır. Sohbete dönmek için çalışma alanını kapat."
+        "body": "Kimin yanıtladığı, tarayıcısı ve bilgisayarı, okuduğu kaynaklar ve tüm dosyalar tek panelde. Herhangi birini aç ve okla geri dön. Sohbete dönmek için paneli kapat."
       },
       "chat-visual-workspace": {
         "title": "Sohbetinizin yanında bir sayfa",
@@ -16754,7 +16756,6 @@
     "noteOptional": "Not (isteğe bağlı)",
     "onlyMe": "Yalnızca ben",
     "openVault": "Vault’u aç",
-    "openVault2": "Vault’u aç",
     "pasteHere": "Buraya yapıştırın",
     "purposeConnector": "Belge kaynağı",
     "purposeConnectorHint": "Google Drive, S3",
@@ -16778,7 +16779,7 @@
     "showKey": "Key’i göster",
     "shownNextPickerWhich": "Seçicinin yanında gösterilir: hangi hesap olduğu, kime ait olduğu ve sonraki kişinin bilmesi gereken diğer bilgiler.",
     "storeSecret": "Key’i sakla",
-    "storedOrganizationAposS": "Bu kuruluşun vault’unda şifrelenerek saklanır ve bir daha gösterilmez.",
+    "storedOrganizationAposS": "Şifreli saklanır, bir daha gösterilmez.",
     "storingNeedsPermission": "Key saklamak için sizde olmayan bir izin gerekir. Bu kuruluşun vault’unu yönetebilen birinin eklemesi gerekir.",
     "usedBy": "Kullanan",
     "visibilityOrg": "Kuruluş",
@@ -17305,8 +17306,6 @@
     "organization": "Kuruluş için",
     "openBuilder": "Agent Builder’da aç",
     "suggestions": {
-      "title": "Otomatik öneriler",
-      "description": "AgenticOS’un senin için otomatik öneriler hazırlayıp hazırlamayacağını seç. Önerileri Gelen Kutusunda incele ve kapattıklarını geri getir.",
       "forMe": "Bana yönelik gece önerileri",
       "orgOff": "Kuruluşunuzda gece önerileri kapalı olduğundan henüz öneri oluşturulmadı.",
       "turnedOn": "Gece önerileri sizin için açıldı",

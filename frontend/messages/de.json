@@ -3855,9 +3855,6 @@
       "refused": "Abgelehnt: {action}"
     },
     "notes": {
-      "label": "Über diesen Chat",
-      "read": "Gelesene Dateien",
-      "made": "In diesem Chat erstellt",
       "all": "Alle {count} Quellen"
     },
     "answerComing": "Antwortet",
@@ -5651,7 +5648,9 @@
       "pausedCount": "Pausiert {count}",
       "refusedCount": "Abgelehnt {count}",
       "untitled": "Chat {id}",
-      "unreachable": "Der Server ist nicht erreichbar. Angezeigt wird die auf diesem Gerät um {time} gespeicherte Kopie."
+      "unreachable": "Der Server ist nicht erreichbar. Angezeigt wird die auf diesem Gerät um {time} gespeicherte Kopie.",
+      "reconnecting": "Du bist offline. Wir verbinden uns erneut.",
+      "back": "Wieder online."
     },
     "staleRead": "Ein Teil dieser Seite wird nicht mehr aktualisiert und ist möglicherweise veraltet. {reason}",
     "install": {
@@ -7053,7 +7052,7 @@
       },
       "chat-workspace-tabs": {
         "title": "Ein Arbeitsbereich neben deinem Chat",
-        "body": "Wechsle hier zwischen Visualisierungen, Browser und Dateien. Die ausgewählte Seite und Datei bleiben beim Wechsel der Tabs geöffnet. Schließe den Arbeitsbereich, um zum Gespräch zurückzukehren."
+        "body": "Wer antwortet, sein Browser und Computer, die gelesenen Quellen und alle Dateien in einem Panel. Öffne eines davon und geh mit dem Pfeil zurück. Schließe das Panel, um zum Gespräch zurückzukehren."
       },
       "chat-visual-workspace": {
         "title": "Eine Seite neben dem Chat",
@@ -12604,7 +12603,6 @@
     "noteOptional": "Notiz (optional)",
     "onlyMe": "Nur ich",
     "openVault": "Vault öffnen",
-    "openVault2": "Vault öffnen",
     "pasteHere": "Hier einfügen",
     "purposeConnector": "Dokumentquelle",
     "purposeConnectorHint": "Google Drive, S3",
@@ -12628,7 +12626,7 @@
     "showKey": "Schlüssel anzeigen",
     "shownNextPickerWhich": "Wird neben der Auswahl angezeigt – welches Konto das ist, wem es gehört, was die nächste Person sonst braucht.",
     "storeSecret": "Schlüssel speichern",
-    "storedOrganizationAposS": "Im Vault dieser Organisation gespeichert, verschlüsselt, und nie wieder angezeigt.",
+    "storedOrganizationAposS": "Verschlüsselt gespeichert, nie wieder angezeigt.",
     "storingNeedsPermission": "Einen Schlüssel zu speichern braucht eine Berechtigung, die Sie nicht haben. Jemand, der den Vault dieser Organisation verwalten darf, muss ihn hinzufügen.",
     "usedBy": "Verwendet von",
     "visibilityOrg": "Organisation",
@@ -16645,8 +16643,6 @@
     "organization": "Für die Organisation",
     "openBuilder": "Im Agent Builder öffnen",
     "suggestions": {
-      "title": "Automatische Vorschläge",
-      "description": "Wähle, ob AgenticOS automatische Vorschläge für dich erstellt. Prüfe Vorschläge und stelle verworfene Einträge im Inbox wieder her.",
       "forMe": "Nächtliche Vorschläge für mich",
       "orgOff": "Ihre Organisation hat nächtliche Vorschläge ausgeschaltet, daher entstehen noch keine.",
       "turnedOn": "Nächtliche Vorschläge sind für Sie an",

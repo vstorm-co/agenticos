@@ -1,8 +1,8 @@
 "use client";
 
-import { useEffect, useEffectEvent, useRef, useState } from "react";
+import { useEffect, useEffectEvent, useRef } from "react";
 import { createPortal } from "react-dom";
-import { FolderOpen } from "lucide-react";
+import { PanelRight } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui";
 import { useConversationEnvironments } from "@/hooks/use-conversation-environments";
@@ -45,8 +45,6 @@ export function ConversationEnvironments({
   const controls = useTranslations("chat.controls");
   const workspace = useRequiredChatWorkspace();
   const trigger = useRef<HTMLButtonElement>(null);
-  const [opening, setOpening] = useState(false);
-  const [failed, setFailed] = useState(false);
   const selected = workspace.environment;
   const visible =
     selected !== null && workspace.activePanel === selected && panels.includes(selected);
@@ -57,7 +55,7 @@ export function ConversationEnvironments({
   const environments = useConversationEnvironments(
     conversationId,
     agentId,
-    opening || visible || browserActive,
+    visible || browserActive,
     target,
   );
   const { refresh } = environments;
@@ -174,46 +172,9 @@ export function ConversationEnvironments({
     refresh,
   ]);
 
-  async function openWorkspace() {
-    if (workspace.activePanel !== null) {
-      workspace.close();
-      return;
-    }
-    const last = workspace.activePanel ?? workspace.lastPanel;
-    if (
-      last === "files" ||
-      (last === "apps" && !!workspace.selectedApp) ||
-      (last === "visuals" && workspace.selection !== null) ||
-      ((last === "browser" || last === "desktop") &&
-        (panels.includes(last) || (last === "browser" && workspace.browserId !== null)))
-    ) {
-      workspace.openPanel(last, trigger.current);
-      return;
-    }
-    if (workspace.browserId !== null) {
-      workspace.openPanel("browser", trigger.current);
-      return;
-    }
-    setOpening(true);
-    setFailed(false);
-    try {
-      const result = await refresh();
-      if (result === null) return; // The query's actor/organization/selection fence changed.
-      if (result.error) throw result.error;
-      const ready = result.data?.items.find(
-        (item) =>
-          panels.includes(item.kind) && (item.state === "ready" || item.state === "starting"),
-      );
-      if (ready) workspace.openEnvironment(ready.kind, trigger.current);
-      else workspace.openPanel("files", trigger.current);
-    } catch {
-      setFailed(true);
-      const fallback = panels[0];
-      if (fallback) workspace.openEnvironment(fallback, trigger.current);
-      else workspace.openPanel("files", trigger.current);
-    } finally {
-      setOpening(false);
-    }
+  function toggleWorkspace() {
+    if (workspace.activePanel !== null) workspace.close();
+    else workspace.openPanel("files", trigger.current);
   }
 
   return (
@@ -234,15 +195,13 @@ export function ConversationEnvironments({
               }
               data-tour="chat-workspace-open"
               className="touch-hit size-8 shrink-0"
-              disabled={conversationId === null || !hasMessages || opening}
-              loading={opening}
-              aria-busy={opening}
+              disabled={conversationId === null || !hasMessages}
               aria-expanded={workspace.activePanel !== null}
               onClick={() => {
-                if (conversationId !== null && hasMessages) void openWorkspace();
+                if (conversationId !== null && hasMessages) toggleWorkspace();
               }}
             >
-              <FolderOpen className="size-4" aria-hidden />
+              <PanelRight className="size-4" aria-hidden />
             </Button>
           </span>,
           buttonSlot,
@@ -252,17 +211,10 @@ export function ConversationEnvironments({
         const active = visible && selected === kind;
         return (
           <ChatWorkspaceFrame key={kind} panel={kind} environment>
-            {failed || environments.error ? (
+            {environments.error ? (
               <div role="alert" className="space-y-3 p-4 text-sm">
                 <p>{status("loadFailed")}</p>
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={() => {
-                    setFailed(false);
-                    void environments.refresh();
-                  }}
-                >
+                <Button variant="outline" size="sm" onClick={() => void environments.refresh()}>
                   {common("retry")}
                 </Button>
               </div>

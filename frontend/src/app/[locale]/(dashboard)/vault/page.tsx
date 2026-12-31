@@ -233,6 +233,7 @@ export default function VaultPage() {
       {/* Made again when a grant comes back from Dropbox, so the dialog starts from what
           was typed before leaving; opened on arrival and kept open while the person works in it. */}
       <AddSecretDialog
+        asksName
         key={`${hold.generation}:${failureCount}`}
         open={canCreate && secretOpen}
         onOpenChange={(open) => {

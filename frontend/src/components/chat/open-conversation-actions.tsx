@@ -179,7 +179,7 @@ export function OpenConversationActions({
           }}
         >
           {BOARD_COLUMNS.map((column) => (
-            <DropdownMenuRadioItem key={column} value={column} indicator="check">
+            <DropdownMenuRadioItem key={column} value={column}>
               <WorkStatusIcon status={column === "none" ? null : column} />
               {t(`workStatus.${column}`)}
             </DropdownMenuRadioItem>

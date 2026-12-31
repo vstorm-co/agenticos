@@ -30,5 +30,12 @@ it("is not pleased with an answer read back, nor with one that failed", () => {
   expect(show({}).result.current).toBeUndefined();
   const { result, rerender } = show({ isStreaming: true });
   rerender(answer({ runFailed: true }));
-  expect(result.current).toBe("stopped");
+  expect(result.current).toBe("failed");
+});
+
+it("looks for a signal while its answer waits for the network", () => {
+  vi.spyOn(navigator, "onLine", "get").mockReturnValue(false);
+  expect(show({ isStreaming: true }).result.current).toBe("offline");
+  expect(show({}).result.current).toBeUndefined();
+  vi.restoreAllMocks();
 });

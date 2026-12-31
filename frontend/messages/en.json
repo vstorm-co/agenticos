@@ -3867,9 +3867,6 @@
       "refused": "Rejected: {action}"
     },
     "notes": {
-      "label": "About this chat",
-      "read": "Files it read",
-      "made": "Made in this chat",
       "all": "All {count} sources"
     },
     "answerComing": "Answering",
@@ -5695,7 +5692,9 @@
       "pausedCount": "Paused {count}",
       "refusedCount": "Refused {count}",
       "untitled": "Chat {id}",
-      "unreachable": "Can't reach the server. Showing what was saved on this device at {time}."
+      "unreachable": "Can't reach the server. Showing what was saved on this device at {time}.",
+      "reconnecting": "You're offline. Trying to reconnect.",
+      "back": "Back online."
     },
     "staleRead": "Part of this page stopped updating and may be out of date. {reason}",
     "install": {
@@ -7218,7 +7217,7 @@
       },
       "chat-workspace-tabs": {
         "title": "One workspace beside your chat",
-        "body": "Switch between Visuals, Browser and Files here. Your selected page and file stay open when you change tabs. Close the workspace to return to the conversation."
+        "body": "Who answers, its browser and computer, the sources it read and every file, in one panel. Open any of them and go back with the arrow. Close the panel to return to the conversation."
       },
       "chat-visual-workspace": {
         "title": "A page beside your chat",
@@ -12786,7 +12785,6 @@
     "noteOptional": "Note (optional)",
     "onlyMe": "Only me",
     "openVault": "Open the Vault",
-    "openVault2": "Open the Vault",
     "pasteHere": "Paste it here",
     "purposeConnector": "Document source",
     "purposeConnectorHint": "Google Drive, S3",
@@ -12810,7 +12808,7 @@
     "showKey": "Show key",
     "shownNextPickerWhich": "Shown next to the picker - which account this is, whose it is, anything the next person needs.",
     "storeSecret": "Store key",
-    "storedOrganizationAposS": "Stored in this organization's vault, encrypted, and never shown again.",
+    "storedOrganizationAposS": "Stored encrypted, never shown again.",
     "storingNeedsPermission": "Storing a key needs a permission you do not hold. Somebody who can manage this organization's vault has to add it.",
     "usedBy": "Used by",
     "visibilityOrg": "Organization",
@@ -17025,8 +17023,6 @@
     "organization": "For the organization",
     "openBuilder": "Open in Agent Builder",
     "suggestions": {
-      "title": "Automatic suggestions",
-      "description": "Choose whether AgenticOS prepares automatic suggestions for you. Review suggestions and restore dismissed items in Inbox.",
       "forMe": "Nightly suggestions for me",
       "orgOff": "Your organization has nightly suggestions off, so none are made yet.",
       "turnedOn": "Nightly suggestions are on for you",

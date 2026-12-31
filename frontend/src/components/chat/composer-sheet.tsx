@@ -224,18 +224,13 @@ export function ComposerSheet({
         <DropdownMenuTrigger asChild>
           {trigger("relative hidden h-9 w-9 shrink-0 data-[state=open]:bg-accent md:inline-flex")}
         </DropdownMenuTrigger>
-        <DropdownMenuContent
-          align="start"
-          side="top"
-          sideOffset={8}
-          className="w-80 rounded-xl p-1.5"
-        >
+        <DropdownMenuContent align="start" side="top" sideOffset={8} className="w-80">
           {actions.map((action) => (
             <DropdownMenuItem
               key={action.key}
               onSelect={action.run}
               disabled={action.disabled}
-              className="items-start gap-3 rounded-lg px-3 py-2"
+              className="items-start"
             >
               <action.icon className="text-muted-foreground mt-0.5 size-4 shrink-0" aria-hidden />
               <span className="min-w-0">

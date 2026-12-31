@@ -12,6 +12,7 @@ import { usePermissions } from "@/hooks/use-permissions";
 import { useSecretPurposes, useSecrets } from "@/hooks/use-secrets";
 import { fieldProblems, getErrorMessage } from "@/lib/api-error";
 import { runsAgents } from "@/lib/model-profiles";
+import { storeUnderFreeName } from "@/lib/secret-name";
 import { cn } from "@/lib/utils";
 import { suggestedModel } from "@/lib/suggested-model";
 import { Perm } from "@/types/permissions";
@@ -122,10 +123,9 @@ export function KeyStep({
       await rotate.mutateAsync({ id: stored, value: secret });
       return stored;
     }
-    const taken = new Set(secrets.map((entry) => entry.name));
-    let name: string = provider.name;
-    for (let index = 2; taken.has(name); index++) name = `${provider.name} (${index})`;
-    const { id: created } = await create.mutateAsync({ name, value: secret, purpose: provider.id });
+    const { id: created } = await storeUnderFreeName(provider.name, (name) =>
+      create.mutateAsync({ name, value: secret, purpose: provider.id }),
+    );
     setStored(created);
     return created;
   };

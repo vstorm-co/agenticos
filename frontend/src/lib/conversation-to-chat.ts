@@ -307,6 +307,7 @@ export function conversationMessageToChatMessage(msg: RawMessage): ChatMessage {
     runFailed: ["failed", "budget_exceeded", "guardrail_blocked", "loop_stopped"].includes(
       msg.run_status ?? "",
     ),
+    runOverBudget: msg.run_status === "budget_exceeded" || undefined,
     runStepNames: msg.run_step_names?.length ? msg.run_step_names : undefined,
     runError: msg.run_status === "failed" ? (msg.run_error ?? undefined) : undefined,
     runWaitingReason:

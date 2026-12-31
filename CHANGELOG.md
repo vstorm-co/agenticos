@@ -134,6 +134,22 @@ Two things are versioned separately from this file and worth knowing about:
 
 ### Changed
 
+- An agent's face says what is going on: it reads, writes and works as it does, and
+  looks different when a run failed, is tried again, was stopped, lost its connection,
+  waits for an approval, spent its budget or has just finished. The "page not found"
+  screens have one too, and the line about a lost connection says when it is back.
+- Adding a key where it is needed no longer asks for its name: the key is called after
+  its service, and a second one gets a number. The Vault still asks.
+- What an agent says between its steps stays on the screen while it works, one under
+  another, and folds into one line with the steps once the answer comes.
+- Lists to pick from look like the **+** menu everywhere: the agent and approval
+  pickers, people, models, time zones, tasks and column menus. The chat's **⋯** button
+  is off when it has nothing to show, and the model window stands still between its tabs.
+- What stands beside a chat or a room is one panel with one header: who answers on top,
+  then its browser, computer, sources and files, a section under another instead of
+  tabs. It no longer opens by itself when an answer ends.
+- The dashboard's period stays where it is between the organization's and a group's
+  view. **Inbox preferences** is one switch.
 - The **+** menu of a chat and of a room lists the agent's skills, connections and
   knowledge, each to search and put in the message, and the services you have not
   connected yet. The chat's **⋯** menu is a list like it, and waits for the first
@@ -162,7 +178,7 @@ Two things are versioned separately from this file and worth knowing about:
   and take a new step in their middle. A failed run puts the step that broke forward.
 - A thread and what a room keeps share one place beside the messages. The panel
   covers the thread and leads back to it, slides in, and only its content changes
-  between tabs. A thread no longer opens over the whole window.
+  after that. A thread no longer opens over the whole window.
 - Sending a message is one calm movement, in chats and in rooms: the conversation
   glides up with the message in it. The first message of a chat fades in where it
   stays while the composer slides down to its place.

@@ -137,6 +137,21 @@ describe("SoftChange", () => {
     expect(over()).toHaveLength(0);
   });
 
+  it("leaves a control both views have as it is, and brings in one only the next has", () => {
+    const soft = setUp();
+    const control = (id: string) =>
+      document.body.insertAdjacentHTML("beforeend", `<i id="${id}" data-soft-control></i>`);
+    control("period");
+    const first = panel([box(0, 0)]);
+    soft.pick();
+    change(soft, first, () => {
+      control("new");
+      return panel([box(0, 0)]);
+    });
+    expect(runsOf(document.getElementById("period")!)).toHaveLength(0);
+    expect(runsOf(document.getElementById("new")!)).toHaveLength(1);
+  });
+
   it("finishes the running change when another view is picked", () => {
     const soft = setUp();
     const first = panel([box(0, 0)]);

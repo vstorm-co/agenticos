@@ -278,11 +278,13 @@ export function ChatWorkspaceProvider({
   useEffect(() => {
     if (activePanel !== null) closeSources();
   }, [activePanel, closeSources]);
+  // Sources stand in the same place, so the lists on the left fold for them too.
+  const beside = activePanel !== null || sourcesOpen;
   useLayoutEffect(() => {
     if (!mainChat || !setWorkspaceOpen) return;
-    setWorkspaceOpen(activePanel !== null);
+    setWorkspaceOpen(beside);
     return () => setWorkspaceOpen(false);
-  }, [mainChat, setWorkspaceOpen, activePanel]);
+  }, [mainChat, setWorkspaceOpen, beside]);
   return (
     <Context.Provider
       value={{

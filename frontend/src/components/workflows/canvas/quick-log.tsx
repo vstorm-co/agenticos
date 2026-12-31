@@ -5,6 +5,7 @@ import { useTranslations } from "next-intl";
 import { useId, useLayoutEffect, useMemo, useRef, useState } from "react";
 
 import { Button, Checkbox, Popover, PopoverContent, PopoverTrigger } from "@/components/ui";
+import { CHOICE_ROW } from "@/components/ui/choice-panel";
 import { cn } from "@/lib/utils";
 import { ERROR_PORT } from "@/lib/workflows/ports";
 import { firstUnknownReference } from "@/lib/workflows/quick-log";
@@ -216,7 +217,7 @@ function InsertValue({
         <Braces aria-hidden="true" className="size-3.5" />
         {t("dataSourceButton")}
       </PopoverTrigger>
-      <PopoverContent align="end" className="max-h-56 w-64 p-1">
+      <PopoverContent align="end" className="max-h-56 w-64 p-2">
         <div role="group" aria-label={t("quickLogSuggestions")}>
           {suggestions.map((suggestion) => (
             <button
@@ -226,7 +227,7 @@ function InsertValue({
                 setOpen(false);
                 onPick(suggestion);
               }}
-              className="hover:bg-accent focus-visible:bg-accent flex w-full cursor-pointer items-baseline justify-between gap-3 rounded-sm px-2 py-1 text-left text-sm outline-none"
+              className={cn(CHOICE_ROW, "cursor-pointer justify-between")}
             >
               <SuggestionLabel suggestion={suggestion} />
             </button>

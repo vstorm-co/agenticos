@@ -21,7 +21,9 @@ import { hostOf } from "@/lib/link-brands";
 
 import { MarkdownContent } from "./markdown-content";
 import { SourceMark } from "./source-mark";
-import { ChatSidePanel, ChatPanelHeader } from "./chat-side-panel";
+import { ChatPanelHeader, PanelSection } from "./chat-panel-parts";
+import { ChatSidePanel } from "./chat-side-panel";
+import { useChatWorkspace } from "./chat-workspace-context";
 
 function ScoreDot({ score }: { score: number }) {
   const t = useTranslations("chat");
@@ -61,7 +63,7 @@ function Passage({ item, highlighted }: { item: SourceItem; highlighted: boolean
       ref={ref}
       data-highlighted={highlighted || undefined}
       className={cn(
-        "flex items-start gap-2 px-3 py-3 transition-colors",
+        "flex items-start gap-3 px-4 py-3 transition-colors",
         highlighted && "bg-foreground/[0.05]",
       )}
     >
@@ -130,8 +132,8 @@ function DocumentCard({
 }) {
   const t = useTranslations("chat");
   return (
-    <section className="border-foreground/10 overflow-hidden rounded-xl border">
-      <div className="bg-foreground/[0.025] flex items-center gap-2 px-3 py-3">
+    <section className="bg-muted/50 overflow-hidden rounded-2xl">
+      <div className="flex items-center gap-3 px-4 py-3">
         <SourceMark type="rag" title={doc.title} />
         <div className="min-w-0 flex-1">
           <p className="text-foreground truncate text-sm font-medium" title={doc.title}>
@@ -151,7 +153,7 @@ function DocumentCard({
           </button>
         )}
       </div>
-      <div className="divide-foreground/8 divide-y">
+      <div className="divide-foreground/8 border-foreground/8 divide-y border-t">
         {passages.map((item, position) => (
           // By position: two searches number their passages from 1 each, so an
           // index is not unique within one answer's sources.
@@ -171,9 +173,9 @@ function WebSourceRow({ item, highlighted }: { item: SourceItem; highlighted: bo
       ref={ref}
       data-highlighted={highlighted || undefined}
       className={cn(
-        "border-foreground/10 flex items-start gap-2 rounded-xl border p-3 transition-colors",
-        highlighted && "border-foreground/30 bg-foreground/[0.04]",
-        item.url && "hover:border-foreground/25",
+        "bg-muted/50 flex items-start gap-3 rounded-2xl px-4 py-3 transition-colors",
+        highlighted && "bg-foreground/10",
+        item.url && "hover:bg-foreground/[0.07]",
       )}
     >
       <SourceMark type="web" title={item.title} url={item.url} />
@@ -228,6 +230,7 @@ export function SourcesPanel({
 }) {
   const t = useTranslations("chat");
   const { isOpen, sources, highlightedIndex, close } = useSourcesPanelStore();
+  const workspace = useChatWorkspace();
   const baseFor = useKnowledgeBaseFor();
   const previousConversation = useRef(conversationId);
   useEffect(() => {
@@ -258,25 +261,22 @@ export function SourcesPanel({
           <>
             <ChatPanelHeader
               title={
-                <>
+                <h2 className="truncate text-sm font-semibold">
                   {t("sourcesHeading")}{" "}
-                  <span className="text-muted-foreground font-normal">
-                    ({files.length + pages.length})
+                  <span className="text-muted-foreground font-normal tabular-nums">
+                    {files.length + pages.length}
                   </span>
-                </>
+                </h2>
               }
-              icon={<FileSearch className="size-4" />}
+              onBack={
+                workspace?.shared && !contained ? () => workspace.openPanel("files") : undefined
+              }
               closeLabel={t("closeSourcesPanel")}
               onClose={close}
             />
             <div className="min-h-0 flex-1 scrollbar-thin space-y-6 overflow-y-auto overscroll-contain px-4 py-4">
               {files.length > 0 && (
-                <section className="space-y-2.5">
-                  {webSources.length > 0 && (
-                    <h3 className="text-muted-foreground font-mono text-xs tracking-wider uppercase">
-                      {t("knowledgeBase")}
-                    </h3>
-                  )}
+                <PanelSection title={webSources.length > 0 ? t("knowledgeBase") : undefined}>
                   {files.map((doc) => {
                     const base = baseFor(doc.collection);
                     return (
@@ -292,16 +292,11 @@ export function SourcesPanel({
                       />
                     );
                   })}
-                </section>
+                </PanelSection>
               )}
 
               {webSources.length > 0 && (
-                <section className="space-y-2">
-                  {files.length > 0 && (
-                    <h3 className="text-muted-foreground font-mono text-xs tracking-wider uppercase">
-                      {t("web")}
-                    </h3>
-                  )}
+                <PanelSection title={files.length > 0 ? t("web") : undefined}>
                   {pages.map((page) => {
                     const passages = webSources.filter((source) => sourceKey(source) === page.key);
                     return (
@@ -330,7 +325,7 @@ export function SourcesPanel({
                       </div>
                     );
                   })}
-                </section>
+                </PanelSection>
               )}
             </div>
             {opened && <SourceViewer cited={opened} onClose={() => setOpened(null)} />}

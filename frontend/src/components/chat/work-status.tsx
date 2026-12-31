@@ -60,7 +60,7 @@ export function WorkStatusChoices({ conversation }: { conversation: Conversation
       }
     >
       {BOARD_COLUMNS.map((column) => (
-        <DropdownMenuRadioItem key={column} value={column} indicator="check">
+        <DropdownMenuRadioItem key={column} value={column}>
           <WorkStatusIcon status={column === "none" ? null : column} />
           {t(column)}
         </DropdownMenuRadioItem>

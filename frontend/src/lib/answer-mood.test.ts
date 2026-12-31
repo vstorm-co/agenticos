@@ -46,9 +46,22 @@ it("looks at the person it waits for", () => {
 });
 
 it("droops over a run that failed, and wears its plain face once done", () => {
-  expect(answerMood(answer({ isStreaming: false, runFailed: true }))).toBe("stopped");
-  expect(answerMood(answer({ isStreaming: false, runError: "Out of budget" }))).toBe("stopped");
+  expect(answerMood(answer({ isStreaming: false, runFailed: true }))).toBe("failed");
+  expect(answerMood(answer({ isStreaming: false, runError: "It broke" }))).toBe("failed");
   expect(answerMood(answer({ isStreaming: false }))).toBeUndefined();
+});
+
+it("sleeps over a spent budget, which is a pause rather than a failure", () => {
+  const spent = answer({ isStreaming: false, runFailed: true, runOverBudget: true });
+  expect(answerMood(spent)).toBe("asleep");
+});
+
+it("sits once its person stopped it", () => {
+  expect(answerMood(answer({ isStreaming: false, wasStopped: true }))).toBe("stopped");
+});
+
+it("takes a run-up when a call came back with an error and the run goes on", () => {
+  expect(answerMood(answer({ parts: calling("read_file", "error") }))).toBe("retrying");
 });
 
 it("ended with an answer only when nothing cut it short", () => {

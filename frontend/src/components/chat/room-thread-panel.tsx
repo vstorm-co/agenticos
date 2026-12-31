@@ -9,7 +9,6 @@ import {
   useRef,
   useState,
 } from "react";
-import { MessagesSquare } from "lucide-react";
 import { useTranslations } from "next-intl";
 
 import { useFollowContent } from "@/hooks/use-follow-content";
@@ -21,7 +20,8 @@ import type { ChatMessage, ChatPerson, MessageReply } from "@/types";
 import { TypingIndicator } from "./typing-indicator";
 
 import { ChatInput } from "./chat-input";
-import { ChatPanelHeader, ChatSidePanel } from "./chat-side-panel";
+import { ChatPanelHeader } from "./chat-panel-parts";
+import { ChatSidePanel } from "./chat-side-panel";
 import { useChatWorkspace } from "./chat-workspace-context";
 import { MessageList } from "./message-list";
 import { RoomThreadsContext, type RoomThreads } from "./room-threads";
@@ -150,12 +150,7 @@ export function RoomThreadPanel({
       {/* The conversation list's shade, not the card's: the room stays the brightest, the
           thread reads as the column beside it. */}
       <div ref={dropArea} className="bg-sidebar-secondary relative flex min-h-0 flex-1 flex-col">
-        <ChatPanelHeader
-          title={t("title")}
-          icon={<MessagesSquare className="size-4" />}
-          closeLabel={t("close")}
-          onClose={onClose}
-        />
+        <ChatPanelHeader title={t("title")} closeLabel={t("close")} onClose={onClose} />
         <div
           ref={scroller}
           data-thread-scroller

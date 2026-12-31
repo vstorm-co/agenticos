@@ -124,6 +124,8 @@ export interface ChatMessage {
   runFinished?: boolean;
   runStartedAt?: Date;
   runFailed?: boolean;
+  /** Refused by a spent budget: a pause until somebody raises it, not a fault. */
+  runOverBudget?: boolean;
   runStepNames?: string[];
   /** Safe run failure explanation, shown separately from the assistant's words. */
   runError?: string;

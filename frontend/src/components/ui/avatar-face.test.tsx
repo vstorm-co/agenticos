@@ -2,6 +2,7 @@ import { act, fireEvent, render } from "@testing-library/react";
 import { afterEach, describe, expect, it, onTestFinished, vi } from "vitest";
 
 import { AvatarFace } from "./avatar-face";
+import styles from "./avatar-face.module.css";
 
 const motion = vi.hoisted(() => ({ reduced: false }));
 vi.mock("@/hooks/use-reduced-motion", () => ({ useReducedMotion: () => motion.reduced }));
@@ -87,7 +88,7 @@ describe("AvatarFace", () => {
     expect(idle.querySelector("g.mo-expr")).toBeNull();
   });
 
-  it.each(["thinking", "reading", "writing", "working", "waiting"] as const)(
+  it.each(["thinking", "reading", "writing", "working", "waiting", "retrying", "offline"] as const)(
     "moves on its own while its run is %s",
     (mood) => {
       const { container } = render(<AvatarFace seed="u-1" mood={mood} />);
@@ -101,6 +102,22 @@ describe("AvatarFace", () => {
     expect(eyes("done").length).toBe(eyes().length + 1);
     const { container } = render(<AvatarFace seed="u-1" mood="done" />);
     expect(svg(container)).not.toHaveClass("mo-always");
+  });
+
+  it("plays how it failed only where that was seen, not on an answer read back", () => {
+    const { container, rerender } = render(<AvatarFace seed="u-1" mood="failed" />);
+    expect(svg(container)).not.toHaveClass(styles.seen!);
+
+    rerender(<AvatarFace seed="u-1" mood="working" />);
+    rerender(<AvatarFace seed="u-1" mood="failed" />);
+    expect(svg(container)).toHaveClass(styles.seen!);
+  });
+
+  it("closes its eyes and yawns over a spent budget, and sends for a signal offline", () => {
+    const paths = (mood?: "asleep" | "offline") =>
+      render(<AvatarFace seed="u-1" mood={mood} />).container.querySelectorAll("path").length;
+    expect(paths("asleep")).toBe(paths() + 3);
+    expect(paths("offline")).toBe(paths() + 3);
   });
 
   it("fills the circle it is put in", () => {

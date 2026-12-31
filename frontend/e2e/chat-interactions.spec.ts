@@ -737,18 +737,15 @@ test("a live App follows the text without reloading or moving a reader", async (
       document.documentElement.style.setProperty("--fullscreen-inset-top", "59px");
       document.documentElement.style.setProperty("--shell-inset-bottom", "34px");
     });
-    await expect(panel.getByRole("tablist")).toHaveAttribute("aria-orientation", "horizontal");
     await expect
       .poll(() =>
         panel.evaluate((element) => {
           const header = element.querySelector("h2")!.getBoundingClientRect();
           const preview = element.querySelector("iframe")!.getBoundingClientRect();
-          const tabs = element.querySelector("nav")!.getBoundingClientRect();
           return (
             header.top >= 59 &&
             preview.width === element.clientWidth &&
-            preview.bottom <= tabs.top + 1 &&
-            tabs.bottom <= window.innerHeight - 34
+            preview.bottom <= window.innerHeight - 34
           );
         }),
       )

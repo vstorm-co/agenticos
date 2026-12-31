@@ -3683,10 +3683,7 @@
       "threshold": "對話較長：已擱置 {count, plural, other {# 個}}較早的步驟。助理仍可在需要時查看。"
     },
     "notes": {
-      "all": "全部 {count} 個來源",
-      "label": "關於此聊天",
-      "made": "在此聊天中建立",
-      "read": "已讀取的檔案"
+      "all": "全部 {count} 個來源"
     },
     "answerComing": "正在回答",
     "newAnswer": "新回答"
@@ -5511,7 +5508,9 @@
       "pausedCount": "已暫停 {count}",
       "refusedCount": "已拒絕 {count}",
       "untitled": "聊天 {id}",
-      "unreachable": "無法連線伺服器。顯示的是此裝置在 {time} 儲存的內容。"
+      "unreachable": "無法連線伺服器。顯示的是此裝置在 {time} 儲存的內容。",
+      "reconnecting": "你已離線。正在嘗試重新連線。",
+      "back": "已恢復連線。"
     },
     "staleRead": "此頁面的部分內容已停止更新，可能已過期。{reason}",
     "install": {
@@ -6787,7 +6786,7 @@
       },
       "chat-workspace-tabs": {
         "title": "聊天旁的統一 workspace",
-        "body": "在這裡切換 Visuals、瀏覽器和檔案。切換分頁時，所選的頁面和檔案會保持開啟。關閉 workspace 即可返回對話。"
+        "body": "回答者、其瀏覽器和電腦、讀過的來源以及所有檔案，都在一個面板中。開啟任一項目，用箭頭返回。關閉面板即可返回對話。"
       },
       "chat-visual-workspace": {
         "title": "聊天旁的頁面",
@@ -12358,7 +12357,6 @@
     "noteOptional": "備註（可選）",
     "onlyMe": "僅我自己",
     "openVault": "開啟 Vault",
-    "openVault2": "開啟 Vault",
     "pasteHere": "貼上到這裡",
     "purposeConnector": "文件來源",
     "purposeConnectorHint": "Google Drive、S3",
@@ -12382,7 +12380,7 @@
     "showKey": "顯示金鑰",
     "shownNextPickerWhich": "顯示在選擇器旁：這是哪個帳戶、屬於誰，以及下一個人需要知道的任何資訊。",
     "storeSecret": "儲存金鑰",
-    "storedOrganizationAposS": "儲存在此組織的 vault 中，已加密，且不會再次顯示。",
+    "storedOrganizationAposS": "加密儲存，不會再次顯示。",
     "storingNeedsPermission": "儲存金鑰需要你沒有的權限。需要有權管理此組織 vault 的人來新增。",
     "usedBy": "使用方",
     "visibilityOrg": "組織",
@@ -16596,8 +16594,6 @@
     "organization": "面向組織",
     "openBuilder": "在 Agent Builder 中開啟",
     "suggestions": {
-      "title": "自動建議",
-      "description": "選擇 AgenticOS 是否為你準備自動建議。請在收件匣中檢視建議並恢復已忽略的專案。",
       "forMe": "每晚為我產生建議",
       "orgOff": "你的組織已關閉每晚建議，因此暫時不會產生建議。",
       "turnedOn": "已為你開啟每晚建議",

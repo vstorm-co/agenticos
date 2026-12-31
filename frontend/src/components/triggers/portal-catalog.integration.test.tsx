@@ -557,7 +557,9 @@ describe("PortalCatalog", () => {
     );
 
     const dialog = within(await screen.findByRole("dialog", { name: /add a key/i }));
-    expect(dialog.getByDisplayValue("GitHub OAuth App")).toBeInTheDocument();
+    expect(dialog.getByRole("combobox", { name: /service/i })).toHaveTextContent(
+      "GitHub OAuth App",
+    );
   });
 
   it("asks for the credential the card's own portal spends", async () => {
@@ -574,7 +576,9 @@ describe("PortalCatalog", () => {
     );
 
     const dialog = within(await screen.findByRole("dialog", { name: /add a key/i }));
-    expect(dialog.getByDisplayValue("Google OAuth client")).toBeInTheDocument();
+    expect(dialog.getByRole("combobox", { name: /service/i })).toHaveTextContent(
+      "Google OAuth client",
+    );
   });
 
   it("does not tell a caller who cannot fix it", async () => {

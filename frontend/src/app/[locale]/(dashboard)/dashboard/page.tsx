@@ -327,7 +327,7 @@ export default function DashboardPage() {
     </Button>
   );
   const periodMenu = timed ? (
-    <div data-soft-title>
+    <div data-soft-control>
       <PeriodControl period={period} onChange={changePeriod} variant="menu" />
     </div>
   ) : null;

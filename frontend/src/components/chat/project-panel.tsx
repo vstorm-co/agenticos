@@ -13,7 +13,7 @@ import { useProjects } from "@/hooks/use-projects";
 import { getErrorMessage } from "@/lib/api-error";
 import { Perm } from "@/types/permissions";
 import type { Project } from "@/types/projects";
-import { CHOICE_ROW, ChoicePanel } from "./choice-panel";
+import { CHOICE_ROW, ChoicePanel } from "@/components/ui/choice-panel";
 
 /**
  * The projects a new chat can start in, beside the `+` menu's row: found, picked

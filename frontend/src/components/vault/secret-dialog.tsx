@@ -21,6 +21,7 @@ import type { DropboxOutcome } from "@/lib/dropbox-outcome";
 import { ProviderIcon } from "@/components/vault/provider-icon";
 import { ProviderRow } from "@/components/vault/provider-row";
 import { useChatGPTSignIn, useSecretPurposes } from "@/hooks";
+import { storeUnderFreeName } from "@/lib/secret-name";
 import { cn } from "@/lib/utils";
 
 import {
@@ -144,6 +145,12 @@ interface AddSecretDialogProps {
     visibility?: SecretVisibility;
     value?: Record<string, unknown>;
   };
+  /**
+   * Asks what to call the secret: the vault page, where a list is being kept. A
+   * dialog opened from the form that needs the key names it after its service, and
+   * numbers it when that name is taken.
+   */
+  asksName?: boolean;
   /** Constrain credentials used by an organization-owned background integration. */
   fixedVisibility?: SecretVisibility;
   /**
@@ -197,6 +204,7 @@ export function AddSecretDialog({
   purposeId,
   kind: fixedKind,
   initial,
+  asksName = false,
   fixedVisibility,
   dropboxHold,
   dropboxFailure,
@@ -267,8 +275,15 @@ export function AddSecretDialog({
   // from OpenAI to Anthropic with the field still reading "OpenAI" leaves a key
   // named after the wrong provider, in a list people scan by name.
   const suggestedName =
-    fixedKind !== undefined || chosen === null || chosen.id === "custom" ? "" : chosen.label;
+    fixedKind !== undefined
+      ? (info?.name ?? "")
+      : chosen === null || chosen.id === "custom"
+        ? ""
+        : chosen.label;
   const shownName = name ?? suggestedName;
+  // Asked anywhere for a key that is for nothing this deployment knows, and for a
+  // sign-in, whose one-time code a second try under another name could not reuse.
+  const showsName = asksName || signsIn || (asksKind && !initial?.name);
   const complete =
     shownName.trim().length > 0 &&
     info !== null &&
@@ -393,7 +408,7 @@ export function AddSecretDialog({
             : { callback_url: callbackUrl.trim() }),
         });
       } else {
-        await onSubmit({
+        const data: NewSecret = {
           name: shownName.trim(),
           description: description.trim() || null,
           value: toSecretPayload(effectiveKind, value),
@@ -402,7 +417,10 @@ export function AddSecretDialog({
           ...(effectiveKind === "api_key" && endpointsOf(endpoints).length > 0
             ? { endpoints: endpointsOf(endpoints) }
             : {}),
-        });
+        };
+        await (showsName
+          ? onSubmit(data)
+          : storeUnderFreeName(data.name, (free) => onSubmit({ ...data, name: free })));
       }
       onOpenChange(false);
       reset();
@@ -422,7 +440,7 @@ export function AddSecretDialog({
             ...(signsIn ? ["callback_url"] : secretFieldNames(info.json_schema)),
             ...ENDPOINT_FIELDS,
           ],
-          identifiedBy: "name",
+          identifiedBy: showsName ? "name" : undefined,
         },
         tErrors,
       );
@@ -592,54 +610,58 @@ export function AddSecretDialog({
               />
             )}
 
-            <div className="grid gap-4 sm:grid-cols-2">
-              <FormField
-                label={t("name")}
-                htmlFor="secret-name"
-                error={errors.name}
-                // Full width unless the Kind select is beside it: a lone half-width
-                // input with empty space to its right reads as a field that failed
-                // to render its neighbour.
-                className={asksKind ? undefined : "sm:col-span-2"}
-              >
-                <Input
-                  value={shownName}
-                  onChange={(event) => {
-                    setAuthFailure(null);
-                    setName(event.target.value);
-                  }}
-                  placeholder={t("zendeskApiToken")}
-                  maxLength={MAX_NAME}
-                />
-              </FormField>
+            {(showsName || asksKind) && (
+              <div className="grid gap-4 sm:grid-cols-2">
+                {showsName && (
+                  <FormField
+                    label={t("name")}
+                    htmlFor="secret-name"
+                    error={errors.name}
+                    // Full width unless the Kind select is beside it: a lone half-width
+                    // input with empty space to its right reads as a field that failed
+                    // to render its neighbour.
+                    className={asksKind ? undefined : "sm:col-span-2"}
+                  >
+                    <Input
+                      value={shownName}
+                      onChange={(event) => {
+                        setAuthFailure(null);
+                        setName(event.target.value);
+                      }}
+                      placeholder={t("zendeskApiToken")}
+                      maxLength={MAX_NAME}
+                    />
+                  </FormField>
+                )}
 
-              {/* Only for `custom`: every named service declares the shape it
+                {/* Only for `custom`: every named service declares the shape it
                 takes, and asking twice is asking somebody to disagree with the
                 server. */}
-              {asksKind && (
-                <div className="space-y-2">
-                  <Label htmlFor="secret-kind">{t("kind")}</Label>
-                  <Select value={kind} onValueChange={chooseKind}>
-                    <SelectTrigger id="secret-kind">
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {/* Not a shape a custom secret can take: a ChatGPT
+                {asksKind && (
+                  <div className="space-y-2">
+                    <Label htmlFor="secret-kind">{t("kind")}</Label>
+                    <Select value={kind} onValueChange={chooseKind}>
+                      <SelectTrigger id="secret-kind">
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {/* Not a shape a custom secret can take: a ChatGPT
                         sign-in is stored by signing in, under its provider. */}
-                      {kinds
-                        .filter((entry) => !isChatGPTSignInKind(entry.kind))
-                        .map((entry) => (
-                          <SelectItem key={entry.kind} value={entry.kind}>
-                            {entry.kind === "webhook_credentials"
-                              ? t("webhookCredentials")
-                              : entry.name}
-                          </SelectItem>
-                        ))}
-                    </SelectContent>
-                  </Select>
-                </div>
-              )}
-            </div>
+                        {kinds
+                          .filter((entry) => !isChatGPTSignInKind(entry.kind))
+                          .map((entry) => (
+                            <SelectItem key={entry.kind} value={entry.kind}>
+                              {entry.kind === "webhook_credentials"
+                                ? t("webhookCredentials")
+                                : entry.name}
+                            </SelectItem>
+                          ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
+                )}
+              </div>
+            )}
 
             <div className="space-y-2">
               <Label htmlFor="secret-visibility">{t("whoCanUse")}</Label>

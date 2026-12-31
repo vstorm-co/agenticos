@@ -28,6 +28,7 @@ it("switches source views and reports download failures without dismissing the r
         file={{ name: "notes.md", path: "out/notes.md" }}
         access={origin}
         onBack={back}
+        onClose={vi.fn()}
       />
     </QueryClientProvider>,
   );
@@ -57,6 +58,7 @@ it("pages attachments by keyboard and buttons while leaving text editing keys al
           file={{ name: "notes.md", size: 3 }}
           access={origin}
           onBack={vi.fn()}
+          onClose={vi.fn()}
           navigation={{ names: ["first.md", "notes.md", "last.md"], index, onSelect: select }}
         />
       </QueryClientProvider>

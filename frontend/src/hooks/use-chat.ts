@@ -2163,6 +2163,7 @@ export function useChat(options: UseChatOptions = {}) {
               ...msg,
               isStreaming: false,
               runFailed: true,
+              runOverBudget: budget !== undefined || undefined,
               runError: message || t("unknownError"),
             }));
             abandonOpenCalls(id);

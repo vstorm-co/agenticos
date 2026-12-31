@@ -3867,9 +3867,6 @@
       "refused": "Rifiutato: {action}"
     },
     "notes": {
-      "label": "Su questa chat",
-      "read": "File letti",
-      "made": "Creati in questa chat",
       "all": "Tutte le {count} fonti"
     },
     "answerComing": "Sta rispondendo",
@@ -5695,7 +5692,9 @@
       "pausedCount": "In pausa {count}",
       "refusedCount": "Rifiutati {count}",
       "untitled": "Chat {id}",
-      "unreachable": "Impossibile raggiungere il server. Stai vedendo ciò che è stato salvato su questo dispositivo alle {time}."
+      "unreachable": "Impossibile raggiungere il server. Stai vedendo ciò che è stato salvato su questo dispositivo alle {time}.",
+      "reconnecting": "Sei offline. Tentativo di riconnessione.",
+      "back": "Di nuovo online."
     },
     "staleRead": "Una parte di questa pagina non si aggiorna più e potrebbe non essere attuale. {reason}",
     "install": {
@@ -6987,7 +6986,7 @@
       },
       "chat-workspace-tabs": {
         "title": "Un unico workspace accanto alla chat",
-        "body": "Passa qui tra Elementi visivi, Browser e File. La pagina e il file selezionati restano aperti quando cambi scheda. Chiudi il workspace per tornare alla conversazione."
+        "body": "Chi risponde, il suo browser e computer, le fonti lette e tutti i file, in un solo pannello. Apri uno di questi elementi e torna indietro con la freccia. Chiudi il pannello per tornare alla conversazione."
       },
       "chat-visual-workspace": {
         "title": "Una pagina accanto alla chat",
@@ -12555,7 +12554,6 @@
     "noteOptional": "Nota (facoltativa)",
     "onlyMe": "Solo io",
     "openVault": "Apri il Vault",
-    "openVault2": "Apri il Vault",
     "pasteHere": "Incolla qui",
     "purposeConnector": "Origine documenti",
     "purposeConnectorHint": "Google Drive, S3",
@@ -12579,7 +12577,7 @@
     "showKey": "Mostra chiave",
     "shownNextPickerWhich": "Mostrato accanto al selettore: di quale account si tratta, a chi appartiene e tutto ciò che serve a chi lo userà dopo.",
     "storeSecret": "Salva chiave",
-    "storedOrganizationAposS": "Salvata nel vault di questa organizzazione, crittografata e mai più mostrata.",
+    "storedOrganizationAposS": "Salvata crittografata, mai più mostrata.",
     "storingNeedsPermission": "Per salvare una chiave serve un'autorizzazione che non hai. Deve aggiungerla qualcuno che può gestire il vault di questa organizzazione.",
     "usedBy": "Usato da",
     "visibilityOrg": "Organizzazione",
@@ -16793,8 +16791,6 @@
     "organization": "Per l'organizzazione",
     "openBuilder": "Apri nell'Agent Builder",
     "suggestions": {
-      "title": "Suggerimenti automatici",
-      "description": "Scegli se AgenticOS deve preparare suggerimenti automatici per te. Esamina i suggerimenti e ripristina quelli ignorati nella sezione In arrivo.",
       "forMe": "Suggerimenti notturni per me",
       "orgOff": "La tua organizzazione ha disattivato i suggerimenti notturni, quindi al momento non ne viene generato nessuno.",
       "turnedOn": "I suggerimenti notturni sono attivi per te",

@@ -35,12 +35,12 @@ it("shares width, resize choice and containment across Browser, Desktop and File
     </ChatWorkspaceProvider>,
   );
   await userEvent.click(screen.getByRole("button", { name: "Open Browser" }));
-  const browser = screen.getByRole("tabpanel", { name: "Browser" });
+  const browser = screen.getByRole("complementary", { name: "Browser" });
   expect(browser).toHaveStyle({ "--browser-panel-width": "55%" });
   fireEvent.keyDown(screen.getByRole("separator"), { key: "ArrowLeft" });
   for (const name of ["Desktop", "Files", "Browser"]) {
     await userEvent.click(screen.getByRole("button", { name: `Open ${name}` }));
-    const panel = screen.getByRole("tabpanel", { name });
+    const panel = screen.getByRole("complementary", { name });
     expect(panel).toHaveStyle({ "--browser-panel-width": "57%" });
     expect(panel).toHaveClass("fixed", "md:absolute", "@min-[880px]/browser-layout:relative");
     expect(screen.getByRole("separator")).toHaveAttribute("aria-valuenow", "57");
@@ -48,7 +48,7 @@ it("shares width, resize choice and containment across Browser, Desktop and File
   }
   await userEvent.click(screen.getByRole("button", { name: "Close panel" }));
   await userEvent.click(screen.getByRole("button", { name: "Open Files" }));
-  expect(screen.getByRole("tabpanel", { name: "Files" })).toHaveStyle({
+  expect(screen.getByRole("complementary", { name: "Files" })).toHaveStyle({
     "--browser-panel-width": "57%",
   });
   expect(useSidebarStore.getState().isCollapsed).toBe(navigation);

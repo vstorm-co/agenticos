@@ -176,7 +176,7 @@ it("keeps workspace disabled until a message has created the conversation", asyn
   view.rerender(<Harness conversation="chat" />);
   expect(screen.getByRole("button", { name: "Open workspace" })).toBeEnabled();
   await userEvent.click(screen.getByRole("button", { name: "Open workspace" }));
-  expect(api.refresh).toHaveBeenCalledOnce();
+  expect(screen.getByTestId("routing")).toHaveTextContent("files:activity");
   expect(api.start).not.toHaveBeenCalled();
 });
 it("does not open an existing conversation whose first message has not been sent", async () => {
@@ -197,7 +197,7 @@ it("reports read failure and refreshes without provisioning", async () => {
   await act(async () => {});
   expect(screen.getByRole("alert")).toHaveTextContent("Could not load");
   await userEvent.click(screen.getByRole("button", { name: "Retry" }));
-  expect(api.refresh).toHaveBeenCalledTimes(2);
+  expect(api.refresh).toHaveBeenCalledOnce();
   expect(api.start).not.toHaveBeenCalled();
 });
 
@@ -208,7 +208,7 @@ it("can end, refresh and remember the selected desktop through its own address",
   await userEvent.click(screen.getByRole("button", { name: "End test environment" }));
   expect(api.end).toHaveBeenCalledWith({ conversation: "chat", agent, kind: "desktop" });
   await userEvent.click(screen.getByRole("button", { name: "Refresh test state" }));
-  expect(api.refresh).toHaveBeenCalledTimes(2);
+  expect(api.refresh).toHaveBeenCalledOnce();
   await userEvent.click(screen.getByRole("button", { name: "Receive test state" }));
   expect(api.remember).toHaveBeenCalledWith({ ...environment, kind: "desktop" });
 });
@@ -521,28 +521,6 @@ it("keeps sources open when a desktop becomes ready in the background", async ()
   expect(api.start).not.toHaveBeenCalled();
 });
 
-it("opens the live pane in one click and restores that last tab after hiding it", async () => {
-  api.items = [environment, { ...environment, kind: "desktop", id: ownedId, state: "ready" }];
-  render(<Harness />);
-  await userEvent.click(screen.getByRole("button", { name: "Open workspace" }));
-  await waitFor(() => expect(screen.getByTestId("routing")).toHaveTextContent("desktop:desktop"));
-  expect(screen.queryByRole("menu")).not.toBeInTheDocument();
-  expect(api.start).not.toHaveBeenCalled();
-  await userEvent.click(screen.getAllByRole("button", { name: "Close workspace" })[0]!);
-  await userEvent.click(screen.getByRole("button", { name: "Open workspace" }));
-  expect(screen.getByTestId("routing")).toHaveTextContent("desktop:desktop");
-  expect(api.refresh).toHaveBeenCalledOnce();
-});
-
-it("opens Files on a read error when the agent has no Browser or Desktop capability", async () => {
-  vi.mocked(api.refresh).mockResolvedValue({ data: undefined, error: new Error("Offline") });
-  render(<Harness availablePanels={[]} />);
-  await userEvent.click(screen.getByRole("button", { name: "Open workspace" }));
-  await waitFor(() => expect(screen.getByTestId("routing")).toHaveTextContent("files:activity"));
-  expect(lifetime.mounts).toEqual([]);
-  expect(api.start).not.toHaveBeenCalled();
-});
-
 it("keeps the empty Files-only workspace disabled", async () => {
   render(<Harness conversation={null} availablePanels={[]} />);
   await userEvent.click(screen.getByRole("button", { name: "Open workspace" }));
@@ -671,7 +649,7 @@ it("routes a fast legacy call when the tool and frame arrive in the same render"
   expect(api.start).not.toHaveBeenCalled();
 });
 
-it("toggles the whole workspace from the composer and reopens its last tab", async () => {
+it("opens on the list of everything, whatever was open last", async () => {
   render(<Harness />);
   const folder = screen.getByRole("button", { name: "Open workspace" });
   expect(folder).toHaveAttribute("aria-expanded", "false");
@@ -684,7 +662,7 @@ it("toggles the whole workspace from the composer and reopens its last tab", asy
   expect(screen.getByTestId("routing")).toHaveTextContent(":desktop");
   await userEvent.click(folder);
   expect(folder).toHaveAttribute("aria-expanded", "true");
-  expect(screen.getByTestId("routing")).toHaveTextContent("desktop:desktop");
+  expect(screen.getByTestId("routing")).toHaveTextContent("files:desktop");
   expect(api.start).not.toHaveBeenCalled();
 });
 
@@ -703,37 +681,6 @@ it("forgets the last toggled panel when the conversation changes", async () => {
   expect(api.start).not.toHaveBeenCalled();
 });
 
-it("restores an automatically opened legacy browser without provisioning or reading readiness", async () => {
-  useBrowserPanelStore.getState().open("existing-browser-call", true);
-  render(<Harness availablePanels={[]} />);
-  expect(screen.getByTestId("routing")).toHaveTextContent("browser:activity");
-  await userEvent.click(screen.getAllByRole("button", { name: "Close workspace" })[0]!);
-  expect(screen.getByTestId("routing")).toHaveTextContent(":activity");
-  vi.mocked(api.refresh).mockClear();
-  await userEvent.click(screen.getByRole("button", { name: "Open workspace" }));
-  expect(screen.getByTestId("routing")).toHaveTextContent("browser:activity");
-  expect(api.refresh).not.toHaveBeenCalled();
-  expect(api.start).not.toHaveBeenCalled();
-  expect(api.end).not.toHaveBeenCalled();
-});
-
-it("keeps Files reachable after readiness fails for an agent with no live environments", async () => {
-  vi.mocked(api.refresh).mockRejectedValueOnce(new Error("offline"));
-  render(<Harness availablePanels={[]} />);
-  await userEvent.click(screen.getByRole("button", { name: "Open workspace" }));
-  expect(screen.getByTestId("routing")).toHaveTextContent("files:activity");
-  expect(api.start).not.toHaveBeenCalled();
-});
-
-it("ignores readiness whose identity fence expired during opening", async () => {
-  vi.mocked(api.refresh).mockResolvedValueOnce(null);
-  render(<Harness />);
-  await userEvent.click(screen.getByRole("button", { name: "Open workspace" }));
-  expect(screen.getByTestId("routing")).toHaveTextContent(":activity");
-  expect(screen.getByRole("button", { name: "Open workspace" })).toBeEnabled();
-  expect(api.start).not.toHaveBeenCalled();
-});
-
 it("does not replay a settled legacy activity over a later manual pane selection", async () => {
   useAuthStore.setState({
     user: { id: "actor", email: "actor@example.com", is_active: true, created_at: "2026-11-20" },
@@ -748,16 +695,4 @@ it("does not replay a settled legacy activity over a later manual pane selection
   view.rerender(<Harness liveActivity={{ ...cue, settled: true }} />);
   expect(screen.getByTestId("routing")).toHaveTextContent("desktop:desktop");
   expect(useBrowserPanelStore.getState().openRequest).toBe(request);
-});
-
-it("keeps a visible browser error surface and offers Retry when readiness fails", async () => {
-  vi.mocked(api.refresh).mockRejectedValueOnce(new Error("offline"));
-  render(<Harness />);
-  await userEvent.click(screen.getByRole("button", { name: "Open workspace" }));
-  expect(screen.getByTestId("routing")).toHaveTextContent("browser:browser");
-  expect(screen.getByRole("alert")).toBeVisible();
-  await userEvent.click(screen.getByRole("button", { name: "Retry" }));
-  expect(api.refresh).toHaveBeenCalledTimes(2);
-  expect(api.start).not.toHaveBeenCalled();
-  expect(screen.queryByRole("alert")).toBeNull();
 });

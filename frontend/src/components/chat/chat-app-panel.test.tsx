@@ -126,7 +126,7 @@ describe("Apps in the conversation workspace", () => {
     ]);
     expect(apps.map((a) => a.published?.version)).toEqual([2]);
     render(view([message([done(1)])]));
-    expect(screen.queryByRole("tabpanel")).toBeNull();
+    expect(screen.queryByRole("complementary")).toBeNull();
     fireEvent.click(screen.getByText("Manual"));
     expect(screen.getByText("Published v1")).toBeVisible();
   });
@@ -170,7 +170,7 @@ describe("Apps in the conversation workspace", () => {
   });
   it("opens on the first visible part, draws and then hands off to the published version", async () => {
     const ui = render(view([message([call])]));
-    expect(screen.getByRole("tabpanel", { name: "Apps" })).toBeVisible();
+    expect(screen.getByRole("complementary", { name: "Apps" })).toBeVisible();
     expect(screen.getByRole("status")).toHaveTextContent("Scribe · Writing");
     act(() =>
       useVisualStreamStore.setState({ args: { c: '{"title":"Polska","content":"# Warszawa' } }),
@@ -244,17 +244,17 @@ describe("Apps in the conversation workspace", () => {
     const ui = render(view([message([call])]));
     fireEvent.click(screen.getByRole("button", { name: "Close workspace" }));
     ui.rerender(view([message([{ ...call, status: "running" }])]));
-    expect(screen.queryByRole("tabpanel")).toBeNull();
+    expect(screen.queryByRole("complementary")).toBeNull();
     ui.rerender(view([message([{ ...call, id: "new" }])]));
-    expect(screen.getByRole("tabpanel")).toBeVisible();
+    expect(screen.getByRole("complementary")).toBeVisible();
     ui.rerender(view([message([{ ...call, id: "new", status: "unfinished" }])]));
-    expect(screen.queryByRole("tabpanel")).toBeNull();
+    expect(screen.queryByRole("complementary")).toBeNull();
   });
   it("does not present an older report as the result of a refusal", () => {
     const ui = render(view([message([done(1), call])]));
     expect(screen.getByRole("status")).toHaveTextContent("Writing");
     ui.rerender(view([message([done(1), { ...call, status: "error" }])]));
-    expect(screen.queryByRole("tabpanel")).toBeNull();
+    expect(screen.queryByRole("complementary")).toBeNull();
     fireEvent.click(screen.getByText("Manual"));
     expect(screen.getByText("Published v1")).toBeVisible();
   });
@@ -262,15 +262,15 @@ describe("Apps in the conversation workspace", () => {
     const ui = render(view([message([call, { ...call, id: "later" }])]));
     fireEvent.click(screen.getByRole("button", { name: "Close workspace" }));
     ui.rerender(view([message([call, { ...done(1), id: "later" }])]));
-    expect(screen.queryByRole("tabpanel")).toBeNull();
+    expect(screen.queryByRole("complementary")).toBeNull();
   });
   it("keeps a small chat readable and supports explicit opening and a conversation switch", () => {
     const ui = render(view([message([call], { agentId: undefined })], false));
-    expect(screen.queryByRole("tabpanel")).toBeNull();
+    expect(screen.queryByRole("complementary")).toBeNull();
     fireEvent.click(screen.getByText("Manual"));
     expect(screen.getByRole("status")).toHaveTextContent("Writing");
     ui.rerender(view([message([done(4)])], false, "another"));
-    expect(screen.queryByRole("tabpanel")).toBeNull();
+    expect(screen.queryByRole("complementary")).toBeNull();
   });
 });
 
@@ -294,7 +294,7 @@ it("keeps a compact card and a single themed preview from draft to publication",
     const trigger = screen.getByRole("button", { name: /Preview · Live preview/ });
     const region = screen.getByRole("region");
     expect(trigger).toHaveAttribute("aria-expanded", "true");
-    expect(trigger).toHaveAttribute("aria-controls", screen.getByRole("tabpanel").id);
+    expect(trigger).toHaveAttribute("aria-controls", screen.getByRole("complementary").id);
     expect(region.querySelector("[data-preview-skeleton]")).toBeNull();
     fireEvent.click(trigger);
     act(() =>
@@ -306,7 +306,7 @@ it("keeps a compact card and a single themed preview from draft to publication",
     expect(screen.queryByRole("link")).toBeNull();
     fireEvent.click(trigger);
     const draft = await screen.findByTitle<HTMLIFrameElement>("Live preview");
-    expect(screen.getByRole("tabpanel")).toContainElement(draft);
+    expect(screen.getByRole("complementary")).toContainElement(draft);
     expect(draft).toHaveStyle({ colorScheme: "dark" });
     const source = draft.srcdoc;
     const bridge = connect(draft);
@@ -339,7 +339,7 @@ it("keeps a compact card and a single themed preview from draft to publication",
       expect.stringContaining("version=v1"),
     );
     fireEvent.click(trigger);
-    expect(screen.queryByRole("tabpanel")).toBeNull();
+    expect(screen.queryByRole("complementary")).toBeNull();
   } finally {
     act(() => useThemeStore.setState({ theme: initialTheme }));
   }
@@ -355,12 +355,12 @@ it("switches between pinned cards and only offers editing and sharing on the cur
   const first = screen.getByRole("button", { name: /Preview · History · Version 1/ });
   const second = screen.getByRole("button", { name: /Preview · History · Version 2/ });
   fireEvent.click(first);
-  expect(screen.getByRole("tabpanel")).toHaveTextContent("Published v1");
+  expect(screen.getByRole("complementary")).toHaveTextContent("Published v1");
   expect(screen.queryByRole("button", { name: /Switch app/ })).toBeNull();
   expect(screen.queryByRole("link", { name: "Edit draft" })).toBeNull();
   expect(screen.queryByRole("link", { name: "Share" })).toBeNull();
   fireEvent.click(second);
-  expect(screen.getByRole("tabpanel")).toHaveTextContent("Published v2");
+  expect(screen.getByRole("complementary")).toHaveTextContent("Published v2");
   expect(first).toHaveAttribute("aria-expanded", "false");
   expect(second).toHaveAttribute("aria-expanded", "true");
   for (const [label, target] of [
@@ -372,7 +372,7 @@ it("switches between pinned cards and only offers editing and sharing on the cur
     expect(link.getAttribute("href")).toContain(target + "&returnTo=%2Fchat");
   }
   fireEvent.click(second);
-  expect(screen.queryByRole("tabpanel")).toBeNull();
+  expect(screen.queryByRole("complementary")).toBeNull();
 });
 
 it("switches Apps in place, keeping the pinned version checked and each other App listed once", async () => {
@@ -386,14 +386,14 @@ it("switches Apps in place, keeping the pinned version checked and each other Ap
   const first = screen.getByRole("button", { name: /Preview · History · Version 1/ });
   const plan = screen.getByRole("button", { name: /Preview · Sprint plan/ });
   await user.click(first);
-  const panel = screen.getByRole("tabpanel");
+  const panel = screen.getByRole("complementary");
   const trigger = within(panel).getByRole("button", { name: /Switch app/ });
   await user.click(trigger);
   expect(screen.getAllByRole("menuitemradio")).toHaveLength(2);
   expect(screen.getByRole("menuitemradio", { name: /History.*Version 1/ })).toBeChecked();
   expect(details.mock.calls.every(([id]) => id === "page")).toBe(true);
   await user.click(screen.getByRole("menuitemradio", { name: /Sprint plan/ }));
-  expect(screen.getByRole("tabpanel")).toBe(panel);
+  expect(screen.getByRole("complementary")).toBe(panel);
   expect(panel).toHaveTextContent("Published v3");
   expect(first).toHaveAttribute("aria-expanded", "false");
   expect(plan).toHaveAttribute("aria-expanded", "true");
@@ -421,7 +421,7 @@ it("selects just one App when two messages reuse a provider call id", async () =
   const first = screen.getByRole("button", { name: /Preview · First/ });
   const second = screen.getByRole("button", { name: /Preview · Second/ });
   await user.click(second);
-  const panel = within(screen.getByRole("tabpanel"));
+  const panel = within(screen.getByRole("complementary"));
   await user.click(panel.getByRole("button", { name: /Switch app/ }));
   expect(screen.getAllByRole("menuitemradio", { checked: true })).toHaveLength(1);
   await user.click(screen.getByRole("menuitemradio", { name: /First/ }));
@@ -458,7 +458,7 @@ it("restores focus to the card when another App starts while the menu has focus"
   await waitFor(() => expect(plan).toHaveFocus());
   ui.rerender(transcript([history, message([call], { id: "next" })]));
   await user.click(plan);
-  expect(screen.getByRole("tabpanel")).toHaveTextContent("Published v2");
+  expect(screen.getByRole("complementary")).toHaveTextContent("Published v2");
   await user.click(screen.getByRole("button", { name: "Close workspace" }));
   await waitFor(() => expect(opener).toHaveFocus());
 });
@@ -479,13 +479,13 @@ it("keeps a reader's selection when a parallel App publishes and clears it on a 
   await user.keyboard("{Escape}");
   expect(screen.getByText("Published v1")).toBe(preview);
   ui.rerender(view([message([done(3)])], false, "another"));
-  expect(screen.queryByRole("tabpanel")).toBeNull();
+  expect(screen.queryByRole("complementary")).toBeNull();
   await user.click(screen.getByText("Manual"));
   expect(screen.getByText("Published v3")).toBeVisible();
   expect(screen.queryByRole("button", { name: /Switch app/ })).toBeNull();
 });
 
-it("offers the same switcher on a phone and returns to chat from the labelled tab bar", async () => {
+it("offers the same switcher on a phone and returns to chat from its header", async () => {
   vi.stubGlobal("matchMedia", (query: string) => ({
     matches: query === "(max-width: 767px)",
     addEventListener: vi.fn(),
@@ -494,15 +494,12 @@ it("offers the same switcher on a phone and returns to chat from the labelled ta
   const user = userEvent.setup();
   render(view([message([done(1), done(2, "plan", "Sprint plan")])]));
   await user.click(screen.getByText("Manual"));
-  const tabs = screen.getByRole("tablist");
-  expect(tabs).toHaveAttribute("aria-orientation", "horizontal");
-  expect(within(tabs).getByRole("tab", { name: "Apps" })).toHaveTextContent("Apps");
   await user.click(screen.getByRole("button", { name: /Switch app/ }));
   expect(screen.getByRole("menu")).toHaveAttribute("data-phone-actions");
   await user.click(screen.getByRole("menuitemradio", { name: /History/ }));
   expect(screen.getByText("Published v1")).toBeVisible();
-  await user.click(screen.getByRole("button", { name: /^Chat.*Close workspace/ }));
-  expect(screen.queryByRole("tabpanel")).toBeNull();
+  await user.click(screen.getByRole("button", { name: "Close workspace" }));
+  expect(screen.queryByRole("complementary")).toBeNull();
 });
 
 it("honors discussion access, revoked grants and pending calls listed in Files", () => {

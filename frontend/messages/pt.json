@@ -3867,9 +3867,6 @@
       "refused": "Rejeitado: {action}"
     },
     "notes": {
-      "label": "Sobre esta conversa",
-      "read": "Arquivos lidos",
-      "made": "Criado nesta conversa",
       "all": "Todas as {count} fontes"
     },
     "answerComing": "A responder",
@@ -5695,7 +5692,9 @@
       "pausedCount": "Em pausa {count}",
       "refusedCount": "Recusadas {count}",
       "untitled": "Chat {id}",
-      "unreachable": "Não foi possível acessar o servidor. Exibindo o que foi salvo neste dispositivo às {time}."
+      "unreachable": "Não foi possível acessar o servidor. Exibindo o que foi salvo neste dispositivo às {time}.",
+      "reconnecting": "Está offline. A tentar ligar novamente.",
+      "back": "Novamente online."
     },
     "staleRead": "Parte desta página deixou de ser atualizada e pode estar desatualizada. {reason}",
     "install": {
@@ -7730,7 +7729,7 @@
       },
       "chat-workspace-tabs": {
         "title": "Um workspace ao lado do seu chat",
-        "body": "Alterne entre Visuais, Navegador e Arquivos aqui. A página e o arquivo selecionados permanecem abertos quando você troca de aba. Feche o workspace para voltar à conversa."
+        "body": "Quem responde, seu navegador e computador, as fontes lidas e todos os arquivos em um só painel. Abra qualquer um deles e volte com a seta. Feche o painel para voltar à conversa."
       },
       "chat-visual-workspace": {
         "title": "Uma página ao lado do seu chat",
@@ -12670,7 +12669,6 @@
     "noteOptional": "Nota (opcional)",
     "onlyMe": "Somente eu",
     "openVault": "Abrir o Vault",
-    "openVault2": "Abrir o Vault",
     "pasteHere": "Cole aqui",
     "purposeConnector": "Fonte de documentos",
     "purposeConnectorHint": "Google Drive, S3",
@@ -12694,7 +12692,7 @@
     "showKey": "Mostrar chave",
     "shownNextPickerWhich": "Exibido ao lado do seletor: qual conta é esta, de quem é, e tudo que a próxima pessoa precisar saber.",
     "storeSecret": "Armazenar chave",
-    "storedOrganizationAposS": "Armazenada no vault desta organização, criptografada e nunca mostrada novamente.",
+    "storedOrganizationAposS": "Armazenada com criptografia, nunca mais mostrada.",
     "storingNeedsPermission": "Armazenar uma chave exige uma permissão que você não tem. Alguém que possa gerenciar o vault desta organização precisa adicioná-la.",
     "usedBy": "Usado por",
     "visibilityOrg": "Organização",
@@ -16909,8 +16907,6 @@
     "organization": "Para a organização",
     "openBuilder": "Abrir no Agent Builder",
     "suggestions": {
-      "title": "Sugestões automáticas",
-      "description": "Escolha se o AgenticOS prepara sugestões automáticas para você. Revise as sugestões e restaure itens dispensados na Inbox.",
       "forMe": "Sugestões noturnas para mim",
       "orgOff": "Sua organização desativou as sugestões noturnas, então nenhuma foi feita ainda.",
       "turnedOn": "As sugestões noturnas estão ativadas para você",

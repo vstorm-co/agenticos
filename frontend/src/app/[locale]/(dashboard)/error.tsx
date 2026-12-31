@@ -27,7 +27,7 @@ export default function DashboardError({
           // looking down, but alive - it blinks, watches the pointer and hops
           // when poked, so a broken view still feels like the same product.
           <span className="mb-6 block size-24">
-            <AvatarFace seed="agenticos" mood="stopped" background={false} alive />
+            <AvatarFace seed="agenticos" mood="failed" background={false} alive />
           </span>
         }
         title={t("sectionFailed")}

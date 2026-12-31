@@ -356,6 +356,10 @@ export function ChatComposerControls({
       agentCapabilities?.some(
         (capability) => capability === "sandbox" || capability === "projects",
       ));
+  // Nothing to say yet: a chat still opening has neither its actions nor its usage.
+  const empty =
+    !hasTools &&
+    (disabled || !(conversation || onOpenWorkspace || usageSlot || harnesses.length > 0));
   const settings = (
     <>
       {hasTools && (
@@ -464,7 +468,7 @@ export function ChatComposerControls({
       aria-expanded={phone ? open : undefined}
       title={open ? undefined : t("label")}
       onClick={phone ? () => setOpen(true) : undefined}
-      disabled={disabled && !hasTools}
+      disabled={empty}
       data-chat-settings
       data-chat-settings-trigger
       data-tour="chat-settings"
@@ -502,7 +506,7 @@ export function ChatComposerControls({
     );
 
   return (
-    <Popover open={open} onOpenChange={setOpen}>
+    <Popover open={open && !empty} onOpenChange={setOpen}>
       <PopoverTrigger asChild>{trigger}</PopoverTrigger>
       <PopoverContent
         onInteractOutside={(event) => {

@@ -1,5 +1,5 @@
 ---
-source_sha: "1c482fd335a0"
+source_sha: "a94b72011198"
 ---
 
 Selektor modeli utrzymuje nagłówek, karty dostawcy i wyszukiwarkę na miejscu, a listy modeli i dostawców przewijają się niezależnie. Zmiana karty dashboardu zachowuje krótkie przejście; wejście na dashboard ani przywrócenie historii przeglądarki nie animuje całego panelu. Karuzela avatarów pozostaje dostępna także obok wgranego zdjęcia, z wyjaśnieniem, że wybór koloru dotyczy avatara pokazywanego, gdy zdjęcie jest niedostępne.
@@ -50,7 +50,7 @@ Lista rozmów w /chat startuje rozwinięta, z przyciskiem zwinięcia, nowym czat
 
 /chat startuje też z nawigacją aplikacji zwiniętą do ikon, przy każdej szerokości okna, zostawiając szerokość rozmowie. Rozwinięcie jej tutaj jest zapamiętywane tylko dla czatu; inne strony zachowują własne ustawienie.
 
-Panel roboczy jest dostępny od pierwszej wiadomości. Przycisk folderu otwiera lub zamyka panel i zapamiętuje ostatnią zakładkę. Panel można też zamknąć, wybierając aktywną zakładkę lub klikając ikonę zwijania nad zakładkami na komputerze. Jeśli w czacie dostępny jest pulpit, kliknięcie zrzutu ekranu z Computer use otwiera ten panel.
+Przycisk panelu działa od pierwszej wiadomości i otwiera lub zamyka jeden panel obok czatu. Na górze jest to, kto odpowiada, model i koszt; niżej przeglądarka, komputer, wizualizacje, aplikacje, źródła i pliki tego czatu. W pokoju panel zaczyna się od zadań, decyzji, przypiętych wiadomości i wiadomości do wysłania. Otwarta pozycja zastępuje listę, a strzałka w nagłówku wraca do niej. Panel nie otwiera się po skończonej odpowiedzi; otwiera się, gdy agent zaczyna używać przeglądarki, komputera lub aplikacji. Kliknięcie zrzutu ekranu z Computer use otwiera komputer.
 
 Kliknij kartę aplikacji w czacie, żeby otworzyć podgląd. Kliknij ponownie,
 żeby zamknąć panel. Karta pojawia się, gdy agent zaczyna pisać, i zachowuje
@@ -1923,7 +1923,7 @@ Nagłówek Chatów oferuje **Ostatnią aktywność (płaską listę)**. Łączy 
 
 Pasek Browser ma jedną ikonę sterowania z podpowiedzią i stanem wciśnięcia. Sam podgląd nie dodaje widocznej etykiety statusu. Kompaktowe linki odwiedzonych stron zawijają się razem przy lewej krawędzi, a composer trzyma Workspace obok agenta zamiast rozsuwać te kontrolki na cały wiersz.
 
-We własnym prywatnym czacie **Workspace** otwiera ostatni dostępny panel jednym kliknięciem. Jeśli wcześniej nic nie wybrano, otwiera działający Browser lub Desktop, a w przeciwnym razie Files. Browser i Desktop są dostępne, gdy wybrany opublikowany agent ma daną capability, a Ty możesz go uruchamiać. Pusty czat projektu można najpierw utworzyć bez wiadomości i bez modelu. Otwarcie panelu nie tworzy środowiska; uruchamia je jawne **Otwórz środowisko** (Open environment). Sparowane lokalne urządzenia zachowują dotychczasowe sterowanie.
+We własnym prywatnym czacie panel pokazuje Browser i Desktop nad plikami. Browser i Desktop są dostępne, gdy wybrany opublikowany agent ma daną capability, a Ty możesz go uruchamiać. Pusty czat projektu można najpierw utworzyć bez wiadomości i bez modelu. Otwarcie panelu nie tworzy środowiska; uruchamia je jawne **Otwórz środowisko** (Open environment). Sparowane lokalne urządzenia zachowują dotychczasowe sterowanie.
 
 Browser ma też wiersz rzeczywiście otwartych stron, oddzielny od widoków Workspace. Wybór strony zachowuje jej formularze i stan JavaScript. Lista zawiera do ośmiu żywych, zarejestrowanych kart należących do tej rozmowy; linki z historii i obce konteksty przeglądarki nie stają się zakładkami. Metadane stron odświeżają się w istniejącym strumieniu w ciągu pięciu sekund. Przełączenie bezczynnej strony nie wymaga Take over; sterowanie agenta lub dzierżawa wejścia innej osoby blokuje wybór. Obraz czeka na świeżą klatkę wybranej strony przed pokazaniem pikseli i przyjęciem komend.
 

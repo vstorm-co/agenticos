@@ -129,7 +129,9 @@ export function ChatApprovalSelector({
         <span
           className={cn(
             "mt-0.5 shrink-0",
-            mode === "approve_everything" && mayWaive && "text-warning-ink",
+            mode === "approve_everything" && mayWaive
+              ? "text-warning-ink"
+              : "text-muted-foreground",
           )}
           aria-hidden
         >
@@ -162,10 +164,9 @@ export function ChatApprovalSelector({
       <DropdownMenuRadioItem
         key={mode}
         value={mode}
-        indicator="check"
         disabled={unavailable(mode)}
         title={title}
-        className="data-[state=checked]:bg-control items-start gap-2 px-3 py-2 pr-8"
+        className="items-start"
       >
         {label}
       </DropdownMenuRadioItem>
@@ -241,15 +242,8 @@ export function ChatApprovalSelector({
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>{trigger}</DropdownMenuTrigger>
-      <DropdownMenuContent
-        side="top"
-        align="end"
-        collisionPadding={12}
-        className="w-[23rem] max-w-[calc(100vw-1.5rem)] p-1.5"
-      >
-        <DropdownMenuLabel className="px-3 py-1.5 text-xs font-normal">
-          {t("approvalMode")}
-        </DropdownMenuLabel>
+      <DropdownMenuContent side="top" align="end" collisionPadding={12} className="w-[23rem]">
+        <DropdownMenuLabel>{t("approvalMode")}</DropdownMenuLabel>
         <DropdownMenuRadioGroup
           value={approvalMode}
           aria-label={t("approvalMode")}

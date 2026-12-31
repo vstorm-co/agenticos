@@ -4,7 +4,7 @@ import { useState, type ReactNode } from "react";
 import { useTranslations } from "next-intl";
 
 import type { Mentionable } from "@/types/mention";
-import { CHOICE_ROW, ChoicePanel } from "./choice-panel";
+import { CHOICE_ROW, ChoicePanel } from "@/components/ui/choice-panel";
 import { MentionMark } from "./mention-chip";
 
 /** What this agent has of one kind - its skills, its connections - put in the message by name. */

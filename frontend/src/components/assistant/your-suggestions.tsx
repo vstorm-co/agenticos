@@ -3,7 +3,6 @@
 import { useState } from "react";
 import { useTranslations } from "next-intl";
 import { toast } from "sonner";
-import { SectionCard } from "@/components/settings/settings-section";
 import { Label, Switch } from "@/components/ui";
 import { useOrganizations } from "@/hooks";
 import { useSaveProactiveOptOut } from "@/hooks/use-account-profile";
@@ -30,21 +29,19 @@ export function YourSuggestions() {
     }
   };
   return (
-    <SectionCard title={t("title")} description={t("description")}>
-      <div className="flex items-start justify-between gap-4">
-        <div className="space-y-1">
-          <Label htmlFor="suggestions-for-me">{t("forMe")}</Label>
-          {activeOrg?.proactive_enabled === false && (
-            <p className="text-muted-foreground text-sm">{t("orgOff")}</p>
-          )}
-        </div>
-        <Switch
-          id="suggestions-for-me"
-          checked={!optedOut}
-          disabled={saving}
-          onCheckedChange={save}
-        />
+    <div className="bg-control flex items-center justify-between gap-4 rounded-xl px-4 py-3">
+      <div className="space-y-1">
+        <Label htmlFor="suggestions-for-me">{t("forMe")}</Label>
+        {activeOrg?.proactive_enabled === false && (
+          <p className="text-muted-foreground text-sm">{t("orgOff")}</p>
+        )}
       </div>
-    </SectionCard>
+      <Switch
+        id="suggestions-for-me"
+        checked={!optedOut}
+        disabled={saving}
+        onCheckedChange={save}
+      />
+    </div>
   );
 }

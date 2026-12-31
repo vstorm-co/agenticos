@@ -5,6 +5,7 @@ import { Command } from "cmdk";
 import { Check, ChevronDown } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui";
+import { CHOICE_LIST, CommandSearch } from "@/components/ui/choice-panel";
 import { FORM_CONTROL, MENU_ROW, COMMAND_ITEM_FOCUS } from "@/components/ui/control-styles";
 import { cn } from "@/lib/utils";
 import type { Agent } from "@/types/agents";
@@ -81,14 +82,13 @@ export function AgentSelect({
         className="w-[var(--radix-popover-trigger-width)] overflow-hidden p-0"
       >
         <Command>
-          <Command.Input
-            aria-label={t("search")}
-            placeholder={t("search")}
-            className="placeholder:text-muted-foreground h-10 w-full border-b bg-transparent px-3 text-sm outline-none"
-          />
+          <CommandSearch label={t("search")} />
           <Command.List
             id={listId}
-            className="max-h-[min(16rem,calc(var(--radix-popover-content-available-height)-3rem))] scrollbar-thin overflow-y-auto overscroll-contain p-1"
+            className={cn(
+              CHOICE_LIST,
+              "max-h-[min(16rem,calc(var(--radix-popover-content-available-height)-3rem))]",
+            )}
           >
             <Command.Empty className="text-muted-foreground px-3 py-6 text-center text-sm">
               {t("empty")}

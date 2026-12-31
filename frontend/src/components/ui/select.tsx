@@ -142,7 +142,7 @@ const SelectContent = React.forwardRef<
           <SelectScrollUpButton />
           <SelectPrimitive.Viewport
             className={cn(
-              "group/options overscroll-contain p-1.5",
+              "group/options overscroll-contain p-2",
               position === "popper" &&
                 "h-[var(--radix-select-trigger-height)] w-full min-w-[var(--radix-select-trigger-width)]",
               beside && "min-w-56",

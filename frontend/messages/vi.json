@@ -3867,9 +3867,6 @@
       "refused": "Đã từ chối: {action}"
     },
     "notes": {
-      "label": "Về cuộc trò chuyện này",
-      "read": "Tệp đã đọc",
-      "made": "Được tạo trong cuộc trò chuyện này",
       "all": "Tất cả {count} nguồn"
     },
     "answerComing": "Đang trả lời",
@@ -5695,7 +5692,9 @@
       "pausedCount": "Tạm dừng {count}",
       "refusedCount": "Bị từ chối {count}",
       "untitled": "Cuộc trò chuyện {id}",
-      "unreachable": "Không kết nối được máy chủ. Đang hiển thị dữ liệu đã lưu trên thiết bị này lúc {time}."
+      "unreachable": "Không kết nối được máy chủ. Đang hiển thị dữ liệu đã lưu trên thiết bị này lúc {time}.",
+      "reconnecting": "Bạn đang ngoại tuyến. Đang thử kết nối lại.",
+      "back": "Đã có mạng trở lại."
     },
     "staleRead": "Một phần trang này đã ngừng cập nhật và có thể lỗi thời. {reason}",
     "install": {
@@ -7218,7 +7217,7 @@
       },
       "chat-workspace-tabs": {
         "title": "Một workspace bên cạnh cuộc trò chuyện",
-        "body": "Chuyển giữa Hình ảnh, Trình duyệt và Tệp tại đây. Trang và tệp đã chọn vẫn mở khi bạn đổi thẻ. Đóng workspace để trở về cuộc trò chuyện."
+        "body": "Ai đang trả lời, trình duyệt và máy tính của họ, các nguồn đã đọc và mọi tệp, trong một bảng. Mở bất kỳ mục nào rồi quay lại bằng mũi tên. Đóng bảng để trở về cuộc trò chuyện."
       },
       "chat-visual-workspace": {
         "title": "Một trang bên cạnh cuộc trò chuyện",
@@ -12786,7 +12785,6 @@
     "noteOptional": "Ghi chú (tuỳ chọn)",
     "onlyMe": "Chỉ mình tôi",
     "openVault": "Mở Vault",
-    "openVault2": "Mở Vault",
     "pasteHere": "Dán vào đây",
     "purposeConnector": "Nguồn tài liệu",
     "purposeConnectorHint": "Google Drive, S3",
@@ -12810,7 +12808,7 @@
     "showKey": "Hiện key",
     "shownNextPickerWhich": "Hiện cạnh bộ chọn - đây là tài khoản nào, của ai, và bất cứ điều gì người tiếp theo cần biết.",
     "storeSecret": "Lưu key",
-    "storedOrganizationAposS": "Được lưu trong vault của tổ chức này, đã mã hoá, và không bao giờ hiện lại.",
+    "storedOrganizationAposS": "Lưu ở dạng mã hoá, không hiện lại.",
     "storingNeedsPermission": "Lưu key cần một quyền bạn không có. Người quản lý vault của tổ chức này phải thêm nó.",
     "usedBy": "Được dùng bởi",
     "visibilityOrg": "Tổ chức",
@@ -17024,8 +17022,6 @@
     "organization": "Cho tổ chức",
     "openBuilder": "Mở trong Agent Builder",
     "suggestions": {
-      "title": "Gợi ý tự động",
-      "description": "Chọn có để AgenticOS chuẩn bị các gợi ý tự động cho bạn hay không. Xem các gợi ý và khôi phục mục đã bỏ qua trong Hộp thư.",
       "forMe": "Gợi ý hằng đêm cho tôi",
       "orgOff": "Tổ chức của bạn đang tắt gợi ý hằng đêm nên chưa có gợi ý nào được tạo.",
       "turnedOn": "Gợi ý hằng đêm đang bật cho bạn",

@@ -3867,9 +3867,6 @@
       "refused": "Respins: {action}"
     },
     "notes": {
-      "label": "Despre acest chat",
-      "read": "Fișiere citite",
-      "made": "Create în acest chat",
       "all": "Toate sursele ({count})"
     },
     "answerComing": "Răspunde",
@@ -5695,7 +5692,9 @@
       "pausedCount": "Pe pauză {count}",
       "refusedCount": "Refuzate {count}",
       "untitled": "Chat {id}",
-      "unreachable": "Nu se poate contacta serverul. Se afișează ce a fost salvat pe acest dispozitiv la {time}."
+      "unreachable": "Nu se poate contacta serverul. Se afișează ce a fost salvat pe acest dispozitiv la {time}.",
+      "reconnecting": "Ești offline. Încercăm să ne reconectăm.",
+      "back": "Din nou online."
     },
     "staleRead": "O parte din această pagină nu se mai actualizează și poate fi depășită. {reason}",
     "install": {
@@ -6987,7 +6986,7 @@
       },
       "chat-workspace-tabs": {
         "title": "Un workspace lângă chatul tău",
-        "body": "Comută aici între Vizualuri, Browser și Fișiere. Pagina și fișierul selectate rămân deschise când schimbi filele. Închide workspace-ul pentru a reveni la conversație."
+        "body": "Cine răspunde, browserul și computerul său, sursele citite și toate fișierele, într-un singur panou. Deschide oricare dintre ele și revino cu săgeata. Închide panoul pentru a reveni la conversație."
       },
       "chat-visual-workspace": {
         "title": "O pagină lângă chatul tău",
@@ -12555,7 +12554,6 @@
     "noteOptional": "Notă (opțional)",
     "onlyMe": "Doar eu",
     "openVault": "Deschide Vault-ul",
-    "openVault2": "Deschide Vault-ul",
     "pasteHere": "Lipește aici",
     "purposeConnector": "Sursă de documente",
     "purposeConnectorHint": "Google Drive, S3",
@@ -12579,7 +12577,7 @@
     "showKey": "Afișează cheia",
     "shownNextPickerWhich": "Afișat lângă selector - ce cont este acesta, al cui este, orice are nevoie următoarea persoană.",
     "storeSecret": "Salvează cheia",
-    "storedOrganizationAposS": "Stocat în vault-ul acestei organizații, criptat, și nu mai este afișat niciodată.",
+    "storedOrganizationAposS": "Stocată criptat, nu mai este afișată.",
     "storingNeedsPermission": "Stocarea unei chei necesită o permisiune pe care nu o deții. Cineva care poate gestiona vault-ul acestei organizații trebuie să o adauge.",
     "usedBy": "Folosit de",
     "visibilityOrg": "Organizație",
@@ -16793,8 +16791,6 @@
     "organization": "Pentru organizație",
     "openBuilder": "Deschide în Agent Builder",
     "suggestions": {
-      "title": "Sugestii automate",
-      "description": "Alege dacă AgenticOS pregătește sugestii automate pentru tine. Revizuiește sugestiile și restaurează elementele respinse în Inbox.",
       "forMe": "Sugestii nocturne pentru mine",
       "orgOff": "Organizația ta are sugestiile nocturne oprite, așa că nu se generează niciuna încă.",
       "turnedOn": "Sugestiile nocturne sunt activate pentru tine",

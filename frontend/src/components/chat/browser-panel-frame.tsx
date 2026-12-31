@@ -98,7 +98,7 @@ export function BrowserPanelFrame({
       style={style}
       inert={hidden}
       className={cn(
-        "bg-card fixed inset-0 z-50 flex min-h-0 min-w-0 flex-col",
+        "bg-background fixed inset-0 z-50 flex min-h-0 min-w-0 flex-col",
         // Over the whole screen the panel is drawn under a phone's status bar and
         // home indicator (`viewportFit: "cover"`), and in the desktop app under its
         // title bar: its header - and the close button in it - sat beneath the clock.

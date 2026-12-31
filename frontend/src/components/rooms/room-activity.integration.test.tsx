@@ -7,13 +7,14 @@ import { useComposerTools } from "./composer-tools";
 import { MessageKeeps, MessageWords } from "./message-keeps";
 import { RoomCatchUp } from "./room-catch-up";
 import { RoomIntro } from "./room-intro";
-import { RoomKeepsLine, RoomPanelButton } from "./room-keeps";
+import { RoomKeepsLine, RoomKeepsRows, RoomPanelButton } from "./room-keeps";
 import { RoomKeepsPanel } from "./room-keeps-panel";
 import { RoomSearchDialog } from "./room-search-dialog";
 import { RoomWorkBar } from "./room-work-bar";
 import { RoomTaskRow } from "./room-task-row";
 import { useRoomMessageActions } from "./use-room-message-actions";
 import { ChatWorkspaceProvider } from "@/components/chat/chat-workspace-context";
+import { ChatWorkspaceFrame } from "@/components/chat/chat-workspace-frame";
 import { ReactionChips } from "@/components/chat/reaction-chips";
 import { RoomThreadsContext } from "@/components/chat/room-threads";
 import { apiClient, ApiError } from "@/lib/api-client";
@@ -88,17 +89,23 @@ function Beside({ of }: { of: Room }) {
       <RoomPanelButton room={of} />
       <RoomKeepsLine room={of} />
       <RoomKeepsPanel room={of} />
+      <ChatWorkspaceFrame panel="files">
+        <RoomKeepsRows room={of} />
+      </ChatWorkspaceFrame>
     </ChatWorkspaceProvider>
   );
 }
+/** Opens one of the things the room keeps from the list of them. */
 const tab = async (name: string) => {
-  await userEvent.click(screen.getByRole("tab", { name }));
-  return screen.getByRole("tabpanel", { name });
+  const back = screen.queryByRole("button", { name: "Back" });
+  if (back) await userEvent.click(back);
+  await userEvent.click(screen.getByTitle(name));
+  return screen.getByRole("complementary", { name });
 };
 const beside = async (of = room()) => {
   render(<Beside of={of} />, { wrapper });
   await userEvent.click(screen.getByRole("button", { name: /^Tasks, decisions and files/ }));
-  return screen.getByRole("tabpanel", { name: "Tasks" });
+  return tab("Tasks");
 };
 
 describe("what a room keeps (#3902)", () => {
@@ -156,7 +163,7 @@ describe("what a room keeps (#3902)", () => {
     expect(within(panel).queryByRole("button", { name: "New task" })).toBeNull();
   });
 
-  it("has a tab for each thing it keeps, and each line leads back to its message", async () => {
+  it("has a row for each thing it keeps, and each line leads back to its message", async () => {
     now = activity({
       pins: [mark()],
       decisions: [
@@ -217,7 +224,7 @@ describe("what a room keeps (#3902)", () => {
     now = activity({ tasks: [task()] });
     render(<Beside of={room()} />, { wrapper });
     await userEvent.click(await screen.findByRole("button", { name: "1 task" }));
-    expect(screen.getByRole("tabpanel", { name: "Tasks" })).toBeVisible();
+    expect(screen.getByRole("complementary", { name: "Tasks" })).toBeVisible();
   });
 
   it("only shows an archived room's", async () => {

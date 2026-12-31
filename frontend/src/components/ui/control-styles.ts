@@ -20,7 +20,7 @@ export const CONTROL_INVALID =
   "aria-invalid:border-destructive aria-invalid:focus-visible:border-destructive aria-invalid:focus-visible:outline-destructive";
 
 /** Shared surface and states for text fields, selects and multiline fields. */
-export const FORM_CONTROL = `${FIELD_FOCUS} ${CONTROL_DISABLED} ${CONTROL_INVALID} border-field-border bg-field text-foreground placeholder:text-muted-foreground/70 enabled:hover:border-foreground/50 enabled:hover:bg-control w-full min-w-0 rounded-xl border transition-[background-color,border-color,box-shadow,color] duration-[var(--duration-fast)]`;
+export const FORM_CONTROL = `${FIELD_FOCUS} ${CONTROL_DISABLED} ${CONTROL_INVALID} border-field-border bg-field text-foreground placeholder:text-muted-foreground/70 placeholder:font-sans enabled:hover:border-foreground/50 enabled:hover:bg-control w-full min-w-0 rounded-xl border transition-[background-color,border-color,box-shadow,color] duration-[var(--duration-fast)]`;
 
 /** A visible secondary action surface on both the page and a card. */
 export const SECONDARY_CONTROL =
@@ -53,7 +53,7 @@ export const FLOATING_PANEL =
 
 /** Geometry and states shared by menu actions, choices and command results. */
 export const MENU_ROW =
-  "touch:min-h-11 relative flex min-h-9 cursor-default touch-manipulation items-center gap-2 rounded-xl px-2.5 py-2 text-sm outline-none select-none transition-colors duration-[var(--duration-fast)] [&[data-disabled]:not([data-disabled=false])]:pointer-events-none [&[data-disabled]:not([data-disabled=false])]:opacity-50 [&>svg]:pointer-events-none [&>svg]:size-4 [&>svg]:shrink-0";
+  "touch:min-h-11 relative flex min-h-9 cursor-default touch-manipulation items-center gap-2.5 rounded-lg px-2.5 py-2 text-sm outline-none select-none transition-colors duration-[var(--duration-fast)] [&[data-disabled]:not([data-disabled=false])]:pointer-events-none [&[data-disabled]:not([data-disabled=false])]:opacity-50 [&>svg]:pointer-events-none [&>svg]:size-4 [&>svg]:shrink-0 [&:not([class*='text-destructive'])>svg:first-child:not([class*='text-'])]:text-muted-foreground";
 
 export const MENU_LABEL = "text-muted-foreground px-2.5 py-2 text-xs font-medium";
 export const MENU_SEPARATOR = "bg-border mx-1 my-1 h-px";

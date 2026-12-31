@@ -275,7 +275,7 @@ function PeriodMenu({ period, onChange }: { period: Period; onChange: (period: P
       <PopoverContent
         align="start"
         collisionPadding={8}
-        className="max-h-[var(--radix-popover-content-available-height)] w-auto overflow-y-auto p-1"
+        className="max-h-[var(--radix-popover-content-available-height)] w-auto overflow-y-auto p-2"
       >
         {content}
       </PopoverContent>

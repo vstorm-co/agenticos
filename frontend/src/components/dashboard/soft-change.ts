@@ -84,6 +84,8 @@ export class SoftChange {
   private runs: Animation[] = [];
   private started = 0;
   private stage: HTMLElement | null = null;
+  /** The controls over the view being left: the next one may share them. */
+  private shared: ReadonlySet<Element> = new Set();
 
   /** The element the panels stand in, between a layer under them and one over them. */
   attach(stage: HTMLElement | null): void {
@@ -101,6 +103,7 @@ export class SoftChange {
   /** Somebody chose another view: the one on screen is about to leave. */
   pick(): void {
     this.phase = "picked";
+    this.shared = new Set(document.querySelectorAll("[data-soft-control]"));
   }
 
   /** The address changed by itself, so the page is simply there. */
@@ -217,8 +220,10 @@ export class SoftChange {
           delay,
         );
     });
+    // A control both views have stands still.
+    const heading = [...document.querySelectorAll("[data-soft-title], [data-soft-control]")];
     if (first)
-      for (const element of document.querySelectorAll("[data-soft-title]"))
+      for (const element of heading.filter((one) => !this.shared.has(one)))
         this.play(element, [{ opacity: 0 }, { opacity: 1 }], IN_MS, WAIT_MS);
     this.finishAfterRuns();
   }

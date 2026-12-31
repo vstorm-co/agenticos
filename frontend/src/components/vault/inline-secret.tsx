@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useId, useState } from "react";
-import { ExternalLink, Eye, EyeOff, KeyRound, Plus } from "lucide-react";
+import { ExternalLink, Eye, EyeOff, Plus } from "lucide-react";
 
 import { Button, Input, Label } from "@/components/ui";
 import { usePermissions, useSecrets } from "@/hooks";
@@ -10,6 +10,7 @@ import { Perm } from "@/types/permissions";
 import type { StorableSecretKind } from "@/types/secrets";
 import { useTranslations } from "next-intl";
 import { fieldProblems, getErrorMessage } from "@/lib/api-error";
+import { storeUnderFreeName } from "@/lib/secret-name";
 
 interface InlineSecretProps {
   /** What shape the caller needs. Almost always `api_key`. */
@@ -26,8 +27,8 @@ interface InlineSecretProps {
   /**
    * What this key is called - "Tavily", "OpenAI", "OpenRouter (embeddings)".
    *
-   * It fills the name field, so nobody has to invent one, and it names the
-   * button that opens the form. Both, because one page can render two of these:
+   * The key is stored under it, numbered when the name is taken, so nobody is
+   * asked to invent one; and it names the button that opens the form, because one page can render two of these:
    * Create knowledge base offers an embedding key and a model-provider key four
    * inches apart, and a button labelled "Add a key" twice is two writes a screen
    * reader cannot tell apart and a test can only distinguish by DOM position.
@@ -102,7 +103,6 @@ export function InlineSecret({
     [],
   );
   const [open, setOpen] = useState(false);
-  const [name, setName] = useState(suggestedName);
   const [value, setValue] = useState("");
   const [revealed, setRevealed] = useState(false);
   // A refusal said under the key, where the fix is typed: the vault checks the
@@ -128,10 +128,7 @@ export function InlineSecret({
             variant="outline"
             size="sm"
             disabled={disabled}
-            onClick={() => {
-              setName(suggestedName);
-              setOpen(true);
-            }}
+            onClick={() => setOpen(true)}
           >
             <Plus className="h-3.5 w-3.5" />
             {t("addKeyNamed", { name: suggestedName })}
@@ -157,85 +154,86 @@ export function InlineSecret({
 
   const sentTo = endpoint?.trim() || null;
 
-  const submit = () => {
-    create.mutate(
-      {
-        name: name.trim(),
-        value: { kind, api_key: value },
-        purpose,
-        ...(sentTo ? { endpoints: [sentTo] } : {}),
-      },
-      {
-        onSuccess: (secret) => {
-          onCreated(secret.id);
-          setRevealed(false);
-          // Cleared immediately: the value has left, and nothing on this page
-          // has any further use for it.
-          setValue("");
-          setOpen(false);
-        },
-      },
-    );
+  const submit = async () => {
+    let secret;
+    try {
+      secret = await storeUnderFreeName(suggestedName, (name) =>
+        create.mutateAsync({
+          name,
+          value: { kind, api_key: value },
+          purpose,
+          ...(sentTo ? { endpoints: [sentTo] } : {}),
+        }),
+      );
+    } catch {
+      // Said under the key, from `create.error`.
+      return;
+    }
+    onCreated(secret.id);
+    setRevealed(false);
+    // Cleared immediately: the value has left, and nothing on this page
+    // has any further use for it.
+    setValue("");
+    setOpen(false);
   };
 
   return (
-    <div className="border-border space-y-3 rounded-lg border border-dashed p-3">
-      <p className="text-muted-foreground flex items-center gap-2 text-xs">
-        <KeyRound className="h-3.5 w-3.5 shrink-0" />
-        {t("storedOrganizationAposS")}
-      </p>
-      {sentTo && (
-        <p className="text-muted-foreground text-xs break-all">
-          {t("storedForEndpoint", { endpoint: sentTo })}
-        </p>
-      )}
-
-      <div className="grid gap-3">
-        <div className="space-y-2">
-          <Label htmlFor={`${fieldId}-value`} className="text-xs">
-            {t("key")}
-          </Label>
-          <div className="relative">
-            <Input
-              id={`${fieldId}-value`}
-              ref={focusKey}
-              type={revealed ? "text" : "password"}
-              value={value}
-              onChange={(event) => {
-                setValue(event.target.value);
-                if (create.error) create.reset();
-              }}
-              placeholder={t("pasteHere")}
-              aria-invalid={refusal !== null}
-              autoComplete="off"
-              className="pr-10 font-mono"
-            />
-            {/* The one moment this value can be checked: it is written once and
+    <div className="space-y-3 text-left">
+      <div className="space-y-2">
+        {/* Where to get the key, beside the field it is pasted into: that is
+            when somebody asks. */}
+        <div className="flex items-center justify-between gap-3">
+          <Label htmlFor={`${fieldId}-value`}>{t("key")}</Label>
+          {helpUrl && (
+            <a
+              href={helpUrl}
+              target="_blank"
+              rel="noreferrer noopener"
+              className="text-muted-foreground hover:text-foreground inline-flex items-center gap-1 text-xs underline-offset-4 hover:underline"
+            >
+              {t("whereDoIGet")}
+              <ExternalLink className="size-3" aria-hidden />
+            </a>
+          )}
+        </div>
+        <div className="relative">
+          <Input
+            id={`${fieldId}-value`}
+            ref={focusKey}
+            type={revealed ? "text" : "password"}
+            value={value}
+            onChange={(event) => {
+              setValue(event.target.value);
+              if (create.error) create.reset();
+            }}
+            placeholder={t("pasteHere")}
+            aria-invalid={refusal !== null}
+            autoComplete="off"
+            className="pr-10 font-mono"
+          />
+          {/* The one moment this value can be checked: it is written once and
                 never shown again, and a paste that picked up a newline or half
                 a key looks exactly like a correct one behind dots. */}
-            <button
-              type="button"
-              onClick={() => setRevealed((shown) => !shown)}
-              aria-label={revealed ? t("hideKey") : t("showKey")}
-              aria-pressed={revealed}
-              className="text-muted-foreground hover:text-foreground absolute top-1/2 right-1 -translate-y-1/2 rounded-md p-2"
-            >
-              {revealed ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
-            </button>
-          </div>
-          {refusal && <p className="text-destructive text-xs">{refusal}</p>}
+          <button
+            type="button"
+            onClick={() => setRevealed((shown) => !shown)}
+            aria-label={revealed ? t("hideKey") : t("showKey")}
+            aria-pressed={revealed}
+            className="text-muted-foreground hover:text-foreground absolute top-1/2 right-1 -translate-y-1/2 rounded-md p-2"
+          >
+            {revealed ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+          </button>
         </div>
-        <div className="space-y-2">
-          <Label htmlFor={`${fieldId}-name`} className="text-xs">
-            {t("name")}
-          </Label>
-          <Input
-            id={`${fieldId}-name`}
-            value={name}
-            onChange={(event) => setName(event.target.value)}
-            placeholder={suggestedName}
-          />
-        </div>
+        {refusal ? (
+          <p className="text-destructive text-xs">{refusal}</p>
+        ) : (
+          <p className="text-muted-foreground text-xs">{t("storedOrganizationAposS")}</p>
+        )}
+        {sentTo && (
+          <p className="text-muted-foreground text-xs break-all">
+            {t("storedForEndpoint", { endpoint: sentTo })}
+          </p>
+        )}
       </div>
 
       <div className="flex flex-wrap items-center gap-2">
@@ -249,33 +247,14 @@ export function InlineSecret({
         <Button
           type="button"
           size="sm"
-          disabled={disabled || create.isPending || !name.trim() || !value.trim()}
-          onClick={submit}
+          disabled={disabled || create.isPending || !value.trim()}
+          onClick={() => void submit()}
         >
           {t("saveKey")}
         </Button>
         <Button type="button" size="sm" variant="ghost" onClick={() => setOpen(false)}>
           {t("cancel")}
         </Button>
-        <a
-          href={ROUTES.VAULT}
-          target="_blank"
-          rel="noreferrer noopener"
-          className="text-muted-foreground hover:text-foreground inline-flex items-center gap-1 text-xs underline underline-offset-4"
-        >
-          <ExternalLink className="h-3 w-3" aria-hidden />
-          {t("openVault2")}
-        </a>
-        {helpUrl && (
-          <a
-            href={helpUrl}
-            target="_blank"
-            rel="noreferrer noopener"
-            className="text-muted-foreground ml-auto text-xs underline underline-offset-4"
-          >
-            {t("whereDoIGet")}
-          </a>
-        )}
       </div>
     </div>
   );

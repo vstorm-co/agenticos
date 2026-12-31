@@ -283,12 +283,9 @@ function EnvironmentView({
     >
       {!hasView && (
         <div className="flex min-w-0 shrink-0 items-start gap-1 py-3 pr-2 pl-4">
-          <div className="min-w-0 flex-1">
-            <h2 className="truncate text-sm font-semibold">
-              {t(authority.kind === "desktop" ? "desktopTitle" : "browserTitle")}
-            </h2>
-            <p className="text-muted-foreground truncate text-xs">{lifetime}</p>
-          </div>
+          <p className="text-muted-foreground min-w-0 flex-1 self-center truncate text-xs">
+            {lifetime}
+          </p>
           {refreshButton}
           <DropdownMenu open={visible && optionsOpen} onOpenChange={setOptionsOpen}>
             <DropdownMenuTrigger asChild>

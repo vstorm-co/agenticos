@@ -200,7 +200,9 @@ export function InboxPage({ preview = false }: { preview?: boolean }) {
             <DialogContent className={DIALOG_FORM}>
               <DialogHeader>
                 <DialogTitle>{t("preferences")}</DialogTitle>
-                <DialogDescription>{t("preferencesDescription")}</DialogDescription>
+                <DialogDescription className="sr-only">
+                  {t("preferencesDescription")}
+                </DialogDescription>
               </DialogHeader>
               <YourSuggestions />
             </DialogContent>
