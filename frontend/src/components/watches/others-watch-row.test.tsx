@@ -59,7 +59,9 @@ it("is called a watch for a reader who was not sent the owner's words", () => {
 
 it("says when it is paused, off for the organization or without an agent", () => {
   expect(shown({ is_active: false })).toMatch(/Paused$/);
-  expect(shown({ agent_id: null, agent_name: null })).toContain("Agent unavailable");
+  const orphan = { agent_id: null, agent_name: null };
+  expect(shown(orphan)).toMatch(/^[^·]*Owner: Ana ExampleEvery .*Agent unavailable$/);
+  expect(shown({ ...orphan, is_active: false })).toMatch(/Agent unavailable.*Paused$/);
   state.allowed = false;
   expect(shown()).toMatch(/Off for the organization$/);
 });

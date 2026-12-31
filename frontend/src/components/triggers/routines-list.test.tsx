@@ -356,7 +356,11 @@ describe("everybody else's watches", () => {
 
   it("open as details on a phone, named after their owner", async () => {
     state.phone = true;
+    state.others = [REVIEWS, { ...REVIEWS, id: "w-paused", title: "Deals", is_active: false }];
     render(<RoutinesList />);
+    expect(screen.getByRole("button", { name: /Deals/ })).toHaveTextContent(
+      "Paused · Owner: Ana Example",
+    );
     await userEvent.click(screen.getByRole("button", { name: /Late payments/ }));
     const details = screen.getByRole("dialog");
     expect(details).toHaveTextContent("Mail about an overdue invoice");

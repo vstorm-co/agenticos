@@ -8,6 +8,13 @@ import { cn, timeAgo } from "@/lib/utils";
 import { cadenceLabel } from "@/lib/watch-cadence";
 import type { OthersWatch } from "@/lib/watches-api";
 
+/** How another person's watch stands, as a message key: only an `active` one is checked. */
+export function othersWatchState(watch: OthersWatch, organizationAllows: boolean) {
+  if (!watch.is_active) return "paused";
+  if (!organizationAllows) return "stopped.watches_off";
+  return watch.agent_id === null ? "unavailableAgent" : "active";
+}
+
 /**
  * Another person's watch: whose it is, which agent runs it and how it stands, with no
  * control to change it. Without the right to its title it is called a watch.
@@ -19,7 +26,7 @@ export function OthersWatchRow({ watch, className }: { watch: OthersWatch; class
   const locale = useLocale();
   const { activeOrg } = useOrganizations();
   const cadence = cadenceLabel(watch.interval_minutes, tCadence);
-  const off = activeOrg?.proactive_watches_enabled === false;
+  const state = othersWatchState(watch, activeOrg?.proactive_watches_enabled !== false);
   return (
     <li
       className={cn(
@@ -34,8 +41,14 @@ export function OthersWatchRow({ watch, className }: { watch: OthersWatch; class
         )}
         <p className="text-muted-foreground text-xs">
           <span className="text-foreground/80">{t("ownedBy", { name: watch.owner_name })}</span>
-          {" · "}
-          {watch.agent_name ? t("executedBy", { name: watch.agent_name }) : t("unavailableAgent")}
+          {state !== "unavailableAgent" && (
+            <>
+              {" · "}
+              {watch.agent_name
+                ? t("executedBy", { name: watch.agent_name })
+                : t("unavailableAgent")}
+            </>
+          )}
         </p>
         <p className="text-muted-foreground text-xs">
           {watch.last_run_at
@@ -43,9 +56,7 @@ export function OthersWatchRow({ watch, className }: { watch: OthersWatch; class
             : t("rowNeverLooked", { cadence })}
         </p>
       </div>
-      <Badge variant={watch.is_active && !off ? "secondary" : "outline"}>
-        {t(!watch.is_active ? "paused" : off ? "stopped.watches_off" : "active")}
-      </Badge>
+      <Badge variant={state === "active" ? "secondary" : "outline"}>{t(state)}</Badge>
     </li>
   );
 }

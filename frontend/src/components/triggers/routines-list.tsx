@@ -24,10 +24,10 @@ import {
   useListControls,
 } from "@/components/ui";
 import { ListFilters } from "@/components/ui/list-filters";
-import { OthersWatchRow } from "@/components/watches/others-watch-row";
+import { OthersWatchRow, othersWatchState } from "@/components/watches/others-watch-row";
 import { WatchRow } from "@/components/watches/watches-card";
 import { WatchDialog } from "@/components/watches/watch-dialog";
-import { useMcpConnections, usePermissions } from "@/hooks";
+import { useMcpConnections, useOrganizations, usePermissions } from "@/hooks";
 import { useOrgTriggers } from "@/hooks/use-org-triggers";
 import { useRoutinesReadiness } from "@/hooks/use-routine-readiness";
 import { useTriggers } from "@/hooks/use-triggers";
@@ -93,6 +93,7 @@ function RoutineResults({
   const tasks = agentId === null ? orgTasks : agentTasks;
   const monitoring = useWatches({ enabled: routineId === null });
   const { can } = usePermissions();
+  const { activeOrg } = useOrganizations();
   const me = useAuthStore((state) => state.user?.id);
   const [whose, setWhose] = useUrlState("whose");
   const mine = routineId === null && whose === "mine";
@@ -254,11 +255,16 @@ function RoutineResults({
                         />
                       );
                     }
+                    const standing = othersWatchState(
+                      watch,
+                      activeOrg?.proactive_watches_enabled !== false,
+                    );
+                    const owner = tw("ownedBy", { name: watch.owner_name });
                     return (
                       <li key={`others:${watch.id}`}>
                         <PhoneResourceDetails
                           name={watch.title ?? tw("watchCard")}
-                          subtitle={tw("ownedBy", { name: watch.owner_name })}
+                          subtitle={standing === "active" ? owner : `${tw(standing)} · ${owner}`}
                           avatar={
                             <PhoneResourceIcon>
                               <Eye />
