@@ -10,7 +10,7 @@ import { toast } from "sonner";
 import { HeadroomBar } from "@/components/dashboard/widgets/budget-headroom";
 
 import { ErrorState } from "@/components/states";
-import { Button, Figure, ListCard } from "@/components/ui";
+import { Button, Figure, ListCard, Skeleton } from "@/components/ui";
 import { useGroupSpend } from "@/hooks";
 import { getErrorMessage } from "@/lib/api-error";
 import { saveBlob } from "@/lib/file-access";
@@ -28,7 +28,8 @@ export function DepartmentBudget({ orgId, group }: { orgId: string; group: Group
   const locale = useLocale();
   const { format: formatMoney } = useMoney();
   const tErrors = useTranslations("errors");
-  const { spend, isLoading, error } = useGroupSpend(orgId);
+  const tStates = useTranslations("states");
+  const { spend, error } = useGroupSpend(orgId);
   const [saving, setSaving] = useState(false);
   const row = spend?.items.find((item) => item.group_id === group.id);
   const used = Number(row?.spent_usd ?? 0);
@@ -48,7 +49,7 @@ export function DepartmentBudget({ orgId, group }: { orgId: string; group: Group
   return (
     <ListCard
       title={t("thisMonth")}
-      counted={isLoading || error ? null : t("runCount", { count: row?.run_count ?? 0 })}
+      counted={!spend || error ? null : t("runCount", { count: row?.run_count ?? 0 })}
       controls={
         <Button variant="outline" size="sm" disabled={saving} onClick={() => void download()}>
           <Download className="size-3.5" aria-hidden />
@@ -58,6 +59,14 @@ export function DepartmentBudget({ orgId, group }: { orgId: string; group: Group
     >
       {error ? (
         <ErrorState description={getErrorMessage(error, tErrors)} />
+      ) : !spend ? (
+        <div className="space-y-3" role="status" aria-label={tStates("loading")}>
+          <div>
+            <Skeleton className="mt-1 h-8 w-24" />
+            <Skeleton className="mt-1 h-4 w-60" />
+          </div>
+          {cap !== null && <Skeleton className="h-2 rounded-r-sm" />}
+        </div>
       ) : (
         <div className="space-y-3">
           <Figure

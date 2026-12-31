@@ -95,16 +95,20 @@ async def _agent(db, org: Organization, name: str = "Clerk") -> Agent:
 
 
 async def _run(db, org: Organization, agent: Agent, *, started_by: User | None) -> AgentRun:
-    run = AgentRun(
-        id=uuid.uuid4(),
+    """A waiting run, stored the way the runner stores one: a column left out by hand
+    holds SQL `NULL` where the runner writes a JSON `null`."""
+    run = await agent_run_repo.create_run(
+        db,
         organization_id=org.id,
         agent_id=agent.id,
+        agent_version_id=None,
         user_id=None if started_by is None else started_by.id,
-        status=RunStatus.AWAITING_APPROVAL.value,
+        conversation_id=None,
         surface=RunSurface.WEB.value,
+        model_label=None,
         started_at=_NOW,
     )
-    db.add(run)
+    run.status = RunStatus.AWAITING_APPROVAL.value
     await db.flush()
     return run
 
@@ -513,6 +517,19 @@ class TestWhatTheQueueSays:
 
         assert rows[0].triggered_by_email is None
         assert rows[0].triggered_by_user_id is None
+        assert rows[0].asked_in_chat == ChatAsker("slack", "Ana", "Support", handle=None)
+
+    async def test_an_agent_that_runs_as_itself_names_the_account_that_asked(self, db) -> None:
+        org, owner = await _org(db)
+        agent = await _agent(db, org)
+        run = await _chat_run(db, org, agent, publisher=await _user(db), fallback=False)
+        run.user_id, run.runs_as_agent = None, True
+        await db.flush()
+        await _approval(db, org, run)
+
+        rows, _ = await ApprovalService(db).list_approvals(_ctx(org, owner))
+
+        assert (rows[0].triggered_by_user_id, rows[0].triggered_by_email) == (None, None)
         assert rows[0].asked_in_chat == ChatAsker("slack", "Ana", "Support", handle=None)
 
     async def test_a_stranger_without_a_display_name_falls_back_to_the_handle(self, db) -> None:
@@ -1142,17 +1159,17 @@ async def test_remembered_tool_choice_is_scoped_versioned_and_revocable(
     another = Conversation(id=uuid.uuid4(), organization_id=org.id, user_id=user.id)
     db.add(another)
     await db.flush()
-    second = AgentRun(
-        id=uuid.uuid4(),
+    second = await agent_run_repo.create_run(
+        db,
         organization_id=org.id,
         agent_id=run.agent_id,
         agent_version_id=run.agent_version_id,
         user_id=user.id,
         conversation_id=another.id,
         surface="web",
+        model_label=None,
+        started_at=_NOW,
     )
-    db.add(second)
-    await db.flush()
     assert await service.remembered_consent(
         ctx, second.id, tool_name="send_email", account=None
     ) == (user.id if scope == "agent" else None)
@@ -1182,6 +1199,30 @@ async def test_remembered_tool_choice_is_scoped_versioned_and_revocable(
     assert (
         await service.remembered_consent(ctx, run.id, tool_name="send_email", account=None) is None
     )
+
+
+@pytest.mark.security
+@pytest.mark.parametrize("scope", ["conversation", "agent"])
+async def test_one_ask_again_withdraws_every_click_that_remembered_the_choice(
+    db: AsyncSession, scope: str
+) -> None:
+    """Choices were saved but not honoured, so people clicked the same one repeatedly."""
+    org, _, run, ctx = await _consent_chat(db)
+    first, second, other = [await _approval(db, org, run) for _ in range(3)]
+    other.tool_id = "delete_email"
+    await db.flush()
+    service = ApprovalService(db)
+    with patch("app.services.approvals.spawn_after_commit") as spawn:
+        spawn.side_effect = lambda _, coroutine, **kwargs: coroutine.close()
+        for approval in (first, second, other):
+            await service.decide(ctx, approval.id, approved=True, remember_scope=scope)
+
+    await service.revoke_consent(ctx, first.id)
+
+    assert (
+        await service.remembered_consent(ctx, run.id, tool_name="send_email", account=None) is None
+    )
+    assert [kept.tool_id for kept in await service.list_consents(ctx)] == ["delete_email"]
 
 
 @pytest.mark.parametrize(
@@ -1292,6 +1333,44 @@ async def test_checkpoint_quota_is_atomic_across_workers(
         run.paused_state = None
         await session.commit()
     assert await park(loser.id)
+
+
+async def test_a_test_of_a_draft_neither_gives_nor_uses_a_remembered_choice(db: AsyncSession):
+    org, user, run, ctx = await _consent_chat(db)
+    remembered = await _approval(
+        db,
+        org,
+        run,
+        status=ApprovalStatus.APPROVED.value,
+        decided_by_user_id=user.id,
+        decided_at=datetime.now(UTC),
+        remember_scope="agent",
+    )
+    draft = await agent_run_repo.create_run(
+        db,
+        organization_id=org.id,
+        agent_id=run.agent_id,
+        agent_version_id=run.agent_version_id,
+        user_id=user.id,
+        conversation_id=run.conversation_id,
+        surface="web",
+        model_label=None,
+        started_at=_NOW,
+        test_spec={"name": "draft"},
+    )
+    service = ApprovalService(db)
+
+    async def answered(asking: AgentRun) -> uuid.UUID | None:
+        return await service.remembered_consent(
+            ctx, asking.id, tool_name="send_email", account=None
+        )
+
+    assert (await answered(run), await answered(draft)) == (user.id, None)
+
+    remembered.run_id = draft.id
+    await db.flush()
+
+    assert await answered(run) is None
 
 
 async def test_a_remembered_choice_never_answers_a_tool_that_always_asks(db: AsyncSession):

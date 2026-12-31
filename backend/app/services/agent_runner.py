@@ -54,7 +54,7 @@ import asyncio
 import hashlib
 import json
 import logging
-from collections import Counter
+from collections import Counter, defaultdict
 from collections.abc import AsyncGenerator, Awaitable, Callable, Collection, Mapping, Sequence
 from contextlib import AbstractAsyncContextManager, asynccontextmanager
 from dataclasses import dataclass, field, replace
@@ -12468,7 +12468,8 @@ class AgentRunnerService:
         - `reactions` are the emoji people put on the turn, grouped as the chat
           shows them. They are not ratings and count for nothing in quality
           numbers; Activity shows them beside the thumbs so a reader sees what
-          the people in the chat said about the answer.
+          the people in the chat said about the answer. A reader without
+          `members:view` gets every count and no other member's name.
 
         Every id in `message_ids` gets an entry, so a caller can attach the result
         to each turn without a membership test; a turn nobody rated maps to
@@ -12490,7 +12491,12 @@ class AgentRunnerService:
         comments = await message_rating_repo.get_down_rating_comments_for_messages(
             self.db, message_ids=message_ids
         )
-        reactions = await reactions_by_message(self.db, message_ids, ctx.user_id)
+        reactions = await reactions_by_message(
+            self.db,
+            message_ids,
+            ctx.user_id,
+            names_others=PrincipalService.holds(ctx, Perm.MEMBERS_VIEW),
+        )
         return {
             message_id: {
                 "user_rating": user_ratings.get(message_id),
@@ -12500,6 +12506,100 @@ class AgentRunnerService:
             }
             for message_id in message_ids
         }
+
+    async def transcript_askers(
+        self, ctx: AuthContext, run: AgentRun, messages: Sequence[Message | MessageRead]
+    ) -> dict[UUID, dict[str, Any]]:
+        """Who asked each question of a transcript, as the run list's "Asked by" names them,
+        and who added to an answer while it was written.
+
+        The account that signed the turn, as the chat shows it. A turn that no
+        account signed belongs to whoever its run names: the person it ran as, the
+        channel account that asked through the publisher, or a visitor. Where the run
+        names nobody, or there is none, the channel account on the turn itself does.
+
+        A signed turn carries its `sender` already, so only the unsigned ones that
+        can be named get an entry.
+
+        A reader without `members:view` gets no other member's name: a signed turn
+        then gets an entry that takes away its `sender`, and the channel account of
+        a member with it. An unsigned turn keeps the account without the id of the
+        member who linked it. Their own questions keep all of it. The same holds for
+        what somebody added to an answer.
+        """
+        rows = [m for m in messages if isinstance(m, Message)]
+        if run.conversation_id is None or not messages:
+            return {}
+        # An answer with a hidden call is a copy made before anybody was named on it
+        # (`ConversationService.shown_calls`), so its names are read from the stored row.
+        copied = {m.id for m in messages if not isinstance(m, Message)}
+        stored = (
+            list((await conversation_repo.messages_by_id(self.db, copied)).values())
+            if copied
+            else []
+        )
+        questions = [m for m in rows if m.role == "user"]
+        conversations = ConversationService(self.db)
+        await conversations.name_senders([*rows, *stored], run.conversation_id)
+        await conversations.attach_authors(questions)
+        sees_members = PrincipalService.holds(ctx, Perm.MEMBERS_VIEW)
+        named: defaultdict[UUID, dict[str, Any]] = defaultdict(dict)
+        for m in [*rows, *stored]:
+            added = getattr(m, "steered_by", None)
+            if added and (m.id in copied or not sees_members):
+                named[m.id]["steered_by"] = (
+                    added if sees_members else [by.without_members(ctx.user_id) for by in added]
+                )
+        if not sees_members:
+            for m in questions:
+                sender = getattr(m, "sender", None)
+                account = getattr(m, "author", None)
+                if sender is not None and sender.user_id != ctx.user_id:
+                    named[m.id] = {"sender": None, "author": None}
+                elif account is not None and account.user_id not in (None, ctx.user_id):
+                    named[m.id] = {"author": account.model_copy(update={"user_id": None})}
+        unsigned = [
+            m
+            for m in questions
+            if getattr(m, "sender", None) is None and not getattr(m, "sender_gone", False)
+        ]
+        starters = await agent_run_repo.run_starters(
+            self.db,
+            organization_id=ctx.organization_id,
+            run_ids={m.run_id for m in unsigned if m.run_id is not None},
+        )
+        accounts = await self.run_chat_askers(
+            ctx, [run_id for run_id, starter in starters.items() if starter.for_a_visitor]
+        )
+        people = await conversation_repo.users_by_id(
+            self.db,
+            {
+                starter.user_id
+                for starter in starters.values()
+                if starter.user_id is not None
+                and not starter.for_a_visitor
+                and (sees_members or starter.user_id == ctx.user_id)
+            },
+        )
+        authors = await conversation_repo.authors_of(
+            self.db, [m.channel_identity_id for m in unsigned if m.channel_identity_id is not None]
+        )
+        for message in unsigned:
+            starter = None if message.run_id is None else starters[message.run_id]
+            author = authors.get(message.channel_identity_id)
+            if starter is not None and starter.for_a_visitor:
+                account = accounts.get(message.run_id)
+                named[message.id] |= {"asked_in_chat": account, "asked_by_visitor": account is None}
+            elif starter is not None and starter.user_id is not None:
+                if starter.user_id in people:
+                    named[message.id] |= {"sender": ChatPerson.of(people[starter.user_id])}
+            elif author is not None:
+                named[message.id] |= {
+                    "asked_in_chat": ChatAskerRead(
+                        platform=author.platform, name=agent_run_repo.chat_account_name(author)
+                    )
+                }
+        return named
 
     async def trace_url(self, ctx: AuthContext, run: AgentRun) -> str | None:
         """Where this run's trace can be read, if anywhere can.

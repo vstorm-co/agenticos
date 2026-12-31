@@ -1,3 +1,4 @@
+import type { RawSteerSender } from "@/lib/conversation-to-chat";
 import type { ReactionGroup, ToolUIVisibilityStamp } from "./chat";
 import type { ChatPerson } from "./conversation";
 
@@ -222,6 +223,14 @@ export interface RunTranscriptMessage {
    * from the rest of the thread when the transcript is read conversation-wide.
    */
   run_id?: string | null;
+  /** The member who asked; absent where none did, or where the reader may not see members. */
+  sender?: ChatPerson | null;
+  /** The account that asked has since been deleted. */
+  sender_gone?: boolean;
+  /** The channel account that asked, as `AgentRun.asked_in_chat` names it. Unverified. */
+  asked_in_chat?: AgentRun["asked_in_chat"];
+  /** Somebody who is not signed in asked, through a public surface. */
+  asked_by_visitor?: boolean;
   /** Reasoning trace, assistant turns only. */
   thinking?: string | null;
   /**
@@ -232,7 +241,7 @@ export interface RunTranscriptMessage {
    */
   parts?:
     | {
-        type: "text" | "thinking" | "tool" | "ask_user";
+        type: "text" | "thinking" | "tool" | "ask_user" | "steer";
         text?: string | null;
         tool_call_id?: string | null;
         question?: string | null;
@@ -240,6 +249,8 @@ export interface RunTranscriptMessage {
         asked_by?: string | null;
       }[]
     | null;
+  /** Who wrote each `steer` entry of `parts`, in their order. */
+  steered_by?: RawSteerSender[] | null;
   tool_calls?:
     | {
         tool_call_id: string;
@@ -446,8 +457,8 @@ export interface ToolApproval {
   continues_in_chat?: boolean;
   /**
    * The chat account that asked, for a run an unlinked person started in a chat. It
-   * ran as the binding's publisher, so `triggered_by_*` are null. Unverified: the
-   * name is what the account's owner typed.
+   * ran as the binding's publisher or as the agent itself, so `triggered_by_*` are
+   * null. Unverified: the name is what the account's owner typed.
    */
   asked_in_chat?: {
     platform: string;

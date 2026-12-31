@@ -12,6 +12,7 @@ import uuid
 from collections.abc import AsyncGenerator
 from unittest.mock import AsyncMock, MagicMock
 
+import anyio
 import pytest
 
 from app.core import run_progress
@@ -51,6 +52,26 @@ def observe_beats(beats: AsyncMock, count: int, *, fail_first: bool = False) -> 
 
     beats.side_effect = stamp
     return observed
+
+
+class SlowWrite:
+    """A session that opens only once the test lets it, and says how that ended."""
+
+    def __init__(self) -> None:
+        self.begun = asyncio.Event()
+        self.may_finish = asyncio.Event()
+        self.ended: str | None = None
+
+    @contextlib.asynccontextmanager
+    async def session(self) -> AsyncGenerator[MagicMock]:
+        self.begun.set()
+        try:
+            await self.may_finish.wait()
+        except asyncio.CancelledError:
+            self.ended = "cancelled"
+            raise
+        yield MagicMock()
+        self.ended = "written"
 
 
 async def test_a_running_run_is_stamped_every_beat(beats: AsyncMock) -> None:
@@ -131,3 +152,81 @@ async def test_the_run_is_forgotten_when_the_beat_ends(beats: AsyncMock) -> None
     async with run_heartbeat(RUN):
         assert run_progress.progress_of(RUN) is not None
     assert run_progress.progress_of(RUN) is None
+
+
+@pytest.fixture
+def slow_write(beats: AsyncMock, monkeypatch: pytest.MonkeyPatch) -> SlowWrite:
+    """A stamp that is still opening its session when the run ends."""
+    write = SlowWrite()
+    monkeypatch.setattr(heartbeat_module, "get_db_context", write.session)
+    return write
+
+
+async def test_a_run_that_ends_lets_the_write_that_has_begun_finish(slow_write: SlowWrite) -> None:
+    async with run_heartbeat(RUN):
+        await asyncio.wait_for(slow_write.begun.wait(), timeout=2)
+        asyncio.get_running_loop().call_soon(slow_write.may_finish.set)
+
+    assert slow_write.ended == "written"
+
+
+async def test_a_write_that_hangs_holds_the_end_of_a_run_only_briefly(
+    slow_write: SlowWrite, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(heartbeat_module, "_LAST_WRITE_SECONDS", 0.01)
+
+    async with asyncio.timeout(2):
+        async with run_heartbeat(RUN):
+            await slow_write.begun.wait()
+
+    assert slow_write.ended == "cancelled"
+
+
+async def _run_in_a_cancelled_scope(write: SlowWrite) -> None:
+    with anyio.CancelScope() as scope:
+        async with run_heartbeat(RUN):
+            await write.begun.wait()
+            scope.cancel()
+            await anyio.sleep_forever()
+
+
+async def test_a_cancelled_scope_lets_the_write_that_has_begun_finish(
+    slow_write: SlowWrite,
+) -> None:
+    asyncio.get_running_loop().call_later(0.1, slow_write.may_finish.set)
+
+    async with asyncio.timeout(2):
+        await _run_in_a_cancelled_scope(slow_write)
+
+    assert slow_write.ended == "written"
+
+
+async def test_a_cancelled_scope_still_cuts_off_a_write_that_hangs(
+    slow_write: SlowWrite, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(heartbeat_module, "_LAST_WRITE_SECONDS", 0.01)
+
+    async with asyncio.timeout(2):
+        await _run_in_a_cancelled_scope(slow_write)
+
+    assert slow_write.ended == "cancelled"
+
+
+async def test_a_run_cancelled_while_its_last_write_finishes_stops_at_once(
+    slow_write: SlowWrite, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(heartbeat_module, "_LAST_WRITE_SECONDS", 60)
+    ending = asyncio.Event()
+
+    async def run() -> None:
+        async with run_heartbeat(RUN):
+            await slow_write.begun.wait()
+            ending.set()
+
+    task = asyncio.create_task(run())
+    await asyncio.wait_for(ending.wait(), timeout=2)
+    task.cancel()
+    with pytest.raises(asyncio.CancelledError):
+        await asyncio.wait_for(task, timeout=2)
+
+    assert slow_write.ended == "cancelled"

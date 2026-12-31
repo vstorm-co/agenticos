@@ -839,7 +839,7 @@ async def test_a_live_correction_interrupts_and_continues_the_same_task(
     started = anyio.Event()
     applied: list[str] = []
 
-    async def on_applied(text: str) -> None:
+    async def on_applied(text: str, _by: object) -> None:
         applied.append(text)
 
     observed = anyio.Event()

@@ -19,7 +19,7 @@ import html
 import logging
 import re
 import unicodedata
-from collections.abc import Awaitable, Callable, Sequence
+from collections.abc import Awaitable, Callable, Mapping, Sequence
 from dataclasses import replace
 from datetime import datetime
 from functools import cache
@@ -301,6 +301,7 @@ def approval_text(
     account: str | None = None,
     *,
     product: str = PRODUCT_NAME,
+    context: Mapping[str, str] | None = None,
 ) -> str:
     """The approval message: what the agent wants to do, what about and where it goes.
 
@@ -309,7 +310,8 @@ def approval_text(
     always said, since the subject alone does not say it; the rest of the arguments
     stay in the console. Which account it acts as is said where the call names one.
     Every value the model chose is shown as literal text, so no chat app turns it
-    into a link or formatting.
+    into a link or formatting. `context` is what the tool said about its own call: the
+    file it sends and the address its settings fix, which no argument names.
     """
     if tool_name == "slack_post_message":
         body = args.get("body")
@@ -325,11 +327,14 @@ def approval_text(
         acting = f" as *{account}*" if account else ""
         about = "\n" + "\n".join(details) if details else " See the call details in the console."
         return f"I need your approval to *post a Slack message*{acting}.{about}"
-    summary = call_summary(args)
+    known = context or {}
+    summary = known.get("file") or call_summary(args)
     about = f": {_literal(summary)}" if summary else "."
     acting = f" as {_literal(account)}" if account else ""
     asked = f"I need your approval to *{call_action(tool_name, product=product)}*{acting}{about}"
     where = [(key, value) for key, value in call_destinations(args) if value != summary]
+    if destination := known.get("destination"):
+        where.insert(0, ("url", destination))
     said: list[str] = []
     for key, value in where:
         part = f"{key.replace('_', ' ')} {_literal(value)}"
@@ -468,7 +473,13 @@ class ChannelPrompts:
                 self._message(
                     bot,
                     prompt,
-                    approval_text(call.tool_name, call.tool_args, call.account, product=product),
+                    approval_text(
+                        call.tool_name,
+                        call.tool_args,
+                        call.account,
+                        product=product,
+                        context=call.context,
+                    ),
                     skippable=False,
                 ),
             )

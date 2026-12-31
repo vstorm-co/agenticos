@@ -468,13 +468,17 @@ class TestARunSaysWhereItsContinuationGoes:
         assert (await read("web"))["continues_in_chat"] is False
 
 
-async def test_run_listing_exposes_unlinked_asker_separately_from_publisher_authority() -> None:
+@pytest.mark.parametrize("as_agent", [False, True])
+async def test_run_listing_exposes_unlinked_asker_separately_from_publisher_authority(
+    as_agent: bool,
+) -> None:
     from app.schemas.agent_run import ChatAskerRead
 
     run = TestTheDownRatedMarkerReachesTheRow._run()
-    run.user_id = uuid4()
+    run.user_id = None if as_agent else uuid4()
     run.channel_identity_id = uuid4()
-    run.initiated_by_publisher_fallback = True
+    run.initiated_by_publisher_fallback = not as_agent
+    run.runs_as_agent = as_agent
     run.surface = "mattermost"
     service = _service()
     service.list_runs = AsyncMock(return_value=([run], 1))
@@ -490,8 +494,8 @@ async def test_run_listing_exposes_unlinked_asker_separately_from_publisher_auth
         detail = await client.get(f"/api/v1/runs/{run.id}")
     assert response.status_code == 200, response.text
     [item] = response.json()["items"]
-    assert item["user_id"] == str(run.user_id)
-    assert item["initiated_by_publisher_fallback"] is True
+    assert item["user_id"] == (None if as_agent else str(run.user_id))
+    assert item["initiated_by_publisher_fallback"] is not as_agent
     assert item["asked_in_chat"] == {
         "platform": "mattermost",
         "name": "@participant",
