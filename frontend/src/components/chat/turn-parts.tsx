@@ -283,7 +283,7 @@ export function TurnParts({
       ),
     ).map((call) => call.id),
   );
-  const rendered = groups.map((group, index) => {
+  const rendered = groups.flatMap((group, index) => {
     if (group.kind === "visible") {
       return render(group.run, true, groups[index - 1]?.kind === "work");
     }
@@ -302,8 +302,15 @@ export function TurnParts({
     // A turn that only thought and then answered leaves no line behind: the
     // answer is what came of it, and "Thought for 3s" over it said nothing the
     // answer does not. While it thinks, the line says what about.
-    if (steps === 0 && !live && !(latestWork && (stopped || failed))) return null;
-    return (
+    if (steps === 0 && !live && !(latestWork && (stopped || failed))) return [];
+    const charts = chartCalls(group.runs);
+    const outputs = groupCalls.filter((call) => outputIds.has(call.id));
+    const visuals = visualCalls(group.runs);
+    const drafts = draftCalls(group.runs);
+    // What the work made stands beside its fold, not in it, each under a key of
+    // its own: the folds join into one when the answer comes, and a card inside
+    // one of them was drawn anew, blinking, at that moment.
+    return [
       <div
         key={first.kind === "tools" ? first.parts[0].toolCall!.id : first.part.id}
         data-chat-anchor={first.kind === "tools" ? first.parts[0].toolCall!.id : first.part.id}
@@ -325,17 +332,26 @@ export function TurnParts({
               not bury the steps around it. */}
           {group.runs.map((run) => render(run, false, false, steps === 0))}
         </WorkFold>
-        {group === firstBrowserWork && <TurnBrowses calls={browserCalls} />}
-        <TurnCharts calls={chartCalls(group.runs)} />
+      </div>,
+      group === firstBrowserWork && <TurnBrowses key="browses" calls={browserCalls} />,
+      charts.length > 0 && <TurnCharts key={`charts-${charts[0]!.id}`} calls={charts} />,
+      outputs.length > 0 && (
         <TurnProducedOutputs
-          calls={groupCalls.filter((call) => outputIds.has(call.id))}
+          key={`outputs-${outputs[0]!.id}`}
+          calls={outputs}
           fileSource={fileSource}
           live={live && isStreaming}
         />
-        <TurnVisuals calls={visualCalls(group.runs)} />
-        <TurnDrafts calls={draftCalls(group.runs)} conversationId={draftConversation} />
-      </div>
-    );
+      ),
+      visuals.length > 0 && <TurnVisuals key={`visuals-${visuals[0]!.id}`} calls={visuals} />,
+      drafts.length > 0 && (
+        <TurnDrafts
+          key={`drafts-${drafts[0]!.id}`}
+          calls={drafts}
+          conversationId={draftConversation}
+        />
+      ),
+    ];
   });
   // MCP Apps pages come after the answer, not between its steps and its text: the
   // answer reads as the page's caption, and a tall dashboard does not push the

@@ -149,6 +149,10 @@ Two things are versioned separately from this file and worth knowing about:
   then its browser, computer, sources and files, a section under another instead of
   tabs. It no longer opens by itself when an answer ends. Clicking an agent's face above
   its answer opens it about that agent, and a section with nothing in it is left out.
+- Capabilities on an agent's Toolbox have new pictures: one object each on a quiet
+  ground, with the logo of the product where there is one, such as Gmail, Slack or
+  Odoo. A mention of such a capability shows the logo too.
+- Charts, files and the pages an agent visited no longer blink when its answer ends.
 - The marks at the side of a chat stay out of sight until the pointer comes near them,
   and are gone from rooms. Every copy button turns into a tick drawn in its place.
 - The dashboard's period stays where it is between the organization's and a group's

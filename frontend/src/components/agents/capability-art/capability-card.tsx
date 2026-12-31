@@ -3,63 +3,64 @@
 import { RESOURCE_CARD_TRIGGER } from "@/components/ui/resource-card";
 import { Settings2, ShieldAlert } from "lucide-react";
 import { useTranslations } from "next-intl";
-import type { CSSProperties } from "react";
 
 import { Badge, Switch } from "@/components/ui";
 import { cn } from "@/lib/utils";
 import type { CapabilityCatalogEntry } from "@/types/agents";
 
-import { DRAWN_ART, DRAWN_HUE } from "./art.drawn";
-import { CAPABILITY_ART, CAPABILITY_HUE } from "./art.generated";
-import { IntegrationArt, integrationIllustration } from "./integration-art";
+import { ART_DEFS, CAPABILITY_ART } from "./art.generated";
+import { BrandTiles, CAPABILITY_BRAND } from "./brand-tile";
 import "./capability-art.css";
 
-/** A hue for a capability the canvas drew nothing for, steady across renders. */
-function hueOf(id: string): number {
-  let hash = 0;
-  for (const char of id) hash = (hash * 31 + char.charCodeAt(0)) >>> 0;
-  return hash % 360;
+/** The gradients every picture fills with: once on a page, before the first. */
+export function CapabilityArtDefs() {
+  return (
+    // Not `display: none`, which some browsers take the gradients away with.
+    <svg
+      width="0"
+      height="0"
+      className="absolute"
+      aria-hidden="true"
+      dangerouslySetInnerHTML={{ __html: ART_DEFS }}
+    />
+  );
 }
 
 /**
- * What a capability does, drawn: the canvas's isometric scene for it, or - for
- * a capability the canvas has no scene for - its initial on the same stage.
+ * What a capability does, as one drawn object, with the logo of the product it
+ * works in - or its initial, for a capability nothing was drawn for.
  */
 export function CapabilityArt({
   id,
   name,
-  off = false,
-  className,
-  height = "h-20 sm:h-24",
+  badged = false,
 }: {
   id: string;
   name: string;
-  off?: boolean;
-  className?: string;
-  /** The stage's height; the scene scales to it and the panel fills the rest. */
-  height?: string;
+  /** A badge lies over the top left corner, so the object stands clear of it. */
+  badged?: boolean;
 }) {
-  const svg = CAPABILITY_ART[id] ?? DRAWN_ART[id];
-  const integration = integrationIllustration(id);
-  const style = { "--h": CAPABILITY_HUE[id] ?? DRAWN_HUE[id] ?? hueOf(id) } as CSSProperties;
-  const stage = cn("stage v-B", height);
+  const art = CAPABILITY_ART[id];
+  const brands = CAPABILITY_BRAND[id];
   return (
-    <div className={cn("cap-art", off && "is-off", className)} style={style}>
-      {integration ? (
-        <div className={stage}>
-          <IntegrationArt illustration={integration} />
-        </div>
-      ) : svg !== undefined ? (
-        // Static markup generated from our own design canvas - no input of
-        // anybody's reaches it. Inline rather than an <img>, so the scene takes
-        // the console's theme and its CSS animation.
-        <div className={stage} dangerouslySetInnerHTML={{ __html: svg }} />
-      ) : (
-        <div className={cn(stage, "grid place-items-center")}>
+    <div className="cap-art aspect-[245/110] w-full">
+      {art === undefined ? (
+        <div className="grid h-full place-items-center">
           <span className="text-foreground/40 text-4xl font-semibold" aria-hidden>
             {name.charAt(0)}
           </span>
         </div>
+      ) : (
+        // Inline rather than an <img>, so it takes the console's theme.
+        <svg viewBox="0 0 245 110" className="block size-full" aria-hidden="true">
+          {/* Static markup generated from our own design canvas - no input of
+              anybody's reaches it. */}
+          <g
+            transform={badged ? "translate(16 0)" : undefined}
+            dangerouslySetInnerHTML={{ __html: art }}
+          />
+          {brands && <BrandTiles brands={brands} />}
+        </svg>
       )}
     </div>
   );
@@ -108,8 +109,8 @@ export function CapabilityCard({
         aria-label={t("capabilitySettingsTitle", { name: entry.name })}
         className={RESOURCE_CARD_TRIGGER}
       >
-        <div className="capability-art-viewport relative w-full overflow-hidden border-b">
-          <CapabilityArt id={entry.id} name={entry.name} off={!enabled} />
+        <div className="relative w-full overflow-hidden border-b">
+          <CapabilityArt id={entry.id} name={entry.name} badged={entry.recommended !== null} />
           {entry.recommended && (
             <RecommendedBadge className="bg-background/90 absolute top-2 left-2 shadow-sm backdrop-blur" />
           )}

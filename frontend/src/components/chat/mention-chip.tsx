@@ -12,7 +12,9 @@ import { EntityAvatar } from "@/components/ui/entity-avatar";
 import { BrandMark } from "@/components/branding/brand-mark";
 import { McpServerIcon } from "@/components/mcp/mcp-server-icon";
 import { readableLink, richSegments } from "@/lib/rich-text";
-import { CAPABILITY_HUE } from "@/components/agents/capability-art/art.generated";
+import { BrandIcon } from "@/components/icons/brand-icon";
+import { CAPABILITY_BRAND } from "@/components/agents/capability-art/brand-tile";
+import { CAPABILITY_HUE } from "@/components/agents/capability-art/capability-hue";
 import { STEP_ICONS } from "@/lib/step-icons";
 import { toolEntry } from "@/lib/tool-catalog";
 import { cn } from "@/lib/utils";
@@ -51,6 +53,8 @@ export function MentionMark({ item, className }: { item: Mentionable; className?
       />
     );
   if (item.kind === "capability") {
+    const brand = CAPABILITY_BRAND[item.id]?.[0];
+    if (brand) return <BrandIcon name={brand} className={size} />;
     // The capability's own hue, as its Toolbox card has it, behind the icon of
     // what it does - one glance from the menu to the card it came from.
     const entry = item.icon ? toolEntry(item.icon) : null;

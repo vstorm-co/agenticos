@@ -7,7 +7,7 @@ import type { CapabilityCatalogEntry } from "@/types/agents";
 import { BRAND_GLYPHS, type BrandName } from "@/lib/brand-glyphs.generated";
 
 import { CAPABILITY_ART } from "./art.generated";
-import { CapabilityArt, CapabilityCard } from "./capability-card";
+import { CapabilityArt, CapabilityArtDefs, CapabilityCard } from "./capability-card";
 import { CapabilityGallery, type CapabilityShelf } from "./capability-gallery";
 
 const CHARTS: CapabilityCatalogEntry = {
@@ -52,37 +52,6 @@ const BINDING = {
   enabled: true,
 };
 
-/** Every capability the registry ships, each of which has a scene. */
-const REGISTERED = [
-  "artifacts",
-  "ask_user",
-  "browser_use",
-  "channel_tools",
-  "charts",
-  "clock",
-  "code_execution",
-  "coding_agent",
-  "compaction",
-  "context",
-  "conversation_search",
-  "guardrails",
-  "image_generation",
-  "knowledge",
-  "media",
-  "memory_files",
-  "mirage",
-  "planning",
-  "sandbox",
-  "skills",
-  "subagents",
-  "system_reminders",
-  "thinking",
-  "tool_output_limits",
-  "tool_search",
-  "web_fetch",
-  "web_research",
-];
-
 afterEach(() => {
   vi.restoreAllMocks();
 });
@@ -108,44 +77,40 @@ describe("the capability art", () => {
     ["odoo_accounting", "odoo"],
     ["odoo_inventory", "odoo"],
     ["odoo_projects", "odoo"],
-  ])("draws %s with its canonical product logo inside the scene", (id, brand) => {
+  ])("draws %s with its product's logo beside the object", (id, brand) => {
     const { container } = render(<CapabilityArt id={id} name={id} />);
-    const scene = container.querySelector(".stage > svg");
-    const logo = scene?.querySelector("svg");
-    expect(scene).toHaveAttribute("aria-hidden", "true");
+    const picture = container.querySelector(".cap-art > svg");
+    const logo = picture?.querySelector("svg");
+    expect(picture).toHaveAttribute("aria-hidden", "true");
     expect(logo).toHaveAttribute("viewBox", BRAND_GLYPHS[brand].viewBox);
     expect(logo?.querySelector("path")).toHaveAttribute("d", BRAND_GLYPHS[brand].paths[0]?.d);
-    expect(scene?.querySelector(".draw")).not.toBeNull();
   });
 
-  it("uses a mail symbol for the IMAP protocol", () => {
-    const { container } = render(<CapabilityArt id="imap_mail" name="Email (IMAP)" off />);
-    expect(container.querySelector(".stage .lucide-mail")).not.toBeNull();
-    expect(container.querySelector(".cap-art")).toHaveClass("is-off");
+  it("puts both logos on the capability of two products", () => {
+    const { container } = render(<CapabilityArt id="coding_agent" name="Claude Code & Codex" />);
+    expect(container.querySelectorAll(".cap-art svg svg")).toHaveLength(2);
   });
 
-  it("draws every registered capability", () => {
-    expect(Object.keys(CAPABILITY_ART).sort()).toEqual(REGISTERED);
+  it("draws a capability of no one product without a logo", () => {
+    const { container } = render(<CapabilityArt id="imap_mail" name="Email (IMAP)" />);
+    expect(container.querySelector(".cap-art > svg")).not.toBeNull();
+    expect(container.querySelector(".cap-art svg svg")).toBeNull();
   });
 
-  it("draws connected-chat tools using the added scene", () => {
-    const { container } = render(<CapabilityArt id="channel_actions" name="Connected chat apps" />);
-    expect(container.querySelector(".v-B svg")).not.toBeNull();
-  });
-
-  it("renders the scene for a capability it has one for", () => {
-    const { container } = render(<CapabilityArt id="charts" name="Charts" />);
-
-    expect(container.querySelector(".v-B svg")).not.toBeNull();
-    expect(container.querySelector(".cap-art")).not.toHaveClass("is-off");
+  it("fills only with the page's one set of gradients or its own", () => {
+    const { container } = render(<CapabilityArtDefs />);
+    const shared = [...container.querySelectorAll("[id]")].map((gradient) => gradient.id);
+    for (const art of Object.values(CAPABILITY_ART)) {
+      const own = [...art.matchAll(/id="([\w-]+)"/g)].map((match) => match[1]);
+      for (const match of art.matchAll(/url\(#([\w-]+)\)/g))
+        expect([...shared, ...own]).toContain(match[1]);
+    }
   });
 
   it("falls back to an initial for a capability added after the art", () => {
-    const { container } = render(<CapabilityArt id="teleport" name="Teleport" off />);
-
+    const { container } = render(<CapabilityArt id="teleport" name="Teleport" />);
     expect(screen.getByText("T")).toBeInTheDocument();
-    expect(container.querySelector(".cap-art")).toHaveClass("is-off");
-    expect(container.querySelector(".v-B")).not.toBeNull();
+    expect(container.querySelector("svg")).toBeNull();
   });
 });
 

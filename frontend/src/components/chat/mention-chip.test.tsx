@@ -2,6 +2,7 @@ import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
 import { MCP_LOGOS } from "@/lib/mcp-logos.generated";
+import { BRAND_GLYPHS } from "@/lib/brand-glyphs.generated";
 import type { Mentionable } from "@/types/mention";
 import { LinkFavicon } from "./link-favicon";
 import { MentionChip, RichText } from "./mention-chip";
@@ -80,6 +81,16 @@ describe("a mention chip", () => {
     expect(known!.style.background).toContain("oklch");
     expect(unknown!.getAttribute("style")).toBeNull();
     expect(container.querySelector(".lucide-wrench")).not.toBeNull();
+  });
+
+  it("draws a capability of one product by the product's logo", () => {
+    const { container } = render(
+      <MentionChip item={{ kind: "capability", id: "gmail", name: "Gmail" }} />,
+    );
+    expect(container.querySelector("svg path")).toHaveAttribute(
+      "d",
+      BRAND_GLYPHS.gmail.paths[0]?.d,
+    );
   });
 
   it("names what it is for on hover", () => {

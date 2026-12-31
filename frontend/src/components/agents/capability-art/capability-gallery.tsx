@@ -11,7 +11,7 @@ import { SCROLL_FADE, useScrollFade } from "@/components/ui/scroll-fade";
 import { cn } from "@/lib/utils";
 import type { CapabilityCatalogEntry } from "@/types/agents";
 
-import { CapabilityCard } from "./capability-card";
+import { CapabilityArtDefs, CapabilityCard } from "./capability-card";
 
 /** One shelf of the gallery: a category's label and the capabilities under it. */
 export interface CapabilityShelf {
@@ -52,6 +52,7 @@ export function CapabilityGallery({
   const opened = shelves.flatMap((shelf) => shelf.entries).find((e) => e.id === openedId);
   return (
     <div className="space-y-6">
+      <CapabilityArtDefs />
       {/* Every shelf open, Advanced included: a folded shelf hid capabilities
           an agent already had switched on. */}
       {shelves.map((shelf) => (

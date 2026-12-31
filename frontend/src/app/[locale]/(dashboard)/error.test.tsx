@@ -4,7 +4,7 @@ import { expect, it, vi } from "vitest";
 
 import DashboardError from "./error";
 
-it("shows the console's blob, slumped, and lets the reader retry the failed view", async () => {
+it("shows the console's blob, fallen, and lets the reader retry the failed view", async () => {
   const reset = vi.fn();
   const log = vi.spyOn(console, "error").mockImplementation(() => {});
   const error = Object.assign(new Error("Fixture route failure"), { digest: "example-id" });
@@ -15,7 +15,7 @@ it("shows the console's blob, slumped, and lets the reader retry the failed view
     expect(alert).toHaveTextContent("example-id");
     const face = alert.querySelector("svg.mo-avatar");
     expect(face).toHaveAttribute("aria-hidden", "true");
-    expect(face?.getAttribute("class")).toMatch(/stopped/);
+    expect(face?.getAttribute("class")).toMatch(/failed/);
     expect(face?.getAttribute("class")).toMatch(/alive/);
     expect(within(alert).queryByRole("img")).not.toBeInTheDocument();
 
