@@ -598,7 +598,13 @@ async def test_a_report_the_platform_refused_is_not_an_answered_one():
         pytest.param([("1", "a", False), ("2", "b", True)], True, id="another finding was taken"),
         pytest.param([("1", "a", False), ("1", "b", True)], True, id="a reused call id"),
         pytest.param([("1", "a", True), ("1", "a", False)], True, id="a reused id that failed"),
-        pytest.param([("1", None, False), ("2", "a", True)], True, id="an attempt with no key"),
+        pytest.param([("1", None, False)], True, id="an attempt with no key"),
+        pytest.param([("1", None, False), ("2", "a", True)], False, id="a key put in later"),
+        pytest.param(
+            [("1", None, False), ("2", "a", False), ("3", "b", True)],
+            True,
+            id="no key and another refused",
+        ),
     ],
 )
 async def test_the_last_attempt_at_each_finding_decides_whether_it_was_lost(attempts, lost) -> None:
@@ -624,23 +630,3 @@ async def test_the_last_attempt_at_each_finding_decides_whether_it_was_lost(atte
         await bounded.call_tool(name, args, ctx, (await bounded.get_tools(ctx))[name])
     assert receipt.lost_report(made) is lost
     assert WatchReadReceipt().lost_report([("1", {})])
-
-
-@pytest.mark.parametrize(
-    ("attempts", "answered", "missing"),
-    [
-        pytest.param([], set(), False, id="nothing to report"),
-        pytest.param([("1", "a"), ("2", "a")], {("2", "a")}, False, id="a retry got through"),
-        pytest.param([("1", "a"), ("2", "b")], {("2", "b")}, True, id="another finding was taken"),
-        pytest.param([("1", None)], set(), True, id="no key and nothing taken"),
-        pytest.param([("1", None), ("2", "a")], {("2", "a")}, False, id="a key put in later"),
-        pytest.param(
-            [("1", None), ("2", "a"), ("3", "b")], {("3", "b")}, True, id="no key and one refused"
-        ),
-    ],
-)
-def test_an_attempt_with_no_key_is_a_missing_finding_only_when_none_was_taken(
-    attempts, answered, missing
-) -> None:
-    made = [(call_id, {"finding": {"key": key}}) for call_id, key in attempts]
-    assert WatchReadReceipt(answered_reports=answered).lost_finding(made) is missing

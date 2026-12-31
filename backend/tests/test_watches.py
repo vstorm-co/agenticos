@@ -722,7 +722,7 @@ class TestOneLook:
                 {}, {"reports": [("a", "refused"), ("a", "answered")]}, True, id="a report retried"
             ),
             pytest.param(
-                {}, {"reports": [(None, "refused"), ("a", "answered")]}, False, id="one with no key"
+                {}, {"reports": [(None, "refused"), ("a", "answered")]}, True, id="a key put in"
             ),
             pytest.param({}, {"held_back_calls": 1}, False, id="a step left to the person"),
             pytest.param({}, {"status": RunStatus.FAILED}, False, id="failed"),
@@ -1417,28 +1417,13 @@ async def test_integration_cursor_is_persisted_only_after_an_authorized_consumed
     assert lost.await_count == int(outcome in before)
 
 
-_PLACE = {"history_id": "stored"}
-_NEXT = {"history_id": "consumed"}
-
-
-@pytest.mark.parametrize(
-    ("first_try", "stored", "place", "after"),
-    [
-        pytest.param("a", 0, None, None, id="no place to return to"),
-        pytest.param("a", 0, _PLACE, _NEXT, id="a known finding"),
-        pytest.param(None, 0, None, None, id="no key, no place to return to"),
-        pytest.param(None, 1, _PLACE, _NEXT, id="no key, then stored"),
-        pytest.param(None, 0, _PLACE, keep_for_another_read(_PLACE), id="no key, read once more"),
-        pytest.param(None, 0, keep_for_another_read(_PLACE), _NEXT, id="no key, twice"),
-    ],
-)
-async def test_a_report_refused_and_then_put_right_is_no_lost_finding(
-    first_try, stored, place, after
-):
+@pytest.mark.parametrize("first_try", ["a", None])
+@pytest.mark.parametrize("place", [None, {"history_id": "stored"}])
+async def test_a_report_refused_and_then_put_right_is_no_lost_finding(first_try, place):
+    cursor = {"history_id": "consumed"} if place else None
     patches, _ = TestOneLook._patches(
         _watch(integration_cursor=place),
-        integration_cursor=_NEXT if place else None,
-        findings=stored,
+        integration_cursor=cursor,
         reports=[(first_try, "refused"), ("a", "answered")],
     )
     update = AsyncMock()
@@ -1449,10 +1434,10 @@ async def test_a_report_refused_and_then_put_right_is_no_lost_finding(
         lost = stack.enter_context(
             patch(f"{LOOK}.NotificationService.watch_finding_lost", new=AsyncMock())
         )
-        assert await WatchLook(MagicMock()).look(uuid.uuid4()) == stored
+        assert await WatchLook(MagicMock()).look(uuid.uuid4()) == 0
     lost.assert_not_awaited()
     assert [call.kwargs["changes"] for call in update.await_args_list] == (
-        [{"integration_cursor": after}] if after else []
+        [{"integration_cursor": cursor}] if place else []
     )
 
 

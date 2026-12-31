@@ -2,7 +2,7 @@
 
 import hashlib
 import json
-from collections.abc import Iterable, Mapping, Sequence
+from collections.abc import Iterable, Mapping
 from dataclasses import dataclass, field
 from datetime import datetime
 
@@ -37,20 +37,14 @@ class WatchReadReceipt:
         arguments, including those refused before they reached the platform. The
         last attempt at each finding decides, so a retry that got through settles
         the failures before it, and one that failed is not hidden by an earlier
-        success. An attempt that names no finding cannot be matched to its retry
-        and counts as lost: the source is then read once more.
+        success. An attempt that names no finding cannot be matched to its retry.
+        It counts as lost only when the platform took no report at all, because the
+        run has usually corrected it since.
         """
         last = {_finding_key(args): call_id for call_id, args in attempts}
+        if self.answered_reports:
+            last.pop(None, None)
         return any((call_id, key) not in self.answered_reports for key, call_id in last.items())
-
-    def lost_finding(self, attempts: Sequence[tuple[str, Mapping[str, object]]]) -> bool:
-        """Whether to tell the watch's owner that a finding is missing.
-
-        `lost_report`, except for an attempt that names no finding: it counts only
-        when the platform took none, as the run has usually corrected it since.
-        """
-        named = [(call_id, args) for call_id, args in attempts if _finding_key(args) is not None]
-        return self.lost_report(named if self.answered_reports else attempts)
 
 
 _ARGUMENTS = TypeAdapter(dict[str, JsonValue])

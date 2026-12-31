@@ -308,19 +308,16 @@ class WatchLook:
                 return recorded
             except ConflictError:
                 delivery_blocked = True
-        reports = [
+        lost_report = receipt.lost_report(
             (call.tool_call_id, call.args) for call in calls if call.tool_name == REPORTING_TOOL
-        ]
-        lost_report = receipt.lost_report(reports)
-        lost_finding = receipt.lost_finding(reports)
+        )
+        lost_for_good = lost_report
         if receipt.integration_cursor is not None:
             place = receipt.integration_cursor
             # A finding that was not stored is read once more. A place kept for longer
             # would hide everything after it behind a refusal that never passes.
-            if (lost_finding or (lost_report and not recorded)) and (
-                kept := keep_for_another_read(watch.integration_cursor)
-            ):
-                place, lost_finding = kept, False
+            if lost_report and (kept := keep_for_another_read(watch.integration_cursor)):
+                place, lost_for_good = kept, False
             await watch_repo.update_fields(
                 self.db, watch=watch, changes={"integration_cursor": place}
             )
@@ -358,7 +355,7 @@ class WatchLook:
                 reason="delivery",
                 recovered_at=now,
             )
-        if lost_finding:
+        if lost_for_good:
             await NotificationService(self.db).watch_finding_lost(watch, run=run, observed_at=now)
         return recorded
 
