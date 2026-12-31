@@ -1,5 +1,5 @@
 ---
-source_sha: "72e83fc0ebb7"
+source_sha: "ea1b5e1875b4"
 ---
 
 # MCP — die Tools, die hier niemand schreiben muss { #mcp-the-tools-nobody-here-has-to-write }
@@ -1071,10 +1071,11 @@ einschränkende Liste.
 
 **Figma:** Der vorhandene Katalogeintrag nutzt `https://mcp.figma.com/mcp` mit OAuth.
 Folge der [Einrichtung des Figma-Remoteservers](https://developers.figma.com/docs/figma-mcp-server/remote-server-installation/):
-Figma verlangt einen genehmigten MCP-Client und ein Figma-Konto. Der Katalogeintrag
-registriert oder genehmigt AgenticOS nicht bei Figma. Verwende für vom Anbieter
-vergebene Client-Zugangsdaten die OAuth-Clientfelder des Verbindungsdialogs und
-registriere die dort gezeigte exakte Callback-URL.
+Nur Clients aus Figmas MCP-Katalog können sich verbinden. AgenticOS steht nicht
+darauf, deshalb scheitern die automatische Registrierung, eine selbst angelegte
+OAuth-App (`mcp:connect` lässt sich nicht aktivieren) und ein persönliches
+Zugriffstoken. Der Katalogeintrag nennt diese Grenze auf der Karte und im
+Verbindungsdialog.
 
 Figma ist dokumentiert, ohne authentifizierte Kompatibilität zu behaupten: Eine
 anonyme Anfrage liefert `401` und prüft weder Tools noch Apps-Seiten. Aktiviere
