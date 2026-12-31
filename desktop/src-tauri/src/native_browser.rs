@@ -179,7 +179,7 @@ async fn evaluate_inner(view: &Webview, expression: &str, navigation: bool) -> R
         key: key_js.clone(),
     };
     evaluated(view, format!("window[{key_js}] = null; JSON.stringify(null)")).await?;
-    view.eval(format!(r#"(() => {{const key={key_js}; Promise.resolve().then(() => (
+    view.eval(format!(r#"(() => {{const key={key_js}; if (!(key in window)) return; Promise.resolve().then(() => (
 {expression}
 )).then(value => window[key]={{ok:true,value:value === undefined ? null : value}}, () => window[key]={{ok:false}});}})()"#)).map_err(|e| e.to_string())?;
     let result = tokio::time::timeout(Duration::from_secs(7), async {

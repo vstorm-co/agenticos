@@ -46,10 +46,7 @@ async fn verify(app: &tauri::AppHandle, address: &str) -> Result<(), String> {
     let original = native_browser::run(
         app,
         "browser.command",
-        &call(
-            "Runtime.evaluate",
-            json!({ "expression": DOCUMENT }),
-        ),
+        &call("Runtime.evaluate", json!({ "expression": DOCUMENT })),
     )
     .await?;
     eprintln!("native smoke: navigate");
