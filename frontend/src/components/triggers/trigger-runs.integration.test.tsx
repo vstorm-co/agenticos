@@ -178,7 +178,7 @@ describe("TriggerRow run list", () => {
     const summary = screen.getByRole("button", OPEN);
     const article = summary.closest("article");
     expect(article).toHaveClass("@container/routine");
-    expect(summary).toHaveClass("basis-full", "@min-[48rem]/routine:basis-0");
+    expect(summary).toHaveClass("basis-full", "@min-[25rem]/routine:basis-0");
     expect(within(summary).getByText("Weekly planning and priorities")).toBeVisible();
     expect(within(summary).getByText(prompt)).toBeVisible();
     for (const name of ["Run now", "Edit", "Delete"]) {
