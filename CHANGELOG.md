@@ -157,6 +157,11 @@ Two things are versioned separately from this file and worth knowing about:
 - More Ukrainian texts, and some Bulgarian, Italian and Romanian ones, say what the
   English ones say: skills, watches, knowledge gaps, notifications and voice. No
   native speaker has confirmed the new words. (#4468, #4472)
+- A member approves or rejects what a shared agent does through their own
+  personal MCP account, such as Jira or Confluence, without the permission to
+  decide approvals. Whoever holds that permission can still answer, and calls
+  through an organization's connection wait for them as before. See
+  [Approvals](docs/governance.md#approvals). (#4545)
 
 ### Security
 
@@ -174,6 +179,11 @@ Two things are versioned separately from this file and worth knowing about:
 - Apply `0523_workflow_agent_stop.py`, which adds the nullable
   `stop_requested_at` to `node_attempts`. An agent step already running on an
   old worker cannot be stopped until that worker is replaced.
+- Migration `0524_own_account_approvals` adds two columns. After it, members of
+  every organization may approve calls through their own MCP accounts. To keep
+  those calls for people who decide approvals, turn off **Members approve their
+  own account's actions** on the organization's members page. Calls already
+  waiting keep their approvers. (#4545)
 
 ## [1.135.0] - 2026-12-29
 

@@ -1526,6 +1526,8 @@ class ParkedApproval:
     """Only the agent's tool policy parked it - see `ApprovalRequest.gated_by_spec_alone`."""
     platform_call: bool = False
     """One of the platform's own tools - see `ApprovalRequest.platform_call`."""
+    own_account: bool = False
+    """Acts through its person's own MCP account - see `ApprovalRequest.own_account`."""
     standing: bool = False
     """Whether this was granted by standing consent rather than parked.
 
@@ -1782,6 +1784,7 @@ class ApprovalChannel:
                 tool_id=request.tool_name,
                 always_asks=request.always_asks,
                 platform_call=request.platform_call,
+                person_may_answer=False,
                 person_id=person.user_id,
                 content_hidden=False,
             ):
@@ -1972,6 +1975,7 @@ class ApprovalChannel:
                 always_asks=request.always_asks,
                 gated_by_spec_alone=request.gated_by_spec_alone,
                 platform_call=request.platform_call,
+                own_account=request.own_account,
                 standing=consenting is not None,
                 routine_consented_by=request.routine_consented_by,
                 tool_consented_by=consenting,
@@ -9334,6 +9338,7 @@ class AgentRunnerService:
                 account=parked.account,
                 always_asks=parked.always_asks,
                 platform_call=parked.platform_call,
+                own_account=parked.own_account,
                 subagent_name=parked.subagent,
                 # Null when the delegate's agent was deleted after the call was
                 # parked: the record of what it was authorised to do outlives it.
@@ -10370,6 +10375,7 @@ class AgentRunnerService:
                         ctx,
                         always_asks=approval.always_asks,
                         platform_call=approval.platform_call,
+                        person_may_answer=approval.person_may_answer,
                         person_id=run.user_id,
                     ),
                     may_approve=may_approve(
@@ -10377,6 +10383,7 @@ class AgentRunnerService:
                         tool_id=approval.tool_id,
                         always_asks=approval.always_asks,
                         platform_call=approval.platform_call,
+                        person_may_answer=approval.person_may_answer,
                         person_id=run.user_id,
                         content_hidden=bool(hidden),
                     ),

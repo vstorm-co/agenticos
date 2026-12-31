@@ -2830,8 +2830,8 @@ class TestConnectingOneMidRun:
         )
 
         assert outcome == "notion"
-        assert [(spec.name, spec.url) for spec in seen] == [
-            ("notion", "https://mine.example.com/mcp")
+        assert [(spec.name, spec.url, spec.own_account) for spec in seen] == [
+            ("notion", "https://mine.example.com/mcp", True)
         ]
         lookup.assert_awaited_once_with(db, user_id=person, catalog_key="notion")
 

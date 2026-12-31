@@ -56,7 +56,7 @@ from app.agents.capabilities.approval import (
 )
 from app.agents.deps import AgentDeps
 from app.agents.factory import build_agent
-from app.agents.mcp import ACCOUNT, ALWAYS_ASKS, NEEDS_APPROVAL, PLATFORM_TOOL
+from app.agents.mcp import ACCOUNT, ALWAYS_ASKS, NEEDS_APPROVAL, OWN_ACCOUNT, PLATFORM_TOOL
 from app.agents.model_resolver import ModelRequestSpec, ResolvedCredential
 from app.agents.spec import AgentSpec
 from app.core.exceptions import AuthorizationError, BadRequestError
@@ -164,6 +164,32 @@ class TestGate:
             )
         )
         assert isinstance(refused, ApprovalRejected)
+
+    @pytest.mark.anyio
+    @pytest.mark.security
+    @pytest.mark.parametrize(
+        ("capability", "marked", "own"),
+        [(None, True, True), (None, False, False), ("email", True, False)],
+    )
+    async def test_only_an_mcp_tool_marked_so_acts_through_the_persons_own_account(
+        self, capability: str | None, marked: bool, own: bool
+    ) -> None:
+        channel = ApprovalChannel(
+            organization_id=uuid.uuid4(), agent_id=uuid.uuid4(), run_id=uuid.uuid4()
+        )
+        ctx = _ctx(None)
+        ctx.deps.request_approval = channel
+        definition = _tool_def(capability, name="jira_create_issue")
+        definition.metadata = {NEEDS_APPROVAL: True, OWN_ACCOUNT: marked}
+        call = ToolCallPart(tool_name=definition.name, args={}, tool_call_id="call-1")
+
+        with pytest.raises(ApprovalRequired):
+            await ApprovalGate(gate_every_tool=True).wrap_tool_execute(
+                ctx, call=call, tool_def=definition, args={}, handler=_Recorder()
+            )
+
+        [recorded] = channel.requested
+        assert recorded.own_account is own
 
     @pytest.mark.anyio
     async def test_an_approved_call_runs_the_arguments_that_were_approved(self):
@@ -805,6 +831,8 @@ class TestApprovalQueue:
             "always_asks": False,
             # Not one of the platform's own tools, which only a binding's mark makes one.
             "platform_call": False,
+            # Not through the person's own MCP account, so it waits for an approver.
+            "person_may_answer": False,
             "mcp_app_tool_call_id": None,
             "mcp_app_requester_id": None,
         }

@@ -448,6 +448,16 @@ async def set_routine_trust(db: AsyncSession, org: Organization, *, allowed: boo
     return org
 
 
+async def set_own_account_approvals(
+    db: AsyncSession, org: Organization, *, allowed: bool
+) -> Organization:
+    """Allow or forbid members answering calls through their own accounts, as above."""
+    org.members_approve_own_accounts = allowed
+    await db.flush()
+    await db.refresh(org)
+    return org
+
+
 async def set_public_agenticos_attribution(
     db: AsyncSession, org: Organization, *, enabled: bool
 ) -> Organization:

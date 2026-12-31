@@ -34,7 +34,7 @@ function sentence(words: string[]): string {
 }
 
 /** Whether a tool name is this deployment's own platform tool, `agenticos_<action>`. */
-export function isPlatformTool(toolName: string): boolean {
+function isPlatformTool(toolName: string): boolean {
   return toolName.startsWith("agenticos_") && toolName.length > "agenticos_".length;
 }
 
