@@ -112,10 +112,10 @@ def pdf_page_png(data: bytes, *, page_number: int, dpi: int) -> tuple[bytes, int
 def docx_text(data: bytes, *, max_chars: int = 200_000) -> str:
     """What a Word document shows: its text, tables as markdown tables, headers and notes.
 
-    The body is streamed first, so a malformed one, a DTD, deep nesting or paragraphs
-    already past `max_chars` are refused before a tree of it is built. Comments are left
-    out: a workflow can send its text on, and what a reviewer wrote in the margin is not
-    part of the document.
+    The body is streamed first, so a malformed one, a DTD, deep nesting, too many table
+    cells or paragraphs already past `max_chars` are refused before a tree of it is built.
+    Comments are left out: a workflow can send its text on, and what a reviewer wrote in
+    the margin is not part of the document.
     """
     try:
         validated = safe_unzip(data)
@@ -146,14 +146,26 @@ def docx_text(data: bytes, *, max_chars: int = 200_000) -> str:
     if output.tell() > max_chars:
         raise DocumentTextTooLong("The Word text exceeds the step's character limit")
     if reader.capped:
-        raise DocumentTooLarge(f"The Word document has more than {MAX_DOCX_CELLS} table cells")
+        raise _too_many_cells()
     return output.getvalue()
 
 
+def _too_many_cells() -> DocumentTooLarge:
+    return DocumentTooLarge(f"The Word document has more than {MAX_DOCX_CELLS} table cells")
+
+
 def _paragraphs(validated: io.BytesIO, max_chars: int) -> str:
-    """Stream body paragraphs without constructing an OOXML DOM or an unbounded string."""
+    """Stream body paragraphs without constructing an OOXML DOM or an unbounded string.
+
+    One whose mark was deleted with Track Changes is run on into the next, as the reader
+    does, or a text that fits would be refused for line ends it does not have.
+    """
     word = "http://schemas.openxmlformats.org/wordprocessingml/2006/main}"
+    deleted_mark = [word + "p", word + "pPr", word + "rPr"]
+    # What costs `WordReader` a cell: a table and a row do too, though they have none.
+    cells = {word + name: 0 for name in ("tbl", "tr", "tc")}
     path: list[str] = []
+    joined = False
     paragraph_depth: int | None = None
     text_depth: int | None = None
     seen_paragraph = False
@@ -169,7 +181,7 @@ def _paragraphs(validated: io.BytesIO, max_chars: int) -> str:
         count += len(text)
 
     def start(name: str, attributes: dict[str, str]) -> None:
-        nonlocal paragraph_depth, text_depth, seen_paragraph, seen_body
+        nonlocal paragraph_depth, text_depth, seen_paragraph, seen_body, joined
         path.append(name)
         if len(path) > 128:
             raise DocumentTooLarge("The Word XML is nested too deeply")
@@ -177,10 +189,18 @@ def _paragraphs(validated: io.BytesIO, max_chars: int) -> str:
             raise DocumentCorrupt("The Word document has no main document element")
         if path == [word + "document", word + "body"]:
             seen_body = True
+        if name in cells:
+            cells[name] += 1
+            if cells[name] > MAX_DOCX_CELLS:
+                raise _too_many_cells()
+            # A paragraph with a deleted mark is run on into a paragraph, not a table.
+            joined = joined and len(path) > 3
+        if name in (word + "del", word + "moveFrom") and path[2:-1] == deleted_mark:
+            joined = True
         if name == word + "p" and path[:-1] == [word + "document", word + "body"]:
-            if seen_paragraph:
+            if seen_paragraph and not joined:
                 append("\n")
-            seen_paragraph = True
+            seen_paragraph, joined = True, False
             paragraph_depth = len(path)
         if paragraph_depth is None:
             return

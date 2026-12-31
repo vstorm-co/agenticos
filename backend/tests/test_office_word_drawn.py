@@ -16,7 +16,7 @@ from docx.opc.part import Part
 from docx.oxml import parse_xml
 from docx.oxml.ns import nsdecls, qn
 
-from app.services import file_upload
+from app.services import file_upload, office_word_drawn
 from app.services.file_upload import FileUploadService
 from app.services.office_word_math import equation_text
 from app.services.office_word_numbering import _formatted
@@ -375,6 +375,26 @@ class TestNumbers:
 
         assert _chat(document) == expected
 
+    def test_what_the_reader_writes_is_not_counted_in_a_list(self):
+        """The default style numbers every paragraph, but only those the document has."""
+        document = _with_chart(
+            _series("Sofia", "", f"<c:val>{_cache('numCache', [5])}</c:val>"), title="Sales"
+        )
+        cited = '<w:r><w:footnoteReference w:id="2"/></w:r>'
+        _add(document.element.body, f"<w:p>{_run('b')}{cited}</w:p><w:p/><w:p>{_run('d')}</w:p>")
+        _notes(document, "footnotes", {2: f"<w:p>{_item('Net')}</w:p>"})
+        _lists(document, CLAUSES + _num(1, 0))
+        style = document.styles["Normal"].element
+        for child in style.findall(qn("w:pPr")):
+            style.remove(child)
+        style.append(
+            parse_xml(f'<w:pPr {NAMESPACES}><w:numPr><w:numId w:val="1"/></w:numPr></w:pPr>')
+        )
+
+        lines = _chat(document).splitlines()
+        assert "[Chart: Sales]" in lines and "|  | 5 |" in lines
+        assert [line for line in lines if line[:1].isdigit()] == ["1. ", "2. b[^1]", "3. ", "4. d"]
+
     def test_a_document_that_defines_no_lists(self):
         document = _new(_item("a"))
         part = document.part
@@ -672,6 +692,17 @@ class TestForms:
         field += (_run(result) if result else "") + mark.format("end", "")
 
         assert _chat(_new(_run("In ") + field + _run("."))) == expected
+
+    def test_a_list_that_stores_what_it_shows_in_its_own_run_is_not_said_twice(self):
+        entries = '<w:listEntry w:val="Sofia"/><w:listEntry w:val="Ruse"/>'
+        data = f'<w:ffData><w:ddList><w:result w:val="1"/>{entries}</w:ddList></w:ffData>'
+        mark = '<w:fldChar w:fldCharType="{}">{}</w:fldChar>'
+        begin, separate, end = (
+            mark.format(*part) for part in (("begin", data), ("separate", ""), ("end", ""))
+        )
+
+        for result in ("<w:t>Ruse</w:t>", ""):
+            assert _chat(_new(f"<w:r>{begin}{separate}{result}{end}</w:r>")) == "Ruse"
 
     def test_a_field_with_no_run_of_its_own_and_words_before_its_result(self):
         entry = '<w:ddList><w:listEntry w:val="Ruse"/></w:ddList>'
@@ -1014,6 +1045,14 @@ class TestCharts:
         assert _chat(
             _with_chart(_series("", "", f"<c:val>{_cache('numCache', [1] * 7000)}</c:val>"))
         ) == ("[Chart: Sales]")
+
+    @pytest.mark.security
+    def test_a_format_too_long_to_be_one_is_not_kept_in_memory(self):
+        office_word_drawn._format_kind.cache_clear()
+        values = f"<c:val>{_cache('numCache', [5], '0' * 256)}</c:val>"
+
+        assert "|  | 5 |" in _chat(_with_chart(_series("", "", values)))
+        assert office_word_drawn._format_kind.cache_info().currsize == 0
 
     @pytest.mark.security
     @pytest.mark.parametrize("apart", [True, False])

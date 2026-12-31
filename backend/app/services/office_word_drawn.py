@@ -9,7 +9,7 @@ import re
 from bisect import bisect_right
 from collections.abc import Iterator, Set
 from functools import lru_cache
-from itertools import islice
+from itertools import chain, islice
 from typing import Any
 
 from app.services.office_word_math import equation_text
@@ -30,7 +30,8 @@ _MAX_FORMAT_CHARS = 255
 """The longest number format Excel writes. Telling a date takes far longer over a longer one."""
 _MAX_CATEGORY_LEVELS = 5
 _MAX_FIELD_RUNS = 20
-"""How many runs after the start of a form field are looked at for the text it shows."""
+"""How many elements after the start of a form field are looked at for the text it shows,
+in its own run and then among the runs after it."""
 
 _TICKED, _UNTICKED = "☒", "☐"
 
@@ -98,16 +99,20 @@ def _has_result(data: Any) -> bool:
     run = next(data.iterancestors(qn("w:r")), None)
     if run is None:
         return False
+    # One run can hold the whole field, or its result can stand in the runs after it.
+    near = chain(
+        islice(data.getparent().itersiblings(), _MAX_FIELD_RUNS),
+        islice(run.itersiblings(), _MAX_FIELD_RUNS),
+    )
     shown = False
-    for following in islice(run.itersiblings(), _MAX_FIELD_RUNS):
-        for part in following.iter(qn("w:fldChar"), qn("w:t")):
-            if part.tag == qn("w:t"):
-                if shown and part.text:
-                    return True
-            elif part.get(qn("w:fldCharType")) == "separate":
-                shown = True
-            else:
-                return False
+    for part in chain.from_iterable(place.iter(qn("w:fldChar"), qn("w:t")) for place in near):
+        if part.tag == qn("w:t"):
+            if shown and part.text:
+                return True
+        elif part.get(qn("w:fldCharType")) == "separate":
+            shown = True
+        else:
+            return False
     return False
 
 
@@ -168,14 +173,31 @@ def _beside(element: Any, *, after: bool) -> str:
     return ""
 
 
-def text_paragraph(text: str) -> Any:
-    """A paragraph element that holds `text`."""
+def text_run(text: str) -> Any:
+    """A run element that holds `text`."""
     from docx.oxml import OxmlElement
 
-    paragraph, run, written = OxmlElement("w:p"), OxmlElement("w:r"), OxmlElement("w:t")
+    run, written = OxmlElement("w:r"), OxmlElement("w:t")
     written.text = text
     run.append(written)
-    paragraph.append(run)
+    return run
+
+
+def text_paragraph(text: str) -> Any:
+    """A paragraph element that holds `text` and is in no list.
+
+    The default style of a document can number every paragraph. One written by the reader
+    is not on the page, and counting it would move the number of each clause after it.
+    """
+    from docx.oxml import OxmlElement
+    from docx.oxml.ns import qn
+
+    paragraph, properties = OxmlElement("w:p"), OxmlElement("w:pPr")
+    listed, number = OxmlElement("w:numPr"), OxmlElement("w:numId")
+    number.set(qn("w:val"), "0")
+    listed.append(number)
+    properties.append(listed)
+    paragraph.extend((properties, text_run(text)))
     return paragraph
 
 
@@ -215,7 +237,7 @@ def _format_kind(style: str) -> str:
     """What a number format makes of a number: `date`, `elapsed`, `percent`, `sign` or nothing."""
     from openpyxl.styles.numbers import is_date_format, is_timedelta_format
 
-    if style == "General" or len(style) > _MAX_FORMAT_CHARS:
+    if style == "General":
         return ""
     if is_timedelta_format(style):
         return "elapsed"
@@ -233,7 +255,8 @@ def _point(value: str, style: str, since_1904: bool) -> str:
 
     try:
         number = float(value)
-        kind = _format_kind(style)
+        # Before the cache, which would keep a format of any length after its document is gone.
+        kind = _format_kind(style) if len(style) <= _MAX_FORMAT_CHARS else ""
         if kind == "date":
             epoch = CALENDAR_MAC_1904 if since_1904 else CALENDAR_WINDOWS_1900
             return str(from_excel(number, epoch)).removesuffix(" 00:00:00")

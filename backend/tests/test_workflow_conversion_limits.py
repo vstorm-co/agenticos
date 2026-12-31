@@ -346,6 +346,37 @@ def test_a_word_document_is_refused_by_its_whole_text_and_by_its_cells(monkeypat
         _documents.docx_text(data)
 
 
+@pytest.mark.security
+@pytest.mark.parametrize(
+    "row", ["<w:tr><w:tc><w:p/></w:tc><w:tc><w:p/></w:tc></w:tr>", "<w:tr/>" * 2]
+)
+def test_table_cells_are_counted_before_a_tree_is_built(monkeypatch, row: str):
+    """Blank cells compress to nothing and have no text, so only their number can stop them."""
+    monkeypatch.setattr(_documents, "MAX_DOCX_CELLS", 1)
+    monkeypatch.setattr("docx.Document", lambda _: pytest.fail("built the tree"))
+    with pytest.raises(_documents.DocumentTooLarge, match="more than 1 table cells"):
+        _documents.docx_text(_word_package(_word_body(f"<w:tbl>{row}</w:tbl>")))
+
+
+@pytest.mark.parametrize("mark", ["del", "moveFrom"])
+def test_paragraphs_joined_by_a_deleted_mark_are_measured_as_one(mark: str):
+    def paragraph(text: str, properties: str = "") -> str:
+        return f"<w:p>{properties}<w:r><w:t>{text}</w:t></w:r></w:p>"
+
+    first = paragraph("a", f"<w:pPr><w:rPr><w:{mark}/></w:rPr></w:pPr>")
+    joined = _word_package(_word_body(first + paragraph("b")))
+    assert _documents.docx_text(joined, max_chars=2) == "ab"
+    with pytest.raises(_documents.DocumentTextTooLong):
+        _documents.docx_text(joined, max_chars=1)
+
+    # There is nothing to run it on into where a table comes next.
+    table = "<w:tbl><w:tr><w:tc><w:p/></w:tc></w:tr></w:tbl>"
+    apart = _word_package(_word_body(first + table + paragraph("b")))
+    assert _documents.docx_text(apart, max_chars=3) == "a\nb"
+    with pytest.raises(_documents.DocumentTextTooLong):
+        _documents.docx_text(apart, max_chars=2)
+
+
 def test_a_word_document_whose_reading_fails_is_corrupt(monkeypatch):
     def broken(*_args: object, **_kwargs: object) -> None:
         raise KeyError("part")

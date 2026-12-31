@@ -18,7 +18,7 @@ import re
 from collections.abc import Iterator
 from typing import Any
 
-from app.services.office_word_drawn import Drawn, is_on, text_paragraph
+from app.services.office_word_drawn import Drawn, is_on, text_run
 from app.services.office_word_notes import Notes
 from app.services.office_word_numbering import Count, Numbering
 
@@ -342,7 +342,7 @@ class WordReader:
             label = (boxes if paragraph in boxed else count).label(paragraph)
             if not label:
                 continue
-            written = text_paragraph(f"{label} ")[0]
+            written = text_run(f"{label} ")
             properties = paragraph.find(qn("w:pPr"))
             if properties is None:
                 paragraph.insert(0, written)
@@ -474,10 +474,10 @@ class WordReader:
                 if _continues_merge(tc):
                     name = above.get(column, "")
                     texts.append(name)
+                    filled = filled or bool(name)
                     # Begun in a deleted row, it is written here once even if it is long.
                     if not deleted and (not self._repeat_down or len(name) > _REPEATED_MAX_CHARS):
                         above.pop(column, None)
-                        filled = filled or bool(name)
                 else:
                     text = self._cell_text(_Cell(tc, table))
                     texts.append(text)

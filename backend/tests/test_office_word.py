@@ -431,6 +431,15 @@ class TestKnowledgeBaseTables:
             "| Bolts | M20 |  |"
         )
 
+    async def test_a_row_with_only_the_name_of_its_group_is_kept(self, tmp_path: Path):
+        document = docx.Document()
+        table = _table(document, [["Offer", "Size"], ["Steel", "S235"], ["", ""], ["", ""]])
+        table.cell(1, 0).merge(table.cell(2, 0))
+
+        assert await _indexed(document, tmp_path) == (
+            "| Offer | Size |\n|---|---|\n| Steel | S235 |\n| Steel |  |"
+        )
+
     async def test_a_nested_table_and_a_cell_in_a_control_are_read(self, tmp_path: Path):
         document = docx.Document()
         table = _table(document, [["Item", "Sizes"], ["Pipe", "Stock:"]])
