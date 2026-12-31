@@ -130,6 +130,7 @@ from app.agents.run_step import RecordRunStep
 from app.agents.setup_briefing import SetupBriefing
 from app.agents.spec import AgentSpec, ObservabilitySpec
 from app.agents.steering import Steering
+from app.agents.stop_guard import StopGuard
 from app.agents.subagent_runtime import SUBAGENT_RUNTIME_RESOURCE, SubagentRuntime
 from app.agents.tool_call_ids import UniqueToolCallIds
 from app.agents.tool_errors import ToolErrors
@@ -793,6 +794,9 @@ def build_agent(
         # would otherwise give a later drawing or approval an earlier one's id.
         UniqueToolCallIds(),
         RequestAttempts(recorder),
+        # Last, so a call is held where it executes: past the approval gate, and
+        # inside the task a background tool runs in (#4519).
+        StopGuard(tools=capability_tools(spec), remote_delegates=_remote_delegates(resources)),
     ]
 
     # A provider that routes by conversation (OpenCode Go) sees one session per

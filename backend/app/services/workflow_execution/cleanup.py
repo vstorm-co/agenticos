@@ -13,9 +13,11 @@ closes all of it, so that every way a run ends does the same:
 - a run its steps called, and every run those called, is cancelled the same way when
   the run is cancelled or runs out of budget (`stop_called_runs`).
 
-An attempt already executing is not interrupted: it settles on its own, and
-`dispatcher.settle` records what it did without advancing the run. A step that parks
-after the run ended is closed by `withdraw_late_wait`.
+An attempt already executing settles on its own, and `dispatcher.settle` records what it
+did without advancing the run. If it is running an agent and the run was cancelled or ran
+out of budget, the worker executing it sees that and stops the agent (`agent_stop`);
+any other handler runs to its end. A step that parks after the run ended is closed by
+`withdraw_late_wait`.
 
 Lock order: every caller already holds the organization's advisory locks and the run's
 row. The agent run's row is locked after them, and no path locks an agent run and then

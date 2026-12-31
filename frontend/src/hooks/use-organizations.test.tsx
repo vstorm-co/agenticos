@@ -390,6 +390,18 @@ describe("useOrganizations", () => {
     await waitFor(() => expect(result.current.orgs[0]?.routines_may_trust_agent).toBe(true));
   });
 
+  it("sends whether members approve their own account's actions", async () => {
+    const result = await hook();
+    vi.mocked(apiClient.patch).mockResolvedValue(org({ members_approve_own_accounts: false }));
+
+    await result.current.setMembersApproveOwnAccounts("org-1", false);
+
+    expect(apiClient.patch).toHaveBeenCalledWith("/orgs/org-1", {
+      members_approve_own_accounts: false,
+    });
+    await waitFor(() => expect(result.current.orgs[0]?.members_approve_own_accounts).toBe(false));
+  });
+
   it("sends the attachment reader, and its connection only when it is one", async () => {
     const result = await hook();
     vi.mocked(apiClient.patch).mockResolvedValue(

@@ -152,6 +152,11 @@ export interface Organization {
    * `approvals:decide`, and only for a schedule. Absent on older servers: off.
    */
   routines_may_trust_agent?: boolean;
+  /**
+   * Whether a member may approve or reject a call that acts through their own MCP
+   * account, without `approvals:decide`. Absent on older servers: they may not.
+   */
+  members_approve_own_accounts?: boolean;
   /** Absent on older servers: public viewers show the footer by default. */
   public_agenticos_attribution?: boolean;
   /** Whether a page's data may reach anonymous visitors of its public link or embeds. */

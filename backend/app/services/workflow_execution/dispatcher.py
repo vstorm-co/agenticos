@@ -1298,6 +1298,8 @@ async def call_handler(begun: BegunAttempt) -> HandlerOutcome:
                 retryable=True,
             )
         )
+    if scope.agent_stop_unknown is not None and not isinstance(result, Completed):
+        result = _agent_stopped(outcome_unknown=scope.agent_stop_unknown)
     return HandlerOutcome(
         result=result,
         waiting_agent_run_id=scope.waiting_agent_run_id,
@@ -1306,6 +1308,40 @@ async def call_handler(begun: BegunAttempt) -> HandlerOutcome:
         run_output=scope.run_output,
         webhook_response=scope.webhook_response,
     )
+
+
+_AGENT_STOPPED = Failed(
+    error=WorkflowError(
+        code="AGENT_STOPPED",
+        message="The agent was stopped before it finished",
+        retryable=False,
+    )
+)
+"""How a step whose agent was stopped fails: never tried again by itself."""
+
+
+def _agent_stopped(*, outcome_unknown: bool) -> NodeResult:
+    """What a stopped agent leaves: a confirmed stop, or one nobody can vouch for."""
+    if outcome_unknown:
+        return Uncertain(
+            detail="The agent was stopped while an action was under way; it may have taken effect"
+        )
+    return _AGENT_STOPPED
+
+
+def _after_stop_request(outcome: HandlerOutcome) -> HandlerOutcome:
+    """An outcome that crossed with a request to stop its agent, held to the request.
+
+    A failure is not tried again, and an agent that parked on a person is stopped
+    rather than waited for. What completed did complete, and what is uncertain stays so.
+    """
+    result = outcome.result
+    if isinstance(result, Failed):
+        final = Failed(error=result.error.model_copy(update={"retryable": False}))
+        return replace(outcome, result=final)
+    if isinstance(result, Waiting):
+        return replace(outcome, result=_AGENT_STOPPED)
+    return outcome
 
 
 def _timed_out(begun: BegunAttempt) -> NodeResult:
@@ -1619,6 +1655,7 @@ async def resolve_orphaned_attempt(
             await _book_attempt_cost(db, attempt=attempt, outcome=cost)
         if (
             child is not None
+            and attempt.stop_requested_at is None
             and not WorkflowRunStatus(run.status).is_terminal
             and node_run.status != NodeRunStatus.CANCELLED.value
             and child.status in (RunStatus.AWAITING_APPROVAL.value, RunStatus.AWAITING_ANSWER.value)
@@ -1704,8 +1741,22 @@ async def resolve_orphaned_attempt(
 async def _resolve_orphan_of_live_run(
     db: AsyncSession, *, run: WorkflowRun, node_run: NodeRun, attempt: NodeAttempt, now: datetime
 ) -> None:
-    """Retry an interrupted attempt that is safe to repeat; otherwise a person decides."""
+    """Retry an interrupted attempt that is safe to repeat; otherwise a person decides.
+
+    One whose agent was asked to stop is not repeated: it fails, as the stop would have
+    left it.
+    """
     if attempt.retry_guarantee == RetryGuarantee.IDEMPOTENT.value:
+        if attempt.stop_requested_at is not None:
+            await _fail_for_good(
+                db,
+                run=run,
+                graph=await _graph_or_none(db, run),
+                node_run=node_run,
+                error=_AGENT_STOPPED.error,
+                now=now,
+            )
+            return
         # The same ceiling and backoff a `Failed` result gets: a node whose
         # every attempt dies mid-call (a handler that crashes its worker) must
         # end, not be redispatched on every reconcile tick for ever.
@@ -2065,6 +2116,10 @@ async def _settle_loaded(
         # booked on it by then.
         await _book_attempt_cost(db, attempt=attempt, outcome=cost_outcome)
         return []
+    withdrawn: UUID | None = None
+    if attempt.stop_requested_at is not None:
+        withdrawn = outcome.waiting_agent_run_id if isinstance(outcome.result, Waiting) else None
+        outcome, serialized_result = _persistable_outcome(_after_stop_request(outcome))
     outcome, serialized_result = await _reserve_settled_outcome(
         db, run, node_run, begun, outcome, serialized_result
     )
@@ -2111,7 +2166,7 @@ async def _settle_loaded(
                 now=now,
                 node_input=_logged_input(begun),
             )
-        return await _settle_failed(
+        ready = await _settle_failed(
             db,
             run=run,
             node_run=node_run,
@@ -2120,6 +2175,15 @@ async def _settle_loaded(
             now=now,
             node_input=_logged_input(begun),
         )
+        if withdrawn is not None:
+            await cleanup.withdraw_late_wait(
+                db,
+                run=run,
+                node_run=node_run,
+                waiting_agent_run_id=withdrawn,
+                reason="Stopped from its workflow step",
+            )
+        return ready
     if isinstance(result, ScriptActionRequest):
         return await _park_script(db, run, node_run, result, now)
     if isinstance(result, Waiting):

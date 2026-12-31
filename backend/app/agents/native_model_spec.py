@@ -1,5 +1,6 @@
 """Credential-free model selection and run context for native primary conversations."""
 
+import contextlib
 from collections.abc import Mapping
 from contextvars import ContextVar
 from dataclasses import dataclass
@@ -12,6 +13,7 @@ from pydantic_ai.models import Model, ModelRequestContext
 from app.agents.deps import AgentDeps
 from app.agents.isolation import ToolClass
 from app.agents.model_resolver import ModelRequestSpec
+from app.core.run_stop import current_gate
 from app.schemas.local_target import NativeConversationTarget, NativeHarness
 
 NATIVE_RUNTIME_LABELS: Mapping[NativeHarness, str] = {
@@ -41,8 +43,12 @@ class NativeContext(AbstractCapability[AgentDeps]):
         handler: WrapModelRequestHandler,
     ) -> ModelResponse:
         token = _BOUND.set(ctx)
+        # The runtime calls its own tools inside the request, so cutting one off
+        # leaves what they did unknown.
+        gate = current_gate()
         try:
-            return await handler(request_context)
+            with contextlib.nullcontext() if gate is None else gate.acting():
+                return await handler(request_context)
         finally:
             _BOUND.reset(token)
 
