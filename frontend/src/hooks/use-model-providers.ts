@@ -418,6 +418,7 @@ export const KEYED_LISTINGS = [
   "hopscotch",
   "voight",
   "xindu",
+  "aiapi_network",
   ...KEYED_PLAN_ENDPOINTS,
 ];
 

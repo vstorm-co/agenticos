@@ -58,7 +58,7 @@ async def world(db: AsyncSession) -> World:
         organization_id=org.id,
         agent_id=agent.id,
         version=1,
-        spec={"capabilities": [{"id": "memory_files"}]},
+        spec={"name": "Assistant", "capabilities": [{"id": "memory_files"}]},
     )
     db.add(version)
     note = await memory_repo.create(

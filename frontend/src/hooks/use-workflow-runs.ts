@@ -209,44 +209,48 @@ export function useWorkflowRun(runId: string) {
     queryFn: () => getWorkflowRun(runId),
     refetchInterval: (query) => (live(query.state.data) ? LIVE_POLL_MS : false),
   });
+  // The steps, files and logs of a run settle with its end, so an answer is final
+  // only if it was asked for once the run was known to have ended. When it arrived
+  // proves nothing: one read before the end can still answer after it.
+  // Each read below therefore takes `final` first, before it asks.
+  const endKnown = () => {
+    const known = queryClient.getQueryData<WorkflowRunRead>(qk.workflows.run(runId));
+    return known !== undefined && isRunTerminal(known.status);
+  };
   const nodes = useQuery({
     enabled: runId !== "",
     queryKey: qk.workflows.runNodes(runId),
-    queryFn: () => listWorkflowRunNodes(runId),
+    queryFn: async () => ({ final: endKnown(), ...(await listWorkflowRunNodes(runId)) }),
     refetchInterval: (query) =>
       live(run.data) || stillSettling(run.data, query.state.data?.items) ? LIVE_POLL_MS : false,
   });
   const files = useQuery({
     enabled: runId !== "",
     queryKey: qk.workflows.runFiles(runId),
-    queryFn: () => listWorkflowRunFiles(runId),
+    queryFn: async () => ({ final: endKnown(), ...(await listWorkflowRunFiles(runId)) }),
     refetchInterval: live(run.data) ? LIVE_POLL_MS : false,
   });
-  // Steps and files read in the moment the run was last seen live can predate
-  // its end - a step skipped in the same commit - and then nothing reads them
-  // again: once a run seen live here reads as ended after them, they are read
-  // once more. Only the first read of its end counts, so a later read of an
-  // ended run, or one opened already ended, reads nothing twice.
-  const [end, setEnd] = useState<{ runId: string; at: number | null } | null>(null);
-  if (live(run.data) && end?.runId !== runId) setEnd({ runId, at: null });
-  const ended = run.data !== undefined && isRunTerminal(run.data.status);
-  if (ended && end?.runId === runId && end.at === null) setEnd({ runId, at: run.dataUpdatedAt });
-  const endedAt = end?.runId === runId ? end.at : null;
-  const nodesBehind = endedAt !== null && nodes.dataUpdatedAt > 0 && nodes.dataUpdatedAt < endedAt;
-  const filesBehind = endedAt !== null && files.dataUpdatedAt > 0 && files.dataUpdatedAt < endedAt;
-  useEffect(() => {
-    if (nodesBehind) void queryClient.invalidateQueries({ queryKey: qk.workflows.runNodes(runId) });
-    if (filesBehind) void queryClient.invalidateQueries({ queryKey: qk.workflows.runFiles(runId) });
-  }, [nodesBehind, filesBehind, queryClient, runId]);
   // The lines the steps' quick logs wrote: one per settled step, so a live run's
-  // are read with its steps, and once more when its end was seen after them.
+  // are read with its steps.
   const logs = useQuery({
     enabled: runId !== "",
     queryKey: qk.workflows.runLogs(runId),
-    queryFn: () => listRunLogs(runId),
+    queryFn: async () => ({ final: endKnown(), ...(await listRunLogs(runId)) }),
     refetchInterval: live(run.data) ? LIVE_POLL_MS : false,
   });
-  const logsBehind = endedAt !== null && logs.dataUpdatedAt > 0 && logs.dataUpdatedAt < endedAt;
+  // Whatever an ended run's page holds that is not final is read once more, and that
+  // read is: a run seen live here, one that ended while the page loaded, and one
+  // opened long after its end, whose first reads all go out together.
+  const ended = run.data !== undefined && isRunTerminal(run.data.status);
+  const nodesBehind = ended && nodes.data !== undefined && !nodes.data.final;
+  const filesBehind = ended && files.data !== undefined && !files.data.final;
+  const logsBehind = ended && logs.data !== undefined && !logs.data.final;
+  useEffect(() => {
+    if (nodesBehind) void queryClient.invalidateQueries({ queryKey: qk.workflows.runNodes(runId) });
+  }, [nodesBehind, queryClient, runId]);
+  useEffect(() => {
+    if (filesBehind) void queryClient.invalidateQueries({ queryKey: qk.workflows.runFiles(runId) });
+  }, [filesBehind, queryClient, runId]);
   useEffect(() => {
     if (logsBehind) void queryClient.invalidateQueries({ queryKey: qk.workflows.runLogs(runId) });
   }, [logsBehind, queryClient, runId]);

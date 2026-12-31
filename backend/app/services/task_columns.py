@@ -1,8 +1,11 @@
 """Stable field identities: Table, Kanban and task tools edit the same record."""
 
+from uuid import UUID
+
 from pydantic import TypeAdapter
 
 from app.db.models.task_board import TaskBoard
+from app.repositories import task as task_repo
 from app.schemas.task import TaskFields, TaskStatus
 from app.schemas.virtual_table import CellValue, ColumnInput, OptionInput
 
@@ -76,6 +79,11 @@ def from_cells(board: TaskBoard, values: dict[str, object]) -> TaskFields:
             "next_actor": next_actor,
         }
     )
+
+
+def work_on(task_id: UUID, fields: TaskFields) -> str:
+    """What an agent is told when a task is given to it."""
+    return f"{task_repo.WORK_ON_TASK}{task_id}: {fields.title}\n\n{fields.description}\n\nKeep drafts in the working conversation. Do not send or publish a draft without the user's authorization. Report what needs review; only claim success after the relevant tool succeeds. Do not close, cancel, reschedule or resolve this task yourself. The platform publishes your final answer and places the task in waiting-for-review state."
 
 
 def normalize_task_cells(

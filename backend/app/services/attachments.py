@@ -202,6 +202,9 @@ def _head(text: str) -> str:
     return "\n".join(text.splitlines()[:HEAD_LINES])[:HEAD_CHARS]
 
 
+BLOCK_BREAK = "\n---\n"
+"""What every block a turn's files add to its prompt starts with."""
+
 _NAME_CHARS = 200
 """How much of a file's name the model is told."""
 
@@ -269,7 +272,7 @@ conversation's agent does not use (Codex on #3991)."""
 def still_being_read_by(context: str, filename: str) -> str | None:
     """The reader a stored briefing said was still reading this file, if it said so."""
     header = f"Attached file: {_named(filename)}"
-    for block in context.split("\n---\n"):
+    for block in context.split(BLOCK_BREAK):
         first = block.split("\n", 1)[0]
         if (first == header or first.startswith(header + " ")) and STILL_BEING_READ in block:
             reader = _PENDING_READER.search(block)
