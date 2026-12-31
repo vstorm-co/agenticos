@@ -711,6 +711,8 @@ export interface WorkflowNodeRunRead {
   agent_run_id?: Uuid | null;
   /** The version of the agent that run used. */
   agent_version_number?: number | null;
+  /** Its agent was asked to stop and has not settled yet. Absent on older servers. */
+  stop_requested?: boolean;
 }
 
 /** Questions the reading caller may answer for one suspended agent step. */

@@ -8274,6 +8274,8 @@
       "runRetry": "Repetir a partir da etapa com falha",
       "runRetried": "Nova tentativa iniciada",
       "runStepResolve": "Resolver",
+      "runStepStop": "Parar agente",
+      "runStepStopping": "Parando o agente…",
       "stepResolveTitle": "Resolver {step}",
       "stepResolveMayHaveHappened": "{step} pode já ter acontecido; executá-la novamente pode fazê-la duas vezes.",
       "stepResolveStoppedWaiting": "{step} parou de aguardar e não há mais nada que a acorde.",

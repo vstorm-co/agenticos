@@ -906,6 +906,7 @@ and be sent back to try again.
 | Awaiting answer | Waits for the person, then resumes the same conversation |
 | Budget exceeded | `AGENT_BUDGET_EXCEEDED` |
 | Guardrail blocked | `AGENT_GUARDRAIL_BLOCKED` |
+| Stopped from the workflow | `AGENT_STOPPED`, or uncertain when a call that may have acted was cut off |
 | Otherwise | `AGENT_RUN_FAILED`, with the reason the run stored |
 
 Bound `attachments` are images from the run's files - a download, a rendered PDF

@@ -7977,6 +7977,8 @@
       "runRetry": "從失敗的步驟重試",
       "runRetried": "已開始重試",
       "runStepResolve": "處理",
+      "runStepStop": "停止 agent",
+      "runStepStopping": "正在停止 agent…",
       "stepResolveTitle": "處理 {step}",
       "stepResolveMayHaveHappened": "{step} 可能已經執行過，再次執行可能會重複執行。",
       "stepResolveStoppedWaiting": "{step} 已停止等待，且沒有任何機制能將其喚醒。",

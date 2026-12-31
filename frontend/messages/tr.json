@@ -6134,6 +6134,8 @@
       "runRetry": "Başarısız adımdan yeniden dene",
       "runRetried": "Yeniden deneme başlatıldı",
       "runStepResolve": "Çözümle",
+      "runStepStop": "Agent'ı durdur",
+      "runStepStopping": "Agent durduruluyor…",
       "stepResolveTitle": "{step} adımını çözümle",
       "stepResolveMayHaveHappened": "{step} zaten gerçekleşmiş olabilir; yeniden çalıştırmak aynı işlemi iki kez yapabilir.",
       "stepResolveStoppedWaiting": "{step} beklemeyi bıraktı; artık onu uyandıracak bir şey yok.",

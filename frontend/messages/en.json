@@ -8392,6 +8392,8 @@
       "runRetry": "Retry from failed step",
       "runRetried": "Retry started",
       "runStepResolve": "Resolve",
+      "runStepStop": "Stop agent",
+      "runStepStopping": "Stopping the agent…",
       "stepResolveTitle": "Resolve {step}",
       "stepResolveMayHaveHappened": "{step} may already have happened; running it again can do it twice.",
       "stepResolveStoppedWaiting": "{step} stopped waiting with nothing left to wake it.",

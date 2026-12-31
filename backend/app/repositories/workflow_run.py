@@ -1672,6 +1672,47 @@ async def link_attempt_agent_run(
     await db.refresh(attempt)
 
 
+async def request_attempt_stop(db: AsyncSession, *, attempt: NodeAttempt, at: datetime) -> None:
+    """Ask the worker running this attempt's agent to stop it."""
+    attempt.stop_requested_at = at
+    db.add(attempt)
+    await db.flush()
+    await db.refresh(attempt)
+
+
+async def agent_stop_requested(db: AsyncSession, *, node_run_id: UUID, attempt_no: int) -> bool:
+    """Whether the agent this attempt runs must stop.
+
+    It must when the attempt itself was asked to, or when its run, or any run up the
+    chain of calls that started it, was cancelled or ran out of budget. Read from those
+    runs' own status, so a called run a cancellation had to skip is covered too.
+    """
+    calls = (
+        select(WorkflowRun.id, WorkflowRun.status, WorkflowRun.parent_node_run_id)
+        .join(NodeRun, NodeRun.workflow_run_id == WorkflowRun.id)
+        .where(NodeRun.id == node_run_id)
+        .cte("agent_stop_calls", recursive=True)
+    )
+    caller = aliased(WorkflowRun)
+    caller_step = aliased(NodeRun)
+    calls = calls.union(
+        select(caller.id, caller.status, caller.parent_node_run_id)
+        .join(caller_step, caller_step.workflow_run_id == caller.id)
+        .join(calls, calls.c.parent_node_run_id == caller_step.id)
+    )
+    asked = exists().where(
+        NodeAttempt.node_run_id == node_run_id,
+        NodeAttempt.attempt_no == attempt_no,
+        NodeAttempt.stop_requested_at.is_not(None),
+    )
+    ended = exists().where(
+        calls.c.status.in_(
+            (WorkflowRunStatus.CANCELLED.value, WorkflowRunStatus.BUDGET_EXCEEDED.value)
+        )
+    )
+    return bool(await db.scalar(select(or_(asked, ended))))
+
+
 async def booked_agent_segments(
     db: AsyncSession, *, node_run_id: UUID, agent_run_id: UUID
 ) -> Decimal:

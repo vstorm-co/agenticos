@@ -59,6 +59,7 @@ import {
 } from "@/components/workflows/runs/run-reference";
 import { ReplyExpectationControl } from "@/components/workflows/runs/reply-expectation-control";
 import { StepAttentionDialog } from "@/components/workflows/runs/step-attention-dialog";
+import { StopStepAgent } from "@/components/workflows/runs/stop-step-agent";
 import { NodeRunStatusLabel, WorkflowRunStatusBadge } from "@/components/workflows/runs/run-status";
 import {
   useCausingRun,
@@ -632,6 +633,7 @@ export default function WorkflowRunPage({ params }: PageProps) {
                       )}
                     </div>
                   )}
+                  <StopStepAgent run={run} step={node} />
                   {(node.scope_path.length > 0 || node.attempts > 1) && (
                     <p className="text-muted-foreground px-2 text-xs">
                       {node.scope_path.length > 0
@@ -665,6 +667,7 @@ export default function WorkflowRunPage({ params }: PageProps) {
                         {replyControl(row)}
                         {row.error && <StepProblem problem={row.error} />}
                       </NativeDisclosure>
+                      <StopStepAgent run={run} step={row} />
                       {live && row.status === "needs_attention" && run.can_cancel && (
                         <Button size="sm" variant="outline" onClick={() => setResolving(row.id)}>
                           {t("runStepResolve")}

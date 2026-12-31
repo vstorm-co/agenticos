@@ -51,7 +51,11 @@ export function EvalsPanel({
       className="flex min-h-0 flex-1 flex-col gap-6"
     >
       <div className="flex flex-wrap items-end justify-between gap-4">
-        <VersionSteps runs={runs} name={(run) => run.dataset_name} className="min-w-0 flex-1" />
+        <VersionSteps
+          runs={runs}
+          name={(run) => run.dataset_name}
+          className="min-w-0 flex-1 max-sm:order-last max-sm:basis-full"
+        />
         <div className="ms-auto flex shrink-0 flex-wrap items-center justify-end gap-2 self-start">
           <ContextHelp>{t("description")}</ContextHelp>
           {actions}

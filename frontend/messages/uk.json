@@ -8161,6 +8161,8 @@
       "runRetry": "Повторити спробу з невдалого кроку",
       "runRetried": "Почато спробу",
       "runStepResolve": "Вирішити",
+      "runStepStop": "Зупинити агента",
+      "runStepStopping": "Агент зупиняється…",
       "stepResolveTitle": "Вирішити {step}",
       "stepResolveMayHaveHappened": "У {step} з них уже могло статися, але повторний запуск може зробити це двічі.",
       "stepResolveStoppedWaiting": "{step} осіб перестали чекати, не чекаючи нічого, що могло б розбудити його.",

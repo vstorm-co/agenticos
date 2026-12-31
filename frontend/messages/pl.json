@@ -6136,6 +6136,8 @@
       "runRetry": "Ponów od nieudanego kroku",
       "runRetried": "Ponowienie uruchomione",
       "runStepResolve": "Rozstrzygnij",
+      "runStepStop": "Zatrzymaj agenta",
+      "runStepStopping": "Zatrzymywanie agenta…",
       "stepResolveTitle": "Rozstrzygnij krok {step}",
       "stepResolveMayHaveHappened": "Krok {step} mógł się już wykonać; ponowne uruchomienie może zrobić to dwa razy.",
       "stepResolveStoppedWaiting": "Krok {step} przestał czekać i nic już go nie obudzi.",

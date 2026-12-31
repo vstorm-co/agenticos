@@ -811,6 +811,9 @@ include = [
     "app/services/run_heartbeat.py",
     # Agent presence: a person's agents and what each is doing for them now.
     "app/core/run_progress.py",
+    # What stops a run mid-call: a gate that fails open lets a stopped agent act.
+    "app/core/run_stop.py",
+    "app/agents/stop_guard.py",
     "app/services/agent_presence.py",
     "app/repositories/agent_presence.py",
     "app/schemas/agent_presence.py",
@@ -2078,6 +2081,9 @@ include = [
     "app/services/run_heartbeat.py",
     # Agent presence: a person's agents and what each is doing for them now.
     "app/core/run_progress.py",
+    # What stops a run mid-call: a gate that fails open lets a stopped agent act.
+    "app/core/run_stop.py",
+    "app/agents/stop_guard.py",
     "app/services/agent_presence.py",
     "app/repositories/agent_presence.py",
     "app/schemas/agent_presence.py",

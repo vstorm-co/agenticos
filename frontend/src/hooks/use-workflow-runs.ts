@@ -20,6 +20,7 @@ import {
   resolveWorkflowRunStep,
   retryWorkflowRun,
   startWorkflowRun,
+  stopStepAgent,
 } from "@/lib/workflows/runs-api";
 import {
   isRunTerminal,
@@ -27,6 +28,7 @@ import {
   type ReplyExpectationEdit,
   type StepChoice,
   type WorkflowGraph,
+  type WorkflowNodeRunRead,
   type WorkflowRunRead,
 } from "@/lib/workflows/types";
 import { ranIn } from "@/lib/workflows/step-data";
@@ -164,6 +166,36 @@ export function useCancelWorkflowRun(runId: string) {
   });
 }
 
+/** Stop the agent one step is running; the run itself goes on. */
+export function useStopStepAgent(runId: string, nodeRunId: string) {
+  const tErrors = useTranslations("errors");
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: () => stopStepAgent(runId, nodeRunId),
+    onError: (error) => toast.error(getErrorMessage(error, tErrors)),
+    // A refusal means the step settled first, so what it is now is read either way.
+    onSettled: () =>
+      Promise.all([
+        queryClient.invalidateQueries({ queryKey: qk.workflows.run(runId) }),
+        queryClient.invalidateQueries({ queryKey: qk.workflows.runNodes(runId) }),
+      ]),
+  });
+}
+
+/** Whether an ended run still has a step that will settle: cut short with it, or stopped. */
+function stillSettling(run: WorkflowRunRead | undefined, nodes: WorkflowNodeRunRead[] | undefined) {
+  return (
+    run !== undefined &&
+    isRunTerminal(run.status) &&
+    (nodes?.some(
+      (node) =>
+        node.last_attempt_status === "in_flight" &&
+        (run.status === "cancelled" || node.stop_requested === true),
+    ) ??
+      false)
+  );
+}
+
 /** One run - its state, its steps and its graph, read again while it is live. */
 export function useWorkflowRun(runId: string) {
   const t = useTranslations("pages.workflows");
@@ -182,11 +214,7 @@ export function useWorkflowRun(runId: string) {
     queryKey: qk.workflows.runNodes(runId),
     queryFn: () => listWorkflowRunNodes(runId),
     refetchInterval: (query) =>
-      live(run.data) ||
-      (run.data?.status === "cancelled" &&
-        query.state.data?.items.some((node) => node.last_attempt_status === "in_flight"))
-        ? LIVE_POLL_MS
-        : false,
+      live(run.data) || stillSettling(run.data, query.state.data?.items) ? LIVE_POLL_MS : false,
   });
   const files = useQuery({
     enabled: runId !== "",
@@ -222,12 +250,10 @@ export function useWorkflowRun(runId: string) {
   useEffect(() => {
     if (logsBehind) void queryClient.invalidateQueries({ queryKey: qk.workflows.runLogs(runId) });
   }, [logsBehind, queryClient, runId]);
-  // A cancelled run's step still in flight can settle after the run ended, booking
+  // A cancelled run's step still in flight, or a stopped one, can settle after the run ended, booking
   // a late cost and writing its log line: once the last such attempt settles, the
   // run and its logs are read once more, so the page shows the final total.
-  const draining =
-    run.data?.status === "cancelled" &&
-    (nodes.data?.items.some((node) => node.last_attempt_status === "in_flight") ?? false);
+  const draining = stillSettling(run.data, nodes.data?.items);
   const [drainingRun, setDrainingRun] = useState<string | null>(null);
   const [drained, setDrained] = useState<{ runId: string; at: number } | null>(null);
   if (draining && drainingRun !== runId) setDrainingRun(runId);

@@ -8262,6 +8262,8 @@
       "runRetry": "Relancer depuis l’étape en échec",
       "runRetried": "Nouvelle tentative démarrée",
       "runStepResolve": "Résoudre",
+      "runStepStop": "Arrêter l'agent",
+      "runStepStopping": "Arrêt de l'agent…",
       "stepResolveTitle": "Résoudre {step}",
       "stepResolveMayHaveHappened": "{step} a peut-être déjà eu lieu ; la relancer peut la faire deux fois.",
       "stepResolveStoppedWaiting": "{step} a cessé d’attendre et plus rien ne peut la réveiller.",
