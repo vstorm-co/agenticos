@@ -1947,6 +1947,17 @@
     "icon": ""
   },
   {
+    "key": "supabird",
+    "name": "SupaBird",
+    "description": "Write, schedule and cross-post to X, LinkedIn, Threads, Bluesky, Instagram, TikTok and Facebook Pages, and report post performance. Needs a paid SupaBird account (free trial available). Posts can be published for real.",
+    "category": "marketing",
+    "auth": "oauth",
+    "url": "https://api.supabird.io/mcp",
+    "docs_url": "https://github.com/Farid18baku/supabird-mcp",
+    "token_hint": "",
+    "icon": "supabird"
+  },
+  {
     "key": "calcom",
     "name": "Cal.com",
     "description": "Read availability and book, move or cancel meetings.",

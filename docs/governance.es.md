@@ -1,5 +1,5 @@
 ---
-source_sha: "bf20d5ac6011"
+source_sha: "9c2116256f45"
 ---
 
 # Governance { #governance }
@@ -258,10 +258,15 @@ una imagen y una sesión de programación reservan la mayor petición que el run
 registrado hasta ahora.
 
 El navegador hace una navegación cada vez y comprueba cada paso antes de
-enviarlo. Un agente A2A remoto y un agente de programación en el propio ordenador
+enviarlo.
+
+Un agente A2A remoto y un agente de programación en el propio ordenador
 de la persona se facturan a sus propias cuentas, no al run: registran una entrada
 sin precio, que marca el coste del run como un mínimo, y no gastan nada que cuente
-un tope.
+un tope. Una entrada así no bloquea la siguiente petición con precio del
+agente: esa petición aún puede comprobarse contra el gasto que el tope sí cuenta. Un
+agente local que usa una clave del vault de la organización sí cuenta: nadie sabe
+cuánto costó, así que la siguiente petición bajo un tope en dólares se rechaza.
 
 La guarda es una parada en seco para un run que _ve_ el gasto, y el coste propio de
 un run solo aterriza en su fila cuando termina.

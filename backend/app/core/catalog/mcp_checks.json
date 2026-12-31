@@ -168,6 +168,7 @@
 {"key":"storyblok","source":"catalog","outcome":"open","checked_at":"2026-10-12T17:50:59.032801Z","auth":"none"},
 {"key":"stripe","source":"catalog","outcome":"sign_in","checked_at":"2026-10-12T17:50:59.032801Z","auth":"oauth"},
 {"key":"supabase","source":"catalog","outcome":"sign_in","checked_at":"2026-10-12T17:50:59.032801Z","auth":"oauth"},
+{"key":"supabird","source":"catalog","outcome":"sign_in","checked_at":"2026-12-30T11:28:21Z","auth":"oauth"},
 {"key":"supermemory","source":"catalog","outcome":"sign_in","checked_at":"2026-10-12T17:50:59.032801Z","auth":"oauth"},
 {"key":"surveymonkey","source":"catalog","outcome":"sign_in","checked_at":"2026-10-12T17:50:59.032801Z","auth":"oauth"},
 {"key":"tally","source":"catalog","outcome":"sign_in","checked_at":"2026-10-12T17:50:59.032801Z","auth":"oauth"},
