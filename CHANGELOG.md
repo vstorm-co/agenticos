@@ -135,35 +135,6 @@ Two things are versioned separately from this file and worth knowing about:
 - **New task** and **New decision** in a room's panel start one without a message
   first; what you write is posted and kept. `POST /rooms/{id}/tasks` and
   `POST /rooms/{id}/decisions` do the same over the API.
-- An `openai_compatible` model profile can tell your own gateway which member
-  each request is for, so it can count, limit and log usage per person
-  (`member_assertion` on the profile). Every request carries a fresh HS256 JWT
-  in a header you choose, signed with a vault key of the new kind
-  `member_assertion_key`, naming the run's person by platform id or by OIDC
-  subject; their verified email goes too only where the profile sets
-  `include_email`, off by default. A run for nobody sends no assertion, or
-  the agent's owner's if the profile says so; a run on a person's own model
-  key and the background runs of proactivity and memory maintenance carry it
-  too. An optional `audience` adds an `aud` claim naming the gateway, and a
-  profile whose own `extra_headers` already send the assertion's header is
-  refused. A profile copied with an exported agent keeps its assertion: its
-  signing key travels as a vault reference the importer maps, and skipping
-  that key refuses the copy. Off unless set. See
-  [Tell a gateway who each request is for](docs/models.md#member-assertions).
-- The desktop app's first-run setup and the macOS widget speak **French**.
-  French system preferences select it, and the choice carries over to the
-  console.
-- **SupaBird** in the MCP server catalog: write, schedule and cross-post to X,
-  LinkedIn, Threads, Bluesky, Instagram, TikTok and Facebook Pages, and read how
-  posts performed. It needs a paid SupaBird account, and posts are published for
-  real.
-- Choose **Nodecode Cyber v1** in **Add model**. Agent runs use a vault key. Set
-  custom prices on the profile to use dollar budgets.
-- **Stop agent** on a running workflow step stops that step's agent and leaves
-  the rest of the run going. Over the API it is `POST
-  /api/v1/workflow-runs/{id}/steps/{node_run_id}/stop`. The step fails with
-  `AGENT_STOPPED` and is not retried. See [Running a
-  workflow](docs/workflows.md#running-a-workflow). (#4519)
 
 ### Changed
 
@@ -429,7 +400,6 @@ Two things are versioned separately from this file and worth knowing about:
   Chinese.
 - On phones, page search takes the full line under the title, and the create
   button sits beside the title.
-
 - An agent's **Availability** lists each connected chat app on one line and keeps its
   settings folded under **Settings for this app**. In **Limits**, the steps a run may
   take and the hourly share of the budget are rows beside the other run rules.
@@ -440,16 +410,9 @@ Two things are versioned separately from this file and worth knowing about:
   until you rewrite or remove it.
 - On phones the members list shows each role with a capital letter, or the custom
   role's own name, and no longer touches the search field.
-- The API and the job worker no longer stop for most of a second when Python
-  collects garbage. A full collection skips what the process created at its
-  startup, about 3 million objects. (#4424)
 
 ### Fixed
 
-- Read the tables of a Word document attached to a chat. Only its paragraphs were
-  extracted, and nothing said that a table was missing. Tables now appear in
-  document order as markdown tables. Text inside content controls, such as form
-  fields and an automatic table of contents, is read too.
 - A voice call started from the **+** menu keeps the keyboard's focus in its bar.
 - An unread chat on a project's Home no longer washes the whole page blue: the
   halo of its small dot spread over everything around it.
@@ -476,21 +439,60 @@ Two things are versioned separately from this file and worth knowing about:
   open run. The current page in the sidebar is no longer hidden under its lower
   edge.
 
-### Security
-
-- `orjson` is no longer installed. Every release of it has four known
-  vulnerabilities, one of them critical, and none has a fix. The **Virtual
-  terminal** capability wrote what it read from connected services with it. A
-  small module on Python's own `json` takes its place, and all mounts stay.
-- The console builds with `js-yaml` 4.3.3, which fixes GHSA-2xrw-5p2q-h55j.
-
 ### Upgrading
 
 - `GET /stats/usage` answers with `first_run_at`, and each bucket of its `timeline`
   with `failed`. Both are additions.
-- Migration `0524_dashboard_layout_view` adds a view to saved dashboard arrangements.
+- Migration `0525_dashboard_layout_view` adds a view to saved dashboard arrangements.
   Existing ones stay the organization view's. `/me/dashboard-layout` takes an
   optional `view`, the organization's when left out.
+
+## [1.136.0] - 2026-12-31
+
+### Added
+
+- An `openai_compatible` model profile can tell your own gateway which member
+  each request is for, so it can count, limit and log usage per person
+  (`member_assertion` on the profile). Every request carries a fresh HS256 JWT
+  in a header you choose, signed with a vault key of the new kind
+  `member_assertion_key`, naming the run's person by platform id or by OIDC
+  subject; their verified email goes too only where the profile sets
+  `include_email`, off by default. A run for nobody sends no assertion, or
+  the agent's owner's if the profile says so; a run on a person's own model
+  key and the background runs of proactivity and memory maintenance carry it
+  too. An optional `audience` adds an `aud` claim naming the gateway, and a
+  profile whose own `extra_headers` already send the assertion's header is
+  refused. A profile copied with an exported agent keeps its assertion: its
+  signing key travels as a vault reference the importer maps, and skipping
+  that key refuses the copy. Off unless set. See
+  [Tell a gateway who each request is for](docs/models.md#member-assertions).
+- The desktop app's first-run setup and the macOS widget speak **French**.
+  French system preferences select it, and the choice carries over to the
+  console.
+- **SupaBird** in the MCP server catalog: write, schedule and cross-post to X,
+  LinkedIn, Threads, Bluesky, Instagram, TikTok and Facebook Pages, and read how
+  posts performed. It needs a paid SupaBird account, and posts are published for
+  real.
+- Choose **Nodecode Cyber v1** in **Add model**. Agent runs use a vault key. Set
+  custom prices on the profile to use dollar budgets.
+- **Stop agent** on a running workflow step stops that step's agent and leaves
+  the rest of the run going. Over the API it is `POST
+  /api/v1/workflow-runs/{id}/steps/{node_run_id}/stop`. The step fails with
+  `AGENT_STOPPED` and is not retried. See [Running a
+  workflow](docs/workflows.md#running-a-workflow). (#4519)
+
+### Changed
+
+- The API and the job worker no longer stop for most of a second when Python
+  collects garbage. A full collection skips what the process created at its
+  startup, about 3 million objects. (#4424)
+
+### Fixed
+
+- Read the tables of a Word document attached to a chat. Only its paragraphs were
+  extracted, and nothing said that a table was missing. Tables now appear in
+  document order as markdown tables. Text inside content controls, such as form
+  fields and an automatic table of contents, is read too.
 - The French console no longer falls back to English on recent screens: first
   setup, public WhatsApp lines, connected accounts, subscription accounts,
   external ACP agents, key coverage and invitations among them. French text
@@ -585,12 +587,33 @@ Two things are versioned separately from this file and worth knowing about:
 - More Ukrainian texts, and some Bulgarian, Italian and Romanian ones, say what the
   English ones say: skills, watches, knowledge gaps, notifications and voice. No
   native speaker has confirmed the new words. (#4468, #4472)
+- A member approves or rejects what a shared agent does through their own
+  personal MCP account, such as Jira or Confluence, without the permission to
+  decide approvals. Whoever holds that permission can still answer, and calls
+  through an organization's connection wait for them as before. See
+  [Approvals](docs/governance.md#approvals). (#4545)
+
+### Security
+
+- `orjson` is no longer installed. Every release of it has four known
+  vulnerabilities, one of them critical, and none has a fix. The **Virtual
+  terminal** capability wrote what it read from connected services with it. A
+  small module on Python's own `json` takes its place, and all mounts stay.
+- The console builds with `js-yaml` 4.3.3, which fixes GHSA-2xrw-5p2q-h55j.
+
+### Upgrading
+
 - Apply `0522_model_member_assertion.py`, which adds the nullable
   `member_assertion` column to `model_profiles`. Existing profiles assert
   nobody. Its downgrade drops every profile's assertion settings.
 - Apply `0523_workflow_agent_stop.py`, which adds the nullable
   `stop_requested_at` to `node_attempts`. An agent step already running on an
   old worker cannot be stopped until that worker is replaced.
+- Migration `0524_own_account_approvals` adds two columns. After it, members of
+  every organization may approve calls through their own MCP accounts. To keep
+  those calls for people who decide approvals, turn off **Members approve their
+  own account's actions** on the organization's members page. Calls already
+  waiting keep their approvers. (#4545)
 
 ## [1.135.0] - 2026-12-29
 
@@ -26724,7 +26747,8 @@ installed hook did nothing.
   codebase has diverged from the generator past the point where a 3-way merge
   helps.
 
-[Unreleased]: https://github.com/vstorm-co/agenticos/compare/v1.135.0...HEAD
+[Unreleased]: https://github.com/vstorm-co/agenticos/compare/v1.136.0...HEAD
+[1.136.0]: https://github.com/vstorm-co/agenticos/compare/v1.135.0...v1.136.0
 [1.135.0]: https://github.com/vstorm-co/agenticos/compare/v1.134.0...v1.135.0
 [1.134.0]: https://github.com/vstorm-co/agenticos/compare/v1.133.0...v1.134.0
 [1.133.0]: https://github.com/vstorm-co/agenticos/compare/v1.132.0...v1.133.0

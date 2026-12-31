@@ -1364,6 +1364,45 @@ class TestATurnThatFinished:
             True,
         )
 
+    @pytest.mark.security
+    @pytest.mark.parametrize("allowed", [True, False])
+    async def test_the_person_answers_a_call_through_their_own_account_where_allowed(
+        self, allowed: bool
+    ):
+        session = _session()
+        parked = (
+            ParkedApproval(
+                approval_id=uuid4(),
+                tool_call_id="call-1",
+                tool_name="jira_create_issue",
+                tool_args={"summary": "Printer"},
+                own_account=True,
+            ),
+        )
+
+        with (
+            _chat(AsyncMock(return_value=_finished_turn(parked=parked))),
+            patch(
+                "app.services.agent_session.ApprovalService.own_accounts_answerable",
+                AsyncMock(return_value=allowed),
+            ),
+            patch.object(
+                AgentSession,
+                "_chat_context",
+                AsyncMock(
+                    return_value=AuthContext(
+                        user_id=session.user.id,
+                        organization_id=session.organization_id,
+                        role="member",
+                    )
+                ),
+            ),
+        ):
+            await session.process_message(_message())
+
+        [request] = _sent_events(session)[2][1]["action_requests"]
+        assert (request["may_decide"], request["may_approve"]) == (allowed, allowed)
+
     async def test_a_parked_turn_stores_which_calls_are_waiting(self):
         """The panel above is live state; the stored turn is what a reload gets.
         Without the parked ids the row is written `running`, which replays as a

@@ -210,6 +210,14 @@ class OrganizationUpdate(MonetaryInputSchema):
             "Changing it needs 'approvals:decide'."
         ),
     )
+    members_approve_own_accounts: bool | None = Field(
+        default=None,
+        description=(
+            "Whether a member may approve or reject a call that acts through their own "
+            "MCP account. Omit to leave it alone. Changing it needs 'approvals:decide'. "
+            "Turning it off leaves calls already waiting to 'approvals:decide' too."
+        ),
+    )
     public_agenticos_attribution: bool | None = Field(
         default=None,
         description="Show the AgenticOS GitHub footer on public pages and shared chats. Needs org:settings.",
@@ -330,6 +338,13 @@ class OrganizationRead(BaseSchema, TimestampSchema):
         description=(
             "Whether a routine's creator may let it trust its agent. Who may then "
             "choose it is `approvals:decide`, and only for a schedule."
+        ),
+    )
+    members_approve_own_accounts: bool = Field(
+        default=True,
+        description=(
+            "Whether a member may approve or reject a call that acts through their own "
+            "MCP account, without `approvals:decide`."
         ),
     )
     public_agenticos_attribution: bool = Field(

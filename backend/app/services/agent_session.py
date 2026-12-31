@@ -112,6 +112,7 @@ from app.services.agent_runner import (
     UnavailableSkillNotice,
 )
 from app.services.approvals import (
+    ApprovalService,
     may_approve,
     may_decide,
     run_redacts_question_secrets,
@@ -2183,6 +2184,9 @@ class AgentSession:
             if turn.parked:
                 async with get_db_context() as db:
                     decider = await self._chat_context(db)
+                    own_accounts = any(
+                        parked.own_account for parked in turn.parked
+                    ) and await ApprovalService(db).own_accounts_answerable(decider.organization_id)
                 approval = {
                     "run_id": str(turn.run_id),
                     "action_requests": [
@@ -2209,6 +2213,7 @@ class AgentSession:
                                 decider,
                                 always_asks=parked.always_asks,
                                 platform_call=parked.platform_call,
+                                person_may_answer=parked.own_account and own_accounts,
                                 person_id=self.user.id,
                             ),
                             "may_approve": may_approve(
@@ -2216,6 +2221,7 @@ class AgentSession:
                                 tool_id=parked.tool_name,
                                 always_asks=parked.always_asks,
                                 platform_call=parked.platform_call,
+                                person_may_answer=parked.own_account and own_accounts,
                                 person_id=self.user.id,
                                 content_hidden=False,
                             ),

@@ -10,6 +10,7 @@ import { rememberStartQuestion } from "./start-position";
 import { useTranslations } from "next-intl";
 import {
   OrgApprovalWaiver,
+  OrgOwnAccountApprovals,
   OrgRoutineTrust,
   OrgPublicLiveData,
   OrgVoiceSettings,
@@ -89,6 +90,7 @@ export function StartOrganizationSettings({
             </summary>
             <div>
               {can(Perm.approvalsDecide) && <OrgApprovalWaiver org={org} />}
+              <OrgOwnAccountApprovals org={org} />
               <OrgRoutineTrust org={org} />
               {can(Perm.orgSettings) && <OrgPublicLiveData org={org} />}
               <Link

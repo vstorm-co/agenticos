@@ -156,6 +156,7 @@ vi.mock("@/components/teams", () => ({
   OrgSpendingLimit: () => <h3>Workspace spending cap</h3>,
   OrgApprovalWaiver: () => <h3>Approval rules</h3>,
   OrgRoutineTrust: () => <h3>Routine trust</h3>,
+  OrgOwnAccountApprovals: () => <h3>Own account approvals</h3>,
   OrgPublicLiveData: () => <h3>Public data policy</h3>,
   OrgVoiceSettings: () => <h3>Voice settings</h3>,
   OrgProactivity: () => <h3>Proactivity settings</h3>,

@@ -58,10 +58,10 @@ interface ToolApprovalDialogProps {
  * and `builder` hold `agents:run` and not the decision - so the everyday chat user
  * was offered a Submit and refused by the API on the first call. What stays for them
  * is the call itself and the sentence saying who can decide: a panel that goes quiet
- * leaves a stopped conversation unexplained. The one exception is the server's:
- * a platform call that always asks runs as its person, who answers it without the
- * permission and is the only one who may approve it - each request says so in
- * `may_decide` and `may_approve`. In a batch mixing the two, that person answers
+ * leaves a stopped conversation unexplained. The exceptions are the server's:
+ * a platform call that always asks, which only its person may approve, and a call
+ * through its person's own MCP account, which they may answer without the permission.
+ * Each request says so in `may_decide` and `may_approve`. In a batch mixing the two, that person answers
  * their own calls and the rest waits for somebody who may decide it.
  *
  * **The arguments are read, not edited.** They used to sit in a `<textarea>` whose
