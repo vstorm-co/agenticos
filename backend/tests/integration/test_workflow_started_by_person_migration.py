@@ -1,4 +1,4 @@
-"""The 0525 revision on rows that were there before it: which steps' runs a person started.
+"""The revision on rows that were there before it: which steps' runs a person started.
 
 It owns a database of its own, created here and dropped when the module is done: the
 integration database is built from the models and already has the column.
@@ -194,7 +194,7 @@ def _columns() -> set[str]:
     return {row[0] for row in rows}
 
 
-def test_0518_marks_the_steps_of_workflows_a_person_started() -> None:
+def test_the_steps_of_workflows_a_person_started_are_marked() -> None:
     _alembic("upgrade", _BASE_REVISION)
     runs = _seed_runs_at_base()
     assert "workflow_started_by_person" not in _columns()
@@ -222,7 +222,7 @@ def test_0518_marks_the_steps_of_workflows_a_person_started() -> None:
     }
 
 
-def test_0518_downgrade_drops_the_column() -> None:
+def test_downgrade_drops_the_column() -> None:
     _alembic("upgrade", _TARGET_REVISION)
     assert "workflow_started_by_person" in _columns()
 
