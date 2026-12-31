@@ -115,7 +115,8 @@ export function crossfade(from: Element | null, change: () => void): void {
     });
     return;
   }
-  if (!surface || !canSwap(surface)) {
+  // What lies in the top layer is in no picture of the page; it turns its own views.
+  if (!surface || from?.closest("[popover]") || !canSwap(surface)) {
     change();
     return;
   }

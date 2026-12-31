@@ -24,9 +24,6 @@ vi.mock("@/hooks/use-release-update", () => ({
 vi.mock("@/components/layout/sidebar-search", () => ({
   SidebarSearch: () => <button>the search row</button>,
 }));
-vi.mock("@/components/layout/notification-bell", () => ({
-  NotificationBell: () => <button>the bell</button>,
-}));
 vi.mock("@/components/layout/sidebar-user", () => ({
   SidebarUser: ({ compact }: { compact?: boolean }) => (
     <button>{compact ? "the account avatar" : "the account menu"}</button>
@@ -81,9 +78,9 @@ describe("SidebarShell", () => {
     expect(screen.queryByRole("button", { name: "the search row" })).toBeNull();
   });
 
-  it("puts the bell and the settings on the person's own row", () => {
+  it("puts the settings on the person's own row", () => {
     renderShell();
-    const row = screen.getByRole("button", { name: "the bell" }).parentElement;
+    const row = screen.getByRole("link", { name: "Settings" }).parentElement;
     expect(row).toContainElement(screen.getByRole("button", { name: "the account menu" }));
     expect(screen.getByRole("link", { name: "Settings" })).toHaveAttribute(
       "href",
@@ -92,9 +89,9 @@ describe("SidebarShell", () => {
     expect(row).toContainElement(screen.getByRole("link", { name: "Settings" }));
   });
 
-  it("leaves the settings to the full column, so the rail's foot is the bell and the account", () => {
+  it("leaves the settings to the full column, so the rail's foot is the account", () => {
     renderShell({ collapsed: true });
-    expect(screen.getByRole("button", { name: "the bell" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "the account avatar" })).toBeInTheDocument();
     expect(screen.queryByRole("link", { name: "Settings" })).toBeNull();
   });
 
@@ -109,37 +106,6 @@ describe("SidebarShell", () => {
     expect(scroller).not.toContainElement(
       screen.getByRole("button", { name: "the organization switcher" }),
     );
-  });
-
-  it("keeps the actions out of the destination list", () => {
-    // Search is an action and the bell is a notice; neither is a place to be,
-    // so neither belongs among the links that say where you are.
-    renderShell();
-
-    const nav = screen.getByRole("navigation");
-    for (const outside of ["the bell"]) {
-      expect(nav).not.toContainElement(screen.getByRole("button", { name: outside }));
-    }
-  });
-
-  it("keeps the bell at both widths", () => {
-    // They are the footer's only two controls now - the language and the theme
-    // are named rows in the account menu, where somebody looks for a setting.
-    for (const collapsed of [false, true]) {
-      const view = renderShell({ collapsed });
-      expect(screen.queryByRole("button", { name: "the search row" })).toBeNull();
-      expect(screen.getByRole("button", { name: "the bell" })).toBeInTheDocument();
-      expect(
-        screen.queryByRole("button", { name: "the language switcher" }),
-      ).not.toBeInTheDocument();
-      expect(screen.queryByRole("button", { name: "the theme toggle" })).not.toBeInTheDocument();
-      view.unmount();
-    }
-  });
-
-  it("leaves the bell to the phone's top bar in the drawer", () => {
-    renderShell({ drawer: true });
-    expect(screen.queryByRole("button", { name: "the bell" })).not.toBeInTheDocument();
   });
 
   it("hands the account its compact shape on the rail", () => {

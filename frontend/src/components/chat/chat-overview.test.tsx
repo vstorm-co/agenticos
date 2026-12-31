@@ -107,13 +107,13 @@ it("leaves a face alone where no panel stands beside the chat", () => {
   expect(screen.queryByRole("button")).toBeNull();
 });
 
-it("lists the first sources of finished answers, and opens one or all of them", async () => {
+it("lists the latest sources of finished answers, and opens one or all of them", async () => {
   extractSources.mockReturnValue([1, 2, 3, 4, 5].map(page));
   const first = answer("m-1");
   const view = show([first, { ...answer("m-2"), isStreaming: true }]);
   expect(extractSources).toHaveBeenCalledTimes(1);
-  expect(screen.getByRole("button", { name: /Page 4/ })).toHaveTextContent("site4.example");
-  expect(screen.queryByRole("button", { name: /Page 5/ })).toBeNull();
+  expect(screen.getByRole("button", { name: /Page 5/ })).toHaveTextContent("site5.example");
+  expect(screen.queryByRole("button", { name: /Page 1/ })).toBeNull();
   await userEvent.click(screen.getByRole("button", { name: /Page 2/ }));
   expect(useSourcesPanelStore.getState().sources).toEqual([page(2)]);
   await userEvent.click(screen.getByRole("button", { name: "All 5 sources" }));

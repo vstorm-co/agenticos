@@ -2947,7 +2947,8 @@
       "allFiles": "Quay lại tất cả tệp",
       "close": "Đóng workspace",
       "desktop": "Màn hình",
-      "open": "Mở workspace"
+      "open": "Mở workspace",
+      "allVisuals": "Tất cả ({count})"
     },
     "visuals": {
       "drawing": "Đang vẽ…",
@@ -6868,10 +6869,6 @@
         "title": "Tìm một máy chủ",
         "body": "Tìm trong danh mục, hoặc thu hẹp theo danh mục và theo việc bạn đã kết nối hay chưa."
       },
-      "notification-bell": {
-        "title": "Luôn nắm bắt thông tin",
-        "body": "Một run bị lỗi, một phê duyệt đang chờ bạn, một budget sắp hết, một tin nhắn từ quản trị viên ứng dụng - tất cả đều hiện ở đây, với nút bật tắt trong ứng dụng và email cho những loại bạn có thể tắt trong Cài đặt."
-      },
       "org-assistant": {
         "title": "AI Architect",
         "body": "Bật hoặc tắt trợ lý của tổ chức và đặt cách nó chào mọi người. Tên, mô hình và tri thức của nó được chỉnh trong Agent Builder, như mọi agent khác."
@@ -8551,7 +8548,7 @@
       "alertNameHint": "Những gì bạn sẽ thấy trong danh sách và trong thông báo",
       "alertStepHint": "Theo dõi một bước, hoặc mọi bước có ghi nhật ký",
       "alertWindowHint": "Trong vòng bao lâu",
-      "alertAudienceHint": "Ai nhận thông báo chuông và email",
+      "alertAudienceHint": "Ai nhận thông báo và email",
       "settingsExecution": "Thời gian và xử lý lỗi",
       "settingsHistory": "Lịch sử run và lưu giữ",
       "importReadError": "Không thể đọc tệp này. Hãy chọn lại.",
@@ -14202,16 +14199,8 @@
     "markAllRead": "Đánh dấu tất cả đã đọc",
     "loadMore": "Tải thêm",
     "failedLoad": "Không tải được thông báo",
-    "unreadCount": "{count, plural, =1 {1 thông báo chưa đọc} other {# thông báo chưa đọc}}",
     "rowUnread": "Chưa đọc",
     "rowRead": "Đọc",
-    "empty": {
-      "title": "Chưa có thông báo",
-      "description": "Cảnh báo budget, phê duyệt, run thất bại và nhiều thứ khác sẽ hiện ở đây."
-    },
-    "clearAll": "Xoá tất cả",
-    "dismissRow": "Bỏ qua",
-    "triggerLabel": "Thông báo{count, plural, =0 {} other {, # chưa đọc}}",
     "outcome": {
       "improvement": {
         "ready": "Bản cải thiện {agent} của bạn đã sẵn sàng để xem xét.",
@@ -14352,8 +14341,7 @@
       "memoryDeadlineChange": "{name} · {change, select, changed {Đã đổi hạn chót} cancelled {Đã huỷ hạn chót} other {Cần xem xét hạn chót}} · {before} → {after} · {source, select, gmail {Gmail} webhook {Webhook đã ký} other {Mục bộ nhớ đã duyệt}}",
       "briefingNeedsModel": "Gợi ý đã bật nhưng chưa chọn mô hình. Hãy chọn trong AI và dịch vụ."
     },
-    "needsAttention": "Cần chú ý",
-    "repeated": "Lặp lại {count} lần"
+    "needsAttention": "Cần chú ý"
   },
   "workflows": {
     "pickerWebhookCredentials": "Thông tin xác thực webhook",
@@ -19630,9 +19618,9 @@
     "filterLabel": "Hiện",
     "filter": {
       "all": "Tất cả",
-      "approvals": "Phê duyệt",
-      "watches": "Kết quả tác vụ định kỳ",
-      "done": "Xong"
+      "done": "Xong",
+      "waiting": "Đang chờ bạn",
+      "new": "Mới"
     },
     "empty": {
       "title": "Không có gì đang chờ ở đây",
@@ -19709,6 +19697,36 @@
         "team": "Mời"
       },
       "later": "Để sau"
+    },
+    "newEmpty": "Không có gì mới",
+    "andMore": "và {count} mục nữa",
+    "matter": {
+      "run_failed": "Lượt chạy thất bại",
+      "budget_exceeded": "Đã hết ngân sách",
+      "capability_requested": "Yêu cầu khả năng",
+      "artifact_share_requested": "Yêu cầu về ứng dụng",
+      "channel_binding_requested": "Yêu cầu kênh",
+      "content_reported": "Tin nhắn bị báo cáo",
+      "table_cells_review": "Ô cần xem lại",
+      "memory_deadline_change": "Hạn chót đã đổi",
+      "ingestion_failed": "Chưa thêm được tệp",
+      "mcp_server_down": "Máy chủ không phản hồi",
+      "eval_suite_failed": "Đánh giá không đạt",
+      "workflow_log_alert": "Cảnh báo nhật ký quy trình",
+      "background_task_paused": "Tác vụ nền đã tạm dừng"
+    },
+    "step": {
+      "open": "Mở",
+      "raise": "Tăng",
+      "review": "Xem lại",
+      "reconnect": "Kết nối lại",
+      "logs": "Mở nhật ký",
+      "resume": "Tiếp tục",
+      "done": "Xong",
+      "dismiss": "Bỏ qua",
+      "decline": "Từ chối",
+      "approve": "Phê duyệt",
+      "reject": "Từ chối"
     }
   },
   "datasets": {

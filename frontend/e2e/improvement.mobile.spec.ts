@@ -222,7 +222,7 @@ test("test questions, review and improvement publish keep a guarded environment 
   ).toBeVisible();
   await expect(page.getByText("Return policy question 1", { exact: true })).toBeVisible();
   await capture(page, info, "dataset-cases");
-  await page.getByRole("button", { name: /^Return policy question 1\b/ }).click();
+  await page.getByRole("button", { name: /\bReturn policy question 1$/ }).click();
   const editor = page.getByRole("dialog");
   const editCase = editor.getByRole("button", { name: "Edit", exact: true });
   await expect(editCase).toBeVisible();

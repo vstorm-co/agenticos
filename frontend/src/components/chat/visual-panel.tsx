@@ -34,11 +34,11 @@ import { usePermissions } from "@/hooks/use-permissions";
 import { Perm } from "@/types/permissions";
 import {
   DEFAULT_HEIGHT,
-  drewVisual,
   REVISE,
   framedElsewhere,
   inlineImages,
   isVisualTool,
+  mayShow,
   resolveVisual,
   streamedDrawing,
   svgAspect,
@@ -138,15 +138,6 @@ export function ConversationVisualsProvider({
 /** The conversation on screen, for a part of a turn that reads from it; null where none can. */
 export function useConversationOnScreen(): string | null {
   return useContext(ConversationVisuals).conversationId;
-}
-
-/**
- * Whether a call still stands to show a revision: not failed, and not finished
- * by a refusal that drew nothing.
- */
-function mayShow(call: ToolCall): boolean {
-  if (call.status === "error") return false;
-  return !(call.status === "completed" && call.result !== undefined && !drewVisual(call.result));
 }
 
 /**

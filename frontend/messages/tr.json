@@ -801,16 +801,8 @@
     "markAllRead": "Tümünü okundu işaretle",
     "loadMore": "Daha fazla yükle",
     "failedLoad": "Bildirimler yüklenemedi",
-    "unreadCount": "{count, plural, =1 {1 okunmamış bildirim} other {# okunmamış bildirim}}",
     "rowUnread": "Okunmadı",
     "rowRead": "Okundu",
-    "empty": {
-      "title": "Henüz bildirim yok",
-      "description": "Budget uyarıları, onaylar, run hataları ve daha fazlası burada görünecek."
-    },
-    "clearAll": "Tümünü temizle",
-    "dismissRow": "Kapat",
-    "triggerLabel": "Bildirimler{count, plural, =0 {} other {, # okunmamış}}",
     "kind": {
       "approvalRequested": "{agent} onayınızı bekliyor",
       "approvalRequestedInWorkflow": "{agent}, {workflow} içinde onayınızı bekliyor",
@@ -924,8 +916,7 @@
       "routineAccessExpanded": "{named, select, yes {{routine}} other {Rutininiz}} agent'ına güveniyor ve artık şunlara da erişiyor: {sources}",
       "memoryDeadlineChange": "{name} · {change, select, changed {Tarih değişti} cancelled {Tarih iptal edildi} other {Tarih incelenmeli}} · {before} → {after} · {source, select, gmail {Gmail} webhook {İmzalı webhook} other {İncelenen bellek}}",
       "briefingNeedsModel": "Öneriler açık ama henüz model seçilmedi. Yapay zekâ ve hizmetler bölümünden bir model seçin."
-    },
-    "repeated": "{count} kez tekrarlandı"
+    }
   },
   "billing": {
     "description": "{org} için aboneliğinizi yönetin.",
@@ -11483,10 +11474,6 @@
         "title": "Sunucu bulun",
         "body": "Katalogda arayın veya kategoriye ve daha önce bağlanıp bağlanmadığına göre daraltın."
       },
-      "notification-bell": {
-        "title": "Gelişmelerden haberdar olun",
-        "body": "Başarısız bir run, onayınızı bekleyen bir işlem, tükenmek üzere olan budget veya dağıtım yöneticisinden gelen bir mesaj burada görünür. Ayarlar’da kapatabildiğiniz bildirim türleri için uygulama içi ve e-posta seçenekleri bulunur."
-      },
       "my-status": {
         "title": "Durumunuz",
         "body": "Odak veya Uzakta durumunu bir saate kadar, isterseniz kısa bir notla ayarlamak için bu menüyü açın. İş arkadaşlarınız bunu avatarınızda görür, Odak bahsedilme bildirimlerini sessize alır ve “Takvimimdeki toplantıları göster” sizi toplantıda görüp görmeyeceklerini belirler."
@@ -13333,7 +13320,8 @@
       "allFiles": "Tüm dosyalara dön",
       "close": "Workspace’i kapat",
       "desktop": "Masaüstü",
-      "open": "Workspace aç"
+      "open": "Workspace aç",
+      "allVisuals": "Tümü ({count})"
     },
     "visuals": {
       "drawing": "Çiziliyor…",
@@ -17643,9 +17631,10 @@
     "filter": {
       "all": "Tümü",
       "urgent": "Önemli",
-      "watches": "Rutin sonuçları",
       "suggestions": "Öneriler",
-      "done": "Tamamlandı"
+      "done": "Tamamlandı",
+      "waiting": "Sizi bekliyor",
+      "new": "Yeni"
     },
     "empty": {
       "title": "Burada bekleyen yok",
@@ -17719,6 +17708,36 @@
         "connect": "Bağla",
         "team": "Davet et"
       }
+    },
+    "newEmpty": "Yeni bir şey yok",
+    "andMore": "ve {count} tane daha",
+    "matter": {
+      "run_failed": "Çalıştırma başarısız",
+      "budget_exceeded": "Bütçe doldu",
+      "capability_requested": "Yetenek isteği",
+      "artifact_share_requested": "Uygulama isteği",
+      "channel_binding_requested": "Kanal isteği",
+      "content_reported": "Bildirilen mesaj",
+      "table_cells_review": "Gözden geçirilecek hücreler",
+      "memory_deadline_change": "Son tarih değişti",
+      "ingestion_failed": "Dosya eklenmedi",
+      "mcp_server_down": "Sunucu yanıt vermiyor",
+      "eval_suite_failed": "Değerlendirme başarısız",
+      "workflow_log_alert": "İş akışı günlük uyarısı",
+      "background_task_paused": "Arka plan işleri duraklatıldı"
+    },
+    "step": {
+      "open": "Aç",
+      "raise": "Artır",
+      "review": "İncele",
+      "reconnect": "Yeniden bağlan",
+      "logs": "Günlükleri aç",
+      "resume": "Sürdür",
+      "done": "Tamam",
+      "dismiss": "Yok say",
+      "decline": "Geri çevir",
+      "approve": "Onayla",
+      "reject": "Reddet"
     }
   },
   "agentLimit": {

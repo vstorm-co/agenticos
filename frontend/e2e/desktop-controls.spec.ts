@@ -358,7 +358,7 @@ test.describe("desktop pointer controls", () => {
             rightGap: Math.round(chat.right - files.right),
           };
         });
-      await expect.poll(async () => (await dockGeometry()).files).toBe(400);
+      await expect.poll(async () => (await dockGeometry()).files).toBe(440);
       await expect.poll(async () => (await dockGeometry()).rightGap).toBe(0);
 
       const initialClose = await close.boundingBox();

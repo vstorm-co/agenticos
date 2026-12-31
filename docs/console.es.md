@@ -1,5 +1,5 @@
 ---
-source_sha: "5df36855eceb"
+source_sha: "71f43d25de82"
 ---
 
 **Refresh models** en el catálogo del proveedor vuelve a obtener la lista y conserva la búsqueda y la selección. Junto a los modelos guardados de la organización, vuelve a cargar los perfiles guardados. Actualizar no guarda un modelo ni inicia un agente. Endpoint, clave de Vault, tipo de API y región aparecen según las capacidades del proveedor; las suscripciones personales utilizan los ajustes de su cuenta conectada.
@@ -48,7 +48,7 @@ Fuentes sigue siendo un panel compacto separado. Una cita desplaza solo su lista
 
 Las páginas se apoyan en una hoja redondeada junto a la barra lateral. **Nuevo chat** es el botón oscuro en la parte superior de la barra, la página abierta tiene una fila blanca y la bandeja de entrada cuenta lo pendiente en una insignia violeta.
 
-Plegada a su barra de iconos, la navegación conserva las páginas de uso diario - Overview, Inbox, Explore, Chat, Rooms, Projects y Agents - y la página en la que estás. Un único menú **More** reúne todas las demás páginas bajo sus encabezados. Abajo quedan la campana y tu avatar; la versión que usas, y una más nueva si la hay, están en el menú de tu avatar. La búsqueda, tus proyectos recientes y los ajustes de la barra lateral vuelven al abrirla, y Cmd o Ctrl + K abre la búsqueda en ambas vistas.
+Plegada a su barra de iconos, la navegación conserva las páginas de uso diario - Overview, Inbox, Explore, Chat, Rooms, Projects y Agents - y la página en la que estás. Un único menú **More** reúne todas las demás páginas bajo sus encabezados. Abajo queda tu avatar; la versión que usas, y una más nueva si la hay, están en el menú de tu avatar. La búsqueda, tus proyectos recientes y los ajustes de la barra lateral vuelven al abrirla, y Cmd o Ctrl + K abre la búsqueda en ambas vistas.
 
 La lista de conversaciones de /chat empieza desplegada, con el control para plegarla, el chat nuevo y la búsqueda arriba. Plegarla en su barra se recuerda para tu cuenta en este navegador hasta que vuelvas a desplegarla. Al estrechar la ventana, primero se contrae la lista de conversaciones y después la navegación de la aplicación. Una barra contraída automáticamente se abre como panel superpuesto para conservar espacio para el chat y el workspace. Al ampliar la ventana se restaura la distribución sin cambiar las preferencias guardadas.
 
@@ -512,23 +512,25 @@ Los chats guardados muestran directamente marcadores del historial, sin destello
 La **bandeja** (Inbox), bajo Chat en la barra lateral, es lo que la plataforma
 te trajo por iniciativa propia: lo que tus
 [vigilancias](governance.md#proactive-work) encontraron en tus conexiones y lo
-que propuso la revisión nocturna. El número a su lado dice cuánto espera. Se lee
+que propuso la revisión nocturna. Un punto a su lado dice que algo espera. Se lee
 como un buzón: una fila por elemento, lo urgente primero, de dónde vino y
 cuándo, y las respuestas en la fila. Una fila muestra una línea de descripción, y
 pulsarla despliega el resto; una solicitud de aprobación despliega los argumentos
 de la llamada desde la propia solicitud, con **Approve** y **Reject** a su altura.
 
-**Preguntas pendientes de tu respuesta** aparece en **Todo** y **Urgente** cuando un agente del chat web espera que respondas. Cada fila muestra la conversación, el agente y cuándo caduca la pregunta. Ábrela para responder en el chat original; abrirla no la elimina. La pregunta cuenta como pendiente hasta que la ejecución se reanuda, se cancela o la pregunta caduca. Solo la persona a quien el agente preguntó ve la fila en la bandeja, independientemente de sus permisos de aprobación.
+En **All** la bandeja tiene dos partes: **Waiting for you**, de donde algo sale solo cuando se resuelve, y [**New**](#the-bell), de donde sale al leerlo. Cada una tiene su pestaña, y **Done** guarda lo que respondiste o leíste. El punto junto a **Inbox** en la barra lateral aparece solo mientras algo te espera.
 
-Las preguntas de agentes de workflow aparecen en **Todo** y **Urgente** cuando
+**Preguntas pendientes de tu respuesta** aparece en **All** y **Waiting for you** cuando un agente del chat web espera que respondas. Cada fila muestra la conversación, el agente y cuándo caduca la pregunta. Ábrela para responder en el chat original; abrirla no la elimina. La pregunta cuenta como pendiente hasta que la ejecución se reanuda, se cancela o la pregunta caduca. Solo la persona a quien el agente preguntó ve la fila en la bandeja, independientemente de sus permisos de aprobación.
+
+Las preguntas de agentes de workflow aparecen en **All** y **Waiting for you** cuando
 esperan tu respuesta. Cada fila indica el workflow y el paso. Selecciona
 **Answer** para abrir el formulario de ese paso en la página del run. La fila
 permanece en la bandeja y en el recuento hasta que respondas, caduque la pregunta o termine
 el run.
 
-Filtra por su origen, o abre **Hecho** para ver lo que ya aceptaste o
+Abre **Done** para ver lo que ya aceptaste o
 descartaste y recuperar algo descartado. **What they found** en la tarjeta de
-vigilancias de Rutinas la abre filtrada a las vigilancias. La tarjeta
+vigilancias de Rutinas la abre en **Waiting for you**. La tarjeta
 **Waiting for you** del dashboard muestra los primeros. La línea de la bandeja en un chat nuevo ofrece los primeros, uno a uno.
 
 Lo que una vigilancia encuentra y no hace falta avisar al momento espera a tu
@@ -567,65 +569,26 @@ el foco dentro y lo devuelven al control que los abrió al cerrarse. En la búsq
 de una lista, Escape borra primero la consulta y la siguiente pulsación cierra el
 diálogo.
 
-## La campana { #the-bell }
+## Lo nuevo { #the-bell }
 
-Al pie de la barra lateral: un contador en marcha de lo que aún no
-has leído, y un clic abre la lista misma. A diferencia del widget de arriba,
-abrirla trae la página completa que estás mirando, no una vista previa de
-cinco tarjetas — **Load more** sigue paginando hacia atrás por la organización
-en la que estás ahora, más lo dirigido al deployment entero, hasta llegar a lo
-que ya ha caducado.
+Lo que solo informa - un run terminado, una mención, algo compartido contigo, un evento de seguridad - está en la bandeja bajo **New**, lo más reciente primero, debajo de **Waiting for you**. No hay campana: la bandeja es el único sitio para ambas cosas.
 
-Cada fila empieza por aquello de lo que trata: la cara del agente, con una
-insignia de cómo fue su run, o un icono del tipo de evento. Las marcas son neutras: gris para un run
-terminado o un servidor MCP que vuelve a funcionar, oscuro para un fallo o un
-budget agotado, ámbar para una aprobación o un aviso de budget.
+- **Una fila** empieza por aquello de lo que trata: la cara del agente o un icono del tipo de evento. Púlsala para ir a donde ocurrió, lo que también la marca como leída. Una sin destino, como un anuncio, solo se lee.
+- **Varias iguales seguidas** forman una sola entrada, "and 3 more", que se abre en cada una de ellas.
+- **Mark all read** marca todo lo que hay bajo **New** y nada de lo que te espera.
+- **Done** guarda lo que leíste junto a lo que respondiste, por fecha.
 
-Cambia de organización y la campana es la de esa: una
-notificación de la organización que dejaste no ha desaparecido, está detrás del
-selector. El administrador del deployment es la única excepción — su campana no
-la estrecha la organización en la que esté actuando, porque una audiencia
-«admins» lo alcanza sin una membresía por la que acotar.
+Lo que te necesita está en **Waiting for you**, con dos botones: un run fallido, un presupuesto agotado, una petición de una capacidad, una app o un canal, un mensaje denunciado, celdas de una tabla por revisar, un plazo de memoria cambiado, un archivo que no se pudo añadir, un servidor MCP que dejó de responder, una evaluación peor, una alerta de los registros de un workflow o tareas en segundo plano en pausa. **Done** lo retira. También se va solo cuando el asunto se resuelve en otro sitio: un compañero responde la petición, el servidor vuelve a responder o las tareas se reanudan.
 
-Una fila con un destino es un enlace; una sin él — el anuncio propio de un
-admin, la mayoría de las veces — solo se puede marcar como leída. Marcar una
-como leída, o todas a la vez, actualiza el contador al instante; nada aquí
-espera a que se recargue la página. **Mark all read** barre por lotes hasta
-cinco mil filas no leídas y luego vuelve a pedir el contador — así que con un
-atraso mayor la insignia sigue mostrando lo que queda por leer y un clic más
-termina el resto, en lugar de anunciar una bandeja que solo trabajó en parte.
+Un asunto es una entrada. Una aprobación, una pregunta, una sugerencia o un hallazgo aparece como tal, así que su notificación no se repite; abrir la bandeja las marca como leídas. Un hallazgo descartado en Slack tampoco está aquí.
 
-Cada clic avanza siempre, incluso cuando todo el lote eran filas que quien lee
-ya no puede ver. Nunca las marca: la comprobación es sobre los permisos
-_actuales_, así que a quien estuviera degradado una semana y luego restituido le
-aparecerían ya leídos los avisos de seguridad de esa semana. En su lugar, un
-barrido truncado dice dónde se paró y el siguiente clic arranca desde ahí.
+Cambia de organización y la bandeja es la de esa: una notificación de la que dejaste queda detrás del selector. La excepción es el administrador del deployment, porque los avisos a "admins" le llegan sin una pertenencia que los limite.
 
-Tanto el contador como el barrido dicen cuándo se han parado en ese límite y no
-al final de la bandeja — `approximate` en `GET /notifications/unread-count` y
-`remaining` en `POST /notifications/mark-all-read` —, porque si no un contador
-justo en el límite y un contador real del mismo tamaño son el mismo número.
+Marcar todo recorre hasta cinco mil filas sin leer, por lotes, y luego vuelve a preguntar, así que un atraso mayor pide otro clic. Nunca marca filas que ya no puedes ver: cuentan los permisos _actuales_, de modo que quien fue degradado una semana y restaurado encuentra sin leer los avisos de seguridad de esa semana. `GET /notifications` y `POST /notifications/mark-all-read` aceptan `part` (`waiting`, `news` o `done`) para una sola parte; `approximate` y `remaining` dicen cuándo un recuento o un barrido se detuvo en su límite.
 
-Leída no es lo mismo que fuera, y se ofrecen las dos cosas. Pasar el cursor por
-una fila revela una cruz que la saca de la lista; **Clear** en la cabecera saca
-todo lo que está listado ahora mismo, leído y no leído por igual. Limpiar algo
-no leído lo marca además como leído, porque una fila que nada en pantalla puede
-alcanzar no debe seguir contando para la insignia. Como «Mark all read», una
-limpieza está acotada — mil filas — y un atraso más largo pide un segundo clic.
+Una fila retirada se conserva y ya no espera, así que la siguiente comprobación de presupuesto o reintento no vuelve a escribir el mismo hecho; uno _nuevo_ sí llega. Las filas caducan noventa días después de escribirse si fueron leídas, y un año pase lo que pase.
 
-Lo que una fila limpiada _no_ hace es volver. La notificación se conserva y deja
-de listarse, en lugar de borrarse, y eso es lo que lo hace cierto: la bandeja
-reconoce una repetición por el hecho que describe, así que una fila borrada
-sería una que la siguiente comprobación de budget o el siguiente reintento
-volverían a escribir. Descartar un aviso del que ya te has ocupado es, por
-tanto, definitivo — para esa ocurrencia; uno _nuevo_, sobre un hecho nuevo,
-sigue llegando. Las filas también caen solas: noventa días después de
-escribirse si fueron leídas, y un año pase lo que pase.
-
-Qué llega aquí y qué se puede desactivar le toca explicarlo a
-[Governance](governance.md#alerts) — esta página es solo los dos sitios donde
-lo lees: la campana para lo que acaba de pasar, la tarjeta del dashboard para
-un puñado de las más recientes, la próxima vez que abras la página.
+Qué llega aquí y qué se puede desactivar lo explica [Governance](governance.md#alerts). La tarjeta del dashboard muestra un puñado de las más recientes.
 
 ## El asistente { #the-assistant }
 
@@ -909,7 +872,7 @@ Los detalles del trabajo desplegado tienen altura limitada y desplazamiento prop
 
 Las escrituras MCP confirmadas muestran tarjetas enlazadas de proyectos, tablas, tareas, registros, agentes, workflows, skills y Context. Los errores no generan tarjetas de éxito. Los mensajes enviados aparecen cerca del borde superior con espacio para la respuesta; el desplazamiento manual conserva tu posición. Las listas Person y Agent se desplazan dentro del diálogo del registro. Las preguntas siguen funcionando tras las continuaciones HTTP aprobadas.
 
-Los avisos de resultados aparecen junto al editor. Al volver a abrir o actualizar una conversación, las aprobaciones de herramientas pendientes aparecen como tarjetas con detalles y los botones Aprobar y Rechazar para quienes pueden decidir. Inbox y la campana también muestran notificaciones de aprobación. Una solicitud individual aparece en una barra compacta con detalles desplegables. En Inbox queda visible la acción para hablar con el agente y las demás están en el menú de la fila. En el chat se resaltan los enlaces a recursos de la consola y el código en línea tiene un fondo neutro.
+Los avisos de resultados aparecen junto al editor. Al volver a abrir o actualizar una conversación, las aprobaciones de herramientas pendientes aparecen como tarjetas con detalles y los botones Aprobar y Rechazar para quienes pueden decidir. Inbox también muestra notificaciones de aprobación. Una solicitud individual aparece en una barra compacta con detalles desplegables. En Inbox queda visible la acción para hablar con el agente y las demás están en el menú de la fila. En el chat se resaltan los enlaces a recursos de la consola y el código en línea tiene un fondo neutro.
 
 **Debajo de una respuesta.** Un agent con
 [Follow-ups](reference/capabilities.md#follow-ups) ofrece debajo de su respuesta
@@ -990,7 +953,7 @@ comportamiento, descrito en [Canales](channels.md).
 
 **Irte mientras responde.** No tienes que esperar. Cierra la pestaña, sal de la
 app o abre otra conversación, y el agente termina la respuesta solo: llega a la
-conversación, y la campana - y un correo, si los mantienes para los runs que
+conversación, y la bandeja - y un correo, si los mantienes para los runs que
 terminan o fallan - te avisa de que está ahí, con un enlace a ella. Un turno que
 sigue en marcha tras una hora sin nadie mirando se detiene, y se te avisa de eso
 ([`CHAT_DETACHED_TURN_MINUTES`](configuration.md#a-chat-turn-left-running)). Uno
@@ -1503,7 +1466,7 @@ Una sala abierta tiene una cabecera con su nombre, su propósito y cuántas pers
 
 En salas e hilos, todos los mensajes aparecen a la izquierda, incluidos los tuyos. Si una persona envía varios mensajes seguidos el mismo día con un intervalo de hasta cinco minutos entre ellos, su nombre y su foto aparecen una sola vez. Puedes reaccionar a cada mensaje o eliminarlo por separado. El nombre de un agente lleva la marca **agente**. Un punto en una cara, en la cabecera y junto a los mensajes, marca a alguien que tiene la sala abierta ahora. Sobre el cuadro de mensaje, una línea dice quién está escribiendo y qué agente está respondiendo.
 
-Las personas de una sala se escriben entre sí en ella. Un mensaje llega a la vez a todos los miembros, y un agente solo responde si alguien lo nombra. Nombrar a un miembro con `@` le avisa en [la campana](#the-bell). Alguien nombrado que no está en la sala solo queda nombrado: no recibe aviso y la sala no se comparte con esa persona. Si la sala es tuya, una línea sobre el cuadro de mensaje te ofrece añadirla.
+Las personas de una sala se escriben entre sí en ella. Un mensaje llega a la vez a todos los miembros, y un agente solo responde si alguien lo nombra. Nombrar a un miembro con `@` le avisa en [la bandeja](#the-bell). Alguien nombrado que no está en la sala solo queda nombrado: no recibe aviso y la sala no se comparte con esa persona. Si la sala es tuya, una línea sobre el cuadro de mensaje te ofrece añadirla.
 
 Nombrar a un agente con `@` le hace una pregunta. Elige un agente que puedas ejecutar con un modelo de la organización. En la sala no se pueden usar agentes que requieran una clave personal para el modelo. Todos los miembros ven la respuesta mientras se escribe. El agente se ejecuta como tú y cuenta para tus presupuestos. Recuerda la sala y no a ti: no usa tu memoria, tus cuentas personales ni tu navegador con sesión iniciada.
 
@@ -1761,8 +1724,8 @@ que un problema real se lea como algo tranquilo.
   protegidos por el permiso que necesitan sus datos.
 - Una disposición guardada **puede ocultar y reordenar, pero nunca revelar** — la
   comprobación de permisos corre la última.
-- **La campana** es un contador de no leídas en marcha con la lista completa a
-  un clic, sin importar en qué página estés.
+- **La bandeja** reúne lo que te espera y lo nuevo, a un clic de cualquier
+  página.
 - **Chat, Slack y la API son el mismo runner**, así que lo que ves en la consola
   es lo que recibe un cliente.
 - **Los cambios hechos en otro lugar llegan solos** — por la API, MCP o el

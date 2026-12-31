@@ -1,5 +1,5 @@
 ---
-source_sha: "12aff1c91c1e"
+source_sha: "7f2c75ab475c"
 ---
 
 # Governance { #governance }
@@ -2524,7 +2524,7 @@ que alguien sabe de ello es cuando pregunta por qué el agent se ha callado.
 ### En la aplicación, junto con el correo { #in-app-alongside-email }
 
 Cada alerta de esta sección escribe dos cosas: el correo que se describe más
-abajo, y una fila en **la campana** de [la consola](console.md#the-bell) — el
+abajo, y una fila en **la bandeja** de [la consola](console.md#the-bell) — el
 propio buzón de la consola, no una copia del correo. La fila _es_ la entrega
 en la aplicación; no hace falta que nada más tenga éxito para que aparezca. El
 correo es un segundo canal, reintentado de forma independiente a partir de la
@@ -2610,7 +2610,7 @@ de correo no envía una fila que ya lo haya superado, así que un worker que se
 recupera de una caída larga no puede mandar una notificación camino de su
 borrado.
 
-[Limpiar](console.md#the-bell) es lo otro, y no lo mismo: una persona saca una
+[Retirarla](console.md#the-bell) es lo otro, y no lo mismo: una persona saca una
 fila de su propia lista al instante, y la fila en sí se conserva hasta que este
 barrido llega a ella.
 
@@ -2628,10 +2628,10 @@ lleva consigo.
 
 Una aprobación en espera, una ejecución fallida y un hallazgo de una vigilancia son cosas que alguien
 tiene que atender, así que cada una es un **resultado**: un elemento por persona y causa, sin importar
-cuántos lugares lo cuenten (#2575). La tarjeta sobre el chat de donde viene, la fila de la campana, el
+cuántos lugares lo cuenten (#2575). La tarjeta sobre el chat de donde viene, la fila de la bandeja, el
 push y el correo son entregas de ese único resultado, no cuatro elementos.
 
-Un resultado se confirma, se resuelve o se silencia una vez, desde la tarjeta del chat o la campana, y
+Un resultado se confirma, se resuelve o se silencia una vez, desde la tarjeta del chat o la bandeja, y
 cada lugar lo sigue. Confirmar lo marca como leído y cancela el push y el correo que aún esperan para
 salir; resolver y silenciar además lo despejan. Una entrega que un worker ya tiene se revisa de nuevo
 justo antes de enviarse, así que la cerrada entre tanto no sale. `POST /outcomes/{id}/settle` recibe
@@ -2639,7 +2639,7 @@ la acción y `GET /outcomes` lista los resultados propios de quien llama, opcion
 
 Decidir la última aprobación pendiente de una ejecución resuelve su resultado. Una causa silenciada sigue silenciada. En otras notificaciones, una causa resuelta o confirmada puede reabrirse cuando vuelve; un hallazgo repetido conserva su estado anterior.
 
-Cada hallazgo de una vigilancia, incluso sin aviso urgente en la campana, comparte un caso con su fila de Inbox y su tarjeta en el chat de origen. **Hecho** resuelve ese caso; descartar el hallazgo lo silencia. Ambas acciones cancelan las entregas externas pendientes. Confirmar detiene los avisos y los futuros anuncios del informe diario, pero mantiene el hallazgo pendiente en Inbox con el estado **Confirmado**. Eliminar la vigilancia resuelve sus casos pendientes antes de borrar los hallazgos. Las decisiones afectan solo a la persona propietaria dentro de la misma organización.
+Cada hallazgo de una vigilancia, incluso sin aviso urgente, comparte un caso con su fila de Inbox y su tarjeta en el chat de origen. **Hecho** resuelve ese caso; descartar el hallazgo lo silencia. Ambas acciones cancelan las entregas externas pendientes. Confirmar detiene los avisos y los futuros anuncios del informe diario, pero mantiene el hallazgo pendiente en Inbox con el estado **Confirmado**. Eliminar la vigilancia resuelve sus casos pendientes antes de borrar los hallazgos. Las decisiones afectan solo a la persona propietaria dentro de la misma organización.
 
 Solo **Restaurar** explícitamente un hallazgo descartado reabre el mismo caso. No repite los avisos ni las entregas anteriores. La migración `0264_finding_outcome_state.py` vincula los hallazgos existentes con sus casos, crea casos para los no urgentes, conserva identificadores y decisiones anteriores de Inbox y cancela entregas obsoletas pendientes. Un downgrade elimina el vínculo, pero no revierte decisiones ni recupera mensajes aceptados por el proveedor; conserve una copia anterior a la actualización.
 
@@ -2659,7 +2659,7 @@ sordo al segundo.
 El log de un workflow tiene alertas propias, que se fijan en la página Logs del workflow
 y no en una spec; ver [Alertas](workflows.md#log-alerts). Se disparan cuando las líneas
 coincidentes de una regla alcanzan su umbral dentro de su ventana, y van al propietario
-del workflow salvo que la regla diga otra cosa. Siguen las mismas preferencias de campana
+del workflow salvo que la regla diga otra cosa. Siguen las mismas preferencias en la aplicación
 y correo que el resto de esta sección, en **Workflow log alerts**.
 
 Una audiencia es una lista de roles, no de direcciones:

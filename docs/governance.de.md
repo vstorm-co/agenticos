@@ -1,5 +1,5 @@
 ---
-source_sha: "12aff1c91c1e"
+source_sha: "7f2c75ab475c"
 ---
 
 # Governance { #governance }
@@ -2655,7 +2655,7 @@ still geworden ist.
 ### In-App, neben E-Mail { #in-app-alongside-email }
 
 Jeder Alert in diesem Abschnitt schreibt zwei Dinge: die unten beschriebene
-E-Mail, und eine Zeile an **der Glocke** in der [Konsole](console.md#the-bell)
+E-Mail, und eine Zeile im **Posteingang** der [Konsole](console.md#the-bell)
 
 - dem eigenen Postfach der Konsole, keine Kopie der Mail. Die Zeile _ist_ die
   In-App-Zustellung; nichts weiter muss gelingen, damit sie erscheint. E-Mail
@@ -2745,7 +2745,7 @@ E-Mail-Sweep versendet keine Zeile, die diese Grenze bereits überschritten hat,
 sodass ein nach langem Ausfall wiederanlaufender Worker keine Benachrichtigung
 auf ihrem Weg in die Löschung verschicken kann.
 
-Das [Leeren](console.md#the-bell) ist das andere und nicht dasselbe: Ein Mensch
+Das [Weglegen](console.md#the-bell) ist das andere und nicht dasselbe: Ein Mensch
 nimmt eine Zeile sofort aus der eigenen Liste, und die Zeile selbst wird
 behalten, bis dieser Sweep sie erreicht.
 
@@ -2765,9 +2765,9 @@ mitnimmt.
 Eine wartende Freigabe, ein fehlgeschlagener Lauf und ein Fund einer Beobachtung sind Dinge, auf die
 jemand reagieren muss, also ist jedes ein **Ergebnis**: ein Eintrag pro Person und Ursache, egal wie
 viele Stellen davon berichten (#2575). Die Karte über dem Chat, aus dem es stammt, die Zeile an der
-Glocke, der Push und die E-Mail sind Zustellungen dieses einen Ergebnisses, nicht vier Einträge.
+Posteingang, der Push und die E-Mail sind Zustellungen dieses einen Ergebnisses, nicht vier Einträge.
 
-Ein Ergebnis wird einmal bestätigt, gelöst oder stummgeschaltet, von der Chat-Karte oder der Glocke
+Ein Ergebnis wird einmal bestätigt, gelöst oder stummgeschaltet, von der Chat-Karte oder dem Posteingang
 aus, und jede Stelle folgt. Bestätigen markiert es als gelesen und storniert Push und E-Mail, die noch
 auf den Versand warten; Lösen und Stummschalten räumen es zusätzlich weg. Eine Zustellung, die ein Worker
 schon hält, wird kurz vor dem Senden erneut geprüft, sodass ein dazwischen erledigtes nicht hinausgeht.
@@ -2776,7 +2776,7 @@ Ergebnisse des Aufrufers, optional für einen Chat.
 
 Die Entscheidung über die letzte offene Freigabe eines Laufs erledigt sein Ergebnis. Eine stummgeschaltete Ursache bleibt stumm. Bei anderen Benachrichtigungen kann eine gelöste oder bestätigte Ursache bei ihrer Rückkehr wieder geöffnet werden; ein wiederholter Fund behält seinen bisherigen Zustand.
 
-Jeder Fund einer Beobachtung, auch ohne dringende Glockenmeldung, teilt einen Fall mit seinem Inbox-Eintrag und seiner Karte im ursprünglichen Chat. **Erledigt** löst diesen Fall; Ablehnen schaltet ihn stumm. Beide Aktionen stornieren ausstehende externe Zustellungen. Bestätigen stoppt Benachrichtigungen und weitere Meldungen im Briefing, lässt den Fund aber mit **Zur Kenntnis genommen** in der Inbox bearbeitbar. Das Löschen einer Beobachtung erledigt ihre offenen Fälle, bevor ihre Funde gelöscht werden. Entscheidungen gelten nur für die besitzende Person innerhalb derselben Organisation.
+Jeder Fund einer Beobachtung, auch ohne dringende Meldung, teilt einen Fall mit seinem Inbox-Eintrag und seiner Karte im ursprünglichen Chat. **Erledigt** löst diesen Fall; Ablehnen schaltet ihn stumm. Beide Aktionen stornieren ausstehende externe Zustellungen. Bestätigen stoppt Benachrichtigungen und weitere Meldungen im Briefing, lässt den Fund aber mit **Zur Kenntnis genommen** in der Inbox bearbeitbar. Das Löschen einer Beobachtung erledigt ihre offenen Fälle, bevor ihre Funde gelöscht werden. Entscheidungen gelten nur für die besitzende Person innerhalb derselben Organisation.
 
 Nur ausdrückliches **Wiederherstellen** eines abgelehnten Fundes öffnet denselben Fall erneut. Alte Benachrichtigungen und Zustellungen werden nicht wiederholt. Die Migration `0264_finding_outcome_state.py` verknüpft vorhandene Funde mit ihren Fällen, erstellt Fälle für nicht dringende Funde, bewahrt IDs und frühere Inbox-Entscheidungen und storniert überholte Zustellungen. Ein Downgrade entfernt die Verknüpfung, kann aber weder Entscheidungen rückgängig machen noch vom Anbieter angenommene Nachrichten zurückrufen; bewahren Sie ein Backup vor dem Upgrade auf.
 
@@ -2797,7 +2797,7 @@ Das Log eines Workflows hat eigene Alerts, die auf der Logs-Seite des Workflows 
 werden statt in einer Spec; siehe [Alerts](workflows.md#log-alerts). Sie lösen aus, wenn
 die passenden Zeilen einer Regel ihren Schwellenwert in ihrem Fenster erreichen, und
 gehen an den Eigentümer des Workflows, sofern die Regel nichts anderes sagt. Es gelten
-dieselben Glocken- und E-Mail-Einstellungen wie im Rest dieses Abschnitts, unter
+dieselben In-App- und E-Mail-Einstellungen wie im Rest dieses Abschnitts, unter
 **Warnungen aus dem Workflow-Protokoll** (Workflow log alerts).
 
 Ein Publikum ist eine Liste von Rollen, nicht von Adressen:

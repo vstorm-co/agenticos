@@ -2718,7 +2718,8 @@
       "allFiles": "返回所有文件",
       "close": "关闭 workspace",
       "desktop": "桌面",
-      "open": "打开 workspace"
+      "open": "打开 workspace",
+      "allVisuals": "全部 {count} 个"
     },
     "visuals": {
       "drawing": "正在绘制…",
@@ -6419,10 +6420,6 @@
         "title": "查找服务器",
         "body": "搜索目录，或按分类以及你是否已连接来缩小范围。"
       },
-      "notification-bell": {
-        "title": "随时掌握动态",
-        "body": "失败的 run、等你处理的审批、即将用完的 budget、部署管理员发来的消息，都会汇集在这里；可在“设置”中为可关闭的类型分别开关应用内通知和邮件。"
-      },
       "org-assistant": {
         "title": "AI 架构师",
         "body": "开启或关闭组织的 AI 架构师。像编辑其他 agent 一样，在“agent”中编辑它的模型、指令和知识。"
@@ -8110,7 +8107,7 @@
       "alertNameHint": "你会在列表和通知中看到的名称",
       "alertStepHint": "监视某个步骤，或所有写日志的步骤",
       "alertWindowHint": "在多长时间内",
-      "alertAudienceHint": "谁会收到铃铛提醒和邮件",
+      "alertAudienceHint": "谁会收到通知和邮件",
       "settingsExecution": "时间与错误处理",
       "settingsHistory": "run 历史与保留",
       "importReadError": "无法读取此文件。请重新选择。",
@@ -13748,16 +13745,8 @@
     "markAllRead": "全部标为已读",
     "loadMore": "加载更多",
     "failedLoad": "无法加载通知",
-    "unreadCount": "{count, plural, =1 {1 条未读通知} other {# 条未读通知}}",
     "rowUnread": "未读",
     "rowRead": "已读",
-    "empty": {
-      "title": "暂无通知",
-      "description": "budget 提醒、审批、run 失败等内容会显示在这里。"
-    },
-    "clearAll": "全部清除",
-    "dismissRow": "忽略",
-    "triggerLabel": "通知{count, plural, =0 {} other {，# 条未读}}",
     "outcome": {
       "improvement": {
         "ready": "你对 {agent} 的改进已可以审核。",
@@ -13898,8 +13887,7 @@
       "memoryDeadlineChange": "{name} · {change, select, changed {截止日期已更改} cancelled {截止日期已取消} other {截止日期需要审核}} · {before} → {after} · {source, select, gmail {Gmail} webhook {已签名的 webhook} other {已审核的记忆}}",
       "briefingNeedsModel": "建议已开启，但尚未选择模型。请在“AI 与服务”中选择。"
     },
-    "needsAttention": "需要处理",
-    "repeated": "已重复 {count} 次"
+    "needsAttention": "需要处理"
   },
   "workflows": {
     "pickerWebhookCredentials": "Webhook 凭据",
@@ -19176,9 +19164,9 @@
     "filterLabel": "显示",
     "filter": {
       "all": "全部",
-      "watches": "例行任务结果",
       "done": "已完成",
-      "approvals": "审批"
+      "waiting": "等待您处理",
+      "new": "新消息"
     },
     "empty": {
       "title": "这里没有待办事项",
@@ -19255,6 +19243,36 @@
         "team": "邀请"
       },
       "later": "稍后"
+    },
+    "newEmpty": "没有新消息",
+    "andMore": "还有 {count} 条",
+    "matter": {
+      "run_failed": "运行失败",
+      "budget_exceeded": "已达预算上限",
+      "capability_requested": "功能请求",
+      "artifact_share_requested": "应用请求",
+      "channel_binding_requested": "渠道请求",
+      "content_reported": "被举报的消息",
+      "table_cells_review": "待检查的单元格",
+      "memory_deadline_change": "截止日期已更改",
+      "ingestion_failed": "文件未添加",
+      "mcp_server_down": "服务器无响应",
+      "eval_suite_failed": "评估未通过",
+      "workflow_log_alert": "工作流日志告警",
+      "background_task_paused": "后台任务已暂停"
+    },
+    "step": {
+      "open": "打开",
+      "raise": "提高",
+      "review": "查看",
+      "reconnect": "重新连接",
+      "logs": "打开日志",
+      "resume": "恢复",
+      "done": "已处理",
+      "dismiss": "忽略",
+      "decline": "拒绝",
+      "approve": "批准",
+      "reject": "拒绝"
     }
   },
   "datasets": {

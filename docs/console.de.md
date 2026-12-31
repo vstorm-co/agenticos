@@ -1,5 +1,5 @@
 ---
-source_sha: "5df36855eceb"
+source_sha: "71f43d25de82"
 ---
 
 **Modelle aktualisieren** (Refresh models) im Anbieterkatalog lädt die Liste erneut und behält Suche und Auswahl bei. Bei gespeicherten Organisationsmodellen werden stattdessen die gespeicherten Profile neu geladen. Aktualisieren speichert kein Modell und startet keinen Agenten. Endpoint, Vault-Schlüssel, API-Typ und Region erscheinen entsprechend den Fähigkeiten des Anbieters; persönliche Abonnements verwenden die Einstellungen ihres verbundenen Kontos.
@@ -48,7 +48,7 @@ Quellen bleibt ein separates kompaktes Panel. Ein Zitat scrollt nur dessen Liste
 
 Seiten liegen auf einem abgerundeten Blatt neben der Seitenleiste. **Neuer Chat** ist die dunkle Schaltfläche oben in der Seitenleiste, die geöffnete Seite hat eine weiße Zeile, und der Posteingang zählt Wartendes in einem violetten Abzeichen.
 
-Zur Symbolleiste eingeklappt, behält die Navigation die täglich genutzten Seiten - Übersicht, Posteingang, Entdecken, Chat, Räume, Projekte und Agents - und die Seite, auf der du gerade bist. Ein einziges Menü **Mehr** enthält alle anderen Seiten unter ihren Überschriften. Unten bleiben die Glocke und dein Avatar; die laufende Version und eine neuere, falls es sie gibt, stehen im Menü unter deinem Avatar. Suche, letzte Projekte und Seitenleisten-Einstellungen kehren zurück, wenn du die Seitenleiste öffnest, und Cmd oder Strg + K öffnet die Suche in beiden Ansichten.
+Zur Symbolleiste eingeklappt, behält die Navigation die täglich genutzten Seiten - Übersicht, Posteingang, Entdecken, Chat, Räume, Projekte und Agents - und die Seite, auf der du gerade bist. Ein einziges Menü **Mehr** enthält alle anderen Seiten unter ihren Überschriften. Unten bleibt dein Avatar; die laufende Version und eine neuere, falls es sie gibt, stehen im Menü unter deinem Avatar. Suche, letzte Projekte und Seitenleisten-Einstellungen kehren zurück, wenn du die Seitenleiste öffnest, und Cmd oder Strg + K öffnet die Suche in beiden Ansichten.
 
 Die Gesprächsliste in /chat startet aufgeklappt, oben mit Einklappsteuerung, neuem Chat und Suche. Das Einklappen auf ihre Leiste wird für Ihr Konto in diesem Browser gespeichert, bis Sie sie wieder aufklappen. Wenn das Fenster schmaler wird, klappt zuerst die Gesprächsliste ein, danach die Anwendungsnavigation. Eine automatisch eingeklappte Seitenleiste öffnet sich als Schublade, damit Chat und Workspace Platz behalten. Ein breiteres Fenster stellt das Layout wieder her, ohne gespeicherte Einstellungen zu ändern.
 
@@ -510,25 +510,27 @@ Gespeicherte Chats zeigen sofort Verlaufsplatzhalter, ohne Begrüßungsblitz; Se
 Der **Posteingang**, unter dem Chat in der Seitenleiste, ist, was die Plattform
 Ihnen aus eigener Initiative gebracht hat: was Ihre
 [Beobachtungen](governance.md#proactive-work) in Ihren Verbindungen gefunden und
-was der nächtliche Blick vorgeschlagen hat. Die Zahl daneben sagt, wie viel
+was der nächtliche Blick vorgeschlagen hat. Ein Punkt daneben sagt, dass etwas
 wartet. Er liest sich wie ein Postfach: eine Zeile je Eintrag, Dringendes
 zuerst, woher und wann, und die Antworten in der Zeile. Eine Zeile zeigt eine
 Zeile Beschreibung, und ein Druck darauf klappt den Rest auf; eine
 Freigabeanfrage klappt die Argumente des Aufrufs über die Anfrage selbst auf, mit
 **Freigeben** (Approve) und **Ablehnen** (Reject) auf ihrer Höhe.
 
-**Offene Fragen an Sie** erscheint unter **Alle** und **Dringend**, wenn ein Agent im Webchat auf Ihre Antwort wartet. Der Eintrag zeigt den Chat, den Agenten und den Ablaufzeitpunkt. Öffnen Sie den Eintrag, um im ursprünglichen Chat zu antworten; durch das Öffnen allein verschwindet er nicht. Die Frage zählt als offen, bis der Lauf fortgesetzt oder abgebrochen wird oder die Frage abläuft. Nur die gefragte Person sieht den Eintrag im Posteingang, unabhängig von ihren Freigaberechten.
+Unter **Alle** hat der Posteingang zwei Teile: **Wartet auf dich** (Waiting for you), aus dem etwas erst verschwindet, wenn es erledigt ist, und [**Neu**](#the-bell) (New), aus dem es nach dem Lesen verschwindet. Jeder hat einen eigenen Tab, und **Erledigt** (Done) enthält, was Sie beantwortet oder gelesen haben. Der Punkt neben **Posteingang** in der Seitenleiste erscheint nur, solange etwas auf Sie wartet.
+
+**Offene Fragen an Sie** erscheint unter **Alle** und **Wartet auf dich**, wenn ein Agent im Webchat auf Ihre Antwort wartet. Der Eintrag zeigt den Chat, den Agenten und den Ablaufzeitpunkt. Öffnen Sie den Eintrag, um im ursprünglichen Chat zu antworten; durch das Öffnen allein verschwindet er nicht. Die Frage zählt als offen, bis der Lauf fortgesetzt oder abgebrochen wird oder die Frage abläuft. Nur die gefragte Person sieht den Eintrag im Posteingang, unabhängig von ihren Freigaberechten.
 
 **Workflow-Fragen, die auf Ihre Antwort warten** erscheint unter **Alle** und
-**Dringend**, wenn ein Agent in einem Workflow Ihre Antwort braucht. Jeder Eintrag
+**Wartet auf dich**, wenn ein Agent in einem Workflow Ihre Antwort braucht. Jeder Eintrag
 nennt den Workflow und den Schritt. Wählen Sie **Antworten**, um das Formular des
 Schritts auf der Seite des Runs zu öffnen. Der Eintrag bleibt im Posteingang und
 in den Zählern, bis Sie antworten, die Frage abläuft oder der Run endet.
 
-Filtern Sie nach Herkunft, oder öffnen Sie **Erledigt** für das, was Sie schon
+Öffnen Sie **Erledigt** für das, was Sie schon
 angenommen oder abgelehnt haben, und holen Sie Abgelehntes zurück. **Was sie
-gefunden haben** auf der Karte Beobachtungen unter Routinen öffnet ihn auf
-Beobachtungen eingegrenzt. Die ersten davon zeigt auf dem Dashboard die Karte
+gefunden haben** auf der Karte Beobachtungen unter Routinen öffnet ihn bei
+**Wartet auf dich**. Die ersten davon zeigt auf dem Dashboard die Karte
 **Wartet auf dich** (Waiting for you). Die Posteingangszeile im neuen Chat bietet die ersten davon einzeln an.
 
 Was eine Beobachtung findet und nicht sofort gemeldet werden muss, wartet auf
@@ -568,75 +570,26 @@ Bildschirmtastatur. Seitenpanels halten den Tastaturfokus im Panel und geben ihn
 beim Schließen an den Auslöser zurück. Im Suchfeld einer Liste löscht Escape
 zuerst die Suche; ein weiterer Druck schließt den Dialog.
 
-## Die Glocke { #the-bell }
+## Was neu ist { #the-bell }
 
-Am unteren Ende der Seitenleiste: eine laufende Zählung dessen, was Sie
-noch nicht gelesen haben, und ein Klick öffnet die Liste selbst. Anders als
-das Widget oben holt das Öffnen die Seite, auf der Sie gerade stehen, keine
-Fünf-Karten-Vorschau - **Mehr laden** (Load more) blättert immer weiter zurück durch die
-Organisation, in der Sie gerade sind, plus alles, was an das gesamte
-Deployment adressiert ist, bis es erreicht, was aus dem Aufbewahrungsfenster
-gefallen ist.
+Was nur informiert - ein beendeter Run, eine Erwähnung, etwas mit Ihnen Geteiltes, ein Sicherheitsereignis - steht im Posteingang unter **Neu** (New), Neuestes zuerst, unterhalb von **Wartet auf dich** (Waiting for you). Eine Glocke gibt es nicht: Der Posteingang ist der eine Ort für beides.
 
-Jede Zeile beginnt mit dem, worum es geht: dem Gesicht des Agents mit einem
-Abzeichen dafür, wie sein Run lief, oder einem Symbol für die Art des
-Ereignisses. Die Zeichen bleiben neutral: grau für einen beendeten Run oder einen wieder erreichbaren
-MCP-Server, dunkel für einen Fehlschlag oder ein aufgebrauchtes Budget, bernsteinfarben
-für eine Freigabe oder eine Budgetwarnung.
+- **Eine Zeile** beginnt mit dem, worum es geht: dem Gesicht des Agenten oder einem Symbol für die Art des Ereignisses. Ein Druck führt dorthin, wo es geschah, und liest sie zugleich. Eine Zeile ohne Ziel, etwa eine Ankündigung, wird nur gelesen.
+- **Mehrere gleichartige hintereinander** stehen als ein Eintrag, „und 3 weitere“, der sich zu jedem einzelnen öffnet.
+- **Alle als gelesen markieren** (Mark all read) liest alles unter **Neu** und nichts, was auf Sie wartet.
+- **Erledigt** (Done) führt Gelesenes zeitlich zwischen dem, was Sie beantwortet haben.
 
-Wechseln Sie die Organisation, gehört die Glocke dieser: eine
-Benachrichtigung aus der verlassenen Organisation ist nicht weg, sie liegt
-hinter dem Umschalter. Ein Deployment-Administrator ist die eine Ausnahme -
-seine Glocke wird nicht durch die Organisation verengt, in der er gerade
-handelt, denn ein „admins"-Publikum erreicht ihn ohne eine Mitgliedschaft,
-nach der sich eingrenzen ließe.
+Was Sie braucht, steht unter **Wartet auf dich** und hat zwei Schaltflächen: ein fehlgeschlagener Run, ein verbrauchtes Budget, eine Anfrage nach einer Funktion, einer App oder einem Kanal, eine gemeldete Nachricht, zu prüfende Tabellenzellen, eine geänderte Frist im Gedächtnis, eine nicht hinzugefügte Datei, ein MCP-Server ohne Antwort, eine schlechtere Eval, ein Workflow-Log-Alarm oder pausierte Hintergrundjobs. **Erledigt** legt es weg. Es verschwindet auch von selbst, sobald die Sache anderswo geklärt ist: wenn jemand die Anfrage beantwortet, der Server wieder antwortet oder die Jobs weiterlaufen.
 
-Eine Zeile mit einem Ziel ist ein Link; eine ohne - meist die eigene
-Ankündigung eines Admins - lässt sich immer nur als gelesen markieren. Eine
-Zeile als gelesen zu markieren, oder alle auf einmal, aktualisiert die
-Zählung sofort; nichts hier wartet auf ein Neuladen der Seite. **Alle als gelesen markieren** (Mark all
-read) räumt in Stapeln bis zu fünftausend ungelesene Zeilen auf und fragt
-dann die Zählung erneut ab - bei einem größeren Rückstau zeigt das Badge
-also weiter, was noch ungelesen ist, und ein weiterer Klick beendet den Rest,
-statt dass das Badge einen Posteingang behauptet, den es nur teilweise
-abgearbeitet hat.
+Eine Sache ist ein Eintrag. Eine Freigabe, eine Frage, ein Vorschlag oder ein Fund steht als er selbst in der Liste, deshalb wiederholt sich seine Benachrichtigung nicht; das Öffnen des Posteingangs liest sie. Ein in Slack abgelehnter Fund ist auch hier weg.
 
-Jeder Klick kommt weiter, selbst wenn der ganze Stapel aus Zeilen bestand, die
-der Lesende nicht mehr sehen kann. Markiert werden sie nie: geprüft werden die
-_aktuellen_ Rechte, und wer eine Woche lang herabgestuft und dann wieder
-eingesetzt wird, fände die Sicherheitshinweise dieser Woche sonst bereits
-gelesen vor. Stattdessen sagt ein abgeschnittener Durchlauf, wo er aufgehört
-hat, und der nächste Klick setzt dort an.
+Wechseln Sie die Organisation, gehört der Posteingang dieser: Eine Benachrichtigung der verlassenen Organisation liegt hinter dem Umschalter. Ausnahme ist der Deployment-Administrator, denn Meldungen an „Admins“ erreichen ihn ohne eine Mitgliedschaft, die sie eingrenzen könnte.
 
-Sowohl die Zählung als auch der Durchlauf sagen, wenn sie an
-dieser Grenze statt am Ende des Posteingangs aufgehört haben - `approximate` bei
-`GET /notifications/unread-count`, `remaining` bei
-`POST /notifications/mark-all-read` -, denn sonst sind eine Zählung genau an der
-Grenze und eine echte Zählung derselben Größe dieselbe Zahl.
+Alles als gelesen zu markieren erfasst bis zu fünftausend ungelesene Zeilen in Stapeln und fragt dann erneut, ein längerer Rückstand braucht also einen weiteren Klick. Zeilen, die Sie nicht mehr sehen dürfen, werden nie markiert: Es zählen die _aktuellen_ Rechte, wer also eine Woche herabgestuft war, findet deren Sicherheitshinweise danach ungelesen. `GET /notifications` und `POST /notifications/mark-all-read` nehmen `part` (`waiting`, `news` oder `done`) für einen einzelnen Teil; `approximate` und `remaining` sagen, wann eine Zählung oder ein Durchgang an seiner Grenze endete.
 
-Gelesen ist nicht dasselbe wie weg, und beides wird angeboten. Fährt man über
-eine Zeile, erscheint ein Kreuz, das sie aus der Liste nimmt; **Clear** in der
-Kopfzeile nimmt alles heraus, was gerade gelistet ist - gelesen wie ungelesen.
-Wird etwas Ungelesenes geleert, gilt es zugleich als gelesen, denn eine Zeile,
-die nichts auf dem Bildschirm mehr erreicht, darf nicht weiter auf das Badge
-zählen. Wie „Mark all read" ist ein Leeren begrenzt - tausend Zeilen - und ein
-längerer Rückstau braucht einen zweiten Klick.
+Eine weggelegte Zeile bleibt erhalten und wartet nicht mehr, deshalb schreibt die nächste Budgetprüfung oder Wiederholung dieselbe Tatsache nicht noch einmal; eine _neue_ kommt weiterhin an. Zeilen verfallen neunzig Tage nach dem Schreiben, wenn sie gelesen wurden, sonst nach einem Jahr.
 
-Was eine geleerte Zeile _nicht_ tut, ist wiederkommen. Die Benachrichtigung
-wird behalten und nur nicht mehr gelistet, statt gelöscht zu werden, und genau
-das macht es wahr: der Posteingang erkennt eine Wiederholung an dem Sachverhalt,
-den sie beschreibt, eine gelöschte Zeile wäre also eine, die die nächste
-Budgetprüfung oder der nächste Versuch erneut schriebe. Einen Alarm zu
-verwerfen, um den Sie sich gekümmert haben, ist damit endgültig - für dieses
-Vorkommnis; ein _neuer_, über einen neuen Sachverhalt, kommt weiterhin an.
-Zeilen fallen auch von selbst heraus: neunzig Tage nach dem Schreiben, wenn sie
-gelesen wurden, und ein Jahr danach unabhängig davon.
-
-Was hier landet und was sich abschalten lässt, zu erklären, ist Sache von
-[Governance](governance.md#alerts) — diese Seite ist nur die beiden Stellen,
-an denen Sie es lesen: die Glocke für das, was gerade passiert ist, die
-Dashboard-Karte für eine Handvoll der neuesten, beim nächsten Öffnen der
-Seite.
+Was hier landet und was sich abschalten lässt, erklärt [Governance](governance.md#alerts). Die Dashboard-Karte zeigt eine Handvoll der neuesten.
 
 ## Der Assistent { #the-assistant }
 
@@ -932,7 +885,7 @@ Aufgeklappte Arbeitsdetails haben live und im Verlauf eine begrenzte Höhe und e
 
 Erfolgreiche MCP-Schreibvorgänge zeigen verlinkte Karten für Projekte, Tabellen, Aufgaben, Datensätze, Agenten, Workflows, Skills und Context. Fehler erzeugen keine Erfolgskarten. Gesendete Nachrichten stehen nahe am oberen Rand mit Platz für die Antwort; manuelles Scrollen behält Ihre Position bei. Person- und Agent-Listen scrollen im Datensatzdialog. Fragen funktionieren auch nach genehmigten HTTP-Fortsetzungen.
 
-Hinweise zu Ergebnissen stehen neben dem Eingabefeld. Wenn Sie eine Unterhaltung erneut öffnen oder aktualisieren, erscheinen ausstehende Werkzeugfreigaben für berechtigte Personen wieder als Entscheidungskarten mit Details und den Schaltflächen Genehmigen und Ablehnen. Auch Inbox und Glocke zeigen Freigabebenachrichtigungen. Eine einzelne Anfrage erscheint in einer kompakten Leiste mit aufklappbaren Details. Im Inbox bleibt die Aktion zum Besprechen mit dem Agenten sichtbar. Weitere Aktionen finden sich im Zeilenmenü. Links zu Konsolenressourcen sind im Chat hervorgehoben. Code im Fließtext hat einen eigenen neutralen Hintergrund.
+Hinweise zu Ergebnissen stehen neben dem Eingabefeld. Wenn Sie eine Unterhaltung erneut öffnen oder aktualisieren, erscheinen ausstehende Werkzeugfreigaben für berechtigte Personen wieder als Entscheidungskarten mit Details und den Schaltflächen Genehmigen und Ablehnen. Auch der Posteingang zeigt Freigabebenachrichtigungen. Eine einzelne Anfrage erscheint in einer kompakten Leiste mit aufklappbaren Details. Im Inbox bleibt die Aktion zum Besprechen mit dem Agenten sichtbar. Weitere Aktionen finden sich im Zeilenmenü. Links zu Konsolenressourcen sind im Chat hervorgehoben. Code im Fließtext hat einen eigenen neutralen Hintergrund.
 
 **Unter einer Antwort.** Ein Agent mit
 [Nächsten Schritten](reference/capabilities.md#follow-ups) bietet unter seiner
@@ -1016,7 +969,7 @@ Verhalten, beschrieben unter [Kanäle](channels.md).
 
 **Gehen, während er antwortet.** Sie müssen nicht warten. Schließen Sie den Tab,
 beenden Sie die App oder öffnen Sie eine andere Unterhaltung, und der Agent
-beendet die Antwort selbst: Sie landet in der Unterhaltung, und die Glocke - und
+beendet die Antwort selbst: Sie landet in der Unterhaltung, und der Posteingang - und
 eine E-Mail, wenn Sie sie für fertige oder gescheiterte Runs eingeschaltet lassen
 
 - sagt Ihnen, dass sie da ist, mit einem Link dorthin. Ein Turn, der nach einer
@@ -1544,7 +1497,7 @@ Ein geöffneter Raum hat eine Kopfzeile mit seinem Namen, seinem Zweck und der Z
 
 In Räumen und Threads stehen alle Nachrichten links, auch Ihre eigenen. Schreibt eine Person am selben Tag mehrmals hintereinander mit höchstens fünf Minuten Abstand, erscheinen ihr Name und ihr Bild nur einmal. Sie können weiterhin auf jede Nachricht einzeln reagieren oder sie löschen. Neben dem Namen eines Agenten steht **Agent**. Ein Punkt an einem Gesicht, in der Kopfzeile und neben den Nachrichten, zeigt jemanden, der den Raum gerade geöffnet hat. Über dem Nachrichtenfeld sagt eine Zeile, wer gerade schreibt und welcher Agent antwortet.
 
-Die Personen in einem Raum schreiben sich darin gegenseitig. Eine Nachricht erreicht alle Mitglieder sofort, und ein Agent antwortet nur, wenn jemand ihn nennt. Wer ein Mitglied mit `@` nennt, benachrichtigt es über [die Glocke](#the-bell). Eine genannte Person außerhalb des Raums wird nur genannt: Sie wird nicht benachrichtigt, und der Raum wird nicht mit ihr geteilt. Gehört der Raum Ihnen, bietet eine Zeile über dem Eingabefeld an, sie hinzuzufügen.
+Die Personen in einem Raum schreiben sich darin gegenseitig. Eine Nachricht erreicht alle Mitglieder sofort, und ein Agent antwortet nur, wenn jemand ihn nennt. Wer ein Mitglied mit `@` nennt, benachrichtigt es über [den Posteingang](#the-bell). Eine genannte Person außerhalb des Raums wird nur genannt: Sie wird nicht benachrichtigt, und der Raum wird nicht mit ihr geteilt. Gehört der Raum Ihnen, bietet eine Zeile über dem Eingabefeld an, sie hinzuzufügen.
 
 Wer einen Agenten mit `@` nennt, stellt ihm eine Frage. Wählen Sie einen Agenten, den Sie mit einem Modell der Organisation ausführen dürfen. Agenten, die einen persönlichen Modellschlüssel benötigen, sind im Raum nicht verfügbar. Alle im Raum sehen die Antwort, während sie entsteht. Der Agent läuft als Sie und zählt zu Ihren Budgets. Er merkt sich den Raum statt Ihrer Person: Ihr eigenes Gedächtnis, Ihre persönlichen Konten und Ihr angemeldeter Browser werden nicht verwendet.
 
@@ -1806,9 +1759,8 @@ dem ein echtes Problem als ein stilles gelesen wird.
   verlangen.
 - Eine gespeicherte Anordnung **kann ausblenden und umsortieren, aber niemals
   etwas sichtbar machen** — das Tor läuft zuletzt.
-- **Die Glocke** ist eine laufende Zählung ungelesener Einträge mit der
-  vollständigen Liste einen Klick entfernt, unabhängig davon, auf welcher
-  Seite Sie gerade sind.
+- **Der Posteingang** enthält, was auf Sie wartet und was neu ist, einen Klick
+  entfernt von jeder Seite.
 - **Chat, Slack und die API sind derselbe Runner**, also ist das, was Sie in der
   Konsole sehen, das, was ein Kunde bekommt.
 - **Änderungen von anderswo kommen von selbst an** — über die API, MCP oder den

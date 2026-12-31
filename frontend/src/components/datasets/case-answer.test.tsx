@@ -11,7 +11,7 @@ it("shows what the agent said and whether it was right", () => {
   render(<CaseAnswer answer={ANSWER} agentName="Support" />);
   expect(screen.getByRole("heading", { name: /Support/ })).toBeInTheDocument();
   expect(screen.getByText("days")).toBeInTheDocument();
-  expect(screen.getByRole("img")).toHaveClass("text-success-ink");
+  expect(screen.getByRole("img")).toHaveClass("text-muted-foreground");
 });
 
 it("says why there is no answer", () => {

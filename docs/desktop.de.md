@@ -1,5 +1,5 @@
 ---
-source_sha: "d0a8fc6fac89"
+source_sha: "69e98ee1eadb"
 ---
 
 # Die Desktop-App { #the-desktop-app }
@@ -804,7 +804,7 @@ ein unsignierter lokaler Build kann sie nicht bestätigen.
 
 Quick Ask unterstützt bis zu acht unabhängige Tabs pro Fenster. Jeder behält Entwurf, Anhänge, Agentenauswahl und laufende Antworten. Letzte Unterhaltungen öffnet eine durchsuchbare Liste und verwendet einen bereits offenen Tab erneut; gespeicherte Chats laden Nachrichten und frühere Beiträge. Inaktive Tabs übernehmen weder Dateiabgaben noch Diktiershortcuts oder Fokus. Letzte Unterhaltungen zeigt Agenten-Avatare in einem ausklappbaren Abschnitt, der nur seinen tatsächlichen Platz belegt. Neuer Chat ist die einzige Aktion für einen frischen Tab.
 
-Im Browser bietet ein Desktop-Symbol neben der Glocke in der Seitenleiste den Download an; **In 14 Tagen erinnern** (Remind me in 14 days) pausiert das Angebot für dieses Konto und diesen Browser für 14 Tage.
+Im Browser bietet ein Desktop-Symbol unten in der Seitenleiste den Download an; **In 14 Tagen erinnern** (Remind me in 14 days) pausiert das Angebot für dieses Konto und diesen Browser für 14 Tage.
 
 Quick Ask bietet eine Mikrofontaste für Diktat per Klick zusätzlich zum Gedrückthalten des Kurzbefehls. Sprachgespräche verwenden dieselben Steuerelemente wie der Chat, mit dem konfigurierten Transport des ausgewählten Agenten, Untertiteln, Freigaben und Fragen. Gesprochene Beiträge werden in der Unterhaltung gespeichert. Textversand und Diktat warten während eines Anrufs. Ein Tab- oder Agentenwechsel beendet den Anruf und gibt das Mikrofon frei.
 

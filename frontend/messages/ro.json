@@ -2947,7 +2947,8 @@
       "allFiles": "Înapoi la toate fișierele",
       "close": "Închide workspace-ul",
       "desktop": "Desktop",
-      "open": "Deschide workspace-ul"
+      "open": "Deschide workspace-ul",
+      "allVisuals": "Toate ({count})"
     },
     "visuals": {
       "drawing": "Se desenează…",
@@ -6636,10 +6637,6 @@
       "mcp-filter": {
         "title": "Găsește un server",
         "body": "Caută în catalog sau restrânge rezultatele după categorie și după faptul dacă l-ai conectat deja."
-      },
-      "notification-bell": {
-        "title": "Rămâi la curent",
-        "body": "Un run eșuat, o aprobare care te așteaptă, un budget aproape epuizat, un mesaj de la un administrator de implementare — totul ajunge aici, cu comutatoare pentru aplicație și e-mail pentru tipurile pe care le poți dezactiva din Setări."
       },
       "org-assistant": {
         "title": "Arhitectul AI",
@@ -13971,16 +13968,8 @@
     "markAllRead": "Marchează toate ca citite",
     "loadMore": "Încarcă mai multe",
     "failedLoad": "Notificările nu au putut fi încărcate",
-    "unreadCount": "{count, plural, =1 {1 notificare necitită} few {# notificări necitite} other {# de notificări necitite}}",
     "rowUnread": "Necitită",
     "rowRead": "Citită",
-    "empty": {
-      "title": "Încă nu există notificări",
-      "description": "Alertele de budget, aprobările, eșecurile de run-uri și altele vor apărea aici."
-    },
-    "clearAll": "Șterge tot",
-    "dismissRow": "Respinge",
-    "triggerLabel": "Notificări{count, plural, =0 {} one {, # necitită} few {, # necitite} other {, # necitite}}",
     "outcome": {
       "improvement": {
         "ready": "Îmbunătățirea ta pentru {agent} este gata de revizuire.",
@@ -14121,8 +14110,7 @@
       "memoryDeadlineChange": "{name} · {change, select, changed {Termen limită modificat} cancelled {Termen limită anulat} other {Termenul limită necesită verificare}} · {before} → {after} · {source, select, gmail {Gmail} webhook {Webhook semnat} other {Memorie verificată}}",
       "briefingNeedsModel": "Sugestiile sunt activate, dar nu este ales încă niciun model. Alege unul în AI și servicii."
     },
-    "needsAttention": "Necesită atenție",
-    "repeated": "Repetată de {count} ori"
+    "needsAttention": "Necesită atenție"
   },
   "workflows": {
     "pickerWebhookCredentials": "Date de autentificare webhook",
@@ -19399,9 +19387,9 @@
     "filterLabel": "Arată",
     "filter": {
       "all": "Toate",
-      "approvals": "Aprobări",
-      "watches": "Rezultate",
-      "done": "Finalizate"
+      "done": "Finalizate",
+      "waiting": "Te așteaptă",
+      "new": "Noutăți"
     },
     "empty": {
       "title": "Nimic nu așteaptă aici",
@@ -19478,6 +19466,36 @@
         "team": "Invită"
       },
       "later": "Mai târziu"
+    },
+    "newEmpty": "Nimic nou",
+    "andMore": "și încă {count}",
+    "matter": {
+      "run_failed": "Rulare eșuată",
+      "budget_exceeded": "Buget atins",
+      "capability_requested": "Cerere de capabilitate",
+      "artifact_share_requested": "Cerere pentru o aplicație",
+      "channel_binding_requested": "Cerere de canal",
+      "content_reported": "Mesaj raportat",
+      "table_cells_review": "Celule de verificat",
+      "memory_deadline_change": "Termen modificat",
+      "ingestion_failed": "Fișier neadăugat",
+      "mcp_server_down": "Serverul nu răspunde",
+      "eval_suite_failed": "Evaluare eșuată",
+      "workflow_log_alert": "Alertă din jurnalul workflow",
+      "background_task_paused": "Sarcini de fundal oprite"
+    },
+    "step": {
+      "open": "Deschide",
+      "raise": "Mărește",
+      "review": "Verifică",
+      "reconnect": "Reconectează",
+      "logs": "Deschide jurnalul",
+      "resume": "Reia",
+      "done": "Rezolvat",
+      "dismiss": "Ignoră",
+      "decline": "Refuză",
+      "approve": "Aprobă",
+      "reject": "Respinge"
     }
   },
   "datasets": {

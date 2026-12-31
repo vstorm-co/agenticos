@@ -2947,7 +2947,8 @@
       "allFiles": "Back to all files",
       "close": "Close workspace",
       "desktop": "Desktop",
-      "open": "Open workspace"
+      "open": "Open workspace",
+      "allVisuals": "All {count}"
     },
     "visuals": {
       "drawing": "Drawing…",
@@ -6868,10 +6869,6 @@
         "title": "Find a server",
         "body": "Search the catalog, or narrow it by category and by whether you've already connected it."
       },
-      "notification-bell": {
-        "title": "Stay in the loop",
-        "body": "A run that failed, an approval waiting on you, a budget about to run out, a message from a deployment admin - it all lands here, with an in-app and email toggle for the kinds you can turn off in Settings."
-      },
       "org-assistant": {
         "title": "The AI Architect",
         "body": "Switch the organization's AI Architect on or off. Edit its model, instructions and knowledge from Agents, like any other agent."
@@ -8551,7 +8548,7 @@
       "alertNameHint": "What you will see in the list and in the notification",
       "alertStepHint": "Watch one step, or every step that logs",
       "alertWindowHint": "Within how long",
-      "alertAudienceHint": "Who gets the bell and the email",
+      "alertAudienceHint": "Who gets the notification and the email",
       "settingsExecution": "Timing and error handling",
       "settingsHistory": "Run history and retention",
       "importReadError": "Could not read this file. Choose it again.",
@@ -14203,16 +14200,8 @@
     "markAllRead": "Mark all read",
     "loadMore": "Load more",
     "failedLoad": "Failed to load notifications",
-    "unreadCount": "{count, plural, =1 {1 unread notification} other {# unread notifications}}",
     "rowUnread": "Unread",
     "rowRead": "Read",
-    "empty": {
-      "title": "No notifications yet",
-      "description": "Budget alerts, approvals, run failures and more will show up here."
-    },
-    "clearAll": "Clear all",
-    "dismissRow": "Dismiss",
-    "triggerLabel": "Notifications{count, plural, =0 {} other {, # unread}}",
     "outcome": {
       "improvement": {
         "ready": "Your improvement of {agent} is ready to review.",
@@ -14353,8 +14342,7 @@
       "memoryDeadlineChange": "{name} · {change, select, changed {Deadline changed} cancelled {Deadline cancelled} other {Deadline needs review}} · {before} → {after} · {source, select, gmail {Gmail} webhook {Signed webhook} other {Reviewed memory}}",
       "briefingNeedsModel": "Suggestions are on but no model is chosen yet. Choose one in AI & services."
     },
-    "needsAttention": "Needs attention",
-    "repeated": "Repeated {count} times"
+    "needsAttention": "Needs attention"
   },
   "workflows": {
     "pickerWebhookCredentials": "Webhook credentials",
@@ -19631,9 +19619,9 @@
     "filterLabel": "Show",
     "filter": {
       "all": "All",
-      "approvals": "Approvals",
-      "watches": "Results",
-      "done": "Done"
+      "done": "Done",
+      "waiting": "Waiting for you",
+      "new": "New"
     },
     "empty": {
       "title": "Nothing waits here",
@@ -19710,6 +19698,36 @@
         "team": "Invite"
       },
       "later": "Later"
+    },
+    "newEmpty": "Nothing new",
+    "andMore": "and {count} more",
+    "matter": {
+      "run_failed": "Run failed",
+      "budget_exceeded": "Budget reached",
+      "capability_requested": "Capability request",
+      "artifact_share_requested": "App request",
+      "channel_binding_requested": "Channel request",
+      "content_reported": "Reported message",
+      "table_cells_review": "Cells to review",
+      "memory_deadline_change": "Deadline changed",
+      "ingestion_failed": "File not added",
+      "mcp_server_down": "Server not answering",
+      "eval_suite_failed": "Eval suite failed",
+      "workflow_log_alert": "Workflow log alert",
+      "background_task_paused": "Background jobs paused"
+    },
+    "step": {
+      "open": "Open",
+      "raise": "Raise it",
+      "review": "Review",
+      "reconnect": "Reconnect",
+      "logs": "Open logs",
+      "resume": "Resume",
+      "done": "Done",
+      "dismiss": "Dismiss",
+      "decline": "Decline",
+      "approve": "Approve",
+      "reject": "Reject"
     }
   },
   "datasets": {

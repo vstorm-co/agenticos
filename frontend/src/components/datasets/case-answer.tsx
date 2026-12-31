@@ -22,7 +22,7 @@ export function AnswerMark({ passed }: { passed: boolean | null }) {
         passed === null
           ? "bg-muted"
           : passed
-            ? "bg-success/15 text-success-ink"
+            ? "bg-muted text-muted-foreground"
             : "bg-foreground/15 text-foreground",
       )}
     >

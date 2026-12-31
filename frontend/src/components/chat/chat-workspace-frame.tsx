@@ -15,7 +15,7 @@ import { ChatPanelRail } from "./chat-panel-rail";
 import { ChatWorkspaceHeader } from "./chat-workspace-header";
 
 interface FrameProps {
-  panel?: "browser" | "desktop" | "files" | "apps" | RoomPanel;
+  panel?: "browser" | "desktop" | "files" | "apps" | "visuals" | RoomPanel;
   environment?: boolean;
   contained?: boolean;
   /** Its accessible name, where the kind does not give it. */
@@ -85,8 +85,8 @@ function Frame({
                 ? "browserHeading"
                 : kind === "desktop"
                   ? "environmentView.desktopTitle"
-                  : kind === "apps"
-                    ? "workspace.apps"
+                  : kind === "apps" || kind === "visuals"
+                    ? `workspace.${kind}`
                     : "files.title",
             ))
       }

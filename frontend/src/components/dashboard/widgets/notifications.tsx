@@ -17,9 +17,9 @@ const SHOWN = 5;
 
 /**
  * The most recent notifications, newest first, unread ones highlighted -
- * the bell's own list, reused rather than a card-only endpoint
+ * the Inbox's own rows, reused rather than a card-only endpoint
  * (`useNotificationInbox` already fetches one page of it). Always enabled:
- * unlike the bell's popover, a dashboard card is on screen the moment the
+ * a dashboard card is on screen the moment the
  * page is.
  */
 export function NotificationsWidget({ title, seeAll, options }: DashboardWidgetProps) {

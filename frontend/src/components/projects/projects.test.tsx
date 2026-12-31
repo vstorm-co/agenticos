@@ -771,7 +771,7 @@ describe("ProjectFiles", () => {
     document.body.append(heading);
     wrap(<ProjectFiles project={aProject()} actionsSlot={heading} />);
     expect(within(heading).getByRole("button", { name: "Add files" })).toBeVisible();
-    expect(within(heading).getByRole("button", { name: "Graph view" })).toBeVisible();
+    expect(within(heading).getByRole("group", { name: "Show files as" })).toBeVisible();
     const boxes = screen.getAllByRole("checkbox");
     await userEvent.click(boxes[1] as HTMLElement);
     await userEvent.click(boxes[2] as HTMLElement);

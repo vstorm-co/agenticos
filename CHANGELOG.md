@@ -138,6 +138,15 @@ Two things are versioned separately from this file and worth knowing about:
 
 ### Changed
 
+- The Inbox and the notification bell are one place. **Waiting for you** holds what
+  needs an answer, now also failed runs, spent budgets, requests, reports, broken
+  imports and servers, each with its two buttons; **New** holds what only informs,
+  with several alike in a row stacked into one entry; **Done** holds both. A matter
+  settled by somebody else leaves by itself. The bell is gone from the sidebar and
+  the phone. `GET /notifications` and `POST /notifications/mark-all-read` take `part`.
+- A chat's side panel lists the latest visuals, apps and sources right away. Visuals
+  opens on a list, and one opened from it leads back.
+- **Send now** moves a waiting message into the conversation instead of redrawing it.
 - The file graph shows folders as areas with their files inside. Choosing a file puts it
   in the middle, with the files that mention it on the left and the ones it uses on the
   right, each with the line that explains the link. A PDF or a spreadsheet a note links to
@@ -438,6 +447,11 @@ Two things are versioned separately from this file and worth knowing about:
 
 ### Fixed
 
+- A chat's side panel no longer blinks when switching between Sources and the agent,
+  and a drawing changes between Preview and Code without the whole chat moving.
+- Agents' faces load once: a skeleton stands in their place instead of another colour.
+- Restoring an unsaved edit of a dataset case opens it with the edit again, also
+  when the case already stood open beside the list.
 - A voice call started from the **+** menu keeps the keyboard's focus in its bar.
 - An unread chat on a project's Home no longer washes the whole page blue: the
   halo of its small dot spread over everything around it.

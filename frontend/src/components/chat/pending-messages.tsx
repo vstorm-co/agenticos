@@ -1,12 +1,13 @@
 "use client";
 
-import { useState } from "react";
+import { useLayoutEffect, useRef, useState, type ComponentProps } from "react";
 import { ArrowDown, ArrowUp, Play, RotateCcw, Send, X } from "lucide-react";
 import { useTranslations } from "next-intl";
 
 import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
 import type { QueuedMessage, SteerDraft } from "@/hooks/use-chat";
+import { departMessage, glideRows, joinMessage } from "@/lib/send-motion";
 import { cn } from "@/lib/utils";
 
 interface PendingMessagesProps {
@@ -33,6 +34,17 @@ const ACTION =
 const BUBBLE =
   "text-foreground/80 max-w-full min-w-0 rounded-[20px] border-[1.5px] border-dashed px-4 py-2 text-start";
 
+/** A waiting message. It moves on from where it stands: into the task, or the conversation. */
+function WaitingBubble({ text, className, ...bubble }: ComponentProps<"div"> & { text: string }) {
+  const ref = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const node = ref.current!;
+    joinMessage(text, node);
+    return () => departMessage(text, node);
+  }, [text]);
+  return <div ref={ref} className={cn(BUBBLE, className)} {...bubble} />;
+}
+
 /**
  * What the person typed while the agent worked, in the conversation where it will
  * land: their own bubbles, under the running answer, dashed until they are sent.
@@ -57,6 +69,11 @@ export function PendingMessages({
   const t = useTranslations("chat");
   const [dragging, setDragging] = useState<string | null>(null);
   const [over, setOver] = useState<number | null>(null);
+  const list = useRef<HTMLDivElement>(null);
+  const places = useRef<ReadonlyMap<string, number>>(new Map());
+  useLayoutEffect(() => {
+    places.current = list.current ? glideRows(list.current, places.current) : new Map();
+  }, [messages, steers]);
   if (messages.length === 0 && steers.length === 0) return null;
   const paused = messages.some((message) => message.paused);
 
@@ -66,15 +83,20 @@ export function PendingMessages({
   };
 
   return (
-    <div className={cn("flex flex-col items-end gap-2 text-base", className)}>
+    <div ref={list} className={cn("relative flex flex-col items-end gap-2 text-base", className)}>
       {steers.map((steer) => (
-        <div key={steer.id} className={cn(BUBBLE, "step-card-in border-foreground/20 max-w-[85%]")}>
+        <WaitingBubble
+          key={steer.id}
+          data-glide={steer.id}
+          text={steer.text}
+          className="border-foreground/20 max-w-[85%]"
+        >
           <p className="line-clamp-3 wrap-anywhere whitespace-pre-wrap">{steer.text}</p>
           <p className="text-muted-foreground mt-0.5 flex items-center gap-1.5 text-xs">
             <Spinner className="size-3 shrink-0" aria-hidden />
             {t("sentIntoTask")}
           </p>
-        </div>
+        </WaitingBubble>
       ))}
 
       {messages.length > 0 && (
@@ -89,6 +111,7 @@ export function PendingMessages({
             return (
               <li
                 key={message.id}
+                data-glide={message.id}
                 draggable={onMove !== undefined}
                 onDragStart={(event) => {
                   event.dataTransfer.effectAllowed = "move";
@@ -111,9 +134,9 @@ export function PendingMessages({
                   dragging === message.id && "opacity-40",
                 )}
               >
-                <div
+                <WaitingBubble
+                  text={message.content}
                   className={cn(
-                    BUBBLE,
                     onMove && "cursor-grab",
                     held
                       ? "border-destructive-ink/50"
@@ -141,7 +164,7 @@ export function PendingMessages({
                         : t("roomUnconfirmed")}
                     </p>
                   )}
-                </div>
+                </WaitingBubble>
                 {/* On hover, as the actions under a message are; always there on
                     a touch screen. The arrows are the keyboard's way to reorder. */}
                 <div

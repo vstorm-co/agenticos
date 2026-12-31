@@ -31,8 +31,8 @@ import type { Watch } from "@/lib/watches-api";
 import { WatchAccount } from "./watch-account";
 import { WatchDialog } from "./watch-dialog";
 
-/** Where the findings of watches are listed, already narrowed to them. */
-export const WATCH_FINDINGS = `${ROUTES.INBOX}?filter=watches`;
+/** Where the findings of watches are listed, among what waits. */
+export const WATCH_FINDINGS = `${ROUTES.INBOX}?filter=waiting`;
 
 /** Whether the person may start a watch here: the organization allows it and they have an account. */
 export function useCanWatch(): boolean {

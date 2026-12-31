@@ -2718,7 +2718,8 @@
       "allFiles": "返回所有檔案",
       "close": "關閉 workspace",
       "desktop": "桌面",
-      "open": "開啟 workspace"
+      "open": "開啟 workspace",
+      "allVisuals": "全部 {count} 個"
     },
     "visuals": {
       "drawing": "正在繪製…",
@@ -6419,10 +6420,6 @@
         "title": "查詢伺服器",
         "body": "搜尋目錄，或按分類以及你是否已連線來縮小範圍。"
       },
-      "notification-bell": {
-        "title": "隨時掌握動態",
-        "body": "失敗的 run、等你處理的核准、即將用完的 budget、部署管理員發來的訊息，都會彙集在這裡；可在“設定”中為可關閉的型別分別開關應用內通知和郵件。"
-      },
       "org-assistant": {
         "title": "AI 架構師",
         "body": "開啟或關閉組織的 AI 架構師。像編輯其他 agent 一樣，在“agent”中編輯它的模型、指令和知識。"
@@ -8110,7 +8107,7 @@
       "alertNameHint": "你會在列表和通知中看到的名稱",
       "alertStepHint": "監視某個步驟，或所有寫日誌的步驟",
       "alertWindowHint": "在多長時間內",
-      "alertAudienceHint": "誰會收到鈴鐺提醒和郵件",
+      "alertAudienceHint": "誰會收到通知和郵件",
       "settingsExecution": "時間與錯誤處理",
       "settingsHistory": "run 歷史與保留",
       "importReadError": "無法讀取此檔案。請重新選擇。",
@@ -13748,16 +13745,8 @@
     "markAllRead": "全部標為已讀",
     "loadMore": "載入更多",
     "failedLoad": "無法載入通知",
-    "unreadCount": "{count, plural, =1 {1 條未讀通知} other {# 條未讀通知}}",
     "rowUnread": "未讀",
     "rowRead": "已讀",
-    "empty": {
-      "title": "暫無通知",
-      "description": "budget 提醒、核准、run 失敗等內容會顯示在這裡。"
-    },
-    "clearAll": "全部清除",
-    "dismissRow": "忽略",
-    "triggerLabel": "通知{count, plural, =0 {} other {，# 條未讀}}",
     "outcome": {
       "improvement": {
         "ready": "你對 {agent} 的改進已可以稽核。",
@@ -13898,8 +13887,7 @@
       "memoryDeadlineChange": "{name} · {change, select, changed {截止日期已更改} cancelled {截止日期已取消} other {截止日期需要稽核}} · {before} → {after} · {source, select, gmail {Gmail} webhook {已簽名的 webhook} other {已稽核的記憶}}",
       "briefingNeedsModel": "建議已開啟，但尚未選擇模型。請在“AI 與服務”中選擇。"
     },
-    "needsAttention": "需要處理",
-    "repeated": "已重複 {count} 次"
+    "needsAttention": "需要處理"
   },
   "workflows": {
     "pickerWebhookCredentials": "Webhook 憑證",
@@ -19176,9 +19164,9 @@
     "filterLabel": "顯示",
     "filter": {
       "all": "全部",
-      "watches": "例行任務結果",
       "done": "已完成",
-      "approvals": "核准"
+      "waiting": "等待您處理",
+      "new": "新消息"
     },
     "empty": {
       "title": "這裡沒有待辦事項",
@@ -19255,6 +19243,36 @@
         "team": "邀請"
       },
       "later": "稍後"
+    },
+    "newEmpty": "沒有新消息",
+    "andMore": "還有 {count} 則",
+    "matter": {
+      "run_failed": "執行失敗",
+      "budget_exceeded": "已達預算上限",
+      "capability_requested": "功能請求",
+      "artifact_share_requested": "應用程式請求",
+      "channel_binding_requested": "頻道請求",
+      "content_reported": "被檢舉的訊息",
+      "table_cells_review": "待檢查的儲存格",
+      "memory_deadline_change": "截止日期已變更",
+      "ingestion_failed": "檔案未加入",
+      "mcp_server_down": "伺服器沒有回應",
+      "eval_suite_failed": "評估未通過",
+      "workflow_log_alert": "工作流程記錄警示",
+      "background_task_paused": "背景工作已暫停"
+    },
+    "step": {
+      "open": "開啟",
+      "raise": "提高",
+      "review": "檢視",
+      "reconnect": "重新連線",
+      "logs": "開啟記錄",
+      "resume": "繼續",
+      "done": "已處理",
+      "dismiss": "忽略",
+      "decline": "拒絕",
+      "approve": "核准",
+      "reject": "拒絕"
     }
   },
   "datasets": {

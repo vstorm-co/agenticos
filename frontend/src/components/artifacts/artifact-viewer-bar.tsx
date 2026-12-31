@@ -392,12 +392,13 @@ export function ArtifactViewerBar({
               </DialogContent>
             </Dialog>
           ) : (
-            <div
-              id={controlsId}
-              className="flex min-w-0 items-center gap-1 overflow-x-auto max-md:hidden"
-            >
-              {toolbar}
-              {sharing}
+            <div id={controlsId} className="flex min-w-0 items-center gap-1 max-md:hidden">
+              {/* Only these scroll in a narrow bar: a menu whose button had scrolled
+                  away would open out of reach. */}
+              <div className="flex min-w-0 items-center gap-1 overflow-x-auto">
+                {toolbar}
+                {sharing}
+              </div>
               {commands && (
                 <DropdownMenu>
                   <IconTooltip
@@ -408,7 +409,7 @@ export function ArtifactViewerBar({
                       <IconButton
                         aria-label={t("moreActions")}
                         tooltip={false}
-                        className="text-muted-foreground hover:bg-foreground/5 hover:text-foreground active:bg-foreground/10 aria-expanded:bg-foreground/[0.07] aria-expanded:text-foreground focus-visible:-outline-offset-2"
+                        className="text-muted-foreground hover:bg-foreground/5 hover:text-foreground active:bg-foreground/10 aria-expanded:bg-foreground/[0.07] aria-expanded:text-foreground shrink-0 focus-visible:-outline-offset-2"
                         data-tour={artifact.may_change_owner ? "artifact-change-owner" : undefined}
                       >
                         <MoreHorizontal className="h-4 w-4" />

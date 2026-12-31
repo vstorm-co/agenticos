@@ -6,12 +6,12 @@ import { useTranslations } from "next-intl";
 
 import { getErrorMessage } from "@/lib/api-error";
 import {
-  clearNotifications,
   dismissNotification,
   getUnreadNotificationCount,
   listNotifications,
   markAllNotificationsRead,
   markNotificationRead,
+  type InboxPart,
   type Notification,
   type NotificationPage,
   type UnreadCount,
@@ -28,9 +28,9 @@ const UNREAD_COUNT_POLL_MS = 60_000;
 const MAX_SWEEPS = 10;
 
 /**
- * The bell's badge (#1598). Its own query, separate from the list below: it
- * has to stay live while the popover is closed, and the list only has to be
- * current once it is open.
+ * How many are unread (#1598). Its own query, separate from the list below: it
+ * has to stay live on every page, and the list only has to be current where
+ * it is shown.
  */
 /**
  * The unread count, polled. `inBackground` keeps polling while the page is
@@ -78,20 +78,19 @@ interface UseNotificationInboxResult {
   markAllRead: () => Promise<void>;
   /** Take one row out of the inbox for good. */
   dismiss: (id: string) => Promise<void>;
-  /** Take everything currently listed out of it. */
-  clearAll: () => Promise<void>;
 }
 
 /**
- * The bell's paginated list (#1598, Decision 2/7).
+ * A paginated list of notifications, whole or one part of the Inbox (#1598).
  *
- * `enabled` gates the fetch on the popover actually being open at least
- * once - the count above it is what a closed popover keeps current. A
- * mark-read patches this cache and the count's directly, the same
+ * A mark-read patches this cache and the count's directly, the same
  * hand-rolled-mutation shape `useNotificationPreferences` uses, rather than
  * refetching either query for one row changing.
  */
-export function useNotificationInbox(enabled: boolean): UseNotificationInboxResult {
+export function useNotificationInbox(
+  enabled: boolean,
+  part?: InboxPart,
+): UseNotificationInboxResult {
   const tErrors = useTranslations("errors");
   const tNotifications = useTranslations("notifications");
   const queryClient = useQueryClient();
@@ -105,8 +104,11 @@ export function useNotificationInbox(enabled: boolean): UseNotificationInboxResu
     fetchNextPage,
     refetch,
   } = useInfiniteQuery({
-    queryKey: qk.notifications.inbox(),
-    queryFn: ({ pageParam }: { pageParam: string | undefined }) => listNotifications(pageParam),
+    queryKey: qk.notifications.inbox(part),
+    queryFn: ({ pageParam }: { pageParam: string | undefined }) =>
+      listNotifications(pageParam, part),
+    // What waits is counted in the navigation of every page.
+    refetchInterval: part === "waiting" ? UNREAD_COUNT_POLL_MS : false,
     enabled,
     // Toggling `enabled` back to true on reopen does not itself refetch under
     // the app's default staleTime (five minutes) - the docstring above's "only
@@ -122,21 +124,25 @@ export function useNotificationInbox(enabled: boolean): UseNotificationInboxResu
     const flattened: Notification[] = [];
     for (const page of data?.pages ?? []) {
       for (const item of page.items) {
-        if (!seen.has(item.id)) {
+        // Read, it is news no more, and the server's list says so on its next read.
+        if (!seen.has(item.id) && !(part === "news" && item.read_at)) {
           seen.add(item.id);
           flattened.push(item);
         }
       }
     }
     return flattened;
-  }, [data]);
+  }, [data, part]);
 
   const error = queryError
     ? getErrorMessage(queryError, tErrors, tNotifications("failedLoad"))
     : null;
 
+  // What was just read or put away is done now, and is listed there.
+  const nowDone = () => queryClient.invalidateQueries({ queryKey: qk.notifications.inbox("done") });
+
   const patchItems = (readAt: string, matches: (item: Notification) => boolean) => {
-    queryClient.setQueryData<InboxCache>(qk.notifications.inbox(), (prev) =>
+    queryClient.setQueriesData<InboxCache>({ queryKey: qk.notifications.inbox() }, (prev) =>
       prev
         ? {
             ...prev,
@@ -167,7 +173,7 @@ export function useNotificationInbox(enabled: boolean): UseNotificationInboxResu
     // taken once would have both see the same pre-patch value regardless of
     // which one's write actually lands first. Only the transition from
     // unread to read should ever decrement the badge.
-    const cached = queryClient.getQueryData<InboxCache>(qk.notifications.inbox());
+    const cached = queryClient.getQueryData<InboxCache>(qk.notifications.inbox(part));
     const wasUnread = cached?.pages.some((page) =>
       page.items.some((item) => item.id === id && item.read_at === null),
     );
@@ -177,6 +183,7 @@ export function useNotificationInbox(enabled: boolean): UseNotificationInboxResu
         countAfter(prev, 1),
       );
     }
+    await nowDone();
   };
 
   const markAllRead = async () => {
@@ -188,14 +195,18 @@ export function useNotificationInbox(enabled: boolean): UseNotificationInboxResu
     let marked = 0;
     let cursor: string | undefined;
     for (let sweep = 0; sweep < MAX_SWEEPS; sweep++) {
-      const result = await markAllNotificationsRead(cursor);
+      const result = await markAllNotificationsRead(cursor, part);
       marked += result.marked;
       if (!result.remaining || result.next_cursor === null) break;
       cursor = result.next_cursor;
     }
     await queryClient.cancelQueries({ queryKey: qk.notifications.inbox() });
     await queryClient.cancelQueries({ queryKey: qk.notifications.unreadCount() });
-    patchItems(new Date().toISOString(), (item) => item.read_at === null);
+    const listed = new Set(notifications.map((item) => item.id));
+    patchItems(
+      new Date().toISOString(),
+      (item) => item.read_at === null && (part === undefined || listed.has(item.id)),
+    );
     // Optimistic first, so the badge moves with the click. Not a bare `0`:
     // the write path bounds how far one call scans (`_UNREAD_SCAN_LIMIT`), so
     // a backlog past that bound leaves some rows genuinely still unread -
@@ -213,6 +224,7 @@ export function useNotificationInbox(enabled: boolean): UseNotificationInboxResu
     // (`remaining`, `approximate`) for a client that wants to know without
     // asking again.
     await queryClient.invalidateQueries({ queryKey: qk.notifications.unreadCount() });
+    await nowDone();
   };
 
   const dismiss = async (id: string) => {
@@ -222,11 +234,11 @@ export function useNotificationInbox(enabled: boolean): UseNotificationInboxResu
     // Same read-the-cache-fresh rule `markRead` explains above, for the same
     // race: two clicks on the same row share one render, so a snapshot taken
     // at render time has both see it unread and decrement the badge twice.
-    const cached = queryClient.getQueryData<InboxCache>(qk.notifications.inbox());
+    const cached = queryClient.getQueryData<InboxCache>(qk.notifications.inbox(part));
     const wasUnread = cached?.pages.some((page) =>
       page.items.some((item) => item.id === id && item.read_at === null),
     );
-    queryClient.setQueryData<InboxCache>(qk.notifications.inbox(), (prev) =>
+    queryClient.setQueriesData<InboxCache>({ queryKey: qk.notifications.inbox() }, (prev) =>
       prev
         ? {
             ...prev,
@@ -245,23 +257,7 @@ export function useNotificationInbox(enabled: boolean): UseNotificationInboxResu
         countAfter(prev, 1),
       );
     }
-  };
-
-  const clearAll = async () => {
-    await clearNotifications();
-    await queryClient.cancelQueries({ queryKey: qk.notifications.inbox() });
-    await queryClient.cancelQueries({ queryKey: qk.notifications.unreadCount() });
-    // Every page, not just the first: the panel may have paged back through
-    // several, and the sweep took all of them.
-    queryClient.setQueryData<InboxCache>(qk.notifications.inbox(), (prev) =>
-      prev ? { ...prev, pages: prev.pages.map((page) => ({ ...page, items: [] })) } : prev,
-    );
-    queryClient.setQueryData<UnreadCount>(qk.notifications.unreadCount(), EMPTY_UNREAD);
-    // Then ask, because the sweep is capped: an inbox longer than the cap is
-    // partly cleared, and the refetch is what distinguishes that from an empty
-    // one. Same bargain `markAllRead` makes with its own cap.
-    await queryClient.invalidateQueries({ queryKey: qk.notifications.inbox() });
-    await queryClient.invalidateQueries({ queryKey: qk.notifications.unreadCount() });
+    await nowDone();
   };
 
   return {
@@ -275,6 +271,5 @@ export function useNotificationInbox(enabled: boolean): UseNotificationInboxResu
     markRead,
     markAllRead,
     dismiss,
-    clearAll,
   };
 }

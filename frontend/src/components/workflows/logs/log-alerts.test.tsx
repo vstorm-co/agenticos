@@ -340,7 +340,7 @@ describe("the alert dialog", () => {
       "Optional. Only count log messages with these words, in any case.",
       "How many times it has to happen",
       "Within how long",
-      "Who gets the bell and the email",
+      "Who gets the notification and the email",
     ]) {
       expect(within(dialog).getByText(hint)).toBeTruthy();
     }

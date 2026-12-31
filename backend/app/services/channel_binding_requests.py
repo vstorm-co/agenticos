@@ -169,6 +169,7 @@ async def file_request(
             status=BindingRequestStatus.VOIDED,
             void_reason=BindingVoidReason.REPLACED,
         )
+        await NotificationService(db).requests_settled(ctx.organization_id)
     membership = await member_repo.get_active(
         db, organization_id=ctx.organization_id, user_id=ctx.user_id
     )
@@ -220,12 +221,14 @@ async def void_for_closed_line(
 ) -> int:
     """Void what waits on a bot that stopped answering people with no account: nothing
     needs the approval any more. Called with the bot locked. Returns how many."""
-    return await channel_binding_request_repo.void_pending_for_bot(
+    voided = await channel_binding_request_repo.void_pending_for_bot(
         db,
         organization_id=organization_id,
         channel_bot_id=channel_bot_id,
         reason=BindingVoidReason.LINE_CLOSED,
     )
+    await NotificationService(db).requests_settled(organization_id)
+    return voided
 
 
 async def void_for_taken_bot(
@@ -233,12 +236,14 @@ async def void_for_taken_bot(
 ) -> int:
     """Void what waits on a bot another agent now serves: what was asked is not what
     would apply. Called with the bot locked. Returns how many."""
-    return await channel_binding_request_repo.void_pending_for_bot(
+    voided = await channel_binding_request_repo.void_pending_for_bot(
         db,
         organization_id=organization_id,
         channel_bot_id=channel_bot_id,
         reason=BindingVoidReason.BOT_TAKEN,
     )
+    await NotificationService(db).requests_settled(organization_id)
+    return voided
 
 
 class ChannelBindingRequestService:
@@ -458,6 +463,7 @@ class ChannelBindingRequestService:
         settled = await channel_binding_request_repo.settle(
             self.db, request, status=status, decided_by_user_id=ctx.user_id
         )
+        await NotificationService(self.db).requests_settled(ctx.organization_id)
         agent = await agent_repo.get(self.db, settled.agent_id, organization_id=ctx.organization_id)
         assert agent is not None  # a request goes with its agent
         await record_audit(

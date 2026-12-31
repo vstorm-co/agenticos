@@ -1,5 +1,5 @@
 ---
-source_sha: "5df36855eceb"
+source_sha: "71f43d25de82"
 ---
 
 Selektor modeli utrzymuje nagłówek, karty dostawcy i wyszukiwarkę na miejscu, a listy modeli i dostawców przewijają się niezależnie. Zmiana karty dashboardu zachowuje krótkie przejście; wejście na dashboard ani przywrócenie historii przeglądarki nie animuje całego panelu. Karuzela avatarów pozostaje dostępna także obok wgranego zdjęcia, z wyjaśnieniem, że wybór koloru dotyczy avatara pokazywanego, gdy zdjęcie jest niedostępne.
@@ -46,7 +46,7 @@ Na komputerze panel roboczy zajmuje początkowo 55% szerokości czatu. Przeciąg
 
 Strony leżą na zaokrąglonym arkuszu obok paska bocznego. **Nowa rozmowa** to ciemny przycisk na górze paska, otwarta strona ma biały wiersz, a Inbox liczy czekające sprawy w fioletowej plakietce.
 
-Zwinięta do paska ikon nawigacja zostawia strony używane na co dzień - Przegląd, Inbox, Odkrywaj, Czat, Pokoje, Projekty i Agenci - oraz stronę, na której jesteś. Jedno menu **Więcej** zbiera wszystkie pozostałe strony pod ich nagłówkami. Na dole zostają dzwonek i twój awatar; wersja, z której korzystasz, i nowsza, jeśli jest, są w menu pod awatarem. Wyszukiwanie, ostatnie projekty i ustawienia sidebara wracają po jego rozwinięciu, a Cmd lub Ctrl + K otwiera wyszukiwanie w obu widokach.
+Zwinięta do paska ikon nawigacja zostawia strony używane na co dzień - Przegląd, Inbox, Odkrywaj, Czat, Pokoje, Projekty i Agenci - oraz stronę, na której jesteś. Jedno menu **Więcej** zbiera wszystkie pozostałe strony pod ich nagłówkami. Na dole zostaje twój awatar; wersja, z której korzystasz, i nowsza, jeśli jest, są w menu pod awatarem. Wyszukiwanie, ostatnie projekty i ustawienia sidebara wracają po jego rozwinięciu, a Cmd lub Ctrl + K otwiera wyszukiwanie w obu widokach.
 
 Lista rozmów w /chat startuje rozwinięta, z przyciskiem zwinięcia, nowym czatem i wyszukiwaniem na górze. Zwinięcie jej do paska jest zapamiętywane dla twojego konta w tej przeglądarce, dopóki znowu jej nie rozwiniesz. Gdy okno się zwęża, najpierw zwija się lista rozmów, a potem nawigacja aplikacji. Rozwinięcie automatycznie zwiniętego paska otwiera szufladę, zachowując miejsce na czat i workspace. Poszerzenie okna przywraca układ bez zmiany zapisanych preferencji.
 
@@ -495,21 +495,22 @@ Zapisana rozmowa od razu pokazuje placeholdery historii, bez migania powitania; 
 
 **Inbox**, pod Czatem w pasku bocznym, to to, co platforma przyniosła ci z
 własnej inicjatywy: co twoje [obserwacje](governance.md#proactive-work) znalazły
-na twoich połączeniach i co zaproponował nocny przegląd. Liczba obok mówi, ile
+na twoich połączeniach i co zaproponował nocny przegląd. Kropka obok mówi, że coś
 czeka. Czyta się go jak skrzynkę pocztową: jeden wiersz na rzecz, pilne
 pierwsze, skąd i kiedy przyszła, a odpowiedzi w wierszu. Wiersz pokazuje jedną
 linię opisu, a naciśnięcie jej rozwija resztę; prośba o zatwierdzenie rozwija
 argumenty wywołania z samej prośby, z **Zatwierdź** (Approve) i **Odrzuć** (Reject) na jej wysokości.
-Filtruj po źródle albo
-otwórz **Załatwione**, żeby zobaczyć, co już przyjąłeś lub odrzuciłeś, i
+Otwórz **Załatwione**, żeby zobaczyć, co już przyjąłeś lub odrzuciłeś, i
 przywrócić odrzucone. **Co znalazły** na karcie Obserwacje w Rutynach otwiera go
-zawężonego do obserwacji. Pierwsze z nich pokazuje na dashboardzie karta
+na **Czeka na Ciebie**. Pierwsze z nich pokazuje na dashboardzie karta
 **Czeka na Ciebie** (Waiting for you). Linijka Inboxa w nowym czacie podaje pierwsze z nich, po jednym.
 
-**Pytania czekające na odpowiedź** pojawiają się w widokach **Wszystkie** i **Pilne**, gdy agent w czacie internetowym czeka na Twoją odpowiedź. Wiersz pokazuje czat, agenta i termin wygaśnięcia. Otwórz go, aby odpowiedzieć w pierwotnym czacie; samo otwarcie nie usuwa wpisu. Pytanie liczy się jako oczekujące, dopóki wykonanie nie zostanie wznowione lub anulowane albo pytanie nie wygaśnie. Wpis w Inbox widzi tylko osoba, do której skierowano pytanie, niezależnie od uprawnień do zatwierdzania.
+W widoku **Wszystkie** Inbox ma dwie części: **Czeka na Ciebie** (Waiting for you), z której sprawa znika dopiero po załatwieniu, i [**Nowe**](#the-bell) (New), z której znika po przeczytaniu. Każda ma własną zakładkę, a **Załatwione** (Done) trzyma to, na co odpowiedziano lub co przeczytano. Kropka przy **Inbox** w pasku bocznym świeci tylko wtedy, gdy coś na Ciebie czeka.
+
+**Pytania czekające na odpowiedź** pojawiają się w widokach **Wszystkie** i **Czeka na Ciebie**, gdy agent w czacie internetowym czeka na Twoją odpowiedź. Wiersz pokazuje czat, agenta i termin wygaśnięcia. Otwórz go, aby odpowiedzieć w pierwotnym czacie; samo otwarcie nie usuwa wpisu. Pytanie liczy się jako oczekujące, dopóki wykonanie nie zostanie wznowione lub anulowane albo pytanie nie wygaśnie. Wpis w Inbox widzi tylko osoba, do której skierowano pytanie, niezależnie od uprawnień do zatwierdzania.
 
 **Pytania z workflow czekające na odpowiedź** pojawiają się w widokach
-**Wszystkie** i **Pilne**, gdy agent w workflow potrzebuje Twojej odpowiedzi.
+**Wszystkie** i **Czeka na Ciebie**, gdy agent w workflow potrzebuje Twojej odpowiedzi.
 Każdy wpis podaje nazwę workflow i krok. Wybierz **Odpowiedz**, aby otworzyć
 formularz tego kroku na stronie runu. Wpis pozostaje w Inbox i w licznikach do
 czasu udzielenia odpowiedzi, wygaśnięcia pytania lub zakończenia runu.
@@ -549,68 +550,26 @@ ekranową; panele boczne zatrzymują fokus wewnątrz i oddają go do elementu, k
 otworzył. W polu wyszukiwania listy Escape najpierw czyści zapytanie, a kolejne
 naciśnięcie zamyka dialog.
 
-## Dzwonek { #the-bell }
+## Co nowego { #the-bell }
 
-U dołu paska bocznego: bieżący licznik tego, czego jeszcze nie
-przeczytałeś, a kliknięcie otwiera samą listę. W przeciwieństwie do widgetu
-powyżej, otwarcie pobiera stronę, na której właśnie jesteś, a nie pięciokartowy
-podgląd — **Wczytaj więcej** (Load more) cofa cię, stronę po stronie, przez organizację, w
-której właśnie jesteś, plus to, co zaadresowano do całego wdrożenia, aż dojdzie
-do tego, co wypadło z zasięgu.
+To, co tylko informuje - zakończony run, wzmianka, coś udostępnionego Tobie, zdarzenie bezpieczeństwa - stoi w Inboxie pod **Nowe** (New), od najnowszych, poniżej **Czeka na Ciebie** (Waiting for you). Dzwonka nie ma: Inbox jest jednym miejscem na jedno i drugie.
 
-Każdy wiersz zaczyna się od tego, czego dotyczy: twarzy agenta z plakietką
-mówiącą, jak poszedł jego run, albo ikony rodzaju zdarzenia. Znaki są neutralne: szary dla
-ukończonego runu albo serwera MCP, który znów działa, ciemny dla porażki
-albo wyczerpanego budgetu, bursztynowy dla zatwierdzenia albo ostrzeżenia
-o budgecie.
+- **Wiersz** zaczyna się od tego, czego dotyczy: twarzy agenta albo ikony rodzaju zdarzenia. Naciśnij go, aby przejść tam, gdzie się to stało; to też oznacza go jako przeczytany. Wiersz bez miejsca docelowego, na przykład ogłoszenie, można tylko przeczytać.
+- **Kilka podobnych z rzędu** stoi jako jeden wpis, „i jeszcze 3”, który rozwija się do każdego z nich.
+- **Oznacz wszystkie jako przeczytane** (Mark all read) obejmuje wszystko pod **Nowe** i nic z tego, co czeka na Ciebie.
+- **Załatwione** (Done) trzyma przeczytane razem z tym, na co odpowiedziano, według czasu.
 
-Przełącz organizację, a dzwonek jest jej:
-powiadomienie z organizacji, którą zostawiłeś, nie zniknęło — jest za
-przełącznikiem. Administrator wdrożenia to jedyny wyjątek — jego dzwonka nie
-zawęża organizacja, w której akurat działa, bo audytorium „admins” sięga go bez
-członkostwa, po którym można by zawęzić.
+To, co Cię potrzebuje, stoi pod **Czeka na Ciebie** i ma dwa przyciski: nieudany run, wyczerpany budżet, prośba o możliwość, aplikację lub kanał, zgłoszona wiadomość, komórki tabeli do sprawdzenia, zmieniony termin w pamięci, plik, którego nie udało się dodać, serwer MCP, który przestał odpowiadać, gorsza ewaluacja, alert z logów workflow albo wstrzymane zadania w tle. **Załatwione** odkłada sprawę. Znika też sama, gdy załatwiono ją gdzie indziej: kolega odpowiedział na prośbę, serwer znów odpowiada albo zadania wznowiono.
 
-Wiersz z celem jest linkiem; ten bez celu — najczęściej własne ogłoszenie
-administratora aplikacji — służy tylko do oznaczenia jako przeczytany.
-Oznaczenie jednego wiersza jako przeczytanego albo wszystkich naraz od razu
-aktualizuje licznik; nic tutaj nie czeka na przeładowanie strony. **Oznacz wszystkie jako przeczytane** (Mark all
-read) zbiera partiami nawet pięć tysięcy nieprzeczytanych wierszy, a potem pyta
-o licznik jeszcze raz — więc przy większej zaległości plakietka dalej pokazuje
-to, co wciąż jest nieprzeczytane, a kolejne kliknięcie dokańcza resztę, zamiast
-żeby plakietka ogłaszała skrzynkę, którą przerobiła tylko częściowo.
+Jedna sprawa to jeden wpis. Zatwierdzenie, pytanie, sugestia i znalezisko są na liście same w sobie, więc ich powiadomienie się nie powtarza; otwarcie Inboxa oznacza je jako przeczytane. Znalezisko odrzucone w Slacku znika także tutaj.
 
-Każde kliknięcie zawsze posuwa sprawę dalej, nawet gdy cała partia to wiersze,
-których czytający już nie widzi. Nigdy ich nie oznacza: sprawdzenie dotyczy
-_bieżących_ uprawnień, więc ktoś zdegradowany na tydzień i przywrócony zastałby
-powiadomienia bezpieczeństwa z tego tygodnia już przeczytane. Zamiast tego
-ucięte zamiatanie mówi, gdzie się zatrzymało, a kolejne kliknięcie rusza stamtąd.
+Przełącz organizację, a Inbox jest jej: powiadomienie z organizacji, którą opuszczasz, czeka za przełącznikiem. Wyjątkiem jest administrator wdrożenia, bo powiadomienia dla „administratorów” docierają do niego bez członkostwa, które by je zawęziło.
 
-I licznik, i zamiatanie mówią, kiedy zatrzymały się na tej granicy, a nie na końcu skrzynki
-— `approximate` w `GET /notifications/unread-count` i `remaining` w
-`POST /notifications/mark-all-read` — bo inaczej licznik dokładnie na granicy i
-prawdziwy licznik dokładnie tej samej wielkości to ta sama liczba.
+Oznaczanie wszystkich obejmuje do pięciu tysięcy nieprzeczytanych wierszy, partiami, i pyta ponownie, więc dłuższa zaległość wymaga kolejnego kliknięcia. Nigdy nie oznacza wierszy, których już nie widzisz: decydują _obecne_ uprawnienia, więc osoba zdegradowana na tydzień i przywrócona znajdzie powiadomienia bezpieczeństwa z tego tygodnia nieprzeczytane. `GET /notifications` i `POST /notifications/mark-all-read` przyjmują `part` (`waiting`, `news` lub `done`), aby objąć jedną część; `approximate` i `remaining` mówią, że licznik lub oznaczanie zatrzymało się na swoim limicie.
 
-Przeczytane to nie to samo co usunięte i dostępne jest jedno i drugie.
-Najechanie na wiersz odsłania krzyżyk, który wyjmuje go z listy; **Clear**
-w nagłówku wyjmuje wszystko, co jest aktualnie na liście — przeczytane
-i nieprzeczytane. Wyczyszczenie nieprzeczytanego wiersza oznacza go zarazem
-jako przeczytany, bo wiersz, do którego nic na ekranie już nie sięga, nie może
-dalej liczyć się do plakietki. Tak jak „Mark all read", jedno czyszczenie ma
-granicę — tysiąc wierszy — a dłuższa zaległość wymaga drugiego kliknięcia.
+Odłożony wiersz jest zachowany i już nie czeka, więc następne sprawdzenie budżetu czy ponowienie nie zapisze tego samego faktu drugi raz; _nowy_ fakt nadal przychodzi. Wiersze znikają dziewięćdziesiąt dni po zapisaniu, jeśli je przeczytano, a po roku niezależnie od tego.
 
-Czego wyczyszczony wiersz _nie_ robi, to nie wraca. Powiadomienie zostaje
-zachowane i przestaje być wypisywane, zamiast zostać usunięte, i właśnie to
-sprawia, że tak jest: skrzynka rozpoznaje powtórzenie po fakcie, który opisuje,
-więc usunięty wiersz to taki, który następne sprawdzenie budżetu albo następna
-próba zapisałyby ponownie. Odrzucenie alertu, którym się już zająłeś, jest więc
-ostateczne — dla tego wystąpienia; _nowy_, o nowym fakcie, nadal przyjdzie.
-Wiersze wychodzą też same z siebie: dziewięćdziesiąt dni po zapisaniu, jeśli
-zostały przeczytane, i rok niezależnie od tego.
-
-To, co tu trafia i co można wyłączyć, wyjaśnia [Governance](governance.md#alerts)
-— ta strona to tylko dwa miejsca, w których to czytasz: dzwonek dla tego, co
-się właśnie wydarzyło, karta na dashboardzie dla kilku najnowszych, przy
-następnym otwarciu strony.
+Co tu trafia i co można wyłączyć, wyjaśnia [Governance](governance.md#alerts). Karta na dashboardzie pokazuje kilka najnowszych.
 
 ## Asystent { #the-assistant }
 
@@ -883,7 +842,7 @@ Rozwinięte szczegóły pracy mają ograniczoną wysokość i własne przewijani
 
 Udane zapisy MCP pokazują karty z linkami do projektów, tabel, zadań, rekordów, agentów, workflow, skilli i Context. Błędy nie tworzą kart sukcesu. Wysłana wiadomość pojawia się blisko góry z miejscem na odpowiedź; ręczne przewijanie zachowuje pozycję. Listy Person i Agent przewijają się w oknie rekordu. Pytania działają także po wznowieniu czatu przez HTTP po zatwierdzeniu operacji.
 
-Powiadomienia o wynikach pojawiają się przy polu wiadomości. Po ponownym otwarciu lub odświeżeniu rozmowy oczekujące zgody na wywołanie narzędzia wracają jako karty ze szczegółami i przyciskami Zatwierdź i Odrzuć dla osób uprawnionych do decyzji. Inbox i dzwonek również pokazują powiadomienia o zgodach. Pojedyncza prośba o zgodę ma formę kompaktowego paska z rozwijanymi szczegółami. W Inboxie rozmowa z agentem pozostaje widoczna, a pozostałe akcje są w menu wiersza. Czat wyróżnia linki do zasobów konsoli, a kod w treści zdania ma osobne neutralne tło.
+Powiadomienia o wynikach pojawiają się przy polu wiadomości. Po ponownym otwarciu lub odświeżeniu rozmowy oczekujące zgody na wywołanie narzędzia wracają jako karty ze szczegółami i przyciskami Zatwierdź i Odrzuć dla osób uprawnionych do decyzji. Inbox również pokazuje powiadomienia o zgodach. Pojedyncza prośba o zgodę ma formę kompaktowego paska z rozwijanymi szczegółami. W Inboxie rozmowa z agentem pozostaje widoczna, a pozostałe akcje są w menu wiersza. Czat wyróżnia linki do zasobów konsoli, a kod w treści zdania ma osobne neutralne tło.
 
 **Pod odpowiedzią.** Agent z [Następnymi krokami](reference/capabilities.md#follow-ups)
 proponuje pod najnowszą odpowiedzią do trzech następnych kroków jako przyciski, a
@@ -961,7 +920,7 @@ opisuje [Kanały](channels.md).
 
 **Wychodzenie w trakcie odpowiedzi.** Nie musisz czekać. Zamknij kartę, wyjdź z
 aplikacji albo otwórz inną rozmowę, a agent dokończy odpowiedź sam: trafi ona do
-rozmowy, a dzwonek - i e-mail, jeśli zostawiasz je włączone dla runów, które się
+rozmowy, a Inbox - i e-mail, jeśli zostawiasz je włączone dla runów, które się
 kończą albo nie udają - powie Ci, że jest, z linkiem do niej. Tura, która po
 godzinie bez nikogo przy ekranie wciąż trwa, zostaje zatrzymana i dostajesz o tym
 informację ([`CHAT_DETACHED_TURN_MINUTES`](configuration.md#a-chat-turn-left-running)).
@@ -1455,7 +1414,7 @@ Otwarty pokój ma nagłówek z nazwą, opisem i liczbą osób i agentów, przy c
 
 W pokojach i wątkach wszystkie wiadomości widać po lewej, także twoje. Gdy jedna osoba pisze kilka razy z rzędu tego samego dnia, w odstępach do pięciu minut, jej imię i zdjęcie pojawiają się tylko raz. Nadal możesz osobno reagować na każdą wiadomość i usuwać ją. Przy nazwie agenta widać oznaczenie **agent**. Kropka przy twarzy, w nagłówku i przy wiadomościach, oznacza osobę, która ma teraz otwarty pokój. Nad polem wiadomości linia mówi, kto pisze i który agent odpowiada.
 
-Osoby w pokoju piszą w nim do siebie. Wiadomość trafia od razu do wszystkich członków i odpowiada na nią agent tylko wtedy, gdy ktoś go wskaże. Wskazanie członka przez `@` powiadamia go przez [dzwonek](#the-bell). Osoba spoza pokoju zostaje tylko wymieniona: nie dostaje powiadomienia, a pokój nie jest jej udostępniany. Jeśli jesteś właścicielem pokoju, linia nad polem wiadomości proponuje dodanie tej osoby.
+Osoby w pokoju piszą w nim do siebie. Wiadomość trafia od razu do wszystkich członków i odpowiada na nią agent tylko wtedy, gdy ktoś go wskaże. Wskazanie członka przez `@` powiadamia go przez [Inbox](#the-bell). Osoba spoza pokoju zostaje tylko wymieniona: nie dostaje powiadomienia, a pokój nie jest jej udostępniany. Jeśli jesteś właścicielem pokoju, linia nad polem wiadomości proponuje dodanie tej osoby.
 
 Wskazanie agenta przez `@` zadaje mu pytanie. Wybierz agenta, którego możesz uruchomić z modelem organizacji. W pokoju nie można używać agentów wymagających osobistego klucza do modelu. Wszyscy w pokoju czytają odpowiedź na bieżąco. Agent działa jako ty i jego koszt wlicza się do twoich budżetów. Zapamiętuje pokój, a nie ciebie: nie korzysta z twojej pamięci, twoich osobistych kont ani przeglądarki, w której jesteś zalogowany.
 
@@ -1705,8 +1664,8 @@ problem zostaje odczytany jako cisza.
   bramkowane uprawnieniem, którego wymagają ich dane.
 - Zapisany układ **może ukrywać i zmieniać kolejność, ale nigdy nie odsłania** —
   bramka działa na końcu.
-- **Dzwonek** to bieżący licznik nieprzeczytanych, z pełną listą o jedno
-  kliknięcie, niezależnie od tego, na której stronie akurat jesteś.
+- **Inbox** trzyma to, co na Ciebie czeka, i to, co nowe, o jedno kliknięcie
+  od strony, na której akurat jesteś.
 - **Chat, Slack i API to ten sam runner**, więc to, co widzisz w konsoli, jest
   tym, co dostaje klient.
 - **Zmiany wprowadzone gdzie indziej docierają same** — przez API, MCP albo

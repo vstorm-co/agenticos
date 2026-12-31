@@ -12,14 +12,15 @@ import type { Agent } from "@/types/agents";
 import { PanelRow, PanelRows, PanelSection } from "./chat-panel-parts";
 import { useRequiredChatWorkspace } from "./chat-workspace-context";
 import { usePanelScreens } from "./chat-panel-rail";
+import { VisualCards } from "./chat-visuals-panel";
 import { SourceMark } from "./source-mark";
 
-/** The most sources listed here; their own panel holds the rest. */
+/** The most drawings, and the most sources, listed here; their own panels hold the rest. */
 const ROWS = 4;
 
 /**
  * The top of the panel beside a chat: who answers and what it has cost, the browser
- * and computer it works in, and what it read. The files follow it.
+ * and computer it works in, and the latest it drew and read. The files follow it.
  */
 export function ChatOverview({
   agents = [],
@@ -40,8 +41,8 @@ export function ChatOverview({
   const shown = workspace.shownAgent ?? agentId;
   const agent = agents.find((candidate) => candidate.id === shown);
   const openSources = useSourcesPanelStore((state) => state.open);
-  const { sources } = workspace;
-  const documents = sourceDocuments(sources);
+  const { sources, visuals, openVisuals } = workspace;
+  const documents = sourceDocuments(sources).reverse();
   const screens = usePanelScreens();
   return (
     <>
@@ -81,6 +82,24 @@ export function ChatOverview({
             />
           ))}
         </PanelRows>
+      )}
+      {visuals.length > 0 && (
+        <PanelSection
+          title={t("workspace.visuals")}
+          actions={
+            visuals.length > ROWS && (
+              <button
+                type="button"
+                className="text-muted-foreground hover:text-foreground focus-visible:ring-ring rounded-lg px-2 text-xs font-medium outline-none focus-visible:ring-2 max-md:min-h-11"
+                onClick={openVisuals}
+              >
+                {t("workspace.allVisuals", { count: visuals.length })}
+              </button>
+            )
+          }
+        >
+          <VisualCards visuals={visuals.slice(0, ROWS)} />
+        </PanelSection>
       )}
       {documents.length > 0 && (
         <PanelSection title={t("sourcesHeading")}>

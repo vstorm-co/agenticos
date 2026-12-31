@@ -2947,7 +2947,8 @@
       "allFiles": "Torna a tutti i file",
       "close": "Chiudi il workspace",
       "desktop": "Desktop",
-      "open": "Apri il workspace"
+      "open": "Apri il workspace",
+      "allVisuals": "Tutti ({count})"
     },
     "visuals": {
       "drawing": "Sto disegnando…",
@@ -6636,10 +6637,6 @@
       "mcp-filter": {
         "title": "Trova un server",
         "body": "Cerca nel catalogo oppure filtra per categoria e per stato di collegamento."
-      },
-      "notification-bell": {
-        "title": "Resta al corrente",
-        "body": "Un run non riuscito, un'approvazione che aspetta te, un budget quasi esaurito, un messaggio di un amministratore dell'installazione: arriva tutto qui. Nelle Impostazioni puoi attivare o disattivare le notifiche in-app ed email per i tipi che lo consentono."
       },
       "org-assistant": {
         "title": "L'AI Architect",
@@ -13971,16 +13968,8 @@
     "markAllRead": "Segna tutte come lette",
     "loadMore": "Carica altre",
     "failedLoad": "Impossibile caricare le notifiche",
-    "unreadCount": "{count, plural, =1 {1 notifica non letta} other {# notifiche non lette}}",
     "rowUnread": "Non letta",
     "rowRead": "Letta",
-    "empty": {
-      "title": "Ancora nessuna notifica",
-      "description": "Qui compariranno avvisi di budget, approvazioni, run falliti e altro."
-    },
-    "clearAll": "Cancella tutte",
-    "dismissRow": "Ignora",
-    "triggerLabel": "Notifiche{count, plural, =0 {} other {, # non lette}}",
     "outcome": {
       "improvement": {
         "ready": "Il miglioramento di {agent} è pronto per la revisione.",
@@ -14121,8 +14110,7 @@
       "memoryDeadlineChange": "{name} · {change, select, changed {Scadenza modificata} cancelled {Scadenza annullata} other {Scadenza da rivedere}} · {before} → {after} · {source, select, gmail {Gmail} webhook {Webhook firmato} other {Memoria rivista}}",
       "briefingNeedsModel": "I suggerimenti sono attivi, ma non è ancora stato scelto un modello. Scegline uno in AI e servizi."
     },
-    "needsAttention": "Richiede attenzione",
-    "repeated": "Ripetuta {count} volte"
+    "needsAttention": "Richiede attenzione"
   },
   "workflows": {
     "pickerWebhookCredentials": "Credenziali webhook",
@@ -19399,9 +19387,9 @@
     "filterLabel": "Mostra",
     "filter": {
       "all": "Tutti",
-      "approvals": "Approvazioni",
-      "watches": "Risultati",
-      "done": "Fatti"
+      "done": "Fatti",
+      "waiting": "In attesa di te",
+      "new": "Novità"
     },
     "empty": {
       "title": "Niente in attesa",
@@ -19478,6 +19466,36 @@
         "team": "Invita"
       },
       "later": "Più tardi"
+    },
+    "newEmpty": "Nessuna novità",
+    "andMore": "e altre {count}",
+    "matter": {
+      "run_failed": "Esecuzione non riuscita",
+      "budget_exceeded": "Budget raggiunto",
+      "capability_requested": "Richiesta di funzionalità",
+      "artifact_share_requested": "Richiesta per un’app",
+      "channel_binding_requested": "Richiesta di canale",
+      "content_reported": "Messaggio segnalato",
+      "table_cells_review": "Celle da controllare",
+      "memory_deadline_change": "Scadenza modificata",
+      "ingestion_failed": "File non aggiunto",
+      "mcp_server_down": "Il server non risponde",
+      "eval_suite_failed": "Valutazione non superata",
+      "workflow_log_alert": "Avviso dai log del workflow",
+      "background_task_paused": "Attività in background in pausa"
+    },
+    "step": {
+      "open": "Apri",
+      "raise": "Aumenta",
+      "review": "Controlla",
+      "reconnect": "Riconnetti",
+      "logs": "Apri i log",
+      "resume": "Riprendi",
+      "done": "Fatto",
+      "dismiss": "Ignora",
+      "decline": "Rifiuta",
+      "approve": "Approva",
+      "reject": "Rifiuta"
     }
   },
   "datasets": {

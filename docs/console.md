@@ -40,9 +40,9 @@ The chat workspace opens at 55% of the chat width on desktop. Drag the divider t
 
 Sources remains a separate compact panel, and following a citation scrolls only its list while preserving the transcript position. Scrolled more than half a screen up from the newest message, a round arrow above the composer goes back to it and follows the conversation again.
 
-Pages sit on a rounded sheet beside the sidebar. **New chat** is the dark button at the top of the sidebar, the open page has a white row, and Inbox counts what waits for you in a violet badge.
+Pages sit on a rounded sheet beside the sidebar. **New chat** is the dark button at the top of the sidebar, the open page has a white row, and a dot beside Inbox shows that something waits for you.
 
-Collapsed to its icon rail, the navigation keeps the pages you use every day - Overview, Inbox, Explore, Chat, Rooms, Projects and Agents - and the page you are on. One **More** menu holds every other page under its heading. The foot keeps the bell and your avatar; the version you run, and a newer one when there is one, are in the menu under your avatar. Search, your recent projects and sidebar settings return when you open the sidebar, and Cmd or Ctrl + K opens search either way.
+Collapsed to its icon rail, the navigation keeps the pages you use every day - Overview, Inbox, Explore, Chat, Rooms, Projects and Agents - and the page you are on. One **More** menu holds every other page under its heading. The foot keeps your avatar; the version you run, and a newer one when there is one, are in the menu under your avatar. Search, your recent projects and sidebar settings return when you open the sidebar, and Cmd or Ctrl + K opens search either way.
 
 The /chat conversation list starts open, with its fold control, New chat and search at the top. Folding it to its rail is remembered for your account in this browser until you open it again. As space narrows, the conversation list collapses before application navigation. Opening an automatically collapsed sidebar uses a drawer, keeping room for the chat and workspace. Widening the window restores the layout without changing saved preferences.
 
@@ -489,19 +489,21 @@ The main chat uses a wide composer. Its model library groups connected providers
 
 **Inbox**, under Chat in the sidebar, is what the platform brought you on its
 own: what your [watches](governance.md#proactive-work) found in your connections
-and what the nightly look proposed. The number beside it is how many wait. It
+and what the nightly look proposed. A dot beside it says that something waits. It
 reads like a mailbox: one row each, urgent ones first, where it came from and
 when, and the answers in the row. A row shows one line of what it is about, and
 pressing that line unfolds the rest; an approval request unfolds the call's
 arguments from the request itself, with **Approve** and **Reject** level with it.
-Filter by where they came from, or open
+Open
 **Done** for what you already took or declined, and bring a declined one back.
-**What they found** on the Watches card under Routines opens it narrowed to
-watches. **Waiting for you** on the dashboard shows the first of them. The new-chat Inbox line offers the first few, one at a time.
+**What they found** on the Watches card under Routines opens it on
+**Waiting for you**. **Waiting for you** on the dashboard shows the first of them. The new-chat Inbox line offers the first few, one at a time.
 
-**Questions waiting for you** appears under **All** and **Urgent** when a web-chat agent is waiting for your answer. The row shows the chat, agent and expiry time. Open it to answer in the original chat; opening it alone does not clear it. The item counts as waiting until the run continues, is cancelled or the question expires. Only the person the agent asked sees it in Inbox, independently of approval permissions.
+Under **All** the Inbox has two parts: **Waiting for you**, which leaves only once it is settled, and [**New**](#the-bell), which leaves once you read it. Each has a tab of its own, and **Done** holds what you answered or read. The dot beside **Inbox** in the sidebar shows only while something waits for you.
 
-**Workflow questions waiting for you** appears under **All** and **Urgent** when
+**Questions waiting for you** appears under **All** and **Waiting for you** when a web-chat agent is waiting for your answer. The row shows the chat, agent and expiry time. Open it to answer in the original chat; opening it alone does not clear it. The item counts as waiting until the run continues, is cancelled or the question expires. Only the person the agent asked sees it in Inbox, independently of approval permissions.
+
+**Workflow questions waiting for you** appears under **All** and **Waiting for you** when
 a workflow agent needs your answer. Each entry names the workflow and the step.
 Choose **Answer** to open that step's form on the run page. The item stays in
 Inbox and in the waiting counts until you answer, the question expires or the run ends.
@@ -531,70 +533,32 @@ keeps the avatar as the switcher; the phone menu offers the same control. Accoun
 settings stay in the account menu at the bottom.
 
 Search stays above the sidebar's destinations, with its keyboard shortcut visible
-on a computer. Notifications and the account menu stay below the scrolling list.
+on a computer. The account menu stays below the scrolling list.
 On touch devices, shared buttons, fields, tabs and menu choices have larger hit
 areas. Dialogs use the visible height above the on-screen keyboard; side panels
 keep keyboard focus inside and return it to the opener when dismissed. In a list's
 search field, Escape clears the query first and closes its dialog on the next press.
 
-## The bell
+## What is new { #the-bell }
 
-At the foot of the sidebar: a running count of what you have not read yet,
-and a click opens the list itself. Unlike the widget above, opening it fetches
-the page you are looking at, not a five-card preview - **Load more** keeps
-paging back through the organization you are currently in, plus anything
-addressed to the deployment as a whole, until it reaches what has aged out.
+What only informs you - a finished run, a mention, something shared with you, a security event - stands in the Inbox under **New**, newest first, below **Waiting for you**. There is no bell: the Inbox is the one place for both.
 
-Each row starts with what it is about: the agent's face, with a badge for how
-its run went, or an icon for the kind of event. Marks stay neutral: grey for a finished run or an MCP server
-back up, dark for a failure or a spent budget, amber for an approval or a budget
-warning.
+- **A row** starts with what it is about: the agent's face, or an icon for the kind of event. Press it to go where it happened, which also reads it. One without a destination, such as an announcement, is only read.
+- **Several alike in a row** stand as one entry, "and 3 more", which opens to each of them.
+- **Mark all read** reads everything under **New** and nothing that waits for you.
+- **Done** keeps what you read among what you answered, by time.
 
-Switch organizations and the bell is that one's: a notification from the
-organization you left is not gone, it is behind the switcher. A deployment
-administrator is the one exception - theirs is not narrowed by the organization
-they happen to be acting in, because an "admins" audience reaches them without
-a membership to scope by.
+What needs you is under **Waiting for you** instead, with two buttons: a failed run, a spent budget, a request for a capability, an app or a channel, a reported message, table cells to review, a changed memory deadline, a file that could not be added, an MCP server that stopped answering, a worse evaluation, a workflow log alert or paused background jobs. **Done** puts it away. It also leaves by itself once the matter is settled somewhere else: when a colleague answers the request, the server answers again or the jobs resume.
 
-A row with a destination is a link; one without - an admin's own broadcast, most
-often - is only ever something to mark read. Marking one read, or everything at
-once, updates the count immediately; nothing here waits on a page reload. "Mark
-all read" sweeps as far as five thousand unread rows, in batches, and then asks
-for the count again, so a backlog larger than that leaves the badge showing what
-is still unread and a further click finishes it, rather than the badge claiming
-an inbox it only partly worked through.
+One matter is one entry. An approval, a question, a suggestion or a finding is listed as itself, so its notification is not repeated; opening the Inbox reads those. A finding you dismissed from Slack is gone here too.
 
-Each click always gets further, even where the whole batch was rows the reader
-can no longer see. It never marks those: the check is against _current_
-permissions, so somebody demoted for a week and restored would find that week's
-security notices already read. Instead a truncated sweep says where it stopped,
-and the next click resumes from there.
+Switch organizations and the Inbox is that one's: a notification from the organization you left is behind the switcher. A deployment administrator is the exception, because an "admins" audience reaches them without a membership to scope by.
 
-Both the count and the sweep say when they stopped on that bound rather than on
-the end of the inbox -
-`approximate` on `GET /notifications/unread-count`, `remaining` on
-`POST /notifications/mark-all-read` - because a count of exactly the bound and a
-genuine count of exactly the bound are otherwise the same number.
+Marking everything read sweeps as far as five thousand unread rows, in batches, and then asks again, so a longer backlog takes a further click. It never marks rows you can no longer see: the check uses your _current_ permissions, so somebody demoted for a week and restored finds that week's security notices unread. `GET /notifications` and `POST /notifications/mark-all-read` take `part` (`waiting`, `news` or `done`) to read or sweep one part; `approximate` and `remaining` say when a count or a sweep stopped at its bound.
 
-Read is not the same as gone, and both are offered. Hovering a row reveals a
-cross that takes it out of the list; **Clear** in the header takes out
-everything currently listed, read and unread alike. Clearing something unread
-also marks it read, because a row nothing on screen can reach must not go on
-counting towards the badge. Like "Mark all read", one clear is bounded - a
-thousand rows - and a longer backlog takes a second click.
+A row put away is kept and no longer waits, so the same fact is not written again by the next budget check or retry; a _new_ fact still arrives. Rows age out ninety days after being written if they were read, a year regardless.
 
-What a cleared row does _not_ do is come back. The notification is kept and
-stops being listed rather than being deleted, which is what makes that true:
-the inbox recognises a repeat by the fact it describes, so a deleted row is one
-the next budget check or the next retry would write again. Dismissing an alert
-you have dealt with is therefore final, for that occurrence - a _new_ one, about
-a new fact, still arrives. Rows also age out on their own: ninety days after
-being written if they were read, a year regardless.
-
-What lands here and what can be turned off is [Governance's](governance.md#alerts)
-to explain — this page is only the two places you read it: the bell for what
-just happened, the dashboard card for a handful of the most recent, the next
-time you open the page.
+What lands here and what can be turned off is [Governance's](governance.md#alerts) to explain. The dashboard card shows a handful of the most recent.
 
 ## The assistant
 
@@ -868,7 +832,7 @@ Expanded work has a height limit and its own scrolling area during both live exe
 
 Successful MCP writes show linked cards for projects, tables, tasks, records, agents, workflows, skills and Context. Errors do not become success cards. After sending a message, the chat places it near the top with space for the answer; scrolling manually keeps your position. Person and Agent pickers scroll inside record dialogs. Questions remain available after an approval resumes a chat through HTTP.
 
-Finding notices sit beside the composer. When you reopen or refresh a conversation, pending tool approvals reappear as decision cards with details and Approve and Reject for people who can decide them. Inbox and the bell also surface approval notifications. A single request uses a compact bar with expandable details. In Inbox, Discuss with agent stays visible and other actions move into the row menu. Chat highlights links to console resources and gives inline code its own neutral background.
+Finding notices sit beside the composer. When you reopen or refresh a conversation, pending tool approvals reappear as decision cards with details and Approve and Reject for people who can decide them. Inbox also surfaces approval notifications. A single request uses a compact bar with expandable details. In Inbox, Discuss with agent stays visible and other actions move into the row menu. Chat highlights links to console resources and gives inline code its own neutral background.
 
 **Under an answer.** An agent with [Follow-ups](reference/capabilities.md#follow-ups)
 offers up to three next steps as buttons under its latest answer, and a click
@@ -945,7 +909,7 @@ answer. Slack, Telegram and Mattermost keep their own behaviour, described in
 
 **Leaving while it answers.** You do not have to wait for it. Close the tab, quit
 the app or open another conversation, and the agent finishes the answer on its
-own: it lands in the conversation, and the bell - and an email, if you keep them
+own: it lands in the conversation, and the Inbox - and an email, if you keep them
 for runs that finish or fail - tells you it is there, with a link back to it. A
 turn still going after an hour with nobody watching is stopped, and you are told
 that instead ([`CHAT_DETACHED_TURN_MINUTES`](configuration.md#a-chat-turn-left-running)).
@@ -1424,7 +1388,7 @@ An open room has a header with its name, what it is for, and how many people and
 
 In rooms and threads, messages appear on the left, including yours. When one person posts several times in a row, up to five minutes apart on the same day, their name and picture appear once. You can still react to or delete each post separately. An agent’s name carries the **agent** label. A dot on a face, in the header and beside the messages, marks somebody who has the room open now. Over the message box a line says who is typing and which agent is answering.
 
-The people in a room write to each other in it. A message goes to every member at once, and no agent answers it unless one is named. Naming a member with `@` tells them in [the bell](#the-bell). Somebody named who is not in the room is only named: they are not told and the room is not shared with them. If you own the room, a line above the composer offers to add them.
+The people in a room write to each other in it. A message goes to every member at once, and no agent answers it unless one is named. Naming a member with `@` tells them in [the Inbox](#the-bell). Somebody named who is not in the room is only named: they are not told and the room is not shared with them. If you own the room, a line above the composer offers to add them.
 
 Naming an agent with `@` asks it a question. Choose an agent you can run with an organization model. Agents that need a personal model key are unavailable. Everyone in the room can read the reply as it arrives. The agent runs as you and counts toward your budgets. It remembers the room rather than you: your own memory, personal accounts and signed-in browser are not used.
 
@@ -1673,8 +1637,8 @@ quiet one.
   permission their data needs.
 - A saved arrangement **can hide and reorder but never reveal** — the gate runs
   last.
-- **The bell** is a running unread count with the full list one click away,
-  independent of whichever page you are on.
+- **The Inbox** holds what waits for you and what is new, one click away from
+  whichever page you are on.
 - **Chat, Slack and the API are the same runner**, so what you see in the
   console is what a customer gets.
 - **Changes made elsewhere arrive on their own** — through the API, MCP or the

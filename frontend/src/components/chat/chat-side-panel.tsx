@@ -58,6 +58,7 @@ export function ChatSidePanel({
     >
       <div
         ref={content}
+        data-panel-column
         className="flex h-full min-h-0 min-w-0 flex-col"
         data-native-browser-blocked
       >

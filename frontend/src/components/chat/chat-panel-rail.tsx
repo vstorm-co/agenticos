@@ -22,13 +22,12 @@ import { ROOM_PANELS, useChatWorkspace, type WorkspacePanel } from "./chat-works
 /** The one picture of each thing a room keeps, wherever it is named. */
 export const ROOM_PANEL_ICONS = { tasks: ListTodo, decisions: Gavel, pins: Pin, scheduled: Clock3 };
 
-/** The drawing, the browser and the computer of this conversation, while there are any. */
+/** The browser and the computer of this conversation, while there are any. */
 export function usePanelScreens() {
   const workspace = useChatWorkspace();
   if (!workspace) return [];
-  const { selection, browserId, environmentPanels, openPanel } = workspace;
+  const { browserId, environmentPanels, openPanel } = workspace;
   return [
-    selection !== null && { panel: "visuals" as const, Icon: Shapes },
     (browserId !== null || environmentPanels.includes("browser")) && {
       panel: "browser" as const,
       Icon: Globe,
@@ -50,7 +49,8 @@ export function ChatPanelRail({ active }: { active: WorkspacePanel | "sources" }
   const openSources = useSourcesPanelStore((state) => state.open);
   const screens = usePanelScreens();
   if (!workspace?.shared) return null;
-  const { apps, selectedApp, sources, room, openPanel, openHome, showApp } = workspace;
+  const { apps, selectedApp, sources, visuals, room, openPanel, openHome, openVisuals, showApp } =
+    workspace;
   const app = selectedApp ?? apps[0];
   const items: { key: string; Icon: LucideIcon; label: string; open: () => void }[] = [
     { key: "files", Icon: Files, label: t("files.title"), open: openHome },
@@ -61,6 +61,9 @@ export function ChatPanelRail({ active }: { active: WorkspacePanel | "sources" }
           label: keeps(panel),
           open: () => openPanel(panel),
         }))
+      : []),
+    ...(visuals.length > 0
+      ? [{ key: "visuals", Icon: Shapes, label: t("workspace.visuals"), open: openVisuals }]
       : []),
     ...screens.map(({ panel, Icon, open }) => ({
       key: panel,

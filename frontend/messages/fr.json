@@ -3402,7 +3402,8 @@
       "allFiles": "Retour à tous les fichiers",
       "close": "Fermer le workspace",
       "desktop": "Bureau",
-      "open": "Ouvrir le workspace"
+      "open": "Ouvrir le workspace",
+      "allVisuals": "Tout ({count})"
     },
     "environmentView": {
       "agentDriving": "L’agent utilise cet environnement. Attendez que le contrôle soit disponible.",
@@ -6740,10 +6741,6 @@
         "title": "Trouvez un serveur",
         "body": "Cherchez dans le catalogue, ou restreignez-le par catégorie et selon que vous l’avez déjà connecté ou non."
       },
-      "notification-bell": {
-        "title": "Restez informé",
-        "body": "Un run en échec, une approbation qui vous attend, un budget sur le point d’être épuisé, un message d’un administrateur du déploiement : tout arrive ici, avec un interrupteur dans l’app et par e-mail pour les types que vous pouvez désactiver dans Paramètres."
-      },
       "org-assistant": {
         "title": "L’AI Architect",
         "body": "Activez ou désactivez AI Architect pour l’organisation. Modifiez son modèle, ses instructions et ses connaissances dans Agents, comme pour tout autre agent."
@@ -8421,7 +8418,7 @@
       "alertNameHint": "Ce que vous verrez dans la liste et dans la notification",
       "alertStepHint": "Surveiller une étape, ou toutes celles qui journalisent",
       "alertWindowHint": "En combien de temps",
-      "alertAudienceHint": "Qui reçoit la cloche et l’e-mail",
+      "alertAudienceHint": "Qui reçoit la notification et l’e-mail",
       "settingsExecution": "Délais et gestion des erreurs",
       "settingsHistory": "Historique des runs et conservation",
       "importReadError": "Impossible de lire ce fichier. Choisissez-le à nouveau.",
@@ -14065,16 +14062,8 @@
     "markAllRead": "Tout marquer comme lu",
     "loadMore": "Charger plus",
     "failedLoad": "Échec du chargement des notifications",
-    "unreadCount": "{count, plural, =1 {1 notification non lue} other {# notifications non lues}}",
     "rowUnread": "Non lue",
     "rowRead": "Lue",
-    "empty": {
-      "title": "Aucune notification pour l’instant",
-      "description": "Les alertes de budget, approbations, échecs de run et plus encore s’afficheront ici."
-    },
-    "clearAll": "Tout effacer",
-    "dismissRow": "Ignorer",
-    "triggerLabel": "Notifications{count, plural, =0 {} other {, # non lues}}",
     "outcome": {
       "improvement": {
         "ready": "Votre amélioration de {agent} est prête à être examinée.",
@@ -14215,8 +14204,7 @@
       "memoryDeadlineChange": "{name} · {change, select, changed {Échéance modifiée} cancelled {Échéance annulée} other {Échéance à vérifier}} · {before} → {after} · {source, select, gmail {Gmail} webhook {Webhook signé} other {Mémoire validée}}",
       "briefingNeedsModel": "Les suggestions sont activées, mais aucun modèle n'est choisi. Choisissez-en un dans IA et services."
     },
-    "needsAttention": "Requiert votre attention",
-    "repeated": "Répété {count} fois"
+    "needsAttention": "Requiert votre attention"
   },
   "workflows": {
     "pickerWebhookCredentials": "Identifiants de webhook",
@@ -19493,9 +19481,9 @@
     "filterLabel": "Afficher",
     "filter": {
       "all": "Tout",
-      "approvals": "Approbations",
-      "watches": "Résultats",
-      "done": "Traité"
+      "done": "Traité",
+      "waiting": "En attente de vous",
+      "new": "Nouveau"
     },
     "empty": {
       "title": "Rien n’attend ici",
@@ -19572,6 +19560,36 @@
         "team": "Inviter"
       },
       "later": "Plus tard"
+    },
+    "newEmpty": "Rien de nouveau",
+    "andMore": "et {count} de plus",
+    "matter": {
+      "run_failed": "Échec de l’exécution",
+      "budget_exceeded": "Budget atteint",
+      "capability_requested": "Demande de capacité",
+      "artifact_share_requested": "Demande pour une app",
+      "channel_binding_requested": "Demande de canal",
+      "content_reported": "Message signalé",
+      "table_cells_review": "Cellules à vérifier",
+      "memory_deadline_change": "Échéance modifiée",
+      "ingestion_failed": "Fichier non ajouté",
+      "mcp_server_down": "Serveur sans réponse",
+      "eval_suite_failed": "Échec de l’évaluation",
+      "workflow_log_alert": "Alerte du journal de workflow",
+      "background_task_paused": "Tâches de fond en pause"
+    },
+    "step": {
+      "open": "Ouvrir",
+      "raise": "Augmenter",
+      "review": "Vérifier",
+      "reconnect": "Reconnecter",
+      "logs": "Ouvrir les journaux",
+      "resume": "Reprendre",
+      "done": "Terminé",
+      "dismiss": "Ignorer",
+      "decline": "Refuser",
+      "approve": "Approuver",
+      "reject": "Rejeter"
     }
   },
   "datasets": {

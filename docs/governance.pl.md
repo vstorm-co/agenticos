@@ -1,5 +1,5 @@
 ---
-source_sha: "12aff1c91c1e"
+source_sha: "7f2c75ab475c"
 ---
 
 # Governance { #governance }
@@ -2499,7 +2499,7 @@ pierwsze, co ktokolwiek o tym słyszy, to czyjeś pytanie, dlaczego agent zamilk
 ### W aplikacji, obok e-maila { #in-app-alongside-email }
 
 Każdy alert w tej sekcji zapisuje dwie rzeczy: e-mail opisany niżej oraz wiersz
-przy **dzwonku** w [Konsoli](console.md#the-bell) — jej własnej skrzynce, a nie
+w **Inboxie** [Konsoli](console.md#the-bell) — jej własnej skrzynce, a nie
 kopii maila. Wiersz _jest_ dostarczeniem w aplikacji; nic dodatkowego nie musi
 się powieść, żeby się pojawił. E-mail to drugi, niezależnie ponawiany kanał z
 tego samego zapisu, dlatego jeden może zawieść — odbity adres, padły przekaźnik
@@ -2581,7 +2581,7 @@ wieku. To zamiatanie w tle, a nie coś, co uruchamia człowiek. Zamiatanie
 mailowe nie wyśle wiersza, który już przekroczył tę granicę, więc worker
 wracający po długiej przerwie nie rozśle powiadomień w drodze do ich usunięcia.
 
-[Wyczyszczenie](console.md#the-bell) to co innego, nie to samo: człowiek
+[Odłożenie](console.md#the-bell) to co innego, nie to samo: człowiek
 natychmiast wyjmuje wiersz z własnej listy, a sam wiersz zostaje zachowany,
 dopóki nie sięgnie po niego to zamiatanie.
 
@@ -2598,10 +2598,10 @@ są jedyną rzeczą, jaką wygasły wiersz zabiera ze sobą.
 
 Oczekujące zatwierdzenie, nieudany przebieg i znalezisko obserwatora to rzeczy, na które ktoś musi
 zareagować, więc każda jest **wynikiem**: jedną pozycją na osobę i przyczynę, niezależnie od liczby
-miejsc, które o niej mówią (#2575). Karta nad czatem, z którego pochodzi, wiersz w dzwonku, push i
+miejsc, które o niej mówią (#2575). Karta nad czatem, z którego pochodzi, wiersz w Inboxie, push i
 e-mail to dostarczenia tego jednego wyniku, a nie cztery pozycje.
 
-Wynik potwierdza się, rozwiązuje lub wycisza raz, z karty w czacie albo z dzwonka, i każde miejsce za
+Wynik potwierdza się, rozwiązuje lub wycisza raz, z karty w czacie albo z Inboxa, i każde miejsce za
 tym podąża. Potwierdzenie oznacza go jako przeczytany i anuluje push oraz e-mail, które jeszcze czekają
 na wysłanie; rozwiązanie i wyciszenie dodatkowo go czyszczą. Dostarczenie, które worker już trzyma, jest
 sprawdzane ponownie tuż przed wysłaniem, więc to zamknięte w międzyczasie nie wychodzi.
@@ -2610,7 +2610,7 @@ opcjonalnie dla jednego czatu.
 
 Rozstrzygnięcie ostatniego oczekującego zatwierdzenia przebiegu zamyka jego wynik. Wyciszona przyczyna pozostaje wyciszona. Dla innych powiadomień rozwiązana lub potwierdzona przyczyna może otworzyć się ponownie, gdy wróci; powtórzone znalezisko obserwacji zachowuje swój stan.
 
-Każde znalezisko obserwacji, także niepilne i bez powiadomienia w dzwonku, ma wspólną sprawę z wierszem w skrzynce i kartą w rozmowie źródłowej. **Załatwione** rozwiązuje tę sprawę; odrzucenie znaleziska ją wycisza. Obie akcje anulują oczekujące dostarczenia zewnętrzne. Potwierdzenie zatrzymuje powiadomienia i kolejne ogłoszenia w briefingu, ale pozostawia znalezisko do załatwienia w skrzynce z oznaczeniem **Przyjęte do wiadomości**. Usunięcie obserwacji rozwiązuje pozostałe sprawy przed usunięciem znalezisk. Decyzje dotyczą wyłącznie właściciela w tej samej organizacji.
+Każde znalezisko obserwacji, także niepilne i bez powiadomienia, ma wspólną sprawę z wierszem w skrzynce i kartą w rozmowie źródłowej. **Załatwione** rozwiązuje tę sprawę; odrzucenie znaleziska ją wycisza. Obie akcje anulują oczekujące dostarczenia zewnętrzne. Potwierdzenie zatrzymuje powiadomienia i kolejne ogłoszenia w briefingu, ale pozostawia znalezisko do załatwienia w skrzynce z oznaczeniem **Przyjęte do wiadomości**. Usunięcie obserwacji rozwiązuje pozostałe sprawy przed usunięciem znalezisk. Decyzje dotyczą wyłącznie właściciela w tej samej organizacji.
 
 Tylko jawne **Przywróć** odrzuconego znaleziska ponownie otwiera tę samą sprawę. Nie wysyła ponownie starych powiadomień. Migracja `0264_finding_outcome_state.py` łączy istniejące znaleziska ze sprawami, tworzy sprawy dla niepilnych znalezisk, zachowuje identyfikatory i wcześniejsze decyzje w skrzynce oraz anuluje nieaktualne oczekujące dostarczenia. Downgrade usuwa powiązanie, ale nie cofa decyzji ani wiadomości przyjętych już przez dostawcę; zachowaj kopię sprzed aktualizacji.
 
@@ -2631,7 +2631,7 @@ drugiego.
 Log workflow ma własne alerty, ustawiane na jego stronie Logs, a nie w specyfikacji;
 zob. [Alerty](workflows.md#log-alerts). Odpalają się, gdy pasujące wiersze reguły
 osiągną jej próg w jej oknie, i trafiają do właściciela workflow, o ile reguła nie mówi
-inaczej. Podlegają tym samym preferencjom dzwonka i e-maila co reszta tej sekcji, w
+inaczej. Podlegają tym samym preferencjom powiadomień w aplikacji i e-maila co reszta tej sekcji, w
 **Alerty z dziennika workflow** (Workflow log alerts).
 
 Odbiorcy to lista ról, a nie adresów:

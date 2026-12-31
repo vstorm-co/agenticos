@@ -258,6 +258,7 @@ export function SourcesPanel({
           contained={contained}
           onClose={close}
           sizing="sources"
+          arriving={workspace?.arriving}
           rail={!contained && <ChatPanelRail active="sources" />}
         >
           <>

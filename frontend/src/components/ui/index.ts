@@ -13,7 +13,6 @@ export { Card, CardHeader, CardFooter, CardTitle, CardDescription, CardContent }
 export { Figure, FigureCard, DeltaChip, type FigureProps } from "./figure";
 export { AnimatedCounter, type AnimatedCounterProps } from "./animated-counter";
 export { AnimatedAmount, AnimatedTally } from "./animated-number";
-export { BellGlyph, RingingBell, type BellGlyphProps } from "./bell-glyph";
 export {
   ListCard,
   ListCardControlsRow,

@@ -185,7 +185,9 @@ export default function DatasetPage({ params }: PageProps) {
   if (restoring !== null && restoringCase.kase !== undefined) {
     setRestoring(null);
     setRested(restoringCase.kase.case_id);
-    setEditing({
+    // The question may stand open beside the list already, being read: the edit
+    // needs a fresh panel to start from.
+    startOver({
       draft: draftOf(restoringCase.kase),
       item: restoringCase.kase,
       startFrom: restoring.value as CaseCopy,
@@ -270,7 +272,7 @@ export default function DatasetPage({ params }: PageProps) {
       setGradingRestore({ value: copy.value as GradingCopy, at: Date.now() });
       setTab("grading");
     } else if (copy.place === "case:new") {
-      setEditing({ draft: EMPTY_DRAFT, item: null, startFrom: copy.value as CaseCopy });
+      startOver({ draft: EMPTY_DRAFT, item: null, startFrom: copy.value as CaseCopy });
     } else {
       setRestoring(copy);
     }

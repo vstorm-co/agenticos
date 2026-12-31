@@ -109,7 +109,8 @@ export function BrowserPanelFrame({
         contained && "absolute",
         // Docked beside the chat it sits below the console's own header, which clears both.
         !contained && DOCKED[place],
-        arriving && "workspace-arrive",
+        // Beside others in its place, only what it holds changes.
+        arriving ? "workspace-arrive" : rail && "workspace-swap",
       )}
     >
       {!contained && (

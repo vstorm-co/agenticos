@@ -115,6 +115,8 @@ import { useWorkOnStore } from "@/stores/work-on-store";
 import type { WorkspaceEnvironment } from "./chat-workspace-context";
 import type { EnvironmentExecutionTarget } from "@/lib/conversation-environments-api";
 import { SourcesPanel } from "./sources-panel";
+import { conversationVisuals } from "./chat-visuals";
+import { ChatVisualsPanel } from "./chat-visuals-panel";
 import { useConversationSources } from "./use-conversation-sources";
 import type { ComposerCall } from "./composer-sheet";
 import { pathInCurrentLocale } from "@/lib/locale-routing";
@@ -1501,10 +1503,13 @@ function ChatUI(props: ChatUIProps) {
     [messages, threads, transcript],
   );
   const sources = useConversationSources(messages);
+  // Only what this column draws: a drawing opens where its answer stands.
+  const visuals = useMemo(() => conversationVisuals(line), [line]);
   return (
     <ChatWorkspaceProvider
       apps={apps}
       sources={sources}
+      visuals={visuals}
       shared
       room={inRoom}
       conversationId={props.conversationId}
@@ -3094,6 +3099,7 @@ function ChatUIContent({
           onComment={commentOnPage}
           onResume={() => sendMessage(t("browserResumePrompt"))}
         />
+        <ChatVisualsPanel contained={compact} />
         <ChatAppPanel agents={agentNames} contained={compact} autoOpen={showRail} />
         <WorkspaceFiles
           beforeFirstMessage={mainChat && (conversationId === null || messages.length === 0)}

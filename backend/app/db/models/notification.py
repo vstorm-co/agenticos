@@ -89,6 +89,58 @@ class NotificationEventType(enum.StrEnum):
     TABLE_CELLS_REVIEW = "table_cells_review"
 
 
+class InboxPart(enum.StrEnum):
+    """Where one notification stands in the Inbox, which shows each matter once.
+
+    `WAITING` asks its reader for something and stays until that is settled or put
+    away. `NEWS` only informs, and is `DONE` once read. `ELSEWHERE` is a matter the
+    Inbox already lists as itself - an approval, a question, a suggestion - or one
+    that only closes another entry, so it has no entry of its own.
+    """
+
+    WAITING = "waiting"
+    NEWS = "news"
+    DONE = "done"
+    ELSEWHERE = "elsewhere"
+
+
+WAITING_EVENT_TYPES: frozenset[NotificationEventType] = frozenset(
+    {
+        NotificationEventType.RUN_FAILED,
+        NotificationEventType.BUDGET_EXCEEDED,
+        NotificationEventType.CAPABILITY_REQUESTED,
+        NotificationEventType.ARTIFACT_SHARE_REQUESTED,
+        NotificationEventType.CHANNEL_BINDING_REQUESTED,
+        NotificationEventType.CONTENT_REPORTED,
+        NotificationEventType.TABLE_CELLS_REVIEW,
+        NotificationEventType.MEMORY_DEADLINE_CHANGE,
+        NotificationEventType.INGESTION_FAILED,
+        NotificationEventType.MCP_SERVER_DOWN,
+        NotificationEventType.EVAL_SUITE_FAILED,
+        NotificationEventType.WORKFLOW_LOG_ALERT,
+        NotificationEventType.BACKGROUND_TASK_PAUSED,
+    }
+)
+
+ELSEWHERE_EVENT_TYPES: frozenset[NotificationEventType] = frozenset(
+    {
+        # Only for a reader who may decide it: anybody else has no approval in their
+        # Inbox, so for them the request is news (`NotificationCenterService.list_inbox`).
+        NotificationEventType.APPROVAL_REQUESTED,
+        NotificationEventType.WORKFLOW_INPUT_REQUESTED,
+        NotificationEventType.SUGGESTION,
+        # A finding is a suggestion of its own; the morning briefing, which is written
+        # under the same event type, is not (`BRIEFING_OCCURRENCE`).
+        NotificationEventType.FINDING,
+        # Its outage's entry goes away with it.
+        NotificationEventType.MCP_SERVER_RECOVERED,
+    }
+)
+
+BRIEFING_OCCURRENCE = "briefing"
+"""What the occurrence of a morning briefing starts with, and no finding's does."""
+
+
 class NotificationChannel(enum.StrEnum):
     """A channel a notification reaches a recipient through.
 

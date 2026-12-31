@@ -7,6 +7,8 @@ import { ApiError } from "@/lib/api-error";
 import { datasetFixture } from "@/test-utils/datasets";
 import { arm, evalRun } from "@/test-utils/eval-runs";
 import { DEFAULT_SCORING } from "@/lib/scoring";
+import { draftOf } from "@/components/datasets/case-form";
+import * as copies from "@/lib/unsaved-copies";
 import DatasetPage from "./page";
 
 const state = vi.hoisted(() => ({
@@ -678,6 +680,24 @@ describe("the questions beside the one that is open", () => {
     await userEvent.click(within(panel()).getByRole("button", { name: "Edit" }));
     await userEvent.type(within(panel()).getByLabelText("Reference answer"), " at most");
     expect(within(panel()).getByLabelText("Reference answer")).toHaveValue("30 days at most");
+  });
+
+  it("restores an unsaved edit of the question that already stands open", async () => {
+    state.linkedCase = CASE;
+    vi.spyOn(copies, "readCopies").mockReturnValueOnce([
+      {
+        key: "kept",
+        place: "case:c1",
+        base: 3,
+        savedAt: "2026-12-30T10:00:00Z",
+        value: { draft: { ...draftOf(CASE as never), input: "How long for shoes?" }, json: null },
+      },
+    ]);
+    await mount();
+    await userEvent.click(screen.getByRole("button", { name: "Restore" }));
+    await waitFor(() =>
+      expect(within(panel()).getByLabelText(/^User message/)).toHaveValue("How long for shoes?"),
+    );
   });
 
   it("asks one question again", async () => {

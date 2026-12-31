@@ -5,7 +5,7 @@ import { NativeDisclosure } from "@/components/ui/native-disclosure";
 
 import { toolLookupName } from "@/lib/tool-identity";
 
-import { memo, useMemo, useState } from "react";
+import { memo, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { ChartNoAxesColumn, Lightbulb, UserRound } from "lucide-react";
 import { BubbleVoiceProvider, personBubble, useBubbleVoice } from "./chat-bubble";
 import { useTranslations } from "next-intl";
@@ -29,6 +29,7 @@ import { cn } from "@/lib/utils";
 import { useInChatScope } from "@/stores/chat-scope-context";
 import type { DelegateRef } from "@/lib/delegations";
 import { toolStep, type McpServerRef, type ToolStep } from "@/lib/tool-steps";
+import { joinMessage } from "@/lib/send-motion";
 import type { MessagePart, MessageReply, SteerSender, ToolCall } from "@/types";
 import type { Mentionable } from "@/types/mention";
 import { AgentSteps } from "./agent-step";
@@ -49,6 +50,7 @@ import { WorkflowRunCard } from "./workflow-run-card";
 import { TurnVisuals } from "./visual-panel";
 import { ChartMessage, parseChartResult } from "./chart-message";
 import { PersonFace } from "./person-face";
+import { useRoomThreads } from "./room-threads";
 import { useSteerAuthor } from "./use-steer-author";
 import { YouFace } from "./you-face";
 import { ReplyQuote } from "./reply-quote";
@@ -465,7 +467,7 @@ function PartialText({
 
 /**
  * What a person sent into the running task (#2087), drawn as their every other
- * message is - their face, their name, a filled bubble on the right - at the point in
+ * message is - a filled bubble on the right, moved there from where it waited - at the point in
  * the turn where it reached the model; the text after it is the agent acting on
  * it. An aside saying "You added:" made the person's own words read as a note
  * the agent had taken.
@@ -473,40 +475,47 @@ function PartialText({
 export function SteerBlock({ text, by }: { text: string; by?: SteerSender }) {
   const compact = useInChatScope();
   const { own, sender, name, unverified } = useSteerAuthor(by);
+  // As with every message here: which words are theirs, a person sees without a name.
+  const named = useRoomThreads() !== null || !own;
+  const bubble = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => joinMessage(text, bubble.current!), [text]);
   return (
     <div className="flex flex-col items-end gap-2 py-2">
-      <div className="flex flex-row-reverse items-center gap-2">
-        <span
-          className={cn(
-            "flex shrink-0 items-center justify-center overflow-hidden rounded-full",
-            compact ? "h-6 w-6" : "h-7 w-7",
+      {named && (
+        <div className="flex flex-row-reverse items-center gap-2">
+          <span
+            className={cn(
+              "flex shrink-0 items-center justify-center overflow-hidden rounded-full",
+              compact ? "h-6 w-6" : "h-7 w-7",
+            )}
+          >
+            {own ? (
+              <YouFace />
+            ) : sender ? (
+              <PersonFace person={sender} className="h-full w-full text-[10px]" />
+            ) : (
+              <span className="bg-muted text-muted-foreground grid h-full w-full place-items-center">
+                <UserRound className="h-3.5 w-3.5" aria-hidden />
+              </span>
+            )}
+          </span>
+          <span
+            className={cn(
+              "font-medium",
+              compact ? "text-muted-foreground text-xs" : "text-foreground text-sm",
+            )}
+          >
+            {name}
+          </span>
+          {unverified && (
+            <Badge variant="outline" className="shrink-0">
+              {unverified}
+            </Badge>
           )}
-        >
-          {own ? (
-            <YouFace />
-          ) : sender ? (
-            <PersonFace person={sender} className="h-full w-full text-[10px]" />
-          ) : (
-            <span className="bg-muted text-muted-foreground grid h-full w-full place-items-center">
-              <UserRound className="h-3.5 w-3.5" aria-hidden />
-            </span>
-          )}
-        </span>
-        <span
-          className={cn(
-            "font-medium",
-            compact ? "text-muted-foreground text-xs" : "text-foreground text-sm",
-          )}
-        >
-          {name}
-        </span>
-        {unverified && (
-          <Badge variant="outline" className="shrink-0">
-            {unverified}
-          </Badge>
-        )}
-      </div>
-      <div className="max-w-[85%]">
+        </div>
+      )}
+      {!named && <span className="sr-only">{name}</span>}
+      <div ref={bubble} className="max-w-[85%]">
         <BubbleVoiceProvider value={{ kind: own ? "self" : "person" }}>
           <TextBubble text={text} showCursor={false} isUser />
         </BubbleVoiceProvider>

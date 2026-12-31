@@ -1,5 +1,5 @@
 ---
-source_sha: "e00ad0117ed5"
+source_sha: "79a8c183083c"
 ---
 
 # Workflows { #workflows }
@@ -1012,7 +1012,7 @@ zanim ponowisz run.
 W sekcji **Pliki** pobierzesz to, co zapisał run, na przykład wyrenderowaną stronę albo wynik skryptu.
 
 Gdy agent w workflow zada Ci pytanie, wybierz **Odpowiedz** w
-[Inbox](console.md#the-inbox) w widoku **Wszystkie** lub **Pilne**. Link otwiera
+[Inbox](console.md#the-inbox) w widoku **Wszystkie** lub **Czeka na Ciebie**. Link otwiera
 run i przenosi fokus do formularza odpowiedzi dla oczekującego kroku. Jeśli
 czeka kilka kroków, każdy ma osobny wpis. Dostajesz też powiadomienie: osoba,
 której zadano pytanie, otrzymuje powiadomienie **Zatwierdzenia i pytania w przepływach**
@@ -1133,7 +1133,7 @@ alertu. Workflow ma do 25 reguł, a przełącznik przy każdej ją wstrzymuje.
 
 **Kogo powiadomić** (Who is told) to **właściciel** workflow, od którego zaczyna nowa reguła,
 **administratorzy** organizacji albo **wskazane osoby**; osoba, która opuściła
-organizację, jest pomijana. Każda z nich dostaje powiadomienie w dzwonku i e-mail, zgodnie
+organizację, jest pomijana. Każda z nich dostaje powiadomienie w Inboxie i e-mail, zgodnie
 z własnymi [preferencjami powiadomień](governance.md#alerts), a ten, kto nie może już
 zobaczyć workflow, nie widzi powiadomienia. Powiadomienie podaje, ile wierszy pasowało, a
 jego link otwiera stronę Logs przefiltrowaną do kroku i wyników reguły. Reguła z wynikiem, którego krok opublikowanej

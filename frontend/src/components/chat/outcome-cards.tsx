@@ -17,7 +17,7 @@ const ACTIONS: readonly OutcomeAction[] = ["acknowledge", "resolve", "mute"];
 /**
  * Acknowledge, resolve or mute one outcome from wherever it is shown (#2575).
  *
- * The same three answers in the chat and in the bell: they are one outcome, so
+ * The same three answers in the chat and in the Inbox: they are one outcome, so
  * answering in either closes both, and cancels what was still to be mailed or pushed.
  */
 export function OutcomeActions({

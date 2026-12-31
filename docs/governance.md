@@ -2360,7 +2360,7 @@ why the agent went quiet.
 ### In-app, alongside email
 
 Every alert in this section writes two things: the email described below, and a
-row at **the bell** in [Console](console.md#the-bell) - the console's own inbox,
+row in **the Inbox** of the [Console](console.md#the-bell) - the console's own inbox,
 not a copy of the mail. The row _is_ the in-app delivery; nothing further has to
 succeed for it to show up. Email is a second, independently retried channel off
 the same write, which is why one can fail - a bounced address, a down SMTP relay
@@ -2437,7 +2437,7 @@ sweep, not something a person triggers. The email sweep will not send a row it
 has already passed, so a worker recovering from a long outage cannot mail out a
 notification on its way to being deleted.
 
-[Clearing](console.md#the-bell) is the other thing, and not the same one: a
+[Putting one away](console.md#the-bell) is the other thing, and not the same one: a
 person takes a row out of their own list immediately, and the row itself is kept
 until this sweep reaches it.
 
@@ -2454,10 +2454,10 @@ with it.
 
 An approval waiting, a failed run and a finding from a watch are things somebody has to act
 on, so each is an **outcome**: one item per person and cause, whatever number of places tell them
-(#2575). The card above the chat it came from, the row at the bell, the push and the e-mail are
+(#2575). The card above the chat it came from, the row in the Inbox, the push and the e-mail are
 deliveries of that one outcome, not four items.
 
-An outcome is acknowledged, resolved or muted once, from the chat card or the bell, and every place
+An outcome is acknowledged, resolved or muted once, from the chat card or the Inbox, and every place
 follows. Acknowledging marks it read and cancels the push and e-mail still waiting to go out; resolving
 and muting also clear it. A delivery a worker already holds is re-checked just before sending, so one
 settled in between does not go out. `POST /outcomes/{id}/settle` takes the action, and
@@ -2465,7 +2465,7 @@ settled in between does not go out. `POST /outcomes/{id}/settle` takes the actio
 
 Deciding the last pending approval of a run resolves its outcome. A muted cause stays muted. For other notifications, a resolved or acknowledged cause can reopen when it returns; a repeated watch finding keeps its existing state.
 
-Every watch finding, including a nonurgent one without a bell notification, shares a case with its Inbox row and source-chat card. **Done** resolves that case; dismissing the finding mutes it. Either action cancels pending external deliveries. Acknowledging stops notifications and future briefing announcements, but keeps the finding actionable in the Inbox with an **Acknowledged** label. Removing the watch resolves its remaining cases before deleting its findings. These decisions affect only the owning person in the same organization.
+Every watch finding, including a nonurgent one without a notification, shares a case with its Inbox row and source-chat card. **Done** resolves that case; dismissing the finding mutes it. Either action cancels pending external deliveries. Acknowledging stops notifications and future briefing announcements, but keeps the finding actionable in the Inbox with an **Acknowledged** label. Removing the watch resolves its remaining cases before deleting its findings. These decisions affect only the owning person in the same organization.
 
 Only an explicit **Restore** of a dismissed finding reopens that same case. It does not replay old notifications or deliveries. Migration `0264_finding_outcome_state.py` links existing findings to their cases, creates cases for nonurgent findings, preserves IDs and past Inbox decisions, and cancels obsolete pending deliveries. A downgrade removes the link, but cannot reverse decisions or recall a message already accepted by its provider; keep a pre-upgrade backup.
 
@@ -2484,7 +2484,7 @@ same setting, so the only way to quieten the first was to go deaf to the second.
 A workflow's log has alerts of its own, set on the workflow's Logs page rather than in
 a spec; see [Alerts](workflows.md#log-alerts). They fire when a rule's matching lines
 reach its threshold within its window, and go to the workflow's owner unless the rule
-says otherwise. They follow the same bell and email preferences as the rest of this
+says otherwise. They follow the same in-app and email preferences as the rest of this
 section, under **Workflow log alerts**.
 
 An audience is a list of roles, not addresses:

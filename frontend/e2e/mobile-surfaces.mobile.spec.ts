@@ -15,7 +15,6 @@ import {
   SEEDED_SKILL_NAME,
   openPermissionMatrix,
   seededChatAgent,
-  openPhoneMenu,
 } from "./helpers";
 import { contentFits, expectTouchTarget } from "./touch-hit";
 
@@ -116,75 +115,44 @@ for (const platform of ["ios", "android"] as const) {
       await expect(sheet).toBeHidden();
     });
 
-    test("opens notifications from the drawer and keeps the inbox inside the phone", async ({
+    test("keeps the news in the Inbox inside the phone, and no bell beside it", async ({
       page,
     }) => {
-      await page.route("**/api/notifications/unread-count", async (route) =>
-        route.fulfill({ json: { count: 30, approximate: false } }),
-      );
       await page.route("**/api/notifications?*", async (route) =>
-        route.fulfill({ json: { items: [], next_cursor: null } }),
-      );
-      await page.route("**/api/notifications", async (route) =>
         route.fulfill({
           json: {
-            items: Array.from({ length: 30 }, (_, index) => ({
-              id: `phone-notification-${index}`,
-              event_type: "run_completed",
-              summary: `Notification ${index + 1}: an agent finished its work`,
-              context_url: "/agents",
-              read_at: "2026-10-24T00:00:00Z",
-              created_at: "2026-10-24T00:00:00Z",
-            })),
+            items:
+              new URL(route.request().url()).searchParams.get("part") !== "news"
+                ? []
+                : // Two kinds in turn, so each keeps a row of its own.
+                  Array.from({ length: 30 }, (_, index) => ({
+                    id: `phone-notification-${index}`,
+                    event_type: index % 2 ? "run_completed" : "resource_shared",
+                    summary: `Notification ${index + 1}: an agent finished its work`,
+                    context_url: "/agents",
+                    read_at: null,
+                    created_at: "2026-10-24T00:00:00Z",
+                  })),
             next_cursor: null,
           },
         }),
       );
       for (const width of [320, 390]) {
         await page.setViewportSize({ width, height: 844 });
-        await expect(
-          page.getByRole("banner").getByRole("button", { name: /^Notifications/ }),
-        ).toHaveCount(0);
-        await openPhoneMenu(page);
-        const drawer = page
-          .getByRole("dialog")
-          .filter({ has: page.getByRole("navigation", { name: "Primary" }) });
-        const bell = drawer.getByRole("button", { name: "Notifications, 30 unread", exact: true });
-        await expectTouchTarget(bell);
-        await bell.tap();
-        const panel = page.getByRole("dialog", { name: "Notifications", exact: true });
-        await expect(panel).toBeVisible();
-        await expect(
-          panel.getByText("Notification 1: an agent finished its work", { exact: true }),
-        ).toBeVisible();
-        // The inbox can finish loading while its sheet is still sliding up.
-        await expect(async () => {
-          const box = await panel.boundingBox();
-          if (!box) throw new Error("Notifications has no bounds");
-          expect(box.x).toBeGreaterThanOrEqual(0);
-          expect(box.x + box.width).toBeLessThanOrEqual(width);
-          expect(box.y).toBeGreaterThanOrEqual(platform === "ios" ? 54 : 28);
-          expect(box.y + box.height).toBeLessThanOrEqual(844);
-        }).toPass({ timeout: 2000 });
-        const list = panel.locator(".overflow-y-auto");
-        expect(await list.evaluate((element) => element.scrollHeight > element.clientHeight)).toBe(
-          true,
-        );
-        await list.evaluate((element) => {
-          element.scrollTop = element.scrollHeight;
-        });
-        await expect(
-          panel.getByText("Notification 30: an agent finished its work", { exact: true }),
-        ).toBeInViewport();
+        await page.goto("/inbox?filter=new");
+        const news = page.getByRole("region", { name: "New", exact: true });
+        const rows = news.getByRole("link", { name: /an agent finished its work/ });
+        await expect(rows).toHaveCount(30);
+        await expect(page.getByRole("button", { name: /^Notifications/ })).toHaveCount(0);
+        await expectTouchTarget(rows.first());
+        const box = await rows.first().boundingBox();
+        if (!box) throw new Error("The first notification has no bounds");
+        expect(box.x).toBeGreaterThanOrEqual(0);
+        expect(box.x + box.width).toBeLessThanOrEqual(width);
+        await rows.last().scrollIntoViewIfNeeded();
+        await expect(rows.last()).toBeInViewport();
         if (width === 320)
-          await page.screenshot({ path: test.info().outputPath("notifications-drawer-320.png") });
-        const close = panel.getByRole("button", { name: "Close", exact: true });
-        await expectTouchTarget(close);
-        await close.tap();
-        await expect(panel).toHaveCount(0);
-        await expect(bell).toHaveAttribute("aria-expanded", "false");
-        await drawer.getByRole("button", { name: "Close", exact: true }).tap();
-        await expect(drawer).toHaveCount(0);
+          await page.screenshot({ path: test.info().outputPath("inbox-news-320.png") });
       }
     });
 

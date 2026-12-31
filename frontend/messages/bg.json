@@ -2947,7 +2947,8 @@
       "allFiles": "Назад към всички файлове",
       "close": "Затваряне на workspace-а",
       "desktop": "Настолен компютър",
-      "open": "Отваряне на workspace-а"
+      "open": "Отваряне на workspace-а",
+      "allVisuals": "Всички: {count}"
     },
     "visuals": {
       "drawing": "Чертаене…",
@@ -6868,10 +6869,6 @@
         "title": "Намерете сървър",
         "body": "Търсете в каталога или го стеснете по категория и по това дали вече сте го свързали."
       },
-      "notification-bell": {
-        "title": "Бъдете в течение",
-        "body": "Неуспешен run, одобрение, което чака вас, budget на изчерпване, съобщение от администратор на инсталацията: всичко идва тук, с превключватели за известия в приложението и по имейл за видовете, които можете да изключите в \"Настройки\"."
-      },
       "org-assistant": {
         "title": "AI Architect",
         "body": "Включете или изключете AI Architect за организацията. Променяйте модела, инструкциите и знанията му от \"Agents\", както на всеки друг agent."
@@ -8551,7 +8548,7 @@
       "alertNameHint": "Какво ще виждате в списъка и в известието",
       "alertStepHint": "Следете една стъпка или всяка стъпка, която записва в журнала",
       "alertWindowHint": "За какъв период",
-      "alertAudienceHint": "Кой получава камбанката и имейла",
+      "alertAudienceHint": "Кой получава известието и имейла",
       "settingsExecution": "Време и обработка на грешки",
       "settingsHistory": "История и пазене на run-овете",
       "importReadError": "Файлът не можа да бъде прочетен. Изберете го отново.",
@@ -14203,16 +14200,8 @@
     "markAllRead": "Маркиране на всички като прочетени",
     "loadMore": "Зареждане на още",
     "failedLoad": "Известията не можаха да бъдат заредени",
-    "unreadCount": "{count, plural, =1 {1 непрочетено известие} other {# непрочетени известия}}",
     "rowUnread": "Непрочетено",
     "rowRead": "Прочетено",
-    "empty": {
-      "title": "Все още няма известия",
-      "description": "Тук ще се показват предупреждения за budget-а, одобрения, неуспешни run-ове и други."
-    },
-    "clearAll": "Изчистване на всички",
-    "dismissRow": "Отхвърляне",
-    "triggerLabel": "Известия{count, plural, =0 {} one {, # непрочетено} other {, # непрочетени}}",
     "outcome": {
       "improvement": {
         "ready": "Подобрението ви на {agent} е готово за преглед.",
@@ -14353,8 +14342,7 @@
       "memoryDeadlineChange": "{name} · {change, select, changed {Крайният срок е променен} cancelled {Крайният срок е отменен} other {Крайният срок изисква преглед}} · {before} → {after} · {source, select, gmail {Gmail} webhook {Подписан webhook} other {Прегледана памет}}",
       "briefingNeedsModel": "Предложенията са включени, но още не е избран модел. Изберете такъв в \"AI и услуги\"."
     },
-    "needsAttention": "Изисква внимание",
-    "repeated": "Повторено {count} пъти"
+    "needsAttention": "Изисква внимание"
   },
   "workflows": {
     "pickerWebhookCredentials": "Данни за достъп за webhook",
@@ -19631,9 +19619,9 @@
     "filterLabel": "Показване",
     "filter": {
       "all": "Всички",
-      "approvals": "Одобрения",
-      "watches": "Резултати",
-      "done": "Приключени"
+      "done": "Приключени",
+      "waiting": "Чака ви",
+      "new": "Ново"
     },
     "empty": {
       "title": "Тук нищо не чака",
@@ -19710,6 +19698,36 @@
         "team": "Покана"
       },
       "later": "По-късно"
+    },
+    "newEmpty": "Нищо ново",
+    "andMore": "и още {count}",
+    "matter": {
+      "run_failed": "Неуспешно изпълнение",
+      "budget_exceeded": "Бюджетът е достигнат",
+      "capability_requested": "Заявка за възможност",
+      "artifact_share_requested": "Заявка за приложение",
+      "channel_binding_requested": "Заявка за канал",
+      "content_reported": "Докладвано съобщение",
+      "table_cells_review": "Клетки за преглед",
+      "memory_deadline_change": "Променен срок",
+      "ingestion_failed": "Файлът не е добавен",
+      "mcp_server_down": "Сървърът не отговаря",
+      "eval_suite_failed": "Неуспешна оценка",
+      "workflow_log_alert": "Сигнал от лога на процеса",
+      "background_task_paused": "Фоновите задачи са спрени"
+    },
+    "step": {
+      "open": "Отвори",
+      "raise": "Увеличи",
+      "review": "Прегледай",
+      "reconnect": "Свържи отново",
+      "logs": "Отвори лога",
+      "resume": "Възобнови",
+      "done": "Готово",
+      "dismiss": "Отхвърли",
+      "decline": "Откажи",
+      "approve": "Одобри",
+      "reject": "Отхвърли"
     }
   },
   "datasets": {

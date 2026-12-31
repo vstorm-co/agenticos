@@ -21,7 +21,7 @@ from httpx import ASGITransport, AsyncClient
 from app.api import deps
 from app.core.config import settings
 from app.core.permissions import AuthContext, OrgRoleName
-from app.db.models.notification import Notification, NotificationEventType
+from app.db.models.notification import InboxPart, Notification, NotificationEventType
 from app.db.models.notification_delivery import NotificationDelivery
 from app.db.models.notification_preference import NotificationChannelPreference
 from app.db.models.user import User
@@ -173,6 +173,18 @@ class TestListing:
             response = await http.get(_url(), params={"cursor": "not-a-cursor"})
         assert response.status_code == 400
 
+    async def test_one_part_of_the_inbox_is_listed(self, client: OpenClient):
+        with patch(
+            f"{NOTIFICATION_PATH}.notification_repo.list_inbox_page",
+            new=AsyncMock(return_value=[]),
+        ) as listing:
+            async with client() as http:
+                response = await http.get(_url("?part=waiting"))
+                unknown = await http.get(_url("?part=everything"))
+        assert response.status_code == 200
+        assert listing.call_args.kwargs["part"] is InboxPart.WAITING
+        assert unknown.status_code == 422
+
     async def test_an_empty_inbox_returns_an_empty_list(self, client: OpenClient):
         with patch(
             f"{NOTIFICATION_PATH}.notification_repo.list_inbox_page",
@@ -312,6 +324,16 @@ class TestMarkAllRead:
                 response = await http.post(_url("/mark-all-read"))
         assert response.status_code == 200
         assert response.json() == {"marked": 3, "remaining": False, "next_cursor": None}
+
+    async def test_only_the_asked_for_part_is_marked(self, client: OpenClient):
+        with patch(
+            f"{NOTIFICATION_PATH}.notification_repo.list_unread",
+            new=AsyncMock(return_value=[]),
+        ) as listing:
+            async with client() as http:
+                response = await http.post(_url("/mark-all-read?part=news"))
+        assert response.status_code == 200
+        assert listing.call_args.kwargs["part"] is InboxPart.NEWS
 
     async def test_a_sweep_that_ran_out_of_scan_says_rows_were_left(
         self, client: OpenClient, monkeypatch

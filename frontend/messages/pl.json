@@ -1850,7 +1850,8 @@
       "allFiles": "Wróć do wszystkich plików",
       "close": "Zamknij workspace",
       "desktop": "Pulpit",
-      "open": "Otwórz workspace"
+      "open": "Otwórz workspace",
+      "allVisuals": "Wszystkie: {count}"
     },
     "visuals": {
       "drawing": "Rysuje…",
@@ -6287,7 +6288,7 @@
       "alertNameHint": "Tak alert wygląda na liście i w powiadomieniu",
       "alertStepHint": "Obserwuj jeden krok albo każdy, który zapisuje dziennik",
       "alertWindowHint": "W jakim czasie",
-      "alertAudienceHint": "Kto dostaje dzwonek i e-mail",
+      "alertAudienceHint": "Kto dostaje powiadomienie i e-mail",
       "settingsExecution": "Czas wykonania i obsługa błędów",
       "settingsHistory": "Historia i przechowywanie runów",
       "importReadError": "Nie udało się odczytać pliku. Wybierz go ponownie.",
@@ -9231,10 +9232,6 @@
       "mcp-filter": {
         "title": "Znajdź serwer",
         "body": "Przeszukaj katalog albo zawęź go po kategorii i po tym, czy jest już podłączony."
-      },
-      "notification-bell": {
-        "title": "Bądź na bieżąco",
-        "body": "Nieudany run, prośba o zatwierdzenie czekająca na Ciebie, budżet bliski wyczerpania, wiadomość od administratora wdrożenia - wszystko trafia tutaj, z osobnym przełącznikiem w aplikacji i mailem dla rodzajów, które można wyłączyć w Ustawieniach."
       },
       "org-assistant": {
         "title": "AI Architect",
@@ -15107,16 +15104,8 @@
     "markAllRead": "Oznacz wszystkie jako przeczytane",
     "loadMore": "Wczytaj więcej",
     "failedLoad": "Nie udało się wczytać powiadomień",
-    "unreadCount": "{count, plural, one {1 nieprzeczytane powiadomienie} few {# nieprzeczytane powiadomienia} many {# nieprzeczytanych powiadomień} other {# nieprzeczytanych powiadomień}}",
     "rowUnread": "Nieprzeczytane",
     "rowRead": "Przeczytane",
-    "empty": {
-      "title": "Jeszcze brak powiadomień",
-      "description": "Alerty o budżecie, zatwierdzenia, nieudane runy i więcej pojawią się tutaj."
-    },
-    "clearAll": "Wyczyść",
-    "dismissRow": "Odrzuć",
-    "triggerLabel": "Powiadomienia{count, plural, =0 {} one {, # nieprzeczytane} few {, # nieprzeczytane} many {, # nieprzeczytanych} other {, # nieprzeczytanego}}",
     "outcome": {
       "improvement": {
         "ready": "Poprawki agenta {agent} są gotowe do przejrzenia.",
@@ -15257,8 +15246,7 @@
       "memoryDeadlineChange": "{name} · {change, select, changed {Zmiana terminu} cancelled {Anulowano termin} other {Termin do sprawdzenia}} · {before} → {after} · {source, select, gmail {Gmail} webhook {Podpisany webhook} other {Zatwierdzona pamięć}}",
       "briefingNeedsModel": "Sugestie są włączone, ale nie wybrano jeszcze modelu. Wybierz go w AI i usługach."
     },
-    "needsAttention": "Wymaga uwagi",
-    "repeated": "Powtórzone {count, plural, one {# raz} few {# razy} many {# razy} other {# razy}}"
+    "needsAttention": "Wymaga uwagi"
   },
   "workflows": {
     "pickerWebhookCredentials": "Dane logowania webhooka",
@@ -18753,9 +18741,9 @@
     "filterLabel": "Pokaż",
     "filter": {
       "all": "Wszystko",
-      "approvals": "Zgody",
-      "watches": "Wyniki",
-      "done": "Załatwione"
+      "done": "Załatwione",
+      "waiting": "Czeka na Ciebie",
+      "new": "Nowe"
     },
     "empty": {
       "title": "Nic tu nie czeka",
@@ -18832,6 +18820,36 @@
         "team": "Zaproś"
       },
       "later": "Później"
+    },
+    "newEmpty": "Nic nowego",
+    "andMore": "i jeszcze {count}",
+    "matter": {
+      "run_failed": "Uruchomienie nieudane",
+      "budget_exceeded": "Budżet wyczerpany",
+      "capability_requested": "Prośba o funkcję",
+      "artifact_share_requested": "Prośba o aplikację",
+      "channel_binding_requested": "Prośba o kanał",
+      "content_reported": "Zgłoszona wiadomość",
+      "table_cells_review": "Komórki do sprawdzenia",
+      "memory_deadline_change": "Zmieniony termin",
+      "ingestion_failed": "Plik nie został dodany",
+      "mcp_server_down": "Serwer nie odpowiada",
+      "eval_suite_failed": "Ewaluacja nieudana",
+      "workflow_log_alert": "Alert z logów workflow",
+      "background_task_paused": "Zadania w tle wstrzymane"
+    },
+    "step": {
+      "open": "Otwórz",
+      "raise": "Zwiększ",
+      "review": "Sprawdź",
+      "reconnect": "Połącz ponownie",
+      "logs": "Otwórz logi",
+      "resume": "Wznów",
+      "done": "Załatwione",
+      "dismiss": "Odrzuć",
+      "decline": "Odmów",
+      "approve": "Zatwierdź",
+      "reject": "Odrzuć"
     }
   },
   "agentLimit": {

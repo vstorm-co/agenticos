@@ -20,9 +20,15 @@ import { cn } from "@/lib/utils";
 import { ChatPanelResize } from "./chat-panel-resize";
 import { useVisualWorkspace } from "./chat-workspace-context";
 import { ChatPanelHeader } from "./chat-panel-parts";
+import { ChatPanelRail } from "./chat-panel-rail";
 import { ChatWorkspaceHeader } from "./chat-workspace-header";
 import { FULLSCREEN_SAFE } from "@/lib/safe-area";
 import { useVisualWorkspaceLayout } from "./use-visual-workspace-layout";
+
+/** One of the two views of an open drawing, over the whole of the panel under the tabs. */
+const VIEW = "absolute inset-0 p-3 transition-[opacity,visibility] duration-200 ease-out";
+/** The view that is not chosen: out of sight and out of reach. */
+const AWAY = "invisible opacity-0";
 
 /** One live document across inline, code and docked views; over the chat where it cannot dock. */
 export function VisualWorkspace({
@@ -76,6 +82,9 @@ export function VisualWorkspace({
     workspace.open,
     workspace.close,
   );
+  // Kept once it was read, so it can fade out as the drawing comes back.
+  const [codeSeen, setCodeSeen] = useState(code);
+  if (code && !codeSeen) setCodeSeen(true);
   const docked = workspace.open && bounds !== null;
   const placement: CSSProperties | undefined = workspace.open
     ? docked
@@ -144,6 +153,7 @@ export function VisualWorkspace({
                 title={title}
                 subtitle={subtitle}
                 actions={actions}
+                onBack={workspace.visuals.length > 1 ? workspace.openVisuals : workspace.openHome}
               />
             ) : (
               <ChatPanelHeader
@@ -174,28 +184,36 @@ export function VisualWorkspace({
                 {zoomControls}
               </div>
             )}
-            {/* Opened beside the chat, the drawing keeps a margin from the tabs
-                above it and the panel's edges, as the code view does. */}
-            <TabsContent
-              forceMount
-              hidden={code}
-              value="preview"
-              className={cn("relative m-0 min-h-0 flex-1", workspace.open && "p-3")}
-            >
-              {children}
-            </TabsContent>
-            <TabsContent
-              value="code"
-              className={cn("m-0 min-h-0 flex-1 overflow-auto", workspace.open && "p-3")}
-            >
-              <pre
-                className="bg-foreground/[0.04] [&_.hljs-comment]:text-muted-foreground h-full max-h-[32rem] scrollbar-thin overflow-auto rounded-xl p-4 font-mono text-xs leading-relaxed [overflow-wrap:anywhere] whitespace-pre-wrap"
-                style={workspace.open ? { maxHeight: "none" } : undefined}
+            {/* Opened, the two views lie on each other and fade across, so neither
+                leaves the panel empty; the drawing stays mounted, and keeps running. */}
+            <div className={cn(workspace.open && "relative min-h-0 flex-1")}>
+              <TabsContent
+                forceMount
+                inert={code}
+                value="preview"
+                className={cn(
+                  "relative m-0 data-[state=inactive]:block",
+                  workspace.open && VIEW,
+                  code && AWAY,
+                )}
               >
-                <HighlightedCode text={content} language={language} />
-              </pre>
-            </TabsContent>
+                {children}
+              </TabsContent>
+              {workspace.open && (codeSeen || code) && (
+                <TabsContent
+                  forceMount
+                  inert={!code}
+                  value="code"
+                  className={cn("m-0 data-[state=inactive]:block", VIEW, !code && AWAY)}
+                >
+                  <pre className="bg-foreground/[0.04] [&_.hljs-comment]:text-muted-foreground h-full scrollbar-thin overflow-auto rounded-xl p-4 font-mono text-xs leading-relaxed [overflow-wrap:anywhere] whitespace-pre-wrap transition-opacity duration-200 starting:opacity-0">
+                    <HighlightedCode text={content} language={language} />
+                  </pre>
+                </TabsContent>
+              )}
+            </div>
           </Tabs>
+          {docked && workspace.shared && <ChatPanelRail active="visuals" />}
         </div>
       </div>
       {dialogs}

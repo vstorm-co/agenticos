@@ -3406,7 +3406,8 @@
       "allFiles": "Terug naar alle bestanden",
       "close": "Workspace sluiten",
       "desktop": "Bureaublad",
-      "open": "Workspace openen"
+      "open": "Workspace openen",
+      "allVisuals": "Alle {count}"
     },
     "environmentView": {
       "agentDriving": "De agent gebruikt deze omgeving. Wacht tot bediening beschikbaar is.",
@@ -6751,10 +6752,6 @@
       "mcp-filter": {
         "title": "Een server vinden",
         "body": "Doorzoek de catalogus, of verfijn op categorie en op of je hem al hebt gekoppeld."
-      },
-      "notification-bell": {
-        "title": "Blijf op de hoogte",
-        "body": "Een mislukte run, een goedkeuring die op je wacht, een budget dat bijna op is, een bericht van een installatiebeheerder - het komt allemaal hier terecht, met een schakelaar voor in de app en per e-mail voor de soorten die je in Instellingen kunt uitzetten."
       },
       "org-assistant": {
         "title": "De AI-Architect",
@@ -14087,16 +14084,8 @@
     "markAllRead": "Alles als gelezen markeren",
     "loadMore": "Meer laden",
     "failedLoad": "Meldingen laden mislukt",
-    "unreadCount": "{count, plural, =1 {1 ongelezen melding} other {# ongelezen meldingen}}",
     "rowUnread": "Ongelezen",
     "rowRead": "Gelezen",
-    "empty": {
-      "title": "Nog geen meldingen",
-      "description": "Budgetwaarschuwingen, goedkeuringen, mislukte runs en meer verschijnen hier."
-    },
-    "clearAll": "Alles wissen",
-    "dismissRow": "Sluiten",
-    "triggerLabel": "Meldingen{count, plural, =0 {} other {, # ongelezen}}",
     "outcome": {
       "improvement": {
         "ready": "Je verbetering van {agent} is klaar om te reviewen.",
@@ -14237,8 +14226,7 @@
       "memoryDeadlineChange": "{name} · {change, select, changed {Deadline gewijzigd} cancelled {Deadline geannuleerd} other {Deadline beoordelen}} · {before} → {after} · {source, select, gmail {Gmail} webhook {Ondertekende webhook} other {Beoordeeld geheugen}}",
       "briefingNeedsModel": "Suggesties staan aan, maar er is nog geen model gekozen. Kies er een bij AI en diensten."
     },
-    "needsAttention": "Vraagt aandacht",
-    "repeated": "{count} keer herhaald"
+    "needsAttention": "Vraagt aandacht"
   },
   "workflows": {
     "pickerWebhookCredentials": "Webhook-inloggegevens",
@@ -19515,9 +19503,9 @@
     "filterLabel": "Tonen",
     "filter": {
       "all": "Alle",
-      "approvals": "Goedkeuringen",
-      "watches": "Resultaten",
-      "done": "Klaar"
+      "done": "Klaar",
+      "waiting": "Wacht op jou",
+      "new": "Nieuw"
     },
     "empty": {
       "title": "Hier wacht niets",
@@ -19594,6 +19582,36 @@
         "team": "Uitnodigen"
       },
       "later": "Later"
+    },
+    "newEmpty": "Niets nieuws",
+    "andMore": "en nog {count}",
+    "matter": {
+      "run_failed": "Run mislukt",
+      "budget_exceeded": "Budget bereikt",
+      "capability_requested": "Verzoek om functie",
+      "artifact_share_requested": "Verzoek over een app",
+      "channel_binding_requested": "Kanaalverzoek",
+      "content_reported": "Gemeld bericht",
+      "table_cells_review": "Cellen om na te kijken",
+      "memory_deadline_change": "Deadline gewijzigd",
+      "ingestion_failed": "Bestand niet toegevoegd",
+      "mcp_server_down": "Server reageert niet",
+      "eval_suite_failed": "Evaluatie mislukt",
+      "workflow_log_alert": "Workflowlogmelding",
+      "background_task_paused": "Achtergrondtaken gepauzeerd"
+    },
+    "step": {
+      "open": "Openen",
+      "raise": "Verhogen",
+      "review": "Bekijken",
+      "reconnect": "Opnieuw verbinden",
+      "logs": "Logs openen",
+      "resume": "Hervatten",
+      "done": "Klaar",
+      "dismiss": "Negeren",
+      "decline": "Weigeren",
+      "approve": "Goedkeuren",
+      "reject": "Afwijzen"
     }
   },
   "datasets": {

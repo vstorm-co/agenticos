@@ -2,7 +2,15 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
 import { useMotionStore } from "@/stores/motion-store";
 
-import { carryMessage, glideComposer, landMessage, launchMessage } from "./send-motion";
+import {
+  carryMessage,
+  departMessage,
+  glideComposer,
+  glideRows,
+  joinMessage,
+  landMessage,
+  launchMessage,
+} from "./send-motion";
 
 let now = 1000;
 const cancel = vi.fn();
@@ -76,4 +84,60 @@ it("leaves everything where it is for an old send and for reduced motion", () =>
   launchMessage("Hi", box(300).element);
   expect(landed("Hi").row).toBe(0);
   expect(glided(700)).toBeNull();
+});
+
+/** A waiting message at a place, and where one that joined was moved from. */
+function bubble(left: number, top: number) {
+  const { element, animate } = box(top);
+  element.getBoundingClientRect = () => ({ left, top }) as DOMRect;
+  return { element, from: () => animate.mock.calls[0]?.[0][0]?.transform ?? null };
+}
+
+it("moves a message sent from the queue on from where it waited", () => {
+  departMessage("Use the EU numbers", bubble(500, 640).element);
+  const other = bubble(0, 0);
+  joinMessage("Another", other.element);
+  expect(other.from()).toBeNull();
+  const place = bubble(520, 600);
+  joinMessage("Use the EU numbers", place.element);
+  expect(place.from()).toBe("translate(-20px, 40px)");
+  const again = bubble(520, 600);
+  joinMessage("Use the EU numbers", again.element);
+  expect(again.from()).toBeNull();
+
+  departMessage("Late", bubble(500, 640).element);
+  now += 5000;
+  const late = bubble(520, 600);
+  joinMessage("Late", late.element);
+  expect(late.from()).toBeNull();
+});
+
+it("lands a queued message in the conversation as one just sent", () => {
+  departMessage("Next one", bubble(500, 640).element);
+  expect(landed("Next one").row).toBe(1);
+  expect(landed("Next one").row).toBe(0);
+});
+
+it("slides the rows left behind to their new places", () => {
+  const list = document.createElement("ol");
+  const row = (id: string, top: number) => {
+    const element = document.createElement("li");
+    element.dataset.glide = id;
+    Object.defineProperty(element, "offsetTop", { value: top });
+    const animate = vi.fn((_frames: Keyframe[]) => undefined);
+    Object.assign(element, { animate });
+    list.append(element);
+    return animate;
+  };
+  const moved = row("a", 0);
+  const fresh = row("b", 60);
+  expect([...glideRows(list, new Map([["a", 60]]))]).toEqual([
+    ["a", 0],
+    ["b", 60],
+  ]);
+  expect(moved.mock.calls[0]?.[0][0]?.transform).toBe("translateY(60px)");
+  expect(fresh).not.toHaveBeenCalled();
+  useMotionStore.setState({ motion: "reduce" });
+  glideRows(list, new Map([["a", 60]]));
+  expect(moved).toHaveBeenCalledTimes(1);
 });

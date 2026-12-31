@@ -2943,7 +2943,8 @@
       "allFiles": "Zurück zu allen Dateien",
       "close": "Workspace schließen",
       "desktop": "Desktop",
-      "open": "Workspace öffnen"
+      "open": "Workspace öffnen",
+      "allVisuals": "Alle {count}"
     },
     "visuals": {
       "drawing": "Zeichnet…",
@@ -6702,10 +6703,6 @@
       "mcp-filter": {
         "title": "Einen Server finden",
         "body": "Durchsuchen Sie den Katalog oder grenzen Sie ihn nach Kategorie ein und danach, ob Sie ihn schon verbunden haben."
-      },
-      "notification-bell": {
-        "title": "Bleiben Sie im Bilde",
-        "body": "Ein fehlgeschlagener Run, eine Freigabe, die auf Sie wartet, ein Budget, das zur Neige geht, eine Nachricht eines Deployment-Admins – alles landet hier, mit einem Schalter für App und E-Mail bei den Arten, die Sie in den Einstellungen abschalten können."
       },
       "org-assistant": {
         "title": "Der AI Architect",
@@ -10984,7 +10981,7 @@
       "alertNameHint": "Das sehen Sie in der Liste und in der Benachrichtigung",
       "alertStepHint": "Einen Schritt beobachten oder jeden Schritt, der protokolliert",
       "alertWindowHint": "Innerhalb welcher Zeit",
-      "alertAudienceHint": "Wer die Glocke und die E-Mail bekommt",
+      "alertAudienceHint": "Wer die Benachrichtigung und die E-Mail bekommt",
       "settingsExecution": "Laufzeit und Fehlerbehandlung",
       "settingsHistory": "Run-Verlauf und Aufbewahrung",
       "importReadError": "Diese Datei konnte nicht gelesen werden. Wähle sie erneut aus.",
@@ -13835,16 +13832,8 @@
     "markAllRead": "Alle als gelesen markieren",
     "loadMore": "Mehr laden",
     "failedLoad": "Benachrichtigungen konnten nicht geladen werden",
-    "unreadCount": "{count, plural, =1 {1 ungelesene Benachrichtigung} other {# ungelesene Benachrichtigungen}}",
     "rowUnread": "Ungelesen",
     "rowRead": "Gelesen",
-    "empty": {
-      "title": "Noch keine Benachrichtigungen",
-      "description": "Budget-Warnungen, Freigaben, fehlgeschlagene Runs und mehr erscheinen hier."
-    },
-    "clearAll": "Alle löschen",
-    "dismissRow": "Ausblenden",
-    "triggerLabel": "Benachrichtigungen{count, plural, =0 {} other {, # ungelesen}}",
     "outcome": {
       "improvement": {
         "ready": "Die Verbesserung von {agent} ist bereit zur Prüfung.",
@@ -13985,8 +13974,7 @@
       "memoryDeadlineChange": "{name} · {change, select, changed {Termin geändert} cancelled {Termin abgesagt} other {Termin prüfen}} · {before} → {after} · {source, select, gmail {Gmail} webhook {Signierter Webhook} other {Geprüfte Erinnerung}}",
       "briefingNeedsModel": "Vorschläge sind an, aber noch ist kein Modell gewählt. Wählen Sie eines unter KI und Dienste."
     },
-    "needsAttention": "Aufmerksamkeit erforderlich",
-    "repeated": "{count} Mal wiederholt"
+    "needsAttention": "Aufmerksamkeit erforderlich"
   },
   "workflows": {
     "pickerWebhookCredentials": "Webhook-Zugangsdaten",
@@ -19251,9 +19239,9 @@
     "filterLabel": "Anzeigen",
     "filter": {
       "all": "Alle",
-      "approvals": "Freigaben",
-      "watches": "Ergebnisse",
-      "done": "Erledigt"
+      "done": "Erledigt",
+      "waiting": "Wartet auf dich",
+      "new": "Neu"
     },
     "empty": {
       "title": "Hier wartet nichts",
@@ -19330,6 +19318,36 @@
         "team": "Einladen"
       },
       "later": "Später"
+    },
+    "newEmpty": "Nichts Neues",
+    "andMore": "und {count} weitere",
+    "matter": {
+      "run_failed": "Lauf fehlgeschlagen",
+      "budget_exceeded": "Budget erreicht",
+      "capability_requested": "Funktion angefragt",
+      "artifact_share_requested": "App-Anfrage",
+      "channel_binding_requested": "Kanal-Anfrage",
+      "content_reported": "Gemeldete Nachricht",
+      "table_cells_review": "Zellen zu prüfen",
+      "memory_deadline_change": "Frist geändert",
+      "ingestion_failed": "Datei nicht hinzugefügt",
+      "mcp_server_down": "Server antwortet nicht",
+      "eval_suite_failed": "Eval-Suite fehlgeschlagen",
+      "workflow_log_alert": "Workflow-Log-Alarm",
+      "background_task_paused": "Hintergrundjobs pausiert"
+    },
+    "step": {
+      "open": "Öffnen",
+      "raise": "Erhöhen",
+      "review": "Prüfen",
+      "reconnect": "Neu verbinden",
+      "logs": "Logs öffnen",
+      "resume": "Fortsetzen",
+      "done": "Erledigt",
+      "dismiss": "Verwerfen",
+      "decline": "Ablehnen",
+      "approve": "Genehmigen",
+      "reject": "Ablehnen"
     }
   },
   "datasets": {

@@ -14,7 +14,7 @@ from app.schemas.improvement import NextStepBlocked
 
 
 class NotificationAgent(BaseSchema):
-    """The agent a notification is about, as much as the bell needs to draw its face."""
+    """The agent a notification is about, as much as the Inbox needs to draw its face."""
 
     id: UUID
     slug: str
@@ -217,6 +217,16 @@ def _params_of(notification: Notification) -> dict[str, str] | None:
     return {key: str(context[key]) for key in (*keys, *present)}
 
 
+_REQUESTS = frozenset(
+    {
+        NotificationEventType.ARTIFACT_SHARE_REQUESTED,
+        NotificationEventType.CHANNEL_BINDING_REQUESTED,
+        NotificationEventType.CONTENT_REPORTED,
+    }
+)
+"""Events whose occurrence is the request itself."""
+
+
 class NotificationRead(BaseSchema):
     """One inbox row - `render_context` itself never leaves the service layer."""
 
@@ -238,6 +248,10 @@ class NotificationRead(BaseSchema):
     outcome_id: UUID | None = Field(
         default=None,
         description="The shared outcome this row is a delivery of; settling it clears every one.",
+    )
+    request_id: UUID | None = Field(
+        default=None,
+        description="The request or report this row asks its reader to answer, for one that is one.",
     )
     params: dict[str, str] | None = Field(
         default=None,
@@ -279,6 +293,9 @@ class NotificationRead(BaseSchema):
             agent=_agent_of(notification.render_context),
             outcome=_outcome_of(notification),
             outcome_id=notification.outcome_id,
+            request_id=UUID(notification.occurrence_id)
+            if notification.event_type in _REQUESTS
+            else None,
             params=None if summary_override else _params_of(notification),
             wording_params=wording_override
             or (None if summary_override else _worded(notification.render_context or {})),

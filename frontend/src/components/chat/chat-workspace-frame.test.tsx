@@ -5,6 +5,7 @@ import { CHAT_PANEL_INITIAL_WIDTH, ChatPanelResize } from "./chat-panel-resize";
 import { ChatWorkspaceFrame } from "./chat-workspace-frame";
 import { ChatWorkspaceProvider, useRequiredChatWorkspace } from "./chat-workspace-context";
 import { MainChatContext } from "./main-chat-context";
+import { useSourcesPanelStore } from "@/stores/sources-panel-store";
 
 function panel() {
   return render(
@@ -115,6 +116,24 @@ it("slides a panel in when the workspace opens, and not when it moves between pa
   fireEvent.click(screen.getByText("Close workspace"));
   fireEvent.click(screen.getByText("Open desktop"));
   expect(frame("desktop")).toHaveClass("workspace-arrive");
+});
+
+it("trades places with Sources without sliding in again", () => {
+  useSourcesPanelStore.setState({ isOpen: true });
+  const view = render(
+    <MainChatContext.Provider value>
+      <ChatWorkspaceProvider shared>
+        <Opener />
+        <ChatWorkspaceFrame panel="files">files</ChatWorkspaceFrame>
+      </ChatWorkspaceProvider>
+    </MainChatContext.Provider>,
+  );
+  fireEvent.click(screen.getByText("Open files"));
+  expect(useSourcesPanelStore.getState().isOpen).toBe(false);
+  expect(view.container.querySelector('[data-workspace-panel="files"]')).toHaveClass(
+    "workspace-swap",
+  );
+  expect(view.container.querySelector(".workspace-arrive")).toBeNull();
 });
 
 function Thread() {

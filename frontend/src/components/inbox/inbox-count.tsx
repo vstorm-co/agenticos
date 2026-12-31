@@ -1,6 +1,7 @@
 "use client";
 
 import { useTranslations } from "next-intl";
+import { useNotificationInbox } from "@/hooks/use-notifications";
 import { useSuggestions } from "@/hooks/use-suggestions";
 import { usePendingApprovals } from "@/hooks/use-pending-approvals";
 import { useWaitingChatQuestions } from "@/hooks/use-waiting-chat-questions";
@@ -15,7 +16,13 @@ export function InboxCount({ collapsed }: { collapsed: boolean }) {
   const approvals = usePendingApprovals();
   const questions = useWaitingChatQuestions();
   const workflowQuestions = useWaitingWorkflowQuestions();
-  const waiting = suggestions.length + approvals.count + questions.count + workflowQuestions.count;
+  const { notifications } = useNotificationInbox(true, "waiting");
+  const waiting =
+    suggestions.length +
+    approvals.count +
+    questions.count +
+    workflowQuestions.count +
+    notifications.length;
   return (
     <NavCount
       count={waiting}

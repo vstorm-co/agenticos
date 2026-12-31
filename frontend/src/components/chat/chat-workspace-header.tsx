@@ -17,8 +17,11 @@ export function ChatWorkspaceHeader({
   title,
   subtitle,
   actions,
+  onBack,
 }: {
   panel: WorkspacePanel;
+  /** Where one thing of a list leads back to, instead of the first page. */
+  onBack?: () => void;
   title?: ReactNode;
   subtitle?: ReactNode;
   actions?: ReactNode;
@@ -29,7 +32,8 @@ export function ChatWorkspaceHeader({
     <ChatPanelHeader
       title={title}
       subtitle={subtitle}
-      onBack={panel === "files" ? undefined : workspace.openHome}
+      onBack={onBack ?? (panel === "files" ? undefined : workspace.openHome)}
+      inner={onBack !== undefined}
       actions={
         <>
           {actions}

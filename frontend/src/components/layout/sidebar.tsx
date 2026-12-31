@@ -15,7 +15,6 @@ import { SidebarShell } from "@/components/layout/sidebar-shell";
 import { BrandMark } from "@/components/branding/brand-mark";
 import { Sheet, SheetClose, SheetContent, SheetHeader, SheetTitle } from "@/components/ui";
 import { useBranding } from "@/components/branding/branding-provider";
-import { NotificationBell } from "./notification-bell";
 import { useResponsiveChatShell } from "./responsive-chat-shell";
 import { useEdgeSwipe } from "@/hooks/use-edge-swipe";
 import { useSidebarStore } from "@/stores";
@@ -76,7 +75,6 @@ export function Sidebar() {
             <BrandMark />
             {appName}
           </SheetTitle>
-          <NotificationBell variant="icon" />
           <SheetClose onClick={close} />
         </SheetHeader>
         <AfterPanel>

@@ -3406,7 +3406,8 @@
       "allFiles": "Voltar para todos os arquivos",
       "close": "Fechar workspace",
       "desktop": "Ambiente de trabalho",
-      "open": "Abrir workspace"
+      "open": "Abrir workspace",
+      "allVisuals": "Todos ({count})"
     },
     "environmentView": {
       "agentDriving": "O agente está a utilizar este ambiente. Aguarde até o controlo estar disponível.",
@@ -6752,10 +6753,6 @@
         "title": "Encontre um servidor",
         "body": "Pesquise no catálogo ou refine-o por categoria e por já ter conectado o servidor ou não."
       },
-      "notification-bell": {
-        "title": "Fique por dentro",
-        "body": "Uma execução que falhou, uma aprovação aguardando você, um orçamento prestes a acabar, uma mensagem de um administrador da implantação: tudo chega aqui, com uma chave de notificação no app e por e-mail para os tipos que você pode desativar em Configurações."
-      },
       "org-assistant": {
         "title": "O Arquiteto de IA",
         "body": "Ative ou desative o AI Architect da organização. Edite o modelo, as instruções e o conhecimento em Agentes, como para qualquer outro agente."
@@ -8433,7 +8430,7 @@
       "alertNameHint": "O que você verá na lista e na notificação",
       "alertStepHint": "Monitore uma etapa ou todas as etapas que registram eventos",
       "alertWindowHint": "Dentro de quanto tempo",
-      "alertAudienceHint": "Quem recebe o sino e o e-mail",
+      "alertAudienceHint": "Quem recebe a notificação e o e-mail",
       "settingsExecution": "Tempo e tratamento de erros",
       "settingsHistory": "Histórico de execuções e retenção",
       "importReadError": "Não foi possível ler este arquivo. Escolha-o novamente.",
@@ -14087,16 +14084,8 @@
     "markAllRead": "Marcar todas como lidas",
     "loadMore": "Carregar mais",
     "failedLoad": "Falha ao carregar notificações",
-    "unreadCount": "{count, plural, =1 {1 notificação não lida} other {# notificações não lidas}}",
     "rowUnread": "Não lida",
     "rowRead": "Lida",
-    "empty": {
-      "title": "Nenhuma notificação ainda",
-      "description": "Alertas de orçamento, aprovações, falhas de execução e outros aparecerão aqui."
-    },
-    "clearAll": "Limpar tudo",
-    "dismissRow": "Dispensar",
-    "triggerLabel": "Notificações{count, plural, =0 {} other {, # não lidas}}",
     "outcome": {
       "improvement": {
         "ready": "Sua melhoria de {agent} está pronta para revisão.",
@@ -14237,8 +14226,7 @@
       "memoryDeadlineChange": "{name} · {change, select, changed {Prazo alterado} cancelled {Prazo cancelado} other {Prazo a rever}} · {before} → {after} · {source, select, gmail {Gmail} webhook {Webhook assinado} other {Memória revista}}",
       "briefingNeedsModel": "As sugestões estão ativas, mas nenhum modelo foi escolhido. Escolha um em IA e serviços."
     },
-    "needsAttention": "Requer atenção",
-    "repeated": "Repetido {count} vezes"
+    "needsAttention": "Requer atenção"
   },
   "workflows": {
     "pickerWebhookCredentials": "Credenciais de webhook",
@@ -19515,9 +19503,9 @@
     "filterLabel": "Mostrar",
     "filter": {
       "all": "Todos",
-      "approvals": "Aprovações",
-      "watches": "Resultados",
-      "done": "Concluídos"
+      "done": "Concluídos",
+      "waiting": "À sua espera",
+      "new": "Novidades"
     },
     "empty": {
       "title": "Nada aguarda aqui",
@@ -19594,6 +19582,36 @@
         "team": "Convidar"
       },
       "later": "Mais tarde"
+    },
+    "newEmpty": "Nada de novo",
+    "andMore": "e mais {count}",
+    "matter": {
+      "run_failed": "A execução falhou",
+      "budget_exceeded": "Orçamento atingido",
+      "capability_requested": "Pedido de capacidade",
+      "artifact_share_requested": "Pedido sobre uma app",
+      "channel_binding_requested": "Pedido de canal",
+      "content_reported": "Mensagem denunciada",
+      "table_cells_review": "Células a rever",
+      "memory_deadline_change": "Prazo alterado",
+      "ingestion_failed": "Ficheiro não adicionado",
+      "mcp_server_down": "O servidor não responde",
+      "eval_suite_failed": "A avaliação falhou",
+      "workflow_log_alert": "Alerta do registo do workflow",
+      "background_task_paused": "Tarefas em segundo plano em pausa"
+    },
+    "step": {
+      "open": "Abrir",
+      "raise": "Aumentar",
+      "review": "Rever",
+      "reconnect": "Religar",
+      "logs": "Abrir registos",
+      "resume": "Retomar",
+      "done": "Concluído",
+      "dismiss": "Ignorar",
+      "decline": "Recusar",
+      "approve": "Aprovar",
+      "reject": "Rejeitar"
     }
   },
   "datasets": {

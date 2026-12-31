@@ -1080,7 +1080,9 @@ export const qk = {
     preferences: () => ["notifications", "preferences"] as const,
     destinations: (organizationId: string | null) =>
       ["notifications", "destinations", organizationId] as const,
-    inbox: () => ["notifications", "inbox"] as const,
+    // Every part lies under the whole inbox, so patching that reaches them all.
+    inbox: (part?: string) =>
+      part ? (["notifications", "inbox", part] as const) : (["notifications", "inbox"] as const),
     unreadCount: () => ["notifications", "unread-count"] as const,
   },
   connectedAccounts: {

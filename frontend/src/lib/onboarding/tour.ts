@@ -425,11 +425,6 @@ export const TOUR_STEPS: readonly TourStep[] = [
     target: "dashboard-customize",
     optional: true,
   },
-  // The bell itself sits in the sidebar, not this page, and is mounted on every
-  // page alike - but a `TourStep` needs a `page` to ever reach `stepsForPage`
-  // (see its own docstring), so it is anchored here the way `dashboard-customize`
-  // is: "?"-only, ungated, because every membership has its own inbox.
-  { id: "notification-bell", page: ROUTES.DASHBOARD, target: "notification-bell" },
   // The AI Architect's corner button, on every page alike and anchored here for
   // the same reason. Optional and gated: it is drawn only for somebody who may
   // run agents, and only once the organization's assistant exists (#2063).

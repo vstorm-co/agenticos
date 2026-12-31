@@ -1,5 +1,5 @@
 ---
-source_sha: "e00ad0117ed5"
+source_sha: "79a8c183083c"
 ---
 
 # Workflows { #workflows }
@@ -1109,7 +1109,7 @@ Aufruf nicht von selbst. Prüfen Sie seine Wirkung, bevor Sie den Run wiederhole
 Unter **Dateien** laden Sie herunter, was der Run gespeichert hat, etwa eine gerenderte Seite oder die Ausgabe eines Skripts.
 
 Wenn ein Agent in einem Workflow Ihnen eine Frage stellt, wählen Sie unter
-**Alle** oder **Dringend** im [Posteingang](console.md#the-inbox) **Antworten**.
+**Alle** oder **Wartet auf dich** im [Posteingang](console.md#the-inbox) **Antworten**.
 Der Link öffnet den Run und setzt den Fokus auf das Antwortformular des
 wartenden Schritts. Wenn mehrere Schritte warten, hat jeder einen eigenen
 Eintrag. Sie werden auch benachrichtigt: Die Person, der eine Frage gestellt
@@ -1245,7 +1245,7 @@ Ein Workflow hat bis zu 25 Regeln, und ein Schalter an jeder pausiert sie.
 **Wer informiert wird** (Who is told) ist der **Eigentümer** des Workflows, womit eine neue Regel beginnt, die
 **Admins** der Organisation oder **bestimmte Personen**, die Sie wählen; wer die
 Organisation verlassen hat, wird übersprungen. Jede von ihnen erhält eine Benachrichtigung
-in der Glocke und eine E-Mail, soweit ihre eigenen
+im Posteingang und eine E-Mail, soweit ihre eigenen
 [Benachrichtigungseinstellungen](governance.md#alerts) es erlauben; wer den Workflow nicht
 mehr ansehen darf, sieht sie nicht mehr. Die Benachrichtigung nennt, wie viele Zeilen
 passten, und ihr Link öffnet die Logs-Seite, gefiltert auf Schritt und Ergebnisse der

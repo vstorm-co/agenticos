@@ -8,7 +8,6 @@ import { Settings, SquarePen } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useRef, type ReactNode } from "react";
 
-import { NotificationBell } from "@/components/layout/notification-bell";
 import { SidebarUser } from "@/components/layout/sidebar-user";
 import { OrganizationSwitcher } from "@/components/layout/organization-switcher";
 import { buttonVariants } from "@/components/ui/button";
@@ -86,28 +85,22 @@ export function SidebarShell({
         )}
       >
         {drawer && modeSwitch}
-        {/* The person and the two things they reach for from anywhere, on one
-            row: what happened while they were away, and their settings. */}
+        {/* The person and their settings, which they reach for from anywhere. */}
         <div className={cn("flex min-w-0 items-center gap-0.5", collapsed && "flex-col-reverse")}>
           <div className={cn(!collapsed && "min-w-0 flex-1")}>
             <SidebarUser compact={collapsed} onNavigate={onNavigate} />
           </div>
-          {!chatOnly && (
-            <>
-              {!drawer && <NotificationBell variant="icon" />}
-              {!collapsed && (
-                <IconTooltip label={nav("settings")}>
-                  <Link
-                    href={drawer ? ROUTES.SETTINGS : ROUTES.SETTINGS_PROFILE}
-                    onClick={onNavigate}
-                    aria-label={nav("settings")}
-                    className="text-muted-foreground hover:text-foreground hover:bg-control-hover focus-visible:ring-ring touch-hit inline-flex size-9 shrink-0 items-center justify-center rounded-lg transition-colors outline-none focus-visible:ring-2"
-                  >
-                    <Settings className="size-[18px]" strokeWidth={1.75} aria-hidden />
-                  </Link>
-                </IconTooltip>
-              )}
-            </>
+          {!chatOnly && !collapsed && (
+            <IconTooltip label={nav("settings")}>
+              <Link
+                href={drawer ? ROUTES.SETTINGS : ROUTES.SETTINGS_PROFILE}
+                onClick={onNavigate}
+                aria-label={nav("settings")}
+                className="text-muted-foreground hover:text-foreground hover:bg-control-hover focus-visible:ring-ring touch-hit inline-flex size-9 shrink-0 items-center justify-center rounded-lg transition-colors outline-none focus-visible:ring-2"
+              >
+                <Settings className="size-[18px]" strokeWidth={1.75} aria-hidden />
+              </Link>
+            </IconTooltip>
           )}
         </div>
       </div>

@@ -1,5 +1,5 @@
 ---
-source_sha: "e00ad0117ed5"
+source_sha: "79a8c183083c"
 ---
 
 # Workflows { #workflows }
@@ -1048,7 +1048,7 @@ efecto antes de reintentar.
 En **Archivos** puedes descargar lo que guardó el run, como una página renderizada o la salida de un script.
 
 Cuando un agente de workflow te haga una pregunta, elige **Answer** en
-**Todo** o **Urgente** en la [bandeja de entrada](console.md#the-inbox). El
+**All** o **Waiting for you** en la [bandeja de entrada](console.md#the-inbox). El
 enlace abre el run y pone el foco en el formulario del paso que espera. Si
 varios pasos esperan una respuesta, cada uno tiene su propia fila. También se te
 avisa: la persona a la que se dirige la pregunta recibe una notificación
@@ -1176,7 +1176,7 @@ cada una la pausa.
 
 **Who is told** es el **propietario** del workflow, con el que empieza una regla nueva,
 los **administradores** de la organización o **personas concretas** que elijas; quien ha
-dejado la organización se omite. Cada una recibe una notificación en la campana y un
+dejado la organización se omite. Cada una recibe una notificación en la bandeja y un
 correo, según sus propias [preferencias de notificación](governance.md#alerts), y quien ya
 no puede ver el workflow deja de verla. La notificación dice cuántas líneas coincidieron y
 su enlace abre la página Logs filtrada por el paso y los resultados de la regla.

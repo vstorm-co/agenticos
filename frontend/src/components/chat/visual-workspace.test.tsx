@@ -226,8 +226,10 @@ describe("a visual workspace", () => {
     const source = within(workspace).getByRole("code");
     expect(source).toBeVisible();
     expect(source.textContent).toBe(SVG);
-    expect(frame).not.toBeVisible();
+    // Under the code and out of reach, so the two can fade across.
+    expect(frame.closest('[role="tabpanel"]')).toHaveAttribute("inert");
     await user.click(screen.getByRole("tab", { name: "Preview" }));
+    expect(frame.closest('[role="tabpanel"]')).not.toHaveAttribute("inert");
     expect(screen.queryByRole("button", { name: "Full screen" })).toBeNull();
     await user.click(screen.getByRole("button", { name: "Close visual" }));
     expect(trigger).toHaveFocus();
