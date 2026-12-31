@@ -1,5 +1,5 @@
 ---
-source_sha: "0ff17c24fb9c"
+source_sha: "89617cf1234b"
 ---
 
 # Governance { #governance }
@@ -757,10 +757,11 @@ envió, porque el modelo de proactividad no tiene guardrails propios:
   su run.
 - Lo que una rutina escribió en su historial compartido no es una petición de la
   persona, así que queda fuera allí y en un chat bifurcado de él. Lo que la persona
-  añade en ese chat sí se lee. Un chat que una rutina abrió para una ejecución, o que
-  se abrió con una clave de API, se lee como un chat propio de la persona cuando su
-  run ya se borró, y un chat bifurcado, cuando se borró el historial compartido
-  ([#4537](https://github.com/vstorm-co/agenticos/issues/4537)).
+  añade en ese chat sí se lee. Tres tipos de chat siguen pasando por propios de la
+  persona ([#4537](https://github.com/vstorm-co/agenticos/issues/4537)): un chat que una
+  rutina abrió para una ejecución, o que se abrió con una clave de API, cuando su run ya
+  se borró; un chat bifurcado de ese, desde el primer momento; y un chat bifurcado de un
+  historial compartido, cuando ese historial ya se borró.
 
 La tarea también lee las rutinas que una persona puede ver: las suyas y las de
 otras personas. Comprueba cada prompt con la versión fijada del agent, la versión
@@ -772,9 +773,13 @@ también se omite si falta el destino, si el spec es ilegible o si la última
 ejecución de la rutina fue rechazada, y también si la retención eliminó el último
 run de una rutina ya ejecutada: un resultado desconocido no puede anular un rechazo.
 
-Una [tarea](virtual-tables.md#durable-tasks) dada a un agent se comprueba igual. Si su
-texto no pasa, la tarea nocturna recibe solo el estado y las fechas, sin el título ni
-la descripción, y el hallazgo correspondiente de la bandeja de entrada sin el título.
+Una [tarea](virtual-tables.md#durable-tasks) que nombra un agent se comprueba igual: con
+la versión del agent que la recibió por última vez o, si no queda constancia de eso, con
+la versión actual del agent. Si su texto no pasa, la tarea nocturna recibe solo el estado
+y las fechas, sin el título ni la descripción, y el hallazgo correspondiente de la bandeja
+de entrada sin el título. Lo mismo ocurre si el agent se borró o nunca se publicó. El
+hallazgo sobre una tarea borrada conserva su título solo mientras quede constancia de que
+un agent la aceptó.
 
 Lo que un guardrail redacta en un mensaje del chat, en el prompt de una rutina o en una
 de esas tareas queda redactado también para la tarea nocturna, y por tanto en las citas

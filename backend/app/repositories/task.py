@@ -152,6 +152,20 @@ async def record(
     return await db.scalar(query)
 
 
+async def records(
+    db: AsyncSession, record_ids: Collection[UUID], organization_id: UUID
+) -> list[tuple[TaskBoard, VirtualTableRecord]]:
+    """These tasks, each with its board; a deleted one is not in the answer."""
+    if not record_ids:
+        return []
+    found = await db.execute(
+        select(TaskBoard, VirtualTableRecord)
+        .join(VirtualTableRecord, VirtualTableRecord.table_id == TaskBoard.table_id)
+        .where(TaskBoard.organization_id == organization_id, VirtualTableRecord.id.in_(record_ids))
+    )
+    return list(found.tuples())
+
+
 async def flush(db: AsyncSession) -> None:
     await db.flush()
 

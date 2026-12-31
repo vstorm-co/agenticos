@@ -694,10 +694,10 @@ because the proactivity model has no guardrails of its own:
   records no model, so it is left out once its run is gone.
 - What a routine wrote in its shared history is not the person's request, so it is
   left out there and in a chat forked from it. What the person adds to that chat is
-  read. A chat that a routine opened for one run, or an API key, is read as the
-  person's own once its run is deleted, and so is a forked chat once the shared
-  history is deleted
-  ([#4537](https://github.com/vstorm-co/agenticos/issues/4537)).
+  read. Three kinds of chat still pass for the person's own
+  ([#4537](https://github.com/vstorm-co/agenticos/issues/4537)): a chat that a
+  routine opened for one run, or an API key, once its run is deleted; a fork of such
+  a chat, at once; and a fork of a shared history, once that history is deleted.
 
 The job also reads the routines a person can see, their own and other people's.
 It screens each prompt with the pinned agent version, the named environment's
@@ -709,9 +709,12 @@ The prompt is also left out when the target is missing, the spec is unreadable o
 the routine's latest fire was refused, and when the routine fired but its last run
 was pruned: an unknown verdict cannot clear a refusal.
 
-A [task](virtual-tables.md#durable-tasks) given to an agent is checked the same way.
-When its text does not pass, the job gets its status and dates without the title and
-description, and the Inbox finding about it without the title.
+A [task](virtual-tables.md#durable-tasks) that names an agent is checked the same way:
+with the agent version that last got it or, without a record of that, with the agent's
+current version. When its text does not pass, the job gets its status and dates without
+the title and description, and the Inbox finding about it without the title. The same
+happens when the agent was deleted or never published. A finding about a deleted task
+keeps its title only while there is a record that an agent accepted the task.
 
 What a guardrail redacts from a chat message, a routine's prompt or such a task is
 redacted for the job too, and so in the quotes it keeps with a suggestion. A message

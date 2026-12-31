@@ -22,7 +22,7 @@ from app.schemas.task import TaskFields, TaskStatus
 from app.schemas.virtual_table import RecordUpdate
 from app.services.authz import PrincipalService
 from app.services.background_jobs import enqueue
-from app.services.task_columns import from_cells
+from app.services.task_columns import from_cells, work_on
 from app.worker.jobs import FIRE_TRIGGER, WAKE_TASK, WakeTask
 
 _TERMINAL = {"done", "cancelled"}
@@ -220,7 +220,7 @@ class TaskExecution:
                 fields.assignee_agent_id,
                 TriggerCreate(
                     name=fields.title[:120],
-                    prompt=f"{task_repo.WORK_ON_TASK}{record.id}: {fields.title}\n\n{fields.description}\n\nKeep drafts in the working conversation. Do not send or publish a draft without the user's authorization. Report what needs review; only claim success after the relevant tool succeeds. Do not close, cancel, reschedule or resolve this task yourself. The platform publishes your final answer and places the task in waiting-for-review state.",
+                    prompt=work_on(record.id, fields),
                     interval_seconds=3600,
                     pinned_version_id=resolved[2],
                     runs_as_creator=True,

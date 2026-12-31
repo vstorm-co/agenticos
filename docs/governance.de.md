@@ -1,5 +1,5 @@
 ---
-source_sha: "0ff17c24fb9c"
+source_sha: "89617cf1234b"
 ---
 
 # Governance { #governance }
@@ -790,11 +790,12 @@ passiert hat, an den er ging, denn das Proaktivitätsmodell hat keine eigenen
   Model auf, also bleibt er draußen, sobald sein Run weg ist.
 - Was eine Routine in ihren gemeinsamen Verlauf geschrieben hat, ist keine Bitte
   der Person. Es wird dort und in einem davon verzweigten Chat ausgelassen. Was die
-  Person in diesem Chat ergänzt, wird gelesen. Ein Chat, den eine Routine für eine
-  Ausführung oder ein API-Schlüssel geöffnet hat, wird wie ein eigener Chat der
-  Person gelesen, sobald sein Run gelöscht ist, und ein verzweigter Chat, sobald der
-  gemeinsame Verlauf gelöscht ist
-  ([#4537](https://github.com/vstorm-co/agenticos/issues/4537)).
+  Person in diesem Chat ergänzt, wird gelesen. Drei Arten von Chats gelten weiterhin
+  als eigene Chats der Person
+  ([#4537](https://github.com/vstorm-co/agenticos/issues/4537)): ein Chat, den
+  eine Routine für eine Ausführung oder ein API-Schlüssel geöffnet hat, sobald sein
+  Run gelöscht ist; ein davon verzweigter Chat sofort; und ein vom gemeinsamen Verlauf
+  verzweigter Chat, sobald dieser Verlauf gelöscht ist.
 
 Der Job liest auch die Routinen, die eine Person sehen kann: ihre eigenen und die
 anderer Personen. Er prüft jeden Prompt mit der festgelegten Agent-Version, der
@@ -808,9 +809,13 @@ unlesbar ist oder der letzte Lauf der Routine abgelehnt wurde, und wenn der letz
 Run einer bereits gestarteten Routine durch die Aufbewahrung gelöscht wurde: Ein
 unbekanntes Ergebnis kann eine Ablehnung nicht aufheben.
 
-Eine [Aufgabe](virtual-tables.md#durable-tasks) für einen Agent wird genauso geprüft.
-Besteht ihr Text die Prüfung nicht, bekommt der Job ihren Status und ihre Termine ohne
-Titel und Beschreibung und den Fund dazu im Posteingang ohne Titel.
+Eine [Aufgabe](virtual-tables.md#durable-tasks), die einen Agent nennt, wird genauso
+geprüft: mit der Agent-Version, die sie zuletzt bekommen hat, oder, wenn das nirgends
+festgehalten ist, mit der aktuellen Version des Agents. Besteht ihr Text die Prüfung
+nicht, bekommt der Job ihren Status und ihre Termine ohne Titel und Beschreibung und
+den Fund dazu im Posteingang ohne Titel. Dasselbe gilt, wenn der Agent gelöscht oder
+nie veröffentlicht wurde. Ein Fund zu einer gelöschten Aufgabe behält seinen Titel nur,
+solange festgehalten ist, dass ein Agent die Aufgabe angenommen hat.
 
 Was ein Guardrail in einer Chat-Nachricht, im Prompt einer Routine oder in einer
 solchen Aufgabe schwärzt, ist auch für den Job geschwärzt und damit auch in den

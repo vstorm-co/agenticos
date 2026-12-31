@@ -24,13 +24,14 @@ from app.repositories import memory_claim as claim_repo
 from app.repositories import personal_context as context_repo
 from app.repositories import task as task_repo
 from app.schemas.personal_context import ContextPacket
-from app.schemas.task import TaskRead
+from app.schemas.task import TaskFields, TaskRead
 from app.services.agent_registry import AgentRegistryService
 from app.services.authz import PrincipalService
 from app.services.conversation import ConversationService
 from app.services.proactive._context_pipeline import fingerprint
 from app.services.proactive._nightly import _screened
 from app.services.project import ProjectService
+from app.services.task_columns import from_cells, work_on
 from app.services.tasks import TaskService
 from app.services.virtual_tables import VirtualTableService
 
@@ -60,17 +61,37 @@ def json_record(value: object) -> dict[str, JsonValue]:
     return result
 
 
+async def _current_specs(
+    db: AsyncSession, organization_id: UUID, agent_ids: Collection[UUID]
+) -> dict[UUID, Mapping[str, object]]:
+    """What each of these agents would run now; a deleted or unpublished one is left out."""
+    agents = await agent_repo.get_many(db, list(agent_ids), organization_id=organization_id)
+    versions = await agent_repo.get_versions_by_ids(
+        db,
+        [agent.current_version_id for agent in agents.values() if agent.current_version_id],
+        organization_id=organization_id,
+    )
+    return {version.agent_id: version.spec for version in versions.values()}
+
+
 async def _task_specs(
     db: AsyncSession, organization_id: UUID, tasks: list[TaskRead], others: Collection[UUID]
 ) -> dict[UUID, Mapping[str, object] | None]:
-    """The spec each task was last given to an agent with; `None` when its text must stay out.
+    """The spec each task's text is screened with; `None` when the text must stay out.
 
-    A task that nobody gave to an agent is not in the answer: no guardrail has a say in it.
-    `others` are tasks known only by their id, the ones that findings are about.
+    The routine that last gave a task to an agent decides, or else the agent on the task, as
+    it would run now. A task without an agent is not in the answer: no guardrail has a say in
+    it. `others` are tasks known only by their id, the ones that findings are about. Once such
+    a task and its routine are both deleted, nothing tells whether an agent refused its text.
     """
-    routines = await task_repo.latest_routines(
-        db, organization_id, {task.id for task in tasks} | set(others)
-    )
+    known: dict[UUID, TaskFields] = {task.id: task for task in tasks}
+    known |= {
+        record.id: from_cells(board, record.values)
+        for board, record in await task_repo.records(
+            db, set(others) - known.keys(), organization_id
+        )
+    }
+    routines = await task_repo.latest_routines(db, organization_id, known.keys() | set(others))
     passed = {
         routine.id: routine.spec
         for routine in await agent_trigger_repo.routine_prompts_for_screening(
@@ -78,22 +99,26 @@ async def _task_specs(
         )
         if _screened(routine.spec, routine.prompt) is not None
     }
-    # A deleted agent takes its routines along, and with them what became of their prompts.
     assigned = {
-        task.id: task.assignee_agent_id
-        for task in tasks
-        if task.assignee_agent_id is not None and task.id not in routines
+        task_id: task.assignee_agent_id
+        for task_id, task in known.items()
+        if task.assignee_agent_id is not None and task_id not in routines
     }
-    agents = await agent_repo.get_many(db, list(assigned.values()), organization_id=organization_id)
-    return {task_id: passed.get(routine_id) for task_id, routine_id in routines.items()} | {
-        task_id: None for task_id, agent_id in assigned.items() if agent_id not in agents
-    }
+    current = await _current_specs(db, organization_id, set(assigned.values()))
+    specs: dict[UUID, Mapping[str, object] | None] = dict.fromkeys(set(others) - known.keys())
+    for task_id, agent_id in assigned.items():
+        spec = current.get(agent_id)
+        accepted = (
+            spec is not None and _screened(spec, work_on(task_id, known[task_id])) is not None
+        )
+        specs[task_id] = spec if accepted else None
+    return specs | {task_id: passed.get(routine_id) for task_id, routine_id in routines.items()}
 
 
 def _task_text(
     specs: Mapping[UUID, Mapping[str, object] | None], task_id: UUID | None, text: str
 ) -> str | None:
-    """A task's `text` as the agent it was given to lets a model read it."""
+    """A task's `text` as the task's agent lets a model read it."""
     if task_id is None or task_id not in specs:
         return text
     spec = specs[task_id]

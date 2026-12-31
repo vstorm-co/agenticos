@@ -1,5 +1,5 @@
 ---
-source_sha: "0ff17c24fb9c"
+source_sha: "89617cf1234b"
 ---
 
 # Governance { #governance }
@@ -742,10 +742,12 @@ bo model proaktywności nie ma własnych guardraili:
   jej runu.
 - To, co rutyna napisała we wspólnej historii, nie jest prośbą danej osoby, więc
   jest pomijane i tam, i w czacie, który powstał jako fork tej historii. To, co
-  osoba sama dopisze w takim czacie, jest czytane. Czat, który rutyna otworzyła dla
-  jednego uruchomienia albo który otwarto kluczem API, jest po usunięciu jego runu
-  czytany jak własny czat osoby, a fork po usunięciu wspólnej historii
-  ([#4537](https://github.com/vstorm-co/agenticos/issues/4537)).
+  osoba sama dopisze w takim czacie, jest czytane. Trzy rodzaje czatów nadal
+  uchodzą za własne czaty osoby
+  ([#4537](https://github.com/vstorm-co/agenticos/issues/4537)): czat, który
+  rutyna otworzyła dla jednego uruchomienia albo który otwarto kluczem API, po
+  usunięciu jego runu; fork takiego czatu od razu; oraz fork wspólnej historii po
+  jej usunięciu.
 
 Zadanie czyta też rutyny, które dana osoba widzi: własne i cudze. Każdy prompt
 sprawdza według przypiętej wersji agenta, wersji nazwanego środowiska lub
@@ -757,9 +759,12 @@ Prompt jest też pomijany, gdy brakuje celu, gdy spec jest nieczytelny albo gdy
 ostatnie uruchomienie rutyny zostało odrzucone, a także gdy ostatni run uruchomionej
 już rutyny usunęła retencja: nieznany wynik nie może wycofać odmowy.
 
-Tak samo sprawdzane jest [zadanie](virtual-tables.md#durable-tasks) dane agentowi.
-Gdy jego treść nie przejdzie, nocny przegląd dostaje stan i terminy bez tytułu i
-opisu, a znalezisko o nim w Inboxie bez tytułu.
+Tak samo sprawdzane jest [zadanie](virtual-tables.md#durable-tasks), w którym wskazano
+agenta: według tej wersji agenta, która ostatnio je dostała, a gdy nie ma po tym śladu,
+według bieżącej. Gdy treść nie przejdzie, nocny przegląd dostaje stan i terminy bez
+tytułu i opisu, a znalezisko o zadaniu w Inboxie bez tytułu. Tak samo jest, gdy agent
+został usunięty albo nigdy nie był opublikowany. Znalezisko o usuniętym zadaniu
+zachowuje tytuł tylko wtedy, gdy został ślad, że agent to zadanie przyjął.
 
 To, co guardrail redaguje w wiadomości z czatu, w prompcie rutyny albo w takim
 zadaniu, jest zredagowane także dla nocnego przeglądu, a więc i w cytatach, które

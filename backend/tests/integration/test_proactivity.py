@@ -2175,21 +2175,36 @@ async def _ended(db, org: Organization, person: User, trigger: AgentTrigger, sta
         "refused_before_the_rules_changed",
         "last_run_pruned",
         "agent_deleted",
+        "routine_deleted",
+        "not_started",
+        "never_published",
     ],
 )
 async def test_the_personal_look_gets_a_task_without_a_text_its_agent_would_refuse(
     db, monkeypatch, reason
 ):
+    from app.services.agent_trigger import AgentTriggerService
+
     person = await _person(db)
     org = await _organization(db, person)
     await _turned_on(db, org)
     await _agent(db, org)
-    agent = await _agent(db, org, slug="reporter", spec=_GUARDED)
+    published = reason != "never_published"
+    agent = await _agent(db, org, slug="reporter", spec=_GUARDED, published=published)
     due = _NOW + timedelta(days=2)
-    _, task, routine = await _given_to(
-        db, org, agent, person, title="Budget", description=_BLOCKED, due_at=due
+    waits = reason in ("not_started", "never_published")
+    ctx, task, routine = await _given_to(
+        db,
+        org,
+        agent,
+        person,
+        title="Budget",
+        description=_BLOCKED,
+        due_at=due,
+        next_actor="user" if waits else "agent",
     )
-    if reason != "would_be_refused":
+    never_ran = waits or reason == "would_be_refused"
+    if not never_ran:
         run = await _ended(db, org, person, routine, RunStatus.GUARDRAIL_BLOCKED)
     if reason == "refused_before_the_rules_changed":
         version = await db.get(AgentVersion, agent.current_version_id)
@@ -2198,36 +2213,48 @@ async def test_the_personal_look_gets_a_task_without_a_text_its_agent_would_refu
         await db.delete(run)
     if reason == "agent_deleted":
         await agent_repo.delete(db, agent)
+    if reason == "routine_deleted":
+        await AgentTriggerService(db).delete(ctx, agent.id, routine.id)
     await db.commit()
 
     sent, state = await _read_by_the_personal_look(db, monkeypatch, org, person)
 
     assert _BLOCKED not in sent
+    assert state["deleted_resources"] == []
     (read,) = state["tasks"]
     assert read["id"] == str(task.id)
     assert "title" not in read and "description" not in read
     assert read["text_withheld"] is True
-    assert read["status"] == ("planned" if reason == "would_be_refused" else "blocked")
+    assert read["status"] == ("planned" if never_ran else "blocked")
     assert datetime.fromisoformat(read["due_at"]) == due
-    findings = [] if reason == "would_be_refused" else [None]
+    findings = [] if never_ran else [None]
     assert [finding["title"] for finding in state["existing_inbox"]] == findings
 
 
 @pytest.mark.security
+@pytest.mark.parametrize("next_actor", ["agent", "user"])
 async def test_the_personal_look_does_not_get_a_task_refused_for_the_words_around_it(
-    db, monkeypatch
+    db, monkeypatch, next_actor
 ):
-    """The agent gets the text and the platform's instructions as one prompt."""
+    """An agent gets the text and the platform's instructions as one prompt."""
+    from app.services.task_columns import work_on
+
     person = await _person(db)
     org = await _organization(db, person)
     await _turned_on(db, org)
     await _agent(db, org)
     capabilities = [{"id": "guardrails", "config": {"blocked_keywords_in": "publish"}}]
     agent = await _agent(db, org, slug="reporter", spec={**_GUARDED, "capabilities": capabilities})
-    _, _, routine = await _given_to(
-        db, org, agent, person, title="Budget", description="Add up the spend"
+    _, task, _ = await _given_to(
+        db,
+        org,
+        agent,
+        person,
+        title="Budget",
+        description="Add up the spend",
+        next_actor=next_actor,
     )
-    assert "publish" in routine.prompt
+    assert "publish" in work_on(task.id, task)
 
     sent, state = await _read_by_the_personal_look(db, monkeypatch, org, person)
 
@@ -2237,21 +2264,28 @@ async def test_the_personal_look_does_not_get_a_task_refused_for_the_words_aroun
 
 
 @pytest.mark.security
+@pytest.mark.parametrize("also_gone", [None, "agent", "routine"])
 async def test_the_personal_look_does_not_get_the_title_of_a_deleted_task_its_agent_refused(
-    db, monkeypatch
+    db, monkeypatch, also_gone
 ):
     """What was decided about its finding outlives the task, title included."""
+    from app.services.agent_trigger import AgentTriggerService
     from app.services.virtual_tables import VirtualTableService
 
     person = await _person(db)
     org = await _organization(db, person)
     await _turned_on(db, org)
-    agent = await _agent(db, org, spec=_GUARDED)
+    await _agent(db, org)
+    agent = await _agent(db, org, slug="reporter", spec=_GUARDED)
     ctx, task, routine = await _given_to(db, org, agent, person, title=_BLOCKED)
     await _ended(db, org, person, routine, RunStatus.GUARDRAIL_BLOCKED)
     (finding,) = await suggestion_repo.list_open(db, organization_id=org.id, user_id=person.id)
     await suggestion_repo.decide(db, suggestion=finding, status=SuggestionStatus.DISMISSED)
     await VirtualTableService(db).delete_record(ctx, task.table_id, task.id, expected_revision=None)
+    if also_gone == "agent":
+        await agent_repo.delete(db, agent)
+    if also_gone == "routine":
+        await AgentTriggerService(db).delete(ctx, agent.id, routine.id)
     await db.commit()
 
     sent, state = await _read_by_the_personal_look(db, monkeypatch, org, person)
@@ -2259,6 +2293,52 @@ async def test_the_personal_look_does_not_get_the_title_of_a_deleted_task_its_ag
     assert _BLOCKED not in sent
     assert state["tasks"] == []
     assert [decision["title"] for decision in state["prior_decisions"]] == [None]
+
+
+@pytest.mark.security
+@pytest.mark.parametrize("refused", [False, True])
+async def test_an_agent_also_screens_the_title_of_a_task_that_the_personal_look_does_not_read(
+    db, monkeypatch, refused
+):
+    """A project's task with nobody on it reaches the Inbox of whoever made it, not their tasks."""
+    from app.db.models.project import Project
+    from app.schemas.task import TaskCreate
+    from app.services.authz import PrincipalService
+    from app.services.task_execution import TaskExecution
+    from app.services.tasks import TaskService
+    from app.worker.jobs import WakeTask
+
+    person = await _person(db)
+    org = await _organization(db, person)
+    await _turned_on(db, org)
+    agent = await _agent(db, org, spec=_GUARDED)
+    agent.visibility = "org"
+    project = Project(organization_id=org.id, owner_user_id=person.id, name="Budget")
+    db.add(project)
+    await db.flush()
+    ctx = await PrincipalService(db).for_member(organization_id=org.id, user_id=person.id)
+    task = await TaskService(db).create(
+        ctx,
+        TaskCreate(
+            title=_BLOCKED,
+            scope="project",
+            scope_id=project.id,
+            start_at=_NOW - timedelta(days=1),
+            assignee_agent_id=agent.id if refused else None,
+            next_actor="user",
+        ),
+    )
+    await _changed(db, ctx, task.id, assignee_user_id=None)
+    task = await TaskService(db).get(ctx, task.id)
+    reminder = WakeTask(organization_id=org.id, task_id=task.id, revision=task.revision)
+    await TaskExecution(db).wake(reminder)
+    await db.commit()
+
+    _, state = await _read_by_the_personal_look(db, monkeypatch, org, person)
+
+    assert state["tasks"] == []
+    titles = [finding["title"] for finding in state["existing_inbox"]]
+    assert titles == [None if refused else _BLOCKED]
 
 
 @pytest.mark.security
@@ -2314,8 +2394,9 @@ async def test_the_personal_look_gets_the_text_of_a_task_that_no_agent_refuses(
     agent = await _agent(db, org, spec=_GUARDED)
     other = await _agent(db, org, slug="reporter", spec={**_GUARDED, "capabilities": []})
     fields = {"to_nobody": {"assignee_agent_id": None}, "not_yet": {"next_actor": "user"}}
+    first = other if given == "not_yet" else agent
     ctx, task, routine = await _given_to(
-        db, org, agent, person, title=_BLOCKED, **fields.get(given, {})
+        db, org, first, person, title=_BLOCKED, **fields.get(given, {})
     )
     assert (routine is None) == (given in fields)
     if given == "again_after_a_refusal":
@@ -2354,6 +2435,41 @@ async def test_only_a_routine_made_for_a_task_speaks_for_it(db):
     await db.flush()
 
     assert await task_repo.latest_routines(db, org.id, {task_id, unknown}) == {task_id: made.id}
+
+
+@pytest.mark.security
+async def test_a_task_is_found_only_in_its_own_organization(db):
+    from app.repositories import task as task_repo
+
+    person = await _person(db)
+    org, elsewhere = await _organization(db, person), await _organization(db, person)
+    agent = await _agent(db, org, spec=_GUARDED)
+    _, task, _ = await _given_to(db, org, agent, person, title="Budget")
+
+    ((board, record),) = await task_repo.records(db, {task.id, uuid.uuid4()}, org.id)
+    assert (board.id, record.id) == (task.board_id, task.id)
+    assert await task_repo.records(db, {task.id}, elsewhere.id) == []
+
+
+async def test_the_personal_look_is_told_which_routines_the_person_no_longer_has(db, monkeypatch):
+    from app.services.agent_trigger import AgentTriggerService
+    from app.services.authz import PrincipalService
+
+    person = await _person(db)
+    org = await _organization(db, person)
+    await _turned_on(db, org)
+    agent = await _agent(db, org)
+    agent.visibility = "org"
+    routine = _weekly(org, agent, person, name="Monday report", prompt=_CLEAN)
+    db.add(routine)
+    await db.flush()
+    ctx = await PrincipalService(db).for_member(organization_id=org.id, user_id=person.id)
+    await AgentTriggerService(db).delete(ctx, agent.id, routine.id)
+    await db.commit()
+
+    _, state = await _read_by_the_personal_look(db, monkeypatch, org, person)
+
+    assert [gone["name"] for gone in state["deleted_resources"]] == ["Monday report"]
 
 
 async def test_routine_prompts_are_not_read_for_a_whole_organization(db):
