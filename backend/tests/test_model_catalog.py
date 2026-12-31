@@ -1022,6 +1022,7 @@ async def test_a_defect_while_listing_embedding_models_is_not_read_as_unconfirme
         "hopscotch",
         "voight",
         "xindu",
+        "aiapi_network",
     ],
 )
 async def test_custom_catalogs_do_not_leak_between_credentials(provider: str) -> None:
@@ -1033,6 +1034,7 @@ async def test_custom_catalogs_do_not_leak_between_credentials(provider: str) ->
         model = "account/a" if auth == "Bearer token-a" else "account/b"
         row = {
             "id": model,
+            "type": "text",
             "supported_endpoints": ["/v1/chat/completions"],
             "uniblock": {"endpoint_families": ["chat_completions"]},
         }
@@ -1459,6 +1461,53 @@ async def test_nodecode_public_catalog_only_offers_cyber_for_chat(base_url: str 
     endpoint = (base_url or "https://api.nodecode.ai/v1").rstrip("/")
     assert str(request.url) == f"{endpoint}/models"
     assert "Authorization" not in request.headers
+
+
+@pytest.mark.anyio
+@pytest.mark.parametrize("base_url", [None, "https://aiapi.example/v1/"])
+async def test_aiapi_network_lists_only_text_models_for_the_selected_key(
+    base_url: str | None,
+) -> None:
+    received: list[httpx.Request] = []
+
+    def respond(request: httpx.Request) -> httpx.Response:
+        received.append(request)
+        return httpx.Response(
+            200,
+            json={
+                "data": [
+                    {
+                        "id": "deepseek-v4.1-flash",
+                        "name": "DeepSeek V4.1 Flash",
+                        "type": "text",
+                        "context_length": 1048576,
+                    },
+                    {"id": "an-image-model", "type": "image"},
+                    {"id": "text-embedding-3-small", "type": "embeddings"},
+                    {"id": "a-list-is-not-a-kind", "type": ["text"]},
+                    {"id": "unknown"},
+                ]
+            },
+        )
+
+    async with httpx.AsyncClient(transport=httpx.MockTransport(respond)) as client:
+        with patch(f"{MODULE}._client", return_value=client):
+            assert await models_for("aiapi_network", base_url=base_url) == ([], "unlisted")
+            models, source = await models_for(
+                "aiapi_network", api_key="test-key", base_url=base_url
+            )
+    assert source == "live"
+    assert models == [
+        model_catalog.CatalogModel(
+            id="deepseek-v4.1-flash",
+            name="DeepSeek V4.1 Flash",
+            context_length=1048576,
+        )
+    ]
+    endpoint = (base_url or "https://api.aiapi.network/v1").rstrip("/")
+    (request,) = received
+    assert str(request.url) == f"{endpoint}/models"
+    assert request.headers["Authorization"] == "Bearer test-key"
 
 
 @pytest.mark.anyio
