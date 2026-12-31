@@ -1,5 +1,5 @@
 ---
-source_sha: "6e09fbaf0ab7"
+source_sha: "d06c836bb610"
 ---
 
 # Umgebungen { #environments }
@@ -292,9 +292,7 @@ war.
 Jede Runde dort ist ein **Test-Run**: budgetiert und aufgezeichnet wie jeder
 andere, in der Aktivität als `Test` markiert und dort filterbar (**Mit Test-Runs**,
 **Ohne Test-Runs**, **Nur Test-Runs**; `?test=true` oder `false` an
-`GET /api/v1/runs`). Dieselbe Markierung tragen die Runs, die
-[einen Workflow-Schritt an seinen Fällen ausprobieren](workflows.md#evals-for-a-model-step).
-Der Bereich startet ein neues Gespräch, sendet nach einer
+`GET /api/v1/runs`). Der Bereich startet ein neues Gespräch, sendet nach einer
 Änderung die letzte Nachricht erneut und behält ein paar angeheftete Prompts, die
 sich mit einem Klick erneut ausführen lassen. Seine Breite, was antwortet, und die
 angehefteten Prompts werden pro Agent im Browser gespeichert. Der Chat-Frame sendet

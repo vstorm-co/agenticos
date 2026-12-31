@@ -8,7 +8,6 @@ import { useLocalClock } from "@/hooks/use-local-clock";
 import { runsWaitingOnOthers, useWaitingOnMe, waitingOn } from "@/hooks/use-waiting-on-me";
 import { useAuthStore } from "@/stores";
 import type { Period } from "@/lib/dashboard/period";
-import { heldFigures } from "@/lib/query-freshness";
 import { PageHeader } from "./page-header";
 
 /** What a greeting calls a person: the first word of their name, else their address's local part. */
@@ -83,7 +82,7 @@ export function MeHeader({
   const t = useTranslations("dashboard.greeting");
   const tPage = useTranslations("dashboard");
   const locale = useLocale();
-  const { usage, isStale } = useUsageStats(
+  const { usage } = useUsageStats(
     { from: period.from, to: period.to },
     { scope: "own", enabled: canRun },
   );
@@ -97,7 +96,7 @@ export function MeHeader({
       description={
         usage ? (
           <>
-            <span {...heldFigures(isStale)}>{t.rich("ran", { runs, b: bold })}</span>{" "}
+            {t.rich("ran", { runs, b: bold })}{" "}
             {waiting.length > 0
               ? t.rich("waitingOn", {
                   items: new Intl.ListFormat(locale, { type: "conjunction" }).format(waiting),

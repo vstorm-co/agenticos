@@ -3,9 +3,8 @@ import { useTranslations } from "next-intl";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle, Figure } from "@/components/ui";
 import { Skeleton } from "@/components/ui/skeleton";
 import { LoadingState } from "@/components/states";
-import type { SpendFacet } from "@/lib/runs/filter-params";
 
-export function SpendSkeleton({ facet }: { facet: SpendFacet }) {
+export function SpendSkeleton() {
   const t = useTranslations("pages.runs");
   return (
     <div className="space-y-4">
@@ -52,12 +51,7 @@ export function SpendSkeleton({ facet }: { facet: SpendFacet }) {
           <div className="border-b px-5 py-3">
             <Skeleton className="h-8 w-64 max-w-full" />
           </div>
-          <LoadingState
-            variant="skeleton-table"
-            columns={facet === "agent" ? 5 : 4}
-            rows={6}
-            className="px-5"
-          />
+          <LoadingState variant="skeleton-table" columns={4} rows={6} className="px-5" />
         </CardContent>
       </Card>
     </div>

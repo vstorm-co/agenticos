@@ -740,7 +740,7 @@ class TestWhereAConnectedAccountHasBeenUsed:
 
     @staticmethod
     def _agent(name: str = "Support", slug: str = "support") -> MagicMock:
-        agent = MagicMock(id=uuid.uuid4(), slug=slug, has_avatar=False, avatar_color=4)
+        agent = MagicMock(id=uuid.uuid4(), slug=slug, has_avatar=False)
         agent.name = name
         return agent
 
@@ -810,7 +810,6 @@ class TestWhereAConnectedAccountHasBeenUsed:
 
         (found,) = answer["places"][0].agents
         assert (found.id, found.name, found.slug) == (agent.id, "Support", "support")
-        assert found.avatar_color == 4
 
     async def test_an_agent_the_reader_may_not_see_is_not_named(self):
         """Their own profile page must not be an enumeration endpoint for the

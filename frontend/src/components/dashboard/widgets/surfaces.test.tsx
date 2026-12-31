@@ -25,13 +25,11 @@ function renderWidget() {
     usage: {
       total_runs: 47,
       by_surface: [
-        { surface: "mattermost", surface_name: "mattermost", runs: 31 },
-        { surface: "web", surface_name: "web", runs: 16 },
-        { surface: "workflow", surface_name: "workflow", runs: 3 },
-        { surface: "proactive", surface_name: "watch_check", runs: 2 },
-        { surface: "proactive", surface_name: "channel_reply", runs: 2 },
-        { surface: "teams", surface_name: "teams", runs: 1 },
-        { surface: "zalo", surface_name: "zalo", runs: 1 },
+        { surface: "mattermost", runs: 31 },
+        { surface: "web", runs: 16 },
+        { surface: "workflow", runs: 3 },
+        { surface: "proactive", runs: 2 },
+        { surface: "zalo", runs: 1 },
       ],
     },
     isLoading: false,
@@ -75,39 +73,11 @@ describe("the surfaces widget", () => {
     expect(link.getAttribute("href")).toContain("surface=zalo");
   });
 
-  it.each([
-    ["Watch check", "watch_check"],
-    ["Channel reply", "channel_reply"],
-  ])("gives %s a bar of its own that opens its own runs", (label, name) => {
+  it("names proactive checks and links to their Activity filter", () => {
     renderWidget();
-
-    const link = screen.getByRole("link", { name: label });
-    expect(link.getAttribute("href")).toContain(`surface=${name}`);
+    const link = screen.getByRole("link", { name: "Proactive" });
+    expect(link.getAttribute("href")).toContain("surface=proactive");
     expect(link.querySelector("svg")).not.toBeNull();
-  });
-
-  it("leaves the checks that found nothing out of the watch checks it opens, as the bar does", () => {
-    renderWidget();
-
-    const opened = (name: string) => screen.getByRole("link", { name }).getAttribute("href");
-    expect(opened("Watch check")).toContain("background=hide");
-    expect(opened("Channel reply")).not.toContain("background");
-  });
-
-  it("calls a surface it has no word of its own for as the run list does", () => {
-    renderWidget();
-
-    expect(screen.getByRole("link", { name: "Microsoft Teams" })).toBeVisible();
-  });
-
-  it("leaves a step tried on its cases out of the workflow runs it opens, as the bar does", () => {
-    renderWidget();
-
-    const workflow = screen.getByRole("link", { name: "Workflow" });
-    expect(workflow.getAttribute("href")).toContain("source=conversation");
-    // No other surface records both.
-    const mattermost = screen.getByRole("link", { name: "Mattermost" });
-    expect(mattermost.getAttribute("href")).not.toContain("source");
   });
 
   it("draws the surface's own mark beside its name", () => {

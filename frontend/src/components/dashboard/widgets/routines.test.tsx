@@ -79,7 +79,6 @@ function run(overrides: Partial<AgentRun> = {}): AgentRun {
     agent_version_id: null,
     user_id: null,
     surface: "schedule",
-    surface_name: "schedule",
     status: "completed",
     model_label: null,
     provider: null,

@@ -6,7 +6,6 @@ import { useLocale, useTranslations } from "next-intl";
 import { AlertTriangle, CalendarClock } from "lucide-react";
 
 import { RunStatusBadge } from "@/components/agents/status-badge";
-import { surfaceLabel } from "@/components/runs/surface-icon";
 import { ListCard, ListCardEmpty } from "@/components/ui";
 import { useRuns } from "@/hooks/use-runs";
 import { useTriggers } from "@/hooks/use-triggers";
@@ -83,19 +82,13 @@ export function BackgroundWork({
   children?: ReactNode;
 }) {
   const t = useTranslations("agentBackground");
-  const tHistory = useTranslations("pages.runs");
   const tTime = useTranslations("time");
   const locale = useLocale();
   const { triggers } = useTriggers(agentId);
   const { watches } = useWatches();
   const since = weekAgo();
   const scheduled = useRuns(agentId, { enabled: canViewRuns, surface: "schedule" });
-  const proactive = useRuns(agentId, {
-    enabled: canViewRuns,
-    surface: "proactive",
-    includeBackground: false,
-  });
-  const checks = useRuns(agentId, { enabled: canViewRuns, surface: "watch_check" });
+  const proactive = useRuns(agentId, { enabled: canViewRuns, surface: "proactive" });
   const failed = useRuns(agentId, {
     enabled: canViewRuns,
     surface: "schedule",
@@ -106,11 +99,10 @@ export function BackgroundWork({
   const mine = watches.filter((watch) => watch.agent_id === agentId);
   const issues = backgroundIssues(triggers, mine, canViewRuns ? failed.total : 0);
   const routineName = new Map(triggers.map((trigger) => [trigger.id, trigger.name]));
-  const unattended = [...scheduled.runs, ...proactive.runs, ...checks.runs];
-  const runs: AgentRun[] = [...new Map(unattended.map((run) => [run.id, run])).values()]
+  const runs: AgentRun[] = [...scheduled.runs, ...proactive.runs]
     .sort((a, b) => Date.parse(b.started_at ?? "") - Date.parse(a.started_at ?? ""))
     .slice(0, RECENT_BACKGROUND_RUNS);
-  const loading = scheduled.isLoading || proactive.isLoading || checks.isLoading;
+  const loading = scheduled.isLoading || proactive.isLoading;
 
   const issueText = (issue: BackgroundIssue): string => {
     switch (issue.kind) {
@@ -122,12 +114,6 @@ export function BackgroundWork({
       default:
         return t(`issue.${issue.kind}`, { name: issue.trigger.name ?? t("unnamedRoutine") });
     }
-  };
-
-  const runName = (run: AgentRun): string => {
-    const routine = run.trigger_id && routineName.get(run.trigger_id);
-    if (routine) return routine;
-    return run.surface === "schedule" ? t("routineRun") : surfaceLabel(run.surface_name, tHistory);
   };
 
   return (
@@ -182,10 +168,13 @@ export function BackgroundWork({
                     data-background-run={run.id}
                   >
                     <span className="min-w-0 flex-1">
-                      <span className="block truncate">{runName(run)}</span>
-                      {(run.found_nothing || run.preview) && (
+                      <span className="block truncate">
+                        {(run.trigger_id && routineName.get(run.trigger_id)) ||
+                          (run.surface === "proactive" ? t("watchRun") : t("routineRun"))}
+                      </span>
+                      {run.preview && (
                         <span className="text-muted-foreground block truncate text-xs">
-                          {run.found_nothing ? tHistory("nothingNew") : run.preview}
+                          {run.preview}
                         </span>
                       )}
                     </span>

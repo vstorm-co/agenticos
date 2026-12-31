@@ -5,7 +5,6 @@ import { useLocale, useTranslations } from "next-intl";
 import { Figure } from "@/components/ui";
 
 import { seriesColor, TRACK_TOKEN } from "@/lib/dashboard/system";
-import { cardRunsHref } from "@/lib/runs/filter-params";
 import { StackedMeter } from "../primitives/stacked-meter";
 import { WidgetFrame } from "../widget-frame";
 import type { DashboardWidgetProps } from "./types";
@@ -17,17 +16,12 @@ import { UsageBody } from "./usage-body";
  * surveillance table. Anonymous widget visitors carry no user and are not
  * counted as people.
  */
-export function ActiveUsersWidget({ title, hint, period, options }: DashboardWidgetProps) {
+export function ActiveUsersWidget({ title, hint, period, seeAll, options }: DashboardWidgetProps) {
   const t = useTranslations("dashboard.widgets.active-users");
   const locale = useLocale();
 
   return (
-    <WidgetFrame
-      title={title}
-      hint={hint}
-      seeAll={cardRunsHref({ period, card: options, filters: { source: "person" } })}
-      options={options}
-    >
+    <WidgetFrame title={title} hint={hint} seeAll={seeAll} options={options}>
       <UsageBody period={period} emptyKey="active-users" options={options}>
         {(usage) => {
           const active = usage.active_users?.active ?? 0;

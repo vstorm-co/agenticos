@@ -14,7 +14,6 @@
  * trace behind in the address bar.
  */
 
-import type { WidgetOptions } from "@/lib/dashboard/layouts";
 import { formatPeriodParam, type Period } from "@/lib/dashboard/period";
 import { ROUTES } from "@/lib/constants";
 import { setUrlParam } from "@/lib/utils";
@@ -27,12 +26,9 @@ import type { RunSource, RunStatus } from "@/types/runs";
 export const PROBLEM_STATUSES: readonly RunStatus[] = ["failed", "budget_exceeded", "loop_stopped"];
 
 export interface RunFilters {
-  status: RunStatus | "all" | "problems" | "partial" | "attention" | "whole";
+  status: RunStatus | "all" | "problems" | "partial" | "whole";
   surface: string;
-  /**
-   * Conversations, the ones a person started themselves, an agent answering evals, a
-   * platform agent at work, or platform work.
-   */
+  /** Conversations, an agent answering evals, or a platform agent at work. */
   source: RunSource | "all";
   rated: "all" | "up" | "down";
   userId: string;
@@ -41,7 +37,7 @@ export interface RunFilters {
   model: string;
   /** Text runs or voice calls (#54). */
   modality: "all" | "text" | "voice";
-  /** Test runs, of an agent or of a workflow step's cases: only them, none of them, or both. */
+  /** Runs from the Builder's test panel: only them, none of them, or both (#2074). */
   test: "all" | "only" | "hide";
 }
 
@@ -80,7 +76,7 @@ const PARAM: Record<keyof RunFilters, string> = {
 const RATINGS = new Set(["up", "down"]);
 const MODALITIES = new Set(["text", "voice"]);
 const TESTS = new Set(["only", "hide"]);
-const SOURCES = new Set(["conversation", "person", "evaluation", "system", "platform_work"]);
+const SOURCES = new Set(["conversation", "evaluation", "system"]);
 
 /** Activity's three tabs, in the order the strip draws them. */
 export const RUNS_TABS = ["runs", "approvals", "rag", "spend"] as const;
@@ -101,16 +97,6 @@ export function parseRunsTab(param: string | null, canDecide: boolean, canView =
   const tab = RUNS_TABS.find((name) => name === param?.trim()) ?? "runs";
   if (tab === "rag" && !canView) return "runs";
   return tab === "approvals" && !canDecide ? "runs" : tab;
-}
-
-/** The ways the Spend tab slices one bill, in the order the switch draws them. */
-export const SPEND_FACETS = ["agent", "provider", "key", "person"] as const;
-
-export type SpendFacet = (typeof SPEND_FACETS)[number];
-
-/** Read `?by=` back; a slice this build does not have opens the tab on its first one. */
-export function parseSpendFacet(param: string | null): SpendFacet {
-  return SPEND_FACETS.find((name) => name === param?.trim()) ?? "agent";
 }
 
 /**
@@ -181,42 +167,19 @@ export function isNarrowed(filters: RunFilters): boolean {
 export function runsHref(options: {
   period?: Period;
   filters?: Partial<RunFilters>;
-  /**
-   * What the card that links here is narrowed to. One about a person counts only the runs
-   * they started themselves, so its link asks for those.
-   */
-  card?: Pick<WidgetOptions, "agentId" | "userId">;
   /** `duration` is the p95 figure's hand-off: the slow runs, slowest first. */
   sort?: "duration";
   agentId?: string;
   /** Which tab to open on. `runs` is the default and is never written. */
   tab?: RunsTab;
-  /** Which slice the Spend tab opens on. `agent` is the default and is never written. */
-  by?: SpendFacet;
-  /** Platform work in the list or out of it, where the caller counted it otherwise than the page. */
-  background?: "show" | "hide";
 }): string {
-  const { agentId = options.card?.agentId, card } = options;
-  const own: Partial<RunFilters> = card?.userId ? { userId: card.userId, source: "person" } : {};
-  const params = new URLSearchParams(runFilterParams({ ...options.filters, ...own }));
+  const params = new URLSearchParams(runFilterParams(options.filters ?? {}));
   if (options.tab && options.tab !== "runs") params.set("tab", options.tab);
-  if (options.by && options.by !== "agent") params.set("by", options.by);
-  if (agentId) params.set("agent", agentId);
+  if (options.agentId) params.set("agent", options.agentId);
   if (options.sort) params.set("sort", options.sort);
-  if (options.background) params.set("background", options.background);
   if (options.period) params.set("period", formatPeriodParam(options.period));
   const query = params.toString();
   return query ? `${ROUTES.RUNS}?${query}` : ROUTES.RUNS;
-}
-
-/**
- * The runs behind a figure on a dashboard card, or nothing on a card about a group:
- * Activity cannot be narrowed to a group, so it would list the whole organization's.
- */
-export function cardRunsHref(
-  options: Parameters<typeof runsHref>[0] & { card: WidgetOptions | undefined },
-): string | undefined {
-  return options.card?.groupId ? undefined : runsHref(options);
 }
 
 /**
@@ -224,8 +187,7 @@ export function cardRunsHref(
  *
  * `problems` is the three stopped statuses. `partial` is the completed runs whose
  * answer is only partial and `whole` the ones that are not - a partial answer is a
- * `completed` run on the wire, so neither is a status the API has. `attention` is the
- * problems and the partial answers together.
+ * `completed` run on the wire, so neither is a status the API has.
  */
 export function runStatusQuery(status: RunFilters["status"]): {
   statuses?: RunStatus[];
@@ -234,54 +196,6 @@ export function runStatusQuery(status: RunFilters["status"]): {
   if (status === "all") return {};
   if (status === "problems") return { statuses: [...PROBLEM_STATUSES] };
   if (status === "partial") return { partial: true };
-  if (status === "attention") return { statuses: [...PROBLEM_STATUSES], partial: true };
   if (status === "whole") return { statuses: ["completed"], partial: false };
   return { statuses: [status] };
-}
-
-/**
- * Surfaces that record platform work beside an agent's own runs: a watch's checks, and
- * `proactive`, which an older link may carry for them, channel replies and the rest.
- */
-const MIXED_SURFACES = new Set(["watch_check", "proactive"]);
-
-/**
- * Whether the run list holds platform work: what the platform does on its own for
- * people, such as its personal looks, memory upkeep and follow-up suggestions, and a
- * watch's checks that found nothing.
- *
- * Left out until somebody asks for it with `?background=show`, or with a filter that
- * holds it. The `platform_work` source and the `follow_ups` surface hold nothing else, so
- * hiding it there would only empty the list. A mixed surface shows all it has, and there
- * `hide` still takes the platform's part away.
- */
-export function showsPlatformWork(
-  background: string | null,
-  { surface, source }: Pick<RunFilters, "surface" | "source">,
-): boolean {
-  if (source === "platform_work" || surface === "follow_ups") return true;
-  return MIXED_SURFACES.has(surface) ? background !== "hide" : background === "show";
-}
-
-/**
- * What `?background=` says for a choice made under these filters.
- *
- * Showing it is written even where the surface shows it anyway, so that the choice still
- * holds once the surface is cleared. Leaving it out is what every other list does unasked.
- */
-export function platformWorkParam(
-  shown: boolean,
-  filters: Pick<RunFilters, "surface" | "source">,
-): "show" | "hide" | null {
-  if (shown) return "show";
-  return showsPlatformWork(null, filters) ? "hide" : null;
-}
-
-/**
- * Whether showing platform work or leaving it out changes this list at all. Not on a
- * surface that never records it, nor on the one that records nothing else, nor under a
- * source: each holds all of it or none.
- */
-export function offersPlatformWork({ surface, source }: RunFilters): boolean {
-  return source === "all" && (surface === "all" || MIXED_SURFACES.has(surface));
 }

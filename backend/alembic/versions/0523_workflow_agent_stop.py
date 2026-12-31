@@ -1,7 +1,7 @@
 """A running workflow agent step can be asked to stop.
 
-Revision ID: 0525_workflow_agent_stop
-Revises: 0524_watch_check_found_nothing
+Revision ID: 0523_workflow_agent_stop
+Revises: 0522_model_member_assertion
 Create Date: 2026-12-30
 
 Expand only: null for every attempt nobody asked to stop, and older code never
@@ -14,8 +14,8 @@ import sqlalchemy as sa
 
 from alembic import op
 
-revision: str = "0525_workflow_agent_stop"
-down_revision: str | None = "0524_watch_check_found_nothing"
+revision: str = "0523_workflow_agent_stop"
+down_revision: str | None = "0522_model_member_assertion"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 

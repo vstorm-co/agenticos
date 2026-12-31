@@ -129,12 +129,6 @@ class WorkspaceSummary(BaseSchema):
             "may not hold agents:view to ask the agent list."
         ),
     )
-    agent_avatar_color: int | None = Field(
-        default=None,
-        description=(
-            "The colour chosen for the agent's generated face; null takes one from the handle."
-        ),
-    )
     conversation_id: UUID | None = None
     conversation_is_mine: bool = Field(
         default=False,
@@ -251,12 +245,6 @@ class FlatFileRead(WorkspaceFileRead):
         description=(
             "Whether the agent has a face to draw. Resolved here because the reader "
             "may not hold agents:view to ask the agent list."
-        ),
-    )
-    agent_avatar_color: int | None = Field(
-        default=None,
-        description=(
-            "The colour chosen for the agent's generated face; null takes one from the handle."
         ),
     )
     access_label: str

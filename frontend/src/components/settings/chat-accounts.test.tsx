@@ -37,7 +37,7 @@ function place(overrides: Partial<LinkedPlace> = {}): LinkedPlace {
     bot_id: "b-1",
     bot_name: "Acme Support",
     host: "mattermost.acme.com",
-    agents: [{ id: "a-1", name: "Support", slug: "support", has_avatar: false, avatar_color: 4 }],
+    agents: [{ id: "a-1", name: "Support", slug: "support", has_avatar: false }],
     ...overrides,
   };
 }
@@ -127,12 +127,9 @@ describe("connected chat accounts", () => {
     // The reason somebody connected the account at all, and the same handles
     // they would type into the chat.
     vi.mocked(listLinkedAccounts).mockResolvedValue([account({ places: [place()] })]);
-    const { container } = render(<ChatAccounts />);
+    render(<ChatAccounts />);
 
     expect(await screen.findByText("@support")).toBeVisible();
-    expect(container.querySelector('[data-agent-avatar="a-1"] g.mo-root path')).toHaveStyle({
-      fill: "var(--avatar-4)",
-    });
   });
 
   it("says so when a bot has nothing this reader can see answering on it", async () => {

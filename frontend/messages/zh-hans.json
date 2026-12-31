@@ -1255,7 +1255,7 @@
     "observationMentioned": "已提及 agent 的线程",
     "observationTimingHint": "@提及会触发立即回答，不受这些间隔影响。计划检查只分析新消息；间隔为空则不会发出模型请求。",
     "observationAllChannels": "此机器人可访问的所有渠道",
-    "observationAuthorityHint": "决策模型没有工具。自动回复使用已发布 agent 的主模型和已绑定的组织 MCP 账户，并遵循其正常的审批规则。个人账户和其他操作类工具需要有人在线程中提及机器人。需要审批的调用不会自动执行。两个模型的成本都会显示在活动中，其中决策模型的成本属于平台工作。",
+    "observationAuthorityHint": "决策模型没有工具。自动回复使用已发布 agent 的主模型和已绑定的组织 MCP 账户，并遵循其正常的审批规则。个人账户和其他操作类工具需要有人在线程中提及机器人。需要审批的调用不会自动执行。两个模型的成本都会显示在活动中。",
     "observationRequired": "选择决定 agent 是否应加入的模型。",
     "observationSaveFailed": "无法保存。你的修改仍保留在此表单中；请重试。",
     "observationSave": "保存参与设置",
@@ -3875,8 +3875,8 @@
         "notRecorded": "未记录",
         "title": "支出",
         "unit": "本周期内",
-        "description": "本周期的成本。对整个组织还显示本自然月累计成本；该数字与账单对账，因此不受周期筛选影响。",
-        "split": "模型 {models}{evals, select, none {} other { · 评估 {evals}}}{improving, select, none {} other { · 改进 {improving}}}{platform, select, none {} other { · 平台工作 {platform}}}{ingestion, select, none {} other { · 索引 {ingestion}}}",
+        "description": "本周期的成本，以及本自然月累计成本。月度数字与账单对账，因此特意不受周期筛选影响。",
+        "split": "模型 {models}{evals, select, none {} other { · 评估 {evals}}}{improving, select, none {} other { · 改进 {improving}}}{ingestion, select, none {} other { · 索引 {ingestion}}}",
         "spentLabel": "已支出 {amount}"
       },
       "surfaces": {
@@ -3896,6 +3896,7 @@
           "telegram": "Telegram",
           "web": "网页聊天",
           "workflow": "工作流",
+          "proactive": "主动触达",
           "table": "表",
           "whatsapp": "WhatsApp",
           "zalo": "Zalo"
@@ -3920,7 +3921,7 @@
       "top-people": {
         "columns": {
           "cost": "成本",
-          "lastUsed": "最近使用",
+          "lastRun": "最近一次 run",
           "person": "人员",
           "runs": "Run"
         },
@@ -3929,8 +3930,6 @@
           "title": "还没有人运行过任何内容"
         },
         "others": "{count, plural, =1 {另有 1 人运行过至少一个 agent} other {另有 # 人运行过至少一个 agent}}",
-        "platformWork": "+{amount} 平台工作",
-        "withoutUse": "{count, plural, =1 {1 人没有使用 agent，但为其完成的工作花费了 {amount}} other {# 人没有使用 agent，但为他们完成的工作花费了 {amount}}}",
         "title": "谁在使用",
         "description": "使用最多的人，按 run 数排序，并附上成本。构建者和运维人员也能看到此列表，不仅限于所有者和管理员。"
       },
@@ -4660,7 +4659,6 @@
     "quietGroup": {
       "title": "{name} 在本周期内没有运行任何内容",
       "body": "{count, plural, =0 {还没有人在其中，请添加成员并向它共享一个 agent。} =1 {它唯一的成员还没有运行过 agent。向该群组共享一个 agent 后，它会出现在成员的聊天中。} other {它的 # 位成员都没有运行过 agent。向该群组共享一个 agent 后，它会出现在成员的聊天中。}}",
-      "cost": "不过，本周期内为该群组完成的工作仍花费了 {amount}。",
       "openGroup": "打开群组",
       "widen": "显示最近 90 天"
     },
@@ -5889,11 +5887,11 @@
       },
       "activity-overview": {
         "title": "查看活动",
-        "body": "每个 run 都会连同成本和结果一起记录，你可以看到 agent 做了什么，并在某个 run 等待决定时介入。每个标签页上的数字汇总该页的内容。"
+        "body": "每个 run 都会连同成本和结果一起记录，你可以看到 agent 做了什么，并在某个 run 等待决定时介入。这些数字是全部活动的汇总。"
       },
       "activity-runs": {
-        "title": "Run 历史",
-        "body": "谁运行了哪个 agent、花了多少成本、如何结束。平台主动为人们做的事和没有新发现的监视检查默认隐藏，需要时可以显示。可以筛选列表，也可以打开某个 run 查看完整对话及其调用的工具。"
+        "title": "所有 run",
+        "body": "完整历史：谁运行了哪个 agent、花了多少成本、如何结束。可以筛选，也可以打开某个 run 查看完整对话及其调用的工具。"
       },
       "activity-spend": {
         "title": "钱花在了哪里",
@@ -6902,7 +6900,7 @@
       },
       "org-proactivity-model": {
         "title": "选择主动式模型",
-        "body": "选择 provider、模型和 vault 密钥，然后添加模型配置。创建配置会立即保存；“保存”会将其应用于夜间建议和 MCP 监视。这些检查独立使用此模型，与 AgenticOS 起始项无关。"
+        "body": "选择 provider、模型和 vault 密钥，然后添加模型配置。创建配置会立即保存；“保存”会将其应用于夜间建议和 MCP 监视。这些检查独立使用此模型，与“活动”中显示的 AgenticOS 起始项无关。"
       },
       "org-proactivity": {
         "title": "主动式",
@@ -9486,7 +9484,6 @@
       "nextRun": "下一个 run",
       "noAccessToRuns": "无权查看 run 活动",
       "noAgentHasSpent": "尚无 agent 产生成本。",
-      "onlyPlatformWorkHasSpent": "除平台工作外，尚无 agent 产生成本。",
       "noInstructionsSent": "此 run 未发送任何指令。",
       "noRequestsRecorded": "此 run 未发起模型请求。",
       "noRunsInWindow": "此时间窗口内没有 run",
@@ -9506,18 +9503,8 @@
       "openTheChatBehind": "打开此 run 所在的聊天",
       "openTheRunItCame": "打开其来源的 run",
       "openTheTraceInLogfire": "在 Logfire 中打开追踪",
-      "peopleNotListed": "{count, plural, =1 {另有 1 人未列出} other {另有 # 人未列出}}",
-      "nothingNew": "没有新发现",
-      "platformWork": "平台工作",
-      "platformWorkHint": "平台工作与成本分开计算。它是平台主动为人们做的事，例如准备夜间建议、整理他们的记忆和推荐后续问题。没有新发现的监视检查也算作平台工作。",
-      "platformWorkInMonth": "agent 名称下方的本月金额包含平台工作，因为它的每月 budget 也计入这部分。",
-      "platformWorkLeftOutCount": "已隐藏平台工作和没有新发现的监视检查：{count, plural, =1 {1 个 run} other {# 个 run}}，{amount}。<toggle>显示</toggle>",
-      "platformWorkLeftOut": "已隐藏平台工作和没有新发现的监视检查。<toggle>显示</toggle>",
-      "platformWorkIncluded": "已显示平台工作和没有新发现的监视检查。<toggle>隐藏</toggle>",
-      "onlyPlatformWork": "这里只有平台工作",
-      "onlyPlatformWorkHint": "此列表不显示平台主动为人们做的事，也不显示没有新发现的监视检查。没有其他符合条件的 run。",
-      "showPlatformWork": "显示平台工作",
-      "overRunsInWindow": "此时间窗口内共 {count, plural, =0 {没有 run} =1 {1 个 run} other {# 个 run}}，不含平台工作。",
+      "othersRanAgents": "{count, plural, =1 {另有 1 人运行过至少一个 agent} other {另有 # 人运行过至少一个 agent}}",
+      "overRunsInWindow": "此时间窗口内共 {count, plural, =0 {没有 run} =1 {1 个 run} other {# 个 run}}。",
       "perPersonDisclosure": "除所有者和管理员外，构建者和运维人员也能看到此列表。",
       "perRun": "每个 run 的成本",
       "perVersionCompleted": "已完成",
@@ -9529,7 +9516,6 @@
       "personFilter": "按人员筛选",
       "previousRun": "上一个 run",
       "problemsOnly": "有问题",
-      "problemsAndPartial": "有问题或部分回答",
       "partialOnly": "部分回答",
       "wholeOnly": "完整完成",
       "providerColumn": "Provider",
@@ -9581,7 +9567,7 @@
       "spend": "支出",
       "spendCouldNotBeRead": "无法读取支出",
       "spendFacet": "支出分组依据",
-      "organizationSpendIncludes": "包含平台工作、索引和工作流的费用。",
+      "organizationSpendIncludes": "包含索引和工作流的费用。",
       "retainedMonthlySpend": "包含已删除 run 在整月范围内的 {amount}。所选时间段的实际费用可能更低。",
       "spendWindow": "支出",
       "started": "开始时间",
@@ -9626,7 +9612,7 @@
       "version": "版本",
       "versionFilter": "按版本筛选",
       "versionStripCouldNot": "无法读取各版本汇总",
-      "versionsCaption": "所选时间段，不含评估、平台工作和渠道中的自动回复，因此某个版本显示的 run 可能少于下表。“已完成”统计所有状态，不排除任何项，因此与仪表盘“结果”环形图的读数一致。Run 包含此版本作为被委派方所执行的部分。",
+      "versionsCaption": "最近 30 天，因此某个版本显示的 run 可能少于下表中的完整历史。“已完成”统计所有状态，不排除任何项，因此与仪表盘“结果”环形图的读数一致。Run 包含此版本作为被委派方所执行的部分。",
       "versionsTitle": "按版本",
       "whatWentIn": "输入内容",
       "whatYourAgentsDid2": "agent 做了什么、花了多少成本，以及哪些在等待人工处理。",
@@ -9650,7 +9636,7 @@
       "anAgent": "某个 agent",
       "decidedSection": "已处理",
       "waitingSection": "等你处理",
-      "share": "占比",
+      "share": "分享",
       "monthAgainstCap": "本月 {spent} / {cap}",
       "spendOverTime": "支出趋势",
       "actionInService": "{service}：{action}",
@@ -9690,8 +9676,7 @@
       "stepApprovalLength": "{count, number} / {max, number} 个字符",
       "stepApprovalNotYours": "只有此步骤指定的人可以决定。",
       "stepApprovalEdited": "已编辑",
-      "surfaceWatchCheck": "监视检查",
-      "surfaceChannelReply": "渠道回复",
+      "surfaceProactive": "主动",
       "surfaceTable": "表",
       "standaloneRequest": "模型请求",
       "standaloneResponse": "模型响应",
@@ -9707,8 +9692,7 @@
       "grading": "评审：{input}",
       "sourceFilter": "按来源筛选",
       "anySource": "任意来源",
-      "sourceConversations": "Agent 工作",
-      "sourcePerson": "由人启动",
+      "sourceConversations": "对话",
       "sourceEvaluation": "改进与评估",
       "sourceSystem": "系统 agent",
       "source": {
@@ -10054,7 +10038,7 @@
       "prefContentReported": "被举报的消息",
       "prefContentReportedTrigger": "成员将某条消息举报为不当内容。发送给管理成员的人。",
       "prefTableCellsReview": "待审核的单元格",
-      "prefTableCellsReviewTrigger": "agent 填充表的某一列时，对部分单元格不确定，或无法填充这些单元格。每列每天最多发送一次，发给其更改或“开始”操作触发此次填充的成员。",
+      "prefTableCellsReviewTrigger": "agent 填充表的某一列时，对部分单元格不确定。每列每天最多发送一次，发给其更改或“开始”操作触发此次填充的成员。",
       "prefMemoryDeadlineChange": "记忆截止日期变更",
       "prefMemoryDeadlineChangeTrigger": "你能阅读的共享承诺更改了截止日期、被取消或需要审核。"
     },
@@ -32676,6 +32660,7 @@
     "recentEmpty": "尚无自动运行的内容",
     "recentEmptyHint": "此 agent 的例行任务和监视产生的 run 会显示在这里。",
     "routineRun": "例行任务 run",
+    "watchRun": "监视检查",
     "issue": {
       "routineStopped": "{name} 因反复失败而自行停止",
       "routineSetup": "{name} 需要先设置才能运行",

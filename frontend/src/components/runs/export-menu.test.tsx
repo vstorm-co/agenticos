@@ -20,10 +20,7 @@ import { toast } from "sonner";
 
 vi.mock("@/hooks", () => ({ usePermissions: vi.fn() }));
 vi.mock("@/lib/api-client", () => ({ apiClient: { raw: vi.fn() } }));
-vi.mock("@/lib/file-access", async (original) => ({
-  ...(await original<typeof import("@/lib/file-access")>()),
-  saveBlob: vi.fn(),
-}));
+vi.mock("@/lib/file-access", () => ({ saveBlob: vi.fn() }));
 vi.mock("sonner", () => ({ toast: { error: vi.fn() } }));
 
 function grant(...permissions: string[]) {
@@ -76,7 +73,7 @@ describe("the export control's permission gate", () => {
 describe("the download it makes", () => {
   it("sends the current filters and the page's window, and saves the file", async () => {
     grant("runs:view");
-    respondWith("attachment; filename*=UTF-8''runs_export_20260810_120000.csv");
+    respondWith('attachment; filename="runs_export_20260810_120000.csv"');
 
     render(
       <ExportMenu {...RUNS_PROPS} params={{ agent_id: "a-1", include_delegations: "true" }} />,

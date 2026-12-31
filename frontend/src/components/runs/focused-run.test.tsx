@@ -24,8 +24,7 @@ import type { AgentRun } from "@/types/runs";
  * friction this view exists to remove.
  */
 
-const card = vi.hoisted(() => ({ data: undefined as object | undefined }));
-vi.mock("@/hooks/use-agent-card", () => ({ useAgentCard: () => card }));
+vi.mock("@/hooks/use-agent-card", () => ({ useAgentCard: () => ({ data: undefined }) }));
 
 const useRunMock = vi.fn();
 const prefetched = vi.fn();
@@ -60,7 +59,6 @@ function run(overrides: Partial<AgentRun> = {}): AgentRun {
     agent_version_id: null,
     user_id: null,
     surface: "web",
-    surface_name: overrides.surface ?? "web",
     status: "completed",
     model_label: "claude-sonnet-4-5",
     provider: "anthropic",
@@ -104,23 +102,10 @@ function renderRun(runId = "run-2", onFocusRun = vi.fn()) {
 
 beforeEach(() => {
   useRunMock.mockReset();
-  card.data = undefined;
   prefetched.mockReset();
   datasets.runnable = false;
   useResumeRunMock.mockReset();
   useResumeRunMock.mockReturnValue({ mutate: vi.fn(), isPending: false });
-});
-
-describe("the agent of an open run", () => {
-  it("is drawn in the colour chosen for it", () => {
-    card.data = { name: "Support", slug: "support", has_avatar: false, avatar_color: 4 };
-    serve({ run: run() });
-    renderRun();
-
-    expect(document.querySelector('[data-agent-avatar="agent-1"] g.mo-root path')).toHaveStyle({
-      fill: "var(--avatar-4)",
-    });
-  });
 });
 
 describe("stepping to a neighbour", () => {
@@ -493,18 +478,6 @@ describe("the header a run opens on", () => {
     expect(onFocusRun).toHaveBeenCalledWith("run-0");
   });
 
-  it("says of a watch's check that it found nothing, and of no other run", () => {
-    serve({ run: run({ surface: "proactive", surface_name: "watch_check", found_nothing: true }) });
-    renderRun();
-    expect(screen.getByText("Watch check")).toBeVisible();
-    expect(screen.getByText("Nothing new")).toBeVisible();
-
-    cleanup();
-    serve({ run: run() });
-    renderRun();
-    expect(screen.queryByText("Nothing new")).toBeNull();
-  });
-
   it("says what it does not know rather than inventing it", () => {
     // A run with no model resolved and no start recorded: a dash for the model,
     // no age, and a cost marked as partial.
@@ -514,7 +487,7 @@ describe("the header a run opens on", () => {
     renderRun();
 
     expect(screen.getAllByText("-").length).toBeGreaterThan(0);
-    expect(screen.getByRole("button", { name: /no price/i })).toHaveTextContent("+");
+    expect(screen.getByTitle(/no price/i)).toHaveTextContent("+");
     expect(screen.queryByText(/ago$/)).toBeNull();
   });
 });

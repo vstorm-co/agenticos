@@ -42,13 +42,7 @@ export function MyAgentsWidget({ title, hint, period, seeAll, options }: Dashboa
     .slice(0, 6);
 
   return (
-    <WidgetFrame
-      title={title}
-      hint={hint}
-      seeAll={seeAll}
-      options={options}
-      isStale={policy.showRunCounts && usage.isStale}
-    >
+    <WidgetFrame title={title} hint={hint} seeAll={seeAll} options={options}>
       {isLoading ? (
         <WidgetSkeleton />
       ) : error ? (

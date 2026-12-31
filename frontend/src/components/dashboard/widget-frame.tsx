@@ -9,7 +9,6 @@ import { Card, Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui";
 import type { WidgetOptions } from "@/lib/dashboard/layouts";
 import { SCROLL_FADE_Y, useScrollFade } from "@/components/ui/scroll-fade";
 import { CARD_SURFACE } from "@/lib/dashboard/system";
-import { heldFigures } from "@/lib/query-freshness";
 import { cn } from "@/lib/utils";
 import { WidgetOptionChips } from "./widget-option-chips";
 
@@ -35,8 +34,6 @@ interface WidgetFrameProps {
   seeAll?: string;
   /** The corner link's words when the page it opens has a name worth saying ("Inbox"). */
   seeAllLabel?: string;
-  /** The body still draws the last period's answer while the next one loads. */
-  isStale?: boolean;
   className?: string;
   children: ReactNode;
 }
@@ -62,7 +59,6 @@ export function WidgetFrame({
   seeAll,
   seeAllLabel,
   options,
-  isStale = false,
   className,
   surface = "card",
   children,
@@ -115,13 +111,10 @@ export function WidgetFrame({
           otherwise be silently cut off at the border with nothing to say so. */}
       <div
         ref={body}
-        {...heldFigures(
-          isStale,
-          cn(
-            "flex min-h-0 flex-1 flex-col overflow-y-auto px-5 pt-4 pb-5",
-            surface === "plain" && "px-0 pb-0",
-            SCROLL_FADE_Y,
-          ),
+        className={cn(
+          "flex min-h-0 flex-1 flex-col overflow-y-auto px-5 pt-4 pb-5",
+          surface === "plain" && "px-0 pb-0",
+          SCROLL_FADE_Y,
         )}
       >
         {children}

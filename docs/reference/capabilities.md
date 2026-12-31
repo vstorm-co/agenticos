@@ -2703,8 +2703,10 @@ remote agent that cannot be reached answers with that, and the run goes on.
 
 The budget is checked before every call. What a call costs is the remote vendor's
 to price and nothing publishes it, so each call is booked unpriced and the run's
-cost says it is partial. Every request goes through the deployment's address
-checks, so a card or an endpoint cannot point the platform at its own network.
+cost says it is partial. That unpriced entry does not refuse the parent's next
+priced request under a dollar cap. Every request goes through the deployment's
+address checks, so a card or an endpoint cannot point the platform at its own
+network.
 Publishing refuses a reference to a registration that does not exist, and a run
 whose registration was removed since fails naming it.
 
@@ -3740,11 +3742,9 @@ is limited to 15 seconds, two requests at most and 512 output tokens. There is
 no automatic retry. Suggestions may be lost on shutdown or connection loss;
 they never replace the answer with an error.
 
-The auxiliary run is
-[platform work](../governance.md#what-the-dashboards-aggregates-show): Activity leaves
-it out until you choose **Show them** above its list, or the **Follow-ups** surface. It
-keeps the source conversation’s read permissions and contributes to that conversation’s
-total cost, without marking it as busy or replacing its latest foreground run.
+Activity labels the auxiliary run **Follow-ups**. It keeps the source
+conversation’s read permissions and contributes to that conversation’s total
+cost, without marking it as busy or replacing its latest foreground run.
 
 `suggest_next_steps` remains the recorded identity of generated buttons, for
 history and existing spec overrides; it is not a callable tool of the main model.

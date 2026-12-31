@@ -49,7 +49,7 @@ or a resolved row.
 """
 
 import json
-from dataclasses import fields, replace
+from dataclasses import replace
 from datetime import UTC, datetime
 from typing import TYPE_CHECKING
 from uuid import UUID
@@ -107,8 +107,6 @@ _RUNS_HEADER = [
     "ended_at",
     "error",
     "partial_reason",
-    "surface_name",
-    "found_nothing",
 ]
 
 _APPROVALS_HEADER = [
@@ -140,9 +138,6 @@ _SPEND_HEADER = [
     "cost_usd",
     "run_count",
     "partial_run_count",
-    "background_usd",
-    "background_run_count",
-    "background_partial_run_count",
 ]
 
 
@@ -185,9 +180,7 @@ class RunExportService:
         organization scope as the list route, so the file is *what is on screen*
         rather than a second query with its own semantics. The date range in
         `filters` is mandatory here where it is optional there, and the caller's
-        `user_id` is overwritten with their own when the `Scope.OWN` floor binds. With
-        `include_background=False` the file's name says so, because its costs then add
-        up to less than the bill.
+        `user_id` is overwritten with their own when the `Scope.OWN` floor binds.
         """
         require_range(filters.started_from, filters.started_to)
         floor = self._own_floor(ctx)
@@ -222,8 +215,9 @@ class RunExportService:
                 "filters": _applied_run_filters(agent_id, parent_run_id, applied),
             },
         )
-        kind = "runs" if applied.include_background else "runs_without_platform_work"
-        return ExportResult(content=content, filename=stamp(kind, now, "csv"), row_count=len(items))
+        return ExportResult(
+            content=content, filename=stamp("runs", now, "csv"), row_count=len(items)
+        )
 
     async def export_approvals(
         self,
@@ -283,9 +277,8 @@ class RunExportService:
         """The per-agent spend breakdown as CSV, over the window the tab shows.
 
         One row per agent, the Spend tab's main table: its window share (top-level
-        runs only, so the column sums to the bill), the runs behind it, how many
-        could not be priced, and how much of each was platform work - which is inside
-        them, not beside them. The tab's month-to-date and cap columns are left off,
+        runs only, so the column sums to the bill), the runs behind it and how many
+        could not be priced. The tab's month-to-date and cap columns are left off,
         so every dollar column in the file shares one time base - the window it was
         asked for. The `Scope.OWN` floor pins the sums to the caller's own runs when
         it binds.
@@ -356,8 +349,6 @@ def _run_row(run: AgentRun) -> list[object]:
         run.ended_at,
         recorded_failure(run.status, run.error),
         run.partial_reason,
-        run.surface_name,
-        run.found_nothing,
     ]
 
 
@@ -402,9 +393,6 @@ def _spend_row(row: AgentSpendRow) -> list[object]:
         row.cost_usd,
         row.run_count,
         row.partial_run_count,
-        row.background_usd,
-        row.background_run_count,
-        row.background_partial_run_count,
     ]
 
 
@@ -425,13 +413,21 @@ def _applied_run_filters(
 
     Names, not values: the audit trail records that the export was narrowed by
     `status` and `surface`, not what to - the same rule an audit of an update
-    records the fields touched rather than the body submitted. The window is not
-    among them, because the entry gives its dates.
+    records the fields touched rather than the body submitted.
     """
-    named = {"agent_id": agent_id is not None, "parent_run_id": parent_run_id is not None}
-    for field in fields(filters):
-        if field.name not in ("started_from", "started_to"):
-            named[field.name] = getattr(filters, field.name) != field.default
+    named = {
+        "agent_id": agent_id is not None,
+        "parent_run_id": parent_run_id is not None,
+        "statuses": bool(filters.statuses),
+        "partial": filters.partial is not None,
+        "surface": filters.surface is not None,
+        "user_id": filters.user_id is not None,
+        "environment_id": filters.environment_id is not None,
+        "exposure_id": filters.exposure_id is not None,
+        "agent_version_id": filters.agent_version_id is not None,
+        "rated": filters.rated is not None,
+        "modality": filters.modality is not None,
+    }
     return sorted(name for name, present in named.items() if present)
 
 

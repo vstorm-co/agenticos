@@ -1,5 +1,5 @@
 ---
-source_sha: "3594d225cc66"
+source_sha: "b4158d96e48d"
 ---
 
 # Governance { #governance }
@@ -257,7 +257,11 @@ zaksięgowane dotąd w runie.
 Przeglądarka przegląda jedną stronę naraz i sprawdza każdy krok, zanim go wyśle.
 Zdalny agent A2A i agent programistyczny na własnym komputerze osoby płacą z
 własnych kont, nie z runu: księgują wpis bez ceny, który oznacza koszt runu jako
-dolną granicę, i nie wydają niczego, co liczy limit.
+dolną granicę, i nie wydają niczego, co liczy limit. Taki wpis nie
+blokuje następnego wycenionego żądania agenta: to żądanie nadal można sprawdzić
+względem wydatków, które limit liczy. Lokalny agent działający na kluczu z vaulta
+organizacji już się liczy: nikt nie wie, ile kosztował, więc następne żądanie pod
+limitem w dolarach zostaje odrzucone.
 
 Bramka jest twardym stopem dla runa, który _widzi_ wydatki, a własny koszt runa
 ląduje w jego wierszu dopiero wtedy, gdy run się kończy.
@@ -599,9 +603,9 @@ wersja jest wersją minimalną.
 
 **Okienkowa liczba na dashboardzie też to niesie.** `GET /stats/usage` odpowiada
 blokiem `cost` dla dowolnego okresu wybranego filtrem, a ten blok to runy _plus_
-ingestia — ta sama arytmetyka, którą mierzy się limit miesięczny — z
-[częściami](#what-the-dashboards-aggregates-show) obok, żeby czytelnik widział,
-gdzie poszły pieniądze, bez odejmowania. Do 0.0.152 raportował samą połowę modelową, co stawiało na jednej
+ingestia — ta sama arytmetyka, którą mierzy się limit miesięczny — z `model_usd`
+i `ingestion_usd` obok, żeby czytelnik widział, gdzie poszły pieniądze, bez
+odejmowania. Do 0.0.152 raportował samą połowę modelową, co stawiało na jednej
 karcie dwie różne definicje kosztu: nagłówek poruszał się z filtrem okresu i
 liczył runy, podczas gdy linia od początku miesiąca pod nim liczyła cały
 rachunek, i nic nie mówiło, że odpowiadają one na różne pytania. Na wdrożeniu,
@@ -614,8 +618,8 @@ byłoby wymyślaniem jej wydatków.
 
 **Każde zapytanie musi powiedzieć, na które z dwóch pytań odpowiada**, a domyślna
 jest pierwsza kolumna. Liczba od początku miesiąca i stojący za nią rozkład per
-agent wyłączają wiersze dzieci, więc żaden run nie jest liczony dwa razy — a e-mail
-organizacji o użyciu raportuje cały rachunek za swój okres, a nie sumę jednego z nich.
+agent wyłączają wiersze dzieci, więc sumują się do sumy wypisanej nad nimi — a
+e-mail organizacji o użyciu raportuje tę samą sumę, a nie sumę jednego z nich.
 Włączają je tylko pytania zadane _o jednego agenta_. Trzy z tych pięciu zapytań
 trafiły na produkcję bez tego rozróżnienia i każde raportowało $1,40 za $1,00
 pracy; jeśli dochodzi nowe, domyślne jest to bezpieczne.
@@ -668,13 +672,13 @@ uruchomienie niesie [rolę systemową](#system-agents), która wykonała pracę.
 Osobny model proaktywności i limity wybierasz w **Organizacje → Członkowie →
 Proaktywność**.
 
-Aktywność pomija te runy, dopóki nie wybierzesz **Pokaż je** nad jej listą albo **Praca
-platformy** w filtrze **Pochodzenie**. Każdy z nich pokazuje swoje żądania do modelu i ich koszty
-oraz zapisaną wymianę, łącznie z wynikami narzędzi i końcową strukturalną odpowiedzią.
-Nieudane sprawdzenia zachowują wymianę dostępną sprzed błędu. Te zapisy wymagają
-`runs:view`, jak inne zapisy Aktywności, i nie tworzą rozmów w Czacie. Starsze
-uruchomienia nie odzyskają wymian, które nigdy nie zostały zapisane; zapisy zbyt duże
-wyraźnie mówią, że zostały przycięte.
+Aktywność pokazuje ikonę i filtr **Proaktywne**, żądania do
+modelu i ich koszty oraz zapisaną wymianę, łącznie z wynikami narzędzi i
+końcową strukturalną odpowiedzią. Nieudane sprawdzenia zachowują wymianę
+dostępną sprzed błędu. Te zapisy wymagają `runs:view`, jak inne zapisy
+Aktywności, i nie tworzą rozmów w Czacie. Starsze uruchomienia nie odzyskają
+wymian, które nigdy nie zostały zapisane; zapisy zbyt duże wyraźnie mówią, że
+zostały przycięte.
 
 Pole modelu korzysta z tego samego wyboru dostawcy, modelu i klucza z sejfu co
 Builder agenta. Uprawnienie `models:manage` pozwala utworzyć tam profil
@@ -693,8 +697,8 @@ które oferuje jej pusty czat ([Konsola](console.md#chat)).
 Każde to jedno
 wywołanie modelu, na modelu wybranym przez organizację przy włączaniu (nie ma
 domyślnego: `proactive_model_profile_id` jest wymagany), zapisane w historii
-runów jako **Praca platformy** i liczone do budżetu organizacji jak każdy inny run.
-Osoba może wyłączyć to dla siebie w **Ustawienia → Asystent**.
+runów jako run z powierzchni **proactive** i liczone do budżetu organizacji jak
+każde inne. Osoba może wyłączyć to dla siebie w **Ustawienia → Asystent**.
 
 Każde żądanie do modelu w takim runie - pierwsze i każda ponowna próba - jest
 sprawdzane względem limitu wydatków na proaktywność danej osoby, miesięcznego
@@ -750,10 +754,7 @@ zapisany, bez redakcji
 
 Ponadto runy z własnej inicjatywy każdej osoby w miesiącu kalendarzowym ogranicza
 **limit pracy z własnej inicjatywy** organizacji - domyślnie 1 $, ustawiany na tej
-samej karcie (`proactive_limit_usd`). Wliczają się do niego nocny przegląd i własne
-obserwacje tej osoby. Nie wliczają się
-[automatyczne odpowiedzi agenta na kanale](channels.md#automatic-channel-participation):
-ograniczają je budżet tego agenta i budżet organizacji. Osoba, u której nic nowego się nie
+samej karcie (`proactive_limit_usd`). Osoba, u której nic nowego się nie
 wydarzyło, nic nie kosztuje: zadanie woła model tylko wtedy, gdy jest co czytać.
 
 **Obserwacje** wykonuje wybrany przez osobę opublikowany agent, tym samym
@@ -775,13 +776,8 @@ Kolejna publikacja może zawęzić dostęp, ale nie dodaje kont, narzędzi ani �
 **Zatwierdź ponownie obecne źródła** jawnie odświeża zgodę. Zmiana konta głównego
 nie podmienia konta zatwierdzonego dla obserwacji.
 
-Każdy przegląd jest zwykłym runem, przypisanym rzeczywistemu agentowi i wersji,
-a historia runów nazywa go **Sprawdzenie obserwacji**. Sprawdzenie, które nic nie
-znalazło, ma tam oznaczenie **Nic nowego** i należy do
-[pracy platformy](#what-the-dashboards-aggregates-show): nie liczy się jako użycie, ale
-kosztuje i wlicza się do tych samych budżetów i limitów.
-
-Narzędzia źródła muszą mieć `readOnlyHint`, a odczyt, przed
+Każdy przegląd jest zwykłym runem **proactive**, przypisanym rzeczywistemu
+agentowi i wersji. Narzędzia źródła muszą mieć `readOnlyHint`, a odczyt, przed
 którym pyta powiązanie MCP agenta, zostaje pominięty w przeglądzie. Obserwacja dopuszcza
 zatwierdzone konto, wiedzę/kontekst, guardrails, planowanie i przypomnienia
 systemowe; nie udostępnia sieci, sandboxa, wykonywalnych skills, zapisu pamięci
@@ -1107,9 +1103,8 @@ agent_, wraz z pracą delegatów:
 | Pytanie | Odpowiedź |
 | --- | --- |
 | `GET /runs` | Runy, które ktoś uruchomił. `parent_run_id IS NULL` |
-| `GET /runs?agent_id=<id>&include_delegations=true` | Własna historia jednego agenta razem z runami delegowanymi, bo wiersze delegata to jedyny zapis tego, co on sam zrobił. O to pyta `?agent=` na stronie **Aktywność** (Activity), z `include_background=false`, dopóki praca platformy nie jest pokazana |
+| `GET /runs?agent_id=<id>&include_delegations=true` | Własna historia jednego agenta. O to pytają panel Recent runs w Builderze i `?agent=` na stronie **Aktywność** (Activity), bo wiersze delegata to jedyny zapis tego, co on sam zrobił |
 | `GET /runs?parent_run_id=<id>` | Co ten run zdelegował — zapytanie, dla którego istnieje `agent_runs_parent_run_id_idx`. Ma pierwszeństwo przed `include_delegations` |
-| `GET /runs?include_background=false` | Ta sama lista bez [pracy platformy](#what-the-dashboards-aggregates-show). Run, który czeka na decyzję człowieka, jest na niej zawsze. `background_left_out` podaje liczbę pominiętych runów, ich koszt i to, ilu z nich nie dało się w pełni wycenić. Bez tego parametru lista je zawiera, a pole ma wartość null |
 | `GET /runs/<id>` | Jeden run, zdelegowany albo nie. Tu ląduje link z transkryptu |
 | `GET /runs/<id>/transcript` | Tury tego runa, po kolei — to, co widok szczegółów runa rysuje jako kroki. Autoryzowane, nie posiadane (niżej) |
 
@@ -1173,64 +1168,12 @@ osoba. Poza kosztem zdelegowany wiersz _kopiuje_ `user_id` i `surface` swojego
 rodzica, więc policzenie go dodatkowo wymyśliłoby drugą osobę i drugie wejście na
 kanał, z którego ktoś skorzystał raz.
 
-**Run się liczy, gdy pracował agent, niezależnie od tego, kto go uruchomił.** To czat,
-wywołanie API albo wiadomość na kanale, ale też rutyna, obserwacja, kolumna tabeli,
-krok workflow i automatyczna odpowiedź agenta na kanale. Dwa rodzaje runów nie
-wchodzą do liczby runów, opóźnień ani osób:
-
-- **Ewaluacje** mierzą agenta, a uruchomienie kroku workflow na jego przypadkach mierzy
-  ten krok.
-- **Praca platformy** obejmuje to, co platforma robi dla ludzi bez pytania: przygotowuje
-  nocne sugestie, porządkuje ich pamięć, podpowiada kolejne pytania i decyduje, czy kanał
-  oczekuje odpowiedzi. Należy do niej też sprawdzenie [obserwacji](#proactive-work), które
-  nic nie znalazło.
-
-Sprawdzenie nic nie znalazło, gdy odczytało swoje źródło, odpowiedziało w całości i nie
-zapisało nowego znaleziska. Sprawdzenie, które się nie udało, odpowiedziało tylko w
-części, nie mogło dostarczyć raportu albo zostawiło krok człowiekowi, pozostaje pracą
-agenta. Tak samo każde sprawdzenie obserwacji, która raportuje za każdym razem.
-Sprawdzenia sprzed tego rozróżnienia nie mają oznaczenia. Liczą się jako praca agenta,
-poza tymi, które działały na wersjach od 1.15 do 1.49: te liczą się jako praca platformy.
-
-Jedno i drugie nadal kosztuje, więc `cost` nazywa każdą część: `model_usd` to praca
-agentów, dalej `eval_usd`, `authoring_usd`, `background_usd` za pracę platformy i
-`ingestion_usd`. Razem dają `period_usd`. `previous_period_usd` to ta sama suma dla
-poprzedniego okna.
-
-**Agenta też ocenia się po jego własnej pracy.** Praca platformy nie zmienia ani jego
-statusu w pasku bocznym czatu, ani tego, kiedy był ostatnio aktywny. Sprawdzenie
-obserwacji jest tam jednak widoczne, dopóki trwa, bo dopiero po jego zakończeniu wiadomo,
-czy coś znalazło. Błąd w pracy platformy nie oznacza agenta jako wymagającego uwagi, a
-[Popraw](authoring.md#what-it-reads) go nie czyta. Pomijają ją też szacunki liczone z
-ostatnich runów agenta. Jedyny wyjątek to run, który czeka na decyzję człowieka: widać go
-zawsze, niezależnie od tego, co go uruchomiło.
-
-**Osoba jest aktywna, gdy sama użyła agenta**: w czacie, wiadomością na kanale,
-wywołaniem API albo uruchamiając workflow. Rutyna, obserwacja, kolumna tabeli i
-workflow uruchomiony przez wyzwalacz działają w imieniu właściciela pod jego
-nieobecność. Zwiększają jego `cost_usd`, ale nie `active_users`, jego `runs` ani
-`last_run_at`. Workflow wywołany przez inny workflow nie liczy się jako uruchomiony
-przez człowieka. Tak samo run, który jeden agent zlecił drugiemu, i starszy run workflow,
-którego historia była już usunięta, gdy to rozróżnienie powstało. `GET /runs?source=person`
-zwraca dokładnie te runy, które się liczą, więc karta o jednej osobie otwiera runy, które
-policzyła.
-
-`?group_by=user` podaje też `background_usd` każdej osoby, które tutaj dolicza się do jej
-`cost_usd`. Kto kosztował, a sam nie użył agenta, jest na końcu, z `runs: 0` i bez
-`last_run_at`. `people_without_use` mówi, ilu ich jest w całym oknie i ile kosztowali,
-niezależnie od liczby zamówionych wierszy. `?user_id=` zawęża złożoną odpowiedź tak
-samo: liczby pokazują to, co ta osoba zrobiła sama, a koszty wszystko, co agenci zrobili
-w jej imieniu. Dzień może więc mieć koszt i zero runów.
-
 Dwa agregaty biorą drugą stronę i oba są pytaniami o jednego agenta:
 
 | Pytanie | Wiersze dzieci |
 | --- | --- |
-| `by_agent` — karta adopcji | **włączone**, poza kartą o jednej osobie, bo to nie ona je uruchomiła. Bez nich agent, który działa czterysta razy dziennie jako czyjś delegat, nie ma żadnego wiersza, a karta wymienia opublikowanego agenta bez wiersza wśród bezczynnych. Jej słupki mogą więc przekraczać sumę runów obok nich; nic ich nie sumuje |
+| `by_agent` — karta adopcji | **włączone.** Bez nich agent, który działa czterysta razy dziennie jako czyjś delegat, nie ma żadnego wiersza, a karta nazywa każdego opublikowanego agenta bez wiersza zapomnianym i proponuje jego zarchiwizowanie. Jej słupki mogą więc przekraczać sumę runów obok nich; nic ich nie sumuje |
 | `?group_by=version` — karta porównania wersji | **włączone.** Specjalista, który wykonuje się wyłącznie jako delegat, inaczej nie miałby czego porównywać między swoimi wersjami |
-
-Agenta z `agents_on_duty` karta nigdy nie wymienia wśród bezczynnych: działa na nim czyjaś
-włączona obserwacja albo jest to **AgenticOS**, pod którym platforma zapisuje własną pracę.
 
 Niezmiennik, który przeżywa w obu wariantach: segmenty pierścienia wyników dalej
 sumują się do `total_runs`, a jego segment `awaiting_approval` dalej liczy te
@@ -1254,7 +1197,7 @@ i zagnieżdżanie należy do niego, a nie do jednej szytej na miarę tabeli run�
 
 ### Co pokazuje ekran kosztów { #what-the-cost-screen-shows }
 
-Kwota w zakładce **Wydatki** (Spend) pochodzi z pola `window_cost_usd` dla wybranego okresu. Obejmuje uruchomienia agentów, indeksowanie, bezpośrednie koszty workflow oraz koszty zachowane po usunięciu uruchomień. Średnia i zestawienia szczegółowe dotyczą tylko uruchomień agentów, a średnia pomija też [pracę platformy](#what-the-dashboards-aggregates-show). Suma już uwzględnia podsumowania rozliczone w tych uruchomieniach.
+Kwota w zakładce **Koszty** pochodzi z pola `window_cost_usd` dla wybranego okresu. Obejmuje uruchomienia agentów, indeksowanie, bezpośrednie koszty workflow oraz koszty zachowane po usunięciu uruchomień. Średnia i zestawienia szczegółowe dotyczą tylko uruchomień agentów. Suma już uwzględnia podsumowania rozliczone w tych uruchomieniach.
 
 Pole `window_retained_usd` podaje koszt usuniętych uruchomień. Po usunięciu pozostają tylko sumy miesięczne. Dla niepełnych miesięcy widok Aktywność oznacza wynik symbolem ≈ i pokazuje, jaka część pochodzi z sum miesięcznych. Faktyczny koszt może być niższy.
 
@@ -1275,22 +1218,13 @@ limit per agent mierzony względem niej. Miesięczny pułap porównany z kroczą
 siedmioma dniami czyta się jako wykorzystany w 20% w dniu, w którym limit został
 faktycznie osiągnięty.
 
-Każdy wiersz per agent niesie **trzy liczby kosztu pod trzema różnymi nazwami**,
+Każdy wiersz per agent niesie **dwie liczby kosztu pod dwiema różnymi nazwami**,
 co jest regułą tej strony na całej jej długości:
 
 |  |  |
 | --- | --- |
-| `cost_usd` | Ile kosztowały jego runy w oknie, razem z pracą platformy, **wyłącznie runy najwyższego poziomu** |
-| `background_usd` | Ta część `cost_usd`, która była pracą platformy. Mieści się w `cost_usd`, nie dolicza się do niego |
-| `month_to_date_usd` | Jego **własny** miesiąc kalendarzowy, ze zdelegowanymi wierszami i pracą platformy **włącznie** — wydatki, na które `monthly_cap_usd` jest limitem. Nie sumuje się do miesiąca organizacji i nie jest rysowany, jakby się sumował |
-
-**Według agenta** (By agent) w zakładce **Wydatki** (Spend) pokazuje obie części
-`cost_usd` obok siebie. **Runy** (Runs), **Udział** (Share) i **Koszt** (Cost) to własne
-runy agenta, a **Praca platformy** (Platform work) ma osobną kolumnę. **Koszt na run**
-(Cost per run) i **Wydaje najwięcej** (Spending the most) też pomijają pracę platformy.
-API podaje pełne liczby i mówi, ile z każdej było pracą platformy: `background_usd` z
-`cost_usd`, `background_run_count` z `run_count` i `background_partial_run_count` z
-`partial_run_count`.
+| `cost_usd` | Jego udział w oknie, **wyłącznie runy najwyższego poziomu** |
+| `month_to_date_usd` | Jego **własny** miesiąc kalendarzowy, ze zdelegowanymi wierszami **włącznie** — wydatki, na które `monthly_cap_usd` jest limitem. Nie sumuje się do miesiąca organizacji i nie jest rysowany, jakby się sumował |
 
 `partial_run_count` mówi, ile z tego wszystkiego jest faktem: ilu **runów
 najwyższego poziomu** w oknie nie dało się w pełni wycenić, więc koszt jest dolną
@@ -1334,9 +1268,9 @@ reszta zakładki, a nie własną kroczącą wartość domyślną.
 
 **Kiedy wydano** to słupek na każdy dzień UTC w tym samym oknie, z `by_day` —
 własny koszt każdego runa, więc dni sumują się do tego samego rachunku, który dzielą
-zestawienia. Dzień bez runów jest rysowany jako zero, a nie pomijany. By agent, By
-provider i By key pokazują udział wiersza w sumie kolumny **Koszt** (Cost), a agent z
-miesięcznym limitem pokazuje miesiąc na tle tego limitu.
+zestawienia. Dzień bez runów jest rysowany jako zero, a nie pomijany. Każde zestawienie
+pokazuje udział wiersza w swojej sumie, a agent z miesięcznym limitem pokazuje miesiąc
+na tle tego limitu.
 
 Nazywanie ludzi z organizacji to ta sama decyzja, którą podejmuje karta na
 dashboardzie, więc obejmuje ją ta sama bramka: `runs:view`, które mają builder i
@@ -1376,9 +1310,8 @@ początku.
 
 | Parametr |  |
 | --- | --- |
-| `status` | Po przecinku. `?status=failed,budget_exceeded` to zapytanie „pokaż mi problemy”, a te dwa są osobnymi statusami właśnie po to, żeby pytanie o jeden nie było pytaniem o drugi |
-| `surface` | Skąd przyszedł run. Powierzchnia `proactive` zapisuje trzy rodzaje pracy i o każdy można zapytać osobno: `watch_check`, `channel_reply` albo `platform_work`. Pole `surface_name` mówi, którym z nich jest run, a w każdym innym runie jest to jego powierzchnia |
-| `source` | `conversation`: to, o co proszono agentów, także rutyny, workflow i tabele, ale bez ewaluacji i bez [pracy platformy](#what-the-dashboards-aggregates-show). `person`: tylko ta część, którą ludzie uruchomili sami, więc bez rutyn, obserwacji, runów zdelegowanych i gości widgetu. `evaluation`: agenci organizacji odpowiadający w ewaluacjach oraz krok workflow [uruchomiony na swoich przypadkach](workflows.md#evals-for-a-model-step). `system`: własni agenci platformy, na przykład sędzia. `platform_work`: to, co pomija `include_background=false`, oraz taka praca, która czeka na decyzję człowieka |
+| `status` | Powtarzalny. `?status=failed&status=budget_exceeded` to zapytanie „pokaż mi problemy”, a te dwa są osobnymi statusami właśnie po to, żeby pytanie o jeden nie było pytaniem o drugi |
+| `surface` | Skąd przyszedł run |
 | `user_id` | Jako **kto** run działał, co nie zawsze jest tym, kto zapytał — runy widgetu niosą tożsamość właściciela widgetu, bo odwiedzający jest anonimowy |
 | `model_label` | Model **tak, jak zapisał go run**, dopasowywany dokładnie. Nierozstrzygany przez katalog modeli: kolumna jest tym, co odpowiedziało, a profil, z którego pochodziła, mógł od tego czasu zostać przemianowany albo usunięty. Karta modeli na dashboardzie liczy te same ciągi znaków, więc „runy stojące za tym słupkiem” to jeden zbiór na obu ekranach |
 | `started_from`, `started_to` | Włącznie z obiema granicami, bo wybierak zakresu podaje całe dni |
@@ -1414,18 +1347,9 @@ więc liczba p95 była jedyną liczbą na dashboardzie, która potrafiła dosię
 stojących za nią runów, a trzy karty nie niosły żadnego linku — nie było niczego
 uczciwego, na co można by je skierować.
 
-Karta o jednej osobie odsyła z `person=<id>&source=person`, bo liczy tylko to, co ta osoba
-uruchomiła sama. Karta o agencie odsyła z `agent=<id>`. To otwiera całą historię agenta,
-więc na liście są też runy, które zlecili mu inni agenci, choć karta ich nie liczy.
-`status=attention` to lista z karty **Ostatnie niepowodzenia** (Recent failures): runy,
-które się nie udały albo zostały zatrzymane, i odpowiedzi częściowe. To wybór strony, więc
-API pytaj przez `status` i `partial=true`.
-
 **W tym również tego, która zakładka jest otwarta.** `?tab=approvals` i
 `?tab=spend` otwierają kolejkę i ekran kosztów; historia runów jest domyślna i
-nigdy nie jest zapisywana. Obok `?tab=spend` parametr `?by=provider`, `?by=key` albo
-`?by=person` mówi, jak podzielić koszt. Podział według agenta jest domyślny i też
-nigdy nie jest zapisywany.
+nigdy nie jest zapisywana.
 
 To jest adres, którego potrzebuje link do _decyzji_, i powód, dla którego ten
 parametr istnieje: „See all” na karcie zatwierdzeń i alert mówiący, że run jest
@@ -1441,12 +1365,6 @@ Przełączenie zakładek zamyka otwarte szczegóły runa i zabiera ze sobą `?ru
 Panel, który przeżywa zakładkę, która go otworzyła, siedzi obok kolejki, z którą
 nie ma nic wspólnego — a poniżej `lg` zastępuje listę, więc pasek pozostawał
 żywy, podczas gdy treść każdej zakładki była ukryta.
-
-**Oraz tego, czy widać pracę platformy.** W historii runów `?background=show` dodaje do
-listy [pracę platformy](#what-the-dashboards-aggregates-show), a `?background=hide` ją
-pomija. Bez tego parametru jest pominięta, chyba że prosi o nią filtr:
-`?source=platform_work`, `?surface=follow_ups` albo `?surface=watch_check`, który pokazuje
-każde sprawdzenie obserwacji.
 
 **Czas trwania jest liczony w SQL-u, na całym zawężonym zbiorze.**
 
@@ -1514,10 +1432,10 @@ własnych rozmów członka, ta sama reguła zakresu i to samo słownictwo okien 
 `GET /stats/usage` (zobacz [Uprawnienia](permissions.md)). Same liczniki —
 komentarze zostają za szczegółami runa, powyżej.
 
-Liczba na zakładce **Runy** w Aktywności mówi, ile runów jest na liście, z tymi samymi
-filtrami i tym samym wyborem dotyczącym pracy platformy. Po zawężeniu do jednego agenta
-obejmuje też to, co zrobił jako delegat. Liczby na zakładkach **Zatwierdzenia** i
-**Wydatki** pozostają liczbami organizacji.
+Trzy liczby Aktywności nad zakładkami pozostają liczbami organizacji, łącznie z
+licznikiem runów, nawet gdy tabela pod nimi jest zawężona do jednego agenta.
+Licznik per agent obok miesiąca organizacji byłby dwoma pytaniami pod jedną
+etykietą — a to licznik per agent jest tym, który włącza delegacje.
 
 **Osierocona delegacja jest raportowana bez swojego uchwytu.** `parent_run_id` ma
 `ON DELETE SET NULL`, więc usunięcie rodzica zostawia wiersz, który poprawnie
@@ -1550,19 +1468,15 @@ Wiezie dokładnie te pola, które wystawia model odczytu `GET /audit` — zapisa
 eksport tutaj zapisuje własny odczyt w śladzie (`audit.export`, z nazwanym oknem,
 formatem i liczbą wierszy).
 
-Eksport wydatków niesie tylko liczby z okna: `cost_usd`, `run_count` i
-`partial_run_count`. Trzy ostatnie kolumny mówią, ile z każdej z nich było pracą
-platformy: `background_usd`, `background_run_count` i `background_partial_run_count`.
-Nie dodawaj ich do trzech pierwszych, bo tamte już je obejmują. **Koszt** na ekranie to
-`cost_usd` minus `background_usd`.
+Eksport wydatków niesie tylko liczby z okna — `cost_usd`, `run_count` i
+`partial_run_count`. `month_to_date_usd` i `monthly_cap_usd` z zakładki Spend są
+z niego pominięte: czytają one miesiąc kalendarzowy, podczas gdy `cost_usd` czyta
+okno eksportu, a dwie kolumny dolarowe na dwóch podstawach czasowych w jednym
+pobranym pliku zostają zsumowane w poprzek przez czytelnika, który nie widzi
+różnicy. Pobrany plik niesie jedną podstawę czasową — to okno, o które
+poproszono.
 
-`month_to_date_usd` i `monthly_cap_usd` z zakładki Wydatki są w pliku pominięte: czytają
-one miesiąc kalendarzowy, podczas gdy `cost_usd` czyta okno eksportu, a dwie kolumny
-dolarowe na dwóch podstawach czasowych w jednym pobranym pliku zostają zsumowane w
-poprzek przez czytelnika, który nie widzi różnicy. Pobrany plik niesie jedną podstawę
-czasową — to okno, o które poproszono.
-
-Eksport jest odczytem masowym, a nie przyciskiem, i odpowiada na pytania, na
+Eksport jest odczytem masowym, a nie przyciskiem, i odpowiada na sześć pytań, na
 które route'y listujące odpowiadać nie muszą:
 
 - **Wielodostępność.** Każdy eksport niesie bramkę zakładki, z której pochodzi, a
@@ -1588,7 +1502,7 @@ które route'y listujące odpowiadać nie muszą:
   przeżywa sumowanie w arkuszu. Run, którego jedyny model był niewyceniony,
   eksportuje swój prawdziwy `cost_usd` równy `0` obok `cost_is_partial=true` —
   nigdy samo `0`, które czytelnik weźmie za darmowe.
-- **Odpowiedzi częściowe.** Filtry runów przyjmują `partial`, zarówno w `GET /runs`, jak i w `GET /runs/export`. `partial=true` dodaje ukończone runy, których odpowiedź jest tylko częściowa — a bez `status` zwraca wyłącznie je. `partial=false` je pomija. Eksport ma kolumnę `partial_reason`, pustą dla runa z pełną odpowiedzią.
+- **Odpowiedzi częściowe.** Filtry runów przyjmują `partial`, zarówno w `GET /runs`, jak i w `GET /runs/export`. `partial=true` dodaje ukończone runy, których odpowiedź jest tylko częściowa — a bez `status` zwraca wyłącznie je. `partial=false` je pomija. Eksport ma kolumnę `partial_reason`, ostatnią, pustą dla runa z pełną odpowiedzią.
 - **Zdelegowane runy.** Eksport runów domyślnie obejmuje wyłącznie wiersze
   najwyższego poziomu, dokładnie tak jak lista, więc zsumowanie `cost_usd` daje
   rachunek, a nie jego dwukrotność. To stanowisko jest w pliku, a nie tylko
@@ -1596,13 +1510,6 @@ które route'y listujące odpowiadać nie muszą:
   uruchomił, i wypełnioną dla delegacji, więc czytelnik, który świadomie włączy
   `include_delegations`, widzi, które wiersze policzyłyby się podwójnie przy
   sumowaniu w całości.
-- **Praca platformy.** Z `include_background=false` plik pomija
-  [pracę platformy](#what-the-dashboards-aggregates-show), więc jego koszty
-  sumują się do mniej niż rachunek. Mówi o tym nazwa pliku:
-  `runs_without_platform_work_export_<time>.csv`. **Eksportuj CSV** w Aktywności daje
-  ten plik, dopóki lista pomija pracę platformy. Dwie ostatnie kolumny, `surface_name` i
-  `found_nothing`, mówią, czym był każdy run i które sprawdzenia obserwacji nic nie
-  znalazły.
 - **Dane osobowe.** Każdy eksport wysyła dokładnie tę tożsamość, którą jego
   zakładka już pokazuje. Tabela runów pokazuje `user_id` i żadnego nazwiska, więc
   eksport runów wysyła samo id — CSV z tym, kto co uruchomił, z rozwiązanymi
@@ -2589,7 +2496,7 @@ Prośba o udostępnienie strony i zmiana jej właściciela podają nazwę strony
 Ta sama strona niesie też
 każde inne zdarzenie, które dostarcza skrzynka: nienadzorowane zakończenie albo
 
-Run `eval` jest jednym z wielu raportowanych razem przez ewaluację; nie wysyła osobnego powiadomienia o zakończeniu ani błędzie. Nie wysyła go też run, który sprawdza krok workflow na jednym z jego przypadków.
+Run `eval` jest jednym z wielu raportowanych razem przez ewaluację; nie wysyła osobnego powiadomienia o zakończeniu ani błędzie.
 
 błąd runa - koniec rutyny nazwany jej imieniem i zaczynający się początkiem jej
 odpowiedzi, dla osoby, która ją ustawiła - prośbę o włączenie capability, dla
@@ -2829,8 +2736,7 @@ Liczba w tym raporcie to wydatki organizacji w danym oknie — ta sama arytmetyk
 którą egzekwuje się limit, z ingestią włącznie i ze zdelegowanymi runami
 policzonymi raz. Raport, którego suma nie zgadza się z ograniczeniem
 egzekwowanym przez platformę, jest gorszy niż brak raportu, bo obie liczby
-wyglądają wiarygodnie. Runy i agenci są w nim liczeni tak samo jak na dashboardzie, więc
-runy ewaluacji, runy zdelegowane i praca platformy są w kwocie, ale nie w liczbie runów.
+wyglądają wiarygodnie.
 
 Wysyłka nigdy nie blokuje i nigdy nie podnosi wyjątku do wołającego: run, który
 już się skończył, nie może przewrócić się ponownie dlatego, że SMTP był
@@ -3276,13 +3182,10 @@ Dzienna część briefingu, gdy Daily briefing & suggestions jest włączony, te
 jest liczona w bazie bez wywołania modelu: przebiegi według tego, jak się
 skończyły, oczekujące zgody i pytania, przebiegi, które zapisały wywołania
 zostawione osobie (`agent_runs.held_back_calls`), oraz aktualne wpisy, które
-agent zapisał w pamięci tej osoby. Sprawdzenie obserwacji, które nic nie znalazło,
-się nie liczy.
-
-Przebieg, który zostawił wywołanie osobie, poszedł dalej bez tego kroku, więc briefing
-podaje go przy nocy jako pominięty krok, a nie w tym, co czeka na osobę: nie ma tu czego
-zatwierdzać. Briefing sprawdza najwyżej raz na 20 godzin, od czasu w
-`organization_members.briefed_at`.
+agent zapisał w pamięci tej osoby. Taki przebieg poszedł dalej bez tego kroku,
+więc briefing podaje go przy nocy jako pominięty krok, a nie w tym, co czeka na
+osobę: nie ma tu czego zatwierdzać. Sprawdza najwyżej raz na 20 godzin, od czasu
+w `organization_members.briefed_at`.
 
 
 Wbudowane połączenia Google, Microsoft, Slack i IMAP również działają w tym obszarze. [Wbudowane integracje](integrations.md) opisują konfigurację, wybór konta, capabilities, operacje workflow, synchronizację wiedzy i trwałe kursory zmian.

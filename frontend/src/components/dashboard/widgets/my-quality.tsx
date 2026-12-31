@@ -13,13 +13,13 @@ import type { DashboardWidgetProps } from "./types";
 /** Thumbs the caller gave in their own conversations - their trend, only theirs. */
 export function MyQualityWidget({ title, hint, period, seeAll, options }: DashboardWidgetProps) {
   const t = useTranslations("dashboard.widgets.my-quality");
-  const { ratings, isLoading, isStale, error, refetch } = useRatingsSummary(
+  const { ratings, isLoading, error, refetch } = useRatingsSummary(
     { from: period.from, to: period.to },
     { scope: "own" },
   );
 
   return (
-    <WidgetFrame title={title} hint={hint} seeAll={seeAll} options={options} isStale={isStale}>
+    <WidgetFrame title={title} hint={hint} seeAll={seeAll} options={options}>
       {isLoading ? (
         <WidgetSkeleton variant="chart" />
       ) : error ? (

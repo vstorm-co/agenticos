@@ -4,17 +4,16 @@ import { useTranslations } from "next-intl";
 
 import { useAgents } from "@/hooks";
 import { AgentAvatar } from "@/components/agents/agent-avatar";
-import { cardRunsHref } from "@/lib/runs/filter-params";
+import { runsHref } from "@/lib/runs/filter-params";
 import { BarList } from "../primitives/bar-list";
 import { WidgetFrame } from "../widget-frame";
 import type { DashboardWidgetProps } from "./types";
 import { UsageBody } from "./usage-body";
 
 /**
- * Which agents carry the traffic - and which published ones nobody uses.
+ * Which agents carry the traffic - and which published ones nobody ran.
  * The idle list is the half that prompts action: an adopted agent needs
- * nothing, a forgotten one needs either users or archiving. One that is on duty
- * for a watch is not forgotten, though a check that finds nothing is no run here.
+ * nothing, a forgotten one needs either users or archiving.
  */
 export function AgentsAdoptionWidget({
   title,
@@ -31,12 +30,9 @@ export function AgentsAdoptionWidget({
       <UsageBody period={period} emptyKey="agents" loadingVariant="bars" options={options}>
         {(usage) => {
           const byAgent = usage.by_agent ?? [];
-          const inUse = new Set([
-            ...byAgent.map((row) => row.agent_id),
-            ...(usage.agents_on_duty ?? []),
-          ]);
+          const ran = new Set(byAgent.map((row) => row.agent_id));
           const idle = agents
-            .filter((agent) => agent.status === "published" && !inUse.has(agent.id))
+            .filter((agent) => agent.status === "published" && !ran.has(agent.id))
             .map((agent) => agent.name);
           // Whether an agent has a picture is not in the usage response - the
           // catalog this card already loads for its idle half knows, so the
@@ -51,13 +47,12 @@ export function AgentsAdoptionWidget({
                 items={byAgent.slice(0, 5).map((row) => ({
                   label: row.name,
                   value: row.runs,
-                  href: cardRunsHref({ period, card: options, agentId: row.agent_id }),
+                  href: runsHref({ period, agentId: row.agent_id }),
                   icon: (
                     <AgentAvatar
                       agentId={row.agent_id}
                       slug={handles.get(row.agent_id) ?? ""}
                       hasAvatar={hasAvatar.get(row.agent_id) ?? false}
-                      colorSlot={agents.find((agent) => agent.id === row.agent_id)?.avatar_color}
                       size="sm"
                       className="h-5 w-5"
                     />

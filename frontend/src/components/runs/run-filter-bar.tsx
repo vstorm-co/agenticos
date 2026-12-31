@@ -1,6 +1,6 @@
 "use client";
 
-import { useLocale, useTranslations } from "next-intl";
+import { useTranslations } from "next-intl";
 
 import { AgentAvatar } from "@/components/agents/agent-avatar";
 import { RUN_LABEL } from "@/components/agents/status-badge";
@@ -25,7 +25,7 @@ import type { RunStatus } from "@/types/runs";
 /** What the status filter offers, in the order the badge vocabulary lists them. */
 const STATUSES = Object.keys(RUN_LABEL) as RunStatus[];
 
-/** The names runs go by on the backend - every one something assigns, none invented. */
+/** `RunSurface` on the backend - every value something assigns, none invented. */
 export const SURFACES = [
   "web",
   "embed",
@@ -48,13 +48,9 @@ export const SURFACES = [
   "eval",
   "workflow",
   "follow_ups",
-  "watch_check",
-  "channel_reply",
+  "proactive",
   "table",
 ] as const;
-
-/** What an older link's `?surface=proactive` holds, each of which has a name of its own. */
-const PROACTIVE_WORK = ["watch_check", "channel_reply", "platform_work"];
 
 // The shape and its defaults live in `lib/runs/filter-params.ts`, with the two
 // directions of the URL round-trip - a narrowing that travels in a link cannot
@@ -93,7 +89,6 @@ export function RunFilterBar({
 }) {
   const t = useTranslations("pages.runs");
   const tAgents = useTranslations("agents");
-  const locale = useLocale();
   const { can } = usePermissions();
   const activeOrgId = useOrgStore((state) => state.activeOrgId);
   const set = (patch: Partial<RunFilters>) => onChange({ ...filters, ...patch });
@@ -110,7 +105,6 @@ export function RunFilterBar({
         <SelectContent>
           <SelectItem value="all">{t("anyStatus")}</SelectItem>
           <SelectItem value="problems">{t("problemsOnly")}</SelectItem>
-          <SelectItem value="attention">{t("problemsAndPartial")}</SelectItem>
           <SelectItem value="whole">{t("wholeOnly")}</SelectItem>
           <SelectItem value="partial">{t("partialOnly")}</SelectItem>
           {STATUSES.map((entry) => (
@@ -134,13 +128,6 @@ export function RunFilterBar({
               </span>
             </SelectItem>
           ))}
-          {filters.surface === "proactive" && (
-            <SelectItem value="proactive">
-              {new Intl.ListFormat(locale, { type: "unit" }).format(
-                PROACTIVE_WORK.map((name) => surfaceLabel(name, t)),
-              )}
-            </SelectItem>
-          )}
         </SelectContent>
       </Select>
       <Select
@@ -153,10 +140,8 @@ export function RunFilterBar({
         <SelectContent>
           <SelectItem value="all">{t("anySource")}</SelectItem>
           <SelectItem value="conversation">{t("sourceConversations")}</SelectItem>
-          <SelectItem value="person">{t("sourcePerson")}</SelectItem>
           <SelectItem value="evaluation">{t("sourceEvaluation")}</SelectItem>
           <SelectItem value="system">{t("sourceSystem")}</SelectItem>
-          <SelectItem value="platform_work">{t("platformWork")}</SelectItem>
         </SelectContent>
       </Select>
       <Select

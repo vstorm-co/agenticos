@@ -6,7 +6,6 @@ import messages from "../../../../messages/en.json";
 import { TooltipProvider } from "@/components/ui";
 import { AgentsAdoptionWidget } from "./agents-adoption";
 import type { Period } from "@/lib/dashboard/period";
-import type { UsageStats } from "@/types/stats";
 
 /**
  * Which agents carry the traffic, and whether you can tell them apart.
@@ -27,7 +26,7 @@ vi.mock("@/hooks", () => ({
 
 const PERIOD: Period = { preset: "30d", from: "2026-07-19", to: "2026-08-18" };
 
-function renderWidget(dense = false, counted: Partial<UsageStats> = {}) {
+function renderWidget(dense = false) {
   useUsageStatsMock.mockReturnValue({
     usage: {
       total_runs: 141,
@@ -49,7 +48,6 @@ function renderWidget(dense = false, counted: Partial<UsageStats> = {}) {
         name: "E2E Journey msq2wtqe",
         status: "published",
         has_avatar: false,
-        avatar_color: 4,
       },
     ],
   });
@@ -70,7 +68,6 @@ function renderWidget(dense = false, counted: Partial<UsageStats> = {}) {
           name,
           runs: 104 - index * 15,
         })),
-        ...counted,
       },
       isLoading: false,
       error: null,
@@ -117,13 +114,6 @@ describe("the agent adoption widget", () => {
     expect(screen.getByText(/Published but idle this period:/)).toBeInTheDocument();
   });
 
-  it("calls no agent idle that is on duty for somebody's watch", () => {
-    renderWidget(true, { agents_on_duty: ["a-5", "a-0"] });
-
-    expect(screen.queryByText("Antoni Ghostwriter")).toBeNull();
-    expect(screen.getByText("Client analysis")).toBeInTheDocument();
-  });
-
   it("draws each agent's face at the size the run table draws it", () => {
     // jsdom loads no image, so Radix stays in its fallback state - the generated
     // face, which is what an organization that uploaded nothing actually sees.
@@ -132,14 +122,6 @@ describe("the agent adoption widget", () => {
     const face = container.querySelector("svg.h-full")!;
 
     expect(face.parentElement?.parentElement).toHaveClass("h-5", "w-5", "text-[11px]");
-  });
-
-  it("draws an agent in the colour chosen for it", () => {
-    const { container } = renderWidget();
-
-    expect(container.querySelector('[data-agent-avatar="a-2"] g.mo-root path')).toHaveStyle({
-      fill: "var(--avatar-4)",
-    });
   });
 
   it("gives two agents two faces, where their labels both truncate", () => {

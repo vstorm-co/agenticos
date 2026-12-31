@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider, focusManager } from "@tanstack/react-query";
-import { act, renderHook, waitFor } from "@testing-library/react";
+import { renderHook, waitFor } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -133,19 +133,6 @@ describe("useRuns", () => {
         model_label: "gpt-4o-mini",
       },
     });
-  });
-
-  it("leaves the platform's own work out only when asked to", async () => {
-    vi.mocked(apiClient.get).mockResolvedValue({ items: [], total: 0 });
-    for (const [includeBackground, sent] of [
-      [undefined, undefined],
-      [true, undefined],
-      [false, { params: { include_background: "false" } }],
-    ] as const) {
-      const { result } = renderHook(() => useRuns(undefined, { includeBackground }), { wrapper });
-      await waitFor(() => expect(result.current.isLoading).toBe(false));
-      expect(apiClient.get).toHaveBeenLastCalledWith("/runs", sent);
-    }
   });
 
   it("passes the partial-answer filter in both directions", async () => {
@@ -776,27 +763,6 @@ describe("useSpend", () => {
     await waitFor(() => expect(result.current.isLoading).toBe(false));
     expect(apiClient.get).toHaveBeenCalledWith("/spend", { params: { days: "7" } });
     expect(result.current.spend?.month_to_date_usd).toBe("1.23");
-  });
-
-  it("says when the answer it holds is the last window's", async () => {
-    vi.mocked(apiClient.get).mockResolvedValueOnce({ month_to_date_usd: "1.23", by_agent: [] });
-    const { result, rerender } = renderHook(({ days }) => useSpend(days), {
-      wrapper,
-      initialProps: { days: 7 },
-    });
-    expect(result.current.isStale).toBe(false);
-    await waitFor(() => expect(result.current.spend).toBeDefined());
-    expect(result.current.isStale).toBe(false);
-
-    let answer: (spend: unknown) => void = () => {};
-    vi.mocked(apiClient.get).mockReturnValueOnce(new Promise((resolve) => (answer = resolve)));
-    rerender({ days: 30 });
-    expect(result.current.spend?.month_to_date_usd).toBe("1.23");
-    expect(result.current.isStale).toBe(true);
-
-    act(() => answer({ month_to_date_usd: "4.56", by_agent: [] }));
-    await waitFor(() => expect(result.current.spend?.month_to_date_usd).toBe("4.56"));
-    expect(result.current.isStale).toBe(false);
   });
 
   it("asks for nothing when the caller opted out", () => {

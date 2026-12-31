@@ -53,7 +53,6 @@ export interface FlatFile extends WorkspaceFile {
   /** The handle the agent's generated face is drawn from; empty once it is deleted. */
   agent_slug: string;
   agent_has_avatar: boolean;
-  agent_avatar_color?: number | null;
   access_label: string;
   /** The conversation a conversation-scoped workspace belongs to; null otherwise. */
   conversation_title?: string | null;

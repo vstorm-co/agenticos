@@ -1,5 +1,5 @@
 ---
-source_sha: "df2fb5b3f319"
+source_sha: "d153244a521a"
 ---
 
 # Begriffe { #concepts }
@@ -465,10 +465,6 @@ Transkripte seiner Runs zusammensetzen könnte. Der Detail-Lesezugriff trägt
 außerdem `prev_run_id` / `next_run_id`, die Runs beiderseits _in derselben
 Unterhaltung_, sodass das Durchschreiten eines Strangs zwei Pfeile statt Wege
 zurück zur Liste sind.
-
-Die Pfeile überspringen die [Arbeit der Plattform](governance.md#what-the-dashboards-aggregates-show),
-etwa den Run, der Folgefragen vorgeschlagen hat, es sei denn, sie wartet auf die
-Entscheidung eines Menschen.
 
 !!! warning "Die Verknüpfung ist eine Spalte, kein Zeitfenster — und das ist Absicht"
 

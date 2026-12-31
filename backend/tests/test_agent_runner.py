@@ -66,10 +66,13 @@ from app.agents.capabilities.approval import (
 from app.agents.capabilities.browser_use import BROWSER_STEP_MODEL_RESOURCE, RUN_TIME_ZONE_RESOURCE
 from app.agents.capabilities.budget import (
     BudgetExceeded,
+    BudgetGuard,
     BudgetScope,
     SpendLedger,
+    SpendLimit,
     assert_ambient_budget,
     can_afford_ambient_call,
+    require_ambient_price,
 )
 from app.agents.capabilities.channel_tools import CHANNEL_DIRECTORY_RESOURCE
 from app.agents.capabilities.compaction import ContextGauge
@@ -3980,7 +3983,7 @@ class TestSkillChangesARunProposed:
             cost_is_partial=False,
         )
         parked = datetime(2026, 12, 12, 9, 40, tzinfo=UTC)
-        entry = _spend_already_booked(run, parked_at=parked)
+        (entry,) = _spend_already_booked(run, parked_at=parked)
         assert (entry.cache_read_tokens, entry.cache_write_tokens) == (700, 200)
         # #3959 review: booked in the hour it was spent, not the hour it resumed.
         assert entry.booked_at == parked
@@ -4860,8 +4863,6 @@ class TestStoppingANonStreamingRun:
             ended_at=moment,
         )
         prepared = _prepared()
-        prepared.run.workflow_started_by_person = True
-        prepared.run.is_test = True
         prepared.delegations = [delegation]
         prepared.built.agent.run = AsyncMock(side_effect=asyncio.CancelledError)
 
@@ -4906,9 +4907,6 @@ class TestStoppingANonStreamingRun:
         )
         assert written["channel_identity_id"] is prepared.run.channel_identity_id
         assert written["runs_as_agent"] is prepared.run.runs_as_agent
-        assert written["workflow_started_by_person"] is True
-        # A specialist asked in a test is part of the test.
-        assert written["is_test"] is True
         # And whose rooms its task quotes, so nobody outside them reads it.
         assert written["was_in_room"] is prepared.run.was_in_room
         assert written["source_room_ids"] is prepared.run.source_room_ids
@@ -4925,8 +4923,6 @@ class TestStoppingANonStreamingRun:
             organization_id=uuid.uuid4(),
             user_id=None,
             initiated_by_publisher_fallback=True,
-            workflow_started_by_person=False,
-            is_test=True,
             runs_as_agent=runs_as_agent,
         )
         frame = DelegationFrame(
@@ -4950,8 +4946,6 @@ class TestStoppingANonStreamingRun:
             await service._cancel_delegations(run, [frame], at=datetime.now(UTC))
 
         assert write.await_args.kwargs["runs_as_agent"] is runs_as_agent
-        assert write.await_args.kwargs["workflow_started_by_person"] is False
-        assert write.await_args.kwargs["is_test"] is True
 
 
 class TestMarkRunning:
@@ -7113,14 +7107,57 @@ class TestResume:
         ]
 
     @pytest.mark.anyio
-    async def test_a_resumed_run_keeps_the_spend_it_had_already_booked(self):
+    @pytest.mark.parametrize("remote_call", [False, True], ids=["legacy", "after-a2a"])
+    async def test_a_resumed_run_keeps_the_spend_it_had_already_booked(
+        self, remote_call: bool
+    ) -> None:
         """Otherwise finishing it would overwrite the cost, and reset the budget."""
         service = AgentRunnerService(_db())
         approval = self._approval(status=ApprovalStatus.REJECTED.value, tool_args={}, note="no")
         run = _parked_run(
             paused_state={"messages": [], "tool_call_ids": {str(approval.id): "call-1"}}
         )
+        ceiling = Decimal("1")
         built = self._built()
+        built.budget = BudgetGuard(
+            ledger=built.ledger, limits=[SpendLimit(BudgetScope.RUN, ceiling)]
+        )
+
+        async def priced_request(*_args: object, **_kwargs: object) -> MagicMock:
+            require_ambient_price("openai", "gpt-4.1")
+            return MagicMock(output="sent")
+
+        built.agent.run.side_effect = priced_request
+
+        if remote_call:
+            prepared = _prepared()
+            prepared.run = run
+            prepared.run_limit_usd = ceiling
+            local = prepared.built.ledger.record(
+                "gpt-4.1", RequestUsage(input_tokens=1000), "openai"
+            )
+            prepared.built.ledger.record(
+                "a2a:reviewer", RequestUsage(), "a2a", counts_toward_cap=False
+            )
+            with patch(
+                "app.services.agent_runner.agent_run_repo.finish_run", new=AsyncMock()
+            ) as park:
+                await service.finish(
+                    prepared,
+                    status=RunStatus.AWAITING_APPROVAL,
+                    paused_state=PausedRunState.model_validate(run.paused_state),
+                )
+            parked = park.await_args.kwargs
+            for field in (
+                "paused_state",
+                "input_tokens",
+                "output_tokens",
+                "cost_usd",
+                "cost_is_partial",
+            ):
+                setattr(run, field, parked[field])
+            assert run.cost_usd == local.cost_usd > 0
+            assert run.cost_is_partial is True
 
         with (
             patch(
@@ -7149,11 +7186,13 @@ class TestResume:
             ),
             patch.object(service.skills, "resolve_for_agent", new=AsyncMock(return_value=[])),
         ):
-            await service.resume(_ctx(), run.id)
+            segment = await service.resume(_ctx(), run.id)
 
         recorded = finish.call_args.kwargs
-        assert recorded["cost_usd"] == Decimal("0.25")
+        assert segment.output == "sent"
+        assert recorded["cost_usd"] == run.cost_usd
         assert recorded["input_tokens"] == 1000
+        assert recorded["cost_is_partial"] is remote_call
         channel = build.call_args.kwargs["request_approval"]
         assert channel.decided["call-1"] == ApprovalRejected(note="no", on_card=True)
 
@@ -13577,7 +13616,6 @@ async def test_watch_preparation_uses_the_selected_agent_with_approved_sources_a
         tools_off=MagicMock(return_value=()),
     )
     receipt = WatchReadReceipt(activation_at=datetime.now(UTC))
-    resolved = [] if change == "no_tools" else [MagicMock()]
     with (
         patch(
             "app.services.agent_runner.mint_for_run", new=AsyncMock(return_value="watch-test-key")
@@ -13605,7 +13643,11 @@ async def test_watch_preparation_uses_the_selected_agent_with_approved_sources_a
         ) as create,
         patch(
             "app.services.agent_runner.build_toolsets_for_agent",
-            new=AsyncMock(return_value=ResolvedMcpToolsets(toolsets=[*resolved], unavailable=[])),
+            new=AsyncMock(
+                return_value=ResolvedMcpToolsets(
+                    toolsets=[] if change == "no_tools" else [MagicMock()], unavailable=[]
+                )
+            ),
         ) as mcp,
         patch("app.services.agent_runner.build_agent", return_value=MagicMock()) as build,
     ):
@@ -13630,15 +13672,9 @@ async def test_watch_preparation_uses_the_selected_agent_with_approved_sources_a
     assert create.await_args.kwargs["routine_activation_at"] == receipt.activation_at
     assert mcp.await_args.kwargs["personal_sources"] == {source.id: source_identity(approved)}
     assert receipt.check == authority.check
-    offered = [
-        item.wrapped
-        for item in build.call_args.kwargs["extra_toolsets"]
-        if isinstance(item, WatchSourceTools)
-    ]
-    # The reporting tool comes with the resolved servers, a built-in account's reads do not.
-    assert mcp.await_args.kwargs["refs"][-1].allowed_tools == ["publish_inbox_finding"]
-    assert offered[: len(resolved)] == resolved
-    assert len(offered) == len(resolved) + native
+    assert any(
+        isinstance(item, WatchSourceTools) for item in build.call_args.kwargs["extra_toolsets"]
+    )
 
 
 @pytest.mark.anyio

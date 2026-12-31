@@ -162,7 +162,6 @@ export function ChatAccounts() {
                             agentId={agent.id}
                             slug={agent.slug}
                             hasAvatar={agent.has_avatar}
-                            colorSlot={agent.avatar_color}
                             size="sm"
                           />
                           <span className="[overflow-wrap:anywhere]">@{agent.slug}</span>

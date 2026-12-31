@@ -3,9 +3,9 @@
 The filters themselves are proven against a real database in
 `tests/integration/test_run_history_filters.py` - which rows a `WHERE` returns is
 not a question this layer can answer. What belongs here is the wiring: that each
-query parameter reaches the service as the filter it names, that a comma-separated
-`status` arrives as several, and that a value outside the enum is refused instead
-of quietly matching nothing.
+query parameter reaches the service as the filter it names, that a repeated
+`status` arrives as several rather than as the last one, and that a value outside
+the enum is refused instead of quietly matching nothing.
 
 That last one matters more than it looks. `status` and `surface` are string
 columns, so an unvalidated `?status=complete` would return an empty page - and an
@@ -25,9 +25,8 @@ from httpx import ASGITransport, AsyncClient
 from app.agents.failures import ASK_ALL_OWNER_LOST_CONFIGURATION
 from app.api import deps
 from app.core.permissions import AuthContext, OrgRoleName
-from app.db.models.agent_run import AgentRun, ProactiveWork, RunSource, RunSurface
+from app.db.models.agent_run import AgentRun
 from app.main import app
-from app.repositories.agent_run import RunsLeftOut
 from app.schemas.agent_run import RunOriginRead, RunSkillUseRead
 from app.schemas.eval_run import EvalCaseLinkRead
 
@@ -108,43 +107,6 @@ class TestTheFiltersReachTheService:
         assert filters.surface is None
         assert (filters.started_from, filters.started_to) == (None, None)
 
-    async def test_a_list_without_platform_work_says_what_it_left_out(self):
-        agent_id, parent_run_id = uuid4(), uuid4()
-        service = _service()
-        service.background_left_out = AsyncMock(
-            return_value=RunsLeftOut(run_count=31, cost_usd=Decimal("0.42"), partial_run_count=2)
-        )
-        async with _client(service) as client:
-            response = await client.get(
-                f"/api/v1/runs?include_background=false&agent_id={agent_id}"
-                f"&parent_run_id={parent_run_id}&include_delegations=true&status=failed"
-            )
-
-        assert response.json() == {
-            "items": [],
-            "total": 0,
-            "background_left_out": {"run_count": 31, "cost_usd": "0.42", "partial_run_count": 2},
-        }
-        listed = service.list_runs.await_args.kwargs
-        assert listed["filters"].include_background is False
-        same_rows = {
-            "agent_id": agent_id,
-            "parent_run_id": parent_run_id,
-            "include_delegations": True,
-            "filters": listed["filters"],
-        }
-        assert service.background_left_out.await_args.kwargs == same_rows
-        assert {name: listed[name] for name in same_rows} == same_rows
-
-    async def test_a_list_that_leaves_nothing_out_does_not_count_it(self):
-        service = _service()
-        async with _client(service) as client:
-            response = await client.get("/api/v1/runs?exclude_surface=eval")
-
-        assert response.json() == {"items": [], "total": 0, "background_left_out": None}
-        assert service.list_runs.await_args.kwargs["filters"].include_background is True
-        service.background_left_out.assert_not_called()
-
     async def test_every_column_a_filter_names_is_passed_through(self):
         user_id, environment_id, exposure_id, version_id = (
             uuid4(),
@@ -172,16 +134,10 @@ class TestTheFiltersReachTheService:
 
         assert filters.exclude_surface == "eval"
 
-    @pytest.mark.parametrize("name", [*RunSurface, *ProactiveWork])
-    async def test_a_run_is_found_by_its_surface_and_by_what_it_is_called(self, name: str):
-        """What a run answers as `surface_name` is asked for in the same words."""
-        assert (await _filters_for(f"?surface={name}")).surface == name
+    async def test_the_source_reaches_the_filters_and_an_unknown_one_is_refused(self):
+        filters = await _filters_for("?source=system")
 
-    @pytest.mark.parametrize("source", list(RunSource))
-    async def test_the_source_reaches_the_filters(self, source: RunSource):
-        assert (await _filters_for(f"?source={source}")).source is source
-
-    async def test_an_unknown_source_is_refused(self):
+        assert filters.source == "system"
         async with _client(_service()) as client:
             assert (await client.get("/api/v1/runs?source=judges")).status_code == 422
 
@@ -278,8 +234,6 @@ class TestTheDownRatedMarkerReachesTheRow:
             organization_id=_ORGANIZATION_ID,
             agent_id=uuid4(),
             surface="web",
-            surface_name="web",
-            found_nothing=False,
             status="completed",
             input_tokens=10,
             output_tokens=5,
@@ -322,8 +276,6 @@ class TestTheDownRatedMarkerReachesTheRow:
             organization_id=_ORGANIZATION_ID,
             agent_id=uuid4(),
             surface="eval",
-            surface_name="eval",
-            found_nothing=False,
             status="completed",
             input_tokens=10,
             output_tokens=5,
@@ -340,8 +292,6 @@ class TestTheDownRatedMarkerReachesTheRow:
             organization_id=_ORGANIZATION_ID,
             agent_id=uuid4(),
             surface="web",
-            surface_name="web",
-            found_nothing=False,
             status="completed",
             input_tokens=10,
             output_tokens=5,
@@ -412,8 +362,6 @@ class TestTheDetailReadCarriesItsNeighbours:
             organization_id=_ORGANIZATION_ID,
             agent_id=uuid4(),
             surface="web",
-            surface_name="web",
-            found_nothing=False,
             status="completed",
             input_tokens=10,
             output_tokens=5,
@@ -447,8 +395,6 @@ class TestTheDetailReadCarriesItsNeighbours:
             organization_id=_ORGANIZATION_ID,
             agent_id=uuid4(),
             surface="eval",
-            surface_name="eval",
-            found_nothing=False,
             status="completed",
             input_tokens=10,
             output_tokens=5,
@@ -496,8 +442,6 @@ class TestARunSaysWhereItsContinuationGoes:
                 organization_id=_ORGANIZATION_ID,
                 agent_id=uuid4(),
                 surface=surface,
-                surface_name=surface,
-                found_nothing=False,
                 status="awaiting_approval",
                 paused_state={"channel_destination": destination},
                 input_tokens=0,

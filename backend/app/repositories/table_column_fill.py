@@ -16,7 +16,6 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.db.models.agent_run import AgentRun, RunStatus
 from app.db.models.table_column_fill import FillState, TableColumnFill, TableFillAttempt
 from app.db.models.virtual_table import VirtualTableRecord
-from app.repositories.agent_run import platform_work
 
 _AGENT_RUNS_SAMPLED = 50
 """How many of an agent's latest completed runs its average cost is taken over."""
@@ -216,17 +215,13 @@ async def column_cost(
 async def agent_average_cost(
     db: AsyncSession, *, organization_id: UUID, agent_id: UUID
 ) -> Decimal | None:
-    """The agent's average cost over its latest completed runs; `None` when it has none.
-
-    The platform's own work is not among them: a cell costs what the agent's work costs.
-    """
+    """The agent's average cost over its latest completed runs; `None` when it has none."""
     recent = (
         select(AgentRun.cost_usd)
         .where(
             AgentRun.organization_id == organization_id,
             AgentRun.agent_id == agent_id,
             AgentRun.status == RunStatus.COMPLETED.value,
-            ~platform_work(),
         )
         .order_by(AgentRun.created_at.desc())
         .limit(_AGENT_RUNS_SAMPLED)

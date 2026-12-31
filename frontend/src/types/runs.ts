@@ -44,7 +44,7 @@ export interface VoiceChain {
 }
 
 /** Whose work a run was, as Activity's Source filter asks. */
-export type RunSource = "conversation" | "person" | "evaluation" | "system" | "platform_work";
+export type RunSource = "conversation" | "evaluation" | "system";
 
 /** Which platform agent a run was, and where its work is read. */
 export interface RunOrigin {
@@ -81,11 +81,6 @@ export interface AgentRun {
     handle?: string | null;
   } | null;
   surface: string;
-  /**
-   * What the run is called on screen. Its surface, except for work on the `proactive`
-   * one: `watch_check`, `channel_reply` or `platform_work`.
-   */
-  surface_name: string;
   /** The platform role that did this run when no agent's instructions ran (#2575). */
   system_role?: string | null;
   status: RunStatus;
@@ -109,8 +104,6 @@ export interface AgentRun {
   cost_is_partial: boolean;
   /** Set on a completed run whose answer is only part of what was asked. */
   partial_reason?: PartialReason | null;
-  /** A watch's check that read its source, answered in full and had nothing for anybody. */
-  found_nothing?: boolean;
   /** Tool calls whose malformed JSON arguments were repaired rather than retried. */
   tool_args_repaired?: number;
   /**
@@ -127,8 +120,7 @@ export interface AgentRun {
    */
   logfire_url?: string | null;
   /**
-   * The runs either side of this one in its own conversation, by start time,
-   * stepping over platform work unless it waits for a person's decision.
+   * The runs either side of this one in its own conversation, by start time.
    * Sent on the single-run read only, like `logfire_url`; null at the thread's
    * edge, on a run that never started, and on a run with no conversation
    * behind it - an API call has no neighbours to step to.
@@ -161,7 +153,7 @@ export interface AgentRun {
    * it is `false` on any surface that does not, never absent.
    */
   down_rated: boolean;
-  /** From the Builder's test panel, or a workflow step tried on its cases; optional on surfaces that predate it. */
+  /** Started from the Builder's test panel (#2074); optional on surfaces that predate it. */
   is_test?: boolean;
   /**
    * The thread the run ran inside, or null when it ran with no conversation -
@@ -204,17 +196,6 @@ export interface AgentRun {
 export interface AgentRunList {
   items: AgentRun[];
   total: number;
-  /** Null on a list that was not asked to leave platform work out. */
-  background_left_out?: RunsLeftOut | null;
-}
-
-/** The platform work a run list leaves out, narrowed by the same filters as its rows. */
-export interface RunsLeftOut {
-  run_count: number;
-  /** Serialised Decimal, as on a run. */
-  cost_usd: string;
-  /** How many of them could not be fully priced: with any, the cost is a floor. */
-  partial_run_count: number;
 }
 
 /**
@@ -595,12 +576,12 @@ export interface ApprovalList {
 /**
  * One agent's line on the Spend tab.
  *
- * Three cost figures with three different names, which is the rule this row follows:
+ * Two cost figures with two different names, which is the rule this row follows:
  * a number needing a different denominator needs a different word, never the same
- * word with different arithmetic. `cost_usd` is what this agent's runs in the window
- * cost, top-level runs only, so the rows add up to the bill; `background_usd` is the
- * part of it that was platform work; `month_to_date_usd` is its own calendar month
- * with delegated runs *included*, because that is the spend its cap is a cap on.
+ * word with different arithmetic. `cost_usd` is this agent's share of the window
+ * with top-level runs only, so the column sums to the total printed above it;
+ * `month_to_date_usd` is its own calendar month with delegated runs *included*,
+ * because that is the spend its cap is a cap on.
  */
 export interface CostByAgent {
   agent_id: string;
@@ -608,26 +589,13 @@ export interface CostByAgent {
   agent_slug: string;
   /** The agent's name. Null only on the usage email's rows, which group by model. */
   agent_name: string | null;
-  /** The face the agent was given. Older servers do not say. */
-  agent_has_avatar?: boolean;
-  agent_avatar_color?: number | null;
   /** The model, on the usage email's per-model rows only. Null on the Spend tab. */
   model_label: string | null;
   cost_usd: string;
   run_count: number;
   /** How many of those runs had a model with no price: the cost is a floor by that much. */
   partial_run_count: number;
-  /**
-   * How much of the three figures above was platform work: inside them, never on top.
-   * Older servers do not say.
-   */
-  background_usd?: string;
-  background_run_count?: number;
-  background_partial_run_count?: number;
-  /**
-   * Delegated runs and platform work included, and always the calendar month whatever
-   * window the tab shows.
-   */
+  /** Delegated runs included, and always the calendar month whatever window the tab shows. */
   month_to_date_usd: string | null;
   /** The cap in the published spec, or null for an agent that sets none. */
   monthly_cap_usd: string | null;
@@ -706,9 +674,6 @@ export interface CacheByAgentModel {
   agent_id: string;
   agent_slug: string;
   agent_name: string;
-  /** The face the agent was given. Older servers do not say. */
-  agent_has_avatar?: boolean;
-  agent_avatar_color?: number | null;
   model_label: string | null;
   busts: number;
   expiries: number;

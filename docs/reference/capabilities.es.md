@@ -1,5 +1,5 @@
 ---
-source_sha: "04e78bc617bb"
+source_sha: "40dd65dbb3f3"
 ---
 
 # El catálogo de capabilities { #the-capability-catalog }
@@ -2869,10 +2869,12 @@ responde precisamente eso, y el run sigue.
 
 El budget se comprueba antes de cada llamada. Lo que cuesta una llamada lo fija el
 proveedor remoto y nadie lo publica, así que cada llamada se anota sin precio y el
-coste del run dice que es parcial. Cada petición pasa por las comprobaciones de
-direcciones del despliegue, de modo que ni una card ni un endpoint pueden apuntar la
-plataforma a su propia red. Publicar rechaza una referencia a un registro que no
-existe, y un run cuyo registro se eliminó entretanto falla nombrándolo.
+coste del run dice que es parcial. Esa entrada sin precio no bloquea la siguiente
+petición con precio del padre bajo un tope en dólares. Cada petición pasa por las
+comprobaciones de direcciones del despliegue, de modo que ni una card ni un
+endpoint pueden apuntar la plataforma a su propia red. Publicar rechaza una
+referencia a un registro que no existe, y un run cuyo registro se eliminó
+entretanto falla nombrándolo.
 
 Un [eval](#what-an-eval-runs), y cualquier otro run aislado, no envía nada a un
 agent remoto. Una tarea para él se retiene y se registra con el motivo
@@ -3982,11 +3984,9 @@ a 15 segundos, como máximo dos peticiones y 512 tokens de salida. No hay reinte
 automáticos. Las sugerencias pueden perderse al cerrar el proceso o la conexión;
 nunca sustituyen la respuesta por un error.
 
-El run auxiliar es
-[trabajo de la plataforma](../governance.md#what-the-dashboards-aggregates-show):
-Activity lo deja fuera hasta que eliges **Show them** sobre su lista, o la superficie
-**Follow-ups**. Conserva los permisos de lectura de la conversación original y cuenta en
-su coste total, sin marcarla como ocupada ni sustituir su último run principal.
+Activity identifica el run auxiliar como **Siguientes pasos**. Conserva los
+permisos de lectura de la conversación original y cuenta en su coste total, sin
+marcarla como ocupada ni sustituir su último run principal.
 
 `suggest_next_steps` conserva la identidad registrada de los botones para el
 historial y los ajustes existentes del spec; el modelo principal no puede invocarlo.

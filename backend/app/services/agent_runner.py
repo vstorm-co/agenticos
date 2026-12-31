@@ -409,7 +409,7 @@ from app.repositories import (
     voice_call_repo,
 )
 from app.repositories import task as task_repo
-from app.repositories.agent_run import AgentSpendRow, RunFilters, RunsLeftOut
+from app.repositories.agent_run import AgentSpendRow, RunFilters
 from app.repositories.voice_call import VoiceChain
 from app.schemas.agent import ParkedCall, ParkedQuestion
 from app.schemas.agent_run import ChatAskerRead, RunOriginRead
@@ -1422,6 +1422,11 @@ class PausedRunState(BaseModel):
             "an `agent.run` step's `max_cost_usd`. Restored on resume, so a run "
             "continued after an approval stays under it"
         ),
+    )
+    unpriced_usage_is_off_cap: bool = Field(
+        default=False,
+        exclude_if=lambda flag: not flag,
+        description="Whether all unpriced usage was outside the dollar cap, as with remote A2A",
     )
     output_schema: dict[str, Any] | None = Field(
         default=None,
@@ -4565,8 +4570,10 @@ class RoutineBudgetSpent(BudgetExceeded):
         )
 
 
-def _spend_already_booked(run: AgentRun, *, parked_at: datetime) -> SpendEntry:
-    """A resumed run's opening balance, as one ledger entry.
+def _spend_already_booked(
+    run: AgentRun, *, parked_at: datetime, unpriced_usage_is_off_cap: bool = False
+) -> tuple[SpendEntry, ...]:
+    """A resumed run's opening balance.
 
     A resumed run keeps its own row, so its ledger has to start with what the
     run already spent. Otherwise finishing it would overwrite the cost with only
@@ -4576,15 +4583,30 @@ def _spend_already_booked(run: AgentRun, *, parked_at: datetime) -> SpendEntry:
     Booked when the run parked: an hourly cap counts it only while that is still
     the current hour.
     """
-    return SpendEntry(
+    balance = SpendEntry(
         model_name=run.model_label or "unknown",
         input_tokens=run.input_tokens,
         output_tokens=run.output_tokens,
         cache_read_tokens=run.cache_read_tokens or 0,
         cache_write_tokens=run.cache_write_tokens or 0,
         cost_usd=run.cost_usd,
-        priced=not run.cost_is_partial,
+        priced=not run.cost_is_partial or unpriced_usage_is_off_cap,
         booked_at=parked_at,
+    )
+    if not unpriced_usage_is_off_cap:
+        return (balance,)
+    # Keep known spend in the cap and carry the partial-cost flag separately.
+    return (
+        balance,
+        SpendEntry(
+            model_name=balance.model_name,
+            input_tokens=0,
+            output_tokens=0,
+            cost_usd=Decimal(0),
+            priced=False,
+            booked_at=parked_at,
+            counts_toward_cap=False,
+        ),
     )
 
 
@@ -6404,7 +6426,6 @@ class AgentRunnerService:
 
             assert watch_receipt is not None
             spec_toolsets = [
-                *spec_toolsets,
                 build_watch_toolset(
                     watch_sources,
                     watch_receipt,
@@ -6412,7 +6433,7 @@ class AgentRunnerService:
                     person_id=ctx.subject_id,
                     watch_id=ctx.routine_id,
                     agent_id=agent.id,
-                ),
+                )
             ]
 
         if personal_mcp is not None:
@@ -9034,8 +9055,6 @@ class AgentRunnerService:
                         # sender is theirs as much as the run that made it, and
                         # without these it read as the publisher's own.
                         initiated_by_publisher_fallback=parent.initiated_by_publisher_fallback,
-                        workflow_started_by_person=parent.workflow_started_by_person,
-                        is_test=parent.is_test,
                         runs_as_agent=parent.runs_as_agent,
                         channel_identity_id=parent.channel_identity_id,
                         conversation_id=parent.conversation_id,
@@ -9776,6 +9795,7 @@ class AgentRunnerService:
         so a run that parked mid-plan resumes with the steps it had rather than an
         empty list. Empty for a run without the capability.
         """
+        ledger = prepared.built.ledger
         return paused_state.model_copy(
             update={
                 # What the request asked for, recorded here for the same reason
@@ -9788,6 +9808,9 @@ class AgentRunnerService:
                 "history_provenance": prepared.history_provenance,
                 "output_schema": prepared.output_schema,
                 "run_limit_usd": prepared.run_limit_usd,
+                "unpriced_usage_is_off_cap": (
+                    ledger.has_unpriced_models and not ledger.has_unpriced_cap_usage
+                ),
                 "delegated_approvals": {
                     str(parked.approval_id): parked.task_id
                     for parked in prepared.approvals.requested
@@ -9967,12 +9990,10 @@ class AgentRunnerService:
             RunSurface.WEB,
             RunSurface.EVAL,
             RunSurface.FOLLOW_UPS,
-            RunSurface.TABLE,
-        ) and not (run.surface == RunSurface.WORKFLOW.value and run.is_test):
+        ):
             # A chat user watching `WEB` already sees the outcome on screen, a
-            # follow-up run is part of the answer it follows, and an `EVAL` or
-            # `TABLE` run, or a workflow step's try of a case, is one of many its
-            # eval, column fill or try reports on as a whole; every other surface is
+            # follow-up run is part of the answer it follows, and an `EVAL` run is
+            # one of many its eval reports on as a whole; every other surface is
             # the "stops silently" gap this module's docstring names.
             # A routine's own finish is told by the routine, with its name and the
             # start of its answer, which this point does not have (#2301).
@@ -10772,7 +10793,10 @@ class AgentRunnerService:
         prepared.room_poll = polling
         prepared.output_schema = state.output_schema
         prepared.run_limit_usd = ceiling
-        prepared.built.ledger.book(_spend_already_booked(run, parked_at=parked_at))
+        for entry in _spend_already_booked(
+            run, parked_at=parked_at, unpriced_usage_is_off_cap=state.unpriced_usage_is_off_cap
+        ):
+            prepared.built.ledger.book(entry)
         # What the run made before parking is still its own: the starting image a
         # parked `generate_video` names was drawn earlier in this same run.
         prepared.admitted_as.conversation_task_id = state.admitted_as.conversation_task_id
@@ -11130,8 +11154,6 @@ class AgentRunnerService:
                 subagent_task_id=frame.task_id,
                 user_id=run.user_id,
                 initiated_by_publisher_fallback=run.initiated_by_publisher_fallback,
-                workflow_started_by_person=run.workflow_started_by_person,
-                is_test=run.is_test,
                 runs_as_agent=run.runs_as_agent,
                 channel_identity_id=run.channel_identity_id,
                 conversation_id=run.conversation_id,
@@ -12090,25 +12112,6 @@ class AgentRunnerService:
             limit=limit,
         )
 
-    async def background_left_out(
-        self,
-        ctx: AuthContext,
-        *,
-        agent_id: UUID | None = None,
-        parent_run_id: UUID | None = None,
-        include_delegations: bool = False,
-        filters: RunFilters,
-    ) -> RunsLeftOut:
-        """What a list that leaves platform work out does not show, asked the same way."""
-        return await agent_run_repo.background_left_out(
-            self.db,
-            organization_id=ctx.organization_id,
-            agent_id=agent_id,
-            parent_run_id=parent_run_id,
-            include_delegations=include_delegations,
-            filters=filters,
-        )
-
     async def down_rated_run_ids(self, ctx: AuthContext, run_ids: Sequence[UUID]) -> set[UUID]:
         """Which of these runs an assistant answer was rated down on.
 
@@ -12735,7 +12738,7 @@ class AgentRunnerService:
 
     async def cache_collapses(
         self, ctx: AuthContext, *, since: datetime, until: datetime | None = None
-    ) -> list[tuple[UUID, str, str, str | None, int, int, int, int, bool, int | None]]:
+    ) -> list[tuple[UUID, str, str, str | None, int, int, int, int]]:
         """Prompt-cache busts and expiries per agent and model, over the Spend tab's window."""
         return await agent_run_repo.cache_collapses(
             self.db, organization_id=ctx.organization_id, since=since, until=until

@@ -20,7 +20,7 @@ from httpx import AsyncClient
 from pydantic import ValidationError as PydanticValidationError
 
 from app.agents.spec import AgentSpec, PersonalMcpServerRef
-from app.agents.watch_sources import REPORTING_TOOL, WatchReadReceipt
+from app.agents.watch_sources import WatchReadReceipt
 from app.api.deps import get_auth_context, get_watch_service
 from app.core.exceptions import (
     AuthenticationError,
@@ -38,7 +38,6 @@ from app.schemas.watch_sources import WatchSources
 from app.services import mcp_catalog, watch_presets
 from app.services.proactive._watch import WatchLook
 from app.services.proactive.facade import ProactiveService
-from app.services.transcript import RecordedToolCall
 from app.services.watch_sources import approve_sources
 from app.services.watches import MAX_WATCHES, WatchService, stopped_by, watch_read
 from app.worker.jobs import LOOK_THROUGH_WATCH
@@ -493,10 +492,6 @@ class TestOneLook:
         retain_check=True,
         integration_cursor=None,
         partial_reason=None,
-        findings=0,
-        failed_requests=(),
-        reports=(),
-        held_back_calls=0,
     ):
         async def execute(ctx, agent_id, prompt, **kwargs):
             if error is not None:
@@ -504,12 +499,6 @@ class TestOneLook:
             receipt = kwargs["watch_receipt"]
             assert isinstance(receipt, WatchReadReceipt)
             receipt.completed_calls = source_reads
-            receipt.failed_requests = set(failed_requests)
-            receipt.answered_reports = reports.count("answered")
-            kwargs["tool_calls"].extend(
-                RecordedToolCall(tool_call_id=str(index), tool_name=REPORTING_TOOL, args={})
-                for index, _ in enumerate(reports)
-            )
             receipt.integration_cursor = integration_cursor
             receipt.check = (check or AsyncMock()) if retain_check else None
             assert "structured" not in kwargs and "output_schema" not in kwargs
@@ -522,15 +511,13 @@ class TestOneLook:
                 routine_kind="watch",
                 routine_origin_id=watch.id,
                 partial_reason=partial_reason,
-                held_back_calls=held_back_calls,
             )
 
         run = AsyncMock(side_effect=execute)
         return (
             patch(f"{LOOK}.watch_repo.get_by_id", new=AsyncMock(return_value=watch)),
             patch(f"{LOOK}.watch_repo.mark_attempt", new=AsyncMock()),
-            patch(f"{LOOK}.agent_run_repo.mark_found_nothing", new=AsyncMock()),
-            patch(f"{LOOK}.outcome_repo.count_run_findings", new=AsyncMock(return_value=findings)),
+            patch(f"{LOOK}.outcome_repo.count_run_findings", new=AsyncMock(return_value=0)),
             patch(f"{LOOK}.watch_repo.mark_ran", new=AsyncMock(return_value=True)),
             patch(f"{LOOK}.watch_repo.claim_report_activation", new=AsyncMock(return_value=True)),
             patch(
@@ -692,43 +679,6 @@ class TestOneLook:
         notice.assert_awaited_once()
         assert notice.await_args.kwargs["routine_kind"] == "watch"
         assert notice.await_args.kwargs["spent"] == Decimal("1")
-
-    @pytest.mark.parametrize(
-        ("watching", "outcome", "nothing"),
-        [
-            pytest.param({}, {}, True, id="nothing new"),
-            pytest.param({}, {"findings": 1}, False, id="a finding"),
-            pytest.param({"report_mode": "every_check"}, {}, False, id="reports every check"),
-            pytest.param({}, {"partial_reason": "request_limit"}, False, id="part of an answer"),
-            pytest.param({}, {"source_reads": 0}, False, id="source not read"),
-            pytest.param({}, {"failed_requests": {"page 2"}}, False, id="source read in part"),
-            pytest.param({}, {"reports": ["answered"]}, True, id="a finding reported before"),
-            pytest.param({}, {"reports": ["answered", "refused"]}, False, id="a report refused"),
-            pytest.param({}, {"held_back_calls": 1}, False, id="a step left to the person"),
-            pytest.param({}, {"status": RunStatus.FAILED}, False, id="failed"),
-            pytest.param({}, {"status": RunStatus.CANCELLED}, False, id="stopped"),
-            pytest.param(
-                {}, {"status": RunStatus.AWAITING_APPROVAL}, False, id="waits for a decision"
-            ),
-            pytest.param({}, {"error": RunFailedError()}, False, id="did not finish"),
-        ],
-    )
-    async def test_only_a_whole_check_with_nothing_for_anybody_is_marked_empty(
-        self, watching, outcome, nothing
-    ):
-        watch = _watch(**watching)
-        patches, _ = self._patches(watch, **outcome)
-        with ExitStack() as stack:
-            for each in patches:
-                stack.enter_context(each)
-            stack.enter_context(
-                patch.object(WatchLook, "_deliver_summary", new=AsyncMock(return_value=True))
-            )
-            mark = stack.enter_context(
-                patch(f"{LOOK}.agent_run_repo.mark_found_nothing", new=AsyncMock())
-            )
-            await WatchLook(MagicMock()).look(watch.id)
-        assert mark.await_count == nothing
 
     async def test_a_failed_result_write_does_not_become_a_successful_check(self):
         patches, _ = self._patches(_watch(report_mode="every_check"))
@@ -1328,21 +1278,13 @@ async def test_a_changes_only_watch_delivers_its_finding_summary_without_a_compl
     notice.assert_not_awaited()
 
 
-@pytest.mark.parametrize(
-    "outcome", ["quiet", "record_failed", "revoked", "report_refused", "one_report_stored"]
-)
+@pytest.mark.parametrize("outcome", ["quiet", "record_failed", "revoked"])
 async def test_integration_cursor_is_persisted_only_after_an_authorized_consumed_check(outcome):
     cursor = {"history_id": "consumed"}
     check = AsyncMock(
         side_effect=AuthorizationError(message="revoked") if outcome == "revoked" else None
     )
-    stored = int(outcome == "one_report_stored")
-    patches, _ = TestOneLook._patches(
-        _watch(),
-        integration_cursor=cursor,
-        check=check,
-        reports=("refused",) if outcome in {"report_refused", "one_report_stored"} else (),
-    )
+    patches, _ = TestOneLook._patches(_watch(), integration_cursor=cursor, check=check)
     update = AsyncMock()
     with ExitStack() as stack:
         for each in patches:
@@ -1352,7 +1294,7 @@ async def test_integration_cursor_is_persisted_only_after_an_authorized_consumed
             patch(
                 f"{LOOK}.outcome_repo.count_run_findings",
                 new=AsyncMock(
-                    return_value=stored,
+                    return_value=0,
                     side_effect=RuntimeError("write failed")
                     if outcome == "record_failed"
                     else None,
@@ -1363,8 +1305,8 @@ async def test_integration_cursor_is_persisted_only_after_an_authorized_consumed
             with pytest.raises(RuntimeError):
                 await WatchLook(MagicMock()).look(uuid.uuid4())
         else:
-            assert await WatchLook(MagicMock()).look(uuid.uuid4()) == stored
-    if outcome in {"quiet", "one_report_stored"}:
+            assert await WatchLook(MagicMock()).look(uuid.uuid4()) == 0
+    if outcome == "quiet":
         assert update.await_args.kwargs["changes"] == {"integration_cursor": cursor}
     else:
         update.assert_not_awaited()

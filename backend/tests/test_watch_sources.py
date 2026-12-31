@@ -527,13 +527,12 @@ async def test_monitor_reporter_is_not_a_source_write_but_requires_a_successful_
             == "published"
         )
         assert published == [True] and receipt.completed_calls == 1
-        assert receipt.answered_reports == 1
     else:
         with pytest.raises(BadRequestError, match="successfully"):
             await bounded.call_tool(
                 "agenticos_publish_inbox_finding", {}, ctx, tools["agenticos_publish_inbox_finding"]
             )
-        assert not published and not receipt.answered_reports
+        assert not published
 
 
 async def test_failed_reporting_does_not_poison_source_evidence_and_a_retry_can_recover() -> None:
@@ -560,28 +559,5 @@ async def test_failed_reporting_does_not_poison_source_evidence_and_a_retry_can_
     with pytest.raises(RuntimeError, match="delivery failed"):
         await bounded.call_tool("agenticos_publish_inbox_finding", {}, ctx, tool)
     assert receipt.failed_reports and not receipt.failed_requests
-    assert not receipt.answered_reports
     await bounded.call_tool("agenticos_publish_inbox_finding", {}, ctx, tool)
     assert not receipt.failed_reports and receipt.completed_calls == 1
-    assert receipt.answered_reports == 1
-
-
-async def test_a_report_the_platform_refused_is_not_an_answered_one():
-    """A refusal reaches the model as an `error` result instead of an exception."""
-    from app.agents.mcp import PLATFORM_TOOL
-
-    async def publish() -> dict[str, dict[str, str]]:
-        return {"error": {"code": "BAD_REQUEST", "message": "The title is too long."}}
-
-    raw = FunctionToolset[object](
-        tools=[
-            Tool(publish, name="agenticos_publish_inbox_finding", metadata={PLATFORM_TOOL: True})
-        ]
-    )
-    receipt = WatchReadReceipt(completed_calls=1)
-    bounded = WatchSourceTools(raw, receipt=receipt)
-    ctx = _ctx()
-    tool = (await bounded.get_tools(ctx))["agenticos_publish_inbox_finding"]
-    result = await bounded.call_tool("agenticos_publish_inbox_finding", {}, ctx, tool)
-    assert result == await publish()
-    assert not receipt.answered_reports

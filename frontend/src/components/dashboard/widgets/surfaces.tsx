@@ -2,13 +2,40 @@
 
 import { useLocale, useTranslations } from "next-intl";
 
-import { SurfaceIcon, surfaceLabel } from "@/components/runs/surface-icon";
+import { SurfaceIcon } from "@/components/runs/surface-icon";
 import { resolveStyle } from "@/lib/dashboard/registry";
-import { cardRunsHref } from "@/lib/runs/filter-params";
+import { runsHref } from "@/lib/runs/filter-params";
 import { Breakdown } from "../primitives/breakdown";
 import { WidgetFrame } from "../widget-frame";
 import type { DashboardWidgetProps } from "./types";
 import { UsageBody } from "./usage-body";
+
+const KNOWN_SURFACES = new Set([
+  "playground",
+  "web",
+  "embed",
+  "api",
+  "slack",
+  "telegram",
+  "mattermost",
+  "a2a",
+  "teams",
+  "sms",
+  "email",
+
+  "discord",
+  "matrix",
+  "whatsapp",
+  "feishu",
+  "google_chat",
+  "zalo",
+  "schedule",
+  "eval",
+  "workflow",
+  "follow_ups",
+  "proactive",
+  "table",
+]);
 
 /**
  * Where runs come from, as recorded on each run. Old periods fold widget
@@ -19,37 +46,23 @@ import { UsageBody } from "./usage-body";
  * surface filter draw from - one face per surface across the product, never a
  * second mapping (#144's rule).
  */
-export function SurfacesWidget({ title, hint, period, options }: DashboardWidgetProps) {
+export function SurfacesWidget({ title, hint, period, seeAll, options }: DashboardWidgetProps) {
   const t = useTranslations("dashboard.widgets.surfaces");
-  const tSurfaces = useTranslations("pages.runs");
   const locale = useLocale();
   const style = resolveStyle("surfaces", options?.style);
 
   return (
-    <WidgetFrame
-      title={title}
-      hint={hint}
-      seeAll={cardRunsHref({ period, card: options })}
-      options={options}
-    >
+    <WidgetFrame title={title} hint={hint} seeAll={seeAll} options={options}>
       <UsageBody period={period} emptyKey="surfaces" loadingVariant="bars" options={options}>
         {(usage) => {
-          const rows = (usage.by_surface ?? []).map(({ surface_name: name, runs }) => ({
-            // The card says some surfaces its own way, and the rest as the run list does.
-            label: t.has(`names.${name}`) ? t(`names.${name}`) : surfaceLabel(name, tSurfaces),
-            value: runs,
-            icon: <SurfaceIcon surface={name} />,
+          const rows = (usage.by_surface ?? []).map((row) => ({
+            label: KNOWN_SURFACES.has(row.surface) ? t(`names.${row.surface}`) : row.surface,
+            value: row.runs,
+            icon: <SurfaceIcon surface={row.surface} />,
             // The runs behind this bar, over the window this bar counted -
             // the hand-off the p95 figure has had all along, now that
             // Activity's facets travel in the URL (#768).
-            href: cardRunsHref({
-              period,
-              card: options,
-              // A step tried on its cases runs on the same surface, and no card counts it.
-              filters: { surface: name, source: name === "workflow" ? "conversation" : "all" },
-              // Nor does one count a watch's check that found nothing.
-              background: name === "watch_check" ? "hide" : undefined,
-            }),
+            href: runsHref({ period, filters: { surface: row.surface } }),
           }));
           const total = rows.reduce((sum, row) => sum + row.value, 0);
           return (

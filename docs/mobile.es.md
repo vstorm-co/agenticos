@@ -1,5 +1,5 @@
 ---
-source_sha: "a7bfcbb34a3d"
+source_sha: "939711648d5b"
 ---
 
 # La app del móvil { #the-phone-app }
@@ -180,8 +180,7 @@ tiempo, el envío se considera realizado y no se repite en los ya notificados.
 Las **live activities** - la pantalla de bloqueo y la Dynamic Island en iOS, una
 notificación permanente en Android - muestran lo que está en marcha para ti:
 
-- tus runs en curso, con un reloj, pero sin el
-  [trabajo de la plataforma](governance.md#what-the-dashboards-aggregates-show);
+- tus runs en curso, con un reloj;
 - una aprobación pendiente, con Revisar aprobación;
 - una pregunta cuya respuesta espera un agent, que abre su conversación;
 - una llamada de voz en curso, con su reloj, que avisa cuando el agent pregunta

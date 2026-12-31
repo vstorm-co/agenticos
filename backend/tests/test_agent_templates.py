@@ -841,11 +841,11 @@ def test_the_starters_fixed_handle_is_the_one_it_installs_under():
     """Proactive work and the nightly sweep look the starter up by this handle.
 
     The starter is installed under the deployment's own name but keeps the
-    template's slug, so the constant they read must stay that slug.
+    template's slug, so the constants they hold must stay that slug.
     """
-    from app.db.models.agent import STARTER_SLUG
     from app.services.agent_registry import slugify
+    from app.services.proactive import _thinker, facade
 
     starter = agent_templates.get(agent_templates.STARTER_TEMPLATE)
     assert starter is not None
-    assert slugify(starter.name) == STARTER_SLUG
+    assert slugify(starter.name) == _thinker.STARTER_SLUG == facade._STARTER_SLUG

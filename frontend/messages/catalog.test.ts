@@ -137,9 +137,6 @@ const DOM_KEY = /^(?:Enter|Escape|Tab|Arrow(?:Up|Down|Left|Right))$/;
  */
 const TAIL = /^[.,:;](?!\w)/;
 
-/** Messages whose amounts arrive with their currency, so a sign in the text is a second one. */
-const FORMATTED_AMOUNTS = new Set(["pages.runs.monthAgainstCap"]);
-
 function entries(catalog: unknown, prefix = ""): [string, string][] {
   if (typeof catalog === "string") return [[prefix.replace(/\.$/, ""), catalog]];
   return Object.entries(catalog as Record<string, unknown>).flatMap(([key, value]) =>
@@ -244,14 +241,6 @@ describe.each([
       })
       .map(([key]) => key);
     expect(offences).toEqual([]);
-  });
-
-  it("adds no currency sign to an amount that brings its own", () => {
-    const offenders = all
-      .filter(([key, value]) => FORMATTED_AMOUNTS.has(key) && value.includes("$"))
-      .map(([key]) => key);
-
-    expect(offenders).toEqual([]);
   });
 
   it("holds no value that opens on punctuation", () => {
@@ -391,6 +380,11 @@ it("French covers the visual workspace, preview tool and onboarding messages", (
     )
     .filter((key) => !translated.has(key));
   expect(missing).toEqual([]);
+});
+
+it("French leaves the currency symbol to the formatted chat cost", () => {
+  expect(fr.chat.usage.threadTotal).toBe("{cost}");
+  expect(fr.chat.usage.threadTotalPartial).toBe("≥ {cost}");
 });
 
 it("French preserves the arguments, rich-text links and selector values supplied by callers", () => {
@@ -646,24 +640,6 @@ it("keeps Ukrainian setup reminder copy meaningful at one and twenty-one days", 
   expect(t("snoozeDays", { days: 21 })).toBe("Нагадати через 21 день");
   expect(t("snoozeDays", { days: 22 })).toBe("Нагадати через 22 дні");
   expect(t("snoozeDays", { days: 25 })).toBe("Нагадати через 25 днів");
-});
-
-it.each([
-  ["pl", pl],
-  ["de", de],
-  ["tr", tr],
-  ["fr", fr],
-  ["nl", nl],
-  ["pt", pt],
-  ["uk", uk],
-  ["vi", vi],
-  ["zh-hans", zhHans],
-  ["zh-hant", zhHant],
-  ["bg", bg],
-  ["it", itCatalog],
-  ["ro", ro],
-])("%s names a row's part of the spend, not the act of sharing", (_locale, catalog) => {
-  expect([catalog.chat.share, catalog.artifacts.share]).not.toContain(catalog.pages.runs.share);
 });
 
 describe("Bulgarian catalogue", () => {

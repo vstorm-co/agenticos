@@ -16,7 +16,6 @@ import type { ReactNode } from "react";
 
 import type { RawMessage } from "@/lib/conversation-to-chat";
 import { announceChange } from "@/lib/live-updates";
-import type { Agent } from "@/types/agents";
 import type { ChangeEvent } from "@/types/change-events";
 import type { Conversation, ConversationMessage } from "@/types/conversation";
 import { messageOf } from "./composer-editor";
@@ -403,43 +402,18 @@ beforeEach(() => {
   voiceCall.call = initialCall;
 });
 
-function chooseAgent(id = "a-1", fields: Partial<Agent> = {}) {
+function chooseAgent(id = "a-1") {
   const base = get.getMockImplementation()!;
   get.mockImplementation((url: string) =>
     url === "/agents"
       ? Promise.resolve({
-          items: [{ id, name: "AgenticOS", status: "published", slug: "agenticos", ...fields }],
+          items: [{ id, name: "AgenticOS", status: "published", slug: "agenticos" }],
           total: 1,
         })
       : base(url),
   );
   useAgentSelectionStore.setState({ selectedAgentId: id });
 }
-
-it("draws an agent on the rail of messages in the colour chosen for it", async () => {
-  chooseAgent("a-1", { avatar_color: 4 });
-  mount();
-  await screen.findByRole("textbox", undefined, SETTLE);
-  act(() => {
-    for (let index = 0; index < 4; index++)
-      useChatStore.getState().addMessage({
-        id: `m-${index}`,
-        role: index % 2 ? "assistant" : "user",
-        content: `message ${index}`,
-        timestamp: new Date(),
-        agentId: index % 2 ? "a-1" : undefined,
-      });
-  });
-
-  const ticks = await screen.findAllByRole("button", { name: /Jump to the message/ }, SETTLE);
-  fireEvent.mouseEnter(ticks[1]!);
-
-  await waitFor(() =>
-    expect(
-      ticks[1]!.closest("li")?.querySelector('[data-agent-avatar="a-1"] g.mo-root path'),
-    ).toHaveStyle({ fill: "var(--avatar-4)" }),
-  );
-});
 
 it.each([null, "removed-agent"])(
   "keeps a draft without a valid agent (%s)",

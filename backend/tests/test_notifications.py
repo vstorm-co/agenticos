@@ -24,8 +24,6 @@ actually does with a resolved audience - dedup, preference, the savepoint - is
 
 import hashlib
 import uuid
-from collections.abc import Iterator
-from contextlib import contextmanager
 from datetime import UTC, datetime
 from decimal import Decimal
 from html import escape
@@ -190,31 +188,6 @@ def _roles(*ids: uuid.UUID) -> AsyncMock:
 
 def _members(*ids: uuid.UUID) -> AsyncMock:
     return AsyncMock(return_value=set(ids))
-
-
-def _runs_by_agent(rows: list[tuple[uuid.UUID, str, Decimal, int]]) -> AsyncMock:
-    async def counted(_db, *, where=None, **_window) -> list[tuple[uuid.UUID, str, int]]:
-        counts: dict[uuid.UUID, int] = {}
-        for agent_id, _model, _cost, runs in rows:
-            if where is None or where.agent_id in (None, agent_id):
-                counts[agent_id] = counts.get(agent_id, 0) + runs
-        return [(agent_id, "Agent", runs) for agent_id, runs in counts.items()]
-
-    return AsyncMock(side_effect=counted)
-
-
-@contextmanager
-def _ran(rows: list[tuple[uuid.UUID, str, Decimal, int]]) -> Iterator[None]:
-    """A window holding these (agent, model, cost, runs) rows and nothing the reports leave out."""
-    with (
-        patch(f"{MODULE}.agent_run_repo.cost_breakdown", new=AsyncMock(return_value=rows)),
-        patch(
-            f"{MODULE}.agent_run_repo.count_runs",
-            new=AsyncMock(return_value=sum(row[3] for row in rows)),
-        ),
-        patch(f"{MODULE}.agent_run_repo.runs_by_agent", new=_runs_by_agent(rows)),
-    ):
-        yield
 
 
 def _bill(amount: str) -> AsyncMock:
@@ -2214,7 +2187,7 @@ class TestUsageReport:
         monkeypatch.setattr(NotificationCenterService, "write", AsyncMock(return_value=[]))
         rows = [(uuid.uuid4(), "gpt-5", Decimal("2.00"), 3)]
         with (
-            _ran(rows),
+            patch(f"{MODULE}.agent_run_repo.cost_breakdown", new=AsyncMock(return_value=rows)),
             patch(f"{MODULE}.organization_spend_since", new=_bill("2.00")),
             patch(f"{MODULE}.member_repo.list_member_ids_by_role", new=_roles(uuid.uuid4())),
             patch(f"{MODULE}.organization_repo.get_by_id", new=AsyncMock(return_value=None)),
@@ -2236,7 +2209,7 @@ class TestUsageReport:
             (one_agent, "claude", Decimal("0.50"), 1),
         ]
         with (
-            _ran(rows),
+            patch(f"{MODULE}.agent_run_repo.cost_breakdown", new=AsyncMock(return_value=rows)),
             patch(f"{MODULE}.organization_spend_since", new=_bill("2.50")),
             patch(f"{MODULE}.member_repo.list_member_ids_by_role", new=_roles(uuid.uuid4())),
             patch(f"{MODULE}.organization_repo.get_by_id", new=AsyncMock(return_value=None)),
@@ -2250,31 +2223,6 @@ class TestUsageReport:
         assert context["runs"] == "4"
         assert context["agents"] == "1"
         assert context["period"] == "month"
-
-    @pytest.mark.anyio
-    @pytest.mark.parametrize(("bill", "reported"), [("0", False), ("1.32", True)])
-    async def test_a_window_with_no_counted_run_is_reported_only_when_it_cost_something(
-        self, written, bill, reported
-    ):
-        """Evals alone leave no run to count; what they spent still has to be told."""
-        rows = [(uuid.uuid4(), "gpt-5", Decimal(bill), 7)]
-        with (
-            patch(f"{MODULE}.agent_run_repo.cost_breakdown", new=AsyncMock(return_value=rows)),
-            patch(f"{MODULE}.agent_run_repo.count_runs", new=AsyncMock(return_value=0)),
-            patch(f"{MODULE}.agent_run_repo.runs_by_agent", new=AsyncMock(return_value=[])),
-            patch(f"{MODULE}.organization_spend_since", new=_bill(bill)),
-            patch(f"{MODULE}.member_repo.list_member_ids_by_role", new=_roles(uuid.uuid4())),
-            patch(f"{MODULE}.organization_repo.get_by_id", new=AsyncMock(return_value=None)),
-        ):
-            sent = await NotificationService(MagicMock()).usage_report(
-                uuid.uuid4(), period="weekly", window_start=datetime.now(UTC)
-            )
-
-        assert sent is reported
-        assert [
-            (call["render_context"]["runs"], call["render_context"]["total"])
-            for call in written.calls
-        ] == ([("0", bill)] if reported else [])
 
     @pytest.mark.anyio
     async def test_the_total_is_the_bill_and_not_the_sum_of_the_breakdown(self, written):
@@ -2291,7 +2239,7 @@ class TestUsageReport:
         bill = _bill("1.12")
         window_start = datetime.now(UTC)
         with (
-            _ran(rows),
+            patch(f"{MODULE}.agent_run_repo.cost_breakdown", new=AsyncMock(return_value=rows)),
             patch(f"{MODULE}.organization_spend_since", new=bill),
             patch(f"{MODULE}.member_repo.list_member_ids_by_role", new=_roles(uuid.uuid4())),
             patch(f"{MODULE}.organization_repo.get_by_id", new=AsyncMock(return_value=None)),
@@ -2312,7 +2260,7 @@ class TestUsageReport:
         """An organization whose last admin left still has runs; it has no reader."""
         rows = [(uuid.uuid4(), "gpt-5", Decimal("1.00"), 1)]
         with (
-            _ran(rows),
+            patch(f"{MODULE}.agent_run_repo.cost_breakdown", new=AsyncMock(return_value=rows)),
             patch(f"{MODULE}.member_repo.list_member_ids_by_role", new=_roles()),
         ):
             reported = await NotificationService(MagicMock()).usage_report(
@@ -2333,7 +2281,7 @@ class TestUsageReport:
         window_start = datetime.now(UTC)
         rows = [(uuid.uuid4(), "gpt-5", Decimal("1.00"), 1)]
         with (
-            _ran(rows),
+            patch(f"{MODULE}.agent_run_repo.cost_breakdown", new=AsyncMock(return_value=rows)),
             patch(f"{MODULE}.member_repo.list_member_ids_by_role", new=_roles(uuid.uuid4())),
             patch(f"{MODULE}.organization_repo.get_by_id", new=AsyncMock(return_value=None)),
             patch(f"{MODULE}.organization_spend_since", new=_bill("1.00")),
@@ -2354,7 +2302,7 @@ class TestUsageReport:
         iterations."""
         rows = [(uuid.uuid4(), "gpt-5", Decimal("1.00"), 1)]
         with (
-            _ran(rows),
+            patch(f"{MODULE}.agent_run_repo.cost_breakdown", new=AsyncMock(return_value=rows)),
             patch(f"{MODULE}.member_repo.list_member_ids_by_role", new=_roles(uuid.uuid4())),
             patch(f"{MODULE}.organization_repo.get_by_id", new=AsyncMock(return_value=None)),
             patch(f"{MODULE}.organization_spend_since", new=_bill("1.00")),
@@ -2390,7 +2338,7 @@ class TestPerAgentUsageReport:
             (uuid.uuid4(), "gpt-5", Decimal("90.00"), 100),
         ]
         with (
-            _ran(rows),
+            patch(f"{MODULE}.agent_run_repo.cost_breakdown", new=AsyncMock(return_value=rows)),
             patch(f"{MODULE}.member_repo.list_member_ids_by_role", new=_roles(uuid.uuid4())),
             patch(f"{MODULE}.member_repo.list_member_ids_for", new=_members()),
             patch(f"{MODULE}.organization_repo.get_by_id", new=AsyncMock(return_value=None)),
@@ -2423,7 +2371,6 @@ class TestPerAgentUsageReport:
         breakdown = AsyncMock(return_value=rows)
         with (
             patch(f"{MODULE}.agent_run_repo.cost_breakdown", new=breakdown),
-            patch(f"{MODULE}.agent_run_repo.runs_by_agent", new=_runs_by_agent(rows)),
             patch(f"{MODULE}.member_repo.list_member_ids_by_role", new=_roles(uuid.uuid4())),
             patch(f"{MODULE}.member_repo.list_member_ids_for", new=_members()),
             patch(f"{MODULE}.organization_repo.get_by_id", new=AsyncMock(return_value=None)),
@@ -2439,33 +2386,6 @@ class TestPerAgentUsageReport:
         assert written.calls[0]["render_context"]["total"] == "0.40"
 
     @pytest.mark.anyio
-    @pytest.mark.parametrize(("cost", "reported"), [("0", False), ("0.40", True)])
-    async def test_an_agent_with_no_counted_run_is_reported_only_when_it_cost_something(
-        self, written, cost, reported
-    ):
-        agent = _agent()
-        rows = [(agent.id, "gpt-5", Decimal(cost), 7)]
-        with (
-            patch(f"{MODULE}.agent_run_repo.cost_breakdown", new=AsyncMock(return_value=rows)),
-            patch(f"{MODULE}.agent_run_repo.runs_by_agent", new=AsyncMock(return_value=[])),
-            patch(f"{MODULE}.member_repo.list_member_ids_by_role", new=_roles(uuid.uuid4())),
-            patch(f"{MODULE}.member_repo.list_member_ids_for", new=_members()),
-            patch(f"{MODULE}.organization_repo.get_by_id", new=AsyncMock(return_value=None)),
-        ):
-            sent = await NotificationService(MagicMock()).agent_usage_report(
-                agent,
-                _spec(usage=AlertSpec(enabled=True)),
-                period="weekly",
-                window_start=datetime.now(UTC),
-            )
-
-        assert sent is reported
-        assert [
-            (call["render_context"]["runs"], call["render_context"]["total"])
-            for call in written.calls
-        ] == ([("0", cost)] if reported else [])
-
-    @pytest.mark.anyio
     async def test_a_per_agent_report_is_scoped_to_the_agents_own_organization(self, written):
         """It has no run to take a tenant from, so the agent's own column is
         what bounds who may be notified."""
@@ -2474,7 +2394,7 @@ class TestPerAgentUsageReport:
         scoped = _members(uuid.uuid4())
 
         with (
-            _ran(rows),
+            patch(f"{MODULE}.agent_run_repo.cost_breakdown", new=AsyncMock(return_value=rows)),
             patch(f"{MODULE}.member_repo.list_member_ids_by_role", new=_roles()),
             patch(f"{MODULE}.member_repo.list_member_ids_for", new=scoped),
             patch(f"{MODULE}.organization_repo.get_by_id", new=AsyncMock(return_value=None)),
@@ -2492,7 +2412,7 @@ class TestPerAgentUsageReport:
     async def test_an_agent_that_ran_nothing_is_silent_even_when_asked(self, written):
         agent = _agent()
         rows = [(uuid.uuid4(), "gpt-5", Decimal("5.00"), 2)]
-        with _ran(rows):
+        with patch(f"{MODULE}.agent_run_repo.cost_breakdown", new=AsyncMock(return_value=rows)):
             reported = await NotificationService(MagicMock()).agent_usage_report(
                 agent,
                 _spec(usage=AlertSpec(enabled=True)),
@@ -2508,7 +2428,7 @@ class TestPerAgentUsageReport:
         agent = _agent()
         rows = [(agent.id, "gpt-5", Decimal("1.00"), 1)]
         with (
-            _ran(rows),
+            patch(f"{MODULE}.agent_run_repo.cost_breakdown", new=AsyncMock(return_value=rows)),
             patch(f"{MODULE}.member_repo.list_member_ids_by_role", new=_roles()),
             patch(f"{MODULE}.member_repo.list_member_ids_for", new=_members()),
         ):
@@ -2530,7 +2450,7 @@ class TestPerAgentUsageReport:
         window_start = datetime.now(UTC)
         rows = [(agent.id, "gpt-5", Decimal("1.00"), 1)]
         with (
-            _ran(rows),
+            patch(f"{MODULE}.agent_run_repo.cost_breakdown", new=AsyncMock(return_value=rows)),
             patch(f"{MODULE}.member_repo.list_member_ids_by_role", new=_roles(uuid.uuid4())),
             patch(f"{MODULE}.member_repo.list_member_ids_for", new=_members()),
             patch(f"{MODULE}.organization_repo.get_by_id", new=AsyncMock(return_value=None)),
@@ -2606,7 +2526,7 @@ class TestEveryLinkNamesItsOrganization:
         organization_id = uuid.uuid4()
         rows = [(uuid.uuid4(), "gpt-5", Decimal("2.00"), 3)]
         with (
-            _ran(rows),
+            patch(f"{MODULE}.agent_run_repo.cost_breakdown", new=AsyncMock(return_value=rows)),
             patch(f"{MODULE}.organization_spend_since", new=_bill("2.00")),
             patch(f"{MODULE}.member_repo.list_member_ids_by_role", new=_roles(uuid.uuid4())),
             patch(f"{MODULE}.organization_repo.get_by_id", new=AsyncMock(return_value=None)),
@@ -2632,7 +2552,7 @@ class TestEveryLinkNamesItsOrganization:
         agent = _agent(org_id=uuid.uuid4(), owner_user_id=uuid.uuid4())
         rows = [(agent.id, "gpt-5", Decimal("1.00"), 2)]
         with (
-            _ran(rows),
+            patch(f"{MODULE}.agent_run_repo.cost_breakdown", new=AsyncMock(return_value=rows)),
             patch(f"{MODULE}.member_repo.list_member_ids_by_role", new=_roles(uuid.uuid4())),
             patch(f"{MODULE}.member_repo.list_member_ids_for", new=_members()),
             patch(f"{MODULE}.organization_repo.get_by_id", new=AsyncMock(return_value=None)),

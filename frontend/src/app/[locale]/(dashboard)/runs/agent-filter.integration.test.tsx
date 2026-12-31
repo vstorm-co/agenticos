@@ -95,23 +95,27 @@ describe("Activity, arriving from the Builder", () => {
     });
   });
 
-  it("counts on the tab the same runs the table lists", async () => {
-    // The number sits on the tab that holds the table, so one agent's rows under
-    // everybody's count would read as rows gone missing.
+  it("still counts the organization's runs beside the organization's bill", async () => {
+    // The stat cards above the tabs are the organization's, and the middle one
+    // used to follow the table's filter - so arriving from the Builder put one
+    // agent's run count next to the whole organization's month.
     params.set("agent", "agent-42");
 
     render(<RunsPage />, { wrapper });
 
     await waitFor(() => expect(runsCalls()).not.toHaveLength(0));
-    for (const [, options] of runsCalls()) {
-      expect(options?.params).toMatchObject({
-        agent_id: "agent-42",
-        include_delegations: "true",
-        include_background: "false",
-        started_from: expect.any(String),
-        started_to: expect.any(String),
-      });
-    }
+    // No `agent_id`, so it is still the organization's count - and windowed to
+    // the page's period, which is what makes it comparable to the money beside
+    // it rather than a total since the organization was created (#198).
+    const organizationCall = runsCalls()
+      .map((call) => call[1])
+      .find(
+        (options) =>
+          (options?.params as Record<string, string> | undefined)?.agent_id === undefined,
+      );
+    expect(
+      (organizationCall?.params as Record<string, string> | undefined)?.started_from,
+    ).toBeDefined();
   });
 
   it("asks for the whole organization when the URL names nobody", async () => {

@@ -34,7 +34,6 @@ const RUN_LIST_OPTIONS: Required<RunListOptions> = {
   partial: true,
   surface: "slack",
   source: "evaluation",
-  includeBackground: false,
   modality: "voice",
   modelLabel: "gpt-5",
   userId: "u1",
@@ -179,12 +178,6 @@ describe("the query key factory", () => {
     // is how a figure ends up describing a period nobody asked for - which is
     // the shape of #198, one layer up.
     expect(qk.runs.list({ startedFrom: "2026-08-01T00:00:00.000Z" })).not.toEqual(qk.runs.list());
-  });
-
-  it("keys a run list by whether the platform's own work is in it", () => {
-    expect(qk.runs.list({ includeBackground: false })).not.toEqual(qk.runs.list());
-    // Listing it is the server's default, said or not.
-    expect(qk.runs.list({ includeBackground: true })).toEqual(qk.runs.list());
   });
 
   it("keys a run list by its sort", () => {

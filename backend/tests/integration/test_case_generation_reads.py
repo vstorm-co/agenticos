@@ -65,17 +65,6 @@ async def test_questions_come_from_production_traffic_only(db) -> None:
     agent = await world.agent(db, org)
     await world.asked(db, org, agent, person, "Asked by a person", minutes=1)
     await world.asked(db, org, agent, person, "An eval case", minutes=2, rating=-1, surface="eval")
-    await world.asked(
-        db,
-        org,
-        agent,
-        person,
-        "A step's case",
-        minutes=4,
-        rating=-1,
-        surface="workflow",
-        is_test=True,
-    )
     isolated, _, _ = await world.asked(
         db, org, agent, person, "Run isolated", minutes=3, rating=-1, surface="api"
     )

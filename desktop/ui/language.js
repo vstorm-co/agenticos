@@ -5,6 +5,7 @@ export const LANGUAGES = [
   "pl",
   "de",
   "tr",
+  "fr",
   "nl",
   "pt",
   "uk",

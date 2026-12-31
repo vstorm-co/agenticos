@@ -197,7 +197,6 @@ describe("usePeopleUsage", () => {
       full_name: null,
       runs: 381,
       cost_usd: "15.60",
-      background_usd: "0.40",
       last_run_at: "2026-08-04T09:30:00Z",
     };
     vi.mocked(apiClient.get).mockResolvedValue({ by_user: [row] });
@@ -210,20 +209,11 @@ describe("usePeopleUsage", () => {
     );
   });
 
-  it("hands back the people who only cost money apart from the rows", async () => {
-    const withoutUse = { people: 3, cost_usd: "0.42" };
-    vi.mocked(apiClient.get).mockResolvedValue({ by_user: [], people_without_use: withoutUse });
-    const { result } = renderHook(() => usePeopleUsage(PERIOD), { wrapper });
-
-    await waitFor(() => expect(result.current.withoutUse).toEqual(withoutUse));
-  });
-
   it("answers with no rows rather than undefined while it loads", () => {
     vi.mocked(apiClient.get).mockReturnValue(new Promise(() => {}));
     const { result } = renderHook(() => usePeopleUsage(PERIOD), { wrapper });
 
     expect(result.current.byUser).toEqual([]);
-    expect(result.current.withoutUse).toBeNull();
   });
 
   it("carries a card's own narrowing, and keys the answer on it", async () => {
@@ -374,32 +364,5 @@ describe("useAgentAttention", () => {
     const held = renderHook(() => useAgentAttention(PERIOD, { enabled: false }), { wrapper });
     expect(held.result.current.agents).toEqual([]);
     expect(apiClient.get).not.toHaveBeenCalled();
-  });
-});
-
-describe("the last window's answer, while the next one loads", () => {
-  beforeEach(() => vi.clearAllMocks());
-
-  it.each([
-    ["useUsageStats", (period: typeof PERIOD) => useUsageStats(period)],
-    ["useVersionUsage", (period: typeof PERIOD) => useVersionUsage("a1", period)],
-    ["usePeopleUsage", (period: typeof PERIOD) => usePeopleUsage(period)],
-    ["useUsageByHour", (period: typeof PERIOD) => useUsageByHour(period)],
-    ["useRatingsSummary", (period: typeof PERIOD) => useRatingsSummary(period)],
-    ["useAgentAttention", (period: typeof PERIOD) => useAgentAttention(period)],
-  ])("%s says that it is old", async (_, useAnswer) => {
-    vi.mocked(apiClient.get).mockResolvedValueOnce({});
-    const { result, rerender } = renderHook(({ period }) => useAnswer(period), {
-      wrapper,
-      initialProps: { period: PERIOD },
-    });
-    await waitFor(() => expect(result.current.isLoading).toBe(false));
-    expect(result.current.isStale).toBe(false);
-
-    vi.mocked(apiClient.get).mockReturnValueOnce(new Promise(() => {}));
-    rerender({ period: { ...PERIOD, from: "2026-08-01" } });
-
-    expect(result.current.isLoading).toBe(false);
-    expect(result.current.isStale).toBe(true);
   });
 });

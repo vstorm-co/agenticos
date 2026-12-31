@@ -7,7 +7,6 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { ApprovalsTab } from "./approvals-tab";
 import type { Period } from "@/lib/dashboard/period";
 import { apiClient } from "@/lib/api-client";
-import { saveBlob } from "@/lib/file-access";
 import type { WorkflowApprovalRead } from "@/lib/workflows/types";
 import type { ToolApproval } from "@/types/runs";
 
@@ -30,10 +29,7 @@ vi.mock("@/lib/api-client", async () => {
     apiClient: { ...actual.apiClient, get: vi.fn(), post: vi.fn(), raw: vi.fn() },
   };
 });
-vi.mock("@/lib/file-access", async (original) => ({
-  ...(await original<typeof import("@/lib/file-access")>()),
-  saveBlob: vi.fn(),
-}));
+vi.mock("@/lib/file-access", () => ({ saveBlob: vi.fn() }));
 vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
 vi.mock("@/components/runs/approval-delegate", () => ({ ApprovalDelegate: () => null }));
 
@@ -651,9 +647,6 @@ describe("the export beside the table", () => {
       ["created_from", "2026-07-16T00:00:00.000Z"],
       ["created_to", "2026-08-14T23:59:59.999Z"],
     ]);
-    await waitFor(() =>
-      expect(saveBlob).toHaveBeenCalledWith(expect.any(Blob), "approvals_export.csv"),
-    );
   });
 
   it("is withheld from a caller the export route would refuse", async () => {

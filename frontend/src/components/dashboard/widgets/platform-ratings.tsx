@@ -19,10 +19,10 @@ export function PlatformRatingsWidget({
   options,
 }: DashboardWidgetProps) {
   const t = useTranslations("dashboard.widgets.platform-ratings");
-  const { summary, isLoading, isStale, error, refetch } = useAdminRatingsSummary(period);
+  const { summary, isLoading, error, refetch } = useAdminRatingsSummary(period);
 
   return (
-    <WidgetFrame title={title} hint={hint} seeAll={seeAll} options={options} isStale={isStale}>
+    <WidgetFrame title={title} hint={hint} seeAll={seeAll} options={options}>
       {isLoading ? (
         <WidgetSkeleton variant="chart" />
       ) : error ? (

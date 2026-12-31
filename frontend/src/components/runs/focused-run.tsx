@@ -23,13 +23,11 @@ import { ChatIcon as MessageSquare } from "@/components/icons/product-icons";
 
 import { AgentAvatar } from "@/components/agents/agent-avatar";
 import { RunStatusBadge } from "@/components/agents/status-badge";
-import { NothingNewBadge } from "@/components/runs/nothing-new-badge";
 import { PartialBadge } from "@/components/runs/partial-badge";
 import { ModalityBadge, SurfaceIcon, surfaceLabel } from "@/components/runs/surface-icon";
 import { RunManifest } from "@/components/runs/run-manifest";
 import { RunMoreMenu } from "@/components/runs/run-more-menu";
 import { RunTimeline } from "@/components/runs/run-timeline";
-import { UnpricedMark } from "@/components/runs/unpriced-mark";
 import { ProviderIcon } from "@/components/vault/provider-icon";
 import { EmptyState, ErrorState, LoadingState } from "@/components/states";
 import { Button, Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui";
@@ -245,7 +243,6 @@ export function FocusedRun({
             {can(Perm.agentsView) && <AgentIdentity agentId={run.agent_id} />}
             <RunStatusBadge status={run.status} />
             <PartialBadge reason={run.partial_reason} status={run.status} />
-            <NothingNewBadge foundNothing={run.found_nothing} />
             {run.eval_case && (
               <Link
                 href={evalCaseHref(run.eval_case)}
@@ -321,8 +318,8 @@ export function FocusedRun({
           )}
         >
           <span className="flex items-center gap-1.5">
-            <SurfaceIcon surface={run.surface_name} />
-            {surfaceLabel(run.surface_name, t)}
+            <SurfaceIcon surface={run.surface} />
+            {surfaceLabel(run.surface, t)}
             <ModalityBadge modality={run.modality} />
           </span>
           <span className="flex items-center gap-1.5">
@@ -360,7 +357,11 @@ export function FocusedRun({
           )}
           <Fact label={t("cost")}>
             {formatMoney(run.cost_usd, locale)}
-            {run.cost_is_partial && <UnpricedMark why={t("modelRunHadNo")} />}
+            {run.cost_is_partial && (
+              <span className="text-muted-foreground" title={t("modelRunHadNo")}>
+                {" +"}
+              </span>
+            )}
           </Fact>
           <Fact label={t("took")}>{formatRunDuration(run.started_at, run.ended_at, locale)}</Fact>
         </dl>
@@ -518,7 +519,6 @@ function AgentIdentity({ agentId }: { agentId: string }) {
           agentId={agentId}
           slug={agent.slug}
           hasAvatar={agent.has_avatar ?? false}
-          colorSlot={agent.avatar_color}
           size="sm"
         />
       </span>

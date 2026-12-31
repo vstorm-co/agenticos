@@ -573,7 +573,6 @@ class BotAgent(BaseSchema):
     name: str
     slug: str
     has_avatar: bool
-    avatar_color: int | None = None
 
 
 class InheritedSpeechToTextRead(BaseSchema):
@@ -794,7 +793,6 @@ class LinkedAgent(BaseSchema):
     name: str
     slug: str
     has_avatar: bool
-    avatar_color: int | None = None
 
 
 class LinkedPlace(BaseSchema):

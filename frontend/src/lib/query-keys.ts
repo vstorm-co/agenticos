@@ -528,7 +528,6 @@ export const qk = {
         partial?: boolean;
         surface?: string;
         source?: string;
-        includeBackground?: boolean;
         modality?: string;
         modelLabel?: string;
         userId?: string;
@@ -560,7 +559,6 @@ export const qk = {
         opts.isTest ?? "tests-included",
         opts.skip ?? 0,
         ...(opts.triggerId ? ["trigger", opts.triggerId] : []),
-        ...(opts.includeBackground === false ? ["without-background"] : []),
       ] as const,
     detail: (id: string) => ["runs", id] as const,
     // One run's transcript, where the run-detail surface reads the answers
@@ -595,9 +593,8 @@ export const qk = {
     // A rolling day count and an explicit range are different answers, so the
     // window descriptor is the key, whichever shape it takes.
     spend: (range: number | { from: string; to: string }) => ["runs", "spend", range] as const,
-    /** Failed or out-of-budget runs of a window, for the dashboard's recent-failures card. */
-    failures: (from: string, to: string, limit: number) =>
-      ["runs", "failures", from, to, limit] as const,
+    /** Failed or out-of-budget runs, for the dashboard's recent-failures card. */
+    failures: (limit: number) => ["runs", "failures", limit] as const,
   },
   stats: {
     all: () => ["stats"] as const,

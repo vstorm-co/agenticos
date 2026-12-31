@@ -1,5 +1,5 @@
 ---
-source_sha: "04e78bc617bb"
+source_sha: "40dd65dbb3f3"
 ---
 
 # Der Capability-Katalog { #the-capability-catalog }
@@ -3000,11 +3000,13 @@ damit, und der Run geht weiter.
 
 Das Budget wird vor jedem Aufruf geprüft. Was ein Aufruf kostet, bepreist der
 entfernte Anbieter, und niemand veröffentlicht es, daher wird jeder Aufruf ohne
-Preis gebucht und die Kosten des Runs als unvollständig ausgewiesen. Jede Anfrage
-läuft durch die Adressprüfungen des Deployments, sodass weder eine Karte noch ein
-Endpunkt die Plattform auf ihr eigenes Netz richten kann. Das Veröffentlichen lehnt
-einen Verweis auf eine nicht vorhandene Registrierung ab, und ein Run, dessen
-Registrierung inzwischen entfernt wurde, scheitert und nennt sie.
+Preis gebucht und die Kosten des Runs als unvollständig ausgewiesen. Dieser
+Eintrag ohne Preis blockiert die nächste bepreiste Anfrage des aufrufenden Agenten
+unter einem Dollar-Cap nicht. Jede Anfrage läuft durch die Adressprüfungen des
+Deployments, sodass weder eine Karte noch ein Endpunkt die Plattform auf ihr
+eigenes Netz richten kann. Das Veröffentlichen lehnt einen Verweis auf eine nicht
+vorhandene Registrierung ab, und ein Run, dessen Registrierung inzwischen entfernt
+wurde, scheitert und nennt sie.
 
 Ein [Eval](#what-an-eval-runs), und jeder andere isolierte Run, sendet einem
 Remote Agent nichts. Eine Aufgabe für ihn wird angehalten und mit dem Grund
@@ -4155,12 +4157,9 @@ auf 15 Sekunden, höchstens zwei Anfragen und 512 Ausgabetokens begrenzt. Es gib
 keine automatische Wiederholung. Beim Herunterfahren oder Verbindungsverlust
 können Vorschläge verloren gehen; die Antwort wird niemals durch einen Fehler ersetzt.
 
-Der Hilfs-Run ist
-[Arbeit der Plattform](../governance.md#what-the-dashboards-aggregates-show): Aktivität
-lässt ihn aus, bis Sie über der Liste **Einblenden** oder die Oberfläche **Nächste
-Schritte** wählen. Er behält die Leseberechtigungen der ursprünglichen Unterhaltung und
-zählt zu deren Gesamtkosten, ohne sie als beschäftigt zu markieren oder ihren letzten
-Haupt-Run zu ersetzen.
+Activity kennzeichnet den Hilfs-Run als **Nächste Schritte**. Er behält die
+Leseberechtigungen der ursprünglichen Unterhaltung und zählt zu deren Gesamtkosten,
+ohne sie als beschäftigt zu markieren oder ihren letzten Haupt-Run zu ersetzen.
 
 `suggest_next_steps` bleibt für Verlauf und bestehende Spec-Einstellungen die
 gespeicherte Identität der Schaltflächen; das Hauptmodell kann es nicht aufrufen.

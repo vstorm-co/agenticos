@@ -176,8 +176,7 @@ marks it sent rather than retrying devices already notified.
 **Live activities** - the lock screen and the Dynamic Island on iOS, an ongoing
 notification on Android - show what is live for you:
 
-- your runs in progress, with a clock, but not
-  [platform work](governance.md#what-the-dashboards-aggregates-show);
+- your runs in progress, with a clock;
 - an approval waiting for you, with Review approval;
 - a question an agent is waiting on you to answer, which opens its conversation;
 - a voice call in progress, with its clock, saying when the agent asks something.

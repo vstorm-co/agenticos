@@ -1,6 +1,6 @@
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { describe, expect, it, onTestFinished, vi } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import * as layout from "@/hooks/use-phone-layout";
 import type { FlatFile } from "@/lib/sandbox-workspaces-api";
@@ -45,22 +45,6 @@ describe("grouping Documents by the workspace that holds them", () => {
       "href",
       "/documents/w-2",
     );
-  });
-
-  it.each([true, false])("draws the agent in the colour chosen for it, on a phone: %s", (phone) => {
-    const phoneLayout = vi.spyOn(layout, "usePhoneLayout").mockReturnValue(phone);
-    onTestFinished(() => phoneLayout.mockRestore());
-    const { container } = render(
-      <WorkspaceGroups
-        groups={groupByWorkspace([file("a.md", { agent_avatar_color: 4 })])}
-        onOpen={vi.fn()}
-        onDownload={vi.fn()}
-      />,
-    );
-
-    expect(container.querySelector('[data-agent-avatar="a-1"] g.mo-root path')).toHaveStyle({
-      fill: "var(--avatar-4)",
-    });
   });
 
   it("folds each project's folders and keeps its loose files and attachments", () => {

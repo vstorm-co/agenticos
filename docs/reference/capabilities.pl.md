@@ -1,5 +1,5 @@
 ---
-source_sha: "04e78bc617bb"
+source_sha: "40dd65dbb3f3"
 ---
 
 # Katalog capability { #the-capability-catalog }
@@ -2797,10 +2797,12 @@ toczy się dalej.
 
 Budżet jest sprawdzany przed każdym wywołaniem. Wycena wywołania należy do zdalnego
 dostawcy i nikt jej nie publikuje, więc każde wywołanie jest księgowane bez ceny, a
-koszt runa mówi, że jest częściowy. Każde żądanie przechodzi przez kontrole adresów
-deploymentu, więc karta ani endpoint nie mogą skierować platformy do jej własnej
-sieci. Publikacja odrzuca odwołanie do nieistniejącej rejestracji, a run, którego
-rejestracja została w międzyczasie usunięta, kończy się błędem, który ją wskazuje.
+koszt runa mówi, że jest częściowy. Ten wpis bez ceny nie blokuje następnego
+wycenionego żądania agenta wywołującego przy limicie w dolarach. Każde żądanie przechodzi przez
+kontrole adresów deploymentu, więc karta ani endpoint nie mogą skierować platformy
+do jej własnej sieci. Publikacja odrzuca odwołanie do nieistniejącej rejestracji, a
+run, którego rejestracja została w międzyczasie usunięta, kończy się błędem, który
+ją wskazuje.
 
 [Eval](#what-an-eval-runs), i każdy inny run w izolacji, nie wysyła zdalnemu
 agentowi niczego. Zadanie dla niego jest wstrzymywane i zapisywane z powodem
@@ -3870,11 +3872,9 @@ Wywołanie modelu ma limit 15 sekund, najwyżej dwóch żądań i 512 tokenów w
 Nie ma automatycznego retry. Sugestie mogą przepaść przy zamykaniu procesu lub
 utracie połączenia; nigdy nie zastępują odpowiedzi błędem.
 
-Run pomocniczy to
-[praca platformy](../governance.md#what-the-dashboards-aggregates-show): Aktywność go
-pomija, dopóki nie wybierzesz **Pokaż je** nad jej listą albo powierzchni **Następne
-kroki**. Dziedziczy on prawo odczytu rozmowy źródłowej i wchodzi do jej łącznego kosztu,
-ale nie oznacza rozmowy jako zajętej i nie zastępuje jej ostatniego głównego runu.
+Activity oznacza run pomocniczy jako **Następne kroki**. Dziedziczy on
+prawo odczytu rozmowy źródłowej i wchodzi do jej łącznego kosztu, ale nie oznacza
+rozmowy jako zajętej i nie zastępuje jej ostatniego głównego runu.
 
 `suggest_next_steps` pozostaje identyfikatorem zapisanych przycisków, dla historii
 i istniejących ustawień specyfikacji; główny model nie może wywołać tego narzędzia.

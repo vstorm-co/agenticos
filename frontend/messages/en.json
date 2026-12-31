@@ -1441,7 +1441,7 @@
     "observationMentioned": "Threads where the agent has already been mentioned",
     "observationTimingHint": "An @mention triggers an immediate answer, regardless of these intervals. Scheduled checks analyze only new messages; empty intervals make no model requests.",
     "observationAllChannels": "All channels this bot can access",
-    "observationAuthorityHint": "The decision model has no tools. Automatic replies use the published agent’s main model and bound organization MCP accounts, with their normal approval rules. Personal accounts and other action tools require someone to mention the bot in the thread. Calls needing approval are not executed automatically. Both model costs appear in Activity, the decision model's as platform work.",
+    "observationAuthorityHint": "The decision model has no tools. Automatic replies use the published agent’s main model and bound organization MCP accounts, with their normal approval rules. Personal accounts and other action tools require someone to mention the bot in the thread. Calls needing approval are not executed automatically. Both model costs appear in Activity.",
     "observationRequired": "Select the model that decides whether the agent should join.",
     "observationSaveFailed": "Could not save. Your edits remain in this form; try again.",
     "observationSave": "Save participation settings",
@@ -3971,7 +3971,7 @@
         },
         "failed": "failed",
         "partial": "partial answer",
-        "open": "Open run",
+        "open": "Open runs",
         "title": "Recent failures",
         "unknownAgent": "Unknown agent",
         "description": "Runs that failed or ran out of budget, most recent first.",
@@ -4076,8 +4076,8 @@
         "notRecorded": "not recorded",
         "title": "Spend",
         "unit": "in this period",
-        "description": "What the period cost. For the whole organization, also this calendar month to date, which reconciles with the invoice and so ignores the period filter.",
-        "split": "{models} on models{evals, select, none {} other { · {evals} on evals}}{improving, select, none {} other { · {improving} on improvements}}{platform, select, none {} other { · {platform} on platform work}}{ingestion, select, none {} other { · {ingestion} on indexing}}",
+        "description": "What the period cost, and this calendar month to date. The month figure reconciles with the invoice, so it deliberately ignores the period filter.",
+        "split": "{models} on models{evals, select, none {} other { · {evals} on evals}}{improving, select, none {} other { · {improving} on improvements}}{ingestion, select, none {} other { · {ingestion} on indexing}}",
         "spentLabel": "{amount} spent"
       },
       "surfaces": {
@@ -4097,6 +4097,7 @@
           "telegram": "Telegram",
           "web": "Web chat",
           "workflow": "Workflow",
+          "proactive": "Proactive",
           "table": "Table",
           "whatsapp": "WhatsApp",
           "zalo": "Zalo"
@@ -4121,7 +4122,7 @@
       "top-people": {
         "columns": {
           "cost": "Cost",
-          "lastUsed": "Last used",
+          "lastRun": "Last run",
           "person": "Person",
           "runs": "Runs"
         },
@@ -4130,8 +4131,6 @@
           "title": "Nobody has run anything"
         },
         "others": "{count, plural, =1 {1 more person ran at least one agent} other {# more people ran at least one agent}}",
-        "platformWork": "+{amount} platform work",
-        "withoutUse": "{count, plural, =1 {1 person did not use an agent, but work for them cost {amount}} other {# people did not use an agent, but work for them cost {amount}}}",
         "title": "Who is using it",
         "description": "The people using it most, by runs, with cost alongside. Builders and operators see this list too, not only owners and admins."
       },
@@ -4844,7 +4843,6 @@
     "quietGroup": {
       "title": "{name} ran nothing in this period",
       "body": "{count, plural, =0 {Nobody is in it yet - add people and share an agent with it.} =1 {Its one member has not run an agent. Share an agent with the group and it shows up in their chat.} other {None of its # members ran an agent. Share an agent with the group and it shows up in their chat.}}",
-      "cost": "Work for the group still cost {amount} in this period.",
       "openGroup": "Open the group",
       "widen": "Show the last 90 days"
     },
@@ -6304,11 +6302,11 @@
       },
       "activity-overview": {
         "title": "Watch activity",
-        "body": "Every run is recorded with its cost and outcome, so you can see what your agents did and step in when one is waiting on a decision. The number on each tab sums up what is on it."
+        "body": "Every run is recorded with its cost and outcome, so you can see what your agents did and step in when one is waiting on a decision. These figures summarise the lot."
       },
       "activity-runs": {
-        "title": "Run history",
-        "body": "Who ran which agent, what it cost and how it ended. What the platform does for people on its own is left out until you show it, and so are watch checks that found nothing. Filter the list, or open a run to see the whole conversation and the tools it called."
+        "title": "Every run",
+        "body": "The full history: who ran which agent, what it cost and how it ended. Filter it, or open a run to see the whole conversation and the tools it called."
       },
       "activity-spend": {
         "title": "Where the money went",
@@ -7325,7 +7323,7 @@
       },
       "org-proactivity-model": {
         "title": "Choose the proactivity model",
-        "body": "Choose a provider, model and vault key, then add the model profile. Creating a profile stores it immediately; Save applies it to nightly suggestions and MCP watches. These checks use this model independently of the AgenticOS starter agent."
+        "body": "Choose a provider, model and vault key, then add the model profile. Creating a profile stores it immediately; Save applies it to nightly suggestions and MCP watches. These checks use this model independently of the AgenticOS starter shown in Activity."
       },
       "org-proactivity": {
         "title": "Proactivity",
@@ -9901,7 +9899,6 @@
       "nextRun": "Next run",
       "noAccessToRuns": "No access to run activity",
       "noAgentHasSpent": "No agent has cost anything yet.",
-      "onlyPlatformWorkHasSpent": "No agent has cost anything beyond platform work.",
       "noInstructionsSent": "No instructions were sent with this run.",
       "noRequestsRecorded": "This run made no model request.",
       "noRunsInWindow": "No runs in this window",
@@ -9921,18 +9918,8 @@
       "openTheChatBehind": "Open the chat this run happened in",
       "openTheRunItCame": "Open the run it came from",
       "openTheTraceInLogfire": "Open the trace in Logfire",
-      "peopleNotListed": "{count, plural, =1 {1 more person is not listed} other {# more people are not listed}}",
-      "nothingNew": "Nothing new",
-      "platformWork": "Platform work",
-      "platformWorkHint": "Platform work is counted apart from the cost. It is what the platform does for people on its own, such as preparing nightly suggestions, tidying their memory and proposing follow-up questions. Watch checks that found nothing count as platform work too.",
-      "platformWorkInMonth": "The month under an agent's name includes platform work, because its monthly budget counts that too.",
-      "platformWorkLeftOutCount": "Platform work and watch checks that found nothing are left out: {count, plural, =1 {1 run} other {# runs}}, {amount}. <toggle>Show them</toggle>",
-      "platformWorkLeftOut": "Platform work and watch checks that found nothing are left out. <toggle>Show them</toggle>",
-      "platformWorkIncluded": "Platform work and watch checks that found nothing are included. <toggle>Leave them out</toggle>",
-      "onlyPlatformWork": "Only platform work ran here",
-      "onlyPlatformWorkHint": "This list leaves out what the platform does for people on its own and watch checks that found nothing. Nothing else matches.",
-      "showPlatformWork": "Show platform work",
-      "overRunsInWindow": "Over {count, plural, =0 {no runs} =1 {1 run} other {# runs}} in this window, without platform work.",
+      "othersRanAgents": "{count, plural, =1 {1 more person ran at least one agent} other {# more people ran at least one agent}}",
+      "overRunsInWindow": "Over {count, plural, =0 {no runs} =1 {1 run} other {# runs}} in this window.",
       "perPersonDisclosure": "Builders and operators see this list too, not only owners and admins.",
       "perRun": "Cost per run",
       "perVersionCompleted": "completed",
@@ -9944,7 +9931,6 @@
       "personFilter": "Filter by person",
       "previousRun": "Previous run",
       "problemsOnly": "Problems",
-      "problemsAndPartial": "Problems and partial answers",
       "partialOnly": "Partial answers",
       "wholeOnly": "Completed in full",
       "providerColumn": "Provider",
@@ -9996,7 +9982,7 @@
       "spend": "Spend",
       "spendCouldNotBeRead": "Spend could not be read",
       "spendFacet": "Slice spend by",
-      "organizationSpendIncludes": "Includes platform work, indexing and workflow charges.",
+      "organizationSpendIncludes": "Includes indexing and workflow charges.",
       "retainedMonthlySpend": "Includes {amount} for deleted runs across whole months. The selected period may cost less.",
       "spendWindow": "Spend",
       "started": "Started",
@@ -10041,7 +10027,7 @@
       "version": "version",
       "versionFilter": "Filter by version",
       "versionStripCouldNot": "The per-version summary could not be read",
-      "versionsCaption": "The chosen period, without evals, platform work and automatic channel replies, so a version can show fewer runs than the table below. Completed counts every status - nothing excluded, so it reads the same as the dashboard's Outcomes donut. Runs include what this version did as a delegate.",
+      "versionsCaption": "The last 30 days, so a version can show fewer runs than the whole history in the table below. Completed counts every status - nothing excluded, so it reads the same as the dashboard's Outcomes donut. Runs include what this version did as a delegate.",
       "versionsTitle": "By version",
       "whatWentIn": "What went in",
       "whatYourAgentsDid2": "What your agents did, what it cost, and what is waiting on a person.",
@@ -10105,8 +10091,7 @@
       "stepApprovalLength": "{count, number} of {max, number} characters",
       "stepApprovalNotYours": "Only the people this step names can decide it.",
       "stepApprovalEdited": "Edited",
-      "surfaceWatchCheck": "Watch check",
-      "surfaceChannelReply": "Channel reply",
+      "surfaceProactive": "Proactive",
       "surfaceTable": "Table",
       "standaloneRequest": "Model request",
       "standaloneResponse": "Model response",
@@ -10122,8 +10107,7 @@
       "grading": "Grading: {input}",
       "sourceFilter": "Filter by source",
       "anySource": "Any source",
-      "sourceConversations": "Agent work",
-      "sourcePerson": "Started by a person",
+      "sourceConversations": "Conversations",
       "sourceEvaluation": "Improve and evals",
       "sourceSystem": "System agents",
       "source": {
@@ -10469,7 +10453,7 @@
       "prefContentReported": "Reported messages",
       "prefContentReportedTrigger": "A member reports a message as objectionable. Sent to people who manage members.",
       "prefTableCellsReview": "Cells to review",
-      "prefTableCellsReviewTrigger": "An agent filling a table column was unsure of some cells or could not fill them. Sent at most once a day per column, to the member whose change or Start began the fill.",
+      "prefTableCellsReviewTrigger": "An agent filling a table column was unsure of some cells. Sent at most once a day per column, to the member whose change or Start began the fill.",
       "prefMemoryDeadlineChange": "Memory deadline changes",
       "prefMemoryDeadlineChangeTrigger": "A shared commitment you can read changes deadline, is cancelled or needs review."
     },
@@ -33092,6 +33076,7 @@
     "recentEmpty": "Nothing has run on its own yet",
     "recentEmptyHint": "Runs from this agent's routines and watches show here.",
     "routineRun": "Routine run",
+    "watchRun": "Watch check",
     "issue": {
       "routineStopped": "{name} stopped itself after repeated failures",
       "routineSetup": "{name} needs setting up before it can run",

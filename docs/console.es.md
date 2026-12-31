@@ -1,5 +1,5 @@
 ---
-source_sha: "7358482ba646"
+source_sha: "66e1ebd7a37a"
 ---
 
 **Refresh models** en el catálogo del proveedor vuelve a obtener la lista y conserva la búsqueda y la selección. Junto a los modelos guardados de la organización, vuelve a cargar los perfiles guardados. Actualizar no guarda un modelo ni inicia un agente. Endpoint, clave de Vault, tipo de API y región aparecen según las capacidades del proveedor; las suscripciones personales utilizan los ajustes de su cuenta conectada.
@@ -359,30 +359,6 @@ clic bajo **Customize**:
 | **Needs attention**             | Lo que está esperando: [aprobaciones](governance.md#approvals), fallos recientes, margen de budget, tus [notificaciones](#the-bell) más recientes                              |
 | **Usage & cost**                | Qué agents se usan, gasto, [minutos de voz](#voice-calls), cuándo ocurre el trabajo, de dónde vienen los runs, mezcla de modelos, latencia, calidad de respuesta, quién lo usa |
 
-**Los runs de estas tarjetas son el trabajo que hicieron los agents**: chats y llamadas a
-la API, y también rutinas, vigilancias, columnas de tabla y pasos de workflow. Los evals
-no cuentan. Tampoco el trabajo de la plataforma (**Platform work**): lo que la
-plataforma hace por las personas por su cuenta, como preparar sugerencias nocturnas,
-ordenar su memoria y proponer preguntas de seguimiento, y las revisiones de una vigilancia
-que no encontraron nada. Ambos cuestan dinero igualmente, así que **Spend** los nombra
-junto a las demás partes de la factura.
-
-El trabajo de la plataforma que falla no aparece entre los fallos recientes y no hace que
-un agent necesite atención: para verlo, elige **Show them** en **Activity**. En **Me**, los
-runs son los que iniciaste tú, y el coste es todo lo que se hizo en tu nombre.
-
-**Who is using it** muestra las personas que usaron un agent ellas mismas y cuándo lo
-hicieron por última vez. Un nombre abre los runs que contó la tarjeta, es decir, los que
-esa persona inició. Bajo el coste de una persona aparece lo que costó el trabajo de
-la plataforma para ella. Una línea bajo la lista dice cuántas personas no usaron ningún
-agent aunque se trabajó para ellas, y cuánto costó ese trabajo. Abre **Activity → Spend →
-By person**, que las nombra. La API da las mismas cifras: consulta
-[lo que muestran los agregados del dashboard](governance.md#what-the-dashboards-aggregates-show).
-
-**Agents: adopted and forgotten** nombra los agents publicados que no hicieron ningún
-trabajo en el periodo. Deja fuera un agent sobre el que corre la vigilancia activa de
-alguien, y **AgenticOS**, bajo el que se registran las sugerencias nocturnas.
-
 La tarjeta **Approval outcomes** espera en el catálogo, para quien pueda ver workflows.
 Muestra cómo decidieron las personas los [pasos de aprobación](workflows.md#running-a-workflow)
 que los workflows plantearon en el periodo. Muestra la proporción aprobada como se
@@ -450,9 +426,7 @@ actuales. Fija una tarjeta en la barra lateral. Los elementos fijados y los
 recientes se guardan por cuenta, organización y navegador. El selector del
 chat muestra esos agentes primero y busca por nombre y descripción.
 
-La sección **Agents** de la barra lateral del chat muestra los agents que trabajan para ti: los que fijaste, los cinco que usaste más recientemente en las últimas dos semanas, los cinco que creaste y editaste en ese tiempo (también borradores) y cualquier agent con una ejecución en tu nombre. Primero el que más te necesita: esperándote, después esperando a otra persona, detenido, trabajando, pensando, con una respuesta sin abrir y, al final, inactivo.
-
-Solo cuentan tus propias ejecuciones: los chats que empezaste, las rutinas y los seguimientos que creaste y el trabajo que un agent delegó por ti. El [trabajo de la plataforma](governance.md#what-the-dashboards-aggregates-show), como sugerir una pregunta de seguimiento u ordenar tu memoria, no hace que un agent parezca ocupado, detenido o usado hace poco. La comprobación de un seguimiento se ve mientras se ejecuta, y la que no encontró nada no deja rastro aquí después. La ejecución de otra persona con un agent compartido aparece en la página del agent, no aquí.
+La sección **Agents** de la barra lateral del chat muestra los agents que trabajan para ti: los que fijaste, los cinco que usaste más recientemente en las últimas dos semanas, los cinco que creaste y editaste en ese tiempo (también borradores) y cualquier agent con una ejecución en tu nombre. Primero el que más te necesita: esperándote, después esperando a otra persona, detenido, trabajando, pensando, con una respuesta sin abrir y, al final, inactivo. Solo cuentan tus propias ejecuciones: los chats que empezaste, las rutinas que creaste y el trabajo que un agent delegó por ti. La ejecución de otra persona con un agent compartido aparece en la página del agent, no aquí.
 
 Muestra cada agente que trabaja, espera, se detuvo o tiene una respuesta lista, cada agente fijado y, si no, los tres primeros; el resto espera tras **N more agents**. La sección aparece mientras **Group chats by project** está activado; una lista simple de chats la omite. En **Filter and sort → Layout** puedes moverla debajo de los chats, ocultarla o mostrarla sobre una lista simple. Esa pestaña también oculta **Shared with you** y desactiva los encabezados por día. Su encabezado la pliega como los grupos de chats debajo, y la elección se recuerda junto con ellos.
 
@@ -480,9 +454,7 @@ Cada fila también abre un **New chat** con su agent y tiene un alfiler. Los fij
 
 ### La pestaña Background de un agent { #background-tab }
 
-La página de un agent tiene una pestaña **Background** para el trabajo que hace sin nadie al teclado: sus rutinas y seguimientos, y sus últimas ejecuciones desatendidas. Cada una lleva el nombre de su rutina, o dice qué fue: una rutina sin nombre, la comprobación de un seguimiento o una respuesta en un canal. Una comprobación que no encontró nada lleva la marca **Nothing new**. El resto del [trabajo de la plataforma](governance.md#what-the-dashboards-aggregates-show) solo aparece ahí mientras espera la decisión de una persona.
-
-**Needs attention** arriba enumera lo que conviene mirar: una rutina que se detuvo sola, necesita configuración, gastó su presupuesto mensual o falló en su última ejecución; un seguimiento que se detuvo o sigue fallando; y las ejecuciones de rutinas que terminaron con un problema esta semana.
+La página de un agent tiene una pestaña **Background** para el trabajo que hace sin nadie al teclado: sus rutinas y seguimientos, y sus últimas ejecuciones desatendidas, cada una con la rutina que la inició. **Needs attention** arriba enumera lo que conviene mirar: una rutina que se detuvo sola, necesita configuración, gastó su presupuesto mensual o falló en su última ejecución; un seguimiento que se detuvo o sigue fallando; y las ejecuciones de rutinas que terminaron con un problema esta semana.
 
 ## Rutinas y seguimientos { #routines-and-watches }
 
@@ -561,8 +533,7 @@ Con **Daily briefing & suggestions** activo, el mismo briefing llega una vez al
 día aunque no haya hallazgos, si desde el anterior hay algo que contar:
 
 - **Esta noche** - cuántas de tus rutinas, vigilancias, disparadores y
-  programaciones terminaron, fallaron o se detuvieron por un presupuesto. La
-  revisión de una vigilancia que no encontró nada no se cuenta.
+  programaciones terminaron, fallaron o se detuvieron por un presupuesto.
 - **Esperando por ti** - aprobaciones, preguntas de agentes y ejecuciones que
   dejaron en su respuesta un paso con aprobación para que lo termines tú, porque
   nadie podía aprobarlo.
@@ -722,8 +693,7 @@ y la tarjeta los va tachando mientras se ejecutan
 
 Además de las
 aprobaciones y de una organización vacía, su bocadillo avisa cuando un run tuyo
-acaba de fallar y cuando un formulario lleva un minuto abierto sin terminar. No
-menciona el trabajo de la plataforma que falló.
+acaba de fallar y cuando un formulario lleva un minuto abierto sin terminar.
 
 Antes de conectar un modelo, el Architect abre el mismo chat con una tarjeta de configuración. Quien puede conectar un modelo - `connections:manage` y `agents:edit`, y para el Architect también `org:settings` - recibe tres caminos: tu propia suscripción, una clave de proveedor o un modelo local. A los demás se les dice que un administrador conecta uno para el equipo y que no necesitan una clave propia, con un enlace para escribir al propietario de la organización, y su bocadillo no les pide conectar nada.
 
@@ -1578,7 +1548,7 @@ Abre **Ejecuciones → RAG y resúmenes** para ver las llamadas a modelos durant
 
 También aparecen los resúmenes de conversación con consumo registrado. Del intercambio solo se guarda el número de mensajes. La ejecución ya incluye su coste. La exportación CSV aplica los filtros de periodo y operación a todas las páginas y omite el contenido de las solicitudes y respuestas.
 
-**Activity** muestra a quien tiene `runs:view` los runs de la organización: las
+**Activity** muestra a quien tiene `runs:view` cada run de la organización: las
 conversaciones, los agents de la organización respondiendo casos de eval y los
 agents propios de la plataforma trabajando. Quién puede leer un run y su
 transcripción no depende del tipo de run.
@@ -1590,40 +1560,9 @@ questions** para el generador de casos. Un agent que responde un caso de eval
 lleva **Eval**. Junto a la etiqueta hay un enlace a donde se lee ese trabajo: la
 sesión de Improve, el eval run, el tema de la carencia o el dataset.
 
-El filtro **Source** reduce la lista a un tipo de trabajo. Empieza en todas las fuentes,
-así que un enlace desde un borrador o una sesión a su run llega a una fila que la lista
-muestra:
-
-- **Agent work** - lo que se pidió a los agents, también rutinas, workflows y tablas.
-- **Started by a person** - la parte de ese trabajo que las personas iniciaron ellas
-  mismas. Elige también una persona y la lista muestra lo que el dashboard cuenta como su
-  uso.
-- **Improve and evals** y **System agents** - los evals y los agents propios de la
-  plataforma.
-- **Platform work** - lo que la plataforma hace por las personas por su cuenta, y las
-  revisiones de una vigilancia que no encontraron nada. Consulta
-  [qué cuenta como trabajo de la plataforma](governance.md#what-the-dashboards-aggregates-show).
-
-Activity se abre sin el trabajo de la plataforma. Si eso deja runs fuera, una línea sobre
-la lista dice cuántos son y cuánto costaron: **Show them** los añade y **Leave them out**
-los vuelve a ocultar. Un `+` tras el coste significa «al menos esa cantidad»: algunos de
-esos runs no se pudieron tarifar por completo. El número de la pestaña **Runs** y **Export
-CSV** siguen la misma elección. Borrar los filtros o cambiar el periodo no la cambia.
-
-Un run que espera la decisión de una persona siempre aparece en la lista. La columna
-**Surface** llama a cada run por lo que fue: **Watch check**, **Channel reply** o
-**Platform work**. La superficie **Watch check** muestra cada revisión, y una que no
-encontró nada lleva la marca **Nothing new**. La superficie **Follow-ups** contiene solo
-trabajo de la plataforma.
-
-**Spend → By agent** tiene una columna **Platform work** junto a **Cost**. Juntas son lo
-que costaron los runs del agent. El mes de un agent frente a su budget incluye las dos,
-porque el budget cuenta las dos.
-
-La dirección de la página conserva los filtros de la lista, la elección sobre el trabajo
-de la plataforma, la pestaña abierta y cómo reparte el coste **Spend**, así que un enlace
-compartido abre la misma vista. Por ejemplo, `/runs?tab=spend&by=person` abre el coste
-por persona.
+El filtro **Source** reduce la lista a **Conversations**, **Improve and evals**
+o **System agents**. Empieza en todas las fuentes, así que un enlace desde un
+borrador o una sesión a su run llega a una fila que la lista muestra.
 
 ### Respuestas parciales { #partial-answers }
 
@@ -1633,10 +1572,6 @@ trigger y bajo una respuesta del chat. Pasa el cursor para ver el motivo (consul
 los [estados del run](concepts.md#run)). En el dashboard, **Outcomes** tiene una fila
 Partial para ellos; las cuotas de completados en las tarjetas Summary y Activity
 cuentan solo los completados limpios.
-
-El filtro **Status** los muestra solos en **Partial answers**, o junto a los runs que
-fallaron en **Problems and partial answers**. Lo segundo es lo que muestra **Recent
-failures** en el dashboard, y lo que abre su **See all**.
 
 ## Para qué sirve cada área { #what-each-area-is-for }
 

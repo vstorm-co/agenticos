@@ -1,5 +1,5 @@
 ---
-source_sha: "40686d1bdf6b"
+source_sha: "d315648a5edf"
 ---
 
 # Departamentos y grupos { #departments-and-groups }
@@ -161,11 +161,6 @@ los agents que más usaron y las últimas respuestas que valoraron como no
 para el departamento de quien la dio, y para cada departamento en el que esté
 esa persona. La tarjeta **Answer quality by department** del dashboard ordena
 los departamentos, los menos útiles primero, en el periodo del dashboard.
-
-La lista de agents cuenta solo los runs que las personas
-[iniciaron ellas mismas](governance.md#what-the-dashboards-aggregates-show). El
-presupuesto incluye también el trabajo hecho en su nombre, como rellenar una columna
-de una tabla.
 
 La tarjeta de la página es para cualquiera con `runs:view` y para quien lidera
 el departamento; un miembro corriente, o uno de otro departamento, no ve nada

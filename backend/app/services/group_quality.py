@@ -73,7 +73,7 @@ class GroupQualityService:
         from_date: date | None,
         to_date: date | None,
     ) -> GroupQualityDetail:
-        """One department's split, the agents its people used most and its worst-rated answers.
+        """One department's split, the agents its people ran most and its worst-rated answers.
 
         `runs:view` reads every department's; a department's lead reads their own.
         A member of another department - or an ordinary member of this one -

@@ -305,43 +305,6 @@ def _end(fill: TableColumnFill, reason: FillStop | None) -> None:
     fill.finished_at = datetime.now(UTC)
 
 
-async def _end_and_tell(db: AsyncSession, fill: TableColumnFill, reason: FillStop | None) -> None:
-    """End a fill, and tell the member who began it which of its cells need a person.
-
-    The cells the agent was unsure of and the ones it could not fill, which the
-    review lists together: no cell's own run tells anybody how it ended. The cells a
-    fill never reached are still queued, and count as neither. Nothing is sent once
-    the table is archived or the column has no fill: the review is gone with it.
-    """
-    _end(fill, reason)
-    waiting = fill.review + fill.failed
-    if not waiting or fill.runs_as_user_id is None:
-        return
-    table = await virtual_table_repo.get_table(
-        db, fill.table_id, organization_id=fill.organization_id
-    )
-    if table is None or table.archived_at is not None:
-        return
-    version = await virtual_table_repo.get_schema_version(
-        db, table_id=table.id, version=table.schema_version
-    )
-    columns = [ColumnDef.model_validate(item) for item in version.columns]
-    column = next((item for item in columns if item.id == fill.column_id), None)
-    if column is None or column.archived or column.fill is None:
-        return
-    from app.services.notifications import NotificationService
-
-    await NotificationService(db).table_cells_review(
-        recipient=fill.runs_as_user_id,
-        organization_id=fill.organization_id,
-        table_id=table.id,
-        table_name=table.name,
-        column_id=column.id,
-        column_label=column.label,
-        count=waiting,
-    )
-
-
 async def _queue(
     db: AsyncSession,
     *,
@@ -650,7 +613,7 @@ class FillOperations(Operations):
             raise NotFoundError(
                 message="No fill of this column is running", details={"column_id": column_id}
             )
-        await _end_and_tell(self.db, fill, FillStop.ASKED)
+        _end(fill, FillStop.ASKED)
         await self.db.flush()
         await fill_repo.drop_empty_ended(
             self.db, organization_id=ctx.organization_id, column_id=column_id, keep=fill.id
@@ -827,8 +790,7 @@ class ColumnFiller(RecordOperations):
             return self._stop(fill, FillStop.CHANGED)
         queued = fill_repo.pending_cells(fill)
         if not queued:
-            await _end_and_tell(self.db, fill, None)
-            return _Turn.ENDED
+            return await self._finish(fill, table, column)
         entry = queued[0]
         runner = entry.runner
         ctx = None if runner is None else await self._context(fill.organization_id, runner)
@@ -852,8 +814,7 @@ class ColumnFiller(RecordOperations):
             limit=CELLS_PER_DAY,
             window=_DAY,
         ):
-            await _end_and_tell(self.db, fill, FillStop.LIMIT)
-            return _Turn.ENDED
+            return self._stop(fill, FillStop.LIMIT)
         fill_repo.mark_asked(fill)
         shown = await self._read_through(ctx, table, RecordRead.model_validate(record))
         reads = [by_id[read] for read in settings.reads if read in by_id]
@@ -922,7 +883,7 @@ class ColumnFiller(RecordOperations):
         if fill.state != FillState.RUNNING.value:
             return
         if answered.status is RunStatus.BUDGET_EXCEEDED:
-            await _end_and_tell(self.db, fill, FillStop.BUDGET)
+            _end(fill, FillStop.BUDGET)
             return
         pending = fill_repo.pending_ids(fill)
         if not pending or pending[0] != cell.record_id:
@@ -1058,6 +1019,23 @@ class ColumnFiller(RecordOperations):
     @staticmethod
     def _stop(fill: TableColumnFill, reason: FillStop) -> _Turn:
         _end(fill, reason)
+        return _Turn.ENDED
+
+    async def _finish(self, fill: TableColumnFill, table: VirtualTable, column: ColumnDef) -> _Turn:
+        """End a fill whose queue is empty, and tell the member who began it what to review."""
+        _end(fill, None)
+        if fill.review and fill.runs_as_user_id is not None:
+            from app.services.notifications import NotificationService
+
+            await NotificationService(self.db).table_cells_review(
+                recipient=fill.runs_as_user_id,
+                organization_id=fill.organization_id,
+                table_id=table.id,
+                table_name=table.name,
+                column_id=column.id,
+                column_label=column.label,
+                count=fill.review,
+            )
         return _Turn.ENDED
 
     async def continue_later(self, payload: FillColumn) -> None:
@@ -1203,4 +1181,4 @@ async def settle_lost_batch(payload: FillColumn) -> None:
         # under it (#3959 review). Ending this job, the worker no longer counts it.
         if await background_job_repo.active_for_dedupe_key(db, f"fill-column:{fill.id}"):
             return
-        await _end_and_tell(db, fill, FillStop.FAILED)
+        _end(fill, FillStop.FAILED)

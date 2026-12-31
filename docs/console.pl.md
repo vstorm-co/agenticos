@@ -1,5 +1,5 @@
 ---
-source_sha: "7358482ba646"
+source_sha: "66e1ebd7a37a"
 ---
 
 Selektor modeli utrzymuje nagłówek, karty dostawcy i wyszukiwarkę na miejscu, a listy modeli i dostawców przewijają się niezależnie. Zmiana karty dashboardu zachowuje krótkie przejście; wejście na dashboard ani przywrócenie historii przeglądarki nie animuje całego panelu. Karuzela avatarów pozostaje dostępna także obok wgranego zdjęcia, z wyjaśnieniem, że wybór koloru dotyczy avatara pokazywanego, gdy zdjęcie jest niedostępne.
@@ -341,30 +341,6 @@ sandboxy - czeka w katalogu, jedno kliknięcie dalej pod **Dostosuj**:
 | **Wymaga uwagi** (Needs attention)      | Co czeka: [zatwierdzenia](governance.md#approvals), ostatnie błędy, zapas w budżecie, twoje najnowsze [powiadomienia](#the-bell)                                                 |
 | **Użycie i koszty** (Usage & cost)         | Których agentów się używa, wydatki, [minuty rozmów](#voice-calls), kiedy dzieje się praca, skąd przychodzą runy, miks modeli, opóźnienia, jakość odpowiedzi, kto z tego korzysta |
 
-**Runy na tych kartach to praca wykonana przez agentów**: czaty i wywołania API, ale też
-rutyny, obserwacje, kolumny tabel i kroki workflow. Ewaluacje się nie liczą. Nie liczy
-się też **praca platformy** (Platform work): to, co platforma robi dla ludzi sama, na
-przykład przygotowuje nocne sugestie, porządkuje ich pamięć i podpowiada kolejne pytania,
-oraz sprawdzenia obserwacji, które nic nie znalazły. Jedno i drugie nadal kosztuje, więc
-**Wydatki** (Spend) wymieniają je obok innych części rachunku.
-
-Nieudana praca platformy nie trafia do ostatnich błędów i nie oznacza agenta jako
-wymagającego uwagi: aby ją zobaczyć, wybierz **Pokaż je** w **Aktywności**. W widoku
-**Ja** runy to te uruchomione przez ciebie, a koszt obejmuje wszystko, co powstało w twoim
-imieniu.
-
-**Kto z tego korzysta** (Who is using it) wymienia osoby, które same użyły agenta, i mówi,
-kiedy zrobiły to ostatnio. Nazwisko otwiera runy, które karta policzyła, czyli te, które
-ta osoba uruchomiła sama. Pod kosztem osoby widać, ile kosztowała praca platformy dla
-niej. Linia pod listą mówi, ile osób nie używało agentów, chociaż coś dla nich zrobiono, i
-ile ta praca kosztowała. Prowadzi do **Aktywność → Wydatki → Według osoby**, gdzie te
-osoby są wymienione. Te same liczby podaje API: zobacz,
-[co pokazują agregaty dashboardu](governance.md#what-the-dashboards-aggregates-show).
-
-**Agenci: używani i zapomniani** (Agents: adopted and forgotten) wymienia opublikowanych
-agentów, którzy w tym okresie nic nie zrobili. Pomija agenta, na którym działa czyjaś
-włączona obserwacja, oraz **AgenticOS**, pod którym zapisywane są nocne sugestie.
-
 Karta **Wyniki zatwierdzeń (Approval outcomes)** czeka w katalogu, dla każdego, kto może
 oglądać workflow. Pokazuje, jak ludzie rozstrzygali [kroki zatwierdzenia](workflows.md#running-a-workflow),
 o które pytały workflow w danym okresie. Pokazuje odsetek zatwierdzonych bez zmian,
@@ -427,9 +403,7 @@ Przypięte i ostatnio używane narzędzia są zapisywane osobno dla każdego kon
 organizacji i przeglądarki. Na czacie wybór agenta pokazuje je na początku
 listy i pozwala wyszukiwać po nazwie i opisie.
 
-Sekcja **Agenci** w pasku bocznym czatu pokazuje agentów, którzy pracują dla ciebie: przypiętych, pięciu ostatnio używanych w ciągu dwóch tygodni, pięciu utworzonych i edytowanych przez ciebie w tym czasie (także szkice) i każdego agenta z runem w twoim imieniu. Najpierw ci, którzy najbardziej potrzebują uwagi: czekający na ciebie, potem czekający na kogoś innego, zatrzymani, pracujący, myślący, z nieotwartą odpowiedzią, a na końcu bezczynni.
-
-Liczą się tylko twoje runy: czaty, które zacząłeś, rutyny i obserwacje, które utworzyłeś, oraz praca, którą agent zlecił w twoim imieniu. [Praca platformy](governance.md#what-the-dashboards-aggregates-show), na przykład podpowiedź kolejnego pytania albo porządkowanie twojej pamięci, nie sprawia, że agent wygląda na zajętego, zatrzymanego lub ostatnio używanego. Sprawdzenie obserwacji jest widoczne, dopóki trwa, a takie, które nic nie znalazło, nie zostawia tu potem śladu. Run współdzielonego agenta uruchomiony przez inną osobę widać na stronie agenta, nie tutaj.
+Sekcja **Agenci** w pasku bocznym czatu pokazuje agentów, którzy pracują dla ciebie: przypiętych, pięciu ostatnio używanych w ciągu dwóch tygodni, pięciu utworzonych i edytowanych przez ciebie w tym czasie (także szkice) i każdego agenta z runem w twoim imieniu. Najpierw ci, którzy najbardziej potrzebują uwagi: czekający na ciebie, potem czekający na kogoś innego, zatrzymani, pracujący, myślący, z nieotwartą odpowiedzią, a na końcu bezczynni. Liczą się tylko twoje runy: czaty, które zacząłeś, rutyny, które utworzyłeś, i praca, którą agent zlecił w twoim imieniu. Run współdzielonego agenta uruchomiony przez inną osobę widać na stronie agenta, nie tutaj.
 
 Pokazuje każdego agenta, który pracuje, czeka, zatrzymał się lub ma gotową odpowiedź, każdego przypiętego, a poza nimi pierwszych trzech; reszta czeka pod **Więcej agentów: N**. Sekcja jest widoczna, gdy włączone jest **Grupuj chaty według projektu**; zwykła lista czatów jej nie pokazuje. Aby przenieść ją pod czaty, ukryć albo pokazać nad zwykłą listą, otwórz **Filtruj i sortuj → Układ**. Ta karta ukrywa też **Udostępnione Tobie** i wyłącza nagłówki dni. Jej nagłówek zwija ją jak grupy czatów pod nią, a wybór jest zapamiętywany razem z nimi.
 
@@ -457,9 +431,7 @@ Każdy wiersz zaczyna też **Nowy czat** ze swoim agentem i ma pinezkę. Przypi�
 
 ### Zakładka W tle agenta { #background-tab }
 
-Strona agenta ma zakładkę **W tle** z pracą, którą wykonuje bez nikogo przy klawiaturze: jego rutyny i obserwacje oraz ostatnie runy bez nadzoru. Każdy run ma nazwę swojej rutyny albo mówi, czym był: rutyną bez nazwy, sprawdzeniem obserwacji lub odpowiedzią na kanale. Sprawdzenie, które nic nie znalazło, ma oznaczenie **Nic nowego**. Inna [praca platformy](governance.md#what-the-dashboards-aggregates-show) jest tam tylko wtedy, gdy czeka na decyzję człowieka.
-
-**Wymaga uwagi** na górze pokazuje, czemu się przyjrzeć: rutynę, która sama się zatrzymała, wymaga konfiguracji, wydała miesięczny budżet lub przy ostatnim runie zawiodła; obserwację, która się zatrzymała lub stale zawodzi; oraz runy rutyn zakończone problemem w tym tygodniu.
+Strona agenta ma zakładkę **W tle** z pracą, którą wykonuje bez nikogo przy klawiaturze: jego rutyny i obserwacje oraz ostatnie runy bez nadzoru, każdy z nazwą rutyny, która go uruchomiła. **Wymaga uwagi** na górze pokazuje, czemu się przyjrzeć: rutynę, która sama się zatrzymała, wymaga konfiguracji, wydała miesięczny budżet lub przy ostatnim runie zawiodła; obserwację, która się zatrzymała lub stale zawodzi; oraz runy rutyn zakończone problemem w tym tygodniu.
 
 ## Rutyny i obserwacje { #routines-and-watches }
 
@@ -538,7 +510,6 @@ powiedzenia:
 
 - **W nocy** - ile twoich rutyn, obserwacji, wyzwalaczy i harmonogramów
   zakończyło się, nie powiodło albo zostało zatrzymanych przez budżet.
-  Sprawdzenie obserwacji, które nic nie znalazło, się nie liczy.
 - **Czeka na ciebie** - zgody, pytania agentów i przebiegi, które zostawiły w
   odpowiedzi krok wymagający zgody do dokończenia przez ciebie, bo nikt nie mógł
   go zatwierdzić.
@@ -697,8 +668,7 @@ odhacza je w trakcie wykonania
 
 Oprócz
 akceptacji i pustej organizacji dymek odzywa się, gdy twój run właśnie się nie
-udał, i gdy formularz jest otwarty, niedokończony, od minuty. Nie wspomina o
-nieudanej pracy platformy.
+udał, i gdy formularz jest otwarty, niedokończony, od minuty.
 
 Przed podłączeniem modelu Architect otwiera ten sam czat z kartą konfiguracji. Kto może podłączyć model - `connections:manage` i `agents:edit`, a w przypadku Architecta także `org:settings` - dostaje trzy drogi: własną subskrypcję, klucz dostawcy albo model lokalny. Pozostali dowiadują się, że model podłącza dla zespołu administrator i nie potrzebują własnego klucza, z linkiem do e-maila do właściciela organizacji, a ich dymek nie prosi ich o podłączanie czegokolwiek.
 
@@ -1524,7 +1494,7 @@ Otwórz widok **Uruchomienia → RAG i podsumowania**, aby zobaczyć wywołania 
 
 Tu znajdziesz również rozliczone podsumowania rozmów. Z treści żądania i odpowiedzi zapisujemy tylko liczbę wiadomości. Koszt podsumowania jest już wliczony w uruchomienie. Eksport CSV obejmuje wszystkie strony dla wybranego okresu i operacji, bez treści żądań i odpowiedzi.
 
-**Aktywność** (Activity) wymienia runy w organizacji osobie z `runs:view`:
+**Aktywność** (Activity) wymienia każdy run w organizacji osobie z `runs:view`:
 rozmowy, agentów organizacji odpowiadających na przypadki ewaluacji i agentów
 platformy przy ich własnej pracy. To, kto może przeczytać run i jego zapis, nie
 zależy od rodzaju runa.
@@ -1536,38 +1506,9 @@ generatora przypadków. Agent odpowiadający na przypadek ewaluacji ma etykietę
 **Ewaluacja**. Obok etykiety jest link do miejsca, gdzie tę pracę się czyta:
 sesji Improve, ewaluacji, tematu luki w wiedzy albo datasetu.
 
-Filtr **Pochodzenie** zawęża listę do jednego rodzaju pracy. Domyślnie obejmuje każde
-pochodzenie, więc link ze szkicu albo z sesji do jej runa trafia na wiersz, który lista
-pokazuje:
-
-- **Praca agentów** - to, o co proszono agentów, także rutyny, workflow i tabele.
-- **Uruchomione przez osobę** - ta część pracy agentów, którą ludzie uruchomili sami.
-  Wybierz też osobę, a lista pokaże to, co dashboard liczy jako jej użycie.
-- **Poprawianie i ewaluacje** oraz **Agenci systemowi** - ewaluacje i własni agenci
-  platformy.
-- **Praca platformy** - to, co platforma robi dla ludzi sama, oraz sprawdzenia
-  obserwacji, które nic nie znalazły. Zobacz,
-  [co liczy się jako praca platformy](governance.md#what-the-dashboards-aggregates-show).
-
-Aktywność otwiera się bez pracy platformy. Jeśli przez to lista pomija jakieś runy,
-wiersz nad nią mówi, ile ich jest i ile kosztowały: **Pokaż je** dodaje je do listy, a
-**Pomiń je** znów je ukrywa. Znak `+` przy koszcie znaczy „co najmniej tyle”: części
-tych runów nie dało się w pełni wycenić. Liczba na zakładce **Runy** i **Eksportuj CSV**
-trzymają się tego samego wyboru. Wyczyszczenie filtrów ani zmiana okresu go nie zmienia.
-
-Run, który czeka na decyzję człowieka, jest na liście zawsze. Kolumna **Powierzchnia**
-nazywa run tym, czym był: **Sprawdzenie obserwacji**, **Odpowiedź na kanale** albo **Praca
-platformy**. Wybór powierzchni **Sprawdzenie obserwacji** pokazuje każde sprawdzenie, a
-to, które nic nie znalazło, ma oznaczenie **Nic nowego**. Powierzchnia **Następne kroki**
-zawiera samą pracę platformy.
-
-**Wydatki → Według agenta** (Spend → By agent) ma kolumnę **Praca platformy** (Platform
-work) obok kolumny **Koszt** (Cost). Razem to pełny koszt runów agenta. Kwota za miesiąc
-przy budżecie agenta obejmuje obie części, bo budżet liczy obie.
-
-Adres strony zapamiętuje filtry listy, wybór dotyczący pracy platformy, otwartą zakładkę
-i podział kosztów w **Wydatkach**, więc udostępniony link otwiera ten sam widok.
-Na przykład `/runs?tab=spend&by=person` otwiera koszty według osoby.
+Filtr **Pochodzenie** zawęża listę do **Rozmów**, **Improve i ewaluacji** albo
+**Agentów systemowych**. Domyślnie obejmuje każde pochodzenie, więc link ze
+szkicu albo z sesji do jej runa trafia na wiersz, który lista pokazuje.
 
 ### Odpowiedzi częściowe { #partial-answers }
 
@@ -1577,11 +1518,6 @@ odpowiedzią w czacie. Najedź na nią, by zobaczyć powód (zobacz
 [statusy runa](concepts.md#run)). Na dashboardzie **Wyniki** (Outcomes) ma dla nich wiersz
 Partial; udziały ukończonych w kartach Summary i Activity liczą tylko czyste
 ukończenia.
-
-Filtr **Status** pokazuje je osobno jako **Odpowiedzi częściowe** albo razem z runami,
-które się nie udały, jako **Problemy i odpowiedzi częściowe**. To drugie pokazuje na
-dashboardzie karta **Ostatnie niepowodzenia** (Recent failures) i to otwiera jej **Zobacz
-wszystko** (See all).
 
 ## Do czego służy każdy obszar { #what-each-area-is-for }
 

@@ -2,14 +2,13 @@
 
 import type { ReactNode } from "react";
 
-import { useMemo, useRef, useState } from "react";
+import { useMemo, useState } from "react";
 import { useTranslations } from "next-intl";
 import { Activity, Columns3, ThumbsDown } from "lucide-react";
 import { useConsoleRouter as useRouter } from "@/hooks/use-console-router";
 
 import { getErrorMessage } from "@/lib/api-error";
 import { ExportMenu } from "@/components/runs/export-menu";
-import { PlatformWorkLine } from "@/components/runs/platform-work-line";
 import { RunFilterBar } from "@/components/runs/run-filter-bar";
 import { ListFilters } from "@/components/ui/list-filters";
 import { activeFilterCount } from "@/lib/runs/filter-params";
@@ -35,8 +34,7 @@ import { useAgents, useMembers, usePermissions, useRuns } from "@/hooks";
 import { useJudges } from "@/hooks/use-agents";
 import { useOrgStore } from "@/stores";
 import { formatPeriodParam, periodEnd, periodStart, type Period } from "@/lib/dashboard/period";
-import { isNarrowed, offersPlatformWork, type RunFilters } from "@/lib/runs/filter-params";
-import { activityQuery, runListParams } from "@/lib/runs/run-query";
+import { isNarrowed, runStatusQuery, type RunFilters } from "@/lib/runs/filter-params";
 import { setUrlParam } from "@/lib/utils";
 import { Perm } from "@/types/permissions";
 
@@ -73,8 +71,6 @@ export function RunHistoryTab({
   filters,
   onFiltersChange,
   onAgentChange,
-  platformWorkShown,
-  onPlatformWorkChange,
   onFocusRun,
   focusedRunId = null,
   initialDurationSort = false,
@@ -86,9 +82,6 @@ export function RunHistoryTab({
   filters: RunFilters;
   onFiltersChange: (filters: RunFilters) => void;
   onAgentChange: (agentId: string | null) => void;
-  /** Whether platform work is listed. The page's too: the count on the tab follows it. */
-  platformWorkShown: boolean;
-  onPlatformWorkChange: (shown: boolean) => void;
   onFocusRun: (runId: string | null) => void;
   /**
    * The page's window, drawn first among this tab's own filters: it narrows
@@ -163,7 +156,6 @@ export function RunHistoryTab({
     sort.by,
     sort.dir,
     JSON.stringify(filters),
-    platformWorkShown,
   ].join("|");
   const [paging, setPaging] = useState({ key: narrowingKey, page: 0 });
   if (paging.key !== narrowingKey) {
@@ -171,25 +163,46 @@ export function RunHistoryTab({
   }
   const page = paging.key === narrowingKey ? paging.page : 0;
 
-  const query = activityQuery(filters, period, platformWorkShown);
-  const { runs, total, backgroundLeftOut, isLoading, error, refetch } = useRuns(
-    agentId ?? undefined,
-    {
-      ...query,
-      orderBy: sort.by,
-      descending: sort.dir === "desc",
-      skip: page * PAGE_SIZE,
-      // Not asked without the permission: `GET /runs` refuses that caller, so the
-      // request would be a predictable 403 drawn as a failure card below.
-      enabled: canView,
-    },
-  );
+  const { runs, total, isLoading, error, refetch } = useRuns(agentId ?? undefined, {
+    startedFrom: periodStart(period),
+    startedTo: periodEnd(period),
+    orderBy: sort.by,
+    descending: sort.dir === "desc",
+    rated: filters.rated === "all" ? undefined : filters.rated,
+    ...runStatusQuery(filters.status),
+    surface: filters.surface === "all" ? undefined : filters.surface,
+    source: filters.source === "all" ? undefined : filters.source,
+    modality: filters.modality === "all" ? undefined : filters.modality,
+    modelLabel: filters.model === "all" ? undefined : filters.model,
+    userId: filters.userId === "all" ? undefined : filters.userId,
+    agentVersionId: filters.versionId === "all" ? undefined : filters.versionId,
+    isTest: filters.test === "all" ? undefined : filters.test === "only",
+    skip: page * PAGE_SIZE,
+    // Not asked without the permission: `GET /runs` refuses that caller, so the
+    // request would be a predictable 403 drawn as a failure card below.
+    enabled: canView,
+  });
   const narrowed = isNarrowed(filters);
-  const platformWorkToggle = useRef<HTMLButtonElement>(null);
-  // An answer that counts what it left out was not asked for platform work. Until the one
-  // that was arrives, its empty list says nothing about what this question will find.
-  const awaitingPlatformWork =
-    platformWorkShown && runs.length === 0 && (backgroundLeftOut?.run_count ?? 0) > 0;
+
+  // Exactly what the table was asked with, in the export route's own names -
+  // the file is what is on screen, and a filter dropped here is the #763
+  // defect: a CSV read as "the failed Slack runs" that is neither.
+  const exportParams: Record<string, string> = {};
+  if (agentId !== null) {
+    exportParams.agent_id = agentId;
+    exportParams.include_delegations = "true";
+  }
+  const { statuses, partial } = runStatusQuery(filters.status);
+  if (statuses) exportParams.status = statuses.join(",");
+  if (partial !== undefined) exportParams.partial = String(partial);
+  if (filters.surface !== "all") exportParams.surface = filters.surface;
+  if (filters.source !== "all") exportParams.source = filters.source;
+  if (filters.modality !== "all") exportParams.modality = filters.modality;
+  if (filters.model !== "all") exportParams.model_label = filters.model;
+  if (filters.rated !== "all") exportParams.rated = filters.rated;
+  if (filters.userId !== "all") exportParams.user_id = filters.userId;
+  if (filters.versionId !== "all") exportParams.agent_version_id = filters.versionId;
+  if (filters.test !== "all") exportParams.test = String(filters.test === "only");
 
   return (
     // A column that fills the height its caller gives it: the filters and the
@@ -266,7 +279,7 @@ export function RunHistoryTab({
                   permission={Perm.runsView}
                   endpoint="/runs/export"
                   kind="runs"
-                  params={runListParams(agentId ?? undefined, query)}
+                  params={Object.keys(exportParams).length > 0 ? exportParams : undefined}
                   rangeParams={{ from: "started_from", to: "started_to" }}
                   range={{ from: periodStart(period), to: periodEnd(period) }}
                 />
@@ -287,15 +300,6 @@ export function RunHistoryTab({
               </p>
             </div>
           )}
-          {canView && offersPlatformWork(filters) && (
-            <PlatformWorkLine
-              ref={platformWorkToggle}
-              shown={platformWorkShown}
-              leftOut={backgroundLeftOut}
-              loading={isLoading}
-              onShownChange={onPlatformWorkChange}
-            />
-          )}
         </CardHeader>
         <CardContent className="flex min-h-0 flex-1 flex-col p-0">
           {
@@ -309,7 +313,7 @@ export function RunHistoryTab({
                   title={t("noAccessToRuns")}
                   description={t("runsViewIsMissing")}
                 />
-              ) : isLoading || awaitingPlatformWork ? (
+              ) : isLoading ? (
                 <LoadingState variant="skeleton-table" columns={7} rows={6} className="m-5" />
               ) : error ? (
                 <ErrorState
@@ -319,21 +323,7 @@ export function RunHistoryTab({
                   className="m-5"
                 />
               ) : runs.length === 0 ? (
-                backgroundLeftOut && backgroundLeftOut.run_count > 0 ? (
-                  <ListCardEmpty
-                    icon={Activity}
-                    title={t("onlyPlatformWork")}
-                    description={t("onlyPlatformWorkHint")}
-                    cta={{
-                      label: t("showPlatformWork"),
-                      onClick: () => {
-                        onPlatformWorkChange(true);
-                        // The rows replace this button, and the line above keeps its own.
-                        platformWorkToggle.current?.focus();
-                      },
-                    }}
-                  />
-                ) : filters.rated === "down" ? (
+                filters.rated === "down" ? (
                   <ListCardEmpty
                     icon={ThumbsDown}
                     title={t("noRunsRatedDown")}

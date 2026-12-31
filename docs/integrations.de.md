@@ -1,5 +1,5 @@
 ---
-source_sha: "7f444189ef5f"
+source_sha: "c1f451db1dd9"
 ---
 
 # Integrierte Integrationen { #built-in-integrations }
@@ -95,7 +95,7 @@ Drive- und SharePoint-Quellen können dieselbe Organisationsverbindung statt sep
 
 Routine-Trigger verwenden die bestehende transaktionale Warteschlange, Deduplizierung und genehmigte Quellenrichtlinie. Gmail-/Outlook-Filter, Terminvorlauf und Dateiänderungen funktionieren mit nativen Konten. Slack ergänzt Nachrichten, Erwähnungen und DMs; Teams Nachrichten/Erwähnungen; IMAP neue Mail. Sheets verfolgt **angehängte Zeilen** einer gewählten Tabelle und eines Blatts. Die Basis ist die letzte belegte Zeile im Spaltenbereich A:ZZ; Einfügen/Löschen und Änderungen bestehender Zeilen sind keine Anhänge.
 
-Eine Watch wählt eine persönliche Verbindung und ein Produkt. Von diesem Konto erhält sie nur ein festes, lesendes Änderungswerkzeug, und was sie findet, kommt in Ihren Posteingang. Das Produkt zuerst am Agenten aktivieren. Slack-Unterhaltungen und delegierte Teams-Chats werden in der Capability gewählt. Teams-Kanäle heißen `channel/team-id/channel-id`; eine Teams-App-Watch ohne Unterhaltungen liest alle Chats des konfigurierten Benutzers.
+Eine Watch wählt eine persönliche Verbindung und ein Produkt und erhält nur ein festes, lesendes Änderungswerkzeug. Das Produkt zuerst am Agenten aktivieren. Slack-Unterhaltungen und delegierte Teams-Chats werden in der Capability gewählt. Teams-Kanäle heißen `channel/team-id/channel-id`; eine Teams-App-Watch ohne Unterhaltungen liest alle Chats des konfigurierten Benutzers.
 
 Jede Watch hat einen eigenen dauerhaften Cursor, der erst nach erfolgreicher Verarbeitung fortschreitet. Neue/zurückgesetzte Cursor starten still. Gmail nutzt History-IDs, Outlook/Kalender Anbieter-Cursor, Slack Zeitstempel pro Unterhaltung und IMAP UIDVALIDITY/UID. Delegierte Teams-Chats nutzen `lastModifiedDateTime`, Kanal- und Anwendungsfeeds Graph Delta. Bei einem zu großen Rückstand die Quelle eingrenzen.
 

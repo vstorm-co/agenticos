@@ -6,8 +6,6 @@ import { useLocale, useTranslations } from "next-intl";
 
 import { useAgents, useRecentFailures } from "@/hooks";
 import { ROUTES } from "@/lib/constants";
-import { heldFigures } from "@/lib/query-freshness";
-import { runsHref } from "@/lib/runs/filter-params";
 import { timeAgo } from "@/lib/utils";
 import { AgentFace } from "../agent-face";
 import { WidgetFrame } from "../widget-frame";
@@ -26,8 +24,6 @@ const SHOWN_GROUPS = 5;
 /** One agent failing the same way, however many times it did it. */
 interface FailureGroup {
   key: string;
-  /** The newest run in the group, which its link opens. */
-  runId: string;
   agentId: string;
   /** What went wrong, as the run recorded it. */
   message: string;
@@ -80,7 +76,6 @@ function groupFailures(
     }
     groups.set(key, {
       key,
-      runId: run.id,
       agentId: run.agent_id,
       message,
       startedAt: run.started_at,
@@ -106,7 +101,7 @@ function headline(message: string): string {
   return cut > 0 ? message.slice(0, cut) : message;
 }
 
-export function RecentFailuresWidget({ title, hint, period, options }: DashboardWidgetProps) {
+export function RecentFailuresWidget({ title, hint, seeAll, options }: DashboardWidgetProps) {
   const t = useTranslations("dashboard.widgets.recent-failures");
   const tTime = useTranslations("time");
   const locale = useLocale();
@@ -116,10 +111,7 @@ export function RecentFailuresWidget({ title, hint, period, options }: Dashboard
   // empty while four genuinely different failures sit unread on the next page.
   // Twenty-five is the run list's own page size, so this costs no extra round
   // trip shape - and what is drawn is still five groups.
-  const { failures, isLoading, isStale, error, refetch } = useRecentFailures(
-    period,
-    FAILURE_CANDIDATES,
-  );
+  const { failures, isLoading, error, refetch } = useRecentFailures(FAILURE_CANDIDATES);
   const { agents } = useAgents();
   const names = new Map(agents.map((agent) => [agent.id, agent.name]));
   const groups = useMemo(
@@ -135,12 +127,7 @@ export function RecentFailuresWidget({ title, hint, period, options }: Dashboard
   );
 
   return (
-    <WidgetFrame
-      title={title}
-      hint={hint}
-      seeAll={runsHref({ period, filters: { status: "attention" } })}
-      options={options}
-    >
+    <WidgetFrame title={title} hint={hint} seeAll={seeAll} options={options}>
       {isLoading ? (
         <WidgetSkeleton />
       ) : error ? (
@@ -152,7 +139,7 @@ export function RecentFailuresWidget({ title, hint, period, options }: Dashboard
           description={t("empty.description")}
         />
       ) : (
-        <ul {...heldFigures(isStale, "space-y-2")}>
+        <ul className="space-y-2">
           {groups.map((group) => (
             <li key={group.key} className="flex items-center gap-3 text-sm">
               <AgentFace agentId={group.agentId} className="size-8" />
@@ -173,7 +160,7 @@ export function RecentFailuresWidget({ title, hint, period, options }: Dashboard
                 </span>
               </span>
               <Link
-                href={`${ROUTES.RUNS}?run=${group.runId}`}
+                href={ROUTES.RUNS}
                 className="text-muted-foreground hover:text-foreground shrink-0 text-xs"
               >
                 {t("open")}

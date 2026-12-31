@@ -22,15 +22,14 @@ export async function touchArea(control: Locator) {
       ring.position === "absolute" &&
       ring.pointerEvents !== "none";
     if (hasRing) {
-      // An absolute ring is placed from the padding box, and where it ends is read from
-      // its own size: `clientWidth` is a whole number, which a control's width often is not.
+      // An absolute ring's offsets are measured from the padding box.
       const paddingLeft = box.left + element.clientLeft;
       const paddingTop = box.top + element.clientTop;
       const offset = (value: string) => Number.parseFloat(value) || 0;
       left = Math.min(left, paddingLeft + offset(ring.left));
       top = Math.min(top, paddingTop + offset(ring.top));
-      right = Math.max(right, paddingLeft + offset(ring.left) + offset(ring.width));
-      bottom = Math.max(bottom, paddingTop + offset(ring.top) + offset(ring.height));
+      right = Math.max(right, paddingLeft + element.clientWidth - offset(ring.right));
+      bottom = Math.max(bottom, paddingTop + element.clientHeight - offset(ring.bottom));
     }
     return {
       width: right - left,

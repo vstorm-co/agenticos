@@ -1,5 +1,5 @@
 ---
-source_sha: "a9fd1720f330"
+source_sha: "880bf94b795e"
 title: "Authoring-Assistent"
 description: "Der Authoring-Assistent liest, was Leute negativ bewertet haben und wie Runs endeten, und schlägt Änderungen an Anweisungen, Tools, Konfiguration, Skills und Context-Dateien eines Agents vor. Über jede entscheidet ein Mensch."
 ---
@@ -50,8 +50,8 @@ Ein [späteres Ergebnis](#outcomes) zählt wie eine Bewertung: ein `bad` mit den
 negativ bewerteten Antworten, Label und Notiz als deren Kommentar gelesen, ein
 `good` als Kontrast. Ein unbewerteter, erfolgreicher Run sagt nichts aus und wird
 nicht gelesen.
-Ebenso wenig ein Test aus dem Testpanel des Builders, der Run eines Delegierten
-oder die [Arbeit der Plattform](governance.md#what-the-dashboards-aggregates-show).
+Ebenso wenig ein Test aus dem Testpanel des Builders oder der Run eines
+Delegierten.
 
 Der eingebaute Assistent hat keine Tools. Ein an seiner Stelle gewählter
 Hilfsagent darf `thinking`, `knowledge`, `context` oder `skills` binden und nichts, das
@@ -313,9 +313,9 @@ abgelehnt, wie der Builder ihn ablehnen würde.
 ### Ein Modellwechsel { #a-change-of-model }
 
 Ein Vorschlag, das Modell zu wechseln, sagt, was ein Run mit jedem der beiden
-Modelle kosten würde, berechnet aus den letzten Runs des Agents ohne die Arbeit
-der Plattform. Beruht die Berechnung auf weniger als fünf, nennt er sie eine grobe
-Schätzung und sagt, aus wie vielen Runs.
+Modelle kosten würde, berechnet aus den letzten Runs des Agents. Beruht die
+Berechnung auf weniger als fünf, nennt er sie eine grobe Schätzung und sagt, aus
+wie vielen Runs.
 
 Ein Modellwechsel wird erst angenommen, wenn er sich bewährt hat. **Annehmen**
 bleibt deaktiviert und sagt warum, bis eine [Prüfung mit Evals](#check-with-evals)

@@ -23,7 +23,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.agents.person_briefing import LANGUAGE_NAMES
 from app.agents.routine_authority import RoutineCheck
-from app.agents.watch_sources import REPORTING_TOOL, WatchReadReceipt
+from app.agents.watch_sources import WatchReadReceipt
 from app.core.exceptions import (
     AuthorizationError,
     BadRequestError,
@@ -54,7 +54,6 @@ from app.services.notifications import NotificationService
 from app.services.outcome import OutcomeService
 from app.services.routine_health import RoutineHealthService
 from app.services.spend import month_start
-from app.services.transcript import RecordedToolCall
 from app.services.watches import stopped_by
 
 logger = logging.getLogger(__name__)
@@ -236,7 +235,6 @@ class WatchLook:
             routine_kind="watch",
         )
         receipt = WatchReadReceipt(activation_at=now)
-        calls: list[RecordedToolCall] = []
         try:
             answer, run = await self.runner.execute(
                 ctx,
@@ -248,7 +246,6 @@ class WatchLook:
                 acts_for_sender=True,
                 run_limit_usd=remaining,
                 watch_receipt=receipt,
-                tool_calls=calls,
                 reports_failure=True,
             )
             if (
@@ -307,21 +304,10 @@ class WatchLook:
                 return recorded
             except ConflictError:
                 delivery_blocked = True
-        reports = sum(call.tool_name == REPORTING_TOOL for call in calls)
-        lost_report = reports > receipt.answered_reports
-        # A finding that was not stored is read again at the next check.
-        if receipt.integration_cursor is not None and (recorded or not lost_report):
+        if receipt.integration_cursor is not None:
             await watch_repo.update_fields(
                 self.db, watch=watch, changes={"integration_cursor": receipt.integration_cursor}
             )
-        if not (
-            recorded
-            or lost_report
-            or run.held_back_calls
-            or run.partial_reason is not None
-            or watch.report_mode == "every_check"
-        ):
-            await agent_run_repo.mark_found_nothing(self.db, run=run)
         await RoutineHealthService(self.db).watch_result(
             watch, at=now, status=WatchAttemptStatus.COMPLETED, run=run
         )

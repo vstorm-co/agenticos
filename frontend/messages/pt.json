@@ -1437,7 +1437,7 @@
     "observationMentioned": "Threads em que o agente já foi mencionado",
     "observationTimingHint": "Uma menção com @ dispara resposta imediata, independentemente destes intervalos. As verificações programadas analisam apenas novas mensagens; intervalos vazios não fazem requisições ao modelo.",
     "observationAllChannels": "Todos os canais que este bot pode acessar",
-    "observationAuthorityHint": "O modelo de decisão não tem ferramentas. As respostas automáticas usam o modelo principal do agente publicado e as contas MCP da organização vinculadas, com suas regras normais de aprovação. Contas pessoais e outras ferramentas de ação exigem que alguém mencione o bot na thread. Chamadas que precisam de aprovação não são executadas automaticamente. Os custos dos dois modelos aparecem em Atividade, os do modelo de decisão como trabalho da plataforma.",
+    "observationAuthorityHint": "O modelo de decisão não tem ferramentas. As respostas automáticas usam o modelo principal do agente publicado e as contas MCP da organização vinculadas, com suas regras normais de aprovação. Contas pessoais e outras ferramentas de ação exigem que alguém mencione o bot na thread. Chamadas que precisam de aprovação não são executadas automaticamente. Os custos dos dois modelos aparecem em Atividade.",
     "observationRequired": "Selecione o modelo que decide se o agente deve participar.",
     "observationSaveFailed": "Não foi possível salvar. Suas alterações permanecem neste formulário; tente novamente.",
     "observationSave": "Salvar configurações de participação",
@@ -3971,7 +3971,7 @@
         },
         "failed": "falhou",
         "partial": "resposta parcial",
-        "open": "Abrir execução",
+        "open": "Abrir execuções",
         "title": "Falhas recentes",
         "unknownAgent": "Agente desconhecido",
         "description": "Execuções que falharam ou excederam o orçamento, da mais recente para a mais antiga.",
@@ -4076,8 +4076,8 @@
         "notRecorded": "não registrado",
         "title": "Gastos",
         "unit": "neste período",
-        "description": "Quanto o período custou. Para toda a organização, também o acumulado deste mês civil até hoje; esse valor confere com a fatura e por isso ignora o filtro de período.",
-        "split": "{models} em modelos{evals, select, none {} other { · {evals} em avaliações}}{improving, select, none {} other { · {improving} em melhorias}}{platform, select, none {} other { · {platform} em trabalho da plataforma}}{ingestion, select, none {} other { · {ingestion} em indexação}}",
+        "description": "Quanto o período custou e o acumulado deste mês civil até hoje. O valor do mês confere com a fatura, por isso ignora deliberadamente o filtro de período.",
+        "split": "{models} em modelos{evals, select, none {} other { · {evals} em avaliações}}{improving, select, none {} other { · {improving} em melhorias}}{ingestion, select, none {} other { · {ingestion} em indexação}}",
         "spentLabel": "{amount} gastos"
       },
       "surfaces": {
@@ -4097,6 +4097,7 @@
           "telegram": "Telegram",
           "web": "Chat web",
           "workflow": "Workflow",
+          "proactive": "Proativo",
           "table": "Tabela",
           "whatsapp": "WhatsApp",
           "zalo": "Zalo"
@@ -4121,7 +4122,7 @@
       "top-people": {
         "columns": {
           "cost": "Custo",
-          "lastUsed": "Último uso",
+          "lastRun": "Última execução",
           "person": "Pessoa",
           "runs": "Execuções"
         },
@@ -4130,8 +4131,6 @@
           "title": "Ninguém executou nada"
         },
         "others": "{count, plural, =1 {1 pessoa a mais executou pelo menos um agente} other {# pessoas a mais executaram pelo menos um agente}}",
-        "platformWork": "+{amount} trabalho da plataforma",
-        "withoutUse": "{count, plural, =1 {1 pessoa não usou nenhum agente, mas o trabalho feito para ela custou {amount}} other {# pessoas não usaram nenhum agente, mas o trabalho feito para elas custou {amount}}}",
         "title": "Quem está usando",
         "description": "As pessoas que mais usam, por execuções, com o custo ao lado. Criadores e operadores também veem esta lista, não só proprietários e administradores."
       },
@@ -4844,7 +4843,6 @@
     "quietGroup": {
       "title": "{name} não executou nada neste período",
       "body": "{count, plural, =0 {Ninguém faz parte dele ainda. Adicione pessoas e compartilhe um agente com o grupo.} =1 {Seu único membro não executou nenhum agente. Compartilhe um agente com o grupo e ele aparecerá no chat dele.} other {Nenhum dos seus # membros executou um agente. Compartilhe um agente com o grupo e ele aparecerá no chat deles.}}",
-      "cost": "Mesmo assim, o trabalho feito para o grupo custou {amount} neste período.",
       "openGroup": "Abrir o grupo",
       "widen": "Mostrar os últimos 90 dias"
     },
@@ -6188,11 +6186,11 @@
       },
       "activity-overview": {
         "title": "Acompanhe a atividade",
-        "body": "Cada execução é registrada com seu custo e resultado, para você ver o que seus agentes fizeram e intervir quando um deles aguardar uma decisão. O número em cada aba resume o que ela contém."
+        "body": "Cada execução é registrada com seu custo e resultado, para você ver o que seus agentes fizeram e intervir quando um deles aguardar uma decisão. Estes números resumem tudo."
       },
       "activity-runs": {
-        "title": "Histórico de execuções",
-        "body": "Quem executou qual agente, quanto custou e como terminou. O que a plataforma faz pelas pessoas por conta própria fica oculto até você mostrar, assim como as verificações de monitoramento sem novidades. Filtre a lista, ou abra uma execução para ver a conversa inteira e as ferramentas chamadas."
+        "title": "Todas as execuções",
+        "body": "O histórico completo: quem executou qual agente, quanto custou e como terminou. Filtre, ou abra uma execução para ver a conversa inteira e as ferramentas chamadas."
       },
       "activity-spend": {
         "title": "Para onde foi o dinheiro",
@@ -7197,7 +7195,7 @@
       },
       "org-proactivity-model": {
         "title": "Escolha o modelo de proatividade",
-        "body": "Escolha um provedor, um modelo e uma chave do vault e, em seguida, adicione o perfil do modelo. Criar um perfil o armazena imediatamente; Salvar o aplica às sugestões noturnas e aos monitoramentos MCP. Essas verificações usam este modelo de forma independente do agente inicial do AgenticOS."
+        "body": "Escolha um provedor, um modelo e uma chave do vault e, em seguida, adicione o perfil do modelo. Criar um perfil o armazena imediatamente; Salvar o aplica às sugestões noturnas e aos monitoramentos MCP. Essas verificações usam este modelo de forma independente do agente inicial do AgenticOS mostrado em Atividade."
       },
       "org-proactivity": {
         "title": "Proatividade",
@@ -9786,7 +9784,6 @@
       "nextRun": "Próxima execução",
       "noAccessToRuns": "Sem acesso à atividade de execuções",
       "noAgentHasSpent": "Nenhum agente gastou nada ainda.",
-      "onlyPlatformWorkHasSpent": "Nenhum agente gastou nada além do trabalho da plataforma.",
       "noInstructionsSent": "Nenhuma instrução foi enviada com esta execução.",
       "noRequestsRecorded": "Esta execução não fez nenhuma requisição ao modelo.",
       "noRunsInWindow": "Nenhuma execução neste período",
@@ -9806,18 +9803,8 @@
       "openTheChatBehind": "Abrir o chat em que esta execução aconteceu",
       "openTheRunItCame": "Abrir a execução de origem",
       "openTheTraceInLogfire": "Abrir o trace no Logfire",
-      "peopleNotListed": "{count, plural, =1 {Mais 1 pessoa não aparece na lista} other {Mais # pessoas não aparecem na lista}}",
-      "nothingNew": "Sem novidades",
-      "platformWork": "Trabalho da plataforma",
-      "platformWorkHint": "O trabalho da plataforma é contado à parte do custo. É o que a plataforma faz pelas pessoas por conta própria, como preparar sugestões noturnas, organizar a memória delas e propor próximas perguntas. As verificações de monitoramento sem novidades também fazem parte dele.",
-      "platformWorkInMonth": "O valor do mês abaixo do nome de um agente inclui o trabalho da plataforma, porque o orçamento mensal dele também o conta.",
-      "platformWorkLeftOutCount": "O trabalho da plataforma e as verificações de monitoramento sem novidades estão ocultos: {count, plural, =1 {1 execução} other {# execuções}}, {amount}. <toggle>Mostrar</toggle>",
-      "platformWorkLeftOut": "O trabalho da plataforma e as verificações de monitoramento sem novidades estão ocultos. <toggle>Mostrar</toggle>",
-      "platformWorkIncluded": "O trabalho da plataforma e as verificações de monitoramento sem novidades estão incluídos. <toggle>Ocultar</toggle>",
-      "onlyPlatformWork": "Aqui só há trabalho da plataforma",
-      "onlyPlatformWorkHint": "Esta lista oculta as verificações de monitoramento sem novidades e o que a plataforma faz pelas pessoas por conta própria. Nada mais corresponde.",
-      "showPlatformWork": "Mostrar trabalho da plataforma",
-      "overRunsInWindow": "Com base em {count, plural, =0 {nenhuma execução} =1 {1 execução} other {# execuções}} neste período, sem o trabalho da plataforma.",
+      "othersRanAgents": "{count, plural, =1 {Mais 1 pessoa executou pelo menos um agente} other {Mais # pessoas executaram pelo menos um agente}}",
+      "overRunsInWindow": "Mais de {count, plural, =0 {nenhuma execução} =1 {1 execução} other {# execuções}} neste período.",
       "perPersonDisclosure": "Criadores e operadores também veem esta lista, não só proprietários e administradores.",
       "perRun": "Custo por execução",
       "perVersionCompleted": "concluídas",
@@ -9829,7 +9816,6 @@
       "personFilter": "Filtrar por pessoa",
       "previousRun": "Execução anterior",
       "problemsOnly": "Problemas",
-      "problemsAndPartial": "Problemas e respostas parciais",
       "partialOnly": "Respostas parciais",
       "wholeOnly": "Concluídas por completo",
       "providerColumn": "Provedor",
@@ -9881,7 +9867,7 @@
       "spend": "Gastos",
       "spendCouldNotBeRead": "Não foi possível ler os gastos",
       "spendFacet": "Filtrar gastos por",
-      "organizationSpendIncludes": "Inclui o trabalho da plataforma e os custos de indexação e workflows.",
+      "organizationSpendIncludes": "Inclui custos de indexação e workflows.",
       "retainedMonthlySpend": "Inclui {amount} de execuções excluídas em meses inteiros. O período escolhido pode custar menos.",
       "spendWindow": "Gastos",
       "started": "Iniciada",
@@ -9926,7 +9912,7 @@
       "version": "versão",
       "versionFilter": "Filtrar por versão",
       "versionStripCouldNot": "Não foi possível ler o resumo por versão",
-      "versionsCaption": "O período escolhido, sem avaliações, trabalho da plataforma e respostas automáticas em canais, por isso uma versão pode mostrar menos execuções do que a tabela abaixo. Concluídas conta todos os status, sem exclusões, então coincide com o gráfico de Resultados do painel. As execuções incluem o que esta versão fez como delegada.",
+      "versionsCaption": "Os últimos 30 dias, por isso uma versão pode mostrar menos execuções do que todo o histórico na tabela abaixo. Concluídas conta todos os status, sem exclusões, então coincide com o gráfico de Resultados do painel. As execuções incluem o que esta versão fez como delegada.",
       "versionsTitle": "Por versão",
       "whatWentIn": "O que foi enviado",
       "whatYourAgentsDid2": "O que seus agentes fizeram, quanto custou e o que está aguardando uma pessoa.",
@@ -9950,7 +9936,7 @@
       "anAgent": "Um agente",
       "decidedSection": "Decidido",
       "waitingSection": "Aguardando você",
-      "share": "Parte",
+      "share": "Compartilhar",
       "monthAgainstCap": "{spent} de {cap} neste mês",
       "spendOverTime": "Gasto ao longo do tempo",
       "actionInService": "{action} em {service}",
@@ -9990,8 +9976,7 @@
       "stepApprovalLength": "{count, number} de {max, number} caracteres",
       "stepApprovalNotYours": "Somente as pessoas nomeadas nesta etapa podem decidir.",
       "stepApprovalEdited": "Editado",
-      "surfaceWatchCheck": "Verificação de monitoramento",
-      "surfaceChannelReply": "Resposta no canal",
+      "surfaceProactive": "Proativo",
       "surfaceTable": "Tabela",
       "standaloneRequest": "Requisição ao modelo",
       "standaloneResponse": "Resposta do modelo",
@@ -10007,8 +9992,7 @@
       "grading": "Avaliando: {input}",
       "sourceFilter": "Filtrar por origem",
       "anySource": "Qualquer origem",
-      "sourceConversations": "Trabalho dos agentes",
-      "sourcePerson": "Iniciadas por uma pessoa",
+      "sourceConversations": "Conversas",
       "sourceEvaluation": "Melhoria e avaliações",
       "sourceSystem": "Agentes do sistema",
       "source": {
@@ -10353,7 +10337,7 @@
       "prefContentReported": "Mensagens denunciadas",
       "prefContentReportedTrigger": "Um membro denuncia uma mensagem como imprópria. Enviado a quem gere os membros.",
       "prefTableCellsReview": "Células para revisar",
-      "prefTableCellsReviewTrigger": "Um agente preenchendo uma coluna de tabela não teve certeza de algumas células ou não conseguiu preenchê-las. Enviado no máximo uma vez por dia por coluna, ao membro cuja alteração ou Iniciar começou o preenchimento.",
+      "prefTableCellsReviewTrigger": "Um agente preenchendo uma coluna de tabela não teve certeza de algumas células. Enviado no máximo uma vez por dia por coluna, ao membro cuja alteração ou Iniciar começou o preenchimento.",
       "prefMemoryDeadlineChange": "Alterações de prazos na memória",
       "prefMemoryDeadlineChangeTrigger": "Um compromisso partilhado a que tem acesso muda de prazo, é cancelado ou precisa de revisão."
     },
@@ -32976,6 +32960,7 @@
     "recentEmpty": "Nada foi executado sozinho ainda",
     "recentEmptyHint": "As execuções das rotinas e dos monitoramentos deste agente aparecem aqui.",
     "routineRun": "Execução de rotina",
+    "watchRun": "Verificação de monitoramento",
     "issue": {
       "routineStopped": "{name} parou sozinha após falhas repetidas",
       "routineSetup": "{name} precisa ser configurada antes de executar",

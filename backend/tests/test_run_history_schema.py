@@ -25,8 +25,6 @@ def _row(**overrides: object) -> AgentRun:
         "organization_id": uuid.uuid4(),
         "agent_id": uuid.uuid4(),
         "surface": RunSurface.WEB.value,
-        "surface_name": RunSurface.WEB.value,
-        "found_nothing": False,
         "status": RunStatus.COMPLETED.value,
         "input_tokens": 56,
         "output_tokens": 5,

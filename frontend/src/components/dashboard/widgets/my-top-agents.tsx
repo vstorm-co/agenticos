@@ -13,13 +13,13 @@ import type { DashboardWidgetProps } from "./types";
 /** The caller's own favourites - their runs in the window, nobody else's. */
 export function MyTopAgentsWidget({ title, hint, period, seeAll, options }: DashboardWidgetProps) {
   const t = useTranslations("dashboard.widgets.my-top-agents");
-  const { usage, isLoading, isStale, error, refetch } = useUsageStats(
+  const { usage, isLoading, error, refetch } = useUsageStats(
     { from: period.from, to: period.to },
     { scope: "own" },
   );
 
   return (
-    <WidgetFrame title={title} hint={hint} seeAll={seeAll} options={options} isStale={isStale}>
+    <WidgetFrame title={title} hint={hint} seeAll={seeAll} options={options}>
       {isLoading ? (
         <WidgetSkeleton variant="bars" />
       ) : error ? (

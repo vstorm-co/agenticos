@@ -1,5 +1,5 @@
 ---
-source_sha: "a7bfcbb34a3d"
+source_sha: "939711648d5b"
 ---
 
 # Aplikacja na telefon { #the-phone-app }
@@ -174,8 +174,7 @@ uznawana za wysłaną, bez ponawiania na już powiadomionych urządzeniach.
 **Live activities** - ekran blokady i Dynamic Island na iOS, stałe powiadomienie
 na Androidzie - pokazują to, co dla ciebie trwa:
 
-- twoje runy w toku, z zegarem, ale bez
-  [pracy platformy](governance.md#what-the-dashboards-aggregates-show);
+- twoje runy w toku, z zegarem;
 - akceptację czekającą na ciebie, z przyciskiem Sprawdź akceptację;
 - pytanie, na którego odpowiedź czeka agent, otwierające jego rozmowę;
 - rozmowę głosową w toku, z zegarem, mówiącą, kiedy agent o coś pyta.

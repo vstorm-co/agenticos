@@ -189,7 +189,7 @@ class GroupQualityList(BaseSchema):
 
 
 class GroupAgentUse(BaseSchema):
-    """An agent a department's people used, and how often they started it themselves."""
+    """An agent a department's people ran, and how often."""
 
     agent_id: UUID
     name: str

@@ -101,7 +101,6 @@ function Bridge({ shell }: { shell: ShellInfo }) {
   } = useRuns(undefined, {
     enabled: can(Perm.runsView) && userId !== undefined,
     statuses: ["running", "awaiting_answer"],
-    includeBackground: false,
     userId,
     refetchIntervalMs: RUNNING_POLL_MS,
   });

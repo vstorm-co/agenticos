@@ -1,5 +1,5 @@
 ---
-source_sha: "40686d1bdf6b"
+source_sha: "d315648a5edf"
 ---
 
 # Działy i grupy { #departments-and-groups }
@@ -152,10 +152,6 @@ komentarzem i linkiem do jej runa. Ocena liczy się dla działu osoby, która j�
 wystawiła, i dla każdego działu, w którym ta osoba jest. Karta **Jakość
 odpowiedzi według działów** na dashboardzie układa działy od najmniej
 pomocnych, w okresie wybranym na dashboardzie.
-
-Lista agentów liczy tylko runy, które ludzie
-[uruchomili sami](governance.md#what-the-dashboards-aggregates-show). Budżet
-obejmuje też pracę wykonaną w ich imieniu, na przykład wypełnianie kolumny tabeli.
 
 Karta na stronie jest dla każdego z `runs:view` i dla lidera działu; zwykły
 członek ani członek innego działu nie widzi z niej nic. Karta na dashboardzie

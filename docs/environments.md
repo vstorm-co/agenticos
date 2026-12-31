@@ -251,9 +251,8 @@ started.
 
 Every turn there is a **test run**: budgeted and recorded like any other, marked
 `test` in Activity, and filterable there (**With test runs**, **Without test
-runs**, **Only test runs**; `?test=true` or `false` on `GET /api/v1/runs`). The runs
-that [try a workflow step on its cases](workflows.md#evals-for-a-model-step) carry the
-same mark. The panel starts a new conversation, sends the last message again after an edit, and
+runs**, **Only test runs**; `?test=true` or `false` on `GET /api/v1/runs`). The
+panel starts a new conversation, sends the last message again after an edit, and
 keeps a few pinned prompts to rerun in one click. Its width, what answers and the
 pins are remembered per agent in your browser. The chat frame sends `draft: true`,
 or `test: true` with an `environment_id`, on each turn.

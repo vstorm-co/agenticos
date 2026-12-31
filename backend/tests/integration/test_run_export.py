@@ -272,24 +272,3 @@ class TestSpendExport:
         (row,) = _rows(result.content)
         assert row["run_count"] == "2"
         assert row["partial_run_count"] == "1"
-
-    async def test_platform_work_is_in_the_totals_and_named_beside_them(
-        self, db, own_runs_view
-    ) -> None:
-        me, colleague = await _user(db), await _user(db)
-        org = await _org(db, me)
-        agent = await _agent(db, org)
-        follow_ups = {"surface": RunSurface.FOLLOW_UPS.value}
-        await _run(db, org, agent, me, cost_usd=Decimal("1.00"))
-        await _run(db, org, agent, me, cost_usd=Decimal("0.20"), cost_is_partial=True, **follow_ups)
-        await _run(db, org, agent, colleague, cost_usd=Decimal("5.00"), **follow_ups)
-
-        result = await RunExportService(db).export_spend(_own_ctx(org, me), since=_FROM, until=_TO)
-
-        (row,) = _rows(result.content)
-        assert (Decimal(row["cost_usd"]), row["run_count"]) == (Decimal("1.20"), "2")
-        assert (Decimal(row["background_usd"]), row["background_run_count"]) == (
-            Decimal("0.20"),
-            "1",
-        )
-        assert (row["partial_run_count"], row["background_partial_run_count"]) == ("1", "1")

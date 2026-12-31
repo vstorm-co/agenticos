@@ -18,7 +18,6 @@ change the caller's permissions or a write's side-effect annotation.
 import json as json_module
 from collections.abc import Awaitable, Callable
 from dataclasses import dataclass
-from datetime import UTC, datetime, timedelta
 from decimal import ROUND_CEILING, Decimal
 from typing import Annotated, Any, Literal
 from urllib.parse import quote
@@ -36,7 +35,7 @@ from app.core.platform_tool_policy import (
     UNGATED,
     WAIVABLE,
 )
-from app.db.models.agent_run import ProactiveWork, RunSurface
+from app.db.models.agent_run import RunSurface
 from app.schemas.agent import PlatformToolGroup, QuestionAnswers
 from app.schemas.console_experience import ConsoleExperienceRead, ConsoleExperienceUpdate
 from app.schemas.context import ContextFileCreate, ContextFileUpdate
@@ -1641,65 +1640,29 @@ def platform_tools(api: PlatformApi) -> tuple[PlatformTool, ...]:
             return deleted
         return {"discarded": str(agent_id)}
 
-    async def get_spend(days: Annotated[int, Field(ge=1, le=365)] = 30) -> dict[str, Any]:
+    async def get_spend(days: int = 30) -> dict[str, Any]:
         """What the organization's agents cost: month to date, and per agent over `days`.
 
-        `days` are whole days in UTC, and today so far is added: from_date is the
-        midnight they start at.
-
-        Needs `runs:view`. In `by_agent`, background_usd is the part of cost_usd that
-        was platform work: what the platform did on its own under the agent's name, and
-        checks of a watch that found nothing. background_run_count is the part of
-        run_count, and background_partial_run_count the part of partial_run_count, the
-        runs with no full price. Subtract them to say what the agent's own runs cost and
-        whether that is a lower bound. A figure missing from a row is zero, and a missing
-        monthly_cap_usd means no cap.
+        Needs `runs:view`.
         """
-        # A long answer is read in parts. Each part asks again and is refused if the answer
-        # changed, so the window starts at a moment that every read of the same day shares.
-        midnight = datetime.now(UTC).replace(hour=0, minute=0, second=0, microsecond=0)
-        since = midnight - timedelta(days=days)
-        spend = await api.request("GET", "/spend", params={"from": since.isoformat()})
-        # An answer past the size limit is cut to its totals, so rows carry no empty fields
-        # and nothing that only draws an agent's face.
-        face = ("agent_has_avatar", "agent_avatar_color")
-        spend["by_agent"] = [
-            {
-                key: value
-                for key, value in row.items()
-                if key not in face
-                and value is not None
-                and (not key.startswith("background_") or Decimal(value))
-            }
-            for row in spend["by_agent"]
-        ]
-        spend["cache_by_agent_model"] = [
-            {key: value for key, value in row.items() if key not in face}
-            for row in spend["cache_by_agent_model"]
-        ]
-        return spend
+        return await api.request("GET", "/spend", params={"days": days})
 
     async def list_runs(
         agent_id: UUID | None = None,
         limit: DiscoveryLimit = 10,
         skip: DiscoverySkip = 0,
         status: str | None = None,
-        surface: RunSurface | ProactiveWork | None = None,
+        surface: RunSurface | None = None,
         started_from: AwareDatetime | None = None,
         started_to: AwareDatetime | None = None,
         agent_version_id: UUID | None = None,
-        include_background: bool = True,
     ) -> dict[str, JsonValue]:
         """Recent runs, newest first, with status, tokens and cost. Needs `runs:view`.
 
         Filter failures with status (comma-separated API statuses), channel with
         surface, frozen spec with agent_version_id, and dates with timezone-aware
-        started_from/started_to. A run's surface_name is what the console calls it, and
-        surface takes it too. Historical failures do not establish that the
+        started_from/started_to. Historical failures do not establish that the
         currently published version still fails. Use get_run for the recorded error.
-        include_background=false leaves out platform work (personal looks, memory
-        upkeep, follow-ups, channel checks, and a watch's checks that found nothing),
-        and background_left_out then says how many runs that was and what they cost.
         """
         params: dict[str, str | int] = {"limit": limit, "skip": skip}
         if agent_id is not None:
@@ -1710,8 +1673,6 @@ def platform_tools(api: PlatformApi) -> tuple[PlatformTool, ...]:
             params["surface"] = surface.value
         if agent_version_id is not None:
             params["agent_version_id"] = str(agent_version_id)
-        if not include_background:
-            params["include_background"] = "false"
         for key, instant in (("started_from", started_from), ("started_to", started_to)):
             if instant is not None:
                 params[key] = instant.isoformat()

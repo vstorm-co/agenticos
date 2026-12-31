@@ -35,9 +35,7 @@ vi.mock("next/navigation", () => ({
 }));
 
 const call: ToolCall = { id: "c", name: "publish_artifact", args: {}, status: "pending" };
-const agent = new Map([
-  ["bot", { name: "Scribe", slug: "scribe", hasAvatar: false, colorSlot: 4 }],
-]);
+const agent = new Map([["bot", { name: "Scribe", slug: "scribe", hasAvatar: false }]]);
 function message(toolCalls: ToolCall[], fields: Partial<ChatMessage> = {}): ChatMessage {
   return {
     id: "msg",
@@ -131,9 +129,6 @@ describe("Apps in the conversation workspace", () => {
     expect(screen.queryByRole("tabpanel")).toBeNull();
     fireEvent.click(screen.getByText("Manual"));
     expect(screen.getByText("Published v1")).toBeVisible();
-    expect(document.querySelector('[data-agent-avatar="bot"] g.mo-root path')).toHaveStyle({
-      fill: "var(--avatar-4)",
-    });
   });
   it("measures displayed content only, including a media-only page", async () => {
     const ui = render(view([message([call])]));

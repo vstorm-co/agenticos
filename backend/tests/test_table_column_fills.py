@@ -746,14 +746,7 @@ async def test_stop_ends_the_running_fill_and_status_reads_the_latest(monkeypatc
 
 def _filler(monkeypatch, fill, *, columns=None, record=None) -> module.ColumnFiller:
     filler = module.ColumnFiller(MagicMock(flush=AsyncMock()))
-    table = SimpleNamespace(
-        id=fill.table_id, organization_id=ORG, archived_at=None, name="Leads", schema_version=1
-    )
-    monkeypatch.setattr(
-        module.virtual_table_repo,
-        "get_schema_version",
-        AsyncMock(return_value=SimpleNamespace(columns=columns or _columns())),
-    )
+    table = SimpleNamespace(id=fill.table_id, organization_id=ORG, archived_at=None, name="Leads")
     monkeypatch.setattr(module.fill_repo, "get", AsyncMock(return_value=fill))
     monkeypatch.setattr(module.fill_repo, "reserve_cell", AsyncMock(return_value=True))
     monkeypatch.setattr(
@@ -981,45 +974,6 @@ async def test_an_empty_queue_finishes_and_tells_the_member_what_to_review(monke
     told.reset_mock()
     filler = _filler(monkeypatch, _fill())
     await filler.next_cell(PAYLOAD)
-    told.assert_not_awaited()
-
-
-@pytest.mark.parametrize(("review", "failed", "count"), [(0, 4, 4), (2, 3, 5)])
-async def test_the_cells_an_agent_could_not_fill_are_in_the_same_notice(
-    monkeypatch, review, failed, count
-):
-    told = AsyncMock()
-    monkeypatch.setattr("app.services.notifications.NotificationService.table_cells_review", told)
-    filler = _filler(monkeypatch, _fill(review=review, failed=failed))
-
-    assert await filler.next_cell(PAYLOAD) is module._Turn.ENDED
-
-    told.assert_awaited_once()
-    assert told.await_args.kwargs["count"] == count
-
-
-@pytest.mark.parametrize("gone", ["table", "archived_table", "column", "column_fill", "member"])
-async def test_an_early_end_with_no_review_left_to_open_tells_nobody(monkeypatch, gone):
-    told = AsyncMock()
-    monkeypatch.setattr("app.services.notifications.NotificationService.table_cells_review", told)
-    fill = _fill(failed=2, runs_as_user_id=None if gone == "member" else USER)
-    columns = {
-        "column": [item for item in _columns() if item.id != SIZE],
-        "column_fill": [item.model_copy(update={"fill": None}) for item in _columns()],
-    }.get(gone)
-    _filler(monkeypatch, fill, columns=columns)
-    if gone == "table":
-        module.virtual_table_repo.get_table.return_value = None
-    elif gone == "archived_table":
-        module.virtual_table_repo.get_table.return_value.archived_at = datetime.now(UTC)
-    monkeypatch.setattr(module, "get_worker_db_context", _session)
-    monkeypatch.setattr(
-        module.background_job_repo, "active_for_dedupe_key", AsyncMock(return_value=False)
-    )
-
-    await module.settle_lost_batch(PAYLOAD)
-
-    assert (fill.state, fill.stop_reason) == ("stopped", "failed")
     told.assert_not_awaited()
 
 
