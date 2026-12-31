@@ -19851,8 +19851,6 @@
       "order_mode": "Comment les appels attendus sont appariés"
     },
     "hint": {
-      "input": "Écrivez le message de l’utilisateur auquel l’agent doit répondre.",
-      "reference_answer": "La bonne réponse ou les faits que la réponse doit inclure.",
       "counter_example": "Une réponse incorrecte que l’agent doit éviter de répéter.",
       "note": "Ajoutez du contexte pour quiconque examine ce cas de test.",
       "history": "Tours précédents, du plus ancien au plus récent. Laissez vide pour un message unique.",
@@ -19930,7 +19928,6 @@
     "generate": "Générer",
     "importRowProblem": "Ligne {row} : {message}",
     "importRowFieldProblem": "Ligne {row}, {field} : {message}",
-    "checkCount": "{count, plural, =1 {1 vérification} other {# vérifications}}",
     "anonymisedHint": "La personne dont ce cas est tiré a été effacée, donc son texte a été supprimé. Les runs d’éval l’écartent tant que vous ne le réécrivez pas ou ne le retirez pas.",
     "anonymisedInput": "Supprimé : la personne dont ce cas est tiré a été effacée.",
     "editDetails": "Modifier les détails",
@@ -20045,7 +20042,6 @@
     "table": {
       "question": "Question",
       "source": "Source",
-      "expectations": "Résultat attendu",
       "tags": "Étiquettes",
       "actions": "Actions",
       "number": "Numéro du cas"
@@ -20068,17 +20064,15 @@
     "importJsonlHint": "JSONL : un objet JSON par ligne. Utilisez des tableaux pour history, expected_tool_calls, checks et tags. Téléversez du .jsonl, pas un tableau JSON.",
     "settingsTab": "Paramètres",
     "caseSection": {
-      "tools": "Attentes sur les outils",
-      "checks": "Vérifications supplémentaires",
-      "labels": "Étiquettes et notes",
-      "history": "Contexte de la conversation",
-      "counter": "Contre-exemple"
+      "tools": "Utilise un outil",
+      "checks": "Autres vérifications",
+      "labels": "Étiquettes et note",
+      "history": "Messages précédents",
+      "counter": "Ne doit pas dire"
     },
-    "optionalField": "Facultatif",
     "historyMessagePlaceholder": "Le message précédent, exactement comme il a été envoyé…",
     "placeholder": {
       "input": "p. ex. Quand mon remboursement arrivera-t-il ?",
-      "reference_answer": "p. ex. Les remboursements arrivent sur votre carte sous 5 jours ouvrés.",
       "counter_example": "p. ex. Les remboursements prennent toujours 30 jours.",
       "note": "Par exemple : évite de donner l’ancien délai de remboursement."
     },
@@ -20098,12 +20092,6 @@
     "sourceUserMessage": "Message de l’utilisateur",
     "sourceAgentAnswer": "Réponse de l’agent",
     "conversationTitle": "Conversation",
-    "editor": {
-      "conversation": "Conversation",
-      "conversationHint": "Le message et le contexte que reçoit l’agent.",
-      "expectations": "Comportement attendu",
-      "expectationsHint": "Ce qu’inclut une bonne réponse, et comment le vérifier."
-    },
     "journey": {
       "next": {
         "grading": "Configurer la notation",
@@ -20219,6 +20207,23 @@
       },
       "failedToStart": "La vérification de la couverture n’a pas pu démarrer",
       "unreadable": "Le rapport de couverture n’a pas pu être lu."
+    },
+    "addAnother": "Ajouter une autre question",
+    "fromConversations": "À partir de vraies conversations",
+    "noConversations": "Vous n'avez pas encore de conversations.",
+    "untitledConversation": "Sans titre",
+    "writeFromScratch": "En écrire une soi-même",
+    "chooseQuestion": "Choisissez une question qui mérite d'être reposée",
+    "correctIt": "Corriger",
+    "keepAnswer": "Bonne réponse, la garder",
+    "someoneWrites": "Quelqu'un écrit",
+    "whatShouldItSay": "Que doit répondre l'agent ?",
+    "askAgain": "Reposer la question",
+    "versions": {
+      "questions": "Questions",
+      "byVersion": "Par version",
+      "notAsked": "Non posée",
+      "right": "Bonnes réponses"
     }
   },
   "knowledgeGaps": {

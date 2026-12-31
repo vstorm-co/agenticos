@@ -1,5 +1,5 @@
 ---
-source_sha: "db0e23a706e8"
+source_sha: "91384f3e1f32"
 title: "Datasets"
 description: "Datasets enthalten die Fragen, an denen ein Agent getestet wird: versionierte Fälle, von Hand geschrieben, aus CSV oder JSONL importiert oder aus einer bewerteten Antwort übernommen."
 ---
@@ -21,9 +21,11 @@ gestellt hat, und eine Antwort, die ihn wirklich enttäuscht hat.
 
 Ein Datensatz öffnet mit seinen Fällen, unter einer Kopfzeile, die sagt, wie viele Fragen der Agent zuletzt gut beantwortet hat. Was Sie braucht, kommt zuerst: Antworten, die auf eine Prüfung warten, stehen über der Liste der Datensätze, mit der Schaltfläche **Beginnen**.
 
-**Testläufe**, **Antworten prüfen**, **Schlüsselabdeckung**, **Einstellungen** und frühere Versionen sind im Menü **⋯** des Datensatzes, zusammen mit Importieren und Hinzufügen aus der Aktivität; **Zurück zu den Fällen** führt zurück. Während ein Run antwortet, zeigt die Seite ein Quadrat pro Frage, das sich nach der Bewertung füllt, dunkel bei einem Fehlschlag, und unter den Fällen ist jede getestete Version eine Stufe.
+**Testläufe**, **Antworten prüfen**, **Schlüsselabdeckung**, **Einstellungen** und frühere Versionen sind im Menü **⋯** des Datensatzes, zusammen mit Importieren und Hinzufügen aus der Aktivität; **Zurück zu den Fällen** führt zurück. Während ein Run antwortet, zeigt die Seite ein Quadrat pro Frage, das sich nach der Bewertung füllt, dunkel bei einem Fehlschlag.
 
-Ein Fall öffnet sich im Seitenpanel, Bearbeiten öffnet sein Formular. Die Tabelle zeigt Herkunft und Tags nur, wenn sich die Fälle darin unterscheiden. Frage und erwartete Antworten stehen zuerst; Werkzeuge, Prüfungen und Labels haben aufklappbare Abschnitte.
+Auf einem breiten Bildschirm sind die Fragen eine Liste, und die gewählte ist daneben geöffnet: was jemand schreibt, welche Antwort erwartet wird und was der Agent zuletzt sagte, mit **Bearbeiten** und **Erneut fragen**. Erneut fragen startet nur diese eine Frage und lässt den Stand des Datasets unverändert. Ein Zeichen vor der Frage zeigt, wie der letzte abgeschlossene Run sie beantwortet hat.
+
+Sobald zwei Versionen eines Agents gemessen wurden, zeigt **Nach Version** jede Frage für jede Version und unter jeder Spalte den Anteil richtiger Antworten. Die Überschrift einer Spalte öffnet diesen Eval-Run.
 
 Bewertungsmodell und Anweisungen stehen zusammen mit Generierung und Verbesserung unter **Einstellungen**. Gespeicherte Modelle haben einen kompakten durchsuchbaren Selektor; **Modell hinzufügen** öffnet das Formular für Provider, Modell und Schlüssel. Anweisungen verwenden den Markdown-Editor. Helfer sind im Code definiert und benötigen keinen zusätzlich erstellten oder veröffentlichten Agenten. Wartende Aufgaben behalten ihre Startkonfiguration.
 
@@ -38,9 +40,7 @@ Fälle dient der Datenvorbereitung, Testläufe und Antworten prüfen zeigen die 
 3. **Agent testen.** **Testläufe** öffnen, einen Agent wählen und die geschätzten Kosten vor dem Start prüfen. Nach dem Einrichten der Bewertung führt eine Schaltfläche unten in der Bewertung unter Einstellungen hierher.
 4. **Ergebnisse prüfen.** Antworten und erfüllte oder nicht erfüllte Kriterien prüfen. Abgeschlossene Evals bieten einen direkten Weg zur Überprüfung.
 
-Die Falltabelle zeigt Quellen, Erwartungen und Tags als farbige Etiketten. Eine
-Zeile öffnet den Fall; ihr Aktionsmenü enthält Bearbeiten und Löschen.
-Vor jeder Frage steht, ob der letzte abgeschlossene Lauf sie richtig oder falsch beantwortet hat.
+Eine Frage öffnet sich beim Anklicken; ihr Aktionsmenü enthält Bearbeiten und Löschen.
 
 ## Was ein Fall enthält { #what-a-case-holds }
 
@@ -136,14 +136,16 @@ aufbewahrt.
 ### In der Konsole { #in-the-console }
 
 Öffnen Sie **Datasets**, legen Sie ein Dataset an - es öffnet sich, sobald es
-existiert - und wählen Sie **Fall hinzufügen**. Schreiben Sie die Eingabe und
-mindestens eine der vier Erwartungen oben. Das Gespräch wird Zug für Zug
+existiert - und wählen Sie **Fall hinzufügen**. Schreiben Sie, was jemand fragt und was der Agent antworten soll; **Nutzt ein Tool**, **Darf nicht sagen**, **Frühere Nachrichten**, **Weitere Prüfungen** und **Tags und Notiz** öffnen sich erst bei Bedarf.
+Frühere Nachrichten werden Zug für Zug
 geschrieben, jeder erwartete Tool-Aufruf als Tool-Name mit seinen Argumenten als
 Zeilen aus Name und Wert und jede Prüfung als Typ, aus der Liste gewählt, neben
 dem, was sie prüft. **Als JSON bearbeiten** zeigt den ganzen Fall in der Form,
 die ein Import enthält.
 
-Fälle öffnen sich in einem Seitenpanel mit dem Nachrichtenlayout des Chats. Zuerst erscheinen die Frage und die gekennzeichnete Referenzantwort; frühere Gesprächszüge lassen sich darüber aufklappen. Agenten- und Referenztexte verwenden den Markdown-Renderer des Chats, entfernte Bilder erscheinen als Links. Tool-Namen lassen sich zu ihren Argumenten aufklappen; Gegenbeispiele, Prüfungen, Notizen und Tags bleiben getrennt. **Bearbeiten** im festen Kopf öffnet das Formular, das die beim Speichern erstellte Version und die Scorer des Datasets nennt. Ein Link auf `?tab=cases&case={case_id}` öffnet einen Fall direkt.
+**Aus echten Unterhaltungen** zeigt Ihre neuesten Chats neben dem Formular. Wählen Sie einen Chat und die Nachricht, die einen Test wert ist, und behalten Sie dann die Antwort des Agents oder korrigieren Sie sie.
+
+Eine Frage öffnet sich neben ihrer Liste, im Nachrichtenlayout des Chats; auf einem Telefon öffnet sie sich über der Seite. Frühere Gesprächszüge lassen sich darüber aufklappen. Agenten- und Referenztexte verwenden den Markdown-Renderer des Chats, entfernte Bilder erscheinen als Links. Tool-Namen lassen sich zu ihren Argumenten aufklappen; Gegenbeispiele, Prüfungen, Notizen und Tags bleiben getrennt. **Bearbeiten** macht dieselbe Stelle zum Formular, das die beim Speichern erstellte Version nennt. Ein Link auf `?tab=cases&case={case_id}` öffnet einen Fall direkt, `?tab=versions` die Ergebnisse nach Version.
 
 Das Speichern eines neuen Falls, dessen Frage ein Fall bereits stellt - ohne
 Rücksicht auf Groß- und Kleinschreibung oder Leerraum -, hält an und sagt das,

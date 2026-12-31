@@ -19873,8 +19873,6 @@
       "order_mode": "Hoe verwachte aanroepen worden vergeleken"
     },
     "hint": {
-      "input": "Schrijf het bericht van de gebruiker dat de agent moet beantwoorden.",
-      "reference_answer": "Het juiste antwoord of de feiten die het antwoord moet bevatten.",
       "counter_example": "Een fout antwoord dat de agent niet mag herhalen.",
       "note": "Voeg context toe voor iedereen die dit testgeval reviewt.",
       "history": "Eerdere beurten, oudste eerst. Laat leeg voor één bericht.",
@@ -19952,7 +19950,6 @@
     "generate": "Genereren",
     "importRowProblem": "Rij {row}: {message}",
     "importRowFieldProblem": "Rij {row}, {field}: {message}",
-    "checkCount": "{count, plural, =1 {1 controle} other {# controles}}",
     "anonymisedHint": "De persoon van wie dit testgeval kwam, is gewist, dus de tekst ervan is verwijderd. Eval-runs laten het weg tot je het herschrijft of verwijdert.",
     "anonymisedInput": "Verwijderd: de persoon van wie dit testgeval kwam, is gewist.",
     "editDetails": "Details bewerken",
@@ -20119,7 +20116,6 @@
     "table": {
       "question": "Vraag",
       "source": "Bron",
-      "expectations": "Verwacht resultaat",
       "tags": "Tags",
       "actions": "Acties",
       "number": "Nummer"
@@ -20142,17 +20138,15 @@
     "importJsonlHint": "JSONL: één JSON-object per regel. Gebruik arrays voor history, expected_tool_calls, checks en tags. Upload .jsonl, geen JSON-array.",
     "settingsTab": "Instellingen",
     "caseSection": {
-      "tools": "Toolverwachtingen",
-      "checks": "Extra controles",
-      "labels": "Tags en notities",
-      "history": "Gesprekscontext",
-      "counter": "Tegenvoorbeeld"
+      "tools": "Gebruikt een tool",
+      "checks": "Andere controles",
+      "labels": "Tags en notitie",
+      "history": "Eerdere berichten",
+      "counter": "Mag niet zeggen"
     },
-    "optionalField": "Optioneel",
     "historyMessagePlaceholder": "Het eerdere bericht, precies zoals het werd verstuurd…",
     "placeholder": {
       "input": "bijv. Wanneer komt mijn terugbetaling binnen?",
-      "reference_answer": "bijv. Terugbetalingen staan binnen 5 werkdagen op je kaart.",
       "counter_example": "bijv. Terugbetalingen duren altijd 30 dagen.",
       "note": "Bijvoorbeeld: voorkomt dat de oude termijn voor terugbetaling wordt genoemd."
     },
@@ -20172,12 +20166,6 @@
     "sourceUserMessage": "Bericht van de gebruiker",
     "sourceAgentAnswer": "Antwoord van de agent",
     "conversationTitle": "Gesprek",
-    "editor": {
-      "conversation": "Gesprek",
-      "conversationHint": "Het bericht en de context die de agent ontvangt.",
-      "expectations": "Verwacht gedrag",
-      "expectationsHint": "Wat een goed antwoord bevat, en hoe je het controleert."
-    },
     "journey": {
       "next": {
         "grading": "Beoordeling instellen",
@@ -20241,6 +20229,23 @@
       "summary": "{good} van {total} antwoorden waren goed",
       "fix": "{count, plural, one {# vraag} other {# vragen}} verbeteren",
       "close": "Sluiten"
+    },
+    "addAnother": "Nog een vraag toevoegen",
+    "fromConversations": "Uit echte gesprekken",
+    "noConversations": "Je hebt nog geen gesprekken.",
+    "untitledConversation": "Zonder titel",
+    "writeFromScratch": "Zelf een vraag schrijven",
+    "chooseQuestion": "Kies een vraag die het waard is opnieuw te stellen",
+    "correctIt": "Corrigeren",
+    "keepAnswer": "Goed antwoord, bewaren",
+    "someoneWrites": "Iemand schrijft",
+    "whatShouldItSay": "Wat moet de agent antwoorden?",
+    "askAgain": "Opnieuw vragen",
+    "versions": {
+      "questions": "Vragen",
+      "byVersion": "Per versie",
+      "notAsked": "Niet gesteld",
+      "right": "Goede antwoorden"
     }
   },
   "knowledgeGaps": {

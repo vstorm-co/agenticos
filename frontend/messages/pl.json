@@ -19756,8 +19756,6 @@
       "order_mode": "Jak dopasować oczekiwane wywołania"
     },
     "hint": {
-      "input": "Wpisz wiadomość użytkownika, na którą agent ma odpowiedzieć.",
-      "reference_answer": "Poprawna odpowiedź lub fakty, które musi zawierać.",
       "counter_example": "Błędna odpowiedź, której agent nie powinien powtarzać.",
       "note": "Dodaj kontekst dla osoby sprawdzającej ten przypadek.",
       "history": "Wcześniejsze tury, od najstarszej. Zostaw puste dla jednej wiadomości.",
@@ -19835,7 +19833,6 @@
     "generate": "Generuj",
     "importRowProblem": "Wiersz {row}: {message}",
     "importRowFieldProblem": "Wiersz {row}, {field}: {message}",
-    "checkCount": "{count, plural, one {1 sprawdzenie} few {# sprawdzenia} many {# sprawdzeń} other {# sprawdzenia}}",
     "anonymisedHint": "Osoba, od której pochodzi ten przypadek, została usunięta, więc jego tekst usunięto. Ewaluacje go pomijają, dopóki go nie przepiszesz albo nie usuniesz.",
     "anonymisedInput": "Usunięto: osoba, od której pochodzi ten przypadek, została usunięta.",
     "editDetails": "Edytuj szczegóły",
@@ -20002,7 +19999,6 @@
     "table": {
       "question": "Pytanie",
       "source": "Źródło",
-      "expectations": "Oczekiwany wynik",
       "tags": "Etykiety",
       "actions": "Akcje",
       "number": "Numer przypadku"
@@ -20025,17 +20021,15 @@
     "importJsonlHint": "JSONL: jeden obiekt JSON w każdym wierszu. history, expected_tool_calls, checks i tags to tablice. Wgraj plik .jsonl, a nie tablicę JSON.",
     "settingsTab": "Ustawienia",
     "caseSection": {
-      "tools": "Oczekiwane narzędzia",
-      "checks": "Dodatkowe reguły",
-      "labels": "Tagi i notatki",
-      "history": "Kontekst rozmowy",
-      "counter": "Kontrprzykład"
+      "tools": "Używa narzędzia",
+      "checks": "Inne sprawdzenia",
+      "labels": "Tagi i notatka",
+      "history": "Wcześniejsze wiadomości",
+      "counter": "Nie może powiedzieć"
     },
-    "optionalField": "Opcjonalne",
     "historyMessagePlaceholder": "Wcześniejsza wiadomość, w oryginalnym brzmieniu…",
     "placeholder": {
       "input": "Np. Kiedy otrzymam zwrot pieniędzy?",
-      "reference_answer": "Np. Pieniądze wracają na kartę w ciągu 5 dni roboczych.",
       "counter_example": "Np. Zwrot pieniędzy zawsze trwa 30 dni.",
       "note": "Np. chroni przed podawaniem starego terminu zwrotu."
     },
@@ -20055,12 +20049,6 @@
     "sourceUserMessage": "Wiadomość użytkownika",
     "sourceAgentAnswer": "Odpowiedź agenta",
     "conversationTitle": "Rozmowa",
-    "editor": {
-      "conversation": "Rozmowa",
-      "conversationHint": "Wiadomość i kontekst, które otrzyma agent.",
-      "expectations": "Oczekiwane zachowanie",
-      "expectationsHint": "Co powinna zawierać dobra odpowiedź i jak ją sprawdzić."
-    },
     "journey": {
       "next": {
         "grading": "Ustaw ocenianie",
@@ -20124,6 +20112,23 @@
       "summary": "{good} z {total} odpowiedzi było dobrych",
       "fix": "Popraw {count, plural, one {# pytanie} few {# pytania} other {# pytań}}",
       "close": "Zamknij"
+    },
+    "addAnother": "Dodaj kolejne pytanie",
+    "fromConversations": "Z prawdziwych rozmów",
+    "noConversations": "Nie masz jeszcze rozmów.",
+    "untitledConversation": "Bez tytułu",
+    "writeFromScratch": "Napisz od zera",
+    "chooseQuestion": "Wybierz pytanie, które warto zadać ponownie",
+    "correctIt": "Popraw",
+    "keepAnswer": "Dobra odpowiedź, zachowaj",
+    "someoneWrites": "Ktoś pisze",
+    "whatShouldItSay": "Co agent powinien odpowiedzieć?",
+    "askAgain": "Zapytaj ponownie",
+    "versions": {
+      "questions": "Pytania",
+      "byVersion": "Według wersji",
+      "notAsked": "Nie zadano",
+      "right": "Dobre odpowiedzi"
     }
   },
   "knowledgeGaps": {

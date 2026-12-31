@@ -19560,8 +19560,6 @@
       "order_mode": "預期呼叫的比對方式"
     },
     "hint": {
-      "input": "寫下 agent 應回答的使用者訊息。",
-      "reference_answer": "正確答案，或答案必須包含的事實。",
       "counter_example": "agent 必須避免重複的錯誤答案。",
       "note": "為評審此測試案例的人補充背景。",
       "history": "之前的對話輪次，最早的在前。單條訊息請留空。",
@@ -19639,7 +19637,6 @@
     "generate": "產生",
     "importRowProblem": "第 {row} 行：{message}",
     "importRowFieldProblem": "第 {row} 行，{field}：{message}",
-    "checkCount": "{count, plural, =1 {1 項檢查} other {# 項檢查}}",
     "anonymisedHint": "此案例所取自的人員已被刪除，因此其文字已移除。評估 run 會跳過它，直到你重寫或移除它。",
     "anonymisedInput": "已移除：此案例所取自的人員已被刪除。",
     "editDetails": "編輯詳細資料",
@@ -19806,7 +19803,6 @@
     "table": {
       "question": "問題",
       "source": "來源",
-      "expectations": "預期結果",
       "tags": "標籤",
       "actions": "操作",
       "number": "案例編號"
@@ -19829,17 +19825,15 @@
     "importJsonlHint": "JSONL：每行一個 JSON 物件。history、expected_tool_calls、checks 和 tags 使用陣列。上傳 .jsonl 檔案，而不是 JSON 陣列。",
     "settingsTab": "設定",
     "caseSection": {
-      "tools": "工具預期",
+      "tools": "使用工具",
       "checks": "其他檢查",
       "labels": "標籤和備註",
-      "history": "對話上下文",
-      "counter": "反例"
+      "history": "先前的訊息",
+      "counter": "不能說"
     },
-    "optionalField": "可選",
     "historyMessagePlaceholder": "之前的訊息，保持傳送時的原樣…",
     "placeholder": {
       "input": "例如：我的退款什麼時候到帳？",
-      "reference_answer": "例如：退款會在 5 個工作日內到帳。",
       "counter_example": "例如：退款總是需要 30 天。",
       "note": "例如：防止給出舊的退款期限。"
     },
@@ -19859,12 +19853,6 @@
     "sourceUserMessage": "使用者訊息",
     "sourceAgentAnswer": "Agent 的答案",
     "conversationTitle": "對話",
-    "editor": {
-      "conversation": "對話",
-      "conversationHint": "agent 收到的訊息和上下文。",
-      "expectations": "預期行為",
-      "expectationsHint": "好答案應包含的內容，以及如何檢查。"
-    },
     "journey": {
       "next": {
         "grading": "設定評分",
@@ -19928,6 +19916,23 @@
       "summary": "{total} 個回答中有 {good} 個是好的",
       "fix": "修正 {count, plural, other {# 個問題}}",
       "close": "關閉"
+    },
+    "addAnother": "再新增一個問題",
+    "fromConversations": "來自真實對話",
+    "noConversations": "你還沒有對話。",
+    "untitledConversation": "無標題",
+    "writeFromScratch": "從頭撰寫",
+    "chooseQuestion": "選擇一個值得再問的問題",
+    "correctIt": "更正",
+    "keepAnswer": "回答不錯，保留",
+    "someoneWrites": "有人寫道",
+    "whatShouldItSay": "Agent 應該怎樣回答？",
+    "askAgain": "再問一次",
+    "versions": {
+      "questions": "問題",
+      "byVersion": "依版本",
+      "notAsked": "未提問",
+      "right": "正確回答"
     }
   },
   "knowledgeGaps": {

@@ -19988,8 +19988,6 @@
       "order_mode": "Cách khớp các lần gọi mong đợi"
     },
     "hint": {
-      "input": "Hãy viết tin nhắn của người dùng mà agent nên trả lời.",
-      "reference_answer": "Câu trả lời đúng hoặc các sự việc mà câu trả lời phải bao gồm.",
       "counter_example": "Một câu trả lời sai mà agent phải tránh lặp lại.",
       "note": "Thêm ngữ cảnh cho bất kỳ ai xem xét trường hợp kiểm thử này.",
       "history": "Các lượt trước đó, cũ nhất trước. Để trống nếu chỉ có một tin nhắn.",
@@ -20067,7 +20065,6 @@
     "generate": "Tạo",
     "importRowProblem": "Dòng {row}: {message}",
     "importRowFieldProblem": "Dòng {row}, {field}: {message}",
-    "checkCount": "{count, plural, =1 {1 lần kiểm tra} other {# lần kiểm tra}}",
     "anonymisedHint": "Người mà trường hợp này được lấy từ họ đã bị xoá, nên nội dung đã bị gỡ. Các run đánh giá sẽ bỏ qua trường hợp này cho đến khi bạn viết lại hoặc gỡ nó.",
     "anonymisedInput": "Đã gỡ: người mà trường hợp này được lấy từ họ đã bị xoá.",
     "editDetails": "Sửa chi tiết",
@@ -20234,7 +20231,6 @@
     "table": {
       "question": "Câu hỏi",
       "source": "Nguồn",
-      "expectations": "Kết quả mong đợi",
       "tags": "Thẻ",
       "actions": "Thao tác",
       "number": "Số trường hợp"
@@ -20257,17 +20253,15 @@
     "importJsonlHint": "JSONL: mỗi dòng một đối tượng JSON. Dùng mảng cho history, expected_tool_calls, checks và tags. Tải lên .jsonl, không phải mảng JSON.",
     "settingsTab": "Cài đặt",
     "caseSection": {
-      "tools": "Kỳ vọng về công cụ",
-      "checks": "Kiểm tra bổ sung",
-      "labels": "Tag và ghi chú",
-      "history": "Ngữ cảnh hội thoại",
-      "counter": "Phản ví dụ"
+      "tools": "Dùng công cụ",
+      "checks": "Kiểm tra khác",
+      "labels": "Thẻ và ghi chú",
+      "history": "Tin nhắn trước đó",
+      "counter": "Không được nói"
     },
-    "optionalField": "Không bắt buộc",
     "historyMessagePlaceholder": "Tin nhắn trước đó, đúng như đã gửi…",
     "placeholder": {
       "input": "vd: Khi nào tôi nhận được tiền hoàn?",
-      "reference_answer": "vd: Tiền hoàn về thẻ của bạn trong vòng 5 ngày làm việc.",
       "counter_example": "vd: Hoàn tiền luôn mất 30 ngày.",
       "note": "Ví dụ: tránh việc đưa ra thời hạn hoàn tiền cũ."
     },
@@ -20287,12 +20281,6 @@
     "sourceUserMessage": "Tin nhắn của người dùng",
     "sourceAgentAnswer": "Câu trả lời của agent",
     "conversationTitle": "Hội thoại",
-    "editor": {
-      "conversation": "Hội thoại",
-      "conversationHint": "Tin nhắn và ngữ cảnh mà agent nhận được.",
-      "expectations": "Hành vi mong đợi",
-      "expectationsHint": "Một câu trả lời tốt gồm những gì, và cách kiểm tra."
-    },
     "journey": {
       "next": {
         "grading": "Thiết lập chấm điểm",
@@ -20356,6 +20344,23 @@
       "summary": "{good} trên {total} câu trả lời là tốt",
       "fix": "Sửa {count, plural, other {# câu hỏi}}",
       "close": "Đóng"
+    },
+    "addAnother": "Thêm câu hỏi khác",
+    "fromConversations": "Từ cuộc trò chuyện thật",
+    "noConversations": "Bạn chưa có cuộc trò chuyện nào.",
+    "untitledConversation": "Chưa có tiêu đề",
+    "writeFromScratch": "Tự viết từ đầu",
+    "chooseQuestion": "Chọn một câu hỏi đáng để hỏi lại",
+    "correctIt": "Sửa lại",
+    "keepAnswer": "Câu trả lời tốt, giữ lại",
+    "someoneWrites": "Ai đó viết",
+    "whatShouldItSay": "Agent nên trả lời thế nào?",
+    "askAgain": "Hỏi lại",
+    "versions": {
+      "questions": "Câu hỏi",
+      "byVersion": "Theo phiên bản",
+      "notAsked": "Chưa hỏi",
+      "right": "Câu trả lời đúng"
     }
   },
   "knowledgeGaps": {

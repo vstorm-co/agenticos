@@ -19757,8 +19757,6 @@
       "order_mode": "Cum sunt potrivite apelurile așteptate"
     },
     "hint": {
-      "input": "Scrie mesajul utilizatorului la care ar trebui să răspundă agentul.",
-      "reference_answer": "Răspunsul corect sau faptele pe care răspunsul trebuie să le includă.",
       "counter_example": "Un răspuns incorect pe care agentul trebuie să evite să îl repete.",
       "note": "Adaugă context pentru oricine revizuiește acest caz.",
       "history": "Replicile anterioare, cele mai vechi primele. Lasă gol pentru un singur mesaj.",
@@ -19836,7 +19834,6 @@
     "generate": "Generează",
     "importRowProblem": "Rândul {row}: {message}",
     "importRowFieldProblem": "Rândul {row}, {field}: {message}",
-    "checkCount": "{count, plural, =1 {1 verificare} few {# verificări} other {# de verificări}}",
     "anonymisedHint": "Persoana de la care a fost preluat acest caz a fost ștearsă, așa că textul lui a fost eliminat. Run-urile de evaluare îl omit până când îl rescrii sau îl elimini.",
     "anonymisedInput": "Eliminat: persoana de la care a fost preluat acest caz a fost ștearsă.",
     "editDetails": "Editează detaliile",
@@ -20003,7 +20000,6 @@
     "table": {
       "question": "Întrebare",
       "source": "Sursă",
-      "expectations": "Rezultat așteptat",
       "tags": "Etichete",
       "actions": "Acțiuni",
       "number": "Număr caz"
@@ -20026,17 +20022,15 @@
     "importJsonlHint": "JSONL: câte un obiect JSON pe linie. Folosește tablouri pentru history, expected_tool_calls, checks și tags. Încarcă .jsonl, nu un tablou JSON.",
     "settingsTab": "Setări",
     "caseSection": {
-      "tools": "Așteptări privind instrumentele",
-      "checks": "Verificări suplimentare",
-      "labels": "Etichete și note",
-      "history": "Contextul conversației",
-      "counter": "Contraexemplu"
+      "tools": "Folosește un instrument",
+      "checks": "Alte verificări",
+      "labels": "Etichete și notă",
+      "history": "Mesaje anterioare",
+      "counter": "Nu trebuie să spună"
     },
-    "optionalField": "Opțional",
     "historyMessagePlaceholder": "Mesajul anterior, exact așa cum a fost trimis…",
     "placeholder": {
       "input": "de ex. Când va ajunge rambursarea mea?",
-      "reference_answer": "de ex. Rambursările ajung pe card în termen de 5 zile lucrătoare.",
       "counter_example": "de ex. Rambursările durează întotdeauna 30 de zile.",
       "note": "De exemplu: previne menționarea vechiului termen de rambursare."
     },
@@ -20056,12 +20050,6 @@
     "sourceUserMessage": "Mesaj utilizator",
     "sourceAgentAnswer": "Răspuns agent",
     "conversationTitle": "Conversație",
-    "editor": {
-      "conversation": "Conversație",
-      "conversationHint": "Mesajul și contextul pe care le primește agentul.",
-      "expectations": "Comportament așteptat",
-      "expectationsHint": "Ce include un răspuns bun și cum este verificat."
-    },
     "journey": {
       "next": {
         "grading": "Configurează evaluarea",
@@ -20125,6 +20113,23 @@
       "summary": "{good} din {total} răspunsuri au fost bune",
       "fix": "Corectează {count, plural, one {# întrebare} few {# întrebări} other {# de întrebări}}",
       "close": "Închide"
+    },
+    "addAnother": "Adaugă altă întrebare",
+    "fromConversations": "Din conversații reale",
+    "noConversations": "Nu ai încă nicio conversație.",
+    "untitledConversation": "Fără titlu",
+    "writeFromScratch": "Scrie una de la zero",
+    "chooseQuestion": "Alege o întrebare care merită pusă din nou",
+    "correctIt": "Corectează",
+    "keepAnswer": "Răspuns bun, păstrează-l",
+    "someoneWrites": "Cineva scrie",
+    "whatShouldItSay": "Ce ar trebui să răspundă agentul?",
+    "askAgain": "Întreabă din nou",
+    "versions": {
+      "questions": "Întrebări",
+      "byVersion": "După versiune",
+      "notAsked": "Nu a fost pusă",
+      "right": "Răspunsuri corecte"
     }
   },
   "knowledgeGaps": {

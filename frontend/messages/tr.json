@@ -30048,6 +30048,30 @@
       "summary": "{total} yanıttan {good} tanesi iyiydi",
       "fix": "{count, plural, other {# soruyu düzelt}}",
       "close": "Kapat"
+    },
+    "addAnother": "Başka bir soru ekle",
+    "fromConversations": "Gerçek sohbetlerden",
+    "noConversations": "Henüz sohbetiniz yok.",
+    "untitledConversation": "Adsız",
+    "writeFromScratch": "Sıfırdan yaz",
+    "chooseQuestion": "Yeniden sormaya değer bir soru seçin",
+    "correctIt": "Düzelt",
+    "keepAnswer": "İyi yanıt, sakla",
+    "someoneWrites": "Biri yazıyor",
+    "whatShouldItSay": "Ajan ne yanıt vermeli?",
+    "askAgain": "Yeniden sor",
+    "versions": {
+      "questions": "Sorular",
+      "byVersion": "Sürüme göre",
+      "notAsked": "Sorulmadı",
+      "right": "Doğru yanıtlar"
+    },
+    "caseSection": {
+      "tools": "Araç kullanır",
+      "counter": "Söylememeli",
+      "history": "Önceki mesajlar",
+      "checks": "Diğer kontroller",
+      "labels": "Etiketler ve not"
     }
   },
   "stepFailure": {

@@ -9,16 +9,18 @@ import { toast } from "sonner";
 import { CaseEditorDialog, type CaseCopy } from "@/components/datasets/case-editor-dialog";
 import { draftOf, EMPTY_DRAFT, type CaseDraft } from "@/components/datasets/case-form";
 import { CaseAnswer } from "@/components/datasets/case-answer";
-import { CasesTable } from "@/components/datasets/cases-table";
+import { CaseList } from "@/components/datasets/case-list";
 import { CasesToolbar } from "@/components/datasets/cases-toolbar";
 import {
   DatasetHeader,
   datasetViewLabel,
   type DatasetView,
 } from "@/components/datasets/dataset-header";
+import { CaseSourceChip } from "@/components/datasets/dataset-chip";
 import { DatasetShareDialog } from "@/components/datasets/dataset-share-dialog";
 import { EditDatasetDialog } from "@/components/datasets/edit-dataset-dialog";
 import { EmptyCases } from "@/components/datasets/empty-cases";
+import { ConversationPicker, ConversationQuestion } from "@/components/datasets/from-conversations";
 import { HelperSettings } from "@/components/datasets/helper-settings";
 import { GenerateCasesDialog } from "@/components/datasets/generate-cases-dialog";
 import { GeneratePanel } from "@/components/datasets/generate-panel";
@@ -26,14 +28,25 @@ import { KeyCoveragePanel } from "@/components/datasets/key-coverage-panel";
 import { ReviewPanel } from "@/components/datasets/review-panel";
 import { GradingPanel, type GradingCopy } from "@/components/datasets/grading-panel";
 import { UnsavedCopiesBanner } from "@/components/datasets/unsaved-copies-banner";
+import { VersionResults } from "@/components/datasets/version-results";
 import { VersionSelect } from "@/components/datasets/version-select";
 import { DatasetEvalsPanel, DatasetRunEvalsButton } from "@/components/evals/dataset-evals-panel";
 import { LiveCheck } from "@/components/evals/live-check";
-import { VersionSteps } from "@/components/evals/version-steps";
-import { DatasetLoading } from "@/components/datasets/dataset-loading";
+import { StartEvalDialog } from "@/components/evals/start-eval-dialog";
+import { versionSteps } from "@/components/evals/version-steps";
+import { CaseLoading, DatasetLoading } from "@/components/datasets/dataset-loading";
 import { ErrorState } from "@/components/states";
-import { SplitView } from "@/components/ui/side-panel";
-import { Button, ConfirmDialog, ListCard, PAGE_SIZE, Pager } from "@/components/ui";
+import { SplitView, useStackedLayout } from "@/components/ui/side-panel";
+import {
+  Button,
+  ConfirmDialog,
+  ListCard,
+  PAGE_SIZE,
+  Pager,
+  Tabs,
+  TabsList,
+  TabsTrigger,
+} from "@/components/ui";
 import {
   useDataset,
   useDatasetCase,
@@ -42,7 +55,7 @@ import {
 } from "@/hooks/use-datasets";
 import { useAgents } from "@/hooks/use-agents";
 import { isLive, useDatasetEvalRuns } from "@/hooks/use-eval-runs";
-import { useLatestAnswers } from "@/hooks/use-latest-answers";
+import { askedOne, useLatestAnswers } from "@/hooks/use-latest-answers";
 import { usePermissions } from "@/hooks/use-permissions";
 import { useUrlOverlay, useUrlState } from "@/hooks/use-url-state";
 import { ResourceUnavailable } from "@/components/states/resource-unavailable";
@@ -51,6 +64,7 @@ import { ROUTES } from "@/lib/constants";
 import { copyKey, readCopies, removeCopy, type UnsavedCopy } from "@/lib/unsaved-copies";
 import { useOrgStore } from "@/stores/org-store";
 import { useUnsavedChangesStore } from "@/stores/unsaved-changes-store";
+import type { Conversation } from "@/types/conversation";
 import type { DatasetCase, DatasetCaseContent } from "@/types/datasets";
 import { Perm } from "@/types/permissions";
 
@@ -61,6 +75,7 @@ interface PageProps {
 /** What `?tab=` may name: a view of its own, or a part of one that a link opens. */
 const TABS = [
   "cases",
+  "versions",
   "generated",
   "grading",
   "evals",
@@ -73,7 +88,7 @@ const TABS = [
 const VIEWS: readonly DatasetView[] = ["evals", "review", "coverage", "settings"];
 
 /**
- * What the case dialog is showing: a new case, or one from the list - picked up
+ * The case being written or opened: a new one, or one from the list - picked up
  * from an unsaved edit kept in this browser, when it is restored.
  */
 type Editing = { draft: CaseDraft; item: DatasetCase | null; startFrom?: CaseCopy } | null;
@@ -104,6 +119,16 @@ export default function DatasetPage({ params }: PageProps) {
   const [linked, caseView] = useUrlOverlay("case");
   const [page, setPage] = useState(0);
   const [editing, setEditing] = useState<Editing>(null);
+  // Counts what was finished with, so the next case opened starts afresh.
+  const [round, setRound] = useState(0);
+  // The question last opened: it is what stands beside the list once nothing is.
+  const [rested, setRested] = useState<string | null>(null);
+  // From the window of a new question to the conversations it may come from; beside
+  // the list they are on the page already.
+  const [browsing, setBrowsing] = useState(false);
+  const [chat, setChat] = useState<Conversation | null>(null);
+  const [askingAgain, setAskingAgain] = useState<DatasetCase | null>(null);
+  const stacked = useStackedLayout();
   const [dialog, setDialog] = useState<Dialog>(null);
   const [pickingVersion, setPickingVersion] = useState(false);
   const [generating, setGenerating] = useState(false);
@@ -142,13 +167,24 @@ export default function DatasetPage({ params }: PageProps) {
     setOpened(null);
     if (editing?.item) setEditing(null);
   }
+  const startOver = (next: Editing) => {
+    setRound((count) => count + 1);
+    setChat(null);
+    setBrowsing(false);
+    setEditing(next);
+  };
   const openCase = (item: DatasetCase) => {
     setOpened(item.case_id);
-    setEditing({ draft: draftOf(item), item });
+    setRested(item.case_id);
+    startOver({ draft: draftOf(item), item });
     caseView.open(item.case_id);
   };
+  // Beside the list an edit is not in the way of the next question, so it is asked about.
+  const visit = (item: DatasetCase) => leave(() => openCase(item));
+  const addCase = () => leave(() => startOver({ draft: EMPTY_DRAFT, item: null }));
   if (restoring !== null && restoringCase.kase !== undefined) {
     setRestoring(null);
+    setRested(restoringCase.kase.case_id);
     setEditing({
       draft: draftOf(restoringCase.kase),
       item: restoringCase.kase,
@@ -177,7 +213,7 @@ export default function DatasetPage({ params }: PageProps) {
   const answers = useLatestAnswers(
     id,
     cases.cases.map((item) => item.case_id),
-    { enabled: canViewRuns },
+    { enabled: canViewRuns, caseCount: dataset?.case_count },
   );
   const { agents } = useAgents();
   const agentNames = new Map(agents.map((agent) => [agent.id, agent.name]));
@@ -217,7 +253,11 @@ export default function DatasetPage({ params }: PageProps) {
       : shown === "evals" || shown === "review" || shown === "coverage" || shown === "settings"
         ? shown
         : null;
-  const newest = runs.find((run) => run.status === "completed");
+  // One question asked again says nothing about the dataset, nor about a version.
+  const whole = runs.filter((run) => !askedOne(run, dataset.case_count));
+  const steps = versionSteps(whole);
+  const byVersion = shown === "versions" && steps.length > 1;
+  const newest = whole.find((run) => run.status === "completed");
   const result = newest?.arms.find((arm) => arm.role === "candidate")?.summary;
   const keep = (place: string) => ({
     key: copyKey(organization, id, place),
@@ -240,34 +280,60 @@ export default function DatasetPage({ params }: PageProps) {
       ? cases.update.mutateAsync({ caseId: editing.item.case_id, content })
       : cases.add.mutateAsync(content);
 
-  const place = cases.cases.findIndex((item) => item.case_id === editing?.item?.case_id);
+  const listed = view === null && shown !== "generated";
+  const filled = listed && !cases.isLoading && !cases.error && cases.cases.length > 0;
+  const adding = editing !== null && editing.item === null;
+  // With room beside the list a question always stands open there, except where
+  // the versions take that room.
+  const resting =
+    filled && !stacked && !byVersion && editing === null
+      ? (cases.cases.find((item) => item.case_id === rested) ?? cases.cases[0])
+      : undefined;
+  const current: Editing =
+    editing ?? (resting === undefined ? null : { draft: draftOf(resting), item: resting });
+  const beside = filled && current !== null && !(adding && stacked);
+  const picking = adding && listed && (beside || browsing);
+  const place = cases.cases.findIndex((item) => item.case_id === current?.item?.case_id);
   const neighbour = (step: number) => {
     const item = place < 0 ? undefined : cases.cases[place + step];
-    return item && (() => openCase(item));
+    return item && (() => visit(item));
   };
-  // A case opened from the list is read beside it; anything else is a window of its own.
-  const besideList =
-    editing?.item != null &&
-    view === null &&
-    shown !== "generated" &&
-    !cases.isLoading &&
-    !cases.error &&
-    cases.cases.length > 0;
-  const answered = editing?.item ? answers.get(editing.item.case_id) : undefined;
-  const caseEditor = editing !== null && (
+  const answered = current?.item ? answers.get(current.item.case_id) : undefined;
+  // Two columns of the same weight: choosing a source, and what comes of it.
+  const half = adding ? "w-[55%] xl:w-[55%] 2xl:w-[55%]" : "w-[55%] xl:w-[58%] 2xl:w-[58%]";
+  const caseEditor = current !== null && !browsing && chat === null && (
     <CaseEditorDialog
-      key={editing.item?.id ?? "new"}
+      key={`${current.item?.id ?? "new"}:${round}`}
       open
       onOpenChange={(open) => {
         if (open) return;
-        if (editing.item && linked !== null) caseView.close();
-        setEditing(null);
+        // The question stays where it is read once an edit of it is over.
+        if (current.item && linked !== null && (!beside || stacked || byVersion)) caseView.close();
+        startOver(null);
       }}
-      initial={editing.draft}
-      viewing={editing.item ?? undefined}
+      initial={current.draft}
+      viewing={current.item ?? undefined}
       beside={
-        besideList
+        beside
           ? {
+              className: byVersion ? undefined : half,
+              resting: !byVersion,
+              onEdit: () => {
+                setRested(current.item?.case_id ?? null);
+                setEditing(current);
+              },
+              source: current.item && !current.item.masked && (
+                <CaseSourceChip source={current.item.source} />
+              ),
+              onAskAgain:
+                current.item &&
+                version === null &&
+                canRunAgents &&
+                dataset.can_run &&
+                !current.item.masked &&
+                !current.item.anonymised_at
+                  ? () => setAskingAgain(current.item)
+                  : undefined,
               answer: answered && (
                 <CaseAnswer
                   answer={answered}
@@ -279,21 +345,21 @@ export default function DatasetPage({ params }: PageProps) {
             }
           : undefined
       }
-      title={editing.item === null ? t("addCase") : t("case")}
+      title={current.item === null ? t("addCase") : t("case")}
       nextVersion={dataset.latest_version + 1}
       scoring={dataset.scoring}
       knownTools={[
         ...new Set(cases.cases.flatMap((item) => item.expected_tool_calls.map((c) => c.tool))),
       ]}
-      onSave={editable && !editing.item?.masked ? save : undefined}
+      onSave={editable && !current.item?.masked ? save : undefined}
       keyDraft={
-        editable && canRunAgents && editing.item && !editing.item.masked
-          ? { datasetId: id, caseId: editing.item.case_id }
+        editable && canRunAgents && current.item && !current.item.masked
+          ? { datasetId: id, caseId: current.item.case_id }
           : undefined
       }
-      startFrom={editing.startFrom}
+      startFrom={current.startFrom}
       remote={
-        editing.item && version === null
+        current.item && version === null
           ? {
               datasetId: id,
               stored: editedCase.kase && draftOf(editedCase.kase),
@@ -305,13 +371,14 @@ export default function DatasetPage({ params }: PageProps) {
             }
           : undefined
       }
+      onFromConversation={adding && !beside ? () => leave(() => setBrowsing(true)) : undefined}
       localCopy={
-        editable && !editing.item?.masked
-          ? keep(editing.item === null ? "case:new" : `case:${editing.item.case_id}`)
+        editable && !current.item?.masked
+          ? keep(current.item === null ? "case:new" : `case:${current.item.case_id}`)
           : undefined
       }
       twins={
-        editing.item === null
+        current.item === null
           ? {
               find: cases.findTwin,
               open: openCase,
@@ -321,11 +388,21 @@ export default function DatasetPage({ params }: PageProps) {
     />
   );
 
-  // Read off the whole dataset, so a page of cases never changes the columns.
-  const caseColumns = {
-    mixedSources: Object.values(dataset.stats?.by_source ?? {}).filter(Boolean).length > 1,
-    tagged: (dataset.stats?.top_tags.length ?? 0) > 0,
-  };
+  const panel =
+    picking && chat !== null ? (
+      <ConversationQuestion
+        key={chat.id}
+        conversation={chat}
+        datasetId={id}
+        datasetName={dataset.name}
+        className={half}
+        onClose={() => setChat(null)}
+        onKept={() => startOver(null)}
+        onCorrect={(taken) => startOver({ draft: { ...EMPTY_DRAFT, ...taken }, item: null })}
+      />
+    ) : beside ? (
+      caseEditor
+    ) : undefined;
 
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-4">
@@ -363,10 +440,10 @@ export default function DatasetPage({ params }: PageProps) {
             {view === null &&
               shown !== "generated" &&
               dataset.can_edit &&
-              (cases.cases.length > 0 || cases.isLoading || version !== null) && (
+              (cases.cases.length > 0 || cases.isLoading || version !== null || adding) && (
                 <CasesToolbar
                   disabled={!editable}
-                  onAdd={() => setEditing({ draft: EMPTY_DRAFT, item: null })}
+                  onAdd={addCase}
                   onGenerate={() => setGenerating(true)}
                 />
               )}
@@ -416,10 +493,27 @@ export default function DatasetPage({ params }: PageProps) {
                 contentClassName="p-0"
                 title={t("cases")}
                 controls={
+                  steps.length > 1 ||
                   pickingVersion ||
                   version !== null ||
                   (editable && dataset.pending_proposals > 0) ? (
                     <div data-case-controls className="flex min-w-0 flex-wrap items-center gap-2">
+                      {steps.length > 1 && !picking && (
+                        <Tabs
+                          value={byVersion ? "versions" : "cases"}
+                          onValueChange={(next) =>
+                            leave(() => {
+                              startOver(null);
+                              setTab(next);
+                            })
+                          }
+                        >
+                          <TabsList>
+                            <TabsTrigger value="cases">{t("versions.questions")}</TabsTrigger>
+                            <TabsTrigger value="versions">{t("versions.byVersion")}</TabsTrigger>
+                          </TabsList>
+                        </Tabs>
+                      )}
                       {(pickingVersion || version !== null) && (
                         <VersionSelect
                           versions={versions}
@@ -459,8 +553,22 @@ export default function DatasetPage({ params }: PageProps) {
                     </Button>
                   </div>
                 ) : null}
-                {cases.isLoading ? (
-                  <CasesTable cases={[]} loading onOpen={openCase} {...caseColumns} />
+                {picking ? (
+                  <SplitView panel={panel}>
+                    <ConversationPicker
+                      picked={chat}
+                      onPick={(next) => leave(() => setChat(next))}
+                      onScratch={
+                        browsing || chat !== null
+                          ? () => startOver({ draft: EMPTY_DRAFT, item: null })
+                          : undefined
+                      }
+                    />
+                  </SplitView>
+                ) : cases.isLoading ? (
+                  <SplitView panel={!stacked && !byVersion && <CaseLoading className={half} />}>
+                    <CaseList cases={[]} loading onOpen={openCase} />
+                  </SplitView>
                 ) : cases.error ? (
                   <ErrorState
                     description={getErrorMessage(cases.error, tErrors)}
@@ -470,42 +578,50 @@ export default function DatasetPage({ params }: PageProps) {
                   <EmptyCases
                     datasetId={id}
                     importMaxBytes={dataset.import_max_bytes}
-                    onAddCase={
-                      editable ? () => setEditing({ draft: EMPTY_DRAFT, item: null }) : undefined
-                    }
+                    onAddCase={editable ? addCase : undefined}
                     onImport={editable ? (file) => cases.importFile.mutateAsync(file) : undefined}
                     onGenerate={editable ? () => setGenerating(true) : undefined}
                   />
                 ) : (
                   <div className="flex min-h-0 flex-1 flex-col gap-4">
-                    <SplitView panel={besideList && caseEditor}>
-                      <CasesTable
-                        cases={cases.cases}
-                        offset={page * PAGE_SIZE}
-                        activeCaseId={editing?.item?.case_id}
-                        onOpen={openCase}
-                        onRemove={
-                          editable ? (item) => cases.remove.mutate(item.case_id) : undefined
-                        }
-                        answers={answers}
-                        compact={editing?.item != null}
-                        {...caseColumns}
-                      />
+                    <SplitView panel={panel}>
+                      {byVersion ? (
+                        <VersionResults
+                          cases={cases.cases}
+                          steps={steps}
+                          onOpen={visit}
+                          onAdd={editable ? addCase : undefined}
+                        />
+                      ) : (
+                        <CaseList
+                          cases={cases.cases}
+                          offset={page * PAGE_SIZE}
+                          activeCaseId={current?.item?.case_id}
+                          answers={answers}
+                          onOpen={visit}
+                          onRemove={
+                            editable ? (item) => cases.remove.mutate(item.case_id) : undefined
+                          }
+                          onAdd={editable ? addCase : undefined}
+                        />
+                      )}
                     </SplitView>
                     <Pager
                       page={page}
                       pageCount={pageCount}
                       matched={cases.total}
                       total={cases.total}
-                      onPage={setPage}
+                      onPage={(next) =>
+                        leave(() => {
+                          startOver(null);
+                          setPage(next);
+                        })
+                      }
                       counted={t("caseCount", { count: cases.total })}
                     />
                   </div>
                 )}
               </ListCard>
-              {editing?.item == null && (
-                <VersionSteps runs={runs} name={(run) => agentNames.get(run.agent_id)} />
-              )}
             </>
           )}
         </section>
@@ -593,7 +709,15 @@ export default function DatasetPage({ params }: PageProps) {
         />
       )}
 
-      {!besideList && caseEditor}
+      {askingAgain && (
+        <StartEvalDialog
+          agentId={null}
+          datasetId={id}
+          caseIds={[askingAgain.case_id]}
+          onOpenChange={() => setAskingAgain(null)}
+        />
+      )}
+      {!beside && caseEditor}
     </div>
   );
 }

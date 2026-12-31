@@ -19873,8 +19873,6 @@
       "order_mode": "Como as chamadas esperadas são comparadas"
     },
     "hint": {
-      "input": "Escreva a mensagem do usuário que o agente deve responder.",
-      "reference_answer": "A resposta correta ou os fatos que a resposta deve incluir.",
       "counter_example": "Uma resposta incorreta que o agente deve evitar repetir.",
       "note": "Adicione contexto para quem revisar este caso de teste.",
       "history": "Mensagens anteriores, da mais antiga para a mais recente. Deixe vazio para uma mensagem única.",
@@ -19952,7 +19950,6 @@
     "generate": "Gerar",
     "importRowProblem": "Linha {row}: {message}",
     "importRowFieldProblem": "Linha {row}, {field}: {message}",
-    "checkCount": "{count, plural, =1 {1 verificação} other {# verificações}}",
     "anonymisedHint": "A pessoa de quem este caso foi extraído foi excluída, e por isso o texto foi removido. As execuções de avaliação o deixam de fora até que você o reescreva ou o remova.",
     "anonymisedInput": "Removido: a pessoa de quem este caso foi extraído foi excluída.",
     "editDetails": "Editar detalhes",
@@ -20119,7 +20116,6 @@
     "table": {
       "question": "Pergunta",
       "source": "Fonte",
-      "expectations": "Resultado esperado",
       "tags": "Tags",
       "actions": "Ações",
       "number": "Número do caso"
@@ -20142,17 +20138,15 @@
     "importJsonlHint": "JSONL: um objeto JSON por linha. Use arrays para history, expected_tool_calls, checks e tags. Envie um arquivo .jsonl, não um array JSON.",
     "settingsTab": "Configurações",
     "caseSection": {
-      "tools": "Expectativas de ferramentas",
-      "checks": "Verificações adicionais",
-      "labels": "Tags e notas",
-      "history": "Contexto da conversa",
-      "counter": "Contraexemplo"
+      "tools": "Usa uma ferramenta",
+      "checks": "Outras verificações",
+      "labels": "Tags e nota",
+      "history": "Mensagens anteriores",
+      "counter": "Não pode dizer"
     },
-    "optionalField": "Opcional",
     "historyMessagePlaceholder": "A mensagem anterior, exatamente como foi enviada…",
     "placeholder": {
       "input": "ex.: Quando meu reembolso vai chegar?",
-      "reference_answer": "ex.: Os reembolsos chegam ao seu cartão em até 5 dias úteis.",
       "counter_example": "ex.: Os reembolsos sempre levam 30 dias.",
       "note": "Por exemplo: evita informar a janela antiga de reembolso."
     },
@@ -20172,12 +20166,6 @@
     "sourceUserMessage": "Mensagem do usuário",
     "sourceAgentAnswer": "Resposta do agente",
     "conversationTitle": "Conversa",
-    "editor": {
-      "conversation": "Conversa",
-      "conversationHint": "A mensagem e o contexto que o agente recebe.",
-      "expectations": "Comportamento esperado",
-      "expectationsHint": "O que uma boa resposta inclui e como verificar isso."
-    },
     "journey": {
       "next": {
         "grading": "Configurar avaliação",
@@ -20241,6 +20229,23 @@
       "summary": "{good} de {total} respostas estavam boas",
       "fix": "Corrigir {count, plural, one {# pergunta} other {# perguntas}}",
       "close": "Fechar"
+    },
+    "addAnother": "Adicionar outra pergunta",
+    "fromConversations": "De conversas reais",
+    "noConversations": "Você ainda não tem conversas.",
+    "untitledConversation": "Sem título",
+    "writeFromScratch": "Escrever uma do zero",
+    "chooseQuestion": "Escolha uma pergunta que valha a pena repetir",
+    "correctIt": "Corrigir",
+    "keepAnswer": "Boa resposta, manter",
+    "someoneWrites": "Alguém escreve",
+    "whatShouldItSay": "O que o agente deve responder?",
+    "askAgain": "Perguntar de novo",
+    "versions": {
+      "questions": "Perguntas",
+      "byVersion": "Por versão",
+      "notAsked": "Não perguntada",
+      "right": "Respostas certas"
     }
   },
   "knowledgeGaps": {

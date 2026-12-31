@@ -54,7 +54,8 @@ export function SidePanel({
   subtitle?: ReactNode;
   actions?: ReactNode;
   footer?: ReactNode;
-  onClose: () => void;
+  /** Absent for a panel that is part of the page, beside its list, and so never goes. */
+  onClose?: () => void;
   className?: string;
   children: ReactNode;
 }) {
@@ -71,7 +72,8 @@ export function SidePanel({
     };
   }, []);
   useEffect(() => {
-    if (stacked) return;
+    if (stacked || onClose === undefined) return;
+    const leave = onClose;
     function dismiss(event: KeyboardEvent) {
       if (event.key !== "Escape" || event.defaultPrevented) return;
       if (event.target instanceof Element) {
@@ -79,7 +81,7 @@ export function SidePanel({
         if (event.target.closest('[role="dialog"], [role="menu"]')) return;
         if (field && !panel.current?.contains(field)) return;
       }
-      onClose();
+      leave();
     }
     window.addEventListener("keydown", dismiss);
     return () => window.removeEventListener("keydown", dismiss);
@@ -89,7 +91,7 @@ export function SidePanel({
   const foot = footer && <div className="flex items-center gap-2 px-5 py-3">{footer}</div>;
   if (stacked)
     return (
-      <Sheet open onOpenChange={(open) => !open && onClose()}>
+      <Sheet open onOpenChange={(open) => !open && onClose?.()}>
         <SheetContent side="right" className="bg-background w-full sm:max-w-xl">
           <SheetHeader className="shrink-0 py-4">
             <div className="min-w-0">
@@ -98,7 +100,7 @@ export function SidePanel({
             </div>
             <div className="flex shrink-0 items-center gap-1">
               {actions}
-              <SheetClose onClick={onClose} />
+              <SheetClose onClick={() => onClose?.()} />
             </div>
           </SheetHeader>
           {body}
@@ -121,7 +123,7 @@ export function SidePanel({
           {subtitle && <div className="text-muted-foreground mt-0.5 text-xs">{subtitle}</div>}
         </div>
         {actions}
-        <SheetClose onClick={onClose} />
+        {onClose && <SheetClose onClick={onClose} />}
       </header>
       {body}
       {foot}

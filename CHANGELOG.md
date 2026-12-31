@@ -138,6 +138,11 @@ Two things are versioned separately from this file and worth knowing about:
 
 ### Changed
 
+- **Datasets**: the questions are a list with the open one beside it, so reading the
+  next takes one click. A new question is written the way a chat reads, or taken from
+  one of your real conversations; the other expectations open only when needed.
+  **Ask it again** checks one question, and **By version** shows which version of the
+  agent got each question right.
 - An agent's **History** says in plain words what each published version changed, with
   the old and the new value, and puts a version back from the same line.
 - The chat names what the agent is doing now instead of a general line, keeps its place

@@ -1,6 +1,6 @@
 "use client";
 
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { queryOptions, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import { apiClient } from "@/lib/api-client";
 import { ApiError } from "@/lib/api-error";
@@ -107,8 +107,8 @@ export interface CaseQuery {
   enabled?: boolean;
 }
 
-/** A page of a run's cases, each with every attempt every arm made at it. */
-export function useEvalCases(
+/** The read behind a page of a run's cases, for one run or for several at once. */
+export function evalCasesQuery(
   runId: string,
   {
     arm = null,
@@ -121,7 +121,7 @@ export function useEvalCases(
     enabled = true,
   }: CaseQuery = {},
 ) {
-  const query = useQuery({
+  return queryOptions({
     queryKey: qk.evalRuns.cases(runId, { arm, outcome, tag, caseIds, skip, limit }),
     queryFn: () => {
       const params = new URLSearchParams({ skip: String(skip), limit: String(limit) });
@@ -135,6 +135,11 @@ export function useEvalCases(
     placeholderData: (previous) => previous,
     ...livePolling<EvalCaseList>(LIVE_POLL_MS, () => live),
   });
+}
+
+/** A page of a run's cases, each with every attempt every arm made at it. */
+export function useEvalCases(runId: string, asked: CaseQuery = {}) {
+  const query = useQuery(evalCasesQuery(runId, asked));
   return {
     cases: query.data?.items ?? [],
     total: query.data?.total ?? 0,

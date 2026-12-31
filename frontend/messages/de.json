@@ -19609,8 +19609,6 @@
       "order_mode": "Wie erwartete Aufrufe abgeglichen werden"
     },
     "hint": {
-      "input": "Gib die Nutzernachricht ein, die der Agent beantworten soll.",
-      "reference_answer": "Die richtige Antwort oder die Fakten, die enthalten sein müssen.",
       "counter_example": "Eine falsche Antwort, die der Agent nicht wiederholen soll.",
       "note": "Ergänze Kontext für die Person, die diesen Testfall prüft.",
       "history": "Frühere Züge, älteste zuerst. Für eine einzelne Nachricht leer lassen.",
@@ -19688,7 +19686,6 @@
     "generate": "Generieren",
     "importRowProblem": "Zeile {row}: {message}",
     "importRowFieldProblem": "Zeile {row}, {field}: {message}",
-    "checkCount": "{count, plural, =1 {1 Prüfung} other {# Prüfungen}}",
     "anonymisedHint": "Die Person, von der dieser Fall stammt, wurde gelöscht, daher wurde sein Text entfernt. Eval-Läufe lassen ihn aus, bis du ihn neu schreibst oder entfernst.",
     "anonymisedInput": "Entfernt: Die Person, von der dieser Fall stammt, wurde gelöscht.",
     "editDetails": "Details bearbeiten",
@@ -19855,7 +19852,6 @@
     "table": {
       "question": "Frage",
       "source": "Quelle",
-      "expectations": "Erwartetes Ergebnis",
       "tags": "Schlagwörter",
       "actions": "Aktionen",
       "number": "Fallnummer"
@@ -19878,17 +19874,15 @@
     "importJsonlHint": "JSONL: ein JSON-Objekt pro Zeile. history, expected_tool_calls, checks und tags sind Arrays. Lade eine .jsonl-Datei hoch, kein JSON-Array.",
     "settingsTab": "Einstellungen",
     "caseSection": {
-      "tools": "Erwartete Werkzeugaufrufe",
-      "checks": "Zusätzliche Prüfungen",
-      "labels": "Tags und Notizen",
-      "history": "Gesprächskontext",
-      "counter": "Gegenbeispiel"
+      "tools": "Nutzt ein Tool",
+      "checks": "Weitere Prüfungen",
+      "labels": "Tags und Notiz",
+      "history": "Frühere Nachrichten",
+      "counter": "Darf nicht sagen"
     },
-    "optionalField": "Optional",
     "historyMessagePlaceholder": "Die frühere Nachricht im ursprünglichen Wortlaut…",
     "placeholder": {
       "input": "Z. B. Wann erhalte ich meine Rückerstattung?",
-      "reference_answer": "Z. B. Die Rückerstattung erreicht deine Karte innerhalb von 5 Werktagen.",
       "counter_example": "Z. B. Rückerstattungen dauern immer 30 Tage.",
       "note": "Zum Beispiel: verhindert die Angabe der alten Rückerstattungsfrist."
     },
@@ -19908,12 +19902,6 @@
     "sourceUserMessage": "Nutzernachricht",
     "sourceAgentAnswer": "Agentenantwort",
     "conversationTitle": "Gespräch",
-    "editor": {
-      "conversation": "Gespräch",
-      "conversationHint": "Die Nachricht und der Kontext, die der Agent erhält.",
-      "expectations": "Erwartetes Verhalten",
-      "expectationsHint": "Was eine gute Antwort enthält und wie sie geprüft wird."
-    },
     "journey": {
       "next": {
         "grading": "Bewertung einrichten",
@@ -19977,6 +19965,23 @@
       "summary": "{good} von {total} Antworten waren gut",
       "fix": "{count, plural, one {# Frage} other {# Fragen}} verbessern",
       "close": "Schließen"
+    },
+    "addAnother": "Weitere Frage hinzufügen",
+    "fromConversations": "Aus echten Unterhaltungen",
+    "noConversations": "Sie haben noch keine Unterhaltungen.",
+    "untitledConversation": "Ohne Titel",
+    "writeFromScratch": "Selbst eine schreiben",
+    "chooseQuestion": "Wählen Sie eine Frage, die sich erneut zu stellen lohnt",
+    "correctIt": "Korrigieren",
+    "keepAnswer": "Gute Antwort, übernehmen",
+    "someoneWrites": "Jemand schreibt",
+    "whatShouldItSay": "Was soll der Agent antworten?",
+    "askAgain": "Erneut fragen",
+    "versions": {
+      "questions": "Fragen",
+      "byVersion": "Nach Version",
+      "notAsked": "Nicht gestellt",
+      "right": "Richtige Antworten"
     }
   },
   "knowledgeGaps": {

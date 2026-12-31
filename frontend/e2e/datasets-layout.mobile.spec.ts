@@ -61,12 +61,12 @@ test("case editing keeps fields and save reachable on narrow and short screens",
   });
   await dialog.getByRole("textbox", { name: /^User message/ }).fill(question);
   await dialog.getByRole("textbox", { name: "Reference answer", exact: true }).fill(longAnswer);
-  await dialog.locator("summary").filter({ hasText: "Conversation context" }).click();
+  await dialog.getByRole("button", { name: "Earlier messages", exact: true }).click();
   await dialog.getByRole("button", { name: "Add a turn", exact: true }).click();
   await dialog
     .getByRole("textbox", { name: "Turn 1: what was said", exact: true })
     .fill(longAnswer);
-  await dialog.locator("summary").filter({ hasText: "Tool expectations" }).click();
+  await dialog.getByRole("button", { name: "Uses a tool", exact: true }).click();
   await dialog.getByRole("button", { name: "Add a tool call", exact: true }).click();
   await dialog.getByRole("combobox", { name: "Call 1: tool", exact: true }).fill("search_kb");
   await dialog.getByRole("button", { name: "Add an argument", exact: true }).click();

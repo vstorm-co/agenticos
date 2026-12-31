@@ -128,7 +128,7 @@ test("a run opened from the dataset's Evals tab returns to that tab, and its bre
   await expect(page).toHaveURL(new RegExp(`/datasets/${dataset}$`));
 });
 
-test("a case opened from its dataset is a step Back closes", async ({ page }) => {
+test("a case opened from its dataset is a step Back takes out of the address", async ({ page }) => {
   const { dataset, question } = seeded;
   await page.goto(`/datasets/${dataset}`);
   await page.getByRole("button", { name: new RegExp(`^${question}`) }).click();
@@ -136,7 +136,6 @@ test("a case opened from its dataset is a step Back closes", async ({ page }) =>
   await expect(page).toHaveURL(/[?&]case=/);
 
   await page.goBack();
-  await expect(page.getByRole("complementary", { name: "Case" })).toBeHidden();
   await expect(page).toHaveURL(new RegExp(`/datasets/${dataset}$`));
   await expect(page.getByRole("region", { name: "Cases", exact: true })).toBeVisible();
 });

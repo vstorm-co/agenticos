@@ -22,7 +22,7 @@ it("says why there is no answer", () => {
     />,
   );
   expect(screen.getByText("Timed out")).toBeInTheDocument();
-  expect(screen.getByRole("img")).toHaveClass("text-destructive-ink");
+  expect(screen.getByRole("img")).toHaveAccessibleName("Wrong");
   rerender(<CaseAnswer answer={{ ...ANSWER, answer: null }} agentName="A" />);
   expect(screen.queryByText("Timed out")).toBeNull();
 });

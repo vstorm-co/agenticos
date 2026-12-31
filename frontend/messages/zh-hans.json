@@ -19560,8 +19560,6 @@
       "order_mode": "预期调用的匹配方式"
     },
     "hint": {
-      "input": "写下 agent 应回答的用户消息。",
-      "reference_answer": "正确答案，或答案必须包含的事实。",
       "counter_example": "agent 必须避免重复的错误答案。",
       "note": "为评审此测试用例的人补充背景。",
       "history": "之前的对话轮次，最早的在前。单条消息请留空。",
@@ -19639,7 +19637,6 @@
     "generate": "生成",
     "importRowProblem": "第 {row} 行：{message}",
     "importRowFieldProblem": "第 {row} 行，{field}：{message}",
-    "checkCount": "{count, plural, =1 {1 项检查} other {# 项检查}}",
     "anonymisedHint": "此用例所取自的人员已被删除，因此其文本已移除。评估 run 会跳过它，直到你重写或移除它。",
     "anonymisedInput": "已移除：此用例所取自的人员已被删除。",
     "editDetails": "编辑详情",
@@ -19806,7 +19803,6 @@
     "table": {
       "question": "问题",
       "source": "来源",
-      "expectations": "预期结果",
       "tags": "标签",
       "actions": "操作",
       "number": "用例编号"
@@ -19829,17 +19825,15 @@
     "importJsonlHint": "JSONL：每行一个 JSON 对象。history、expected_tool_calls、checks 和 tags 使用数组。上传 .jsonl 文件，而不是 JSON 数组。",
     "settingsTab": "设置",
     "caseSection": {
-      "tools": "工具预期",
+      "tools": "使用工具",
       "checks": "其他检查",
       "labels": "标签和备注",
-      "history": "对话上下文",
-      "counter": "反例"
+      "history": "之前的消息",
+      "counter": "不能说"
     },
-    "optionalField": "可选",
     "historyMessagePlaceholder": "之前的消息，保持发送时的原样…",
     "placeholder": {
       "input": "例如：我的退款什么时候到账？",
-      "reference_answer": "例如：退款会在 5 个工作日内到账。",
       "counter_example": "例如：退款总是需要 30 天。",
       "note": "例如：防止给出旧的退款期限。"
     },
@@ -19859,12 +19853,6 @@
     "sourceUserMessage": "用户消息",
     "sourceAgentAnswer": "Agent 的答案",
     "conversationTitle": "对话",
-    "editor": {
-      "conversation": "对话",
-      "conversationHint": "agent 收到的消息和上下文。",
-      "expectations": "预期行为",
-      "expectationsHint": "好答案应包含的内容，以及如何检查。"
-    },
     "journey": {
       "next": {
         "grading": "设置评分",
@@ -19928,6 +19916,23 @@
       "summary": "{total} 个回答中有 {good} 个是好的",
       "fix": "修正 {count, plural, other {# 个问题}}",
       "close": "关闭"
+    },
+    "addAnother": "再添加一个问题",
+    "fromConversations": "来自真实对话",
+    "noConversations": "你还没有对话。",
+    "untitledConversation": "无标题",
+    "writeFromScratch": "从头编写",
+    "chooseQuestion": "选择一个值得再问的问题",
+    "correctIt": "更正",
+    "keepAnswer": "回答不错，保留",
+    "someoneWrites": "有人写道",
+    "whatShouldItSay": "Agent 应该怎样回答？",
+    "askAgain": "再问一次",
+    "versions": {
+      "questions": "问题",
+      "byVersion": "按版本",
+      "notAsked": "未提问",
+      "right": "正确回答"
     }
   },
   "knowledgeGaps": {

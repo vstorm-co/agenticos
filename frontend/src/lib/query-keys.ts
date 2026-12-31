@@ -777,6 +777,9 @@ export const qk = {
     public: (key: string) => ["artifacts", "public", key] as const,
   },
   datasets: {
+    /** The reader's chats a case may be taken from, and what was said in one. */
+    sourceChats: () => ["datasets", "source-chats"] as const,
+    sourceTurns: (conversationId: string) => ["datasets", "source-turns", conversationId] as const,
     sourceMessage: (messageId: string) => ["datasets", "source-message", messageId] as const,
     all: () => ["datasets"] as const,
     /** Every dataset the caller sees, all pages read - the eval start dialog's picker. */

@@ -19989,8 +19989,6 @@
       "order_mode": "How expected calls are matched"
     },
     "hint": {
-      "input": "Write the user message the agent should answer.",
-      "reference_answer": "The correct answer or the facts the answer must include.",
       "counter_example": "An incorrect answer the agent must avoid repeating.",
       "note": "Add context for anyone reviewing this test case.",
       "history": "Earlier turns, oldest first. Leave empty for a single message.",
@@ -20068,7 +20066,6 @@
     "generate": "Generate",
     "importRowProblem": "Row {row}: {message}",
     "importRowFieldProblem": "Row {row}, {field}: {message}",
-    "checkCount": "{count, plural, =1 {1 check} other {# checks}}",
     "anonymisedHint": "The person this case was taken from was erased, so its text was removed. Eval runs leave it out until you rewrite it or remove it.",
     "anonymisedInput": "Removed: the person this case was taken from was erased.",
     "editDetails": "Edit details",
@@ -20235,7 +20232,6 @@
     "table": {
       "question": "Question",
       "source": "Source",
-      "expectations": "Expected result",
       "tags": "Tags",
       "actions": "Actions",
       "number": "Case number"
@@ -20258,17 +20254,15 @@
     "importJsonlHint": "JSONL: one JSON object per line. Use arrays for history, expected_tool_calls, checks and tags. Upload .jsonl, not a JSON array.",
     "settingsTab": "Settings",
     "caseSection": {
-      "tools": "Tool expectations",
-      "checks": "Additional checks",
-      "labels": "Tags and notes",
-      "history": "Conversation context",
-      "counter": "Counter-example"
+      "tools": "Uses a tool",
+      "checks": "Other checks",
+      "labels": "Tags and note",
+      "history": "Earlier messages",
+      "counter": "Must not say"
     },
-    "optionalField": "Optional",
     "historyMessagePlaceholder": "The earlier message, exactly as it was sent…",
     "placeholder": {
       "input": "e.g. When will my refund arrive?",
-      "reference_answer": "e.g. Refunds reach your card within 5 working days.",
       "counter_example": "e.g. Refunds always take 30 days.",
       "note": "For example: guards against giving the old refund window."
     },
@@ -20288,12 +20282,6 @@
     "sourceUserMessage": "User message",
     "sourceAgentAnswer": "Agent answer",
     "conversationTitle": "Conversation",
-    "editor": {
-      "conversation": "Conversation",
-      "conversationHint": "The message and context the agent receives.",
-      "expectations": "Expected behavior",
-      "expectationsHint": "What a good answer includes, and how to check it."
-    },
     "journey": {
       "next": {
         "grading": "Set up grading",
@@ -20357,6 +20345,23 @@
       "summary": "{good} of {total} answers were good",
       "fix": "Fix {count, plural, one {# question} other {# questions}}",
       "close": "Close"
+    },
+    "addAnother": "Add another question",
+    "fromConversations": "From real conversations",
+    "noConversations": "You have no conversations yet.",
+    "untitledConversation": "Untitled",
+    "writeFromScratch": "Write one from scratch",
+    "chooseQuestion": "Choose a question worth asking again",
+    "correctIt": "Correct it",
+    "keepAnswer": "Good answer, keep it",
+    "someoneWrites": "Someone writes",
+    "whatShouldItSay": "What should the agent answer?",
+    "askAgain": "Ask it again",
+    "versions": {
+      "questions": "Questions",
+      "byVersion": "By version",
+      "notAsked": "Not asked",
+      "right": "Right answers"
     }
   },
   "knowledgeGaps": {
