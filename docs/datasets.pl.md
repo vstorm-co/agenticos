@@ -25,7 +25,7 @@ Dataset otwiera się na przypadkach, pod jednym nagłówkiem, który mówi, na i
 
 Na szerokim ekranie pytania są listą, a wybrane jest otwarte obok niej: co ktoś pisze, jakiej odpowiedzi oczekiwać i co agent ostatnio powiedział, z przyciskami **Edytuj** i **Zapytaj ponownie**. Ponowne pytanie uruchamia tylko to jedno pytanie i nie zmienia wyniku datasetu. Znacznik przed pytaniem mówi, jak odpowiedział na nie ostatni ukończony run.
 
-Gdy zmierzono co najmniej dwie wersje agenta, **Według wersji** pokazuje każde pytanie dla każdej wersji, a pod każdą kolumną udział dobrych odpowiedzi. Nagłówek kolumny otwiera ten eval run.
+Gdy zmierzono co najmniej dwie wersje agenta, **Według wersji** pokazuje każde pytanie dla każdej wersji, a pod każdą kolumną udział dobrych odpowiedzi. Nagłówek kolumny otwiera tę ewaluację.
 
 Model i instrukcje oceniającego, generowania i ulepszania wybiera się w **Ustawieniach**. Zapisane modele mają kompaktowy selektor z wyszukiwaniem; **Dodaj model** otwiera formularz providera, modelu i klucza. Instrukcje korzystają z edytora Markdown. Pomocnicy są zdefiniowani w kodzie i nie wymagają tworzenia ani publikowania agenta. Zadanie w kolejce zachowuje konfigurację z chwili startu.
 
