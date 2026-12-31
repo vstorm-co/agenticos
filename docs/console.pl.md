@@ -1,5 +1,5 @@
 ---
-source_sha: "80d7cb2ae1ea"
+source_sha: "e6394529a2c9"
 ---
 
 Selektor modeli utrzymuje nagłówek, karty dostawcy i wyszukiwarkę na miejscu, a listy modeli i dostawców przewijają się niezależnie. Zmiana karty dashboardu zachowuje krótkie przejście; wejście na dashboard ani przywrócenie historii przeglądarki nie animuje całego panelu. Karuzela avatarów pozostaje dostępna także obok wgranego zdjęcia, z wyjaśnieniem, że wybór koloru dotyczy avatara pokazywanego, gdy zdjęcie jest niedostępne.
@@ -1595,7 +1595,8 @@ Kolumna **Powierzchnia** nazywa run tym, czym był: **Sprawdzenie obserwacji**, 
 na kanale** albo **Praca platformy**. Wybór powierzchni **Sprawdzenie obserwacji**
 pokazuje każde sprawdzenie, a to, które nic nie znalazło, ma oznaczenie **Nic nowego**.
 Powierzchnia **Następne kroki** zawiera samą pracę platformy. Pod sprawdzeniem obserwacji
-stoi to, czego ona szuka, jeśli czytelnik może otworzyć agenta, na którym działa.
+stoi to, czego ona szuka, jeśli czytelnik może otworzyć konfigurację agenta, na którym
+działa.
 
 Filtr **grupy** zawęża **Runy** i **Wydatki** do osób, które są dziś w danej
 [grupie](departments.md), i zostaje, gdy przechodzisz między tymi zakładkami. Osoba w

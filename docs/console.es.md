@@ -1,5 +1,5 @@
 ---
-source_sha: "80d7cb2ae1ea"
+source_sha: "e6394529a2c9"
 ---
 
 **Refresh models** en el catálogo del proveedor vuelve a obtener la lista y conserva la búsqueda y la selección. Junto a los modelos guardados de la organización, vuelve a cargar los perfiles guardados. Actualizar no guarda un modelo ni inicia un agente. Endpoint, clave de Vault, tipo de API y región aparecen según las capacidades del proveedor; las suscripciones personales utilizan los ajustes de su cuenta conectada.
@@ -1651,7 +1651,7 @@ La columna **Surface** llama a cada run por lo que fue: **Watch check**, **Chann
 o **Platform work**. La superficie **Watch check** muestra cada revisión, y una que no
 encontró nada lleva la marca **Nothing new**. La superficie **Follow-ups** contiene solo
 trabajo de la plataforma. Bajo la revisión de una vigilancia está lo que esta busca, para
-quien pueda abrir el agent sobre el que corre.
+quien pueda abrir la configuración del agent sobre el que corre.
 
 El filtro de **grupo** limita **Runs** y **Spend** a las personas que están hoy en un
 [grupo](departments.md), y se mantiene al cambiar de pestaña. Quien está en dos grupos

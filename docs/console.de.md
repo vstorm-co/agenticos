@@ -1,5 +1,5 @@
 ---
-source_sha: "80d7cb2ae1ea"
+source_sha: "e6394529a2c9"
 ---
 
 **Modelle aktualisieren** (Refresh models) im Anbieterkatalog lädt die Liste erneut und behält Suche und Auswahl bei. Bei gespeicherten Organisationsmodellen werden stattdessen die gespeicherten Profile neu geladen. Aktualisieren speichert kein Modell und startet keinen Agenten. Endpoint, Vault-Schlüssel, API-Typ und Region erscheinen entsprechend den Fähigkeiten des Anbieters; persönliche Abonnements verwenden die Einstellungen ihres verbundenen Kontos.
@@ -1694,7 +1694,7 @@ Die Spalte **Oberfläche** nennt einen Run nach dem, was er war: eine
 Oberfläche **Beobachtungsprüfung** zeigt jede Prüfung, und eine, die nichts gefunden hat,
 trägt den Hinweis **Nichts Neues**. Die Oberfläche **Nächste Schritte** enthält nur Arbeit
 der Plattform. Unter der Prüfung einer Beobachtung steht, wonach sie sucht, wenn die
-lesende Person den Agent öffnen darf, auf dem sie läuft.
+lesende Person die Konfiguration des Agents öffnen darf, auf dem sie läuft.
 
 Der Filter **Gruppe** grenzt **Runs** und **Ausgaben** auf die Personen ein, die heute
 in einer [Gruppe](departments.md) sind, und bleibt beim Wechsel zwischen den beiden Tabs
