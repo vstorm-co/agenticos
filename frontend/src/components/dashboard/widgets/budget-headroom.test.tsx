@@ -1,7 +1,11 @@
 import { render, screen } from "@testing-library/react";
-import { describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { BudgetHeadroomWidget } from "./budget-headroom";
+
+const PERIOD = { preset: "30d", from: "2026-09-12", to: "2026-10-11" } as const;
+
+let held: string[] = [];
 
 const agent = (id: string, name: string, cap: number | null) => ({
   id,
@@ -15,6 +19,7 @@ vi.mock("@/hooks/use-permissions", () => ({
 }));
 vi.mock("@/hooks/use-agents", () => ({ useAgents: () => ({ agents: [] }) }));
 vi.mock("@/hooks", () => ({
+  usePermissions: () => ({ can: (permission: string) => held.includes(permission) }),
   useOrganizationList: () => ({
     data: [{ id: "o-1", name: "Northwind", monthly_budget_usd: "100" }],
     isLoading: false,
@@ -46,14 +51,32 @@ vi.mock("@/stores", () => ({
     select({ activeOrgId: "o-1" }),
 }));
 
+beforeEach(() => {
+  held = [];
+});
+
 describe("the budget headroom card", () => {
+  it.each(["budgets:manage", "approvals:decide", "org:settings"])(
+    "links %s to the tab that holds the cap",
+    (permission) => {
+      held = [permission];
+      render(<BudgetHeadroomWidget title="Budget headroom" period={PERIOD} />);
+      expect(screen.getByRole("link", { name: /See all/ })).toHaveAttribute(
+        "href",
+        "/orgs/o-1/members?tab=governance",
+      );
+    },
+  );
+
+  it("offers no link to a reader who cannot open that tab", () => {
+    held = ["runs:view"];
+    render(<BudgetHeadroomWidget title="Budget headroom" period={PERIOD} />);
+    expect(screen.getByText("Northwind")).toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: /See all/ })).toBeNull();
+  });
+
   it("shows the agents closest to their cap", () => {
-    render(
-      <BudgetHeadroomWidget
-        title="Budget headroom"
-        period={{ preset: "30d", from: "2026-09-12", to: "2026-10-11" }}
-      />,
-    );
+    render(<BudgetHeadroomWidget title="Budget headroom" period={PERIOD} />);
 
     // The organization and the three agents nearest their cap.
     expect(screen.getAllByRole("listitem")).toHaveLength(4);

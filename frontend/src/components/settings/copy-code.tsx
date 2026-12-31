@@ -1,7 +1,7 @@
 "use client";
 
 import { toast } from "sonner";
-import { Check, Copy } from "lucide-react";
+import { CopyIcon } from "@/components/ui/copy-icon";
 import { useTranslations } from "next-intl";
 
 import { useCopyToClipboard } from "@/hooks/use-copy-to-clipboard";
@@ -25,11 +25,7 @@ export function CopyCode({ code }: { code: string }) {
         onClick={copy}
         className="text-muted-foreground hover:text-foreground bg-background touch-hit absolute top-1.5 right-1.5 inline-flex h-7 touch-manipulation items-center gap-1 rounded-md border px-2 text-xs max-md:relative max-md:inset-auto max-md:min-h-11"
       >
-        {copied ? (
-          <Check className="h-3.5 w-3.5" aria-hidden />
-        ) : (
-          <Copy className="h-3.5 w-3.5" aria-hidden />
-        )}
+        <CopyIcon copied={copied} className="h-3.5 w-3.5" />
         {copied ? t("copied") : t("copy")}
       </button>
     </div>

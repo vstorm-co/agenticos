@@ -2,7 +2,8 @@
 
 import { Spinner } from "@/components/ui/spinner";
 import { useEffect, useMemo, useState } from "react";
-import { ArrowLeft, Check, Copy, Globe, Lock, X } from "lucide-react";
+import { ArrowLeft, Globe, Lock, X } from "lucide-react";
+import { CopyIcon } from "@/components/ui/copy-icon";
 import { useTranslations } from "next-intl";
 import { toast } from "sonner";
 
@@ -427,7 +428,7 @@ function CopyLinkButton({ url, label }: { url: string; label: string }) {
         if (!(await copy(url))) toast.error(tc("copyFailed"));
       }}
     >
-      {copied ? <Check className="size-4" aria-hidden /> : <Copy className="size-4" aria-hidden />}
+      <CopyIcon copied={copied} className="size-4" />
       {copied ? tCopy("copied") : label}
     </Button>
   );

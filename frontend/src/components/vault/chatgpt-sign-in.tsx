@@ -2,7 +2,8 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
-import { Check, Copy, ExternalLink, KeyRound, LogIn } from "lucide-react";
+import { ExternalLink, KeyRound, LogIn } from "lucide-react";
+import { CopyIcon } from "@/components/ui/copy-icon";
 import { useTranslations } from "next-intl";
 import { toast } from "sonner";
 
@@ -120,7 +121,7 @@ export function CodexDeviceCode({
             setCopied(true);
           }}
         >
-          {copied ? <Check aria-hidden /> : <Copy aria-hidden />}
+          <CopyIcon copied={copied} />
         </IconButton>
         <a
           href={started.verification_url}

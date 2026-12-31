@@ -338,12 +338,13 @@ function Files({
           )
       : null;
 
-  // Under an overview of everything else, an agent that keeps no files needs no line saying so.
+  // Under an overview of everything else, files are listed once there are any: no line says
+  // there are none, or that they are being read.
   const nothingToKeep =
     overview !== undefined &&
-    !host.room &&
-    workspace?.backend === "none" &&
+    (view === "tiles" ? fileCount === 0 : !drawn) &&
     readIssue === null &&
+    !cloud.originUnavailable &&
     cloud.origins.length < 2;
 
   return (

@@ -5,6 +5,7 @@ import { Globe, Monitor, Shapes } from "lucide-react";
 import { useTranslations } from "next-intl";
 
 import { AgentAvatar } from "@/components/agents/agent-avatar";
+import { ModelIcon } from "@/components/icons/model-icon";
 import { extractSources, sourceDocuments, sourceKey, type SourceItem } from "@/lib/chat-sources";
 import { hostOf } from "@/lib/link-brands";
 import { useSourcesPanelStore } from "@/stores/sources-panel-store";
@@ -34,12 +35,15 @@ function sourcesOf(message: ChatMessage, t: ReturnType<typeof useTranslations<"c
  */
 export function ChatOverview({
   messages,
-  agent,
+  agents = [],
+  agentId,
   cost,
   children,
 }: {
   messages: readonly ChatMessage[];
-  agent?: Agent;
+  agents?: readonly Agent[];
+  /** Who answers here, unless somebody asked about another agent of this chat. */
+  agentId?: string | null;
   /** What the conversation has used so far, already in words. */
   cost?: ReactNode;
   /** What a room keeps, in place of one agent. */
@@ -47,6 +51,8 @@ export function ChatOverview({
 }) {
   const t = useTranslations("chat");
   const workspace = useRequiredChatWorkspace();
+  const shown = workspace.shownAgent ?? agentId;
+  const agent = agents.find((candidate) => candidate.id === shown);
   const openSources = useSourcesPanelStore((state) => state.open);
   const sources = useMemo(
     () =>
@@ -80,10 +86,17 @@ export function ChatOverview({
             className="size-24"
           />
           <h2 className="mt-3 max-w-full truncate text-lg font-semibold">{agent.name}</h2>
-          <p className="text-muted-foreground flex max-w-full flex-wrap justify-center gap-x-2 text-sm">
-            <span className="truncate">{agent.published_model?.label}</span>
-            <span className="tabular-nums">{cost}</span>
-          </p>
+          {agent.published_model && (
+            <p className="mt-1 flex max-w-full items-center gap-1.5 text-sm">
+              <ModelIcon
+                model={agent.published_model.model}
+                provider={agent.published_model.provider}
+                className="size-5"
+              />
+              <span className="truncate">{agent.published_model.label}</span>
+            </p>
+          )}
+          <p className="text-muted-foreground mt-0.5 text-xs tabular-nums empty:hidden">{cost}</p>
         </div>
       )}
       {children}

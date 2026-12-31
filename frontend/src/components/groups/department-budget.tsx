@@ -1,6 +1,5 @@
 "use client";
 
-import { Skeleton } from "@/components/ui/skeleton";
 import { useMoney } from "@/components/providers/currency-provider";
 
 import { useState } from "react";
@@ -11,7 +10,7 @@ import { toast } from "sonner";
 import { CapMeter } from "@/components/dashboard/widgets/spend";
 
 import { ErrorState } from "@/components/states";
-import { Button, Figure, ListCard } from "@/components/ui";
+import { Button, Figure, ListCard, Skeleton } from "@/components/ui";
 import { useGroupSpend } from "@/hooks";
 import { getErrorMessage } from "@/lib/api-error";
 import { saveBlob } from "@/lib/file-access";
@@ -30,7 +29,7 @@ export function DepartmentBudget({ orgId, group }: { orgId: string; group: Group
   const { format: formatMoney } = useMoney();
   const tErrors = useTranslations("errors");
   const tStates = useTranslations("states");
-  const { spend, isLoading, error } = useGroupSpend(orgId);
+  const { spend, error } = useGroupSpend(orgId);
   const [saving, setSaving] = useState(false);
   const row = spend?.items.find((item) => item.group_id === group.id);
   const used = Number(row?.spent_usd ?? 0);
@@ -59,7 +58,7 @@ export function DepartmentBudget({ orgId, group }: { orgId: string; group: Group
     >
       {error ? (
         <ErrorState description={getErrorMessage(error, tErrors)} />
-      ) : isLoading ? (
+      ) : !spend ? (
         <div role="status" aria-busy="true" aria-label={tStates("loading")} className="space-y-2">
           <Skeleton className="h-8 w-28" />
           <Skeleton className="h-4 w-48" />

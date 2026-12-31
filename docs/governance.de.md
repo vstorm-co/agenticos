@@ -1,5 +1,5 @@
 ---
-source_sha: "5cbb8cf8f71e"
+source_sha: "8c50bd69ba5e"
 ---
 
 # Governance { #governance }
@@ -269,7 +269,12 @@ Der Browser führt eine Browsing-Aufgabe nach der anderen aus und prüft jeden
 Schritt, bevor er gesendet wird. Ein entfernter A2A-Agent und ein Coding-Agent
 auf dem eigenen Computer der Person werden über ihre eigenen Konten abgerechnet,
 nicht über den Run: Sie buchen einen Eintrag ohne Preis, der die Kosten des Runs
-als Untergrenze kennzeichnet, und geben nichts aus, was ein Cap zählt.
+als Untergrenze kennzeichnet, und geben nichts aus, was ein Cap zählt. Ein
+solcher Eintrag blockiert die nächste bepreiste Anfrage des Agenten nicht: Diese
+Anfrage kann weiter gegen die Ausgaben geprüft werden, die das Cap zählt. Ein
+lokaler Agent, der mit einem Schlüssel aus dem Vault der Organisation läuft, zählt
+dagegen: Niemand weiß, was er gekostet hat, also wird die nächste Anfrage unter
+einem Dollar-Cap abgelehnt.
 
 Der Guard ist ein harter Stopp für einen Run, der die Ausgaben _sieht_, und die
 eigenen Kosten eines Runs landen erst auf seiner Zeile, wenn er fertig ist.
@@ -1209,6 +1214,15 @@ statt nur im Bewertungsexport für App-Admins.
 Gezeigt wird der Kommentar einer **negativen** Bewertung, nie einer positiven,
 und der jüngste, wenn ein Turn mehr als einen Einwand auf sich zog.
 
+**Jede Frage nennt, wer sie gestellt hat**, aus denselben Daten wie **Asked by** in
+der Run-Liste: das Mitglied, das Kanalkonto mit dem Hinweis, dass niemand es
+verifiziert hat, oder einen anonymen Teilnehmer. „You“ steht nur über den eigenen
+Fragen des Lesers. Ein Abruf mit `for_model=true` lässt diese Namen weg, denn in
+einem Kanalkonto kann jeder einen beliebigen Namen eintragen. Wer `members:view`
+nicht hat, sieht keine Namen anderer Mitglieder: Über einer solchen Frage steht
+„Prompt“, und eine Reaktion zeigt, wie viele Personen sie hinterlassen haben, und
+nennt nur den Leser selbst.
+
 ### Was die Aggregate des Dashboards zeigen { #what-the-dashboards-aggregates-show }
 
 `GET /stats/usage` nimmt dieselben zwei Seiten und dieselbe Voreinstellung. Die
@@ -2039,7 +2053,11 @@ Fünf Eigenschaften, die man kennen sollte:
   ändern ist. Was aufhört, ist ein Agent, dessen Betreiber um eine Freigabe bat,
   um die nie jemand gebeten wurde.
 - **Ein geparkter Aufruf kann nennen, wofür seine IDs stehen.** Ein Tool kann
-  seinen eigenen Aufruf beschreiben: die Schreibvorgänge in Tabellen nennen den Namen der Tabelle.
+  seinen eigenen Aufruf beschreiben: die Schreibvorgänge in Tabellen nennen den Namen der Tabelle,
+  und ein Upload mit HTTP files nennt den Namen der Datei und die Adresse, an die die
+  Einstellungen des Agents sie senden, etwa „Send report.pdf to
+  https://files.example.com/upload“. Die Nachricht in einer Chat-App und die Mitteilung der
+  Desktop-App nennen dasselbe.
   Ein Datensatz wird nie genannt, denn das Label eines Datensatzes ist der Text
   einer seiner Zellen, und die Freigabe bewahrt es auf. Die Namen werden als die
   Person des Runs aufgelöst, wenn der Aufruf parkt, sodass nichts genannt wird,

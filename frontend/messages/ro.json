@@ -328,7 +328,7 @@
       "tracing": "{project, select, custom {Proiect personalizat} other {Proiect de implementare}} · {content, select, none {Conținut exclus} other {Trasări complete}}",
       "approvalReviewer": "{state, select, on {Aprobă {count, plural, =0 {niciun instrument încă} =1 {1 instrument} few {# instrumente} other {# de instrumente}}} other {Dezactivat}}"
     },
-    "voiceUnreportedTokenUsage": "Acest provider nu raportează costurile în tokenuri. Apelurile nu pot începe cu un budget de cheltuieli; costul audio înregistrat este o limită inferioară.",
+    "voiceUnreportedTokenUsage": "Acest provider nu raportează costurile în tokenuri. Apelurile nu pot începe cu un budget de cheltuieli. Se înregistrează doar costul audio, deci costul real poate fi mai mare.",
     "accentColour": "Culoare de accent",
     "actsOutsideWorld": "acționează în lumea exterioară",
     "actsWorld": "acționează în lume",
@@ -2360,7 +2360,7 @@
     "thoughtAboutIt": "S-a gândit la asta",
     "title": "Chat",
     "tokensDetail": "{input, number} tokenuri de intrare · {output, number} tokenuri de ieșire",
-    "tokensDetailPartial": "{input, number} tokenuri de intrare · {output, number} tokenuri de ieșire - prag minim: un model din acest run nu a avut preț",
+    "tokensDetailPartial": "{input, number} tokenuri de intrare · {output, number} tokenuri de ieșire. Costul real poate fi mai mare: un model din acest run nu a avut preț",
     "tokensWithCache": "{detail} - din intrare, {read, number} citite din cache și {write, number} scrise în acesta",
     "toolApprovalRequired": "Este necesară aprobarea instrumentului",
     "draftProposalTitle": "O ciornă nouă de agent",
@@ -2523,8 +2523,8 @@
       "deleteMemory": "Uită o amintire",
       "correctMemory": "Corectează o amintire",
       "shareMemory": "Partajează o amintire",
-      "askingAgent": "Se întreabă {name}",
-      "askedAgent": "A întrebat {name}",
+      "askingAgent": "Îl întreabă pe {name}",
+      "askedAgent": "L-a întrebat pe {name}",
       "stoppedAskingAgent": "A oprit întrebarea către {name}",
       "delegationBrief": "Instrucțiuni",
       "delegationAnswer": "Răspuns",
@@ -2735,7 +2735,8 @@
         "chart": "Grafic",
         "table": "Tabel",
         "figure": "Un singur număr"
-      }
+      },
+      "approveUploadFile": "Trimite {file} la {destination}"
     },
     "turnWasStopped": "oprit",
     "unfavourite": "Elimină de la favorite",
@@ -2760,7 +2761,7 @@
       "threadTotal": "{cost}",
       "threadTotalDetail": "{input, number} intrare · {output, number} ieșire facturate în această conversație",
       "threadTotalPartial": "≥ {cost}",
-      "threadTotalPartialDetail": "{input, number} intrare · {output, number} ieșire facturate în această conversație - prag minim: un model nu a avut preț",
+      "threadTotalPartialDetail": "{input, number} intrare · {output, number} ieșire facturate în această conversație. Costul real poate fi mai mare: un model nu a avut preț",
       "unmeasured": "în uz - această gazdă nu a raportat o valoare",
       "workspace": "Workspace",
       "workspaceUsed": "Workspace utilizat",
@@ -2798,7 +2799,8 @@
       "formerMember": "Un fost membru",
       "empty": "Niciun text în acest mesaj",
       "you": "Tu",
-      "agent": "Agent"
+      "agent": "Agent",
+      "someone": "Cineva din această conversație"
     },
     "browserHeading": "Browser",
     "browserClose": "Închide panoul browserului",
@@ -2842,7 +2844,7 @@
       "today": "Astăzi",
       "yesterday": "Ieri"
     },
-    "exactCostPartial": "{cost} - prag minim: un model din această rundă nu a avut preț",
+    "exactCostPartial": "{cost} - costul real poate fi mai mare: un model din această rundă nu a avut preț",
     "sendNow": "Trimite acum",
     "sendNowHint": "Trimite-l acum în sarcina care rulează, nu după răspuns",
     "sendNowNotWithFiles": "Un mesaj cu fișiere așteaptă răspunsul",
@@ -3536,7 +3538,8 @@
       "watch": "Urmărește ecranul",
       "draft": "Ciornă",
       "ready": "Pregătit",
-      "lastActive": "Activ {when}"
+      "lastActive": "Activ {when}",
+      "waitingOthers": "Altcineva trebuie să aprobe"
     },
     "markdown": {
       "drawing": "Se desenează…",
@@ -4135,7 +4138,7 @@
         "empty": {
           "title": "Activitatea ta începe cu primul chat"
         },
-        "pending": "{count} dintre run-urile tale așteaptă decizia cuiva",
+        "pending": "{count, plural, one {# dintre run-urile tale așteaptă} few {# dintre run-urile tale așteaptă} other {# dintre run-urile tale așteaptă}} decizia cuiva",
         "title": "Activitatea ta",
         "unit": "run-uri"
       },
@@ -4309,7 +4312,7 @@
         },
         "names": {
           "api": "HTTP API",
-          "follow_ups": "Urmăriri",
+          "follow_ups": "Pași următori",
           "embed": "Widget",
           "eval": "Evaluări",
           "mattermost": "Mattermost",
@@ -9748,8 +9751,8 @@
       "approve": "Aprobă",
       "argumentSchema": "Schema argumentelor",
       "askedBy": "Solicitat de {name}",
-      "askedUser": "A întrebat utilizatorul",
-      "askedUserBy": "Solicitat de {name}",
+      "askedUser": "L-a întrebat pe utilizator",
+      "askedUserBy": "Întrebat de {name}",
       "attachedFiles": "{count, plural, =1 {1 fișier atașat} few {# fișiere atașate} other {# de fișiere atașate}}",
       "byAgent": "După agent",
       "byKey": "După cheie",
@@ -9793,7 +9796,7 @@
       "milliseconds": "{ms} ms",
       "model": "Model",
       "modelFilter": "Model",
-      "modelRunHadNo": "Un model din acest run nu a avut un preț setat, deci aceasta este o valoare minimă",
+      "modelRunHadNo": "Un model din acest run nu a avut un preț setat, deci costul real poate fi mai mare",
       "toolArgsRepaired": "{count, plural, =1 {S-au reparat argumentele formatate greșit ale unui apel de instrument în loc să fie reîncercat} few {S-au reparat argumentele formatate greșit pentru # apeluri de instrument în loc să fie reîncercate} other {S-au reparat argumentele formatate greșit pentru # de apeluri de instrument în loc să fie reîncercate}}",
       "cacheSplit": "Din intrare, {read, number} au fost citite din cache-ul providerului și {write, number} au fost scrise în acesta - tarifate separat de restul",
       "modelSettings": "Setări model",
@@ -9874,7 +9877,7 @@
       "settingPair": "{key} {value}",
       "showEveryAgent": "Afișează toți agenții",
       "showingTheNewestOf": "{shown, plural, =1 {Se afișează cea mai nouă din {total} decise în acest interval} few {Se afișează cele mai noi # din {total} decise în acest interval} other {Se afișează cele mai noi # din {total} decise în acest interval}}. Exportă CSV-ul pentru întregul istoric.",
-      "someRunsCouldNotBePriced": "{count, plural, =1 {1 run din acest interval nu a putut fi evaluat ca preț, deci cifrele de mai jos reprezintă o valoare minimă} few {# run-uri din acest interval nu au putut fi evaluate ca preț, deci cifrele de mai jos reprezintă o valoare minimă} other {# de run-uri din acest interval nu au putut fi evaluate ca preț, deci cifrele de mai jos reprezintă o valoare minimă}}",
+      "someRunsCouldNotBePriced": "{count, plural, =1 {1 run din acest interval nu a putut fi evaluat ca preț, deci sumele reale pot fi mai mari decât cele de mai jos} few {# run-uri din acest interval nu au putut fi evaluate ca preț, deci sumele reale pot fi mai mari decât cele de mai jos} other {# de run-uri din acest interval nu au putut fi evaluate ca preț, deci sumele reale pot fi mai mari decât cele de mai jos}}",
       "specialistHasNoAgent": "Definit în interiorul agentului părinte și nu publicat separat, deci nu există o pagină de agent de deschis.",
       "spend": "Cheltuieli",
       "spendCouldNotBeRead": "Cheltuielile nu au putut fi citite",
@@ -9896,7 +9899,7 @@
       "surfaceDiscord": "Discord",
       "surfaceMatrix": "Matrix",
       "surfaceGoogleChat": "Google Chat",
-      "surfaceFollowUps": "Urmăriri",
+      "surfaceFollowUps": "Pași următori",
       "surfaceSchedule": "Programare",
       "surfaceWorkflow": "Workflow",
       "surfaceSlack": "Slack",
@@ -9920,7 +9923,7 @@
       "turnSystem": "Sistem",
       "turnUser": "Tu",
       "turnsInRun": "{count, plural, =1 {1 tură} few {# ture} other {# de ture}}",
-      "unpricedRuns": "{count, plural, =1 {1 run din acest rând nu a putut fi evaluat ca preț} few {# run-uri din acest rând nu au putut fi evaluate ca preț} other {# de run-uri din acest rând nu au putut fi evaluate ca preț}} - costul este o valoare minimă.",
+      "unpricedRuns": "{count, plural, =1 {1 run inclus în această sumă nu are un preț cunoscut} few {# run-uri incluse în această sumă nu au un preț cunoscut} other {# de run-uri incluse în această sumă nu au un preț cunoscut}}, deci suma reală poate fi mai mare.",
       "version": "versiune",
       "versionFilter": "Versiune",
       "versionStripCouldNot": "Rezumatul pe versiuni nu a putut fi citit",
@@ -10114,7 +10117,8 @@
       "changeBudget": "Schimbă bugetul",
       "setBudget": "Stabilește un buget",
       "averageRun": "{amount} pe run, în medie",
-      "undoAnswer": "Anulează"
+      "undoAnswer": "Anulează",
+      "runNeedsPermission": "Pentru a citi un run este necesară permisiunea runs:view, pe care acest cont nu o are. Adresează-te unui administrator al acestei organizații."
     },
     "sandboxes": {
       "noAccess": "Fără acces la conexiunile de sandbox",
@@ -20126,7 +20130,7 @@
     "regroupStarted": "Gruparea a început. Subiectele noi apar într-un minut sau două.",
     "checkAnswers": "{count, plural, =1 {Verifică 1 răspuns} few {Verifică # răspunsuri} other {Verifică # de răspunsuri}}",
     "checkAnswersHint": "Un model citește răspunsurile recente și comentariile de la evaluările negative pentru întrebările la care această bază de cunoștințe nu a putut răspunde.",
-    "checkStarted": "Se verifică răspunsurile. Subiectele noi apar la finalizare. Run-urile sale se găsesc în Activitate, inclusiv evaluările.",
+    "checkStarted": "Se verifică răspunsurile. Subiectele noi apar la finalizare. Run-urile sale sunt în Activitate. Pentru a le găsi, alege sursa „Agenți de sistem”.",
     "ungrouped": "{count, plural, =1 {1 întrebare așteaptă} few {# întrebări așteaptă} other {# de întrebări așteaptă}} să fie grupate. Gruparea rulează la fiecare 15 minute.",
     "questionCount": "{count, plural, =1 {Întrebat o dată} few {Întrebat de # ori} other {Întrebat de # de ori}}",
     "lastAsked": "Întrebat ultima dată {ago}",
@@ -32614,8 +32618,8 @@
       "hideModels": "Ascunde Modele",
       "hideFirstTask": "Ascunde Prima sarcină",
       "defaultModel": "Model de chat implicit",
-      "defaultModelHint": "Folosit pentru modelul de pornire AgenticOS atunci când nu are un model publicat.",
-      "useAgentModel": "Folosește modelul de pornire",
+      "defaultModelHint": "Folosit pentru agentul de pornire AgenticOS atunci când acesta nu are un model publicat.",
+      "useAgentModel": "Folosește modelul agentului de pornire",
       "startAgent": "Deschide chat cu",
       "startAgentHint": "Membrii deschid acest agent dacă au acces la el.",
       "chooseInChat": "Alege în chat",

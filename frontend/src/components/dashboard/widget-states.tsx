@@ -12,6 +12,7 @@ import { EMPTY_CARDS, type CardShape } from "@/lib/dashboard/next-steps";
 import type { Period } from "@/lib/dashboard/period";
 import type { WidgetId } from "@/lib/dashboard/registry";
 import { cn } from "@/lib/utils";
+import { useOrgStore } from "@/stores/org-store";
 import { useCardContext } from "./card-context";
 import { WidgetOutline } from "./widget-outline";
 
@@ -41,9 +42,11 @@ export function WidgetSkeleton({
 export function useNextStep(widget: WidgetId): { label: string; href: string } | null {
   const t = useTranslations("dashboard.widgets");
   const { can } = usePermissions();
+  const orgId = useOrgStore((state) => state.activeOrgId);
   const action = EMPTY_CARDS[widget].action;
   if (!action || (action.permission && !can(action.permission))) return null;
-  return { label: t(`${widget}.empty.action`), href: action.href };
+  const href = typeof action.href === "string" ? action.href : orgId && action.href(orgId);
+  return href ? { label: t(`${widget}.empty.action`), href } : null;
 }
 
 /**

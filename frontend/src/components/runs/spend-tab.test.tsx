@@ -236,7 +236,11 @@ describe("the unpriced-runs caveat over the whole window", () => {
 
     render(<SpendTab period={PERIOD} />, { wrapper });
 
-    expect(await screen.findByText(/3 runs in this window could not be priced/)).toBeVisible();
+    expect(
+      await screen.findByText(
+        /3 runs in this window could not be priced, so the real amounts may be higher/,
+      ),
+    ).toBeVisible();
   });
 
   it("says nothing when every run in the window was priced", async () => {
@@ -330,7 +334,7 @@ describe("the agent facet, which is the tab's opening view", () => {
 
     await screen.findAllByText("Billing clerk");
     expect(row("Billing clerk")).toBeVisible();
-    expect(screen.getByTitle(/3 runs in this row could not be priced/)).toBeVisible();
+    expect(screen.getByTitle(/3 runs behind this amount could not be priced/)).toBeVisible();
   });
 
   it("says nothing about pricing when every run was priced", async () => {

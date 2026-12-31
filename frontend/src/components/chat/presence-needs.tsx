@@ -9,7 +9,12 @@ import { Button, Input } from "@/components/ui";
 import { useActionPhrase } from "@/hooks/use-approval-action";
 import { useAnswerParkedRun } from "@/hooks/use-agent-presence";
 import { useDecideApproval } from "@/hooks/use-runs";
-import type { PresenceParkedCall, PresenceQuestion, PresenceRun } from "@/lib/agent-presence-api";
+import {
+  callToDecide,
+  type PresenceParkedCall,
+  type PresenceQuestion,
+  type PresenceRun,
+} from "@/lib/agent-presence-api";
 import { getErrorMessage } from "@/lib/api-error";
 
 /**
@@ -29,8 +34,8 @@ export function PresenceNeeds({
   onOpen: () => void;
 }) {
   const t = useTranslations("chat.presence");
-  const call = run.approvals[0];
-  if (run.waiting_for === "approval" && call?.may_decide) {
+  const call = callToDecide(run);
+  if (run.waiting_for === "approval" && call) {
     return <ApprovalNeed call={call} more={run.approvals.length - 1} />;
   }
   const asked = run.questions[0];

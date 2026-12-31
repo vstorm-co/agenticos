@@ -101,7 +101,7 @@ export function ConversationEvidence({
             number,
             source: (chunks: ReactNode) =>
               conversation ? (
-                <Link href={`/chat/${conversation}`} className="underline">
+                <Link href={`/chat?id=${conversation}`} className="underline">
                   {chunks}
                 </Link>
               ) : (
@@ -164,7 +164,7 @@ export function RationaleText({
       <Link
         key={match.index}
         className="underline underline-offset-2"
-        href={conversation ? `/chat/${conversation}` : `${ROUTES.RUNS}?run=${item.run_id}`}
+        href={conversation ? `/chat?id=${conversation}` : `${ROUTES.RUNS}?run=${item.run_id}`}
       >
         {t(kind === "test_question" ? "testQuestion" : "conversation", { number })}
       </Link>,

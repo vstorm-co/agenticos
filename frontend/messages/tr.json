@@ -4757,7 +4757,7 @@
         "draft": "Taslak",
         "published": "Yayımlanan"
       },
-      "voiceUnreportedTokenUsage": "Bu sağlayıcı token ücretlerini bildirmez. Harcama bütçesi olan aramalar başlatılamaz; kaydedilen ses maliyeti bir alt sınırdır.",
+      "voiceUnreportedTokenUsage": "Bu sağlayıcı token ücretlerini bildirmez. Harcama bütçesi olan aramalar başlatılamaz. Yalnızca ses maliyeti kaydedilir; bu nedenle gerçek maliyet daha yüksek olabilir.",
       "agentAposSBehaviour": "Agentın davranış talimatları kodda değil, burada bulunur. Ne yapması, neyi reddetmesi ve nasıl kaynak göstermesi gerektiğini açıkça belirtin. Markdown kullanın; model yapıyı okur. Uzun bir promptun izlenebilmesi için başlıklar ve listeler önemlidir; önizleme de bu yapıyı görüntüleyebilmenizi sağlar.",
       "agentAposSOwn": "Bu agent’ın aylık harcama sınırı. Kuruluşun sınırı da ayrıca geçerlidir.",
       "agentCannotBePublished": "Bu agent henüz yayımlanamaz",
@@ -6399,7 +6399,7 @@
       "milliseconds": "{ms} ms",
       "model": "Model",
       "modelFilter": "Model",
-      "modelRunHadNo": "Bu runın bir modelinin fiyatı belirtilmemiş; bu nedenle gösterilen tutar alt sınırdır.",
+      "modelRunHadNo": "Bu runın bir modelinin fiyatı belirtilmemiş; bu nedenle gerçek maliyet daha yüksek olabilir.",
       "toolArgsRepaired": "{count, plural, =1 {Yeniden denemek yerine bozuk argümanlı 1 araç çağrısı düzeltildi} other {Yeniden denemek yerine bozuk argümanlı # araç çağrısı düzeltildi}}",
       "cacheSplit": "Girdinin {read, number} kadarı provider önbelleğinden okundu, {write, number} kadarı önbelleğe yazıldı; bunlar ayrı fiyatlandırılır.",
       "modelSettings": "Model ayarları",
@@ -6484,7 +6484,7 @@
       "settingPair": "{key} {value}",
       "showEveryAgent": "Tüm agentları göster",
       "showingTheNewestOf": "{shown, plural, =1 {Bu aralıkta kararı verilen toplam {total} kayıttan en yenisi gösteriliyor} other {Bu aralıkta kararı verilen toplam {total} kayıttan en yeni # tanesi gösteriliyor}}. Tüm kayıt için CSV’yi dışa aktarın.",
-      "someRunsCouldNotBePriced": "{count, plural, =1 {Bu aralıktaki 1 run fiyatlandırılamadı; bu nedenle aşağıdaki değerler alt sınırdır} other {Bu aralıktaki # run fiyatlandırılamadı; bu nedenle aşağıdaki değerler alt sınırdır}}",
+      "someRunsCouldNotBePriced": "{count, plural, =1 {Bu aralıktaki 1 run fiyatlandırılamadı; bu nedenle gerçek tutarlar aşağıdakilerden yüksek olabilir} other {Bu aralıktaki # run fiyatlandırılamadı; bu nedenle gerçek tutarlar aşağıdakilerden yüksek olabilir}}",
       "specialistHasNoAgent": "Kendi başına yayımlanmak yerine başka bir agentın içinde tanımlanmıştır; bu nedenle açılacak ayrı bir agent sayfası yoktur.",
       "spend": "Harcama",
       "spendCouldNotBeRead": "Harcama okunamadı",
@@ -6515,7 +6515,7 @@
       "surfaceTrigger": "Tetikleyici",
       "surfaceWeb": "Web",
       "systemPrompt": "Sistem promptu",
-      "theCostIsAFloor": "Bu runlardaki modellerden birinin fiyatı belirtilmemiş; bu nedenle agentın maliyeti en az bu kadardır.",
+      "theCostIsAFloor": "Bu runlardaki modellerden birinin fiyatı belirtilmemiş; bu nedenle bu agentın gerçek maliyeti daha yüksek olabilir.",
       "theMoneyWasStill": "Para yine de harcandı. Başarısız olan sayaç değil, rapordur.",
       "theRunNamedIn": "Bu bağlantıda belirtilen run bu kuruluşta yok veya silinmiş.",
       "theseRunsHappenedThe": "Runlar yine de gerçekleşti. Başarısız olan kayıt değil, listedir.",
@@ -6532,7 +6532,7 @@
       "turnSystem": "Sistem",
       "turnUser": "Siz",
       "turnsInRun": "{count, plural, =1 {1 tur} other {# tur}}",
-      "unpricedRuns": "Bu satırdaki {count, plural, =1 {1 run} other {# run}} fiyatlandırılamadı; maliyet en az belirtilen kadardır.",
+      "unpricedRuns": "Bu tutardaki {count, plural, =1 {1 run} other {# run}} fiyatlandırılamadı; gerçek tutar daha yüksek olabilir.",
       "version": "sürüm",
       "versionFilter": "Sürüm",
       "versionStripCouldNot": "Sürüme göre özet okunamadı",
@@ -6673,7 +6673,8 @@
         "body": "Mesaj"
       },
       "undoAnswer": "Geri al",
-      "sourceFilter": "Kaynak"
+      "sourceFilter": "Kaynak",
+      "runNeedsPermission": "Bir run’ı görüntülemek için bu hesapta bulunmayan runs:view izni gerekir. Kuruluş yöneticisinden yardım isteyin."
     },
     "adminSettingsLayout": {
       "title": "Dağıtım ayarları",
@@ -10154,7 +10155,7 @@
         "empty": {
           "title": "Aktiviteniz ilk chat ile başlar"
         },
-        "pending": "Runlarınızdan {count} tanesi birinin kararını bekliyor",
+        "pending": "{count, plural, other {Runlarınızdan # tanesi}} birinin kararını bekliyor",
         "title": "Etkinliğiniz",
         "unit": "run"
       },
@@ -12762,7 +12763,7 @@
     "thoughtAboutIt": "Üzerinde düşündü",
     "title": "Chat",
     "tokensDetail": "{input, number} input · {output, number} output token",
-    "tokensDetailPartial": "{input, number} input · {output, number} output token - alt sınırdır; bu run'daki bazı modellerin fiyatı bilinmiyor",
+    "tokensDetailPartial": "{input, number} input · {output, number} output token. Gerçek maliyet daha yüksek olabilir: bu run'daki bazı modellerin fiyatı bilinmiyor",
     "tokensWithCache": "{detail} - input'un {read, number} kadarı cache'ten okundu, {write, number} kadarı cache'e yazıldı",
     "toolApprovalRequired": "Tool onayı gerekiyor",
     "draftProposalTitle": "Yeni Agent taslağı",
@@ -13116,7 +13117,8 @@
         "chart": "Grafik",
         "table": "Tablo",
         "figure": "Tek sayı"
-      }
+      },
+      "approveUploadFile": "{file} dosyasını {destination} adresine gönder"
     },
     "turnWasStopped": "durduruldu",
     "unfavourite": "Favorilerden çıkar",
@@ -13141,7 +13143,7 @@
       "threadTotal": "{cost}",
       "threadTotalDetail": "Bu konuşma boyunca ücretlendirilen {input, number} input · {output, number} output",
       "threadTotalPartial": "≥ {cost}",
-      "threadTotalPartialDetail": "Bu konuşma boyunca ücretlendirilen {input, number} input · {output, number} output - alt sınırdır; bazı modellerin fiyatı yok",
+      "threadTotalPartialDetail": "Bu konuşma boyunca ücretlendirilen {input, number} input · {output, number} output. Gerçek maliyet daha yüksek olabilir: bazı modellerin fiyatı yok",
       "unmeasured": "kullanımda - bu host bir değer bildirmedi",
       "workspace": "Workspace",
       "workspaceUsed": "Kullanılan workspace",
@@ -13179,7 +13181,8 @@
       "formerMember": "Eski bir üye",
       "empty": "Bu mesajda metin yok",
       "you": "Siz",
-      "agent": "Agent"
+      "agent": "Agent",
+      "someone": "Bu sohbetten biri"
     },
     "browserHeading": "Browser",
     "browserClose": "Browser panelini kapat",
@@ -13223,7 +13226,7 @@
       "today": "Bugün",
       "yesterday": "Dün"
     },
-    "exactCostPartial": "{cost} - alt sınırdır; bu turdaki bazı modellerin fiyatı yok",
+    "exactCostPartial": "{cost} - gerçek maliyet daha yüksek olabilir: bu turdaki bazı modellerin fiyatı yok",
     "sendNow": "Şimdi gönder",
     "sendNowHint": "Yanıt sonrasını beklemek yerine şu anda çalışan göreve gönder",
     "sendNowNotWithFiles": "Dosya içeren mesaj için yanıt beklenir",
@@ -13904,7 +13907,8 @@
       "watch": "Ekranı izle",
       "draft": "Taslak",
       "ready": "Hazır",
-      "lastActive": "Etkin: {when}"
+      "lastActive": "Etkin: {when}",
+      "waitingOthers": "Başka biri onaylamalı"
     },
     "moderation": {
       "report": "Bildir",

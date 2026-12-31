@@ -44,6 +44,7 @@ from app.schemas.agent_presence import (
 from app.services import live_browse
 from app.services.access import AGENT, resolve_access, visible_resource_ids
 from app.services.agent_runner import AgentRunnerService
+from app.services.approval_policy import may_decide
 from app.services.authz import PrincipalService
 
 ACTIVE = (
@@ -296,6 +297,12 @@ class AgentPresenceService:
             ],
             length=_HEAD_READ,
         )
+        on_reader = await self._waiting_on_reader(
+            ctx, [run for run in shown.values() if run.agent_id in visible]
+        )
+
+        def demand(run: PresenceRun) -> tuple[int, bool]:
+            return _rank(run.state), run.state == "waiting" and run.run_id not in on_reader
 
         items: list[AgentPresence] = []
         for agent_id in candidates:
@@ -305,7 +312,7 @@ class AgentPresenceService:
             ordered = _one_per_chat(
                 sorted(
                     runs.get(agent_id, []),
-                    key=lambda run: (_rank(run.state), -run.started_at.timestamp()),
+                    key=lambda run: (demand(run), -run.started_at.timestamp()),
                 )
             )[:RUNS_PER_AGENT]
             ordered = [await self._settled(ctx, run, shown[run.run_id], heads) for run in ordered]
@@ -326,10 +333,34 @@ class AgentPresenceService:
                 )
             )
         position = {agent_id: index for index, agent_id in enumerate(candidates)}
-        # The state decides first; among equals, the newest run (rows were newest
+        # The first run decides first; among equals, the newest run (rows were newest
         # first), then pin order, then recency - which `candidates` already is.
-        items.sort(key=lambda item: (_rank(item.state), position[item.agent_id]))
+        idle = (_rank("idle"), False)
+        items.sort(
+            key=lambda item: (
+                demand(item.runs[0]) if item.runs else idle,
+                position[item.agent_id],
+            )
+        )
         return AgentPresenceList(items=items, total=len(items))
+
+    async def _waiting_on_reader(self, ctx: AuthContext, runs: list[AgentRun]) -> set[UUID]:
+        """Those of `runs` that wait for this person: a question, or a call they may decide."""
+        asked = {run.id for run in runs if run.status == RunStatus.AWAITING_ANSWER.value}
+        parked = {run.id: run for run in runs if run.status == RunStatus.AWAITING_APPROVAL.value}
+        kinds = await agent_presence_repo.pending_call_kinds(
+            self.db, organization_id=ctx.organization_id, run_ids=parked
+        )
+        return asked | {
+            kind.run_id
+            for kind in kinds
+            if may_decide(
+                ctx,
+                always_asks=kind.always_asks,
+                platform_call=kind.platform_call,
+                person_id=parked[kind.run_id].user_id,
+            )
+        }
 
     async def _settled(
         self, ctx: AuthContext, run: PresenceRun, row: AgentRun, heads: dict[UUID, str]

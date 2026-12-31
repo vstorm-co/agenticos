@@ -4,6 +4,7 @@ import { markdownAsText } from "@/lib/markdown-text";
 import { CornerUpLeft, X } from "lucide-react";
 import { useTranslations } from "next-intl";
 
+import { accountName, namedAccount } from "@/lib/channel-account";
 import { jumpToMessage } from "@/lib/jump-to-message";
 import { cn } from "@/lib/utils";
 import { useAuthStore } from "@/stores";
@@ -21,14 +22,17 @@ export function replyExcerpt(text: string): string {
   return flat.length <= EXCERPT_CHARS ? flat : `${flat.slice(0, EXCERPT_CHARS)}…`;
 }
 
-/** Who wrote the quoted message: the reader, a teammate, or an agent by its name. */
+/** Who wrote the quoted message: the reader, a teammate, a chat account, or an agent by its name. */
 function useQuotedAuthor(reply: MessageReply, agents: readonly NamedAgent[]) {
   const me = useAuthStore((state) => state.user?.id);
   const t = useTranslations("chat.reply");
+  const tActivity = useTranslations("pages.runs");
   if (reply.role === "assistant") {
     const agent = agents.find((one) => one.id === reply.agentId);
     return { mine: false, name: agent?.name ?? reply.agentName ?? t("theAgent") };
   }
+  const account = accountName(namedAccount(reply, me), tActivity);
+  if (account !== null) return { mine: false, name: account };
   const sender = reply.sender;
   if (sender === undefined || sender.user_id === me) return { mine: true, name: "" };
   return { mine: false, name: sender.name };

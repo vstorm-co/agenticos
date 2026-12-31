@@ -34,7 +34,7 @@ A step shown before you choose or join an organization is not recorded as member
 
 Inbox keeps the same list frame, row spacing, source marks, title/detail typography and responsive action alignment across All, Urgent, Routine results, Suggestions and Done. Done retains its decision badge and Bring back action for dismissed items, with source and time visible on phones too. Approval forms keep the same outer inset while retaining their required fields and permission checks.
 
-The chat workspace opens at 55% of the chat width on desktop. Drag the divider to adjust it from 35% to 65%. The tabs on the right switch between Apps, Visuals, Browser, Desktop and Files. Each panel has its own title, status and tools. Switching tabs preserves the panel width and your choice to show or hide the conversation list. On phones the panel fills the screen, with tabs along the bottom. Tap **Chat** to return to the conversation.
+The chat workspace opens at 55% of the chat width on desktop. Drag the divider to adjust it from 35% to 65%. Its first page lists what the chat has and keeps one width; an app, a drawing, the browser or the computer opens from it at the width you chose. On phones the panel fills the screen.
 
 Sources remains a separate compact panel, and following a citation scrolls only its list while preserving the transcript position. Scrolled more than half a screen up from the newest message, a round arrow above the composer goes back to it and follows the conversation again.
 
@@ -46,7 +46,9 @@ The /chat conversation list starts open, with its fold control, New chat and sea
 
 /chat also starts the application navigation as icons, at any window width, leaving the width to the conversation. Widening it there is remembered for the chat alone; other pages keep their own setting.
 
-The panel button is available after the first message and opens or closes one panel beside the chat. It starts with who answers, the model and the cost; under that are the browser, the computer, visuals, apps, sources and files the chat has. In a room it starts with tasks, decisions, pinned messages and messages to send. Opening one replaces the list, and the arrow in its header leads back. The panel never opens because an answer finished; it does when the agent starts to use a browser, a computer or an app. Clicking a Computer use screenshot opens the computer.
+The panel button is available after the first message and opens or closes one panel beside the chat. It starts with who answers, the model and the cost; under that are the browser, the computer, visuals, apps, sources and files the chat has, each only once there is something in it. Clicking an agent's face or name above its answer opens the panel about that agent.
+
+In a room it starts with tasks, decisions, pinned messages and messages to send. Opening one replaces the list, and the arrow in its header leads back. The panel never opens because an answer finished; it does when the agent starts to use a browser, a computer or an app. Clicking a Computer use screenshot opens the computer.
 
 Select an App card in chat to open its preview. Select it again to close
 the panel. The card appears when the agent starts writing and keeps the
@@ -403,7 +405,7 @@ Pin a card to add a sidebar shortcut. Pins and recent choices are specific to
 your account, organization and browser. The agent picker in chat puts pinned
 and recent agents first and searches names, descriptions and departments.
 
-The chat sidebar's **Agents** section lists the agents working for you: the ones you pinned, the five you used most recently in the last two weeks, the five you made and edited in that time (drafts too), and any agent with a run on your behalf. The most demanding comes first: waiting on you, then stopped, then working, then thinking, then an answer you have not opened, then idle. Only your own runs count: chats you started, routines you created and work an agent delegated for you. Another person's run of a shared agent shows on the agent's own page, not here.
+The chat sidebar's **Agents** section lists the agents working for you: the ones you pinned, the five you used most recently in the last two weeks, the five you made and edited in that time (drafts too), and any agent with a run on your behalf. The most demanding comes first: waiting on you, then waiting on somebody else, then stopped, then working, then thinking, then an answer you have not opened, then idle. Only your own runs count: chats you started, routines you created and work an agent delegated for you. Another person's run of a shared agent shows on the agent's own page, not here.
 
 It lists every agent at work, waiting, stopped or with an answer ready, every pinned agent, and the first three otherwise; the rest wait behind **N more agents**. The section shows while **Group chats by project** is on; a plain list of chats leaves it out. To move it below the chats, hide it or show it over a plain list, open **Filter and sort → Layout**. That tab also hides **Shared with you** and turns off the headings by day. Its heading folds it away like the chat groups below, and the choice is remembered with theirs.
 
@@ -934,9 +936,10 @@ If an assistant reply cannot be saved, the chat tells you to copy any text you n
 it sits in a queue above the composer and goes out when the run ends. Drag a
 queued message, or use its arrows, to change the order. **Send now** puts it into
 the running task instead - the agent reads it at its next step and adjusts course
-without starting over, and it appears in the conversation where it landed. A
-message carrying files always waits for the answer. Slack, Telegram and
-Mattermost keep their own behaviour, described in [Channels](channels.md).
+without starting over, and it appears in the conversation where it landed, under
+the name of the person who sent it. A message carrying files always waits for the
+answer. Slack, Telegram and Mattermost keep their own behaviour, described in
+[Channels](channels.md).
 
 **Leaving while it answers.** You do not have to wait for it. Close the tab, quit
 the app or open another conversation, and the agent finishes the answer on its
@@ -1468,11 +1471,11 @@ A room you come back to opens where you left off: a **New** line stands over the
 
 A message's actions include what the room should not lose. **Pin in the room** keeps a message, with its files and links, at hand. **Keep as a decision** asks for one sentence saying what was agreed and records who kept it and when. **Make a task** gives the message to a person in the room or to an agent, and the message shows who has it and where it stands. A task or a decision does not need a message first: **New task** and **New decision** in the panel post what you write as a message and keep it.
 
-All of it is in the panel beside the messages, where **Tasks**, **Decisions**, **Pinned**, **To send** and the room's **Files** each have a tab. The panel button at the end of the room's header opens and closes the panel and counts what is kept; on a phone, open it from the room's menu or the line under its name. Every entry leads back to its message, and every file says who shared it and when.
+All of it is in the panel beside the messages, where **Tasks**, **Decisions**, **Pinned**, **To send** and the room's **Files** stand under one another. The panel button at the end of the room's header opens and closes the panel and counts what is kept; on a phone, open it from the room's menu or the line under its name. Every entry leads back to its message, and every file says who shared it and when.
 
 A task given to an agent starts at once, with your access and budget. Its result comes to you to review. The room sees the status, not the result, until you share it. The room's tasks are also a board in [Tables](virtual-tables.md), which only the room's members see.
 
-The **Tasks** tab lists them by status, one status below another. Drag a task to another status, or change its status from its menu. Once the room has a task, **Open the task board** takes you to the table and creates it if there is none, which needs permission to create tables. Anybody in the room can pin, decide and change a task's status.
+**Tasks** lists them by status, one status below another. Drag a task to another status, or change its status from its menu. Once the room has a task, **Open the task board** takes you to the table and creates it if there is none, which needs permission to create tables. Anybody in the room can pin, decide and change a task's status.
 
 - **Start a poll**, behind **+** in the message box, asks the room to vote. Choose up to ten answers, and whether people may choose several. Everybody sees who chose what, and can change their vote until the poll ends. Whoever asked it, or an owner of the room, ends it. An agent asked in the room can put a poll under its answer. A vote never approves an action.
 - **Send later** appears there once you have written something. The message goes out in your name at the time you choose. Only you see that it waits, and you can remove it until then. If you have left the room or it is archived by then, the message is not sent and the list says why. A message with files, or one that names an agent, cannot wait; for an agent, use a [routine](triggers.md).
@@ -1539,9 +1542,9 @@ and Apps visible by default; Projects follow. Event sources is also linked from
 routine and workflow source pickers. Explicit organization-role and personal
 navigation choices still apply.
 
-**Knowledge** opens by default and holds Knowledge bases, Tables, Skills, Context
+**Knowledge** starts collapsed and holds Knowledge bases, Tables, Skills, Context
 and Documents. Its manually chosen open or closed state is remembered.
-**Monitoring** groups Activity and Background work and starts collapsed.
+**Monitoring** groups Activity and Background work and starts collapsed too.
 
 **Connections** (MCP servers, Channels, Remote agents, Vault, Sandboxes) and
 **Organization** (Organizations, Groups) remain collapsible and remember your

@@ -64,6 +64,7 @@ pytestmark = pytest.mark.anyio
                 "region": None,
                 "params": {"temperature": 0.2},
                 "fallback_profile_ids": [],
+                "member_assertion": None,
             },
             ModelContent,
         ),
@@ -442,6 +443,7 @@ async def test_nonfinite_stored_configuration_is_refused_without_exposing_values
             "region": None,
             "params": {"temperature": float("nan")},
             "fallback_profile_ids": [],
+            "member_assertion": None,
         }
     else:
         method = (
@@ -601,3 +603,89 @@ async def test_workflow_without_a_draft_exports_metadata_without_a_graph(
     assert isinstance(source.content, WorkflowContent)
     assert source.content.graph is None
     assert source.content.omitted == ()
+
+
+@pytest.mark.security
+async def test_a_member_assertion_is_exported_with_its_key_as_a_vault_reference(
+    mock_db_session: AsyncMock, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from app.schemas.model_profile import MemberAssertion
+    from app.services.portability.contracts import references_for
+
+    identity, provider_key, signing_key = uuid4(), uuid4(), uuid4()
+    stored = MemberAssertion(
+        secret_id=signing_key,
+        audience="gateway.example",
+        include_email=True,
+        when_no_member="agent_owner",
+    ).model_dump(mode="json")
+    row = SimpleNamespace(
+        id=identity,
+        label="Gateway",
+        provider="openai_compatible",
+        model="team-model",
+        secret_id=provider_key,
+        base_url="https://gateway.example/v1",
+        api="chat",
+        region=None,
+        params={},
+        fallback_profile_ids=[],
+        member_assertion=stored,
+    )
+    monkeypatch.setattr(
+        "app.services.portability.sources.ModelProfileService.profile_for_organization",
+        AsyncMock(return_value=row),
+    )
+    result = await BundleSources(mock_db_session).read(
+        AuthContext(user_id=uuid4(), organization_id=uuid4(), role="owner"),
+        BundleResource(
+            key=f"model_profile/{identity}",
+            kind=BundleResourceKind.MODEL_PROFILE,
+            source_id=identity,
+            name="Source",
+        ),
+    )
+    assert result.copyable
+    assert result.definition is not None
+    assert result.definition["member_assertion"] == stored
+    assert stored["include_email"] is True, "the fixture must carry a non-default choice"
+    assert result.content is not None
+    assert {ref.path: ref.target for ref, _ in references_for(result.content)} == {
+        ("secret_id",): f"secret/{provider_key}",
+        ("member_assertion", "secret_id"): f"secret/{signing_key}",
+    }
+
+
+async def test_a_profile_without_a_member_assertion_exports_no_assertion_field(
+    mock_db_session: AsyncMock, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A bundle from a profile without one reads as it did before assertions travelled."""
+    identity = uuid4()
+    row = SimpleNamespace(
+        id=identity,
+        label="Gateway",
+        provider="openai_compatible",
+        model="team-model",
+        secret_id=None,
+        base_url="https://gateway.example/v1",
+        api="chat",
+        region=None,
+        params={},
+        fallback_profile_ids=[],
+        member_assertion=None,
+    )
+    monkeypatch.setattr(
+        "app.services.portability.sources.ModelProfileService.profile_for_organization",
+        AsyncMock(return_value=row),
+    )
+    result = await BundleSources(mock_db_session).read(
+        AuthContext(user_id=uuid4(), organization_id=uuid4(), role="owner"),
+        BundleResource(
+            key=f"model_profile/{identity}",
+            kind=BundleResourceKind.MODEL_PROFILE,
+            source_id=identity,
+            name="Source",
+        ),
+    )
+    assert result.definition is not None
+    assert "member_assertion" not in result.definition

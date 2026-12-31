@@ -392,7 +392,11 @@ it("keeps the groups an older version stored as open", async () => {
   window.localStorage.setItem(
     "agenticos.sidebar",
     JSON.stringify({
-      state: { isCollapsed: true, openGroups: ["connections", "organization"] },
+      state: {
+        isCollapsed: true,
+        openGroups: ["connections", "organization"],
+        closedGroups: ["knowledge"],
+      },
       version: 0,
     }),
   );

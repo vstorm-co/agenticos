@@ -267,7 +267,7 @@ function TopicCard({ items }: { items: ImprovementEvidenceItem[] }) {
           <Grades items={items} />
           <WhyCause items={items} />
           {conversation && (
-            <Link className="underline underline-offset-4" href={`/chat/${conversation}`}>
+            <Link className="underline underline-offset-4" href={`/chat?id=${conversation}`}>
               {t("openConversation")}
             </Link>
           )}
@@ -283,7 +283,7 @@ function TopicCard({ items }: { items: ImprovementEvidenceItem[] }) {
                     {other.conversation_id && (
                       <Link
                         className="underline underline-offset-4"
-                        href={`/chat/${other.conversation_id}`}
+                        href={`/chat?id=${other.conversation_id}`}
                       >
                         {t("openConversation")}
                       </Link>

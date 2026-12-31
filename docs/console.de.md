@@ -1,5 +1,5 @@
 ---
-source_sha: "a94b72011198"
+source_sha: "da798f47a8ae"
 ---
 
 **Modelle aktualisieren** (Refresh models) im Anbieterkatalog lädt die Liste erneut und behält Suche und Auswahl bei. Bei gespeicherten Organisationsmodellen werden stattdessen die gespeicherten Profile neu geladen. Aktualisieren speichert kein Modell und startet keinen Agenten. Endpoint, Vault-Schlüssel, API-Typ und Region erscheinen entsprechend den Fähigkeiten des Anbieters; persönliche Abonnements verwenden die Einstellungen ihres verbundenen Kontos.
@@ -40,7 +40,7 @@ Ein Schritt vor der Auswahl einer Organisation oder dem Beitritt wird nicht als 
 
 Der Posteingang verwendet in Alle, Dringend, Routinen-Ergebnisse, Vorschläge und Erledigt denselben Listenrahmen, Zeilenabstand, dieselben Quellenmarkierungen, Titel- und Beschreibungsschriften sowie dieselbe responsive Anordnung der Aktionen. Erledigte Einträge behalten ihren Entscheidungsstatus und die Wiederherstellung abgelehnter Einträge; Quelle und Zeit bleiben auch auf dem Telefon sichtbar. Freigabeformulare verwenden denselben äußeren Abstand und behalten ihre Pflichtfelder und Berechtigungsprüfungen.
 
-Auf dem Computer nimmt der Arbeitsbereich zunächst 55% der Chatbreite ein. Ziehen Sie die Trennlinie, um die Breite zwischen 35% und 65% einzustellen. Über die Tabs rechts wechseln Sie zwischen Apps, Visualisierungen, Browser, Desktop und Dateien. Jedes Panel hat einen eigenen Titel, Status und Werkzeuge. Beim Tabwechsel bleiben die Breite und die Sichtbarkeit der Gesprächsliste erhalten. Auf dem Smartphone füllt das Panel den Bildschirm aus. Die Tabs befinden sich unten. Tippen Sie auf **Chat**, um zum Gespräch zurückzukehren.
+Auf dem Computer nimmt der Arbeitsbereich zunächst 55% der Chatbreite ein. Ziehen Sie die Trennlinie, um die Breite zwischen 35% und 65% einzustellen. Die erste Seite listet auf, was der Chat enthält, und behält eine feste Breite; eine App, eine Zeichnung, der Browser oder der Computer öffnet sich daraus in der von Ihnen gewählten Breite. Auf dem Smartphone füllt das Panel den Bildschirm aus.
 
 Quellen bleibt ein separates kompaktes Panel. Ein Zitat scrollt nur dessen Liste und erhält die Position des Gesprächsverlaufs. Wer mehr als einen halben Bildschirm über die neueste Nachricht hinaus nach oben scrollt, bekommt über dem Eingabefeld einen runden Pfeil, der zu ihr zurückführt und dem Gespräch wieder folgt.
 
@@ -52,7 +52,9 @@ Die Gesprächsliste in /chat startet aufgeklappt, oben mit Einklappsteuerung, ne
 
 /chat startet auch die Anwendungsnavigation als Symbole, bei jeder Fensterbreite, und überlässt die Breite dem Gespräch. Wird sie dort aufgeklappt, gilt das nur für den Chat; andere Seiten behalten ihre eigene Einstellung.
 
-Die Panel-Schaltfläche ist ab der ersten Nachricht verfügbar und öffnet oder schließt ein einziges Panel neben dem Chat. Oben stehen, wer antwortet, das Modell und die Kosten; darunter Browser, Computer, Visualisierungen, Apps, Quellen und Dateien des Chats. In einem Raum beginnt es mit Aufgaben, Entscheidungen, angehefteten und noch zu sendenden Nachrichten. Ein geöffneter Eintrag ersetzt die Liste, der Pfeil in seiner Kopfzeile führt zurück. Das Panel öffnet sich nicht, weil eine Antwort fertig ist, sondern wenn der Agent einen Browser, einen Computer oder eine App zu verwenden beginnt. Ein Klick auf einen Screenshot von Computer use öffnet den Computer.
+Die Panel-Schaltfläche ist ab der ersten Nachricht verfügbar und öffnet oder schließt ein einziges Panel neben dem Chat. Oben stehen, wer antwortet, das Modell und die Kosten; darunter Browser, Computer, Visualisierungen, Apps, Quellen und Dateien des Chats, jeweils erst, wenn etwas vorhanden ist. Ein Klick auf Gesicht oder Namen eines Agents über seiner Antwort öffnet das Panel zu diesem Agent.
+
+In einem Raum beginnt es mit Aufgaben, Entscheidungen, angehefteten und noch zu sendenden Nachrichten. Ein geöffneter Eintrag ersetzt die Liste, der Pfeil in seiner Kopfzeile führt zurück. Das Panel öffnet sich nicht, weil eine Antwort fertig ist, sondern wenn der Agent einen Browser, einen Computer oder eine App zu verwenden beginnt. Ein Klick auf einen Screenshot von Computer use öffnet den Computer.
 
 Klicken Sie im Chat auf eine App-Karte, um die Vorschau zu öffnen. Ein
 zweiter Klick schließt das Panel. Die Karte erscheint, sobald der Agent
@@ -435,7 +437,7 @@ abgelehnt, statt das Layout zu überschreiben, das Sie behalten wollten.
 
 **Meine Abteilungen** nutzt Ihre aktuellen Gruppenmitgliedschaften. Heften Sie eine Karte an, um eine Verknüpfung in der Seitenleiste zu erhalten. Angeheftete und zuletzt verwendete Einträge gelten für Ihr Konto, Ihre Organisation und Ihren Browser. Die Agentenauswahl im Chat zeigt diese zuerst und durchsucht Namen, Beschreibungen und Abteilungen.
 
-Der Bereich **Agents** in der Chat-Seitenleiste zeigt die Agents, die für Sie arbeiten: die angehefteten, die fünf zuletzt in den letzten zwei Wochen genutzten, die fünf, die Sie in dieser Zeit angelegt und bearbeitet haben (auch Entwürfe), und jeden Agent mit einem Run in Ihrem Auftrag. Wer am meisten braucht, steht oben: wartet auf Sie, dann angehalten, arbeitet, denkt, eine ungeöffnete Antwort, zuletzt untätig. Es zählen nur Ihre eigenen Runs: Chats, die Sie begonnen haben, Routinen, die Sie angelegt haben, und Arbeit, die ein Agent für Sie delegiert hat. Der Run einer anderen Person mit einem geteilten Agent erscheint auf der Seite des Agents, nicht hier.
+Der Bereich **Agents** in der Chat-Seitenleiste zeigt die Agents, die für Sie arbeiten: die angehefteten, die fünf zuletzt in den letzten zwei Wochen genutzten, die fünf, die Sie in dieser Zeit angelegt und bearbeitet haben (auch Entwürfe), und jeden Agent mit einem Run in Ihrem Auftrag. Wer am meisten braucht, steht oben: wartet auf Sie, dann wartet auf jemand anderen, angehalten, arbeitet, denkt, eine ungeöffnete Antwort, zuletzt untätig. Es zählen nur Ihre eigenen Runs: Chats, die Sie begonnen haben, Routinen, die Sie angelegt haben, und Arbeit, die ein Agent für Sie delegiert hat. Der Run einer anderen Person mit einem geteilten Agent erscheint auf der Seite des Agents, nicht hier.
 
 Er zeigt jeden Agenten, der arbeitet, wartet, angehalten hat oder eine fertige Antwort hat, jeden angehefteten und sonst die ersten drei; der Rest wartet hinter **N weitere Agenten**. Der Bereich erscheint, solange **Chats nach Projekt gruppieren** eingeschaltet ist; eine einfache Chatliste lässt ihn weg. Unter **Filtern und sortieren → Layout** verschieben Sie ihn unter die Chats, blenden ihn aus oder zeigen ihn über einer einfachen Liste. Dort blenden Sie auch **Mit Ihnen geteilt** aus und schalten die Überschriften nach Tag ab. Seine Überschrift klappt ihn ein wie die Chatgruppen darunter, und die Wahl wird mit ihnen gespeichert.
 
@@ -1006,8 +1008,9 @@ hinaus, wenn der Run endet. Ziehen Sie eine Nachricht in der Warteschlange oder
 nutzen Sie ihre Pfeile, um die Reihenfolge zu ändern. **Jetzt senden** (Send now) gibt sie
 stattdessen in die laufende Aufgabe - der Agent liest sie beim nächsten Schritt und
 ändert den Kurs, ohne neu anzufangen, und sie erscheint im Gespräch dort, wo sie
-ankam. Eine Nachricht mit Dateien wartet immer auf die Antwort. Slack, Telegram und
-Mattermost behalten ihr eigenes Verhalten, beschrieben unter [Kanäle](channels.md).
+ankam, unter dem Namen der Person, die sie gesendet hat. Eine Nachricht mit Dateien
+wartet immer auf die Antwort. Slack, Telegram und Mattermost behalten ihr eigenes
+Verhalten, beschrieben unter [Kanäle](channels.md).
 
 **Gehen, während er antwortet.** Sie müssen nicht warten. Schließen Sie den Tab,
 beenden Sie die App oder öffnen Sie eine andere Unterhaltung, und der Agent
@@ -1588,11 +1591,11 @@ Ein Raum, in den Sie zurückkehren, öffnet sich dort, wo Sie aufgehört haben: 
 
 Zu den Aktionen einer Nachricht gehört, was der Raum nicht verlieren soll. **Im Raum anheften** hält eine Nachricht mit ihren Dateien und Links griffbereit. **Als Entscheidung festhalten** fragt nach einem Satz, was vereinbart wurde, und vermerkt, wer es wann festgehalten hat. **Aufgabe erstellen** gibt die Nachricht einer Person im Raum oder einem Agenten, und die Nachricht zeigt, wer sie hat und wie weit sie ist. Eine Aufgabe oder Entscheidung braucht vorher keine Nachricht: **Neue Aufgabe** und **Neue Entscheidung** im Bereich senden den Text als Nachricht und halten ihn fest.
 
-All das steht im Bereich neben den Nachrichten. Dort haben Aufgaben, Entscheidungen, Angeheftetes, Geplantes und die Dateien des Raums je einen eigenen Tab. Die Schaltfläche am Ende der Kopfzeile öffnet und schließt ihn und zählt, was festgehalten ist; auf dem Smartphone öffnest du ihn über das Menü des Raums oder die Zeile unter seinem Namen. Jeder Eintrag führt zu seiner Nachricht zurück, und jede Datei zeigt, wer sie wann geteilt hat.
+All das steht im Bereich neben den Nachrichten. Dort stehen Aufgaben, Entscheidungen, Angeheftetes, Geplantes und die Dateien des Raums untereinander. Die Schaltfläche am Ende der Kopfzeile öffnet und schließt ihn und zählt, was festgehalten ist; auf dem Smartphone öffnest du ihn über das Menü des Raums oder die Zeile unter seinem Namen. Jeder Eintrag führt zu seiner Nachricht zurück, und jede Datei zeigt, wer sie wann geteilt hat.
 
 Eine Aufgabe für einen Agenten beginnt sofort, mit deinem Zugriff und Budget. Das Ergebnis prüfst du. Der Raum sieht den Status, nicht das Ergebnis, bis du es teilst. Die Aufgaben des Raums sind auch ein Board in den [Tabellen](virtual-tables.md), das nur die Mitglieder des Raums sehen.
 
-Der Tab für Aufgaben zeigt sie nach Status untereinander. Ziehe eine Aufgabe zu einem anderen Status oder ändere ihren Status im Menü. Sobald der Raum eine Aufgabe hat, führt **Aufgabentafel öffnen** zur Tabelle und legt sie an, falls es noch keine gibt. Dafür brauchst du die Berechtigung, Tabellen zu erstellen. Alle im Raum können anheften, Entscheidungen festhalten und den Status einer Aufgabe ändern.
+**Aufgaben** zeigt sie nach Status untereinander. Ziehe eine Aufgabe zu einem anderen Status oder ändere ihren Status im Menü. Sobald der Raum eine Aufgabe hat, führt **Aufgabentafel öffnen** zur Tabelle und legt sie an, falls es noch keine gibt. Dafür brauchst du die Berechtigung, Tabellen zu erstellen. Alle im Raum können anheften, Entscheidungen festhalten und den Status einer Aufgabe ändern.
 
 - **Umfrage starten**, hinter **+** im Nachrichtenfeld, lässt den Raum abstimmen. Gib bis zu zehn Antworten an und ob mehrere gewählt werden dürfen. Alle sehen, wer was gewählt hat, und können ihre Stimme ändern, bis die Umfrage endet. Wer sie gestartet hat oder den Raum besitzt, beendet sie. Ein im Raum gefragter Agent kann eine Umfrage unter seine Antwort setzen. Eine Stimme genehmigt nie eine Aktion.
 - **Später senden** erscheint dort, sobald du etwas geschrieben hast. Die Nachricht geht zur gewählten Zeit in deinem Namen hinaus. Nur du siehst, dass sie wartet, und kannst sie bis dahin entfernen. Hast du den Raum bis dahin verlassen oder ist er archiviert, wird sie nicht gesendet, und die Liste nennt den Grund. Eine Nachricht mit Dateien oder eine, die einen Agenten nennt, kann nicht warten; nutze für einen Agenten eine [Routine](triggers.md).
@@ -1662,10 +1665,10 @@ Die Quellenauswahl von Routinen und Workflows verlinkt ebenfalls auf die
 Ereignisquellen. Ausdrückliche Navigationseinstellungen für Organisationsrollen
 und persönliche Einstellungen gelten weiterhin.
 
-**Wissen** (Knowledge) ist standardmäßig geöffnet und enthält Knowledge bases, Tables,
+**Wissen** (Knowledge) ist standardmäßig eingeklappt und enthält Knowledge bases, Tables,
 Skills, Context und Documents. Die manuelle Wahl zwischen geöffnet und geschlossen
 wird gespeichert. **Überwachung** (Monitoring) enthält Activity und Background work und ist
-standardmäßig eingeklappt.
+ebenfalls standardmäßig eingeklappt.
 
 **Verbindungen** (Connections: MCP servers, Channels, Remote agents, Vault, Sandboxes) und
 **Organisation** (Organization: Organizations, Groups) bleiben einklappbar und speichern Ihre

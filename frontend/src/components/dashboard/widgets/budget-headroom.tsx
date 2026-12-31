@@ -4,9 +4,10 @@ import { useMoney } from "@/components/providers/currency-provider";
 
 import { useLocale, useTranslations } from "next-intl";
 
-import { useAgents, useOrganizationList, useSpend } from "@/hooks";
+import { useAgents, useOrganizationList, usePermissions, useSpend } from "@/hooks";
 import { useOrgStore } from "@/stores";
 import { ROUTES } from "@/lib/constants";
+import { Perm } from "@/types/permissions";
 
 import { EntityAvatar } from "@/components/ui";
 import { WidgetFrame } from "../widget-frame";
@@ -37,6 +38,9 @@ export function BudgetHeadroomWidget({ title, options }: DashboardWidgetProps) {
   const organizations = useOrganizationList();
   const { spend, isLoading, error, refetch } = useSpend();
   const { agents } = useAgents();
+  const { can } = usePermissions();
+  // Whoever opens the tab with the cap. The link takes anybody else to Members.
+  const opensCap = can(Perm.budgetsManage) || can(Perm.approvalsDecide) || can(Perm.orgSettings);
 
   const organization =
     organizations.data?.find((candidate) => candidate.id === activeOrgId) ??
@@ -61,7 +65,7 @@ export function BudgetHeadroomWidget({ title, options }: DashboardWidgetProps) {
   return (
     <WidgetFrame
       title={title}
-      seeAll={organization ? ROUTES.ORG_SETTINGS(organization.id) : undefined}
+      seeAll={organization && opensCap ? ROUTES.ORG_SETTINGS(organization.id) : undefined}
       options={options}
     >
       {isLoading || organizations.isLoading ? (

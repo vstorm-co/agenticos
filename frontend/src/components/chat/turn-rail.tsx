@@ -1,7 +1,7 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import { glideOrJump } from "@/lib/motion";
 import { cn } from "@/lib/utils";
@@ -43,6 +43,9 @@ export function previewOf(text: string): string {
   );
 }
 
+/** How close the pointer comes, in pixels, before the lines show. */
+const NEAR = 96;
+
 /** Below this the rail tells a reader nothing they cannot see by scrolling a screen. */
 const MIN_ENTRIES = 3;
 
@@ -53,8 +56,8 @@ function anchorOf(id: string): HTMLElement | null {
 /**
  * What was asked in this conversation, down the edge of it.
  *
- * One thin line per question, with the one being read lit. Coming near them
- * unfolds what each one asked, and a click goes there: scrolling back for the
+ * One thin line per question, with the one being read lit. They stay out of sight
+ * until the pointer comes near; on them, they unfold what each one asked, and a click goes there: scrolling back for the
  * question a number answered means passing every answer on the way.
  *
  * The lines find their targets by the `data-message-id` each message carries, so
@@ -63,6 +66,27 @@ function anchorOf(id: string): HTMLElement | null {
 export function TurnRail({ entries, className }: { entries: RailEntry[]; className?: string }) {
   const t = useTranslations("chat.rail");
   const [active, setActive] = useState(entries.length - 1);
+  const [near, setNear] = useState(false);
+  const rail = useRef<HTMLElement>(null);
+  const drawn = entries.length >= MIN_ENTRIES;
+
+  // Watched on the page rather than on a strip laid over the edge, which would
+  // take the wheel and the scrollbar from the transcript under it.
+  useEffect(() => {
+    if (!drawn) return;
+    const onMove = (event: PointerEvent) => {
+      const box = rail.current?.getBoundingClientRect();
+      setNear(
+        box !== undefined &&
+          event.clientX >= box.left - NEAR &&
+          event.clientX <= box.right + NEAR &&
+          event.clientY >= box.top - NEAR &&
+          event.clientY <= box.bottom + NEAR,
+      );
+    };
+    window.addEventListener("pointermove", onMove, { passive: true });
+    return () => window.removeEventListener("pointermove", onMove);
+  }, [drawn]);
 
   // The ids, joined - and the only thing the observer below depends on.
   // `entries` is rebuilt on every content delta, so depending on the array tore
@@ -94,14 +118,16 @@ export function TurnRail({ entries, className }: { entries: RailEntry[]; classNa
     return () => observer.disconnect();
   }, [idKey]);
 
-  if (entries.length < MIN_ENTRIES) return null;
+  if (!drawn) return null;
 
   return (
     <nav
+      ref={rail}
       aria-label={t("label")}
       className={cn(
-        "group/rail pointer-events-auto absolute top-1/2 right-3 z-20 hidden max-h-[60%] -translate-y-1/2 scrollbar-none overflow-y-auto overscroll-contain rounded-2xl border border-transparent py-2 transition-[background-color,border-color,box-shadow] duration-200 @min-[68rem]/chat:block",
+        "group/rail absolute top-1/2 right-3 z-20 hidden max-h-[60%] -translate-y-1/2 scrollbar-none overflow-y-auto overscroll-contain rounded-2xl border border-transparent py-2 transition-[opacity,background-color,border-color,box-shadow] duration-200 @min-[68rem]/chat:block",
         "focus-within:bg-popover focus-within:border-border hover:bg-popover hover:border-border focus-within:shadow-lg hover:shadow-lg",
+        near ? "pointer-events-auto" : "pointer-events-none opacity-0 focus-within:opacity-100",
         className,
       )}
     >

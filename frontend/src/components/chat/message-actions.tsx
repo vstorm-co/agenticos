@@ -40,7 +40,7 @@ import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { removeRoomMessage } from "@/lib/rooms-api";
 import { removeFromRoom } from "@/lib/room-removal";
 import { cn } from "@/lib/utils";
-import { flashMessage } from "@/lib/flash-message";
+import { CopyIcon } from "@/components/ui/copy-icon";
 import { useChatStore, useConversationStore } from "@/stores";
 import type { ChatMessage, ChatPerson, TurnUsage } from "@/types";
 import type { Agent } from "@/types/agents";
@@ -132,10 +132,10 @@ export function useMessageActions({
       : null,
   );
 
-  // The words that were copied say so themselves: a menu that closed has no button left to.
-  const copyAnswer = async () => {
+  // A button that stays turns into a tick; a menu that closed has no button left to say it.
+  const copyAnswer = async (fromMenu: boolean) => {
     if (!(await copy(copyText))) toast.error(tCommon("copyFailed"));
-    else flashMessage(message.id);
+    else if (fromMenu) toast.success(t("copy.copied"));
   };
   const actions: MessageAction[] = [];
   if (copyText) {
@@ -143,7 +143,7 @@ export function useMessageActions({
       id: "copy",
       label: t(copied ? "copy.copied" : "copy.copy"),
       icon: copied ? Check : Copy,
-      onSelect: () => void copyAnswer(),
+      onSelect: () => void copyAnswer(true),
     });
   }
   const reader = useContext(ReaderContext);
@@ -277,6 +277,7 @@ export function useMessageActions({
           role: message.role,
           excerpt: replyExcerpt(message.content),
           sender: isUser ? message.sender : undefined,
+          account: isUser ? message.account : undefined,
           agentId: isUser ? undefined : (agent?.id ?? message.agentId),
           agentName: isUser ? undefined : agent?.name,
         });
@@ -285,7 +286,7 @@ export function useMessageActions({
   return {
     actions,
     reply,
-    copyInline: () => void copyAnswer(),
+    copyInline: () => void copyAnswer(false),
     dialogs: (
       <>
         {confirmRemoval && (
@@ -442,7 +443,7 @@ export function MessageToolbar({
           aria-label={copy.label}
           className={cn(TURN_ACTION, "rounded-full")}
         >
-          <copy.icon className={copy.icon === Check ? "max-md:text-success" : undefined} />
+          <CopyIcon copied={copy.icon === Check} />
         </button>
       )}
       {listen && (

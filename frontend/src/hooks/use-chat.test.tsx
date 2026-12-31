@@ -6548,10 +6548,23 @@ describe("useChat - adding to a running turn (#2087)", () => {
     act(() => result.current.sendQueuedNow(id));
     expect(sent).toHaveBeenCalledTimes(2);
 
-    receive("steer_applied", { text: "use the EU numbers" });
+    const sender = { user_id: "u-1", name: "Kacper", has_avatar: false, avatar_color: null };
+    receive("steer_applied", { text: "use the EU numbers", sender });
     expect(result.current.steers).toEqual([]);
     const answer = useChatStore.getState().messages.at(-1);
-    expect(answer?.parts?.at(-1)).toMatchObject({ type: "steer", content: "use the EU numbers" });
+    expect(answer?.parts?.at(-1)).toMatchObject({
+      type: "steer",
+      content: "use the EU numbers",
+      steeredBy: { sender },
+    });
+    // Another member's, as they wrote it and not with the label the agent read.
+    const nora = { ...sender, user_id: "u-2", name: "Nora" };
+    const said = { text: "Nora (also in this room): in euros", said: "in euros", sender: nora };
+    receive("steer_applied", said);
+    expect(useChatStore.getState().messages.at(-1)?.parts?.at(-1)).toMatchObject({
+      content: "in euros",
+      steeredBy: { sender: nora },
+    });
     // A second notice for the same words finds nothing left to clear.
     receive("steer_applied", { text: "use the EU numbers" });
     expect(result.current.steers).toEqual([]);

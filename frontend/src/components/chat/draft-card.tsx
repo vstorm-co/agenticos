@@ -4,7 +4,8 @@ import { FilterChip } from "@/components/ui/filter-chip";
 import { useId, useState, type KeyboardEvent } from "react";
 import { correctionKey, useDraftCorrectionsStore } from "@/stores/draft-corrections-store";
 import { useTranslations } from "next-intl";
-import { Check, Copy, FilePenLine, Languages, ListOrdered, Mail } from "lucide-react";
+import { FilePenLine, Languages, ListOrdered, Mail } from "lucide-react";
+import { CopyIcon } from "@/components/ui/copy-icon";
 
 import { CopyButton } from "@/components/chat/copy-button";
 import { Button } from "@/components/ui";
@@ -194,7 +195,7 @@ export function DraftCardView({
             void copy(versionAsText({ ...card.versions[selected]!, fields: shown }, false))
           }
         >
-          {copied ? <Check aria-hidden /> : <Copy aria-hidden />}
+          <CopyIcon copied={copied} />
           {t("copyAll")}
         </Button>
       </div>

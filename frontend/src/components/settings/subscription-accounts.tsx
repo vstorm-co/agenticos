@@ -3,7 +3,8 @@
 import { useEffect, useId, useRef, useState, type FormEvent } from "react";
 import { useTranslations } from "next-intl";
 import { toast } from "sonner";
-import { Check, Copy, CreditCard, ExternalLink } from "lucide-react";
+import { CreditCard, ExternalLink } from "lucide-react";
+import { CopyIcon } from "@/components/ui/copy-icon";
 import {
   Button,
   Dialog,
@@ -226,7 +227,7 @@ export function SubscriptionSignInDialog({
                     setCopied(true);
                   }}
                 >
-                  {copied ? <Check aria-hidden /> : <Copy aria-hidden />}
+                  <CopyIcon copied={copied} />
                 </IconButton>
               </div>
             )}

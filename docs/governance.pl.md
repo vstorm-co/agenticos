@@ -1,5 +1,5 @@
 ---
-source_sha: "5cbb8cf8f71e"
+source_sha: "8c50bd69ba5e"
 ---
 
 # Governance { #governance }
@@ -257,7 +257,11 @@ zaksięgowane dotąd w runie.
 Przeglądarka przegląda jedną stronę naraz i sprawdza każdy krok, zanim go wyśle.
 Zdalny agent A2A i agent programistyczny na własnym komputerze osoby płacą z
 własnych kont, nie z runu: księgują wpis bez ceny, który oznacza koszt runu jako
-dolną granicę, i nie wydają niczego, co liczy limit.
+dolną granicę, i nie wydają niczego, co liczy limit. Taki wpis nie
+blokuje następnego wycenionego żądania agenta: to żądanie nadal można sprawdzić
+względem wydatków, które limit liczy. Lokalny agent działający na kluczu z vaulta
+organizacji już się liczy: nikt nie wie, ile kosztował, więc następne żądanie pod
+limitem w dolarach zostaje odrzucone.
 
 Bramka jest twardym stopem dla runa, który _widzi_ wydatki, a własny koszt runa
 ląduje w jego wierszu dopiero wtedy, gdy run się kończy.
@@ -1145,6 +1149,14 @@ eksporcie ocen dla administratora aplikacji.
 Pokazywany komentarz pochodzi z oceny **negatywnej**, nigdy z pozytywnej, i jest
 najnowszy, gdy tura ściągnęła więcej niż jeden sprzeciw.
 
+**Każde pytanie ma podpis osoby, która je zadała**, z tych samych danych co
+**Asked by** na liście runów: członka organizacji, konto z kanału z dopiskiem, że
+nikt go nie zweryfikował, albo anonimowego uczestnika. „You” stoi tylko nad własnymi
+pytaniami czytającego. Odczyt z `for_model=true` pomija te nazwy, bo na koncie w
+kanale każdy może wpisać dowolną nazwę. Kto nie ma `members:view`, nie widzi nazw
+innych członków: nad takim pytaniem stoi „Prompt”, a przy reakcji widać, ile osób
+ją zostawiło, a z nazwy tylko czytającego.
+
 ### Co pokazują agregaty na dashboardzie { #what-the-dashboards-aggregates-show }
 
 `GET /stats/usage` przyjmuje te same dwie strony i tę samą wartość domyślną.
@@ -1924,7 +1936,10 @@ Pięć właściwości, które warto znać:
   z komunikatem mówiącym, co zmienić. Zatrzymuje się agent, którego operator
   poprosił o zatwierdzenie, o które nigdy nikogo nie proszono.
 - **Zaparkowane wywołanie może nazwać to, co oznaczają jego id.** Narzędzie może
-  opisać własne wywołanie: zapisy do tabel podają nazwę tabeli. Rekord nigdy nie jest nazywany, bo etykieta rekordu
+  opisać własne wywołanie: zapisy do tabel podają nazwę tabeli, a wysyłka z HTTP files podaje
+  nazwę pliku i adres, na który wysyłają go ustawienia agenta, na przykład „Send report.pdf to
+  https://files.example.com/upload”. Wiadomość w komunikatorze i powiadomienie aplikacji na
+  komputer podają to samo. Rekord nigdy nie jest nazywany, bo etykieta rekordu
   to tekst jednej z jego komórek, a zatwierdzenie by go przechowało. Nazwy są
   ustalane jako osoba runa w chwili parkowania wywołania, więc nie pojawia się nic,
   czego ta osoba nie może zobaczyć, i są zapisywane w zatwierdzeniu jako

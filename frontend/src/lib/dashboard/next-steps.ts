@@ -5,18 +5,21 @@ import type { WidgetId } from "./registry";
 /** What a card's content looks like, for its skeleton and its empty outline. */
 export type CardShape = "list" | "rank" | "table" | "split" | "bars" | "heat" | "thumb";
 
+/** An address, or how to make one for the organization the reader is in. */
+type StepHref = string | ((orgId: string) => string);
+
 export interface EmptyCard {
   /** The outline drawn above the sentence. Absent where empty is the good news. */
   shape?: CardShape;
   /** Where the card's one action leads. Its label is `widgets.<id>.empty.action`. */
-  action?: { href: string; permission?: Permission };
+  action?: { href: StepHref; permission?: Permission };
 }
 
-const list = (href?: string, permission?: Permission): EmptyCard => ({
+const list = (href?: StepHref, permission?: Permission): EmptyCard => ({
   shape: "list",
   action: href ? { href, permission } : undefined,
 });
-const shaped = (shape: CardShape, href?: string, permission?: Permission): EmptyCard => ({
+const shaped = (shape: CardShape, href?: StepHref, permission?: Permission): EmptyCard => ({
   ...list(href, permission),
   shape,
 });
@@ -49,8 +52,8 @@ export const EMPTY_CARDS: Record<WidgetId, EmptyCard> = {
   outcomes: shaped("split"),
   runs: shaped("bars"),
   agents: shaped("rank", ROUTES.AGENTS, Perm.agentsCreate),
-  spend: shaped("rank", ROUTES.BILLING, Perm.budgetsManage),
-  "budget-headroom": list(ROUTES.BILLING, Perm.budgetsManage),
+  spend: shaped("rank", ROUTES.ORG_SETTINGS, Perm.budgetsManage),
+  "budget-headroom": list(ROUTES.ORG_SETTINGS, Perm.budgetsManage),
   "department-spend": shaped("rank", ROUTES.GROUPS, Perm.membersManage),
   "model-mix": shaped("rank", ROUTES.VAULT, Perm.modelsManage),
   "activity-rhythm": shaped("heat"),

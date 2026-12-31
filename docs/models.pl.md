@@ -1,5 +1,5 @@
 ---
-source_sha: "2e74ffad70f7"
+source_sha: "59486bdff144"
 ---
 
 # Modele i providery { #models-and-providers }
@@ -724,6 +724,168 @@ embedować: zarejestruj go w Knowledge → Integrations jako **połączenie usł
 *OpenAI-compatible* i wybierz ten sam klucz z vaultu (jego przeznaczenie to `openai_compatible`). Kolekcja
 używa wtedy providera embeddingów **Custom (OpenAI-compatible)** z modelem, który wpisujesz, po Teście
 na jej zapisanych chunkach. Zobacz [Przetwarzanie plików](file-processing.md#a-custom-openai-compatible-endpoint-and-the-test).
+
+### Jak powiedzieć bramce, dla kogo jest każde żądanie { #member-assertions }
+
+Profil `openai_compatible` wysyła każde żądanie z tym samym kluczem, więc bramka
+za nim widzi jednego wywołującego, niezależnie od tego, ile osób uruchamia przez
+nią agentów. Nie może liczyć, ograniczać ani rejestrować użycia per osoba.
+Profil, który poświadcza swoich członków, dodaje do każdego żądania nagłówek:
+krótkotrwały JWT, podpisany kluczem, który organizacja dzieli ze swoją bramką,
+wskazujący członka, dla którego jest run. Dziesięć osób uruchamiających
+jednocześnie agentów na jednym profilu wysyła dziesięć różnych poświadczeń,
+każde ze swoją osobą.
+
+Jest wyłączone, dopóki profil go nie włączy, i potrafi to tylko profil
+`openai_compatible`: publiczne API dostawcy nigdy nie dowiaduje się, kim są
+członkowie.
+
+**Konfiguracja.**
+
+1. Wygeneruj klucz o długości co najmniej 32 znaków, na przykład
+   `openssl rand -base64 48`, i przekaż go swojej bramce.
+2. W vaulcie dodaj go z przeznaczeniem **Model gateway member assertions**
+   (`model_member_assertion`, rodzaj `member_assertion_key`), zapisany dla
+   endpointu profilu, tak jak zapisujesz własny klucz bramki.
+3. Ustaw `member_assertion` na profilu przez API
+   (`POST /api/v1/providers/model-profiles` lub
+   `PATCH /api/v1/providers/model-profiles/{id}`):
+
+```json
+{
+  "member_assertion": {
+    "secret_id": "<the key's vault id>",
+    "header": "X-AgenticOS-Member-Assertion",
+    "issuer": "agenticos",
+    "audience": null,
+    "subject": "user_id",
+    "include_email": false,
+    "lifetime_seconds": 120,
+    "when_no_member": "omit"
+  }
+}
+```
+
+Każde pole oprócz `secret_id` ma pokazaną wartość domyślną. `null` wyłącza
+poświadczanie. `audience`, jeśli jest ustawione, wskazuje bramkę, dla której są
+tokeny (zob. niżej). Klucz jest sprawdzany tak jak własny klucz profilu: musi należeć
+do tej organizacji, być dla Ciebie widoczny i zapisany dla endpointu.
+Przeniesienie profilu na inny endpoint sprawdza go ponownie. Klucz nigdy nie
+jest zwracany, a profil, którego klucz usunięto albo który nie jest już zapisany
+dla jego endpointu, odmawia swoich runów zamiast wysyłać je bez podpisu.
+
+`include_email` dodaje do każdego tokenu zweryfikowany adres członka. Zostaw je
+wyłączone, chyba że bramka potrzebuje adresu: `sub` wystarcza do liczenia i
+limitowania, token jest podpisany, ale nie zaszyfrowany, a bramki często
+zapisują w logach nagłówki żądań.
+
+**Co mówi poświadczenie.** Kompaktowy JWT z nagłówkiem `{"alg": "HS256", "typ":
+"JWT"}`, podpisywany na nowo dla każdego żądania, strumieniowanego lub nie:
+
+| Claim | Wartość |
+|---|---|
+| `iss` | `issuer` profilu |
+| `aud` | Tylko gdy profil ustawia `audience`: ta wartość |
+| `sub` | Przy `subject: user_id` id członka na tej platformie. Przy `subject: oidc_subject` `sub`, który nadał mu `OIDC_ISSUER` wdrożenia |
+| `idp` | Tylko przy `oidc_subject`: `OIDC_ISSUER` bez końcowego ukośnika, wystawca, do którego należy ten `sub` |
+| `email` | Tylko gdy profil ustawia `include_email`: adres członka, jeśli jest zweryfikowany |
+| `org` | Id organizacji |
+| `run` | Id runa |
+| `iat`, `exp` | Liczby całkowite; `exp` to `iat` plus `lifetime_seconds`, od 10 do 300 |
+
+Przy `oidc_subject` członek, który nie zalogował się przez tego wystawcę, na
+przykład przez Google, nie jest poświadczany w żadnym żądaniu. Profil, którego
+własne `extra_headers` już wysyłają nagłówek poświadczenia, w dowolnej
+wielkości liter, jest odrzucany przy zapisie: poświadczenie zastąpiłoby tę
+wartość, na przykład własny `x-api-key` proxy, w każdym żądaniu.
+
+**W czyim imieniu idzie żądanie.** Osoby runa: członka w czacie, powiązanego
+konta kanału, twórcy harmonogramu, principala runa workflow. Fallbacki agenta,
+jego recenzenci i sędziowie, kontrola zakończenia, model kroków przeglądarki,
+każdy delegat i tekstowy bliźniak rozmowy podpisują dla tej samej osoby, każdy
+kluczem i nagłówkiem własnego profilu.
+
+W [pokoju](console.md#rooms) jest to członek, który zapytał. Odpowiedź czytają
+wszyscy w pokoju, ale historia runa wskazuje pytającego, a żądanie dla nikogo
+pozwoliłoby członkowi obejść limit na osobę, pytając tam. Run uruchomiony
+[kluczem API](api.md#organization-api-keys) jest dla członka, który wystawił
+klucz, niezależnie od tego, kto go trzyma: bramka zalicza cały ruch klucza
+współdzielonego przez integrację tej jednej osobie i stosuje do niego jej
+limity.
+
+Różni się to od [tożsamości członka](mcp.md#verify-member-identity), którą
+serwer MCP dostaje w `X-AgenticOS-Identity`: ta w pokoju nie wskazuje nikogo,
+a wystawcę klucza tylko wtedy, gdy klucz ma `mcp:personal:use`.
+
+Niektóre runy nie są dla nikogo: konto kanału, którego nikt nie powiązał,
+publiczny trigger lub formularz, gość widżetu. `when_no_member` decyduje, co
+niosą ich żądania. `omit` nie wysyła
+nagłówka i zostawia bramce decyzję, czy je odrzucić, czy przepuścić.
+`agent_owner` poświadcza właściciela agenta runa, jeśli go ma.
+
+Run, który administrator uruchamia, podszywając się pod kogoś, nie poświadcza
+nikogo, cokolwiek mówi `when_no_member`: ani osoby, która o nic nie prosiła, ani
+właściciela. Osoba, która nie jest już aktywnym członkiem organizacji, również
+nie jest poświadczana. Członek jest odczytywany raz, przy pierwszym żądaniu
+runa. Następne kroki proponowane po odpowiedzi podlegają tym samym zasadom co jej
+run.
+
+**Osobiste klucze modeli.** Run na własnym kluczu modelu osoby (osobiste dane
+uwierzytelniające modelu) niesie poświadczenie jak każdy inny run: klucz płaci,
+poświadczenie wskazuje jego właściciela, a profil, którego klucz podpisu
+zniknął, odmawia runu zamiast wysłać go bez podpisu.
+
+**Praca w tle.** Nocne sugestie, obserwacje i utrzymanie pamięci tworzą każde
+własny run, zapisany dla jednego członka: ich żądania wskazują tego członka, na
+tych samych zasadach. Run ewaluacji i wypełnianie kolumny tabeli są zapisywane
+dla członka, jako który je uruchomiono: uruchomione podczas podszywania się pod
+kogoś wskazują tę osobę.
+
+**Kopiowanie profilu.** Profil skopiowany razem z
+[wyeksportowanym agentem](concepts.md#export-and-import) zachowuje ustawienia
+poświadczenia. Jego klucz podpisu przenosi się jako odwołanie do vaulta, nigdy
+jako wartość, tak samo jak klucz dostawcy. Przy imporcie wybierz klucz
+organizacji docelowej z przeznaczeniem **Model gateway member assertions**,
+zapisany dla tego samego endpointu: kopia jest sprawdzana tak jak nowy
+profil. Pominięcie tego klucza odrzuca kopię zamiast tworzyć taką, która nikogo
+nie wskazuje.
+
+**Czego to nie obejmuje.** Czytanie obrazów i skanów podczas wczytywania
+dokumentu nie jest runem i nie odbywa się dla nikogo, więc jego żądania nie
+niosą poświadczenia, cokolwiek mówi `when_no_member`. Bramka, która odrzuca
+żądania bez poświadczenia, odrzuca również te: daj sekcji **Czytane przez
+model** (Read by a model) profil, który nie poświadcza, albo pozwól bramce przyjmować żądania
+tego profilu bez podpisu. Krok decyzji workflow nigdy nie trafia na taki
+profil: używa profilu decyzyjnego, a żaden provider, który może poświadczać,
+nie obsługuje decyzji.
+
+**Sprawdź je w bramce.** Najpierw sprawdź własny klucz bramki, potem
+poświadczenie. Przypnij HS256, wystawcę i claimy, na których polegasz:
+
+```python
+# fmt: off
+import jwt
+KEY, ISSUER, ORG = "<the shared key>", "agenticos", "<your organization id>"
+def member_of(headers):
+    token = headers.get("X-AgenticOS-Member-Assertion")
+    if token is None:
+        return None  # A run for nobody: refuse it, or count it as shared.
+    claims = jwt.decode(token, KEY, algorithms=["HS256"], issuer=ISSUER, leeway=30,
+                        options={"require": ["iss", "sub", "org", "iat", "exp"]})
+    if claims["org"] != ORG or claims["exp"] - claims["iat"] > 300:
+        raise jwt.InvalidTokenError("Not one of this organization's members")
+    return claims["sub"]  # With oidc_subject, also check claims["idp"].
+```
+
+Poświadczenie żyje najwyżej pięć minut i podróżuje obok własnego klucza bramki;
+nie akceptuj go samego. Klient może ponowić żądanie z tym samym poświadczeniem,
+dlatego nie niesie ono `jti`, którym dałoby się odrzucić powtórzenie.
+
+Daj każdej bramce własny klucz podpisu. Klucz zapisany dla dwóch endpointów
+podpisuje tokeny, które obie bramki akceptują, dopóki nie wygasną. Tam, gdzie
+klucz musi być współdzielony, ustaw `audience` w każdym profilu i niech każda
+bramka przekazuje swoją wartość do `jwt.decode(..., audience=...)`; ustaw oba
+naraz, bo PyJWT odrzuca token, którego `aud` nie kazano mu oczekiwać.
 
 ### Kiedy poświadczeniem nie jest klucz API { #when-the-credential-is-not-an-api-key }
 

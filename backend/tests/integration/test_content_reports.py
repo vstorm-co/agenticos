@@ -587,6 +587,10 @@ class TestBlocks:
         message = await world.turn("user", "Rude", author_user_id=world.writer.user_id)
         await world.report(message, block_author=True)
 
+        # The message first: in one of the orders Postgres may clear a deleted account's chat,
+        # it checks this transaction's report against a message that is already gone.
+        await db.delete(message)
+        await db.flush()
         await db.delete(await db.get(User, world.writer.user_id))
         await db.flush()
 

@@ -1,4 +1,4 @@
-import { act, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { NextIntlClientProvider } from "next-intl";
 import { describe, expect, it, vi } from "vitest";
@@ -33,6 +33,18 @@ describe("TurnRail", () => {
     expect(screen.getAllByRole("button")).toHaveLength(4);
     expect(screen.getByRole("button", { name: "Go to: question number 1" })).toBeVisible();
     expect(screen.getByRole("button", { name: "Go to: Ada: Any news?" })).toBeVisible();
+  });
+
+  it("stays out of sight until the pointer comes near", () => {
+    rail(entries(3));
+    const nav = screen.getByRole("navigation");
+    vi.spyOn(nav, "getBoundingClientRect").mockReturnValue(new DOMRect(900, 300, 40, 100));
+    expect(nav).toHaveClass("opacity-0");
+
+    fireEvent.pointerMove(window, { clientX: 850, clientY: 350 });
+    expect(nav).not.toHaveClass("opacity-0");
+    fireEvent.pointerMove(window, { clientX: 400, clientY: 350 });
+    expect(nav).toHaveClass("opacity-0");
   });
 
   it("stays away from a conversation too short to need a map", () => {

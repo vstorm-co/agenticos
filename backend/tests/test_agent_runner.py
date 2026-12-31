@@ -66,10 +66,13 @@ from app.agents.capabilities.approval import (
 from app.agents.capabilities.browser_use import BROWSER_STEP_MODEL_RESOURCE, RUN_TIME_ZONE_RESOURCE
 from app.agents.capabilities.budget import (
     BudgetExceeded,
+    BudgetGuard,
     BudgetScope,
     SpendLedger,
+    SpendLimit,
     assert_ambient_budget,
     can_afford_ambient_call,
+    require_ambient_price,
 )
 from app.agents.capabilities.channel_tools import CHANNEL_DIRECTORY_RESOURCE
 from app.agents.capabilities.compaction import ContextGauge
@@ -119,7 +122,7 @@ from app.core.exceptions import (
     RunFailedError,
 )
 from app.core.memory_keys import person_owner_key
-from app.core.permissions import AuthContext, OrgRoleName, Perm
+from app.core.permissions import CUSTOM_ROLE, AuthContext, OrgRoleName, Perm, Scope
 from app.core.secret_kinds import ApiKeySecret, NoSecret
 from app.db.models.agent_environment import AgentEnvironmentConnection
 from app.db.models.agent_exposure import AgentExposure
@@ -129,6 +132,7 @@ from app.db.models.knowledge_base import KBScope, KnowledgeBase
 from app.db.models.skill import Skill
 from app.db.vector_tables import VectorScope
 from app.repositories.group import CappedGroup
+from app.repositories.message_reaction import ReactionRow
 from app.schemas.conversation import HistoryProvenance
 from app.schemas.message_reaction import ReactionGroup
 from app.services.agent_registry import UnpublishedCandidate
@@ -655,8 +659,6 @@ class TestPrepare:
     async def test_web_model_override_requires_model_management(
         self, permission: Perm, overrides: bool
     ) -> None:
-        from app.core.permissions import CUSTOM_ROLE, Scope
-
         ctx = replace(
             _ctx(),
             role=CUSTOM_ROLE,
@@ -3980,7 +3982,7 @@ class TestSkillChangesARunProposed:
             cost_is_partial=False,
         )
         parked = datetime(2026, 12, 12, 9, 40, tzinfo=UTC)
-        entry = _spend_already_booked(run, parked_at=parked)
+        (entry,) = _spend_already_booked(run, parked_at=parked)
         assert (entry.cache_read_tokens, entry.cache_write_tokens) == (700, 200)
         # #3959 review: booked in the hour it was spent, not the hour it resumed.
         assert entry.booked_at == parked
@@ -4669,6 +4671,31 @@ class TestWhatANonStreamingRunRecords:
             ("send_email", {"to": "ada@example.com"}, "ok")
         ]
         assert written["parked"] == frozenset()
+
+    @pytest.mark.anyio
+    @pytest.mark.security
+    @pytest.mark.parametrize(
+        ("person", "visitor", "outsider"),
+        [(uuid.uuid4(), False, False), (None, True, False), (None, False, True)],
+    )
+    async def test_the_transcript_is_told_who_was_behind_the_run(self, person, visitor, outsider):
+        """The run row names a member whoever asked, so suggestions need the run's terms."""
+        service = AgentRunnerService(_db())
+        prepared = _prepared(conversation_id=uuid.uuid4())
+        prepared.run.initiated_by_publisher_fallback = visitor
+        prepared.built.deps.run_person = person
+        prepared.built.deps.impersonated = True
+        prepared.built.agent.run = AsyncMock(return_value=self._answered("done"))
+
+        with (
+            patch.object(service, "prepare", new=AsyncMock(return_value=prepared)),
+            patch("app.services.agent_runner.agent_run_repo.finish_run", new=AsyncMock()),
+            patch.object(service.transcript, "record", new=AsyncMock()) as record,
+        ):
+            await service.execute(_ctx(), uuid.uuid4(), "hello")
+
+        written = record.await_args.kwargs
+        assert (written["impersonated"], written["public_origin"]) == (True, outsider)
 
     @pytest.mark.anyio
     async def test_a_run_that_broke_still_records_what_was_asked(self):
@@ -6559,6 +6586,7 @@ class TestResume:
 
         assert self.resumer.user_id != self.resumed_run.user_id, "the fixture must differ"
         assert build.call_args.kwargs["run_person"] == self.resumed_run.user_id
+        assert build.call_args.kwargs["model_member"].person_id == self.resumed_run.user_id
 
     @pytest.mark.security
     @pytest.mark.anyio
@@ -6572,6 +6600,7 @@ class TestResume:
 
         assert self.resumer.user_id is not None, "the approver is a real member"
         assert build.call_args.kwargs["run_person"] is None
+        assert build.call_args.kwargs["model_member"].person_id is None
 
     @pytest.mark.security
     @pytest.mark.anyio
@@ -6663,6 +6692,7 @@ class TestResume:
         )
 
         assert build.call_args.kwargs["impersonated"] is stored
+        assert build.call_args.kwargs["model_member"].impersonated is stored
 
     @pytest.mark.anyio
     @pytest.mark.security
@@ -7076,14 +7106,57 @@ class TestResume:
         ]
 
     @pytest.mark.anyio
-    async def test_a_resumed_run_keeps_the_spend_it_had_already_booked(self):
+    @pytest.mark.parametrize("remote_call", [False, True], ids=["legacy", "after-a2a"])
+    async def test_a_resumed_run_keeps_the_spend_it_had_already_booked(
+        self, remote_call: bool
+    ) -> None:
         """Otherwise finishing it would overwrite the cost, and reset the budget."""
         service = AgentRunnerService(_db())
         approval = self._approval(status=ApprovalStatus.REJECTED.value, tool_args={}, note="no")
         run = _parked_run(
             paused_state={"messages": [], "tool_call_ids": {str(approval.id): "call-1"}}
         )
+        ceiling = Decimal("1")
         built = self._built()
+        built.budget = BudgetGuard(
+            ledger=built.ledger, limits=[SpendLimit(BudgetScope.RUN, ceiling)]
+        )
+
+        async def priced_request(*_args: object, **_kwargs: object) -> MagicMock:
+            require_ambient_price("openai", "gpt-4.1")
+            return MagicMock(output="sent")
+
+        built.agent.run.side_effect = priced_request
+
+        if remote_call:
+            prepared = _prepared()
+            prepared.run = run
+            prepared.run_limit_usd = ceiling
+            local = prepared.built.ledger.record(
+                "gpt-4.1", RequestUsage(input_tokens=1000), "openai"
+            )
+            prepared.built.ledger.record(
+                "a2a:reviewer", RequestUsage(), "a2a", counts_toward_cap=False
+            )
+            with patch(
+                "app.services.agent_runner.agent_run_repo.finish_run", new=AsyncMock()
+            ) as park:
+                await service.finish(
+                    prepared,
+                    status=RunStatus.AWAITING_APPROVAL,
+                    paused_state=PausedRunState.model_validate(run.paused_state),
+                )
+            parked = park.await_args.kwargs
+            for field in (
+                "paused_state",
+                "input_tokens",
+                "output_tokens",
+                "cost_usd",
+                "cost_is_partial",
+            ):
+                setattr(run, field, parked[field])
+            assert run.cost_usd == local.cost_usd > 0
+            assert run.cost_is_partial is True
 
         with (
             patch(
@@ -7112,11 +7185,13 @@ class TestResume:
             ),
             patch.object(service.skills, "resolve_for_agent", new=AsyncMock(return_value=[])),
         ):
-            await service.resume(_ctx(), run.id)
+            segment = await service.resume(_ctx(), run.id)
 
         recorded = finish.call_args.kwargs
-        assert recorded["cost_usd"] == Decimal("0.25")
+        assert segment.output == "sent"
+        assert recorded["cost_usd"] == run.cost_usd
         assert recorded["input_tokens"] == 1000
+        assert recorded["cost_is_partial"] is remote_call
         channel = build.call_args.kwargs["request_approval"]
         assert channel.decided["call-1"] == ApprovalRejected(note="no", on_card=True)
 
@@ -8878,6 +8953,42 @@ class TestTranscriptRatings:
         assert user_ratings.await_args.kwargs["user_id"] == ctx.user_id
         # Reactions are marked as the reader's own the way the chat marks them.
         assert reactions.await_args.args[2] == ctx.user_id
+        assert reactions.await_args.kwargs == {"names_others": True}
+
+    @pytest.mark.anyio
+    @pytest.mark.security
+    async def test_a_reader_who_may_not_see_members_gets_no_names_of_reactors(self):
+        ctx = AuthContext(
+            user_id=uuid.uuid4(),
+            organization_id=uuid.uuid4(),
+            role=CUSTOM_ROLE,
+            role_perms=((Perm.RUNS_VIEW, Scope.ALL),),
+        )
+        message_id = uuid.uuid4()
+        rows = [
+            ReactionRow(message_id, user_id, emoji, name, datetime.now(UTC))
+            for user_id, emoji, name in [
+                (uuid.uuid4(), "👍", "Nora Lind"),
+                (ctx.user_id, "👍", "Olive Owner"),
+                (uuid.uuid4(), "🎉", "Nora Lind"),
+            ]
+        ]
+        nothing = AsyncMock(return_value={})
+        _, *ratings = self._patches(nothing, nothing, nothing)
+        with (
+            ratings[0],
+            ratings[1],
+            ratings[2],
+            patch(
+                "app.services.reaction_groups.reaction_repo.rows_for", AsyncMock(return_value=rows)
+            ),
+        ):
+            result = await AgentRunnerService(_db()).transcript_ratings(ctx, [message_id])
+
+        assert result[message_id]["reactions"] == [
+            ReactionGroup(emoji="👍", count=2, mine=True, people=["Olive Owner"]),
+            ReactionGroup(emoji="🎉", count=1, mine=False, people=[]),
+        ]
 
     @pytest.mark.anyio
     async def test_an_empty_page_asks_the_database_nothing(self):
@@ -10097,6 +10208,56 @@ class TestThePersonBehindTheRun:
         _prepared_run, built_with = await self._prepare(ctx, surface=RunSurface.WEB)
 
         assert built_with["run_person"] == ctx.user_id
+        # The member a gateway is told each model request is for is the same person.
+        member = built_with["model_member"]
+        assert (member.person_id, member.organization_id) == (ctx.user_id, ctx.organization_id)
+        assert member.impersonated is False
+
+    @pytest.mark.security
+    @pytest.mark.anyio
+    async def test_a_room_run_asserts_the_member_who_asked(self):
+        """Everyone in the room reads the answer, but the gateway is told the asker,
+        the person the run's history names: asserting nobody would let a member get
+        around a per-person limit by asking there. The identity an MCP server is sent
+        names nobody in a room, so the two differ here."""
+        from app.services import agent_runner
+
+        ctx = _ctx()
+        with (
+            patch.object(AgentRunnerService, "_in_room", new=AsyncMock(return_value=True)),
+            patch.object(ConversationService, "get_conversation", new=AsyncMock()),
+            patch.object(
+                agent_runner,
+                "build_toolsets_for_agent",
+                new=AsyncMock(wraps=agent_runner.build_toolsets_for_agent),
+            ) as toolsets,
+        ):
+            _prepared, built_with = await self._prepare(
+                ctx, surface=RunSurface.WEB, conversation_id=uuid.uuid4(), acts_for_sender=True
+            )
+
+        assert built_with["in_room"] is True
+        assert built_with["model_member"].person_id == ctx.user_id
+        assert toolsets.await_args.kwargs["identity_subject"] is None
+
+    @pytest.mark.security
+    @pytest.mark.anyio
+    async def test_a_key_run_asserts_the_key_s_issuer(self):
+        """Whoever holds the key, the gateway is told its issuer, so an integration
+        sharing one key is counted and limited as that one person. The identity an
+        MCP server is sent names the issuer only for a key with `mcp:personal:use`."""
+        from app.services import agent_runner
+
+        ctx = replace(_ctx(), api_key_id=uuid.uuid4())
+        with patch.object(
+            agent_runner,
+            "build_toolsets_for_agent",
+            new=AsyncMock(wraps=agent_runner.build_toolsets_for_agent),
+        ) as toolsets:
+            _prepared, built_with = await self._prepare(ctx, surface=RunSurface.API)
+
+        assert built_with["model_member"].person_id == ctx.user_id
+        assert toolsets.await_args.kwargs["identity_subject"] is None
 
     @pytest.mark.security
     @pytest.mark.anyio
@@ -10107,6 +10268,7 @@ class TestThePersonBehindTheRun:
 
         assert prepared.admitted_as.public_origin is True
         assert built_with["run_person"] is None
+        assert built_with["model_member"].person_id is None
 
     @pytest.mark.security
     @pytest.mark.anyio
@@ -10177,6 +10339,7 @@ class TestThePersonBehindTheRun:
             set_impersonator(None)
 
         assert built_with["impersonated"] is True
+        assert built_with["model_member"].impersonated is True
         assert prepared.admitted_as.impersonated is True
 
     @pytest.mark.anyio

@@ -1,6 +1,6 @@
 "use client";
 
-import { Check, Copy } from "lucide-react";
+import { CopyIcon } from "@/components/ui/copy-icon";
 import { useTranslations } from "next-intl";
 import { toast } from "sonner";
 
@@ -29,7 +29,7 @@ export function CopyableValue({ id, label, value }: { id: string; label: string;
           aria-label={copied ? t("copied") : t("copyNamed", { name: label })}
           onClick={copyValue}
         >
-          {copied ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}
+          <CopyIcon copied={copied} className="h-4 w-4" />
         </Button>
       </div>
     </div>

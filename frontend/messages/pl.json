@@ -1270,7 +1270,7 @@
     "thoughtAboutIt": "Przemyślał to",
     "title": "Czat",
     "tokensDetail": "{input, number} tokenów wejścia · {output, number} wyjścia",
-    "tokensDetailPartial": "{input, number} tokenów wejścia · {output, number} wyjścia - wartość minimalna: któryś model w tym runie nie miał ceny",
+    "tokensDetailPartial": "{input, number} tokenów wejścia · {output, number} wyjścia. Faktyczny koszt może być wyższy: któryś model w tym runie nie miał ceny",
     "tokensWithCache": "{detail} - z wejścia {read, number} odczytanych z cache i {write, number} do niego zapisanych",
     "toolApprovalRequired": "Wymagane zatwierdzenie narzędzia",
     "draftProposalTitle": "Nowa wersja robocza agenta",
@@ -1645,7 +1645,8 @@
         "chart": "Wykres",
         "table": "Tabela",
         "figure": "Jedna liczba"
-      }
+      },
+      "approveUploadFile": "Wyślij {file} na adres {destination}"
     },
     "turnWasStopped": "zatrzymano",
     "unfavourite": "Usuń z ulubionych",
@@ -1670,7 +1671,7 @@
       "threadTotal": "{cost}",
       "threadTotalDetail": "{input, number} na wejściu · {output, number} na wyjściu naliczone w tej rozmowie",
       "threadTotalPartial": "≥ {cost}",
-      "threadTotalPartialDetail": "{input, number} na wejściu · {output, number} na wyjściu naliczone w tej rozmowie - wartość minimalna: któryś model nie miał ceny",
+      "threadTotalPartialDetail": "{input, number} na wejściu · {output, number} na wyjściu naliczone w tej rozmowie. Faktyczny koszt może być wyższy: któryś model nie miał ceny",
       "unmeasured": "w użyciu - ten host nie podał liczby",
       "workspace": "Workspace",
       "workspaceUsed": "Wykorzystany workspace",
@@ -1708,7 +1709,8 @@
       "formerMember": "Były członek",
       "empty": "Ta wiadomość nie ma tekstu",
       "you": "Ty",
-      "agent": "Agent"
+      "agent": "Agent",
+      "someone": "Ktoś z tego czatu"
     },
     "browserHeading": "Przeglądarka",
     "browserClose": "Zamknij panel przeglądarki",
@@ -1752,7 +1754,7 @@
       "today": "Dzisiaj",
       "yesterday": "Wczoraj"
     },
-    "exactCostPartial": "{cost} - dolna granica: któryś model w tej turze nie miał ceny",
+    "exactCostPartial": "{cost} - faktyczny koszt może być wyższy: któryś model w tej turze nie miał ceny",
     "sendNow": "Wyślij teraz",
     "sendNowHint": "Wyślij do bieżącego zadania teraz, zamiast po odpowiedzi",
     "sendNowNotWithFiles": "Wiadomość z plikami czeka na odpowiedź",
@@ -2446,7 +2448,8 @@
       "watch": "Podejrzyj ekran",
       "draft": "Szkic",
       "ready": "Gotowy",
-      "lastActive": "Aktywny {when}"
+      "lastActive": "Aktywny {when}",
+      "waitingOthers": "Ktoś inny musi wyrazić zgodę"
     },
     "markdown": {
       "drawing": "Rysuję…",
@@ -3907,7 +3910,7 @@
       "draftDiscarded": "Przywrócono wersję roboczą do ostatniej opublikowanej wersji.",
       "discardVersionChanged": "Opublikowano nowszą wersję. Sprawdź ją, zanim odrzucisz wersję roboczą.",
       "reloadDraft": "Wczytaj najnowszą wersję roboczą",
-      "voiceUnreportedTokenUsage": "Ten provider nie raportuje kosztów tokenów. Rozmowy nie mogą startować z limitem wydatków; zapisany koszt audio jest dolną granicą.",
+      "voiceUnreportedTokenUsage": "Ten provider nie raportuje kosztów tokenów. Rozmowy nie mogą startować z limitem wydatków. Zapisywany jest tylko koszt audio, więc faktyczny koszt może być wyższy.",
       "agentAposSBehaviour": "Zachowanie agenta mieszka tutaj, a nie w kodzie. Bądź konkretny: co ma robić, czego odmawiać i jak cytować. Markdown, a model czyta strukturę - nagłówki i listy sprawiają, że długi prompt da się śledzić, dlatego podgląd pokazuje je wyrenderowane.",
       "agentCannotBePublished": "Tego agenta nie można jeszcze opublikować",
       "goToModel": "Przejdź do sekcji Model",
@@ -4858,7 +4861,7 @@
       "milliseconds": "{ms} ms",
       "model": "Model",
       "modelFilter": "Model",
-      "modelRunHadNo": "Model w tym runie nie miał ceny, więc to wartość minimalna",
+      "modelRunHadNo": "Model w tym runie nie miał ceny, więc faktyczny koszt może być wyższy",
       "toolArgsRepaired": "{count, plural, one {Naprawiono błędne argumenty jednego wywołania narzędzia zamiast je ponawiać} few {Naprawiono błędne argumenty # wywołań narzędzi zamiast je ponawiać} many {Naprawiono błędne argumenty # wywołań narzędzi zamiast je ponawiać} other {Naprawiono błędne argumenty # wywołań narzędzi zamiast je ponawiać}}",
       "cacheSplit": "Z wejścia {read, number} odczytanych z cache dostawcy i {write, number} do niego zapisanych - wyceniane osobno",
       "modelSettings": "Ustawienia modelu",
@@ -4939,7 +4942,7 @@
       "settingPair": "{key} {value}",
       "showEveryAgent": "Pokaż każdego agenta",
       "showingTheNewestOf": "{shown, plural, one {Pokazano najnowszą z {total} rozstrzygniętych w tym oknie} few {Pokazano najnowsze # z {total} rozstrzygniętych w tym oknie} many {Pokazano najnowszych # z {total} rozstrzygniętych w tym oknie} other {Pokazano najnowsze # z {total} rozstrzygniętych w tym oknie}}. Wyeksportuj CSV, aby dostać cały zapis.",
-      "someRunsCouldNotBePriced": "{count, plural, one {1 run w tym oknie nie dał się wycenić, więc liczby poniżej to wartości minimalne} few {# runy w tym oknie nie dały się wycenić, więc liczby poniżej to wartości minimalne} many {# runów w tym oknie nie dało się wycenić, więc liczby poniżej to wartości minimalne} other {# runu w tym oknie nie dało się wycenić, więc liczby poniżej to wartości minimalne}}",
+      "someRunsCouldNotBePriced": "{count, plural, one {1 run w tym oknie nie dał się wycenić, więc faktyczne kwoty mogą być wyższe niż poniższe} few {# runy w tym oknie nie dały się wycenić, więc faktyczne kwoty mogą być wyższe niż poniższe} many {# runów w tym oknie nie dało się wycenić, więc faktyczne kwoty mogą być wyższe niż poniższe} other {# runu w tym oknie nie dało się wycenić, więc faktyczne kwoty mogą być wyższe niż poniższe}}",
       "specialistHasNoAgent": "Zdefiniowany wewnątrz agenta-rodzica, a nie opublikowany osobno, więc nie ma strony agenta do otwarcia.",
       "spend": "Wydatki",
       "spendCouldNotBeRead": "Nie udało się odczytać wydatków",
@@ -4984,7 +4987,7 @@
       "turnSystem": "System",
       "turnUser": "Ty",
       "turnsInRun": "{count, plural, one {1 tura} few {# tury} many {# tur} other {# tury}}",
-      "unpricedRuns": "{count, plural, one {1 run} few {# runy} many {# runów} other {# runu}} w tym wierszu nie dało się wycenić - koszt to wartość minimalna.",
+      "unpricedRuns": "{count, plural, one {1 runu} few {# runów} many {# runów} other {# runu}} z tej kwoty nie dało się wycenić - faktyczna kwota może być wyższa.",
       "version": "wersja",
       "versionFilter": "Wersja",
       "versionStripCouldNot": "Nie udało się odczytać podsumowania wersji",
@@ -5177,7 +5180,8 @@
       "changeBudget": "Zmień budżet",
       "setBudget": "Ustaw budżet",
       "averageRun": "Średnio {amount} za uruchomienie",
-      "undoAnswer": "Cofnij"
+      "undoAnswer": "Cofnij",
+      "runNeedsPermission": "Czytanie runu wymaga uprawnienia runs:view, którego to konto nie ma. Poproś administratora tej organizacji."
     },
     "sandboxes": {
       "noAccess": "Brak dostępu do połączeń sandboxów",
@@ -7125,7 +7129,7 @@
         "empty": {
           "title": "Twoja aktywność zacznie się od pierwszego czatu"
         },
-        "pending": "{count} Twoich uruchomień czeka na czyjąś decyzję",
+        "pending": "{count, plural, one {# Twoje uruchomienie czeka} few {# Twoje uruchomienia czekają} other {# Twoich uruchomień czeka}} na czyjąś decyzję",
         "title": "Twoja aktywność",
         "unit": "uruchomień"
       },
@@ -20125,7 +20129,7 @@
     "regroupStarted": "Grupowanie rozpoczęte. Nowe tematy pojawią się za minutę lub dwie.",
     "checkAnswers": "{count, plural, one {Sprawdź 1 odpowiedź} few {Sprawdź # odpowiedzi} many {Sprawdź # odpowiedzi} other {Sprawdź # odpowiedzi}}",
     "checkAnswersHint": "Model czyta ostatnie odpowiedzi i komentarze do ocen negatywnych w poszukiwaniu pytań, na które ta baza wiedzy nie umiała odpowiedzieć.",
-    "checkStarted": "Sprawdzanie odpowiedzi rozpoczęte. Nowe tematy pojawią się, gdy się skończy. Jego runy są w Aktywności, z ewaluacjami włącznie.",
+    "checkStarted": "Sprawdzanie odpowiedzi rozpoczęte. Nowe tematy pojawią się, gdy się skończy. Jego runy są w Aktywności. Aby je znaleźć, wybierz pochodzenie „Agenci systemowi”.",
     "ungrouped": "{count, plural, one {1 pytanie czeka} few {# pytania czekają} many {# pytań czeka} other {# pytania czeka}} na pogrupowanie. Grupowanie działa co 15 minut.",
     "questionCount": "{count, plural, one {Zadane raz} few {Zadane # razy} many {Zadane # razy} other {Zadane # razy}}",
     "lastAsked": "Ostatnio {ago}",

@@ -12,6 +12,7 @@ import {
   EndpointsField,
   endpointsError,
   endpointsOf,
+  storedWithEndpoints,
 } from "@/components/vault/endpoints-field";
 import { DropboxAuthorize } from "@/components/vault/dropbox-authorize";
 import { DropboxAuthorized } from "@/components/vault/dropbox-authorized";
@@ -414,7 +415,7 @@ export function AddSecretDialog({
           value: toSecretPayload(effectiveKind, value),
           purpose: fixedKind === undefined ? (chosen?.id ?? "custom") : "custom",
           visibility,
-          ...(effectiveKind === "api_key" && endpointsOf(endpoints).length > 0
+          ...(storedWithEndpoints(effectiveKind) && endpointsOf(endpoints).length > 0
             ? { endpoints: endpointsOf(endpoints) }
             : {}),
         };
@@ -600,7 +601,7 @@ export function AddSecretDialog({
                 errors={errors}
               />
             )}
-            {info && effectiveKind === "api_key" && (
+            {info && storedWithEndpoints(effectiveKind) && (
               <EndpointsField
                 value={endpoints}
                 onChange={setEndpoints}
@@ -837,7 +838,7 @@ export function RotateSecretDialog({
         await onSubmit({
           id: secret.id,
           value: toSecretPayload(secret.kind, value),
-          ...(secret.kind === "api_key" && endpoints !== null
+          ...(storedWithEndpoints(secret.kind) && endpoints !== null
             ? { endpoints: endpointsOf(endpoints) }
             : {}),
         });
@@ -896,7 +897,7 @@ export function RotateSecretDialog({
                     idPrefix="rotate"
                     errors={errors}
                   />
-                  {secret.kind === "api_key" && (
+                  {storedWithEndpoints(secret.kind) && (
                     <EndpointsField
                       value={shownEndpoints}
                       onChange={setEndpoints}

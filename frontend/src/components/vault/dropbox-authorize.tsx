@@ -1,6 +1,6 @@
 "use client";
 
-import { Check, Copy } from "lucide-react";
+import { CopyIcon } from "@/components/ui/copy-icon";
 import { useTranslations } from "next-intl";
 import { toast } from "sonner";
 
@@ -70,7 +70,7 @@ export function DropboxAuthorize({
               aria-label={t("dropboxRedirectUriCopy")}
               onClick={() => void copy(redirect.redirect_uri)}
             >
-              {copied ? <Check className="size-4" /> : <Copy className="size-4" />}
+              <CopyIcon copied={copied} className="size-4" />
             </Button>
           </div>
           <p className="text-muted-foreground text-xs">{t("dropboxRedirectUriHelp")}</p>

@@ -144,7 +144,7 @@
       "approvalReviewer": "{state, select, on {核准 {count, plural, =0 {尚無工具} =1 {1 個工具} other {# 個工具}}} other {關閉}}",
       "toolCallJudge": "{state, select, on {{count, plural, =0 {評審除讀取外的所有呼叫} =1 {評審 1 個工具} other {評審 # 個工具}}} other {已關閉}}"
     },
-    "voiceUnreportedTokenUsage": "此 provider 不報告 token 費用。設有支出 budget 時無法發起通話；已記錄的音訊成本僅為下限。",
+    "voiceUnreportedTokenUsage": "此 provider 不報告 token 費用。設有支出 budget 時無法發起通話。系統只記錄音訊成本，因此實際成本可能更高。",
     "accentColour": "強調色",
     "actsOutsideWorld": "會對外部世界執行操作",
     "actsWorld": "會對外部執行操作",
@@ -2171,7 +2171,7 @@
     "thoughtAboutIt": "已思考",
     "title": "聊天",
     "tokensDetail": "輸入 {input, number} · 輸出 {output, number} token",
-    "tokensDetailPartial": "輸入 {input, number} · 輸出 {output, number} token，這是下限值：此 run 中有模型沒有定價",
+    "tokensDetailPartial": "輸入 {input, number} · 輸出 {output, number} token。實際成本可能更高：此 run 中有模型沒有定價",
     "tokensWithCache": "{detail}，其中輸入有 {read, number} 從快取讀取、{write, number} 寫入快取",
     "toolApprovalRequired": "需要工具核准",
     "draftProposalTitle": "新的 agent 草稿",
@@ -2546,7 +2546,8 @@
         "chart": "圖表",
         "table": "表格",
         "figure": "單一數字"
-      }
+      },
+      "approveUploadFile": "將 {file} 傳送到 {destination}"
     },
     "turnWasStopped": "已停止",
     "unfavourite": "取消收藏",
@@ -2571,7 +2572,7 @@
       "threadTotal": "{cost}",
       "threadTotalDetail": "此對話累計計費：輸入 {input, number} · 輸出 {output, number}",
       "threadTotalPartial": "≥ {cost}",
-      "threadTotalPartialDetail": "此對話累計計費：輸入 {input, number} · 輸出 {output, number}，這是下限值：其中有模型沒有定價",
+      "threadTotalPartialDetail": "此對話累計計費：輸入 {input, number} · 輸出 {output, number}。實際成本可能更高：其中有模型沒有定價",
       "unmeasured": "使用中，此主機未報告具體數值",
       "workspace": "Workspace",
       "workspaceUsed": "已用 workspace",
@@ -2609,7 +2610,8 @@
       "formerMember": "前成員",
       "empty": "此訊息沒有文字",
       "you": "你",
-      "agent": "Agent"
+      "agent": "Agent",
+      "someone": "此聊天中的某人"
     },
     "browserHeading": "瀏覽器",
     "browserClose": "關閉瀏覽器面板",
@@ -2639,7 +2641,7 @@
       "today": "今天",
       "yesterday": "昨天"
     },
-    "exactCostPartial": "{cost}，這是下限值：本輪中有模型沒有定價",
+    "exactCostPartial": "{cost}，實際成本可能更高：本輪中有模型沒有定價",
     "sendNow": "立即傳送",
     "sendNowHint": "立即傳送到正在執行的任務，而不是等回答結束後",
     "sendNowNotWithFiles": "帶檔案的訊息需等回答結束後傳送",
@@ -3333,7 +3335,8 @@
       "watch": "觀看螢幕",
       "draft": "草稿",
       "ready": "就緒",
-      "lastActive": "活躍於 {when}"
+      "lastActive": "活躍於 {when}",
+      "waitingOthers": "需由其他人核准"
     },
     "markdown": {
       "drawing": "正在繪製…",
@@ -3951,7 +3954,7 @@
         "empty": {
           "title": "你的活動從首次聊天開始"
         },
-        "pending": "你的 run 中有 {count} 個正在等待他人的決定",
+        "pending": "你的 run 中有 {count, plural, other {# 個}}正在等待他人的決定",
         "title": "你的活動",
         "unit": "個 run"
       },
@@ -9608,7 +9611,7 @@
       "milliseconds": "{ms} ms",
       "model": "模型",
       "modelFilter": "模型",
-      "modelRunHadNo": "此 run 中有模型沒有價格，因此這是下限",
+      "modelRunHadNo": "此 run 中有模型沒有價格，因此實際成本可能更高",
       "toolArgsRepaired": "{count, plural, =1 {修復了 1 次工具呼叫的格式錯誤引數，而不是重試} other {修復了 # 次工具呼叫的格式錯誤引數，而不是重試}}",
       "cacheSplit": "輸入中有 {read, number} 個讀取自 provider 的快取，{write, number} 個寫入快取——兩者與其餘部分分開計價",
       "modelSettings": "模型設定",
@@ -9689,7 +9692,7 @@
       "settingPair": "{key} {value}",
       "showEveryAgent": "顯示所有 agent",
       "showingTheNewestOf": "{shown, plural, =1 {顯示此時間視窗內已處理的 {total} 箇中最新的 1 個} other {顯示此時間視窗內已處理的 {total} 箇中最新的 # 個}}。匯出 CSV 可獲取完整記錄。",
-      "someRunsCouldNotBePriced": "{count, plural, =1 {此時間視窗內有 1 個 run 無法計價，因此下方數字為下限} other {此時間視窗內有 # 個 run 無法計價，因此下方數字為下限}}",
+      "someRunsCouldNotBePriced": "{count, plural, =1 {此時間視窗內有 1 個 run 無法計價，因此實際金額可能高於下方數字} other {此時間視窗內有 # 個 run 無法計價，因此實際金額可能高於下方數字}}",
       "specialistHasNoAgent": "定義在其父級 agent 內部，而非單獨發布，因此沒有可開啟的 agent 頁面。",
       "spend": "支出",
       "spendCouldNotBeRead": "無法讀取支出",
@@ -9735,7 +9738,7 @@
       "turnSystem": "系統",
       "turnUser": "你",
       "turnsInRun": "{count, plural, =1 {1 輪} other {# 輪}}",
-      "unpricedRuns": "此行中有 {count, plural, =1 {1 個 run} other {# 個 run}}無法計價，成本為下限。",
+      "unpricedRuns": "此金額中有 {count, plural, =1 {1 個 run} other {# 個 run}}無法計價，實際金額可能更高。",
       "version": "版本",
       "versionFilter": "版本",
       "versionStripCouldNot": "無法讀取各版本彙總",
@@ -9930,7 +9933,8 @@
       "monthSoFar": "本月 {spent}",
       "readWhole": "閱讀完整訊息",
       "setBudget": "設定預算",
-      "undoAnswer": "撤銷"
+      "undoAnswer": "撤銷",
+      "runNeedsPermission": "讀取 run 需要 runs:view 權限，此帳戶沒有該權限。請聯絡此組織的管理員。"
     },
     "sandboxes": {
       "noAccess": "無權存取 sandbox 連線",
@@ -19929,7 +19933,7 @@
     "regroupStarted": "已開始分組。新主題將在一兩分鐘內出現。",
     "checkAnswers": "{count, plural, =1 {檢查 1 個答案} other {檢查 # 個答案}}",
     "checkAnswersHint": "模型會讀取近期的答案，以及點踩評價上的評論，找出此知識庫無法回答的問題。",
-    "checkStarted": "正在檢查答案。完成後會出現新主題。其 run 在“活動”中，與評估一起列出。",
+    "checkStarted": "正在檢查答案。完成後會出現新主題。其 run 在“活動”中，選擇來源“系統 agent”即可找到。",
     "ungrouped": "{count, plural, =1 {有 1 個問題等待分組。} other {有 # 個問題等待分組。}}每 15 分鐘分組一次。",
     "questionCount": "{count, plural, =1 {被問過 1 次} other {被問過 # 次}}",
     "lastAsked": "上次提問：{ago}",

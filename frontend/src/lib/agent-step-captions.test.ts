@@ -144,3 +144,17 @@ describe("approvalSummary for the platform's own tools", () => {
     expect(approvalSummary(null, { agent: "Support", version: "8" }, t)).toBeNull();
   });
 });
+
+describe("approvalSummary for a file upload", () => {
+  const destination = "https://files.example.com/upload";
+
+  it("says which file goes to which address, also for a tool that a binding renamed", () => {
+    expect(
+      approvalSummary("upload_project_file", { file: "report.pdf", destination }, t, "file_it"),
+    ).toBe("Send report.pdf to https://files.example.com/upload");
+  });
+
+  it("has no sentence for a request that names no file", () => {
+    expect(approvalSummary("upload_project_file", { destination }, t)).toBeNull();
+  });
+});

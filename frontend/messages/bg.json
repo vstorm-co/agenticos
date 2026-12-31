@@ -328,7 +328,7 @@
       "tracing": "{project, select, custom {Отделен проект} other {Проект на инсталацията}} · {content, select, none {Без съдържание} other {Пълни следи}}",
       "approvalReviewer": "{state, select, on {Одобрява {count, plural, =0 {още няма инструменти} =1 {1 инструмент} one {# инструмент} other {# инструмента}}} other {Изключено}}"
     },
-    "voiceUnreportedTokenUsage": "Този provider не отчита разхода на token-и. Обажданията не могат да започнат при зададен budget за разходи. Отчетената цена за аудио е долна граница.",
+    "voiceUnreportedTokenUsage": "Този provider не отчита разхода на token-и. Обажданията не могат да започнат при зададен budget за разходи. Отчита се само разходът за аудио, затова реалният разход може да е по-висок.",
     "accentColour": "Акцентен цвят",
     "actsOutsideWorld": "действа върху външния свят",
     "actsWorld": "действа върху света",
@@ -2360,7 +2360,7 @@
     "thoughtAboutIt": "Обмисли го",
     "title": "Чат",
     "tokensDetail": "Входни token-и: {input, number} · изходни: {output, number}",
-    "tokensDetailPartial": "Входни token-и: {input, number} · изходни: {output, number}, долна граница: някой модел в този run няма цена",
+    "tokensDetailPartial": "Входни token-и: {input, number} · изходни: {output, number}. Реалният разход може да е по-висок: някой модел в този run няма цена",
     "tokensWithCache": "{detail}. От входните {read, number} са прочетени от кеша и {write, number} са записани в него",
     "toolApprovalRequired": "Нужно е одобрение за инструмент",
     "draftProposalTitle": "Чернова на нов agent",
@@ -2735,7 +2735,8 @@
         "chart": "Диаграма",
         "table": "Таблица",
         "figure": "Едно число"
-      }
+      },
+      "approveUploadFile": "Изпрати {file} до {destination}"
     },
     "turnWasStopped": "спряно",
     "unfavourite": "Премахване от любими",
@@ -2760,7 +2761,7 @@
       "threadTotal": "{cost}",
       "threadTotalDetail": "Таксувани в целия разговор, входни token-и: {input, number} · изходни: {output, number}",
       "threadTotalPartial": "≥ {cost}",
-      "threadTotalPartialDetail": "Таксувани в целия разговор, входни token-и: {input, number} · изходни: {output, number}, долна граница: някой модел в него няма цена",
+      "threadTotalPartialDetail": "Таксувани в целия разговор, входни token-и: {input, number} · изходни: {output, number}. Реалният разход може да е по-висок: някой модел в него няма цена",
       "unmeasured": "в употреба: този хост не е отчел стойност",
       "workspace": "Workspace",
       "workspaceUsed": "Използван workspace",
@@ -2798,7 +2799,8 @@
       "formerMember": "Бивш член",
       "empty": "В това съобщение няма текст",
       "you": "Вие",
-      "agent": "Agent"
+      "agent": "Agent",
+      "someone": "Някой в този чат"
     },
     "browserHeading": "Браузър",
     "browserClose": "Затваряне на панела с браузъра",
@@ -2842,7 +2844,7 @@
       "today": "Днес",
       "yesterday": "Вчера"
     },
-    "exactCostPartial": "{cost}, долна граница: някой модел в тази реплика няма цена",
+    "exactCostPartial": "{cost}. Реалният разход може да е по-висок: някой модел в тази реплика няма цена",
     "sendNow": "Изпращане сега",
     "sendNowHint": "Изпраща се сега в текущата задача, вместо след отговора",
     "sendNowNotWithFiles": "Съобщение с файлове чака отговора",
@@ -3536,7 +3538,8 @@
       "watch": "Наблюдаване на екрана",
       "draft": "Чернова",
       "ready": "Готов",
-      "lastActive": "Активност {when}"
+      "lastActive": "Активност {when}",
+      "waitingOthers": "Някой друг трябва да одобри"
     },
     "markdown": {
       "drawing": "Чертаене…",
@@ -4135,7 +4138,7 @@
         "empty": {
           "title": "Активността ви започва с първия чат"
         },
-        "pending": "Ваши run-ове, които чакат решение от някого: {count}",
+        "pending": "{count, plural, one {# от вашите run-ове чака} other {# от вашите run-ове чакат}} решение от някого",
         "title": "Вашата активност",
         "unit": "runs"
       },
@@ -9965,7 +9968,7 @@
       "agentOrTask": "Агент или задача",
       "agentFilter": "Агент",
       "agentsAreRunningWithout": "Заявките, които изискват вашето решение, ще се появят тук.",
-      "answered": "Отговориха",
+      "answered": "Потребителят отговори",
       "anyAgent": "Всички agent-и",
       "anyModel": "Всеки модел",
       "anyPerson": "Всеки човек",
@@ -9980,7 +9983,7 @@
       "argumentSchema": "Схема на аргументите",
       "askedBy": "Поискано от {name}",
       "askedUser": "Попита потребителя",
-      "askedUserBy": "Поискано от {name}",
+      "askedUserBy": "Въпрос от {name}",
       "attachedFiles": "{count, plural, =1 {1 прикачен файл} other {# прикачени файла}}",
       "byAgent": "По agent",
       "byKey": "По ключ",
@@ -10024,7 +10027,7 @@
       "milliseconds": "{ms} ms",
       "model": "Модел",
       "modelFilter": "Модел",
-      "modelRunHadNo": "Модел в този run няма цена, затова това е долна граница",
+      "modelRunHadNo": "Модел в този run няма цена, затова реалният разход може да е по-висок",
       "toolArgsRepaired": "{count, plural, =1 {Поправени са повредените аргументи на едно извикване на инструмент, вместо да се повтаря} other {Поправени са повредените аргументи на # извиквания на инструменти, вместо да се повтарят}}",
       "cacheSplit": "От входа {read, number} са прочетени от кеша на provider-а и {write, number} са записани в него. Те се таксуват отделно от останалите",
       "modelSettings": "Настройки на модела",
@@ -10105,7 +10108,7 @@
       "settingPair": "{key} {value}",
       "showEveryAgent": "Показване на всички agent-и",
       "showingTheNewestOf": "{shown, plural, =1 {Показана е най-новата от {total} решени в този период} other {Показани са най-новите # от {total} решени в този период}}. Експортирайте в CSV за целия запис.",
-      "someRunsCouldNotBePriced": "{count, plural, =1 {Цената на 1 run в този период не можа да се изчисли, затова сумите по-долу са долна граница} other {Цената на # run-а в този период не можа да се изчисли, затова сумите по-долу са долна граница}}",
+      "someRunsCouldNotBePriced": "{count, plural, =1 {Цената на 1 run в този период не можа да се изчисли, затова реалните суми може да са по-високи от посочените по-долу} other {Цената на # run-а в този период не можа да се изчисли, затова реалните суми може да са по-високи от посочените по-долу}}",
       "specialistHasNoAgent": "Дефиниран е вътре в родителския agent, а не е публикуван самостоятелно, затова няма страница на agent, която да се отвори.",
       "spend": "Разход",
       "spendCouldNotBeRead": "Разходите не можаха да се прочетат",
@@ -10151,7 +10154,7 @@
       "turnSystem": "Система",
       "turnUser": "Вие",
       "turnsInRun": "{count, plural, =1 {1 ход} other {# хода}}",
-      "unpricedRuns": "Цената на {count, plural, =1 {1 run} other {# run-а}} в този ред не можа да се изчисли. Разходът е долна граница.",
+      "unpricedRuns": "Цената на {count, plural, =1 {1 run} other {# run-а}} зад тази сума не можа да се изчисли, затова реалната сума може да е по-висока.",
       "version": "версия",
       "versionFilter": "Версия",
       "versionStripCouldNot": "Обобщението по версии не можа да се прочете",
@@ -10290,9 +10293,9 @@
       "inputSearchPolicy": "Най-много резултати на търсене: {count} · {strategy}",
       "inputAlwaysVisible": "Изключения, които винаги са видими",
       "inputNoExceptions": "Няма изключения, които винаги са видими.",
-      "inputPromptHint": "Изглед за четене на записаните блокове с инструкции и системни блокове. Отворете изгледа на източника, за да видите оригиналните им граници.",
+      "inputPromptHint": "Изглед за четене на записаните блокове с инструкции и системни блокове. Отворете изгледа \"Изходен код\", за да видите оригиналните им граници.",
       "inputRead": "Четене",
-      "inputSource": "Източник",
+      "inputSource": "Изходен код",
       "inputInstructions": "Инструкции",
       "inputSystemBlock": "Системен блок {index}",
       "inputLastRequest": "Последна заявка",
@@ -10345,7 +10348,8 @@
       "changeBudget": "Промяна на бюджета",
       "setBudget": "Задаване на бюджет",
       "averageRun": "Средно {amount} на run",
-      "undoAnswer": "Отмяна"
+      "undoAnswer": "Отмяна",
+      "runNeedsPermission": "За четене на run е нужно разрешението runs:view, което този акаунт няма. Помолете администратор на тази организация."
     },
     "sandboxes": {
       "noAccess": "Нямате достъп до връзките със sandbox-ове",
@@ -20358,7 +20362,7 @@
     "regroupStarted": "Групирането започна. Новите теми се появяват след минута-две.",
     "checkAnswers": "{count, plural, =1 {Проверка на 1 отговор} other {Проверка на # отговора}}",
     "checkAnswersHint": "Модел чете последните отговори и коментарите към отрицателните оценки, за да открие въпроси, на които тази база знания не е могла да отговори.",
-    "checkStarted": "Отговорите се проверяват. Новите теми се появяват, когато проверката приключи. Run-овете ѝ са в Активност, заедно с оценяванията.",
+    "checkStarted": "Отговорите се проверяват. Новите теми се появяват, когато проверката приключи. Run-овете ѝ са в Активност. За да ги намерите, изберете източника \"Системни agent-и\".",
     "ungrouped": "{count, plural, =1 {1 въпрос чака} other {# въпроса чакат}} групиране. Групирането се изпълнява на всеки 15 минути.",
     "questionCount": "{count, plural, =1 {Зададен веднъж} other {Зададен # пъти}}",
     "lastAsked": "Последно зададен {ago}",
@@ -23711,7 +23715,7 @@
       },
       "ai_rewrite": {
         "name": "Обобщаване или превод",
-        "description": "Моделът обобщава, превежда или преписва текст."
+        "description": "Моделът обобщава, превежда или пренаписва текст."
       },
       "code_javascript_sandbox": {
         "name": "JavaScript в sandbox",

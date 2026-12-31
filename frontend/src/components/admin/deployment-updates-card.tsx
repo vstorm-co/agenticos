@@ -2,7 +2,8 @@
 
 import { Spinner } from "@/components/ui/spinner";
 import { useEffect, useState } from "react";
-import { ArrowUpRight, Check, Clock, Copy, Download, RefreshCw, ShieldCheck } from "lucide-react";
+import { ArrowUpRight, Check, Clock, Download, RefreshCw, ShieldCheck } from "lucide-react";
+import { CopyIcon } from "@/components/ui/copy-icon";
 import { useLocale, useTranslations } from "next-intl";
 import { toast } from "sonner";
 import { SETTINGS_ROWS, SettingsRow } from "@/components/settings/settings-section";
@@ -83,7 +84,7 @@ function Command({ value }: { value: string }) {
           if (!(await copy(value))) toast.error(common("copyFailed"));
         }}
       >
-        {copied ? <Check className="size-3.5" /> : <Copy className="size-3.5" />}
+        <CopyIcon copied={copied} className="size-3.5" />
       </Button>
     </div>
   );

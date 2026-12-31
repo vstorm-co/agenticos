@@ -1,6 +1,7 @@
 "use client";
 
-import { Check, Copy, Folder } from "lucide-react";
+import { Folder } from "lucide-react";
+import { CopyIcon } from "@/components/ui/copy-icon";
 import { useTranslations } from "next-intl";
 import { useMemo } from "react";
 
@@ -76,11 +77,7 @@ function FileList({ changes }: { changes: CodingTaskChanges }) {
           className="h-7 gap-2 text-xs"
           onClick={() => copy(patch)}
         >
-          {copied ? (
-            <Check className="size-3.5" aria-hidden />
-          ) : (
-            <Copy className="size-3.5" aria-hidden />
-          )}
+          <CopyIcon copied={copied} className="size-3.5" />
           {copied ? t("patchCopied") : t("copyPatch")}
         </Button>
       )}

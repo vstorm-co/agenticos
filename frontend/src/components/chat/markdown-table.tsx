@@ -1,6 +1,6 @@
 "use client";
 
-import { Check, Copy } from "lucide-react";
+import { CopyIcon } from "@/components/ui/copy-icon";
 import { useTranslations } from "next-intl";
 import { useLayoutEffect, useRef, type ComponentProps, type MouseEvent } from "react";
 
@@ -108,11 +108,7 @@ function SortableTable({
         // centred on the header row (1px frame + 32px row), not a chip on it.
         className="text-muted-foreground enabled:hover:text-foreground enabled:hover:bg-foreground/[0.06] touch:opacity-100 absolute top-[5px] right-1.5 size-6 rounded-md p-0 opacity-0 transition-opacity group-focus-within/table:opacity-100 group-hover/table:opacity-100"
       >
-        {copied ? (
-          <Check className="text-success h-3.5 w-3.5" aria-hidden />
-        ) : (
-          <Copy className="h-3.5 w-3.5" aria-hidden />
-        )}
+        <CopyIcon copied={copied} className="h-3.5 w-3.5" />
       </Button>
     </div>
   );

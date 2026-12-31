@@ -748,7 +748,7 @@ class TaskExecution:
             self.db,
             case,
             summary=title,
-            context_url=f"/chat/{working_conversation_id}"
+            context_url=f"/chat?id={working_conversation_id}"
             if working_conversation_id
             else f"/tables/{board.table_id}",
             source_run_id=case.source_run_id,

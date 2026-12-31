@@ -20,6 +20,8 @@ from collections.abc import AsyncGenerator
 from datetime import UTC, datetime
 from uuid import UUID
 
+import anyio
+
 from app.core import run_progress
 from app.core.config import settings
 from app.core.run_progress import RunProgress
@@ -31,8 +33,11 @@ logger = logging.getLogger(__name__)
 _STEP_WRITE_GAP_SECONDS = 1.0
 """The shortest time between two stamps, however quickly the run changes tool."""
 
+_LAST_WRITE_SECONDS = 2.0
+"""The longest the end of a run waits for a stamp that is being written."""
 
-async def _beat(run_id: UUID, every: float, progress: RunProgress) -> None:
+
+async def _beat(run_id: UUID, every: float, progress: RunProgress, writing: asyncio.Lock) -> None:
     # A change of step wakes the beat early, so the step a watcher sees is the
     # one running now rather than one up to a beat old; the pause after every
     # write keeps a burst of quick tool calls to one write per pause.
@@ -45,7 +50,7 @@ async def _beat(run_id: UUID, every: float, progress: RunProgress) -> None:
         # fine, and ending it over a dropped connection would be the sweep's
         # mistake made early. Missing beats long enough is what the sweep is for.
         try:
-            async with get_db_context() as db:
+            async with writing, get_db_context() as db:
                 await agent_run_repo.beat_run(
                     db,
                     run_id=run_id,
@@ -69,14 +74,21 @@ async def run_heartbeat(run_id: UUID) -> AsyncGenerator[None]:
     while its model works (#12), and a beat must not open a transaction on the
     session the run's terminal write commits.
     """
+    writing = asyncio.Lock()
     with run_progress.tracking(run_id) as progress:
         beating = asyncio.create_task(
-            _beat(run_id, settings.RUN_HEARTBEAT_SECONDS, progress),
+            _beat(run_id, settings.RUN_HEARTBEAT_SECONDS, progress, writing),
             name=f"run-heartbeat:{run_id}",
         )
         try:
             yield
         finally:
-            beating.cancel()
-            with contextlib.suppress(asyncio.CancelledError):
-                await beating
+            try:
+                # asyncpg, cancelled while it connects, can leave a future with an
+                # error that nobody awaits, so a write that has begun may finish.
+                with anyio.move_on_after(_LAST_WRITE_SECONDS, shield=True):
+                    await writing.acquire()
+            finally:
+                beating.cancel()
+                with contextlib.suppress(asyncio.CancelledError):
+                    await beating

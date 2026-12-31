@@ -328,7 +328,7 @@
       "tracing": "{project, select, custom {Eigenes Projekt} other {Projekt der Installation}} · {content, select, none {Ohne Inhalte} other {Vollständige Traces}}",
       "approvalReviewer": "{state, select, on {Gibt frei: {count, plural, =0 {noch kein Tool} =1 {1 Tool} other {# Tools}}} other {Aus}}"
     },
-    "voiceUnreportedTokenUsage": "Dieser Anbieter meldet keine Tokenkosten. Anrufe mit Ausgabenlimit können nicht starten; die erfassten Audiokosten sind eine Untergrenze.",
+    "voiceUnreportedTokenUsage": "Dieser Anbieter meldet keine Tokenkosten. Anrufe mit Ausgabenlimit können nicht starten. Nur die Audiokosten werden erfasst, die tatsächlichen Kosten können also höher sein.",
     "accentColour": "Akzentfarbe",
     "actsOutsideWorld": "wirkt auf die Außenwelt",
     "actsWorld": "wirkt auf die Welt",
@@ -2356,7 +2356,7 @@
     "thoughtAboutIt": "Hat darüber nachgedacht",
     "title": "Chat",
     "tokensDetail": "{input, number} Eingabe · {output, number} Ausgabe-Token",
-    "tokensDetailPartial": "{input, number} Eingabe · {output, number} Ausgabe-Token - eine Untergrenze: Für ein Modell in diesem Run gab es keinen Preis",
+    "tokensDetailPartial": "{input, number} Eingabe · {output, number} Ausgabe-Token. Die tatsächlichen Kosten können höher sein: Für ein Modell in diesem Run gab es keinen Preis",
     "tokensWithCache": "{detail} - von der Eingabe {read, number} aus dem Cache gelesen und {write, number} hineingeschrieben",
     "toolApprovalRequired": "Tool-Freigabe erforderlich",
     "draftProposalTitle": "Ein neuer Agent-Entwurf",
@@ -2731,7 +2731,8 @@
         "chart": "Diagramm",
         "table": "Tabelle",
         "figure": "Eine Zahl"
-      }
+      },
+      "approveUploadFile": "{file} an {destination} senden"
     },
     "turnWasStopped": "gestoppt",
     "unfavourite": "Aus den Favoriten entfernen",
@@ -2756,7 +2757,7 @@
       "threadTotal": "{cost}",
       "threadTotalDetail": "{input, number} ein · {output, number} aus, über diese Unterhaltung abgerechnet",
       "threadTotalPartial": "≥ {cost}",
-      "threadTotalPartialDetail": "{input, number} ein · {output, number} aus, über diese Unterhaltung abgerechnet - eine Untergrenze: Für ein Modell darin gab es keinen Preis",
+      "threadTotalPartialDetail": "{input, number} ein · {output, number} aus, über diese Unterhaltung abgerechnet. Die tatsächlichen Kosten können höher sein: Für ein Modell darin gab es keinen Preis",
       "unmeasured": "in Nutzung - dieser Host hat keine Zahl gemeldet",
       "workspace": "Workspace",
       "workspaceUsed": "Workspace belegt",
@@ -2794,7 +2795,8 @@
       "formerMember": "Ein ehemaliges Mitglied",
       "empty": "Kein Text in dieser Nachricht",
       "you": "Sie",
-      "agent": "Agent"
+      "agent": "Agent",
+      "someone": "Jemand in diesem Chat"
     },
     "browserHeading": "Browser",
     "browserClose": "Browser-Panel schließen",
@@ -2838,7 +2840,7 @@
       "today": "Heute",
       "yesterday": "Gestern"
     },
-    "exactCostPartial": "{cost} - eine Untergrenze: ein Modell in dieser Runde hatte keinen Preis",
+    "exactCostPartial": "{cost} - die tatsächlichen Kosten können höher sein: ein Modell in dieser Runde hatte keinen Preis",
     "sendNow": "Jetzt senden",
     "sendNowHint": "Jetzt in die laufende Aufgabe senden, statt nach der Antwort",
     "sendNowNotWithFiles": "Eine Nachricht mit Dateien wartet auf die Antwort",
@@ -3531,7 +3533,8 @@
       "watch": "Bildschirm ansehen",
       "draft": "Entwurf",
       "ready": "Bereit",
-      "lastActive": "Aktiv {when}"
+      "lastActive": "Aktiv {when}",
+      "waitingOthers": "Eine andere Person muss freigeben"
     },
     "moderation": {
       "report": "Melden",
@@ -4126,7 +4129,7 @@
         "empty": {
           "title": "Ihre Aktivität beginnt mit dem ersten Chat"
         },
-        "pending": "{count} Ihrer Runs warten auf die Entscheidung von jemandem",
+        "pending": "{count, plural, one {# Ihrer Runs wartet} other {# Ihrer Runs warten}} auf die Entscheidung von jemandem",
         "title": "Ihre Aktivität",
         "unit": "Runs"
       },
@@ -9227,7 +9230,7 @@
       "milliseconds": "{ms} ms",
       "model": "Modell",
       "modelFilter": "Modell",
-      "modelRunHadNo": "Für ein Modell in diesem Run gab es keinen Preis, dies ist also eine Untergrenze",
+      "modelRunHadNo": "Für ein Modell in diesem Run gab es keinen Preis, die tatsächlichen Kosten können also höher sein",
       "toolArgsRepaired": "{count, plural, =1 {Die fehlerhaften Argumente eines Tool-Aufrufs wurden repariert statt wiederholt} other {Die fehlerhaften Argumente von # Tool-Aufrufen wurden repariert statt wiederholt}}",
       "cacheSplit": "Von der Eingabe {read, number} aus dem Cache des Anbieters gelesen und {write, number} hineingeschrieben - getrennt bepreist",
       "modelSettings": "Modelleinstellungen",
@@ -9308,7 +9311,7 @@
       "settingPair": "{key} {value}",
       "showEveryAgent": "Jeden Agent anzeigen",
       "showingTheNewestOf": "{shown, plural, =1 {Der neueste von {total} in diesem Zeitraum entschiedenen wird angezeigt} other {Die neuesten # von {total} in diesem Zeitraum entschiedenen werden angezeigt}}. Exportieren Sie die CSV für den ganzen Datensatz.",
-      "someRunsCouldNotBePriced": "{count, plural, =1 {1 Run in diesem Zeitraum ließ sich nicht bepreisen, die Zahlen unten sind also eine Untergrenze} other {# Runs in diesem Zeitraum ließen sich nicht bepreisen, die Zahlen unten sind also eine Untergrenze}}",
+      "someRunsCouldNotBePriced": "{count, plural, =1 {1 Run in diesem Zeitraum ließ sich nicht bepreisen, die tatsächlichen Beträge können also höher sein als die Zahlen unten} other {# Runs in diesem Zeitraum ließen sich nicht bepreisen, die tatsächlichen Beträge können also höher sein als die Zahlen unten}}",
       "specialistHasNoAgent": "Innerhalb des Eltern-Agents definiert statt eigenständig veröffentlicht, es gibt also keine Agent-Seite zum Öffnen.",
       "spend": "Ausgaben",
       "spendCouldNotBeRead": "Die Ausgaben konnten nicht gelesen werden",
@@ -9354,7 +9357,7 @@
       "turnSystem": "System",
       "turnUser": "Sie",
       "turnsInRun": "{count, plural, =1 {1 Zug} other {# Züge}}",
-      "unpricedRuns": "{count, plural, =1 {1 Run} other {# Runs}} in dieser Zeile ließen sich nicht bepreisen – die Kosten sind eine Untergrenze.",
+      "unpricedRuns": "{count, plural, =1 {1 Run hinter diesem Betrag ließ} other {# Runs hinter diesem Betrag ließen}} sich nicht bepreisen – der tatsächliche Betrag kann höher sein.",
       "version": "Version",
       "versionFilter": "Version",
       "versionStripCouldNot": "Die Zusammenfassung pro Version konnte nicht gelesen werden",
@@ -9547,7 +9550,8 @@
       "changeBudget": "Budget ändern",
       "setBudget": "Budget festlegen",
       "averageRun": "Im Schnitt {amount} pro Lauf",
-      "undoAnswer": "Rückgängig"
+      "undoAnswer": "Rückgängig",
+      "runNeedsPermission": "Einen Run zu lesen braucht die Berechtigung runs:view, die dieses Konto nicht hat. Fragen Sie einen Admin dieser Organisation."
     },
     "sandboxes": {
       "noAccess": "Kein Zugriff auf Sandbox-Verbindungen",
@@ -19978,7 +19982,7 @@
     "regroupStarted": "Gruppierung gestartet. Neue Themen erscheinen in ein bis zwei Minuten.",
     "checkAnswers": "{count, plural, =1 {1 Antwort prüfen} other {# Antworten prüfen}}",
     "checkAnswersHint": "Ein Modell liest die letzten Antworten und die Kommentare zu negativen Bewertungen auf Fragen, die diese Wissensbasis nicht beantworten konnte.",
-    "checkStarted": "Antworten werden geprüft. Neue Themen erscheinen, sobald es fertig ist. Die Runs stehen in der Aktivität, Evals eingeschlossen.",
+    "checkStarted": "Antworten werden geprüft. Neue Themen erscheinen, sobald es fertig ist. Die Runs stehen in der Aktivität. Um sie zu finden, wählen Sie die Herkunft „System-Agents“.",
     "ungrouped": "{count, plural, =1 {1 Frage wartet} other {# Fragen warten}} auf die Gruppierung. Sie läuft alle 15 Minuten.",
     "questionCount": "{count, plural, =1 {Einmal gefragt} other {# Mal gefragt}}",
     "lastAsked": "Zuletzt {ago}",

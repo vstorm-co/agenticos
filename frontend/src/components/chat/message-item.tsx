@@ -20,6 +20,7 @@ import { seedPastel } from "@/lib/avatar-blob";
 import { cn } from "@/lib/utils";
 import type { ChatMessage, ChatMessageFile, TurnUsage } from "@/types";
 import type { Agent } from "@/types/agents";
+import { accountName, namedAccount } from "@/lib/channel-account";
 import { buildAssistantParts } from "@/lib/conversation-to-chat";
 import { groupWorkParts } from "@/lib/turn-timeline";
 import { runsOf, TextBubble, TurnParts } from "./turn-parts";
@@ -30,6 +31,7 @@ import { AnswerResults } from "./result-cards/answer-results";
 import { MessageSources } from "./message-sources";
 import { TurnDelegations } from "./turn-delegations";
 import { PartialBadge } from "@/components/runs/partial-badge";
+import { Badge } from "@/components/ui/badge";
 import { PersonCardTrigger } from "@/components/people/person-card-trigger";
 import { Presence } from "@/components/presence/presence";
 import { PersonFace } from "./person-face";
@@ -49,6 +51,7 @@ import { useSourcesPanelStore } from "@/stores/sources-panel-store";
 import { AnswerContext } from "./answer-context";
 import { FreshAnswer } from "./fresh-answer";
 import { landMessage } from "@/lib/send-motion";
+import { AgentPanelButton } from "./agent-panel-button";
 import { Bot, Mic, MoreHorizontal, OctagonPause, Paperclip, Pause, UserRound } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { useAuthStore } from "@/stores";
@@ -195,6 +198,7 @@ export const MessageItem = memo(function MessageItem({
   const t = useTranslations("chat");
   const locale = useLocale();
   const tInput = useTranslations("chat.input");
+  const tActivity = useTranslations("pages.runs");
   const [sheetOpen, setSheetOpen] = useState(false);
   const mood = useAnswerMood(message);
   // Seen being made, so its cards may arrive; an answer opened later is simply there.
@@ -225,10 +229,16 @@ export const MessageItem = memo(function MessageItem({
   // A teammate's words in a project's chat: theirs, not the reader's "You".
   const teammate =
     isUser && message.sender && message.sender.user_id !== authUser?.id ? message.sender : null;
+  // Someone in a channel whose account nobody here is known to own.
+  const account = isUser ? namedAccount(message, authUser?.id) : null;
   // Somebody who has since left: never drawn as the reader.
   const former = isUser && message.senderGone === true;
   // In a room, the author has it open now - the dot the room's header shows too.
-  const authorId = teammate ? teammate.user_id : isUser && !former ? authUser?.id : undefined;
+  const authorId = teammate
+    ? teammate.user_id
+    : isUser && !former && !account
+      ? authUser?.id
+      : undefined;
   const here = authorId !== undefined && room?.present?.has(authorId) === true;
   // Read once per turn and handed to each step, so a public surface can render the
   // same step without a session - see `TurnParts`.
@@ -314,11 +324,11 @@ export const MessageItem = memo(function MessageItem({
       : isUser
         ? message.speaking
           ? t("voice.view.youNow")
-          : (flat && authUser?.full_name) || t("rail.you")
+          : (accountName(account, tActivity) ?? ((flat && authUser?.full_name) || t("rail.you")))
         : (agent?.name ?? t("rail.agent"));
   const voice: BubbleVoice = flat
     ? { kind: "room" }
-    : teammate || former
+    : teammate || former || account
       ? { kind: "person" }
       : isUser
         ? { kind: "self" }
@@ -326,7 +336,7 @@ export const MessageItem = memo(function MessageItem({
   // Which side the person's message sits on: the right is the chat's, never a room's.
   const right = isUser && !flat;
   // Nobody has to be told which words are theirs: the side and the bubble say it.
-  const plainOwn = right && !teammate && !former && !message.speaking;
+  const plainOwn = right && !teammate && !former && !account && !message.speaking;
   const faceSize = compact ? "h-6 w-6" : right ? "h-7 w-7" : "h-9 w-9";
   const react = useToggleReaction(message);
   const { actions, dialogs, reply, copyInline } = useMessageActions({
@@ -345,7 +355,7 @@ export const MessageItem = memo(function MessageItem({
   });
   const reachable = canShowActions && (react !== null || actions.length > 0);
   // The reader's own messages sit on the right and are pulled the other way.
-  const own = right && !teammate && !former;
+  const own = right && !teammate && !former && !account;
   const touch = useMessageTouch({
     onLongPress: reachable ? () => setSheetOpen(true) : null,
   });
@@ -397,7 +407,7 @@ export const MessageItem = memo(function MessageItem({
             {teammateFace}
           </Presence>
         )
-      ) : former ? (
+      ) : former || account ? (
         <span className="bg-muted text-muted-foreground grid h-full w-full place-items-center">
           <UserRound className="h-3.5 w-3.5" aria-hidden />
         </span>
@@ -430,6 +440,24 @@ export const MessageItem = memo(function MessageItem({
     </div>
   ) : (
     disc
+  );
+
+  const name = (
+    <span
+      className={cn(
+        "truncate",
+        compact
+          ? "text-muted-foreground text-xs font-medium"
+          : flat
+            ? "text-foreground text-base font-semibold"
+            : "text-muted-foreground text-sm font-normal",
+      )}
+    >
+      {authorName}
+      {!isUser && message.agentVersion !== undefined && (
+        <span className="text-muted-foreground font-normal"> · v{message.agentVersion}</span>
+      )}
+    </span>
   );
 
   const sheetButton = reachable && (
@@ -582,23 +610,21 @@ export const MessageItem = memo(function MessageItem({
               {avatar}
             </div>
           ) : (
-            avatar
+            (isUser || !agent) && avatar
           )}
-          <span
-            className={cn(
-              "truncate",
-              compact
-                ? "text-muted-foreground text-xs font-medium"
-                : flat
-                  ? "text-foreground text-base font-semibold"
-                  : "text-muted-foreground text-sm font-normal",
-            )}
-          >
-            {authorName}
-            {!isUser && message.agentVersion !== undefined && (
-              <span className="text-muted-foreground font-normal"> · v{message.agentVersion}</span>
-            )}
-          </span>
+          {agent && !flat && !isUser ? (
+            <AgentPanelButton agentId={agent.id}>
+              {avatar}
+              {name}
+            </AgentPanelButton>
+          ) : (
+            name
+          )}
+          {account && (
+            <Badge variant="outline" className="shrink-0">
+              {tActivity("unverifiedSender")}
+            </Badge>
+          )}
           {flat && !isUser && (
             <span className="text-muted-foreground min-w-0 truncate text-xs">
               {askedBy ? t("room.answers", { name: askedBy }) : t("room.agent")}

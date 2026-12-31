@@ -1,5 +1,5 @@
 ---
-source_sha: "a94b72011198"
+source_sha: "da798f47a8ae"
 ---
 
 Selektor modeli utrzymuje nagłówek, karty dostawcy i wyszukiwarkę na miejscu, a listy modeli i dostawców przewijają się niezależnie. Zmiana karty dashboardu zachowuje krótkie przejście; wejście na dashboard ani przywrócenie historii przeglądarki nie animuje całego panelu. Karuzela avatarów pozostaje dostępna także obok wgranego zdjęcia, z wyjaśnieniem, że wybór koloru dotyczy avatara pokazywanego, gdy zdjęcie jest niedostępne.
@@ -38,7 +38,7 @@ Krok wyświetlony przed wyborem organizacji lub dołączeniem do niej nie jest z
 
 Inbox zachowuje tę samą ramę listy, odstępy wierszy, oznaczenia źródeł, typografię tytułów i opisów oraz responsywne położenie akcji w zakładkach Wszystkie, Pilne, Wyniki rutyn, Sugestie i Zakończone. Zakończone zachowują status decyzji i przywracanie odrzuconych wpisów; źródło i czas są widoczne także na telefonie. Formularze zgód mają zgodne zewnętrzne odstępy, zachowując wymagane pola i kontrolę uprawnień.
 
-Na komputerze panel roboczy zajmuje początkowo 55% szerokości czatu. Przeciągnij krawędź, żeby zmienić szerokość w zakresie od 35% do 65%. Zakładki po prawej przełączają między aplikacjami, wizualizacjami, przeglądarką, pulpitem i plikami. Każdy panel ma własny tytuł, status i narzędzia. Zmiana zakładki zachowuje szerokość panelu i widoczność listy rozmów. Na telefonie panel zajmuje cały ekran, a zakładki są na dole. Dotknij **Czat**, aby wrócić do rozmowy.
+Na komputerze panel roboczy zajmuje początkowo 55% szerokości czatu. Przeciągnij krawędź, żeby zmienić szerokość w zakresie od 35% do 65%. Pierwsza strona panelu wymienia to, co jest w czacie, i ma stałą szerokość; aplikacja, rysunek, przeglądarka lub komputer otwierają się z niej w szerokości, którą wybierzesz. Na telefonie panel zajmuje cały ekran.
 
 Źródła pozostają osobnym zwartym panelem, a kliknięcie cytatu przewija tylko ich listę, zachowując pozycję konwersacji. Gdy przewiniesz o ponad pół ekranu w górę od najnowszej wiadomości, okrągła strzałka nad polem wiadomości wraca do niej i znów śledzi rozmowę.
 
@@ -50,7 +50,9 @@ Lista rozmów w /chat startuje rozwinięta, z przyciskiem zwinięcia, nowym czat
 
 /chat startuje też z nawigacją aplikacji zwiniętą do ikon, przy każdej szerokości okna, zostawiając szerokość rozmowie. Rozwinięcie jej tutaj jest zapamiętywane tylko dla czatu; inne strony zachowują własne ustawienie.
 
-Przycisk panelu działa od pierwszej wiadomości i otwiera lub zamyka jeden panel obok czatu. Na górze jest to, kto odpowiada, model i koszt; niżej przeglądarka, komputer, wizualizacje, aplikacje, źródła i pliki tego czatu. W pokoju panel zaczyna się od zadań, decyzji, przypiętych wiadomości i wiadomości do wysłania. Otwarta pozycja zastępuje listę, a strzałka w nagłówku wraca do niej. Panel nie otwiera się po skończonej odpowiedzi; otwiera się, gdy agent zaczyna używać przeglądarki, komputera lub aplikacji. Kliknięcie zrzutu ekranu z Computer use otwiera komputer.
+Przycisk panelu działa od pierwszej wiadomości i otwiera lub zamyka jeden panel obok czatu. Na górze jest to, kto odpowiada, model i koszt; niżej przeglądarka, komputer, wizualizacje, aplikacje, źródła i pliki tego czatu, każde dopiero wtedy, gdy coś w nim jest. Kliknięcie twarzy lub nazwy agenta nad jego odpowiedzią otwiera panel o tym agencie.
+
+W pokoju panel zaczyna się od zadań, decyzji, przypiętych wiadomości i wiadomości do wysłania. Otwarta pozycja zastępuje listę, a strzałka w nagłówku wraca do niej. Panel nie otwiera się po skończonej odpowiedzi; otwiera się, gdy agent zaczyna używać przeglądarki, komputera lub aplikacji. Kliknięcie zrzutu ekranu z Computer use otwiera komputer.
 
 Kliknij kartę aplikacji w czacie, żeby otworzyć podgląd. Kliknij ponownie,
 żeby zamknąć panel. Karta pojawia się, gdy agent zaczyna pisać, i zachowuje
@@ -421,7 +423,7 @@ odrzucona, zamiast nadpisać układ, który chciałeś zachować.
 
 **Moje działy** korzystają z Twoich obecnych grup. Przypnij kartę, żeby dodać skrót w panelu bocznym. Przypięcia i ostatnie wybory dotyczą Twojego konta, organizacji i przeglądarki. Wybór agenta w czacie pokazuje najpierw przypiętych i ostatnio używanych agentów oraz przeszukuje nazwy, opisy i działy.
 
-Sekcja **Agenci** w pasku bocznym czatu pokazuje agentów, którzy pracują dla ciebie: przypiętych, pięciu ostatnio używanych w ciągu dwóch tygodni, pięciu utworzonych i edytowanych przez ciebie w tym czasie (także szkice) i każdego agenta z runem w twoim imieniu. Najpierw ci, którzy najbardziej potrzebują uwagi: czekający na ciebie, potem zatrzymani, pracujący, myślący, z nieotwartą odpowiedzią, a na końcu bezczynni. Liczą się tylko twoje runy: czaty, które zacząłeś, rutyny, które utworzyłeś, i praca, którą agent zlecił w twoim imieniu. Run współdzielonego agenta uruchomiony przez inną osobę widać na stronie agenta, nie tutaj.
+Sekcja **Agenci** w pasku bocznym czatu pokazuje agentów, którzy pracują dla ciebie: przypiętych, pięciu ostatnio używanych w ciągu dwóch tygodni, pięciu utworzonych i edytowanych przez ciebie w tym czasie (także szkice) i każdego agenta z runem w twoim imieniu. Najpierw ci, którzy najbardziej potrzebują uwagi: czekający na ciebie, potem czekający na kogoś innego, zatrzymani, pracujący, myślący, z nieotwartą odpowiedzią, a na końcu bezczynni. Liczą się tylko twoje runy: czaty, które zacząłeś, rutyny, które utworzyłeś, i praca, którą agent zlecił w twoim imieniu. Run współdzielonego agenta uruchomiony przez inną osobę widać na stronie agenta, nie tutaj.
 
 Pokazuje każdego agenta, który pracuje, czeka, zatrzymał się lub ma gotową odpowiedź, każdego przypiętego, a poza nimi pierwszych trzech; reszta czeka pod **Więcej agentów: N**. Sekcja jest widoczna, gdy włączone jest **Grupuj chaty według projektu**; zwykła lista czatów jej nie pokazuje. Aby przenieść ją pod czaty, ukryć albo pokazać nad zwykłą listą, otwórz **Filtruj i sortuj → Układ**. Ta karta ukrywa też **Udostępnione Tobie** i wyłącza nagłówki dni. Jej nagłówek zwija ją jak grupy czatów pod nią, a wybór jest zapamiętywany razem z nimi.
 
@@ -951,8 +953,9 @@ czacie: stoi w kolejce nad kompozytorem i wychodzi, gdy run się skończy.
 Przeciągnij wiadomość w kolejce albo użyj jej strzałek, żeby zmienić kolejność.
 **Wyślij teraz** (Send now) wysyła ją zamiast tego do trwającego zadania - agent czyta ją w
 następnym kroku i zmienia kurs bez zaczynania od nowa, a w rozmowie pojawia się
-tam, gdzie dotarła. Wiadomość z plikami zawsze czeka na odpowiedź. Slack, Telegram
-i Mattermost działają po swojemu, jak opisuje [Kanały](channels.md).
+tam, gdzie dotarła, podpisana nazwą osoby, która ją wysłała. Wiadomość z plikami
+zawsze czeka na odpowiedź. Slack, Telegram i Mattermost działają po swojemu, jak
+opisuje [Kanały](channels.md).
 
 **Wychodzenie w trakcie odpowiedzi.** Nie musisz czekać. Zamknij kartę, wyjdź z
 aplikacji albo otwórz inną rozmowę, a agent dokończy odpowiedź sam: trafi ona do
@@ -1499,11 +1502,11 @@ Pokój, do którego wracasz, otwiera się tam, gdzie skończyłeś: linia **Nowe
 
 Akcje wiadomości obejmują to, czego pokój nie powinien zgubić. **Przypnij w pokoju** trzyma wiadomość, z jej plikami i linkami, pod ręką. **Zapisz jako decyzję** prosi o jedno zdanie o tym, co ustalono, i zapisuje, kto i kiedy to zachował. **Zrób z tego zadanie** daje wiadomość osobie z pokoju albo agentowi, a wiadomość pokazuje, kto ma zadanie i na jakim jest etapie. Zadanie i decyzja nie potrzebują wcześniejszej wiadomości: **Nowe zadanie** i **Nowa decyzja** w panelu wysyłają wpisany tekst jako wiadomość i go zachowują.
 
-Wszystko to jest w panelu obok wiadomości, gdzie **Zadania**, **Decyzje**, **Przypięte**, **Do wysłania** i **Pliki** pokoju mają osobne karty. Panel otwiera i zamyka przycisk na końcu nagłówka pokoju, który liczy zachowane rzeczy; na telefonie otworzysz go z menu pokoju albo z linii pod jego nazwą. Każda pozycja prowadzi do swojej wiadomości, a przy każdym pliku widać, kto i kiedy go udostępnił.
+Wszystko to jest w panelu obok wiadomości, gdzie **Zadania**, **Decyzje**, **Przypięte**, **Do wysłania** i **Pliki** pokoju stoją jedno pod drugim. Panel otwiera i zamyka przycisk na końcu nagłówka pokoju, który liczy zachowane rzeczy; na telefonie otworzysz go z menu pokoju albo z linii pod jego nazwą. Każda pozycja prowadzi do swojej wiadomości, a przy każdym pliku widać, kto i kiedy go udostępnił.
 
 Zadanie dane agentowi zaczyna się od razu, z Twoim dostępem i budżetem. Wynik trafia do Ciebie do sprawdzenia. Pokój widzi status, a nie wynik, dopóki go nie udostępnisz. Zadania pokoju są też tablicą w [Tabelach](virtual-tables.md), którą widzą tylko członkowie pokoju.
 
-Karta **Zadania** pokazuje je według statusu, jeden status pod drugim. Przeciągnij zadanie do innego statusu albo zmień status w jego menu. Gdy pokój ma już zadanie, **Otwórz tablicę zadań** prowadzi do tabeli i tworzy ją, jeśli jej nie ma, co wymaga uprawnienia do tworzenia tabel. Każdy w pokoju może przypinać, zapisywać decyzje i zmieniać status zadania.
+**Zadania** pokazuje je według statusu, jeden status pod drugim. Przeciągnij zadanie do innego statusu albo zmień status w jego menu. Gdy pokój ma już zadanie, **Otwórz tablicę zadań** prowadzi do tabeli i tworzy ją, jeśli jej nie ma, co wymaga uprawnienia do tworzenia tabel. Każdy w pokoju może przypinać, zapisywać decyzje i zmieniać status zadania.
 
 - **Zrób głosowanie**, pod **+** w polu wiadomości, prosi pokój o głos. Podaj do dziesięciu odpowiedzi i wybierz, czy można wskazać kilka. Każdy widzi, kto co wybrał, i może zmienić głos, aż głosowanie się skończy. Kończy je osoba, która je zaczęła, albo właściciel pokoju. Agent zapytany w pokoju może umieścić głosowanie pod swoją odpowiedzią. Głos nigdy nie zatwierdza działania.
 - **Wyślij później** pojawia się tam, gdy coś napiszesz. Wiadomość wyjdzie w Twoim imieniu o wybranej porze. Tylko Ty widzisz, że czeka, i do tego czasu możesz ją usunąć. Jeśli do tej pory opuścisz pokój albo zostanie on zarchiwizowany, wiadomość nie zostanie wysłana, a lista powie dlaczego. Wiadomość z plikami albo wymieniająca agenta nie może czekać; dla agenta użyj [rutyny](triggers.md).
@@ -1570,9 +1573,9 @@ ukończenia.
 Do źródeł zdarzeń prowadzą też selektory źródeł w rutynach i workflow. Nadal
 obowiązują jawne ustawienia nawigacji dla roli w organizacji oraz ustawienia osobiste.
 
-**Wiedza** (Knowledge) jest domyślnie rozwinięte i zawiera Knowledge bases, Tables, Skills,
+**Wiedza** (Knowledge) jest domyślnie zwinięte i zawiera Knowledge bases, Tables, Skills,
 Context i Documents. Ręczny wybór rozwinięcia lub zwinięcia jest zapamiętywany.
-**Monitorowanie** (Monitoring) grupuje Activity i Background work i jest domyślnie zwinięte.
+**Monitorowanie** (Monitoring) grupuje Activity i Background work i też jest domyślnie zwinięte.
 
 **Połączenia** (Connections: MCP servers, Channels, Remote agents, Vault, Sandboxes) i
 **Organizacja** (Organization: Organizations, Groups) pozostają zwijane i zapamiętują wybór.

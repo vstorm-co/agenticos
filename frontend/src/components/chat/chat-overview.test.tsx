@@ -5,6 +5,7 @@ import { beforeEach, expect, it, vi } from "vitest";
 import { useSourcesPanelStore } from "@/stores/sources-panel-store";
 import type { ChatMessage } from "@/types";
 import type { Agent } from "@/types/agents";
+import { AgentPanelButton } from "./agent-panel-button";
 import { ChatOverview } from "./chat-overview";
 import { ChatWorkspaceProvider, useRequiredChatWorkspace } from "./chat-workspace-context";
 
@@ -34,7 +35,13 @@ function show(messages: ChatMessage[], agent?: Partial<Agent>) {
   return render(
     <ChatWorkspaceProvider shared environmentPanels={["browser", "desktop"]}>
       <Panel />
-      <ChatOverview messages={messages} agent={agent as Agent} cost="$0.36">
+      <AgentPanelButton agentId="b">Open Rhea</AgentPanelButton>
+      <ChatOverview
+        messages={messages}
+        agents={agent ? [agent as Agent, { ...agent, id: "b", name: "Rhea" } as Agent] : []}
+        agentId={agent?.id}
+        cost="$0.36"
+      >
         <p>What the room keeps</p>
       </ChatOverview>
     </ChatWorkspaceProvider>,
@@ -47,7 +54,12 @@ beforeEach(() => {
 });
 
 it("says who answers, with the model and the cost, and opens the computer", async () => {
-  show([], { id: "a", slug: "scout", name: "Scout", published_model: { label: "GPT-5" } as never });
+  show([], {
+    id: "a",
+    slug: "scout",
+    name: "Scout",
+    published_model: { label: "GPT-5", model: "gpt-5", provider: "openai" } as never,
+  });
   expect(screen.getByRole("heading", { name: "Scout" })).toBeVisible();
   expect(screen.getByText("GPT-5")).toBeVisible();
   expect(screen.getByText("$0.36")).toBeVisible();
@@ -55,6 +67,22 @@ it("says who answers, with the model and the cost, and opens the computer", asyn
   expect(screen.queryByRole("region", { name: "Sources" })).toBeNull();
   await userEvent.click(screen.getByRole("button", { name: "Desktop" }));
   expect(screen.getByRole("status")).toHaveTextContent("desktop");
+});
+
+it("turns to the agent whose face was clicked, until the panel closes", async () => {
+  show([], { id: "a", slug: "scout", name: "Scout" });
+  const face = screen.getByRole("button", { name: "Open Rhea" });
+  await userEvent.click(face);
+  expect(screen.getByRole("heading", { name: "Rhea" })).toBeVisible();
+  expect(face).toHaveAttribute("aria-expanded", "true");
+  await userEvent.click(face);
+  expect(screen.getByRole("heading", { name: "Scout" })).toBeVisible();
+  expect(face).toHaveAttribute("aria-expanded", "false");
+});
+
+it("leaves a face alone where no panel stands beside the chat", () => {
+  render(<AgentPanelButton agentId="b">Rhea</AgentPanelButton>);
+  expect(screen.queryByRole("button")).toBeNull();
 });
 
 it("lists the first sources of finished answers, and opens one or all of them", async () => {

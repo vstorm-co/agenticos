@@ -52,7 +52,9 @@ export function ReactionChips({ groups, onToggle, end = false, className }: Reac
               : group.people.indexOf(reader.full_name || reader.email)
             : -1;
         const names = group.people.join(", ");
-        const label = t("chip", { emoji: group.emoji, count: group.count, names });
+        const label = names
+          ? t("chip", { emoji: group.emoji, count: group.count, names })
+          : `${group.emoji} ${group.count}`;
         return (
           <button
             key={group.emoji}
@@ -61,7 +63,7 @@ export function ReactionChips({ groups, onToggle, end = false, className }: Reac
             onClick={() => onToggle?.(group.emoji)}
             aria-pressed={group.mine}
             aria-label={label}
-            title={names}
+            title={names || undefined}
             className={cn(
               "bg-background text-foreground inline-flex h-6 items-center gap-1 rounded-full border px-1.5 text-xs shadow-sm transition-colors",
               "enabled:hover:border-foreground/30 disabled:cursor-default",

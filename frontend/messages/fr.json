@@ -328,7 +328,7 @@
       "tracing": "{project, select, custom {Projet personnalisé} other {Projet du déploiement}} · {content, select, none {Contenu exclu} other {Traces complètes}}",
       "approvalReviewer": "{state, select, on {Approuve {count, plural, =0 {aucun outil pour l’instant} =1 {1 outil} one {# outil} other {# outils}}} other {Désactivé}}"
     },
-    "voiceUnreportedTokenUsage": "Ce provider ne communique pas les coûts en tokens. Les appels ne peuvent pas démarrer avec un budget de dépenses ; le coût audio enregistré est une valeur minimale.",
+    "voiceUnreportedTokenUsage": "Ce provider ne communique pas les coûts en tokens. Les appels ne peuvent pas démarrer avec un budget de dépenses. Seul le coût audio est enregistré, le coût réel peut donc être plus élevé.",
     "accentColour": "Couleur d’accent",
     "actsOutsideWorld": "agit sur le monde extérieur",
     "actsWorld": "agit sur le monde",
@@ -2360,7 +2360,7 @@
     "thoughtAboutIt": "A réfléchi",
     "title": "Chat",
     "tokensDetail": "{input, number} tokens en entrée · {output, number} en sortie",
-    "tokensDetailPartial": "{input, number} tokens en entrée · {output, number} en sortie - un minimum : un modèle de ce run n’avait pas de prix",
+    "tokensDetailPartial": "{input, number} tokens en entrée · {output, number} en sortie. Le coût réel peut être plus élevé : un modèle de ce run n’avait pas de prix",
     "tokensWithCache": "{detail} - dont {read, number} lus depuis le cache et {write, number} écrits dedans",
     "toolApprovalRequired": "Approbation de l’outil requise",
     "draftProposalTitle": "Un nouveau brouillon d’agent",
@@ -2735,7 +2735,8 @@
       "runAcpAgent": "Agent ACP externe",
       "runningAcpAgent": "Agent ACP externe",
       "inspectAcpAgent": "Lire les choix de modèles ACP",
-      "readingAcpModels": "Lecture des choix de modèles ACP"
+      "readingAcpModels": "Lecture des choix de modèles ACP",
+      "approveUploadFile": "Envoyer {file} à {destination}"
     },
     "turnWasStopped": "arrêté",
     "unfavourite": "Retirer des favoris",
@@ -2760,7 +2761,7 @@
       "threadTotal": "{cost}",
       "threadTotalDetail": "{input, number} en entrée · {output, number} en sortie facturés sur cette conversation",
       "threadTotalPartial": "≥ {cost}",
-      "threadTotalPartialDetail": "{input, number} en entrée · {output, number} en sortie facturés sur cette conversation - un minimum : un modèle n’avait pas de prix",
+      "threadTotalPartialDetail": "{input, number} en entrée · {output, number} en sortie facturés sur cette conversation. Le coût réel peut être plus élevé : un modèle n’avait pas de prix",
       "unmeasured": "utilisé - cet hôte n’a communiqué aucun chiffre",
       "workspace": "Workspace",
       "workspaceUsed": "Workspace utilisé",
@@ -2798,7 +2799,8 @@
       "formerMember": "Un ancien membre",
       "empty": "Aucun texte dans ce message",
       "you": "Vous",
-      "agent": "Agent"
+      "agent": "Agent",
+      "someone": "Quelqu’un dans ce chat"
     },
     "browserHeading": "Navigateur",
     "browserClose": "Fermer le panneau du navigateur",
@@ -2842,7 +2844,7 @@
       "today": "Aujourd’hui",
       "yesterday": "Hier"
     },
-    "exactCostPartial": "{cost} - un minimum : un modèle de ce tour n’avait pas de prix",
+    "exactCostPartial": "{cost} - le coût réel peut être plus élevé : un modèle de ce tour n’avait pas de prix",
     "sendNow": "Envoyer maintenant",
     "sendNowHint": "L’envoyer dans la tâche en cours maintenant, plutôt qu’après la réponse",
     "sendNowNotWithFiles": "Un message avec des fichiers attend la réponse",
@@ -3532,7 +3534,8 @@
       "watch": "Voir l’écran",
       "draft": "Brouillon",
       "ready": "Prêt",
-      "lastActive": "Actif {when}"
+      "lastActive": "Actif {when}",
+      "waitingOthers": "Quelqu’un d’autre doit approuver"
     },
     "moderation": {
       "report": "Signaler",
@@ -4123,7 +4126,7 @@
         "empty": {
           "title": "Votre activité commence avec le premier chat"
         },
-        "pending": "{count} de vos runs attendent la décision de quelqu’un",
+        "pending": "{count, plural, one {# de vos runs attend} other {# de vos runs attendent}} la décision de quelqu’un",
         "title": "Votre activité",
         "unit": "runs"
       },
@@ -9895,7 +9898,7 @@
       "milliseconds": "{ms} ms",
       "model": "Modèle",
       "modelFilter": "Modèle",
-      "modelRunHadNo": "Un modèle de ce run n’avait pas de prix, ce montant est donc un minimum",
+      "modelRunHadNo": "Un modèle de ce run n’avait pas de prix, le coût réel peut donc être plus élevé",
       "toolArgsRepaired": "{count, plural, =1 {Arguments mal formés d’un appel d’outil réparés au lieu de le relancer} other {Arguments mal formés de # appels d’outils réparés au lieu de les relancer}}",
       "cacheSplit": "Sur l’entrée, {read, number} lus depuis le cache du provider et {write, number} écrits dedans - facturés à part du reste",
       "modelSettings": "Paramètres du modèle",
@@ -9976,7 +9979,7 @@
       "settingPair": "{key} {value}",
       "showEveryAgent": "Afficher tous les agents",
       "showingTheNewestOf": "{shown, plural, =1 {Affichage du plus récent des {total} tranchés sur cette période} other {Affichage des # plus récents des {total} tranchés sur cette période}}. Exportez le CSV pour l’ensemble du registre.",
-      "someRunsCouldNotBePriced": "{count, plural, =1 {1 run de cette période n’a pas pu être chiffré, les montants ci-dessous sont donc un minimum} other {# runs de cette période n’ont pas pu être chiffrés, les montants ci-dessous sont donc un minimum}}",
+      "someRunsCouldNotBePriced": "{count, plural, =1 {1 run de cette période n’a pas pu être chiffré, les montants réels peuvent donc être plus élevés que ceux ci-dessous} other {# runs de cette période n’ont pas pu être chiffrés, les montants réels peuvent donc être plus élevés que ceux ci-dessous}}",
       "specialistHasNoAgent": "Défini à l’intérieur de l’agent de son parent plutôt que publié seul, il n’y a donc aucune page d’agent à ouvrir.",
       "spend": "Dépense",
       "spendCouldNotBeRead": "Les dépenses n’ont pas pu être lues",
@@ -10022,7 +10025,7 @@
       "turnSystem": "Système",
       "turnUser": "Vous",
       "turnsInRun": "{count, plural, =1 {1 tour} other {# tours}}",
-      "unpricedRuns": "{count, plural, =1 {1 run} other {# runs}} de cette ligne n’ont pas pu être chiffrés - le coût est un minimum.",
+      "unpricedRuns": "{count, plural, =1 {1 run de ce montant n’a pas pu être chiffré} other {# runs de ce montant n’ont pas pu être chiffrés}} - le montant réel peut être plus élevé.",
       "version": "version",
       "versionFilter": "Version",
       "versionStripCouldNot": "Le résumé par version n’a pas pu être lu",
@@ -10217,7 +10220,8 @@
       "undeliveredWindowNoTemplate": "Non remis : hors de la fenêtre de 24 heures de WhatsApp et aucun modèle de réponse tardive n’est défini.",
       "undeliveredWindowTemplateFailed": "Non remis : hors de la fenêtre de 24 heures de WhatsApp et le modèle de réponse tardive n’a pas pu être envoyé.",
       "undeliveredOther": "Cette réponse n’a pas été remise.",
-      "surfaceWhatsapp": "WhatsApp"
+      "surfaceWhatsapp": "WhatsApp",
+      "runNeedsPermission": "Lire un run demande la permission runs:view, que ce compte n’a pas. Demandez à un administrateur de cette organisation."
     },
     "sandboxes": {
       "noAccess": "Aucun accès aux connexions sandbox",
@@ -20220,7 +20224,7 @@
     "regroupStarted": "Regroupement lancé. Les nouveaux sujets apparaissent d’ici une minute ou deux.",
     "checkAnswers": "{count, plural, =1 {Vérifier 1 réponse} other {Vérifier # réponses}}",
     "checkAnswersHint": "Un modèle lit les réponses récentes, ainsi que les commentaires des notes pouce vers le bas, pour les questions auxquelles cette base de connaissances n’a pas pu répondre.",
-    "checkStarted": "Vérification des réponses en cours. Les nouveaux sujets apparaissent à la fin. Ses runs figurent dans Activité, avec les évals.",
+    "checkStarted": "Vérification des réponses en cours. Les nouveaux sujets apparaissent à la fin. Ses runs figurent dans Activité. Pour les trouver, choisissez la source « Agents système ».",
     "ungrouped": "{count, plural, =1 {1 question attend} other {# questions attendent}} d’être regroupée{count, plural, =1 {} other {s}}. Le regroupement s’exécute toutes les 15 minutes.",
     "questionCount": "{count, plural, =1 {Posée une fois} other {Posée # fois}}",
     "lastAsked": "Dernière question {ago}",

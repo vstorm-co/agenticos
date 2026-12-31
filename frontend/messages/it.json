@@ -328,7 +328,7 @@
       "tracing": "{project, select, custom {Progetto personalizzato} other {Progetto dell'installazione}} · {content, select, none {Contenuto escluso} other {Tracce complete}}",
       "approvalReviewer": "{state, select, on {{count, plural, =0 {Non approva ancora nessuno strumento} =1 {Approva 1 strumento} other {Approva # strumenti}}} other {Disattivato}}"
     },
-    "voiceUnreportedTokenUsage": "Questo provider non comunica i costi dei token. Le chiamate non possono partire se c'è un budget di spesa; il costo registrato per l'audio è solo un minimo.",
+    "voiceUnreportedTokenUsage": "Questo provider non comunica i costi dei token. Le chiamate non possono partire se c'è un budget di spesa. Viene registrato solo il costo dell'audio, quindi il costo reale può essere più alto.",
     "accentColour": "Colore d'accento",
     "actsOutsideWorld": "agisce sul mondo esterno",
     "actsWorld": "agisce sul mondo esterno",
@@ -2360,7 +2360,7 @@
     "thoughtAboutIt": "Ci ho pensato",
     "title": "Chat",
     "tokensDetail": "{input, number} token in ingresso · {output, number} in uscita",
-    "tokensDetailPartial": "{input, number} token in ingresso · {output, number} in uscita: è un minimo, perché qualche modello di questo run non aveva un prezzo",
+    "tokensDetailPartial": "{input, number} token in ingresso · {output, number} in uscita. Il costo reale può essere più alto: qualche modello di questo run non aveva un prezzo",
     "tokensWithCache": "{detail}; dei token in ingresso, {read, number} letti dalla cache e {write, number} scritti nella cache",
     "toolApprovalRequired": "Approvazione dello strumento richiesta",
     "draftProposalTitle": "Una nuova bozza di agent",
@@ -2735,7 +2735,8 @@
         "chart": "Grafico",
         "table": "Tabella",
         "figure": "Un solo numero"
-      }
+      },
+      "approveUploadFile": "Invia {file} a {destination}"
     },
     "turnWasStopped": "interrotto",
     "unfavourite": "Togli dai preferiti",
@@ -2760,7 +2761,7 @@
       "threadTotal": "{cost}",
       "threadTotalDetail": "{input, number} token in ingresso · {output, number} in uscita fatturati in questa conversazione",
       "threadTotalPartial": "≥ {cost}",
-      "threadTotalPartialDetail": "{input, number} token in ingresso · {output, number} in uscita fatturati in questa conversazione: è un minimo, perché qualche modello non aveva un prezzo",
+      "threadTotalPartialDetail": "{input, number} token in ingresso · {output, number} in uscita fatturati in questa conversazione. Il costo reale può essere più alto: qualche modello non aveva un prezzo",
       "unmeasured": "in uso: questo host non ha comunicato un valore",
       "workspace": "Workspace",
       "workspaceUsed": "Workspace utilizzato",
@@ -2798,7 +2799,8 @@
       "formerMember": "Un ex membro",
       "empty": "Nessun testo in questo messaggio",
       "you": "Tu",
-      "agent": "Agent"
+      "agent": "Agent",
+      "someone": "Qualcuno in questa chat"
     },
     "browserHeading": "Browser",
     "browserClose": "Chiudi il pannello del browser",
@@ -2842,7 +2844,7 @@
       "today": "Oggi",
       "yesterday": "Ieri"
     },
-    "exactCostPartial": "{cost}: è un minimo, perché in questo turno qualche modello non aveva un prezzo",
+    "exactCostPartial": "{cost}. Il costo reale può essere più alto: in questo turno qualche modello non aveva un prezzo",
     "sendNow": "Invia subito",
     "sendNowHint": "Invialo subito all'attività in corso, senza aspettare la risposta",
     "sendNowNotWithFiles": "Un messaggio con allegati attende la risposta",
@@ -3536,7 +3538,8 @@
       "watch": "Guarda lo schermo",
       "draft": "Bozza",
       "ready": "Pronto",
-      "lastActive": "Attivo {when}"
+      "lastActive": "Attivo {when}",
+      "waitingOthers": "Deve approvare qualcun altro"
     },
     "markdown": {
       "drawing": "Sto disegnando…",
@@ -4135,7 +4138,7 @@
         "empty": {
           "title": "La tua attività inizia con la prima chat"
         },
-        "pending": "{count} dei tuoi run sono in attesa della decisione di qualcuno",
+        "pending": "{count, plural, one {# dei tuoi run è} other {# dei tuoi run sono}} in attesa della decisione di qualcuno",
         "title": "La tua attività",
         "unit": "run"
       },
@@ -4174,7 +4177,7 @@
         "bySurface": "{surface}: {percent}% positive"
       },
       "outcomes": {
-        "completed": "completate",
+        "completed": "completati",
         "empty": {
           "title": "Nessun run"
         },
@@ -4184,7 +4187,7 @@
           "partial": "Risposta parziale",
           "budget_exceeded": "Budget esaurito",
           "awaiting_approval": "In attesa di una decisione",
-          "other": "In corso o annullate"
+          "other": "In corso o annullati"
         },
         "title": "Risultati"
       },
@@ -9749,7 +9752,7 @@
       "argumentSchema": "Schema degli argomenti",
       "askedBy": "Richiesto da {name}",
       "askedUser": "Chiesto all'utente",
-      "askedUserBy": "Richiesto da {name}",
+      "askedUserBy": "Chiesto da {name}",
       "attachedFiles": "{count, plural, =1 {1 file allegato} other {# file allegati}}",
       "byAgent": "Per agent",
       "byKey": "Per chiave",
@@ -9793,7 +9796,7 @@
       "milliseconds": "{ms} ms",
       "model": "Modello",
       "modelFilter": "Modello",
-      "modelRunHadNo": "Un modello in questo run non ha un prezzo configurato, quindi questo è un minimo",
+      "modelRunHadNo": "Un modello in questo run non ha un prezzo configurato, quindi il costo reale può essere più alto",
       "toolArgsRepaired": "{count, plural, =1 {Riparati gli argomenti non validi di una chiamata a uno strumento invece di ripeterla} other {Riparati gli argomenti non validi di # chiamate a strumenti invece di ripeterle}}",
       "cacheSplit": "Dell'input, {read, number} letti dalla cache del provider e {write, number} scritti in cache, con tariffa separata",
       "modelSettings": "Impostazioni del modello",
@@ -9821,7 +9824,7 @@
       "openTheTraceInLogfire": "Apri la traccia in Logfire",
       "othersRanAgents": "{count, plural, =1 {1 altra persona ha eseguito almeno un agent} other {# altre persone hanno eseguito almeno un agent}}",
       "perPersonDisclosure": "Anche chi crea agent e gli operatori vedono questo elenco, non solo proprietari e amministratori.",
-      "perVersionCompleted": "completate",
+      "perVersionCompleted": "completati",
       "perVersionCostPerRun": "per run",
       "perVersionLatency": "p95",
       "personColumn": "Persona",
@@ -9874,7 +9877,7 @@
       "settingPair": "{key} {value}",
       "showEveryAgent": "Mostra tutti gli agent",
       "showingTheNewestOf": "{shown, plural, =1 {Mostrata la più recente di {total} decise in questo intervallo} other {Mostrate le # più recenti di {total} decise in questo intervallo}}. Esporta il CSV per il registro completo.",
-      "someRunsCouldNotBePriced": "{count, plural, =1 {1 run in questo intervallo non ha un costo calcolabile, quindi i valori sotto sono una soglia minima} other {# run in questo intervallo non hanno un costo calcolabile, quindi i valori sotto sono una soglia minima}}",
+      "someRunsCouldNotBePriced": "{count, plural, =1 {1 run in questo intervallo non ha un costo calcolabile, quindi gli importi reali possono essere più alti dei valori sotto} other {# run in questo intervallo non hanno un costo calcolabile, quindi gli importi reali possono essere più alti dei valori sotto}}",
       "specialistHasNoAgent": "Definito all'interno dell'agent principale anziché pubblicato separatamente, quindi non ha una pagina agent da aprire.",
       "spend": "Spesa",
       "spendCouldNotBeRead": "Impossibile leggere la spesa",
@@ -9920,7 +9923,7 @@
       "turnSystem": "Sistema",
       "turnUser": "Tu",
       "turnsInRun": "{count, plural, =1 {1 turno} other {# turni}}",
-      "unpricedRuns": "Costo non calcolabile per {count, plural, =1 {1 run} other {# run}} in questa riga: il costo è una soglia minima.",
+      "unpricedRuns": "{count, plural, =1 {1 run compreso in questo importo non ha un costo calcolabile} other {# run compresi in questo importo non hanno un costo calcolabile}}, quindi l'importo reale può essere più alto.",
       "version": "versione",
       "versionFilter": "Versione",
       "versionStripCouldNot": "Impossibile leggere il riepilogo per versione",
@@ -10114,7 +10117,8 @@
       "changeBudget": "Cambia budget",
       "setBudget": "Imposta un budget",
       "averageRun": "{amount} in media per run",
-      "undoAnswer": "Annulla"
+      "undoAnswer": "Annulla",
+      "runNeedsPermission": "Per leggere un run serve il permesso runs:view, che questo account non ha. Chiedi a un amministratore di questa organizzazione."
     },
     "sandboxes": {
       "noAccess": "Nessun accesso alle connessioni sandbox",
@@ -20126,7 +20130,7 @@
     "regroupStarted": "Raggruppamento avviato. I nuovi argomenti appariranno tra un paio di minuti.",
     "checkAnswers": "{count, plural, =1 {Verifica 1 risposta} other {Verifica # risposte}}",
     "checkAnswersHint": "Un modello legge le risposte recenti e i commenti alle valutazioni negative per le domande a cui questa base di conoscenza non ha saputo rispondere.",
-    "checkStarted": "Verifica delle risposte in corso. I nuovi argomenti appariranno al termine. I relativi run sono in Attività, valutazioni incluse.",
+    "checkStarted": "Verifica delle risposte in corso. I nuovi argomenti appariranno al termine. I relativi run sono in Attività. Per trovarli, scegli l'origine “Agent di sistema”.",
     "ungrouped": "{count, plural, =1 {1 domanda è} other {# domande sono}} in attesa di raggruppamento. Il raggruppamento viene eseguito ogni 15 minuti.",
     "questionCount": "{count, plural, =1 {Chiesta 1 volta} other {Chiesta # volte}}",
     "lastAsked": "Ultima richiesta {ago}",

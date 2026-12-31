@@ -328,7 +328,7 @@
       "tracing": "{project, select, custom {Custom project} other {Deployment project}} · {content, select, none {Content excluded} other {Full traces}}",
       "approvalReviewer": "{state, select, on {Approves {count, plural, =0 {no tools yet} =1 {1 tool} other {# tools}}} other {Off}}"
     },
-    "voiceUnreportedTokenUsage": "This provider does not report token charges. Calls cannot start with a spending budget; recorded audio cost is a lower bound.",
+    "voiceUnreportedTokenUsage": "This provider does not report token charges. Calls cannot start with a spending budget. Only the audio cost is recorded, so the real cost may be higher.",
     "accentColour": "Accent colour",
     "actsOutsideWorld": "acts on the outside world",
     "actsWorld": "acts on the world",
@@ -2360,7 +2360,7 @@
     "thoughtAboutIt": "Thought about it",
     "title": "Chat",
     "tokensDetail": "{input, number} input · {output, number} output tokens",
-    "tokensDetailPartial": "{input, number} input · {output, number} output tokens - a floor: some model in this run had no price",
+    "tokensDetailPartial": "{input, number} input · {output, number} output tokens. The real cost may be higher: some model in this run had no price",
     "tokensWithCache": "{detail} - of the input, {read, number} read from the cache and {write, number} written to it",
     "toolApprovalRequired": "Tool approval required",
     "draftProposalTitle": "A new agent draft",
@@ -2735,7 +2735,8 @@
         "chart": "Chart",
         "table": "Table",
         "figure": "One number"
-      }
+      },
+      "approveUploadFile": "Send {file} to {destination}"
     },
     "turnWasStopped": "stopped",
     "unfavourite": "Remove from favourites",
@@ -2760,7 +2761,7 @@
       "threadTotal": "{cost}",
       "threadTotalDetail": "{input, number} in · {output, number} out billed across this conversation",
       "threadTotalPartial": "≥ {cost}",
-      "threadTotalPartialDetail": "{input, number} in · {output, number} out billed across this conversation - a floor: some model in it had no price",
+      "threadTotalPartialDetail": "{input, number} in · {output, number} out billed across this conversation. The real cost may be higher: some model in it had no price",
       "unmeasured": "in use - this host did not report a number",
       "workspace": "Workspace",
       "workspaceUsed": "Workspace used",
@@ -2798,7 +2799,8 @@
       "formerMember": "A former member",
       "empty": "No text in this message",
       "you": "You",
-      "agent": "Agent"
+      "agent": "Agent",
+      "someone": "Someone in this chat"
     },
     "browserHeading": "Browser",
     "browserClose": "Close the browser panel",
@@ -2842,7 +2844,7 @@
       "today": "Today",
       "yesterday": "Yesterday"
     },
-    "exactCostPartial": "{cost} - a floor: some model in this turn had no price",
+    "exactCostPartial": "{cost} - the real cost may be higher: some model in this turn had no price",
     "sendNow": "Send now",
     "sendNowHint": "Send it into the running task now, instead of after the answer",
     "sendNowNotWithFiles": "A message with files waits for the answer",
@@ -3536,7 +3538,8 @@
       "watch": "Watch the screen",
       "draft": "Draft",
       "ready": "Ready",
-      "lastActive": "Active {when}"
+      "lastActive": "Active {when}",
+      "waitingOthers": "Someone else has to approve"
     },
     "markdown": {
       "drawing": "Drawing…",
@@ -4135,7 +4138,7 @@
         "empty": {
           "title": "Your activity starts with the first chat"
         },
-        "pending": "{count} of your runs are waiting on someone's decision",
+        "pending": "{count, plural, one {# of your runs is} other {# of your runs are}} waiting on someone's decision",
         "title": "Your activity",
         "unit": "runs"
       },
@@ -10024,7 +10027,7 @@
       "milliseconds": "{ms} ms",
       "model": "Model",
       "modelFilter": "Model",
-      "modelRunHadNo": "A model in this run had no price, so this is a floor",
+      "modelRunHadNo": "A model in this run had no price, so the real cost may be higher",
       "toolArgsRepaired": "{count, plural, =1 {Repaired one tool call's malformed arguments instead of retrying it} other {Repaired # tool calls' malformed arguments instead of retrying them}}",
       "cacheSplit": "Of the input, {read, number} read from the provider's cache and {write, number} written to it - priced apart from the rest",
       "modelSettings": "Model settings",
@@ -10105,7 +10108,7 @@
       "settingPair": "{key} {value}",
       "showEveryAgent": "Show every agent",
       "showingTheNewestOf": "{shown, plural, =1 {Showing the newest of {total} decided in this window} other {Showing the newest # of {total} decided in this window}}. Export the CSV for the whole record.",
-      "someRunsCouldNotBePriced": "{count, plural, =1 {1 run in this window could not be priced, so the figures below are a floor} other {# runs in this window could not be priced, so the figures below are a floor}}",
+      "someRunsCouldNotBePriced": "{count, plural, =1 {1 run in this window could not be priced, so the real amounts may be higher than the figures below} other {# runs in this window could not be priced, so the real amounts may be higher than the figures below}}",
       "specialistHasNoAgent": "Defined inside its parent's agent rather than published on its own, so there is no agent page to open.",
       "spend": "Spend",
       "spendCouldNotBeRead": "Spend could not be read",
@@ -10151,7 +10154,7 @@
       "turnSystem": "System",
       "turnUser": "You",
       "turnsInRun": "{count, plural, =1 {1 turn} other {# turns}}",
-      "unpricedRuns": "{count, plural, =1 {1 run} other {# runs}} in this row could not be priced - the cost is a floor.",
+      "unpricedRuns": "{count, plural, =1 {1 run} other {# runs}} behind this amount could not be priced, so the real amount may be higher.",
       "version": "version",
       "versionFilter": "Version",
       "versionStripCouldNot": "The per-version summary could not be read",
@@ -10345,7 +10348,8 @@
       "changeBudget": "Change budget",
       "setBudget": "Set a budget",
       "averageRun": "{amount} per run on average",
-      "undoAnswer": "Undo"
+      "undoAnswer": "Undo",
+      "runNeedsPermission": "Reading a run takes the runs:view permission, which this account does not hold. Ask an administrator of this organization."
     },
     "sandboxes": {
       "noAccess": "No access to sandbox connections",
@@ -20358,7 +20362,7 @@
     "regroupStarted": "Grouping started. New topics appear in a minute or two.",
     "checkAnswers": "{count, plural, =1 {Check 1 answer} other {Check # answers}}",
     "checkAnswersHint": "A model reads recent answers, and the comments on thumbs-down ratings, for questions this knowledge base could not answer.",
-    "checkStarted": "Checking answers. New topics appear when it finishes. Its runs are in Activity, with evals included.",
+    "checkStarted": "Checking answers. New topics appear when it finishes. Its runs are in Activity. To find them, choose the source “System agents”.",
     "ungrouped": "{count, plural, =1 {1 question is} other {# questions are}} waiting to be grouped. Grouping runs every 15 minutes.",
     "questionCount": "{count, plural, =1 {Asked once} other {Asked # times}}",
     "lastAsked": "Last asked {ago}",

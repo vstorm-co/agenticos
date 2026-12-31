@@ -237,7 +237,8 @@ export function UsageSummary({ readings }: { readings: UsageReadingsState }) {
   const locale = useLocale();
   const { context, visibleTotal } = readings;
   const parts: string[] = [];
-  if (context !== null) parts.push(t("percent", { percent: share(context.percent) }));
+  if (context !== null)
+    parts.push(`${t("context")} ${t("percent", { percent: share(context.percent) })}`);
   if (visibleTotal !== null) {
     const cost = money.amount(visibleTotal.cost_usd) ?? 0;
     const decimals = cost === 0 || Math.abs(cost) >= 0.01 ? 2 : 4;

@@ -68,6 +68,15 @@ export interface RoomThread {
   agentId?: string;
 }
 
+/** The chat account a channel message came from. Nobody has checked who it belongs to. */
+export interface ChannelAccount {
+  platform: string;
+  /** What its owner typed as their name, or their handle; absent where neither is known. */
+  name?: string;
+  /** The person who linked it, where somebody has. */
+  userId?: string;
+}
+
 /** The earlier message a turn answers, quoted above it. */
 export interface MessageReply {
   messageId: string;
@@ -76,6 +85,8 @@ export interface MessageReply {
   excerpt: string;
   /** Who wrote it, for a person's message; absent for the agent's. */
   sender?: ChatPerson;
+  /** The chat account that wrote it, for a message from a channel. */
+  account?: ChannelAccount;
   /** The agent that wrote it, for an answer. */
   agentId?: string;
   /** Its name, where the reply was chosen on screen and the name was at hand. */
@@ -146,6 +157,8 @@ export interface ChatMessage {
   /** Who typed a user turn, when it was somebody signed in. In a project's chat
    *  that is not always the reader, so the turn says whose words they are. */
   sender?: ChatPerson;
+  /** The chat account a user turn came from, on a message from a channel. */
+  account?: ChannelAccount;
   /** A project chat's turn whose writer's account is gone: theirs, not the
    *  reader's, and nobody left to name. */
   senderGone?: boolean;
@@ -316,6 +329,16 @@ export interface MessagePart {
   /** The run, for a "workflow_run" part. */
   workflowRun?: WorkflowRunPart;
   phoneCallId?: string;
+  /** Who wrote a "steer" part; absent where the server did not say. */
+  steeredBy?: SteerSender;
+}
+
+/** Who added a message to a running turn. With none set, nobody knows who. */
+export interface SteerSender {
+  sender?: ChatPerson | null;
+  sender_gone?: boolean;
+  /** The chat account that wrote it, where no member is known to have. */
+  account?: ChannelAccount;
 }
 
 export type ChartType = "line" | "bar" | "pie" | "area" | "scatter";
@@ -1055,6 +1078,7 @@ export interface ReactionGroup {
   count: number;
   /** Whether the reader is one of those who put it there. */
   mine: boolean;
-  /** The first few people who reacted, by name, the reader included. */
+  /** The first few people who reacted, by name, the reader included. Fewer than
+   *  reacted, or none, for a reader of a run who may not see members. */
   people: string[];
 }

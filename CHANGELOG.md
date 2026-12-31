@@ -36,7 +36,7 @@ Two things are versioned separately from this file and worth knowing about:
   stack answered one at a time or all at once, the button names what it does, and
   a changed value shows the old one beside the new. The marks at the side list
   your questions. While you read further up, a pill shows the agent that is
-  answering. Copying a message shows on the message itself.
+  answering.
 - Each routine shows how its last 14 runs ended, one dot a run: finished, failed,
   skipped or still going. `GET /triggers` returns them as `recent_outcomes`.
 - Rooms: a voice call is a pill at the top of the room with a wave beside whoever
@@ -147,7 +147,10 @@ Two things are versioned separately from this file and worth knowing about:
   is off when it has nothing to show, and the model window stands still between its tabs.
 - What stands beside a chat or a room is one panel with one header: who answers on top,
   then its browser, computer, sources and files, a section under another instead of
-  tabs. It no longer opens by itself when an answer ends.
+  tabs. It no longer opens by itself when an answer ends. Clicking an agent's face above
+  its answer opens it about that agent, and a section with nothing in it is left out.
+- The marks at the side of a chat stay out of sight until the pointer comes near them,
+  and are gone from rooms. Every copy button turns into a tick drawn in its place.
 - The dashboard's period stays where it is between the organization's and a group's
   view. **Inbox preferences** is one switch.
 - The **+** menu of a chat and of a room lists the agent's skills, connections and
@@ -415,7 +418,7 @@ Two things are versioned separately from this file and worth knowing about:
 
 - `GET /stats/usage` answers with `first_run_at`, and each bucket of its `timeline`
   with `failed`. Both are additions.
-- Migration `0522_dashboard_layout_view` adds a view to saved dashboard arrangements.
+- Migration `0523_dashboard_layout_view` adds a view to saved dashboard arrangements.
   Existing ones stay the organization view's. `/me/dashboard-layout` takes an
   optional `view`, the organization's when left out.
 

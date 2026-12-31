@@ -53,6 +53,9 @@ interface Workspace {
   environmentPanels: readonly WorkspaceEnvironment[];
   openEnvironment: (kind: WorkspaceEnvironment, from?: HTMLElement | null) => void;
   openPanel: (panel: WorkspacePanel, from?: HTMLElement | null) => void;
+  /** The agent somebody opened the panel about, until it closes. */
+  shownAgent: string | null;
+  showAgent: (id: string, from?: HTMLElement | null) => void;
   close: () => void;
   browserId: string | null;
   filePanel: FilePanel | null;
@@ -134,8 +137,10 @@ export function ChatWorkspaceProvider({
   const [shownPanel, setShownPanel] = useState(activePanel);
   const [arriving, setArriving] = useState(false);
   const [thread, setThread] = useState(false);
+  const [shownAgent, setShownAgent] = useState<string | null>(null);
   if (shownPanel !== activePanel) {
     setShownPanel(activePanel);
+    if (activePanel === null) setShownAgent(null);
     setArriving(shownPanel === null && activePanel !== null && !thread);
   }
   const close = useCallback(() => {
@@ -162,6 +167,13 @@ export function ChatWorkspaceProvider({
       }
     },
     [closeSources, rememberOpener, environmentPanels, browserEnvironment, browserId],
+  );
+  const showAgent = useCallback(
+    (agent: string, from?: HTMLElement | null) => {
+      setShownAgent(agent);
+      openPanel("files", from);
+    },
+    [openPanel],
   );
   const openEnvironment = useCallback(
     (kind: WorkspaceEnvironment, from?: HTMLElement | null) => {
@@ -301,6 +313,8 @@ export function ChatWorkspaceProvider({
         environmentPanels,
         openEnvironment,
         openPanel,
+        shownAgent,
+        showAgent,
         close,
         browserId,
         selection,

@@ -136,11 +136,6 @@
       animation: motion-dots-open 420ms var(--ease-out);
     }
 
-    /* Copied words light up for a moment, so no message elsewhere has to say it. */
-    & [data-flashed] [data-message-text] {
-      animation: motion-flash 900ms ease-out;
-    }
-
     /* A decided request closes up into one line, and the next card of a stack rises. */
     & [data-approval-settled] {
       animation: motion-settle 280ms cubic-bezier(0.2, 1.1, 0.4, 1);
@@ -328,14 +323,6 @@
       72px 0 currentColor,
       144px 0 currentColor;
     opacity: 0;
-  }
-}
-@keyframes motion-flash {
-  0%,
-  30% {
-    background-color: color-mix(in srgb, var(--color-foreground) 9%, transparent);
-    box-shadow: 0 0 0 6px color-mix(in srgb, var(--color-foreground) 9%, transparent);
-    border-radius: 2px;
   }
 }
 @keyframes motion-settle {

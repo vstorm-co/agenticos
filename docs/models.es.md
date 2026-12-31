@@ -1,5 +1,5 @@
 ---
-source_sha: "2e74ffad70f7"
+source_sha: "59486bdff144"
 ---
 
 # Modelos y providers { #models-and-providers }
@@ -741,6 +741,170 @@ puede generar embeddings: regístralo en Knowledge → Integrations como **conex
 API *OpenAI-compatible* y elige la misma clave del vault (su propósito es `openai_compatible`). La colección
 usa entonces el provider de embeddings **Custom (OpenAI-compatible)** con un modelo que escribes, tras un Test
 contra sus chunks almacenados. Consulta [Procesamiento de archivos](file-processing.md#a-custom-openai-compatible-endpoint-and-the-test).
+
+### Decirle a una pasarela para quién es cada petición { #member-assertions }
+
+Un perfil `openai_compatible` envía todas las peticiones con la misma clave, así
+que la pasarela que hay detrás ve un único llamante, por muchas personas que
+ejecuten agents a través de ella. No puede contar, limitar ni registrar el uso
+por persona. Un perfil que acredita a sus miembros añade una cabecera a cada
+petición: un JWT de vida corta, firmado con una clave que la organización
+comparte con su pasarela, que nombra al miembro para el que es el run. Diez
+personas que ejecutan agents a la vez sobre un perfil envían diez aserciones
+distintas, cada una con su propia persona.
+
+Está desactivado hasta que un perfil lo activa, y solo un perfil
+`openai_compatible` puede hacerlo: a la API pública de un proveedor nunca se le
+dice quiénes son los miembros.
+
+**Configúralo.**
+
+1. Genera una clave de al menos 32 caracteres, por ejemplo con
+   `openssl rand -base64 48`, y dásela a tu pasarela.
+2. En el vault, añádela con el propósito **Model gateway member assertions**
+   (`model_member_assertion`, kind `member_assertion_key`), guardada para el
+   endpoint del perfil, igual que guardas la clave propia de la pasarela.
+3. Define `member_assertion` en el perfil a través de la API
+   (`POST /api/v1/providers/model-profiles` o
+   `PATCH /api/v1/providers/model-profiles/{id}`):
+
+```json
+{
+  "member_assertion": {
+    "secret_id": "<the key's vault id>",
+    "header": "X-AgenticOS-Member-Assertion",
+    "issuer": "agenticos",
+    "audience": null,
+    "subject": "user_id",
+    "include_email": false,
+    "lifetime_seconds": 120,
+    "when_no_member": "omit"
+  }
+}
+```
+
+Todos los campos salvo `secret_id` tienen el valor por defecto que se muestra.
+`null` deja de acreditar. `audience`, si se define, nombra la pasarela para la
+que son los tokens (ver más abajo). La clave se comprueba igual que la clave propia del
+perfil: tiene que ser de esta organización, visible para ti y guardada para el
+endpoint. Mover el perfil a otro endpoint la comprueba de nuevo. La clave nunca
+se devuelve, y un perfil cuya clave se borró, o ya no está guardada para su
+endpoint, rechaza sus runs en lugar de enviarlos sin firmar.
+
+`include_email` añade a cada token la dirección verificada del miembro. Déjalo
+desactivado salvo que la pasarela necesite la dirección: `sub` basta para contar
+y limitar, un token está firmado pero no cifrado, y las pasarelas suelen
+registrar las cabeceras de las peticiones.
+
+**Qué dice la aserción.** Un JWT compacto, con la cabecera `{"alg": "HS256",
+"typ": "JWT"}`, firmado de nuevo para cada petición, en streaming o no:
+
+| Claim | Valor |
+|---|---|
+| `iss` | El `issuer` del perfil |
+| `aud` | Solo cuando el perfil define `audience`: ese valor |
+| `sub` | Con `subject: user_id`, el id del miembro en esta plataforma. Con `subject: oidc_subject`, el `sub` que le dio el `OIDC_ISSUER` del despliegue |
+| `idp` | Solo con `oidc_subject`: `OIDC_ISSUER` sin la barra final, el emisor al que pertenece ese `sub` |
+| `email` | Solo cuando el perfil define `include_email`: la dirección del miembro, cuando está verificada |
+| `org` | El id de la organización |
+| `run` | El id del run |
+| `iat`, `exp` | Enteros; `exp` es `iat` más `lifetime_seconds`, de 10 a 300 |
+
+Con `oidc_subject`, un miembro que no inició sesión a través de ese emisor, por
+ejemplo con Google, no queda acreditado en ninguna petición. Un perfil cuyos
+`extra_headers` propios ya envían la cabecera de la aserción, en cualquier
+combinación de mayúsculas, se rechaza al guardarlo: la aserción sustituiría ese
+valor, por ejemplo el `x-api-key` propio de un proxy, en todas las peticiones.
+
+**En nombre de quién va una petición.** La persona del run: el miembro del chat,
+una cuenta de canal vinculada, el creador de una programación, el principal de
+un run de workflow. Los fallbacks del agent, sus revisores y jueces, la
+comprobación de cierre, el modelo de pasos del navegador, cada delegado y el
+gemelo de texto de una llamada firman para la misma persona, cada uno con la
+clave y la cabecera de su propio perfil.
+
+En una [sala](console.md#rooms), es el miembro que preguntó. Todos en la sala
+leen la respuesta, pero el historial del run nombra a quien preguntó, y una
+petición para nadie permitiría a un miembro saltarse un límite por persona
+preguntando allí. Un run iniciado con una
+[clave de API](api.md#organization-api-keys) es para el miembro que emitió la
+clave, la tenga quien la tenga: la pasarela atribuye todo el tráfico de una
+clave que comparte una integración a esa única persona, y le aplica sus límites.
+
+Esto difiere de la [identidad del miembro](mcp.md#verify-member-identity) que un
+servidor MCP recibe en `X-AgenticOS-Identity`, que no nombra a nadie en una
+sala, y nombra al emisor de una clave solo cuando la clave tiene
+`mcp:personal:use`.
+
+Algunos runs no son para nadie: una cuenta de canal que nadie vinculó, un
+trigger o un formulario públicos, un visitante de un widget. `when_no_member`
+decide qué llevan sus peticiones.
+`omit` no envía cabecera y deja que la pasarela las rechace o las admita.
+`agent_owner` acredita al propietario del agent del run, cuando lo tiene.
+
+Un run que un administrador inicia mientras suplanta a alguien no acredita a
+nadie, diga lo que diga `when_no_member`: ni a la persona, que no lo pidió, ni al
+propietario. Una persona que ya no es miembro activo de la organización tampoco
+queda acreditada. El miembro se lee una vez, en la primera petición del run.
+Los próximos pasos que se sugieren tras una respuesta siguen las mismas reglas que su run.
+
+**Claves de modelo personales.** Un run con la clave de modelo propia de una
+persona (credenciales de modelo personales) lleva la aserción como cualquier
+otro run: la clave paga, la aserción nombra a su titular, y un perfil cuya clave
+de firma ya no existe rechaza el run en lugar de enviarlo sin firmar.
+
+**Trabajo en segundo plano.** Las sugerencias nocturnas, los seguimientos y el
+mantenimiento de la memoria crean cada uno un run propio, registrado para un
+miembro: sus peticiones nombran a ese miembro, con las mismas reglas. Un run de
+evaluación y el relleno de una columna de tabla se registran para el miembro como
+el que se iniciaron: si se inician mientras se suplanta a alguien, nombran a esa
+persona.
+
+**Copiar el perfil.** Un perfil copiado con un
+[agente exportado](concepts.md#export-and-import) conserva la configuración de
+su aserción. Su clave de firma viaja como una referencia al vault, nunca como su
+valor, igual que la clave del proveedor. Al importar, elige una clave de la
+organización de destino con el propósito **Model gateway member assertions**,
+guardada para el mismo endpoint: la copia se comprueba como un perfil nuevo. Omitir esa clave rechaza la
+copia en lugar de crear una que no nombra a nadie.
+
+**Lo que no cubre.** La lectura de imágenes y escaneos al ingerir un documento
+no es un run y no se hace para nadie, así que sus peticiones no llevan
+aserción, diga lo que diga `when_no_member`. Una pasarela que rechaza las
+peticiones sin aserción rechaza también estas: da a **Read by a model** un
+perfil que no acredite, o deja que la pasarela admita sin firmar las peticiones
+de ese perfil. El paso de decisión de un workflow nunca llega a un perfil así:
+usa un perfil de decisión, y ningún proveedor que pueda acreditar sirve
+decisiones.
+
+**Compruébala en la pasarela.** Comprueba primero la clave propia de la
+pasarela y luego la aserción. Fija HS256, el emisor y los claims en los que
+confías:
+
+```python
+# fmt: off
+import jwt
+KEY, ISSUER, ORG = "<the shared key>", "agenticos", "<your organization id>"
+def member_of(headers):
+    token = headers.get("X-AgenticOS-Member-Assertion")
+    if token is None:
+        return None  # A run for nobody: refuse it, or count it as shared.
+    claims = jwt.decode(token, KEY, algorithms=["HS256"], issuer=ISSUER, leeway=30,
+                        options={"require": ["iss", "sub", "org", "iat", "exp"]})
+    if claims["org"] != ORG or claims["exp"] - claims["iat"] > 300:
+        raise jwt.InvalidTokenError("Not one of this organization's members")
+    return claims["sub"]  # With oidc_subject, also check claims["idp"].
+```
+
+Una aserción vive como mucho cinco minutos y viaja junto a la clave propia de la
+pasarela; no la aceptes sola. El cliente puede reintentar una petición con la
+misma aserción, así que no lleva `jti` con el que rechazar una repetición.
+
+Da a cada pasarela una clave de firma propia. Una clave guardada para dos
+endpoints firma tokens que ambas pasarelas aceptan hasta que caducan. Donde una
+clave tenga que compartirse, define `audience` en cada perfil y haz que cada
+pasarela pase el suyo a `jwt.decode(..., audience=...)`; define ambos a la vez,
+porque PyJWT rechaza un token cuyo `aud` no se le ha indicado esperar.
 
 ### Cuando la credencial no es una clave de API { #when-the-credential-is-not-an-api-key }
 

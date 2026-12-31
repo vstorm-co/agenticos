@@ -1,6 +1,6 @@
 "use client";
 
-import { Check, Copy } from "lucide-react";
+import { CopyIcon } from "@/components/ui/copy-icon";
 import { useTranslations } from "next-intl";
 import { useRef, type ComponentProps } from "react";
 
@@ -56,11 +56,7 @@ export function MarkdownQuote({ children, ...props }: ComponentProps<"blockquote
         // As on a table: on hover or focus, and always where nothing can hover.
         className="bg-popover border-foreground/10 enabled:hover:bg-foreground/[0.09] touch:opacity-100 absolute top-0 right-0 h-7 w-7 border p-0 opacity-0 shadow-sm transition-opacity group-focus-within/quote:opacity-100 group-hover/quote:opacity-100"
       >
-        {copied ? (
-          <Check className="text-success h-3.5 w-3.5" aria-hidden />
-        ) : (
-          <Copy className="h-3.5 w-3.5" aria-hidden />
-        )}
+        <CopyIcon copied={copied} className="h-3.5 w-3.5" />
       </Button>
     </div>
   );

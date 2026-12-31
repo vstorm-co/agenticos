@@ -18,7 +18,14 @@ import { ChatScope } from "@/stores/chat-scope";
 import { useWorkingStore } from "@/stores/working-store";
 import { useSourcesPanelStore } from "@/stores/sources-panel-store";
 import type { Agent } from "@/types/agents";
-import type { ChatMessage, ChatMessageFile, MessagePart, ToolCall, TurnUsage } from "@/types";
+import type {
+  ChannelAccount,
+  ChatMessage,
+  ChatMessageFile,
+  MessagePart,
+  ToolCall,
+  TurnUsage,
+} from "@/types";
 
 // The MCP connections a step is named from. `MessageItem` reads them once per turn
 // and hands them to each step, so a public surface can render the same step without
@@ -197,7 +204,10 @@ beforeEach(() => {
   useFilePreviewStore.getState().close();
   useSourcesPanelStore.getState().close();
   useAuthStore.setState({ user: null, avatarVersion: 0 });
-  vi.stubGlobal("navigator", { clipboard: { writeText: vi.fn().mockResolvedValue(undefined) } });
+  vi.stubGlobal("navigator", {
+    onLine: true,
+    clipboard: { writeText: vi.fn().mockResolvedValue(undefined) },
+  });
 });
 
 /**
@@ -439,10 +449,12 @@ describe("a turn in the narrow chat beside a page (the Architect, the test panel
   }
 
   it("draws what the person sent into the task as their own message, at the narrow size", () => {
+    useAuthStore.setState({ user: { id: "u-1", email: "k@example.com" } as never });
+    const sender = { user_id: "u-1", name: "Kacper", has_avatar: false, avatar_color: null };
     compact({
       parts: [
         { id: "p-1", type: "text", content: "Pulling the numbers." },
-        { id: "p-2", type: "steer", content: "use the EU numbers" },
+        { id: "p-2", type: "steer", content: "use the EU numbers", steeredBy: { sender } },
       ],
     });
 
@@ -633,11 +645,13 @@ describe("the ordered timeline", () => {
   it.each([true, false])(
     "styles a mid-run addition as my message (streaming %s)",
     (isStreaming) => {
+      useAuthStore.setState({ user: { id: "u-1", email: "k@example.com" } as never });
+      const sender = { user_id: "u-1", name: "Kacper", has_avatar: false, avatar_color: null };
       const { getByText } = item({
         isStreaming,
         parts: [
           { id: "p-1", type: "text", content: "Pulling the US numbers." },
-          { id: "p-2", type: "steer", content: "use the EU numbers" },
+          { id: "p-2", type: "steer", content: "use the EU numbers", steeredBy: { sender } },
           { id: "p-3", type: "text", content: "Switching to the EU numbers." },
         ],
       });
@@ -651,6 +665,41 @@ describe("the ordered timeline", () => {
       expect(getByText("Switching to the EU numbers.").closest(".chat-bubble")).toBeNull();
     },
   );
+
+  it.each([
+    ["Anna", { sender: { user_id: "u-2", name: "Anna", has_avatar: false, avatar_color: null } }],
+    ["A former member", { sender: null, sender_gone: true }],
+    ["Someone in this chat", { sender: null }],
+    ["Someone in this chat", undefined],
+  ])("puts %s, and never You, above an addition the reader did not write", (name, steeredBy) => {
+    useAuthStore.setState({ user: { id: "u-1", email: "k@example.com" } as never });
+    item({ parts: [{ id: "p-1", type: "steer", content: "use the EU numbers", steeredBy }] });
+
+    expect(screen.getByText(name)).toBeInTheDocument();
+    expect(screen.queryByText("You")).toBeNull();
+    expect(screen.getByText("use the EU numbers").closest(".chat-bubble-self")).toBeNull();
+  });
+
+  it("puts the chat account above what it added from a channel, unless the reader linked it", () => {
+    useAuthStore.setState({ user: { id: "u-1", email: "k@example.com" } as never });
+    const added = (account: ChannelAccount) =>
+      item({
+        parts: [
+          { id: "p-1", type: "steer", content: "use the EU numbers", steeredBy: { account } },
+        ],
+      });
+
+    const { unmount } = added({ platform: "slack", name: "ada" });
+    expect(screen.getByText("ada")).toBeInTheDocument();
+    expect(screen.getByText("Unverified")).toBeInTheDocument();
+    expect(screen.queryByText("You")).toBeNull();
+    unmount();
+
+    added({ platform: "slack", name: "kacper.w", userId: "u-1" });
+    expect(screen.getByText("You")).toBeInTheDocument();
+    expect(screen.queryByText("Unverified")).toBeNull();
+    expect(screen.getByText("use the EU numbers").closest(".chat-bubble-self")).not.toBeNull();
+  });
 
   it("names the delegate that asked, where one did (#1042)", () => {
     // "the deployer asked" and "the agent asked" are different things to read on
@@ -1240,6 +1289,67 @@ describe("what a person attached", () => {
     expect(screen.queryByText("You")).toBeNull();
   });
 
+  it("names the chat account that wrote a channel's message, and says nobody verified it", () => {
+    useAuthStore.setState({ user: { id: "u-1", email: "k@example.com" } as never });
+
+    const { unmount } = item({
+      role: "user",
+      content: "where is it?",
+      account: { platform: "slack", name: "ada" },
+    });
+    expect(screen.getByText("ada")).toBeInTheDocument();
+    expect(screen.getByText("Unverified")).toBeInTheDocument();
+    expect(screen.queryByText("You")).toBeNull();
+    unmount();
+
+    item({ role: "user", content: "and now?", account: { platform: "slack" } });
+    expect(screen.getByText("Anonymous participant")).toBeInTheDocument();
+  });
+
+  it("calls a channel's message You where the reader linked the account, and by the member where one is known", () => {
+    useAuthStore.setState({ user: { id: "u-1", email: "k@example.com" } as never });
+    const account = { platform: "slack", name: "kacper.w", userId: "u-1" };
+
+    const { unmount } = item({ role: "user", content: "x", account });
+    expect(screen.getByText("You")).toBeInTheDocument();
+    expect(screen.queryByText("Unverified")).toBeNull();
+    unmount();
+
+    item({
+      role: "user",
+      content: "x",
+      sender: { user_id: "u-2", name: "Anna", has_avatar: false, avatar_color: null },
+      account: { ...account, name: "anna.k", userId: "u-2" },
+    });
+    expect(screen.getByText("Anna")).toBeInTheDocument();
+    expect(screen.queryByText("anna.k")).toBeNull();
+    expect(screen.queryByText("Unverified")).toBeNull();
+  });
+
+  it("names nobody's account as the reader's in a chat read without signing in", () => {
+    useAuthStore.setState({ user: null });
+
+    item({ role: "user", content: "x", account: { platform: "slack", name: "ada" } });
+
+    expect(screen.getByText("ada")).toBeInTheDocument();
+  });
+
+  it("quotes a channel's message with the account that wrote it", async () => {
+    item({
+      id: "m-3",
+      role: "user",
+      content: "where is it?",
+      conversationId: "c-1",
+      account: { platform: "slack", name: "ada" },
+    });
+    await userEvent.click(screen.getByRole("button", { name: "Reply" }));
+
+    expect(useChatStore.getState().replyTo).toMatchObject({
+      messageId: "m-3",
+      account: { platform: "slack", name: "ada" },
+    });
+  });
+
   it("confirms a phone copy on the button below the answer", async () => {
     vi.stubGlobal("matchMedia", () => ({ matches: true }));
     try {
@@ -1257,7 +1367,7 @@ describe("what a person attached", () => {
     // The one picture in the product that says an agent is still working, which
     // is why it is worth the inline SVG the motion costs.
     const { container } = item(
-      { isStreaming: true },
+      { content: "", parts: [], isStreaming: true },
       { agent: { id: "a-1", slug: "support", name: "Support" } as Agent },
     );
 
@@ -2135,7 +2245,8 @@ describe("the work before an answer", () => {
       call("australia"),
     ];
     const view = item({ parts, isStreaming: true });
-    expect(screen.queryByText("I will check Poland first.")).toBeNull();
+    // What it said on the way stays while it works, and folds once it has answered.
+    expect(screen.getByText("I will check Poland first.")).toBeVisible();
     expect(screen.getByText("Now I will compare Norway and Australia.")).toBeVisible();
     const final = "Here is the final comparison.";
     view.rerender(

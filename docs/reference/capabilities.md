@@ -2703,8 +2703,10 @@ remote agent that cannot be reached answers with that, and the run goes on.
 
 The budget is checked before every call. What a call costs is the remote vendor's
 to price and nothing publishes it, so each call is booked unpriced and the run's
-cost says it is partial. Every request goes through the deployment's address
-checks, so a card or an endpoint cannot point the platform at its own network.
+cost says it is partial. That unpriced entry does not refuse the parent's next
+priced request under a dollar cap. Every request goes through the deployment's
+address checks, so a card or an endpoint cannot point the platform at its own
+network.
 Publishing refuses a reference to a registration that does not exist, and a run
 whose registration was removed since fails naming it.
 
