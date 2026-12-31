@@ -40,8 +40,9 @@ Two things are versioned separately from this file and worth knowing about:
   group's runs are the runs of the people who are in it today, as on the group's
   dashboard, and its spend is what those runs cost. **Export CSV** follows the
   filter. Figures of the whole organization, such as the month to date and the
-  cost of indexing, are not shown then. See
-  [Activity](docs/console.md#activity). (#4521)
+  cost of indexing, are not shown then. The group's name stands beside
+  **Filters** and takes the filter off. **Approvals** is not narrowed, and says
+  so. See [Activity](docs/console.md#activity). (#4521, #4538)
 - `GET /runs`, `GET /runs/export`, `GET /spend` and `GET /spend/export` take
   `group_id`: only the runs of people who are in that group today. The month to
   date and each agent's month and cap in `GET /spend` are then null. A group of
@@ -49,7 +50,14 @@ Two things are versioned separately from this file and worth knowing about:
 - **By person** in **Activity → Spend** says below the table how much of the
   spend belongs to nobody in it, for example evals, improvements and indexing.
   The table and that line add up to the bill. A person's name opens the runs
-  behind the row. (#4523)
+  behind the row. **By agent**, **By provider** and **By key** have such a line
+  too, and the tables say which runs their **Runs** column counts. (#4523, #4538)
+- The list in **Activity** shows under a **Watch check** what the watch looks
+  for, to people who may open its agent. (#4538)
+- The page of a group links from its month to the group's dashboard, which
+  holds the full spend. (#4538)
+- In **AI & services**, the cards that turn platform work on are marked
+  **Platform work**. (#4538)
 - When only platform work ran for an agent, its **Background** tab says so, and
   **Show platform work** lists it. Before, the tab said that nothing had run on
   its own. (#4524)

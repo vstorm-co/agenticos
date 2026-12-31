@@ -1,5 +1,5 @@
 ---
-source_sha: "bab112161486"
+source_sha: "450a8ef112cc"
 ---
 
 **Modelle aktualisieren** (Refresh models) im Anbieterkatalog lädt die Liste erneut und behält Suche und Auswahl bei. Bei gespeicherten Organisationsmodellen werden stattdessen die gespeicherten Profile neu geladen. Aktualisieren speichert kein Modell und startet keinen Agenten. Endpoint, Vault-Schlüssel, API-Typ und Region erscheinen entsprechend den Fähigkeiten des Anbieters; persönliche Abonnements verwenden die Einstellungen ihres verbundenen Kontos.
@@ -387,7 +387,8 @@ stehen. Die API liefert dieselben Zahlen: siehe
 **Agents: genutzt und vergessen** (Agents: adopted and forgotten) nennt die
 veröffentlichten Agents, die im Zeitraum nichts getan haben. Die Karte lässt einen Agent
 aus, auf dem die aktive Beobachtung einer Person läuft, und **AgenticOS**, unter dem die
-nächtlichen Vorschläge erfasst werden.
+nächtlichen Vorschläge erfasst werden. Auf dem Dashboard einer Gruppe nennt sie die
+Agents, die für die Personen dieser Gruppe nichts getan haben.
 
 Die Karte **Freigabe-Ergebnisse (Approval outcomes)** wartet im Katalog, für alle, die
 Workflows ansehen dürfen. Sie zeigt, wie Personen die [Freigabeschritte](workflows.md#running-a-workflow)
@@ -1668,7 +1669,8 @@ Spalte **Oberfläche** nennt einen Run nach dem, was er war: eine **Beobachtungs
 eine **Antwort im Kanal** oder **Arbeit der Plattform**. Die Oberfläche
 **Beobachtungsprüfung** zeigt jede Prüfung, und eine, die nichts gefunden hat, trägt den
 Hinweis **Nichts Neues**. Die Oberfläche **Nächste Schritte** enthält nur Arbeit der
-Plattform.
+Plattform. Unter der Prüfung einer Beobachtung steht, wonach sie sucht, wenn die lesende
+Person den Agent öffnen darf, auf dem sie läuft.
 
 Der Filter **Gruppe** grenzt **Runs** und **Ausgaben** auf die Personen ein, die heute
 in einer [Gruppe](departments.md) sind, und bleibt beim Wechsel zwischen den beiden Tabs
@@ -1678,6 +1680,10 @@ exportieren** und jede Tabelle unter **Ausgaben** enthalten dann nur die Runs di
 Gruppe. Was zur ganzen Organisation gehört, fehlt: der Betrag seit Monatsbeginn, der
 Monat eines Agents gegenüber seinem Budget, die Kosten der Indexierung und der Vergleich
 der Versionen eines Agents. Eine Organisation ohne Gruppen hat diesen Filter nicht.
+
+Der Name der gewählten Gruppe steht neben **Filter**; wählen Sie ihn, um den Filter zu
+entfernen. Die Gruppe grenzt **Freigaben** nie ein: Die Warteschlange sagt dann, dass sie
+für die ganze Organisation gilt, und ihr Tab zeigt keine Zahl.
 
 **Ausgaben → Nach Agent** (Spend → By agent) hat neben **Kosten** (Cost) eine Spalte
 **Arbeit der Plattform** (Platform work). Zusammen sind sie das, was die Runs des Agents
@@ -1689,7 +1695,16 @@ haben, und daneben die Arbeit der Plattform. Evals, Verbesserungen und Indexieru
 zu niemandem, deshalb sagt ein Satz unter der Tabelle, wie viel der Ausgaben darüber sie
 auslässt. Der Name einer Person öffnet die Runs hinter der Zeile. Wer in den
 Organisationseinstellungen **KI und Dienste** (AI & services) öffnen darf, bekommt auch
-einen Link dorthin, denn dort wird die Arbeit der Plattform begrenzt.
+einen Link dorthin, denn dort wird die Arbeit der Plattform begrenzt, auf den
+Karten mit der Kennzeichnung **Arbeit der Plattform**. Eine Ausnahme sind die Folgefragen:
+Sie werden in jedem Agent einzeln eingeschaltet, mit der Fähigkeit **Nächste Schritte**.
+
+**Nach Agent**, **Nach Anbieter** und **Nach Schlüssel** haben für die ganze Organisation
+einen ähnlichen Satz: wie viel der Ausgaben darüber in keiner ihrer Zeilen steht. **Runs**
+zählt nicht in jeder Tabelle dasselbe. Nach Person zählt die Spalte, was eine Person selbst
+gestartet hat, während **Kosten** auch ihre Routinen und Beobachtungen enthält. Nach
+Anbieter und nach Schlüssel zählt sie jeden Run, auch die Arbeit der Plattform und
+Aufgaben, die ein Agent einem anderen übergeben hat.
 
 Die Adresse der Seite behält die Filter der Liste, die Wahl zur Arbeit der Plattform,
 den offenen Tab und die Aufteilung der Kosten unter **Ausgaben**, sodass ein geteilter

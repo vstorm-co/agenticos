@@ -1,5 +1,5 @@
 ---
-source_sha: "2958621b4f27"
+source_sha: "9d1f1fd46d6d"
 ---
 
 # Abteilungen und Gruppen { #departments-and-groups }
@@ -158,7 +158,8 @@ Die Zahl der Runs, auf der Seite und in der Datei, enthält keine [Arbeit der
 Plattform](governance.md#what-the-dashboards-aggregates-show). Der Betrag enthält die
 Kosten für vorgeschlagene Folgefragen, weil das Budget sie zählt. Die übrige Arbeit der
 Plattform, Routinen und Beobachtungen stehen weder in der Zahl noch im Betrag, weil das
-Budget sie nicht begrenzt.
+Budget sie nicht begrenzt. Ein Link unter dem Betrag öffnet das Dashboard der Gruppe, das
+all das zählt.
 
 Was ihre Personen in einem anderen Zeitraum ausgegeben haben, nach Agent, Anbieter,
 Schlüssel, Person oder Tag, sehen Sie unter [**Aktivität →
