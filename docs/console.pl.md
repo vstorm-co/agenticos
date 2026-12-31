@@ -1,5 +1,5 @@
 ---
-source_sha: "1a8855055d35"
+source_sha: "1c25a55786b9"
 ---
 
 Selektor modeli utrzymuje nagłówek, karty dostawcy i wyszukiwarkę na miejscu, a listy modeli i dostawców przewijają się niezależnie. Zmiana karty dashboardu zachowuje krótkie przejście; wejście na dashboard ani przywrócenie historii przeglądarki nie animuje całego panelu. Karuzela avatarów pozostaje dostępna także obok wgranego zdjęcia, z wyjaśnieniem, że wybór koloru dotyczy avatara pokazywanego, gdy zdjęcie jest niedostępne.
@@ -1604,18 +1604,23 @@ runy, które liczy jego wiersz. To, co zrobił dla innego agenta, jest w wierszu
 agenta, więc lista to pomija i o tym mówi, a **Pokaż także to** (Show that too) to dodaje.
 
 **Wydatki → Według osoby** (Spend → By person) liczy to, co agenci zrobili dla każdej
-osoby, a obok pracę platformy. Ewaluacje, ulepszenia i indeksowanie nie należą do nikogo,
-więc zdanie pod tabelą mówi, jaką część wydatków powyżej tabela pomija. Nazwa osoby
-otwiera runy z jej wiersza. Kto może otworzyć **AI i usługi** (AI & services) w
+osoby, a obok pracę platformy. **Runy** to to, co osoba uruchomiła sama.
+**Automatyczne** (Automatic) to to, co działo się w jej imieniu bez niej: rutyny,
+obserwacje, które coś znalazły, kolumny tabel, workflow, które uruchomiły się same,
+odpowiedzi na kanałach i goście jej widżetów. Obie kolumny sumują się do listy, którą
+otwiera nazwa osoby, a **Koszt** obejmuje obie. Gdy dla kogoś pracowała tylko platforma,
+w obu jest 0, a nazwa otwiera tę pracę. Na telefonie nie widać żadnej z tych kolumn.
+
+Ewaluacje, ulepszenia i indeksowanie nie należą do nikogo, więc zdanie pod tabelą mówi,
+jaką część wydatków powyżej tabela pomija. Kto może otworzyć **AI i usługi** (AI & services) w
 ustawieniach organizacji, dostaje też link do tej zakładki, bo tam ogranicza się pracę
 platformy, na kartach z oznaczeniem **Praca platformy**. Wyjątkiem są podpowiedzi
 kolejnych pytań: włącza się je w każdym agencie osobno, funkcją **Następne kroki**.
 
 Tabele **Według agenta**, **Według dostawcy** i **Według klucza** mają dla całej
 organizacji podobne zdanie: ile z wydatków powyżej nie ma w żadnym ich wierszu. Kolumna
-**Runy** nie w każdej tabeli liczy to samo. Według osoby liczy to, co osoba uruchomiła
-sama, a **Koszt** obejmuje też jej rutyny i obserwacje. Według dostawcy i według klucza
-liczy wszystkie runy, także pracę platformy i zadania, które jeden agent zlecił drugiemu.
+**Runy** nie w każdej tabeli liczy to samo: według dostawcy i według klucza liczy
+wszystkie runy, także pracę platformy i zadania, które jeden agent zlecił drugiemu.
 
 Adres strony zapamiętuje filtry listy, wybór dotyczący pracy platformy, otwartą zakładkę
 i podział kosztów w **Wydatkach**, więc udostępniony link otwiera ten sam widok.

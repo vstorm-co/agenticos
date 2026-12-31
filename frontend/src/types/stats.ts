@@ -124,8 +124,10 @@ export interface PersonUsageRow {
   user_id: string;
   email: string;
   full_name: string | null;
-  /** What they ran themselves; `cost_usd` also holds what ran in their name. */
+  /** What they ran themselves. */
   runs: number;
+  /** What ran in their name without them; `cost_usd` is the cost of both. */
+  automatic_runs: number;
   /** Serialised Decimals - never parse into a float for arithmetic. */
   cost_usd: string;
   /** What the platform spent on its own for them, on top of `cost_usd`. */

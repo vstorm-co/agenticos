@@ -590,6 +590,7 @@ class StatsService:
                     email=person.email,
                     full_name=person.full_name,
                     runs=person.runs,
+                    automatic_runs=person.automatic_runs,
                     cost_usd=person.cost_usd,
                     background_usd=person.background_usd,
                     last_run_at=person.last_run_at,

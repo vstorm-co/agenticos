@@ -2998,6 +2998,7 @@ class PersonUsage:
     email: str
     full_name: str | None
     runs: int
+    automatic_runs: int
     cost_usd: Decimal
     background_usd: Decimal
     last_run_at: datetime | None
@@ -3026,11 +3027,12 @@ async def usage_by_user(
 ) -> PeopleUsage:
     """Per-person aggregates for the window, busiest first.
 
-    The runs and the last one are the person's own use (`own_use`); the cost is all
-    the agent work in their name, routines and watches included, with platform work
-    for them apart. Somebody who only cost money has a row with no
-    runs and no last one, after everybody who used an agent; somebody with neither a
-    use nor a cost, as when a free model did the platform's work, has none.
+    The runs and the last one are the person's own use (`own_use`), and the automatic
+    runs are the rest of the agent work in their name, routines and watches included.
+    The cost is of both, with platform work for them apart. Somebody who only cost
+    money has a row with no runs and no last one, after everybody who used an agent;
+    somebody with neither a use nor a cost, as when a free model did the platform's
+    work, has none.
 
     The inner JOIN drops runs with no user behind them - a channel message from
     somebody with no account, or a run whose user was deleted - which is what
@@ -3049,6 +3051,7 @@ async def usage_by_user(
             User.email,
             User.full_name,
             func.count(AgentRun.id).filter(own_use()).label("runs"),
+            func.count(AgentRun.id).filter(~platform_work(), ~own_use()).label("automatic"),
             func.coalesce(func.sum(AgentRun.cost_usd).filter(~platform_work()), 0).label("cost"),
             func.coalesce(func.sum(AgentRun.cost_usd).filter(platform_work()), 0).label(
                 "background"
@@ -3076,12 +3079,9 @@ async def usage_by_user(
     if not rows:
         return PeopleUsage(rows=[])
     return PeopleUsage(
-        rows=[
-            PersonUsage(row[0], row[1], row[2], row[3], Decimal(row[4]), Decimal(row[5]), row[6])
-            for row in rows
-        ],
-        idle_people=rows[0][7],
-        idle_cost_usd=Decimal(rows[0][8]),
+        rows=[PersonUsage(*row[:5], Decimal(row[5]), Decimal(row[6]), row[7]) for row in rows],
+        idle_people=rows[0][8],
+        idle_cost_usd=Decimal(rows[0][9]),
     )
 
 

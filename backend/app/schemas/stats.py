@@ -254,9 +254,11 @@ class PersonUsageRow(BaseSchema):
     what keeps the card consistent with the `active_users` count it sits
     under, which counts distinct non-null users over the same rows.
 
-    `runs` and `last_run_at` are what the person did themselves. `cost_usd` is all
-    the agent work in their name, routines, watches, table columns and workflows
-    included; `background_usd` is what platform work for them cost, on top of
+    `runs` and `last_run_at` are what the person did themselves. `automatic_runs` is
+    the rest of the agent work in their name: routines, watches, table columns,
+    workflows that started on their own and channel replies. The two add up to the
+    person's runs with `source=conversation` in `GET /runs`. `cost_usd` is the cost
+    of both; `background_usd` is what platform work for them cost, on top of
     `cost_usd`.
     Somebody with a cost and no use of their own has a row last, with no runs and
     no date.
@@ -271,6 +273,7 @@ class PersonUsageRow(BaseSchema):
     email: str
     full_name: str | None
     runs: int
+    automatic_runs: int = 0
     cost_usd: Decimal
     background_usd: Decimal = Decimal(0)
     last_run_at: datetime | None = None

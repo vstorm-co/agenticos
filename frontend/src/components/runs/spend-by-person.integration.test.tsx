@@ -58,6 +58,7 @@ const PEOPLE: PersonUsageRow[] = [
     email: "k.nowak@example.com",
     full_name: "Katarzyna Nowak",
     runs: 24,
+    automatic_runs: 3,
     cost_usd: "1.1000",
     background_usd: "0.3000",
     last_run_at: "2026-08-04T09:30:00Z",
@@ -67,6 +68,7 @@ const PEOPLE: PersonUsageRow[] = [
     email: "j.wisniewski@example.com",
     full_name: null,
     runs: 16,
+    automatic_runs: 0,
     cost_usd: "0.5400",
     background_usd: "0",
     last_run_at: "2026-08-03T17:05:00Z",
@@ -115,14 +117,14 @@ describe("the per-person spend breakdown", () => {
     expect(screen.getByText("pages.runs.perPersonDisclosure")).toBeVisible();
   });
 
-  it("breaks the platform work heading on a phone, so the amount under it stays on screen", async () => {
+  it("breaks the platform work heading below a desktop, so the amount under it stays on screen", async () => {
     serve(PEOPLE);
 
     render(<SpendByPerson from="2026-07-08" to="2026-08-07" />, { wrapper });
 
     expect(
       await screen.findByRole("columnheader", { name: "pages.runs.platformWork" }),
-    ).toHaveClass("max-sm:whitespace-normal");
+    ).toHaveClass("max-lg:whitespace-normal");
   });
 
   it("shows what the platform did for each of them apart from the cost", async () => {
@@ -137,10 +139,26 @@ describe("the per-person spend breakdown", () => {
     expect(screen.getByText("pages.runs.platformWorkHint")).toBeVisible();
   });
 
+  it("counts what ran without a person apart from what they started, except on a phone", async () => {
+    serve(PEOPLE);
+
+    render(<SpendByPerson from="2026-07-08" to="2026-08-07" />, { wrapper });
+
+    expect(await screen.findByRole("row", { name: /Katarzyna Nowak/ })).toHaveTextContent(
+      "243$1.10",
+    );
+    expect(screen.getByRole("columnheader", { name: "pages.runs.automaticRuns" })).toHaveClass(
+      "hidden",
+      "sm:table-cell",
+    );
+    expect(screen.getByText("pages.runs.runsOfPersonHint")).toHaveClass("max-sm:hidden");
+  });
+
   it("names somebody who used no agent but cost money", async () => {
     const away = {
       ...PEOPLE[1]!,
       runs: 0,
+      automatic_runs: 0,
       cost_usd: "0",
       background_usd: "0.1200",
       last_run_at: null,

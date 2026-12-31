@@ -550,6 +550,7 @@ class TestPersonGrouping:
                     email="k.nowak@example.com",
                     full_name="Katarzyna Nowak",
                     runs=381,
+                    automatic_runs=12,
                     cost_usd=Decimal("15.60"),
                     background_usd=Decimal("0.40"),
                     last_run_at=_AT,
@@ -559,6 +560,7 @@ class TestPersonGrouping:
                     email="j.wisniewski@example.com",
                     full_name=None,
                     runs=0,
+                    automatic_runs=15,
                     cost_usd=Decimal("12.32"),
                     background_usd=Decimal(0),
                     last_run_at=None,
@@ -578,6 +580,7 @@ class TestPersonGrouping:
         assert busiest.full_name == "Katarzyna Nowak"
         assert next_one.full_name is None
         assert (next_one.runs, next_one.last_run_at) == (0, None)
+        assert (busiest.automatic_runs, next_one.automatic_runs) == (12, 15)
         assert result.people_without_use is not None
         assert result.people_without_use.people == 3
         assert result.people_without_use.cost_usd == Decimal("14.10")

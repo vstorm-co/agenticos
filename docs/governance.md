@@ -1156,8 +1156,9 @@ does a run that one agent delegated to another, nor an older workflow run whose 
 was already deleted when this distinction was added. `GET /runs?source=person` lists
 exactly the runs that count, so a card about one person opens the runs it counted.
 
-`?group_by=user` also gives each person's `background_usd`, which here comes on top of
-their `cost_usd`. Somebody who cost money without using an agent comes last, with
+`?group_by=user` also gives each person's `automatic_runs`: what ran in their name without
+them. Together with `runs` it is what `GET /runs?source=conversation&user_id=` lists for the
+same window. `background_usd` here comes on top of their `cost_usd`. Somebody who cost money without using an agent comes last, with
 `runs: 0` and no `last_run_at`. `people_without_use` says how many of them the whole
 window has and what they cost, however few rows were asked for. `?user_id=` narrows the
 composed response in the same way: its counts are what that person did, and its costs

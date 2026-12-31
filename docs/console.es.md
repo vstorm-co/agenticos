@@ -1,5 +1,5 @@
 ---
-source_sha: "1a8855055d35"
+source_sha: "1c25a55786b9"
 ---
 
 **Refresh models** en el catálogo del proveedor vuelve a obtener la lista y conserva la búsqueda y la selección. Junto a los modelos guardados de la organización, vuelve a cargar los perfiles guardados. Actualizar no guarda un modelo ni inicia un agente. Endpoint, clave de Vault, tipo de API y región aparecen según las capacidades del proveedor; las suscripciones personales utilizan los ajustes de su cuenta conectada.
@@ -1662,19 +1662,23 @@ Lo que hizo para otro agent está en la fila de ese otro, así que la lista lo d
 lo dice, y **Show that too** lo añade.
 
 **Spend → By person** cuenta lo que los agents hicieron para cada persona y, al lado, el
-trabajo de la plataforma. Los evals, las mejoras y la indexación no pertenecen a nadie,
-así que una frase bajo la tabla dice cuánto del gasto de arriba deja fuera. El nombre de
-una persona abre los runs de su fila. Quien puede abrir **AI & services** en los ajustes
+trabajo de la plataforma. **Runs** es lo que la persona inició ella misma. **Automatic** es
+lo que se ejecutó en su nombre sin ella: rutinas, vigilancias que encontraron algo, columnas
+de tablas, workflows que arrancaron solos, respuestas en canales y visitantes de sus
+widgets. Las dos columnas suman la lista que abre el nombre de la persona, y **Cost** cubre
+ambas. Si solo la plataforma trabajó para alguien, las dos son 0 y el nombre abre ese
+trabajo. Un teléfono no muestra ninguna de las dos.
+
+Los evals, las mejoras y la indexación no pertenecen a nadie, así que una frase bajo la
+tabla dice cuánto del gasto de arriba deja fuera. Quien puede abrir **AI & services** en los ajustes
 de la organización recibe también un enlace, porque ahí se limita el trabajo de la
 plataforma, en las tarjetas con la marca **Platform work**. Las preguntas de seguimiento son la excepción: se activan en cada agent, con la
 capacidad **Follow-ups**.
 
 **By agent**, **By provider** y **By key** tienen una frase parecida para toda la
 organización: cuánto del gasto de arriba no está en ninguna de sus filas. **Runs** no
-cuenta lo mismo en todas las tablas. Por persona cuenta lo que una persona inició ella
-misma, mientras que **Cost** incluye también sus rutinas y vigilancias. Por proveedor y
-por clave cuenta todos los runs, también el trabajo de la plataforma y las tareas que un
-agent encargó a otro.
+cuenta lo mismo en todas las tablas: por proveedor y por clave cuenta todos los runs,
+también el trabajo de la plataforma y las tareas que un agent encargó a otro.
 
 La dirección de la página conserva los filtros de la lista, la elección sobre el trabajo
 de la plataforma, la pestaña abierta y cómo reparte el coste **Spend**, así que un enlace

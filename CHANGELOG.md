@@ -52,6 +52,10 @@ Two things are versioned separately from this file and worth knowing about:
   The table and that line add up to the bill. A person's name opens the runs
   behind the row. **By agent**, **By provider** and **By key** have such a line
   too, and the tables say which runs their **Runs** column counts. (#4523, #4538)
+- **By person** in **Activity → Spend** has a new column, **Automatic**: what ran
+  in a person's name without them, such as routines, watches and workflows. It
+  and **Runs** add up to the list the person's name opens. The API returns it
+  as `automatic_runs` in `GET /stats/usage?group_by=user`. (#4547)
 - An agent's name in **Activity → Spend → By agent** opens the runs its row
   counts, in the same period and group. The list leaves out what the agent did
   for another agent, and **Show that too** adds it. (#4546)

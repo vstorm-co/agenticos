@@ -1569,18 +1569,22 @@ another agent is in that agent's row, so the list leaves it out and says so; **S
 too** adds it.
 
 **Spend → By person** counts what agents did for each person, and platform work beside it.
+**Runs** is what the person started themselves. **Automatic** is what ran in their name
+without them: routines, watches that found something, table columns, workflows that started
+on their own, replies in channels and visitors of their widgets. The two add up to the list
+the person's name opens, and **Cost** covers both. When only the platform worked for
+somebody, both are 0 and the name opens that work. A phone shows neither column.
+
 Evals, improvements and indexing belong to nobody, so a line under the table says how much
-of the spend above it leaves out. A person's name opens the runs behind the row. A reader
-who may open **AI & services** in the organization's settings also gets a link to it,
-because platform work is limited there, on the cards marked **Platform work**. Follow-up
-questions are the exception: they are switched on in each agent, with the capability
-**Follow-ups**.
+of the spend above it leaves out. A reader who may open **AI & services** in the
+organization's settings also gets a link to it, because platform work is limited there, on
+the cards marked **Platform work**. Follow-up questions are the exception: they are
+switched on in each agent, with the capability **Follow-ups**.
 
 **By agent**, **By provider** and **By key** have a line like it for the whole
 organization: how much of the spend above is in none of their rows. **Runs** does not
-count the same thing in every table. By person it counts what a person started themselves,
-while **Cost** also covers their routines and watches. By provider and by key it counts
-every run, also platform work and the tasks one agent gave to another.
+count the same thing in every table: by provider and by key it counts every run, also
+platform work and the tasks one agent gave to another.
 
 The page's address keeps the list's filters, the choice about platform work, the open
 tab and how **Spend** splits the cost, so a link you share opens the same view.

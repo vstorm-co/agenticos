@@ -1,5 +1,5 @@
 ---
-source_sha: "1a8855055d35"
+source_sha: "1c25a55786b9"
 ---
 
 **Modelle aktualisieren** (Refresh models) im Anbieterkatalog lädt die Liste erneut und behält Suche und Auswahl bei. Bei gespeicherten Organisationsmodellen werden stattdessen die gespeicherten Profile neu geladen. Aktualisieren speichert kein Modell und startet keinen Agenten. Endpoint, Vault-Schlüssel, API-Typ und Region erscheinen entsprechend den Fähigkeiten des Anbieters; persönliche Abonnements verwenden die Einstellungen ihres verbundenen Kontos.
@@ -1704,9 +1704,16 @@ für einen anderen Agent getan hat, steht in dessen Zeile; die Liste lässt es d
 und sagt das, und **Auch das anzeigen** (Show that too) nimmt es dazu.
 
 **Ausgaben → Nach Person** (Spend → By person) zählt, was Agents für jede Person getan
-haben, und daneben die Arbeit der Plattform. Evals, Verbesserungen und Indexierung gehören
-zu niemandem, deshalb sagt ein Satz unter der Tabelle, wie viel der Ausgaben darüber sie
-auslässt. Der Name einer Person öffnet die Runs hinter der Zeile. Wer in den
+haben, und daneben die Arbeit der Plattform. **Runs** ist, was die Person selbst gestartet
+hat. **Automatisch** (Automatic) ist, was in ihrem Namen ohne ihr Zutun lief: Routinen,
+Beobachtungen mit Fund, Tabellenspalten, von selbst gestartete Workflows, Antworten in
+Kanälen und Besucher ihrer Widgets. Zusammen ergeben beide die Liste, die der Name der
+Person öffnet, und **Kosten** umfasst beides. Hat nur die Plattform für jemanden
+gearbeitet, steht in beiden 0, und der Name öffnet diese Arbeit. Ein Telefon zeigt keine
+der beiden Spalten.
+
+Evals, Verbesserungen und Indexierung gehören zu niemandem, deshalb sagt ein Satz unter der
+Tabelle, wie viel der Ausgaben darüber sie auslässt. Wer in den
 Organisationseinstellungen **KI und Dienste** (AI & services) öffnen darf, bekommt auch
 einen Link dorthin, denn dort wird die Arbeit der Plattform begrenzt, auf den
 Karten mit der Kennzeichnung **Arbeit der Plattform**. Eine Ausnahme sind die Folgefragen:
@@ -1714,10 +1721,9 @@ Sie werden in jedem Agent einzeln eingeschaltet, mit der Fähigkeit **Nächste S
 
 **Nach Agent**, **Nach Anbieter** und **Nach Schlüssel** haben für die ganze Organisation
 einen ähnlichen Satz: wie viel der Ausgaben darüber in keiner ihrer Zeilen steht. **Runs**
-zählt nicht in jeder Tabelle dasselbe. Nach Person zählt die Spalte, was eine Person selbst
-gestartet hat, während **Kosten** auch ihre Routinen und Beobachtungen enthält. Nach
-Anbieter und nach Schlüssel zählt sie jeden Run, auch die Arbeit der Plattform und
-Aufgaben, die ein Agent einem anderen übergeben hat.
+zählt nicht in jeder Tabelle dasselbe: Nach Anbieter und nach Schlüssel zählt die Spalte
+jeden Run, auch die Arbeit der Plattform und Aufgaben, die ein Agent einem anderen übergeben
+hat.
 
 Die Adresse der Seite behält die Filter der Liste, die Wahl zur Arbeit der Plattform,
 den offenen Tab und die Aufteilung der Kosten unter **Ausgaben**, sodass ein geteilter

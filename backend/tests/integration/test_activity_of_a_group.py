@@ -33,12 +33,16 @@ from app.main import app
 from app.schemas.stats import UsageStats
 from app.services.stats import StatsService
 from tests.integration.test_platform_work import (
+    AGENTS,
     DAY,
+    EMPTY_CHECK,
     END,
     FIRST,
     LAST,
     LOOK,
+    OWN,
     START,
+    WATCH,
     _agent,
     _kinds,
     _run,
@@ -199,6 +203,47 @@ async def test_every_figure_of_a_dashboard_opens_the_runs_it_counted(
     assert [await listed(user_id=row.user_id, source="person") for row in people.by_user] == [
         row.runs for row in people.by_user
     ]
+
+
+@pytest.mark.parametrize("days", [7, 30])
+@pytest.mark.parametrize("which", ["sales", "support", None])
+async def test_the_two_run_counts_of_a_person_add_up_to_the_list_their_name_opens(
+    db: AsyncSession, office: Office, http: AsyncClient, which: str | None, days: int
+) -> None:
+    """What they started and what ran without them, with platform work in neither."""
+    for person in (office.ana, office.bo, office.dee):
+        await _run(db, office.desk, person, "0.10", at=END - 20 * DAY)
+        for _ in range(2):
+            await _run(db, office.desk, person, "0.10", at=END - 20 * DAY, **WATCH)
+        await _run(db, office.desk, person, "0.10", at=END - 20 * DAY, **EMPTY_CHECK)
+    await _run(db, office.desk, office.cy, "0.10", at=END - 20 * DAY, **WATCH)
+    group: Group | None = getattr(office, which) if which else None
+    whose = {"group_id": group.id} if group else {}
+    window = {"from": LAST - (days - 1) * DAY, "to": LAST}
+
+    usage = await _get(http, "/stats/usage", group_by="user", **whose, **window)
+
+    kinds = [whose_work for _name, _marks, whose_work in _kinds()]
+    earlier = (1, 2) if days == 30 else (0, 0)
+    people = {"sales": [office.ana, office.bo], "support": [office.bo]}
+    named = people.get(which or "", [office.ana, office.bo, office.cy, office.dee])
+    assert {row["user_id"] for row in usage["by_user"]} == {str(person.id) for person in named}
+    for row in usage["by_user"]:
+        opened = await _get(
+            http,
+            "/runs",
+            user_id=row["user_id"],
+            source="conversation",
+            **whose,
+            started_from=(END - days * DAY).isoformat(),
+            started_to=LAST_INSTANT.isoformat(),
+        )
+        assert opened["total"] == row["runs"] + row["automatic_runs"]
+        if row["user_id"] != str(office.cy.id):
+            assert (row["runs"], row["automatic_runs"]) == (
+                kinds.count(OWN) + 1 + earlier[0],
+                kinds.count(AGENTS) + earlier[1],
+            )
 
 
 @pytest.mark.parametrize("which", ["sales", "support", None])

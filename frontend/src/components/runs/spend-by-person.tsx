@@ -21,7 +21,7 @@ const MOST_PEOPLE = 100;
 
 /** The work behind a row: an agent's for the person, or only the platform's own. */
 function runsOf(person: PersonUsageRow, from: string, to: string, groupId?: string): string {
-  const agentsWorked = person.runs > 0 || Number(person.cost_usd) > 0;
+  const agentsWorked = person.runs + person.automatic_runs > 0;
   return runsHref({
     period: customPeriod(from, to),
     filters: {
@@ -137,6 +137,15 @@ export function SpendByPerson({
       cell: (person) => <span className="font-mono text-xs tabular-nums">{person.runs}</span>,
     },
     {
+      key: "automatic",
+      hideBelow: "sm",
+      header: t("automaticRuns"),
+      align: "right",
+      cell: (person) => (
+        <span className="font-mono text-xs tabular-nums">{person.automatic_runs}</span>
+      ),
+    },
+    {
       key: "cost",
       header: t("cost"),
       align: "right",
@@ -150,8 +159,9 @@ export function SpendByPerson({
       key: "platform",
       header: t("platformWork"),
       align: "right",
-      // A phone has no room for the longer translations of this heading on one line.
-      className: "pr-5 max-sm:whitespace-normal",
+      // Neither a phone nor an upright tablet has room for the longer translations of
+      // this heading on one line.
+      className: "pr-5 max-lg:whitespace-normal",
       cell: (person) => (
         <span className="font-mono text-xs tabular-nums">
           {formatMoney(person.background_usd, locale)}

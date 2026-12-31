@@ -1,5 +1,5 @@
 ---
-source_sha: "e86b0756696d"
+source_sha: "f241756027ca"
 ---
 
 # Governance { #governance }
@@ -1226,8 +1226,9 @@ którego historia była już usunięta, gdy to rozróżnienie powstało. `GET /r
 zwraca dokładnie te runy, które się liczą, więc karta o jednej osobie otwiera runy, które
 policzyła.
 
-`?group_by=user` podaje też `background_usd` każdej osoby, które tutaj dolicza się do jej
-`cost_usd`. Kto kosztował, a sam nie użył agenta, jest na końcu, z `runs: 0` i bez
+`?group_by=user` podaje też `automatic_runs` każdej osoby: to, co działo się w jej imieniu
+bez niej. Razem z `runs` daje to, co `GET /runs?source=conversation&user_id=` zwraca dla tego
+samego okna. `background_usd` dolicza się tutaj do `cost_usd`. Kto kosztował, a sam nie użył agenta, jest na końcu, z `runs: 0` i bez
 `last_run_at`. `people_without_use` mówi, ilu ich jest w całym oknie i ile kosztowali,
 niezależnie od liczby zamówionych wierszy. `?user_id=` zawęża złożoną odpowiedź tak
 samo: liczby pokazują to, co ta osoba zrobiła sama, a koszty wszystko, co agenci zrobili

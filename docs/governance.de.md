@@ -1,5 +1,5 @@
 ---
-source_sha: "e86b0756696d"
+source_sha: "f241756027ca"
 ---
 
 # Governance { #governance }
@@ -1300,8 +1300,9 @@ Workflow-Run, dessen Historie schon gelöscht war, als diese Unterscheidung dazu
 `GET /runs?source=person` liefert genau die Runs, die zählen. So öffnet eine Karte zu
 einer Person die Runs, die sie gezählt hat.
 
-`?group_by=user` nennt auch das `background_usd` jeder Person, das hier zu ihrem
-`cost_usd` hinzukommt. Wer Geld gekostet hat, ohne einen Agent zu benutzen, steht am
+`?group_by=user` nennt auch die `automatic_runs` jeder Person: was in ihrem Namen ohne ihr
+Zutun lief. Zusammen mit `runs` ist das, was `GET /runs?source=conversation&user_id=` für
+dasselbe Fenster auflistet. `background_usd` kommt hier zu ihrem `cost_usd` hinzu. Wer Geld gekostet hat, ohne einen Agent zu benutzen, steht am
 Ende, mit `runs: 0` und ohne `last_run_at`. `people_without_use` sagt, wie viele das im
 ganzen Fenster sind und was sie gekostet haben, egal, wie wenige Zeilen angefragt
 wurden. `?user_id=` engt die zusammengesetzte Antwort genauso ein: Die Zahlen zeigen, was
