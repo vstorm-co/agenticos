@@ -313,6 +313,27 @@ async def resolve_workflow_run_step(
     return await service.resolve_step(ctx, run_id, node_run_id, body)
 
 
+@router.post("/{run_id}/steps/{node_run_id}/stop", response_model=WorkflowRunRead)
+async def stop_workflow_run_step_agent(
+    run_id: UUID, node_run_id: UUID, service: WorkflowExecutionSvc, ctx: Auth
+) -> Any:
+    """Stop the agent a step is running, and let the rest of the run go on.
+
+    Who may: as for cancelling - the person who started the run, or an editor of its
+    workflow. An API key reaches only runs of public origin; any other run answers 404.
+
+    The answer says the stop was asked for, not that it happened: the step reads
+    `stop_requested` until the worker running the agent has cancelled its model and tool
+    calls and recorded what they cost. The step then fails with `AGENT_STOPPED` and takes
+    its error route, or - when a call that may have changed something was cut off - needs
+    attention. Neither is tried again by itself. Asking again changes nothing. Cancelling
+    the run stops its agents the same way.
+
+    Answers 409 `WORKFLOW_STEP_NOT_STOPPABLE` when the step is not running an agent and 404
+    `WORKFLOW_STEP_NOT_FOUND` for a step of another run."""
+    return await service.stop_step_agent(ctx, run_id, node_run_id)
+
+
 @router.put("/{run_id}/steps/{node_run_id}/reply-expectation", response_model=ReplyExpectation)
 async def edit_workflow_reply_expectation(
     run_id: UUID,

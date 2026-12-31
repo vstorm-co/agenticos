@@ -18,6 +18,7 @@ import {
   resolveWorkflowRunStep,
   retryWorkflowRun,
   startWorkflowRun,
+  stopStepAgent,
 } from "./runs-api";
 import { isRunRetryable, isRunTerminal } from "./types";
 
@@ -177,6 +178,14 @@ describe("a step that needs attention", () => {
     expect(apiClient.post).toHaveBeenLastCalledWith("/workflow-runs/r/steps/n/rerun", {
       choice: "use_late_result",
     });
+  });
+});
+
+describe("stopping a step's agent", () => {
+  it("posts to the step's stop route", async () => {
+    vi.mocked(apiClient.post).mockResolvedValue({ id: "r" });
+    await stopStepAgent("r", "n");
+    expect(apiClient.post).toHaveBeenLastCalledWith("/workflow-runs/r/steps/n/stop");
   });
 });
 

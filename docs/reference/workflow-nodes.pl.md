@@ -1,5 +1,5 @@
 ---
-source_sha: "cfa9dcb1d5a6"
+source_sha: "817da0fa0790"
 ---
 
 # Węzły workflow { #workflow-nodes }
@@ -931,6 +931,7 @@ odpowiedzieć tekstem i zostać odesłany do ponownej próby.
 | Czeka na odpowiedź | Czeka na osobę, potem wznawia tę samą rozmowę |
 | Przekroczony budżet | `AGENT_BUDGET_EXCEEDED` |
 | Zablokowany przez guardrail | `AGENT_GUARDRAIL_BLOCKED` |
+| Zatrzymany z workflow | `AGENT_STOPPED` albo wynik niepewny, gdy przerwano wywołanie, które mogło już zadziałać |
 | Inaczej | `AGENT_RUN_FAILED` z przyczyną zapisaną przez run |
 
 Powiązane `attachments` to obrazy z plików runa - pobrany plik, wyrenderowana strona

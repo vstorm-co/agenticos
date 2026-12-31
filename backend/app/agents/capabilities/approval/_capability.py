@@ -82,6 +82,7 @@ from app.agents.mcp import (
     ALWAYS_ASKS,
     CONDITIONAL_EXECUTION,
     NEEDS_APPROVAL,
+    OWN_ACCOUNT,
     PLATFORM_TOOL,
 )
 from app.agents.platform_describers import platform_describer
@@ -400,6 +401,7 @@ class ApprovalGate(AbstractCapability[AgentDeps]):
                 account=(tool_def.metadata or {}).get(ACCOUNT) if capability_id is None else None,
                 capability_tool_id=self.tool_ids.get(tool_def.name) if owned else None,
                 platform_call=not owned and (tool_def.metadata or {}).get(PLATFORM_TOOL) is True,
+                own_account=not owned and (tool_def.metadata or {}).get(OWN_ACCOUNT) is True,
                 approved_in_run=_deferred_call_approvers(ctx) if ctx.tool_call_approved else None,
                 # Handed over unawaited: the channel runs it only for a call it is
                 # about to record, never for one a resumed run already decided.

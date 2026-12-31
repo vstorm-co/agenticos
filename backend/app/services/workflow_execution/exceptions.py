@@ -191,6 +191,17 @@ class WorkflowStepNotResolvableError(AppException):
         super().__init__(details={"run_id": run_id, "node_run_id": node_run_id, "reason": reason})
 
 
+class WorkflowStepNotStoppableError(AppException):
+    """The step has no agent running now, so there is nothing to stop (409)."""
+
+    message = "This step is not running an agent"
+    code = "WORKFLOW_STEP_NOT_STOPPABLE"
+    status_code = 409
+
+    def __init__(self, *, run_id: UUID, node_run_id: UUID) -> None:
+        super().__init__(details={"run_id": run_id, "node_run_id": node_run_id})
+
+
 class WorkflowBudgetHeldError(AppException):
     """Every part of the caller's budget that is left is held by steps still running (409).
 

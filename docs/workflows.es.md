@@ -1,5 +1,5 @@
 ---
-source_sha: "f4436d9115c8"
+source_sha: "00d358cf83e7"
 ---
 
 # Workflows { #workflows }
@@ -1022,6 +1022,22 @@ en la fila de un paso de un bucle se ven su entrada y su salida en esa iteració
 
 Un run en curso se actualiza cada pocos segundos. **Cancelar run** impide que se ejecuten más pasos y retira el trabajo en cola, como los temporizadores. El trabajo externo ya iniciado puede continuar, incluidos los trabajos en la sandbox. Los detalles del run cancelado muestran los pasos con un resultado pendiente y se actualizan mientras haya un intento en curso. Los pasos cuyo resultado sea incierto siguen visibles.
 
+Cancelar también detiene a un agent que está trabajando. En pocos segundos su worker cancela
+el agent y su solicitud MCP en curso, y no empieza ninguna otra solicitud al modelo ni
+llamada a una herramienta. Tras un máximo de 30 segundos de limpieza, el paso y el run del
+agent se cierran con lo que gastaron.
+
+Para detener solo el agent de un paso y dejar que el
+run continúe, elige **Stop agent** en ese paso o llama a
+`POST /api/v1/workflow-runs/{id}/steps/{node_run_id}/stop`, con el mismo acceso que **Cancelar run**.
+El paso falla con `AGENT_STOPPED` y no se reintenta: se ejecuta su ruta de error o el run
+falla. Un agent que terminó antes de que llegara la parada conserva su resultado.
+
+Si la parada interrumpió una llamada que pudo cambiar algo, nadie puede confirmar su efecto.
+El paso termina entonces como incierto y no como fallido: requiere atención o, en un run
+cancelado, sigue en la lista. AgenticOS no repite la llamada por su cuenta. Comprueba su
+efecto antes de reintentar.
+
 En **Archivos** puedes descargar lo que guardó el run, como una página renderizada o la salida de un script.
 
 Cuando un agente de workflow te haga una pregunta, elige **Answer** en
@@ -1531,8 +1547,8 @@ mantenerse la espera hasta finalizar.
 Cancelar el llamador, o que agote su presupuesto, cancela cada hijo sin terminar que
 llamó y cada uno que estos llamaron, con sus solicitudes de aprobación y preguntas. Un
 hijo cuyo paso se está ejecutando en ese momento se detiene antes del siguiente paso,
-igual que uno cuyo llamador perdió el acceso; una solicitud externa en curso puede
-terminar.
+igual que uno cuyo llamador perdió el acceso. El agent que ejecuta ese paso también se
+detiene; otra solicitud externa en curso puede terminar.
 
 Reintentar una llamada reutiliza los pasos exitosos del hijo original con su versión
 fijada. Si ese hijo sigue activo, debe terminar o detenerse primero. Los archivos de
