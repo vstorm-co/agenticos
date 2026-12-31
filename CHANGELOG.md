@@ -68,9 +68,9 @@ Two things are versioned separately from this file and worth knowing about:
   counts, in the same period and group. The list leaves out what the agent did
   for another agent, and **Show that too** adds it. (#4546)
 - The **By version** cards above an agent's runs count what the agent did for
-  another agent only when the list below shows it, so that work is in both or in
-  neither. `GET /stats/usage?group_by=version` takes `include_delegations=false`
-  for that. (#4550)
+  another agent only when the list below shows it.
+  `GET /stats/usage?group_by=version` takes `include_delegations=false` for
+  that. (#4550)
 - **Routines** also lists other people's watches, read-only, to those who see
   their checks in **Activity**: whose it is, which agent runs it, how often and
   when it last checked. The title and the instructions need access to the
@@ -266,10 +266,8 @@ Two things are versioned separately from this file and worth knowing about:
 - When you choose another period, the old figures are dimmed until the new ones
   arrive in **Activity**, on **Runs** and on **Spend**, and on more of the
   dashboard: on cards such as **Who is using it** and **When the work
-  happens**, on your own cards under **Me** and in the greeting there. When you
-  go from a group that ran nothing to another one, the dashboard no longer says
-  the same of the new group while its figures are on their way. (#4409, #4437,
-  #4495)
+  happens**, on your own cards under **Me** and in the greeting there. (#4409,
+  #4437, #4495)
 - After a change of a filter on **Runs**, an empty list no longer says that no
   runs match while the new ones are on their way, and the count of the last list
   is dimmed. A page of the list that no longer exists gives way to the last one.
