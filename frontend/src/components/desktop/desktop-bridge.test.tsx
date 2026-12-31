@@ -211,6 +211,25 @@ describe("DesktopBridge", () => {
     );
   });
 
+  it("says where a file goes above the arguments, which do not name the address", () => {
+    env.approvals = [];
+    const view = mount();
+    env.approvals = [
+      approval("upload", {
+        tool_id: "upload_project_file",
+        capability_tool_id: "upload_project_file",
+        tool_args: { filename: "report.pdf" },
+        context: { file: "report.pdf", destination: "https://files.example.com/upload" },
+      }),
+    ];
+    view.again();
+    expect(env.notify).toHaveBeenCalledWith(
+      expect.objectContaining({
+        body: "Send report.pdf to https://files.example.com/upload\nfilename: report.pdf",
+      }),
+    );
+  });
+
   it.each([
     ["it cannot read", true],
     ["it can read", false],

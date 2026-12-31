@@ -113,7 +113,7 @@ export function OutcomesWidget({ title, hint, period, seeAll, options }: Dashboa
             share: total > 0 ? row.value / total : 0,
           }));
           return (
-            <div className="flex h-full flex-col justify-between gap-3">
+            <div className="flex h-full flex-col justify-between gap-2">
               {/* Bars for a reader who wants the counts ranked rather than the
                   window's shape - the same five rows, and the completed share
                   moves into the ring's place as the figure it always was. */}

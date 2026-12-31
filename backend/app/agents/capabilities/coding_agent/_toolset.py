@@ -889,8 +889,9 @@ async def run_local_task(
                         runtime_questions=questions if redactions else ctx.deps.runtime_questions,
                     )
         finally:
-            # Failed and cancelled tasks may have spent subscription tokens too.
-            _book(Usage())
+            # Failed and cancelled tasks may have spent tokens too. On the person's own
+            # sign-in no cap of the organization counts them; a vault key is its money.
+            record_ambient_usage(UNREPORTED, RequestUsage(), counts_toward_cap=pi_key is not None)
     except AcpError as failed:
         error = redact_text(failed.message, redactions)
         await narration.finished("failed", error=error[:500])

@@ -164,6 +164,7 @@ export function modelShortName(label: string): string {
  */
 export const LISTED_AT_ENDPOINT: readonly string[] = [
   "openrouter",
+  "nodecode",
   "trustedrouter",
   "stav",
   "otari",
@@ -175,7 +176,7 @@ export const LISTED_AT_ENDPOINT: readonly string[] = [
  * The providers whose listing is authenticated with the profile's own credential.
  *
  * Bedrock reads account and region metadata with the selected AWS credential.
- * OpenRouter's and TrustedRouter's lists are public. The others are servers
+ * OpenRouter, Nodecode and TrustedRouter publish their lists. The others are servers
  * somebody answers for, and the key stored for them is what authenticates the
  * listing - the same key the runs send to that same endpoint.
  */

@@ -511,6 +511,7 @@ export const TOOL_CATALOG: Record<string, ToolEntry> = {
     kind: "write",
     render: "generic",
     verbs: { now: "writing", done: "wrote" },
+    approvalSummary: { key: "approveUploadFile", needs: ["file", "destination"] },
   },
   google_drive_read_file: {
     kind: "read",

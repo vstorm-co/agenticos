@@ -329,3 +329,20 @@ def identity_key(provider: str, subject: str) -> str:
     if provider != "oidc":
         return subject
     return f"{settings.OIDC_ISSUER.rstrip('/')}#{subject}"
+
+
+def oidc_identity(provider: str | None, oauth_id: str | None) -> tuple[str, str] | None:
+    """The configured OIDC issuer and the `sub` it gave an account, or None.
+
+    The inverse of :func:`identity_key` for the `oidc` provider: None for an
+    account that signed in another way, through no OIDC issuer, or through one
+    the deployment no longer names - whose subject means nothing to the issuer
+    it names now. The issuer is returned without its trailing slash, as the key
+    stores it.
+    """
+    issuer = settings.OIDC_ISSUER.rstrip("/")
+    if provider != "oidc" or not issuer or oauth_id is None:
+        return None
+    prefix = f"{issuer}#"
+    subject = oauth_id.removeprefix(prefix)
+    return (issuer, subject) if oauth_id.startswith(prefix) and subject else None

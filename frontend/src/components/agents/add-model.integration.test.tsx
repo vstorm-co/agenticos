@@ -2188,35 +2188,29 @@ it("keeps an OpenRouter key and lists models at its selected regional endpoint",
   );
 });
 
-it("lists TrustedRouter's public models at its endpoint and keeps the key for the profile", async () => {
-  state.purposes = [...state.purposes, purpose("trustedrouter", "TrustedRouter")];
-  state.catalog = [
-    ...state.catalog,
-    capabilities("trustedrouter", "TrustedRouter", { supports_base_url: true }),
-  ];
-  state.secrets = [secret({ purpose: "trustedrouter", name: "TrustedRouter prod" })];
-  state.models = [{ id: "deepseek/deepseek-v4-flash", name: "DeepSeek V4 Flash" }];
-  mount();
-  await pickProvider("TrustedRouter");
-  await userEvent.type(screen.getByLabelText("Endpoint"), "https://trustedrouter.example/v1");
-  await userEvent.click(screen.getByLabelText("Model"));
-  await userEvent.click(screen.getByRole("option", { name: /DeepSeek V4 Flash/ }));
-  await userEvent.click(screen.getByRole("button", { name: "Add model" }));
-  expect(listingRequests).toHaveBeenCalledWith(
-    "trustedrouter",
-    "https://trustedrouter.example/v1",
-    undefined,
-    false,
-  );
-  expect(state.createProfile.mutateAsync).toHaveBeenCalledWith(
-    expect.objectContaining({
-      provider: "trustedrouter",
-      model: "deepseek/deepseek-v4-flash",
-      base_url: "https://trustedrouter.example/v1",
-      secret_id: "s-1",
-    }),
-  );
-});
+it.each([
+  ["trustedrouter", "TrustedRouter", "deepseek/deepseek-v4-flash", "DeepSeek V4 Flash"],
+  ["nodecode", "Nodecode", "nodecode-cyber-v1", "Cyber v1"],
+])(
+  "lists %s models publicly at its endpoint and keeps the key for the profile",
+  async (provider, name, model, label) => {
+    const endpoint = `https://${provider}.example/v1`;
+    state.purposes = [...state.purposes, purpose(provider, name)];
+    state.catalog = [...state.catalog, capabilities(provider, name, { supports_base_url: true })];
+    state.secrets = [secret({ purpose: provider, name: `${name} prod` })];
+    state.models = [{ id: model, name: label }];
+    mount();
+    await pickProvider(name);
+    await userEvent.type(screen.getByLabelText("Endpoint"), endpoint);
+    await userEvent.click(screen.getByLabelText("Model"));
+    await userEvent.click(screen.getByRole("option", { name: new RegExp(label) }));
+    await userEvent.click(screen.getByRole("button", { name: "Add model" }));
+    expect(listingRequests).toHaveBeenCalledWith(provider, endpoint, undefined, false);
+    expect(state.createProfile.mutateAsync).toHaveBeenCalledWith(
+      expect.objectContaining({ provider, model, base_url: endpoint, secret_id: "s-1" }),
+    );
+  },
+);
 
 it("creates an Otari profile using its selected vault key and gateway model selector", async () => {
   state.purposes = [...state.purposes, purpose("otari", "Otari")];

@@ -3,12 +3,14 @@ import { settleText } from "./turn-timeline";
 import { storedUsage } from "./message-usage";
 import type { MentionKind, Mentionable } from "@/types/mention";
 import type {
+  ChannelAccount,
   ChatMessage,
   ChatMessageFile,
   ChatPerson,
   MessagePart,
   MessageReply,
   ReactionGroup,
+  SteerSender,
   ToolCall,
   ToolUIVisibilityStamp,
   TurnFileSource,
@@ -31,6 +33,21 @@ export interface RawToolCall {
   approval_id?: string | null;
   decided_via?: ToolCall["decided_via"];
   plan_approval_id?: string | null;
+}
+
+/** The chat account a message came from - see `MessageAuthor` in the backend schemas. */
+export interface RawMessageAuthor {
+  platform: string;
+  display_name?: string | null;
+  username?: string | null;
+  user_id?: string | null;
+}
+
+/** Who wrote a `steer` entry - see `SteerSender` in the backend schemas. */
+export interface RawSteerSender {
+  sender?: ChatPerson | null;
+  sender_gone?: boolean;
+  author?: RawMessageAuthor | null;
 }
 
 /** One entry of a stored timeline - see `MessagePart` in the backend schemas. */
@@ -94,12 +111,15 @@ export interface RawMessage {
    * `buildAssistantParts` is still here for.
    */
   parts?: RawMessagePart[] | null;
+  /** Who wrote each `steer` entry of `parts`, in their order. */
+  steered_by?: RawSteerSender[] | null;
   user_rating?: number | null;
   rating_count?: { likes: number; dislikes: number } | null;
   reactions?: ReactionGroup[] | null;
   files?: ChatMessageFile[] | null;
   sender?: ChatPerson | null;
   sender_gone?: boolean;
+  author?: RawMessageAuthor | null;
   reply_to?: WireReply | null;
   /** What the turn cost. Absent on a message written before it was recorded. */
   input_tokens?: number | null;
@@ -128,8 +148,10 @@ export function replayStoredParts(
   stored: RawMessagePart[],
   toolCalls: ToolCall[],
   msgId: string,
+  steeredBy: RawSteerSender[] = [],
 ): MessagePart[] {
   const byId = new Map(toolCalls.map((tc) => [tc.id, tc]));
+  const steers = stored.filter((entry) => entry.type === "steer");
   const parts: MessagePart[] = [];
   stored.forEach((entry, index) => {
     if (entry.type === "tool") {
@@ -184,7 +206,14 @@ export function replayStoredParts(
     // Indexed, because a turn has more than one block of each kind - that is the
     // whole point of storing the order - and `${msgId}-text` twice is one React
     // key for two rows.
-    parts.push({ id: `${msgId}-${entry.type}-${index}`, type: entry.type, content: entry.text });
+    parts.push({
+      id: `${msgId}-${entry.type}-${index}`,
+      type: entry.type,
+      content: entry.text,
+      ...(entry.type === "steer" && {
+        steeredBy: steerSenderFromWire(steeredBy[steers.indexOf(entry)]),
+      }),
+    });
   });
   return parts;
 }
@@ -236,6 +265,22 @@ function replayedStatus(stored: string, runStatus: RawMessage["run_status"]): To
   return stored as ToolCall["status"];
 }
 
+function accountFromWire(author: RawMessageAuthor | null | undefined): ChannelAccount | undefined {
+  return author
+    ? {
+        platform: author.platform,
+        name: author.display_name || (author.username ? `@${author.username}` : undefined),
+        userId: author.user_id ?? undefined,
+      }
+    : undefined;
+}
+
+function steerSenderFromWire(by: RawSteerSender | undefined): SteerSender | undefined {
+  return (
+    by && { sender: by.sender, sender_gone: by.sender_gone, account: accountFromWire(by.author) }
+  );
+}
+
 export function conversationMessageToChatMessage(msg: RawMessage): ChatMessage {
   const toolCalls: ToolCall[] | undefined = msg.tool_calls?.map((tc) => ({
     id: tc.tool_call_id,
@@ -256,7 +301,7 @@ export function conversationMessageToChatMessage(msg: RawMessage): ChatMessage {
     msg.role !== "assistant"
       ? undefined
       : msg.parts && msg.parts.length > 0
-        ? replayStoredParts(msg.parts, toolCalls ?? [], msg.id)
+        ? replayStoredParts(msg.parts, toolCalls ?? [], msg.id, msg.steered_by ?? [])
         : buildAssistantParts(toolCalls ?? [], msg.content, msg.id, msg.thinking);
 
   const files = Array.isArray(msg.files) ? msg.files : undefined;
@@ -282,6 +327,7 @@ export function conversationMessageToChatMessage(msg: RawMessage): ChatMessage {
     fileSource: msg.parts?.find((part) => part.file_source != null)?.file_source ?? undefined,
     sender: msg.sender ?? undefined,
     senderGone: msg.sender_gone === true || undefined,
+    account: accountFromWire(msg.author),
     replyTo: replyFromWire(msg.reply_to),
     agentId: msg.agent_id ?? undefined,
     agentVersion: msg.agent_version ?? undefined,
@@ -339,6 +385,7 @@ export interface WireReply {
   role: ChatMessage["role"];
   excerpt: string;
   sender?: ChatPerson | null;
+  author?: RawMessageAuthor | null;
   agent_id?: string | null;
   quoted?: WireReply | null;
 }
@@ -351,6 +398,7 @@ export function replyFromWire(reply: WireReply | null | undefined): MessageReply
         role: reply.role,
         excerpt: reply.excerpt,
         sender: reply.sender ?? undefined,
+        account: accountFromWire(reply.author),
         agentId: reply.agent_id ?? undefined,
         quoted: replyFromWire(reply.quoted),
       }

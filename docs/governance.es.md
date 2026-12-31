@@ -1,5 +1,5 @@
 ---
-source_sha: "e1889d6b0e91"
+source_sha: "0ff17c24fb9c"
 ---
 
 # Governance { #governance }
@@ -258,10 +258,15 @@ una imagen y una sesión de programación reservan la mayor petición que el run
 registrado hasta ahora.
 
 El navegador hace una navegación cada vez y comprueba cada paso antes de
-enviarlo. Un agente A2A remoto y un agente de programación en el propio ordenador
+enviarlo.
+
+Un agente A2A remoto y un agente de programación en el propio ordenador
 de la persona se facturan a sus propias cuentas, no al run: registran una entrada
 sin precio, que marca el coste del run como un mínimo, y no gastan nada que cuente
-un tope.
+un tope. Una entrada así no bloquea la siguiente petición con precio del
+agente: esa petición aún puede comprobarse contra el gasto que el tope sí cuenta. Un
+agente local que usa una clave del vault de la organización sí cuenta: nadie sabe
+cuánto costó, así que la siguiente petición bajo un tope en dólares se rechaza.
 
 La guarda es una parada en seco para un run que _ve_ el gasto, y el coste propio de
 un run solo aterriza en su fila cuando termina.
@@ -1179,6 +1184,14 @@ solo en la exportación de valoraciones del app admin.
 El comentario que se muestra es el de una valoración **negativa**, nunca el de una
 positiva, y el más reciente cuando un turno recibió más de una objeción.
 
+**Cada pregunta dice quién la hizo**, con los mismos datos que **Asked by** en la
+lista de runs: el miembro, la cuenta del canal con la nota de que nadie la verificó, o
+un participante anónimo. «You» aparece solo sobre las preguntas propias de quien lee.
+Una lectura con `for_model=true` omite estos nombres, porque en una cuenta de canal
+cualquiera puede escribir el nombre que quiera. Quien no tiene `members:view` no ve el
+nombre de otros miembros: sobre esa pregunta aparece «Prompt», y una reacción muestra
+cuántas personas la dejaron y solo nombra a quien lee.
+
 ### Qué muestran los agregados del dashboard { #what-the-dashboards-aggregates-show }
 
 `GET /stats/usage` toma las mismas dos caras, y el mismo valor por defecto. La
@@ -1957,7 +1970,10 @@ Cinco propiedades que conviene conocer:
   aprobación que nunca se le estaba pidiendo a nadie.
 - **Una llamada aparcada puede nombrar lo que representan sus ids.** Una
   herramienta puede describir su propia llamada: las escrituras en tablas dan el
-  nombre de la tabla. Nunca
+  nombre de la tabla, y un envío con HTTP files da el nombre del archivo y la dirección a la
+  que lo mandan los ajustes del agent, como en "Send report.pdf to
+  https://files.example.com/upload". El mensaje en una app de chat y la notificación de la app
+  de escritorio dan lo mismo. Nunca
   se nombra un registro, porque la etiqueta de un registro es el texto de una de
   sus celdas, y la aprobación la conservaría. Los nombres se resuelven como la
   persona del run cuando la llamada se aparca, así que no se nombra nada que esa

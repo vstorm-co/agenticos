@@ -29,6 +29,17 @@ still use its existing tools. The client must discover features and scopes;
 version numbers alone do not grant access. Assistant-only routes require OAuth,
 while ordinary organization keys retain their public API boundary.
 
+### Update the plugin
+
+```bash
+claude plugin marketplace update agenticos
+claude plugin update agenticos@agenticos
+```
+
+Run both commands, in this order. The first one fetches the changes, the second one
+installs them. Then restart Claude Code. The plugin has no version number of its own:
+Claude Code shows the commit instead, so every change on `main` is an update.
+
 ## Build and release a solution
 
 Describe the outcome, users, sources and permitted effects in your own words.

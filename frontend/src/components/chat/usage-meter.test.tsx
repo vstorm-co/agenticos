@@ -217,7 +217,9 @@ describe("UsageMeter, open", () => {
     await openMeter({ usage: usage(), total: total({ cost_is_partial: true }) });
 
     expect(valueOf("This conversation")).toHaveTextContent("≥ $0.91");
-    expect(screen.getByText(/a floor: some model in it had no price/)).toBeVisible();
+    expect(
+      screen.getByText(/The real cost may be higher: some model in it had no price/),
+    ).toBeVisible();
   });
 
   it("prints cents from a cent upwards and keeps four decimals below one", async () => {

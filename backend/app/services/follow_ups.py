@@ -57,20 +57,44 @@ def model_profile(spec: AgentSpec) -> UUID | None:
     return None
 
 
-def queue_next_steps(db: AsyncSession, message_id: UUID, organization_id: UUID) -> None:
-    """Both transcript writers defer the same ID-only handoff until commit."""
+def queue_next_steps(
+    db: AsyncSession,
+    message_id: UUID,
+    organization_id: UUID,
+    *,
+    impersonated: bool = False,
+    public_origin: bool = False,
+) -> None:
+    """Both transcript writers defer the same handoff until commit.
+
+    `impersonated` and `public_origin` are the answered run's own terms. The run
+    row does not store them, and without them the suggestions would be made for
+    its recorded member, who may not have asked anything.
+    """
     spawn_after_commit(
-        db, write_next_steps(message_id, organization_id), name=f"next-steps:{message_id}"
+        db,
+        write_next_steps(
+            message_id, organization_id, impersonated=impersonated, public_origin=public_origin
+        ),
+        name=f"next-steps:{message_id}",
     )
 
 
-async def write_next_steps(message_id: UUID, organization_id: UUID) -> None:
-    """Best-effort, bounded post-commit work carrying identifiers only."""
+async def write_next_steps(
+    message_id: UUID,
+    organization_id: UUID,
+    *,
+    impersonated: bool = False,
+    public_origin: bool = False,
+) -> None:
+    """Best-effort, bounded post-commit work carrying identifiers and the run's terms."""
     if suggestion_slots.locked():
         logger.info("next_steps_skipped_at_capacity")
         return
     async with suggestion_slots, get_db_context() as db:
-        await FollowUpService(db).write(message_id, organization_id)
+        await FollowUpService(db).write(
+            message_id, organization_id, impersonated=impersonated, public_origin=public_origin
+        )
 
 
 def _helper(prepared: PreparedRun) -> Agent[AgentDeps, _Steps]:
@@ -108,7 +132,13 @@ class FollowUpService:
         self.db = db
 
     async def write(
-        self, message_id: UUID, organization_id: UUID, *, channel: IncomingMessage | None = None
+        self,
+        message_id: UUID,
+        organization_id: UUID,
+        *,
+        channel: IncomingMessage | None = None,
+        impersonated: bool = False,
+        public_origin: bool = False,
     ) -> list[str]:
         message = await conversation_repo.get_message_by_id(self.db, message_id)
         if message is None or message.role != "assistant" or message.run_id is None:
@@ -207,6 +237,8 @@ class FollowUpService:
                 environment_id=parent.environment_id,
                 test=parent.is_test,
                 source_run=parent,
+                impersonated=impersonated,
+                public_origin=public_origin,
             )
         except AppException:
             logger.info("next_steps_model_unavailable", exc_info=True)

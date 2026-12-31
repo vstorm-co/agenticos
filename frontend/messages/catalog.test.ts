@@ -382,6 +382,11 @@ it("French covers the visual workspace, preview tool and onboarding messages", (
   expect(missing).toEqual([]);
 });
 
+it("French leaves the currency symbol to the formatted chat cost", () => {
+  expect(fr.chat.usage.threadTotal).toBe("{cost}");
+  expect(fr.chat.usage.threadTotalPartial).toBe("≥ {cost}");
+});
+
 it("French preserves the arguments, rich-text links and selector values supplied by callers", () => {
   const translated = new Map(entries(fr));
   const mismatches = entries(en).flatMap(([key, message]) => {
@@ -487,6 +492,24 @@ describe.each([
   });
 });
 
+it.each([
+  ["en", en],
+  ["pl", pl],
+  ["de", de],
+  ["fr", fr],
+  ["nl", nl],
+  ["pt", pt],
+  ["uk", uk],
+  ["vi", vi],
+  ["zh-hans", zhHans],
+  ["zh-hant", zhHant],
+  ["bg", bg],
+  ["it", itCatalog],
+  ["ro", ro],
+])("%s names a choice Activity has when a knowledge-gap check starts", (_locale, catalog) => {
+  expect(catalog.knowledgeGaps.checkStarted).toContain(catalog.pages.runs.sourceSystem);
+});
+
 describe("Turkish ICU contracts", () => {
   it("preserves the arguments, rich-text links and selector values supplied by callers", () => {
     const translated = new Map(entries(tr));
@@ -574,6 +597,28 @@ describe.each([
       expect(icuContract(description).arguments).toEqual([]);
     }
   });
+});
+
+it.each([
+  ["en", en],
+  ["pl", pl],
+  ["de", de],
+  ["tr", tr],
+  ["fr", fr],
+  ["nl", nl],
+  ["pt", pt],
+  ["uk", uk],
+  ["vi", vi],
+  ["zh-hans", zhHans],
+  ["zh-hant", zhHant],
+  ["bg", bg],
+  ["it", itCatalog],
+  ["ro", ro],
+])("%s reads out a conversation's cost in the currency it arrives in", (locale, catalog) => {
+  const t = createTranslator({ locale, messages: catalog.chat.usage });
+
+  expect(t("threadTotal", { cost: "€0.42" })).toBe("€0.42");
+  expect(t("threadTotalPartial", { cost: "€0.42" })).toBe("≥ €0.42");
 });
 
 it("names Ukrainian breadcrumb navigation accessibly", () => {

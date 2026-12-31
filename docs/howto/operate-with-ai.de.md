@@ -1,5 +1,5 @@
 ---
-source_sha: "ed3e45cb33d7"
+source_sha: "782eb12e2da7"
 ---
 
 # AgenticOS mit einem KI-Client bedienen { #operate-agenticos-with-an-ai-client }
@@ -33,6 +33,18 @@ und Pakete verwenden MCP-Vertrag 1, den `get_platform_context` meldet. Ein älte
 Server bietet weiterhin seine vorhandenen Werkzeuge an. Der Client muss Funktionen
 und Scopes ermitteln; Versionsnummern gewähren keine Rechte. Assistentenrouten
 benötigen OAuth. Normale Organisationsschlüssel bleiben auf die öffentliche API begrenzt.
+
+### Das Plugin aktualisieren { #update-the-plugin }
+
+```bash
+claude plugin marketplace update agenticos
+claude plugin update agenticos@agenticos
+```
+
+Führen Sie beide Befehle in dieser Reihenfolge aus. Der erste holt die Änderungen,
+der zweite installiert sie. Starten Sie danach Claude Code neu. Das Plugin hat keine
+eigene Versionsnummer. Claude Code zeigt stattdessen den Commit an, daher ist jede
+Änderung auf `main` ein Update.
 
 ## Eine Lösung erstellen und freigeben { #build-and-release-a-solution }
 

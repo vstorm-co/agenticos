@@ -19,6 +19,27 @@ Two things are versioned separately from this file and worth knowing about:
 
 ## [Unreleased]
 
+### Fixed
+
+- Read the tables of a Word document attached to a chat. Only its paragraphs were
+  extracted, and nothing said that a table was missing. Tables now appear in
+  document order as markdown tables. Text inside content controls, such as form
+  fields and an automatic table of contents, is read too.
+- [Data protection](docs/data-protection.md) says what nightly suggestions have
+  read, sent to the model and kept since 1.90.0. That is the person's whole chat
+  history with the agents' answers and other people's words, not only their
+  recent requests. If your privacy notice follows that page, check it. (#4500)
+- A routine that runs while a person's nightly suggestions are being written no
+  longer makes the platform drop them and pay for them again. With a routine that
+  ran every few minutes this could repeat until the person's monthly proactivity
+  limit was used up, and nothing was delivered. When something the suggestions
+  rely on does change, they are still dropped and written again, now three times
+  in a row at most. (#4502)
+- Nightly suggestions do not take a routine's prompts for the person's own requests
+  in a chat forked from the routine's shared history, nor in that history after its
+  runs were deleted. They could propose a routine that the person already has. What
+  the person adds to such a chat is still read. (#4499)
+
 ### Security
 
 - Nightly suggestions no longer send the prompt of a routine to the suggestions
@@ -43,23 +64,6 @@ Two things are versioned separately from this file and worth knowing about:
 - Memory maintenance also reads a person's message the way the input guardrail of
   the agent it was sent to left it. What was remembered earlier stays as it is: the
   person can read it under **Settings → Memory** and delete it. (#4499)
-
-### Fixed
-
-- [Data protection](docs/data-protection.md) says what nightly suggestions have
-  read, sent to the model and kept since 1.90.0. That is the person's whole chat
-  history with the agents' answers and other people's words, not only their
-  recent requests. If your privacy notice follows that page, check it. (#4500)
-- A routine that runs while a person's nightly suggestions are being written no
-  longer makes the platform drop them and pay for them again. With a routine that
-  ran every few minutes this could repeat until the person's monthly proactivity
-  limit was used up, and nothing was delivered. When something the suggestions
-  rely on does change, they are still dropped and written again, now three times
-  in a row at most. (#4502)
-- Nightly suggestions do not take a routine's prompts for the person's own requests
-  in a chat forked from the routine's shared history, nor in that history after its
-  runs were deleted. They could propose a routine that the person already has. What
-  the person adds to such a chat is still read. (#4499)
 
 ## [1.135.0] - 2026-12-29
 

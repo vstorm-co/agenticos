@@ -70,9 +70,14 @@ def check(root: Path = ROOT) -> list[str]:
         PLUGIN / "evaluations/evaluations.json",
     ):
         try:
-            json.loads((root / relative).read_text())
+            manifest = json.loads((root / relative).read_text())
         except (OSError, ValueError) as error:
             errors.append(f"{relative}: {error}")
+            continue
+        # Claude Code updates an installed plugin only when its version changes, and
+        # goes by the commit when there is none.
+        if relative.name == "plugin.json" and "version" in manifest:
+            errors.append(f"{relative}: remove version, it holds updates back")
     for skill in (root / PLUGIN / "skills").glob("*/SKILL.md"):
         content = skill.read_text()
         if (
