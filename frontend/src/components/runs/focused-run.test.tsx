@@ -505,6 +505,20 @@ describe("the header a run opens on", () => {
     expect(screen.queryByText("Nothing new")).toBeNull();
   });
 
+  it("is named for the platform's role when the run is its work, not for the agent", () => {
+    card.data = { slug: "helper", name: "Helper", has_avatar: false, avatar_color: null };
+    serve({ run: run({ system_role: "daily_briefing" }) });
+    renderRun();
+    expect(screen.getByText("Daily briefing (system)")).toBeVisible();
+    expect(screen.queryByText("Helper")).toBeNull();
+
+    cleanup();
+    serve({ run: run({ system_role: null }) });
+    renderRun();
+    expect(screen.getByText("Helper")).toBeVisible();
+    expect(screen.queryByText("Daily briefing (system)")).toBeNull();
+  });
+
   it("says what it does not know rather than inventing it", () => {
     // A run with no model resolved and no start recorded: a dash for the model,
     // no age, and a cost marked as partial.
