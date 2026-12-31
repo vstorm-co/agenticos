@@ -17,6 +17,7 @@ import { useAuthStore } from "@/stores/auth-store";
 import { useFilePreviewStore } from "@/stores/file-preview-store";
 import { useOrgStore } from "@/stores/org-store";
 import { useResponsiveChatShell } from "@/components/layout/responsive-chat-shell";
+import type { SourceItem } from "@/lib/chat-sources";
 import type { ChatApp } from "./chat-apps";
 import { useMainChat } from "./main-chat-context";
 
@@ -32,6 +33,7 @@ export const isRoomPanel = (panel: string | null): panel is RoomPanel =>
 
 export type WorkspacePanel = "visuals" | "browser" | "desktop" | "files" | "apps" | RoomPanel;
 export type WorkspaceEnvironment = "browser" | "desktop";
+const NO_SOURCES: readonly SourceItem[] = [];
 const NO_ENVIRONMENTS: readonly WorkspaceEnvironment[] = [];
 type Selection = { id: string } | null;
 
@@ -53,6 +55,12 @@ interface Workspace {
   environmentPanels: readonly WorkspaceEnvironment[];
   openEnvironment: (kind: WorkspaceEnvironment, from?: HTMLElement | null) => void;
   openPanel: (panel: WorkspacePanel, from?: HTMLElement | null) => void;
+  /** The first page of the panel, whatever was read in it. */
+  openHome: () => void;
+  /** Counts the times it was asked for, so an open file gives way to the list. */
+  homeRequest: number;
+  /** All this conversation read, for the panel that lists it. */
+  sources: readonly SourceItem[];
   /** The agent somebody opened the panel about, until it closes. */
   shownAgent: string | null;
   showAgent: (id: string, from?: HTMLElement | null) => void;
@@ -81,6 +89,7 @@ export function ChatWorkspaceProvider({
   shared = false,
   room = false,
   apps = [],
+  sources = NO_SOURCES,
   environmentPanels = NO_ENVIRONMENTS,
 }: {
   children: ReactNode;
@@ -88,6 +97,7 @@ export function ChatWorkspaceProvider({
   shared?: boolean;
   room?: boolean;
   apps?: readonly ChatApp[];
+  sources?: readonly SourceItem[];
   environmentPanels?: readonly WorkspaceEnvironment[];
 }) {
   const id = useId();
@@ -224,6 +234,14 @@ export function ChatWorkspaceProvider({
         close,
       }
     : null;
+  const [homeRequest, setHomeRequest] = useState(0);
+  const openHome = () => {
+    setOutput(null);
+    setHomeRequest((count) => count + 1);
+    openPanel("files");
+    // The button pressed may go with its panel.
+    requestAnimationFrame(() => document.getElementById(`${id}-panel-files`)?.focus());
+  };
   const [appId, setAppId] = useState<string | null>(null);
   const selectedApp = appId === null ? apps[0] : apps.find((app) => app.id === appId);
   // A refused or interrupted attempt must not look like an earlier success.
@@ -313,6 +331,9 @@ export function ChatWorkspaceProvider({
         environmentPanels,
         openEnvironment,
         openPanel,
+        openHome,
+        homeRequest,
+        sources,
         shownAgent,
         showAgent,
         close,
@@ -385,7 +406,7 @@ export function VisualWorkspaceSlot() {
       data-visual-workspace-slot
       aria-hidden
       style={{ width: `${workspace.width}%` }}
-      className="hidden h-full min-w-0 shrink-0 @min-[880px]/visual-layout:block"
+      className="my-2 mr-2 hidden h-[calc(100%-1rem)] min-w-0 shrink-0 @min-[880px]/visual-layout:block"
     />
   );
 }

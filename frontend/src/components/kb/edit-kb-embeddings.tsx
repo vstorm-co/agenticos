@@ -172,7 +172,7 @@ export function EmbeddingMoveFields({
       )}
       {models === undefined ? (
         move.unreadable ? (
-          <p className="text-destructive text-sm">{t("modelsUnreadable")}</p>
+          <p className="text-destructive-ink text-sm">{t("modelsUnreadable")}</p>
         ) : (
           <p className="text-muted-foreground text-sm">{t("loadingModels")}</p>
         )
@@ -195,11 +195,11 @@ export function EmbeddingMoveFields({
         />
       )}
       {move.endpointLacksModel && (
-        <p className="text-destructive text-xs">
+        <p className="text-destructive-ink text-xs">
           {t("endpointLacksCollectionModel", { model: kb.embedding_model })}
         </p>
       )}
-      {error !== undefined && <p className="text-destructive text-xs">{error}</p>}
+      {error !== undefined && <p className="text-destructive-ink text-xs">{error}</p>}
       {move.moved && (
         <div className="space-y-2">
           <div className="flex flex-wrap items-center gap-2">
@@ -219,7 +219,7 @@ export function EmbeddingMoveFields({
                 {t("testCost", { count: estimate.data.max_calls })}
               </span>
             ) : estimate.error ? (
-              <span className="text-destructive text-xs">
+              <span className="text-destructive-ink text-xs">
                 {getErrorMessage(estimate.error, tErrors, t("testCostUnavailable"))}
               </span>
             ) : null}

@@ -33,7 +33,7 @@ function Answer({ runId }: { runId: string }) {
   // The run's own failure, as the step recorded it - not a request that failed.
   const failed = run.error;
   if (failed !== null) {
-    return <span className="text-destructive text-sm">{failed.message}</span>;
+    return <span className="text-destructive-ink text-sm">{failed.message}</span>;
   }
   const text = run.output?.["text"];
   return typeof text === "string" && text !== "" ? (

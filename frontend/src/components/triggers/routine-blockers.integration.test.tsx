@@ -109,7 +109,7 @@ it("marks an active routine that will not run red, says why and lets its creator
   ).toBeVisible();
   expect(row()).toHaveAttribute("data-state", "blocked");
   expect(screen.getByText(/changed since the last review/).closest("li")).toHaveClass(
-    "text-destructive",
+    "text-destructive-ink",
   );
   expect(screen.getByRole("button", RUN_NOW)).toBeDisabled();
   await user.click(screen.getByRole("button", { name: "Review access" }));

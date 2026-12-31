@@ -463,11 +463,7 @@ function UntestedConnection({
           {t("pickerMcpRefresh")}
         </Command.Item>
       )}
-      {refresh.isError && (
-        <p role="alert" className="text-destructive">
-          {t("pickerMcpTestFailed")}
-        </p>
-      )}
+      {refresh.isError && <p role="alert">{t("pickerMcpTestFailed")}</p>}
     </div>
   );
 }

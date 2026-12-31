@@ -31,7 +31,7 @@ export function BlockedMembersSection() {
   return (
     <SectionCard framed title={t("blockedTitle")} description={t("blockedDescription")}>
       {blocks.isError ? (
-        <p role="alert" className="text-destructive text-sm">
+        <p role="alert" className="text-destructive-ink text-sm">
           {t("failedLoad")}
         </p>
       ) : blocks.data && blocks.data.length === 0 ? (

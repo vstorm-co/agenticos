@@ -212,7 +212,7 @@ export function KanbanSwimlanes({
   if (error && records.length === 0) {
     return (
       <div className="space-y-2 p-4">
-        <p role="alert" className="text-destructive text-sm">
+        <p role="alert" className="text-destructive-ink text-sm">
           {getErrorMessage(error, tErrors)}
         </p>
         <Button variant="outline" size="sm" onClick={() => void refetch()}>
@@ -322,7 +322,7 @@ export function KanbanSwimlanes({
       )}
       {isFetchNextPageError && records.length > 0 && (
         <div className="mt-3 flex flex-wrap items-center gap-2 px-1">
-          <p role="alert" className="text-destructive text-xs">
+          <p role="alert" className="text-destructive-ink text-xs">
             {t("rowsPartial", { count: records.length })}
           </p>
           <Button variant="outline" size="sm" onClick={() => void fetchNextPage()}>

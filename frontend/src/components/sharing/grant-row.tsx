@@ -110,7 +110,7 @@ export function GrantRow({
           aria-label={tc("removeNamed", { name })}
           disabled={revoking}
           onClick={() => onRevoke(subject)}
-          className="text-muted-foreground hover:text-destructive touch-hit size-10 shrink-0"
+          className="text-muted-foreground hover:text-foreground touch-hit size-10 shrink-0"
         >
           <X />
         </IconButton>

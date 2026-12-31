@@ -733,7 +733,8 @@ it("opens another conversation at its history rather than reusing the previous s
   bodyHeight = 1300;
   const view = render(<Harness messages={[old, sent]} sentTurnId="sent" conversationId="first" />);
   expect(view.getByTestId("scroll").scrollTop).toBe(1176);
-  view.rerender(<Harness messages={[old, sent]} sentTurnId="sent" conversationId="second" />);
+  // Its question was answered long ago: nothing is on its way under it.
+  view.rerender(<Harness messages={[sent, old]} sentTurnId="sent" conversationId="second" />);
   expect(view.getByTestId("scroll").scrollTop).toBe(844);
   bodyHeight = 1200;
   view.rerender(<Harness messages={[old]} sentTurnId="sent" conversationId="second" />);
@@ -1153,4 +1154,75 @@ it("shows only the last screen of the way to a message sent from far above", () 
   } finally {
     vi.useRealTimers();
   }
+});
+
+const answering: ChatMessage = { ...old, id: "reply", content: "Half", isStreaming: true };
+
+it("puts the running turn back where sending it put it when the reader asks for the newest", () => {
+  bodyHeight = 1300;
+  const messages = [old, sent, answering];
+  const view = render(<Harness messages={messages} sentTurnId="sent" />);
+  const scrolling = view.getByTestId("scroll");
+  expect(scrolling.scrollTop).toBe(1176);
+  const room = view.getByTestId("space").style.height;
+  fireEvent.wheel(scrolling, { deltaY: -10 });
+  scrolling.scrollTop = 200;
+  fireEvent.scroll(scrolling);
+  vi.stubGlobal("matchMedia", () => ({ matches: true }));
+
+  fireEvent.click(view.getByTestId("latest"));
+
+  expect(scrolling.scrollTop).toBe(1176);
+  expect(view.getByTestId("space").style.height).toBe(room);
+  // And holds the question there while the answer grows into the room.
+  bodyHeight += 60;
+  act(() => resized?.());
+  expect(scrolling.scrollTop).toBe(1176);
+});
+
+it("takes the question back to the top once steps that filled the screen fold away", () => {
+  bodyHeight = 1300;
+  const messages = [old, sent, answering];
+  const view = render(<Harness messages={messages} sentTurnId="sent" />);
+  const scrolling = view.getByTestId("scroll");
+  bodyHeight = 2000;
+  act(() => resized?.());
+  act(() => resized?.());
+  expect(scrolling.scrollTop).toBe(1544);
+  fireEvent.wheel(scrolling, { deltaY: -10 });
+  bodyHeight = 1300;
+  scrolling.scrollTop = 844;
+  fireEvent.wheel(scrolling, { deltaY: 10 });
+  act(() => resized?.());
+  expect(scrolling.scrollTop).toBe(1176);
+});
+
+it("goes to the end of an answer too long to stand under its question", () => {
+  bodyHeight = 2400;
+  const view = render(<Harness messages={[old, sent, answering]} />);
+  const scrolling = view.getByTestId("scroll");
+  fireEvent.wheel(scrolling, { deltaY: -10 });
+  scrolling.scrollTop = 0;
+  fireEvent.scroll(scrolling);
+  vi.stubGlobal("matchMedia", () => ({ matches: true }));
+  fireEvent.click(view.getByTestId("latest"));
+  expect(scrolling.scrollTop).toBe(1944);
+  expect(view.getByTestId("space").style.height).toBe("0px");
+});
+
+it("opens a chat that is being answered with its question at the top", () => {
+  bodyHeight = 1300;
+  const view = render(<Harness messages={[]} />);
+  view.rerender(<Harness messages={[old, sent, answering]} />);
+  act(() => resized?.());
+  expect(view.getByTestId("scroll").scrollTop).toBe(1176);
+});
+
+it("opens at the end where the last question failed", () => {
+  bodyHeight = 1300;
+  const failed = { ...sent, runFailed: true };
+  const view = render(<Harness messages={[]} conversationId="first" />);
+  view.rerender(<Harness messages={[old, failed]} conversationId="second" />);
+  act(() => resized?.());
+  expect(view.getByTestId("scroll").scrollTop).toBe(844);
 });

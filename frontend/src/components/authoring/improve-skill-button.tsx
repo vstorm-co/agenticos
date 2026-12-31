@@ -69,7 +69,7 @@ function ImproveButton({
         {working ? labels.working : labels.improve}
       </Button>
       {assistant.latest?.status === "failed" && (
-        <RequestFailure request={assistant.latest} className="text-destructive-ink text-xs" />
+        <RequestFailure request={assistant.latest} className="text-destructive text-xs" />
       )}
       {assistant.latest?.status === "completed" && assistant.latest.report?.no_change && (
         <p className="text-muted-foreground text-xs">{t("noChange")}</p>

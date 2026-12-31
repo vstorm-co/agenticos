@@ -53,7 +53,7 @@ export function SyncSourceRow({
             )}
           </div>
           {source.credential_refused_at && (
-            <p className="text-destructive mt-1 text-xs">
+            <p className="text-destructive-ink mt-1 text-xs">
               {source.secret_hint
                 ? t("credentialRefused", {
                     hint: source.secret_hint,

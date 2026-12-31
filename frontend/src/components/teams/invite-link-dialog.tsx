@@ -108,7 +108,7 @@ export function InviteLinkDialog({ open, onOpenChange, orgId }: InviteLinkDialog
             <div className="space-y-2">
               <Label htmlFor="link-role">{t("joinAs")}</Label>
               {rolesError ? (
-                <p className="text-destructive text-sm">{t("rolesUnavailable")}</p>
+                <p className="text-destructive-ink text-sm">{t("rolesUnavailable")}</p>
               ) : (
                 <Select value={role} onValueChange={setChosen}>
                   <SelectTrigger id="link-role" className="capitalize">

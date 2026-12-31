@@ -105,7 +105,7 @@ export function ProjectFileEditor({ projectId, path }: { projectId: string; path
             </DialogDescription>
           </DialogHeader>
           {error && (
-            <p role="alert" className="text-destructive text-sm">
+            <p role="alert" className="text-destructive-ink text-sm">
               {getErrorMessage(error, tErrors)}
             </p>
           )}

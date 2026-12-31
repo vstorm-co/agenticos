@@ -32,7 +32,7 @@ export function ErrorState({
       )}
     >
       {illustration ?? (
-        <div className="bg-destructive/10 text-destructive mb-4 flex h-10 w-11 items-center justify-center rounded-full">
+        <div className="bg-destructive/10 text-destructive-ink mb-4 flex h-10 w-11 items-center justify-center rounded-full">
           <CircleAlert className="h-5 w-5" aria-hidden />
         </div>
       )}

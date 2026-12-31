@@ -286,7 +286,7 @@ function ExternalModels({
       )}
       {options.isError && (
         <div className="space-y-1">
-          <p role="alert" className="text-destructive text-xs">
+          <p role="alert" className="text-destructive-ink text-xs">
             {getErrorMessage(options.error, tErrors, t("externalModelsFailed"))}
           </p>
           <Button type="button" size="sm" variant="outline" onClick={() => options.refetch()}>

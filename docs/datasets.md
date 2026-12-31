@@ -17,7 +17,7 @@ a person actually asked and an answer that actually disappointed them.
 
 A dataset opens on its cases, under one header that says how many questions the agent last answered well. When something needs you, it comes first: answers waiting for a review stand over the list of datasets with a **Start** button.
 
-**Test runs**, **Review answers**, **Key coverage**, **Settings** and earlier versions are in the dataset's **⋯** menu, together with **Import** and **Add from Activity**; **Back to cases** returns. While a run answers, the page shows a square per question that turns green or red as it is graded, and below the cases each tested version is a step.
+**Test runs**, **Review answers**, **Key coverage**, **Settings** and earlier versions are in the dataset's **⋯** menu, together with **Import** and **Add from Activity**; **Back to cases** returns. While a run answers, the page shows a square per question that fills in as it is graded, dark when it failed, and below the cases each tested version is a step.
 
 A case opens in a side panel; Edit opens its form. The table shows where a case came from and its tags only when the dataset's cases differ in them. Input and expected answers come first, with optional tool expectations, checks and labels in expandable sections.
 

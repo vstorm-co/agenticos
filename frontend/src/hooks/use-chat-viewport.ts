@@ -146,12 +146,46 @@ export function useChatViewport(options: ViewportOptions) {
     let pressedFrom: Mode | null = null;
     let questionPending = !!transcript.querySelector("[data-question-pending]");
     let hasTranscript = current.current.messages.length > 0;
+    // A conversation opened while its last question is still being answered.
+    let opening = !ownsSent;
     let pausedForQuestion = false;
     const opens = (id: string) => {
       const first = current.current.messages[0];
       return [first?.id, first?.clientMessageId, first?.renderKey].includes(id);
     };
     const viewportTop = () => scrolling.getBoundingClientRect().top;
+    /** Where a sent message stands with its answer under it, and the room left there. */
+    const placed = (key: string) => {
+      const row = [...transcript.querySelectorAll<HTMLElement>("[data-message-id]")].find(
+        (row) => row.dataset.chatMessageKey === key || row.dataset.messageId === key,
+      );
+      if (!row) return null;
+      const offset = scrolling.scrollTop + row.getBoundingClientRect().top - viewportTop();
+      // The first message stays where it stands, with the day above it in full.
+      const inset = opens(key)
+        ? offset
+        : Number.parseFloat(getComputedStyle(scrolling).scrollPaddingTop) || 24;
+      const contentBelow =
+        transcript.getBoundingClientRect().bottom -
+        row.getBoundingClientRect().top -
+        space.offsetHeight;
+      const reserve = scrolling.clientHeight - docking.offsetHeight - contentBelow - inset;
+      return { top: offset - inset, reserve: Math.max(0, Math.round(reserve)) };
+    };
+    /** The question the end of the transcript belongs to, while it is being answered
+     * or was sent from here, and while its answer still fits under it. */
+    const openTurn = (liveOnly = false): string | null => {
+      const { messages, anchorSent, sentTurnId } = current.current;
+      if (anchorSent === false) return null;
+      const last = messages.at(-1);
+      const asked = messages.findLast((message) => message.role === "user");
+      if (!last || !asked || asked.runFailed) return null;
+      const keys = [asked.clientMessageId, asked.renderKey, asked.id];
+      const live = last === asked || last.isStreaming === true;
+      if (!live && (liveOnly || !(sentTurnId && keys.includes(sentTurnId)))) return null;
+      const key = asked.clientMessageId ?? asked.renderKey ?? asked.id;
+      return placed(key)?.reserve ? key : null;
+    };
     const remember = () => {
       const top = viewportTop();
       const bottom = top + scrolling.clientHeight;
@@ -253,34 +287,29 @@ export function useChatViewport(options: ViewportOptions) {
       }
       // Reading history releases automatic positioning, but the end of the
       // scroll range must still let the reader return to the same turn.
+      if (opening && hasTranscript) {
+        opening = false;
+        if (mode === "following") sentKey = openTurn(true);
+        if (sentKey) mode = "sent";
+      }
       let reserve = 0;
       if (sentKey) {
-        const row = [...transcript.querySelectorAll<HTMLElement>("[data-message-id]")].find(
-          (row) => row.dataset.chatMessageKey === sentKey || row.dataset.messageId === sentKey,
-        );
-        if (row) {
-          // The first message stays where it stands, with the day above it in full.
-          const inset = opens(sentKey)
-            ? scrolling.scrollTop + row.getBoundingClientRect().top - viewportTop()
-            : Number.parseFloat(getComputedStyle(scrolling).scrollPaddingTop) || 24;
-          const contentBelow =
-            transcript.getBoundingClientRect().bottom -
-            row.getBoundingClientRect().top -
-            space.offsetHeight;
-          reserve = Math.max(0, Math.round(scrolling.clientHeight - height - contentBelow - inset));
+        const place = placed(sentKey);
+        if (place) {
+          reserve = place.reserve;
           if (mode === "sent") {
             space.style.height = `${reserve}px`;
-            const top =
-              scrolling.scrollTop + row.getBoundingClientRect().top - viewportTop() - inset;
+            const { top } = place;
             if (
-              (launching || travel !== null) &&
+              (launching || jump || travel !== null) &&
               top > scrolling.scrollTop + 1 &&
               !prefersReducedMotion()
             ) {
               // Sent from far above the end: only the last screen of the way is shown.
               if (launching) write(Math.max(scrolling.scrollTop, top - scrolling.clientHeight));
+              const carry = launching;
               launching = false;
-              if (travel === null) follow(top, false, true);
+              if (travel === null) follow(top, jump, carry);
               else {
                 // Something above the message changed size on the way: move with it,
                 // so the message itself keeps the pace it had.
@@ -416,6 +445,7 @@ export function useChatViewport(options: ViewportOptions) {
     const resumeAtEnd = (extent = scrolling.scrollHeight) => {
       if (extent - scrolling.clientHeight - scrolling.scrollTop > 8) return false;
       // At the end of a short turn keep its reserve until the reply fills it.
+      sentKey ??= openTurn();
       mode = sentKey ? "sent" : "following";
       return true;
     };
@@ -571,8 +601,10 @@ export function useChatViewport(options: ViewportOptions) {
         nativeControlScroll = false;
         preserveAnchor = false;
         pausedForQuestion = false;
-        sentKey = null;
-        mode = "following";
+        // The turn being answered goes back to where sending it put it: the
+        // question at the top, the room under it. A longer one is read at its end.
+        sentKey = sent ? null : openTurn();
+        mode = sentKey ? "sent" : "following";
         resize(true);
         report();
       },

@@ -88,7 +88,7 @@ export function SectionDividerCard({
             <ArrowDown aria-hidden />
             {t("edit.moveDown")}
           </DropdownMenuItem>
-          <DropdownMenuItem className="text-destructive focus:text-destructive" onSelect={onRemove}>
+          <DropdownMenuItem onSelect={onRemove}>
             <Trash2 aria-hidden />
             {t("edit.removeSection")}
           </DropdownMenuItem>

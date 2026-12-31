@@ -45,6 +45,10 @@ it("retains names for a missing answer without inventing calls or results", () =
   const item = conversationMessageToChatMessage(raw({ role: "user", run_step_names: ["lookup"] }));
   expect(item.runStepNames).toEqual(["lookup"]);
   expect(item.toolCalls ?? []).toEqual([]);
+  expect(item.runLive).toBeUndefined();
+  expect(conversationMessageToChatMessage(raw({ role: "user", run_status: "running" }))).toEqual(
+    expect.objectContaining({ runLive: true }),
+  );
 });
 
 function toolCall(overrides: Partial<ToolCall> = {}): ToolCall {

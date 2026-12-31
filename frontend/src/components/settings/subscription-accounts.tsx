@@ -255,7 +255,9 @@ export function SubscriptionSignInDialog({
             )}
             <p
               className={
-                refused || pollFailed ? "text-destructive text-xs" : "text-muted-foreground text-xs"
+                refused || pollFailed
+                  ? "text-destructive-ink text-xs"
+                  : "text-muted-foreground text-xs"
               }
               role={pollFailed ? "alert" : undefined}
             >

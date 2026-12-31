@@ -430,7 +430,6 @@
     "noKey2": "无密钥",
     "noMembersChooseFrom": "没有可选的成员——此组织只有你一个人。",
     "noModelAskAdmin": "模型由管理连接的成员在 Builder 中添加。添加后即可在此选择。",
-    "noNote": "无备注",
     "noProviderKeyAddOneHere": "vault 中还没有 {provider} 密钥。在此添加后，将存储给此组织中的所有 agent 使用。",
     "proxyKeyOptional": "仅当你的 {provider} 需要校验密钥时：在此添加，将存储给此组织中的所有 agent 使用。",
     "noProviderKeyAskSomebody": "vault 中还没有 {provider} 密钥，而存储密钥需要你不具备的权限。需要由能管理此组织 vault 的人添加后，此模型才能运行。",
@@ -505,7 +504,6 @@
     "promote": "晋升",
     "promoteSpecialist": "晋升为草稿 agent",
     "promoteSpecialistDetail": "根据此专家创建一个草稿 agent。它不会被发布，也不会作为委派对象被固定，此专家仍保留在原处。",
-    "promoteVersionTo": "将 v{version} 晋升到…",
     "promoted": "已晋升",
     "provider": "Provider",
     "providerPublishesNoList": "此 provider 在此不提供列表。请按 provider 的命名输入模型 id。",
@@ -1312,7 +1310,16 @@
     "chatShort": "聊天",
     "chatWith": "与 {name} 开始聊天",
     "startChat": "开始聊天",
-    "versionLive": "版本 {version} 已上线"
+    "versionLive": "版本 {version} 已上线",
+    "firstVersion": "首个版本",
+    "firstVersionHint": "没有更早的版本可供比较。",
+    "andMore": "{count, plural, other {以及另外 # 项更改}}",
+    "agentVersion": "版本 {version}",
+    "unpublishedChanges": "{count, plural, other {# 项更改尚未发布}}",
+    "seeChanges": "查看更改",
+    "compareVersions": "比较版本",
+    "promoteEnvironment": "将 {name} 从 v{from} 移至 v{to}",
+    "changesUnread": "无法读取此处的更改。"
   },
   "auth": {
     "mfa": {
@@ -2017,7 +2024,7 @@
       "statusCancelled": "已取消",
       "statusBlocked": "已受阻"
     },
-    "queuedSendsAfterCurrent": "等待回答",
+    "queuedSendsAfterCurrent": "此回答结束后发送",
     "rating": {
       "unknownError": "未知错误"
     },
@@ -2152,20 +2159,13 @@
       "madeVideo": "生成了一段视频",
       "madeSpeech": "生成了一段录音",
       "starting": "正在弄清你的需求",
-      "workingOutAnswer": "正在整理答案",
+      "thinking": "正在思考",
       "partialText": "最后更新 · 无最终回答",
       "goal": "{goal, select, look {查找信息} make {整理结果} compute {计算} ask {询问其他智能体} other {执行操作}}"
     },
     "stopNotSent": "无法发送停止请求，连接已关闭。",
     "stopUnconfirmed": "停止请求未得到确认。请在聊天中查看 run 的状态。",
     "stopFollowingNotSent": "无法发送停止跟随的请求，连接已关闭。",
-    "turnInterrupted": "回答中途连接中断。请在此聊天中查看 run 的状态以及已保存的回复。",
-    "turnRecentSteps": "最近的步骤 · 结果不可用",
-    "turnChecked": "已检查保存的对话。",
-    "turnCheckFailed": "无法检查对话，请重试。",
-    "turnInterruptedRecheck": "检查一下",
-    "turnStillArriving": "较早的回答可能会出现在你刚提出的问题下方。",
-    "turnLeftRunning": "你离开时 agent 仍在回答。它会完成本轮并将结果保存在这里。",
     "thankYouFeedback": "感谢你的反馈！",
     "thinking": "正在思考…",
     "thoughtAboutIt": "已思考",
@@ -2632,9 +2632,6 @@
     },
     "conversationActions": "对话操作",
     "imageNotLoaded": "图片（未加载）",
-    "whileWorking": {
-      "steersWaiting": "已发送到任务中，它会在下一步读取"
-    },
     "restricted": "受限",
     "anyoneWithLink": "任何拥有链接的人都可以查看",
     "days": {
@@ -8674,7 +8671,6 @@
       "deletePermanently": "永久删除",
       "draftAsStandsWhat": "草稿的当前状态：哪些内容会到达此 agent，它又会调用哪些内容。虚线框表示没有任何东西连接到的部分。",
       "duplicate": "复制",
-      "eachPublishFreezesSpec": "每次发布都会冻结一份 spec。run 会记录版本，因此即使之后又改了很多次，上周二 agent 做了什么仍然可以追溯。恢复会基于旧版本复制并发布一个新版本，时间线会显示发生过回滚，而不是假装那个有问题的版本从未存在。",
       "environments": "环境",
       "filterByStatus": "状态",
       "filterByCategory": "分类",
@@ -12716,8 +12712,6 @@
     "fireCount": "{count, plural, =0 {没有 run} =1 {1 个 run} other {# 个 run}}",
     "fireStarting": "正在启动…",
     "fireNotStarted": "此请求已结束，但历史记录中没有可用的 run。",
-    "fireSummary": "{status} · ${cost}",
-    "openRun": "打开 run",
     "fireStatus": {
       "completed": "成功",
       "failed": "失败",
@@ -33661,5 +33655,29 @@
     "passagesHint": "搜索返回多少个段落，从 1 到 {most}。如果没有另行设置，agent 会请求 5 个。",
     "enabled": "文档版本",
     "enabledHint": "将同一文档的各个版本文件分到一组，让搜索和 agent 读取当前版本。关闭后会搜索每个文件；您的分组会保留，重新打开后即可使用。"
+  },
+  "specChanges": {
+    "nothing": "没有任何更改。",
+    "instructions": "更改了指令",
+    "model": "更改了模型",
+    "modelTo": "改用 {name}",
+    "limitTo": "将每月限额设为 {amount}",
+    "limitRemoved": "取消了每月限额",
+    "capability": {
+      "added": "现在可以使用 {name}",
+      "removed": "不再使用 {name}",
+      "asks": "使用 {name} 前会询问",
+      "acts": "使用 {name} 前不再询问",
+      "settings": "更改了 {name} 的使用方式"
+    },
+    "linked": {
+      "collection_ids": "更改了知识库",
+      "skill_ids": "更改了技能",
+      "context_ids": "更改了上下文文件",
+      "table_bindings": "更改了表格",
+      "mcp_servers": "更改了 MCP 服务器",
+      "subagents": "更改了可询问的智能体"
+    },
+    "other": "{count, plural, other {还更改了 # 项设置}}"
   }
 }

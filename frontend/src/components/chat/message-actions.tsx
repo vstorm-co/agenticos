@@ -241,7 +241,6 @@ export function useMessageActions({
         id: "delete",
         icon: Trash2,
         label: t("input.deleteForEveryone"),
-        destructive: true,
         disabled: removing,
         onSelect: () => setConfirmRemoval(true),
       });
@@ -494,7 +493,6 @@ export function MessageToolbar({
                 key={action.id}
                 onSelect={action.onSelect}
                 disabled={action.disabled}
-                className={cn(action.destructive && "text-destructive focus:text-destructive")}
               >
                 <action.icon aria-hidden />
                 {action.label}

@@ -90,7 +90,7 @@ export function ImportDestinationPicker({
         </SelectContent>
       </Select>
       {query.error && (
-        <p role="alert" className="text-destructive text-sm">
+        <p role="alert" className="text-destructive-ink text-sm">
           {getErrorMessage(query.error, errors, t("operationError"))}
         </p>
       )}

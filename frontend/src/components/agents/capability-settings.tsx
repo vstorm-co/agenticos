@@ -812,13 +812,13 @@ function SecretField({
       <p className="text-muted-foreground text-xs">{requirement.description}</p>
 
       {state === "unreadable" && (
-        <p className="text-destructive text-xs">
+        <p className="text-destructive-ink text-xs">
           {t("vaultUnreadableDetail", { error: getErrorMessage(listError, tErrors) })}
         </p>
       )}
 
       {problem !== null && (
-        <p id={errorId} className="text-destructive text-xs">
+        <p id={errorId} className="text-destructive-ink text-xs">
           {problem}
         </p>
       )}
@@ -983,7 +983,7 @@ function StaleSecretNotice({ binding, onChange, disabled }: StaleSecretNoticePro
   const t = useTranslations("agents");
   return (
     <div className="flex flex-wrap items-center justify-between gap-2 rounded-md border p-3">
-      <p className="text-destructive text-xs">{t("capabilityUsesNoSecret")}</p>
+      <p className="text-destructive-ink text-xs">{t("capabilityUsesNoSecret")}</p>
       <Button
         variant="ghost"
         size="sm"
@@ -1369,7 +1369,7 @@ function ToolField({ htmlFor, label, reset, error, disabled, children }: ToolFie
       </div>
       {children}
       {error && (
-        <p id={`${htmlFor}-error`} className="text-destructive text-xs">
+        <p id={`${htmlFor}-error`} className="text-destructive-ink text-xs">
           {error}
         </p>
       )}

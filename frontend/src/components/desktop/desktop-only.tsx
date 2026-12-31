@@ -29,7 +29,7 @@ export function DesktopOnly({ children }: { children: (state: DesktopState) => R
   }
   if (error) {
     return (
-      <p role="alert" className="text-destructive text-sm">
+      <p role="alert" className="text-destructive-ink text-sm">
         {t("unreadable")}
       </p>
     );

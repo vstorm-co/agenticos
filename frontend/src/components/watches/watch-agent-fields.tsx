@@ -104,7 +104,7 @@ export function WatchExecutionFields({
   return (
     <>
       {validationError && (
-        <p role="alert" className="text-destructive text-xs">
+        <p role="alert" className="text-destructive-ink text-xs">
           {validationError}
         </p>
       )}

@@ -90,10 +90,7 @@ export function UsageTabs({ usage }: { usage: UsageStats }) {
       value: few
         ? t("outOf", { count: tally.completed, total: tally.total })
         : formatCompletedShare(completedShare(tally), locale),
-      delta:
-        failed > 0 ? (
-          <span className="text-destructive-ink">{t("said.failed", { count: failed })}</span>
-        ) : null,
+      delta: failed > 0 ? <span>{t("said.failed", { count: failed })}</span> : null,
     },
     spent: {
       value: (

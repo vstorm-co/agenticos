@@ -11,6 +11,7 @@ import {
   useRequiredChatWorkspace,
   type RoomPanel,
 } from "./chat-workspace-context";
+import { ChatPanelRail } from "./chat-panel-rail";
 import { ChatWorkspaceHeader } from "./chat-workspace-header";
 
 interface FrameProps {
@@ -67,7 +68,7 @@ function Frame({
     ? `${workspace.id}-panel-${kind}${kind === "browser" && !visible ? (environment ? "-environment-hidden" : "-activity-hidden") : ""}`
     : ownId;
   const style: CSSProperties & { "--browser-panel-width": string } = {
-    "--browser-panel-width": narrow ? "min(400px, 38%)" : `${width}%`,
+    "--browser-panel-width": narrow ? "min(440px, 38%)" : `${width}%`,
     display: visible ? undefined : "none",
   };
   return (
@@ -102,7 +103,7 @@ function Frame({
         !contained && workspace.shared && "md:absolute md:p-0",
         !contained && !workspace.shared && "@min-[880px]/browser-layout:p-0",
         !contained &&
-          "@min-[880px]/browser-layout:relative @min-[880px]/browser-layout:inset-auto @min-[880px]/browser-layout:z-20 @min-[880px]/browser-layout:h-full @min-[880px]/browser-layout:w-(--browser-panel-width) @min-[880px]/browser-layout:shrink-0 @min-[880px]/browser-layout:border-l",
+          "@min-[880px]/browser-layout:bg-panel @min-[880px]/browser-layout:relative @min-[880px]/browser-layout:inset-auto @min-[880px]/browser-layout:z-20 @min-[880px]/browser-layout:my-2 @min-[880px]/browser-layout:mr-2 @min-[880px]/browser-layout:h-[calc(100%-1rem)] @min-[880px]/browser-layout:w-(--browser-panel-width) @min-[880px]/browser-layout:shrink-0 @min-[880px]/browser-layout:rounded-2xl",
       )}
     >
       {!contained && !narrow && (
@@ -116,17 +117,23 @@ function Frame({
           className="hover:bg-foreground/10 focus-visible:bg-foreground/10 absolute inset-y-0 left-0 z-30 hidden w-3 -translate-x-1/2 cursor-col-resize touch-none bg-transparent focus-visible:outline-none @min-[880px]/browser-layout:block"
         />
       )}
-      {(workspace.shared || kind === "files") && visible && header && (
-        <ChatWorkspaceHeader
-          panel={kind}
-          title={
-            title ?? (kind === "browser" || kind === "desktop" ? t(`workspace.${kind}`) : undefined)
-          }
-          subtitle={subtitle}
-          actions={actions}
-        />
-      )}
-      {children}
+      <div className="relative flex min-h-0 flex-1 flex-col overflow-hidden rounded-[inherit]">
+        <div data-panel-column className="flex min-h-0 min-w-0 flex-1 flex-col">
+          {(workspace.shared || kind === "files") && visible && header && (
+            <ChatWorkspaceHeader
+              panel={kind}
+              title={
+                title ??
+                (kind === "browser" || kind === "desktop" ? t(`workspace.${kind}`) : undefined)
+              }
+              subtitle={subtitle}
+              actions={actions}
+            />
+          )}
+          {children}
+        </div>
+        {!contained && visible && <ChatPanelRail active={kind} />}
+      </div>
     </aside>
   );
 }

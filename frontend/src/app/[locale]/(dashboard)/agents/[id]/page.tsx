@@ -1581,7 +1581,7 @@ function AgentBuilderPage({ params }: PageProps) {
                   onChange={(event) => update({ name: event.target.value })}
                 />
                 {!spec.name.trim() && (
-                  <p id="agent-name-error" className="text-destructive text-xs">
+                  <p id="agent-name-error" className="text-destructive-ink text-xs">
                     {t("agentNameRequired")}
                   </p>
                 )}
@@ -2505,6 +2505,29 @@ function AgentBuilderPage({ params }: PageProps) {
           </TabsContent>
 
           <TabsContent value="history" className="mt-4 space-y-4">
+            <section data-tour="agent-history" aria-label={t("versions")}>
+              {promotion.dialog}
+              <VersionHistory
+                agentId={id}
+                currentVersionId={agent.current_version_id}
+                draftSpec={spec}
+                canRestore={canPublish}
+                onRestore={(versionId) =>
+                  // Restoring replaces the draft server-side; clearing the local
+                  // spec is the once-only adoption effect's cue to take the new one.
+                  rollback.mutate(versionId, { onSuccess: () => setSpec(null) })
+                }
+                restoring={rollback.isPending}
+                environments={environments}
+                onPromote={promotion.request}
+                promoting={promotion.promoting}
+                compareFrom={compareFrom}
+                compareTo={compareTo}
+                testedSpec={testedSpec ? { spec: testedSpec, label: t("draftAsTested") } : null}
+                testedSpecError={testedSpecError}
+              />
+            </section>
+
             {/* The first publish mints `production`; before it there is nothing
                 to point anywhere, and a card of explanation with nothing under
                 it read as a page that failed to load. */}
@@ -2521,37 +2544,6 @@ function AgentBuilderPage({ params }: PageProps) {
                 </CardContent>
               </Card>
             )}
-
-            <Card data-tour="agent-history">
-              <CardHeader>
-                <div className="flex items-center gap-1">
-                  <CardTitle>{t("versions")}</CardTitle>
-                  <ContextHelp>{t("eachPublishFreezesSpec")}</ContextHelp>
-                </div>
-              </CardHeader>
-              <CardContent className="space-y-2">
-                {promotion.dialog}
-                <VersionHistory
-                  agentId={id}
-                  currentVersionId={agent.current_version_id}
-                  draftSpec={spec}
-                  canRestore={canPublish}
-                  onRestore={(versionId) =>
-                    // Restoring replaces the draft server-side; clearing the local
-                    // spec is the once-only adoption effect's cue to take the new one.
-                    rollback.mutate(versionId, { onSuccess: () => setSpec(null) })
-                  }
-                  restoring={rollback.isPending}
-                  environments={environments}
-                  onPromote={promotion.request}
-                  promoting={promotion.promoting}
-                  compareFrom={compareFrom}
-                  compareTo={compareTo}
-                  testedSpec={testedSpec ? { spec: testedSpec, label: t("draftAsTested") } : null}
-                  testedSpecError={testedSpecError}
-                />
-              </CardContent>
-            </Card>
             {canViewRuns && <ImprovementHistory agentId={id} />}
           </TabsContent>
 

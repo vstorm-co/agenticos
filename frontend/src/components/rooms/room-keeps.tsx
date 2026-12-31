@@ -1,8 +1,9 @@
 "use client";
 
-import { Clock3, Gavel, ListTodo, PanelRight, Pin } from "lucide-react";
+import { ListTodo, PanelRight } from "lucide-react";
 import { useTranslations } from "next-intl";
 
+import { ROOM_PANEL_ICONS } from "@/components/chat/chat-panel-rail";
 import { PanelRow, PanelRows } from "@/components/chat/chat-panel-parts";
 import {
   isRoomPanel,
@@ -14,8 +15,6 @@ import { cn } from "@/lib/utils";
 import type { Room } from "@/types/room";
 
 import { taskOver } from "./room-task-row";
-
-const ROOM_ICONS = { tasks: ListTodo, decisions: Gavel, pins: Pin, scheduled: Clock3 };
 
 /** How much the room keeps, said in a line: "1 decision · 2 tasks". */
 function useKept(room: Room) {
@@ -80,7 +79,7 @@ export function RoomKeepsRows({ room }: { room: Room }) {
   return (
     <PanelRows>
       {ROOM_PANELS.map((panel) => {
-        const Icon = ROOM_ICONS[panel];
+        const Icon = ROOM_PANEL_ICONS[panel];
         const count = counts.get(panel);
         return (
           <PanelRow

@@ -109,7 +109,7 @@ export function VoiceConversationFields(props: VoiceConversationProps) {
           <p className="text-muted-foreground text-xs">{t("voiceConversationEnabledHint")}</p>
           {/* Said, not left as a switch that will not move. */}
           {block === null && isError && (
-            <p role="alert" className="text-destructive text-xs">
+            <p role="alert" className="text-destructive-ink text-xs">
               {t("voiceConversationCatalogFailed")}
             </p>
           )}

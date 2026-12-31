@@ -150,7 +150,7 @@ function PatternFields({
             onChange={(event) => onChange({ template: event.target.value })}
           />
           {problem && (
-            <p id={`${id}-problem`} className="text-destructive text-xs">
+            <p id={`${id}-problem`} className="text-destructive-ink text-xs">
               {problem}
             </p>
           )}

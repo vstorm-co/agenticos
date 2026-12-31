@@ -23,7 +23,7 @@ export function ProbeResult({ result }: { result: EmbeddingProbeResult }) {
       role="status"
       className={cn(
         "space-y-1 rounded-lg border p-3 text-sm",
-        result.passed ? "border-border" : "border-destructive/50",
+        result.passed ? "border-border" : "border-destructive-ink/50",
       )}
     >
       {result.passed ? (
@@ -35,7 +35,7 @@ export function ProbeResult({ result }: { result: EmbeddingProbeResult }) {
         </>
       ) : (
         <>
-          <p className="text-destructive">{t(`probeOutcome.${result.outcome}`)}</p>
+          <p>{t(`probeOutcome.${result.outcome}`)}</p>
           {failed.length > 0 && (
             <ul className="text-muted-foreground list-disc space-y-0.5 pl-6 text-xs">
               {failed.map((entry) => (

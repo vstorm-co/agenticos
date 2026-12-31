@@ -21,7 +21,7 @@ export function ChatSidePanel({
   children: ReactNode;
 } & Pick<
   ComponentProps<typeof BrowserPanelFrame>,
-  "savedWidth" | "onWidthChange" | "hidden" | "arriving"
+  "savedWidth" | "onWidthChange" | "hidden" | "arriving" | "rail"
 >) {
   const content = useRef<HTMLDivElement>(null);
   // Read as it is when Escape is pressed: a caller's new function must not end the

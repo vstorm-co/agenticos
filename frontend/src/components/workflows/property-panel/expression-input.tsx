@@ -205,7 +205,7 @@ export function ExpressionInput({
         </div>
       )}
       {error && (
-        <p role="alert" className="text-destructive text-xs">
+        <p role="alert" className="text-destructive-ink text-xs">
           {error}
         </p>
       )}

@@ -75,7 +75,7 @@ export function OptionalSetting({
       </div>
       {children}
       {error ? (
-        <p id={`${htmlFor}-error`} className="text-destructive text-xs">
+        <p id={`${htmlFor}-error`} className="text-destructive-ink text-xs">
           {error}
         </p>
       ) : null}

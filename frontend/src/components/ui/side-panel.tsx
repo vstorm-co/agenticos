@@ -86,7 +86,7 @@ export function SidePanel({
   }, [stacked, onClose]);
 
   const body = <div className="min-h-0 flex-1 overflow-y-auto px-5 py-4">{children}</div>;
-  const foot = footer && <div className="flex items-center gap-2 border-t px-5 py-3">{footer}</div>;
+  const foot = footer && <div className="flex items-center gap-2 px-5 py-3">{footer}</div>;
   if (stacked)
     return (
       <Sheet open onOpenChange={(open) => !open && onClose()}>
@@ -111,7 +111,7 @@ export function SidePanel({
       ref={panel}
       aria-label={title}
       className={cn(
-        "bg-card fade-in animate-in sticky top-0 flex max-h-[calc(100dvh-8rem)] w-[26rem] shrink-0 flex-col self-start overflow-hidden rounded-2xl border duration-200 xl:w-[32rem] 2xl:w-[40rem]",
+        "bg-panel fade-in animate-in sticky top-0 flex max-h-[calc(100dvh-8rem)] w-[26rem] shrink-0 flex-col self-start overflow-hidden rounded-2xl duration-200 xl:w-[32rem] 2xl:w-[40rem]",
         className,
       )}
     >

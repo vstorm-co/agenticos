@@ -110,7 +110,7 @@ export function SecurityActivitySection() {
   return (
     <SectionCard framed title={t("title")} description={t("description")}>
       {activity.isError ? (
-        <p role="alert" className="text-destructive text-sm">
+        <p role="alert" className="text-destructive-ink text-sm">
           {t("failedLoad")}
         </p>
       ) : activity.data ? (
@@ -134,7 +134,7 @@ export function MemberAccountActivitySection({
   const t = useTranslations("accountActivity");
   const activity = useMemberAccountActivity(organizationId, memberId);
   const body = activity.isError ? (
-    <p role="alert" className="text-destructive text-sm">
+    <p role="alert" className="text-destructive-ink text-sm">
       {t("failedLoad")}
     </p>
   ) : activity.data ? (

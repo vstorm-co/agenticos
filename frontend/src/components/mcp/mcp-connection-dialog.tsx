@@ -237,7 +237,7 @@ function ConnectionForm({
             id="mcp-label-hint"
             className={cn(
               "mt-1 text-xs",
-              labelMissing ? "text-destructive" : "text-muted-foreground",
+              labelMissing ? "text-destructive-ink" : "text-muted-foreground",
             )}
           >
             {t("secondAccountNeedsLabel")}

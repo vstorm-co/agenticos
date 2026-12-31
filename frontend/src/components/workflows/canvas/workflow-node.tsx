@@ -263,8 +263,8 @@ const RUN_CARD: Record<NodeRunState, string> = {
   done: "border-success/60",
   reused: "border-success/40 border-dashed",
   pinned: "border-success/40 border-dashed",
-  failed: "border-destructive border-2 shadow-xl",
-  attention: "border-destructive border-2 shadow-xl",
+  failed: "border-destructive-ink border-2 shadow-xl",
+  attention: "border-destructive-ink border-2 shadow-xl",
   skipped: "border-dotted opacity-40",
   notReached: "opacity-50",
   switchedOff: "border-dashed opacity-50",
@@ -278,8 +278,8 @@ const RUN_RING: Partial<Record<NodeRunState, string>> = {
   starting: "ring-success/15 ring-4",
   running: "ring-success/15 ring-4",
   waiting: "ring-2 ring-[var(--domain-admin-line)]",
-  failed: "ring-destructive/15 ring-4",
-  attention: "ring-destructive/15 ring-4",
+  failed: "ring-destructive-ink/15 ring-4",
+  attention: "ring-destructive-ink/15 ring-4",
 };
 
 /** What an agent's face does while its step is watched. */
@@ -568,7 +568,7 @@ function WorkflowCard({
         // Switched off: still on the canvas, visibly out of the run.
         instance.disabled && "border-dashed opacity-60",
         change === "added" && "border-emerald-500/60",
-        change === "removed" && "border-destructive/50 border-dashed opacity-70",
+        change === "removed" && "border-destructive-ink/50 border-dashed opacity-70",
         // Blue, the one hue no family and no selection uses, so "changed" never reads as either.
         change === "changed" && "border-[var(--domain-use)]",
       )}
@@ -668,8 +668,8 @@ function WorkflowCard({
             <span
               className={cn(
                 PILL,
-                change === "added" && "text-emerald-700 dark:text-emerald-400",
-                change === "removed" && "text-destructive",
+                change === "added" && "text-success",
+                change === "removed" && "text-destructive-ink",
                 change === "changed" && "text-[var(--domain-use)]",
               )}
             >
@@ -861,7 +861,7 @@ function WorkflowCard({
                   ROW,
                   "relative flex h-8 items-center justify-end gap-1 pl-3 text-xs font-medium",
                   logged === null ? "pr-3" : "-mr-[21px] pr-[33px]",
-                  isErrorPort(port) ? "text-destructive" : "text-foreground",
+                  isErrorPort(port) ? "text-destructive-ink" : "text-foreground",
                 )}
               >
                 {connectButton(port)}
@@ -957,7 +957,7 @@ function WorkflowCard({
         // Under the card, where it cannot be missed: what went wrong, and where to look at it.
         <div
           role="alert"
-          className="border-destructive/40 bg-card absolute inset-x-0 top-full z-10 mt-2 space-y-2 rounded-xl border p-3 text-sm leading-snug shadow-xl"
+          className="border-destructive-ink/40 bg-card absolute inset-x-0 top-full z-10 mt-2 space-y-2 rounded-xl border p-3 text-sm leading-snug shadow-xl"
         >
           <p title={run.problem.code} className="line-clamp-3">
             {run.problem.message}

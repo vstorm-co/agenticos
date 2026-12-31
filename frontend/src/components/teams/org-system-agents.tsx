@@ -228,7 +228,7 @@ function Profile({ agent, org }: { agent: SystemAgent; org: Organization }) {
         {t(`roles.${agent.role}.what`)}
       </p>
       {agent.unavailable && (
-        <p role="status" className="text-destructive text-sm">
+        <p role="status" className="text-destructive-ink text-sm">
           {t("starterAgentMissing")}
         </p>
       )}
@@ -240,7 +240,7 @@ function Profile({ agent, org }: { agent: SystemAgent; org: Organization }) {
             label={t("model")}
             description={
               errors[MODEL_FIELD] ? (
-                <span className="text-destructive">{errors[MODEL_FIELD]}</span>
+                <span>{errors[MODEL_FIELD]}</span>
               ) : form.enabled && form.modelId === null ? (
                 proactive("waitingForModel")
               ) : (
@@ -341,7 +341,7 @@ function History({ agent }: { agent: SystemAgent }) {
           <Badge variant={run.status === "completed" ? "outline" : "destructive"}>
             {run.status}
           </Badge>
-          {run.error ? <span className="text-destructive basis-full">{run.error}</span> : null}
+          {run.error ? <span className="text-destructive-ink basis-full">{run.error}</span> : null}
         </li>
       ))}
     </ul>

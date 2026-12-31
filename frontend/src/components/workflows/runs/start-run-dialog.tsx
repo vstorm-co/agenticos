@@ -369,12 +369,18 @@ export function StartRunDialog({
               />
               {parsed === "notJson" && <JsonProblemMessage text={text} />}
               {parsed === "notObject" && (
-                <p className="text-destructive text-xs">{t("startRunInputInvalid.notObject")}</p>
+                <p className="text-destructive-ink text-xs">
+                  {t("startRunInputInvalid.notObject")}
+                </p>
               )}
             </div>
           )}
           {refused.length > 0 && (
-            <ul id="run-input-errors" role="alert" className="text-destructive space-y-1 text-xs">
+            <ul
+              id="run-input-errors"
+              role="alert"
+              className="text-destructive-ink space-y-1 text-xs"
+            >
               {refused.map((problem, index) => (
                 <li key={index} className="break-words">
                   <code>{problem.field}</code>
@@ -402,7 +408,7 @@ export function StartRunDialog({
                   {holdsFiles ? t("startRunKeepInputFiles") : t("startRunKeepInputHint")}
                 </p>
                 {oversize && keep && (
-                  <p role="alert" className="text-destructive text-xs">
+                  <p role="alert" className="text-destructive-ink text-xs">
                     {tw("stepPinTooLarge", { limit: MAX_PINNED_BYTES })}
                   </p>
                 )}

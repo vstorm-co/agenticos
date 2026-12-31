@@ -126,10 +126,10 @@ export function RemoteDelegateList({
                   </Button>
                 </div>
                 {agent === undefined && (
-                  <p className="text-destructive text-xs">{t("remoteDelegateGoneDetail")}</p>
+                  <p className="text-destructive-ink text-xs">{t("remoteDelegateGoneDetail")}</p>
                 )}
                 {agent !== undefined && clashes.has(agent.slug) && (
-                  <p className="text-destructive text-xs">
+                  <p className="text-destructive-ink text-xs">
                     {t("delegateNameClash", { name: agent.slug })}
                   </p>
                 )}

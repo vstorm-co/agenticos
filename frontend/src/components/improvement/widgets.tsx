@@ -100,7 +100,7 @@ export type Tone = "good" | "bad" | "warn" | "neutral";
 
 const CHIP: Record<Tone, string> = {
   good: "border-success/30 bg-success/10",
-  bad: "border-destructive/35 bg-destructive/10",
+  bad: "border-destructive-ink/35 bg-destructive/10",
   warn: "border-warning/35 bg-warning/10",
   neutral: "border-border bg-muted text-muted-foreground",
 };

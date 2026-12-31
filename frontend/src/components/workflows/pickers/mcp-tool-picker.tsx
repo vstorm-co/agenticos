@@ -120,7 +120,7 @@ function ConnectionSelect({
         </>
       )}
       {orphaned && <p className="text-foreground/70 text-xs">{t("pickerMcpOrphaned")}</p>}
-      {error !== undefined && <p className="text-destructive text-xs">{error}</p>}
+      {error !== undefined && <p className="text-destructive-ink text-xs">{error}</p>}
     </div>
   );
 }
@@ -245,7 +245,7 @@ function ToolField({
               {t(can(Perm.mcpManage) ? "pickerMcpNeverTested" : "pickerMcpNeverTestedEditor")}
             </p>
           )}
-          {toolError !== undefined && <p className="text-destructive text-xs">{toolError}</p>}
+          {toolError !== undefined && <p className="text-destructive-ink text-xs">{toolError}</p>}
         </div>
       )}
     </div>

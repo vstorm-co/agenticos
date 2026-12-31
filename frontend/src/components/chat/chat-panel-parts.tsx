@@ -30,12 +30,16 @@ export function ChatPanelHeader({
     <header
       className={cn(
         "flex min-h-14 shrink-0 items-center gap-1 px-3 py-2",
-        !onBack && "ps-4",
-        title && "border-foreground/10 border-b",
+        onBack ? "@min-[880px]/sources-layout:ps-4" : "ps-4",
       )}
     >
       {onBack && (
-        <IconButton className={BUTTON} aria-label={t("back")} title={t("back")} onClick={onBack}>
+        <IconButton
+          className={cn(BUTTON, "@min-[880px]/sources-layout:hidden")}
+          aria-label={t("back")}
+          title={t("back")}
+          onClick={onBack}
+        >
           <ArrowLeft />
         </IconButton>
       )}

@@ -36,7 +36,7 @@ function timed(rows: WorkflowNodeRunRead[]): { rows: TimedRow[]; start: number; 
   };
 }
 
-/** What a bar is drawn as: time spent waiting is hatched, a retried step amber, a failed one red. */
+/** What a bar is drawn as: time spent waiting is hatched, a retried step amber, a failed one dark. */
 function look(
   row: WorkflowNodeRunRead,
   waits: boolean,

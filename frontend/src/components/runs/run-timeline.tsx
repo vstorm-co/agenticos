@@ -337,7 +337,7 @@ function TimelineTurn({
           </span>
         )}
         {dislikes > 0 && (
-          <span className="text-destructive inline-flex items-center gap-1">
+          <span className="text-destructive-ink inline-flex items-center gap-1">
             <ThumbsDown className="h-3 w-3" aria-hidden />
             {t("ratedDownCount", { count: dislikes })}
           </span>
@@ -407,7 +407,7 @@ function TimelineTurn({
       {/* The words somebody left with a thumb down - the complaint, beside the
           answer it judged. */}
       {item.rating_comment && (
-        <blockquote className="text-muted-foreground border-destructive/40 mt-2 border-l-2 pl-3 text-sm italic">
+        <blockquote className="text-muted-foreground border-destructive-ink/40 mt-2 border-l-2 pl-3 text-sm italic">
           {item.rating_comment}
         </blockquote>
       )}

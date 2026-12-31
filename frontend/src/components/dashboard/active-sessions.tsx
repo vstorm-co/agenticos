@@ -152,7 +152,7 @@ export function ActiveSessions({ framed = false }: { framed?: boolean }) {
           ))}
         </div>
       ) : error ? (
-        <p className="text-destructive text-sm">
+        <p className="text-destructive-ink text-sm">
           {getErrorMessage(error, tErrors, t("couldnTLoadYour"))}
         </p>
       ) : sessions.length === 0 ? (
@@ -214,7 +214,7 @@ export function ActiveSessions({ framed = false }: { framed?: boolean }) {
                   <Button
                     variant="ghost"
                     size="sm"
-                    className="text-muted-foreground hover:text-destructive h-8 shrink-0"
+                    className="text-muted-foreground hover:text-foreground h-8 shrink-0"
                     onClick={() => handleRevoke(session.id)}
                     title={t("revokeSession")}
                     aria-label={t("revokeSession2")}

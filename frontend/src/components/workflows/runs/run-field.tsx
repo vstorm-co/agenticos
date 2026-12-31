@@ -94,7 +94,7 @@ export function RunField({
           {field.description ?? t("startRunFileUpload")}
         </p>
         {problem !== undefined && (
-          <p className="text-destructive text-xs">{t(`startRunFieldProblem.${problem}`)}</p>
+          <p className="text-destructive-ink text-xs">{t(`startRunFieldProblem.${problem}`)}</p>
         )}
       </div>
     );
@@ -107,7 +107,7 @@ export function RunField({
         <p className="text-sm font-medium">{caption}</p>
         <p className="text-muted-foreground text-xs">{t("startRunFileField")}</p>
         {problem !== undefined && (
-          <p className="text-destructive text-xs">{t(`startRunFieldProblem.${problem}`)}</p>
+          <p className="text-destructive-ink text-xs">{t(`startRunFieldProblem.${problem}`)}</p>
         )}
       </div>
     );
@@ -174,7 +174,7 @@ export function RunField({
         <p className="text-muted-foreground text-xs">{field.description}</p>
       )}
       {problem !== undefined && (
-        <p className="text-destructive text-xs">{t(`startRunFieldProblem.${problem}`)}</p>
+        <p className="text-destructive-ink text-xs">{t(`startRunFieldProblem.${problem}`)}</p>
       )}
     </div>
   );

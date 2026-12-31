@@ -301,7 +301,7 @@ function NightlyForm({
               }
               description={
                 errors[MODEL_FIELD] ? (
-                  <span className="text-destructive">{errors[MODEL_FIELD]}</span>
+                  <span>{errors[MODEL_FIELD]}</span>
                 ) : form.enabled && form.modelId === null ? (
                   t("waitingForModel")
                 ) : (

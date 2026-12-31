@@ -614,7 +614,6 @@
     "noKey2": "no key",
     "noMembersChooseFrom": "No members to choose from - this organization is just you.",
     "noModelAskAdmin": "Models are added in the Builder by a member who manages connections. Once one exists, it can be chosen here.",
-    "noNote": "No note",
     "noProviderKeyAddOneHere": "No {provider} key in the vault yet. Add one here and it is stored for every agent in this organization.",
     "proxyKeyOptional": "Only if your {provider} checks a key: add it here and it is stored for every agent in this organization.",
     "noProviderKeyAskSomebody": "No {provider} key in the vault yet, and storing one needs a permission you do not hold. Somebody who can manage this organization's vault has to add it before this model will run.",
@@ -689,7 +688,6 @@
     "promote": "Promote",
     "promoteSpecialist": "Promote to a draft agent",
     "promoteSpecialistDetail": "Creates a draft agent from this specialist. It is not published, not pinned as a delegate, and this specialist stays where it is.",
-    "promoteVersionTo": "Promote v{version} to…",
     "promoted": "Promoted",
     "provider": "Provider",
     "providerPublishesNoList": "This provider publishes no list here. Type the model id as the provider names it.",
@@ -1496,7 +1494,16 @@
     "startChat": "Start a chat",
     "chatWith": "Start a chat with {name}",
     "chatShort": "Chat",
-    "versionLive": "Version {version} is live"
+    "versionLive": "Version {version} is live",
+    "firstVersion": "First version",
+    "firstVersionHint": "There is nothing before it to compare with.",
+    "andMore": "{count, plural, one {and # more change} other {and # more changes}}",
+    "agentVersion": "Version {version}",
+    "unpublishedChanges": "{count, plural, one {# change not published yet} other {# changes not published yet}}",
+    "seeChanges": "See changes",
+    "compareVersions": "Compare versions",
+    "promoteEnvironment": "Move {name} from v{from} to v{to}",
+    "changesUnread": "What changed here could not be read."
   },
   "auth": {
     "mfa": {
@@ -2206,7 +2213,7 @@
       "statusCancelled": "Cancelled",
       "statusBlocked": "Blocked"
     },
-    "queuedSendsAfterCurrent": "Waiting for the answer",
+    "queuedSendsAfterCurrent": "Goes after this answer",
     "rating": {
       "unknownError": "Unknown error"
     },
@@ -2342,19 +2349,12 @@
       "madeVideo": "Made a video",
       "madeSpeech": "Made a recording",
       "starting": "Working out what you need",
-      "workingOutAnswer": "Working out the answer",
+      "thinking": "Thinking",
       "goal": "{goal, select, look {Looked into it} make {Put it together} compute {Worked it out} ask {Asked another agent} other {Got it done}}"
     },
     "stopNotSent": "Could not send the stop request. The connection is closed.",
     "stopUnconfirmed": "The stop request is unconfirmed. Check the chat for the run's status.",
     "stopFollowingNotSent": "Could not send the request to stop following. The connection is closed.",
-    "turnInterrupted": "The connection dropped mid-answer. Check this chat for the run's status and any saved reply.",
-    "turnRecentSteps": "Recent steps · results unavailable",
-    "turnChecked": "Checked the saved conversation.",
-    "turnCheckFailed": "Could not check the conversation. Try again.",
-    "turnInterruptedRecheck": "Check for it",
-    "turnStillArriving": "An earlier answer may arrive below the question you just asked.",
-    "turnLeftRunning": "The agent was still answering when you left. It finishes the turn and saves it here.",
     "thankYouFeedback": "Thanks for your feedback!",
     "thinking": "Thinking...",
     "thoughtAboutIt": "Thought about it",
@@ -2835,9 +2835,6 @@
       "seek": "Playback position"
     },
     "imageNotLoaded": "Image (not loaded)",
-    "whileWorking": {
-      "steersWaiting": "Sent into the task - it reads it at its next step"
-    },
     "restricted": "Restricted",
     "anyoneWithLink": "Anyone with the link can view",
     "days": {
@@ -9089,7 +9086,6 @@
       "deletePermanently": "Delete permanently",
       "draftAsStandsWhat": "The draft as it stands: what reaches this agent, and what it reaches for. A dashed box is something nothing is attached to.",
       "duplicate": "Duplicate",
-      "eachPublishFreezesSpec": "Each publish freezes a spec. Runs record the version, so what an agent did last Tuesday stays answerable after a dozen edits. Restoring publishes a new version copied from the old one - the timeline shows that a rollback happened rather than pretending the bad version never existed.",
       "environments": "Environments",
       "filterByStatus": "Status",
       "filterByCategory": "Category",
@@ -13144,8 +13140,6 @@
     "fireCount": "{count, plural, =0 {no runs} =1 {1 run} other {# runs}}",
     "fireStarting": "Starting…",
     "fireNotStarted": "This request finished without a run available in history.",
-    "fireSummary": "{status} · ${cost}",
-    "openRun": "Open run",
     "fireStatus": {
       "completed": "succeeded",
       "failed": "failed",
@@ -33893,5 +33887,29 @@
       "other": "Another kind of server",
       "private": "Questions and files do not leave your network for this model."
     }
+  },
+  "specChanges": {
+    "nothing": "Nothing changed.",
+    "instructions": "Changed the instructions",
+    "model": "Changed the model",
+    "modelTo": "Moved to {name}",
+    "limitTo": "Set the monthly limit to {amount}",
+    "limitRemoved": "Removed the monthly limit",
+    "capability": {
+      "added": "Can now use {name}",
+      "removed": "No longer uses {name}",
+      "asks": "Asks before it uses {name}",
+      "acts": "No longer asks before it uses {name}",
+      "settings": "Changed how it uses {name}"
+    },
+    "linked": {
+      "collection_ids": "Changed its knowledge bases",
+      "skill_ids": "Changed its skills",
+      "context_ids": "Changed its context files",
+      "table_bindings": "Changed its tables",
+      "mcp_servers": "Changed its MCP servers",
+      "subagents": "Changed the agents it can ask"
+    },
+    "other": "{count, plural, one {Changed # more setting} other {Changed # more settings}}"
   }
 }

@@ -151,7 +151,7 @@ function Report({ report, fileSource }: { report: CodingReport; fileSource?: Tur
             "rounded-full px-2 py-0.5 font-medium",
             report.outcome === "completed"
               ? "bg-emerald-500/10 text-emerald-700 dark:text-emerald-400"
-              : "bg-destructive/10 text-destructive",
+              : "bg-destructive-ink/10 text-destructive-ink",
           )}
         >
           {t("outcome", { outcome: report.outcome })}
@@ -206,7 +206,7 @@ function Report({ report, fileSource }: { report: CodingReport; fileSource?: Tur
                   <Icon
                     className={cn(
                       "mt-0.5 size-3.5 shrink-0",
-                      step.failed ? "text-destructive" : "text-muted-foreground",
+                      step.failed ? "text-destructive-ink" : "text-muted-foreground",
                     )}
                     aria-label={t("stepKind", { kind: step.failed ? "failed" : step.kind })}
                   />

@@ -262,7 +262,7 @@ export function SkillStart({
           </p>
         )}
         {refusal !== null && (
-          <p role="alert" className="text-destructive text-sm">
+          <p role="alert" className="text-destructive-ink text-sm">
             {refusal}
           </p>
         )}

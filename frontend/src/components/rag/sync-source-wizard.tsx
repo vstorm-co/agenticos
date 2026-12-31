@@ -363,7 +363,7 @@ export function SyncSourceWizard({
           {orgIntegrationsFailed && !editing && step === "source" && (
             // Unsaid, a failed org-integrations request is indistinguishable from
             // an organization that has none: the "Use existing" toggle never appears.
-            <p className="text-destructive mt-2 text-xs">{t("orgIntegrationsLoadFailed")}</p>
+            <p className="text-destructive-ink mt-2 text-xs">{t("orgIntegrationsLoadFailed")}</p>
           )}
 
           {/* Step indicator - only for new mode */}

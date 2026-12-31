@@ -613,7 +613,6 @@
     "noKey2": "geen sleutel",
     "noMembersChooseFrom": "Geen leden om uit te kiezen - deze organisatie bestaat alleen uit jou.",
     "noModelAskAdmin": "Modellen worden in de Builder toegevoegd door een lid dat koppelingen beheert. Zodra er een bestaat, kan die hier worden gekozen.",
-    "noNote": "Geen notitie",
     "noProviderKeyAddOneHere": "Nog geen {provider}-sleutel in de vault. Voeg er hier een toe en die wordt opgeslagen voor elke agent in deze organisatie.",
     "proxyKeyOptional": "Alleen als je {provider} een sleutel controleert: voeg hem hier toe en hij wordt bewaard voor elke agent in deze organisatie.",
     "noProviderKeyAskSomebody": "Nog geen {provider}-sleutel in de vault, en er een opslaan vereist een recht dat je niet hebt. Iemand die de vault van deze organisatie mag beheren, moet hem toevoegen voordat dit model kan draaien.",
@@ -686,7 +685,6 @@
     "promote": "Promoveren",
     "promoteSpecialist": "Promoveren tot conceptagent",
     "promoteSpecialistDetail": "Maakt een conceptagent van deze specialist. Die wordt niet gepubliceerd, niet als gedelegeerde vastgezet, en deze specialist blijft waar hij is.",
-    "promoteVersionTo": "v{version} promoveren naar…",
     "promoted": "Gepromoveerd",
     "provider": "Provider",
     "providerPublishesNoList": "Deze provider publiceert hier geen lijst. Typ de model-id zoals de provider hem noemt.",
@@ -1496,7 +1494,16 @@
     "startChat": "Start een chat",
     "chatWith": "Start een chat met {name}",
     "chatShort": "Chat",
-    "versionLive": "Versie {version} is live"
+    "versionLive": "Versie {version} is live",
+    "firstVersion": "Eerste versie",
+    "firstVersionHint": "Er is geen eerdere versie om mee te vergelijken.",
+    "andMore": "{count, plural, one {en nog # wijziging} other {en nog # wijzigingen}}",
+    "agentVersion": "Versie {version}",
+    "unpublishedChanges": "{count, plural, one {# wijziging nog niet gepubliceerd} other {# wijzigingen nog niet gepubliceerd}}",
+    "seeChanges": "Wijzigingen bekijken",
+    "compareVersions": "Versies vergelijken",
+    "promoteEnvironment": "{name} van v{from} naar v{to} verplaatsen",
+    "changesUnread": "Wat hier is gewijzigd, kon niet worden gelezen."
   },
   "auth": {
     "mfa": {
@@ -2206,7 +2213,7 @@
       "statusCancelled": "Geannuleerd",
       "statusBlocked": "Geblokkeerd"
     },
-    "queuedSendsAfterCurrent": "Wacht op het antwoord",
+    "queuedSendsAfterCurrent": "Gaat na dit antwoord",
     "rating": {
       "unknownError": "Onbekende fout"
     },
@@ -2342,19 +2349,12 @@
       "madeVideo": "Video gemaakt",
       "madeSpeech": "Opname gemaakt",
       "starting": "Uitzoeken wat je nodig hebt",
-      "workingOutAnswer": "Het antwoord uitwerken",
+      "thinking": "Denkt na",
       "goal": "{goal, select, look {Informatie opgezocht} make {Resultaat gemaakt} compute {Uitgerekend} ask {Andere agent gevraagd} other {Acties uitgevoerd}}"
     },
     "stopNotSent": "Het stopverzoek kon niet worden verzonden. De verbinding is gesloten.",
     "stopUnconfirmed": "Het stopverzoek is onbevestigd. Controleer de status van de run in de chat.",
     "stopFollowingNotSent": "Het verzoek om te stoppen met volgen kon niet worden verzonden. De verbinding is gesloten.",
-    "turnInterrupted": "De verbinding viel weg tijdens het antwoord. Bekijk in deze chat de status van de run en eventuele opgeslagen antwoorden.",
-    "turnRecentSteps": "Recente stappen · resultaten niet beschikbaar",
-    "turnChecked": "Opgeslagen gesprek gecontroleerd.",
-    "turnCheckFailed": "Het gesprek kon niet worden gecontroleerd. Probeer het opnieuw.",
-    "turnInterruptedRecheck": "Controleren",
-    "turnStillArriving": "Een eerder antwoord kan verschijnen onder de vraag die je zojuist stelde.",
-    "turnLeftRunning": "De agent was nog aan het antwoorden toen je wegging. Hij maakt de beurt af en slaat die hier op.",
     "thankYouFeedback": "Bedankt voor je feedback!",
     "thinking": "Nadenken...",
     "thoughtAboutIt": "Erover nagedacht",
@@ -2835,9 +2835,6 @@
       "seek": "Afspeelpositie"
     },
     "imageNotLoaded": "Afbeelding (niet geladen)",
-    "whileWorking": {
-      "steersWaiting": "In de taak gestuurd - hij leest het bij de volgende stap"
-    },
     "restricted": "Beperkt",
     "anyoneWithLink": "Iedereen met de link kan het bekijken",
     "days": {
@@ -8973,7 +8970,6 @@
       "deletePermanently": "Definitief verwijderen",
       "draftAsStandsWhat": "Het concept zoals het nu is: wat deze agent bereikt, en waar hij naar grijpt. Een gestippeld vak is iets waaraan niets is gekoppeld.",
       "duplicate": "Dupliceren",
-      "eachPublishFreezesSpec": "Elke publicatie bevriest een spec. Runs leggen de versie vast, dus wat een agent vorige dinsdag deed, blijft na een dozijn bewerkingen te verklaren. Herstellen publiceert een nieuwe versie die van de oude is gekopieerd - de tijdlijn toont dat er werd teruggedraaid in plaats van te doen alsof de slechte versie nooit bestond.",
       "environments": "Omgevingen",
       "filterByStatus": "Status",
       "filterByCategory": "Categorie",
@@ -13027,8 +13023,6 @@
     "fireCount": "{count, plural, =0 {geen runs} =1 {1 run} other {# runs}}",
     "fireStarting": "Starten…",
     "fireNotStarted": "Dit verzoek eindigde zonder run in de geschiedenis.",
-    "fireSummary": "{status} · ${cost}",
-    "openRun": "Run openen",
     "fireStatus": {
       "completed": "geslaagd",
       "failed": "mislukt",
@@ -33777,5 +33771,29 @@
       "other": "Ander soort server",
       "private": "Vragen en bestanden voor dit model verlaten je netwerk niet."
     }
+  },
+  "specChanges": {
+    "nothing": "Er is niets gewijzigd.",
+    "instructions": "Instructies gewijzigd",
+    "model": "Model gewijzigd",
+    "modelTo": "Overgestapt op {name}",
+    "limitTo": "Maandlimiet ingesteld op {amount}",
+    "limitRemoved": "Maandlimiet verwijderd",
+    "capability": {
+      "added": "Kan nu {name} gebruiken",
+      "removed": "Gebruikt {name} niet meer",
+      "asks": "Vraagt voordat {name} wordt gebruikt",
+      "acts": "Vraagt niet meer voordat {name} wordt gebruikt",
+      "settings": "Gebruik van {name} gewijzigd"
+    },
+    "linked": {
+      "collection_ids": "Kennisbanken gewijzigd",
+      "skill_ids": "Skills gewijzigd",
+      "context_ids": "Contextbestanden gewijzigd",
+      "table_bindings": "Tabellen gewijzigd",
+      "mcp_servers": "MCP-servers gewijzigd",
+      "subagents": "Te raadplegen agents gewijzigd"
+    },
+    "other": "{count, plural, one {Nog # instelling gewijzigd} other {Nog # instellingen gewijzigd}}"
   }
 }

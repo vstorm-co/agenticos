@@ -1,5 +1,5 @@
 ---
-source_sha: "7ebbc12f06b1"
+source_sha: "5df36855eceb"
 ---
 
 **Refresh models** en el catálogo del proveedor vuelve a obtener la lista y conserva la búsqueda y la selección. Junto a los modelos guardados de la organización, vuelve a cargar los perfiles guardados. Actualizar no guarda un modelo ni inicia un agente. Endpoint, clave de Vault, tipo de API y región aparecen según las capacidades del proveedor; las suscripciones personales utilizan los ajustes de su cuenta conectada.
@@ -18,7 +18,7 @@ Las nuevas propuestas generadas de Inbox incluyen una solicitud de acción lista
 
 Los operadores pueden consultar un plan con `agenticos cmd refresh-inbox --organization-id UUID` y añadir `--queue` para encolarlo. Se mantienen el modelo configurado y los presupuestos existentes. Solo se sustituyen propuestas generadas abiertas tras una lectura válida; un error o rechazo las conserva. No se modifican decisiones aceptadas o descartadas, hallazgos, casos vinculados ni aprobaciones. Una decisión tomada durante la generación cancela la sustitución para esa persona.
 
-Los temas predeterminados distinguen el fondo, la barra lateral, las tarjetas y los paneles flotantes. El azul identifica enlaces y foco del teclado; los interruptores activados son verdes. Las etiquetas de navegación usan peso normal y la activa un peso medio. Los resúmenes del Builder muestran modelo, variables, estado de voz y primeros mensajes antes de abrir sus editores. El acceso y la recuperación de cuenta comparten un estilo de título conciso y un panel de marca estático.
+Los temas predeterminados distinguen el fondo, la barra lateral, las tarjetas y los paneles flotantes. El azul identifica enlaces y foco del teclado; los interruptores activados se llenan con el color del texto. Las etiquetas de navegación usan peso normal y la activa un peso medio. Los resúmenes del Builder muestran modelo, variables, estado de voz y primeros mensajes antes de abrir sus editores. El acceso y la recuperación de cuenta comparten un estilo de título conciso y un panel de marca estático.
 
 Los agregados de uso y gasto del dashboard reutilizan la misma respuesta en memoria para el mismo periodo durante un máximo de 30 minutos. No son contadores en directo: los eventos de ejecución no actualizan estos agregados después de cada ejecución. Una recarga completa del navegador parte de una caché vacía y consulta de nuevo la API.
 
@@ -110,7 +110,7 @@ En una pantalla ancha, las tarjetas empiezan con una imagen de lo que contienen:
 
 Un indicador ámbar pequeño señala lo que requiere atención y permite consultar el motivo al pasar el cursor, enfocar con el teclado o tocar. Las tarjetas de workflow se centran en nombre, descripción, acceso, publicación y acciones existentes; los disparadores, nodos, etiquetas y estadísticas siguen en el editor, los filtros o el historial. Las etiquetas se introducen en un solo campo, conservando el teclado y la prevención de duplicados.
 
-Los catálogos usan espaciado discreto, metadatos neutros y acciones coherentes. Proyectos, bases de conocimiento y datasets conservan acceso, tamaño y vínculos relevantes sin fechas en las tarjetas. Las tarjetas de servidores MCP muestran su estado con un anillo alrededor del icono en lugar de una insignia: verde en uso, ámbar si es un borrador o necesita atención, discontinuo si está archivado o desactivado. Al señalar una tarjeta, el estado aparece en una palabra bajo la imagen, y los lectores de pantalla leen la misma palabra. El borde de las tarjetas se oscurece al señalarlas y se hunden al hacer clic.
+Los catálogos usan espaciado discreto, metadatos neutros y acciones coherentes. Proyectos, bases de conocimiento y datasets conservan acceso, tamaño y vínculos relevantes sin fechas en las tarjetas. Las tarjetas de servidores MCP muestran su estado con un anillo alrededor del icono en lugar de una insignia: gris en uso, ámbar si es un borrador o necesita atención, discontinuo si está archivado o desactivado. Al señalar una tarjeta, el estado aparece en una palabra bajo la imagen, y los lectores de pantalla leen la misma palabra. El borde de las tarjetas se oscurece al señalarlas y se hunden al hacer clic.
 
 Las tablas se abren en su propia página de inicio en lugar de una galería: una lista con un filtro según de quién son, plantillas, tablas fijadas con vista previa en vivo y una lista de cambios recientes; consulta [la página de inicio de Tablas](virtual-tables.md#tables-home).
 
@@ -445,7 +445,7 @@ La sección **Agents** de la barra lateral del chat muestra los agents que traba
 
 Muestra cada agente que trabaja, espera, se detuvo o tiene una respuesta lista, cada agente fijado y, si no, los tres primeros; el resto espera tras **N more agents**. La sección aparece mientras **Group chats by project** está activado; una lista simple de chats la omite. En **Filter and sort → Layout** puedes moverla debajo de los chats, ocultarla o mostrarla sobre una lista simple. Esa pestaña también oculta **Shared with you** y desactiva los encabezados por día. Su encabezado la pliega como los grupos de chats debajo, y la elección se recuerda junto con ellos.
 
-Un anillo alrededor de cada cara muestra el estado: un arco del color del agent gira mientras piensa o usa una herramienta, un anillo ámbar respira mientras espera tu aprobación o tu respuesta, un anillo rojo se queda cuando se detuvo, y una marca verde se sienta en su esquina mientras una respuesta terminada siga sin abrir. Un agent inactivo no tiene nada alrededor de la cara, y un borrador sin publicar aparece en gris. Con movimiento reducido el arco es un anillo quieto. La sección vuelve a preguntar en cuanto un turno del chat empieza o termina, así que el anillo sigue tus propios chats al momento.
+Un anillo alrededor de cada cara muestra el estado: un arco del color del agent gira mientras piensa o usa una herramienta, un anillo ámbar respira mientras espera tu aprobación o tu respuesta, un anillo oscuro se queda cuando se detuvo, y una marca se sienta en su esquina mientras una respuesta terminada siga sin abrir. Un agent inactivo no tiene nada alrededor de la cara, y un borrador sin publicar aparece en gris. Con movimiento reducido el arco es un anillo quieto. La sección vuelve a preguntar en cuanto un turno del chat empieza o termina, así que el anillo sigue tus propios chats al momento.
 
 Mientras trabaja, una luz pasa sobre la línea bajo su nombre. Plegada a su barra, la lista de chats conserva estas caras con sus anillos sobre los chats: al señalar una, aparecen el nombre del agent y lo que hace, y un clic abre lo mismo que su fila. La línea bajo el nombre dice qué te pide la ejecución o qué salió de ella:
 
@@ -577,8 +577,8 @@ en la que estás ahora, más lo dirigido al deployment entero, hasta llegar a lo
 que ya ha caducado.
 
 Cada fila empieza por aquello de lo que trata: la cara del agente, con una
-insignia de cómo fue su run, o un icono del tipo de evento — verde para un run
-terminado o un servidor MCP que vuelve a funcionar, rojo para un fallo o un
+insignia de cómo fue su run, o un icono del tipo de evento. Las marcas son neutras: gris para un run
+terminado o un servidor MCP que vuelve a funcionar, oscuro para un fallo o un
 budget agotado, ámbar para una aprobación o un aviso de budget.
 
 Cambia de organización y la campana es la de esa: una
@@ -997,7 +997,8 @@ sigue en marcha tras una hora sin nadie mirando se detiene, y se te avisa de eso
 que espera una aprobación o tu respuesta a una pregunta te avisa por esa vía.
 Si vuelves mientras aún responde - a la conversación, desde otra pestaña, tras
 recargar -, el chat retoma la respuesta donde está, con todo lo que el agente ha
-hecho hasta entonces, y la sigue dibujando a medida que llega.
+hecho hasta entonces, y la sigue dibujando a medida que llega. Una
+conexión cortada vuelve sola y la respuesta se pone al día.
 
 **Stop generating** cancela un turno que iniciaste, incluso después de recargar
 el chat. El cuadro de texto muestra que la solicitud está pendiente hasta que el
@@ -1453,7 +1454,7 @@ La concentración dura como máximo 24 horas y la ausencia, 30 días. Mientras d
 
 Esta opción está desactivada de forma predeterminada. Activa **Mostrar reuniones de mi calendario** en **Estado** para todas tus organizaciones. Solo los miembros de la organización en la que conectaste cada calendario pueden ver cuándo estás en una reunión según ese calendario.
 
-Un punto rojo significa **En una reunión**: el calendario de Google o Microsoft que conectaste como cuenta propia en **Integraciones** ([Integraciones](integrations.md)) dice que estás ocupado, y los demás ven hasta cuándo. Nunca ven el título de la reunión, el lugar ni quién está invitado. La consola consulta ese calendario cada cinco minutos aproximadamente, así que una reunión aparece como mucho cinco minutos después de empezar. Un estado que fijas tú tiene prioridad sobre una reunión, y una reunión sobre Disponible.
+Un punto ámbar significa **En una reunión**: el calendario de Google o Microsoft que conectaste como cuenta propia en **Integraciones** ([Integraciones](integrations.md)) dice que estás ocupado, y los demás ven hasta cuándo. Nunca ven el título de la reunión, el lugar ni quién está invitado. La consola consulta ese calendario cada cinco minutos aproximadamente, así que una reunión aparece como mucho cinco minutos después de empezar. Un estado que fijas tú tiene prioridad sobre una reunión, y una reunión sobre Disponible.
 
 Haz clic en la cara de una persona para abrir su ficha: su nombre, si se le puede contactar, su rol en la organización, su puesto, la hora donde está y hasta cinco proyectos en los que trabajáis los dos, con cuántos más hay. Un proyecto aparece solo si tú mismo puedes abrirlo.
 
@@ -1661,8 +1662,8 @@ marca varias para ampliarlo. Las categories y los tags de un agent los mantienes
 de detalle, junto a los controles del avatar, y el cambio surte efecto al
 momento, sin publicar una nueva versión.
 
-La pestaña **History** de un agente reúne sus versiones publicadas y sus entornos
-con nombre y, para quien puede leer sus runs, su **Improvement history**: cada
+La pestaña **History** de un agente reúne sus versiones publicadas, con lo que cambió cada una
+en palabras sencillas, y sus entornos con nombre y, para quien puede leer sus runs, su **Improvement history**: cada
 sesión de Improve, qué midió, qué se decidió y cuánto costó. Una sesión terminada
 abre su asistente solo para leer, con lo decidido en su último paso; consulte el
 [historial de mejoras](authoring.md#improvement-history).
@@ -1771,7 +1772,7 @@ que un problema real se lea como algo tranquilo.
 - Una página que muestra "todavía nada" puede ser **una petición fallida**, no un
   recurso vacío.
 
-Los administradores del despliegue ven la versión de compilación de la consola al pie del menú de la cuenta. El pie de la barra lateral solo la muestra cuando hay una actualización, y en la barra contraída esa actualización aparece como una flecha verde. Procede de la versión del paquete frontend incluida en la compilación y no requiere solicitudes de red. El texto emergente la identifica como versión de la consola; un proceso API actualizado por separado puede ejecutar otra versión.
+Los administradores del despliegue ven la versión de compilación de la consola al pie del menú de la cuenta. El pie de la barra lateral solo la muestra cuando hay una actualización, y en la barra contraída esa actualización aparece como una flecha. Procede de la versión del paquete frontend incluida en la compilación y no requiere solicitudes de red. El texto emergente la identifica como versión de la consola; un proceso API actualizado por separado puede ejecutar otra versión.
 
 Una versión estable más reciente de AgenticOS aparece como **Version … is available** en el menú de tu avatar, sobre la versión que usas, y abre el lanzamiento oficial. La comprobación en segundo plano se ejecuta al abrir la consola, cada 30 minutos durante el uso y, si los datos están obsoletos, al recuperar el foco o la conexión. El servidor comparte los resultados públicos durante cinco minutos y no envía a GitHub datos de la cuenta, organización o despliegue. Los fallos de red mantienen visible la versión en uso sin afirmar que sea la última. El aviso no recarga la página ni instala actualizaciones automáticamente.
 
@@ -2011,7 +2012,7 @@ Los delegados conservan sus propias vistas de actividad del navegador y escritor
 
 ## Controles en chats estrechos y teléfonos { #narrow-chat-controls }
 
-En el chat principal, el chip del agente elige el agente. El botón **Model** junto al escudo nombra el modelo y abre la biblioteca de modelos; en un chat estrecho muestra solo el logotipo del modelo. Un anillo alrededor de Enviar se llena con el uso del contexto de la conversación y se vuelve ámbar o rojo cerca de un límite.
+En el chat principal, el chip del agente elige el agente. El botón **Model** junto al escudo nombra el modelo y abre la biblioteca de modelos; en un chat estrecho muestra solo el logotipo del modelo. Un anillo alrededor de Enviar se llena con el uso del contexto de la conversación y se vuelve ámbar cerca de un límite y oscuro al alcanzarlo.
 
 **Chat controls** (⋯) empieza por las acciones de la conversación abierta (compartir, renombrar, favorita, archivar, eliminar) y sigue con herramientas locales, notificaciones y una fila **Usage** plegada que muestra la parte del contexto usada y el coste de la conversación, y al desplegarla todas las lecturas. En teléfonos flota sobre la conversación junto a Files, así que ninguna de estas acciones necesita la lista de conversaciones. El editor conserva adjuntos, agente, modo de aprobación y Enviar en una fila. En teléfonos, la biblioteca coloca el selector de proveedor encima de la lista de modelos para dejar toda la anchura a sus nombres.
 

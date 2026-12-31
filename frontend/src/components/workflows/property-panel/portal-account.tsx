@@ -87,7 +87,7 @@ export function PortalAccount({ account }: { account: TriggerAccount }) {
         <p className="flex items-center gap-2 text-sm font-medium">
           {item.portal.name}
           {ready && !readOnly && (
-            <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600" aria-hidden="true" />
+            <CheckCircle2 className="text-success h-3.5 w-3.5" aria-hidden="true" />
           )}
         </p>
         <p className="text-muted-foreground text-xs">

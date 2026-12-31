@@ -112,7 +112,7 @@ function AgentRunCard({
           )}
         </div>
       </div>
-      {run.error_message && <p className="text-destructive text-xs">{run.error_message}</p>}
+      {run.error_message && <p className="text-destructive-ink text-xs">{run.error_message}</p>}
       {asking && run.agent_run_id && (
         <QuestionPrompt
           // A new round of questions on the same run is a new form, not the last one's answers.

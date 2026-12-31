@@ -94,7 +94,7 @@ export function ConflictBanner({ workflowId }: { workflowId: string }) {
         <div>
           <p className="text-foreground text-sm font-medium">{t("conflictTitle")}</p>
           <p className="text-muted-foreground text-sm">{t("conflictBody")}</p>
-          {error !== null && <p className="text-destructive mt-1 text-sm">{error}</p>}
+          {error !== null && <p className="text-destructive-ink mt-1 text-sm">{error}</p>}
         </div>
       </div>
       <div className="flex shrink-0 gap-2">

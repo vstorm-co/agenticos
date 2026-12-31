@@ -242,7 +242,7 @@ export function WatchRow({
           </span>
         </div>
         {unsuccessful && (
-          <p className="text-destructive text-xs" role="status">
+          <p className="text-destructive-ink text-xs" role="status">
             {t(`attempt.${watch.last_attempt_status}`)}
             {watch.last_attempt_at && (
               <span className="text-muted-foreground">

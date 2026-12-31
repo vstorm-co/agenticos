@@ -274,7 +274,7 @@ export function ShareDialog({
                 members request that failed would otherwise leave it empty and
                 disabled with no explanation and nothing to press. */}
         {membersError !== null && (
-          <p className="text-destructive flex flex-wrap items-center gap-2 text-xs">
+          <p className="text-destructive-ink flex flex-wrap items-center gap-2 text-xs">
             {t("membersCouldNotBeRead")}
             <Button variant="ghost" size="sm" onClick={() => fetchMembers()}>
               {tc("retry")}
@@ -284,7 +284,7 @@ export function ShareDialog({
       </div>
 
       {error != null && (
-        <div role="alert" className="text-destructive space-y-1 text-sm">
+        <div role="alert" className="text-destructive-ink space-y-1 text-sm">
           <p>{error}</p>
           <Button variant="ghost" size="sm" onClick={() => void fetchShares(conversationId)}>
             {tc("retry")}
@@ -331,7 +331,7 @@ export function ShareDialog({
                   size="icon"
                   onClick={() => handleRevoke(share)}
                   disabled={changingId !== null || revokingId !== null}
-                  className="text-muted-foreground hover:text-destructive touch-hit size-10 shrink-0"
+                  className="text-muted-foreground hover:text-foreground touch-hit size-10 shrink-0"
                   aria-label={t("revokeAccess")}
                 >
                   {revokingId === share.id ? <Spinner /> : <X />}

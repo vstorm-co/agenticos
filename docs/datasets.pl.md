@@ -1,5 +1,5 @@
 ---
-source_sha: "eb2b267a2b92"
+source_sha: "db0e23a706e8"
 title: "Datasety"
 description: "Datasety trzymają pytania, na których testujesz agenta: wersjonowane przypadki pisane ręcznie, importowane z CSV lub JSONL albo wzięte z ocenionej odpowiedzi."
 ---
@@ -21,7 +21,7 @@ zawiodła.
 
 Dataset otwiera się na przypadkach, pod jednym nagłówkiem, który mówi, na ile pytań agent ostatnio dobrze odpowiedział. To, co wymaga Twojej uwagi, jest pierwsze: odpowiedzi czekające na ocenę stoją nad listą datasetów z przyciskiem **Zacznij**.
 
-**Testy agentów**, **Przegląd odpowiedzi**, **Pokrycie kluczy**, **Ustawienia** i wcześniejsze wersje są w menu **⋯** datasetu, razem z importem i dodaniem z Aktywności; **Wróć do przypadków** cofa. Gdy run odpowiada, strona pokazuje kwadrat na każde pytanie, który po ocenie robi się zielony lub czerwony, a pod przypadkami każda testowana wersja to schodek.
+**Testy agentów**, **Przegląd odpowiedzi**, **Pokrycie kluczy**, **Ustawienia** i wcześniejsze wersje są w menu **⋯** datasetu, razem z importem i dodaniem z Aktywności; **Wróć do przypadków** cofa. Gdy run odpowiada, strona pokazuje kwadrat na każde pytanie, który wypełnia się po ocenie, a ciemny oznacza porażkę, a pod przypadkami każda testowana wersja to schodek.
 
 Przypadek otwiera się w panelu bocznym, a Edytuj otwiera formularz. Tabela pokazuje pochodzenie i tagi przypadków tylko wtedy, gdy przypadki się nimi różnią. Najpierw są pytanie i odpowiedzi; narzędzia, reguły oraz etykiety mają rozwijane sekcje.
 

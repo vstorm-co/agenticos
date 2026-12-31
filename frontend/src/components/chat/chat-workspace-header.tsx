@@ -25,16 +25,11 @@ export function ChatWorkspaceHeader({
 }) {
   const t = useTranslations("chat");
   const workspace = useRequiredChatWorkspace();
-  const home = () => {
-    workspace.openPanel("files");
-    // The button pressed goes with its panel.
-    requestAnimationFrame(() => document.getElementById(`${workspace.id}-panel-files`)?.focus());
-  };
   return (
     <ChatPanelHeader
       title={title}
       subtitle={subtitle}
-      onBack={panel === "files" ? undefined : home}
+      onBack={panel === "files" ? undefined : workspace.openHome}
       actions={
         <>
           {actions}

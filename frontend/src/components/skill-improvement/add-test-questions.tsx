@@ -27,7 +27,8 @@ export function AddTestQuestions({
   const { can } = usePermissions();
   const { testSet, isLoading, error, create } = useSkillTestSet(skillId);
   if (isLoading) return null;
-  if (error) return <p className="text-destructive text-sm">{getErrorMessage(error, tErrors)}</p>;
+  if (error)
+    return <p className="text-destructive-ink text-sm">{getErrorMessage(error, tErrors)}</p>;
   if (testSet) {
     return (
       <p className="text-sm">
@@ -55,7 +56,7 @@ export function AddTestQuestions({
       </Button>
       <p className="text-muted-foreground text-xs">{t("addHint")}</p>
       {refused !== null && (
-        <p role="alert" className="text-destructive text-sm">
+        <p role="alert" className="text-destructive-ink text-sm">
           {refused}
         </p>
       )}

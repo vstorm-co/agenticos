@@ -723,7 +723,7 @@ describe("the ordered timeline", () => {
   it("says what the reasoning is about while it runs, and leaves no line once it answered", () => {
     const parts: ChatMessage["parts"] = [{ id: "p-1", type: "thinking", content: "Checking." }];
     const { container, unmount } = item({ parts, isStreaming: true, content: "" });
-    const toggle = screen.getByRole("button", { name: /Working out the answer/ });
+    const toggle = screen.getByRole("button", { name: /^Thinking/ });
     expect(toggle).toHaveAttribute("aria-expanded", "false");
     expect(screen.queryByText("Checking.")).toBeNull();
     fireEvent.click(toggle);
@@ -778,7 +778,7 @@ describe("the ordered timeline", () => {
     expect(container.querySelector("details")).toBeNull();
     expect(await screen.findByText("Thirty")).toBeVisible();
     expect(screen.queryByText("Checking.")).toBeNull();
-    expect(screen.queryByRole("button", { name: /Working out the answer|Thought/ })).toBeNull();
+    expect(screen.queryByRole("button", { name: /Thinking|Thought/ })).toBeNull();
     reduced.mockRestore();
   });
 

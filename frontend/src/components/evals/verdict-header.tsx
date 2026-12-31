@@ -96,7 +96,7 @@ export function VerdictHeader({
   const undecided = candidate ? undecidedOf(candidate) : 0;
   const setupFailed = !live && candidate?.failed_alike != null;
   return (
-    <Card data-tour="eval-verdict" className={cn(setupFailed && "border-destructive/25")}>
+    <Card data-tour="eval-verdict" className={cn(setupFailed && "border-destructive-ink/25")}>
       <CardContent className="space-y-3 p-(--card-pad)">
         {!live && candidate && comparison && !setupFailed && (
           <ResultOverview comparison={comparison} candidate={candidate} />

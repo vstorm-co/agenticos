@@ -113,14 +113,14 @@ describe("copying to the clipboard", () => {
   });
 });
 
-describe("the queue above the composer", () => {
+describe("the queue under the running answer", () => {
   const queued = [
     { id: "q-1", content: "First question" },
     { id: "q-2", content: "Second question", files: [{ id: "f-1" }, { id: "f-2" }] },
   ] as Parameters<typeof PendingMessages>[0]["messages"];
 
   it("renders nothing at all when nothing is queued", () => {
-    // An empty bordered box above the composer reads as a broken layout.
+    // An empty strip under the answer reads as a broken layout.
     const { container } = render(<PendingMessages messages={[]} onCancel={vi.fn()} />);
 
     expect(container).toBeEmptyDOMElement();
@@ -292,24 +292,17 @@ describe("the queue above the composer", () => {
     fireEvent.dragEnd(second!);
   });
 
-  it("folds to one line, and opens again", async () => {
-    render(<PendingMessages messages={queued} onCancel={vi.fn()} />);
-    await userEvent.click(screen.getByRole("button", { name: /2 messages queued/ }));
-
-    expect(screen.queryByRole("listitem")).toBeNull();
-  });
-
   it("says when the queue will drain", () => {
     render(<PendingMessages messages={queued} onCancel={vi.fn()} />);
 
-    expect(screen.getByText("Waiting for the answer")).toBeInTheDocument();
+    expect(screen.getByText("Goes after this answer")).toBeInTheDocument();
   });
 
   it("says it waits for the network when there is none", () => {
     render(<PendingMessages messages={queued} onCancel={vi.fn()} waitingForNetwork />);
 
     expect(screen.getByText("Waiting for the network")).toBeInTheDocument();
-    expect(screen.queryByText("Waiting for the answer")).toBeNull();
+    expect(screen.queryByText("Goes after this answer")).toBeNull();
   });
 
   it("marks a message the server refused, says why, and sends it again on request", async () => {

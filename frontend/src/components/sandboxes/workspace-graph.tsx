@@ -218,9 +218,7 @@ export function WorkspaceGraph({
               {query.isFetching ? t("loading") : t("automatic")}
             </p>
             {query.error ? (
-              <p role="alert" className="text-destructive">
-                {t("failed")}
-              </p>
+              <p role="alert">{t("failed")}</p>
             ) : snapshot && graph.pages.length === 0 ? (
               <p>{t("empty")}</p>
             ) : null}

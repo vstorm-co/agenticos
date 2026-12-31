@@ -1,5 +1,5 @@
 ---
-source_sha: "7ebbc12f06b1"
+source_sha: "5df36855eceb"
 ---
 
 Selektor modeli utrzymuje nagłówek, karty dostawcy i wyszukiwarkę na miejscu, a listy modeli i dostawców przewijają się niezależnie. Zmiana karty dashboardu zachowuje krótkie przejście; wejście na dashboard ani przywrócenie historii przeglądarki nie animuje całego panelu. Karuzela avatarów pozostaje dostępna także obok wgranego zdjęcia, z wyjaśnieniem, że wybór koloru dotyczy avatara pokazywanego, gdy zdjęcie jest niedostępne.
@@ -18,7 +18,7 @@ Nowe generowane propozycje Inbox zawierają gotową prośbę o konkretne działa
 
 Operator może sprawdzić plan odświeżenia przez `agenticos cmd refresh-inbox --organization-id UUID`, a następnie dodać `--queue`, aby je zakolejkować. Nadal obowiązują skonfigurowany model i dotychczasowe budżety. Tylko otwarte, generowane propozycje są zastępowane po poprawnym odczycie; błąd lub odmowa pozostawia je bez zmian. Zaakceptowane i odrzucone decyzje, findings, powiązane sprawy oraz approval pozostają nietknięte. Decyzja podjęta podczas generowania anuluje zastąpienie propozycji danej osoby.
 
-Domyślne motywy rozróżniają tło strony, sidebar, karty i panele pływające. Niebieski oznacza linki i fokus klawiatury, a włączone przełączniki są zielone. Nawigacja ma zwykłą grubość tekstu i mocniejszą etykietę aktywnej strony. Podsumowania sekcji Buildera pokazują bieżący model, zmienne, stan głosu i pierwsze wiadomości przed otwarciem edytorów. Logowanie i odzyskiwanie konta korzystają ze wspólnego, krótkiego nagłówka i statycznego panelu marki.
+Domyślne motywy rozróżniają tło strony, sidebar, karty i panele pływające. Niebieski oznacza linki i fokus klawiatury, a włączone przełączniki wypełnia kolor tekstu. Nawigacja ma zwykłą grubość tekstu i mocniejszą etykietę aktywnej strony. Podsumowania sekcji Buildera pokazują bieżący model, zmienne, stan głosu i pierwsze wiadomości przed otwarciem edytorów. Logowanie i odzyskiwanie konta korzystają ze wspólnego, krótkiego nagłówka i statycznego panelu marki.
 
 Agregaty użycia i wydatków dashboardu korzystają z tej samej odpowiedzi w pamięci dla tego samego okresu przez maksymalnie 30 minut. Nie są licznikami na żywo: zdarzenia wykonań nie odświeżają agregatów po każdym wykonaniu. Pełne przeładowanie przeglądarki zaczyna od pustego cache i ponownie pyta API.
 
@@ -107,7 +107,7 @@ Na szerokim ekranie karty zaczynają się obrazkiem tego, co zawierają: twarzą
 
 Potrzeba uwagi ma mały bursztynowy wskaźnik z powodem dostępnym po najechaniu, fokusie klawiatury lub dotknięciu. Karty workflow skupiają się na nazwie, opisie, dostępie, publikacji i dotychczasowych akcjach; triggery, węzły, tagi i statystyki wykonań pozostają w edytorze, filtrach lub historii. Wprowadzanie tagów używa jednego pola, zachowując obsługę klawiatury i duplikatów.
 
-Katalogi zasobów mają spokojne odstępy, neutralne metadane i spójne akcje. Projekty, bazy wiedzy i datasety zachowują dostęp, rozmiar i istotne powiązania bez dat na kartach. Karty serwerów MCP pokazują stan obwódką wokół ikony zamiast plakietki: zieloną, gdy zasób jest w użyciu, bursztynową dla szkicu albo czegoś, co wymaga uwagi, i przerywaną, gdy jest zarchiwizowany lub wyłączony. Wskazanie karty pokazuje stan jednym słowem pod obrazkiem, a czytnik ekranu odczytuje to samo słowo. Po wskazaniu karty ciemnieje jej krawędź, a karta wciska się po kliknięciu.
+Katalogi zasobów mają spokojne odstępy, neutralne metadane i spójne akcje. Projekty, bazy wiedzy i datasety zachowują dostęp, rozmiar i istotne powiązania bez dat na kartach. Karty serwerów MCP pokazują stan obwódką wokół ikony zamiast plakietki: szarą, gdy zasób jest w użyciu, bursztynową dla szkicu albo czegoś, co wymaga uwagi, i przerywaną, gdy jest zarchiwizowany lub wyłączony. Wskazanie karty pokazuje stan jednym słowem pod obrazkiem, a czytnik ekranu odczytuje to samo słowo. Po wskazaniu karty ciemnieje jej krawędź, a karta wciska się po kliknięciu.
 
 Tabele otwierają się na własnej stronie głównej zamiast galerii: jedna lista z filtrem według tego, czyje są, szablony, przypięte tabele z podglądem na żywo i lista ostatnich zmian; zobacz [stronę główną Tabel](virtual-tables.md#tables-home).
 
@@ -429,7 +429,7 @@ Sekcja **Agenci** w pasku bocznym czatu pokazuje agentów, którzy pracują dla 
 
 Pokazuje każdego agenta, który pracuje, czeka, zatrzymał się lub ma gotową odpowiedź, każdego przypiętego, a poza nimi pierwszych trzech; reszta czeka pod **Więcej agentów: N**. Sekcja jest widoczna, gdy włączone jest **Grupuj chaty według projektu**; zwykła lista czatów jej nie pokazuje. Aby przenieść ją pod czaty, ukryć albo pokazać nad zwykłą listą, otwórz **Filtruj i sortuj → Układ**. Ta karta ukrywa też **Udostępnione Tobie** i wyłącza nagłówki dni. Jej nagłówek zwija ją jak grupy czatów pod nią, a wybór jest zapamiętywany razem z nimi.
 
-Pierścień wokół twarzy pokazuje stan: łuk w kolorze agenta obraca się, gdy agent myśli lub używa narzędzia, bursztynowy pierścień oddycha, gdy czeka na twoją akceptację lub odpowiedź, czerwony pierścień zostaje, gdy się zatrzymał, a zielony ptaszek siedzi w rogu, dopóki gotowa odpowiedź jest nieotwarta. Bezczynny agent nie ma nic wokół twarzy, a nieopublikowany szkic jest wyszarzony. Przy ograniczonym ruchu łuk jest nieruchomym pierścieniem. Sekcja pyta ponownie, gdy tura czatu się zaczyna lub kończy, więc pierścień od razu nadąża za twoimi czatami.
+Pierścień wokół twarzy pokazuje stan: łuk w kolorze agenta obraca się, gdy agent myśli lub używa narzędzia, bursztynowy pierścień oddycha, gdy czeka na twoją akceptację lub odpowiedź, ciemny pierścień zostaje, gdy się zatrzymał, a ptaszek siedzi w rogu, dopóki gotowa odpowiedź jest nieotwarta. Bezczynny agent nie ma nic wokół twarzy, a nieopublikowany szkic jest wyszarzony. Przy ograniczonym ruchu łuk jest nieruchomym pierścieniem. Sekcja pyta ponownie, gdy tura czatu się zaczyna lub kończy, więc pierścień od razu nadąża za twoimi czatami.
 
 Gdy agent pracuje, po linii pod jego nazwą przesuwa się światło. Zwinięta do paska lista czatów zachowuje te twarze z pierścieniami nad czatami: najechanie na twarz pokazuje nazwę agenta i to, co robi, a kliknięcie otwiera to samo co jego wiersz. Linia pod nazwą mówi, o co run cię prosi albo co z niego wyszło:
 
@@ -559,9 +559,9 @@ której właśnie jesteś, plus to, co zaadresowano do całego wdrożenia, aż d
 do tego, co wypadło z zasięgu.
 
 Każdy wiersz zaczyna się od tego, czego dotyczy: twarzy agenta z plakietką
-mówiącą, jak poszedł jego run, albo ikony rodzaju zdarzenia — zielonej dla
-ukończonego runu albo serwera MCP, który znów działa, czerwonej dla porażki
-albo wyczerpanego budgetu, bursztynowej dla zatwierdzenia albo ostrzeżenia
+mówiącą, jak poszedł jego run, albo ikony rodzaju zdarzenia. Znaki są neutralne: szary dla
+ukończonego runu albo serwera MCP, który znów działa, ciemny dla porażki
+albo wyczerpanego budgetu, bursztynowy dla zatwierdzenia albo ostrzeżenia
 o budgecie.
 
 Przełącz organizację, a dzwonek jest jej:
@@ -969,7 +969,8 @@ Taka, która czeka na zatwierdzenie albo na Twoją odpowiedź na pytanie, powiad
 Cię przez nie.
 Gdy wrócisz, zanim odpowiedź się skończy - do rozmowy, z innej karty, po
 odświeżeniu strony - czat podejmie ją tam, gdzie jest, ze wszystkim, co agent już
-zrobił, i dalej rysuje ją na bieżąco.
+zrobił, i dalej rysuje ją na bieżąco. Zerwane połączenie wraca samo, a odpowiedź się
+uzupełnia.
 
 **Zatrzymaj generowanie** zatrzymuje rozpoczętą przez Ciebie turę także po
 odświeżeniu czatu. Pole wiadomości pokazuje, że żądanie czeka na odpowiedź
@@ -1407,7 +1408,7 @@ Skupienie trwa najwyżej 24 godziny, a Nieobecność najwyżej 30 dni. Gdy trwa 
 
 Udostępnianie jest domyślnie wyłączone. W menu **Status** włącz **Pokazuj spotkania z mojego kalendarza**. Ustawienie dotyczy wszystkich Twoich organizacji. Zajętość z danego kalendarza widzą tylko osoby w organizacji, w której go podłączono.
 
-Czerwona kropka oznacza **Na spotkaniu**: kalendarz Google lub Microsoft podłączony jako Twoje konto w **Integracje** ([Integracje](integrations.md)) mówi, że jesteś zajęty, a inni widzą, do kiedy. Nigdy nie widzą tytułu spotkania, miejsca ani zaproszonych osób. Konsola pyta ten kalendarz mniej więcej co pięć minut, więc spotkanie pojawia się najpóźniej pięć minut po rozpoczęciu. Status ustawiony ręcznie ma pierwszeństwo przed spotkaniem, a spotkanie przed Dostępnością.
+Bursztynowa kropka oznacza **Na spotkaniu**: kalendarz Google lub Microsoft podłączony jako Twoje konto w **Integracje** ([Integracje](integrations.md)) mówi, że jesteś zajęty, a inni widzą, do kiedy. Nigdy nie widzą tytułu spotkania, miejsca ani zaproszonych osób. Konsola pyta ten kalendarz mniej więcej co pięć minut, więc spotkanie pojawia się najpóźniej pięć minut po rozpoczęciu. Status ustawiony ręcznie ma pierwszeństwo przed spotkaniem, a spotkanie przed Dostępnością.
 
 Kliknij twarz osoby, żeby otworzyć jej kartę: imię i nazwisko, czy można się z nią skontaktować, rolę w organizacji, stanowisko, godzinę tam, gdzie jest, i do pięciu projektów, w których oboje pracujecie, z liczbą pozostałych. Projekt jest na liście tylko wtedy, gdy sam możesz go otworzyć.
 
@@ -1612,8 +1613,8 @@ poszerzyć.
 Kategorie i tagi agenta utrzymujesz na jego stronie szczegółów, obok kontrolek
 avatara, a zmiana działa od razu, bez publikowania nowej wersji.
 
-Zakładka **Historia** agenta zawiera jego opublikowane wersje i nazwane
-środowiska, a dla każdego, kto może czytać jego runy, także **Historię usprawnień**:
+Zakładka **Historia** agenta zawiera jego opublikowane wersje, z opisem zmian
+zwykłymi słowami, i nazwane środowiska, a dla każdego, kto może czytać jego runy, także **Historię usprawnień**:
 każdą sesję Popraw, co zmierzyła, co postanowiono i ile kosztowała. Zakończona
 sesja otwiera kreator tylko do odczytu, z decyzją w ostatnim kroku; zobacz
 [Historię usprawnień](authoring.md#improvement-history).
@@ -1715,7 +1716,7 @@ problem zostaje odczytany jako cisza.
 - Strona pokazująca "nic jeszcze nie ma" może być **nieudanym żądaniem**, a nie
   pustym zasobem.
 
-Administratorzy wdrożenia widzą wersję kompilacji konsoli na dole menu konta. Stopka panelu bocznego pokazuje ją tylko wtedy, gdy jest dostępna aktualizacja, a w zwiniętym panelu tę aktualizację sygnalizuje zielona strzałka. Numer pochodzi z wersji pakietu frontendu zapisanej w kompilacji, więc jego odczyt nie wymaga żądania sieciowego. Podpowiedź określa go jako wersję konsoli; osobno aktualizowany proces API może mieć inną wersję.
+Administratorzy wdrożenia widzą wersję kompilacji konsoli na dole menu konta. Stopka panelu bocznego pokazuje ją tylko wtedy, gdy jest dostępna aktualizacja, a w zwiniętym panelu tę aktualizację sygnalizuje strzałka. Numer pochodzi z wersji pakietu frontendu zapisanej w kompilacji, więc jego odczyt nie wymaga żądania sieciowego. Podpowiedź określa go jako wersję konsoli; osobno aktualizowany proces API może mieć inną wersję.
 
 Nowsza stabilna wersja AgenticOS pojawia się jako **Dostępna jest wersja …** w menu pod awatarem, nad wersją, z której korzystasz, i otwiera oficjalne wydanie. Sprawdzenie w tle odbywa się przy otwarciu konsoli, co 30 minut podczas pracy oraz po odzyskaniu fokusu lub połączenia, jeśli dane są nieaktualne. Serwer współdzieli wyniki publicznych sprawdzeń przez pięć minut i nie wysyła do GitHuba danych konta, organizacji ani wdrożenia. Awaria sieci pozostawia numer uruchomionej wersji bez stwierdzenia, że jest najnowsza. Powiadomienie nie przeładowuje strony ani nie instaluje aktualizacji automatycznie.
 
@@ -1948,7 +1949,7 @@ Delegaci zachowują własne widoki aktywności przeglądarki i pulpitu. Delegat 
 
 ## Kontrolki w wąskim czacie i na telefonie { #narrow-chat-controls }
 
-W głównym czacie chip agenta wybiera agenta. Przycisk **Model** obok tarczy pokazuje model i otwiera bibliotekę modeli; w wąskim czacie widać samo logo modelu. Pierścień wokół Wyślij wypełnia się zgodnie z użyciem kontekstu rozmowy i robi się bursztynowy lub czerwony przy limicie.
+W głównym czacie chip agenta wybiera agenta. Przycisk **Model** obok tarczy pokazuje model i otwiera bibliotekę modeli; w wąskim czacie widać samo logo modelu. Pierścień wokół Wyślij wypełnia się zgodnie z użyciem kontekstu rozmowy i robi się bursztynowy blisko limitu i ciemny po jego osiągnięciu.
 
 **Ustawienia czatu** (Chat controls, ⋯) zaczyna się od akcji otwartej rozmowy (udostępnij, zmień nazwę, ulubione, archiwizuj, usuń), potem lokalne narzędzia, powiadomienia i zwinięty wiersz **Użycie** (Usage), który pokazuje zajętość kontekstu i koszt rozmowy, a po rozwinięciu wszystkie odczyty. Na telefonie unosi się nad rozmową obok Files, więc żadna z tych akcji nie wymaga listy rozmów. Pole wiadomości zachowuje załączniki, agenta, tryb zatwierdzania i Wyślij w jednym wierszu. Biblioteka modeli na telefonie umieszcza wybór dostawcy nad listą modeli, zostawiając pełną szerokość na ich nazwy.
 

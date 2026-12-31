@@ -139,7 +139,7 @@ export function CellReviewSheet({
               </Button>
             )}
             {(accept.error ?? start.error) != null && (
-              <p role="alert" className="text-destructive text-xs">
+              <p role="alert" className="text-destructive-ink text-xs">
                 {getErrorMessage(accept.error ?? start.error, tErrors)}
               </p>
             )}

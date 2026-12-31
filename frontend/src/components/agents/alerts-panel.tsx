@@ -338,7 +338,7 @@ function AlertRow({
             // A span rather than a `Badge`: that component renders a `div`, and a
             // `div` inside a `p` is invalid HTML that React resolves by
             // restructuring the DOM - which shows up as a hydration error.
-            <p className="text-destructive text-xs">
+            <p className="text-destructive-ink text-xs">
               <span className="mr-1.5 font-medium">{t("refusedAtSave")}</span>
               {problem}
             </p>

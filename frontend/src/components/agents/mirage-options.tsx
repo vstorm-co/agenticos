@@ -111,7 +111,7 @@ function StructuredOption({
         {property.description ?? t("jsonHint")}
       </p>
       {invalid && (
-        <p id={`${id}-error`} role="alert" className="text-destructive text-xs">
+        <p id={`${id}-error`} role="alert" className="text-destructive-ink text-xs">
           {t("jsonInvalid")}
         </p>
       )}

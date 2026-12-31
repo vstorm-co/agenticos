@@ -115,11 +115,12 @@ import { useWorkOnStore } from "@/stores/work-on-store";
 import type { WorkspaceEnvironment } from "./chat-workspace-context";
 import type { EnvironmentExecutionTarget } from "@/lib/conversation-environments-api";
 import { SourcesPanel } from "./sources-panel";
+import { useConversationSources } from "./use-conversation-sources";
 import type { ComposerCall } from "./composer-sheet";
 import { pathInCurrentLocale } from "@/lib/locale-routing";
 import { useConsoleRouter } from "@/hooks/use-console-router";
 import { AnswerReader, ReaderContext, supportsReader, type Reader } from "./answer-reader";
-import { TurnList, useChatTurns } from "./message-list";
+import { TurnList, useChatTurns, withMissingTurn } from "./message-list";
 import { RoomThreadPanel } from "./room-thread-panel";
 import { RoomCatchUp } from "@/components/rooms/room-catch-up";
 import { RoomHeader } from "@/components/rooms/room-header";
@@ -193,6 +194,7 @@ import { useOnline } from "@/hooks/use-online";
 import { offlineAvailable } from "@/lib/offline/device-cache";
 import { useSlashCommands } from "@/hooks";
 import { useChatViewport } from "@/hooks/use-chat-viewport";
+import { useTurnRecovery } from "@/hooks/use-turn-recovery";
 import { useLinkedMessage } from "@/hooks/use-linked-message";
 import { useFocusAfterCall } from "@/hooks/use-focus-after-call";
 import { useAgentDictation } from "@/hooks/use-agent-dictation";
@@ -788,25 +790,11 @@ export function ChatContainer({
     onConversationCreated: handleConversationListable,
   });
 
-  const handleRecheck = useCallback(async () => {
-    recheckTurn();
-    void refreshConversations();
-    const checked = currentConversationId ? await rereadConversation(currentConversationId) : false;
-    if (checked) acknowledgeDetachedTurn();
-    return checked;
-  }, [
-    currentConversationId,
-    recheckTurn,
-    refreshConversations,
-    rereadConversation,
-    acknowledgeDetachedTurn,
-  ]);
-
   // An answer being written under a session this tab does not hold (#2108): the
   // question was asked, then the tab closed, the app quit or the page reloaded,
   // and the turn goes on on the server. The conversation list says a run is
   // still at work - it is re-read on every run event - and the transcript ends
-  // with the question, so say so rather than show a question nobody is answering.
+  // with the question, so the turn is looked for and drawn as going on.
   const runningSince =
     conversations.find((conversation) => conversation.id === currentConversationId)
       ?.running_since ?? null;
@@ -883,6 +871,30 @@ export function ChatContainer({
     !unanswered.runFailed
       ? unanswered.content
       : null;
+  // A turn this tab lost sight of: its connection dropped, or the chat was left
+  // while it was written. It comes back by itself, so nobody is asked to press.
+  const missing = interrupted || leftTurnPending || answeringElsewhere;
+  useTurnRecovery(
+    currentConversationId !== null &&
+      !isProcessing &&
+      lostQuestion === null &&
+      (missing || detachedTurnPending),
+    async () => {
+      if (currentConversationId === null) return;
+      recheckTurn();
+      void refreshConversations();
+      const read = await rereadConversation(currentConversationId);
+      // Nothing runs there any more: what the transcript holds is all there is.
+      if (read && runningSince === null) acknowledgeDetachedTurn();
+    },
+  );
+  const drawn = useMemo(
+    () =>
+      missing && lostQuestion === null && !isProcessing && !inRoom
+        ? withMissingTurn(messages)
+        : messages,
+    [missing, lostQuestion, isProcessing, inRoom, messages],
+  );
   const askAgain = useCallback(
     (question: string) => {
       setLostIn(null);
@@ -1174,7 +1186,7 @@ export function ChatContainer({
           hasEarlierMessages={hasEarlierMessages}
           isLoadingEarlier={isLoadingEarlier}
           loadEarlierMessages={loadEarlierMessages}
-          messages={messages}
+          messages={drawn}
           present={present}
           typing={typing}
           absent={absent}
@@ -1186,12 +1198,8 @@ export function ChatContainer({
           compacting={compacting}
           compactionImpossible={compactionImpossible}
           sandboxPreparing={sandboxPreparing}
-          interrupted={interrupted}
-          detachedTurnPending={detachedTurnPending}
-          leftTurnPending={leftTurnPending || answeringElsewhere}
           answerLost={lostQuestion !== null}
           onAskAgain={lostQuestion === null ? undefined : () => askAgain(lostQuestion)}
-          onRecheck={handleRecheck}
           personalGaps={personalGaps}
           // The live turn's cost while there is one, and the newest measured answer in
           // the transcript otherwise - which is what makes the strip appear on a
@@ -1349,18 +1357,10 @@ interface ChatUIProps {
   compactionImpossible: Compaction | null;
   /** True while the run's sandbox is still being opened. See `SandboxPreparingNotice`. */
   sandboxPreparing?: boolean;
-  /** True while a turn whose socket went away is unresolved. See `InterruptedNotice`. */
-  interrupted?: boolean;
-  /** True while such a turn's answer is still coming and the reader has moved on. */
-  detachedTurnPending?: boolean;
-  /** True while a turn the reader left running here is still on its way. */
-  leftTurnPending?: boolean;
   /** True when the turn ended without an answer - its process died under it. */
   answerLost?: boolean;
   /** Ask the unanswered question again. */
   onAskAgain?: () => void;
-  /** Read the transcript again, for the notice above. */
-  onRecheck?: () => Promise<boolean | undefined>;
   /** The agent's personal MCP services this person cannot reach, drawn as a card with the button that connects one. */
   personalGaps: PersonalServiceGap[];
   /** What the last turn cost, drawn under the input. Null until one has run. */
@@ -1500,9 +1500,11 @@ function ChatUI(props: ChatUIProps) {
     () => conversationApps(threads?.size ? roomTurns(messages, transcript) : transcript),
     [messages, threads, transcript],
   );
+  const sources = useConversationSources(messages);
   return (
     <ChatWorkspaceProvider
       apps={apps}
+      sources={sources}
       shared
       room={inRoom}
       conversationId={props.conversationId}
@@ -1539,12 +1541,8 @@ function ChatUIContent({
   compacting,
   compactionImpossible,
   sandboxPreparing = false,
-  interrupted = false,
-  detachedTurnPending = false,
-  leftTurnPending = false,
   answerLost = false,
   onAskAgain,
-  onRecheck,
   personalGaps,
   lastUsage,
   conversationCost,
@@ -2120,6 +2118,19 @@ function ChatUIContent({
     total: conversationCost,
     contextWindow,
   });
+  const queue = onCancelQueued && (
+    <PendingMessages
+      messages={queuedMessages ?? []}
+      steers={steers}
+      onCancel={onCancelQueued}
+      onRetry={onRetryQueued}
+      onResume={onResumeQueued}
+      waitingForNetwork={!isConnected}
+      onSendNow={onSendQueuedNow}
+      onMove={onMoveQueued}
+      className={messages.length > 0 ? "pt-3 pb-4" : "chat-composer-width mb-2"}
+    />
+  );
   const answeredBy = messages.findLast((message) => message.agentId)?.agentId;
   const conversationActions = ownConversation && !viewOnly ? ownConversation : null;
   // On a phone the title opens the chat menu, and the workspace is a
@@ -2507,6 +2518,8 @@ function ChatUIContent({
                   />
                 )}
               />
+              {/* What is typed while the agent works waits where it will land. */}
+              {messages.length > 0 && !isLoadingConversation && queue}
               <div ref={sentTurnSpacerRef} aria-hidden className="pointer-events-none" />
             </div>
           </div>
@@ -2610,29 +2623,11 @@ function ChatUIContent({
                     : "bg-[linear-gradient(to_bottom,transparent_30%,var(--color-background)_62%)] pb-2 sm:pb-4",
                 )}
               >
-                <InterruptedNotice
-                  key={conversationId}
-                  interrupted={interrupted}
-                  detached={detachedTurnPending}
-                  left={leftTurnPending}
-                  lost={answerLost}
-                  onRecheck={onRecheck}
-                  onAskAgain={onAskAgain}
-                />
+                <InterruptedNotice lost={answerLost} onAskAgain={onAskAgain} />
                 <CompactionNotice compacting={compacting} impossible={compactionImpossible} />
                 {sandboxPreparing && <SandboxPreparingNotice />}
-                {onCancelQueued && (
-                  <PendingMessages
-                    messages={queuedMessages ?? []}
-                    steers={steers}
-                    onCancel={onCancelQueued}
-                    onRetry={onRetryQueued}
-                    onResume={onResumeQueued}
-                    waitingForNetwork={!isConnected}
-                    onSendNow={onSendQueuedNow}
-                    onMove={onMoveQueued}
-                  />
-                )}
+                {/* A chat with nothing in it yet has no conversation to wait in. */}
+                {messages.length === 0 && queue}
                 {/* The checklist the agent is working to. Here rather than in the
                 transcript because a plan is written in one turn and worked through
                 over the next several: as a step it scrolls away under the work it
@@ -3111,12 +3106,11 @@ function ChatUIContent({
           title={room?.name}
           overview={
             compact ? undefined : room ? (
-              <ChatOverview messages={messages}>
+              <ChatOverview>
                 <RoomKeepsRows room={room} />
               </ChatOverview>
             ) : (
               <ChatOverview
-                messages={messages}
                 agents={knownAgents}
                 agentId={answeredBy ?? selectedAgentId}
                 cost={<UsageSummary readings={usageReadings} />}

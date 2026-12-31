@@ -490,7 +490,7 @@ function AgentRow({
                     agent.state === "waiting"
                       ? "text-warning-ink"
                       : agent.state === "stopped"
-                        ? "text-destructive"
+                        ? "text-destructive-ink"
                         : agent.state === "done"
                           ? "text-success-ink"
                           : "text-muted-foreground",

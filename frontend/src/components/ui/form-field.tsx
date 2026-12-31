@@ -102,7 +102,7 @@ export function FormField({
             >
               {label}
               {required && (
-                <span className="text-destructive ml-0.5" aria-hidden="true">
+                <span className="text-destructive-ink ml-0.5" aria-hidden="true">
                   *
                 </span>
               )}

@@ -191,7 +191,7 @@ export function AgentStep({
         className={cn(
           "min-w-0 truncate text-sm leading-5",
           state === "error"
-            ? "text-destructive"
+            ? "text-destructive-ink"
             : state === "stopped"
               ? "text-muted-foreground"
               : "text-foreground/75",

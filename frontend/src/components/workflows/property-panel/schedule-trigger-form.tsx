@@ -145,7 +145,9 @@ export function ScheduleTriggerForm({
           />
         </div>
       )}
-      {body === null && <p className="text-destructive text-xs">{t("exposureCadenceInvalid")}</p>}
+      {body === null && (
+        <p className="text-destructive-ink text-xs">{t("exposureCadenceInvalid")}</p>
+      )}
       <p className="text-muted-foreground text-xs">{t("exposureUtcNote")}</p>
       <div className="space-y-2">
         <div className="flex items-center justify-between gap-3">
@@ -162,7 +164,7 @@ export function ScheduleTriggerForm({
         />
         {parsed === "notJson" && <JsonProblemMessage text={text} />}
         {parsed === "notObject" && (
-          <p className="text-destructive text-xs">{t("startRunInputInvalid.notObject")}</p>
+          <p className="text-destructive-ink text-xs">{t("startRunInputInvalid.notObject")}</p>
         )}
       </div>
     </section>

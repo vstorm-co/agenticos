@@ -66,11 +66,7 @@ export function SectionCard({
     return (
       <section
         data-slot="settings-card"
-        className={cn(
-          "bg-card min-w-0 rounded-xl border",
-          danger ? "border-destructive/25" : "border-border",
-          className,
-        )}
+        className={cn("bg-card border-border min-w-0 rounded-xl border", className)}
       >
         <header
           data-tour={tour}
@@ -80,12 +76,7 @@ export function SectionCard({
             children ? "pb-4" : "pb-(--card-pad)",
           )}
         >
-          <CardHeading
-            title={title}
-            description={description}
-            status={status}
-            tone={danger ? "danger" : "default"}
-          />
+          <CardHeading title={title} description={description} status={status} />
           {action && <div className={HEADER_ACTION}>{action}</div>}
         </header>
         {children && (
@@ -214,7 +205,7 @@ interface SettingsSectionProps {
   description?: string;
   /** Right-aligned action (e.g. "Save changes" button). */
   action?: ReactNode;
-  /** Subdued danger styling for destructive sections. */
+  /** The section ends or deletes something: a card of its own, its description in view. */
   danger?: boolean;
   children: ReactNode;
   className?: string;
@@ -248,9 +239,7 @@ export function SettingsSection({
       data-tour={tour}
       className={cn(
         "min-w-0",
-        danger
-          ? "border-destructive/30 bg-destructive/[0.03] rounded-xl border p-(--card-pad)"
-          : "border-border border-b py-6",
+        danger ? "border-border rounded-xl border p-(--card-pad)" : "border-border border-b py-6",
         className,
       )}
     >
@@ -263,12 +252,7 @@ export function SettingsSection({
       >
         <div className="min-w-0 flex-1">
           <div className="flex items-center gap-1">
-            <h2
-              className={cn(
-                "console-section-title",
-                danger ? "text-destructive" : "text-foreground",
-              )}
-            >
+            <h2 className="console-section-title text-foreground">
               {collapsible ? (
                 <button
                   id={`${panelId}-toggle`}

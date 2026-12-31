@@ -239,12 +239,12 @@ export function ModelProfilePicker({
         <Badge variant="destructive">{t("notAChatModel")}</Badge>
       )}
       {purpose === "chat" && !runsAgents(selected) && (
-        <p role="alert" className="text-destructive basis-full text-xs">
+        <p role="alert" className="text-destructive-ink basis-full text-xs">
           {t("notAChatModelHint", { model: selected.model })}
         </p>
       )}
       {requireOrganizationKey && runsAgents(selected) && !hasKey(selected) && (
-        <p role="alert" className="text-destructive basis-full text-xs">
+        <p role="alert" className="text-destructive-ink basis-full text-xs">
           {t("modelHasNoKeyHint")}
         </p>
       )}

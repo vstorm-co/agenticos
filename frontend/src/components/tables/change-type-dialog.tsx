@@ -128,7 +128,9 @@ export function ChangeTypeDialog({
           </div>
           {preview.isFetching && <p className="text-muted-foreground text-xs">{t("reading")}</p>}
           {preview.error != null && (
-            <p className="text-destructive text-xs">{getErrorMessage(preview.error, tErrors)}</p>
+            <p className="text-destructive-ink text-xs">
+              {getErrorMessage(preview.error, tErrors)}
+            </p>
           )}
           {summary && (
             <TypeChangeSummary
@@ -138,7 +140,7 @@ export function ChangeTypeDialog({
             />
           )}
           {error != null && (
-            <p className="text-destructive text-xs">{getErrorMessage(error, tErrors)}</p>
+            <p className="text-destructive-ink text-xs">{getErrorMessage(error, tErrors)}</p>
           )}
           <DialogFooter>
             <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>

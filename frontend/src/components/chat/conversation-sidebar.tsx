@@ -515,10 +515,7 @@ function ConversationItem({
             <>
               {statusEditable && <WorkStatusSubmenu conversation={conversation} />}
               {favouriteItem}
-              <DropdownMenuItem
-                className="text-destructive focus:text-destructive"
-                onSelect={() => onLeave?.()}
-              >
+              <DropdownMenuItem onSelect={() => onLeave?.()}>
                 <LogOut className="h-4 w-4" />
                 {t("leaveShared")}
               </DropdownMenuItem>
@@ -564,10 +561,7 @@ function ConversationItem({
                     </DropdownMenuItem>
                   )}
                   <DropdownMenuSeparator />
-                  <DropdownMenuItem
-                    className="text-destructive focus:text-destructive"
-                    onSelect={onDelete}
-                  >
+                  <DropdownMenuItem onSelect={onDelete}>
                     <Trash2 className="h-4 w-4" />
                     {t("delete")}
                   </DropdownMenuItem>

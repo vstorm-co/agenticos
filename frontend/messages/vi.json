@@ -614,7 +614,6 @@
     "noKey2": "không có key",
     "noMembersChooseFrom": "Không có thành viên nào để chọn - tổ chức này chỉ có mình bạn.",
     "noModelAskAdmin": "Các mô hình được thêm trong Builder bởi thành viên quản lý các kết nối. Khi đã có, bạn có thể chọn ở đây.",
-    "noNote": "Không có ghi chú",
     "noProviderKeyAddOneHere": "Chưa có key {provider} trong vault. Hãy thêm một key ở đây và nó sẽ được lưu cho mọi agent trong tổ chức này.",
     "proxyKeyOptional": "Chỉ khi {provider} của bạn kiểm tra key: hãy thêm key ở đây và key sẽ được lưu cho mọi agent trong tổ chức này.",
     "noProviderKeyAskSomebody": "Chưa có key {provider} trong vault, và việc lưu key cần một quyền mà bạn không có. Người có thể quản lý vault của tổ chức này phải thêm key trước khi mô hình này chạy được.",
@@ -689,7 +688,6 @@
     "promote": "Thăng cấp",
     "promoteSpecialist": "Thăng cấp thành agent bản nháp",
     "promoteSpecialistDetail": "Tạo một agent bản nháp từ chuyên gia này. Nó chưa được xuất bản, chưa được ghim làm delegate, và chuyên gia này vẫn ở nguyên chỗ cũ.",
-    "promoteVersionTo": "Thăng cấp v{version} lên…",
     "promoted": "Đã thăng cấp",
     "provider": "Provider",
     "providerPublishesNoList": "Provider này không công bố danh sách ở đây. Hãy nhập id mô hình theo cách provider đặt tên.",
@@ -1496,7 +1494,16 @@
     "startChat": "Bắt đầu trò chuyện",
     "chatWith": "Bắt đầu trò chuyện với {name}",
     "chatShort": "Trò chuyện",
-    "versionLive": "Phiên bản {version} đã hoạt động"
+    "versionLive": "Phiên bản {version} đã hoạt động",
+    "firstVersion": "Phiên bản đầu tiên",
+    "firstVersionHint": "Không có phiên bản trước đó để so sánh.",
+    "andMore": "{count, plural, other {và # thay đổi khác}}",
+    "agentVersion": "Phiên bản {version}",
+    "unpublishedChanges": "{count, plural, other {# thay đổi chưa xuất bản}}",
+    "seeChanges": "Xem thay đổi",
+    "compareVersions": "So sánh các phiên bản",
+    "promoteEnvironment": "Chuyển {name} từ v{from} sang v{to}",
+    "changesUnread": "Không đọc được nội dung đã thay đổi ở đây."
   },
   "auth": {
     "mfa": {
@@ -2206,7 +2213,7 @@
       "statusCancelled": "Đã huỷ",
       "statusBlocked": "Bị chặn"
     },
-    "queuedSendsAfterCurrent": "Đang chờ câu trả lời",
+    "queuedSendsAfterCurrent": "Gửi sau câu trả lời này",
     "rating": {
       "unknownError": "Lỗi không xác định"
     },
@@ -2342,19 +2349,12 @@
       "madeVideo": "Đã tạo video",
       "madeSpeech": "Đã tạo bản ghi âm",
       "starting": "Đang tìm hiểu bạn cần gì",
-      "workingOutAnswer": "Đang soạn câu trả lời",
+      "thinking": "Đang suy nghĩ",
       "goal": "{goal, select, look {Đã tìm hiểu} make {Đã tạo kết quả} compute {Đã tính toán} ask {Đã hỏi agent khác} other {Đã thực hiện}}"
     },
     "stopNotSent": "Không thể gửi yêu cầu dừng. Kết nối đã đóng.",
     "stopUnconfirmed": "Yêu cầu dừng chưa được xác nhận. Hãy kiểm tra trạng thái run trong cuộc trò chuyện.",
     "stopFollowingNotSent": "Không thể gửi yêu cầu ngừng theo dõi. Kết nối đã đóng.",
-    "turnInterrupted": "Kết nối bị ngắt khi đang trả lời. Hãy xem trạng thái run và phản hồi đã lưu, nếu có, trong cuộc trò chuyện này.",
-    "turnRecentSteps": "Các bước gần đây · chưa có kết quả",
-    "turnChecked": "Đã kiểm tra cuộc trò chuyện đã lưu.",
-    "turnCheckFailed": "Không thể kiểm tra cuộc trò chuyện. Hãy thử lại.",
-    "turnInterruptedRecheck": "Kiểm tra",
-    "turnStillArriving": "Câu trả lời trước đó có thể xuất hiện bên dưới câu hỏi bạn vừa đặt.",
-    "turnLeftRunning": "Agent vẫn đang trả lời khi bạn rời đi. Nó sẽ hoàn tất lượt này và lưu tại đây.",
     "thankYouFeedback": "Cảm ơn phản hồi của bạn!",
     "thinking": "Đang suy nghĩ...",
     "thoughtAboutIt": "Đã suy nghĩ",
@@ -2835,9 +2835,6 @@
       "seek": "Vị trí phát"
     },
     "imageNotLoaded": "Hình ảnh (chưa tải)",
-    "whileWorking": {
-      "steersWaiting": "Đã gửi vào tác vụ - nó sẽ đọc ở bước tiếp theo"
-    },
     "restricted": "Hạn chế",
     "anyoneWithLink": "Bất kỳ ai có liên kết đều có thể xem",
     "days": {
@@ -9089,7 +9086,6 @@
       "deletePermanently": "Xoá vĩnh viễn",
       "draftAsStandsWhat": "Bản nháp hiện tại: những gì tới agent này, và những gì nó với tới. Hộp nét đứt là chỗ chưa gắn gì.",
       "duplicate": "Nhân bản",
-      "eachPublishFreezesSpec": "Mỗi lần xuất bản đóng băng một spec. Các run ghi lại phiên bản, nên việc agent làm hôm thứ Ba tuần trước vẫn truy vấn được sau hàng chục lần chỉnh sửa. Khôi phục sẽ xuất bản một phiên bản mới sao chép từ bản cũ - dòng thời gian cho thấy đã có một lần hoàn lại thay vì giả vờ phiên bản lỗi chưa từng tồn tại.",
       "environments": "Môi trường",
       "filterByStatus": "Trạng thái",
       "filterByCategory": "Danh mục",
@@ -13144,8 +13140,6 @@
     "fireCount": "{count, plural, =0 {không có run} =1 {1 run} other {# run}}",
     "fireStarting": "Đang bắt đầu…",
     "fireNotStarted": "Yêu cầu này đã kết thúc mà không có run nào trong lịch sử.",
-    "fireSummary": "{status} · ${cost}",
-    "openRun": "Mở run",
     "fireStatus": {
       "completed": "thành công",
       "failed": "thất bại",
@@ -33892,5 +33886,29 @@
       "other": "Loại máy chủ khác",
       "private": "Câu hỏi và tệp gửi cho mô hình này không rời khỏi mạng của bạn."
     }
+  },
+  "specChanges": {
+    "nothing": "Không có gì thay đổi.",
+    "instructions": "Đã đổi hướng dẫn",
+    "model": "Đã đổi mô hình",
+    "modelTo": "Đã chuyển sang {name}",
+    "limitTo": "Đã đặt giới hạn hằng tháng là {amount}",
+    "limitRemoved": "Đã bỏ giới hạn hằng tháng",
+    "capability": {
+      "added": "Nay có thể dùng {name}",
+      "removed": "Không còn dùng {name}",
+      "asks": "Hỏi trước khi dùng {name}",
+      "acts": "Không còn hỏi trước khi dùng {name}",
+      "settings": "Đã đổi cách dùng {name}"
+    },
+    "linked": {
+      "collection_ids": "Đã đổi cơ sở tri thức",
+      "skill_ids": "Đã đổi kỹ năng",
+      "context_ids": "Đã đổi tệp ngữ cảnh",
+      "table_bindings": "Đã đổi bảng",
+      "mcp_servers": "Đã đổi máy chủ MCP",
+      "subagents": "Đã đổi các tác nhân có thể hỏi"
+    },
+    "other": "{count, plural, other {Đã đổi thêm # cài đặt}}"
   }
 }

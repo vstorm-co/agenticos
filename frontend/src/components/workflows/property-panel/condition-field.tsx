@@ -173,7 +173,7 @@ export function ConditionField({
           />
         )}
         {hint !== undefined && <p className="text-muted-foreground text-xs">{hint}</p>}
-        {error !== undefined && <p className="text-destructive text-xs">{error}</p>}
+        {error !== undefined && <p className="text-destructive-ink text-xs">{error}</p>}
         {!disabled && (
           <ToggleLink
             disabled={saved !== "" && parseCondition(saved, root) === null}
@@ -267,7 +267,7 @@ export function ConditionField({
           </li>
         ))}
       </ul>
-      {error !== undefined && <p className="text-destructive text-xs">{error}</p>}
+      {error !== undefined && <p className="text-destructive-ink text-xs">{error}</p>}
       {!disabled && (
         <div className="flex items-center gap-3">
           <Button

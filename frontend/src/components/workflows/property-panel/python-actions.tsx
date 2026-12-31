@@ -255,7 +255,7 @@ function NewFunctionBinding({
             onChange={(event) => setName(event.target.value)}
           />
           {showNameError && (
-            <p id={nameErrorId} className="text-destructive text-xs">
+            <p id={nameErrorId} className="text-destructive-ink text-xs">
               {t("pythonInvalidName")}
             </p>
           )}

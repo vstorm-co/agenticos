@@ -613,7 +613,6 @@
     "noKey2": "sem chave",
     "noMembersChooseFrom": "Não há membros para escolher - esta organização tem apenas você.",
     "noModelAskAdmin": "Os modelos são adicionados no Builder por um membro que gerencia conexões. Depois que um existir, ele poderá ser escolhido aqui.",
-    "noNote": "Sem nota",
     "noProviderKeyAddOneHere": "Ainda não há uma chave de {provider} no cofre. Adicione uma aqui e ela será armazenada para todos os agentes desta organização.",
     "proxyKeyOptional": "Só se o seu {provider} verificar uma chave: adicione-a aqui e ela fica salva para todos os agentes desta organização.",
     "noProviderKeyAskSomebody": "Ainda não há uma chave de {provider} no cofre, e armazenar uma exige uma permissão que você não tem. Alguém que possa gerenciar o cofre desta organização precisa adicioná-la antes que este modelo possa ser executado.",
@@ -686,7 +685,6 @@
     "promote": "Promover",
     "promoteSpecialist": "Promover para um agente em rascunho",
     "promoteSpecialistDetail": "Cria um agente em rascunho a partir deste especialista. Ele não é publicado, não é fixado como delegado, e este especialista permanece onde está.",
-    "promoteVersionTo": "Promover a v{version} para…",
     "promoted": "Promovido",
     "provider": "Provedor",
     "providerPublishesNoList": "Este provedor não publica uma lista aqui. Digite o ID do modelo como o provedor o nomeia.",
@@ -1496,7 +1494,16 @@
     "startChat": "Iniciar conversa",
     "chatWith": "Iniciar conversa com {name}",
     "chatShort": "Conversar",
-    "versionLive": "A versão {version} está no ar"
+    "versionLive": "A versão {version} está no ar",
+    "firstVersion": "Primeira versão",
+    "firstVersionHint": "Não há uma versão anterior para comparar.",
+    "andMore": "{count, plural, one {e mais # alteração} other {e mais # alterações}}",
+    "agentVersion": "Versão {version}",
+    "unpublishedChanges": "{count, plural, one {# alteração ainda não publicada} other {# alterações ainda não publicadas}}",
+    "seeChanges": "Ver alterações",
+    "compareVersions": "Comparar versões",
+    "promoteEnvironment": "Mover {name} de v{from} para v{to}",
+    "changesUnread": "Não foi possível ler o que mudou aqui."
   },
   "auth": {
     "mfa": {
@@ -2206,7 +2213,7 @@
       "statusCancelled": "Cancelado",
       "statusBlocked": "Bloqueado"
     },
-    "queuedSendsAfterCurrent": "Aguardando a resposta",
+    "queuedSendsAfterCurrent": "Segue após esta resposta",
     "rating": {
       "unknownError": "Erro desconhecido"
     },
@@ -2342,19 +2349,12 @@
       "madeVideo": "Vídeo criado",
       "madeSpeech": "Gravação criada",
       "starting": "Entendendo o que você precisa",
-      "workingOutAnswer": "Elaborando a resposta",
+      "thinking": "Pensando",
       "goal": "{goal, select, look {Pesquisa de informações} make {Preparação do resultado} compute {Cálculos} ask {Pergunta a outro agente} other {Ações executadas}}"
     },
     "stopNotSent": "Não foi possível enviar a solicitação de parada. A conexão está fechada.",
     "stopUnconfirmed": "A solicitação de parada está sem confirmação. Confira o status do run no chat.",
     "stopFollowingNotSent": "Não foi possível enviar a solicitação para deixar de acompanhar. A conexão está fechada.",
-    "turnInterrupted": "A conexão caiu durante a resposta. Confira neste chat o status do run e se há uma resposta salva.",
-    "turnRecentSteps": "Etapas recentes · resultados indisponíveis",
-    "turnChecked": "Conversa salva verificada.",
-    "turnCheckFailed": "Não foi possível verificar a conversa. Tente novamente.",
-    "turnInterruptedRecheck": "Verificar",
-    "turnStillArriving": "Uma resposta anterior pode aparecer abaixo da pergunta que você acabou de fazer.",
-    "turnLeftRunning": "O agente ainda estava respondendo quando você saiu. Ele termina a interação e a salva aqui.",
     "thankYouFeedback": "Obrigado pelo seu feedback!",
     "thinking": "Pensando...",
     "thoughtAboutIt": "Pensou sobre isso",
@@ -2835,9 +2835,6 @@
       "seek": "Posição da reprodução"
     },
     "imageNotLoaded": "Imagem (não carregada)",
-    "whileWorking": {
-      "steersWaiting": "Enviado para a tarefa - ela lê na próxima etapa"
-    },
     "restricted": "Restrito",
     "anyoneWithLink": "Qualquer pessoa com o link pode visualizar",
     "days": {
@@ -8973,7 +8970,6 @@
       "deletePermanently": "Excluir permanentemente",
       "draftAsStandsWhat": "O rascunho como está: o que chega a este agente e o que ele acessa. Uma caixa tracejada indica algo ao qual nada está conectado.",
       "duplicate": "Duplicar",
-      "eachPublishFreezesSpec": "Cada publicação congela uma especificação. As execuções registram a versão, então o que um agente fez na última terça-feira continua rastreável após uma dúzia de edições. Restaurar publica uma nova versão copiada da antiga: a linha do tempo mostra que houve uma reversão, em vez de fingir que a versão ruim nunca existiu.",
       "environments": "Ambientes",
       "filterByStatus": "Status",
       "filterByCategory": "Categoria",
@@ -13027,8 +13023,6 @@
     "fireCount": "{count, plural, =0 {nenhuma execução} =1 {1 execução} other {# execuções}}",
     "fireStarting": "Iniciando…",
     "fireNotStarted": "Esta solicitação terminou sem uma execução disponível no histórico.",
-    "fireSummary": "{status} · ${cost}",
-    "openRun": "Abrir execução",
     "fireStatus": {
       "completed": "concluída",
       "failed": "falhou",
@@ -33777,5 +33771,29 @@
       "other": "Outro tipo de servidor",
       "private": "As perguntas e os ficheiros para este modelo não saem da sua rede."
     }
+  },
+  "specChanges": {
+    "nothing": "Nada mudou.",
+    "instructions": "Instruções alteradas",
+    "model": "Modelo alterado",
+    "modelTo": "Mudou para {name}",
+    "limitTo": "Limite mensal definido em {amount}",
+    "limitRemoved": "Limite mensal removido",
+    "capability": {
+      "added": "Agora pode usar {name}",
+      "removed": "Já não usa {name}",
+      "asks": "Pergunta antes de usar {name}",
+      "acts": "Já não pergunta antes de usar {name}",
+      "settings": "Uso de {name} alterado"
+    },
+    "linked": {
+      "collection_ids": "Bases de conhecimento alteradas",
+      "skill_ids": "Skills alteradas",
+      "context_ids": "Ficheiros de contexto alterados",
+      "table_bindings": "Tabelas alteradas",
+      "mcp_servers": "Servidores MCP alterados",
+      "subagents": "Agentes que pode consultar alterados"
+    },
+    "other": "{count, plural, one {Mais # definição alterada} other {Mais # definições alteradas}}"
   }
 }

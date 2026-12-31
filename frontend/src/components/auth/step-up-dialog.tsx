@@ -120,7 +120,7 @@ function StepUpPrompt({
               />
             </FormField>
             {problem === "failed" && (
-              <p role="alert" className="text-destructive mt-2 text-sm">
+              <p role="alert" className="text-destructive-ink mt-2 text-sm">
                 {t("failed")}
               </p>
             )}

@@ -126,7 +126,9 @@ export function ActivityLog({ sessionId }: ActivityLogProps) {
         key: "op",
         header: t("sessions.operation"),
         cell: (row) => (
-          <span className={cn("font-mono text-xs", !row.ok && "text-destructive")}>{row.op}</span>
+          <span className={cn("font-mono text-xs", !row.ok && "text-destructive-ink")}>
+            {row.op}
+          </span>
         ),
       },
       {
@@ -134,7 +136,7 @@ export function ActivityLog({ sessionId }: ActivityLogProps) {
         kind: "text",
         header: t("sessions.target"),
         cell: (row) => (
-          <span className={cn("font-mono text-xs break-all", !row.ok && "text-destructive")}>
+          <span className={cn("font-mono text-xs break-all", !row.ok && "text-destructive-ink")}>
             {row.target}
           </span>
         ),
@@ -156,7 +158,9 @@ export function ActivityLog({ sessionId }: ActivityLogProps) {
         kind: "text",
         header: t("sessions.detail"),
         cell: (row) => (
-          <span className={cn("text-xs", row.ok ? "text-muted-foreground" : "text-destructive")}>
+          <span
+            className={cn("text-xs", row.ok ? "text-muted-foreground" : "text-destructive-ink")}
+          >
             {row.detail}
           </span>
         ),
@@ -175,7 +179,7 @@ export function ActivityLog({ sessionId }: ActivityLogProps) {
     [t],
   );
 
-  if (error !== null) return <p className="text-destructive text-sm">{error}</p>;
+  if (error !== null) return <p className="text-destructive-ink text-sm">{error}</p>;
   // A null log is the first fetch and nothing else: paging keeps the previous page
   // on screen, so a later request never empties this. Reading it before the
   // filters is also what keeps the three fields below from needing fallbacks that

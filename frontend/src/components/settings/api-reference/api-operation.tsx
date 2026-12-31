@@ -15,7 +15,7 @@ const METHOD_STYLE: Record<HttpMethod, string> = {
   post: "bg-foreground text-background",
   put: "bg-foreground/80 text-background",
   patch: "bg-foreground/80 text-background",
-  delete: "bg-destructive/12 text-destructive",
+  delete: "bg-foreground text-background",
 };
 
 /** One endpoint: a row that opens to its parameters, body, responses and a curl call. */

@@ -20,7 +20,7 @@ const buttonVariants = cva(
         destructive:
           "bg-destructive text-destructive-foreground hover:bg-destructive/90 active:bg-destructive/80",
         "destructive-ghost":
-          "text-destructive-ink hover:bg-destructive/10 hover:text-destructive-ink active:bg-destructive/15",
+          "text-foreground hover:bg-accent hover:text-accent-foreground active:bg-accent/75",
         // An edge and no fill, as the search field and filters beside it; a phone's
         // round buttons keep the fill that makes them easy to see.
         outline:

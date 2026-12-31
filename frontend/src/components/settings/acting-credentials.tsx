@@ -82,7 +82,7 @@ export function ActingCredentialsSection() {
       }
     >
       {credentials.isError ? (
-        <p role="alert" className="text-destructive text-sm">
+        <p role="alert" className="text-destructive-ink text-sm">
           {t("failedLoad")}
         </p>
       ) : credentials.isLoading ? null : (

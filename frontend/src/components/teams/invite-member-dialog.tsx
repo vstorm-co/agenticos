@@ -154,7 +154,7 @@ export function InviteMemberDialog({ open, onOpenChange, orgId }: InviteMemberDi
             <div className="space-y-2">
               <Label htmlFor="invite-role">{t("role")}</Label>
               {rolesError ? (
-                <p className="text-destructive text-sm">{t("rolesUnavailable")}</p>
+                <p className="text-destructive-ink text-sm">{t("rolesUnavailable")}</p>
               ) : (
                 <Select value={role} onValueChange={setChosen}>
                   <SelectTrigger id="invite-role" className="capitalize">

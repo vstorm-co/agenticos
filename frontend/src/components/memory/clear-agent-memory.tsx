@@ -30,9 +30,9 @@ export function ClearAgentMemory({ agentId, disabled }: ClearAgentMemoryProps) {
   const clear = useClearAgentMemory(agentId);
 
   return (
-    <div className="border-destructive/30 bg-destructive/[0.03] space-y-3 rounded-lg border p-4">
+    <div className="border-destructive-ink/30 bg-destructive/[0.03] space-y-3 rounded-lg border p-4">
       <div>
-        <p className="text-destructive text-sm font-medium">{t("clearTitle")}</p>
+        <p className="text-destructive-ink text-sm font-medium">{t("clearTitle")}</p>
         <p className="text-muted-foreground mt-1 text-xs">{t("clearBody")}</p>
       </div>
       <Button

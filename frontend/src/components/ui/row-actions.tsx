@@ -22,7 +22,7 @@ export interface RowAction {
   /** Runs here; an action that opens a page of its own takes `href` instead. */
   onSelect?: () => void;
   href?: string;
-  /** Last, after a rule and in red: it takes something away. */
+  /** Last, after a rule: it takes something away. */
   destructive?: boolean;
   disabled?: boolean;
   /** Why it is disabled, or what else to know before choosing it. */
@@ -76,33 +76,30 @@ export function RowActions({
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" onClick={(event) => event.stopPropagation()}>
-        {ordered.map(
-          ({ key, label, icon: Icon, onSelect, href, destructive, hint, ...rest }, i) => (
-            <Fragment key={key}>
-              {i > 0 && i === firstDestructive && <DropdownMenuSeparator />}
-              <DropdownMenuItem
-                asChild={href !== undefined}
-                disabled={rest.disabled}
-                title={hint}
-                data-tour={rest.tour}
-                onSelect={onSelect}
-                className={destructive ? "text-destructive" : undefined}
-              >
-                {href === undefined ? (
-                  <>
-                    <Icon className="size-4" aria-hidden />
-                    {label}
-                  </>
-                ) : (
-                  <Link href={href}>
-                    <Icon className="size-4" aria-hidden />
-                    {label}
-                  </Link>
-                )}
-              </DropdownMenuItem>
-            </Fragment>
-          ),
-        )}
+        {ordered.map(({ key, label, icon: Icon, onSelect, href, hint, ...rest }, i) => (
+          <Fragment key={key}>
+            {i > 0 && i === firstDestructive && <DropdownMenuSeparator />}
+            <DropdownMenuItem
+              asChild={href !== undefined}
+              disabled={rest.disabled}
+              title={hint}
+              data-tour={rest.tour}
+              onSelect={onSelect}
+            >
+              {href === undefined ? (
+                <>
+                  <Icon className="size-4" aria-hidden />
+                  {label}
+                </>
+              ) : (
+                <Link href={href}>
+                  <Icon className="size-4" aria-hidden />
+                  {label}
+                </Link>
+              )}
+            </DropdownMenuItem>
+          </Fragment>
+        ))}
         {children}
       </DropdownMenuContent>
     </DropdownMenu>

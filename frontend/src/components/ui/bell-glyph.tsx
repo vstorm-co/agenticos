@@ -53,7 +53,7 @@ const COLORS = {
   /** Ink, for a count that is merely a count - the register the nav uses. */
   primary: "bg-primary text-primary-foreground",
   /** A refusal, a failure, a budget already over. */
-  destructive: "bg-destructive text-white",
+  destructive: "bg-destructive text-destructive-foreground",
 } as const;
 
 // all sizes are a fraction of the size prop

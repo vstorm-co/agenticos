@@ -500,27 +500,28 @@
   --color-badge-foreground: #1d172e;
   /* Controls are told apart by their fill. High contrast draws their edge too. */
   --color-control-edge: transparent;
-  /* Washed from `oklch(57.7% 0.245 27.325)`, which was the loudest thing on
-     any page it appeared on. At this chroma the fill still carries white text
-     at 4.85:1 - above the 4.5 a label owes its button - and reads as a refusal
-     rather than an alarm. */
-  --color-destructive: oklch(56% 0.17 25);
-  --color-destructive-foreground: oklch(98.5% 0 0);
+  /* Marks and buttons carry no traffic-light hue: what went wrong or takes
+     something away is drawn in ink, what went well is the quiet grey beside it,
+     and the word next to it says which. Red stays for the text of an error and
+     for a line a diff removed, which is what `destructive-ink` is. */
+  --color-destructive: var(--color-foreground);
+  --color-destructive-foreground: var(--color-background);
   /* Status tones. Off the accent hue on purpose - an accent that also means
      "warning" means neither.
 
      Themed, unlike the single values these replace: a dot and a pill are read
      as text here, and one tone cannot be 4:1 on white and 8:1 on graphite.
-     Light measures success 4.08:1 and warning 3.42:1 on the card; dark 7.47:1
-     and 8.14:1. Both are a third off their old chroma, which is the whole
-     point - a healthy row is the commonest row on the page and should not be
-     the loudest. */
+     Light measures warning 3.42:1 on the card; dark 8.14:1. Success has no hue at
+     all - a healthy row is the commonest row on the page and should not be the
+     loudest. */
   --color-warning: oklch(64% 0.1 72);
-  --color-success: oklch(58% 0.1 155);
+  --color-success: oklch(58% 0 0);
+  /* Somebody is here. The one green left, and only on a face. */
+  --color-online: oklch(66% 0.11 155);
   --color-border: #dedee5;
   --color-destructive-ink: #a52a34;
   --color-warning-ink: #795000;
-  --color-success-ink: #236846;
+  --color-success-ink: #55555e;
   /* One focus colour for everything: ink, as the console has no accent hue.
      Fields and buttons drew `brand` while links and the rest drew grey, so a
      Tab through one form changed colour on the way. 65% of the text colour
@@ -578,6 +579,8 @@
     --field-fill,
     color-mix(in oklab, var(--color-card) 94%, var(--color-foreground))
   );
+  /* A panel beside the page: told apart by its tone alone, with no line round it. */
+  --color-panel: color-mix(in oklab, var(--color-foreground) 5%, var(--color-background));
   --color-sidebar-secondary: color-mix(in oklab, var(--color-sidebar) 45%, var(--color-background));
   --color-document-link: oklch(from var(--color-foreground) calc(l * 0.4 + 0.39) 0.13 250);
   /* Dataset accents follow the foreground lightness, keeping their hue visible in both themes. */
@@ -695,11 +698,11 @@
     --shadow-dialog: 0 2px 8px oklch(0% 0 0 / 0.3), 0 24px 64px -16px oklch(0% 0 0 / 0.65);
     --color-destructive-ink: #ffb4b4;
     --color-warning-ink: #f0cc84;
-    --color-success-ink: #99d5b1;
+    --color-success-ink: #b5b5bf;
     --color-chart: oklch(74% 0.14 277);
     --color-chart-fill: oklch(60% 0.16 277);
     --color-track: oklch(31% 0.035 277);
-    --color-success: oklch(74% 0.11 155);
+    --color-success: oklch(68% 0 0);
     --color-warning: oklch(78% 0.1 78);
     --series-1: oklch(66% 0.16 277);
     --series-2: oklch(70% 0.12 178);
@@ -751,11 +754,11 @@
   --shadow-dialog: 0 2px 8px oklch(0% 0 0 / 0.3), 0 24px 64px -16px oklch(0% 0 0 / 0.65);
   --color-destructive-ink: #ffb4b4;
   --color-warning-ink: #f0cc84;
-  --color-success-ink: #99d5b1;
+  --color-success-ink: #b5b5bf;
   --color-chart: oklch(74% 0.14 277);
   --color-chart-fill: oklch(60% 0.16 277);
   --color-track: oklch(31% 0.035 277);
-  --color-success: oklch(74% 0.11 155);
+  --color-success: oklch(68% 0 0);
   --color-warning: oklch(78% 0.1 78);
   --series-1: oklch(66% 0.16 277);
   --series-2: oklch(70% 0.12 178);
@@ -782,7 +785,7 @@
 .theme-light {
   --color-destructive-ink: #a52a34;
   --color-warning-ink: #795000;
-  --color-success-ink: #236846;
+  --color-success-ink: #55555e;
   --color-popover: #ffffff;
   --color-popover-foreground: #242428;
   --color-background: #fafafa;
@@ -812,7 +815,7 @@
   --color-chart: oklch(55% 0.19 277);
   --color-chart-fill: oklch(66% 0.16 277);
   --color-track: oklch(95% 0.022 277);
-  --color-success: oklch(58% 0.1 155);
+  --color-success: oklch(58% 0 0);
   --color-warning: oklch(64% 0.1 72);
   --series-1: oklch(62% 0.18 277);
   --series-2: oklch(72% 0.13 178);
@@ -829,7 +832,7 @@
 .theme-dark {
   --color-destructive-ink: #ffb4b4;
   --color-warning-ink: #f0cc84;
-  --color-success-ink: #99d5b1;
+  --color-success-ink: #b5b5bf;
   --color-popover: #29292f;
   --color-popover-foreground: #eeeef1;
   --color-sidebar: #1f1f23;
@@ -860,7 +863,7 @@
   --color-chart: oklch(74% 0.14 277);
   --color-chart-fill: oklch(60% 0.16 277);
   --color-track: oklch(31% 0.035 277);
-  --color-success: oklch(74% 0.11 155);
+  --color-success: oklch(68% 0 0);
   --color-warning: oklch(78% 0.1 78);
   --series-1: oklch(66% 0.16 277);
   --series-2: oklch(70% 0.12 178);
@@ -2662,7 +2665,7 @@ body .tour-spotlight {
   --family-map-error: var(--color-destructive);
   /* The Error label is 10.5px text and needs 4.5:1: the shared destructive token is
      3.05:1 on the dark card, so the dark blocks below lift it - for this label only. */
-  --family-error-ink: var(--color-destructive);
+  --family-error-ink: var(--color-destructive-ink);
   /* A placeholder in a draft ("[Your Name]"): 14px medium text on the card's
      bg-muted/40, measured 6.05:1 here and 5.84:1 in the dark block below. */
   --draft-placeholder-ink: oklch(50% 0.19 27);
@@ -2672,7 +2675,7 @@ body .tour-spotlight {
     --family-ai: oklch(62% 0.14 300);
     --family-ai-foreground: oklch(16% 0.04 300);
     --family-data-tint: oklch(35% 0.06 178);
-    --family-error-ink: oklch(72% 0.15 25);
+    --family-error-ink: var(--color-destructive-ink);
     --draft-placeholder-ink: oklch(72% 0.15 25);
   }
 }
@@ -2680,7 +2683,7 @@ body .tour-spotlight {
   --family-ai: oklch(62% 0.14 300);
   --family-ai-foreground: oklch(16% 0.04 300);
   --family-data-tint: oklch(35% 0.06 178);
-  --family-error-ink: oklch(72% 0.15 25);
+  --family-error-ink: var(--color-destructive-ink);
   --draft-placeholder-ink: oklch(72% 0.15 25);
 }
 
@@ -3755,7 +3758,7 @@ body .tour-spotlight {
     animation: workspace-rise var(--duration-base) var(--ease-out);
   }
   /* Another tab: what it holds fades in, the panel and its head stay as they are. */
-  .workspace-swap > :not(header) {
+  .workspace-swap [data-panel-column] > :not(header) {
     animation: workspace-swap var(--duration-base) var(--ease-out);
   }
   .sidebar-group-content {

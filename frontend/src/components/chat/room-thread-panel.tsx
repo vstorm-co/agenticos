@@ -147,9 +147,7 @@ export function RoomThreadPanel({
       hidden={covered}
       arriving={arriving}
     >
-      {/* The conversation list's shade, not the card's: the room stays the brightest, the
-          thread reads as the column beside it. */}
-      <div ref={dropArea} className="bg-sidebar-secondary relative flex min-h-0 flex-1 flex-col">
+      <div ref={dropArea} className="relative flex min-h-0 flex-1 flex-col">
         <ChatPanelHeader title={t("title")} closeLabel={t("close")} onClose={onClose} />
         <div
           ref={scroller}

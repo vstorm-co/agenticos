@@ -90,8 +90,8 @@ describe("CheckSummary", () => {
 
 describe("VerdictBadge", () => {
   it.each([
-    ["pass", "bg-success/12", "text-success-ink"],
-    ["fail", "bg-destructive/12", "text-destructive-ink"],
+    ["pass", "bg-foreground/6", "text-success-ink"],
+    ["fail", "bg-foreground/12", "text-destructive"],
     ["undecided", "bg-secondary", "text-muted-foreground"],
     ["error", "bg-warning/12", "text-warning-ink"],
   ] as const)("tints a %s verdict and colours its icon", (tone, tint, color) => {

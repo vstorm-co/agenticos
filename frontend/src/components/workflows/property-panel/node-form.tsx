@@ -504,7 +504,7 @@ function ResourcePin({
         ) : (
           <Pin value={value} disabled={disabled} onChange={onChange} />
         )}
-        {error !== undefined && <p className="text-destructive text-xs">{error}</p>}
+        {error !== undefined && <p className="text-destructive-ink text-xs">{error}</p>}
       </div>
     );
   }
@@ -585,7 +585,7 @@ function ConfigLeaf({
           disabled={ctx.disabled}
           onChange={(next) => onChange(next || undefined)}
         />
-        {error && <p className="text-destructive text-xs">{error}</p>}
+        {error && <p className="text-destructive-ink text-xs">{error}</p>}
       </>
     );
   }
@@ -700,7 +700,7 @@ function ConfigMoney({
           })
         }
       />
-      {error && <p className="text-destructive text-xs">{error}</p>}
+      {error && <p className="text-destructive-ink text-xs">{error}</p>}
     </div>
   );
 }
@@ -807,7 +807,7 @@ function ConfigCode({
       {typeof description === "string" && !hinted && (
         <p className="text-muted-foreground text-xs">{description}</p>
       )}
-      {error !== undefined && <p className="text-destructive text-xs">{error}</p>}
+      {error !== undefined && <p className="text-destructive-ink text-xs">{error}</p>}
     </div>
   );
 }

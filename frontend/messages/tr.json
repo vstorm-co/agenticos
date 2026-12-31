@@ -4790,7 +4790,6 @@
       "draftDiscarded": "Taslak yayımlanan son sürüme sıfırlandı.",
       "discardVersionChanged": "Daha yeni bir sürüm yayımlandı. Taslağı atmadan önce yeni sürümü incele.",
       "duplicate": "Çoğalt",
-      "eachPublishFreezesSpec": "Her yayımlama bir spec sürümünü sabitler. Run kayıtları kullanılan sürümü tutar; böylece agentın geçen salı ne yaptığı, sonradan yapılan birçok düzenlemeden sonra da açıklanabilir. Geri yükleme, eski sürümün kopyası olarak yeni bir sürüm yayımlar. Zaman çizelgesi geri alma işlemini gösterir; hatalı sürüm hiç yaşanmamış gibi davranmaz.",
       "environments": "Ortamlar",
       "filterByStatus": "Durum",
       "filterByCategory": "Kategori",
@@ -9195,7 +9194,6 @@
     "noKey2": "key yok",
     "noMembersChooseFrom": "Seçilecek üye yok; bu kuruluşta yalnızca siz varsınız.",
     "noModelAskAdmin": "Modeller, bağlantıları yöneten bir üye tarafından Builder'da eklenir. Model eklendikten sonra burada seçilebilir.",
-    "noNote": "Not yok",
     "noProviderKeyAddOneHere": "Vault'ta henüz {provider} key'i yok. Buraya ekleyin; kuruluşun tüm Agent'ları için saklanır.",
     "noProviderKeyAskSomebody": "Vault'ta henüz {provider} key'i yok ve saklamak için sizde olmayan bir izin gerekiyor. Bu model çalışmadan önce kuruluşun Vault'unu yönetebilen birinin key eklemesi gerekir.",
     "noSandboxConnectionRegistered": "Sandbox bağlantısı kaydedilmemiş",
@@ -9269,7 +9267,6 @@
     "promote": "Yükselt",
     "promoteSpecialist": "Taslak Agent'a yükselt",
     "promoteSpecialistDetail": "Bu uzmandan taslak Agent oluşturur. Yayınlanmaz, delegate olarak sabitlenmez ve uzman bulunduğu yerde kalır.",
-    "promoteVersionTo": "v{version} sürümünü şuraya yükselt…",
     "promoted": "Yükseltildi",
     "provider": "Provider",
     "providerPublishesNoList": "Bu provider burada liste sunmuyor. Model id'sini provider'ın adlandırdığı şekilde yazın.",
@@ -9957,7 +9954,16 @@
       "chat": "Sohbette aç",
       "close": "Kapat"
     },
-    "versionLive": "Sürüm {version} yayında"
+    "versionLive": "Sürüm {version} yayında",
+    "firstVersion": "İlk sürüm",
+    "firstVersionHint": "Karşılaştırılacak önceki bir sürüm yok.",
+    "andMore": "{count, plural, one {ve # değişiklik daha} other {ve # değişiklik daha}}",
+    "agentVersion": "Sürüm {version}",
+    "unpublishedChanges": "{count, plural, one {# değişiklik henüz yayımlanmadı} other {# değişiklik henüz yayımlanmadı}}",
+    "seeChanges": "Değişiklikleri gör",
+    "compareVersions": "Sürümleri karşılaştır",
+    "promoteEnvironment": "{name} ortamını v{from} sürümünden v{to} sürümüne taşı",
+    "changesUnread": "Burada neyin değiştiği okunamadı."
   },
   "dashboard": {
     "activeSessions": "Etkin oturumlar",
@@ -12614,7 +12620,7 @@
       "statusCancelled": "İptal edildi",
       "statusBlocked": "Engellendi"
     },
-    "queuedSendsAfterCurrent": "Yanıt bekleniyor",
+    "queuedSendsAfterCurrent": "Bu yanıttan sonra gönderilir",
     "rating": {
       "unknownError": "Bilinmeyen hata"
     },
@@ -12750,19 +12756,12 @@
       "madeVideo": "Video oluşturuldu",
       "madeSpeech": "Kayıt oluşturuldu",
       "starting": "Neye ihtiyacın olduğunu anlıyorum",
-      "workingOutAnswer": "Yanıtı hazırlıyorum",
+      "thinking": "Düşünüyor",
       "goal": "{goal, select, look {Bilgi araştırıldı} make {Sonuç hazırlandı} compute {Hesaplandı} ask {Başka bir agente soruldu} other {İşlemler yapıldı}}"
     },
     "stopNotSent": "Durdurma isteği gönderilemedi. Bağlantı kapalı.",
     "stopUnconfirmed": "Durdurma isteği onaylanmadı. Run durumunu sohbetten kontrol edin.",
     "stopFollowingNotSent": "Takibi bırakma isteği gönderilemedi. Bağlantı kapalı.",
-    "turnInterrupted": "Yanıt sırasında bağlantı kesildi. Run durumunu ve varsa kaydedilen yanıtı bu sohbetten kontrol edin.",
-    "turnRecentSteps": "Son adımlar · sonuçlar mevcut değil",
-    "turnChecked": "Kayıtlı konuşma kontrol edildi.",
-    "turnCheckFailed": "Konuşma kontrol edilemedi. Tekrar deneyin.",
-    "turnInterruptedRecheck": "Yanıtı kontrol et",
-    "turnStillArriving": "Önceki bir yanıt az önce sorduğunuz sorunun altında görünebilir.",
-    "turnLeftRunning": "Siz ayrıldığınızda Agent yanıt vermeyi sürdürüyordu. Turu tamamlayıp yanıtı buraya kaydeder.",
     "thankYouFeedback": "Geri bildiriminiz için teşekkürler!",
     "thinking": "Düşünüyor...",
     "thoughtAboutIt": "Üzerinde düşündü",
@@ -13222,9 +13221,6 @@
       "seek": "Oynatma konumu"
     },
     "imageNotLoaded": "Görsel (yüklenmedi)",
-    "whileWorking": {
-      "steersWaiting": "Göreve gönderildi - sonraki adımda okunacak"
-    },
     "restricted": "Kısıtlı",
     "anyoneWithLink": "Bağlantıya sahip herkes görüntüleyebilir",
     "days": {
@@ -15199,8 +15195,6 @@
     "fireCount": "{count, plural, =0 {run yok} =1 {1 run} other {# run}}",
     "fireStarting": "Başlatılıyor…",
     "fireNotStarted": "İstek sona erdi. Geçmişte kullanılabilir bir ajan çalışması yok.",
-    "fireSummary": "{status} · ${cost}",
-    "openRun": "Run’ı aç",
     "fireStatus": {
       "completed": "başarılı",
       "failed": "başarısız",
@@ -30771,5 +30765,29 @@
   },
   "settingsSaveBar": {
     "saved": "Kaydedildi"
+  },
+  "specChanges": {
+    "nothing": "Hiçbir şey değişmedi.",
+    "instructions": "Talimatlar değişti",
+    "model": "Model değişti",
+    "modelTo": "{name} modeline geçildi",
+    "limitTo": "Aylık sınır {amount} olarak ayarlandı",
+    "limitRemoved": "Aylık sınır kaldırıldı",
+    "capability": {
+      "added": "Artık {name} kullanabilir",
+      "removed": "Artık {name} kullanmıyor",
+      "asks": "{name} kullanmadan önce soruyor",
+      "acts": "{name} kullanmadan önce artık sormuyor",
+      "settings": "{name} kullanımı değişti"
+    },
+    "linked": {
+      "collection_ids": "Bilgi tabanları değişti",
+      "skill_ids": "Beceriler değişti",
+      "context_ids": "Bağlam dosyaları değişti",
+      "table_bindings": "Tablolar değişti",
+      "mcp_servers": "MCP sunucuları değişti",
+      "subagents": "Sorabileceği ajanlar değişti"
+    },
+    "other": "{count, plural, one {# ayar daha değişti} other {# ayar daha değişti}}"
   }
 }

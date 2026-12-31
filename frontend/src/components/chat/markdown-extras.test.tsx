@@ -17,7 +17,7 @@ describe("markdown an agent writes", () => {
       <MarkdownContent content={fence("diff", "- 24 months\n+ 12 months")} />,
     );
     expect(container.querySelector(".text-destructive-ink")?.textContent).toBe("- 24 months");
-    expect(container.querySelector(".text-success-ink")?.textContent).toBe("+ 12 months");
+    expect(container.querySelector(".text-emerald-700")?.textContent).toBe("+ 12 months");
   });
 
   it("sets display math, and leaves a dollar amount as text", () => {

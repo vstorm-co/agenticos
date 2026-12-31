@@ -614,7 +614,6 @@
     "noKey2": "fără cheie",
     "noMembersChooseFrom": "Nu există membri din care să alegi - în această organizație ești doar tu.",
     "noModelAskAdmin": "Modelele sunt adăugate în Builder de un membru care gestionează conexiunile. Odată ce există unul, poate fi ales aici.",
-    "noNote": "Fără notă",
     "noProviderKeyAddOneHere": "Nicio cheie pentru acest provider ({provider}) în vault încă. Adaugă una aici și va fi stocată pentru fiecare agent din această organizație.",
     "proxyKeyOptional": "Doar dacă acest provider ({provider}) verifică o cheie: adaug-o aici și va fi stocată pentru fiecare agent din această organizație.",
     "noProviderKeyAskSomebody": "Nicio cheie pentru acest provider ({provider}) în vault încă, iar stocarea uneia necesită o permisiune pe care nu o ai. Cineva care poate gestiona acest vault al organizației trebuie să o adauge înainte ca acest model să ruleze.",
@@ -689,7 +688,6 @@
     "promote": "Promovează",
     "promoteSpecialist": "Promovează la un agent ciornă",
     "promoteSpecialistDetail": "Creează un agent ciornă din acest specialist. Nu este publicat, nu este fixat ca delegat, iar acest specialist rămâne unde este.",
-    "promoteVersionTo": "Promovează v{version} în…",
     "promoted": "Promovat",
     "provider": "Provider",
     "providerPublishesNoList": "Acest provider nu publică nicio listă aici. Tastează ID-ul modelului așa cum îl numește acest provider.",
@@ -1496,7 +1494,16 @@
     "startChat": "Începe un chat",
     "chatWith": "Începe un chat cu {name}",
     "chatShort": "Chat",
-    "versionLive": "Versiunea {version} este activă"
+    "versionLive": "Versiunea {version} este activă",
+    "firstVersion": "Prima versiune",
+    "firstVersionHint": "Nu există o versiune anterioară cu care să fie comparată.",
+    "andMore": "{count, plural, one {și încă o modificare} few {și încă # modificări} other {și încă # de modificări}}",
+    "agentVersion": "Versiunea {version}",
+    "unpublishedChanges": "{count, plural, one {# modificare încă nepublicată} few {# modificări încă nepublicate} other {# de modificări încă nepublicate}}",
+    "seeChanges": "Vezi modificările",
+    "compareVersions": "Compară versiunile",
+    "promoteEnvironment": "Mută {name} de la v{from} la v{to}",
+    "changesUnread": "Nu s-a putut citi ce s-a schimbat aici."
   },
   "auth": {
     "mfa": {
@@ -2206,7 +2213,7 @@
       "statusCancelled": "Anulat",
       "statusBlocked": "Blocat"
     },
-    "queuedSendsAfterCurrent": "Se așteaptă răspunsul",
+    "queuedSendsAfterCurrent": "Se trimite după acest răspuns",
     "rating": {
       "unknownError": "Eroare necunoscută"
     },
@@ -2342,19 +2349,12 @@
       "madeVideo": "A creat un videoclip",
       "madeSpeech": "A creat o înregistrare",
       "starting": "Se analizează de ce ai nevoie",
-      "workingOutAnswer": "Se elaborează răspunsul",
+      "thinking": "Se gândește",
       "goal": "{goal, select, look {Căutarea informațiilor} make {Pregătirea rezultatului} compute {Calcule} ask {Întrebare către alt agent} other {Acțiuni efectuate}}"
     },
     "stopNotSent": "Solicitarea de oprire nu a putut fi trimisă. Conexiunea este închisă.",
     "stopUnconfirmed": "Solicitarea de oprire nu este confirmată. Verifică în chat starea run-ului.",
     "stopFollowingNotSent": "Solicitarea de a nu mai urmări nu a putut fi trimisă. Conexiunea este închisă.",
-    "turnInterrupted": "Conexiunea s-a întrerupt în mijlocul răspunsului. Verifică acest chat pentru starea run-ului și eventualele răspunsuri salvate.",
-    "turnRecentSteps": "Pași recenți · rezultate indisponibile",
-    "turnChecked": "S-a verificat conversația salvată.",
-    "turnCheckFailed": "Conversația nu a putut fi verificată. Încearcă din nou.",
-    "turnInterruptedRecheck": "Verifică",
-    "turnStillArriving": "Un răspuns anterior poate ajunge sub întrebarea pe care tocmai ai pus-o.",
-    "turnLeftRunning": "Agentul încă răspundea când ai plecat. Termină tura și o salvează aici.",
     "thankYouFeedback": "Mulțumim pentru feedback!",
     "thinking": "Se gândește...",
     "thoughtAboutIt": "S-a gândit la asta",
@@ -2835,9 +2835,6 @@
       "seek": "Poziția de redare"
     },
     "imageNotLoaded": "Imagine (neîncărcată)",
-    "whileWorking": {
-      "steersWaiting": "Trimis în sarcină - îl va citi la pasul următor"
-    },
     "restricted": "Restricționat",
     "anyoneWithLink": "Oricine are linkul poate vizualiza",
     "days": {
@@ -8858,7 +8855,6 @@
       "deletePermanently": "Șterge definitiv",
       "draftAsStandsWhat": "Ciorna în starea actuală: ce ajunge la acest agent și ce accesează el. Un chenar punctat indică ceva de care nu este atașat nimic.",
       "duplicate": "Duplică",
-      "eachPublishFreezesSpec": "Fiecare publicare îngheață un spec. Run-urile înregistrează versiunea, așa că ceea ce a făcut un agent marțea trecută rămâne verificabil chiar și după zeci de modificări. Restaurarea publică o nouă versiune copiată din cea veche — cronologia arată că a avut loc o revenire, în loc să pretindă că versiunea greșită nu a existat.",
       "environments": "Medii",
       "filterByStatus": "Stare",
       "filterByCategory": "Categorie",
@@ -12913,8 +12909,6 @@
     "fireCount": "{count, plural, =0 {niciun run} =1 {1 run} few {# run-uri} other {# de run-uri}}",
     "fireStarting": "Se pornește…",
     "fireNotStarted": "Această solicitare s-a încheiat fără un run disponibil în istoric.",
-    "fireSummary": "{status} · ${cost}",
-    "openRun": "Deschide run-ul",
     "fireStatus": {
       "completed": "reușit",
       "failed": "eșuat",
@@ -33661,5 +33655,29 @@
       "other": "Alt tip de server",
       "private": "Pentru acest model, întrebările și fișierele nu ies din rețeaua ta."
     }
+  },
+  "specChanges": {
+    "nothing": "Nu s-a schimbat nimic.",
+    "instructions": "Instrucțiuni modificate",
+    "model": "Model modificat",
+    "modelTo": "Trecut la {name}",
+    "limitTo": "Limita lunară setată la {amount}",
+    "limitRemoved": "Limita lunară eliminată",
+    "capability": {
+      "added": "Poate folosi acum {name}",
+      "removed": "Nu mai folosește {name}",
+      "asks": "Întreabă înainte de a folosi {name}",
+      "acts": "Nu mai întreabă înainte de a folosi {name}",
+      "settings": "Mod de utilizare modificat: {name}"
+    },
+    "linked": {
+      "collection_ids": "Baze de cunoștințe modificate",
+      "skill_ids": "Skill-uri modificate",
+      "context_ids": "Fișiere de context modificate",
+      "table_bindings": "Tabele modificate",
+      "mcp_servers": "Servere MCP modificate",
+      "subagents": "Agenții pe care îi poate întreba modificați"
+    },
+    "other": "{count, plural, one {Încă o setare modificată} few {Încă # setări modificate} other {Încă # de setări modificate}}"
   }
 }

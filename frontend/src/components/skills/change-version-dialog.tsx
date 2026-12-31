@@ -406,7 +406,7 @@ export function ChangeVersionDialog({
         </p>
         {unreadable !== null && (
           <div role="alert" className="flex items-center justify-between gap-3 text-sm">
-            <p className="text-destructive">{getErrorMessage(unreadable, tErrors)}</p>
+            <p>{getErrorMessage(unreadable, tErrors)}</p>
             <Button
               variant="outline"
               size="sm"
@@ -419,7 +419,7 @@ export function ChangeVersionDialog({
           </div>
         )}
         {error !== null && (
-          <p role="alert" className="text-destructive text-sm">
+          <p role="alert" className="text-destructive-ink text-sm">
             {error}
           </p>
         )}

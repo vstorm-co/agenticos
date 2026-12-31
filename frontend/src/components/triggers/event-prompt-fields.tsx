@@ -160,7 +160,7 @@ function EventPromptPreview({
         {t("preview")}
       </Button>
       {current && preview.error && (
-        <p role="alert" className="text-destructive text-xs">
+        <p role="alert" className="text-destructive-ink text-xs">
           {t("previewFailed")}
         </p>
       )}

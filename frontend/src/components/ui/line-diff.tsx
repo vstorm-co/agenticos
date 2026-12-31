@@ -48,7 +48,7 @@ export function LineDiff({
     <div className="space-y-2">
       <p className="font-mono text-xs">
         <span className="text-emerald-600 dark:text-emerald-400">+{stat.added}</span>{" "}
-        <span className="text-destructive">−{stat.removed}</span>
+        <span>−{stat.removed}</span>
       </p>
       {/* No line-number gutters: they numbered a serialization nobody has a
           copy of, and two columns of them out-inked the diff itself. */}
@@ -68,7 +68,7 @@ export function LineDiff({
                   className={cn(
                     row.kind === "same" && "text-muted-foreground",
                     row.kind === "added" && "bg-emerald-500/10",
-                    row.kind === "removed" && "bg-destructive/10",
+                    row.kind === "removed" && "bg-destructive-ink/10",
                   )}
                 >
                   <td className="text-muted-foreground w-6 px-2 py-0.5 text-center select-none">

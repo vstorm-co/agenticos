@@ -11,24 +11,24 @@ export type PanelSizing = "wide" | "sources" | "thread";
 /** `wide` is a percentage of the dock; the others are pixels, capped at a share of it. */
 const WIDTHS = {
   wide: { min: 35, max: 65, initial: 55, step: 2 },
-  sources: { min: 360, max: 420, initial: 400, step: 16, cap: 38 },
+  sources: { min: 400, max: 460, initial: 440, step: 16, cap: 38 },
   thread: { min: 320, max: 900, initial: 400, step: 16, cap: 62 },
 } as const;
 
 const DOCKED = {
   browser:
-    "@min-[880px]/browser-layout:relative @min-[880px]/browser-layout:inset-auto @min-[880px]/browser-layout:z-20 @min-[880px]/browser-layout:h-full @min-[880px]/browser-layout:w-(--browser-panel-width) @min-[880px]/browser-layout:shrink-0 @min-[880px]/browser-layout:border-l @min-[880px]/browser-layout:pt-0 @min-[880px]/browser-layout:pb-0",
+    "@min-[880px]/browser-layout:relative @min-[880px]/browser-layout:inset-auto @min-[880px]/browser-layout:z-20 @min-[880px]/browser-layout:my-2 @min-[880px]/browser-layout:mr-2 @min-[880px]/browser-layout:h-[calc(100%-1rem)] @min-[880px]/browser-layout:w-(--browser-panel-width) @min-[880px]/browser-layout:shrink-0 @min-[880px]/browser-layout:rounded-2xl @min-[880px]/browser-layout:bg-panel @min-[880px]/browser-layout:pt-0 @min-[880px]/browser-layout:pb-0",
   sources:
-    "@min-[880px]/sources-layout:relative @min-[880px]/sources-layout:inset-auto @min-[880px]/sources-layout:z-20 @min-[880px]/sources-layout:h-full @min-[880px]/sources-layout:w-(--browser-panel-width) @min-[880px]/sources-layout:shrink-0 @min-[880px]/sources-layout:border-l @min-[880px]/sources-layout:pt-0 @min-[880px]/sources-layout:pb-0",
+    "@min-[880px]/sources-layout:relative @min-[880px]/sources-layout:inset-auto @min-[880px]/sources-layout:z-20 @min-[880px]/sources-layout:my-2 @min-[880px]/sources-layout:mr-2 @min-[880px]/sources-layout:h-[calc(100%-1rem)] @min-[880px]/sources-layout:w-(--browser-panel-width) @min-[880px]/sources-layout:shrink-0 @min-[880px]/sources-layout:rounded-2xl @min-[880px]/sources-layout:bg-panel @min-[880px]/sources-layout:pt-0 @min-[880px]/sources-layout:pb-0",
   // Sooner than the others: widening the room list must not turn the thread into an overlay.
   thread:
-    "@min-[680px]/sources-layout:relative @min-[680px]/sources-layout:inset-auto @min-[680px]/sources-layout:z-20 @min-[680px]/sources-layout:h-full @min-[680px]/sources-layout:w-(--browser-panel-width) @min-[680px]/sources-layout:shrink-0 @min-[680px]/sources-layout:border-l @min-[680px]/sources-layout:pt-0 @min-[680px]/sources-layout:pb-0",
+    "@min-[680px]/sources-layout:relative @min-[680px]/sources-layout:inset-auto @min-[680px]/sources-layout:z-20 @min-[680px]/sources-layout:my-2 @min-[680px]/sources-layout:mr-2 @min-[680px]/sources-layout:h-[calc(100%-1rem)] @min-[680px]/sources-layout:w-(--browser-panel-width) @min-[680px]/sources-layout:shrink-0 @min-[680px]/sources-layout:rounded-2xl @min-[680px]/sources-layout:bg-panel @min-[680px]/sources-layout:pt-0 @min-[680px]/sources-layout:pb-0",
 } as const;
 
 const HANDLE_SHOWN = {
   browser: "@min-[880px]/browser-layout:block",
-  // A narrower Sources dock cannot resize: its 38% cap binds even at 360px.
-  sources: "@min-[948px]/sources-layout:block",
+  // A narrower Sources dock cannot resize: its 38% cap binds even at 400px.
+  sources: "@min-[1053px]/sources-layout:block",
   thread: "@min-[680px]/sources-layout:block",
 } as const;
 
@@ -44,6 +44,7 @@ export function BrowserPanelFrame({
   onWidthChange,
   hidden = false,
   arriving = false,
+  rail,
 }: {
   children: ReactNode;
   label?: string;
@@ -59,6 +60,8 @@ export function BrowserPanelFrame({
   hidden?: boolean;
   /** Just opened: it slides in. */
   arriving?: boolean;
+  /** The other things that can stand here. */
+  rail?: ReactNode;
 }) {
   const t = useTranslations("chat");
   const id = useId();
@@ -167,7 +170,10 @@ export function BrowserPanelFrame({
       {dragging && (
         <div data-native-browser-blocked className="fixed inset-0 z-40 cursor-col-resize" />
       )}
-      {children}
+      <div className="relative flex min-h-0 flex-1 flex-col overflow-hidden rounded-[inherit]">
+        <div className="flex min-h-0 min-w-0 flex-1 flex-col">{children}</div>
+        {rail}
+      </div>
     </aside>
   );
 }

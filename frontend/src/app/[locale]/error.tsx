@@ -24,7 +24,7 @@ export default function Error({
 
   return (
     <div className="flex min-h-[60vh] flex-col items-center justify-center px-4 text-center">
-      <p className="text-destructive text-sm font-semibold tracking-wider uppercase">
+      <p className="text-destructive-ink text-sm font-semibold tracking-wider uppercase">
         {t("error")}
       </p>
       <h1 className="text-foreground mt-2 text-2xl font-bold tracking-tight sm:text-3xl">

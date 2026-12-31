@@ -408,7 +408,7 @@ export function FileExplorer({
 
   if (!isLoading && error !== null)
     return (
-      <div className="text-destructive flex items-start gap-2 text-sm">
+      <div className="text-destructive-ink flex items-start gap-2 text-sm">
         <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />
         <p>{error}</p>
       </div>
@@ -913,7 +913,7 @@ function RemoveButton({ path, onRemove }: { path: string; onRemove: (path: strin
       type="button"
       aria-label={tc("removeNamed", { name: path })}
       onClick={() => onRemove(path)}
-      className="text-muted-foreground hover:text-destructive hover:bg-destructive/5 touch-hit flex size-7 shrink-0 items-center justify-center rounded-md focus-visible:outline-offset-[-2px]"
+      className="text-muted-foreground hover:text-foreground hover:bg-accent touch-hit flex size-7 shrink-0 items-center justify-center rounded-md focus-visible:outline-offset-[-2px]"
     >
       <Trash2 className="h-3.5 w-3.5" aria-hidden />
     </button>

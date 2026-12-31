@@ -5,7 +5,6 @@ import { usePhoneLayout } from "@/hooks/use-phone-layout";
 import { PhoneResourceIcon } from "@/components/ui/phone-resource-row";
 import { DIALOG_CONFIRM } from "@/lib/dialog-sizes";
 import { useEdgeSwipe } from "@/hooks/use-edge-swipe";
-import { cn } from "@/lib/utils";
 import Link from "next/link";
 import {
   Archive,
@@ -225,7 +224,7 @@ export function ArtifactViewerBar({
           </AppCommand>
         )}
         {artifact.can_edit && (
-          <AppCommand onSelect={command(onDelete)} destructive>
+          <AppCommand onSelect={command(onDelete)}>
             <Trash2 aria-hidden /> {tc("delete")}
           </AppCommand>
         )}
@@ -418,22 +417,13 @@ export function ArtifactViewerBar({
   );
 }
 
-function AppCommand({
-  children,
-  onSelect,
-  destructive,
-}: {
-  children: React.ReactNode;
-  onSelect?: () => void;
-  destructive?: boolean;
-}) {
-  const className = cn("[&_svg]:size-4", destructive && "text-destructive focus:text-destructive");
+function AppCommand({ children, onSelect }: { children: React.ReactNode; onSelect?: () => void }) {
   return usePhoneLayout() ? (
-    <button type="button" className={cn("flex", className)} onClick={onSelect}>
+    <button type="button" className="flex [&_svg]:size-4" onClick={onSelect}>
       {children}
     </button>
   ) : (
-    <DropdownMenuItem className={className} onSelect={onSelect}>
+    <DropdownMenuItem className="[&_svg]:size-4" onSelect={onSelect}>
       {children}
     </DropdownMenuItem>
   );

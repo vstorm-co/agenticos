@@ -1,5 +1,5 @@
 ---
-source_sha: "eb2b267a2b92"
+source_sha: "db0e23a706e8"
 title: "Datasets"
 description: "Los datasets guardan las preguntas con las que se prueba un agent: casos versionados escritos a mano, importados de CSV o JSONL o tomados de una respuesta valorada."
 ---
@@ -20,7 +20,7 @@ verdad la decepcionó.
 
 Un dataset se abre en sus casos, bajo una cabecera que dice cuántas preguntas respondió bien el agent la última vez. Lo que te necesita va primero: las respuestas que esperan revisión están sobre la lista de datasets, con el botón **Start**.
 
-**Test runs**, **Review answers**, **Key coverage**, **Settings** y las versiones anteriores están en el menú **⋯** del dataset, junto con importar y añadir desde Activity; **Back to cases** vuelve. Mientras un run responde, la página muestra un cuadrado por pregunta que se vuelve verde o rojo al evaluarse, y bajo los casos cada versión probada es un escalón.
+**Test runs**, **Review answers**, **Key coverage**, **Settings** y las versiones anteriores están en el menú **⋯** del dataset, junto con importar y añadir desde Activity; **Back to cases** vuelve. Mientras un run responde, la página muestra un cuadrado por pregunta que se rellena al evaluarse, oscuro si falló, y bajo los casos cada versión probada es un escalón.
 
 Un caso se abre en un panel lateral; Edit abre el formulario. La tabla muestra el origen y las etiquetas solo cuando los casos difieren en ellos. La pregunta y las respuestas van primero, con herramientas, comprobaciones y etiquetas en secciones desplegables.
 

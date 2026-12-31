@@ -15,7 +15,7 @@ const SQUARES = 100;
 
 /**
  * A run as it answers: the agent reading, how far it has come, and one square per
- * question, turning green or red as its answer is graded. Once it ends, what is
+ * question, filling in as its answer is graded. Once it ends, what is
  * left to put right.
  */
 export function LiveCheck({ run, className }: { run: EvalRun; className?: string }) {

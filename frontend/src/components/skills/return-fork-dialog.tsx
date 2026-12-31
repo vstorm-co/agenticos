@@ -54,7 +54,7 @@ export function ReturnForkDialog({
     >
       {returned && <ReturnedSummary returned={returned} />}
       {error !== null && (
-        <p role="alert" className="text-destructive text-sm">
+        <p role="alert" className="text-destructive-ink text-sm">
           {error}
         </p>
       )}

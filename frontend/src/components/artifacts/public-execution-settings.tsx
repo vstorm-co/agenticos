@@ -168,7 +168,7 @@ export function PublicExecutionSettings({ link, saving, problem, onSave }: Props
         </form>
       )}
       {problem && (
-        <p role="alert" className="text-destructive text-xs">
+        <p role="alert" className="text-destructive-ink text-xs">
           {problem}
         </p>
       )}

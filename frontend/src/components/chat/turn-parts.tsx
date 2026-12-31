@@ -28,7 +28,7 @@ import { isVisualTool } from "@/lib/visuals";
 import { cn } from "@/lib/utils";
 import { useInChatScope } from "@/stores/chat-scope-context";
 import type { DelegateRef } from "@/lib/delegations";
-import { toolStep, type McpServerRef } from "@/lib/tool-steps";
+import { toolStep, type McpServerRef, type ToolStep } from "@/lib/tool-steps";
 import type { MessagePart, MessageReply, SteerSender, ToolCall } from "@/types";
 import type { Mentionable } from "@/types/mention";
 import { AgentSteps } from "./agent-step";
@@ -147,19 +147,18 @@ export function TurnParts({
     runs.some(
       (run) => isQuestionRun(run) || (run.kind === "other" && run.part.type === "ask_user"),
     );
+  // What the agent is doing now: the last thing it did, until the next begins. A
+  // thought in between says so only where nothing has been done yet.
   const latest = parts.at(-1);
-  const activity = latest?.toolCall
-    ? toolStep(
-        latest.toolCall.name,
-        latest.toolCall.args,
-        false,
-        tTools,
-        mcpServers,
-        latest.toolCall,
-      ).label
-    : latest?.type === "thinking"
-      ? (reasoningHeadline(latest.content) ?? tSteps("workingOutAnswer"))
-      : undefined;
+  const acted = parts.findLast((part) => part.toolCall)?.toolCall;
+  const heading = latest?.type === "thinking" ? reasoningHeadline(latest.content) : null;
+  const activity =
+    heading ??
+    (acted
+      ? stepLine(toolStep(acted.name, acted.args, false, tTools, mcpServers, acted))
+      : latest?.type === "thinking"
+        ? tSteps("thinking")
+        : undefined);
   const stages = (run: Extract<PartRun, { kind: "tools" }>) =>
     stagesOf(
       run.parts.map((part) => part.toolCall!),
@@ -634,6 +633,11 @@ export function TextBubble({
  * tools always has a first step, and a part of another kind always has the text that
  * earned it a run.
  */
+/** A step in one line: what it does, and what to. */
+function stepLine({ label, detail }: ToolStep): string {
+  return detail && !label.includes(detail) ? `${label} · ${detail}` : label;
+}
+
 /** All browser operations in turn order, so the card tracks each tab's latest page. */
 export function browseCalls(runs: PartRun[]): ToolCall[] {
   return runs.flatMap((run) =>

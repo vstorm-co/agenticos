@@ -149,7 +149,7 @@ export function CodeArea({
     <div
       className={cn(
         "focus-within:ring-ring/60 relative h-full rounded-sm focus-within:ring-1 focus-within:ring-inset",
-        invalid && "ring-destructive/60 ring-1 ring-inset",
+        invalid && "ring-destructive-ink/60 ring-1 ring-inset",
         disabled && "opacity-60",
         className,
       )}

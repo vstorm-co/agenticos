@@ -288,9 +288,7 @@ export function DeploymentUpdatesCard() {
                 ))}
               </ol>
               {operation.reason ? (
-                <p role="alert" className="text-destructive">
-                  {t("failure", { reason: reason(operation.reason) })}
-                </p>
+                <p role="alert">{t("failure", { reason: reason(operation.reason) })}</p>
               ) : null}
               {operation.phase === "failed" ? (
                 <p className="text-muted-foreground">{t("recovery")}</p>
@@ -306,7 +304,7 @@ export function DeploymentUpdatesCard() {
         {method === "updater" && (available || operation) ? (
           <div className="space-y-3">
             {action.isError ? (
-              <p role="alert" className="text-destructive text-sm">
+              <p role="alert" className="text-destructive-ink text-sm">
                 {refusal ? t("refused", { reason: reason(refusal) }) : t("actionFailed")}
               </p>
             ) : null}

@@ -50,7 +50,8 @@ export function VersionDiff({
   const after = useSkillVersion(skillId, versionId);
   const before = useSkillVersion(skillId, previousId);
   const failed = after.error ?? before.error;
-  if (failed) return <p className="text-destructive text-sm">{getErrorMessage(failed, tErrors)}</p>;
+  if (failed)
+    return <p className="text-destructive-ink text-sm">{getErrorMessage(failed, tErrors)}</p>;
   if (after.version === undefined || (previousId !== null && before.version === undefined)) {
     return <Skeleton className="h-24 w-full" aria-label={t("loadingChanges")} />;
   }

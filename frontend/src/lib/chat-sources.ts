@@ -131,7 +131,7 @@ export function sourceKey(source: SourceItem): string {
  * the person reading - the stack under the answer counts files and pages, not
  * chunks.
  */
-export function sourceDocuments(sources: SourceItem[]): SourceDocument[] {
+export function sourceDocuments(sources: readonly SourceItem[]): SourceDocument[] {
   const documents = new Map<string, SourceDocument>();
   for (const source of sources) {
     const key = sourceKey(source);

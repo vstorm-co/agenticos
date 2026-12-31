@@ -100,7 +100,7 @@ export function ReadinessPanel({ repair }: { repair?: string | null }) {
                     aria-hidden
                     className={cn(
                       "size-3 shrink-0",
-                      item.state === "ready" && "text-green-600 dark:text-green-400",
+                      item.state === "ready" && "text-success",
                       item.state === "checking" && "animate-spin motion-reduce:animate-none",
                       item.state === "error" && "text-destructive",
                     )}

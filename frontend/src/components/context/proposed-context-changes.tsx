@@ -36,7 +36,7 @@ export function ProposedContextChanges({ canEdit }: { canEdit: boolean }) {
   useContextAuthoringWatch();
 
   if (!canEdit || !canReadRuns) return null;
-  if (error !== null) return <p className="text-destructive text-sm">{error}</p>;
+  if (error !== null) return <p className="text-destructive-ink text-sm">{error}</p>;
   if (changes.length === 0) return null;
 
   return (

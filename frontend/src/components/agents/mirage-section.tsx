@@ -87,7 +87,9 @@ export function MirageSection({
 
   const controls = (
     <div className="space-y-4">
-      {backends.isError && <p className="text-destructive text-xs">{t("backendsUnavailable")}</p>}
+      {backends.isError && (
+        <p className="text-destructive-ink text-xs">{t("backendsUnavailable")}</p>
+      )}
       {backends.data?.installed === false && (
         <p className="text-muted-foreground text-xs">{t("notInstalled")}</p>
       )}
@@ -115,7 +117,7 @@ export function MirageSection({
         </div>
       )}
 
-      {configErrors.mounts && <p className="text-destructive text-xs">{configErrors.mounts}</p>}
+      {configErrors.mounts && <p className="text-destructive-ink text-xs">{configErrors.mounts}</p>}
 
       <Button
         type="button"
@@ -288,7 +290,7 @@ function MountRow({ index, mount, backends, disabled, errors, onChange, onRemove
       )}
 
       {errors.map((error) => (
-        <p key={error} className="text-destructive text-xs">
+        <p key={error} className="text-destructive-ink text-xs">
           {error}
         </p>
       ))}

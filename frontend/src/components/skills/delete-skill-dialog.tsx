@@ -175,7 +175,7 @@ export function DeleteSkillDialog({
           </p>
         ))}
         {stuck !== null && (
-          <p role="alert" className="text-destructive text-sm">
+          <p role="alert" className="text-destructive-ink text-sm">
             {t.rich("unpublishable", {
               name: stuck.name,
               link: (chunks) => (
@@ -195,7 +195,7 @@ export function DeleteSkillDialog({
           <p className="text-muted-foreground text-sm">{t("unread")}</p>
         )}
         {error !== null && (
-          <p role="alert" className="text-destructive text-sm">
+          <p role="alert" className="text-destructive-ink text-sm">
             {error}
           </p>
         )}

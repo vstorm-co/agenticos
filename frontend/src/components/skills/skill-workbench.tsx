@@ -381,11 +381,7 @@ export function SkillWorkbench({
                     </DropdownMenuItem>
                   )}
                   {canEdit && onDelete && (
-                    <DropdownMenuItem
-                      className="text-destructive focus:text-destructive"
-                      disabled={busy}
-                      onSelect={onDelete}
-                    >
+                    <DropdownMenuItem disabled={busy} onSelect={onDelete}>
                       <Trash2 aria-hidden />
                       {common("delete")}
                     </DropdownMenuItem>

@@ -22,6 +22,7 @@ import { hostOf } from "@/lib/link-brands";
 import { MarkdownContent } from "./markdown-content";
 import { SourceMark } from "./source-mark";
 import { ChatPanelHeader, PanelSection } from "./chat-panel-parts";
+import { ChatPanelRail } from "./chat-panel-rail";
 import { ChatSidePanel } from "./chat-side-panel";
 import { useChatWorkspace } from "./chat-workspace-context";
 
@@ -257,6 +258,7 @@ export function SourcesPanel({
           contained={contained}
           onClose={close}
           sizing="sources"
+          rail={!contained && <ChatPanelRail active="sources" />}
         >
           <>
             <ChatPanelHeader
@@ -268,9 +270,7 @@ export function SourcesPanel({
                   </span>
                 </h2>
               }
-              onBack={
-                workspace?.shared && !contained ? () => workspace.openPanel("files") : undefined
-              }
+              onBack={workspace?.shared && !contained ? workspace.openHome : undefined}
               closeLabel={t("closeSourcesPanel")}
               onClose={close}
             />

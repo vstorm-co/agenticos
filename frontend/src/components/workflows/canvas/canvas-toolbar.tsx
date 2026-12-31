@@ -318,7 +318,6 @@ export function CanvasToolbar({ catalog, problems, readOnly, steps, onAdd }: Can
           <Button
             size="sm"
             variant="ghost"
-            className="text-destructive hover:text-destructive"
             onClick={() => applyNodeChanges(selected.map((id) => ({ type: "remove", id })))}
           >
             <Trash2 className="h-4 w-4" />

@@ -1,5 +1,5 @@
 ---
-source_sha: "eb2b267a2b92"
+source_sha: "db0e23a706e8"
 title: "Datasets"
 description: "Datasets enthalten die Fragen, an denen ein Agent getestet wird: versionierte Fälle, von Hand geschrieben, aus CSV oder JSONL importiert oder aus einer bewerteten Antwort übernommen."
 ---
@@ -21,7 +21,7 @@ gestellt hat, und eine Antwort, die ihn wirklich enttäuscht hat.
 
 Ein Datensatz öffnet mit seinen Fällen, unter einer Kopfzeile, die sagt, wie viele Fragen der Agent zuletzt gut beantwortet hat. Was Sie braucht, kommt zuerst: Antworten, die auf eine Prüfung warten, stehen über der Liste der Datensätze, mit der Schaltfläche **Beginnen**.
 
-**Testläufe**, **Antworten prüfen**, **Schlüsselabdeckung**, **Einstellungen** und frühere Versionen sind im Menü **⋯** des Datensatzes, zusammen mit Importieren und Hinzufügen aus der Aktivität; **Zurück zu den Fällen** führt zurück. Während ein Run antwortet, zeigt die Seite ein Quadrat pro Frage, das nach der Bewertung grün oder rot wird, und unter den Fällen ist jede getestete Version eine Stufe.
+**Testläufe**, **Antworten prüfen**, **Schlüsselabdeckung**, **Einstellungen** und frühere Versionen sind im Menü **⋯** des Datensatzes, zusammen mit Importieren und Hinzufügen aus der Aktivität; **Zurück zu den Fällen** führt zurück. Während ein Run antwortet, zeigt die Seite ein Quadrat pro Frage, das sich nach der Bewertung füllt, dunkel bei einem Fehlschlag, und unter den Fällen ist jede getestete Version eine Stufe.
 
 Ein Fall öffnet sich im Seitenpanel, Bearbeiten öffnet sein Formular. Die Tabelle zeigt Herkunft und Tags nur, wenn sich die Fälle darin unterscheiden. Frage und erwartete Antworten stehen zuerst; Werkzeuge, Prüfungen und Labels haben aufklappbare Abschnitte.
 

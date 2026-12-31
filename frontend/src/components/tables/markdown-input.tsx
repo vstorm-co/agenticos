@@ -252,7 +252,7 @@ export function MarkdownInput({
         </p>
       )}
       {error && (
-        <p role="alert" className="text-destructive px-6 py-2 text-xs">
+        <p role="alert" className="text-destructive-ink px-6 py-2 text-xs">
           {t("imageUploadError")}
         </p>
       )}

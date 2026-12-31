@@ -411,8 +411,8 @@ export function BrowserWindow({
                 )}
               </span>
               {running && (
-                <span className="flex shrink-0 items-center gap-2 text-xs font-medium text-emerald-700 dark:text-emerald-400">
-                  <span className="size-1.5 rounded-full bg-emerald-500" aria-hidden />
+                <span className="text-success flex shrink-0 items-center gap-2 text-xs font-medium">
+                  <span className="bg-success size-1.5 rounded-full" aria-hidden />
                   {t("browserLive")}
                 </span>
               )}
@@ -474,7 +474,7 @@ export function BrowserWindow({
 
       {showNavigation && <h2 className="sr-only">{browse.title || host || heading}</h2>}
       {browse.controlError && (
-        <p role="alert" className="text-destructive border-b px-3 py-2 text-sm">
+        <p role="alert" className="text-destructive-ink border-b px-3 py-2 text-sm">
           {browse.controlError}
         </p>
       )}

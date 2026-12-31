@@ -6,9 +6,9 @@ import { cn } from "@/lib/utils";
 import type { ActivationOutcome } from "@/types/triggers";
 
 const TONES: Record<ActivationOutcome, string> = {
-  ok: "bg-success",
-  failed: "bg-destructive",
-  skipped: "bg-muted-foreground/25",
+  ok: "bg-foreground/30",
+  failed: "bg-foreground",
+  skipped: "ring-foreground/25 ring-1 ring-inset",
   open: "bg-muted-foreground/60 motion-safe:animate-pulse",
 };
 

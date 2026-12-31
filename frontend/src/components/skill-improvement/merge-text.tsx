@@ -67,7 +67,7 @@ export function MergeText({
       aria-label={label}
       className={cn(
         "space-y-2 rounded-lg border p-3",
-        open && "border-destructive/60 bg-destructive/5",
+        open && "border-destructive-ink/60 bg-destructive/5",
       )}
     >
       <div className="flex flex-wrap items-center gap-2 text-xs">

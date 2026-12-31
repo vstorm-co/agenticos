@@ -30,7 +30,7 @@ export interface ConfirmDialogProps {
   children?: React.ReactNode;
   confirmLabel?: string;
   cancelLabel?: string;
-  /** Style the confirm button as destructive (red). */
+  /** The confirm button deletes or ends something. */
   destructive?: boolean;
   /**
    * When set, the user must type this exact string (e.g. the org name or

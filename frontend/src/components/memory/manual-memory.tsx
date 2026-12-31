@@ -165,7 +165,7 @@ function ManualNoteForm({
         </FormField>
       </fieldset>
       {save.error && (
-        <p role="alert" className="text-destructive text-sm">
+        <p role="alert" className="text-destructive-ink text-sm">
           {getErrorMessage(save.error, errors)}
         </p>
       )}
@@ -330,7 +330,7 @@ function ManualClaimForm({
         </NativeDisclosure>
       </fieldset>
       {save.error && (
-        <p role="alert" className="text-destructive text-sm">
+        <p role="alert" className="text-destructive-ink text-sm">
           {getErrorMessage(save.error, errors)}
         </p>
       )}

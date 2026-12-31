@@ -68,7 +68,7 @@ export function RoutineBlockers({
             className={cn(
               "flex flex-wrap items-center gap-x-2 gap-y-1 text-xs",
               blocked
-                ? "text-destructive"
+                ? "text-destructive-ink"
                 : blocker.severity === "unknown"
                   ? "text-muted-foreground"
                   : "text-warning-ink",

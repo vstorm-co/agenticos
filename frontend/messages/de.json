@@ -614,7 +614,6 @@
     "noKey2": "kein Schlüssel",
     "noMembersChooseFrom": "Keine Mitglieder zur Auswahl – diese Organisation sind nur Sie.",
     "noModelAskAdmin": "Modelle werden im Builder von einem Mitglied hinzugefügt, das Verbindungen verwaltet. Sobald eines besteht, lässt es sich hier wählen.",
-    "noNote": "Keine Notiz",
     "noProviderKeyAddOneHere": "Noch kein {provider}-Schlüssel im Vault. Fügen Sie hier einen hinzu, und er wird für jeden Agent dieser Organisation gespeichert.",
     "noProviderKeyAskSomebody": "Noch kein {provider}-Schlüssel im Vault, und einen zu speichern braucht eine Berechtigung, die Sie nicht haben. Jemand, der den Vault dieser Organisation verwalten darf, muss ihn hinzufügen, bevor dieses Modell läuft.",
     "noSandboxConnectionRegistered": "Keine Sandbox-Verbindung registriert",
@@ -688,7 +687,6 @@
     "promote": "Hochstufen",
     "promoteSpecialist": "Zu einem Entwurfs-Agent machen",
     "promoteSpecialistDetail": "Erzeugt aus diesem Spezialisten einen Entwurfs-Agent. Er wird nicht veröffentlicht, nicht als Delegat festgesetzt, und dieser Spezialist bleibt, wo er ist.",
-    "promoteVersionTo": "v{version} heraufstufen auf …",
     "promoted": "Heraufgestuft",
     "provider": "Provider",
     "providerPublishesNoList": "Dieser Provider veröffentlicht hier keine Liste. Tippen Sie die Modell-ID so, wie der Provider sie nennt.",
@@ -1495,7 +1493,16 @@
     "startChat": "Chat starten",
     "chatWith": "Chat mit {name} starten",
     "chatShort": "Chat",
-    "versionLive": "Version {version} ist live"
+    "versionLive": "Version {version} ist live",
+    "firstVersion": "Erste Version",
+    "firstVersionHint": "Es gibt keine frühere Version zum Vergleichen.",
+    "andMore": "{count, plural, one {und # weitere Änderung} other {und # weitere Änderungen}}",
+    "agentVersion": "Version {version}",
+    "unpublishedChanges": "{count, plural, one {# Änderung noch nicht veröffentlicht} other {# Änderungen noch nicht veröffentlicht}}",
+    "seeChanges": "Änderungen ansehen",
+    "compareVersions": "Versionen vergleichen",
+    "promoteEnvironment": "{name} von v{from} auf v{to} setzen",
+    "changesUnread": "Was sich hier geändert hat, konnte nicht gelesen werden."
   },
   "auth": {
     "mfa": {
@@ -2202,7 +2209,7 @@
       "statusCancelled": "Abgebrochen",
       "statusBlocked": "Blockiert"
     },
-    "queuedSendsAfterCurrent": "Wartet auf die Antwort",
+    "queuedSendsAfterCurrent": "Wird nach dieser Antwort gesendet",
     "rating": {
       "unknownError": "Unbekannter Fehler"
     },
@@ -2338,19 +2345,12 @@
       "madeVideo": "Video erstellt",
       "madeSpeech": "Aufnahme erstellt",
       "starting": "Kläre, was du brauchst",
-      "workingOutAnswer": "Arbeite die Antwort aus",
+      "thinking": "Denkt nach",
       "goal": "{goal, select, look {Informationen geprüft} make {Ergebnis erstellt} compute {Berechnet} ask {Anderen Agenten gefragt} other {Aktionen ausgeführt}}"
     },
     "stopNotSent": "Die Stoppanfrage konnte nicht gesendet werden. Die Verbindung ist geschlossen.",
     "stopUnconfirmed": "Die Stoppanfrage ist unbestätigt. Prüfen Sie den Status des Runs im Chat.",
     "stopFollowingNotSent": "Die Anfrage zum Beenden der Live-Ansicht konnte nicht gesendet werden. Die Verbindung ist geschlossen.",
-    "turnInterrupted": "Die Verbindung ist während der Antwort abgebrochen. Prüfen Sie in diesem Chat den Status des Runs und ob eine Antwort gespeichert wurde.",
-    "turnRecentSteps": "Letzte Schritte · Ergebnisse nicht verfügbar",
-    "turnChecked": "Gespeicherter Chat geprüft.",
-    "turnCheckFailed": "Der Chat konnte nicht geprüft werden. Versuche es erneut.",
-    "turnInterruptedRecheck": "Danach sehen",
-    "turnStillArriving": "Eine frühere Antwort kann unter der gerade gestellten Frage erscheinen.",
-    "turnLeftRunning": "Der Agent hat noch geantwortet, als Sie die Unterhaltung verlassen haben. Er beendet den Zug und speichert ihn hier.",
     "thankYouFeedback": "Danke für Ihre Rückmeldung!",
     "thinking": "Denkt nach …",
     "thoughtAboutIt": "Hat darüber nachgedacht",
@@ -2831,9 +2831,6 @@
       "seek": "Wiedergabeposition"
     },
     "imageNotLoaded": "Bild (nicht geladen)",
-    "whileWorking": {
-      "steersWaiting": "In die Aufgabe gesendet - sie liest es beim nächsten Schritt"
-    },
     "restricted": "Eingeschränkt",
     "anyoneWithLink": "Alle mit dem Link können sie ansehen",
     "days": {
@@ -8297,7 +8294,6 @@
       "deletePermanently": "Endgültig löschen",
       "draftAsStandsWhat": "Der Entwurf, wie er ist: was diesen Agent erreicht und wonach er greift. Ein gestricheltes Feld bedeutet, dass nichts daran hängt.",
       "duplicate": "Duplizieren",
-      "eachPublishFreezesSpec": "Jede Veröffentlichung friert einen Spec ein. Runs halten die Version fest, was ein Agent letzten Dienstag getan hat, bleibt also auch nach einem Dutzend Änderungen beantwortbar. Das Wiederherstellen veröffentlicht eine neue Version, die aus der alten kopiert ist – die Zeitleiste zeigt, dass zurückgerollt wurde, statt so zu tun, als habe es die schlechte Version nie gegeben.",
       "environments": "Umgebungen",
       "filterByStatus": "Status",
       "filterByCategory": "Kategorie",
@@ -12953,8 +12949,6 @@
     "fireCount": "{count, plural, =0 {keine Runs} =1 {1 Run} other {# Runs}}",
     "fireStarting": "Startet …",
     "fireNotStarted": "Die Anfrage ist beendet. Im Verlauf ist kein Agentenlauf verfügbar.",
-    "fireSummary": "{status} · ${cost}",
-    "openRun": "Run öffnen",
     "fireStatus": {
       "completed": "erfolgreich",
       "failed": "fehlgeschlagen",
@@ -33248,5 +33242,29 @@
   },
   "settingsSaveBar": {
     "saved": "Gespeichert"
+  },
+  "specChanges": {
+    "nothing": "Nichts hat sich geändert.",
+    "instructions": "Anweisungen geändert",
+    "model": "Modell geändert",
+    "modelTo": "Auf {name} gewechselt",
+    "limitTo": "Monatslimit auf {amount} gesetzt",
+    "limitRemoved": "Monatslimit entfernt",
+    "capability": {
+      "added": "Kann jetzt {name} nutzen",
+      "removed": "Nutzt {name} nicht mehr",
+      "asks": "Fragt, bevor {name} genutzt wird",
+      "acts": "Fragt nicht mehr, bevor {name} genutzt wird",
+      "settings": "Nutzung von {name} geändert"
+    },
+    "linked": {
+      "collection_ids": "Wissensdatenbanken geändert",
+      "skill_ids": "Skills geändert",
+      "context_ids": "Kontextdateien geändert",
+      "table_bindings": "Tabellen geändert",
+      "mcp_servers": "MCP-Server geändert",
+      "subagents": "Befragbare Agenten geändert"
+    },
+    "other": "{count, plural, one {# weitere Einstellung geändert} other {# weitere Einstellungen geändert}}"
   }
 }

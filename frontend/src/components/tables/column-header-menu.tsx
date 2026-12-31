@@ -142,10 +142,7 @@ export function ColumnHeaderMenu({
         {actions.onArchive && (
           <>
             <DropdownMenuSeparator />
-            <DropdownMenuItem
-              className="text-destructive"
-              onSelect={() => actions.onArchive?.(column)}
-            >
+            <DropdownMenuItem onSelect={() => actions.onArchive?.(column)}>
               <Archive className="size-4" /> {t("archive")}
             </DropdownMenuItem>
           </>

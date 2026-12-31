@@ -2,8 +2,9 @@
 
 import { useState, type ReactNode } from "react";
 import { useLocale, useTranslations } from "next-intl";
-import { Clock3, Gavel, ListTodo, Pin, Plus, Table2, X } from "lucide-react";
+import { Plus, Table2, X } from "lucide-react";
 
+import { ROOM_PANEL_ICONS } from "@/components/chat/chat-panel-rail";
 import { ChatWorkspaceFrame } from "@/components/chat/chat-workspace-frame";
 import { useRequiredChatWorkspace, type RoomPanel } from "@/components/chat/chat-workspace-context";
 import { PanelEmpty } from "@/components/chat/panel-empty";
@@ -23,8 +24,6 @@ import { DecisionDialog } from "./decision-dialog";
 import { MakeTaskDialog } from "./make-task-dialog";
 import { MessageRefRow } from "./message-ref-row";
 import { RoomTaskBoard } from "./room-task-board";
-
-const ICONS = { tasks: ListTodo, decisions: Gavel, pins: Pin, scheduled: Clock3 };
 
 /**
  * What the room keeps, beside its messages, a tab for each: its tasks, what was
@@ -199,7 +198,7 @@ function Tab({
       <div className="min-h-0 flex-1 scrollbar-thin overflow-y-auto p-4">
         {count === 0 ? (
           <PanelEmpty
-            icon={ICONS[panel]}
+            icon={ROOM_PANEL_ICONS[panel]}
             title={t(`emptyTitle.${panel}`)}
             action={
               add && (

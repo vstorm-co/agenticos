@@ -146,7 +146,7 @@ export function AgentDraftDialog({
             {t("writing", { agent: chosen?.name ?? "" })}
           </p>
         ) : readFailed ? (
-          <p role="alert" className="text-destructive py-6 text-sm">
+          <p role="alert" className="text-destructive-ink py-6 text-sm">
             {problem}
           </p>
         ) : (
@@ -184,7 +184,7 @@ export function AgentDraftDialog({
               />
             </div>
             {failed && (
-              <p role="alert" className="text-destructive text-sm">
+              <p role="alert" className="text-destructive-ink text-sm">
                 {problem}
               </p>
             )}

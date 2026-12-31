@@ -187,7 +187,7 @@ export function EditSkillDialogBody({
     <>
       {fork === null && <ArtifactFindings scan={skill.scan} className="shrink-0" />}
       {refusal !== null && (
-        <p role="alert" className="text-destructive text-sm">
+        <p role="alert" className="text-destructive-ink text-sm">
           {refusal}
         </p>
       )}

@@ -329,7 +329,9 @@ export function NodeEditorDialog({
                           key={index}
                           className={cn(
                             "flex items-start gap-2 text-xs",
-                            store.problemsRevealed ? "text-destructive" : "text-muted-foreground",
+                            store.problemsRevealed
+                              ? "text-destructive-ink"
+                              : "text-muted-foreground",
                           )}
                         >
                           <AlertTriangle aria-hidden="true" className="size-3.5 shrink-0" />
@@ -472,7 +474,6 @@ export function NodeEditorDialog({
           ) : (
             <Button
               variant="ghost"
-              className="text-destructive hover:text-destructive"
               onClick={() => {
                 store.applyNodeChanges([{ type: "remove", id: node.id }]);
                 close();

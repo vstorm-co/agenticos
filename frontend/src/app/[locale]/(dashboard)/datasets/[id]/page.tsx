@@ -449,7 +449,7 @@ export default function DatasetPage({ params }: PageProps) {
                   </p>
                 ) : linkedCase.error ? (
                   <div role="alert" className="mb-3 flex flex-wrap items-center gap-2">
-                    <p className="text-destructive min-w-0 flex-1 text-sm">
+                    <p className="text-destructive-ink min-w-0 flex-1 text-sm">
                       {t("linkedCaseUnread", {
                         reason: getErrorMessage(linkedCase.error, tErrors),
                       })}

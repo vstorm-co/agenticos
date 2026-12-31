@@ -215,7 +215,7 @@ export function DrawnFieldErrors({
   return (
     <div className="space-y-1">
       {refused.map((field) => (
-        <p key={field} className="text-destructive text-xs">
+        <p key={field} className="text-destructive-ink text-xs">
           {errors[field]}
         </p>
       ))}

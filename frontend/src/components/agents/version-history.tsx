@@ -1,7 +1,7 @@
 "use client";
 
-import { useMemo, useState } from "react";
-import { GitCompare, ShieldAlert, Undo2 } from "lucide-react";
+import { useMemo, useState, type ReactNode } from "react";
+import { GitCompare, Rocket, ShieldAlert } from "lucide-react";
 import { stringify } from "yaml";
 
 import {
@@ -16,6 +16,9 @@ import {
 } from "@/components/ui";
 import { EntityAvatar, LineDiff } from "@/components/ui";
 import { CodeArea } from "@/components/ui/code-area";
+import { DisclosureContent } from "@/components/ui/disclosure-content";
+import { RowActions, type RowAction } from "@/components/ui/row-actions";
+import { ChangeList, useChangeSentence } from "@/components/agents/spec-change-list";
 import { displayName, type IdentifiedMember } from "@/components/orgs/member-identity";
 import { LoadingState } from "@/components/states";
 import {
@@ -28,6 +31,7 @@ import {
 import { usePermissions } from "@/hooks/use-permissions";
 import { Perm } from "@/types/permissions";
 import { useOrgStore } from "@/stores";
+import { specChanges } from "@/lib/spec-changes";
 import { getErrorMessage } from "@/lib/api-error";
 import { cn, formatDate, timeAgo } from "@/lib/utils";
 import type { AgentEnvironment, AgentSpec, AgentVersion } from "@/types/agents";
@@ -69,11 +73,6 @@ const DRAFT = "__draft__";
 const TESTED = "__tested__";
 
 /**
- * "Promote to…" for one version row: pick an environment not already serving
- * it. A select rather than one button because an agent can have several
- * environments, and the row must say which one is being repointed.
- */
-/**
  * A directory name can load after the history. Use the address returned with
  * the version until then, and a neutral label when neither is available.
  */
@@ -90,18 +89,11 @@ function Publisher({
   const member = userId === null ? undefined : membersById.get(userId);
 
   if (member === undefined) {
-    return (
-      <span className="text-muted-foreground hidden max-w-full truncate text-xs sm:inline">
-        {email ?? t("unknownAuthor")}
-      </span>
-    );
+    return <span className="min-w-0 truncate">{email ?? t("unknownAuthor")}</span>;
   }
 
   return (
-    <span
-      className="text-muted-foreground hidden max-w-full items-center gap-2 text-xs sm:flex"
-      title={member.email}
-    >
+    <span className="inline-flex min-w-0 items-center gap-1.5" title={member.email}>
       <EntityAvatar
         seed={member.user_id}
         colorSlot={member.avatar_color}
@@ -151,51 +143,136 @@ function OverrideBadge({
   );
 }
 
-function PromoteMenu({
-  version,
-  environments,
-  onPromote,
-  promoting,
+/** A dot on the line that joins the entries, and the entry beside it. */
+function Entry({
+  dot,
+  open,
+  children,
 }: {
+  dot: "draft" | "live" | "past";
+  open: boolean;
+  children: ReactNode;
+}) {
+  return (
+    <li
+      className={cn(
+        "group/entry relative rounded-2xl py-3 pr-2 pl-9 sm:pr-3",
+        open && "bg-foreground/[0.03]",
+      )}
+    >
+      <span
+        aria-hidden
+        className="bg-border absolute top-0 bottom-0 left-[1.05rem] w-px group-first/entry:top-6 group-last/entry:bottom-auto group-last/entry:h-6"
+      />
+      <span
+        aria-hidden
+        className={cn(
+          "ring-background absolute top-5 left-[0.8rem] size-2.5 rounded-full ring-4",
+          dot === "live" && "bg-foreground",
+          dot === "past" && "bg-muted-foreground/60",
+          dot === "draft" && "border-muted-foreground bg-background border border-dashed",
+        )}
+      />
+      {children}
+    </li>
+  );
+}
+
+/** One version: what changed in it as a sentence, and the details under it. */
+function VersionEntry({
+  agentId,
+  version,
+  previousId,
+  live,
+  open,
+  onOpen,
+  publisher,
+  badges,
+  actions,
+  menu,
+}: {
+  agentId: string;
   version: AgentVersion;
-  environments: AgentEnvironment[];
-  onPromote: (environmentId: string, versionId: string) => void;
-  promoting?: boolean;
+  /** The version before it; null on the first, undefined when it is not known. */
+  previousId: string | null | undefined;
+  live: boolean;
+  open: boolean;
+  onOpen: () => void;
+  publisher: ReactNode;
+  badges: ReactNode;
+  actions: ReactNode;
+  menu: readonly (RowAction | false)[];
 }) {
   const t = useTranslations("agents");
-  const targets = environments.filter((environment) => environment.version_id !== version.id);
-  if (targets.length === 0) return null;
+  const tTime = useTranslations("time");
+  const locale = useLocale();
+  const say = useChangeSentence();
+  // A note is the sentence already; the specs are read for one without it, or to open it.
+  const wanted = open || !version.note;
+  const now = useAgentVersion(agentId, wanted ? version.id : null);
+  const before = useAgentVersion(agentId, wanted ? (previousId ?? null) : null);
+  const changes = useMemo(
+    () =>
+      now.version && before.version ? specChanges(before.version.spec, now.version.spec) : null,
+    [now.version, before.version],
+  );
+  const title =
+    version.note ||
+    (previousId === null
+      ? t("firstVersion")
+      : changes && changes[0]
+        ? say(changes[0]) +
+          (changes.length > 1 ? ` ${t("andMore", { count: changes.length - 1 })}` : "")
+        : changes
+          ? t("identicalNothingChanged")
+          : t("agentVersion", { version: version.version }));
   return (
-    <Select
-      value=""
-      disabled={promoting}
-      onValueChange={(environmentId) => onPromote(environmentId, version.id)}
-    >
-      {/* Wide enough for the word. At `w-36` the placeholder was clipped to
-          "Promote to..." - an ellipsis standing in for an ellipsis - so the
-          label is now the verb alone and the targets are named in the menu,
-          which is where the "to what" is actually answered. */}
-      <SelectTrigger
-        className="w-28"
-        aria-label={t("promoteVersionTo", { version: version.version })}
-      >
-        <SelectValue placeholder={t("promote")} />
-      </SelectTrigger>
-      <SelectContent>
-        {targets.map((environment) => (
-          <SelectItem key={environment.id} value={environment.id}>
-            {environment.name} (v{environment.version} → v{version.version})
-          </SelectItem>
-        ))}
-      </SelectContent>
-    </Select>
+    <Entry dot={live ? "live" : "past"} open={open}>
+      <div className="flex flex-wrap items-start gap-x-3 gap-y-2">
+        <button
+          type="button"
+          aria-expanded={open}
+          onClick={onOpen}
+          className="min-w-0 flex-1 basis-56 cursor-pointer rounded-lg text-left"
+        >
+          <span className="block text-sm font-medium wrap-anywhere">{title}</span>
+          <span className="text-muted-foreground mt-0.5 flex min-w-0 flex-wrap items-center gap-x-1.5 text-xs">
+            v{version.version} · {publisher}
+            {version.created_at && (
+              <span title={formatDate(version.created_at, locale)}>
+                · {timeAgo(version.created_at, tTime, locale)}
+              </span>
+            )}
+          </span>
+        </button>
+        <div className="ml-auto flex max-w-full flex-wrap items-center justify-end gap-1.5">
+          {badges}
+          {actions}
+          <RowActions name={`v${version.version}`} actions={menu} />
+        </div>
+      </div>
+      <DisclosureContent open={open}>
+        <div className="pt-3">
+          {previousId === null ? (
+            <p className="text-muted-foreground text-sm">{t("firstVersionHint")}</p>
+          ) : now.isLoading || before.isLoading ? (
+            <LoadingState variant="skeleton-list" rows={2} />
+          ) : changes ? (
+            <ChangeList changes={changes} />
+          ) : (
+            <p className="text-muted-foreground text-sm">{t("changesUnread")}</p>
+          )}
+        </div>
+      </DisclosureContent>
+    </Entry>
   );
 }
 
 /**
- * What changed between two versions of an agent, and the way back to either.
+ * What changed in each version of an agent, and the way back to any of them.
  *
- * The diff is over the spec's YAML rather than over fields, and deliberately:
+ * A line of sentences: the note somebody wrote, or what the specs themselves
+ * say changed. The full comparison opens under it, and its diff is over the spec's YAML rather than over fields, and deliberately:
  * a spec is instructions, capability bindings, tool renames, tool descriptions,
  * budgets and model settings, and a per-field comparison would be a list of
  * every field somebody remembered to add to it. The text is the whole
@@ -220,9 +297,6 @@ export function VersionHistory({
 }: VersionHistoryProps) {
   const t = useTranslations("agents");
   const tErrors = useTranslations("errors");
-  // `timeAgo` reads its words from the shared `time` namespace, not this one.
-  const tTime = useTranslations("time");
-  const locale = useLocale();
   // A previous role may have cached both the member list and the timeline.
   const activeOrgId = useOrgStore((state) => state.activeOrgId);
   const canViewMembers = usePermissions().can(Perm.membersView);
@@ -232,6 +306,9 @@ export function VersionHistory({
     [members],
   );
   const [page, setPage] = useState(0);
+  // The newest is open until somebody opens or closes one.
+  const [chosen, setChosen] = useState<string | null | undefined>(undefined);
+  const [comparison, setComparison] = useState(compareFrom !== null);
   const { versions, total, isLoading } = useAgentVersions(agentId, {
     skip: page * VERSIONS_PAGE_SIZE,
     limit: VERSIONS_PAGE_SIZE,
@@ -268,6 +345,7 @@ export function VersionHistory({
     setAskedAdopted(true);
     setLeftId(askedFrom.id);
     setRightId(askedTo);
+    setComparison(true);
   }
   const [seenNewest, setSeenNewest] = useState<string | null>(null);
   if (page === 0 && newestId !== null && newestId !== seenNewest) {
@@ -288,123 +366,112 @@ export function VersionHistory({
     return <p className="text-muted-foreground text-sm">{t("neverPublished")}</p>;
   }
 
+  const openId = chosen === undefined ? newestId : chosen;
+  const compare = (from: string, to: string) => {
+    setLeftId(from);
+    setRightId(to);
+    setComparison(true);
+  };
+
   return (
     <div className="space-y-4">
-      {/* Give the note a line on narrow screens. A long environment badge
-          must leave the compare, promote and restore controls reachable. */}
-      <ol className="relative rounded-md border">
-        {versions.map((version, index) => {
+      <ol>
+        {page === 0 && newestId !== null && (
+          <DraftEntry
+            agentId={agentId}
+            newestId={newestId}
+            draftSpec={draftSpec}
+            open={openId === DRAFT}
+            onOpen={() => setChosen(openId === DRAFT ? null : DRAFT)}
+          />
+        )}
+        {versions.map((version) => {
           const live = version.id === currentVersionId;
-          const serving = environments.filter(
-            (environment) => environment.version_id === version.id,
-          );
+          const serving = environments.filter((entry) => entry.version_id === version.id);
+          const previous = pickable.find((entry) => entry.version < version.version);
           return (
-            <li
+            <VersionEntry
               key={version.id}
-              className={cn(
-                "relative flex flex-wrap items-center gap-x-3 gap-y-2 py-3 pr-3 pl-11 text-sm",
-                index > 0 && "border-t",
-                live && "bg-brand-subtle/40",
-              )}
-            >
-              {/* The rail: a line down the card and a dot per publish, filled
-                  on the version that is serving. It stops at the last row so
-                  the timeline does not appear to continue past the page. */}
-              <span
-                aria-hidden
-                className={cn(
-                  "bg-border absolute top-0 left-[1.35rem] w-px",
-                  index === 0 ? "top-1/2" : "top-0",
-                  index === versions.length - 1 ? "h-1/2" : "h-full",
-                )}
-              />
-              <span
-                aria-hidden
-                className={cn(
-                  "absolute left-4 h-2.5 w-2.5 rounded-full border-2",
-                  live ? "border-brand bg-brand" : "border-border bg-card",
-                )}
-              />
-              <div className="flex min-w-0 grow basis-full items-center gap-3 sm:basis-48">
-                <span className="w-10 shrink-0 font-mono text-xs font-semibold">
-                  v{version.version}
-                </span>
-                <span
-                  className={cn(
-                    "min-w-0 flex-1 truncate",
-                    !version.note && "text-muted-foreground italic",
-                  )}
-                  title={version.note ?? undefined}
-                >
-                  {version.note ?? t("noNote")}
-                </span>
-              </div>
-              <Publisher
-                userId={canViewMembers ? version.published_by_user_id : null}
-                email={canViewMembers ? version.published_by_email : null}
-                membersById={membersById}
-              />
-              {version.created_at && (
-                <span
-                  className="text-muted-foreground shrink-0 text-xs"
-                  title={formatDate(version.created_at, locale)}
-                >
-                  {timeAgo(version.created_at, tTime, locale)}
-                </span>
-              )}
-              {/* Which environments serve this exact version - the fact that
-                  turns "is dev ahead of prod" from archaeology into a glance. */}
-              {serving.map((environment) => (
-                <Badge
-                  key={environment.id}
-                  variant="secondary"
-                  className="max-w-full font-mono wrap-anywhere whitespace-normal"
-                >
-                  {environment.name}
-                </Badge>
-              ))}
-              {version.overrides?.map((override) => (
-                <OverrideBadge
-                  key={override.id}
-                  override={override}
-                  canViewMembers={canViewMembers}
+              agentId={agentId}
+              version={version}
+              previousId={previous?.id ?? (version.version === 1 ? null : undefined)}
+              live={live}
+              open={openId === version.id}
+              onOpen={() => setChosen(openId === version.id ? null : version.id)}
+              publisher={
+                <Publisher
+                  userId={canViewMembers ? version.published_by_user_id : null}
+                  email={canViewMembers ? version.published_by_email : null}
+                  membersById={membersById}
                 />
-              ))}
-              {live && <Badge className="shrink-0">{t("live")}</Badge>}
-              <div className="ml-auto flex max-w-full flex-wrap items-center justify-end gap-1">
-                <Button
-                  size="sm"
-                  variant="ghost"
-                  onClick={() => setLeftId(version.id)}
-                  aria-label={t("compareVersion", { version: version.version })}
-                  aria-pressed={leftId === version.id}
-                  className={cn("h-8 w-8 p-0", leftId === version.id && "bg-accent")}
-                >
-                  <GitCompare className="h-4 w-4" />
-                </Button>
-                {onPromote && canRestore && (
-                  <PromoteMenu
-                    version={version}
-                    environments={environments}
-                    onPromote={onPromote}
-                    promoting={promoting}
-                  />
-                )}
-                {canRestore && !live && (
+              }
+              badges={
+                <>
+                  {version.overrides?.map((override) => (
+                    <OverrideBadge
+                      key={override.id}
+                      override={override}
+                      canViewMembers={canViewMembers}
+                    />
+                  ))}
+                  {serving.map((environment) => (
+                    <Badge
+                      key={environment.id}
+                      variant="secondary"
+                      className="max-w-full gap-1.5 wrap-anywhere whitespace-normal"
+                    >
+                      <span
+                        aria-hidden
+                        className={cn(
+                          "size-1.5 shrink-0 rounded-full",
+                          environment.is_default ? "bg-success" : "bg-warning",
+                        )}
+                      />
+                      {environment.name}
+                    </Badge>
+                  ))}
+                  {live && serving.length === 0 && <Badge variant="secondary">{t("live")}</Badge>}
+                </>
+              }
+              actions={
+                canRestore &&
+                !live && (
                   <Button
                     size="sm"
                     variant="ghost"
+                    className="text-muted-foreground"
                     disabled={restoring}
                     onClick={() => onRestore(version.id)}
                     aria-label={t("restoreVersion", { version: version.version })}
-                    title={t("restore2")}
-                    className="h-8 w-8 p-0"
                   >
-                    <Undo2 className="h-4 w-4" />
+                    {t("restore2")}
                   </Button>
-                )}
-              </div>
-            </li>
+                )
+              }
+              menu={[
+                {
+                  key: "compare",
+                  icon: GitCompare,
+                  label: t("compareVersion", { version: version.version }),
+                  onSelect: () => compare(version.id, DRAFT),
+                },
+                ...(onPromote && canRestore
+                  ? environments
+                      .filter((environment) => environment.version_id !== version.id)
+                      .map((environment) => ({
+                        key: environment.id,
+                        icon: Rocket,
+                        label: t("promoteEnvironment", {
+                          name: environment.name,
+                          from: environment.version,
+                          to: version.version,
+                        }),
+                        disabled: promoting,
+                        onSelect: () => onPromote(environment.id, version.id),
+                      }))
+                  : []),
+              ]}
+            />
           );
         })}
       </ol>
@@ -421,61 +488,116 @@ export function VersionHistory({
         />
       )}
 
-      <div className="space-y-2 rounded-md border p-3">
-        {compareTo === "tested" && testedSpecError && (
-          <p role="alert" className="text-destructive-ink text-sm">
-            {t("testedSpecUnread", { reason: getErrorMessage(testedSpecError, tErrors) })}
-          </p>
-        )}
-        <div className="flex flex-wrap items-center gap-2 text-sm">
-          <span className="text-muted-foreground">{t("comparing")}</span>
-          <Select value={leftId ?? ""} onValueChange={setLeftId}>
-            <SelectTrigger className="w-32" aria-label={t("compareFrom")}>
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              {pickable.map((version) => (
-                <SelectItem key={version.id} value={version.id}>
-                  v{version.version}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-          <span className="text-muted-foreground">{t("with")}</span>
-          <Select value={rightId} onValueChange={setRightId}>
-            <SelectTrigger className="w-32" aria-label={t("compare")}>
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              {/* The draft is what most comparisons are against: "what have I
+      <Button
+        variant="ghost"
+        size="sm"
+        className="text-muted-foreground"
+        aria-expanded={comparison}
+        onClick={() => setComparison(!comparison)}
+      >
+        <GitCompare className="size-4" aria-hidden />
+        {t("compareVersions")}
+      </Button>
+      {comparison && (
+        <div className="bg-foreground/[0.03] space-y-3 rounded-2xl p-4">
+          {compareTo === "tested" && testedSpecError && (
+            <p role="alert" className="text-destructive-ink text-sm">
+              {t("testedSpecUnread", { reason: getErrorMessage(testedSpecError, tErrors) })}
+            </p>
+          )}
+          <div className="flex flex-wrap items-center gap-2 text-sm">
+            <span className="text-muted-foreground">{t("comparing")}</span>
+            <Select value={leftId ?? ""} onValueChange={setLeftId}>
+              <SelectTrigger className="w-32" aria-label={t("compareFrom")}>
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {pickable.map((version) => (
+                  <SelectItem key={version.id} value={version.id}>
+                    v{version.version}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+            <span className="text-muted-foreground">{t("with")}</span>
+            <Select value={rightId} onValueChange={setRightId}>
+              <SelectTrigger className="w-32" aria-label={t("compare")}>
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {/* The draft is what most comparisons are against: "what have I
                   changed since the version that is running". */}
-              <SelectItem value={DRAFT}>{t("draft")}</SelectItem>
-              {testedSpec && <SelectItem value={TESTED}>{testedSpec.label}</SelectItem>}
-              {pickable.map((version) => (
-                <SelectItem key={version.id} value={version.id}>
-                  v{version.version}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        </div>
+                <SelectItem value={DRAFT}>{t("draft")}</SelectItem>
+                {testedSpec && <SelectItem value={TESTED}>{testedSpec.label}</SelectItem>}
+                {pickable.map((version) => (
+                  <SelectItem key={version.id} value={version.id}>
+                    v{version.version}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
 
-        {left.isLoading || right.isLoading ? (
-          <LoadingState variant="skeleton-list" rows={4} />
-        ) : leftId !== null && leftId === rightId && left.version ? (
-          <CodeArea
-            name="agent.yaml"
-            aria-label={t("publishedSpec")}
-            readOnly
-            value={specText(left.version.spec)}
-          />
-        ) : comparing && left.version && rightSpec ? (
-          <SpecDiff before={left.version.spec} after={rightSpec} />
-        ) : (
-          <p className="text-muted-foreground text-sm">{t("pickTwoVersionsCompare")}</p>
-        )}
-      </div>
+          {left.isLoading || right.isLoading ? (
+            <LoadingState variant="skeleton-list" rows={4} />
+          ) : leftId !== null && leftId === rightId && left.version ? (
+            <CodeArea
+              name="agent.yaml"
+              aria-label={t("publishedSpec")}
+              readOnly
+              value={specText(left.version.spec)}
+            />
+          ) : comparing && left.version && rightSpec ? (
+            <SpecDiff before={left.version.spec} after={rightSpec} />
+          ) : (
+            <p className="text-muted-foreground text-sm">{t("pickTwoVersionsCompare")}</p>
+          )}
+        </div>
+      )}
     </div>
+  );
+}
+
+/** What waits in the draft, over the versions: nothing when it is the newest one. */
+function DraftEntry({
+  agentId,
+  newestId,
+  draftSpec,
+  open,
+  onOpen,
+}: {
+  agentId: string;
+  newestId: string;
+  draftSpec: AgentSpec;
+  open: boolean;
+  onOpen: () => void;
+}) {
+  const t = useTranslations("agents");
+  const { version } = useAgentVersion(agentId, newestId);
+  const changes = useMemo(
+    () => (version ? specChanges(version.spec, draftSpec) : []),
+    [version, draftSpec],
+  );
+  if (changes.length === 0) return null;
+  return (
+    <Entry dot="draft" open={open}>
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+        <p className="min-w-0 flex-1 basis-56 text-sm">
+          <span className="font-medium">{t("draft")}</span>{" "}
+          <span className="text-muted-foreground">
+            {t("unpublishedChanges", { count: changes.length })}
+          </span>
+        </p>
+        <Button size="sm" variant="outline" aria-expanded={open} onClick={onOpen}>
+          {t("seeChanges")}
+        </Button>
+      </div>
+      <DisclosureContent open={open}>
+        <div className="pt-3">
+          <ChangeList changes={changes} />
+        </div>
+      </DisclosureContent>
+    </Entry>
   );
 }
 

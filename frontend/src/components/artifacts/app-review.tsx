@@ -509,7 +509,7 @@ function WriteComment({
             </Button>
           )}
           {tooLong && (
-            <span role="alert" className="text-destructive ms-auto text-xs tabular-nums">
+            <span role="alert" className="text-destructive-ink ms-auto text-xs tabular-nums">
               {body.length} / {MAX_COMMENT}
             </span>
           )}
@@ -663,9 +663,9 @@ export function AppReview({
   return (
     <aside
       aria-label={t("comments")}
-      className="bg-background motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-bottom-2 md:motion-safe:slide-in-from-right-2 absolute inset-x-0 bottom-0 z-10 flex h-[min(60dvh,100%)] min-h-0 flex-col overflow-hidden rounded-t-2xl border shadow-xl max-md:focus-within:min-h-[min(24rem,100%)] md:static md:z-auto md:h-auto md:w-88 md:shrink-0 md:rounded-none md:border-0 md:border-s md:shadow-none"
+      className="bg-background motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-bottom-2 md:motion-safe:slide-in-from-right-2 md:bg-panel absolute inset-x-0 bottom-0 z-10 flex h-[min(60dvh,100%)] min-h-0 flex-col overflow-hidden rounded-t-2xl border shadow-xl max-md:focus-within:min-h-[min(24rem,100%)] md:static md:z-auto md:my-2 md:me-2 md:h-auto md:w-88 md:shrink-0 md:rounded-2xl md:border-0 md:shadow-none"
     >
-      <header className="flex items-center gap-2 border-b px-4 py-1.5 text-sm font-medium md:py-3">
+      <header className="flex items-center gap-2 px-4 py-1.5 text-sm font-medium md:py-3">
         <MessageSquare className="size-4" />
         {t("comments")}
         <IconButton className="ms-auto" aria-label={t("close")} onClick={close}>

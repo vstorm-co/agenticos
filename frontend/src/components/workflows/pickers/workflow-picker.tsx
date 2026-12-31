@@ -65,8 +65,8 @@ export function WorkflowPicker({ value, onChange, disabled, error, label }: Work
       {callable.length === 0 && !isLoading && (
         <p className="text-muted-foreground text-xs">{t("pickerWorkflowNone")}</p>
       )}
-      {orphaned && <p className="text-destructive text-xs">{t("pickerWorkflowGone")}</p>}
-      {error !== undefined && <p className="text-destructive text-xs">{error}</p>}
+      {orphaned && <p className="text-destructive-ink text-xs">{t("pickerWorkflowGone")}</p>}
+      {error !== undefined && <p className="text-destructive-ink text-xs">{error}</p>}
     </div>
   );
 }

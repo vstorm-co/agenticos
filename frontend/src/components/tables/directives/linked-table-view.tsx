@@ -224,7 +224,7 @@ export function LinkedTableView({
   if (unreadable(error)) return <DirectivePlaceholder />;
   if (error || !table)
     return (
-      <p role="alert" className="text-destructive my-4 text-sm">
+      <p role="alert" className="text-destructive-ink my-4 text-sm">
         {getErrorMessage(error, tErrors)}
       </p>
     );
@@ -232,7 +232,7 @@ export function LinkedTableView({
   if (awaitingView)
     return (
       <div role="alert" className="my-4 flex items-center gap-3 text-sm">
-        <span className="text-destructive">{getErrorMessage(viewsError, tErrors)}</span>
+        <span>{getErrorMessage(viewsError, tErrors)}</span>
         <Button variant="outline" size="sm" onClick={() => void refetchViews()}>
           {tc("retry")}
         </Button>
@@ -251,7 +251,7 @@ export function LinkedTableView({
       icon={table.icon}
     >
       {rows.error && !unreadable(rows.error) ? (
-        <p role="alert" className="text-destructive px-3 py-4 text-sm">
+        <p role="alert" className="text-destructive-ink px-3 py-4 text-sm">
           {getErrorMessage(rows.error, tErrors)}
         </p>
       ) : layout === "board" && groupBy ? (

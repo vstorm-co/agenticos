@@ -271,7 +271,7 @@ export function TriggerRow({
                 </ActionTooltip>
                 <ActionTooltip label={t("delete")}>
                   <Button
-                    variant="destructive-ghost"
+                    variant="ghost"
                     size="icon"
                     className="hover-reveal h-8 w-8"
                     aria-label={t("delete")}

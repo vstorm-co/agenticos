@@ -17,7 +17,7 @@ export const SEARCH_FIELD_FOCUS =
   "has-[:focus-visible]:outline-2 has-[:focus-visible]:-outline-offset-2 has-[:focus-visible]:outline-ring";
 
 export const CONTROL_INVALID =
-  "aria-invalid:border-destructive aria-invalid:focus-visible:border-destructive aria-invalid:focus-visible:outline-destructive";
+  "aria-invalid:border-destructive-ink aria-invalid:focus-visible:border-destructive-ink aria-invalid:focus-visible:outline-destructive-ink";
 
 /** Shared surface and states for text fields, selects and multiline fields. */
 export const FORM_CONTROL = `${FIELD_FOCUS} ${CONTROL_DISABLED} ${CONTROL_INVALID} border-field-border bg-field text-foreground placeholder:text-muted-foreground/70 placeholder:font-sans enabled:hover:border-foreground/50 enabled:hover:bg-control w-full min-w-0 rounded-xl border transition-[background-color,border-color,box-shadow,color] duration-[var(--duration-fast)]`;

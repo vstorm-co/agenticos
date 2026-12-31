@@ -156,6 +156,7 @@ function Files({
     localRoot === null ? cloud.contentKey : ["local", localRoot],
   );
   if (useChanged(sourceIdentity) && reading) setReading(null);
+  if (useChanged(host.homeRequest) && reading) setReading(null);
   if (useChanged(output) && output && reading) setReading(null);
   useEffect(() => {
     if (!visible) return;

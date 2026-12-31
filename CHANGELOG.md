@@ -138,6 +138,17 @@ Two things are versioned separately from this file and worth knowing about:
 
 ### Changed
 
+- An agent's **History** says in plain words what each published version changed, with
+  the old and the new value, and puts a version back from the same line.
+- The chat names what the agent is doing now instead of a general line, keeps its place
+  when you leave and return, and shows waiting messages as bubbles you can reorder.
+- A dropped connection in a chat comes back by itself, also after the server restarts,
+  without a yellow notice. A notice appears only when nothing can be recovered.
+- Side panels share one form: a rounded card beside the page. A chat's panels are
+  switched from a row of icons at its foot, and none opens empty.
+- Marks and buttons no longer use green and red: a finished thing is grey, a failure or
+  a deletion takes the text colour. Red stays for error text and removed lines.
+- A routine's runs open the chat they wrote; the routine panel is one quiet list.
 - An agent's Evals tab is one readable list: a ring says how many answers were right
   and the model carries its maker's mark. A knowledge base opens a document in a wider
   panel, names the parser only where files differ, and shows its checkboxes on hover.

@@ -147,7 +147,7 @@ export function SecretPicker({
           {t("pickerSecretOrphaned")} <span className="font-mono break-all">{value}</span>
         </p>
       )}
-      {error !== undefined && <p className="text-destructive text-xs">{error}</p>}
+      {error !== undefined && <p className="text-destructive-ink text-xs">{error}</p>}
 
       <div className="flex flex-wrap items-center gap-3">
         {addable && (

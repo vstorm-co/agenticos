@@ -266,7 +266,7 @@ export function IngestionSettings({
       {/* The refusal that names no single field: the chunk rule is about two of
           them, and pinning it to either would blame the one nobody edited. */}
       {errors.ingestion_config && (
-        <p className="text-destructive text-xs">{errors.ingestion_config}</p>
+        <p className="text-destructive-ink text-xs">{errors.ingestion_config}</p>
       )}
 
       <Group label={t("parsing")}>
@@ -1129,7 +1129,7 @@ export function ParserCards({
           ),
         )}
       </div>
-      {error && <p className="text-destructive text-xs">{error}</p>}
+      {error && <p className="text-destructive-ink text-xs">{error}</p>}
       <p className="text-muted-foreground text-xs">{t("builtInReadersRegardless")}</p>
     </div>
   );

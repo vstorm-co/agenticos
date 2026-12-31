@@ -435,7 +435,7 @@ export const MessageItem = memo(function MessageItem({
       <span
         data-here
         aria-hidden
-        className="bg-success ring-background absolute right-0 bottom-0 z-10 size-2.5 rounded-full ring-2"
+        className="bg-online ring-background absolute right-0 bottom-0 z-10 size-2.5 rounded-full ring-2"
       />
     </div>
   ) : (

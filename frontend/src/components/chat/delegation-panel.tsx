@@ -273,7 +273,7 @@ function DelegationPanel({
           )}
 
           {delegation.error !== null && (
-            <p className="text-destructive text-xs leading-relaxed">{delegation.error}</p>
+            <p className="text-destructive-ink text-xs leading-relaxed">{delegation.error}</p>
           )}
 
           {/* The run this delegation produced, which is the only place its cost,
@@ -387,7 +387,7 @@ function PromoteDynamicSpecialist({
         {t("promoteSpecialist")}
       </Button>
       {nameError !== null ? (
-        <p className="text-destructive mt-1 text-xs leading-relaxed">{tAgents(nameError)}</p>
+        <p className="text-destructive-ink mt-1 text-xs leading-relaxed">{tAgents(nameError)}</p>
       ) : (
         <p className="text-muted-foreground mt-1 text-xs leading-relaxed">
           {t("promoteSpecialistDetail")}

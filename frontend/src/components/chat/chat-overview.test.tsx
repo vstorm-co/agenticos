@@ -1,5 +1,6 @@
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import type { ReactNode } from "react";
 import { beforeEach, expect, it, vi } from "vitest";
 
 import { useSourcesPanelStore } from "@/stores/sources-panel-store";
@@ -7,6 +8,8 @@ import type { ChatMessage } from "@/types";
 import type { Agent } from "@/types/agents";
 import { AgentPanelButton } from "./agent-panel-button";
 import { ChatOverview } from "./chat-overview";
+import { ChatPanelRail } from "./chat-panel-rail";
+import { useConversationSources } from "./use-conversation-sources";
 import { ChatWorkspaceProvider, useRequiredChatWorkspace } from "./chat-workspace-context";
 
 const { extractSources } = vi.hoisted(() => ({ extractSources: vi.fn() }));
@@ -31,20 +34,39 @@ const answer = (id: string): ChatMessage => ({
 function Panel() {
   return <output>{useRequiredChatWorkspace().activePanel}</output>;
 }
+function Chat({
+  messages,
+  children,
+  room,
+}: {
+  messages: ChatMessage[];
+  children: ReactNode;
+  room?: boolean;
+}) {
+  return (
+    <ChatWorkspaceProvider
+      shared
+      room={room}
+      sources={useConversationSources(messages)}
+      environmentPanels={["browser", "desktop"]}
+    >
+      {children}
+    </ChatWorkspaceProvider>
+  );
+}
 function show(messages: ChatMessage[], agent?: Partial<Agent>) {
   return render(
-    <ChatWorkspaceProvider shared environmentPanels={["browser", "desktop"]}>
+    <Chat messages={messages}>
       <Panel />
       <AgentPanelButton agentId="b">Open Rhea</AgentPanelButton>
       <ChatOverview
-        messages={messages}
         agents={agent ? [agent as Agent, { ...agent, id: "b", name: "Rhea" } as Agent] : []}
         agentId={agent?.id}
         cost="$0.36"
       >
         <p>What the room keeps</p>
       </ChatOverview>
-    </ChatWorkspaceProvider>,
+    </Chat>,
   );
 }
 
@@ -100,4 +122,39 @@ it("lists the first sources of finished answers, and opens one or all of them", 
   view.unmount();
   show([first]);
   expect(extractSources).toHaveBeenCalledTimes(1);
+});
+
+it("keeps everything beside the chat one icon away, and says which one is open", async () => {
+  extractSources.mockReturnValue([page(1)]);
+  render(
+    <Chat messages={[answer("rail")]} room>
+      <Panel />
+      <ChatPanelRail active="files" />
+    </Chat>,
+  );
+  const rail = screen.getByRole("navigation", { name: "Workspace" });
+  expect(within(rail).getByRole("button", { name: "Files" })).toHaveAttribute(
+    "aria-current",
+    "true",
+  );
+  await userEvent.click(within(rail).getByRole("button", { name: "Tasks" }));
+  expect(screen.getByRole("status")).toHaveTextContent("tasks");
+  await userEvent.click(within(rail).getByRole("button", { name: "Desktop" }));
+  expect(screen.getByRole("status")).toHaveTextContent("desktop");
+  await userEvent.click(within(rail).getByRole("button", { name: "Files" }));
+  expect(screen.getByRole("status")).toHaveTextContent("files");
+  await userEvent.click(within(rail).getByRole("button", { name: "Sources" }));
+  expect(useSourcesPanelStore.getState().sources).toEqual([page(1)]);
+  expect(screen.getByRole("status")).toBeEmptyDOMElement();
+});
+
+it("draws no icons where there is one place to be, or no panel of its own", () => {
+  const { container, rerender } = render(
+    <ChatWorkspaceProvider shared>
+      <ChatPanelRail active="files" />
+    </ChatWorkspaceProvider>,
+  );
+  expect(container).toBeEmptyDOMElement();
+  rerender(<ChatPanelRail active="files" />);
+  expect(container).toBeEmptyDOMElement();
 });

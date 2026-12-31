@@ -538,7 +538,6 @@ export function McpBindingDialog({
             <Button
               type="button"
               variant="ghost"
-              className="text-destructive hover:text-destructive"
               disabled={disabled}
               onClick={() => {
                 onChange([]);
@@ -808,7 +807,7 @@ function AccountBlock({
             aria-label={t("removeAccount", { name })}
             disabled={disabled}
             onClick={onRemove}
-            className="text-muted-foreground hover:text-destructive shrink-0"
+            className="text-muted-foreground hover:text-foreground shrink-0"
           >
             <X />
           </IconButton>

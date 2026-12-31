@@ -198,7 +198,7 @@ export function VoiceApprovalSettled({ settled }: { settled: SettledVoiceApprova
       <p
         className={cn(
           "flex items-center gap-2 text-xs font-medium [&_svg]:h-3.5 [&_svg]:w-3.5",
-          outcome === "approved" ? "[&_svg]:text-success" : "[&_svg]:text-destructive",
+          outcome === "approved" ? "[&_svg]:text-success" : "[&_svg]:text-destructive-ink",
         )}
       >
         {outcome === "approved" ? (

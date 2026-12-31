@@ -740,7 +740,7 @@ describe("CaseDetail", () => {
     expect(screen.getByText("Rerun 1")).toBeInTheDocument();
     expect(screen.getByText("boom")).toBeInTheDocument();
     expect(screen.getByText("undecided")).toHaveClass("bg-secondary");
-    expect(screen.getAllByText("pass")[0]).toHaveClass("bg-success/12");
+    expect(screen.getAllByText("pass")[0]).toHaveClass("bg-foreground/6");
     expect(screen.getByText("not graded: The judge's run did not finish.")).toHaveClass(
       "whitespace-normal",
     );
@@ -934,7 +934,7 @@ it.each([
   { verdict: null, count: 1, label: "The agent's run failed on 1 case" },
   { verdict: "no_difference" as const, count: 2, label: "The agent's run failed on 2 cases" },
 ])(
-  "shows a red crash chip before a neutral or undecided verdict: $count",
+  "shows a crash chip before a neutral or undecided verdict: $count",
   ({ verdict, count, label }) => {
     render(
       <VerdictChip
@@ -948,7 +948,7 @@ it.each([
         })}
       />,
     );
-    expect(screen.getByText(label)).toHaveClass("bg-destructive/12");
+    expect(screen.getByText(label)).toHaveClass("bg-foreground/12");
     expect(screen.queryByText("First result")).not.toBeInTheDocument();
     expect(screen.queryByText("Inconclusive")).not.toBeInTheDocument();
   },

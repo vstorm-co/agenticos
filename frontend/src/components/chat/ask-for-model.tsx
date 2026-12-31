@@ -196,7 +196,7 @@ function Request({
           />
         )}
         {send.isError && (
-          <p role="alert" className="text-destructive mt-2 text-sm">
+          <p role="alert" className="text-destructive-ink mt-2 text-sm">
             {getErrorMessage(send.error, errors)}
           </p>
         )}

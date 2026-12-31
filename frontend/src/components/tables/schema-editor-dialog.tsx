@@ -398,7 +398,7 @@ export function SchemaEditorDialog({
                   )}
                 </div>
                 {problemFor(index, "label") && (
-                  <p className="text-destructive text-xs">{problemFor(index, "label")}</p>
+                  <p className="text-destructive-ink text-xs">{problemFor(index, "label")}</p>
                 )}
                 {row.savedType !== undefined && row.type !== row.savedType && (
                   <p className="text-muted-foreground text-xs">
@@ -426,13 +426,13 @@ export function SchemaEditorDialog({
                     />
                   ))}
                 {problemFor(index, "type") && (
-                  <p className="text-destructive text-xs">{problemFor(index, "type")}</p>
+                  <p className="text-destructive-ink text-xs">{problemFor(index, "type")}</p>
                 )}
                 {problemFor(index, "default") && (
-                  <p className="text-destructive text-xs">{problemFor(index, "default")}</p>
+                  <p className="text-destructive-ink text-xs">{problemFor(index, "default")}</p>
                 )}
                 {problemFor(index, "nullable") && (
-                  <p className="text-destructive text-xs">{problemFor(index, "nullable")}</p>
+                  <p className="text-destructive-ink text-xs">{problemFor(index, "nullable")}</p>
                 )}
                 <ColumnDefaultField
                   showHint={false}
@@ -542,7 +542,9 @@ export function SchemaEditorDialog({
                         </div>
                       ))}
                       {problemFor(index, "options") && (
-                        <p className="text-destructive text-xs">{problemFor(index, "options")}</p>
+                        <p className="text-destructive-ink text-xs">
+                          {problemFor(index, "options")}
+                        </p>
                       )}
                       <Button
                         type="button"
@@ -592,7 +594,7 @@ export function SchemaEditorDialog({
             </section>
           )}
         </div>
-        {generalError && <p className="text-destructive text-sm">{generalError}</p>}
+        {generalError && <p className="text-destructive-ink text-sm">{generalError}</p>}
         <SchemaDependents error={error} />
         <DialogFooter>
           <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>

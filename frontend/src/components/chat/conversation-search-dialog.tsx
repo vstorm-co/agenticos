@@ -115,7 +115,7 @@ export function ConversationSearchDialog({
           {isError && (
             <div
               role="alert"
-              className="text-destructive flex items-center justify-between gap-3 px-4 py-3 text-sm"
+              className="text-destructive-ink flex items-center justify-between gap-3 px-4 py-3 text-sm"
             >
               {t("searchFailed")}
               <Button

@@ -37,7 +37,7 @@ const TINTS: Record<NoteColor, { card: string; swatch: string }> = {
   },
   green: {
     card: "bg-[color-mix(in_oklab,var(--color-emerald-500)_16%,var(--color-card))] border-emerald-500/20",
-    swatch: "bg-emerald-400",
+    swatch: "bg-success",
   },
   blue: {
     card: "bg-[color-mix(in_oklab,var(--color-sky-500)_16%,var(--color-card))] border-sky-500/20",

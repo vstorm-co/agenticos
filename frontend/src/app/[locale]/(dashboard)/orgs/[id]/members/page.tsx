@@ -359,7 +359,7 @@ export default function OrgMembersPage({ params }: PageProps) {
             contentClassName="p-0"
           >
             {rolesError && !error && (
-              <p className="text-destructive px-6 pt-4 text-sm">{t("rolesUnavailable")}</p>
+              <p className="text-destructive-ink px-6 pt-4 text-sm">{t("rolesUnavailable")}</p>
             )}
             {error ? (
               // Every organization has at least its owner, so "no members yet"
@@ -472,7 +472,7 @@ export default function OrgMembersPage({ params }: PageProps) {
                       <Button
                         variant="ghost"
                         size="sm"
-                        className="text-muted-foreground hover:text-destructive"
+                        className="text-muted-foreground hover:text-foreground"
                         onClick={() => revokeInvitation(inv.id)}
                       >
                         {t("revoke")}

@@ -113,7 +113,7 @@ export function MessageButtons({
         <p className="text-muted-foreground text-xs">{t("hint")}</p>
       )}
       {error && (
-        <p role="alert" className="text-destructive text-xs">
+        <p role="alert" className="text-destructive-ink text-xs">
           {error}
         </p>
       )}

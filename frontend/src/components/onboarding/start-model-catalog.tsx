@@ -103,7 +103,7 @@ export function StartModelCatalog(props: ChatModelPaneProps) {
           )}
         </div>
         {props.catalogError ? (
-          <p role="alert" className={cn(styles.catalogNote, "text-destructive")}>
+          <p role="alert" className={cn(styles.catalogNote, "text-destructive-ink")}>
             {t("catalogFailed")}
           </p>
         ) : (

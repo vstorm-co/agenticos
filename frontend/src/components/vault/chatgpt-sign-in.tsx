@@ -86,7 +86,7 @@ export function CodexDeviceCode({
       <div className="space-y-2">
         <p className="text-muted-foreground text-xs">{t("chatgptDeviceHelp")}</p>
         {poll.isError && (
-          <p role="alert" className="text-destructive text-xs">
+          <p role="alert" className="text-destructive-ink text-xs">
             {getErrorMessage(poll.error, tErrors)}
           </p>
         )}

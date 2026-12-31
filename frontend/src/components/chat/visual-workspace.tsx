@@ -118,7 +118,10 @@ export function VisualWorkspace({
           className={cn(
             "relative inset-auto m-0 block w-full max-w-none border-0 p-0 text-inherit outline-none",
             workspace.open
-              ? "bg-background fixed z-30 flex min-h-0 min-w-0 flex-col border-l shadow-xl"
+              ? cn(
+                  "fixed z-30 flex min-h-0 min-w-0 flex-col",
+                  docked ? "bg-panel rounded-2xl" : "bg-background",
+                )
               : "bg-transparent",
             workspace.open && !docked && FULLSCREEN_SAFE,
           )}

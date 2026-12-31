@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import {
@@ -7,6 +7,8 @@ import {
   continuesTurn,
   endsTurn,
   layoutMessages,
+  withLiveTurn,
+  withMissingTurn,
 } from "./message-list";
 import type { ChatMessage } from "@/types";
 
@@ -788,17 +790,47 @@ it("retains acknowledged tool results while coalescing a delayed opening segment
 });
 
 describe("a question whose run failed before it answered", () => {
-  it("shows recorded step names until the real reply replaces them", () => {
+  it("folds away the steps a dead run took, until the real reply replaces them", () => {
     const question = message({
       id: "q",
       role: "user",
       runStepNames: ["sample_call_xyz", "sample_call_xyz"],
     });
     const { rerender } = render(<MessageList messages={[question]} />);
-    expect(screen.getByText("Recent steps · results unavailable")).toBeVisible();
+    expect(screen.queryByText("Sample call xyz")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Failed · 2 steps" }));
     expect(screen.getAllByText("Sample call xyz")).toHaveLength(2);
     rerender(<MessageList messages={[question, message({ id: "reply" })]} />);
-    expect(screen.queryByText("Recent steps · results unavailable")).toBeNull();
+    expect(screen.queryByRole("button", { name: "Failed · 2 steps" })).toBeNull();
+  });
+
+  it("shows a run still at work as the turn it is, on its last step", () => {
+    const earlier = message({ id: "a", agentId: "agent-1" });
+    const question = message({
+      id: "q",
+      role: "user",
+      runId: "r",
+      runLive: true,
+      runStepNames: ["first_step", "last_step"],
+    });
+    const turn = withLiveTurn([earlier, question]).at(-1);
+    expect(turn).toMatchObject({ role: "assistant", isStreaming: true, agentId: "agent-1" });
+    expect(turn?.parts?.map((part) => part.toolCall?.name)).toEqual(["first_step", "last_step"]);
+    const { rerender } = render(<MessageList messages={[question]} />);
+    expect(screen.getByTestId("message-live-r")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /^Failed/ })).toBeNull();
+    // The live stream's own turn takes its place.
+    rerender(<MessageList messages={[question, message({ id: "reply", isStreaming: true })]} />);
+    expect(screen.queryByTestId("message-live-r")).toBeNull();
+  });
+
+  it("goes on drawing a turn whose stream this tab lost", () => {
+    const question = message({ id: "q", role: "user" });
+    const half = message({ id: "half", socketDropped: true });
+    const saved = message({ id: "saved" });
+    expect(withMissingTurn([saved, question])).toEqual([saved, { ...question, runLive: true }]);
+    expect(withMissingTurn([question, half]).at(-1)?.isStreaming).toBe(true);
+    expect(withMissingTurn([question, saved])).toEqual([question, saved]);
   });
 
   it("says so under the question and sends the question again on Retry", async () => {

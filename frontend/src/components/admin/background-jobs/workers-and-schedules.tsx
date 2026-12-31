@@ -27,7 +27,7 @@ export function WorkersAndSchedules({
         title={t("workers")}
         count={workers && t("workersAlive", { count: workers.length })}
         items={workers}
-        empty={<p className="text-destructive text-sm">{t("noWorkers")}</p>}
+        empty={<p className="text-destructive-ink text-sm">{t("noWorkers")}</p>}
         renderRow={(worker) => (
           <li key={worker.id} className="px-(--card-pad) py-3">
             <p className="truncate font-mono text-xs font-medium">{worker.id}</p>

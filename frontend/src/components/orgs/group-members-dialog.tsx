@@ -118,7 +118,7 @@ export function GroupMembersDialog({ orgId, group, canManage, onClose }: GroupMe
                     <Button
                       variant="ghost"
                       size="sm"
-                      className="text-muted-foreground hover:text-destructive"
+                      className="text-muted-foreground hover:text-foreground"
                       disabled={pending}
                       onClick={() => remove.mutate(member.user_id)}
                       aria-label={tc("removeNamed", { name: member.full_name || member.email })}

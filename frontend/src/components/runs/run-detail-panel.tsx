@@ -56,7 +56,7 @@ export function RunDetailPanel({
       // applies at the breakpoint where there are two columns and nowhere else.
       style={{ "--run-panel-width": `${width}px` } as React.CSSProperties}
       // A definite parent height keeps the header visible while the body scrolls.
-      className="border-border bg-card @container relative flex h-full w-full shrink-0 flex-col overflow-hidden rounded-xl border lg:w-[var(--run-panel-width)]"
+      className="bg-panel @container relative flex h-full w-full shrink-0 flex-col overflow-hidden rounded-2xl lg:w-[var(--run-panel-width)]"
     >
       {/* The boundary. A button rather than a bare `separator`, because it is a
           control: the arrow keys move it in steps, so the panel is sizeable by

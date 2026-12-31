@@ -177,7 +177,7 @@ export function ProjectSandboxChoice({
         </FormField>
       )}
       {error && (
-        <p role="alert" className="text-destructive text-xs">
+        <p role="alert" className="text-destructive-ink text-xs">
           {error}
         </p>
       )}
@@ -209,7 +209,7 @@ export function ProjectSandboxChoice({
         <ProjectSandboxExplanation />
       )}
       {container && canList && isError && (
-        <p role="alert" className="text-destructive text-xs">
+        <p role="alert" className="text-destructive-ink text-xs">
           {t("failed")}
         </p>
       )}
@@ -286,7 +286,7 @@ export function ProjectSandboxSummary({
           </div>
         )}
         {(transfer?.status === "dead" || transfer?.status === "cancelled") && (
-          <p role="alert" className="text-destructive text-sm">
+          <p role="alert" className="text-destructive-ink text-sm">
             {t("moveFailed")}
           </p>
         )}

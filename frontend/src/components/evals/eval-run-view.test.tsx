@@ -440,7 +440,7 @@ describe("EvalRunView", () => {
     state.comparison = { ...(state.comparison as object), overall: "worse" };
     renderDetailedResult(<EvalRunView agentId="agent-1" runId="run-1" />);
     await userEvent.click(screen.getByText("How this was measured", { selector: "summary" }));
-    expect(screen.getByText("Breaks cases").className).toContain("destructive");
+    expect(screen.getByText("Breaks cases")).toHaveClass("bg-foreground/12");
     expect(screen.getByText("Worse overall")).toBeInTheDocument();
     expect(
       screen.getByText(/Worse overall: across every confirmed change, Draft does worse than v6\./),

@@ -895,7 +895,7 @@ export function AddModel({
               {t("updateModel")}
             </Button>
           )}
-        {failure.toast !== null && <p className="text-destructive text-xs">{failure.toast}</p>}
+        {failure.toast !== null && <p className="text-destructive-ink text-xs">{failure.toast}</p>}
       </div>
     );
 
@@ -1020,7 +1020,7 @@ export function AddModel({
         </div>
       )}
       {listingError && (
-        <p role="alert" className="text-destructive text-xs">
+        <p role="alert" className="text-destructive-ink text-xs">
           {listingMessage(
             listingError,
             t("keyNotStoredForEndpoint"),
@@ -1101,7 +1101,7 @@ export function AddModel({
               which is the state in which this block is a sentence rather than a
               select. */}
             {failure.fields.secret_id !== undefined && (
-              <p className="text-destructive text-xs">{failure.fields.secret_id}</p>
+              <p className="text-destructive-ink text-xs">{failure.fields.secret_id}</p>
             )}
           </div>
         )}
@@ -1293,7 +1293,7 @@ export function AddModel({
           the only place a refusal could land; now that all three name their own
           field, leaving it there would say the model was wrong when the answer
           was a 403. */}
-      {failure.toast !== null && <p className="text-destructive text-xs">{failure.toast}</p>}
+      {failure.toast !== null && <p className="text-destructive-ink text-xs">{failure.toast}</p>}
 
       {/* Said before the button rather than after the save: the change reaches
           every agent on this model, not only the one being built. */}

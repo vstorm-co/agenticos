@@ -18,7 +18,7 @@ const INK: Record<StatusTone, string> = {
   success: "text-muted-foreground",
   running: "text-muted-foreground",
   warning: "text-warning-ink",
-  destructive: "text-destructive-ink",
+  destructive: "text-foreground",
 };
 
 /** A status in a table: a dot beside small text, never a filled pill. */

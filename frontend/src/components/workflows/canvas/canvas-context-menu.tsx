@@ -109,10 +109,7 @@ export function CanvasContextMenu({
       {!loopPart && (
         <>
           <ContextMenuSeparator />
-          <ContextMenuItem
-            variant="destructive"
-            onSelect={() => applyNodeChanges([{ type: "remove", id: nodeId }])}
-          >
+          <ContextMenuItem onSelect={() => applyNodeChanges([{ type: "remove", id: nodeId }])}>
             <Trash2 />
             {t("nodeEditorDelete")}
             <ContextMenuShortcut>⌫</ContextMenuShortcut>

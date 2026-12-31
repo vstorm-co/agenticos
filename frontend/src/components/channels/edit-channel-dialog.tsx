@@ -988,7 +988,7 @@ function WhatsAppSetup({ bot }: { bot: ChannelBot }) {
   return (
     <div className="border-border space-y-3 rounded-lg border p-3">
       {bot.connection?.state === "down" && (
-        <p role="alert" className="text-destructive text-sm">
+        <p role="alert" className="text-destructive-ink text-sm">
           <span className="block font-medium">{t("whatsappSendDown")}</span>
           {bot.connection.reason && <span className="block">{bot.connection.reason}</span>}
         </p>

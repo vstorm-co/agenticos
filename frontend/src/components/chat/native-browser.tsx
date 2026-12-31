@@ -75,7 +75,7 @@ export function NativeBrowser({
         </div>
       </header>
       {error && (
-        <p role="alert" className="text-destructive shrink-0 px-3 py-2 text-sm">
+        <p role="alert" className="text-destructive-ink shrink-0 px-3 py-2 text-sm">
           {error}
         </p>
       )}

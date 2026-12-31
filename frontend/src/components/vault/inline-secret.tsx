@@ -225,7 +225,7 @@ export function InlineSecret({
           </button>
         </div>
         {refusal ? (
-          <p className="text-destructive text-xs">{refusal}</p>
+          <p className="text-destructive-ink text-xs">{refusal}</p>
         ) : (
           <p className="text-muted-foreground text-xs">{t("storedOrganizationAposS")}</p>
         )}

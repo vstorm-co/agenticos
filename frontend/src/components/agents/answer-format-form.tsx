@@ -136,7 +136,7 @@ export function AnswerFormatForm({
           />
           {parsed === "notJson" && <JsonProblemMessage text={text} />}
           {parsed === "notObject" && (
-            <p className="text-destructive text-xs">{t("invalid.notObject")}</p>
+            <p className="text-destructive-ink text-xs">{t("invalid.notObject")}</p>
           )}
           {readable !== null && (
             <Button

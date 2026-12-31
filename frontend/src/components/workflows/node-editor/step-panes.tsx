@@ -415,7 +415,7 @@ export function OutputPane({
           />
           {draftProblem !== null && "json" in draftProblem && <JsonProblemMessage text={draft} />}
           {draftProblem !== null && "text" in draftProblem && (
-            <p className="text-destructive text-xs">{draftProblem.text}</p>
+            <p className="text-destructive-ink text-xs">{draftProblem.text}</p>
           )}
           <div className="flex justify-end gap-2">
             <JsonFormatButton text={draft} onFormat={setDraft} />

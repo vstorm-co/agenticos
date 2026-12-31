@@ -309,10 +309,12 @@ export function TextValueField({
       />
       {hint !== undefined && <p className="text-muted-foreground text-xs">{hint}</p>}
       {unknown !== null && (
-        <p className="text-destructive text-xs">{t("templateUnknown", { placeholder: unknown })}</p>
+        <p className="text-destructive-ink text-xs">
+          {t("templateUnknown", { placeholder: unknown })}
+        </p>
       )}
       {previewed && <ValuePreview text={preview.text} label={t("templatePreview")} />}
-      {error !== undefined && <p className="text-destructive text-xs">{error}</p>}
+      {error !== undefined && <p className="text-destructive-ink text-xs">{error}</p>}
     </div>
   );
 }

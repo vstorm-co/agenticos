@@ -37,7 +37,7 @@ export function SchemaDependents({ error }: { error: unknown }) {
 
   return (
     <div role="alert" className="space-y-2 text-sm">
-      <p className="text-destructive">{t("lead")}</p>
+      <p>{t("lead")}</p>
       <ul className="space-y-1">
         {dependents.map((dependent) => (
           <li key={`${dependent.kind}:${dependent.id}`} className="flex items-baseline gap-2">

@@ -176,7 +176,7 @@ export function InlineRename({
         className="touch:min-h-0 h-auto min-h-0 px-1.5 py-0.5 font-[inherit] text-[length:inherit] leading-[inherit] max-md:min-h-0 md:text-[length:inherit]"
       />
       {failure !== null && (
-        <span role="alert" className="text-destructive text-xs font-normal">
+        <span role="alert" className="text-destructive-ink text-xs font-normal">
           {failure}
         </span>
       )}

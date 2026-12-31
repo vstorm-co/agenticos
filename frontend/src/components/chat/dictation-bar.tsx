@@ -254,7 +254,7 @@ function LiveMic({ level, reduced }: { level: number; reduced: boolean }) {
   return (
     <span
       aria-hidden
-      className="bg-destructive/10 text-destructive mx-1 grid size-8 shrink-0 place-items-center rounded-full transition-shadow duration-100 motion-reduce:transition-none md:hidden"
+      className="bg-destructive/10 text-destructive-ink mx-1 grid size-8 shrink-0 place-items-center rounded-full transition-shadow duration-100 motion-reduce:transition-none md:hidden"
       style={{
         // i18n-exempt: CSS halo radius driven by the microphone level.
         boxShadow: `0 0 0 ${reduced ? 0 : 2 + Math.min(1, level) * 6}px color-mix(in srgb,currentColor 16%,transparent)`,
@@ -265,7 +265,7 @@ function LiveMic({ level, reduced }: { level: number; reduced: boolean }) {
   );
 }
 
-/** A red dot and the elapsed recording time. */
+/** A dot and the elapsed recording time. */
 function Recording({ seconds, live }: { seconds: number; live: boolean }) {
   const t = useTranslations("chat.dictation");
   return (

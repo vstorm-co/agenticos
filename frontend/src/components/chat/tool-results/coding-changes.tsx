@@ -86,10 +86,10 @@ function FileList({ changes }: { changes: CodingTaskChanges }) {
 }
 
 const DOT: Record<ChangedFile["status"], string> = {
-  added: "bg-success",
+  added: "bg-emerald-500",
   modified: "bg-warning",
   renamed: "bg-warning",
-  deleted: "bg-destructive",
+  deleted: "bg-destructive-ink",
 };
 
 /** The changed files under their folders, each with a dot for what happened to it. */
@@ -146,8 +146,8 @@ function Counts({ file }: { file: ChangedFile }) {
   if (file.binary) return <span className="text-muted-foreground shrink-0">{t("binary")}</span>;
   return (
     <span className="shrink-0 font-mono">
-      <span className="text-success-ink">+{file.additions}</span>{" "}
-      <span className="text-destructive">−{file.deletions}</span>
+      <span className="text-emerald-700 dark:text-emerald-400">+{file.additions}</span>{" "}
+      <span>−{file.deletions}</span>
     </span>
   );
 }
@@ -210,8 +210,8 @@ function HunkRows({ header, lines }: Hunk) {
           className={cn(
             line.kind === "context" && "text-muted-foreground",
             line.kind === "note" && "text-muted-foreground italic",
-            line.kind === "added" && "bg-success/12",
-            line.kind === "removed" && "bg-destructive/10",
+            line.kind === "added" && "bg-emerald-500/12",
+            line.kind === "removed" && "bg-destructive-ink/10",
           )}
         >
           <td className="text-muted-foreground w-6 px-2 py-0.5 text-center select-none">

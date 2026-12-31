@@ -290,7 +290,7 @@ function Placeholder({
       className={cn(
         "rounded-sm [box-decoration-break:clone]",
         unknown
-          ? "bg-destructive/10 text-destructive decoration-destructive underline decoration-wavy"
+          ? "bg-destructive/10 text-destructive-ink decoration-destructive-ink underline decoration-wavy"
           : "bg-[var(--domain-build-subtle)]",
       )}
     >

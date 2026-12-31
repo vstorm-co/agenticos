@@ -147,7 +147,7 @@ export function WorkflowSettingsForm({
           ))}
         </datalist>
         {now === null ? (
-          <p id="workflow-timezone-hint" className="text-destructive text-xs">
+          <p id="workflow-timezone-hint" className="text-destructive-ink text-xs">
             {t("settingsTimezoneUnknown", { zone })}
           </p>
         ) : (
