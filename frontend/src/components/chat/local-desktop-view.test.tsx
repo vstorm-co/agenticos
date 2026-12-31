@@ -121,6 +121,18 @@ it("renders nothing while the desktop pane is hidden", () => {
   expect(container).toBeEmptyDOMElement();
 });
 
+it("keeps a chat screenshot when the preview snapshot arrives empty", () => {
+  live.value = {
+    ...live.value,
+    browse: desktop({ image: null, imageStep: -1 }),
+    status: "live",
+  };
+  render(<LocalDesktopView browse={desktop()} visible />);
+  expect(screen.getByRole("heading", { name: "This computer" })).toBeInTheDocument();
+  expect(screen.queryByText("Preparing environment")).not.toBeInTheDocument();
+  expect(screen.getByRole("button", { name: "Take over" })).toBeEnabled();
+});
+
 it("keeps the last local screen after the run ends", () => {
   live.value = { ...live.value, status: "connecting", canControl: false };
   render(

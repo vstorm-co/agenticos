@@ -53,6 +53,7 @@ vi.mock("./conversation-environment-view", () => ({
     return visible ? (
       <>
         <div data-testid="environment-target">{current.id}</div>
+        {current.refusal?.message ? <p>{current.refusal.message}</p> : null}
         <button onClick={() => void onStart()}>Prepare test environment</button>
         <button onClick={() => void onEnd()}>End test environment</button>
         <button onClick={() => void onState(current)}>Receive test state</button>
@@ -857,7 +858,7 @@ it("reopens a pinned local desktop when a later run starts", async () => {
   await waitFor(() => expect(screen.getByTestId("routing")).toHaveTextContent("desktop:desktop"));
 });
 
-it("shows the local desktop view when readiness says a paired device is required", async () => {
+it("shows the paired-device instruction when readiness says a local device is required", async () => {
   api.items = [
     environment,
     {
@@ -871,7 +872,10 @@ it("shows the local desktop view when readiness says a paired device is required
   ];
   render(<Harness availablePanels={["desktop"]} />);
   await userEvent.click(screen.getByRole("button", { name: "Desktop tab" }));
-  expect(screen.getByText("Environment not started")).toBeInTheDocument();
+  expect(
+    screen.getByText("Open this computer through your paired desktop app."),
+  ).toBeInTheDocument();
+  expect(screen.queryByText("Environment not started")).not.toBeInTheDocument();
   expect(api.start).not.toHaveBeenCalled();
 });
 

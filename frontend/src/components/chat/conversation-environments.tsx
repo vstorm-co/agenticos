@@ -293,9 +293,11 @@ export function ConversationEnvironments({
       {panels.map((kind) => {
         const environment = environments.items?.find((item) => item.kind === kind);
         const active = visible && selected === kind;
-        const localPane =
+        const needsPairedDevice =
           kind === "desktop" &&
-          (showLocalPane || environment?.refusal?.code === "local_device_required");
+          localBrowse === null &&
+          environment?.refusal?.code === "local_device_required";
+        const localPane = kind === "desktop" && showLocalPane && !needsPairedDevice;
         return (
           <ChatWorkspaceFrame key={kind} panel={kind} environment>
             {localPane ? (

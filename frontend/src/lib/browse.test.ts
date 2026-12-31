@@ -555,7 +555,45 @@ it("keeps the last local desktop preview across a follow-up turn", () => {
 
   expect(retainedChatBrowses([tab, desktop, owned, sandbox]).map((entry) => entry.callId)).toEqual([
     "tab",
-    "screen",
+    "owned",
   ]);
   expect(retainedChatBrowses([tab]).map((entry) => entry.callId)).toEqual(["tab"]);
+});
+
+it("keeps the newer managed desktop after switching from local on the next message", () => {
+  const local = fold(
+    frame({
+      kind: "browser_opened",
+      call_id: "screen",
+      step: 0,
+      local_desktop: true,
+      title: "This computer",
+    }),
+    frame({
+      kind: "browser_frame",
+      call_id: "screen",
+      step: 1,
+      image: "data:image/jpeg;base64,AA==",
+    }),
+  )[0]!;
+  const managed = fold(
+    frame({
+      kind: "browser_opened",
+      call_id: "managed",
+      step: 0,
+      environment_id: "22222222-2222-4222-8222-222222222222",
+      title: "Desktop",
+    }),
+    frame({
+      kind: "browser_frame",
+      call_id: "managed",
+      step: 1,
+      image: "data:image/jpeg;base64,BB==",
+    }),
+  )[0]!;
+
+  expect(retainedChatBrowses([local, managed])).toMatchObject([
+    { callId: "managed", environmentId: "22222222-2222-4222-8222-222222222222" },
+  ]);
+  expect(retainedChatBrowses([local, managed])[0]?.localDesktop).not.toBe(true);
 });

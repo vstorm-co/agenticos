@@ -79,6 +79,37 @@ async def test_other_viewers_cannot_act_or_release_the_desktop() -> None:
     assert all(event.reason is None for event in events)
 
 
+async def test_a_disconnect_during_take_over_is_shown_instead_of_stale_pixels() -> None:
+    commands = [
+        None,
+        BrowserCommand(type="give_back", by_user_id="owner"),
+    ]
+    control = MagicMock(wait=AsyncMock(side_effect=commands))
+    computer = MagicMock(label="Your computer", perform=AsyncMock())
+    look = AsyncMock(
+        side_effect=[
+            (b"jpeg", SCREEN),
+            ComputerError("Your computer is not connected: open the AgenticOS app on it."),
+            (b"jpeg", SCREEN),
+        ]
+    )
+    emit = AsyncMock()
+    await _live.held(
+        computer,
+        control,
+        BrowserCommand(type="take_over", by_user_id="owner"),
+        look=look,
+        emit=emit,
+        call_id="call",
+        step=1,
+    )
+    events = [call.args[0] for call in emit.await_args_list]
+    failure = next(event for event in events if event.kind == "browser_frame" and event.detail)
+    assert failure.detail == "Your computer is not connected: open the AgenticOS app on it."
+    assert failure.image is None
+    assert events[-1].kind == "browser_released"
+
+
 async def test_local_computer_uses_the_paired_session_and_native_dimensions(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:

@@ -245,20 +245,32 @@ export function latestBrowserTabs(browses: Browse[]): Browse[] {
   return Array.from(tabs.values()).slice(-8);
 }
 
-/** The newest local desktop preview in this chat, if the agent has shown one. */
-export function latestLocalDesktop(browses: readonly Browse[]): Browse | null {
-  return browses.findLast((browse) => browse.localDesktop) ?? null;
+/**
+ * The newest desktop preview, local or managed.
+ *
+ * A later managed run replaces the local screen. Keeping only the local one
+ * would restore stale pixels on the next message.
+ */
+function latestDesktopPreview(browses: readonly Browse[]): Browse | null {
+  return (
+    browses.findLast(
+      (browse) =>
+        !browse.navigable &&
+        !browse.nativeId &&
+        (browse.localDesktop === true || Boolean(browse.environmentId)),
+    ) ?? null
+  );
 }
 
 /**
  * Previews that should survive a follow-up message.
  *
- * Browser tabs already stayed. A local desktop is run-scoped, so dropping it
- * hid the screen the person was watching until the next screenshot arrived.
+ * Browser tabs already stayed. A desktop is run-scoped, so dropping it hid the
+ * screen the person was watching until the next screenshot arrived.
  */
 export function retainedChatBrowses(browses: Browse[]): Browse[] {
   const tabs = latestBrowserTabs(browses);
-  const desktop = latestLocalDesktop(browses);
+  const desktop = latestDesktopPreview(browses);
   return desktop ? [...tabs, desktop] : tabs;
 }
 

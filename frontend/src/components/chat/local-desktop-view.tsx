@@ -53,9 +53,16 @@ export function LocalDesktopView({ browse, visible }: Props) {
     browse?.callId ?? "",
     Boolean(visible && browse?.runId && browse.callId && running),
   );
-  // Use the chat's capture state while the preview socket catches up.
+  // Use the chat's capture state while the preview socket catches up. An empty
+  // snapshot can miss a picture published before the socket subscribed.
+  const liveBrowse = live.browse;
   const shown = browse
-    ? withLivePreview(browse, live.browse?.captureError ? null : live.browse)
+    ? withLivePreview(
+        browse,
+        liveBrowse?.captureError || (browse.image != null && liveBrowse?.image == null)
+          ? null
+          : liveBrowse,
+      )
     : null;
   const phase = browse === null ? null : phaseOf(browse, live.status, shown?.image);
 
