@@ -221,6 +221,10 @@ AgenticOS, on every task or table-record write that may start agent work, and on
 every delete, discard, end or publish, and its instructions tell
 the client to confirm those with its person first.
 
+The call waits for somebody holding `approvals:decide`. When the binding uses each
+person's own account, the person the run acts for may answer it too, unless the
+organization turned that off; see [governance](https://vstorm-co.github.io/agenticos/governance/#approvals).
+
 A binding that states no `approval` asks before writes. The Builder writes
 `writes` for a server it binds, and a version 16 spec that leaves the key out reads
 it as `writes`. A spec saved at version 15 or earlier keeps `none` for a binding

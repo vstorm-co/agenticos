@@ -1,5 +1,5 @@
 ---
-source_sha: "c983b2c0a330"
+source_sha: "a6ee29db21be"
 ---
 
 # Governance { #governance }
@@ -1386,8 +1386,9 @@ to zapis tego, co zostało rozstrzygnięte, i niesie nazwisko decydenta oraz jeg
 notatkę, bo sam UUID nie jest śladem odpowiedzialności. Na rozstrzygniętym
 wierszu celowo nie ma żadnych kontrolek.
 
-Wywołujący bez `approvals:decide` widzi tylko własne wywołania platformy, które
-pytają za każdym razem i nadal czekają, gdy jest zalogowany jako on sam; `status`
+Wywołujący bez `approvals:decide` widzi tylko czekające wywołania, na które może
+odpowiedzieć jako osoba runu, zalogowany jako on sam: swoje wywołania platformy,
+które pytają za każdym razem, i wywołania przez własne konto MCP; `status`
 tego nie poszerza. Tak dociera do swojej osoby wywołanie z rutyny, które nie
 powstało w żadnej rozmowie.
 
@@ -2108,6 +2109,10 @@ Gdy delegat prosi o zatwierdzenie tool z bramką, karta w czacie podaje jego naz
 
 Wywołanie platformy, które pyta za każdym razem - zaakceptowanie ulepszenia, publikacja agenta, zaproszenie członka - działa z uprawnieniami platformy osoby, w której imieniu działa run. Dlatego zatwierdzić je może tylko ta osoba, zalogowana jako ona sama: nie inny członek z `approvals:decide`, nie klucz API, także jej własny, i nie administrator w trybie impersonacji. Każdy z `approvals:decide` może je nadal odrzucić. Osoba nie potrzebuje do tego żadnego uprawnienia poza tym, że jest tą osobą, więc Builder albo Member zatwierdza kartę Architekta we własnym czacie i tam wznawia run. Tylko ona może wznowić run po zatwierdzonym wywołaniu platformy.
 
+**Wywołanie przez własne konto MCP osoby.** Agent powiązany z osobistymi kontami MCP wywołuje zewnętrzny serwer kontem osoby, w której imieniu działa run. Takie wywołanie zatwierdza lub odrzuca ta osoba, zalogowana jako ona sama i bez `approvals:decide`: Member odpowiada na nie we własnym czacie, w swoim Inboxie albo w kolejce i tam wznawia run. Nie może tego zrobić inny członek bez tego uprawnienia, klucz API ani administrator w trybie impersonacji. Inaczej niż przy wywołaniu platformy, które pyta za każdym razem, każdy z `approvals:decide` może je nadal zarówno zatwierdzić, jak i odrzucić. Wywołanie przez połączenie należące do organizacji zachowuje regułę kolejki.
+
+Decyduje o tym przełącznik organizacji `members_approve_own_accounts`. Domyślnie jest włączony i znajduje się obok pozostałych przełączników zatwierdzania na stronie członków organizacji. Jego zmiana wymaga `approvals:decide` i trafia do dziennika audytu jako `organization.own_account_approvals_changed`. Wyłączenie zwraca do `approvals:decide` także wywołania, które już czekają; włączenie dotyczy wywołań zgłoszonych od tej chwili. Rozmowa głosowa, akcja kliknięta na stronie MCP App, własny krok MCP w workflow i konto natywnej integracji nadal czekają na kogoś z `approvals:decide`, podobnie jak rezygnacja z zatwierdzeń w całym czacie.
+
 Karta takiego wywołania mówi nazwami, co ono zrobi, odczytanymi jako osoba runu w chwili zaparkowania: agent, próba i jej werdykt, fork skilla albo agenci, których przeniesie zmiana skilla, dataset, na którym działa eval, i podana cena. Akceptacja dotyczy tylko próby nazwanej na karcie. Surowe argumenty zostają w Szczegółach, a wywołanie, którego rekordów osoba nie może odczytać, pokazuje tylko je.
 
 Na kanale, np. w Slacku czy Telegramie, osoba odpowiada w tym czacie, z konta czatu powiązanego z nią. Gdy run pyta jednocześnie o inne wywołania, osoba odpowiada tylko na swoje, a reszta czeka na kogoś z `approvals:decide`. Run idzie dalej, gdy każde wywołanie ma odpowiedź, jako ta osoba, niezależnie od tego, kto odpowiedział ostatni.
@@ -2266,8 +2271,8 @@ pisz pytanie dokładnie pod te narzędzia.
 Serwer MCP platformy wypisuje to, co czeka, przez `list_pending_approvals`, a
 rozstrzyga jedno przez `decide_approval`. Połączenie zawarte własnym kluczem lub
 logowaniem osoby decyduje dokładnie tak, jak ta osoba mogłaby w konsoli: potrzebuje
-`approvals:decide`, poza własnym wywołaniem platformy, a decyzja i jej wpis w
-dzienniku audytu są takie same.
+`approvals:decide`, poza własnym wywołaniem platformy lub wywołaniem przez własne
+konto MCP, a decyzja i jej wpis w dzienniku audytu są takie same.
 
 Własny przebieg agenta nigdy nie decyduje. Jego poświadczenie jest odrzucane
 niezależnie od uprawnień, z linkiem do kolejki, więc agent wypisuje to, co czeka, i
@@ -2789,7 +2794,7 @@ Dlatego odbiorcy są dzieleni według uprawnienia, a nie przycinani do niego:
 | Odbiorca ma | Dostaje |
 | --- | --- |
 | `approvals:decide` | prośbę, z linkiem do kolejki, informacją, czyj to run, i - dla maksymalnie trzech wywołań - co każde robi, z fragmentami jego argumentów ([co jest cytowane](data-protection.md#outside-the-database)) |
-| nic, ale jest osobą, dla której działa run, a wśród wywołań jest jej własne wywołanie platformy, które pyta za każdym razem | prośbę, z tymi samymi szczegółami i linkiem do rozmowy, w której o nie poproszono, albo do jej Inboxa, gdy run nie powstał w żadnej rozmowie, dopóki to wywołanie czeka |
+| nic, ale jest osobą, dla której działa run, a wśród wywołań jest jej własne wywołanie platformy, które pyta za każdym razem, albo wywołanie przez jej własne konto MCP | prośbę, z tymi samymi szczegółami i linkiem do rozmowy, w której o nie poproszono, albo do jej Inboxa, gdy run nie powstał w żadnej rozmowie, dopóki to wywołanie czeka |
 | cokolwiek mniej | _fakt_: run jest wstrzymany, a nie przewrócony, odpowiedzieć musi ktoś, kto może decydować o zatwierdzeniach, i nic się od niego nie wymaga. Podaje, co robi każde wywołanie, jego narzędzie i konto, nigdy argumenty ani to, czyj to run |
 
 Przycięcie zamiast tego zostawiłoby jedyną osobę, która na pewno czeka na ten run

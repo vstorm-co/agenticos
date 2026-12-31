@@ -160,6 +160,7 @@ async def own_agent_run(
         or node.status != NodeRunStatus.RUNNING.value
         or latest is None
         or latest.attempt_no != current.attempt_no
+        or latest.stop_requested_at is not None
     ):
         raise BadRequestError(
             message="This workflow step no longer accepts an agent run",

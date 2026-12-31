@@ -133,7 +133,7 @@ def operator_tools(api: PlatformApi) -> tuple[OperatorTool, ...]:
         """List the tool calls waiting for a person's decision, oldest first.
 
         With `approvals:decide` this is the organization's queue; without it, only the
-        caller's own platform calls that wait for them. Fields the caller may not see
+        caller's own calls that are theirs to answer. Fields the caller may not see
         are left out and `content_hidden` says so. Hand what waits to a person: an
         agent's own run can list approvals but never decide them.
         """
@@ -160,7 +160,7 @@ def operator_tools(api: PlatformApi) -> tuple[OperatorTool, ...]:
     ) -> dict[str, JsonValue]:
         """Approve or reject one waiting tool call, as the person this connection signs in as.
 
-        Needs `approvals:decide`, except for a person answering their own platform call.
+        Needs `approvals:decide`, except for a person answering a call of their own.
         Works only on a connection made with a person's own key or sign-in, after the
         person said which way to decide; an agent's own run is refused with the link
         where a person decides. A decision is final and recorded in the audit log.

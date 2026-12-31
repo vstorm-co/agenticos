@@ -9,16 +9,16 @@ as long, so the run keeps it.
 Only workflow runs are filled in: a step's run, then what it delegated. One whose
 workflow history is already gone stays null, which never counts as somebody's use.
 
-Revision ID: 0523_workflow_started_by_person
-Revises: 0522_model_member_assertion
+Revision ID: 0525_workflow_started_by_person
+Revises: 0524_own_account_approvals
 """
 
 import sqlalchemy as sa
 
 from alembic import op
 
-revision = "0523_workflow_started_by_person"
-down_revision = "0522_model_member_assertion"
+revision = "0525_workflow_started_by_person"
+down_revision = "0524_own_account_approvals"
 branch_labels = None
 depends_on = None
 

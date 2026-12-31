@@ -41,6 +41,7 @@ class PendingCallKind:
     run_id: UUID
     always_asks: bool
     platform_call: bool
+    person_may_answer: bool
 
 
 async def pinned_agent_ids(db: AsyncSession, *, user_id: UUID) -> list[UUID]:
@@ -164,7 +165,12 @@ async def pending_call_kinds(
     if not run_ids:
         return []
     result = await db.execute(
-        select(ToolApproval.run_id, ToolApproval.always_asks, ToolApproval.platform_call)
+        select(
+            ToolApproval.run_id,
+            ToolApproval.always_asks,
+            ToolApproval.platform_call,
+            ToolApproval.person_may_answer,
+        )
         .where(
             ToolApproval.organization_id == organization_id,
             ToolApproval.run_id.in_(list(run_ids)),
@@ -174,8 +180,13 @@ async def pending_call_kinds(
         .distinct()
     )
     return [
-        PendingCallKind(run_id=run_id, always_asks=always_asks, platform_call=platform_call)
-        for run_id, always_asks, platform_call in result.all()
+        PendingCallKind(
+            run_id=run_id,
+            always_asks=always_asks,
+            platform_call=platform_call,
+            person_may_answer=person_may_answer,
+        )
+        for run_id, always_asks, platform_call, person_may_answer in result.all()
     ]
 
 

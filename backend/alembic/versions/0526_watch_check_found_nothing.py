@@ -7,16 +7,16 @@ updates it.
 
 Checks from before this revision are not filled in. They stay in the lists.
 
-Revision ID: 0524_watch_check_found_nothing
-Revises: 0523_workflow_started_by_person
+Revision ID: 0526_watch_check_found_nothing
+Revises: 0525_workflow_started_by_person
 """
 
 import sqlalchemy as sa
 
 from alembic import op
 
-revision = "0524_watch_check_found_nothing"
-down_revision = "0523_workflow_started_by_person"
+revision = "0526_watch_check_found_nothing"
+down_revision = "0525_workflow_started_by_person"
 branch_labels = None
 depends_on = None
 

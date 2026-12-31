@@ -136,6 +136,11 @@ permission to do so. Anybody else holding `approvals:decide` may reject it, and 
 API key or an impersonated session may not approve it. The queue marks such a call
 with who may approve it.
 
+A call through the person's own MCP account is theirs to approve or reject too, without
+the permission, while the organization's `members_approve_own_accounts` is on, as it is
+by default. There anybody holding `approvals:decide` may also approve it. See
+[governance](governance.md#approvals).
+
 Without `approvals:decide`, the queue lists only the person's own such calls, which their Inbox shows too, so a routine's call reaches
 them though it was asked in no conversation.
 

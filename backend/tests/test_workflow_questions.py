@@ -2,6 +2,7 @@
 
 import dataclasses
 import uuid
+from datetime import UTC, datetime
 from types import SimpleNamespace
 from unittest.mock import AsyncMock, MagicMock, patch
 
@@ -97,6 +98,7 @@ async def test_a_duplicate_dispatch_only_absorbs_a_conflict_when_a_live_dispatch
         "cancelled_node",
         "missing_attempt",
         "later_attempt",
+        "stop_requested",
     ],
 )
 async def test_a_stale_or_cancelled_step_cannot_start_a_new_child(condition):
@@ -116,7 +118,10 @@ async def test_a_stale_or_cancelled_step_cannot_start_a_new_child(condition):
     attempt = (
         None
         if condition == "missing_attempt"
-        else SimpleNamespace(attempt_no=2 if condition == "later_attempt" else 1)
+        else SimpleNamespace(
+            attempt_no=2 if condition == "later_attempt" else 1,
+            stop_requested_at=datetime.now(UTC) if condition == "stop_requested" else None,
+        )
     )
     with (
         patch.object(
@@ -164,7 +169,7 @@ async def test_admitting_a_child_records_ownership_before_the_model_starts(mode,
         patch.object(
             questions.workflow_run_repo,
             "get_latest_attempt",
-            AsyncMock(return_value=SimpleNamespace(attempt_no=1)),
+            AsyncMock(return_value=SimpleNamespace(attempt_no=1, stop_requested_at=None)),
         ),
         patch.object(questions.workflow_run_repo, "update_node_run", AsyncMock()) as update,
         patch.object(questions.workflow_run_repo, "link_attempt_agent_run", AsyncMock()) as link,

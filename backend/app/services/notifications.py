@@ -826,16 +826,18 @@ class NotificationService:
             initiator_user_id=run.user_id,
         )
         # Imported here: the approvals service reaches this module through its chat handback.
-        from app.services.approvals import runs_as_its_person
+        from app.services.approvals import answerable_by_person
 
         own = [
             str(approval.id)
             for approval in approvals
-            if runs_as_its_person(
-                always_asks=approval.always_asks, platform_call=approval.platform_call
+            if answerable_by_person(
+                always_asks=approval.always_asks,
+                platform_call=approval.platform_call,
+                person_may_answer=approval.person_may_answer,
             )
         ]
-        # Only the run's person may approve their platform call, so they are told of it
+        # The run's person may answer these themselves, so they are told of them
         # whatever audience the agent's approval alert names, or none.
         person = (
             run.user_id

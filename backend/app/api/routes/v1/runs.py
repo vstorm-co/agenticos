@@ -733,7 +733,7 @@ async def resume_run(
     with a key.
 
     Needs `approvals:decide`, or to be the run's own person, signed in as
-    themselves, continuing it past their own platform call. Only that person may
+    themselves, continuing it past a call that was theirs to answer. Only that person may
     continue a run past an approved platform call that always asks.
     """
     continued = await parked.resume(ctx, run_id)
@@ -843,8 +843,9 @@ async def list_approvals(
     would bury exactly the row somebody needs to see.
 
     Needs `approvals:decide` for the organization's queue. Without it, the
-    caller's own pending platform calls that always ask, the ones only they may
-    answer, signed in as themselves; `status` does not widen that.
+    caller's own pending calls that are theirs to answer, signed in as themselves:
+    platform calls that always ask, and calls through their own MCP account.
+    `status` does not widen that.
     """
     items, total = await service.list_approvals(
         ctx,
@@ -916,7 +917,9 @@ async def decide_approval(
     improvement, publishing an agent - runs with its run's person's authority, so
     only that person, signed in as themselves, may approve it, and they need no
     permission beyond being that person. Anybody else holding `approvals:decide`
-    may reject it.
+    may reject it. A call through the run's person's own MCP account may be answered
+    by that person without the permission too, unless the organization turned
+    `members_approve_own_accounts` off.
     """
     decided = await service.decide(
         ctx,

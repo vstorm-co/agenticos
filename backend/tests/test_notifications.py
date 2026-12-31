@@ -103,6 +103,7 @@ def _approvals(*tool_ids: str) -> list[MagicMock]:
         approval.subagent_name = None
         approval.always_asks = tool_id.startswith("agenticos_")
         approval.platform_call = tool_id.startswith("agenticos_")
+        approval.person_may_answer = tool_id.startswith("own_")
         approvals.append(approval)
     return approvals
 
@@ -899,6 +900,7 @@ class TestApprovalRequested:
             (("agenticos_accept_improvement", "send_email"), True, True),
             (("send_email",), True, False),
             (("agenticos_accept_improvement",), False, True),
+            (("own_jira_create_issue", "send_email"), True, True),
         ],
     )
     async def test_the_runs_person_gets_their_own_notice_beside_their_own_platform_call(

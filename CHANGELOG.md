@@ -102,6 +102,35 @@ Two things are versioned separately from this file and worth knowing about:
   say how many runs that was and what they cost. The name of the exported file
   says that platform work is missing. A run that waits for a person is still
   listed. (#4386)
+- An `openai_compatible` model profile can tell your own gateway which member
+  each request is for, so it can count, limit and log usage per person
+  (`member_assertion` on the profile). Every request carries a fresh HS256 JWT
+  in a header you choose, signed with a vault key of the new kind
+  `member_assertion_key`, naming the run's person by platform id or by OIDC
+  subject; their verified email goes too only where the profile sets
+  `include_email`, off by default. A run for nobody sends no assertion, or
+  the agent's owner's if the profile says so; a run on a person's own model
+  key and the background runs of proactivity and memory maintenance carry it
+  too. An optional `audience` adds an `aud` claim naming the gateway, and a
+  profile whose own `extra_headers` already send the assertion's header is
+  refused. A profile copied with an exported agent keeps its assertion: its
+  signing key travels as a vault reference the importer maps, and skipping
+  that key refuses the copy. Off unless set. See
+  [Tell a gateway who each request is for](docs/models.md#member-assertions).
+- The desktop app's first-run setup and the macOS widget speak **French**.
+  French system preferences select it, and the choice carries over to the
+  console.
+- **SupaBird** in the MCP server catalog: write, schedule and cross-post to X,
+  LinkedIn, Threads, Bluesky, Instagram, TikTok and Facebook Pages, and read how
+  posts performed. It needs a paid SupaBird account, and posts are published for
+  real.
+- Choose **Nodecode Cyber v1** in **Add model**. Agent runs use a vault key. Set
+  custom prices on the profile to use dollar budgets.
+- **Stop agent** on a running workflow step stops that step's agent and leaves
+  the rest of the run going. Over the API it is `POST
+  /api/v1/workflow-runs/{id}/steps/{node_run_id}/stop`. The step fails with
+  `AGENT_STOPPED` and is not retried. See [Running a
+  workflow](docs/workflows.md#running-a-workflow). (#4519)
 
 ### Changed
 
@@ -292,15 +321,34 @@ Two things are versioned separately from this file and worth knowing about:
 - In **Activity**, the **+** beside the cost of a run or an agent explains
   itself on a tap, with the keyboard and to a screen reader, not only under a
   mouse. It means that part of the cost could not be priced. (#4412)
-- The AgenticOS plugin for Claude Code updates again. Its version number had
-  stood at 0.3.0 since November, and Claude Code replaces an installed plugin
-  only when that number changes, so people who had installed it never got the
-  later changes. The plugin no longer has a version number, and every change to
-  it is an update. To get it, run `claude plugin marketplace update agenticos`,
-  then `claude plugin update agenticos@agenticos`, and restart Claude Code. The
-  `operating-agenticos` skill now leaves platform work out when it looks for a
-  failed run or compares what agents cost. See
-  [Operate with AI](docs/howto/operate-with-ai.md). (#4386, #4494)
+- The `operating-agenticos` skill of the AgenticOS plugin for Claude Code leaves
+  platform work out when it looks for a failed run or compares what agents cost.
+  See [Operate with AI](docs/howto/operate-with-ai.md). (#4386)
+- The settings, their help, the API and the documentation say what nightly
+  suggestions read: a person's conversations and memory, back to the first
+  message or the last time the memory was erased. They spoke of the last week. The
+  hints also name the places where suggestions are set up and switched off today.
+  (#4500)
+- The **Memory maintenance** card in **AI & services** no longer shows the text
+  about suggestions while it waits for a model. It says that chats which finish
+  before one is chosen are not read, not even later. (#4550)
+- The French console no longer falls back to English on recent screens: first
+  setup, public WhatsApp lines, connected accounts, subscription accounts,
+  external ACP agents, key coverage and invitations among them. French text
+  that still described earlier behaviour is brought up to date, and the chat's
+  cost counter no longer shows the currency symbol twice.
+- An agent with a budget in dollars finishes its run after it hands work to a
+  remote A2A agent, or to a coding agent on a person's own computer that uses
+  the person's own sign-in. Before, the next model request was refused, because
+  nobody knew what the other agent had cost. The run's cost is still marked as a
+  minimum. A local coding agent on a vault key still counts, so the next request
+  under a dollar budget is refused. (#4501)
+- Cancelling a workflow, or its running out of budget, now stops the agent a
+  step is running. The agent used to keep calling its model and tools, and to
+  hold a worker for up to three hours. Its worker now cancels it and its MCP
+  request in flight, waits up to 30 seconds, and records what it spent. If a
+  call that may have changed something was cut off, the step ends as uncertain
+  and the call is not repeated. (#4519)
 - The first and the last date under a chart are readable in full on the
   dashboard, in background jobs and in the pass rate of evals. A label with an
   hour lost its first digit, so `12/22` read as `2/22`. (#4417)
@@ -312,9 +360,9 @@ Two things are versioned separately from this file and worth knowing about:
   Activity lists its runs: under the source **System agents**. They named a
   choice that Activity does not have. (#4407)
 - The panel of a run in **Activity** names the person who asked each question,
-  as the column **Person** does in the list. It wrote "You" above every question.
-  A reader without `members:view` sees no other member's name there, also not
-  beside a reaction. `GET /runs/{run_id}/transcript` fills in `sender` and has two new
+  as **Asked by** does in the list. It wrote "You" above every question. A reader
+  without `members:view` sees no other member's name there, also not beside a
+  reaction. `GET /runs/{run_id}/transcript` fills in `sender` and has two new
   fields, `asked_in_chat` and `asked_by_visitor`. See
   [Governance](docs/governance.md). (#4428, #4473)
 - The chat names the person who wrote each message that came from Slack, Telegram
@@ -359,9 +407,9 @@ Two things are versioned separately from this file and worth knowing about:
   the agent worked. The chat wrote "You" for every reader, and the panel showed the
   words as the agent's own. `GET /conversations/{id}/messages` and
   `GET /runs/{run_id}/transcript` have a new field, `steered_by`. (#4466)
-- The column **Person**, the approvals queue and the notification of an approval
-  name the chat account that asked an agent which runs as itself. They named
-  nobody. (#4467)
+- **Asked by**, the approvals queue and the notification of an approval name the
+  chat account that asked an agent which runs as itself. They named nobody.
+  (#4467)
 - In **Agents** beside the chat, the run that waits for the reader comes before the
   runs that wait for somebody else. (#4458)
 - **See all** on the **Budget headroom** card and the setup step **Set the monthly
@@ -372,26 +420,45 @@ Two things are versioned separately from this file and worth knowing about:
   words. (#4525)
 - An update of AgenticOS no longer changes the edit date of the AgenticOS agent.
   Dates that an earlier update moved stay as they are. (#4471)
-- The settings, their help, the API and the documentation say what nightly
-  suggestions read: a person's conversations and memory, back to the first
-  message or the last time the memory was erased. They spoke of the last week. The
-  hints also name the places where suggestions are set up and switched off today.
-  (#4500)
+- The AgenticOS plugin for Claude Code updates again. Its version number had not
+  changed since 0.3.0, so nobody received the later changes. See
+  [Operate with AI](docs/howto/operate-with-ai.md). (#4494)
 - More Ukrainian texts, and some Bulgarian, Italian and Romanian ones, say what the
   English ones say: skills, watches, knowledge gaps, notifications and voice. No
   native speaker has confirmed the new words. (#4468, #4472)
-- The **Memory maintenance** card in **AI & services** no longer shows the text
-  about suggestions while it waits for a model. It says that chats which finish
-  before one is chosen are not read, not even later. (#4550)
+- A member approves or rejects what a shared agent does through their own
+  personal MCP account, such as Jira or Confluence, without the permission to
+  decide approvals. Whoever holds that permission can still answer, and calls
+  through an organization's connection wait for them as before. See
+  [Approvals](docs/governance.md#approvals). (#4545)
+
+### Security
+
+- `orjson` is no longer installed. Every release of it has four known
+  vulnerabilities, one of them critical, and none has a fix. The **Virtual
+  terminal** capability wrote what it read from connected services with it. A
+  small module on Python's own `json` takes its place, and all mounts stay.
+- The console builds with `js-yaml` 4.3.3, which fixes GHSA-2xrw-5p2q-h55j.
 
 ### Upgrading
 
-- Apply `0523_workflow_started_by_person.py`. It adds
+- Apply `0522_model_member_assertion.py`, which adds the nullable
+  `member_assertion` column to `model_profiles`. Existing profiles assert
+  nobody. Its downgrade drops every profile's assertion settings.
+- Apply `0523_workflow_agent_stop.py`, which adds the nullable
+  `stop_requested_at` to `node_attempts`. An agent step already running on an
+  old worker cannot be stopped until that worker is replaced.
+- Migration `0524_own_account_approvals` adds two columns. After it, members of
+  every organization may approve calls through their own MCP accounts. To keep
+  those calls for people who decide approvals, turn off **Members approve their
+  own account's actions** on the organization's members page. Calls already
+  waiting keep their approvers. (#4545)
+- Apply `0525_workflow_started_by_person.py`. It adds
   `workflow_started_by_person` to `agent_runs` and fills it in for the steps of
   workflows and for what those steps delegated. Until it is done, no agent can
   run and no list of runs opens: filling in 105,000 steps in a table of 300,000
   runs took 13 seconds. The downgrade drops the column. (#4384)
-- Apply `0524_watch_check_found_nothing.py` as well. It adds `found_nothing` to
+- Apply `0526_watch_check_found_nothing.py` as well. It adds `found_nothing` to
   `agent_runs` and fills nothing in, so it takes a moment. The downgrade drops
   the column. (#4514)
 - Figures drop with this upgrade, for past periods too: on the dashboard, in

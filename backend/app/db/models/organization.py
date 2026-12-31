@@ -233,6 +233,12 @@ class Organization(Base, TimestampMixin):
         Boolean, nullable=False, default=True, server_default="true"
     )
 
+    # Whether a member may answer the approval of a call that acts through their own
+    # MCP account. Off, such a call waits for `approvals:decide` like any other.
+    members_approve_own_accounts: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=True, server_default="true"
+    )
+
     # Off is enforced by the service that would start each model-backed run, not
     # by the client; deterministic checks and people's verdicts stay available.
     ai_assistance_enabled: Mapped[bool] = mapped_column(
