@@ -25,6 +25,8 @@ _MAX_CHART_CELLS = 2_000
 and a file can name far more points than it draws."""
 _MAX_CHART_COLUMNS = 30
 _MAX_CHART_CHARS = 200
+_MAX_DOCUMENT_CHART_CELLS = 20_000
+"""For all charts of one document: their tables are built before a reader can count them."""
 """The longest name or value of a chart: a series name can be repeated on every row."""
 _MAX_FORMAT_CHARS = 255
 """The longest number format Excel writes. Telling a date takes far longer over a longer one."""
@@ -335,6 +337,9 @@ def _chart_rows(root: Any) -> list[list[str]]:
     # Counted before any of them is read; a point has a category, a value and a size.
     if sum(1 for _ in root.iter(qn("c:pt"))) > 3 * _MAX_CHART_CELLS:
         return []
+    # Counted too: a series without a point still has a name and a place for its figures.
+    if sum(1 for _ in root.iter(qn("c:ser"))) > _MAX_CHART_CELLS:
+        return []
     epoch = root.find(qn("c:date1904"))
     since_1904 = epoch is not None and epoch.get("val", "1") not in ("0", "false")
     names: list[str] = []
@@ -383,6 +388,7 @@ class Drawn:
         """The chart and diagram parts written out: a file can draw one any number of times."""
         self._last: dict[Any, Any] = {}
         """The last chart put after each paragraph, so that two of one paragraph keep their order."""
+        self._chart_cells_left = _MAX_DOCUMENT_CHART_CELLS
 
     def write(
         self, root: Any, part: Any, *, running: bool = False, unseen: Set[Any] = frozenset()
@@ -485,7 +491,8 @@ class Drawn:
     def _chart_text(self, element: Any, part: Any, name: str | None, title: str | None) -> str:
         """`[Chart: title]`, in a line of its own over a table where the figures are read.
 
-        `title` is the drawing's description, for a chart that has no title.
+        `title` is the drawing's description, for a chart that has no title. A chart is
+        only named once the ones before it have used up the document's cells.
         """
         from docx.oxml.ns import qn
 
@@ -494,8 +501,10 @@ class Drawn:
         text = f"[Chart: {title}]" if title else "[Chart]"
         rows = [] if root is None else _chart_rows(root)
         anchor = next(element.iterancestors(qn("w:p")), None)
-        if not rows or anchor is None:
+        cells = sum(map(len, rows))
+        if not rows or anchor is None or cells > self._chart_cells_left:
             return text
+        self._chart_cells_left -= cells
         heading, table = text_paragraph(text), _table(rows)
         self._last.get(anchor, anchor).addnext(heading)
         heading.addnext(table)

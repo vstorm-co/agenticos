@@ -158,7 +158,8 @@ def _paragraphs(validated: io.BytesIO, max_chars: int) -> str:
     """Stream body paragraphs without constructing an OOXML DOM or an unbounded string.
 
     One whose mark was deleted with Track Changes is run on into the next, as the reader
-    does, or a text that fits would be refused for line ends it does not have.
+    does, or a text that fits would be refused for line ends it does not have. So would one
+    with such a paragraph and nothing in it before a table or the end: the reader drops it.
     """
     word = "http://schemas.openxmlformats.org/wordprocessingml/2006/main}"
     deleted_mark = [word + "p", word + "pPr", word + "rPr"]
@@ -168,7 +169,9 @@ def _paragraphs(validated: io.BytesIO, max_chars: int) -> str:
     joined = False
     paragraph_depth: int | None = None
     text_depth: int | None = None
-    seen_paragraph = False
+    # A paragraph costs a line end once it is known to stay, unless it is the first.
+    owes_line_end = False
+    kept_paragraph = False
     seen_body = False
     count = 0
     output = io.StringIO()
@@ -180,8 +183,15 @@ def _paragraphs(validated: io.BytesIO, max_chars: int) -> str:
         output.write(text)
         count += len(text)
 
+    def keep_paragraph() -> None:
+        nonlocal owes_line_end, kept_paragraph
+        if owes_line_end:
+            owes_line_end = False
+            append("\n")
+        kept_paragraph = True
+
     def start(name: str, attributes: dict[str, str]) -> None:
-        nonlocal paragraph_depth, text_depth, seen_paragraph, seen_body, joined
+        nonlocal paragraph_depth, text_depth, owes_line_end, seen_body, joined
         path.append(name)
         if len(path) > 128:
             raise DocumentTooLarge("The Word XML is nested too deeply")
@@ -193,17 +203,20 @@ def _paragraphs(validated: io.BytesIO, max_chars: int) -> str:
             cells[name] += 1
             if cells[name] > MAX_DOCX_CELLS:
                 raise _too_many_cells()
-            # A paragraph with a deleted mark is run on into a paragraph, not a table.
-            joined = joined and len(path) > 3
+        if name in (word + "tbl", word + "sectPr") and len(path) == 3:
+            # A paragraph with a deleted mark is run on into a paragraph, not into these.
+            joined = owes_line_end = False
         if name in (word + "del", word + "moveFrom") and path[2:-1] == deleted_mark:
             joined = True
         if name == word + "p" and path[:-1] == [word + "document", word + "body"]:
-            if seen_paragraph and not joined:
-                append("\n")
-            seen_paragraph, joined = True, False
+            if not joined:
+                owes_line_end = kept_paragraph
+            joined = False
             paragraph_depth = len(path)
         if paragraph_depth is None:
             return
+        if path[paragraph_depth:] in ([word + "r"], [word + "hyperlink", word + "r"]):
+            keep_paragraph()
         run_path = path[paragraph_depth:-1]
         if run_path not in ([word + "r"], [word + "hyperlink", word + "r"]):
             return
@@ -224,6 +237,10 @@ def _paragraphs(validated: io.BytesIO, max_chars: int) -> str:
             text_depth = None
         if paragraph_depth == len(path):
             paragraph_depth = None
+            if not joined:
+                keep_paragraph()
+        if joined and len(path) == 2:
+            keep_paragraph()  # The last block of the body stays, even with nothing in it.
         path.pop()
 
     def characters(text: str) -> None:

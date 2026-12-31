@@ -1069,6 +1069,37 @@ class TestCharts:
         assert _chat(_with_chart(*series)) == "[Chart: Sales]"
 
     @pytest.mark.security
+    def test_a_chart_of_very_many_series_is_not_read_series_by_series(
+        self, monkeypatch: pytest.MonkeyPatch
+    ):
+        def read(*_args: object, **_options: object) -> dict[int, str]:
+            raise AssertionError("a series was read")
+
+        monkeypatch.setattr(office_word_drawn, "_points", read)
+
+        assert _chat(_with_chart("<c:ser/>" * 2001)) == "[Chart: Sales]"
+
+    @pytest.mark.security
+    def test_the_charts_of_a_document_share_one_allowance(self, monkeypatch: pytest.MonkeyPatch):
+        monkeypatch.setattr(office_word_drawn, "_MAX_DOCUMENT_CHART_CELLS", 10)
+        document = docx.Document()
+        # Four cells, then eight, which are too many by then, then four again.
+        for number, points in enumerate(([7], [8, 8, 8], [9])):
+            series = _series("S", "", f"<c:val>{_cache('numCache', points)}</c:val>")
+            name = _relate(
+                document.part,
+                f"chart{number}",
+                f"<c:chartSpace {NAMESPACES}><c:chart>{series}</c:chart></c:chartSpace>",
+            )
+            drawing = f'<w:r><w:drawing><c:chart r:id="{name}"/></w:drawing></w:r>'
+            _add(document.element.body, f"<w:p>{drawing}</w:p>")
+
+        text = _chat(document)
+
+        assert text.count("[Chart]") == 3
+        assert ["| 7 |" in text, "| 8 |" in text, "| 9 |" in text] == [True, False, True]
+
+    @pytest.mark.security
     def test_a_chart_drawn_many_times_is_written_once(self):
         values = f"<c:val>{_cache('numCache', [5])}</c:val>"
         document = _with_chart(_series("S", "", values), times=3)

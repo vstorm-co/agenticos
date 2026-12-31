@@ -377,6 +377,31 @@ def test_paragraphs_joined_by_a_deleted_mark_are_measured_as_one(mark: str):
         _documents.docx_text(apart, max_chars=2)
 
 
+_TEXT = "<w:p><w:r><w:t>{}</w:t></w:r></w:p>"
+_REMOVED = "<w:p><w:pPr><w:rPr><w:del/></w:rPr></w:pPr></w:p>"
+
+
+@pytest.mark.parametrize(
+    ("body", "text"),
+    [
+        (_TEXT.format("A") + _REMOVED + "<w:sectPr/>", "A"),
+        (_TEXT.format("A") + _REMOVED, "A\n"),
+        (_TEXT.format("A") + _REMOVED + _TEXT.format("B"), "A\nB"),
+        (_REMOVED + _TEXT.format("B"), "B"),
+        (_REMOVED * 3 + "<w:sectPr/>", ""),
+        (_TEXT.format("A") + "<w:p/>" + _REMOVED + "<w:sectPr/>", "A\n"),
+        ("<w:p/>" + _TEXT.format("B"), "\nB"),
+    ],
+)
+def test_a_removed_empty_paragraph_costs_no_line_end(body: str, text: str):
+    document = _word_package(_word_body(body))
+
+    assert _documents.docx_text(document, max_chars=len(text)) == text
+    if text:
+        with pytest.raises(_documents.DocumentTextTooLong):
+            _documents.docx_text(document, max_chars=len(text) - 1)
+
+
 def test_a_word_document_whose_reading_fails_is_corrupt(monkeypatch):
     def broken(*_args: object, **_kwargs: object) -> None:
         raise KeyError("part")
