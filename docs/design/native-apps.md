@@ -60,8 +60,14 @@ Helps the browser, phones and desktop at once, whatever happens later.
   whole chat screen, up to a hundred times a second.
 - [ ] Render only the answer, not the chat screen, when text arrives. This is what still
   separates the slowed processor from the target.
-- [ ] Open the phone app on the console's own background instead of white.
-- [ ] Move the composer with the keyboard without leaving it behind on dismissal.
+- [x] Open the phone app on the console's own background instead of white. Two causes: the
+  web view drew white until its first page, and the page itself was light until React had
+  loaded, in a browser as well. What is left is the launch screen of iOS, about 0.4 s in the
+  simulator: the system draws it before the app runs and knows only the phone's own theme.
+- [x] Move the composer with the keyboard. It stood still for about 0.3 s and jumped, because
+  the chat was laid out again for every frame of the keyboard, 30-77 ms each. It is now laid
+  out once and slid. In the simulator one dismissal of two still started about 50 ms late, so
+  this wants a look on a real iPhone.
 - [ ] Cut the chat document (1.6 MB, never cached) and the 73-89 requests of an opening.
 
 **Go on when** the last quarter of the long answer holds 50 frames per second with the
@@ -69,17 +75,37 @@ processor slowed four times. It was 10 and is now 36 to 41, so this is still ope
 
 ### 2. Shared foundation
 
-- [ ] **Data.** `lib/api-client.ts` is the one way out. Give it a second transport that
-  calls the API directly. In the browser it keeps using the 201 routes under `app/api`; 165
-  of them are 30 lines or shorter, and each still has to be checked for work of its own.
-- [ ] **Session.** The browser keeps its cookies. The app keeps tokens in the system's
-  secure storage, never in page storage.
-- [ ] **Versions.** The app states the oldest server it can talk to, and the server the API
-  version it speaks. When they do not match, the app opens the server's own page.
-- [ ] **Local entry.** A build of the same components without a Next.js server: routing,
-  translations, branding and public settings read on the device.
-- [ ] **Server allowlist.** CORS and the content security policy accept the app's origin and
-  nothing broader.
+**How the app reaches the server.** The app serves the packaged screens from its own address
+and passes every `/api` request on to the server itself, with the session it keeps in the
+system's secure storage. The screens keep calling `/api`, as they do in the browser. So
+`lib/api-client.ts` needs no second transport, the 201 routes under `app/api` work as they
+are, the server needs no CORS change, and no token reaches a script.
+
+- [x] **Local entry.** `frontend/local` builds the same components without a Next.js server:
+  small stand-ins for `next/link`, `next/navigation`, `next/dynamic` and `next/image`, and
+  translations, fonts, branding and settings read at the start. The list of screens is read
+  from the files, so a new one is included by itself. 72 of the dashboard's 84 screens
+  qualify today. The rest, and everything outside the dashboard, open from the server.
+- [x] **Versions.** `GET /api/public/console` answers a contract number and the public
+  settings. `lib/console-contract.ts` says when to raise it.
+- [ ] When the number differs, or the server is too old to answer, open the server's own
+  console. Today the local entry only refuses to start.
+- [ ] **The app's own address.** Serve the build from the package in Tauri and pass `/api` on
+  natively. To prove: streamed and large bodies, uploads, and the sockets, which connect to
+  the API directly and check the origin.
+- [ ] **Session.** Tokens in the system's secure storage; sign-in, refresh and sign-out.
+- [ ] **Content security policy** for the packaged pages.
+- [ ] The 12 server-rendered screens, most of which only read `params`.
+
+**Try it** against any running console:
+
+```bash
+cd frontend
+bun run build:local
+CONSOLE_SERVER=http://localhost:3000 bun run preview:local
+```
+
+The build is 36 MB, 15 languages included. Each language is about 1.5 MB and loads alone.
 
 **Go on when** sign-in, refresh, sign-out, switching organization and a refused permission
 behave as they do in the browser, against a server one release older as well.
@@ -138,3 +164,19 @@ Chromium at phone size, the socket mocked. Frames per second by quarter:
 | 2026-12-31 | All three changes, first run | 4x slower | 47, 49, 49, 41 |
 | 2026-12-31 | All three changes, second run | 4x slower | 38, 34, 38, 36 |
 | 2026-12-31 | All three changes | full speed | 60, 60, 60, 59 |
+
+Keyboard dismissal and the start were read frame by frame from recordings of the iOS 26.5
+simulator, a debug build.
+
+Opening the chat until the composer is there, warm cache, Chromium at phone size, processor
+four times slower. The slow network adds 150 ms to every request; the packaged files are
+exempt from it, as they are on a device:
+
+| Date | Network | From the server | Local |
+|---|---|---|---|
+| 2026-12-31 | Same computer | 1.3-1.8 s | 1.2-2.1 s |
+| 2026-12-31 | 150 ms, 10 Mbit/s | 3.6-3.8 s | 1.2-1.9 s |
+
+All 58 screens without a parameter were opened both ways as an administrator: same
+address and the same text, apart from two whose lists were still loading and which matched
+when opened alone. Screens with a parameter, writing, and looks were not compared.
