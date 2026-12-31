@@ -1,7 +1,7 @@
 """`ProactiveService`: everything the platform does for people on its own initiative (#2301).
 
 All of it happens in background jobs, never inside somebody's request: the
-nightly look at each person's week, installing a role pack they accepted, and
+nightly look at what each person works on, installing a role pack they accepted, and
 greeting a new member in the chat apps. A request only ever queues one of these.
 """
 

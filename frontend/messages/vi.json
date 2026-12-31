@@ -6934,7 +6934,7 @@
       },
       "assistant-widget": {
         "title": "Architect của bạn",
-        "body": "Hỏi nó bất cứ điều gì về nền tảng - nó cùng bạn xây dựng agent, giải thích lỗi và tìm cài đặt. Các bong bóng thoại của nó gợi ý việc nên làm trên mỗi trang; tắt trong Cài đặt → Trợ lý."
+        "body": "Hỏi nó bất cứ điều gì về nền tảng - nó cùng bạn xây dựng agent, giải thích lỗi và tìm cài đặt. Các bong bóng thoại của nó gợi ý việc nên làm trên mỗi trang; tắt trong Cài đặt → Tài khoản và bảo mật."
       },
       "groups-new": {
         "title": "Thêm nhóm",
@@ -7262,7 +7262,7 @@
       },
       "org-proactivity-model": {
         "title": "Chọn mô hình chủ động",
-        "body": "Chọn provider, mô hình và khoá vault, rồi thêm hồ sơ mô hình. Tạo hồ sơ sẽ lưu ngay; Lưu áp dụng nó cho các gợi ý hằng đêm và các trình theo dõi MCP. Các kiểm tra này dùng mô hình này, độc lập với bộ khởi tạo AgenticOS."
+        "body": "Chọn provider, mô hình và khoá vault, rồi thêm hồ sơ mô hình. Tạo hồ sơ sẽ lưu ngay; Lưu áp dụng nó cho các gợi ý hằng đêm. Các gợi ý này dùng mô hình đó, độc lập với bộ khởi tạo AgenticOS. Giám sát dùng mô hình của từng agent được chọn."
       },
       "org-proactivity": {
         "title": "Chủ động",
@@ -7414,7 +7414,7 @@
       },
       "org-system-agents": {
         "title": "Dịch vụ nền",
-        "body": "Chọn mô hình và budget cho các dịch vụ nền tảng và xem mức sử dụng của chúng. Cài đặt bản tin hằng ngày nằm trong Chủ động."
+        "body": "Chọn mô hình và budget cho các dịch vụ nền tảng và xem mức sử dụng của chúng. Bản tin hằng ngày được cài đặt trên thẻ Gợi ý và giám sát của trợ lý."
       },
       "personal-coding-accounts": {
         "title": "Tài khoản lập trình",
@@ -10346,7 +10346,7 @@
         "noTimeZone": "Chưa đặt"
       },
       "prefSuggestion": "Gợi ý cho bạn",
-      "prefSuggestionTrigger": "AgenticOS nhận thấy có điều đáng thiết lập - một yêu cầu bạn cứ lặp lại, một role pack, hồ sơ của bạn. Tối đa một lần mỗi ngày, gửi cho bạn.",
+      "prefSuggestionTrigger": "AgenticOS nhận thấy có điều đáng thiết lập, chẳng hạn một tác vụ định kỳ cho yêu cầu bạn cứ lặp lại. Tối đa một lần mỗi ngày, gửi cho bạn.",
       "prefCapabilityRequested": "Một capability được yêu cầu",
       "prefCapabilityRequestedTrigger": "Có người yêu cầu một capability mà một agent của bạn chưa có. Gửi cho chủ sở hữu agent, một lần cho mỗi người và capability.",
       "prefFinding": "Phát hiện từ các watch của bạn",
@@ -12370,7 +12370,7 @@
       "title": "Gợi ý và giám sát của trợ lý",
       "description": "Gợi ý dựa trên hội thoại và giám sát chỉ đọc hoạt động độc lập. Các tác vụ định kỳ theo lịch và theo sự kiện không yêu cầu bật gợi ý.",
       "nightly": "Bản tóm tắt hằng ngày & gợi ý",
-      "nightlyHint": "Gợi ý các tác vụ định kỳ, agent và cập nhật hồ sơ từ các hội thoại gần đây và bộ nhớ. Không quét hộp thư. Tạo tác vụ định kỳ được gợi ý vẫn cần người dùng xác nhận.",
+      "nightlyHint": "Gợi ý tác vụ định kỳ, agent và công việc từ các hội thoại và bộ nhớ. Không quét hộp thư. Tạo tác vụ định kỳ được gợi ý vẫn cần người dùng xác nhận.",
       "model": "Mô hình",
       "modelHint": "Chỉ dùng để gợi ý cải thiện từ các hội thoại. Giám sát dùng mô hình của từng agent được chọn.",
       "label": "Giới hạn mỗi người ({currency} mỗi tháng)",
@@ -12421,7 +12421,7 @@
       "roles": {
         "daily_briefing": {
           "name": "Bản tin hằng ngày",
-          "what": "Lượt xem hằng đêm về tuần của mỗi người và bản tóm tắt được tạo từ đó."
+          "what": "Lượt xem hằng đêm các hội thoại và bộ nhớ của mỗi người để chuẩn bị gợi ý cho họ."
         },
         "memory_maintenance": {
           "name": "Bảo trì bộ nhớ",
@@ -22242,7 +22242,7 @@
     "voiceModel": "Giọng nói chưa có provider hoặc mô hình mặc định. Hãy chọn trong AI & dịch vụ → Giọng nói để dùng tính năng chuyển giọng nói thành văn bản qua provider.",
     "voiceKey": "Giọng nói đã có provider và mô hình nhưng chưa có key. Hãy chọn một key của tổ chức trong AI & dịch vụ → Giọng nói.",
     "proactivityOff": "Gợi ý hằng đêm đang tắt. Hãy bật trong AI & dịch vụ → Gợi ý và giám sát của trợ lý nếu bạn muốn trợ lý chuẩn bị gợi ý cho nhóm.",
-    "proactivityModel": "Gợi ý hằng đêm đang bật nhưng chưa chọn mô hình. Hãy chọn mô hình trong Chủ động.",
+    "proactivityModel": "Gợi ý hằng đêm đang bật nhưng chưa chọn mô hình. Hãy chọn một mô hình trên thẻ Gợi ý và giám sát của trợ lý.",
     "memoryModel": "Bảo trì bộ nhớ chưa chọn mô hình. Hãy chọn một mô hình trong AI & dịch vụ → Dịch vụ nền để dùng tính năng bảo trì bộ nhớ tự động.",
     "architectModel": "Architect cần một mô hình. Hãy mở nó trong Agent Builder từ AI & dịch vụ và chọn một mô hình.",
     "mobilePush": "Thông báo đẩy trên iPhone chưa cấu hình key Apple. Hãy thêm key APNs của bạn tại đây nếu bạn dùng bản dựng ứng dụng iOS riêng."

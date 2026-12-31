@@ -1,16 +1,15 @@
 """One model call the platform makes for a person on its own initiative (#2301).
 
-Background work that needs a model - reading somebody's week to notice what they
-keep asking for - is not an agent run: it has no tools, no conversation and
+Background work that needs a model - reading somebody's conversations to notice what
+they keep asking for - is not an agent run: it has no tools, no conversation and
 nobody watching. It still has to be paid for the way everything else is, so it
 gets what a run gets where it matters:
 
-- **The model the organization chose for it.** Proactivity is off until an
-  organization turns it on, and turning it on names the model profile it runs
-  on (`Organization.proactive_model_profile_id`) - never the agent's by default,
-  because this spends money nobody asked for in the moment. An organization
-  without the starter agent gets no nightly suggestions. Memory maintenance uses
-  its own role profile and the originating agent instead.
+- **The model the organization chose for it.** Suggestions wait until somebody
+  names the model profile they run on (`Organization.proactive_model_profile_id`) -
+  never the agent's by default, because this spends money nobody asked for in the
+  moment. An organization without the starter agent gets no nightly suggestions.
+  Memory maintenance uses its own role profile and the originating agent instead.
 - **A run row**, `surface=proactive`, with its system role and person -
   so the cost is in run history, the spend views and the organization's monthly
   total, and a failure is written down rather than lost.

@@ -622,11 +622,11 @@ heartbeat recorded, unlike a text run, whose spend dies with its process.
 
 ### Proactive work { #proactive-work }
 
-Nightly suggestion and briefing runs are recorded under the organization's published **AgenticOS**
-starter agent (`agenticos` slug) so each has a row, a cost and a trace, but the
+The runs that prepare nightly suggestions are recorded under the organization's published
+**AgenticOS** starter agent (`agenticos` slug), so each has a row, a cost and a trace. The
 starter does not run and does not choose the model: every such run carries the
-[system role](#system-agents) that did the work. Choose the separate proactivity
-model and limits on **Organizations → Members → Proactivity**.
+[system role](#system-agents) that did the work. Choose the model and the limits in
+**Organization → AI & services**, on the card **Assistant suggestions and monitoring**.
 
 Activity leaves these runs out until you choose **Show them** above its list, or
 **Platform work** under **Source**. Each one shows its model requests and their costs, and the
@@ -642,19 +642,34 @@ without it, they choose an existing profile. Creating a profile stores it
 immediately. **Save** applies the selection to the organization's nightly
 suggestions. The briefing lists existing findings without a model call. Selected-agent watches share the per-person limit.
 
-The platform can do a little on its own initiative, and does nothing of the kind
-until an organization turns it on: the **Proactivity** card on its members page
-(`budgets:manage`). Turned on, a background job looks at each person's recent
-requests on the days and at the hour the organization chose - in each person's
-time zone, or an hour before the working hours their profile states - and
-proposes a routine for a request they keep repeating, a profile, or the first
-messages their empty chat offers ([Console](console.md#chat)).
+The platform also does a little on its own initiative. In a new organization this is on:
+the daily briefing starts at once, and suggestions wait until somebody chooses a model for
+them. The switch **Daily briefing & suggestions** on the same card turns both off
+(`budgets:manage`).
 
-Each is one model
-call, on the model the organization chose when it turned this on (there is no
-default: `proactive_model_profile_id` is required), recorded in run history as
-**Platform work** and counted against the organization's budget like any other run.
-A person can leave themselves out under **Settings → Assistant**.
+At night, on the days and at the hour the organization chose - in each person's time
+zone, or an hour before the working hours their profile states - a background job looks
+at what a person works on. It looks again about 30 seconds after a change, such as a
+finished chat turn. It proposes a routine, an agent, a task, an open matter or a feature
+worth trying, and the first messages their empty chat offers
+([Console](console.md#chat)). One look reads:
+
+- The person's own chats, those of every project they can see and the channel threads
+  they take part in, archived ones too, back to the first message or to the last time
+  their memory was erased. It reads what everybody wrote there and what the agents
+  answered. A chat that somebody only shared with them is not read.
+- Their profile, their notes, the facts remembered about them, their tasks, the open
+  items in their Inbox and what they decided about earlier proposals.
+- The names and descriptions of the projects, agents and tables they can see, the
+  routines they can see, with their prompts, and the names of connected services.
+- Which tools they used and on how many days they were active.
+
+One look makes several model calls: one for each new part of a chat, at most eight at a
+time, one for the proposals, one to check each proposal and one for the first messages.
+They use the model the organization chose (there is no default:
+`proactive_model_profile_id` is required), are recorded in run history as **Platform
+work** and count against the organization's budget like any other run. A person can leave
+themselves out with **Nightly suggestions for me** under **Inbox → Inbox preferences**.
 
 Every model request such a run makes - the first and any retry - is checked
 against the person's proactivity spending limit, the attributed agent's monthly
@@ -666,15 +681,10 @@ The nightly look becomes due 20 hours after its own last attempt. Watches and
 memory maintenance do not move that clock. Watches still count toward the
 person's proactivity spending limit.
 
-A successful look records the person and a digest of each prompt it read,
-without copying the text. Finishing a previously read approval or question wait
-therefore does not buy another model call. A deferred prompt remains unread
-until a later look includes it; changed text is unread again. Failed model
-calls do not mark prompts as read.
-
-After upgrading, unclassified legacy background runs do not postpone the next
-look. Existing messages have no read receipt, so eligible recent prompts may
-be included in one catch-up look under the usual switches and budgets.
+A look keeps a summary of each chat, with the quotes the summary rests on and the
+person's answers to agents' questions. The next one reads only the chats that changed
+since, and a finished wait for an approval or an answer is such a change. A look that
+stopped halfway goes on from the last part it read.
 
 The nightly job reads only a prompt that passed the input
 [guardrail](reference/capabilities.md#guardrails) of the agent it was sent to,
@@ -1006,10 +1016,10 @@ spend and its recent executions.
 
 | Role                 | What it does                                                                                                                                             | Configured                                                             |
 | -------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------- |
-| `daily_briefing`     | The nightly look at each person's week and the briefing built from it                                                                                    | In the Proactivity tab: the same model and limit, shown here read-only |
+| `daily_briefing`     | The nightly look at each person's conversations and memory, which prepares their suggestions                                                             | On the card **Assistant suggestions and monitoring**: model and limit  |
 | `memory_maintenance` | Reads a completed admitted turn once and records the durable facts, preferences and decisions in it as [claims](reference/capabilities.md#memory-claims) | Here: a switch, a model and a monthly budget of its own                |
 
-Daily briefing reads current personal profile memory and the person's memory with the starter agent, alongside legacy notes. Routine and agent proposals need evidence from separate threads or dates and are checked against prior proposals and existing routines. Memory maintenance compares against current claims in the source scope and requires a quote from a user turn before recording a claim.
+The nightly look reads the person's profile memory, their memory with the starter agent and older notes. One explicit request for automation, or the same request in two separate weeks, is enough to propose a routine. Every proposal quotes its source and is checked against earlier proposals and existing routines. Memory maintenance compares against current claims in the source scope and requires a quote from a user turn before recording a claim.
 
 Memory maintenance does not require the AgenticOS starter. Its run retains the originating agent as a storage reference and is accounted as `memory_maintenance`; only platform extraction instructions and the role-selected model execute. Removing or unpublishing the starter does not disable extraction for other published agents.
 
@@ -3117,8 +3127,8 @@ chat share its state and cancel pending notifications on settlement. Read-only
 monitoring can prepare draft text in a working conversation but cannot save or
 send a draft through the connected service.
 
-Conversation-based nightly suggestions remain optional and independent: they
-propose improvements from recent requests and memory, not another mailbox scan.
+Nightly suggestions are separate and optional: they propose improvements from a
+person's conversations and memory, and do not scan a mailbox.
 Monitoring uses its selected agent's model and does not require a suggestions
 model to be configured. The organization still controls monitoring availability,
 cadence and its shared per-person background budget. Ordinary routines retain

@@ -6981,7 +6981,7 @@
       },
       "assistant-widget": {
         "title": "Your Architect",
-        "body": "Ask it anything about the platform - it builds agents with you, explains errors and finds settings. Its speech bubbles suggest what to do on each page; turn them off in Settings → Assistant."
+        "body": "Ask it anything about the platform - it builds agents with you, explains errors and finds settings. Its speech bubbles suggest what to do on each page; turn them off in Settings → Account & security."
       },
       "groups-new": {
         "title": "Add a group",
@@ -7325,7 +7325,7 @@
       },
       "org-proactivity-model": {
         "title": "Choose the proactivity model",
-        "body": "Choose a provider, model and vault key, then add the model profile. Creating a profile stores it immediately; Save applies it to nightly suggestions and MCP watches. These checks use this model independently of the AgenticOS starter agent."
+        "body": "Choose a provider, model and vault key, then add the model profile. Creating a profile stores it immediately; Save applies it to nightly suggestions. They use this model independently of the AgenticOS starter agent. Monitoring uses each selected agent’s model."
       },
       "org-proactivity": {
         "title": "Proactivity",
@@ -7485,7 +7485,7 @@
       },
       "org-system-agents": {
         "title": "Background services",
-        "body": "Choose models and budgets for platform services and review their usage. Daily briefing settings are in Proactivity."
+        "body": "Choose models and budgets for platform services and review their usage. The daily briefing is set on the card Assistant suggestions and monitoring."
       },
       "personal-coding-accounts": {
         "title": "Coding accounts",
@@ -10385,7 +10385,7 @@
         "noTimeZone": "Not set"
       },
       "prefSuggestion": "Suggestions for you",
-      "prefSuggestionTrigger": "AgenticOS noticed something worth setting up - a request you keep repeating, a role pack, your profile. At most once a day, to you.",
+      "prefSuggestionTrigger": "AgenticOS noticed something worth setting up, such as a routine for a request you keep repeating. At most once a day, to you.",
       "prefCapabilityRequested": "A capability asked for",
       "prefCapabilityRequestedTrigger": "Somebody asked for a capability one of your agents lacks. Sent to the agent's owner, once per person and capability.",
       "prefFinding": "Findings from your watches",
@@ -12409,7 +12409,7 @@
       "title": "Assistant suggestions and monitoring",
       "description": "Conversation-based suggestions and read-only monitoring are independent. Scheduled and event routines do not require suggestions to be enabled.",
       "nightly": "Daily briefing & suggestions",
-      "nightlyHint": "Suggest routines, agents and profile updates from recent conversations and memory. Does not scan mailboxes. Creating a suggested routine still needs the person’s confirmation.",
+      "nightlyHint": "Suggest routines, agents and tasks from conversations and memory. Does not scan mailboxes. Creating a suggested routine still needs the person’s confirmation.",
       "model": "Model",
       "modelHint": "Used only to suggest improvements from conversations. Monitoring uses each selected agent’s model.",
       "label": "Limit per person ({currency} a month)",
@@ -12460,7 +12460,7 @@
       "roles": {
         "daily_briefing": {
           "name": "Daily briefing",
-          "what": "The nightly look at each person's week and the briefing built from it."
+          "what": "The nightly look at each person's conversations and memory, which prepares their suggestions."
         },
         "memory_maintenance": {
           "name": "Memory maintenance",
@@ -22281,7 +22281,7 @@
     "voiceModel": "Voice has no default provider or model. Choose them in AI & services → Voice to use provider-based transcription.",
     "voiceKey": "Voice has a provider and model, but no key. Select an organization key in AI & services → Voice.",
     "proactivityOff": "Nightly suggestions are off. Enable them in AI & services → Assistant suggestions and monitoring if you want the assistant to prepare suggestions for your team.",
-    "proactivityModel": "Nightly suggestions are on, but no model is selected. Choose a model in Proactivity.",
+    "proactivityModel": "Nightly suggestions are on, but no model is selected. Choose one on the card Assistant suggestions and monitoring.",
     "memoryModel": "Memory maintenance has no model selected. Choose one in AI & services → Background services to use automatic memory maintenance.",
     "architectModel": "The Architect needs a model. Open it in Agent Builder from AI & services and select one.",
     "mobilePush": "iPhone push notifications have no Apple key configured. Add your APNs key here if you use your own iOS app build."

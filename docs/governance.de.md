@@ -1,5 +1,5 @@
 ---
-source_sha: "a1dba7cb8109"
+source_sha: "9c2116256f45"
 ---
 
 # Governance { #governance }
@@ -709,12 +709,12 @@ dessen Ausgaben mit seinem Prozess sterben.
 
 ### Arbeit aus eigener Initiative { #proactive-work }
 
-Nächtliche Vorschlags- und Briefing-Runs werden unter dem veröffentlichten **AgenticOS**-Starter-Agent der
-Organisation (Slug `agenticos`) aufgezeichnet, damit jeder eine Zeile, Kosten und
-eine Spur hat; der Starter läuft jedoch nicht und wählt das Modell nicht: Jeder
-solche Run trägt die [Systemrolle](#system-agents), die die Arbeit erledigt hat.
-Das eigene Proaktivitätsmodell und die Limits wählen Sie unter **Organisationen →
-Mitglieder → Proaktivität**.
+Die Runs, die nächtliche Vorschläge vorbereiten, werden unter dem veröffentlichten
+Starter-Agent **AgenticOS** der Organisation (Slug `agenticos`) aufgezeichnet, damit jeder
+eine Zeile, Kosten und eine Spur hat. Der Starter läuft nicht und wählt das Modell nicht:
+Jeder solche Run trägt die [Systemrolle](#system-agents), die die Arbeit erledigt hat.
+Modell und Limits wählen Sie unter **Organisation → KI und Dienste** auf der Karte
+**Assistentenvorschläge und Überwachung**.
 
 Aktivität lässt diese Runs aus, bis Sie über der Liste **Einblenden** oder unter
 **Herkunft** die **Arbeit der Plattform** wählen. Jeder von ihnen zeigt seine Modellanfragen und ihre
@@ -732,21 +732,37 @@ Ein neues Profil wird sofort gespeichert. **Speichern** übernimmt die Auswahl
 für die nächtlichen Vorschläge. Das Briefing listet vorhandene Funde ohne Modellaufruf. Beobachtungen durch ausgewählte
 Agenten teilen das Limit pro Person.
 
-Die Plattform kann ein wenig aus eigener Initiative tun, und tut nichts davon,
-bis eine Organisation es einschaltet: die Karte **Proaktivität** auf ihrer
-Mitgliederseite (`budgets:manage`). Eingeschaltet liest ein Hintergrundjob die
-letzten Anfragen jeder Person an den Tagen und zu der Stunde, die die
-Organisation gewählt hat - in der Zeitzone jeder Person oder eine Stunde vor der
-Arbeitszeit, die ihr Profil angibt - und schlägt eine Routine für eine Anfrage
-vor, die sie immer wiederholt, ein Profil oder die ersten Nachrichten, die ihr
-leerer Chat anbietet ([Konsole](console.md#chat)).
+Die Plattform tut auch ein wenig aus eigener Initiative. In einer neuen Organisation ist
+das eingeschaltet: Das tägliche Briefing startet sofort, und die Vorschläge warten, bis
+jemand ein Modell für sie auswählt. Der Schalter **Tägliches Briefing und Vorschläge** auf
+derselben Karte schaltet beides aus (`budgets:manage`).
 
-Jeder ist ein Modellaufruf,
-auf dem Modell, das die Organisation beim Einschalten gewählt hat (es gibt keinen
-Standard: `proactive_model_profile_id` ist Pflicht), in der Run-Historie als
-**Arbeit der Plattform** festgehalten und wie jeder andere Run auf das Budget der
-Organisation angerechnet. Eine Person kann sich unter **Einstellungen →
-Assistent** ausnehmen.
+Nachts, an den Tagen und zu der Stunde, die die Organisation gewählt hat - in der
+Zeitzone jeder Person oder eine Stunde vor der Arbeitszeit, die ihr Profil angibt -, sieht
+ein Hintergrundjob nach, woran eine Person arbeitet. Er sieht etwa 30 Sekunden nach einer
+Änderung erneut nach, zum Beispiel nach einem abgeschlossenen Chat-Turn. Er schlägt eine
+Routine, einen Agent, eine Aufgabe, eine offene Angelegenheit oder eine Funktion vor, die
+einen Versuch wert ist, und die ersten Nachrichten, die ihr leerer Chat anbietet
+([Konsole](console.md#chat)). Ein Durchgang liest:
+
+- Die eigenen Chats der Person, die jedes Projekts, das sie sehen kann, und die
+  Kanal-Threads, an denen sie teilnimmt, auch archivierte, zurück bis zur ersten Nachricht
+  oder bis zur letzten Löschung ihres Gedächtnisses. Er liest, was dort alle geschrieben
+  und die Agents geantwortet haben. Einen Chat, den jemand nur mit ihr geteilt hat, liest
+  er nicht.
+- Ihr Profil, ihre Notizen, die über sie gemerkten Fakten, ihre Aufgaben, die offenen
+  Einträge in Inbox und was sie über frühere Vorschläge entschieden hat.
+- Die Namen und Beschreibungen der Projekte, Agents und Tabellen, die sie sehen kann, die
+  Routinen, die sie sehen kann, mit ihren Prompts, und die Namen verbundener Dienste.
+- Welche Tools sie verwendet hat und an wie vielen Tagen sie aktiv war.
+
+Ein Durchgang besteht aus mehreren Modellaufrufen: einem für jeden neuen Teil eines Chats,
+höchstens acht auf einmal, einem für die Vorschläge, einem zum Prüfen jedes Vorschlags und
+einem für die ersten Nachrichten. Sie verwenden das Modell, das die Organisation gewählt
+hat (es gibt keinen Standard: `proactive_model_profile_id` ist Pflicht), stehen in der
+Run-Historie als **Arbeit der Plattform** und zählen wie jeder andere Run zum Budget der
+Organisation. Eine Person kann sich mit **Nächtliche Vorschläge für mich** unter
+**Posteingang → Inbox-Einstellungen** ausnehmen.
 
 Jede Modellanfrage eines solchen Runs - die erste und jeder erneute Versuch -
 wird gegen das Proaktivitäts-Ausgabenlimit der Person, das Monatsbudget des
@@ -758,17 +774,11 @@ Der nächtliche Blick wird 20 Stunden nach seinem eigenen letzten Versuch
 fällig. Beobachtungen und Speicherwartung verschieben diesen Zeitpunkt nicht.
 Beobachtungen zählen weiterhin zum persönlichen Proaktivitätsbudget.
 
-Ein erfolgreicher Blick speichert die Person und einen Hash jedes gelesenen
-Prompts, ohne den Text zu kopieren. Das Abschließen einer bereits gelesenen
-Genehmigungs- oder Fragepause löst daher keinen weiteren bezahlten Modellaufruf
-aus. Ein zurückgestellter Prompt bleibt ungelesen, bis ein späterer Blick ihn
-berücksichtigt; geänderter Text ist wieder neu. Fehlgeschlagene Modellaufrufe
-markieren keine Prompts als gelesen.
-
-Nach dem Upgrade verschieben alte Hintergrund-Runs ohne Rollenzuordnung den
-nächsten Blick nicht. Bestehende Nachrichten haben keinen Lesenachweis, sodass
-geeignete aktuelle Prompts einmal nachgeholt werden können. Die üblichen
-Schalter und Budgets gelten weiterhin.
+Ein Durchgang behält eine Zusammenfassung jedes Chats, mit den Zitaten, auf denen sie
+beruht, und den Antworten der Person auf Fragen der Agents. Der nächste liest nur die
+Chats, die sich seitdem geändert haben, und eine abgeschlossene Wartezeit auf eine
+Freigabe oder Antwort ist eine solche Änderung. Ein Durchgang, der auf halbem Weg anhielt,
+macht beim letzten gelesenen Teil weiter.
 
 Der nächtliche Job liest nur einen Prompt, der den Eingabe-Guardrail des Agents
 passiert hat, an den er ging, denn das Proaktivitätsmodell hat keine eigenen
@@ -1139,10 +1149,10 @@ Ausführungen.
 
 | Rolle | Was sie tut | Konfiguriert |
 | --- | --- | --- |
-| `daily_briefing` | Der nächtliche Blick auf die Woche jeder Person und das daraus gebaute Briefing | Im Tab Proaktivität: dasselbe Modell und Limit, hier nur lesbar |
+| `daily_briefing` | Der nächtliche Blick auf die Unterhaltungen und das Gedächtnis jeder Person, der ihre Vorschläge vorbereitet | Auf der Karte **Assistentenvorschläge und Überwachung**: Modell und Limit |
 | `memory_maintenance` | Liest eine abgeschlossene zugelassene Runde einmal und hält die dauerhaften Fakten, Vorlieben und Entscheidungen darin als [Claims](reference/capabilities.md#memory-claims) fest | Hier: ein Schalter, ein Modell und ein eigenes Monatsbudget |
 
-Daily briefing liest den aktuellen persönlichen Profilspeicher, den Speicher der Person mit dem Standardagenten und ältere Notizen. Vorschläge für Routinen und Agenten brauchen Belege aus mehreren Unterhaltungen oder Tagen und werden mit früheren Vorschlägen und vorhandenen Routinen verglichen. Memory maintenance gleicht aktuelle Einträge im Bereich der Quellunterhaltung ab und verlangt vor dem Speichern ein Zitat aus einer Nutzernachricht.
+Der nächtliche Blick liest das Profilgedächtnis der Person, ihr Gedächtnis mit dem Starter-Agenten und ältere Notizen. Für den Vorschlag einer Routine genügt eine ausdrückliche Bitte um Automatisierung oder dieselbe Bitte in zwei verschiedenen Wochen. Jeder Vorschlag zitiert seine Quelle und wird mit früheren Vorschlägen und vorhandenen Routinen verglichen. Memory maintenance gleicht aktuelle Einträge im Bereich der Quellunterhaltung ab und verlangt vor dem Speichern ein Zitat aus einer Nutzernachricht.
 
 Die Gedächtnispflege benötigt den AgenticOS-Starter nicht. Ihr Run behält den Ursprungsagenten als Speicherreferenz und wird als `memory_maintenance` abgerechnet; ausgeführt werden nur die Extraktionsanweisungen der Plattform auf dem für die Rolle gewählten Modell. Entfernen oder Zurückziehen des Starters deaktiviert die Extraktion anderer veröffentlichter Agenten nicht.
 
@@ -3477,8 +3487,9 @@ ausdrücklichen Erledigungsbestätigung. Inbox und Chat teilen den Zustand; beim
 Abschluss entfallen ausstehende Benachrichtigungen. Lesende Überwachung kann
 Entwurfstext im Gespräch vorbereiten, aber nicht im Quelldienst speichern oder senden.
 
-Nächtliche Vorschläge bleiben eine optionale, unabhängige Analyse jüngster Anfragen
-und Erinnerungen, kein weiterer Postfachscan. Überwachung nutzt das Modell ihres
+Nächtliche Vorschläge sind davon getrennt und optional: Sie schlagen Verbesserungen aus
+den Unterhaltungen und dem Gedächtnis einer Person vor und durchsuchen kein Postfach.
+Überwachung nutzt das Modell ihres
 gewählten Agenten und benötigt kein Vorschlagsmodell. Die Organisation bestimmt
 weiterhin Verfügbarkeit, Häufigkeit und das gemeinsame Hintergrundbudget pro
 Person. Gewöhnliche Routinen behalten Agenten-, Organisations- und optionale eigene

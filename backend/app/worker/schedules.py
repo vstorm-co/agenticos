@@ -143,7 +143,7 @@ SCHEDULES: tuple[Schedule, ...] = (
     Schedule("expire-approvals", jobs.EXPIRE_APPROVALS, timedelta(minutes=5)),
     # Hourly, against thresholds measured in hours or days: an invitation
     # expiring forty minutes late has cost nobody anything.
-    # The platform's look at each person's week (#2301): hourly, because who is
+    # The nightly look at what each person works on (#2301): hourly, because who is
     # due depends on their own clock - each is thought about once a night, early
     # in their morning, so what it proposes is waiting when they start.
     Schedule("send-diagnostics", jobs.SEND_DIAGNOSTICS, _HOUR),
