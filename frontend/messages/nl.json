@@ -8153,6 +8153,8 @@
       "runRetry": "Opnieuw proberen vanaf mislukte stap",
       "runRetried": "Nieuwe poging gestart",
       "runStepResolve": "Afhandelen",
+      "runStepStop": "Agent stoppen",
+      "runStepStopping": "De agent wordt gestopt…",
       "stepResolveTitle": "{step} afhandelen",
       "stepResolveMayHaveHappened": "{step} is misschien al gebeurd; als je hem opnieuw uitvoert, gebeurt het misschien twee keer.",
       "stepResolveStoppedWaiting": "{step} wacht niet meer, en er is niets meer om hem te wekken.",

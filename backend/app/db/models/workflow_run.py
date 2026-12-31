@@ -623,6 +623,10 @@ class NodeAttempt(Base, TimestampMixin):
     late_result: Mapped[dict[str, Any] | None] = mapped_column(
         JSONB(none_as_null=True), nullable=True
     )
+    # Someone asked the agent this attempt runs to stop; its worker watches for it.
+    stop_requested_at: Mapped[datetime | None] = mapped_column(
+        SADateTime(timezone=True), nullable=True
+    )
     started_at: Mapped[datetime] = mapped_column(SADateTime(timezone=True), nullable=False)
     ended_at: Mapped[datetime | None] = mapped_column(SADateTime(timezone=True), nullable=True)
 
