@@ -116,7 +116,7 @@ Four surfaces, one list:
 
 | Where | What it is for |
 |---|---|
-| **Routines** (`/routines`) | Every routine in the organization, and the two ways to start one |
+| **Routines** (`/routines`) | Every routine in the organization, the [watches](console.md#routines-and-watches) you may see, and the ways to start one |
 | An agent's **Availability** tab | Only that agent's, beside where its exposure is configured |
 | The **chat** sidebar's Routines section | What the agent you are talking to does on its own |
 | The **Routines** dashboard card | Soonest first, with how the last fire went - a routine failing every hour is invisible anywhere else on that page |

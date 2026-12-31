@@ -22,10 +22,10 @@ vi.mock("@/hooks", () => ({
 const PERIOD: Period = { preset: "30d", from: "2026-07-07", to: "2026-08-05" };
 const USAGE = { total_runs: 40 } as UsageStats;
 
-function renderBody() {
+function renderBody(isEmpty?: (usage: UsageStats) => boolean) {
   return render(
     <NextIntlClientProvider locale="en" messages={messages}>
-      <UsageBody period={PERIOD} emptyKey="runs">
+      <UsageBody period={PERIOD} emptyKey="runs" isEmpty={isEmpty}>
         {(usage) => <p>{usage.total_runs}</p>}
       </UsageBody>
     </NextIntlClientProvider>,
@@ -77,5 +77,21 @@ describe("a card reading the composed usage answer", () => {
     renderBody();
 
     expect(screen.getByText("40").parentElement).not.toHaveAttribute("aria-busy");
+  });
+
+  it("is empty when nobody ran anything, unless the card reads something else", () => {
+    useUsageStatsMock.mockReturnValue({
+      usage: { ...USAGE, total_runs: 0 },
+      isLoading: false,
+      isStale: false,
+      error: null,
+      refetch: vi.fn(),
+    });
+    const { unmount } = renderBody();
+    expect(screen.queryByText("0")).toBeNull();
+    unmount();
+
+    renderBody(() => false);
+    expect(screen.getByText("0")).toBeVisible();
   });
 });

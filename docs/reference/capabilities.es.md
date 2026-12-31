@@ -1,5 +1,5 @@
 ---
-source_sha: "40dd65dbb3f3"
+source_sha: "de4dfe04fef7"
 ---
 
 # El catálogo de capabilities { #the-capability-catalog }
@@ -3984,9 +3984,11 @@ a 15 segundos, como máximo dos peticiones y 512 tokens de salida. No hay reinte
 automáticos. Las sugerencias pueden perderse al cerrar el proceso o la conexión;
 nunca sustituyen la respuesta por un error.
 
-Activity identifica el run auxiliar como **Siguientes pasos**. Conserva los
-permisos de lectura de la conversación original y cuenta en su coste total, sin
-marcarla como ocupada ni sustituir su último run principal.
+El run auxiliar es
+[trabajo de la plataforma](../governance.md#what-the-dashboards-aggregates-show):
+Activity lo deja fuera hasta que eliges **Show them** sobre su lista, o la superficie
+**Follow-ups**. Conserva los permisos de lectura de la conversación original y cuenta en
+su coste total, sin marcarla como ocupada ni sustituir su último run principal.
 
 `suggest_next_steps` conserva la identidad registrada de los botones para el
 historial y los ajustes existentes del spec; el modelo principal no puede invocarlo.

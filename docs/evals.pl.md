@@ -1,5 +1,5 @@
 ---
-source_sha: "1379d88b4376"
+source_sha: "b6e600c7e7fd"
 title: "Runy ewaluacji"
 description: "Run ewaluacji odpowiada na każdy przypadek datasetu wersją agenta albo jego wersją roboczą, ocenia każdą odpowiedź i porównuje wynik z baseline'em."
 ---
@@ -140,7 +140,9 @@ Body wskazuje dataset (`dataset_id`, `dataset_version`), kandydata
 `environment_id`, `model_profile_ids` do porównania oraz `paired_baseline`.
 Szacunek to średni koszt runa agenta na każdym modelu, liczony z jego ostatnich
 zakończonych runów, razy liczba przypadków, plus jedno wywołanie sędziego na
-przypadek, gdy dataset wymaga oceniania modelem.
+przypadek, gdy dataset wymaga oceniania modelem. Średnia pomija
+[pracę platformy](governance.md#what-the-dashboards-aggregates-show), bo mówi
+ona niewiele o koszcie odpowiedzi.
 
 Szacunek uwzględnia ocenianie modelem zawsze, gdy wymaga go dataset, według modelu wybranego w Ocenianiu. Nie wyłącza go przełącznik organizacji.
 
@@ -267,8 +269,8 @@ Wynik pozytywny uzyskany przez przegląd pozwala na ręczną promocję. Nigdy sa
 
 Każdy przypadek to zwykły run agenta z powierzchnią `eval`. Jest sprawdzany
 względem budżetów przed każdym żądaniem do modelu, a jego koszt jest
-zapisywany. Nie wchodzi do liczb użycia na dashboardzie, które liczą tylko
-produkcję i podają obok koszt ruchu ewaluacji (`cost.eval_usd`), a historia
+zapisywany. Nie wchodzi do liczb użycia na dashboardzie, które liczą pracę
+agentów i podają obok koszt ruchu ewaluacji (`cost.eval_usd`), a historia
 runów go pomija, gdy się o to poprosi (`?exclude_surface=eval`). Odczyt
 pojedynczego runa wskazuje run ewaluacji i przypadek, na który odpowiadał
 (`eval_case`), czytającemu, który może widzieć dataset. Działa jako osoba, która

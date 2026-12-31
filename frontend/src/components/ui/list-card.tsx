@@ -335,13 +335,7 @@ export function ListCardControlsRow({
  * The foot strip of a `ListCard`'s flush content - a pager, a load-more, a
  * "showing X of Y" line. The counterpart of `ListCardControlsRow`.
  */
-export function ListCardFootRow({
-  className,
-  children,
-}: {
-  className?: string;
-  children: ReactNode;
-}) {
+export function ListCardFootRow({ className, children, ...rest }: HTMLAttributes<HTMLDivElement>) {
   return (
     <div
       className={cn(
@@ -349,6 +343,7 @@ export function ListCardFootRow({
         "border-border bg-card sticky bottom-0 z-20 mt-auto shrink-0 rounded-b-xl border-t px-4 py-3 empty:hidden sm:px-5",
         className,
       )}
+      {...rest}
     >
       {children}
     </div>

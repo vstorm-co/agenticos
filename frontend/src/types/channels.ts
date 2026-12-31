@@ -250,6 +250,7 @@ export interface BotAgent {
   name: string;
   slug: string;
   has_avatar: boolean;
+  avatar_color?: number | null;
 }
 
 export interface ChannelBotList {

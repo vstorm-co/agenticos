@@ -58,6 +58,7 @@ def _overview(**overrides: Any) -> SimpleNamespace:
         "agent_name": "Analyst",
         "agent_slug": "analyst",
         "agent_has_avatar": True,
+        "agent_avatar_color": 4,
         "conversation_title": "Refund policy",
         "conversation_is_callers": True,
         "conversations": 1,
@@ -146,6 +147,7 @@ class TestListing:
         assert body["items"][0]["conversation_title"] == "Refund policy"
         assert body["items"][0]["access_label"] == "Whoever is in that conversation"
         assert body["items"][0]["agent_has_avatar"] is True
+        assert body["items"][0]["agent_avatar_color"] == 4
         assert body["items"][0]["conversation_is_mine"] is True
 
     async def test_the_listing_carries_no_files(self, client) -> None:
@@ -316,6 +318,7 @@ class TestOneFlatList:
         # The agent's face travels with each file, for a reader without agents:view.
         assert body["items"][0]["agent_slug"] == "analyst"
         assert body["items"][0]["agent_has_avatar"] is True
+        assert body["items"][0]["agent_avatar_color"] == 4
         assert body["items"][0]["agent_id"] == str(_row().agent_id)
 
     async def test_a_file_names_its_conversation_and_links_only_the_callers_own(

@@ -15,6 +15,7 @@ vi.mock("@/hooks", async () => {
     usePermissions: () => ({ can: () => true }),
     useAgents: () => ({ agents: [] }),
     useMembers: () => ({ members: [] }),
+    useGroups: () => ({ groups: [], isLoading: false }),
     useUsageStats: () => ({ usage: null }),
     useVersionUsage: () => ({
       byVersion: [

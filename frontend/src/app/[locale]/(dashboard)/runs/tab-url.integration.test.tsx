@@ -67,6 +67,7 @@ const RUN = {
   agent_version_id: null,
   user_id: null,
   surface: "web",
+  surface_name: "web",
   status: "completed",
   model_label: "claude-sonnet-4-5",
   provider: "anthropic",
@@ -331,6 +332,42 @@ describe("the open tab in the URL", () => {
 
     expect(url().searchParams.get("tab")).toBe("spend");
     expect(tab(/^Spend/)).toHaveAttribute("aria-selected", "true");
+  });
+});
+
+describe("the slice of the bill in the URL", () => {
+  const slice = (name: string) => screen.findByRole("radio", { name });
+
+  it("opens the people for a link that names them", async () => {
+    serve(["runs:view"]);
+    arriveAt("tab=spend&by=person");
+
+    render(<RunsPage />, { wrapper });
+
+    expect(await slice("By person")).toBeChecked();
+  });
+
+  it("writes the slice a reader picks, and nothing for the first one", async () => {
+    serve(["runs:view"]);
+    arriveAt("tab=spend");
+
+    render(<RunsPage />, { wrapper });
+    await userEvent.click(await slice("By provider"));
+    expect(url().searchParams.get("by")).toBe("provider");
+    expect(await slice("By provider")).toBeChecked();
+
+    await userEvent.click(await slice("By agent"));
+    expect(url().searchParams.get("by")).toBeNull();
+  });
+
+  it("leaves with the tab it belongs to", async () => {
+    serve(["runs:view"]);
+    arriveAt("tab=spend&by=person");
+
+    render(<RunsPage />, { wrapper });
+    await userEvent.click(await screen.findByRole("tab", { name: /^Runs/ }));
+
+    expect(url().searchParams.get("by")).toBeNull();
   });
 });
 

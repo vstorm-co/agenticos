@@ -7,7 +7,7 @@ import { useTranslations } from "next-intl";
 import { Figure } from "@/components/ui";
 import { useVoiceUsage } from "@/hooks/use-voice-usage";
 import { periodEnd, periodStart } from "@/lib/dashboard/period";
-import { runsHref } from "@/lib/runs/filter-params";
+import { cardRunsHref } from "@/lib/runs/filter-params";
 import { WidgetFrame } from "../widget-frame";
 import { WidgetEmptyBody, WidgetErrorBody, WidgetSkeleton } from "../widget-states";
 import type { DashboardWidgetProps } from "./types";
@@ -28,7 +28,13 @@ export function VoiceMinutesWidget({ title, hint, period, options }: DashboardWi
     { start: periodStart(period), end: periodEnd(period) },
     { enabled: true },
   );
-  const calls = (agentId?: string) => runsHref({ period, agentId, filters: { modality: "voice" } });
+  const calls = (agentId?: string) =>
+    cardRunsHref({
+      period,
+      card: options,
+      agentId,
+      filters: { modality: "voice", source: "all" },
+    });
 
   return (
     <WidgetFrame title={title} hint={hint} seeAll={calls()} options={options}>

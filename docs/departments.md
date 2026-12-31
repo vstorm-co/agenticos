@@ -139,14 +139,31 @@ per member and agent. The dashboard's **Spend by department** card lists every
 department's month. Both need `runs:view`; a department's lead can also download
 its CSV from `GET /orgs/{org_id}/groups/{group_id}/spend.csv`.
 
+The number of runs, on the page and in the file, leaves out [platform
+work](governance.md#what-the-dashboards-aggregates-show). The amount holds the cost of
+proposing follow-up questions, because the budget counts it. The rest of platform work,
+routines and watches are in neither, because the budget does not limit them. A link under
+the month opens the group's dashboard, which counts all of it.
+
+To see what its people spent in another period, by agent, provider, key, person or day,
+choose the department in the group filter of [**Activity →
+Spend**](console.md#activity). The same filter on **Runs** lists what they ran. That
+total covers everything that ran in their names, including routines, watches, all
+platform work and visitors of their widgets, so for the same month it can be higher than
+the month here.
+
 ## How well its people are answered
 
 Beside the budget, the group's page shows how the department's people rated
-answers over the last 30 days: the helpful share, the agents they ran most and
+answers over the last 30 days: the helpful share, the agents they used most and
 the latest answers they rated not helpful, each with its comment and a link to
 its run. A rating counts for the department of whoever gave it, and for every
 department that person is in. The dashboard's **Answer quality by department**
 card ranks the departments, least helpful first, over the dashboard's period.
+
+The list of agents counts only runs people
+[started themselves](governance.md#what-the-dashboards-aggregates-show). The budget
+also holds work done in their name, such as filling a table column.
 
 The page's card is for anyone with `runs:view` and for the department's lead;
 an ordinary member, or a member of another department, sees none of it. The

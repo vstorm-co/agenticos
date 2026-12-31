@@ -3,6 +3,7 @@
 import { useTranslations } from "next-intl";
 
 import { useUsageByHour } from "@/hooks";
+import { cardRunsHref } from "@/lib/runs/filter-params";
 import { Heatmap } from "../primitives/heatmap";
 import { WidgetFrame } from "../widget-frame";
 import { WidgetEmptyBody, WidgetErrorBody, WidgetSkeleton } from "../widget-states";
@@ -26,21 +27,21 @@ const HOUR_TICKS = [0, 3, 6, 9, 12, 15, 18, 21];
  * the honest answer until a run records the zone it arrived from - the card's
  * axis says UTC rather than leaving a reader to assume it is theirs.
  */
-export function ActivityRhythmWidget({
-  title,
-  hint,
-  period,
-  seeAll,
-  options,
-}: DashboardWidgetProps) {
+export function ActivityRhythmWidget({ title, hint, period, options }: DashboardWidgetProps) {
   const t = useTranslations("dashboard.widgets.activity-rhythm");
-  const { byHour, isLoading, error, refetch } = useUsageByHour(
+  const { byHour, isLoading, isStale, error, refetch } = useUsageByHour(
     { from: period.from, to: period.to },
     { filter: { agentId: options?.agentId, userId: options?.userId, groupId: options?.groupId } },
   );
 
   return (
-    <WidgetFrame title={title} hint={hint} seeAll={seeAll} options={options}>
+    <WidgetFrame
+      title={title}
+      hint={hint}
+      seeAll={cardRunsHref({ period, card: options })}
+      options={options}
+      isStale={isStale}
+    >
       {isLoading ? (
         <WidgetSkeleton variant="chart" />
       ) : error ? (

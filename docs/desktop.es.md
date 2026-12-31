@@ -1,5 +1,5 @@
 ---
-source_sha: "d0a8fc6fac89"
+source_sha: "f53065f4ac63"
 ---
 
 # La app de escritorio { #the-desktop-app }
@@ -340,7 +340,8 @@ Una criatura al estilo de los avatares de los agents que vive en el escritorio
 mientras la consola está abierta, minimizada o cerrada: uno de un reparto de seis,
 la cara de uno de tus agents o una cara propia. Avisa cuando hay una aprobación
 pendiente, algo nuevo en tu bandeja de entrada o tus runs en curso, y lo abre con
-un clic. Arrástralo a cualquier sitio; pellízcalo, desplázate sobre él con `⌘`
+un clic. No cuenta el [trabajo de la plataforma](governance.md#what-the-dashboards-aggregates-show).
+Arrástralo a cualquier sitio; pellízcalo, desplázate sobre él con `⌘`
 pulsado o usa el control deslizante de Ajustes para cambiar su tamaño. Su propia
 pestaña en Ajustes elige el personaje, cuánto habla y si muestra actividad.
 

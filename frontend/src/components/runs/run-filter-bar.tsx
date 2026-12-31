@@ -1,9 +1,10 @@
 "use client";
 
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 
 import { AgentAvatar } from "@/components/agents/agent-avatar";
 import { RUN_LABEL } from "@/components/agents/status-badge";
+import { GroupFilter } from "@/components/groups/group-filter";
 import { displayName } from "@/components/orgs/member-identity";
 import { SurfaceIcon, surfaceLabel } from "@/components/runs/surface-icon";
 import {
@@ -17,7 +18,7 @@ import {
 import { useAgents, useAllAgentVersions, useMembers, usePermissions, useUsageStats } from "@/hooks";
 import { useAgentCard } from "@/hooks/use-agent-card";
 import type { Period } from "@/lib/dashboard/period";
-import { DEFAULT_RUN_FILTERS, type RunFilters } from "@/lib/runs/filter-params";
+import { chosenGroup, DEFAULT_RUN_FILTERS, type RunFilters } from "@/lib/runs/filter-params";
 import { useOrgStore } from "@/stores";
 import { Perm } from "@/types/permissions";
 import type { RunStatus } from "@/types/runs";
@@ -25,7 +26,7 @@ import type { RunStatus } from "@/types/runs";
 /** What the status filter offers, in the order the badge vocabulary lists them. */
 const STATUSES = Object.keys(RUN_LABEL) as RunStatus[];
 
-/** `RunSurface` on the backend - every value something assigns, none invented. */
+/** The names runs go by on the backend - every one something assigns, none invented. */
 export const SURFACES = [
   "web",
   "embed",
@@ -37,6 +38,7 @@ export const SURFACES = [
   "teams",
   "sms",
   "email",
+  "imessage",
 
   "discord",
   "matrix",
@@ -48,9 +50,13 @@ export const SURFACES = [
   "eval",
   "workflow",
   "follow_ups",
-  "proactive",
+  "watch_check",
+  "channel_reply",
   "table",
 ] as const;
+
+/** What an older link's `?surface=proactive` holds, each of which has a name of its own. */
+const PROACTIVE_WORK = ["watch_check", "channel_reply", "platform_work"];
 
 // The shape and its defaults live in `lib/runs/filter-params.ts`, with the two
 // directions of the URL round-trip - a narrowing that travels in a link cannot
@@ -89,9 +95,11 @@ export function RunFilterBar({
 }) {
   const t = useTranslations("pages.runs");
   const tAgents = useTranslations("agents");
+  const locale = useLocale();
   const { can } = usePermissions();
   const activeOrgId = useOrgStore((state) => state.activeOrgId);
   const set = (patch: Partial<RunFilters>) => onChange({ ...filters, ...patch });
+  const groupId = chosenGroup(filters);
 
   return (
     <>
@@ -105,6 +113,7 @@ export function RunFilterBar({
         <SelectContent>
           <SelectItem value="all">{t("anyStatus")}</SelectItem>
           <SelectItem value="problems">{t("problemsOnly")}</SelectItem>
+          <SelectItem value="attention">{t("problemsAndPartial")}</SelectItem>
           <SelectItem value="whole">{t("wholeOnly")}</SelectItem>
           <SelectItem value="partial">{t("partialOnly")}</SelectItem>
           {STATUSES.map((entry) => (
@@ -128,11 +137,18 @@ export function RunFilterBar({
               </span>
             </SelectItem>
           ))}
+          {filters.surface === "proactive" && (
+            <SelectItem value="proactive">
+              {new Intl.ListFormat(locale, { type: "unit" }).format(
+                PROACTIVE_WORK.map((name) => surfaceLabel(name, t)),
+              )}
+            </SelectItem>
+          )}
         </SelectContent>
       </Select>
       <Select
         value={filters.source}
-        onValueChange={(value) => set({ source: value as RunFilters["source"] })}
+        onValueChange={(value) => set({ source: value as RunFilters["source"], work: "all" })}
       >
         <SelectTrigger size="sm" className="w-auto" aria-label={t("sourceFilter")}>
           <SelectValue />
@@ -140,8 +156,10 @@ export function RunFilterBar({
         <SelectContent>
           <SelectItem value="all">{t("anySource")}</SelectItem>
           <SelectItem value="conversation">{t("sourceConversations")}</SelectItem>
+          <SelectItem value="person">{t("sourcePerson")}</SelectItem>
           <SelectItem value="evaluation">{t("sourceEvaluation")}</SelectItem>
           <SelectItem value="system">{t("sourceSystem")}</SelectItem>
+          <SelectItem value="platform_work">{t("platformWork")}</SelectItem>
         </SelectContent>
       </Select>
       <Select
@@ -190,6 +208,7 @@ export function RunFilterBar({
       </Select>
       <ModelSelect
         period={period}
+        groupId={groupId}
         model={filters.model}
         onModelChange={(model) => set({ model })}
       />
@@ -201,6 +220,10 @@ export function RunFilterBar({
           onUserChange={(userId) => set({ userId })}
         />
       )}
+      <GroupFilter
+        value={groupId ?? null}
+        onChange={(next) => set({ groupId: next ?? DEFAULT_RUN_FILTERS.groupId })}
+      />
       {agentId !== null && can(Perm.agentsView) && (
         <VersionSelect
           agentId={agentId}
@@ -223,18 +246,22 @@ export function RunFilterBar({
  */
 function ModelSelect({
   period,
+  groupId,
   model,
   onModelChange,
 }: {
   period: Period;
+  groupId: string | undefined;
   model: string;
   onModelChange: (model: string) => void;
 }) {
   const t = useTranslations("pages.runs");
-  const { usage } = useUsageStats({ from: period.from, to: period.to });
-  const labels = (usage?.by_model ?? [])
+  const { usage } = useUsageStats({ from: period.from, to: period.to }, { filter: { groupId } });
+  const recorded = (usage?.by_model ?? [])
     .map((row) => row.model_label)
     .filter((label): label is string => label !== null);
+  // One model reached through two providers is two rows of one name.
+  const labels = [...new Set(recorded)];
   // Whatever a link narrowed to, even if the window holds no runs of it - the
   // control has to be able to say what it is showing, and to clear it.
   const options = labels.includes(model) || model === "all" ? labels : [...labels, model];

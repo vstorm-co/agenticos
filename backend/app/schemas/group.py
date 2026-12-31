@@ -129,7 +129,12 @@ class GroupResourceList(BaseSchema):
 
 
 class GroupSpendRead(BaseSchema):
-    """One department's month: what its members' runs cost against its cap (#2072)."""
+    """One department's month: what its members' runs cost against its cap (#2072).
+
+    `run_count` leaves out platform work, such as proposing follow-up questions. Its
+    cost is in `spent_usd`, because the cap counts it. Routines and watches are in
+    neither: the cap does not hold them.
+    """
 
     group_id: UUID
     name: str
@@ -189,7 +194,7 @@ class GroupQualityList(BaseSchema):
 
 
 class GroupAgentUse(BaseSchema):
-    """An agent a department's people ran, and how often."""
+    """An agent a department's people used, and how often they started it themselves."""
 
     agent_id: UUID
     name: str

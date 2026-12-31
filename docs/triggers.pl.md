@@ -1,5 +1,5 @@
 ---
-source_sha: "70fb0a5db561"
+source_sha: "e147a4c780da"
 ---
 
 # Konfigurowanie triggera zdarzeniowego { #setting-up-an-event-trigger }
@@ -125,7 +125,7 @@ Cztery powierzchnie, jedna lista:
 
 | Gdzie                                     | Do czego służy                                                                                                                                      |
 | ----------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Rutyny** (`/routines`)                | Każda rutyna w organizacji i dwa sposoby, żeby zacząć nową                                                                                          |
+| **Rutyny** (`/routines`)                | Każda rutyna w organizacji, [obserwacje](console.md#routines-and-watches), które możesz zobaczyć, i sposoby, żeby zacząć nową                       |
 | Zakładka **Dostępność** (Availability) agenta          | Tylko rutyny tego agenta, obok miejsca, gdzie konfiguruje się jego ekspozycję                                                                       |
 | Sekcja Routines w bocznym pasku **czatu** | To, co agent, z którym rozmawiasz, robi sam z siebie                                                                                                |
 | Kafelek **Rutyny** na dashboardzie      | Najbliższe na górze, wraz z tym, jak poszło ostatnie odpalenie - rutyna psująca się co godzinę jest niewidoczna gdziekolwiek indziej na tej stronie |

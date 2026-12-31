@@ -1,5 +1,5 @@
 ---
-source_sha: "d6aced28bc8e"
+source_sha: "48b9b7f8e22f"
 ---
 
 # Virtual Tables { #virtual-tables }
@@ -670,7 +670,8 @@ wird diese Zelle übersprungen, und die übrigen laufen weiter.
 
 Der Dialog schätzt ein Füllen vor dem Start: wie viele Zellen und was sie kosten würden,
 nach den bisherigen Kosten dieser Spalte oder, falls sie nie gefüllt wurde, nach den
-letzten Läufen des Agenten. **Start** füllt die leeren Zellen; **Fill every cell again**
+letzten Läufen des Agenten ohne die
+[Arbeit der Plattform](governance.md#what-the-dashboards-aggregates-show). **Start** füllt die leeren Zellen; **Fill every cell again**
 überschreibt auch Zellen, die Personen bearbeitet haben. Das Füllen kann auch von selbst
 laufen, wenn ein Datensatz hinzukommt, wenn sich eine gelesene Spalte ändert, oder in
 beiden Fällen. Ein Streifen über der Tabelle zeigt den Fortschritt, die Kosten und
@@ -688,10 +689,16 @@ unsicher war und die Spalte eine Prüfung verlangt, oder fehlgeschlagen. Geöffn
 die Notiz des Agenten, seine Quellen und einen Link zum Lauf. Die Bearbeitung einer Person
 gewinnt immer: Sie entfernt die Markierung, und nur ein erneutes Füllen überschreibt sie.
 
-Warten Zellen auf Prüfung, erhält das Mitglied, dessen Änderung oder **Start** das Füllen
-begonnen hat, pro Spalte und Tag eine Benachrichtigung **Zu prüfende Zellen** (Cells to review). Sie öffnet die
-Prüfung der Spalte, die auch **Prüfen** in der Leiste öffnet: jede unsichere Antwort mit
-Notiz und Quellen, danach jede Zelle, die der Agent nicht füllen konnte. **Behalten**
+Endet ein Füllen mit Zellen, die zu prüfen sind oder die der Agent nicht füllen konnte,
+erhält das Mitglied, dessen Änderung oder **Start** es begonnen hat, pro Spalte und Tag
+eine Benachrichtigung **Zu prüfende Zellen** (Cells to review). Ebenso meldet sie ein Füllen,
+das vorzeitig anhält: am Tageslimit, bei aufgebrauchtem Budget, nach einem fehlgeschlagenen
+Stapel oder durch **Stoppen**; Zellen, die es nicht erreicht hat, zählen nicht. Eine einzelne Zelle
+verschickt keine eigene Benachrichtigung, weder wenn sie gefüllt wird noch wenn sie
+fehlschlägt.
+
+Die Benachrichtigung öffnet die Prüfung der Spalte, die auch **Prüfen** in der Leiste
+öffnet: jede unsichere Antwort mit Notiz und Quellen, danach jede Zelle, die der Agent nicht füllen konnte. **Behalten**
 übernimmt eine Antwort unverändert und ändert nur ihre Markierung; **Zum Korrigieren
 öffnen** öffnet den Datensatz; **Leere Zellen erneut füllen** startet ein Füllen der
 fehlgeschlagenen. Ein Füllen, das mit fehlgeschlagenen Zellen endet, behält seine Leiste

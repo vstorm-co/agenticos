@@ -93,7 +93,7 @@ test.describe("Dashboard", () => {
   test("keeps the greeting summary below its title at wide and narrow widths", async ({ page }) => {
     await page.goto("/dashboard?view=me");
     const title = pageHeading(page, DASHBOARD_GREETING);
-    const summary = page.getByText(/Your agents ran/);
+    const summary = page.getByText(/You ran /);
     await expect(title).toBeVisible();
     await expect(summary).toBeVisible();
     for (const width of [2560, 1440, 390]) {
@@ -168,12 +168,14 @@ test.describe("Dashboard", () => {
       by_agent: agents
         .slice(0, 5)
         .map((agent, index) => ({ agent_id: agent.id, name: agent.name, runs: 104 - index * 15 })),
+      agents_on_duty: null,
       cost: {
         period_usd: "71.93",
         previous_period_usd: "138.32",
         model_usd: "71.93",
         ingestion_usd: "0",
         eval_usd: "0",
+        background_usd: "0",
         by_provider: [
           { provider: "anthropic", cost_usd: "51.14" },
           { provider: "openrouter", cost_usd: "17.11" },
@@ -191,6 +193,7 @@ test.describe("Dashboard", () => {
       agent_id: null,
       by_version: null,
       by_user: null,
+      people_without_use: null,
       by_hour: null,
     };
     await page.route(/\/api\/agents(?:\?|$)/, (route) =>
@@ -379,7 +382,7 @@ test.describe("Dashboard", () => {
       await expect(opening).toBeVisible();
       await expect(startPanel).toHaveCount(0);
       await expect(page.getByRole("heading", { name: "Briefing", exact: true })).toHaveCount(0);
-      await expect(page.getByText(/Your agents ran/)).toBeVisible();
+      await expect(page.getByText(/You ran /)).toBeVisible();
       const briefing = page
         .locator(".dash-widget")
         .filter({ has: page.getByRole("heading", { name: "Briefing", exact: true }) });

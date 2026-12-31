@@ -54,6 +54,27 @@ export interface Watch {
   created_at: string;
 }
 
+/**
+ * Another person's watch, to look at and not to change. What it found, the connection
+ * it reads and why a check failed never leave the server.
+ */
+export interface OthersWatch {
+  id: string;
+  owner_user_id: string;
+  owner_name: string;
+  agent_id: string | null;
+  agent_name: string | null;
+  /** The owner's own words, as `instructions` are; `null` for a reader who may not view
+   *  the agent's configuration. */
+  title: string | null;
+  instructions: string | null;
+  interval_minutes: number;
+  is_active: boolean;
+  /** Its last completed check. */
+  last_run_at: string | null;
+  created_at: string;
+}
+
 export interface WatchPreset {
   key: string;
   server: string;
@@ -105,6 +126,21 @@ interface Listed<T> {
 
 export async function listWatches(): Promise<Watch[]> {
   return (await apiClient.get<Listed<Watch>>("/me/watches")).items;
+}
+
+/** The server's ceiling for one page. */
+const PAGE_SIZE = 100;
+
+/** Every page of everybody else's watches here, for a reader of the run history. */
+export async function listWatchesOfOthers(): Promise<OthersWatch[]> {
+  const items: OthersWatch[] = [];
+  for (;;) {
+    const page = await apiClient.get<Listed<OthersWatch>>(
+      `/watches?skip=${items.length}&limit=${PAGE_SIZE}`,
+    );
+    items.push(...page.items);
+    if (page.items.length < PAGE_SIZE || items.length >= page.total) return items;
+  }
 }
 
 export async function listWatchPresets(): Promise<WatchPreset[]> {

@@ -9,7 +9,9 @@ import {
   deleteWatch,
   listWatchPresets,
   listWatches,
+  listWatchesOfOthers,
   updateWatch,
+  type OthersWatch,
   type Watch,
   type WatchChanges,
   type WatchDraft,
@@ -46,6 +48,16 @@ export function useWatches({ enabled = true }: { enabled?: boolean } = {}) {
     update: update.mutateAsync,
     remove: remove.mutateAsync,
   };
+}
+
+/** Everybody else's watches in the organization, to look at and not to change. */
+export function useWatchesOfOthers({ enabled }: { enabled: boolean }) {
+  const { data, isLoading, error, refetch } = useQuery({
+    queryKey: qk.watches.others(),
+    queryFn: listWatchesOfOthers,
+    enabled,
+  });
+  return { watches: data ?? ([] as OthersWatch[]), isLoading, error, refetch };
 }
 
 /** The ready-made watches, by the catalog server each is for. They change with a deploy. */

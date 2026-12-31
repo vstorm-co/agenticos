@@ -1,6 +1,8 @@
 import { QueryClient } from "@tanstack/react-query";
 import { describe, expect, it } from "vitest";
 
+import type { RunListQuery } from "@/lib/runs/run-query";
+
 import { qk } from "./query-keys";
 
 /**
@@ -20,10 +22,10 @@ import { qk } from "./query-keys";
 type RunListOptions = NonNullable<Parameters<typeof qk.runs.list>[0]>;
 
 /**
- * Every run list option, at a value other than its default. `Required` is what
- * covers a future option: one missing here does not type-check.
+ * Everything a run list can be asked by, at a value other than its default. `Required`
+ * is what covers a future option: one missing here does not type-check.
  */
-const RUN_LIST_OPTIONS: Required<RunListOptions> = {
+const RUN_LIST_OPTIONS: Required<RunListOptions & RunListQuery> = {
   agentId: "a1",
   startedFrom: "2026-08-01T00:00:00.000Z",
   startedTo: "2026-08-31T23:59:59.999Z",
@@ -34,9 +36,13 @@ const RUN_LIST_OPTIONS: Required<RunListOptions> = {
   partial: true,
   surface: "slack",
   source: "evaluation",
+  platformWorkKind: "follow_ups",
+  includeBackground: false,
+  includeDelegated: false,
   modality: "voice",
   modelLabel: "gpt-5",
   userId: "u1",
+  groupId: "g1",
   conversationId: "c1",
   triggerId: "t1",
   agentVersionId: "v1",
@@ -178,6 +184,12 @@ describe("the query key factory", () => {
     // is how a figure ends up describing a period nobody asked for - which is
     // the shape of #198, one layer up.
     expect(qk.runs.list({ startedFrom: "2026-08-01T00:00:00.000Z" })).not.toEqual(qk.runs.list());
+  });
+
+  it("keys a run list by whether the platform's own work is in it", () => {
+    expect(qk.runs.list({ includeBackground: false })).not.toEqual(qk.runs.list());
+    // Listing it is the server's default, said or not.
+    expect(qk.runs.list({ includeBackground: true })).toEqual(qk.runs.list());
   });
 
   it("keys a run list by its sort", () => {

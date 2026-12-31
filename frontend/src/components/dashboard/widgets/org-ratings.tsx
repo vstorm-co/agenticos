@@ -15,13 +15,13 @@ import type { DashboardWidgetProps } from "./types";
 /** The only card on the page that answers "is any of it good" for the org. */
 export function OrgRatingsWidget({ title, hint, period, seeAll, options }: DashboardWidgetProps) {
   const t = useTranslations("dashboard.widgets.org-ratings");
-  const { ratings, isLoading, error, refetch } = useRatingsSummary({
+  const { ratings, isLoading, isStale, error, refetch } = useRatingsSummary({
     from: period.from,
     to: period.to,
   });
 
   return (
-    <WidgetFrame title={title} hint={hint} seeAll={seeAll} options={options}>
+    <WidgetFrame title={title} hint={hint} seeAll={seeAll} options={options} isStale={isStale}>
       {isLoading ? (
         <WidgetSkeleton variant="chart" />
       ) : error ? (
@@ -58,9 +58,9 @@ function SurfaceSplit({ surfaces }: { surfaces: SurfaceRatings[] }) {
   return (
     <ul className="text-muted-foreground mt-3 flex flex-wrap gap-x-3 gap-y-1 text-xs">
       {surfaces.map((entry) => (
-        <li key={entry.surface}>
+        <li key={entry.surface_name}>
           {t("bySurface", {
-            surface: surfaceLabel(entry.surface, tSurfaces),
+            surface: surfaceLabel(entry.surface_name, tSurfaces),
             percent: Math.round((entry.likes / (entry.likes + entry.dislikes)) * 100),
           })}
         </li>

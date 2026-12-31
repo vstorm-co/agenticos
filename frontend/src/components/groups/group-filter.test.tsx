@@ -2,7 +2,7 @@ import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { GroupFilter, NothingSharedWithGroup } from "./group-filter";
+import { ChosenGroup, GroupFilter, NothingSharedWithGroup } from "./group-filter";
 import type { Group } from "@/types/groups";
 
 const state = vi.hoisted(() => ({ groups: [] as Group[], orgIds: [] as string[], loading: false }));
@@ -67,6 +67,26 @@ describe("GroupFilter", () => {
   it("stays while a filter is on, so it can be taken off", () => {
     render(<GroupFilter value="gone" onChange={vi.fn()} />);
     expect(screen.getByRole("combobox", { name: "Filter by group" })).toBeInTheDocument();
+  });
+});
+
+describe("ChosenGroup", () => {
+  it("holds a place while groups load, then names the group and takes it off", async () => {
+    state.loading = true;
+    const onRemove = vi.fn();
+    const { rerender } = render(<ChosenGroup groupId="fin" onRemove={onRemove} />);
+    expect(screen.queryByRole("button")).toBeNull();
+
+    state.loading = false;
+    state.groups = [group("fin", "Finance"), group("sales", "Sales")];
+    rerender(<ChosenGroup groupId="fin" onRemove={onRemove} />);
+    await userEvent.click(screen.getByRole("button", { name: "Remove the filter Finance" }));
+    expect(onRemove).toHaveBeenCalledOnce();
+  });
+
+  it("can take off a group that is no longer there", () => {
+    render(<ChosenGroup groupId="gone" onRemove={vi.fn()} />);
+    expect(screen.getByRole("button", { name: "Remove the filter Unknown group" })).toBeVisible();
   });
 });
 

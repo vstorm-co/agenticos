@@ -1,15 +1,36 @@
 """What people asked the platform to watch in their connections (#2301)."""
 
-from collections.abc import Sequence
+from collections.abc import Collection, Sequence
 from datetime import datetime
-from typing import Any
+from typing import Any, NamedTuple
 from uuid import UUID
 
-from sqlalchemy import case, or_, select, update
+from sqlalchemy import and_, case, func, or_, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm.attributes import set_committed_value
 
+from app.db.models.agent import Agent
+from app.db.models.agent_run import AgentRun
+from app.db.models.organization import Organization, OrganizationMember
+from app.db.models.user import User
 from app.db.models.watch import Watch, WatchAttemptStatus
+from app.repositories.conversation_member import sources_visible
+
+
+class CheckedFor(NamedTuple):
+    """What one check looks for, and the agent whose record of it says the same."""
+
+    run_id: UUID
+    instructions: str
+    agent: Agent
+
+
+class OwnedWatch(NamedTuple):
+    """A watch with the person it belongs to and the agent that runs it, if it has one."""
+
+    watch: Watch
+    owner: User
+    agent: Agent | None
 
 
 async def create(
@@ -74,6 +95,57 @@ async def list_own(db: AsyncSession, *, organization_id: UUID, user_id: UUID) ->
     return list(result.scalars().all())
 
 
+async def list_of_others(
+    db: AsyncSession, *, organization_id: UUID, reader_id: UUID | None, skip: int, limit: int
+) -> tuple[list[OwnedWatch], int]:
+    """Everybody else's watches here, newest first, and how many there are.
+
+    A watch whose owner left or cannot sign in is not checked any more, so it is
+    not listed.
+    """
+    active_owner = and_(
+        OrganizationMember.user_id == Watch.user_id,
+        OrganizationMember.organization_id == Watch.organization_id,
+    )
+    where = [
+        Watch.organization_id == organization_id,
+        Watch.user_id != reader_id,
+        User.is_active.is_(True),
+    ]
+    total = await db.scalar(
+        select(func.count(Watch.id))
+        .join(User, User.id == Watch.user_id)
+        .join(OrganizationMember, active_owner)
+        .where(*where)
+    )
+    result = await db.execute(
+        select(Watch, User, Agent)
+        .join(User, User.id == Watch.user_id)
+        .join(OrganizationMember, active_owner)
+        .outerjoin(Agent, Agent.id == Watch.agent_id)
+        .where(*where)
+        .order_by(Watch.created_at.desc(), Watch.id)
+        .offset(skip)
+        .limit(limit)
+    )
+    return [OwnedWatch(*row) for row in result.tuples().all()], total or 0
+
+
+async def agents_watching(db: AsyncSession, *, organization_id: UUID, now: datetime) -> set[UUID]:
+    """The agents somebody's active watch runs on here: none where watches are switched off."""
+    result = await db.execute(
+        select(Watch.agent_id)
+        .join(Organization, Organization.id == Watch.organization_id)
+        .where(
+            Watch.organization_id == organization_id,
+            Watch.is_active.is_(True),
+            or_(Watch.ends_at.is_(None), Watch.ends_at > now),
+            Organization.proactive_watches_enabled.is_(True),
+        )
+    )
+    return {agent_id for agent_id in result.scalars() if agent_id is not None}
+
+
 async def get_own(
     db: AsyncSession,
     watch_id: UUID,
@@ -100,6 +172,33 @@ async def get_by_id(
     return await db.get(
         Watch, watch_id, populate_existing=fresh or for_update, with_for_update=for_update
     )
+
+
+async def checked_for(
+    db: AsyncSession, run_ids: Collection[UUID], *, organization_id: UUID, reader_id: UUID | None
+) -> list[CheckedFor]:
+    """What the checks among these runs look for, in one query for a page of them.
+
+    A watch handed to another agent since keeps its words from the old agent's checks:
+    whoever may read that agent need not be allowed to read this one.
+    """
+    if not run_ids:
+        return []
+    result = await db.execute(
+        select(AgentRun.id, Watch.instructions, Agent)
+        .join(
+            Watch, and_(Watch.id == AgentRun.routine_origin_id, Watch.agent_id == AgentRun.agent_id)
+        )
+        .join(Agent, Agent.id == AgentRun.agent_id)
+        .where(
+            AgentRun.id.in_(run_ids),
+            AgentRun.routine_kind == "watch",
+            AgentRun.organization_id == organization_id,
+            AgentRun.was_in_room.is_not(True),
+            sources_visible(AgentRun.source_room_ids, organization_id, reader_id),
+        )
+    )
+    return [CheckedFor(*row) for row in result.tuples().all()]
 
 
 async def update_fields(db: AsyncSession, *, watch: Watch, changes: dict[str, Any]) -> Watch:

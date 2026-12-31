@@ -316,7 +316,8 @@ file attached.
 A creature in the agents' avatar style that sits on the desktop while the console
 is open, minimised or closed: one of a cast of six, the face of one of your agents,
 or a face of your own. It says when an approval is waiting, something new is in
-your inbox or your runs are in progress, and opens it on a click. Drag it anywhere;
+your inbox or your runs are in progress, and opens it on a click. It does not count
+[platform work](governance.md#what-the-dashboards-aggregates-show). Drag it anywhere;
 pinch it, scroll over it with `⌘` held or use the slider in Settings to resize it.
 Its own tab in Settings picks the character, how chatty it is and whether it shows
 activity at all.

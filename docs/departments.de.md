@@ -1,5 +1,5 @@
 ---
-source_sha: "d315648a5edf"
+source_sha: "9d1f1fd46d6d"
 ---
 
 # Abteilungen und Gruppen { #departments-and-groups }
@@ -154,6 +154,21 @@ Dashboard listet den Monat jeder Abteilung. Beides erfordert `runs:view`; die
 Leitung einer Abteilung kann deren CSV auch über
 `GET /orgs/{org_id}/groups/{group_id}/spend.csv` herunterladen.
 
+Die Zahl der Runs, auf der Seite und in der Datei, enthält keine [Arbeit der
+Plattform](governance.md#what-the-dashboards-aggregates-show). Der Betrag enthält die
+Kosten für vorgeschlagene Folgefragen, weil das Budget sie zählt. Die übrige Arbeit der
+Plattform, Routinen und Beobachtungen stehen weder in der Zahl noch im Betrag, weil das
+Budget sie nicht begrenzt. Ein Link unter dem Betrag öffnet das Dashboard der Gruppe, das
+all das zählt.
+
+Was ihre Personen in einem anderen Zeitraum ausgegeben haben, nach Agent, Anbieter,
+Schlüssel, Person oder Tag, sehen Sie unter [**Aktivität →
+Ausgaben**](console.md#activity), wenn Sie die Abteilung im Filter **Gruppe** wählen.
+Derselbe Filter unter **Runs** listet, was sie ausgeführt haben. Diese Summe enthält
+alles, was in ihrem Namen lief, auch Routinen, Beobachtungen, die ganze Arbeit der
+Plattform und Besucher ihrer Widgets, und kann deshalb für denselben Monat höher sein
+als der Betrag hier.
+
 ## Wie gut ihre Leute Antworten bekommen { #how-well-its-people-are-answered }
 
 Neben dem Budget zeigt die Seite der Gruppe, wie die Personen der Abteilung
@@ -164,6 +179,11 @@ Eine Bewertung zählt für die Abteilung der Person, die sie abgegeben hat, und
 für jede Abteilung, in der diese Person ist. Die Karte **Antwortqualität nach
 Abteilung** im Dashboard ordnet die Abteilungen, die am wenigsten hilfreichen
 zuerst, über den Zeitraum des Dashboards.
+
+Die Liste der Agents zählt nur Runs, die Personen
+[selbst gestartet haben](governance.md#what-the-dashboards-aggregates-show). Das
+Budget enthält auch Arbeit, die in ihrem Namen erledigt wurde, etwa das Füllen einer
+Tabellenspalte.
 
 Die Karte auf der Seite ist für alle mit `runs:view` und für die Leitung der
 Abteilung; ein gewöhnliches Mitglied oder ein Mitglied einer anderen Abteilung

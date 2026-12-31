@@ -2,10 +2,13 @@
 
 import { useQuery } from "@tanstack/react-query";
 import { apiClient } from "@/lib/api-client";
+import { periodEnd, periodStart, type Period } from "@/lib/dashboard/period";
 import { readThrough } from "@/lib/offline/device-cache";
 import { DASHBOARD_FRESHNESS } from "@/lib/query-freshness";
 import { qk } from "@/lib/query-keys";
 import { listSyncSources } from "@/lib/rag-api";
+import { runStatusQuery } from "@/lib/runs/filter-params";
+import { runListParams } from "@/lib/runs/run-query";
 import { useOrgStore } from "@/stores";
 import type { UsagePeriod } from "./use-usage-stats";
 import type { AdminStats, SystemHealth } from "@/types/admin";
@@ -13,18 +16,24 @@ import type { AdminRatingsSummary, Conversation } from "@/types/conversation";
 import type { AgentRunList } from "@/types/runs";
 
 /**
- * Failed, out-of-budget or loop-stopped runs, and completed ones whose answer was
- * only partial, newest first - the recent-failures card and the attention list.
+ * The window's failed, out-of-budget or loop-stopped runs, and completed ones whose
+ * answer was only partial, newest first - the recent-failures card, and what Activity
+ * lists under the `attention` status its "See all" opens.
+ * The platform's own work is left out: a failure there is not the reader's to fix.
  */
-export function useRecentFailures(limit = 5, options?: { enabled?: boolean }) {
-  const { data, isLoading, error, refetch } = useQuery({
-    queryKey: qk.runs.failures(limit),
+export function useRecentFailures(period: Period, limit = 5, options?: { enabled?: boolean }) {
+  const { data, isLoading, isPlaceholderData, error, refetch } = useQuery({
+    queryKey: qk.runs.failures(period.from, period.to, limit),
     queryFn: () =>
-      readThrough(`failures:${limit}`, () =>
+      readThrough(`failures:${period.from}..${period.to}:${limit}`, () =>
         apiClient.get<AgentRunList>("/runs", {
           params: {
-            status: "failed,budget_exceeded,loop_stopped",
-            partial: "true",
+            ...runListParams(undefined, {
+              startedFrom: periodStart(period),
+              startedTo: periodEnd(period),
+              ...runStatusQuery("attention"),
+              includeBackground: false,
+            }),
             limit: String(limit),
           },
         }),
@@ -32,7 +41,14 @@ export function useRecentFailures(limit = 5, options?: { enabled?: boolean }) {
     enabled: options?.enabled ?? true,
     ...DASHBOARD_FRESHNESS,
   });
-  return { failures: data?.items ?? [], total: data?.total ?? 0, isLoading, error, refetch };
+  return {
+    failures: data?.items ?? [],
+    total: data?.total ?? 0,
+    isLoading,
+    isStale: isPlaceholderData,
+    error,
+    refetch,
+  };
 }
 
 /** The sync sources the caller can list and their freshness - the knowledge-sync card. */
@@ -132,7 +148,7 @@ export function useSystemHealth(options?: { enabled?: boolean }) {
  * than re-rendering the previous month's chart.
  */
 export function useAdminRatingsSummary(period: UsagePeriod, options?: { enabled?: boolean }) {
-  const { data, isLoading, error, refetch } = useQuery({
+  const { data, isLoading, isPlaceholderData, error, refetch } = useQuery({
     queryKey: qk.admin.ratings({ from: period.from, to: period.to }),
     queryFn: () =>
       apiClient.get<AdminRatingsSummary>("/admin/ratings/summary", {
@@ -141,5 +157,5 @@ export function useAdminRatingsSummary(period: UsagePeriod, options?: { enabled?
     enabled: options?.enabled ?? true,
     ...DASHBOARD_FRESHNESS,
   });
-  return { summary: data ?? null, isLoading, error, refetch };
+  return { summary: data ?? null, isLoading, isStale: isPlaceholderData, error, refetch };
 }
