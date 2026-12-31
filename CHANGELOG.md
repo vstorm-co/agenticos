@@ -187,6 +187,11 @@ Two things are versioned separately from this file and worth knowing about:
 - A watch on a built-in account, such as Gmail, Outlook or Slack, puts what it
   finds in the **Inbox**. Before, its agent had no way to report a finding, so
   you heard only from a watch set to report each time. (#4514)
+- News about a finding whose chat you archived opens a new chat. Before, it was
+  not saved. (#4527)
+- When a watch cannot save what it found, you get a notification that asks you to
+  check the source yourself. A watch on a built-in account first reads the same
+  messages once more. Before, nothing told you. (#4527)
 - The card **By version** in **Activity** no longer shows platform work,
   automatic channel replies and tests of a draft as a **Deleted version**. Its
   text now says that it covers the chosen period, not "The last 30 days".
