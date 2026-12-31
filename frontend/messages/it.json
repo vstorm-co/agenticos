@@ -7098,7 +7098,7 @@
         "body": "Scegli un provider, un modello e una chiave del vault, poi aggiungi il profilo del modello. Creando un profilo lo salvi subito; Salva lo applica ai suggerimenti notturni. Questi usano il modello indipendentemente dall'agent iniziale di AgenticOS. Il monitoraggio usa il modello di ciascun agent selezionato."
       },
       "org-proactivity": {
-        "title": "Proattività",
+        "title": "Suggerimenti dell'assistente e monitoraggio",
         "body": "Configura i suggerimenti notturni, i monitoraggi delle connessioni e i saluti proattivi in chat. Qui scegli modello, pianificazione e budget per persona."
       },
       "project-file-location": {
@@ -7255,7 +7255,7 @@
       },
       "org-system-agents": {
         "title": "Servizi in background",
-        "body": "Scegli modelli e budget per i servizi della piattaforma e controllane l'utilizzo. Il riepilogo quotidiano si imposta nella scheda Suggerimenti dell'assistente e monitoraggio."
+        "body": "Scegli modelli e budget per i servizi della piattaforma e controllane l'utilizzo. Il riepilogo quotidiano si imposta nella scheda Briefing giornaliero e suggerimenti."
       },
       "personal-coding-accounts": {
         "title": "Account di coding",
@@ -18998,7 +18998,7 @@
   "watches": {
     "title": "Monitoraggio in sola lettura",
     "description": "L'assistente controlla periodicamente i tuoi account collegati e ti avvisa delle novità. Legge soltanto, e solo tu puoi vedere ciò che trova.",
-    "orgOff": "La tua organizzazione non ha attivato i monitoraggi. Un amministratore può farlo nella pagina dell'organizzazione, alla voce Proattività.",
+    "orgOff": "La tua organizzazione non ha attivato i monitoraggi. Un amministratore può farlo nella pagina dell'organizzazione, in AI e servizi, con l'interruttore “Consenti routine di monitoraggio in sola lettura”.",
     "noConnections": "Collega prima uno dei tuoi account nella pagina dei server MCP: GitHub, Linear o la tua casella di posta.",
     "add": "Monitora e informa",
     "resumed": "Monitoraggio ripreso",
@@ -22058,8 +22058,8 @@
     "title": "Configurazione disponibile",
     "voiceModel": "La voce non ha un provider o un modello predefinito. Sceglili in AI e servizi → Voce per usare la trascrizione tramite provider.",
     "voiceKey": "La voce ha un provider e un modello, ma nessuna chiave. Seleziona una chiave dell'organizzazione in AI e servizi → Voce.",
-    "proactivityOff": "I suggerimenti notturni sono disattivati. Attivali in AI e servizi → Suggerimenti dell'assistente e monitoraggio se vuoi che l'assistente prepari suggerimenti per il tuo team.",
-    "proactivityModel": "I suggerimenti notturni sono attivi, ma non è selezionato alcun modello. Scegline uno nella scheda Suggerimenti dell'assistente e monitoraggio.",
+    "proactivityOff": "I suggerimenti notturni sono disattivati. Attivali in AI e servizi → Briefing giornaliero e suggerimenti se vuoi che l'assistente prepari suggerimenti per il tuo team.",
+    "proactivityModel": "I suggerimenti notturni sono attivi, ma non è selezionato alcun modello. Scegline uno nella scheda Briefing giornaliero e suggerimenti.",
     "memoryModel": "La manutenzione della memoria non ha alcun modello selezionato. Scegline uno in AI e servizi → Servizi in background per usare la manutenzione automatica della memoria.",
     "architectModel": "L'Architect ha bisogno di un modello. Aprilo nell'Agent Builder da AI e servizi e selezionane uno.",
     "mobilePush": "Le notifiche push per iPhone non hanno una chiave Apple configurata. Aggiungi qui la tua chiave APNs se usi una tua build dell'app iOS."

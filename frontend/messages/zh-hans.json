@@ -6906,7 +6906,7 @@
         "body": "选择 provider、模型和 vault 密钥，然后添加模型配置。创建配置会立即保存；“保存”会将其应用于夜间建议。夜间建议独立使用此模型，与 AgenticOS 起始 agent 无关。监控使用每个所选 agent 的模型。"
       },
       "org-proactivity": {
-        "title": "主动式",
+        "title": "助手建议与监控",
         "body": "配置夜间建议、连接监视和主动式聊天问候。在此选择模型、计划和每人的 budget。"
       },
       "project-file-location": {
@@ -7063,7 +7063,7 @@
       },
       "org-system-agents": {
         "title": "后台服务",
-        "body": "为平台服务选择模型和 budget，并查看它们的用量。每日简报在“助手建议与监控”卡片中设置。"
+        "body": "为平台服务选择模型和 budget，并查看它们的用量。每日简报在“每日简报与建议”卡片中设置。"
       },
       "personal-coding-accounts": {
         "title": "编码账户",
@@ -18814,7 +18814,7 @@
   "watches": {
     "title": "只读监控",
     "description": "助手按计划检查你自己已连接的账户，并告诉你有什么新情况。它只读取，且只有你能看到它的发现。",
-    "orgOff": "你的组织尚未开启监视。管理员可在组织页面的“主动服务”下开启。",
+    "orgOff": "你的组织尚未开启监视。管理员可在组织页面的“AI 与服务”中，用“允许只读监控例行任务”开关开启。",
     "noConnections": "请先在 MCP 服务器页面连接你自己的账户——GitHub、Linear、你的邮箱。",
     "add": "监控并通知",
     "resumed": "已恢复监视",
@@ -21874,8 +21874,8 @@
     "title": "可进行的设置",
     "voiceModel": "语音没有默认 provider 或模型。请在“AI 与服务 → 语音”中选择，以使用基于 provider 的转录。",
     "voiceKey": "语音已有 provider 和模型，但没有密钥。请在“AI 与服务 → 语音”中选择组织密钥。",
-    "proactivityOff": "夜间建议已关闭。如果希望助手为你的团队准备建议，请在“AI 与服务 → 助手建议与监控”中启用。",
-    "proactivityModel": "夜间建议已开启，但未选择模型。请在“助手建议与监控”卡片中选择模型。",
+    "proactivityOff": "夜间建议已关闭。如果希望助手为你的团队准备建议，请在“AI 与服务 → 每日简报与建议”中启用。",
+    "proactivityModel": "夜间建议已开启，但未选择模型。请在“每日简报与建议”卡片中选择模型。",
     "memoryModel": "记忆维护未选择模型。请在“AI 与服务 → 后台服务”中选择一个，以使用自动记忆维护。",
     "architectModel": "Architect 需要一个模型。请从“AI 与服务”打开 Agent Builder 并选择一个。",
     "mobilePush": "iPhone 推送通知尚未配置 Apple 密钥。如果你使用自己构建的 iOS 应用，请在此添加 APNs 密钥。"

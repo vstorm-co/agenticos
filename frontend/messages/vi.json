@@ -7266,7 +7266,7 @@
         "body": "Chọn provider, mô hình và khoá vault, rồi thêm hồ sơ mô hình. Tạo hồ sơ sẽ lưu ngay; Lưu áp dụng nó cho các gợi ý hằng đêm. Các gợi ý này dùng mô hình đó, độc lập với bộ khởi tạo AgenticOS. Giám sát dùng mô hình của từng agent được chọn."
       },
       "org-proactivity": {
-        "title": "Chủ động",
+        "title": "Gợi ý và giám sát của trợ lý",
         "body": "Cấu hình gợi ý hằng đêm, trình theo dõi kết nối và lời chào chủ động trong chat. Chọn mô hình, lịch và budget cho mỗi người tại đây."
       },
       "project-file-location": {
@@ -7415,7 +7415,7 @@
       },
       "org-system-agents": {
         "title": "Dịch vụ nền",
-        "body": "Chọn mô hình và budget cho các dịch vụ nền tảng và xem mức sử dụng của chúng. Bản tin hằng ngày được cài đặt trên thẻ Gợi ý và giám sát của trợ lý."
+        "body": "Chọn mô hình và budget cho các dịch vụ nền tảng và xem mức sử dụng của chúng. Bản tin hằng ngày được cài đặt trên thẻ Bản tóm tắt hằng ngày & gợi ý."
       },
       "personal-coding-accounts": {
         "title": "Tài khoản lập trình",
@@ -19191,7 +19191,7 @@
   "watches": {
     "title": "Giám sát chỉ đọc",
     "description": "Trợ lý kiểm tra các tài khoản đã kết nối của chính bạn theo lịch và cho bạn biết điều gì mới. Nó chỉ đọc, và chỉ bạn thấy những gì nó tìm được.",
-    "orgOff": "Tổ chức của bạn chưa bật các mục theo dõi. Quản trị viên có thể bật ở trang của tổ chức, mục Chủ động.",
+    "orgOff": "Tổ chức của bạn chưa bật các mục theo dõi. Quản trị viên có thể bật ở trang của tổ chức, trong AI & dịch vụ, bằng công tắc “Cho phép các tác vụ định kỳ giám sát chỉ đọc”.",
     "noConnections": "Trước tiên hãy kết nối một tài khoản của chính bạn ở trang máy chủ MCP - GitHub, Linear, hộp thư của bạn.",
     "add": "Theo dõi và thông báo",
     "resumed": "Đã theo dõi lại",
@@ -22251,8 +22251,8 @@
     "title": "Có thể thiết lập",
     "voiceModel": "Giọng nói chưa có provider hoặc mô hình mặc định. Hãy chọn trong AI & dịch vụ → Giọng nói để dùng tính năng chuyển giọng nói thành văn bản qua provider.",
     "voiceKey": "Giọng nói đã có provider và mô hình nhưng chưa có key. Hãy chọn một key của tổ chức trong AI & dịch vụ → Giọng nói.",
-    "proactivityOff": "Gợi ý hằng đêm đang tắt. Hãy bật trong AI & dịch vụ → Gợi ý và giám sát của trợ lý nếu bạn muốn trợ lý chuẩn bị gợi ý cho nhóm.",
-    "proactivityModel": "Gợi ý hằng đêm đang bật nhưng chưa chọn mô hình. Hãy chọn một mô hình trên thẻ Gợi ý và giám sát của trợ lý.",
+    "proactivityOff": "Gợi ý hằng đêm đang tắt. Hãy bật trong AI & dịch vụ → Bản tóm tắt hằng ngày & gợi ý nếu bạn muốn trợ lý chuẩn bị gợi ý cho nhóm.",
+    "proactivityModel": "Gợi ý hằng đêm đang bật nhưng chưa chọn mô hình. Hãy chọn một mô hình trên thẻ Bản tóm tắt hằng ngày & gợi ý.",
     "memoryModel": "Bảo trì bộ nhớ chưa chọn mô hình. Hãy chọn một mô hình trong AI & dịch vụ → Dịch vụ nền để dùng tính năng bảo trì bộ nhớ tự động.",
     "architectModel": "Architect cần một mô hình. Hãy mở nó trong Agent Builder từ AI & dịch vụ và chọn một mô hình.",
     "mobilePush": "Thông báo đẩy trên iPhone chưa cấu hình key Apple. Hãy thêm key APNs của bạn tại đây nếu bạn dùng bản dựng ứng dụng iOS riêng."

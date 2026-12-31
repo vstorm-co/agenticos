@@ -7098,7 +7098,7 @@
         "body": "Alege un provider, un model și o cheie din vault, apoi adaugă profilul de model. Crearea unui profil îl salvează imediat; Salvează îl aplică sugestiilor de peste noapte. Acestea folosesc modelul independent de agentul de pornire AgenticOS. Monitorizarea folosește modelul fiecărui agent selectat."
       },
       "org-proactivity": {
-        "title": "Proactivitate",
+        "title": "Sugestii ale asistentului și monitorizare",
         "body": "Configurează sugestiile de peste noapte, monitorizările conexiunilor și mesajele proactive de întâmpinare în chat. Alege aici modelul, programarea și budget-ul per persoană."
       },
       "project-file-location": {
@@ -7255,7 +7255,7 @@
       },
       "org-system-agents": {
         "title": "Servicii de fundal",
-        "body": "Alege modele și budget-uri pentru serviciile platformei și verifică utilizarea lor. Rezumatul zilnic se setează pe cardul Sugestii ale asistentului și monitorizare."
+        "body": "Alege modele și budget-uri pentru serviciile platformei și verifică utilizarea lor. Rezumatul zilnic se setează pe cardul Briefing zilnic și sugestii."
       },
       "personal-coding-accounts": {
         "title": "Conturi de programare",
@@ -18998,7 +18998,7 @@
   "watches": {
     "title": "Monitorizare doar în citire",
     "description": "Asistentul verifică conturile tale conectate conform unei programări și îți spune ce este nou. Doar citește și numai tu vezi ce găsește.",
-    "orgOff": "Organizația ta nu a activat monitorizările. Un administrator poate face acest lucru pe pagina organizației, la Proactivitate.",
+    "orgOff": "Organizația ta nu a activat monitorizările. Un administrator poate face acest lucru pe pagina organizației, în AI și servicii, cu comutatorul „Permite rutine de monitorizare doar-citire”.",
     "noConnections": "Conectează mai întâi unul dintre conturile tale pe pagina serverelor MCP — GitHub, Linear, căsuța ta poștală.",
     "add": "Monitorizează și informează",
     "resumed": "Monitorizarea a fost reluată",
@@ -22058,8 +22058,8 @@
     "title": "Configurare disponibilă",
     "voiceModel": "Vocea nu are un provider sau un model implicit. Alege-le în AI și servicii → Voce pentru a folosi transcrierea bazată pe provider.",
     "voiceKey": "Vocea are un provider și un model, dar nu are cheie. Selectează o cheie a organizației în AI și servicii → Voce.",
-    "proactivityOff": "Sugestiile de noapte sunt dezactivate. Activează-le în AI și servicii → Sugestii ale asistentului și monitorizare dacă vrei ca asistentul să pregătească sugestii pentru echipa ta.",
-    "proactivityModel": "Sugestiile de noapte sunt activate, dar nu este selectat niciun model. Alege unul pe cardul Sugestii ale asistentului și monitorizare.",
+    "proactivityOff": "Sugestiile de noapte sunt dezactivate. Activează-le în AI și servicii → Briefing zilnic și sugestii dacă vrei ca asistentul să pregătească sugestii pentru echipa ta.",
+    "proactivityModel": "Sugestiile de noapte sunt activate, dar nu este selectat niciun model. Alege unul pe cardul Briefing zilnic și sugestii.",
     "memoryModel": "Întreținerea memoriei nu are niciun model selectat. Alege unul în AI și servicii → Servicii în fundal pentru a folosi întreținerea automată a memoriei.",
     "architectModel": "Arhitectul are nevoie de un model. Deschide-l în Agent Builder din AI și servicii și selectează unul.",
     "mobilePush": "Notificările push pentru iPhone nu au nicio cheie Apple configurată. Adaugă cheia ta APNs aici dacă folosești propriul build al aplicației iOS."

@@ -7201,7 +7201,7 @@
         "body": "Choisissez un provider, un modèle et une clé du vault, puis ajoutez le profil de modèle. Créer un profil l’enregistre immédiatement ; Enregistrer l’applique aux suggestions nocturnes. Elles utilisent ce modèle indépendamment du starter AgenticOS. La veille utilise le modèle de chaque agent sélectionné."
       },
       "org-proactivity": {
-        "title": "Proactivité",
+        "title": "Suggestions de l’assistant et veille",
         "body": "Configurez les suggestions nocturnes, les veilles de connexion et les salutations proactives du chat. Choisissez ici le modèle, le calendrier et le budget par personne."
       },
       "project-file-location": {
@@ -7350,7 +7350,7 @@
       },
       "org-system-agents": {
         "title": "Services en arrière-plan",
-        "body": "Choisissez les modèles et budgets des services de la plateforme et examinez leur usage. Le briefing quotidien se règle sur la carte Suggestions de l’assistant et veille."
+        "body": "Choisissez les modèles et budgets des services de la plateforme et examinez leur usage. Le briefing quotidien se règle sur la carte Briefing quotidien et suggestions."
       },
       "personal-coding-accounts": {
         "title": "Comptes de code",
@@ -19113,7 +19113,7 @@
   "watches": {
     "title": "Veille en lecture seule",
     "description": "L’assistant consulte vos propres comptes connectés à intervalle régulier et vous dit ce qui est nouveau. Il ne fait que lire, et vous seul voyez ce qu’il trouve.",
-    "orgOff": "Votre organisation n’a pas activé les veilles. Un administrateur peut le faire sur la page de l’organisation, sous Proactivité.",
+    "orgOff": "Votre organisation n’a pas activé les veilles. Un administrateur peut le faire sur la page de l’organisation, dans IA et services, avec l’interrupteur « Autoriser les routines de veille en lecture seule ».",
     "noConnections": "Connectez d’abord l’un de vos propres comptes sur la page des serveurs MCP - GitHub, Linear, votre messagerie.",
     "add": "Surveiller et informer",
     "resumed": "Veille reprise",
@@ -22173,8 +22173,8 @@
     "title": "Configuration disponible",
     "voiceModel": "La voix n’a ni provider ni modèle par défaut. Choisissez-les dans IA et services → Voix pour utiliser la transcription par provider.",
     "voiceKey": "La voix a un provider et un modèle, mais aucune clé. Sélectionnez une clé d’organisation dans IA et services → Voix.",
-    "proactivityOff": "Les suggestions nocturnes sont désactivées. Activez-les dans IA et services → Suggestions de l’assistant et veille si vous voulez que l’assistant prépare des suggestions pour votre équipe.",
-    "proactivityModel": "Les suggestions nocturnes sont activées, mais aucun modèle n’est sélectionné. Choisissez-en un sur la carte Suggestions de l’assistant et veille.",
+    "proactivityOff": "Les suggestions nocturnes sont désactivées. Activez-les dans IA et services → Briefing quotidien et suggestions si vous voulez que l’assistant prépare des suggestions pour votre équipe.",
+    "proactivityModel": "Les suggestions nocturnes sont activées, mais aucun modèle n’est sélectionné. Choisissez-en un sur la carte Briefing quotidien et suggestions.",
     "memoryModel": "Aucun modèle n’est sélectionné pour la maintenance de la mémoire. Choisissez-en un dans IA et services → Services d’arrière-plan pour utiliser la maintenance automatique de la mémoire.",
     "architectModel": "L’Architect a besoin d’un modèle. Ouvrez-le dans Agent Builder depuis IA et services et sélectionnez-en un.",
     "mobilePush": "Aucune clé Apple n’est configurée pour les notifications push iPhone. Ajoutez ici votre clé APNs si vous utilisez votre propre build de l’application iOS."

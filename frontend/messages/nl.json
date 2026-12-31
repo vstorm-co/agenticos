@@ -7201,7 +7201,7 @@
         "body": "Kies een provider, model en vault-sleutel, en voeg dan het modelprofiel toe. Een profiel aanmaken slaat het meteen op; Opslaan past het toe op nachtelijke suggesties. Die gebruiken dit model los van de AgenticOS-starter. Bewaking gebruikt het model van elke gekozen agent."
       },
       "org-proactivity": {
-        "title": "Proactiviteit",
+        "title": "Suggesties en bewaking van de assistent",
         "body": "Stel nachtelijke suggesties, bewakingen van koppelingen en proactieve chatbegroetingen in. Kies hier het model, de planning en het budget per persoon."
       },
       "project-file-location": {
@@ -7350,7 +7350,7 @@
       },
       "org-system-agents": {
         "title": "Achtergrondservices",
-        "body": "Kies modellen en budgetten voor platformservices en bekijk hun gebruik. De dagelijkse briefing stel je in op de kaart Suggesties en bewaking van de assistent."
+        "body": "Kies modellen en budgetten voor platformservices en bekijk hun gebruik. De dagelijkse briefing stel je in op de kaart Dagelijkse briefing en suggesties."
       },
       "personal-coding-accounts": {
         "title": "Codeeraccounts",
@@ -19114,7 +19114,7 @@
   "watches": {
     "title": "Bewaking met alleen-lezentoegang",
     "description": "De assistent controleert volgens een planning je eigen gekoppelde accounts en vertelt je wat er nieuw is. Hij leest alleen, en alleen jij ziet wat hij vindt.",
-    "orgOff": "Je organisatie heeft bewakingen niet ingeschakeld. Een beheerder kan dat doen op de pagina van de organisatie, onder Proactiviteit.",
+    "orgOff": "Je organisatie heeft bewakingen niet ingeschakeld. Een beheerder kan dat doen op de pagina van de organisatie, in AI en services, met de schakelaar “Bewakingsroutines met alleen-lezentoegang toestaan”.",
     "noConnections": "Koppel eerst een van je eigen accounts op de pagina MCP-servers - GitHub, Linear, je mailbox.",
     "add": "Bewaken en melden",
     "resumed": "Wordt weer bewaakt",
@@ -22174,8 +22174,8 @@
     "title": "Nog in te stellen",
     "voiceModel": "Stem heeft geen standaardprovider of -model. Kies ze in AI en services → Stem om transcriptie via een provider te gebruiken.",
     "voiceKey": "Stem heeft een provider en model, maar geen sleutel. Selecteer een organisatiesleutel in AI en services → Stem.",
-    "proactivityOff": "Nachtelijke suggesties staan uit. Schakel ze in via AI en services → Suggesties en bewaking van de assistent als je wilt dat de assistent suggesties voor je team voorbereidt.",
-    "proactivityModel": "Nachtelijke suggesties staan aan, maar er is geen model geselecteerd. Kies er een op de kaart Suggesties en bewaking van de assistent.",
+    "proactivityOff": "Nachtelijke suggesties staan uit. Schakel ze in via AI en services → Dagelijkse briefing en suggesties als je wilt dat de assistent suggesties voor je team voorbereidt.",
+    "proactivityModel": "Nachtelijke suggesties staan aan, maar er is geen model geselecteerd. Kies er een op de kaart Dagelijkse briefing en suggesties.",
     "memoryModel": "Voor geheugenonderhoud is geen model geselecteerd. Kies er een in AI en services → Achtergrondservices om automatisch geheugenonderhoud te gebruiken.",
     "architectModel": "De Architect heeft een model nodig. Open hem in de Agent Builder vanuit AI en services en selecteer er een.",
     "mobilePush": "Voor pushmeldingen op de iPhone is geen Apple-sleutel ingesteld. Voeg hier je APNs-sleutel toe als je je eigen build van de iOS-app gebruikt."

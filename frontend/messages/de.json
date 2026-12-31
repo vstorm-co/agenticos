@@ -7137,7 +7137,7 @@
         "body": "Wähle Anbieter, Modell und Vault-Schlüssel und füge das Modellprofil hinzu. Das Profil wird sofort gespeichert; Speichern übernimmt es für nächtliche Vorschläge. Diese Vorschläge verwenden das Modell unabhängig vom AgenticOS-Startagenten. Überwachung verwendet das Modell des gewählten Agenten."
       },
       "org-proactivity": {
-        "title": "Proaktivität",
+        "title": "Assistentenvorschläge und Überwachung",
         "body": "Konfiguriere nächtliche Vorschläge, die Überwachung von Verbindungen und proaktive Chatbegrüßungen. Wähle hier Modell, Zeitplan und Budget pro Person."
       },
       "project-file-location": {
@@ -7294,7 +7294,7 @@
       },
       "org-system-agents": {
         "title": "Hintergrunddienste",
-        "body": "Modelle und Budgets für Plattformdienste wählen und deren Nutzung prüfen. Das tägliche Briefing wird auf der Karte Assistentenvorschläge und Überwachung eingestellt."
+        "body": "Modelle und Budgets für Plattformdienste wählen und deren Nutzung prüfen. Das tägliche Briefing wird auf der Karte Tägliches Briefing und Vorschläge eingestellt."
       },
       "personal-coding-accounts": {
         "title": "Coding-Konten",
@@ -18824,7 +18824,7 @@
   "watches": {
     "title": "Lesende Überwachung",
     "description": "Der Assistent prüft Ihre eigenen verbundenen Konten nach Zeitplan und sagt Ihnen, was neu ist. Er liest nur, und was er findet, sehen nur Sie.",
-    "orgOff": "Ihre Organisation hat Beobachtungen nicht eingeschaltet. Ein Admin kann das auf der Seite der Organisation unter Proactivity tun.",
+    "orgOff": "Ihre Organisation hat Beobachtungen nicht eingeschaltet. Ein Admin kann das auf der Seite der Organisation unter KI und Dienste mit dem Schalter „Lesende Überwachungsroutinen erlauben“ tun.",
     "noConnections": "Verbinden Sie zuerst eines Ihrer eigenen Konten auf der Seite der MCP-Server - GitHub, Linear, Ihr Postfach.",
     "add": "Überwachen und informieren",
     "resumed": "Wird wieder beobachtet",
@@ -21884,8 +21884,8 @@
     "title": "Konfiguration verfügbar",
     "voiceModel": "Für Sprache fehlt ein Standardanbieter oder Modell. Unter KI & Dienste → Sprache für die Transkription über einen Anbieter auswählen.",
     "voiceKey": "Sprache hat Anbieter und Modell, aber keinen Schlüssel. Unter KI & Dienste → Sprache einen Organisationsschlüssel wählen.",
-    "proactivityOff": "Nächtliche Vorschläge sind aus. Unter KI und Dienste → Assistentenvorschläge und Überwachung aktivieren, wenn der Assistent Vorschläge für Ihr Team vorbereiten soll.",
-    "proactivityModel": "Nächtliche Vorschläge sind an, aber ohne Modell. Auf der Karte Assistentenvorschläge und Überwachung ein Modell wählen.",
+    "proactivityOff": "Nächtliche Vorschläge sind aus. Unter KI und Dienste → Tägliches Briefing und Vorschläge aktivieren, wenn der Assistent Vorschläge für Ihr Team vorbereiten soll.",
+    "proactivityModel": "Nächtliche Vorschläge sind an, aber ohne Modell. Auf der Karte Tägliches Briefing und Vorschläge ein Modell wählen.",
     "memoryModel": "Für Gedächtnispflege fehlt ein Modell. Unter KI und Dienste → Hintergrunddienste auswählen, um automatische Gedächtnispflege zu nutzen.",
     "architectModel": "Der Architect benötigt ein Modell. Unter KI und Dienste im Agent Builder öffnen und ein Modell auswählen.",
     "mobilePush": "Für iPhone-Push-Benachrichtigungen fehlt ein Apple-Schlüssel. Hier einen APNs-Schlüssel hinzufügen, wenn Sie einen eigenen iOS-App-Build nutzen."

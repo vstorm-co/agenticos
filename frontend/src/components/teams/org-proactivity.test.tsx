@@ -202,6 +202,13 @@ describe("OrgProactivity", () => {
     ).toBeInTheDocument();
   });
 
+  it("marks as platform work the suggestions, and no routine somebody sets up", () => {
+    render(<OrgProactivity org={org()} />);
+    const card = (name: string) => within(screen.getByRole("region", { name }));
+    expect(card("Daily briefing & suggestions").getByText("Platform work")).toBeVisible();
+    expect(card("Allow read-only monitoring routines").queryByText("Platform work")).toBeNull();
+  });
+
   it("explains fixed attribution and the separate proactivity model", () => {
     render(<OrgProactivity org={org()} />);
     expect(screen.getByText(/Suggestions use a dedicated model/)).toBeVisible();
