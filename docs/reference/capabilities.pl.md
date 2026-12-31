@@ -1,5 +1,5 @@
 ---
-source_sha: "04e78bc617bb"
+source_sha: "de4dfe04fef7"
 ---
 
 # Katalog capability { #the-capability-catalog }
@@ -2797,10 +2797,12 @@ toczy się dalej.
 
 Budżet jest sprawdzany przed każdym wywołaniem. Wycena wywołania należy do zdalnego
 dostawcy i nikt jej nie publikuje, więc każde wywołanie jest księgowane bez ceny, a
-koszt runa mówi, że jest częściowy. Każde żądanie przechodzi przez kontrole adresów
-deploymentu, więc karta ani endpoint nie mogą skierować platformy do jej własnej
-sieci. Publikacja odrzuca odwołanie do nieistniejącej rejestracji, a run, którego
-rejestracja została w międzyczasie usunięta, kończy się błędem, który ją wskazuje.
+koszt runa mówi, że jest częściowy. Ten wpis bez ceny nie blokuje następnego
+wycenionego żądania agenta wywołującego przy limicie w dolarach. Każde żądanie przechodzi przez
+kontrole adresów deploymentu, więc karta ani endpoint nie mogą skierować platformy
+do jej własnej sieci. Publikacja odrzuca odwołanie do nieistniejącej rejestracji, a
+run, którego rejestracja została w międzyczasie usunięta, kończy się błędem, który
+ją wskazuje.
 
 [Eval](#what-an-eval-runs), i każdy inny run w izolacji, nie wysyła zdalnemu
 agentowi niczego. Zadanie dla niego jest wstrzymywane i zapisywane z powodem

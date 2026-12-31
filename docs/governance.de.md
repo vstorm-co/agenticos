@@ -1,5 +1,5 @@
 ---
-source_sha: "32a5903e3af2"
+source_sha: "a1dba7cb8109"
 ---
 
 # Governance { #governance }
@@ -269,7 +269,12 @@ Der Browser führt eine Browsing-Aufgabe nach der anderen aus und prüft jeden
 Schritt, bevor er gesendet wird. Ein entfernter A2A-Agent und ein Coding-Agent
 auf dem eigenen Computer der Person werden über ihre eigenen Konten abgerechnet,
 nicht über den Run: Sie buchen einen Eintrag ohne Preis, der die Kosten des Runs
-als Untergrenze kennzeichnet, und geben nichts aus, was ein Cap zählt.
+als Untergrenze kennzeichnet, und geben nichts aus, was ein Cap zählt. Ein
+solcher Eintrag blockiert die nächste bepreiste Anfrage des Agenten nicht: Diese
+Anfrage kann weiter gegen die Ausgaben geprüft werden, die das Cap zählt. Ein
+lokaler Agent, der mit einem Schlüssel aus dem Vault der Organisation läuft, zählt
+dagegen: Niemand weiß, was er gekostet hat, also wird die nächste Anfrage unter
+einem Dollar-Cap abgelehnt.
 
 Der Guard ist ein harter Stopp für einen Run, der die Ausgaben _sieht_, und die
 eigenen Kosten eines Runs landen erst auf seiner Zeile, wenn er fertig ist.
