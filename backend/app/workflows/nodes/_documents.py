@@ -1,6 +1,7 @@
 """PDF and DOCX, read and rendered for the file steps - the untyped libraries behind one door.
 
-PDF rendering uses `pymupdf`; Word text is streamed directly from its XML. Both
+PDF rendering uses `pymupdf`; a Word document is read by the reader the chat uses,
+after a streamed pass over its XML has refused what is too long or malformed. Both
 return plain Python values. A document either opens or raises one of the
 errors below, never the parser's own exception, whose text is the library's and
 not an explanation a reader of a run can act on.
@@ -9,11 +10,13 @@ not an explanation a reader of a run can act on.
 import io
 import zipfile
 from dataclasses import dataclass
+from typing import Any
 from xml.parsers import expat
 
 import pymupdf
 
 from app.services.file_upload import safe_unzip
+from app.services.office_word import WordReader
 
 
 class DocumentCorrupt(ValueError):
@@ -34,6 +37,8 @@ class DocumentTextTooLong(ValueError):
 
 
 MAX_PDF_PAGES = 2_000
+MAX_DOCX_CELLS = 100_000
+"""How many table cells of a Word document are read: blank ones never reach the text's limit."""
 
 
 @dataclass(frozen=True)
@@ -105,13 +110,48 @@ def pdf_page_png(data: bytes, *, page_number: int, dpi: int) -> tuple[bytes, int
 
 
 def docx_text(data: bytes, *, max_chars: int = 200_000) -> str:
-    """Stream body paragraphs without constructing an OOXML DOM or an unbounded string."""
+    """What a Word document shows: its text, tables as markdown tables, headers and notes.
+
+    The body is streamed first, so a malformed one, a DTD, deep nesting or paragraphs
+    already past `max_chars` are refused before a tree of it is built. Comments are left
+    out: a workflow can send its text on, and what a reviewer wrote in the margin is not
+    part of the document.
+    """
     try:
         validated = safe_unzip(data)
     except zipfile.BadZipFile as exc:
         raise DocumentCorrupt("The Word document could not be opened") from exc
     except ValueError as exc:
         raise DocumentTooLarge("The Word document unpacks to more than a document may") from exc
+    paragraphs = _paragraphs(validated, max_chars)
+    # Imported where a document is read: the module loads with every worker (#2225).
+    from docx import Document
+
+    try:
+        document: Any = Document(validated)
+    except Exception:
+        # A template, a document with macros or one that names a picture it does not have:
+        # python-docx refuses the package, and the body has just been read without it.
+        return paragraphs
+    output = io.StringIO()
+    try:
+        reader = WordReader(document, max_cells=MAX_DOCX_CELLS, blank_lines=True)
+        for position, line in enumerate(reader.lines()):
+            output.write(f"\n{line}" if position else line)
+            if output.tell() > max_chars:
+                break
+    except Exception as exc:
+        # python-docx and lxml have no common error for a part that is missing or wrong.
+        raise DocumentCorrupt("The Word document could not be opened") from exc
+    if output.tell() > max_chars:
+        raise DocumentTextTooLong("The Word text exceeds the step's character limit")
+    if reader.capped:
+        raise DocumentTooLarge(f"The Word document has more than {MAX_DOCX_CELLS} table cells")
+    return output.getvalue()
+
+
+def _paragraphs(validated: io.BytesIO, max_chars: int) -> str:
+    """Stream body paragraphs without constructing an OOXML DOM or an unbounded string."""
     word = "http://schemas.openxmlformats.org/wordprocessingml/2006/main}"
     path: list[str] = []
     paragraph_depth: int | None = None

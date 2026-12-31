@@ -2,7 +2,11 @@
 
 Reads the text of a TXT, JSON, CSV, text PDF or DOCX file. The format is the one
 the file's bytes showed when it was stored, not its name. A PDF is read from its
-text layer, page by page.
+text layer, page by page. A Word document is read as the page shows it: tables as
+markdown tables, headers and footers, list numbers, footnotes, form ticks, chart
+figures and equations. Its comments are left out. A file whose
+package is faulty but whose body is sound, a template and a document with macros give
+their paragraphs alone. More than 100,000 table cells are `DOCUMENT_TOO_LARGE`.
 
 ## Ports
 
