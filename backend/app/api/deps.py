@@ -2510,7 +2510,17 @@ async def limit_embed_dictation(request: Request) -> None:
 # even when teams are disabled, so the dep itself must not be gated.
 async def _require_app_admin(user: CurrentUser) -> User:
     """Raises 403 unless the user has the is_app_admin flag set."""
-    if not user.is_app_admin:
+    from app.services.authz import Action, AuthorizationService, DeploymentAdminTarget, Principal
+
+    if (
+        not AuthorizationService()
+        .decide(
+            Principal.anonymous(user.id),  # organization is unused for this action
+            Action.DEPLOYMENT_ADMIN,
+            DeploymentAdminTarget(account_is_app_admin=user.is_app_admin),
+        )
+        .allowed
+    ):
         raise AuthorizationError(message="App admin privileges required")
     return user
 

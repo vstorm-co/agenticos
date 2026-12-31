@@ -27,7 +27,7 @@ from app.core.memory_keys import (
     person_owner_key,
     project_owner_key,
 )
-from app.core.permissions import Perm, Scope
+from app.core.permissions import Perm
 from app.db.models.conversation import Conversation
 from app.db.models.memory_claim import MemoryClaim
 from app.db.models.project import Project
@@ -366,14 +366,32 @@ async def _may_write_wide(
     member = principal
     if member is None:
         raise ShareRefused("Nobody who may change this is behind the run.")
+    from app.services.authz.types import MemoryTarget
+
     if scope_key.startswith(ORGANIZATION_PREFIX):
-        if PrincipalService.scope_for(member, Perm.CONTEXT_EDIT) != Scope.ALL:
+        if not (
+            await AuthorizationService(db).authorize(
+                member,
+                Action.MEMORY_WRITE_SHARED,
+                MemoryTarget(organization_id=organization_id, library="organization"),
+            )
+        ).allowed:
             raise ShareRefused("Changing what the whole organization reads needs context:edit.")
         return
     project = await db.get(Project, UUID(scope_key.removeprefix(PROJECT_PREFIX)))
     if project is None or project.organization_id != organization_id:
         raise ShareRefused("This conversation is not in a project.")
-    if not await _authorized(db, member, project):
+    if not (
+        await AuthorizationService(db).authorize(
+            member,
+            Action.MEMORY_WRITE_SHARED,
+            MemoryTarget(
+                organization_id=organization_id,
+                library="project",
+                project_id=project.id,
+            ),
+        )
+    ).allowed:
         raise ShareRefused("You may not edit this project.")
 
 

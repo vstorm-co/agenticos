@@ -17,8 +17,11 @@ import pytest
 from pydantic_ai_backends import FileData, StateBackend
 from sqlalchemy.dialects import postgresql
 
+from app.core.permissions import OrgRoleName
 from app.db.models.agent_workspace import AgentWorkspace
 from app.repositories import agent_workspace_repo
+from app.services.authz import Action, AuthorizationService
+from app.services.authz.types import Credential, Execution, Principal
 
 pytestmark = pytest.mark.anyio
 
@@ -171,6 +174,33 @@ class TestReading:
         assert "last_used_at" in statement
 
 
+def _principal(
+    *,
+    organization_id,
+    user_id,
+    role: str = OrgRoleName.MEMBER.value,
+) -> Principal:
+    return Principal(
+        user_id=user_id,
+        organization_id=organization_id,
+        active_member_role=role,
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+    )
+
+
+async def _listed(session, principal: Principal):
+    query = agent_workspace_repo.listing_select(organization_id=principal.organization_id)
+    query = await AuthorizationService(session).filter_query(
+        principal, Action.WORKSPACES_LIST, query
+    )
+    return await agent_workspace_repo.list_for_reader(session, query)
+
+
 class TestWhoAListingIsFor:
     """The predicates that decide whose workspaces come back.
 
@@ -183,10 +213,12 @@ class TestWhoAListingIsFor:
         organization_id, user_id = uuid.uuid4(), uuid.uuid4()
         session = _RecordingSession(_scalars([]))
 
-        await agent_workspace_repo.list_for_reader(
+        await _listed(
             session,
-            agent_workspace_repo.listing_select(
-                organization_id=organization_id, user_id=user_id, operator=True
+            _principal(
+                organization_id=organization_id,
+                user_id=user_id,
+                role=OrgRoleName.ADMIN.value,
             ),
         )
 
@@ -204,11 +236,9 @@ class TestWhoAListingIsFor:
         organization_id, user_id = uuid.uuid4(), uuid.uuid4()
         session = _RecordingSession(_scalars([]))
 
-        await agent_workspace_repo.list_for_reader(
+        await _listed(
             session,
-            agent_workspace_repo.listing_select(
-                organization_id=organization_id, user_id=user_id, operator=False
-            ),
+            _principal(organization_id=organization_id, user_id=user_id),
         )
 
         where = str(session.statements[-1]).split("WHERE", 1)[1]
@@ -225,11 +255,9 @@ class TestWhoAListingIsFor:
         `users`, so no member predicate can name them."""
         session = _RecordingSession(_scalars([]))
 
-        await agent_workspace_repo.list_for_reader(
+        await _listed(
             session,
-            agent_workspace_repo.listing_select(
-                organization_id=uuid.uuid4(), user_id=uuid.uuid4(), operator=False
-            ),
+            _principal(organization_id=uuid.uuid4(), user_id=uuid.uuid4()),
         )
 
         assert "'channel'" not in str(session.statements[-1])
@@ -237,17 +265,18 @@ class TestWhoAListingIsFor:
     async def test_an_anonymous_caller_gets_nothing_rather_than_everything(self):
         """The dangerous direction: a missing subject must narrow the listing to
         nothing, never widen it to the organization."""
-        session = _RecordingSession()
+        session = _RecordingSession(_scalars([]))
+        organization_id = uuid.uuid4()
 
-        found = await agent_workspace_repo.list_for_reader(
+        found = await _listed(
             session,
-            agent_workspace_repo.listing_select(
-                organization_id=uuid.uuid4(), user_id=None, operator=False
-            ),
+            Principal.anonymous(organization_id),
         )
 
         assert found == []
-        assert session.statements == []
+        assert "false" in str(session.statements[-1]).lower() or "0 = 1" in str(
+            session.statements[-1]
+        )
 
 
 class TestWriting:
@@ -469,10 +498,12 @@ async def test_metadata_reads_load_neither_the_files_nor_their_digests() -> None
         session, organization_id=organization_id, project_ids=[uuid.uuid4()]
     )
     await agent_workspace_repo.project_recovery_candidates(session, organization_id=organization_id)
-    await agent_workspace_repo.list_for_reader(
+    await _listed(
         session,
-        agent_workspace_repo.listing_select(
-            organization_id=organization_id, user_id=uuid.uuid4(), operator=True
+        _principal(
+            organization_id=organization_id,
+            user_id=uuid.uuid4(),
+            role=OrgRoleName.ADMIN.value,
         ),
     )
 

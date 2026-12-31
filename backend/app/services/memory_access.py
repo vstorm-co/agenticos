@@ -3,15 +3,23 @@
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.memory_keys import group_owner_key, organization_owner_key
-from app.services.authz.types import Principal
-from app.core.permissions import Perm, Scope
 from app.repositories import group_repo
-from app.services.authz import PrincipalService
+from app.services.authz.types import Principal
 
 
 def can_read_shared_memory(ctx: Principal) -> bool:
     """Personal memory is independent of permission to read shared context."""
-    return PrincipalService.scope_for(ctx, Perm.CONTEXT_VIEW) >= Scope.SHARED
+    from app.services.authz import Action, AuthorizationService, MemoryTarget
+
+    return (
+        AuthorizationService()
+        .decide(
+            ctx,
+            Action.MEMORY_READ_SHARED,
+            MemoryTarget(organization_id=ctx.organization_id, library="organization"),
+        )
+        .allowed
+    )
 
 
 async def shared_memory_keys(

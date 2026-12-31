@@ -288,6 +288,81 @@ async def conversations_view_list_predicate(db: AsyncSession, principal: Princip
     return conversation_list_reach(user_id, participant_ids, project_ids, routine_clause)
 
 
+async def conversations_search_list_predicate(db: AsyncSession, principal: Principal):
+    """List twin of today's search reach. Trigger logs stay out."""
+    from app.services.authz.list_reach import Empty
+
+    if principal.user_id is None:
+        return Empty
+    return await conversation_search_reach(
+        db, user_id=principal.user_id, organization_id=principal.organization_id
+    )
+
+
+async def conversations_list_list_predicate(db: AsyncSession, principal: Principal):
+    """Sidebar list without routine logs: today's unmatched listing."""
+    from app.services.authz.list_reach import Empty
+    from app.services.channels import membership as channel_membership
+
+    user_id = principal.user_id
+    if user_id is None:
+        return Empty
+    organization_id = principal.organization_id
+    participant_ids = await channel_membership.confirmed_participant_threads(
+        db, user_id=user_id, organization_id=organization_id
+    )
+    project_ids = await visible_project_ids_for(db, principal, organization_id)
+    return conversation_list_reach(user_id, participant_ids, project_ids, None)
+
+
+async def conversations_unread_list_predicate(db: AsyncSession, principal: Principal):
+    """Unread counts: this person's own console chats, as `count_unread_chats`."""
+    from app.services.authz.list_reach import Empty
+
+    del db
+    user_id = principal.user_id
+    if user_id is None:
+        return Empty
+    return conversation_list_reach(user_id, (), (), None)
+
+
+async def conversations_continue_list_predicate(db: AsyncSession, principal: Principal):
+    """Waiting questions: list reach plus an edit share, on usable projects."""
+    from sqlalchemy import and_, or_, select
+
+    from app.db.models.conversation_share import ConversationShare
+    from app.services.authz.engine import AuthorizationService
+    from app.services.authz.list_reach import Empty
+    from app.services.channels import membership as channel_membership
+
+    user_id = principal.user_id
+    if user_id is None:
+        return Empty
+    organization_id = principal.organization_id
+    participant_ids = await channel_membership.confirmed_participant_threads(
+        db, user_id=user_id, organization_id=organization_id
+    )
+    readable = await visible_project_ids_for(db, principal, organization_id)
+    projects = await project_repo.get_many(db, readable, organization_id=organization_id)
+    usable = await AuthorizationService(db).accessible_ids(
+        principal, Action.PROJECTS_USE, list(projects)
+    )
+    edit_share = (
+        select(ConversationShare.id)
+        .where(
+            ConversationShare.conversation_id == Conversation.id,
+            ConversationShare.shared_with == user_id,
+            ConversationShare.permission == "edit",
+        )
+        .correlate(Conversation)
+        .exists()
+    )
+    return or_(
+        conversation_list_reach(user_id, participant_ids, usable, None),
+        and_(Conversation.project_id.is_(None), edit_share),
+    )
+
+
 async def conversation_search_reach(
     db: AsyncSession, *, user_id: UUID, organization_id: UUID
 ) -> ColumnElement[bool]:

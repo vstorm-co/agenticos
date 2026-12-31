@@ -1780,9 +1780,16 @@ class ConversationService:
 
     async def unread_chats(self, ctx: Principal) -> UnreadChats:
         """How many of the caller's own chats hold an answer they have not seen."""
+        listed = select(Conversation.id).where(Conversation.organization_id == ctx.organization_id)
+        listed = await AuthorizationService(self.db).filter_query(
+            ctx, Action.CONVERSATIONS_UNREAD, listed
+        )
         return UnreadChats(
             count=await conversation_repo.count_unread_chats(
-                self.db, organization_id=ctx.organization_id, user_id=ctx.subject_id
+                self.db,
+                organization_id=ctx.organization_id,
+                user_id=ctx.subject_id,
+                reach=Conversation.id.in_(listed),
             )
         )
 
@@ -1791,6 +1798,10 @@ class ConversationService:
     ) -> WaitingChatQuestionList:
         """Read only what waits on this member, with no run-history or approval grant."""
         user_id = ctx.subject_id
+        listed = select(Conversation.id).where(Conversation.organization_id == ctx.organization_id)
+        listed = await AuthorizationService(self.db).filter_query(
+            ctx, Action.CONVERSATIONS_CONTINUE, listed
+        )
         readable = await self.visible_project_ids(user_id, ctx.organization_id, reader=ctx)
         projects = await project_repo.get_many(
             self.db, readable, organization_id=ctx.organization_id
@@ -1798,16 +1809,14 @@ class ConversationService:
         usable = await AuthorizationService(self.db).accessible_ids(
             ctx, Action.PROJECTS_USE, projects
         )
-        participant_ids = await channel_membership.confirmed_participant_threads(
-            self.db, user_id=user_id, organization_id=ctx.organization_id
-        )
         expiry = timedelta(hours=settings.QUESTION_EXPIRY_HOURS)
         rows, total = await conversation_repo.waiting_chat_questions(
             self.db,
             organization_id=ctx.organization_id,
             user_id=user_id,
             usable_project_ids=usable,
-            participant_ids=participant_ids,
+            participant_ids=(),
+            reach=Conversation.id.in_(listed),
             asked_since=datetime.now(UTC) - expiry,
             skip=skip,
             limit=limit,
@@ -1894,6 +1903,10 @@ class ConversationService:
                 if user_id is not None and project_scope != "exclude"
                 else []
             )
+            if user_id is not None:
+                from app.services.authz.conversation_policy import conversation_list_reach
+
+                reach = conversation_list_reach(user_id, participant_ids, project_ids, None)
         items = await conversation_repo.get_conversations_by_user(
             self.db,
             user_id=user_id,

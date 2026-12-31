@@ -16,7 +16,7 @@ user-invocable: true
 # Authz engine migration (row → list → ids)
 
 **Plan (source of truth for phases):**
-`docs/plans/authz/AGENTICOS_AUTHZ_CENTRALIZATION_PLAN.md` §1 [B], §6 **M7** (F0–F5), §6 **M9**, §9 Q5
+`docs/plans/authz/AGENTICOS_AUTHZ_CENTRALIZATION_PLAN.md` §1 [B], §6 **M7** (F0–F5), §6 **M9**, §6 **M11**, §9 Q5
 
 **Carve-out:** `docs/plans/authz/m6/carve_outs.yaml` — Q5 **closed** (M7 **F5**,
 `engine-filter-query`, 2026-12-16)

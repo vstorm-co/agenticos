@@ -8,6 +8,7 @@ from uuid import UUID
 from app.core.exceptions import AuthorizationError
 from app.core.permissions import Perm, RoleGrants, Scope
 from app.db.models.agent import Agent
+from app.db.models.agent_workspace import AgentWorkspace
 from app.db.models.artifact import Artifact
 from app.db.models.context import ContextFile
 from app.db.models.conversation import Conversation
@@ -18,6 +19,8 @@ from app.db.models.mcp_connection import McpConnection
 from app.db.models.organization_secret import OrganizationSecret
 from app.db.models.project import Project
 from app.db.models.skill import Skill
+from app.db.models.table_view import TableView
+from app.db.models.task_board import TaskBoard
 from app.db.models.virtual_table import VirtualTable
 from app.db.models.workflow import Workflow
 
@@ -180,6 +183,33 @@ class Action(StrEnum):
     ROLES_ASSIGN = "roles:assign"
     CONVERSATIONS_VIEW = "conversations:view"
     CONVERSATIONS_EDIT = "conversations:edit"
+    CONVERSATIONS_LIST = "conversations:list"
+    CONVERSATIONS_SEARCH = "conversations:search"
+    CONVERSATIONS_UNREAD = "conversations:unread"
+    CONVERSATIONS_CONTINUE = "conversations:continue"
+    TABLES_MANAGE = "tables:manage"
+    TABLE_VIEWS_MANAGE = "table_views:manage"
+    MEMORY_READ_OWN = "memory:read_own"
+    MEMORY_WRITE_OWN = "memory:write_own"
+    MEMORY_READ_SHARED = "memory:read_shared"
+    MEMORY_WRITE_SHARED = "memory:write_shared"
+    MEMORY_INSPECT = "memory:inspect"
+    MEMORY_ERASE = "memory:erase"
+    CHANNELS_MANAGE = "channels:manage"
+    TELEPHONY_CONSENT = "telephony:consent"
+    TELEPHONY_READ = "telephony:read"
+    MCP_MANAGE_SHARED = "mcp:manage_shared"
+    EVALS_VIEW = "evals:view"
+    EVALS_RUN = "evals:run"
+    EVALS_SAVE_SUITE = "evals:save_suite"
+    INVITATIONS_LIST = "invitations:list"
+    INVITATIONS_REVOKE = "invitations:revoke"
+    BUDGETS_MANAGE = "budgets:manage"
+    ARTIFACT_CHANGE_OWNER = "artifacts:change_owner"
+    WORKSPACES_VIEW = "workspaces:view"
+    WORKSPACES_LIST = "workspaces:list"
+    DEPLOYMENT_ADMIN = "deployment:admin"
+    PROMOTIONS_OVERRIDE = "promotions:override"
 
 
 @dataclass(frozen=True, slots=True)
@@ -371,6 +401,87 @@ class ConversationTarget:
     turn: bool = False
 
 
+@dataclass(frozen=True, slots=True)
+class MemoryTarget:
+    """Facts for a personal or shared memory decision."""
+
+    organization_id: UUID
+    subject_user_id: UUID | None = None
+    library: Literal["personal", "organization", "project", "group"] | None = None
+    project_id: UUID | None = None
+
+
+@dataclass(frozen=True, slots=True)
+class ArtifactOwnerTarget:
+    """Facts for handing a page to someone else."""
+
+    organization_id: UUID
+    owner_user_id: UUID | None
+    artifacts_edit_scope: Scope
+
+
+@dataclass(frozen=True, slots=True)
+class TableManageTarget:
+    """Facts for renaming or reshaping a task board."""
+
+    organization_id: UUID
+    board: TaskBoard | None
+
+
+@dataclass(frozen=True, slots=True)
+class TableViewManageTarget:
+    """Facts for changing or deleting a table view."""
+
+    organization_id: UUID
+    view: TableView | None
+
+
+@dataclass(frozen=True, slots=True)
+class InvitationTarget:
+    """Facts for listing or revoking an invitation."""
+
+    organization_id: UUID
+    invitee_email: str | None = None
+    requester_email: str | None = None
+
+
+@dataclass(frozen=True, slots=True)
+class TelephonyTarget:
+    """Facts for a phone consent or call read."""
+
+    organization_id: UUID
+    owner_user_id: UUID | None = None
+
+
+@dataclass(frozen=True, slots=True)
+class EvalTarget:
+    """Facts for viewing or running evals on an agent and dataset."""
+
+    organization_id: UUID
+    agent_id: UUID | None = None
+    dataset_id: UUID | None = None
+
+
+@dataclass(frozen=True, slots=True)
+class WorkspaceTarget:
+    """Facts for reading one agent workspace."""
+
+    organization_id: UUID
+    workspace_id: UUID
+    row: AgentWorkspace | None = None
+    conversation_id: UUID | None = None
+    project_id: UUID | None = None
+    coding_account_id: UUID | None = None
+    recovery: bool = False
+
+
+@dataclass(frozen=True, slots=True)
+class DeploymentAdminTarget:
+    """Installation admin, independent of organization membership."""
+
+    account_is_app_admin: bool
+
+
 Target = (
     KnowledgeBaseTarget
     | AgentTarget
@@ -394,6 +505,15 @@ Target = (
     | CustomRoleDefinitionTarget
     | CustomRoleAssignTarget
     | ConversationTarget
+    | MemoryTarget
+    | ArtifactOwnerTarget
+    | TableManageTarget
+    | TableViewManageTarget
+    | InvitationTarget
+    | TelephonyTarget
+    | EvalTarget
+    | WorkspaceTarget
+    | DeploymentAdminTarget
 )
 
 

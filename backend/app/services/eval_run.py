@@ -752,7 +752,17 @@ class EvalRunService:
                 nothing, an unpublished agent asked for a version, or a
                 baseline with no earlier version to be.
         """
-        if not PrincipalService.holds(ctx, Perm.RUNS_VIEW):
+        from app.services.authz import EvalTarget
+
+        if (
+            not AuthorizationService()
+            .decide(
+                ctx,
+                Action.EVALS_VIEW,
+                EvalTarget(organization_id=ctx.organization_id),
+            )
+            .allowed
+        ):
             # Checked before the grants: a run is paid for, and somebody who
             # could not read it or cancel it should not be able to start one.
             raise AuthorizationError(
@@ -2319,7 +2329,17 @@ class EvalRunService:
 
     @staticmethod
     def _require_runs_view(ctx: Principal) -> None:
-        if not PrincipalService.holds(ctx, Perm.RUNS_VIEW):
+        from app.services.authz import EvalTarget
+
+        if (
+            not AuthorizationService()
+            .decide(
+                ctx,
+                Action.EVALS_VIEW,
+                EvalTarget(organization_id=ctx.organization_id),
+            )
+            .allowed
+        ):
             raise AuthorizationError(
                 message="Reading eval runs needs runs:view", details={"permission": "runs:view"}
             )

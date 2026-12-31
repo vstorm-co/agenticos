@@ -551,6 +551,7 @@ async def waiting_chat_questions(
     asked_since: datetime,
     skip: int,
     limit: int,
+    reach: ColumnElement[bool] | None = None,
 ) -> tuple[Sequence[tuple[UUID, UUID, str | None, str, datetime]], int]:
     """Page this person's unexpired web questions in chats they can continue."""
     edit_share = select(ConversationShare.id).where(
@@ -594,7 +595,9 @@ async def waiting_chat_questions(
             Conversation.origin.is_distinct_from("workflow"),
             Conversation.is_archived.is_(False),
             or_(Conversation.project_id.is_(None), Conversation.project_id.in_(usable_project_ids)),
-            or_(
+            reach
+            if reach is not None
+            else or_(
                 _reachable_by(user_id, participant_ids, usable_project_ids),
                 and_(Conversation.project_id.is_(None), edit_share.exists()),
             ),
@@ -958,7 +961,13 @@ async def unread_ids(
     return set(result.scalars().all())
 
 
-async def count_unread_chats(db: AsyncSession, *, organization_id: UUID, user_id: UUID) -> int:
+async def count_unread_chats(
+    db: AsyncSession,
+    *,
+    organization_id: UUID,
+    user_id: UUID,
+    reach: ColumnElement[bool] | None = None,
+) -> int:
     """How many of this person's own chats hold an answer they have not seen.
 
     The chats they started in the console and did not archive, by the rule of
@@ -990,7 +999,7 @@ async def count_unread_chats(db: AsyncSession, *, organization_id: UUID, user_id
             .where(
                 Conversation.organization_id == organization_id,
                 Conversation.kind == "chat",
-                _reachable_by(user_id, (), ()),
+                reach if reach is not None else _reachable_by(user_id, (), ()),
                 *_list_filters(hide_api=True, hide_channels=True),
                 new_answer,
             )

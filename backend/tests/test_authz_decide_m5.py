@@ -173,7 +173,33 @@ def test_artifact_confirm_uses_the_session_principal() -> None:
 @pytest.mark.parametrize("action", list(Action))
 async def test_an_action_refuses_an_unrelated_target(action: Action) -> None:
     principal = _principal(role="owner", app_admin=True)
-    target = MembershipTarget(_ORG) if action is Action.ORG_ACT else OrganizationTarget(_ORG)
+    org_wide = {
+        Action.ORG_ACT,
+        Action.CHANNELS_MANAGE,
+        Action.BUDGETS_MANAGE,
+        Action.INVITATIONS_LIST,
+        Action.MCP_MANAGE_SHARED,
+        Action.EVALS_VIEW,
+        Action.MEMORY_READ_SHARED,
+        Action.MEMORY_WRITE_SHARED,
+        Action.MEMORY_READ_OWN,
+        Action.MEMORY_WRITE_OWN,
+        Action.PROMOTIONS_OVERRIDE,
+        Action.WORKSPACES_VIEW,
+        Action.WORKSPACES_LIST,
+        Action.EVALS_SAVE_SUITE,
+        Action.MEMORY_ERASE,
+        Action.MEMORY_INSPECT,
+        Action.TELEPHONY_CONSENT,
+        Action.TELEPHONY_READ,
+        Action.INVITATIONS_REVOKE,
+        Action.ARTIFACT_CHANGE_OWNER,
+        Action.TABLE_VIEWS_MANAGE,
+        Action.DEPLOYMENT_ADMIN,
+        Action.TABLES_MANAGE,
+        Action.EVALS_RUN,
+    }
+    target = MembershipTarget(_ORG) if action in org_wide else OrganizationTarget(_ORG)
     engine = AuthorizationService()
     assert engine.decide(principal, action, target).reason is Reason.NOT_ADMITTED
     assert (await engine.authorize(principal, action, target)).reason is Reason.NOT_ADMITTED

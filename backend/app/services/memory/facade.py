@@ -107,9 +107,9 @@ from app.schemas.memory import (
     SharedMemoryNotePage,
     SharedMemoryNoteRead,
 )
-from app.services.access import AGENT
 from app.services.artifact_scan import ScannedPart, scan_off_loop
 from app.services.authz import Action, AgentTarget, AuthorizationService, PrincipalService
+from app.services.authz.personal_policy import in_person_for
 from app.services.authz.types import Principal
 from app.services.background_jobs import enqueue
 from app.services.dataset import DatasetService
@@ -117,7 +117,6 @@ from app.services.memory import _claims
 from app.services.memory._native import person_still_exists
 from app.services.memory_access import shared_memory_keys
 from app.services.memory_inbox_policy import queue_inbox_change
-from app.services.authz.personal_policy import in_person_for
 from app.worker.jobs import BACKFILL_MEMORY_OBJECTS, BackfillMemoryObjects
 
 logger = logging.getLogger(__name__)
@@ -235,9 +234,25 @@ class MemoryService:
         return MemoryClaimList(items=[_claim_read(row, names) for row in rows], total=total)
 
     async def _library_keys(self, ctx: Principal, library: MemoryLibrary) -> list[str]:
+        from app.services.authz import MemoryTarget
+
         if ctx.subject_is_publisher_fallback or ctx.key_scopes is not None:
             raise AuthorizationError(message="The memory library requires a member session")
         if library == "personal":
+            if (
+                not AuthorizationService()
+                .decide(
+                    ctx,
+                    Action.MEMORY_READ_OWN,
+                    MemoryTarget(
+                        organization_id=ctx.organization_id,
+                        subject_user_id=ctx.user_id,
+                        library="personal",
+                    ),
+                )
+                .allowed
+            ):
+                raise AuthorizationError(message="The memory library requires a member session")
             return [person_owner_key(ctx.subject_id)]
         keys = await shared_memory_keys(self.db, ctx)
         if not keys:
@@ -724,7 +739,17 @@ class MemoryService:
 
     @staticmethod
     def _require_shared_edit(ctx: Principal) -> None:
-        if PrincipalService.scope_for(ctx, Perm.CONTEXT_EDIT) != Scope.ALL:
+        from app.services.authz import MemoryTarget
+
+        if (
+            not AuthorizationService()
+            .decide(
+                ctx,
+                Action.MEMORY_WRITE_SHARED,
+                MemoryTarget(organization_id=ctx.organization_id, library="organization"),
+            )
+            .allowed
+        ):
             raise AuthorizationError(message="Editing shared memory requires context:edit")
 
     async def create_claim(
@@ -1189,7 +1214,17 @@ class MemoryService:
         - and no content, because an audit entry holding what it looked at is a
         second copy of the thing being protected.
         """
-        if not PrincipalService.app_admin_bypass_for(ctx):
+        from app.services.authz import MemoryTarget
+
+        if (
+            not AuthorizationService()
+            .decide(
+                ctx,
+                Action.MEMORY_INSPECT,
+                MemoryTarget(organization_id=organization_id, subject_user_id=user_id),
+            )
+            .allowed
+        ):
             raise AuthorizationError(
                 message="Only a deployment administrator may read another person's memory"
             )
@@ -1245,11 +1280,14 @@ class MemoryService:
     async def create_note(self, ctx: Principal, data: MemoryNoteCreate) -> MemoryNoteRead:
         key = await self._personal_write_key(ctx)
         agent = await agent_repo.get(self.db, data.agent_id, organization_id=ctx.organization_id)
-        if agent is None or not (
-            await AuthorizationService(self.db).authorize(
-                ctx, Action.AGENTS_VIEW, AgentTarget(agent_id=agent.id, row=agent)
-            )
-        ).allowed:
+        if (
+            agent is None
+            or not (
+                await AuthorizationService(self.db).authorize(
+                    ctx, Action.AGENTS_VIEW, AgentTarget(agent_id=agent.id, row=agent)
+                )
+            ).allowed
+        ):
             raise NotFoundError(message="Agent not found")
         await hold_subject(self.db, LockScope.PERSONAL_DATA_PER_USER, ctx.subject_id)
         await self._within_note_allowance(ctx, key, data.content)
@@ -1573,14 +1611,22 @@ class MemoryService:
         person's own private chat and even when it inherited `MEMBERS_MANAGE`
         from an admin: it is an agent, which may be following text nobody vetted.
         """
+        from app.services.authz import MemoryTarget
+
         if ctx.key_internal:
             raise AuthorizationError(
                 message="An agent's run credential may not erase memory",
                 details={"user_id": user_id},
             )
         own = ctx.user_id == user_id
-        if not (own and in_person_for(ctx)) and not PrincipalService.holds(
-            ctx, Perm.MEMBERS_MANAGE
+        if (
+            not AuthorizationService()
+            .decide(
+                ctx,
+                Action.MEMORY_ERASE,
+                MemoryTarget(organization_id=ctx.organization_id, subject_user_id=user_id),
+            )
+            .allowed
         ):
             raise AuthorizationError(
                 message=(

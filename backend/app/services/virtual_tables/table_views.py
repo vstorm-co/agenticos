@@ -33,7 +33,7 @@ from app.core.exceptions import (
     NotFoundError,
 )
 from app.core.field_errors import field_details
-from app.core.permissions import Perm, Scope
+from app.core.permissions import Perm
 from app.db.models.table_view import TableView
 from app.db.models.virtual_table import VirtualTable
 from app.db.updates import writable
@@ -53,7 +53,7 @@ from app.schemas.table_view import (
     ViewVisibility,
 )
 from app.schemas.virtual_table import ColumnDef, RecordFilter, RecordSort
-from app.services.authz import Principal, PrincipalService
+from app.services.authz import Principal
 from app.services.virtual_tables._base import Operations, _authorized
 from app.services.virtual_tables.deadline import ReadDeadline, arm_if_set
 from app.services.virtual_tables.dependencies import Dependent, register_dependency_checker
@@ -153,9 +153,16 @@ register_dependency_checker(table_view_dependents)
 
 def _may_manage(ctx: Principal, view: TableView) -> bool:
     """Whether `ctx` is the one who may change or delete `view`: its owner, or a `tables:edit` `ALL` scope."""
+    from app.services.authz import Action, AuthorizationService, TableViewManageTarget
+
     return (
-        view.owner_user_id == ctx.subject_id
-        or PrincipalService.scope_for(ctx, Perm.TABLES_EDIT) is Scope.ALL
+        AuthorizationService()
+        .decide(
+            ctx,
+            Action.TABLE_VIEWS_MANAGE,
+            TableViewManageTarget(organization_id=view.organization_id, view=view),
+        )
+        .allowed
     )
 
 

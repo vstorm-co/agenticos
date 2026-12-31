@@ -39,6 +39,7 @@ from app.services.authz.custom_role_policy import (
     may_define_custom_role,
     may_manage_custom_roles,
 )
+from app.services.authz.leftover_policy import decide_leftover
 from app.services.authz.list_reach import (
     LISTABLE,
     Empty,
@@ -46,6 +47,7 @@ from app.services.authz.list_reach import (
     perm_for_action,
     shareable_list_reach,
 )
+from app.services.authz.memory_policy import may_write_shared_memory
 from app.services.authz.policies import app_admin_bypass, current_scope
 from app.services.authz.policies import current_scope as _scope
 from app.services.authz.policies import holds_permission as _holds
@@ -64,11 +66,13 @@ from app.services.authz.types import (
     CustomRoleManageTarget,
     DatasetTarget,
     Decision,
+    EvalTarget,
     EventSourceTarget,
     Execution,
     KnowledgeBaseTarget,
     McpConnectionTarget,
     MembershipTarget,
+    MemoryTarget,
     NotificationContentTarget,
     OrganizationTarget,
     ParkedCallTarget,
@@ -77,9 +81,11 @@ from app.services.authz.types import (
     Reason,
     SecretTarget,
     SkillTarget,
+    TableManageTarget,
     TableTarget,
     Target,
     WorkflowTarget,
+    WorkspaceTarget,
 )
 
 _SHAREABLE_TYPES: dict[str, ResourceType] = {
@@ -444,6 +450,23 @@ class AuthorizationService:
             from app.services.authz.conversation_policy import accessible_conversation_ids
 
             return await accessible_conversation_ids(self.db, principal, resources)
+        if action is Action.WORKSPACES_VIEW:
+            from app.services.authz.types import WorkspaceTarget
+
+            reached: set[UUID] = set()
+            for resource in resources:
+                decision = await self.authorize(
+                    principal,
+                    Action.WORKSPACES_VIEW,
+                    WorkspaceTarget(
+                        organization_id=principal.organization_id,
+                        workspace_id=resource.id,
+                        row=resource,
+                    ),
+                )
+                if decision.allowed:
+                    reached.add(resource.id)
+            return reached
         mapped = perm_for_action(action)
         if mapped is None:
             raise ValueError(f"Action {action!s} has no shareable batch mapping")
@@ -574,6 +597,14 @@ class AuthorizationService:
             case (
                 Action.CONVERSATIONS_VIEW
                 | Action.CONVERSATIONS_EDIT
+                | Action.CONVERSATIONS_LIST
+                | Action.CONVERSATIONS_SEARCH
+                | Action.CONVERSATIONS_UNREAD
+                | Action.CONVERSATIONS_CONTINUE
+                | Action.WORKSPACES_VIEW
+                | Action.WORKSPACES_LIST
+                | Action.TABLES_MANAGE
+                | Action.EVALS_RUN
                 | Action.COLLECTIONS_VIEW
                 | Action.COLLECTIONS_EDIT
                 | Action.AGENTS_VIEW
@@ -609,6 +640,9 @@ class AuthorizationService:
             ):
                 return Decision(Reason.NOT_ADMITTED)
             case _:
+                leftover = decide_leftover(principal, action, target)
+                if leftover is not None:
+                    return leftover
                 assert_never(action)
 
     async def authorize(self, principal: Principal, action: Action, target: Target) -> Decision:
@@ -623,6 +657,69 @@ class AuthorizationService:
                     return Decision(Reason.NOT_ADMITTED)
                 assert self.db is not None
                 return await may_write_conversation(self.db, principal, target)
+            case Action.WORKSPACES_VIEW:
+                if not isinstance(target, WorkspaceTarget):
+                    return Decision(Reason.NOT_ADMITTED)
+                assert self.db is not None
+                from app.services.authz.workspace_policy import may_read_workspace
+
+                return await may_read_workspace(self.db, principal, target)
+            case Action.TABLES_MANAGE:
+                if not isinstance(target, TableManageTarget):
+                    return Decision(Reason.NOT_ADMITTED)
+                if target.organization_id != principal.organization_id or target.board is None:
+                    return Decision(Reason.NOT_ADMITTED)
+                assert self.db is not None
+                from app.services.task_access import board_manages
+
+                if await board_manages(self.db, principal, target.board):
+                    return Decision(Reason.ALLOWED)
+                return Decision(Reason.NOT_ADMITTED)
+            case Action.MEMORY_WRITE_SHARED:
+                if not isinstance(target, MemoryTarget):
+                    return Decision(Reason.NOT_ADMITTED)
+                assert self.db is not None
+                return await may_write_shared_memory(self.db, principal, target)
+            case Action.EVALS_RUN:
+                if not isinstance(target, EvalTarget):
+                    return Decision(Reason.NOT_ADMITTED)
+                if target.organization_id != principal.organization_id:
+                    return Decision(Reason.NOT_ADMITTED)
+                viewed = self.decide(
+                    principal,
+                    Action.EVALS_VIEW,
+                    EvalTarget(organization_id=target.organization_id),
+                )
+                if not viewed.allowed:
+                    return viewed
+                assert self.db is not None
+                if target.agent_id is not None:
+                    from app.repositories import agent_repo
+
+                    agent = await agent_repo.get(
+                        self.db, target.agent_id, organization_id=target.organization_id
+                    )
+                    ran = await self.authorize(
+                        principal,
+                        Action.AGENTS_RUN,
+                        AgentTarget(agent_id=target.agent_id, row=agent),
+                    )
+                    if not ran.allowed:
+                        return ran
+                if target.dataset_id is not None:
+                    from app.repositories import dataset_repo
+
+                    dataset = await dataset_repo.get(
+                        self.db, target.dataset_id, organization_id=target.organization_id
+                    )
+                    ran = await self.authorize(
+                        principal,
+                        Action.DATASETS_RUN,
+                        DatasetTarget(dataset_id=target.dataset_id, row=dataset),
+                    )
+                    if not ran.allowed:
+                        return ran
+                return Decision(Reason.ALLOWED)
             case Action.COLLECTIONS_VIEW | Action.COLLECTIONS_EDIT:
                 if not isinstance(target, KnowledgeBaseTarget):
                     return Decision(Reason.NOT_ADMITTED)

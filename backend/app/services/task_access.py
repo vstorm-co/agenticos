@@ -89,9 +89,7 @@ async def scope_allows(
     return False
 
 
-async def may_edit_board_table(
-    db: AsyncSession, ctx: Principal, kind: str, scope_id: UUID
-) -> bool:
+async def may_edit_board_table(db: AsyncSession, ctx: Principal, kind: str, scope_id: UUID) -> bool:
     """Check the table side of an edit after establishing scope membership.
 
     Project detail and tracker review already know the caller may use the
@@ -170,7 +168,17 @@ async def board_manages(db: AsyncSession, ctx: Principal, board: TaskBoard) -> b
 async def manages_table(db: AsyncSession, ctx: Principal, table_id: UUID) -> bool | None:
     """`board_manages` for the board behind `table_id`, or None when it is not a task board."""
     board = await task_repo.for_table(db, table_id, ctx.organization_id)
-    return None if board is None else await board_manages(db, ctx, board)
+    if board is None:
+        return None
+    from app.services.authz.types import TableManageTarget
+
+    return (
+        await AuthorizationService(db).authorize(
+            ctx,
+            Action.TABLES_MANAGE,
+            TableManageTarget(organization_id=ctx.organization_id, board=board),
+        )
+    ).allowed
 
 
 async def table_access(db: AsyncSession, ctx: Principal, table_id: UUID, perm: Perm) -> bool | None:

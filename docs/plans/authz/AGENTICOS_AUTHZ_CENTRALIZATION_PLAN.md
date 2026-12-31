@@ -1,12 +1,13 @@
 # AgenticOS – Centralizing Access Control: Analysis and Migration Plan
 
-Status: in progress · Date: 2026-12-03 · Updated: 2026-12-29 (Q7-A / Q2-as-today
+Status: in progress · Date: 2026-12-03 · Updated: 2026-12-31 (Q7-A / Q2-as-today
 closed; **M7 F0–F5** landed; Q5 closed **engine-filter-query**; **M8** deleted the
 three legacy helpers; **[M9](#m9-retire-list-reach-kwargs)** landed 2026-12-21;
 **[M10](#m10-resolve-the-principal-once)** in progress (principal resolved once;
 `AuthContext` and `context_facts` retired; exit verification still open);
 leftover conversation, custom-role, and admission rules now decide on the
-engine with the same allow/deny; remaining data paths are in
+engine with the same allow/deny; **[M11](#m11-unify-sharing-decisions)** plans
+named share Actions on the same engine; remaining data paths are in
 [REMAINING_DATA_PATHS.md](REMAINING_DATA_PATHS.md); former
 `OPEN.md` / `FILTER_QUERY_PLAN.md` folded into this plan) · Target repo:
 `agenticos` (backend: `backend/app`)
@@ -1442,6 +1443,142 @@ pass. Do not treat the local unit run as milestone exit.
 **Boundary:** M10 finishes the dual identity representation. Full tenant-door
 peel and the Q5 full-coverage inventory stay out of this milestone.
 
+### M11: Unify sharing decisions
+
+**Status:** planned. No production move yet.
+**Goal:** every share, unshare, visibility change, and room-membership change
+asks `authorize` and enforces the `Decision`. Writes stay in the service that
+owns the row. Today’s allow and deny stay.
+
+Sharing is a grant question. It asks whether this principal may change who
+reaches this row, for this recipient, at this level. It is not the same
+question as opening or editing the row.
+
+**Today vs M11**
+
+| | Today | M11 |
+|---|---|---|
+| Standard resources | `SharingService` asks `authorize` on the type’s **edit** Action, then writes `resource_grants` | Named `*:share` / `*:share_group` / `*:set_visibility` / `*:unshare` Actions. Policy keeps today’s edit rule |
+| Chat | `ConversationShareService` decides owner-only in the service. No engine Action | `conversations:share`, `conversations:share_link`, `conversations:share_list`, `conversations:share_change`, `conversations:share_revoke` |
+| Room | `RoomService` decides membership in the service | `rooms:add_members`, `rooms:remove_member`, `rooms:join`, `rooms:leave` |
+| Engine call | `authorize(principal, action, target)` | Same three arguments. Compound share facts live on the target |
+| Perms | Share reuses edit, or no Perm (chat owner) | No new Perms. Share Actions reuse today’s rule |
+
+**Contract**
+
+- `authorize` keeps `(principal, action, target) -> Decision`. Do not add a
+  fourth argument.
+- A target names what the decision is about. Operation flags such as
+  `generate_link` are a different Action, not a field on one overloaded
+  `ShareTarget`.
+- Recipient and level stay on the target. “May Pat share C?” is incomplete
+  without Sam and `edit`.
+- One Action family per act. Chat `edit` and agent `edit` stay different
+  levels. The policy refuses a level that type does not allow.
+- Who may share stays per type:
+  - collection, agent, skill, project, and the other standard types: whoever
+    can edit that row, as today;
+  - chat: the owner only;
+  - room: a room owner adds or removes; anyone admitted may join an open room.
+- An edit share on a chat still cannot share that chat onward.
+- A project chat still cannot be shared as a chat. Share the project.
+- MFA, rate limit, org-membership of the recipient, audit, notification, and
+  the grant or share write stay in the service, after `authorize` allows.
+- Pass the request `Principal`. Do not decide from `current_user.id` alone.
+- Keep today’s 403 / 404 wording at the call site. The engine returns
+  `Decision`. The service maps it.
+
+**Targets**
+
+Keep each target small.
+
+| Action | Target facts |
+|---|---|
+| `*:share` | row, `shared_with`, `permission` |
+| `*:share_group` | row, `group_id`, `permission` |
+| `conversations:share_link` | chat row, `permission` |
+| `*:set_visibility` | row, `visibility` |
+| `*:unshare` / `*:unshare_group` | row, recipient |
+| `conversations:share_list` / `conversations:share_change` | chat row; change also carries share id and new `permission` |
+| `conversations:share_revoke` | share row. Policy: owner or recipient |
+| `rooms:add_members` | room row, `user_ids` |
+| `rooms:remove_member` / `rooms:join` / `rooms:leave` | room row, and the person when the act names one |
+
+`ConversationTarget.reader_id` stays the person whose open or write is asked.
+Do not put Sam there for a share.
+
+**Examples that must keep today’s answers**
+
+| Question | Today |
+|---|---|
+| Pat owns chat C. May Pat share C with Sam at edit? | Yes, if Sam is in the org and the other grant checks pass |
+| Sam holds an edit share on C. May Sam share C with Kim? | No |
+| Pat may edit KB K. May Pat share K with Sam at edit? | Yes |
+| Sam holds a view grant on K. May Sam share K? | No |
+| Pat owns a project chat. May Pat share that chat? | No. Share the project |
+| May Sam write in C after an edit share? | Yes. That is `conversations:edit`, which reads the share |
+
+**Out of scope**
+
+- Merging `conversation_shares` into `resource_grants`.
+- Making a chat, room, run, workspace, or memory claim a standard
+  `OwnedResource`.
+- Independent grants on child rows (KB documents, chat files, table views).
+  Those still follow the parent.
+- Personal rows (own memory, coding account, API key, dashboard layout).
+- Memory “share”, which copies a claim into a wider scope.
+- New Perms, and any change to who may share or what a share lets the
+  recipient do.
+- Peeling `get_active_organization`.
+
+**Order of work**
+
+Each slice lands the named Action, the policy, the call-site `authorize`, and
+tests that pin today’s answers. Do not add the Actions without moving the
+call sites.
+
+1. **Chat person share.** `conversations:share` on
+   `ConversationShareService.share_conversation` for a person recipient.
+   Keep owner-only, project-chat refusal, and quoted-room membership.
+2. **Chat link, list, change, revoke.** Separate Actions. Revoke stays
+   owner or recipient.
+3. **Standard resource share.** Replace `SharingService._require_edit` with
+   `authorize` on `*:share` / `*:share_group` / `*:set_visibility` /
+   `*:unshare`. Policy remains today’s edit rule. Keep artifact and secret
+   guards, including deferred page-share requests and `edit_data` confirm.
+4. **Rooms.** Membership Actions on `RoomService`. Do not reuse chat share
+   targets.
+5. **Mentions and other callers** that already call `share_conversation` or
+   `SharingService.share` inherit the engine check. Do not add a second rule
+   at those call sites.
+
+**Before starting**
+
+- Keep M11 behavior-preserving. If a move would change allow or deny, stop
+  and ask.
+- Read `permissions-rbac` and `authz-engine-migration`.
+- Pin characterization cases for the examples above before the first call
+  site moves.
+
+**Exit checklist**
+
+- [ ] Chat person share, link, list, change, and revoke ask `authorize` and
+  enforce `Decision`. Owner-only and revoke rules match today.
+- [ ] Standard resource share, group share, visibility, and unshare ask
+  named share Actions. Who may share still matches today’s edit rule.
+- [ ] Room add, remove, join, and leave ask named room Actions. Membership
+  rules match today.
+- [ ] No new Perms. No `conversation_shares` / `resource_grants` merge.
+- [ ] Call sites pass `Principal`. Conversation share no longer decides from
+  `user_id` alone.
+- [ ] Tests cover the examples in this milestone, including “edit share
+  cannot share onward” and “project chat is refused”.
+- [ ] `docs/permissions.md` and the `permissions-rbac` skill describe share
+  as an engine Action.
+
+**Boundary:** M11 unifies the share **decision**. It does not unify share
+storage, conversation open/list reaches, or the organization door.
+
 ### The M0 matrices and mutation sweep across milestones
 
 The matrices remain the public behaviour contract. They call real routes,
@@ -1465,7 +1602,8 @@ services, sockets or workers — not the engine's private helpers.
   M8 (row/list/batch parity with the three legacy definitions absent),
   M9 (list paths without `see_all` / reach-`shared_ids`; product `Select` +
   `filter_query` only), M10 (one principal per identity boundary, metadata
-  preserved, `context_facts` gone).
+  preserved, `context_facts` gone), M11 (share / unshare / visibility / room
+  membership ask named Actions; today’s allow and deny stay).
 - Facts need their own unit tests per origin method; matrices keep covering the
   user-visible path.
 
@@ -1523,6 +1661,8 @@ three legacy helpers (2026-12-17); merge still needs the full verification pass
 above. **M9** (2026-12-21) retired authz list-reach kwargs; repositories no longer
 take `see_all` / reach-`shared_ids`. **M10** will replace the dual identity
 representation with one facts-only `Principal` resolved at the entry point.
+**M11** will put share, unshare, visibility, and room membership on named
+engine Actions, without changing today’s allow or deny.
 
 ## 9. Open questions
 

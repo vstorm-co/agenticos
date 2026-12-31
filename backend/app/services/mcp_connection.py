@@ -136,7 +136,13 @@ from app.schemas.resource_grant import AudienceChoice
 from app.schemas.resource_usage import AgentUsage
 from app.services import mcp_policy, portal_catalog, portals
 from app.services.access import MCP_CONNECTION
-from app.services.authz import Action, AuthorizationService, McpConnectionTarget, PrincipalService
+from app.services.authz import (
+    Action,
+    AuthorizationService,
+    McpConnectionTarget,
+    OrganizationTarget,
+    PrincipalService,
+)
 from app.services.authz.types import Principal
 from app.services.impersonation import refuse_binding_while_impersonating
 from app.services.integrations import IntegrationSetup, slack_oauth
@@ -1061,7 +1067,16 @@ def account_source_organization(account: McpConnection) -> UUID | None:
 
 def can_manage_shared_mcp(ctx: Principal) -> bool:
     """Templates and portal grants affect the organization, beyond a single owned row."""
-    return PrincipalService.scope_for(ctx, Perm.MCP_MANAGE) >= Scope.SHARED
+
+    return (
+        AuthorizationService()
+        .decide(
+            ctx,
+            Action.MCP_MANAGE_SHARED,
+            OrganizationTarget(organization_id=ctx.organization_id),
+        )
+        .allowed
+    )
 
 
 def _require_shared_mcp(ctx: Principal) -> None:
@@ -1452,13 +1467,9 @@ class McpConnectionService:
         self, ctx: Principal, rows: Sequence[McpConnection]
     ) -> set[UUID]:
         """Organization servers or accounts the caller can manage, including grants."""
-        return await AuthorizationService(self.db).accessible_ids(
-            ctx, Action.MCP_MANAGE, rows
-        )
+        return await AuthorizationService(self.db).accessible_ids(ctx, Action.MCP_MANAGE, rows)
 
-    async def _check_reauthorization(
-        self, ctx: Principal, existing: McpConnection | None
-    ) -> None:
+    async def _check_reauthorization(self, ctx: Principal, existing: McpConnection | None) -> None:
         if existing is not None and not await self._may_manage_connection(ctx, existing):
             raise NotFoundError(message="MCP connection not found")
 

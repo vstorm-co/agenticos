@@ -20,6 +20,7 @@ from app.db.models.context import ContextFile
 from app.db.models.dataset import Dataset
 from app.db.models.event_source import EventSource
 from app.db.models.knowledge_base import KBScope, KnowledgeBase
+from app.db.models.mcp_connection import McpConnection
 from app.db.models.organization_secret import OrganizationSecret
 from app.db.models.project import Project
 from app.db.models.resource_grant import GrantLevel
@@ -322,12 +323,130 @@ async def event_sources_view_list_predicate(db: AsyncSession, principal: Princip
 
 
 async def tables_view_list_predicate(db: AsyncSession, principal: Principal) -> ListReach:
-    return await shareable_list_predicate(
+    """Shareable table reach, folded with today's task-board audience."""
+    from app.services.task_access import table_audience
+
+    shareable = await shareable_list_predicate(
         db,
         principal,
         model=VirtualTable,
         resource_type_key=TABLE.key,
         perm=Perm.TABLES_VIEW,
+    )
+    managed, excluded = await table_audience(db, principal)
+    if shareable is Empty:
+        reach: ListReach = VirtualTable.id.in_(managed) if managed else Empty
+    elif shareable is SeeAll:
+        reach = VirtualTable.organization_id == principal.organization_id
+    else:
+        reach = shareable
+    if managed and shareable is not Empty:
+        reach = or_(reach, VirtualTable.id.in_(managed))
+    if excluded:
+        if reach is Empty:
+            return Empty
+        reach = and_(reach, VirtualTable.id.not_in(excluded))
+    return reach
+
+
+async def mcp_manage_list_predicate(db: AsyncSession, principal: Principal) -> ListReach:
+    return await shareable_list_predicate(
+        db,
+        principal,
+        model=McpConnection,
+        resource_type_key=MCP_CONNECTION.key,
+        perm=Perm.MCP_MANAGE,
+    )
+
+
+async def conversations_list_list_predicate(db: AsyncSession, principal: Principal) -> ListReach:
+    from app.services.authz.conversation_policy import (
+        conversations_list_list_predicate as conversation_reach,
+    )
+
+    return await conversation_reach(db, principal)
+
+
+async def conversations_search_list_predicate(db: AsyncSession, principal: Principal) -> ListReach:
+    from app.services.authz.conversation_policy import (
+        conversations_search_list_predicate as conversation_reach,
+    )
+
+    return await conversation_reach(db, principal)
+
+
+async def conversations_unread_list_predicate(db: AsyncSession, principal: Principal) -> ListReach:
+    from app.services.authz.conversation_policy import (
+        conversations_unread_list_predicate as conversation_reach,
+    )
+
+    return await conversation_reach(db, principal)
+
+
+async def conversations_continue_list_predicate(
+    db: AsyncSession, principal: Principal
+) -> ListReach:
+    from app.services.authz.conversation_policy import (
+        conversations_continue_list_predicate as conversation_reach,
+    )
+
+    return await conversation_reach(db, principal)
+
+
+async def workspaces_view_list_predicate(db: AsyncSession, principal: Principal) -> ListReach:
+    """Today's workspace listing reach: operator widen, else the caller's own."""
+    from sqlalchemy import and_, false, or_, select
+
+    from app.db.models.agent_workspace import AgentWorkspace
+    from app.db.models.coding_account import CodingAccount
+    from app.db.models.conversation import Conversation, Message
+    from app.services.authz.principals import PrincipalService
+
+    del db
+    user_id = principal.user_id
+    organization_id = principal.organization_id
+    operator = PrincipalService.holds(principal, Perm.CONNECTIONS_MANAGE)
+    personal_owner = select(CodingAccount.id).where(
+        CodingAccount.organization_id == organization_id,
+        CodingAccount.user_id == user_id,
+    )
+    coding = or_(
+        AgentWorkspace.coding_account_id.is_(None),
+        AgentWorkspace.coding_account_id.in_(personal_owner) if user_id is not None else false(),
+    )
+    tenant = and_(
+        AgentWorkspace.organization_id == organization_id,
+        AgentWorkspace.project_id.is_(None),
+        coding,
+    )
+    if operator:
+        mine = (
+            select(Conversation.id).where(Conversation.user_id == user_id)
+            if user_id is not None
+            else None
+        )
+        return and_(
+            tenant,
+            or_(
+                AgentWorkspace.scope != "conversation",
+                AgentWorkspace.conversation_id.in_(mine) if mine is not None else false(),
+            ),
+        )
+    if user_id is None:
+        return Empty
+    mine = select(Conversation.id).where(Conversation.user_id == user_id)
+    my_agents = (
+        select(Message.agent_id)
+        .join(Conversation, Conversation.id == Message.conversation_id)
+        .where(Conversation.user_id == user_id, Message.agent_id.is_not(None))
+    )
+    return and_(
+        tenant,
+        or_(
+            AgentWorkspace.owner_ref == str(user_id),
+            AgentWorkspace.conversation_id.in_(mine),
+            and_(AgentWorkspace.scope == "agent", AgentWorkspace.agent_id.in_(my_agents)),
+        ),
     )
 
 
@@ -438,4 +557,10 @@ LISTABLE: dict[Action, ListReachPredicate] = {
     Action.EVENT_SOURCES_VIEW: event_sources_view_list_predicate,
     Action.TABLES_VIEW: tables_view_list_predicate,
     Action.CONVERSATIONS_VIEW: conversations_view_list_predicate,
+    Action.CONVERSATIONS_LIST: conversations_list_list_predicate,
+    Action.CONVERSATIONS_SEARCH: conversations_search_list_predicate,
+    Action.CONVERSATIONS_UNREAD: conversations_unread_list_predicate,
+    Action.CONVERSATIONS_CONTINUE: conversations_continue_list_predicate,
+    Action.MCP_MANAGE: mcp_manage_list_predicate,
+    Action.WORKSPACES_LIST: workspaces_view_list_predicate,
 }

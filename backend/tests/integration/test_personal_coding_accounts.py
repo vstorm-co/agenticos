@@ -1031,23 +1031,18 @@ async def test_named_personal_sessions_keep_files_and_source_revision_without_sh
         service = SandboxWorkspaceService(db)
         assert await service._may_read(auth, rows[0])
         assert not await service._may_read(context(other, org), rows[0])
-        assert not await workspace_repo.list_for_reader(
-            db,
-            workspace_repo.listing_select(
-                organization_id=org.id, user_id=other.id, operator=True
-            ),
+        from app.services.authz import Action, AuthorizationService
+
+        other_query = workspace_repo.listing_select(organization_id=org.id)
+        other_query = await AuthorizationService(db).filter_query(
+            context(other, org), Action.WORKSPACES_LIST, other_query
         )
-        assert (
-            len(
-                await workspace_repo.list_for_reader(
-                    db,
-                    workspace_repo.listing_select(
-                        organization_id=org.id, user_id=owner.id, operator=True
-                    ),
-                )
-            )
-            == 2
+        assert not await workspace_repo.list_for_reader(db, other_query)
+        owner_query = workspace_repo.listing_select(organization_id=org.id)
+        owner_query = await AuthorizationService(db).filter_query(
+            auth, Action.WORKSPACES_LIST, owner_query
         )
+        assert len(await workspace_repo.list_for_reader(db, owner_query)) == 2
     assert (source / "app.py").read_text() == "new root source"
 
 

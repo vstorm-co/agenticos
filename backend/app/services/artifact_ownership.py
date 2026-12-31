@@ -25,7 +25,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.audit import record_audit
 from app.core.exceptions import AuthorizationError, BadRequestError
 from app.core.field_errors import refused_field
-from app.core.permissions import Perm, Scope
+from app.core.permissions import Perm
 from app.db.models.artifact import Artifact
 from app.db.models.artifact_share_request import VoidReason
 from app.db.models.resource_grant import GrantLevel, Visibility
@@ -35,7 +35,6 @@ from app.services.artifact_consent import (
     EDIT_DATA_GROUP_WORDING,
     EDIT_DATA_PERSON_WORDING,
     EDIT_DATA_TEXTS,
-    as_themselves,
     may_grant_edit_data,
 )
 from app.services.artifact_public_data import PublicDataVoid, void_public_data
@@ -51,11 +50,20 @@ def may_change_owner(ctx: Principal, artifact: Artifact) -> bool:
 
     A role-scope check, not `resolve_access`: a grant to edit the page does not pass.
     """
-    if not as_themselves(ctx):
-        return False
+    from app.services.authz import Action, ArtifactOwnerTarget, AuthorizationService
+
     return (
-        ctx.user_id == artifact.owner_user_id
-        or PrincipalService.scope_for(ctx, Perm.ARTIFACTS_EDIT) is Scope.ALL
+        AuthorizationService()
+        .decide(
+            ctx,
+            Action.ARTIFACT_CHANGE_OWNER,
+            ArtifactOwnerTarget(
+                organization_id=artifact.organization_id,
+                owner_user_id=artifact.owner_user_id,
+                artifacts_edit_scope=PrincipalService.scope_for(ctx, Perm.ARTIFACTS_EDIT),
+            ),
+        )
+        .allowed
     )
 
 

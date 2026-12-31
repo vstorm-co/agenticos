@@ -353,7 +353,6 @@ class TestPageSearch:
         listed = AsyncMock(return_value=([notes, plain, untitled], 3))
         ctx = Principal(user_id=uuid.uuid4(), organization_id=uuid.uuid4(), active_member_role="member", account_is_app_admin=False, execution=Execution.REQUEST, credential=Credential.SESSION, impersonator_id=None, key_scopes=None, deployment_admin_granted=False)
         with (
-            patch(f"{self.MODULE}.table_audience", AsyncMock(return_value=([], []))),
             patch.object(VirtualTableService, "_visible_listing", AsyncMock(return_value=MagicMock())),
             patch(f"{self.MODULE}.virtual_table_repo.page_listing", listed),
             patch(

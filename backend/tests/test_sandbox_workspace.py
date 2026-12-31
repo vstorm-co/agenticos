@@ -1133,31 +1133,39 @@ class TestWorkspacesAreScopedToTheirReader:
     ):
         from app.repositories import agent as agent_repo
 
-        selected = MagicMock(return_value=object())
+        selected = MagicMock(return_value=MagicMock())
         listed = AsyncMock(return_value=[])
+        filtered = AsyncMock(side_effect=lambda _ctx, _action, query: query)
         monkeypatch.setattr(workspace_repo, "listing_select", selected)
         monkeypatch.setattr(workspace_repo, "list_for_reader", listed)
+        monkeypatch.setattr(
+            "app.services.sandbox_workspace.AuthorizationService.filter_query", filtered
+        )
         monkeypatch.setattr(agent_repo, "get_many", AsyncMock(return_value={}))
-        await SandboxWorkspaceService(mock_db_session).visible_to(_ctx())
-        assert selected.call_args.kwargs["operator"] is True
+        ctx = _ctx()
+        await SandboxWorkspaceService(mock_db_session).visible_to(ctx)
+        assert selected.call_args.kwargs == {"organization_id": ctx.organization_id}
+        assert filtered.await_args.args[1].value == "workspaces:list"
 
     async def test_a_member_sees_only_what_they_are_part_of(self, monkeypatch, mock_db_session):
         """Their own user-scoped files, their own conversations, and the shared
         workspace of an agent they have talked to - not the organization's."""
         from app.repositories import agent as agent_repo
 
-        selected = MagicMock(return_value=object())
+        selected = MagicMock(return_value=MagicMock())
         listed = AsyncMock(return_value=[])
+        filtered = AsyncMock(side_effect=lambda _ctx, _action, query: query)
         monkeypatch.setattr(workspace_repo, "listing_select", selected)
         monkeypatch.setattr(workspace_repo, "list_for_reader", listed)
+        monkeypatch.setattr(
+            "app.services.sandbox_workspace.AuthorizationService.filter_query", filtered
+        )
         monkeypatch.setattr(agent_repo, "get_many", AsyncMock(return_value={}))
         ctx = _member_ctx()
         await SandboxWorkspaceService(mock_db_session).visible_to(ctx)
-        assert selected.call_args.kwargs == {
-            "organization_id": ctx.organization_id,
-            "user_id": ctx.user_id,
-            "operator": False,
-        }
+        assert selected.call_args.kwargs == {"organization_id": ctx.organization_id}
+        assert filtered.await_args.args[0] is ctx
+        assert filtered.await_args.args[1].value == "workspaces:list"
 
     async def test_a_member_reading_a_workspace_they_cannot_see_is_told_it_is_missing(
         self, monkeypatch, mock_db_session

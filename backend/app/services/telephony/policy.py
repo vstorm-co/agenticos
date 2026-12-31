@@ -8,7 +8,7 @@ from zoneinfo import ZoneInfo
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.audit import current_impersonator, record_audit
+from app.core.audit import record_audit
 from app.core.exceptions import AuthorizationError, BadRequestError, NotFoundError, RateLimitError
 from app.core.permissions import Perm
 from app.db.locks import LockScope, hold_subject
@@ -52,13 +52,16 @@ def endpoint_fingerprint(endpoint: PhoneEndpoint, bot: ChannelBot) -> str:
 
 
 def _human(ctx: Principal) -> None:
+    from app.services.authz import Action, AuthorizationService, TelephonyTarget
+
     if (
-        ctx.user_id is None
-        or ctx.api_key_id is not None
-        or ctx.routine_id is not None
-        or ctx.fired_as_creator is not None
-        or ctx.subject_is_publisher_fallback
-        or current_impersonator() is not None
+        not AuthorizationService()
+        .decide(
+            ctx,
+            Action.TELEPHONY_CONSENT,
+            TelephonyTarget(organization_id=ctx.organization_id, owner_user_id=ctx.user_id),
+        )
+        .allowed
     ):
         raise AuthorizationError(message="Change phone consent from your own console session")
 

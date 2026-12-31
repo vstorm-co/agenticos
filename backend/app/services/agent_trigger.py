@@ -86,7 +86,6 @@ from app.repositories import (
     agent_run_repo,
     agent_trigger_repo,
     channel_session_repo,
-    conversation_member_repo,
     conversation_repo,
     mcp_connection_repo,
     member_repo,
@@ -143,6 +142,7 @@ from app.services.authz import (
     Action,
     AgentTarget,
     AuthorizationService,
+    ConversationTarget,
     Principal,
     PrincipalService,
 )
@@ -4261,16 +4261,22 @@ class AgentTriggerService:
         routine up for them may choose only the room it was asked in: picking another
         would let words it read somewhere decide who reads its answers.
         """
-        if ctx.user_id is None or room.is_archived:
+        if ctx.user_id is None:
             return False
         if ctx.source_conversation_id not in (None, room.id):
             return False
-        return (
-            await conversation_member_repo.current(
-                self.db, conversation_id=room.id, user_id=ctx.user_id
-            )
-            is not None
+        decision = await AuthorizationService(self.db).authorize(
+            ctx,
+            Action.CONVERSATIONS_EDIT,
+            ConversationTarget(
+                conversation_id=room.id,
+                row=room,
+                reader_id=ctx.user_id,
+                ctx=ctx,
+                turn=True,
+            ),
         )
+        return decision.allowed
 
     async def _room_of(self, trigger: AgentTrigger) -> Conversation | None:
         """The room a routine answers in, if that is where it answers."""

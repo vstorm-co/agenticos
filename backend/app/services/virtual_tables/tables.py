@@ -10,7 +10,6 @@ from zoneinfo import ZoneInfo
 
 from pydantic import TypeAdapter
 from pydantic import ValidationError as PydanticValidationError
-from sqlalchemy import or_, select
 
 from app.core.audit import record_audit
 from app.core.config import settings
@@ -59,7 +58,6 @@ from app.services.access import TABLE
 from app.services.authz import AuthorizationService, Principal, PrincipalService
 from app.services.authz.types import Action
 from app.services.sharing import SharingService
-from app.services.task_access import table_audience
 from app.services.virtual_tables._base import Operations
 from app.services.virtual_tables.conversions import as_text, classify, option_labels
 from app.services.virtual_tables.deadline import ReadDeadline
@@ -236,12 +234,8 @@ class TableOperations(Operations):
         """
         if ctx.is_anonymous:
             return TableList(items=[], total=0)
-        principal = ctx
-        managed, excluded = await table_audience(self.db, ctx)
         q = await self._visible_listing(
             ctx,
-            managed=managed,
-            excluded=excluded,
             include_archived=include_archived,
             search=search,
             sort=sort,
@@ -279,11 +273,8 @@ class TableOperations(Operations):
         """
         if ctx.is_anonymous:
             return PageSearch(items=[], has_more=False)
-        managed, excluded = await table_audience(self.db, ctx)
         q = await self._visible_listing(
             ctx,
-            managed=managed,
-            excluded=excluded,
             include_archived=False,
             search=None,
             sort="last_change",
@@ -319,8 +310,6 @@ class TableOperations(Operations):
         self,
         ctx: Principal,
         *,
-        managed: list[UUID],
-        excluded: list[UUID],
         include_archived: bool,
         search: str | None,
         sort: TableSort,
@@ -328,22 +317,12 @@ class TableOperations(Operations):
         principal = ctx
         q = virtual_table_repo.listing_select(
             organization_id=ctx.organization_id,
-            excluded_ids=excluded,
             include_archived=include_archived,
             search=search,
             sort=sort,
             user_id=ctx.user_id,
         )
-        authz = AuthorizationService(self.db)
-        if managed:
-            # Managed audience is a product widening on top of table view reach.
-            viewable = await authz.filter_query(
-                principal,
-                Action.TABLES_VIEW,
-                select(VirtualTable.id).where(VirtualTable.organization_id == ctx.organization_id),
-            )
-            return q.where(or_(VirtualTable.id.in_(viewable), VirtualTable.id.in_(managed)))
-        return await authz.filter_query(principal, Action.TABLES_VIEW, q)
+        return await AuthorizationService(self.db).filter_query(principal, Action.TABLES_VIEW, q)
 
     async def _list_items(self, ctx: Principal, items: list[VirtualTable]) -> list[TableListItem]:
         """A page of tables as the catalog lists them, each fact read for the whole page."""

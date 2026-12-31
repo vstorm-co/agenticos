@@ -605,7 +605,17 @@ class EvalSuiteService:
 
     @staticmethod
     def _require_runs_view(ctx: Principal) -> None:
-        if not PrincipalService.holds(ctx, Perm.RUNS_VIEW):
+        from app.services.authz import EvalTarget
+
+        if (
+            not AuthorizationService()
+            .decide(
+                ctx,
+                Action.EVALS_VIEW,
+                EvalTarget(organization_id=ctx.organization_id),
+            )
+            .allowed
+        ):
             raise AuthorizationError(
                 message="Reading eval suites needs permission to view runs",
                 details={"permission": Perm.RUNS_VIEW.value},
@@ -619,7 +629,16 @@ class EvalSuiteService:
         administrator acting as them; and only somebody who may edit the agent,
         run it, start eval runs and read what they find.
         """
-        if ctx.user_id is None or ctx.api_key_id is not None or current_impersonator() is not None:
+        from app.services.authz import EvalTarget
+
+        saved = AuthorizationService().decide(
+            ctx,
+            Action.EVALS_SAVE_SUITE,
+            EvalTarget(organization_id=ctx.organization_id, agent_id=agent_id),
+        )
+        if saved.reason.value == "session_required" or (
+            ctx.user_id is None or ctx.api_key_id is not None or current_impersonator() is not None
+        ):
             raise AuthorizationError(
                 message=(
                     "An eval suite runs as the person who saves it, so it can only be "

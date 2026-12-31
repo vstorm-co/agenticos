@@ -116,7 +116,12 @@ from app.schemas.workspace import (
     WorkspaceUploadProgress,
 )
 from app.services import device_hub
-from app.services.authz import Action, AuthorizationService, PrincipalService, ProjectTarget
+from app.services.authz import (
+    Action,
+    AuthorizationService,
+    ProjectTarget,
+    WorkspaceTarget,
+)
 from app.services.authz.types import Principal
 from app.services.device_hub import DeviceWorkspace, LocalTarget
 from app.services.file_limits import check_capacity
@@ -2353,16 +2358,9 @@ class SandboxWorkspaceService:
         many conversations reach the files - because the alternative is a client
         that fetches agents and conversations to make a table of hex ids readable.
         """
-        # No listable Action for sandbox workspaces — product Select with
-        # operator vs member reach (connections:manage), not filter_query.
-        rows = await workspace_repo.list_for_reader(
-            self.db,
-            workspace_repo.listing_select(
-                organization_id=ctx.organization_id,
-                user_id=ctx.user_id,
-                operator=self._sees_every_workspace(ctx),
-            ),
-        )
+        query = workspace_repo.listing_select(organization_id=ctx.organization_id)
+        query = await AuthorizationService(self.db).filter_query(ctx, Action.WORKSPACES_LIST, query)
+        rows = await workspace_repo.list_for_reader(self.db, query)
         recoveries = await workspace_repo.project_recovery_candidates(
             self.db, organization_id=ctx.organization_id
         )
@@ -2474,17 +2472,6 @@ class SandboxWorkspaceService:
             if email is not None:
                 named[workspace_id] = email
         return named
-
-    @staticmethod
-    def _sees_every_workspace(ctx: Principal) -> bool:
-        """Whether this caller reads across other people's conversations.
-
-        `connections:manage` and nothing else. It is the permission that already
-        decides who may see where sandboxes run, and listing every workspace means
-        listing files from chats belonging to people who are not the caller - so
-        the bar is the operator's, not a member's.
-        """
-        return PrincipalService.holds(ctx, Perm.CONNECTIONS_MANAGE)
 
     async def measured(
         self, ctx: Principal, overviews: list[WorkspaceOverview], *, hosts: bool, limit: int = 25
@@ -2731,16 +2718,22 @@ class SandboxWorkspaceService:
         )
         limited = refs[:100]
         agent_ids = [ref.workspace_id for ref in limited if ref.kind == "agent"]
-        agent_rows = await workspace_repo.list_for_reader(
-            self.db,
-            workspace_repo.listing_select(
-                organization_id=ctx.organization_id,
-                user_id=ctx.user_id,
-                operator=self._sees_every_workspace(ctx),
-                workspace_ids=agent_ids,
-                readable_conversation_id=conversation_id,
-            ),
+        query = workspace_repo.listing_select(
+            organization_id=ctx.organization_id,
+            workspace_ids=agent_ids,
         )
+        query = await AuthorizationService(self.db).filter_query(ctx, Action.WORKSPACES_LIST, query)
+        agent_rows = await workspace_repo.list_for_reader(self.db, query)
+        seen = {row.id for row in agent_rows}
+        for row in await workspace_repo.list_for_conversation(
+            self.db,
+            organization_id=ctx.organization_id,
+            conversation_id=conversation_id,
+            include_personal_coding=True,
+        ):
+            if row.id not in seen and row.project_id is None and await self._may_read(ctx, row):
+                agent_rows.append(row)
+                seen.add(row.id)
         project_ids = list(
             dict.fromkeys(
                 [
@@ -2919,56 +2912,16 @@ class SandboxWorkspaceService:
         also discoverable here, but require both project view and use access;
         managing sandbox connections alone never grants access to a project.
         """
-        if row.coding_account_id is not None:
-            from app.repositories import coding_account as coding_account_repo
-
-            return (
-                ctx.user_id is not None
-                and await coding_account_repo.get(
-                    self.db,
-                    organization_id=ctx.organization_id,
-                    user_id=ctx.user_id,
-                    account_id=row.coding_account_id,
-                )
-                is not None
-            )
-        if row.project_id is not None:
-            if row.recovery_of_id is None:
-                return False
-            project = await project_repo.get(
-                self.db, row.project_id, organization_id=ctx.organization_id
-            )
-            return (
-                project is not None
-                and await _authorized(self.db, ctx, project, Perm.PROJECTS_VIEW)
-                and await _authorized(self.db, ctx, project, Perm.PROJECTS_USE)
-            )
-        if row.scope == "conversation" and row.conversation_id is not None:
-            from app.services.conversation import ConversationService
-
-            try:
-                await ConversationService(self.db).get_conversation(
-                    row.conversation_id,
-                    organization_id=ctx.organization_id,
-                    user_id=ctx.user_id,
-                    include_messages=False,
-                    include_favourite=False,
-                    ctx=ctx,
-                )
-            except NotFoundError, AuthorizationError:
-                return False
-            return True
-        if self._sees_every_workspace(ctx):
-            return True
-        visible = await workspace_repo.list_for_reader(
-            self.db,
-            workspace_repo.listing_select(
+        decision = await AuthorizationService(self.db).authorize(
+            ctx,
+            Action.WORKSPACES_VIEW,
+            WorkspaceTarget(
                 organization_id=ctx.organization_id,
-                user_id=ctx.user_id,
-                operator=False,
+                workspace_id=row.id,
+                row=row,
             ),
         )
-        return any(candidate.id == row.id for candidate in visible)
+        return decision.allowed
 
     async def read_bytes_of(self, ctx: Principal, workspace_id: UUID, *, path: str) -> bytes:
         """One file as bytes, for a download or an image preview.

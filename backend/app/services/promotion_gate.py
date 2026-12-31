@@ -23,7 +23,7 @@ from uuid import UUID
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.audit import current_impersonator, record_audit
+from app.core.audit import record_audit
 from app.core.background import spawn_after_commit
 from app.core.exceptions import AuthorizationError, ConcurrentChangeError, PromotionBlockedError
 from app.core.field_errors import refused_field
@@ -51,7 +51,6 @@ from app.schemas.promotion_gate import (
     PromotionOverrideRead,
 )
 from app.services import change_feed
-from app.services.authz import PrincipalService
 from app.services.authz.types import Principal
 from app.services.member_directory import visible_member_emails
 
@@ -681,11 +680,16 @@ class PromotionGateService:
     @staticmethod
     def may_override(ctx: Principal) -> bool:
         """An override is a person's decision: signed in as themselves, holding the permission."""
+        from app.services.authz import Action, AuthorizationService, OrganizationTarget
+
         return (
-            ctx.user_id is not None
-            and ctx.api_key_id is None
-            and current_impersonator() is None
-            and PrincipalService.holds(ctx, Perm.PROMOTIONS_OVERRIDE)
+            AuthorizationService()
+            .decide(
+                ctx,
+                Action.PROMOTIONS_OVERRIDE,
+                OrganizationTarget(organization_id=ctx.organization_id),
+            )
+            .allowed
         )
 
     async def _environment(
