@@ -1,5 +1,5 @@
 ---
-source_sha: "8a72901f10a7"
+source_sha: "c983b2c0a330"
 ---
 
 # Governance { #governance }
@@ -1366,6 +1366,14 @@ solo runs de nivel superior, los más activos primero — así que el coste de u
 delegado aterriza una vez, dentro del run que lo inició. Y cubre la ventana que
 muestra el resto de la pestaña, en vez de un valor móvil propio.
 
+**De qué constaba el trabajo propio de la plataforma es un quinto**, desde
+`by_platform_work`: una fila por cada tipo de
+[trabajo de la plataforma](#what-the-dashboards-aggregates-show), la más cara primero, con
+`run_count`, `cost_usd` y `partial_run_count`. Cuenta solo runs de nivel superior. Las filas
+suman el `background_usd` de todos los agents juntos y el `cost.background_usd` de
+`GET /stats/usage` para la misma ventana y el mismo grupo. Una fila abre los runs que cuenta,
+por su `platform_work_kind`.
+
 **Cuándo se gastó** es una barra por día UTC en la misma ventana, desde `by_day` — el
 coste propio de cada run, así que los días suman la misma factura que reparten los
 desgloses. Un día sin runs se dibuja en cero en vez de omitirse. By agent, By provider y
@@ -1413,6 +1421,7 @@ anónimo de entrada.
 | `status` | Separados por comas. `?status=failed,budget_exceeded` es la consulta de enséñame-los-problemas, y los dos son estados separados precisamente para que pedir uno no sea pedir el otro |
 | `surface` | De dónde vino el run. La superficie `proactive` registra tres tipos de trabajo, y cada uno se puede pedir por separado: `watch_check`, `channel_reply` o `platform_work`. `surface_name` dice cuál de ellos es un run, y en cualquier otro run es su superficie |
 | `source` | `conversation`: lo que se pidió a los agents, también rutinas, workflows y tablas, pero ni evals ni [trabajo de la plataforma](#what-the-dashboards-aggregates-show). `person`: solo la parte que las personas iniciaron ellas mismas, es decir, sin rutinas, vigilancias, runs delegados ni visitas de un widget. `evaluation`: los agents de la organización que responden evals, y un paso de workflow [probado con sus casos](workflows.md#evals-for-a-model-step). `system`: los agents propios de la plataforma, como el juez. `platform_work`: lo que `include_background=false` deja fuera, y también el que espera la decisión de una persona |
+| `platform_work_kind` | Un tipo de trabajo de la plataforma: `daily_briefing`, `memory_maintenance`, `follow_ups`, `channel_decision`, `watch_check` para una revisión que no encontró nada, u `other` para el trabajo registrado sin tipo. Son las filas de `by_platform_work` en `GET /spend` |
 | `user_id` | Como quién corrió el run, que no siempre es quien preguntó — los runs de un widget llevan la identidad de su propietario, porque la visita es anónima |
 | `group_id` | Runs de las personas que están **hoy** en un [grupo](departments.md), así que quien salió de él ya no cuenta. La vista **Group** del dashboard abarca a las mismas personas, y `source=conversation` devuelve exactamente los runs que cuenta. Un grupo de otra organización no se encuentra |
 | `model_label` | El modelo **tal como lo registró el run**, con coincidencia exacta. No resuelto por el catálogo de modelos: la columna es lo que respondió, y el perfil del que salió puede haberse renombrado o borrado desde entonces. La tarjeta de modelos del dashboard cuenta esas mismas cadenas, así que "los runs detrás de esta barra" son un mismo conjunto en las dos pantallas |
@@ -1460,8 +1469,8 @@ que a la API pídeselo con `status` y `partial=true`.
 
 **Incluida la pestaña que está abierta.** `?tab=approvals` y `?tab=spend` abren la
 cola y la pantalla de coste; el historial de runs es el valor por defecto y nunca se
-escribe. Junto a `?tab=spend`, `?by=provider`, `?by=key` o `?by=person` dice cómo se
-reparte el coste. El reparto por agent es el valor por defecto y tampoco se escribe nunca.
+escribe. Junto a `?tab=spend`, `?by=provider`, `?by=key`, `?by=person` o `?by=platform`
+dice cómo se reparte el coste. El reparto por agent es el valor por defecto y tampoco se escribe nunca.
 
 Esa es la dirección que necesita un enlace a una _decisión_, y la razón de que el
 parámetro exista: el "See all" de la tarjeta de aprobaciones y la alerta que dice que
@@ -1483,7 +1492,8 @@ viva mientras el contenido de cada pestaña estaba oculto.
 [trabajo de la plataforma](#what-the-dashboards-aggregates-show) y `?background=hide` lo
 deja fuera. Sin el parámetro queda fuera, salvo que un filtro lo pida:
 `?source=platform_work`, `?surface=follow_ups` o `?surface=watch_check`, que muestra cada
-revisión de una vigilancia.
+revisión de una vigilancia. `?work=daily_briefing` muestra un solo tipo de trabajo de la
+plataforma, con los nombres de `platform_work_kind`.
 
 **La duración se calcula en SQL, sobre todo el conjunto acotado.**
 

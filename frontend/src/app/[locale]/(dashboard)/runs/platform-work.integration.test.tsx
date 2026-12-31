@@ -106,6 +106,13 @@ const SOURCES: Record<string, Set<string>> = {
   person: new Set([CHAT.id]),
 };
 
+/** Which of the platform's jobs each of its runs was. */
+const KINDS: Record<string, string> = {
+  [EMPTY_CHECK.id]: "watch_check",
+  [LOOK.id]: "daily_briefing",
+  [FOLLOW_UP.id]: "follow_ups",
+};
+
 const LEFT_OUT = "Platform work and watch checks that found nothing are left out";
 const INCLUDED = "Platform work and watch checks that found nothing are included. Leave them out.";
 
@@ -119,7 +126,8 @@ function listed(rows: AgentRun[], asked: Record<string, string>) {
       (!asked.agent_id || row.agent_id === asked.agent_id) &&
       (!asked.surface || [row.surface, row.surface_name].includes(asked.surface)) &&
       (!asked.status || asked.status.split(",").includes(row.status)) &&
-      (!asked.source || SOURCES[asked.source]!.has(row.id)),
+      (!asked.source || SOURCES[asked.source]!.has(row.id)) &&
+      (!asked.platform_work_kind || KINDS[row.id] === asked.platform_work_kind),
   );
   const leftOut =
     asked.include_background === "false" ? matching.filter((row) => PLATFORM_WORK.has(row.id)) : [];
@@ -243,6 +251,8 @@ describe("platform work on Activity", () => {
     ["surface=follow_ups&background=hide", ["Follow-up"], null],
     ["source=platform_work", ["Empty check", "Nightly look", "Follow-up"], null],
     ["source=platform_work&background=hide", ["Empty check", "Nightly look", "Follow-up"], null],
+    ["source=platform_work&work=watch_check", ["Empty check"], null],
+    ["work=daily_briefing", ["Nightly look"], null],
     // Where the list cannot hold any, there is nothing to say and nothing to choose.
     ["surface=web", ["Chat"], null],
     ["source=conversation", ["Chat", "Watch"], null],
@@ -354,6 +364,24 @@ describe("platform work on Activity", () => {
     expect(asked()).not.toHaveProperty("include_background");
     expect(line()).toBeNull();
     expect(address()).toEqual({ source: "platform_work" });
+  });
+
+  it("names the one kind it is narrowed to beside the filters, and takes that off there", async () => {
+    await open("source=platform_work&work=follow_ups&period=7d");
+    expect(rowNames()).toEqual(["Follow-up"]);
+
+    await userEvent.click(screen.getByRole("button", { name: "Export CSV" }));
+    await waitFor(() => expect(apiClient.raw).toHaveBeenCalled());
+    expect(vi.mocked(apiClient.raw).mock.calls[0]?.[1]).toMatchObject({
+      params: { source: "platform_work", platform_work_kind: "follow_ups" },
+    });
+
+    await userEvent.click(screen.getByRole("button", { name: "Remove the filter Follow-ups" }));
+
+    await waitFor(() => expect(rowNames()).toEqual(["Empty check", "Nightly look", "Follow-up"]));
+    expect(address()).toEqual({ source: "platform_work", period: "7d" });
+    expect(screen.getByRole("button", { name: /^Filters/ })).toHaveFocus();
+    expect(screen.queryByRole("button", { name: /^Remove the filter/ })).toBeNull();
   });
 
   it("is left out again on a page whose link showed it", async () => {

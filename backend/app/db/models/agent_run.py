@@ -219,6 +219,22 @@ class ProactiveWork(enum.StrEnum):
     PLATFORM_WORK = "platform_work"
 
 
+class PlatformWorkKind(enum.StrEnum):
+    """Which of the platform's own jobs a run of platform work did.
+
+    Together they hold all of it: `OTHER` is a run that no job put its name on, such as
+    one recorded before runs carried a role. `WATCH_CHECK` is only a check that found
+    nothing, as any other is the agent's work.
+    """
+
+    DAILY_BRIEFING = "daily_briefing"
+    MEMORY_MAINTENANCE = "memory_maintenance"
+    CHANNEL_DECISION = "channel_decision"
+    FOLLOW_UPS = "follow_ups"
+    WATCH_CHECK = "watch_check"
+    OTHER = "other"
+
+
 class RunOrder(enum.StrEnum):
     """What run history is sorted by.
 

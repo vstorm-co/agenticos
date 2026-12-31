@@ -37,6 +37,7 @@ import { CacheBustsCard } from "@/components/runs/cache-busts-card";
 import { ExportMenu } from "@/components/runs/export-menu";
 import { SpendSkeleton } from "@/components/runs/spend-skeleton";
 import { PlatformWorkHint } from "@/components/runs/platform-work-hint";
+import { PlatformWorkLimits } from "@/components/runs/platform-work-limits";
 import { SpendByPerson } from "@/components/runs/spend-by-person";
 import { SpendInNoRow } from "@/components/runs/spend-in-no-row";
 import { UnpricedMark } from "@/components/runs/unpriced-mark";
@@ -46,11 +47,12 @@ import { periodEnd, periodStart, type Period } from "@/lib/dashboard/period";
 import { heldFigures } from "@/lib/query-freshness";
 import { cn, formatDate } from "@/lib/utils";
 import { agentSpend, type AgentSpend } from "@/lib/runs/agent-spend";
+import { platformWorkKindLabel } from "@/lib/runs/platform-work-kind";
 import { runsHref, SPEND_FACETS, type SpendFacet } from "@/lib/runs/filter-params";
 import { dailySpend, hasPartialMonthSpend } from "@/lib/spend-series";
 import { TrendChart } from "@/components/dashboard/primitives/trend-chart";
 import { Perm } from "@/types/permissions";
-import type { CostByKey, CostByProvider, CostSummary } from "@/types/runs";
+import type { CostByKey, CostByPlatformWork, CostByProvider, CostSummary } from "@/types/runs";
 
 /** What the switch calls each of the ways the same money is sliced. */
 const FACET_LABEL = {
@@ -58,6 +60,7 @@ const FACET_LABEL = {
   provider: "byProvider",
   key: "byKey",
   person: "byPerson",
+  platform: "platformWork",
 } as const satisfies Record<SpendFacet, string>;
 
 /**
@@ -136,17 +139,17 @@ function CostCell({
 }
 
 /**
- * Where the money went, asked four ways - one table, one switch.
+ * Where the money went, asked five ways - one table, one switch.
  *
- * They are four different questions, not one answer sliced for presentation:
+ * They are five different questions, not one answer sliced for presentation:
  * which agent is expensive, which vendor is being paid, which key is being
- * spent through, and who is spending. An invoice arrives from a vendor, a
- * leaked key is found by what was spent through it - so each facet keeps its
- * own subject column, and a row whose subject no longer exists (a vendor from
- * before it was recorded, a key since deleted, a deleted agent) is kept and
- * muted rather than dropped: the money was spent either way, and a breakdown
- * that silently stops adding up to the total is worse than one with an honest
- * "not recorded" line in it.
+ * spent through, who is spending, and what the platform did on its own. An
+ * invoice arrives from a vendor, a leaked key is found by what was spent
+ * through it - so each facet keeps its own subject column, and a row whose
+ * subject no longer exists (a vendor from before it was recorded, a key since
+ * deleted, a deleted agent) is kept and muted rather than dropped: the money
+ * was spent either way, and a breakdown that silently stops adding up to the
+ * total is worse than one with an honest "not recorded" line in it.
  *
  * The person facet is its own component: its rows come from
  * `/stats/usage?group_by=user` rather than `/spend`, with its own gate,
@@ -410,6 +413,47 @@ export function SpendTab({
     },
   ];
 
+  const kinds = spend.by_platform_work;
+  const kindColumns: Column<CostByPlatformWork>[] = [
+    {
+      key: "kind",
+      header: t("platformWorkKind"),
+      className: "pl-5",
+      cell: (row) => (
+        <Link
+          href={runsHref({
+            period,
+            filters: { groupId, source: "platform_work", work: row.kind },
+          })}
+          className="rounded-sm hover:underline"
+        >
+          {platformWorkKindLabel(row.kind, t)}
+        </Link>
+      ),
+    },
+    {
+      key: "runs",
+      hideBelow: "sm",
+      header: t("runs2"),
+      align: "right",
+      cell: (row) => <span className="font-mono text-xs tabular-nums">{row.run_count}</span>,
+    },
+    shareColumn(t("share"), kinds ?? [], (row) => row.cost_usd),
+    {
+      key: "cost",
+      header: t("cost"),
+      align: "right",
+      className: "pr-5",
+      cell: (row) => (
+        <CostCell
+          cost={row.cost_usd}
+          partial={row.partial_run_count > 0}
+          title={t("unpricedRuns", { count: row.partial_run_count })}
+        />
+      ),
+    },
+  ];
+
   // "Yet" is about everybody and all time, which one group's quiet window is not.
   const nothingSpent = t(groupId === undefined ? "nothingSpentYet" : "noRunsInWindow");
   // Only the whole organization's answer has a month, so one group's draws none.
@@ -537,14 +581,14 @@ export function SpendTab({
         </CardHeader>
         <CardContent className="p-0">
           {/* The facet switch lives inside the container it slices, like every
-              list card's filters. One table below, four subjects. */}
+              list card's filters. One table below, five subjects. */}
           <ListCardControlsRow>
             <span id={facetLabelId} className="sr-only">
               {t("spendFacet")}
             </span>
-            {/* One choice of four, so one segmented control rather than four
-                buttons of equal weight beside the window. On a phone the four
-                wrapped onto a second line, so there it is a select. */}
+            {/* One choice of five, so one segmented control rather than five
+                buttons of equal weight beside the window. On a phone they
+                wrap onto more lines, so there it is a select. */}
             <div className="max-sm:hidden">
               <ChoiceGroup
                 labelledBy={facetLabelId}
@@ -584,7 +628,9 @@ export function SpendTab({
                 className="rounded-none border-0 bg-transparent"
               />
               {inNoRow(agents)}
-              {agents.some((row) => row.platformCost !== null) && <PlatformWorkHint />}
+              {agents.some((row) => row.platformCost !== null) && (
+                <PlatformWorkHint period={period} groupId={groupId} />
+              )}
               {agents.some((row) => row.monthly_cap_usd !== null) && (
                 <p className="text-muted-foreground px-5 text-xs">{t("platformWorkInMonth")}</p>
               )}
@@ -624,9 +670,22 @@ export function SpendTab({
               )}
             </div>
           )}
-          {facet === "person" && (
-            <SpendByPerson from={period.from} to={period.to} groupId={groupId} />
-          )}
+          {facet === "person" && <SpendByPerson period={period} groupId={groupId} />}
+          {facet === "platform" &&
+            (kinds === undefined ? (
+              <p className="text-muted-foreground p-5 text-sm">{t("spendCouldNotBeRead")}</p>
+            ) : (
+              <div {...heldFigures(isStale, "space-y-2 pb-4")}>
+                <DataTable<CostByPlatformWork>
+                  columns={kindColumns}
+                  rows={kinds}
+                  getRowKey={(row) => row.kind}
+                  empty={t("noPlatformWorkInWindow")}
+                  className="rounded-none border-0 bg-transparent"
+                />
+                {kinds.length > 0 && <PlatformWorkLimits />}
+              </div>
+            ))}
         </CardContent>
       </Card>
 

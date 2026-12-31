@@ -22,6 +22,7 @@ import {
   CardContent,
   CardHeader,
   CardTitle,
+  ChosenFilter,
   ListCardEmpty,
   ListCardFootRow,
   PaginationBar,
@@ -44,6 +45,7 @@ import {
   type RunFilters,
 } from "@/lib/runs/filter-params";
 import { heldFigures } from "@/lib/query-freshness";
+import { platformWorkKindLabel } from "@/lib/runs/platform-work-kind";
 import { activityQuery, runListParams } from "@/lib/runs/run-query";
 import { setUrlParam } from "@/lib/utils";
 import { Perm } from "@/types/permissions";
@@ -245,6 +247,15 @@ export function RunHistoryTab({
                       // It goes away with the group, and would take the keyboard focus with it.
                       filtersButton.current?.focus();
                       onFiltersChange({ ...filters, groupId: DEFAULT_RUN_FILTERS.groupId });
+                    }}
+                  />
+                )}
+                {filters.work !== "all" && (
+                  <ChosenFilter
+                    name={platformWorkKindLabel(filters.work, t)}
+                    onRemove={() => {
+                      filtersButton.current?.focus();
+                      onFiltersChange({ ...filters, work: "all" });
                     }}
                   />
                 )}

@@ -36,6 +36,7 @@ const RUN_LIST_OPTIONS: Required<RunListOptions & RunListQuery> = {
   partial: true,
   surface: "slack",
   source: "evaluation",
+  platformWorkKind: "follow_ups",
   includeBackground: false,
   includeDelegated: false,
   modality: "voice",

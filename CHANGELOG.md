@@ -89,9 +89,14 @@ Two things are versioned separately from this file and worth knowing about:
 - When only platform work ran for an agent, its **Background** tab says so, and
   **Show platform work** lists it. Before, the tab said that nothing had run on
   its own. (#4524)
-- In **Activity → Spend**, the text about platform work has a link to **AI &
-  services**, where it can be limited, for people who may open that page.
-  (#4524)
+- **Activity → Spend** shows what platform work was made of. **Platform work**,
+  beside **By agent** and **By person**, has a row for each kind: watch checks
+  that found nothing, the daily briefing, memory maintenance, follow-ups and
+  decisions about joining a channel. A name opens the runs its row counts. The
+  line under the table says where each kind is limited or switched off, with
+  links for people who may open those pages. In the API, `GET /spend` returns
+  `by_platform_work`, and `GET /runs` and `GET /runs/export` take
+  `platform_work_kind`. (#4524, #4560)
 - `GET /runs`, `GET /runs/export` and the MCP tool `list_runs` take
   `include_background=false`, which leaves platform work out. The two lists then
   say how many runs that was and what they cost. The name of the exported file

@@ -10,7 +10,7 @@ import { SpendInNoRow } from "@/components/runs/spend-in-no-row";
 import { LoadingState } from "@/components/states";
 import { Button, DataTable, EntityAvatar, type Column } from "@/components/ui";
 import { usePeopleUsage, usePermissions, useSpend, useUsageStats } from "@/hooks";
-import { customPeriod, periodEnd, periodStart } from "@/lib/dashboard/period";
+import { periodEnd, periodStart, type Period } from "@/lib/dashboard/period";
 import { heldFigures } from "@/lib/query-freshness";
 import { runsHref } from "@/lib/runs/filter-params";
 import { Perm } from "@/types/permissions";
@@ -20,10 +20,10 @@ import type { PersonUsageRow } from "@/types/stats";
 const MOST_PEOPLE = 100;
 
 /** The work behind a row: an agent's for the person, or only the platform's own. */
-function runsOf(person: PersonUsageRow, from: string, to: string, groupId?: string): string {
+function runsOf(person: PersonUsageRow, period: Period, groupId?: string): string {
   const agentsWorked = person.runs + person.automatic_runs > 0;
   return runsHref({
-    period: customPeriod(from, to),
+    period,
     filters: {
       userId: person.user_id,
       groupId,
@@ -53,12 +53,10 @@ function runsOf(person: PersonUsageRow, from: string, to: string, groupId?: stri
  * than the bill above them. The line under them says how much is missing.
  */
 export function SpendByPerson({
-  from,
-  to,
+  period,
   groupId,
 }: {
-  from: string;
-  to: string;
+  period: Period;
   /** Only the people of this group. */
   groupId?: string;
 }) {
@@ -67,6 +65,7 @@ export function SpendByPerson({
   const { format: formatMoney } = useMoney();
   const { can } = usePermissions();
   const maySee = can(Perm.runsView);
+  const { from, to } = period;
   const { byUser, withoutUse, isLoading, isStale, error, refetch } = usePeopleUsage(
     { from, to },
     { scope: "org", limit: MOST_PEOPLE, enabled: maySee, filter: { groupId } },
@@ -85,9 +84,8 @@ export function SpendByPerson({
       : 0;
 
   // The same question as the figures above, so it is answered from their cache.
-  const range = customPeriod(from, to);
   const { spend, isStale: billIsStale } = useSpend(
-    { from: periodStart(range), to: periodEnd(range) },
+    { from: periodStart(period), to: periodEnd(period) },
     { enabled: maySee, groupId },
   );
   const listed = byUser.reduce(
@@ -123,7 +121,7 @@ export function SpendByPerson({
             className="h-5 w-5 shrink-0 text-[9px]"
             ariaHidden
           />
-          <Link href={runsOf(person, from, to, groupId)} className="rounded-sm hover:underline">
+          <Link href={runsOf(person, period, groupId)} className="rounded-sm hover:underline">
             {person.full_name ?? person.email}
           </Link>
         </span>
@@ -195,7 +193,7 @@ export function SpendByPerson({
       {byUser.length > 0 && (
         <p className="text-muted-foreground px-5 text-xs max-sm:hidden">{t("runsOfPersonHint")}</p>
       )}
-      <PlatformWorkHint />
+      <PlatformWorkHint period={period} groupId={groupId} />
       <p className="text-muted-foreground px-5 text-xs">{t("perPersonDisclosure")}</p>
     </div>
   );

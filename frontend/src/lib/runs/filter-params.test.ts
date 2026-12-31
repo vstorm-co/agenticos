@@ -29,7 +29,8 @@ import {
 const narrowed: RunFilters = {
   status: "failed",
   surface: "mattermost",
-  source: "system",
+  source: "platform_work",
+  work: "watch_check",
   rated: "down",
   userId: "user-1",
   groupId: "group-1",
@@ -50,6 +51,16 @@ describe("run filters in the URL", () => {
     const filters = parseRunFilters(new URLSearchParams("surface=every&source=judges"));
 
     expect(filters).toMatchObject({ surface: "all", source: "all" });
+  });
+
+  it("reads a kind of platform work with its source, and one it does not have as none", () => {
+    const read = (query: string) => parseRunFilters(new URLSearchParams(query));
+
+    expect(read("work=other&source=person")).toMatchObject({
+      source: "platform_work",
+      work: "other",
+    });
+    expect(read("work=toString")).toEqual(DEFAULT_RUN_FILTERS);
   });
 
   it("writes nothing for a filter that is not set", () => {
@@ -227,6 +238,12 @@ describe("activeFilterCount", () => {
   it("counts each filter set away from its default", () => {
     expect(activeFilterCount(DEFAULT_RUN_FILTERS)).toBe(0);
     expect(activeFilterCount({ ...DEFAULT_RUN_FILTERS, status: "failed", test: "hide" })).toBe(2);
+  });
+
+  it("counts a kind of platform work with its source", () => {
+    const filters = parseRunFilters(new URLSearchParams("work=follow_ups"));
+
+    expect(activeFilterCount(filters)).toBe(1);
   });
 });
 

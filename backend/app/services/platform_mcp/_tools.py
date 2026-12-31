@@ -1649,11 +1649,12 @@ def platform_tools(api: PlatformApi) -> tuple[PlatformTool, ...]:
 
         Needs `runs:view`. In `by_agent`, background_usd is the part of cost_usd that
         was platform work: what the platform did on its own under the agent's name, and
-        checks of a watch that found nothing. background_run_count is the part of
-        run_count, and background_partial_run_count the part of partial_run_count, the
-        runs with no full price. Subtract them to say what the agent's own runs cost and
-        whether that is a lower bound. A figure missing from a row is zero, and a missing
-        monthly_cap_usd means no cap.
+        checks of a watch that found nothing. `by_platform_work` splits it by what the
+        work was. background_run_count is the part of run_count, and
+        background_partial_run_count the part of partial_run_count, the runs with no full
+        price. Subtract them to say what the agent's own runs cost and whether that is a
+        lower bound. A figure missing from a row is zero, and a missing monthly_cap_usd
+        means no cap.
         """
         # A long answer is read in parts. Each part asks again and is refused if the answer
         # changed, so the window starts at a moment that every read of the same day shares.

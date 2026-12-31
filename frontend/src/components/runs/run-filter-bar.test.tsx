@@ -254,6 +254,19 @@ describe("the surface filter", () => {
   });
 });
 
+describe("the source filter", () => {
+  it("takes off the kind of platform work together with its source", async () => {
+    const onChange = vi.fn();
+    const filters = { ...DEFAULT_RUN_FILTERS, source: "platform_work", work: "other" } as const;
+    renderBar("agent-1", filters, onChange);
+
+    await userEvent.click(screen.getByRole("combobox", { name: "Filter by source" }));
+    await userEvent.click(screen.getByRole("option", { name: "Agent work" }));
+
+    expect(onChange).toHaveBeenCalledWith({ ...DEFAULT_RUN_FILTERS, source: "conversation" });
+  });
+});
+
 describe("test runs (#2074)", () => {
   it("hides or keeps only the Builder's test runs", async () => {
     const onChange = vi.fn();

@@ -1,43 +1,22 @@
 import { render, screen } from "@testing-library/react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { expect, it } from "vitest";
 
 import { PlatformWorkHint } from "./platform-work-hint";
-import { useOrgStore } from "@/stores";
-import { Perm, type Permission } from "@/types/permissions";
+import type { Period } from "@/lib/dashboard/period";
 
-let held: Permission[] = [];
-vi.mock("@/hooks", () => ({
-  usePermissions: () => ({ can: (permission: Permission) => held.includes(permission) }),
-}));
+const PERIOD: Period = { preset: "7d", from: "2026-12-14", to: "2026-12-20" };
 
-describe("PlatformWorkHint", () => {
-  beforeEach(() => {
-    held = [];
-    useOrgStore.setState({ activeOrgId: "org-1" });
-  });
+it.each([
+  [undefined, "/runs?tab=spend&by=platform&period=7d"],
+  ["group-1", "/runs?group=group-1&tab=spend&by=platform&period=7d"],
+])("explains platform work and leads to its kinds, for the group %s", (groupId, href) => {
+  render(<PlatformWorkHint period={PERIOD} groupId={groupId} />);
 
-  it.each([[Perm.budgetsManage], [Perm.orgSettings]])(
-    "leads a reader with %s to the settings that limit platform work",
-    (permission) => {
-      held = [permission];
-      render(<PlatformWorkHint />);
-
-      expect(screen.getByText(/^Platform work is counted apart from the cost\./)).toHaveTextContent(
-        /You can limit it in AI & services\. Follow-up questions are switched on in each agent, with the capability Follow-ups\.$/,
-      );
-      expect(screen.getByRole("link", { name: "AI & services" })).toHaveAttribute(
-        "href",
-        "/orgs/org-1/members?tab=assistant",
-      );
-    },
+  expect(screen.getByText(/^Platform work is counted apart from the cost\./)).toHaveTextContent(
+    /count as platform work too\. See platform work by kind\.$/,
   );
-
-  it("explains platform work without a link to a reader who cannot open them", () => {
-    held = [Perm.runsView, Perm.approvalsDecide];
-    render(<PlatformWorkHint />);
-
-    expect(screen.getByText(/^Platform work is counted apart from the cost\./)).toBeVisible();
-    expect(screen.queryByRole("link")).toBeNull();
-    expect(screen.queryByText(/with the capability Follow-ups/)).toBeNull();
-  });
+  expect(screen.getByRole("link", { name: "See platform work by kind" })).toHaveAttribute(
+    "href",
+    href,
+  );
 });

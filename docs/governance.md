@@ -1281,6 +1281,13 @@ runs only, busiest first — so a delegate's cost lands once, inside the run tha
 started it. And it covers the window the rest of the tab shows, rather than a rolling
 default of its own.
 
+**What the platform's own work was made of is a fifth**, from `by_platform_work`: one row for
+each kind of [platform work](#what-the-dashboards-aggregates-show), dearest first, with
+`run_count`, `cost_usd` and `partial_run_count`. It counts top-level runs only. The rows add up
+to `background_usd` of every agent together, and to `cost.background_usd` in
+`GET /stats/usage` for the same window and group. A row opens the runs it counts, by its
+`platform_work_kind`.
+
 **When it was spent** is a bar per UTC day over the same window, from `by_day` -
 each run's own spend, so the days sum to the bill the breakdowns split. A day with no
 runs is drawn at zero rather than skipped. By agent, By provider and By key carry each
@@ -1325,6 +1332,7 @@ being deleted and a widget's visitor is anonymous to begin with.
 | `status`                     | Comma-separated. `?status=failed,budget_exceeded` is the show-me-the-problems query, and the two are separate statuses precisely so that asking for one is not asking for the other                                                                                                                            |
 | `surface`                    | Where the run came from. The `proactive` surface records three kinds of work, and each can be asked for on its own: `watch_check`, `channel_reply` or `platform_work`. A run's `surface_name` says which one it is, and for every other run it is the surface |
 | `source` | `conversation`: what agents were asked for, including routines, workflows and tables, but neither evals nor [platform work](#what-the-dashboards-aggregates-show). `person`: only the part that people started themselves, so no routines, watches, delegated runs or visitors of a widget. `evaluation`: the organization's agents answering evals, and a workflow step [tried on its cases](workflows.md#evals-for-a-model-step). `system`: the platform's own agents, such as the judge. `platform_work`: what `include_background=false` leaves out, and any of it that waits for a person's decision |
+| `platform_work_kind` | One kind of platform work: `daily_briefing`, `memory_maintenance`, `follow_ups`, `channel_decision`, `watch_check` for a check that found nothing, or `other` for work recorded without a kind. These are the rows of `by_platform_work` in `GET /spend` |
 | `user_id`                    | Who the run ran **as**, which is not always who asked — a widget's runs carry the widget owner's identity, because the visitor is anonymous                                                                                                                                                                   |
 | `group_id` | Runs of the people who are in one [group](departments.md) **today**, so somebody who left it no longer counts. The dashboard's **Group** view covers the same people, and `source=conversation` lists exactly the runs it counts. A group of another organization is not found |
 | `model_label`                | The model **as the run recorded it**, matched exactly. Not resolved through the model catalog: the column is what answered, and a profile it came from may since have been renamed or deleted. The dashboard's model card counts these same strings, so "the runs behind this bar" is one set on both screens |
@@ -1370,8 +1378,8 @@ stopped, and the partial answers. It is a choice of the page, so ask the API wit
 
 **Including which tab is open.** `?tab=approvals` and `?tab=spend` open the queue
 and the cost screen; the run history is the default and is never written. Beside
-`?tab=spend`, `?by=provider`, `?by=key` or `?by=person` says how the cost is split. By
-agent is the default and is never written either.
+`?tab=spend`, `?by=provider`, `?by=key`, `?by=person` or `?by=platform` says how the cost is
+split. By agent is the default and is never written either.
 
 That is the address a link to a _decision_ needs, and the reason the parameter
 exists: the approvals card's "See all" and the alert that says a run is parked both
@@ -1391,7 +1399,8 @@ was hidden.
 [platform work](#what-the-dashboards-aggregates-show) to the list and `?background=hide`
 leaves it out. Without the parameter it is left out, unless a filter asks for it:
 `?source=platform_work`, `?surface=follow_ups`, or `?surface=watch_check`, which lists every
-check of a watch.
+check of a watch. `?work=daily_briefing` lists one kind of platform work alone, by the names of
+`platform_work_kind`.
 
 **Duration is computed in SQL, over the whole narrowed set.**
 

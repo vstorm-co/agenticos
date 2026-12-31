@@ -172,6 +172,18 @@ class TestTheFiltersReachTheService:
 
         assert filters.exclude_surface == "eval"
 
+    async def test_one_kind_of_platform_work_can_be_asked_for(self):
+        filters = await _filters_for("?source=platform_work&platform_work_kind=follow_ups")
+
+        assert (filters.source, filters.platform_work_kind) == ("platform_work", "follow_ups")
+        assert (await _filters_for("")).platform_work_kind is None
+
+    async def test_a_kind_of_platform_work_nobody_has_is_refused(self):
+        async with _client(_service()) as client:
+            response = await client.get("/api/v1/runs?platform_work_kind=briefing")
+
+        assert response.status_code == 422
+
     @pytest.mark.parametrize("name", [*RunSurface, *ProactiveWork])
     async def test_a_run_is_found_by_its_surface_and_by_what_it_is_called(self, name: str):
         """What a run answers as `surface_name` is asked for in the same words."""

@@ -43,6 +43,7 @@ from app.db.models.agent_run import (
     ApprovalDecidedVia,
     ApprovalStatus,
     PartialReason,
+    PlatformWorkKind,
     ProactiveWork,
     RunKind,
     RunOrder,
@@ -713,6 +714,7 @@ class RunFilters:
         source: Conversations, the ones a person started themselves, an agent
             answering evals, a platform agent's own work, or platform work - see
             `RunSource`.
+        platform_work_kind: Only the platform work that was this job.
     """
 
     statuses: Sequence[str] | None = None
@@ -734,6 +736,7 @@ class RunFilters:
     one_row_per_call: bool = False
     is_test: bool | None = None
     source: RunSource | None = None
+    platform_work_kind: PlatformWorkKind | None = None
     partial: bool | None = None
 
     def conditions(self) -> list[ColumnElement[bool]]:
@@ -803,6 +806,8 @@ class RunFilters:
             clauses.append(AgentRun.is_test.is_(self.is_test))
         if self.source is not None:
             clauses.append(_from_source(self.source))
+        if self.platform_work_kind is not None:
+            clauses += [platform_work(), _platform_work_kind() == self.platform_work_kind.value]
         return clauses
 
 
@@ -1406,6 +1411,24 @@ def platform_work() -> ColumnElement[bool]:
             AgentRun.surface_name == ProactiveWork.PLATFORM_WORK.value,
             AgentRun.found_nothing.is_(True),
         ),
+    )
+
+
+def _platform_work_kind() -> ColumnElement[str]:
+    """Which `PlatformWorkKind` a run was, of the runs `platform_work` holds."""
+    roles = (
+        PlatformWorkKind.DAILY_BRIEFING.value,
+        PlatformWorkKind.MEMORY_MAINTENANCE.value,
+        PlatformWorkKind.CHANNEL_DECISION.value,
+    )
+    return case(
+        (
+            AgentRun.surface == RunSurface.FOLLOW_UPS.value,
+            PlatformWorkKind.FOLLOW_UPS.value,
+        ),
+        (AgentRun.found_nothing.is_(True), PlatformWorkKind.WATCH_CHECK.value),
+        (AgentRun.system_role.in_(roles), AgentRun.system_role),
+        else_=PlatformWorkKind.OTHER.value,
     )
 
 
@@ -2414,6 +2437,42 @@ async def spend_by_key(
         .order_by(func.coalesce(func.sum(_own_cost()), 0).desc())
     )
     return [(row[0], row[1], Decimal(row[2]), row[3]) for row in result.all()]
+
+
+async def spend_by_platform_work(
+    db: AsyncSession,
+    *,
+    organization_id: UUID,
+    since: datetime,
+    until: datetime | None = None,
+    group_id: UUID | None = None,
+) -> list[tuple[PlatformWorkKind, Decimal, int, int]]:
+    """What platform work was made of: (kind, cost, runs, runs with no full price) rows.
+
+    The dearest first. Whole top-level runs, as :func:`spend_by_agent` counts them, so
+    the rows add up to the platform work in its rows.
+    """
+    kind = _platform_work_kind()
+    spent = func.coalesce(func.sum(AgentRun.cost_usd), 0)
+    result = await db.execute(
+        select(
+            kind,
+            spent,
+            func.count(AgentRun.id),
+            func.count(AgentRun.id).filter(AgentRun.cost_is_partial),
+        )
+        .where(
+            *_spent_in(organization_id, since, until, group_id),
+            AgentRun.parent_run_id.is_(None),
+            platform_work(),
+        )
+        .group_by(kind)
+        .order_by(spent.desc(), kind)
+    )
+    return [
+        (PlatformWorkKind(name), Decimal(cost), runs, unpriced)
+        for name, cost, runs, unpriced in result.all()
+    ]
 
 
 # All of these read the same half-open window [start, end) on `started_at` -

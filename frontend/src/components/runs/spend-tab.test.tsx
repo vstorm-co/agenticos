@@ -11,12 +11,12 @@ import { saveBlob } from "@/lib/file-access";
 import { parseRunFilters, showsPlatformWork, type SpendFacet } from "@/lib/runs/filter-params";
 import { activityQuery, runListParams } from "@/lib/runs/run-query";
 import { useOrgStore } from "@/stores";
-import type { CostByAgent, CostSummary } from "@/types/runs";
+import type { CostByAgent, CostByPlatformWork, CostSummary } from "@/types/runs";
 
 /**
  * The Spend table with money in it.
  *
- * One table, four facets. The cases here are the ones that decide whether the
+ * One table, five facets. The cases here are the ones that decide whether the
  * slices *add up*: a vendor recorded before the column existed and a key since
  * deleted are kept and muted rather than dropped, because the money was spent
  * either way and a breakdown that quietly stops summing to the total is worse
@@ -524,6 +524,73 @@ describe("an agent's name", () => {
 
     expect(await screen.findByText("Billing clerk")).toBeVisible();
     expect(screen.queryByRole("link", { name: "Billing clerk" })).toBeNull();
+  });
+});
+
+describe("the platform work facet", () => {
+  const KINDS: CostByPlatformWork[] = [
+    { kind: "watch_check", cost_usd: "0.6000", run_count: 31, partial_run_count: 0 },
+    { kind: "daily_briefing", cost_usd: "0.4200", run_count: 14, partial_run_count: 2 },
+    { kind: "memory_maintenance", cost_usd: "0.1800", run_count: 9, partial_run_count: 0 },
+    { kind: "follow_ups", cost_usd: "0.0600", run_count: 6, partial_run_count: 0 },
+    { kind: "other", cost_usd: "0.0500", run_count: 1, partial_run_count: 0 },
+    { kind: "channel_decision", cost_usd: "0.0400", run_count: 4, partial_run_count: 0 },
+  ];
+
+  it("names each kind with its runs, its share and what it cost", async () => {
+    serve({ by_platform_work: KINDS });
+    render(<Tab />, { wrapper });
+    await facet("Platform work");
+
+    expect(cells("Watch checks that found nothing")).toEqual(["31", "44%", "$0.60"]);
+    expect(cells("Memory maintenance (system)")).toEqual(["9", "13%", "$0.18"]);
+    expect(cells("Follow-ups")).toEqual(["6", "4%", "$0.06"]);
+    expect(cells("Other platform work")).toEqual(["1", "4%", "$0.05"]);
+    expect(cells("Channel participation decision (system)")).toEqual(["4", "3%", "$0.04"]);
+    expect(
+      within(row("Daily briefing (system)")).getByRole("button", {
+        name: /^2 runs behind this amount could not be priced/,
+      }),
+    ).toBeVisible();
+    expect(screen.getByText(/^The daily briefing, memory maintenance/)).toBeVisible();
+  });
+
+  it.each([
+    [undefined, {}],
+    ["group-1", { group_id: "group-1" }],
+  ])("opens the runs a row counts, for the group %s", async (opensOn, group) => {
+    serve({ by_platform_work: KINDS });
+    render(<Tab opensOn={opensOn} />, { wrapper });
+    await facet("Platform work");
+
+    const link = screen.getByRole("link", { name: "Other platform work" });
+    const { searchParams } = new URL(link.getAttribute("href")!, "http://localhost");
+    const filters = parseRunFilters(searchParams);
+    const query = activityQuery(filters, PERIOD, showsPlatformWork(null, filters));
+
+    expect(searchParams.get("period")).toBe("30d");
+    expect(runListParams(undefined, query)).toEqual({
+      started_from: "2026-07-16T00:00:00.000Z",
+      started_to: "2026-08-14T23:59:59.999Z",
+      source: "platform_work",
+      platform_work_kind: "other",
+      ...group,
+    });
+  });
+
+  it("says that there was none, and does not say so of an answer without it", async () => {
+    serve({ by_platform_work: [] });
+    const { unmount } = render(<Tab />, { wrapper });
+    await facet("Platform work");
+    expect(await screen.findByText("No platform work in this window")).toBeVisible();
+    expect(screen.queryByText(/^The daily briefing/)).toBeNull();
+    unmount();
+
+    serve({});
+    render(<Tab />, { wrapper });
+    await facet("Platform work");
+    expect(await screen.findByText("Spend could not be read")).toBeVisible();
+    expect(screen.queryByText("No platform work in this window")).toBeNull();
   });
 });
 

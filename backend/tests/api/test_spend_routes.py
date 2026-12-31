@@ -14,6 +14,7 @@ from httpx import AsyncClient
 
 from app.api import deps
 from app.core.permissions import AuthContext, OrgRoleName
+from app.db.models.agent_run import PlatformWorkKind
 from app.main import app
 from app.repositories.agent_run import AgentSpendRow
 from app.services.spend import OrganizationSpend
@@ -44,6 +45,9 @@ async def test_each_figure_of_an_agent_arrives_under_its_own_name(client: AsyncC
         spend_by_provider=AsyncMock(return_value=[]),
         spend_by_key=AsyncMock(return_value=[]),
         spend_by_day=AsyncMock(return_value=[]),
+        spend_by_platform_work=AsyncMock(
+            return_value=[(PlatformWorkKind.FOLLOW_UPS, Decimal("0.25"), 7, 1)]
+        ),
         cache_collapses=AsyncMock(
             return_value=[
                 (row.agent_id, "Billing clerk", "billing-clerk", "gpt-4.1", 2, 1, 900, 3, True, 4)
@@ -75,6 +79,9 @@ async def test_each_figure_of_an_agent_arrives_under_its_own_name(client: AsyncC
             "month_to_date_usd": "2.00",
             "monthly_cap_usd": "10.0",
         }
+    ]
+    assert answer.json()["by_platform_work"] == [
+        {"kind": "follow_ups", "cost_usd": "0.25", "run_count": 7, "partial_run_count": 1}
     ]
     assert answer.json()["cache_by_agent_model"] == [
         {

@@ -1,5 +1,5 @@
 ---
-source_sha: "437c87e2f058"
+source_sha: "91d140ffe42d"
 ---
 
 **Modelle aktualisieren** (Refresh models) im Anbieterkatalog lädt die Liste erneut und behält Suche und Auswahl bei. Bei gespeicherten Organisationsmodellen werden stattdessen die gespeicherten Profile neu geladen. Aktualisieren speichert kein Modell und startet keinen Agenten. Endpoint, Vault-Schlüssel, API-Typ und Region erscheinen entsprechend den Fähigkeiten des Anbieters; persönliche Abonnements verwenden die Einstellungen ihres verbundenen Kontos.
@@ -1736,11 +1736,19 @@ Ausnahme ist ein privater WhatsApp-Chat mit einem Bot, der Personen ohne Konto a
 Dort antwortet der Agent in eigenem Namen, deshalb gehören diese Runs zu niemandem.
 
 Auch Evals, Verbesserungen und Indexierung gehören zu niemandem, deshalb sagt ein Satz unter der
-Tabelle, wie viel der Ausgaben darüber sie auslässt. Wer in den
-Organisationseinstellungen **KI und Dienste** (AI & services) öffnen darf, bekommt auch
-einen Link dorthin, denn dort wird die Arbeit der Plattform begrenzt, auf den
-Karten mit der Kennzeichnung **Arbeit der Plattform**. Eine Ausnahme sind die Folgefragen:
-Sie werden in jedem Agent einzeln eingeschaltet, mit der Fähigkeit **Nächste Schritte**.
+Tabelle, wie viel der Ausgaben darüber sie auslässt.
+
+**Ausgaben → Arbeit der Plattform** (Spend → Platform work) zeigt, woraus die Arbeit der
+Plattform bestand: das tägliche Briefing, die Gedächtnispflege, Folgefragen, Entscheidungen zur
+Kanalteilnahme und Beobachtungsprüfungen ohne Fund. **Sonstige Arbeit der Plattform** (Other
+platform work) enthält, was ohne Art aufgezeichnet wurde, sodass die Zeilen zusammen alles
+ergeben. Der Name einer Zeile öffnet die Runs, die sie zählt. Die Liste nennt diese Art neben
+ihren Filtern, und dort lässt sie sich wieder entfernen.
+
+Der Satz unter dieser Tabelle sagt, wo sich all das begrenzen oder ausschalten lässt: unter
+**KI und Dienste** (AI & services), unter **Routinen** (Routines) oder in den Einstellungen
+eines Agents. Der Ort ist ein Link, wenn Sie ihn öffnen dürfen. Die Tabellen nach Agent und
+nach Person haben einen Link zu dieser.
 
 **Nach Agent**, **Nach Anbieter** und **Nach Schlüssel** haben für die ganze Organisation
 einen ähnlichen Satz: wie viel der Ausgaben darüber in keiner ihrer Zeilen steht. **Runs**

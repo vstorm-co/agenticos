@@ -371,6 +371,7 @@ from app.db.models.agent_run import (
     ApprovalDecidedVia,
     ApprovalStatus,
     PartialReason,
+    PlatformWorkKind,
     RunOrder,
     RunStatus,
     RunSurface,
@@ -12833,6 +12834,23 @@ class AgentRunnerService:
         different stored key is the same question about the same money.
         """
         return await agent_run_repo.spend_by_key(
+            self.db,
+            organization_id=ctx.organization_id,
+            since=since,
+            until=until,
+            group_id=group_id,
+        )
+
+    async def spend_by_platform_work(
+        self,
+        ctx: AuthContext,
+        *,
+        since: datetime,
+        until: datetime | None = None,
+        group_id: UUID | None = None,
+    ) -> list[tuple[PlatformWorkKind, Decimal, int, int]]:
+        """What each kind of platform work cost over a window, its runs and how many had no price."""
+        return await agent_run_repo.spend_by_platform_work(
             self.db,
             organization_id=ctx.organization_id,
             since=since,

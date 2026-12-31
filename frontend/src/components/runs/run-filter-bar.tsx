@@ -148,7 +148,7 @@ export function RunFilterBar({
       </Select>
       <Select
         value={filters.source}
-        onValueChange={(value) => set({ source: value as RunFilters["source"] })}
+        onValueChange={(value) => set({ source: value as RunFilters["source"], work: "all" })}
       >
         <SelectTrigger size="sm" className="w-auto" aria-label={t("sourceFilter")}>
           <SelectValue />

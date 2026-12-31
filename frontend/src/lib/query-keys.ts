@@ -528,6 +528,7 @@ export const qk = {
         partial?: boolean;
         surface?: string;
         source?: string;
+        platformWorkKind?: string;
         includeBackground?: boolean;
         includeDelegated?: boolean;
         modality?: string;
@@ -563,6 +564,7 @@ export const qk = {
         opts.skip ?? 0,
         ...(opts.groupId ? ["group", opts.groupId] : []),
         ...(opts.triggerId ? ["trigger", opts.triggerId] : []),
+        ...(opts.platformWorkKind ? ["platform-work", opts.platformWorkKind] : []),
         ...(opts.includeBackground === false ? ["without-background"] : []),
         ...(opts.includeDelegated === false ? ["without-delegated"] : []),
       ] as const,

@@ -8,7 +8,7 @@ from uuid import UUID
 from pydantic import AliasPath, Field, model_validator
 
 from app.agents.failures import still_waiting_reason
-from app.db.models.agent_run import PartialReason
+from app.db.models.agent_run import PartialReason, PlatformWorkKind
 from app.schemas.base import BaseSchema
 from app.schemas.conversation import MessageRead
 from app.schemas.eval_run import EvalCaseLinkRead
@@ -785,6 +785,22 @@ class CostByKey(BaseSchema):
     run_count: int
 
 
+class CostByPlatformWork(BaseSchema):
+    """One kind of platform work's share of the bill."""
+
+    kind: PlatformWorkKind = Field(
+        description=(
+            "What the platform did. `watch_check` is a watch's checks that found nothing, "
+            "and `other` the runs that no job put its name on"
+        )
+    )
+    cost_usd: Decimal
+    run_count: int
+    partial_run_count: int = Field(
+        description="How many of those runs had no full price, which makes the cost a floor"
+    )
+
+
 class CacheByAgentModel(BaseSchema):
     """Prompt-cache collapses for one agent on one model over the window (#2109).
 
@@ -870,6 +886,12 @@ class CostSummary(BaseSchema):
     by_agent: list[CostByAgent]
     by_provider: list[CostByProvider]
     by_key: list[CostByKey]
+    by_platform_work: list[CostByPlatformWork] = Field(
+        description=(
+            "What platform work was made of, the dearest first. The rows add up to "
+            "`background_usd` and `background_run_count` of `by_agent`"
+        )
+    )
     by_day: list[CostByDay] = Field(
         default_factory=list,
         description="Spend per UTC day over the window; a day with no runs has no entry",

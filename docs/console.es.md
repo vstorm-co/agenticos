@@ -1,5 +1,5 @@
 ---
-source_sha: "437c87e2f058"
+source_sha: "91d140ffe42d"
 ---
 
 **Refresh models** en el catálogo del proveedor vuelve a obtener la lista y conserva la búsqueda y la selección. Junto a los modelos guardados de la organización, vuelve a cargar los perfiles guardados. Actualizar no guarda un modelo ni inicia un agente. Endpoint, clave de Vault, tipo de API y región aparecen según las capacidades del proveedor; las suscripciones personales utilizan los ajustes de su cuenta conectada.
@@ -1692,10 +1692,18 @@ privado de WhatsApp con un bot que responde a personas sin cuenta: allí el agen
 su propio nombre, así que esos runs no pertenecen a nadie.
 
 Los evals, las mejoras y la indexación tampoco pertenecen a nadie, así que una frase bajo la
-tabla dice cuánto del gasto de arriba deja fuera. Quien puede abrir **AI & services** en los ajustes
-de la organización recibe también un enlace, porque ahí se limita el trabajo de la
-plataforma, en las tarjetas con la marca **Platform work**. Las preguntas de seguimiento son la excepción: se activan en cada agent, con la
-capacidad **Follow-ups**.
+tabla dice cuánto del gasto de arriba deja fuera.
+
+**Spend → Platform work** muestra de qué constaba el trabajo de la plataforma: el resumen
+diario, el mantenimiento de la memoria, las preguntas de seguimiento, las decisiones de
+participar en un canal y las revisiones de una vigilancia que no encontraron nada. **Other
+platform work** reúne lo que se registró sin tipo, así que las filas suman el total. El nombre
+de una fila abre los runs que cuenta. La lista muestra ese tipo junto a sus filtros, y ahí se
+puede quitar.
+
+La frase bajo esa tabla dice dónde se limita o se desactiva cada cosa: en **AI & services**, en
+**Routines** o en los ajustes de un agent. El lugar es un enlace si puedes abrirlo. Las tablas
+por agent y por persona tienen un enlace a esta.
 
 **By agent**, **By provider** y **By key** tienen una frase parecida para toda la
 organización: cuánto del gasto de arriba no está en ninguna de sus filas. **Runs** no

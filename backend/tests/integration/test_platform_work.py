@@ -14,7 +14,14 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.db.models.agent import Agent, AgentKind, AgentVersion
-from app.db.models.agent_run import AgentRun, ProactiveWork, RunSource, RunStatus, RunSurface
+from app.db.models.agent_run import (
+    AgentRun,
+    PlatformWorkKind,
+    ProactiveWork,
+    RunSource,
+    RunStatus,
+    RunSurface,
+)
 from app.db.models.conversation import Conversation, Message
 from app.db.models.conversation_last_read import ConversationLastRead
 from app.db.models.group import Group, GroupMember
@@ -384,6 +391,112 @@ async def test_an_agents_bill_says_how_much_of_it_was_platform_work(db: AsyncSes
     assert sum(row.cost_usd for row in rows) == await organization_spend_since(
         db, org.id, START, until=END
     )
+
+
+async def _in_group(db: AsyncSession, org: Organization, name: str, *people: User) -> Group:
+    group = Group(id=uuid.uuid4(), organization_id=org.id, name=name)
+    db.add(group)
+    await db.flush()
+    db.add_all(GroupMember(id=uuid.uuid4(), group_id=group.id, user_id=one.id) for one in people)
+    await db.flush()
+    return group
+
+
+@pytest.mark.parametrize("days", [7, 30])
+@pytest.mark.parametrize("whose", ["everybody", "Finance", "Sales"])
+async def test_platform_work_by_kind_adds_up_to_every_other_figure_of_it(
+    db: AsyncSession, whose: str, days: int
+) -> None:
+    """The rows are the platform work of the agents' rows, the people's rows and the
+    dashboard, and each kind opens as many runs as its row counts."""
+    owner, member, seller = [await make_user(db) for _ in range(3)]
+    org = await make_org(db, owner=owner)
+    agent, helper = await _agent(db, org, owner), await _agent(db, org, owner)
+    groups = {
+        "Finance": await _in_group(db, org, "Finance", owner, member),
+        "Sales": await _in_group(db, org, "Sales", seller),
+    }
+    since, cents = END - timedelta(days=days), 0
+    for at in (START, END - 20 * DAY, END - 40 * DAY):
+        for _name, marks, _whose in _kinds():
+            for person in (owner, member, seller):
+                cents += 1
+                await _run(db, agent, person, f"{cents / 100}", at=at, **marks)
+        await _run(db, helper, member, "0.05", at=at, cost_is_partial=True, **MEMORY)
+        await _run(
+            db, agent, member, "0.07", at=at, surface=RunSurface.PROACTIVE, system_role="retired"
+        )
+        await _run(
+            db,
+            agent,
+            seller,
+            "0.09",
+            at=at,
+            surface=RunSurface.PROACTIVE,
+            status=RunStatus.AWAITING_APPROVAL,
+        )
+    elsewhere = await make_org(db, owner=owner)
+    await _run(db, await _agent(db, elsewhere, owner), owner, "9.00", **LOOK)
+    group_id = None if whose == "everybody" else groups[whose].id
+
+    rows = await agent_run_repo.spend_by_platform_work(
+        db, organization_id=org.id, since=since, until=END, group_id=group_id
+    )
+
+    agents = await agent_run_repo.spend_by_agent(
+        db, organization_id=org.id, since=since, until=END, month_since=None, group_id=group_id
+    )
+    window = {"from_date": since.date(), "to_date": LAST, "group_id": group_id}
+    stats = StatsService(db)
+    dashboard = await stats.usage(ctx_for(owner, org), **window)
+    people = await stats.usage_by_user(ctx_for(owner, org), limit=100, **window)
+    whole = sum(cost for _kind, cost, _runs, _unpriced in rows)
+    assert {kind for kind, *_rest in rows} == set(PlatformWorkKind)
+    assert [cost for _kind, cost, *_rest in rows] == sorted((row[1] for row in rows), reverse=True)
+    assert whole == sum(row.background_usd for row in agents)
+    assert dashboard.cost is not None and whole == dashboard.cost.background_usd
+    assert whole == sum(person.background_usd for person in people.by_user)
+    assert sum(runs for _kind, _cost, runs, _unpriced in rows) == sum(
+        row.background_run_count for row in agents
+    )
+    assert sum(unpriced for *_rest, unpriced in rows) == sum(
+        row.background_partial_run_count for row in agents
+    )
+    for kind, cost, runs, _unpriced in rows:
+        opened = await _listed(
+            db,
+            org,
+            RunFilters(
+                source=RunSource.PLATFORM_WORK,
+                platform_work_kind=kind,
+                started_from=since,
+                started_to=END,
+                group_id=group_id,
+            ),
+        )
+        assert (len(opened), sum(opened.values())) == (runs, cost)
+
+
+async def test_each_kind_of_platform_work_holds_its_own_runs(db: AsyncSession) -> None:
+    """A run nobody named falls under the last one, and no agent's own work is in any."""
+    owner = await make_user(db)
+    org = await make_org(db, owner=owner)
+    agent = await _agent(db, org, owner)
+    sort_of = {(await _run(db, agent, owner, **marks)).id: name for name, marks, _whose in _kinds()}
+
+    held = {
+        kind: {sort_of[run] for run in await _listed(db, org, RunFilters(platform_work_kind=kind))}
+        for kind in PlatformWorkKind
+    }
+
+    assert held == {
+        PlatformWorkKind.DAILY_BRIEFING: {"a personal look"},
+        PlatformWorkKind.MEMORY_MAINTENANCE: {"memory upkeep"},
+        PlatformWorkKind.CHANNEL_DECISION: {"whether a channel wants an answer"},
+        PlatformWorkKind.FOLLOW_UPS: {"follow-ups", "follow-ups for a widget's visitor"},
+        PlatformWorkKind.WATCH_CHECK: {"a watch that found nothing"},
+        PlatformWorkKind.OTHER: {"a run with no role and no marker"},
+    }
 
 
 async def test_providers_keys_and_days_split_a_bill_with_platform_work_in_it(

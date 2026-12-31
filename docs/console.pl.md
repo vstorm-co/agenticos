@@ -1,5 +1,5 @@
 ---
-source_sha: "437c87e2f058"
+source_sha: "91d140ffe42d"
 ---
 
 Selektor modeli utrzymuje nagłówek, karty dostawcy i wyszukiwarkę na miejscu, a listy modeli i dostawców przewijają się niezależnie. Zmiana karty dashboardu zachowuje krótkie przejście; wejście na dashboard ani przywrócenie historii przeglądarki nie animuje całego panelu. Karuzela avatarów pozostaje dostępna także obok wgranego zdjęcia, z wyjaśnieniem, że wybór koloru dotyczy avatara pokazywanego, gdy zdjęcie jest niedostępne.
@@ -1634,10 +1634,18 @@ WhatsAppie z botem, który odpowiada osobom bez konta: agent odpowiada tam we w�
 imieniu, więc te runy nie należą do nikogo.
 
 Ewaluacje, ulepszenia i indeksowanie też nie należą do nikogo, więc zdanie pod tabelą mówi,
-jaką część wydatków powyżej tabela pomija. Kto może otworzyć **AI i usługi** (AI & services) w
-ustawieniach organizacji, dostaje też link do tej zakładki, bo tam ogranicza się pracę
-platformy, na kartach z oznaczeniem **Praca platformy**. Wyjątkiem są podpowiedzi
-kolejnych pytań: włącza się je w każdym agencie osobno, funkcją **Następne kroki**.
+jaką część wydatków powyżej tabela pomija.
+
+**Wydatki → Praca platformy** (Spend → Platform work) pokazuje, z czego składała się praca
+platformy: codzienny briefing, utrzymanie pamięci, podpowiedzi kolejnych pytań, decyzje o
+dołączeniu do kanału i sprawdzenia obserwacji, które nic nie znalazły. **Inna praca platformy**
+(Other platform work) zawiera to, co zapisano bez rodzaju, więc wiersze sumują się do całości.
+Nazwa w wierszu otwiera runy, które ten wiersz liczy. Lista pokazuje ten rodzaj obok filtrów i
+tam można go zdjąć.
+
+Zdanie pod tą tabelą mówi, gdzie każdą z tych rzeczy się ogranicza lub wyłącza: w **AI i
+usługi** (AI & services), na stronie **Rutyny** (Routines) albo w ustawieniach agenta. Miejsce
+jest linkiem, jeśli możesz je otworzyć. Tabele według agenta i według osoby mają link do tej.
 
 Tabele **Według agenta**, **Według dostawcy** i **Według klucza** mają dla całej
 organizacji podobne zdanie: ile z wydatków powyżej nie ma w żadnym ich wierszu. Kolumna

@@ -1,5 +1,5 @@
 ---
-source_sha: "8a72901f10a7"
+source_sha: "c983b2c0a330"
 ---
 
 # Governance { #governance }
@@ -1358,6 +1358,13 @@ wyłącznie runy najwyższego poziomu, od najbardziej zajętych — więc koszt 
 ląduje raz, wewnątrz runa, który go uruchomił. I obejmuje to okno, które pokazuje
 reszta zakładki, a nie własną kroczącą wartość domyślną.
 
+**Z czego składała się własna praca platformy, mówi piąte rozbicie**, z `by_platform_work`:
+jeden wiersz na każdy rodzaj [pracy platformy](#what-the-dashboards-aggregates-show), od
+najdroższego, z polami `run_count`, `cost_usd` i `partial_run_count`. Liczy wyłącznie runy
+najwyższego poziomu. Wiersze sumują się do `background_usd` wszystkich agentów razem i do
+`cost.background_usd` w `GET /stats/usage` dla tego samego okna i tej samej grupy. Wiersz
+otwiera runy, które liczy, przez swoje `platform_work_kind`.
+
 **Kiedy wydano** to słupek na każdy dzień UTC w tym samym oknie, z `by_day` —
 własny koszt każdego runa, więc dni sumują się do tego samego rachunku, który dzielą
 zestawienia. Dzień bez runów jest rysowany jako zero, a nie pomijany. By agent, By
@@ -1405,6 +1412,7 @@ początku.
 | `status` | Po przecinku. `?status=failed,budget_exceeded` to zapytanie „pokaż mi problemy”, a te dwa są osobnymi statusami właśnie po to, żeby pytanie o jeden nie było pytaniem o drugi |
 | `surface` | Skąd przyszedł run. Powierzchnia `proactive` zapisuje trzy rodzaje pracy i o każdy można zapytać osobno: `watch_check`, `channel_reply` albo `platform_work`. Pole `surface_name` mówi, którym z nich jest run, a w każdym innym runie jest to jego powierzchnia |
 | `source` | `conversation`: to, o co proszono agentów, także rutyny, workflow i tabele, ale bez ewaluacji i bez [pracy platformy](#what-the-dashboards-aggregates-show). `person`: tylko ta część, którą ludzie uruchomili sami, więc bez rutyn, obserwacji, runów zdelegowanych i gości widgetu. `evaluation`: agenci organizacji odpowiadający w ewaluacjach oraz krok workflow [uruchomiony na swoich przypadkach](workflows.md#evals-for-a-model-step). `system`: własni agenci platformy, na przykład sędzia. `platform_work`: to, co pomija `include_background=false`, oraz taka praca, która czeka na decyzję człowieka |
+| `platform_work_kind` | Jeden rodzaj pracy platformy: `daily_briefing`, `memory_maintenance`, `follow_ups`, `channel_decision`, `watch_check` dla sprawdzenia, które nic nie znalazło, albo `other` dla pracy zapisanej bez rodzaju. To wiersze `by_platform_work` w `GET /spend` |
 | `user_id` | Jako **kto** run działał, co nie zawsze jest tym, kto zapytał — runy widgetu niosą tożsamość właściciela widgetu, bo odwiedzający jest anonimowy |
 | `group_id` | Runy osób, które są w danej [grupie](departments.md) **dzisiaj**, więc kto z niej odszedł, już się nie liczy. Widok **Grupa** na dashboardzie obejmuje te same osoby, a `source=conversation` daje dokładnie te runy, które on liczy. Grupa innej organizacji nie zostaje znaleziona |
 | `model_label` | Model **tak, jak zapisał go run**, dopasowywany dokładnie. Nierozstrzygany przez katalog modeli: kolumna jest tym, co odpowiedziało, a profil, z którego pochodziła, mógł od tego czasu zostać przemianowany albo usunięty. Karta modeli na dashboardzie liczy te same ciągi znaków, więc „runy stojące za tym słupkiem” to jeden zbiór na obu ekranach |
@@ -1451,9 +1459,9 @@ odpowiedzi częściowe. To wybór strony, więc API pytaj przez `status` i `part
 
 **W tym również tego, która zakładka jest otwarta.** `?tab=approvals` i
 `?tab=spend` otwierają kolejkę i ekran kosztów; historia runów jest domyślna i
-nigdy nie jest zapisywana. Obok `?tab=spend` parametr `?by=provider`, `?by=key` albo
-`?by=person` mówi, jak podzielić koszt. Podział według agenta jest domyślny i też
-nigdy nie jest zapisywany.
+nigdy nie jest zapisywana. Obok `?tab=spend` parametr `?by=provider`, `?by=key`,
+`?by=person` albo `?by=platform` mówi, jak podzielić koszt. Podział według agenta jest
+domyślny i też nigdy nie jest zapisywany.
 
 To jest adres, którego potrzebuje link do _decyzji_, i powód, dla którego ten
 parametr istnieje: „See all” na karcie zatwierdzeń i alert mówiący, że run jest
@@ -1474,7 +1482,8 @@ nie ma nic wspólnego — a poniżej `lg` zastępuje listę, więc pasek pozosta
 listy [pracę platformy](#what-the-dashboards-aggregates-show), a `?background=hide` ją
 pomija. Bez tego parametru jest pominięta, chyba że prosi o nią filtr:
 `?source=platform_work`, `?surface=follow_ups` albo `?surface=watch_check`, który pokazuje
-każde sprawdzenie obserwacji.
+każde sprawdzenie obserwacji. `?work=daily_briefing` pokazuje jeden rodzaj pracy platformy,
+pod nazwami z `platform_work_kind`.
 
 **Czas trwania jest liczony w SQL-u, na całym zawężonym zbiorze.**
 

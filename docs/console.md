@@ -1597,10 +1597,17 @@ chat on a bot that answers people with no account: the agent answers there as it
 those runs belong to nobody.
 
 Evals, improvements and indexing belong to nobody either, so a line under the table says how
-much of the spend above it leaves out. A reader who may open **AI & services** in the
-organization's settings also gets a link to it, because platform work is limited there, on
-the cards marked **Platform work**. Follow-up questions are the exception: they are
-switched on in each agent, with the capability **Follow-ups**.
+much of the spend above it leaves out.
+
+**Spend → Platform work** shows what the platform's own work was made of: the daily briefing,
+memory maintenance, follow-ups, decisions about joining a channel, and watch checks that found
+nothing. **Other platform work** holds what was recorded without a kind, so the rows add up to
+all of it. A row's name opens the runs it counts. The list names that kind beside its filters,
+and you can take it off there.
+
+The line under this table says where each of these is limited or switched off: in **AI &
+services**, on **Routines**, or in the settings of an agent. The place is a link if you may
+open it. The tables by agent and by person have a link to this one.
 
 **By agent**, **By provider** and **By key** have a line like it for the whole
 organization: how much of the spend above is in none of their rows. **Runs** does not

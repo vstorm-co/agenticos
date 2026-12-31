@@ -32,6 +32,7 @@ from app.api.routes.v1._run_results import run_result
 from app.core.permissions import Perm
 from app.db.models.agent_run import (
     ApprovalStatus,
+    PlatformWorkKind,
     ProactiveWork,
     RunOrder,
     RunRating,
@@ -52,6 +53,7 @@ from app.schemas.agent_run import (
     CostByAgent,
     CostByDay,
     CostByKey,
+    CostByPlatformWork,
     CostByProvider,
     CostSummary,
     RunsLeftOutRead,
@@ -156,6 +158,13 @@ async def list_runs(
             "that waits for somebody's decision"
         ),
     ),
+    platform_work_kind: PlatformWorkKind | None = Query(
+        None,
+        description=(
+            "Only the platform work that was this job, as `by_platform_work` in `GET /spend` "
+            "counts it. `watch_check` is a watch's checks that found nothing"
+        ),
+    ),
     order_by: RunOrder = Query(
         RunOrder.STARTED_AT, description="Sort by start time, duration, cost or tokens"
     ),
@@ -221,6 +230,7 @@ async def list_runs(
         one_row_per_call=True,
         is_test=test,
         source=source,
+        platform_work_kind=platform_work_kind,
     )
     items, total = await service.list_runs(
         ctx,
@@ -317,6 +327,7 @@ async def export_runs(
     ),
     test: bool | None = Query(None),
     source: RunSource | None = Query(None),
+    platform_work_kind: PlatformWorkKind | None = Query(None),
 ) -> Any:
     """Run history as CSV, over exactly the rows `GET /runs` would list.
 
@@ -352,6 +363,7 @@ async def export_runs(
             modality=modality,
             is_test=test,
             source=source,
+            platform_work_kind=platform_work_kind,
         ),
     )
     return csv_response(result)
@@ -1006,6 +1018,12 @@ async def get_spend(
         by_key=[
             CostByKey(secret_id=secret_id, label=label, cost_usd=cost, run_count=runs)
             for secret_id, label, cost, runs in await service.spend_by_key(
+                ctx, since=since, until=to_date, group_id=group_id
+            )
+        ],
+        by_platform_work=[
+            CostByPlatformWork(kind=kind, cost_usd=cost, run_count=runs, partial_run_count=unpriced)
+            for kind, cost, runs, unpriced in await service.spend_by_platform_work(
                 ctx, since=since, until=to_date, group_id=group_id
             )
         ],

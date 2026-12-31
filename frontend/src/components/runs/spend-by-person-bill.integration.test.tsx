@@ -3,6 +3,7 @@ import { act, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { SpendByPerson } from "./spend-by-person";
+import { customPeriod } from "@/lib/dashboard/period";
 import { apiClient } from "@/lib/api-client";
 import type { PersonUsageRow } from "@/types/stats";
 
@@ -61,7 +62,7 @@ function table(groupId?: string) {
   return function at(month: typeof JULY) {
     return (
       <QueryClientProvider client={client}>
-        <SpendByPerson {...month} groupId={groupId} />
+        <SpendByPerson period={customPeriod(month.from, month.to)} groupId={groupId} />
       </QueryClientProvider>
     );
   };

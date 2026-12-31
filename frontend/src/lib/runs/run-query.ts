@@ -8,7 +8,7 @@
 
 import { periodEnd, periodStart, type Period } from "@/lib/dashboard/period";
 import { chosenGroup, runStatusQuery, type RunFilters } from "@/lib/runs/filter-params";
-import type { RunSource, RunStatus } from "@/types/runs";
+import type { PlatformWorkKind, RunSource, RunStatus } from "@/types/runs";
 
 /** One question to `GET /runs`: only what is set narrows it. */
 export interface RunListQuery {
@@ -28,6 +28,8 @@ export interface RunListQuery {
    * platform agent's own work, or platform work.
    */
   source?: RunSource;
+  /** Only the platform work that was this job. */
+  platformWorkKind?: PlatformWorkKind;
   /**
    * `false` leaves out platform work, where the question is what an agent is
    * doing. A run waiting for a decision is listed either way.
@@ -74,6 +76,7 @@ export function activityQuery(
     rated: filters.rated === "all" ? undefined : filters.rated,
     surface: filters.surface === "all" ? undefined : filters.surface,
     source: filters.source === "all" ? undefined : filters.source,
+    platformWorkKind: filters.work === "all" ? undefined : filters.work,
     modality: filters.modality === "all" ? undefined : filters.modality,
     modelLabel: filters.model === "all" ? undefined : filters.model,
     userId: filters.userId === "all" ? undefined : filters.userId,
@@ -110,6 +113,7 @@ export function runListParams(
   if (query.partial !== undefined) params.partial = String(query.partial);
   if (query.surface) params.surface = query.surface;
   if (query.source) params.source = query.source;
+  if (query.platformWorkKind) params.platform_work_kind = query.platformWorkKind;
   if (query.includeBackground === false) params.include_background = "false";
   if (query.modality) params.modality = query.modality;
   if (query.modelLabel) params.model_label = query.modelLabel;
