@@ -2249,7 +2249,12 @@ export function useChat(options: UseChatOptions = {}) {
         case "steer_applied": {
           // The model has it: off the waiting list, and into the turn where it
           // landed - the text after it is the agent acting on it.
-          const { text } = wsEvent.data as { text: string };
+          const { text, said, sender } = wsEvent.data as {
+            text: string;
+            /** Somebody else's words in a room, where `text` is what the agent read. */
+            said?: string;
+            sender?: ChatPerson;
+          };
           setSteers((waiting) => {
             const index = waiting.findIndex((steer) => steer.text === text);
             return index < 0 ? waiting : [...waiting.slice(0, index), ...waiting.slice(index + 1)];
@@ -2257,7 +2262,10 @@ export function useChat(options: UseChatOptions = {}) {
           if (currentMessageIdRef.current) {
             updateMessage(currentMessageIdRef.current, (msg) => ({
               ...msg,
-              parts: [...(msg.parts ?? []), { id: clientId(), type: "steer", content: text }],
+              parts: [
+                ...(msg.parts ?? []),
+                { id: clientId(), type: "steer", content: said ?? text, steeredBy: { sender } },
+              ],
             }));
           }
           break;

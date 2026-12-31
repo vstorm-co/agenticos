@@ -67,6 +67,7 @@ def _run(
     user_id=None,
     cost="1.50",
     initiated_by_publisher_fallback=False,
+    runs_as_agent=False,
     channel_identity_id=None,
     exposure_id=None,
 ):
@@ -80,6 +81,7 @@ def _run(
     run.cost_usd = Decimal(cost)
     run.cost_is_partial = False
     run.initiated_by_publisher_fallback = initiated_by_publisher_fallback
+    run.runs_as_agent = runs_as_agent
     run.channel_identity_id = channel_identity_id
     run.exposure_id = exposure_id
     return run
@@ -545,6 +547,42 @@ class TestAnApprovalAskedByAChatStranger:
             == "Asked in Slack by Ana (unverified), through Support."
         )
         assert "your" not in call["summary"]
+        assert call["summary"] == (
+            "Support is waiting on an approval asked in Slack by Ana (unverified)"
+        )
+
+    @pytest.mark.security
+    @pytest.mark.anyio
+    async def test_an_approval_of_an_agent_running_as_itself_names_the_chat_account(self, written):
+        approver = uuid.uuid4()
+        run = _run(runs_as_agent=True, channel_identity_id=uuid.uuid4())
+        identity = MagicMock(
+            platform="slack",
+            platform_display_name="Ana",
+            platform_username=None,
+            platform_user_id="U9",
+        )
+
+        with (
+            patch(
+                f"{MODULE}.member_repo.list_member_ids_by_role",
+                new=_roles(approver),
+            ),
+            patch(
+                f"{MODULE}.channel_identity_repo.get_by_id", new=AsyncMock(return_value=identity)
+            ),
+        ):
+            await NotificationService(MagicMock()).approval_requested(
+                run,
+                agent=_agent(),
+                spec=_spec(approvals=AlertSpec(to=[AlertAudience.ADMINS])),
+                approvals=_approvals("send_email"),
+            )
+
+        call = written.calls[0]
+        assert call["recipients"] == [approver]
+        assert call["render_context"]["asked_by"] == "Asked in Slack by Ana (unverified)."
+        assert call["render_context"]["on_behalf_of"] == ""
         assert call["summary"] == (
             "Support is waiting on an approval asked in Slack by Ana (unverified)"
         )
@@ -2743,6 +2781,23 @@ class TestRoutineFinished:
         assert call["occurrence_id"] == str(run.id)
         assert call["summary"] == "Monday digest: Three new tickets overnight."
         assert call["render_context"]["routine_name"] == "Monday digest"
+
+    @pytest.mark.anyio
+    async def test_a_routine_started_from_a_chat_links_back_to_that_chat(self, written):
+        creator, conversation, run = uuid.uuid4(), uuid.uuid4(), _run()
+        with patch(f"{MODULE}.member_repo.list_member_ids_for", new=_members(creator)):
+            await NotificationService(MagicMock()).routine_finished(
+                run,
+                agent=_agent(),
+                routine_name="Digest",
+                creator_id=creator,
+                answer="done",
+                source_conversation_id=conversation,
+            )
+
+        assert written.calls[0]["context_url"] == (
+            f"/chat?id={conversation}&org={run.organization_id}"
+        )
 
     @pytest.mark.anyio
     async def test_a_long_answer_is_cut_and_an_unnamed_routine_takes_the_agents_name(self, written):

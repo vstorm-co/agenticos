@@ -161,6 +161,7 @@ EXEMPT: dict[str, str] = {
     "tests/integration/test_channel_prompts.py::test_an_approval_prompt_must_name_its_approval": "a table check constraint on a prompt row, no refusal of a caller",
     "tests/test_ask_user.py::test_a_parked_question_s_step_waits_for_an_answer_and_any_other_for_approval": "the stored step status a parked call reads, no refusal",
     "tests/test_channel_prompts.py::TestOffering::test_each_approval_and_each_question_is_its_own_message": "what a chat is offered, display, no refusal",
+    "tests/test_channel_prompts.py::TestOffering::test_an_offered_approval_says_what_the_tool_said_about_its_call": "the sentence a chat's approval card shows, display, no refusal",
     "tests/test_discord_adapter.py::TestPrompts::test_an_approval_is_buttons_and_a_press_takes_them_off": "how a prompt is drawn and cleared on Discord, display, no refusal",
     "tests/test_agent_runner.py::TestParkedQuestions::test_a_question_parked_beside_an_approval_is_declined_when_it_resumes": "a question's resume answer beside an approval, no refusal",
     "tests/test_agent_runner.py::TestParkedQuestions::test_a_question_declined_beside_an_approval_is_recorded_as_declined": "a declined question recorded beside an approval, no refusal",

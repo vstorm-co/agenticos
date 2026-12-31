@@ -54,6 +54,7 @@ export function usePendingApprovals() {
   return {
     decidesAll: allowed,
     tools: loaded ? (tools.data?.items ?? []) : [],
+    toolsTotal: loaded ? (tools.data?.total ?? 0) : 0,
     steps: loaded ? (steps.data?.items ?? []) : [],
     count: loaded ? (tools.data?.total ?? 0) + (steps.data?.total ?? 0) : 0,
     isLoading: permissions.isLoading || (loaded && reads.some((read) => read.isLoading)),

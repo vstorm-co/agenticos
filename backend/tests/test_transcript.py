@@ -470,11 +470,16 @@ class TestReadingWhatAnInheritedCallReturned:
 
 class TestWritingTheTranscript:
     @pytest.mark.parametrize("answer", ["done", ""])
-    async def test_api_corrections_stay_between_the_calls_that_surrounded_them(
-        self, conversations, answer
+    @pytest.mark.parametrize("visitor", [False, True])
+    @pytest.mark.parametrize("account", [None, uuid.uuid4()], ids=["console", "channel"])
+    async def test_corrections_stay_between_the_calls_that_surrounded_them(
+        self, conversations, answer, visitor, account
     ):
+        person = uuid.uuid4()
+        # The publisher a visitor's run stands in under wrote none of it.
+        steer = {"type": "steer"} | ({} if visitor else {"author_user_id": str(person)})
         await TranscriptService(_session()).record(
-            _run(),
+            _run(user_id=person, publisher_fallback=visitor, channel_identity_id=account),
             prompt="go",
             answer=answer,
             steers={"earlier-segment": ["urgent"], "one": ["use EUR", "not USD"]},
@@ -485,10 +490,10 @@ class TestWritingTheTranscript:
         )
         saved = conversations.create_message.await_args_list[-1].kwargs
         assert saved["parts"] == [
-            {"type": "steer", "text": "urgent"},
+            {**steer, "text": "urgent"},
             {"type": "tool", "tool_call_id": "one"},
-            {"type": "steer", "text": "use EUR"},
-            {"type": "steer", "text": "not USD"},
+            {**steer, "text": "use EUR"},
+            {**steer, "text": "not USD"},
             {"type": "tool", "tool_call_id": "two"},
         ] + ([{"type": "text", "text": answer}] if answer else [])
 
@@ -509,9 +514,13 @@ class TestWritingTheTranscript:
             MagicMock(id=prompt_id),
             MagicMock(id=answer_id),
         ]
-        saved_id = await TranscriptService(db).record(run, prompt="Question", answer="Answer")
+        saved_id = await TranscriptService(db).record(
+            run, prompt="Question", answer="Answer", impersonated=True, public_origin=True
+        )
         assert saved_id == answer_id
-        steps.assert_called_once_with(db, answer_id, run.organization_id)
+        steps.assert_called_once_with(
+            db, answer_id, run.organization_id, impersonated=True, public_origin=True
+        )
 
     @pytest.fixture
     def conversations(self):

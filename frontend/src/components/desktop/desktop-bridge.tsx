@@ -19,6 +19,7 @@ import { usePermissions } from "@/hooks/use-permissions";
 import { useApprovals } from "@/hooks/use-runs";
 import { useOpenShared } from "@/hooks/use-open-shared";
 import { useShell } from "@/hooks/use-shell";
+import { approvalSummary } from "@/lib/agent-step-captions";
 import { parseApprovalDecision, setBadge } from "@/lib/desktop/commands";
 import {
   argumentsPreview,
@@ -68,6 +69,7 @@ export function DesktopBridge() {
 function Bridge({ shell }: { shell: ShellInfo }) {
   const t = useTranslations("desktop.notifications");
   const tNotifications = useTranslations("notifications");
+  const tTools = useTranslations("chat.tools");
   const locale = useLocale();
   const tStop = useTranslations("improvement.stop");
   const router = useRouter();
@@ -128,7 +130,9 @@ function Bridge({ shell }: { shell: ShellInfo }) {
         agent: approval.agent_name ?? t("anAgent"),
         tool: approval.tool_id,
       });
-      const body = argumentsPreview(approval.tool_args);
+      const { capability_tool_id, context, tool_args, tool_id } = approval;
+      const named = approvalSummary(capability_tool_id, context, tTools, tool_id);
+      const body = [named, argumentsPreview(tool_args)].filter(Boolean).join("\n");
       // A call that always asks is decided on the card that shows what it does;
       // a notification carries only its arguments, so it only leads there.
       sendNotice(
@@ -147,7 +151,7 @@ function Bridge({ shell }: { shell: ShellInfo }) {
         approval.run_id,
       ).catch((error: unknown) => reportShellFailure("could not notify an approval", error));
     }
-  }, [approvals, canDecide, t, sendNotice]);
+  }, [approvals, canDecide, t, tTools, sendNotice]);
 
   useEffect(() => {
     if (!inbox) return;

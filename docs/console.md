@@ -311,7 +311,7 @@ may open. Everybody opens on **Me**:
 
 The personal Briefing aligns each title and source with its actions. Discover follows it directly. Recent visuals fit their images inside centered previews. Answered questions stop waiting when the server starts their admitted continuation. Clicking a dismissible toast closes it with a short exit; loading notices remain visible.
 
-Quality-management cards, including **Agents that need attention** and **Improvements waiting for you**, remain available in the organization view through **Customize**. Their decisions, permissions and links to the agent improvement flows are unchanged. Personal waiting counts include the reader’s tool approvals, parked chat questions and open Inbox proposals.
+Quality-management cards, including **Agents that need attention** and **Improvements waiting for you**, remain available in the organization view through **Customize**. Their decisions, permissions and links to the agent improvement flows are unchanged. Personal waiting counts include what **Inbox** holds for the reader: the approvals they may decide, unanswered questions and open proposals. When one of the reader’s own runs waits for somebody else, the greeting says so separately.
 
 The organization's view shows the cards that answer with data, grouped into
 bands. The rest - integrations, channels, routines, knowledge sync, departments,
@@ -384,7 +384,7 @@ Pin a card to add a sidebar shortcut. Pins and recent choices are specific to
 your account, organization and browser. The agent picker in chat puts pinned
 and recent agents first and searches names and descriptions.
 
-The chat sidebar's **Agents** section lists the agents working for you: the ones you pinned, the five you used most recently in the last two weeks, the five you made and edited in that time (drafts too), and any agent with a run on your behalf. The most demanding comes first: waiting on you, then stopped, then working, then thinking, then an answer you have not opened, then idle. Only your own runs count: chats you started, routines you created and work an agent delegated for you. Another person's run of a shared agent shows on the agent's own page, not here.
+The chat sidebar's **Agents** section lists the agents working for you: the ones you pinned, the five you used most recently in the last two weeks, the five you made and edited in that time (drafts too), and any agent with a run on your behalf. The most demanding comes first: waiting on you, then waiting on somebody else, then stopped, then working, then thinking, then an answer you have not opened, then idle. Only your own runs count: chats you started, routines you created and work an agent delegated for you. Another person's run of a shared agent shows on the agent's own page, not here.
 
 It lists every agent at work, waiting, stopped or with an answer ready, every pinned agent, and the first three otherwise; the rest wait behind **N more agents**. The section shows while **Group chats by project** is on; a plain list of chats leaves it out. To move it below the chats, hide it or show it over a plain list, open **Filter and sort → Layout**. That tab also hides **Shared with you** and turns off the headings by day. Its heading folds it away like the chat groups below, and the choice is remembered with theirs.
 
@@ -907,9 +907,10 @@ If an assistant reply cannot be saved, the chat tells you to copy any text you n
 it sits in a queue above the composer and goes out when the run ends. Drag a
 queued message, or use its arrows, to change the order. **Send now** puts it into
 the running task instead - the agent reads it at its next step and adjusts course
-without starting over, and it appears in the conversation where it landed. A
-message carrying files always waits for the answer. Slack, Telegram and
-Mattermost keep their own behaviour, described in [Channels](channels.md).
+without starting over, and it appears in the conversation where it landed, under
+the name of the person who sent it. A message carrying files always waits for the
+answer. Slack, Telegram and Mattermost keep their own behaviour, described in
+[Channels](channels.md).
 
 **Leaving while it answers.** You do not have to wait for it. Close the tab, quit
 the app or open another conversation, and the agent finishes the answer on its
@@ -1494,9 +1495,9 @@ and Apps visible by default; Projects follow. Event sources is also linked from
 routine and workflow source pickers. Explicit organization-role and personal
 navigation choices still apply.
 
-**Knowledge** opens by default and holds Knowledge bases, Tables, Skills, Context
+**Knowledge** starts collapsed and holds Knowledge bases, Tables, Skills, Context
 and Documents. Its manually chosen open or closed state is remembered.
-**Monitoring** groups Activity and Background work and starts collapsed.
+**Monitoring** groups Activity and Background work and starts collapsed too.
 
 **Connections** (MCP servers, Channels, Remote agents, Vault, Sandboxes) and
 **Organization** (Organizations, Groups) remain collapsible and remember your

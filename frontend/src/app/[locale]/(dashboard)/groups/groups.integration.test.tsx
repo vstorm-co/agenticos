@@ -296,6 +296,30 @@ describe("one group's page", () => {
     );
   });
 
+  it("shows no amount until the month's spend is known", async () => {
+    serve("owner", { seesSpend: true });
+    const answer = vi.mocked(apiClient.get).getMockImplementation()!;
+    let arrive = () => {};
+    vi.mocked(apiClient.get).mockImplementation(async (url, ...rest) => {
+      if (url === "/orgs/org-1/groups/spend")
+        await new Promise<void>((resolve) => {
+          arrive = resolve;
+        });
+      return answer(url, ...rest);
+    });
+    await mount(<GroupPage params={Promise.resolve({ id: "g-fin" })} />);
+
+    await screen.findByText("This month");
+    // The answer quality below loads too; only the month is left waiting.
+    await waitFor(() => expect(screen.getAllByRole("status", { name: "Loading" })).toHaveLength(1));
+    expect(document.body).not.toHaveTextContent("$");
+    expect(document.body).not.toHaveTextContent("0 runs");
+
+    arrive();
+    expect(await screen.findByText("$41.50")).toBeInTheDocument();
+    expect(screen.queryByRole("status", { name: "Loading" })).toBeNull();
+  });
+
   it("says a department without a cap has none, and a failed export says why", async () => {
     FINANCE.monthly_budget_usd = null;
     serve("owner", { seesSpend: true });

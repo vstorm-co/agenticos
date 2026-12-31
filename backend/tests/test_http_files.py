@@ -191,6 +191,37 @@ async def test_upload_approval_names_the_destination() -> None:
         "destination": "https://files.example/receive"
     }
     assert await describe_upload(None, {}, None) is None
+    assert await describe_upload(None, {}, HttpFilesConfig()) is None
+
+
+@pytest.mark.parametrize(
+    ("filename", "shown"),
+    [
+        ("report.pdf", "report.pdf"),
+        ("quarterly-report-for-the-board-2026-final.pdf", "quarterly-…-final.pdf"),
+        ("a" * 196 + ".pdf", "aaaaaaaaaa…aaaaaa.pdf"),
+        # Each of these is as wide as two Latin letters.
+        ("第四季度销售报告以及董事会附件最终版本.pdf", "第四季度销…终版本.pdf"),
+    ],
+)
+async def test_upload_approval_names_the_file_and_shortens_a_long_name(
+    filename: str, shown: str
+) -> None:
+    from app.agents.capabilities.http_files._capability import describe_upload
+
+    assert await describe_upload(None, {"filename": filename}, CONFIG) == {
+        "destination": "https://files.example/receive",
+        "file": shown,
+    }
+
+
+@pytest.mark.parametrize("filename", ["../sheet", "key.pem", ".env", "a\u202efdp.exe", "", 7, None])
+async def test_upload_approval_leaves_out_a_name_the_tool_refuses(filename: object) -> None:
+    from app.agents.capabilities.http_files._capability import describe_upload
+
+    assert await describe_upload(None, {"filename": filename}, CONFIG) == {
+        "destination": "https://files.example/receive"
+    }
 
 
 async def test_refuse_compressed_file_and_cleanup_interrupted_first_chunk(

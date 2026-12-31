@@ -17,6 +17,7 @@ from app.core.skill_files import (
 from app.schemas.context import ContextModeLiteral
 from app.schemas.document_group import EditionLabel, GroupName
 from app.schemas.mcp_app import McpAppDomain
+from app.schemas.model_profile import MemberAssertion
 from app.schemas.skill import SkillResourceUpdate, SkillUpdate
 from app.services.ingestion_config import IngestionConfig as PortableIngestionConfig
 
@@ -132,6 +133,19 @@ class SkillSnapshotContent(SkillContent):
     number: int = Field(ge=1)
 
 
+class PortableMemberAssertion(MemberAssertion):
+    """A profile's member assertion, its signing key carried as a vault reference.
+
+    The key itself never travels. The importer maps `secret_id` to a destination
+    key, and creation checks that key as it checks the provider's: a member
+    assertion key the importer can see, stored for the profile's endpoint.
+    """
+
+    model_config = ConfigDict(extra="forbid")
+
+    secret_id: UUID = Field(json_schema_extra={"x-resource": "secret"})
+
+
 class ModelContent(BaseModel):
     model_config = ConfigDict(extra="forbid", str_strip_whitespace=False, allow_inf_nan=False)
 
@@ -145,6 +159,12 @@ class ModelContent(BaseModel):
     params: dict[str, JsonValue] = Field(default_factory=dict)
     fallback_profile_ids: list[UUID] = Field(
         default_factory=list, json_schema_extra={"x-resource": "model_profile"}
+    )
+    # Dropping it would leave a copy that sends its gateway no member at all,
+    # so it travels whenever the profile does, and skipping its key refuses
+    # the copy rather than disabling the assertion.
+    member_assertion: PortableMemberAssertion | None = Field(
+        default=None, exclude_if=lambda value: value is None
     )
 
     @model_validator(mode="after")

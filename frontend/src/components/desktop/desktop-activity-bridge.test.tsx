@@ -108,7 +108,7 @@ it("publishes only this user's runs and pending approvals, with stop available o
   await waitFor(() =>
     expect(env.publish).toHaveBeenLastCalledWith(
       expect.arrayContaining([
-        expect.objectContaining({ id: "q", path: "/runs/q" }),
+        expect.objectContaining({ id: "q", path: "/runs?run=q" }),
         expect.objectContaining({ id: "a" }),
       ]),
       null,

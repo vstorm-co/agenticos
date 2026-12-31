@@ -145,6 +145,7 @@ import type {
   Delegation,
   TurnUsage,
 } from "@/types";
+import { accountName, namedAccount } from "@/lib/channel-account";
 import { conversationMessageToChatMessage } from "@/lib/conversation-to-chat";
 import { latestUsage } from "@/lib/message-usage";
 import { dockedPlan } from "@/lib/plan-state";
@@ -867,7 +868,7 @@ export function ChatContainer({
       for (const file of message.files ?? [])
         seen.set(file.id, {
           ...file,
-          sent: { by: message.sender?.name, at: message.timestamp },
+          sent: { by: message.sender?.name ?? message.account?.name, at: message.timestamp },
         });
     return [...seen.values()];
   }, [messages]);
@@ -1030,7 +1031,8 @@ export function ChatContainer({
       for (let i = idx; i >= 0; i--) {
         const m = messages[i];
         if (m?.role === "user") {
-          const ownPrompt = !m.sender || m.sender.user_id === meId;
+          // The server retries only what was typed here, so a channel's message is asked anew.
+          const ownPrompt = !m.account && (!m.sender || m.sender.user_id === meId);
           if (!ownPrompt && m.fileIds?.length) return;
           const answer = messages[idx];
           const target = answer?.runFailed ? answer.agentId : undefined;
@@ -1064,7 +1066,8 @@ export function ChatContainer({
   // Only the original sender may reuse a saved attachment in a shared chat.
   const lastPrompt = messages.findLast((message) => message.role === "user");
   const otherMembersFile =
-    lastPrompt?.sender && lastPrompt.sender.user_id !== meId && lastPrompt.fileIds?.length;
+    lastPrompt?.fileIds?.length &&
+    (lastPrompt.account || (lastPrompt.sender && lastPrompt.sender.user_id !== meId));
 
   const canForkOpenConversation =
     ownsOpenConversation || openConversation?.can_fork_routine_log === true;
@@ -1583,6 +1586,7 @@ function ChatUIContent({
   // The AI Architect's window: its composer carries the chat's shield and ⋯.
   const architect = minimalComposer && !mainChat;
   const tDictation = useTranslations("chat.dictation");
+  const tActivity = useTranslations("pages.runs");
   const activeOrgId = useOrgStore((state) => state.activeOrgId);
   const selectedAgentId = useAgentSelectionStore((state) => state.selectedAgentId);
   const {
@@ -2013,7 +2017,7 @@ function ChatUIContent({
                   ? message.sender.name
                   : message.senderGone
                     ? t("rail.formerMember")
-                    : t("rail.you")
+                    : (accountName(namedAccount(message, authUser?.id), tActivity) ?? t("rail.you"))
                 : ((message.agentId ? agentNames.get(message.agentId)?.name : undefined) ??
                   t("rail.agent")),
             preview: (message.content ?? "").trim(),
@@ -2026,11 +2030,14 @@ function ChatUIContent({
             // rail never has to know which, it just hands over the seed.
             seed:
               message.role === "user"
-                ? (message.sender?.user_id ?? authUser?.id ?? message.id)
+                ? (message.sender?.user_id ??
+                  namedAccount(message, authUser?.id)?.name ??
+                  authUser?.id ??
+                  message.id)
                 : (message.agentId ?? message.id),
           }))
         : [],
-    [showRail, transcript, agentNames, authUser, t],
+    [showRail, transcript, agentNames, authUser, t, tActivity],
   );
   // The usage meter and closed Files button share the default listing. Only
   // the open panel needs to resolve and read a specific file location.

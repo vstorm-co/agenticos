@@ -25,6 +25,13 @@ Two things are versioned separately from this file and worth knowing about:
   resize, collapse, Take over and Give back, and a clear starting, disconnected
   or unavailable state. (#4488)
 
+### Fixed
+
+- Read the tables of a Word document attached to a chat. Only its paragraphs were
+  extracted, and nothing said that a table was missing. Tables now appear in
+  document order as markdown tables. Text inside content controls, such as form
+  fields and an automatic table of contents, is read too.
+
 ## [1.135.0] - 2026-12-29
 
 ### Added

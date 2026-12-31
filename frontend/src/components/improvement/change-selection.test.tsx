@@ -183,7 +183,10 @@ it("names each change by what it changes and bases it on conversations, not run 
   expect(screen.getByText("Tool description: lookup_order")).toBeInTheDocument();
   expect(screen.getByText("Model")).toBeInTheDocument();
   expect(screen.getByText("No longer fits the current instructions")).toBeInTheDocument();
-  expect(screen.getByRole("link", { name: "Conversation 1" })).toHaveAttribute("href", "/chat/c1");
+  expect(screen.getByRole("link", { name: "Conversation 1" })).toHaveAttribute(
+    "href",
+    "/chat?id=c1",
+  );
   expect(screen.queryByText(/run r1/)).not.toBeInTheDocument();
   expect(
     screen.getAllByText("No test question or conversation is quoted for this change."),
@@ -212,7 +215,10 @@ it("says where each quote came from: a test question or a conversation, and what
     "Conversation 3",
     "Test question 4",
   ]);
-  expect(screen.getByRole("link", { name: "Conversation 1" })).toHaveAttribute("href", "/chat/c1");
+  expect(screen.getByRole("link", { name: "Conversation 1" })).toHaveAttribute(
+    "href",
+    "/chat?id=c1",
+  );
   expect(screen.queryByRole("link", { name: /Test question/ })).toBeNull();
 });
 it("quotes the evidence before its conversations are known, without a link", () => {

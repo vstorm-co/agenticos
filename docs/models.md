@@ -450,6 +450,7 @@ Standard providers use Pydantic AI's model and provider inference. The platform 
 | Cheaper Inference | `cheaper_inference` | API key | ✓ |
 | Hopscotch | `hopscotch` | API key | ✓ |
 | Voight | `voight` | API key | ✓ |
+| Nodecode | `nodecode` | API key | ✓ |
 | TrustedRouter | `trustedrouter` | API key | ✓ |
 | Xindu | `xindu` | API key | ✓ |
 | Mistral | `mistral` | API key | |
@@ -497,7 +498,7 @@ A plan key is not interchangeable with the vendor's metered API key. Some vendor
 
 OpenCode Go is intended for typical coding-agent traffic. These routing headers do not change the subscription's permitted use; configuring a Go profile does not make it unrestricted general-purpose inference.
 
-**More OpenAI-compatible accounts.** Nous Portal, Inception, Cline, MartLLM, Requesty, Atlara, Straitly, bf16.ai, Cheaper Inference, Hopscotch, Voight, TrustedRouter, Xindu, Chutes and Synthetic take the key from that service's own console. An empty Endpoint uses its default below, and the model list comes from the key's catalog. Nous Portal, Chutes and Synthetic subscriptions are unpriced. AgenticOS prices Cline credits and Inception usage where it knows the model's price.
+**More OpenAI-compatible accounts.** Nous Portal, Inception, Cline, MartLLM, Requesty, Atlara, Straitly, bf16.ai, Cheaper Inference, Hopscotch, Voight, Nodecode, TrustedRouter, Xindu, Chutes and Synthetic take the key from that service's own console. An empty Endpoint uses its default below. Nous Portal, Chutes and Synthetic subscriptions are unpriced. AgenticOS prices Cline credits and Inception usage where it knows the model's price.
 
 | Provider | Default endpoint |
 |---|---|
@@ -513,6 +514,7 @@ OpenCode Go is intended for typical coding-agent traffic. These routing headers 
 | Cheaper Inference | `https://api.cheaperinference.com/v1` |
 | Hopscotch | `https://api.hopscotchlabs.ai/v1` |
 | Voight | `https://gateway.voight.xyz/v1` |
+| Nodecode | `https://api.nodecode.ai/v1` |
 | TrustedRouter | `https://api.trustedrouter.com/v1` |
 | Xindu | `https://xindu.xyz/v1` |
 | Chutes | `https://llm.chutes.ai/v1` |
@@ -539,6 +541,11 @@ limit; without those prices, uncapped runs remain available and costs stay unpri
 **Hopscotch pricing.** The picker lists the Hopscotch models that serve Chat Completions; embedding models are left out of it. The same filter applies to a custom endpoint: each model it lists needs `chat_completions` in `uniblock.endpoint_families`, so a proxy that returns model ids without that field shows an empty picker even when chat requests work. Model ids are pinned as `provider/model`, for example `z-ai/glm-5.3`. Set custom token prices on the profile to use it with a dollar limit. Without those prices, uncapped runs remain available and their Hopscotch costs are unpriced. See the [Hopscotch documentation](https://docs.hopscotchlabs.ai/integrations/overview).
 
 **Voight pricing.** Voight bills its own per-token rates, which can differ from the model maker's. Model ids are `vendor/model`, for example `qwen/qwen3.8-27b`. Set custom token prices on the profile to use it with a dollar limit. Without those prices, uncapped runs remain available and their Voight costs are unpriced. See the [Voight models and prices](https://voight.xyz/models) and the [Voight documentation](https://docs.voight.xyz/gateway/quickstart).
+
+**Nodecode.** Save a [Nodecode](https://nodecode.ai/docs/cyber) API key in the vault and choose
+`nodecode-cyber-v1`. The picker reads the public catalog without the key and
+shows only Cyber v1, not the classifier or image model. Set custom token prices
+on the profile before running with a dollar budget.
 
 **TrustedRouter.** [TrustedRouter](https://trustedrouter.com) routes to models from many providers. Store a key from its [console](https://trustedrouter.com/console/api-keys). The picker reads its public model list, so it fills before a key is stored, and an Endpoint of your own is asked for that list without the key. Requests carry `X-Title: AgenticOS`, so TrustedRouter can see where the usage comes from; an `X-Title` in the profile's `extra_headers` replaces it. Rates differ by model and route. Set custom token prices on the profile to use it with a dollar limit. Without those prices, uncapped runs remain available and their TrustedRouter costs are unpriced. See the [TrustedRouter documentation](https://trustedrouter.com/docs).
 
@@ -700,6 +707,160 @@ embed too: register it under Knowledge → Integrations as a **service connectio
 then uses the **Custom (OpenAI-compatible)** embedding provider with a model you type, after a Test
 against its stored chunks. See [File processing](file-processing.md#a-custom-openai-compatible-endpoint-and-the-test).
 
+### Tell a gateway who each request is for { #member-assertions }
+
+An `openai_compatible` profile sends every request with the same key, so the
+gateway behind it sees one caller however many people run agents through it. It
+cannot count, limit or log usage per person. A profile that asserts its members
+adds a header to each request: a short-lived JWT, signed with a key the
+organization shares with its gateway, naming the member the run is for. Ten
+people running agents at the same time on one profile send ten different
+assertions, each with its own person.
+
+It is off until a profile opts in, and only a `openai_compatible` profile can:
+a vendor's public API is never told who the members are.
+
+**Set it up.**
+
+1. Generate a key of at least 32 characters, such as `openssl rand -base64 48`,
+   and give it to your gateway.
+2. In the vault, add it with the purpose **Model gateway member assertions**
+   (`model_member_assertion`, kind `member_assertion_key`), stored for the
+   profile's endpoint, as you store the gateway's own key.
+3. Set `member_assertion` on the profile through the API
+   (`POST /api/v1/providers/model-profiles`, or
+   `PATCH /api/v1/providers/model-profiles/{id}`):
+
+```json
+{
+  "member_assertion": {
+    "secret_id": "<the key's vault id>",
+    "header": "X-AgenticOS-Member-Assertion",
+    "issuer": "agenticos",
+    "audience": null,
+    "subject": "user_id",
+    "include_email": false,
+    "lifetime_seconds": 120,
+    "when_no_member": "omit"
+  }
+}
+```
+
+Every field but `secret_id` has the default shown. `null` stops asserting.
+`audience`, when set, names the gateway the tokens are for (see below). The
+key is checked as the profile's own key is: it has to be this organization's,
+visible to you, and stored for the endpoint. Moving the profile to another
+endpoint checks it again. The key is never returned, and a profile whose key was
+deleted, or is no longer stored for its endpoint, refuses its runs rather than
+sending them unsigned.
+
+`include_email` adds the member's verified address to each token. Leave it off
+unless the gateway needs the address: `sub` is enough to count and limit, a
+token is signed but not encrypted, and gateways often log request headers.
+
+**What the assertion says.** A compact JWT, header `{"alg": "HS256", "typ":
+"JWT"}`, signed fresh for every request, streamed or not:
+
+| Claim | Value |
+|---|---|
+| `iss` | The profile's `issuer` |
+| `aud` | Only when the profile sets `audience`: that value |
+| `sub` | With `subject: user_id`, the member's id on this platform. With `subject: oidc_subject`, the `sub` the deployment's `OIDC_ISSUER` gave them |
+| `idp` | Only with `oidc_subject`: `OIDC_ISSUER` without its trailing slash, the issuer that `sub` belongs to |
+| `email` | Only when the profile sets `include_email`: the member's address, when it is verified |
+| `org` | The organization's id |
+| `run` | The run's id |
+| `iat`, `exp` | Integers; `exp` is `iat` plus `lifetime_seconds`, 10 to 300 |
+
+With `oidc_subject`, a member who did not sign in through that issuer, through
+Google for instance, is asserted by no request. A profile whose own
+`extra_headers` already send the assertion's header, in any case, is refused
+when it is saved: the assertion would replace that value, a proxy's own
+`x-api-key` for instance, on every request.
+
+**Whose name a request carries.** The run's person: the member in the chat, a
+linked channel account, a schedule's creator, a workflow run's principal. The
+agent's fallbacks, its reviewers and judges, the completion check, the browser's
+step model, every delegate and a call's text twin sign for the same person, each
+with its own profile's key and header.
+
+In a [room](console.md#rooms), that is the member who asked. Everyone in the
+room reads the answer, but the run's history names the asker, and a request for
+nobody would let a member get around a per-person limit by asking there. A run
+started with an [API key](api.md#organization-api-keys) is for the member who
+issued the key, whoever holds it: the gateway counts all the traffic of a key an
+integration shares, and applies its limits, to that one person.
+
+This differs from the [member identity](mcp.md#verify-member-identity) an MCP
+server is sent in `X-AgenticOS-Identity`, which names nobody in a room, and
+names a key's issuer only when the key has `mcp:personal:use`.
+
+Some runs are for nobody: a channel account nobody linked, a public trigger or
+form, a visitor to a widget. `when_no_member` decides what their requests carry.
+`omit` sends no header and leaves the gateway to refuse or allow them.
+`agent_owner` asserts the owner of the run's agent, when it has one.
+
+A run an administrator starts while impersonating somebody asserts nobody,
+whatever `when_no_member` says: neither the person, who did not ask, nor the
+owner. A person who is no longer an active member of the organization is not
+asserted either. The member is read once, on the run's first request. The
+suggested next steps made after an answer follow the same terms as its run.
+
+**Personal model keys.** A run on a person's own model key (personal model
+credentials) carries the assertion as any other run does: the key pays, the
+assertion names its owner, and a profile whose signing key is gone refuses
+the run rather than send it unsigned.
+
+**Background work.** Nightly suggestions, watches and memory maintenance each
+make a run of their own, recorded for one member: their requests name that
+member, under the same rules. An eval run and a table column fill are recorded
+for the member they were started as, so one started while impersonating
+somebody names that person.
+
+**Copying the profile.** A profile copied with an
+[exported agent](concepts.md#export-and-import) keeps its assertion settings.
+Its signing key travels as a vault reference, never as its value, just as the
+provider key does. On import, choose a key of the destination organization
+with the purpose **Model gateway member assertions**, stored for the same
+endpoint: the copy is checked as a new profile is. Skipping that key refuses
+the copy rather than create one that names nobody.
+
+**Not covered.** Reading pictures and scans while a document is ingested is
+not a run and is done for nobody, so its requests carry no assertion, whatever
+`when_no_member` says. A gateway that refuses requests without one refuses
+those too: give **Read by a model** a profile that does not assert, or let the
+gateway accept that profile's requests unsigned. A workflow's decision step
+never reaches such a profile: it takes a decision profile, and no provider
+that can assert serves decisions.
+
+**Verify it at the gateway.** Check the gateway's own key first, then the
+assertion. Pin HS256, the issuer, and the claims you rely on:
+
+```python
+# fmt: off
+import jwt
+KEY, ISSUER, ORG = "<the shared key>", "agenticos", "<your organization id>"
+def member_of(headers):
+    token = headers.get("X-AgenticOS-Member-Assertion")
+    if token is None:
+        return None  # A run for nobody: refuse it, or count it as shared.
+    claims = jwt.decode(token, KEY, algorithms=["HS256"], issuer=ISSUER, leeway=30,
+                        options={"require": ["iss", "sub", "org", "iat", "exp"]})
+    if claims["org"] != ORG or claims["exp"] - claims["iat"] > 300:
+        raise jwt.InvalidTokenError("Not one of this organization's members")
+    return claims["sub"]  # With oidc_subject, also check claims["idp"].
+```
+
+An assertion lives for up to five minutes and travels beside the gateway's own
+key; do not accept it on its own. The client may retry a request with the same
+assertion, so it carries no `jti` to refuse a repeat with.
+
+Give each gateway a signing key of its own. A key stored for two endpoints signs
+tokens that both gateways accept until they expire. Where a key has to be
+shared, set `audience` on each profile and have each gateway pass its own to
+`jwt.decode(..., audience=...)`; set both at once, since PyJWT refuses a token
+whose `aud` it was not told to expect.
+
 ### When the credential is not an API key
 
 | Provider | id | Credential |
@@ -840,14 +1001,14 @@ Live catalog endpoints provide the current model lists for these providers:
 `cohere`, `deepseek`, `xai`, `sambanova`, `vercel`, `ovhcloud`, `huggingface`,
 `cerebras`, `fireworks`, `nebius`, `moonshotai`, `zai`, `alibaba`,
 `kimi_code`, `alibaba_coding_plan`, `opencode_go`, `ollama_cloud`, `cliproxyapi`, `nous_portal`,
-`inception`, `cline`, `martllm`, `requesty`, `atlara`, `straitly`, `bf16`, `cheaper_inference`, `hopscotch`, `voight`, `trustedrouter`, `xindu`, `chutes`, `synthetic`, `llmtr`, `otari`, `stav`.
+`inception`, `cline`, `martllm`, `requesty`, `atlara`, `straitly`, `bf16`, `cheaper_inference`, `hopscotch`, `voight`, `nodecode`, `trustedrouter`, `xindu`, `chutes`, `synthetic`, `llmtr`, `otari`, `stav`.
 
 The response shapes disagree — the array sits at `data`, at `models` or at the
 document root; the id is `id`, `name` or `model`; Gemini prefixes it with
 `models/` — so each is described by data rather than by a branch. Cached in-process
 for an hour; these lists move on the order of weeks.
 
-**Six of them need no credential at all** — `openrouter`, `trustedrouter`, `sambanova`,
+**Seven of them need no credential at all**: `openrouter`, `nodecode`, `trustedrouter`, `sambanova`,
 `vercel`, `ovhcloud` and `huggingface` — which is what makes them worth having: the picker
 fills in before anybody has stored a key for that provider. The remaining providers are
 asked with the organization's own key when there is one.
