@@ -9684,6 +9684,7 @@
       "nothingRecordedForThisRun": "Nu a fost înregistrat nimic pentru acest run",
       "nothingSpentYet": "Nimic cheltuit încă.",
       "nothingWaiting": "Nicio aprobare în așteptare",
+      "approvalsOfEveryGroup": "Această coadă este a întregii organizații. Grupul ales nu o restrânge.",
       "openTheAgent": "Deschide agentul",
       "openTheChatBehind": "Deschide chatul în care a avut loc acest run",
       "openTheRunItCame": "Deschide run-ul din care provine",
@@ -16323,6 +16324,8 @@
     "filter": {
       "label": "Filtrează după grup",
       "every": "Toate grupurile",
+      "remove": "Elimină filtrul {name}",
+      "unknown": "Grup necunoscut",
       "nothingShared": "Nimic de aici nu este partajat cu {name} încă",
       "nothingSharedHint": "Partajează ceva cu grupul din panoul său de partajare sau adaugă mai multe elemente deodată din pagina grupului."
     },

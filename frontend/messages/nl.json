@@ -9800,6 +9800,7 @@
       "nothingRecordedForThisRun": "Er is niets vastgelegd voor deze run",
       "nothingSpentYet": "Nog niets uitgegeven.",
       "nothingWaiting": "Geen openstaande goedkeuringen",
+      "approvalsOfEveryGroup": "Deze wachtrij is van de hele organisatie. De gekozen groep beperkt haar niet.",
       "openTheAgent": "De agent openen",
       "openTheChatBehind": "De chat openen waarin deze run plaatsvond",
       "openTheRunItCame": "De run openen waaruit het kwam",
@@ -16439,6 +16440,8 @@
     "filter": {
       "label": "Filteren op groep",
       "every": "Elke groep",
+      "remove": "Filter {name} verwijderen",
+      "unknown": "Onbekende groep",
       "nothingShared": "Hier is nog niets gedeeld met {name}",
       "nothingSharedHint": "Deel iets met de groep via het paneel Delen ervan, of voeg er meerdere tegelijk toe vanaf de pagina van de groep."
     },

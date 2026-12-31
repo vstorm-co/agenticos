@@ -8,6 +8,7 @@ import { Activity, Columns3, ThumbsDown } from "lucide-react";
 import { useConsoleRouter as useRouter } from "@/hooks/use-console-router";
 
 import { getErrorMessage } from "@/lib/api-error";
+import { ChosenGroup } from "@/components/groups/group-filter";
 import { ExportMenu } from "@/components/runs/export-menu";
 import { PlatformWorkLine } from "@/components/runs/platform-work-line";
 import { RunFilterBar } from "@/components/runs/run-filter-bar";
@@ -37,6 +38,7 @@ import { useOrgStore } from "@/stores";
 import { formatPeriodParam, periodEnd, periodStart, type Period } from "@/lib/dashboard/period";
 import {
   chosenGroup,
+  DEFAULT_RUN_FILTERS,
   isNarrowed,
   offersPlatformWork,
   type RunFilters,
@@ -184,6 +186,8 @@ export function RunHistoryTab({
   );
   const narrowed = isNarrowed(filters);
   const platformWorkToggle = useRef<HTMLButtonElement>(null);
+  const filtersButton = useRef<HTMLButtonElement>(null);
+  const groupId = chosenGroup(filters);
   // An empty list held over from the last question says nothing about what this one will find.
   const awaitingRows = isStale && runs.length === 0;
   // The pages of one question share its count, and another question starts from its first page.
@@ -204,7 +208,7 @@ export function RunHistoryTab({
           is. Its completed share is the shared `completedShare`, so it reads as
           the same figure the dashboard's Outcomes donut shows (§8a.4). A version is
           measured over everybody's runs, so one group's page has no such summary. */}
-      {agentId !== null && canView && chosenGroup(filters) === undefined && (
+      {agentId !== null && canView && groupId === undefined && (
         <VersionStrip agentId={agentId} period={period} />
       )}
       <Card className="flex min-h-0 flex-1 flex-col">
@@ -215,6 +219,7 @@ export function RunHistoryTab({
               <>
                 {periodControl}
                 <ListFilters
+                  ref={filtersButton}
                   compact
                   mobilePopover
                   active={activeFilterCount(filters) + (agentId === null ? 0 : 1)}
@@ -227,6 +232,16 @@ export function RunHistoryTab({
                     onAgentChange={changeAgent}
                   />
                 </ListFilters>
+                {groupId !== undefined && (
+                  <ChosenGroup
+                    groupId={groupId}
+                    onRemove={() => {
+                      // It goes away with the group, and would take the keyboard focus with it.
+                      filtersButton.current?.focus();
+                      onFiltersChange({ ...filters, groupId: DEFAULT_RUN_FILTERS.groupId });
+                    }}
+                  />
+                )}
                 <DropdownMenu>
                   <DropdownMenuTrigger asChild>
                     {/* Not on a phone, where the row folds to status and cost

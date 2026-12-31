@@ -9800,6 +9800,7 @@
       "nothingRecordedForThisRun": "Nada foi registrado para esta execução",
       "nothingSpentYet": "Nada gasto ainda.",
       "nothingWaiting": "Nenhuma aprovação pendente",
+      "approvalsOfEveryGroup": "Esta fila é de toda a organização. O grupo escolhido não a restringe.",
       "openTheAgent": "Abrir o agente",
       "openTheChatBehind": "Abrir o chat em que esta execução aconteceu",
       "openTheRunItCame": "Abrir a execução de origem",
@@ -16439,6 +16440,8 @@
     "filter": {
       "label": "Filtrar por grupo",
       "every": "Todos os grupos",
+      "remove": "Remover o filtro {name}",
+      "unknown": "Grupo desconhecido",
       "nothingShared": "Nada aqui foi compartilhado com {name} ainda",
       "nothingSharedHint": "Compartilhe algo com o grupo pelo painel de Compartilhamento, ou adicione vários de uma vez na página do grupo."
     },

@@ -4606,6 +4606,7 @@
       "nothingRecordedForThisRun": "Dla tego runu nic nie zapisano",
       "nothingSpentYet": "Jeszcze nic nie wydano.",
       "nothingWaiting": "Brak oczekujących zatwierdzeń",
+      "approvalsOfEveryGroup": "To kolejka całej organizacji. Wybrana grupa jej nie zawęża.",
       "openTheAgent": "Otwórz agenta",
       "openTheChatBehind": "Otwórz czat, w którym odbył się ten run",
       "openTheRunItCame": "Otwórz run, z którego pochodzi",
@@ -17430,6 +17431,8 @@
     "filter": {
       "label": "Filtruj po grupie",
       "every": "Wszystkie grupy",
+      "remove": "Usuń filtr {name}",
+      "unknown": "Nieznana grupa",
       "nothingShared": "Nic tutaj nie jest jeszcze udostępnione grupie {name}",
       "nothingSharedHint": "Udostępnij coś grupie z panelu Udostępnianie albo dodaj kilka rzeczy naraz ze strony grupy."
     },

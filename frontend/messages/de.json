@@ -9082,6 +9082,7 @@
       "nothingRecordedForThisRun": "Für diesen Run wurde nichts aufgezeichnet",
       "nothingSpentYet": "Noch nichts ausgegeben.",
       "nothingWaiting": "Keine ausstehenden Freigaben",
+      "approvalsOfEveryGroup": "Diese Warteschlange gilt für die ganze Organisation. Die gewählte Gruppe grenzt sie nicht ein.",
       "openTheAgent": "Den Agent öffnen",
       "openTheChatBehind": "Den Chat öffnen, in dem dieser Run stattfand",
       "openTheRunItCame": "Den Run öffnen, aus dem er stammt",
@@ -16161,6 +16162,8 @@
     "filter": {
       "label": "Nach Gruppe filtern",
       "every": "Alle Gruppen",
+      "remove": "Filter {name} entfernen",
+      "unknown": "Unbekannte Gruppe",
       "nothingShared": "Hier ist noch nichts mit {name} geteilt",
       "nothingSharedHint": "Teilen Sie etwas über das Freigabe-Panel mit der Gruppe oder fügen Sie auf der Seite der Gruppe mehreres auf einmal hinzu."
     },

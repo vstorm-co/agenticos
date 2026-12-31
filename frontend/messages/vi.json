@@ -9874,6 +9874,7 @@
       "nothingRecordedForThisRun": "Không có gì được ghi lại cho run này",
       "nothingSpentYet": "Chưa chi tiêu gì.",
       "nothingWaiting": "Không có phê duyệt nào đang chờ",
+      "approvalsOfEveryGroup": "Hàng chờ này là của toàn tổ chức. Nhóm bạn chọn không thu hẹp nó.",
       "openTheAgent": "Mở agent",
       "openTheChatBehind": "Mở cuộc trò chuyện mà run này diễn ra",
       "openTheRunItCame": "Mở run mà nó bắt nguồn",
@@ -16516,6 +16517,8 @@
     "filter": {
       "label": "Lọc theo nhóm",
       "every": "Tất cả nhóm",
+      "remove": "Bỏ bộ lọc {name}",
+      "unknown": "Nhóm không xác định",
       "nothingShared": "Chưa có gì được chia sẻ với {name}",
       "nothingSharedHint": "Hãy chia sẻ nội dung với nhóm từ bảng Chia sẻ của nó, hoặc thêm nhiều mục cùng lúc từ trang của nhóm."
     },

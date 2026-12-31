@@ -9500,6 +9500,7 @@
       "nothingRecordedForThisRun": "此 run 沒有任何記錄",
       "nothingSpentYet": "尚無支出。",
       "nothingWaiting": "沒有待處理的核准",
+      "approvalsOfEveryGroup": "這是整個組織的佇列。所選群組不會縮小其範圍。",
       "openTheAgent": "開啟 agent",
       "openTheChatBehind": "開啟此 run 所在的聊天",
       "openTheRunItCame": "開啟其來源的 run",
@@ -16139,6 +16140,8 @@
     "filter": {
       "label": "按群組篩選",
       "every": "所有群組",
+      "remove": "移除篩選條件 {name}",
+      "unknown": "未知群組",
       "nothingShared": "尚未向 {name} 共享這裡的任何內容",
       "nothingSharedHint": "在群組的“共享”面板中向其共享內容，或在群組頁面中一次新增多項。"
     },

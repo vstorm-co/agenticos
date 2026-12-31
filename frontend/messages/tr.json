@@ -6391,6 +6391,7 @@
       "nothingRecordedForThisRun": "Bu run için kayıt tutulmadı",
       "nothingSpentYet": "Henüz harcama yok.",
       "nothingWaiting": "Bekleyen onay yok",
+      "approvalsOfEveryGroup": "Bu kuyruk tüm kuruluşa aittir. Seçtiğiniz grup onu daraltmaz.",
       "openTheAgent": "Agenti aç",
       "openTheChatBehind": "Bu runın gerçekleştiği sohbeti aç",
       "openTheRunItCame": "Kaynak runı aç",
@@ -15475,6 +15476,8 @@
     "filter": {
       "label": "Gruba göre filtrele",
       "every": "Tüm gruplar",
+      "remove": "{name} filtresini kaldır",
+      "unknown": "Bilinmeyen grup",
       "nothingShared": "{name} ile henüz hiçbir şey paylaşılmadı",
       "nothingSharedHint": "Grubun Paylaşım panelinden bir öğe paylaşın veya grup sayfasından aynı anda birkaç öğe ekleyin."
     },

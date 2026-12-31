@@ -9684,6 +9684,7 @@
       "nothingRecordedForThisRun": "Nessun dato registrato per questo run",
       "nothingSpentYet": "Nessuna spesa finora.",
       "nothingWaiting": "Nessuna approvazione in attesa",
+      "approvalsOfEveryGroup": "Questa coda è di tutta l'organizzazione. Il gruppo scelto non la restringe.",
       "openTheAgent": "Apri l'agent",
       "openTheChatBehind": "Apri la chat di questo run",
       "openTheRunItCame": "Apri il run di origine",
@@ -16323,6 +16324,8 @@
     "filter": {
       "label": "Filtra per gruppo",
       "every": "Tutti i gruppi",
+      "remove": "Rimuovi il filtro {name}",
+      "unknown": "Gruppo sconosciuto",
       "nothingShared": "Qui non c'è ancora nulla condiviso con {name}",
       "nothingSharedHint": "Condividi una risorsa con il gruppo dal suo pannello Condivisione oppure aggiungine più di una dalla pagina del gruppo."
     },
