@@ -165,6 +165,25 @@ describe("applyBrowserFrame - one browse per call_id", () => {
     expect(browse?.image).toBe("data:image/jpeg;base64,AAA");
   });
 
+  it("clears a failed capture and accepts a new screenshot in the same run", () => {
+    const picture = frame({ kind: "browser_frame", image: "data:image/jpeg;base64,AAA" });
+    const failed = fold(
+      frame({ kind: "browser_opened", step: 0, local_desktop: true }),
+      picture,
+      frame({ kind: "browser_frame", detail: "Screen disconnected" }),
+    );
+    expect(failed[0]).toMatchObject({
+      image: null,
+      captureError: "Screen disconnected",
+      outcome: null,
+    });
+    expect(applyBrowserFrame(failed, picture)[0]).toMatchObject({
+      image: picture.image,
+      captureError: null,
+      outcome: null,
+    });
+  });
+
   it("records the outcome and what it says about the page", () => {
     const [browse] = fold(
       frame({ kind: "browser_opened", step: 0 }),

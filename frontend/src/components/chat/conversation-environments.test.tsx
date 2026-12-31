@@ -583,10 +583,15 @@ it("keeps the empty Files-only workspace disabled", async () => {
   expect(api.refresh).not.toHaveBeenCalled();
 });
 
-function liveActivity(panel: WorkspaceActivity["panel"], id = "call"): WorkspaceActivity {
+function liveActivity(
+  panel: WorkspaceActivity["panel"],
+  id = "call",
+  runId?: string,
+): WorkspaceActivity {
   const auth = useAuthStore.getState();
   return {
     id,
+    runId,
     scope: workspaceActivityScope(
       auth.sessionOwnerId ?? auth.user?.id ?? null,
       auth.user?.id ?? null,
@@ -618,7 +623,7 @@ it.each(["browser", "desktop"] as const)(
   async (panel) => {
     const answer = Promise.withResolvers<Awaited<ReturnType<typeof api.refresh>>>();
     vi.mocked(api.refresh).mockReturnValue(answer.promise);
-    const cue = liveActivity(panel);
+    const cue = liveActivity(panel, "call", "run-1");
     const view = render(<Harness liveActivity={cue} />);
     await userEvent.click(screen.getAllByRole("button", { name: "Close workspace" })[0]!);
     view.rerender(
@@ -629,7 +634,11 @@ it.each(["browser", "desktop"] as const)(
     );
     await act(async () => answer.resolve(readResult()));
     expect(screen.getByTestId("routing")).toHaveTextContent(`:${panel}`);
-    view.rerender(<Harness liveActivity={liveActivity(panel, "new-call")} />);
+    view.rerender(<Harness liveActivity={liveActivity(panel, "next-call", "run-1")} />);
+    if (panel === "desktop") {
+      expect(screen.getByTestId("routing")).toHaveTextContent(":desktop");
+      view.rerender(<Harness liveActivity={liveActivity(panel, "new-call", "run-2")} />);
+    }
     await waitFor(() =>
       expect(screen.getByTestId("routing")).toHaveTextContent(`${panel}:${panel}`),
     );
@@ -790,23 +799,33 @@ it("opens the local desktop pane while the first screenshot is still waiting", a
   expect(api.start).not.toHaveBeenCalled();
 });
 
-it("shows the auto-selected paired desktop and Take over while local work is on", async () => {
-  render(
-    <Harness availablePanels={["desktop"]} localDesktop browses={localScreen("desktop-call")} />,
-  );
-  await waitFor(() => expect(screen.getByTestId("routing")).toHaveTextContent("desktop:desktop"));
-  expect(screen.getByRole("heading", { name: "Desktop" })).toBeInTheDocument();
-  expect(screen.getByRole("button", { name: "Take over" })).toBeEnabled();
-  expect(api.start).not.toHaveBeenCalled();
-});
+it.each([true, false])(
+  "shows the paired screen and Take over with the Local computer toggle set to %s",
+  async (localDesktop) => {
+    render(
+      <Harness
+        availablePanels={["desktop"]}
+        localDesktop={localDesktop}
+        browses={localScreen("desktop-call")}
+      />,
+    );
+    await waitFor(() => expect(screen.getByTestId("routing")).toHaveTextContent("desktop:desktop"));
+    expect(screen.getByRole("heading", { name: "Desktop" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Take over" })).toBeEnabled();
+    expect(api.start).not.toHaveBeenCalled();
+  },
+);
 
-it("shows managed Desktop after the local override is turned off", async () => {
+it("shows managed Desktop when a later managed run follows a local run", async () => {
   api.items = [environment, { ...environment, kind: "desktop", id: ownedId, state: "not_started" }];
   const frames = localScreen("desktop-call");
   const view = render(<Harness availablePanels={["desktop"]} localDesktop browses={frames} />);
   await waitFor(() => expect(screen.getByTestId("routing")).toHaveTextContent("desktop:desktop"));
   expect(screen.getByRole("button", { name: "Take over" })).toBeEnabled();
   view.rerender(<Harness availablePanels={["desktop"]} browses={frames} />);
+  expect(screen.getByRole("button", { name: "Take over" })).toBeEnabled();
+  const managed = activity("managed").map((entry) => ({ ...entry, navigable: false }));
+  view.rerender(<Harness availablePanels={["desktop"]} browses={[...frames, ...managed]} />);
   await userEvent.click(screen.getByRole("button", { name: "Desktop tab" }));
   expect(screen.getByRole("button", { name: "Prepare test environment" })).toBeInTheDocument();
   expect(screen.queryByRole("button", { name: "Take over" })).not.toBeInTheDocument();
@@ -858,7 +877,13 @@ it("shows the local desktop view when readiness says a paired device is required
 
 it("keeps a pinned Desktop selected and honors collapse during tool activity", async () => {
   const frames = localScreen("desktop-call");
-  const view = render(<Harness localDesktop browses={frames} />);
+  const view = render(
+    <Harness
+      localDesktop
+      browses={frames}
+      liveActivity={liveActivity("desktop", "desktop-call", "run-1")}
+    />,
+  );
   await waitFor(() => expect(screen.getByTestId("routing")).toHaveTextContent("desktop:desktop"));
   await userEvent.click(screen.getByRole("button", { name: "Pin desktop" }));
   expect(screen.getByRole("button", { name: "Unpin desktop" })).toHaveAttribute(
@@ -876,6 +901,13 @@ it("keeps a pinned Desktop selected and honors collapse during tool activity", a
   expect(screen.getByTestId("routing")).toHaveTextContent("desktop:desktop");
   expect(useBrowserPanelStore.getState().openCallId).toBeNull();
   await userEvent.click(screen.getAllByRole("button", { name: "Close workspace" })[0]!);
+  view.rerender(
+    <Harness
+      localDesktop
+      browses={frames}
+      liveActivity={liveActivity("desktop", "desktop-act", "run-1")}
+    />,
+  );
   expect(screen.getByTestId("routing")).toHaveTextContent(":desktop");
   expect(screen.getByRole("button", { name: "Open workspace" })).toHaveAttribute(
     "aria-expanded",

@@ -1789,6 +1789,7 @@ export function useChat(options: UseChatOptions = {}) {
             tool_id?: string | null;
             presentation_kind?: "draft" | "generic" | "platform" | null;
             tool_call_id: string;
+            run_id?: string;
           };
           const panel = activityPanel({ ...wire, name: wire.tool_name });
           const conversation =
@@ -1805,7 +1806,13 @@ export function useChat(options: UseChatOptions = {}) {
           if (panel) replayingWorkspaceCall.current = seenWorkspaceCalls.current.has(activityId);
           if (panel && !replayingWorkspaceCall.current) {
             seenWorkspaceCalls.current.add(activityId);
-            setWorkspaceActivity({ id: wire.tool_call_id, scope, panel, settled: false });
+            setWorkspaceActivity({
+              id: wire.tool_call_id,
+              runId: wire.run_id,
+              scope,
+              panel,
+              settled: false,
+            });
           }
           if (currentMessageIdRef.current) {
             const { tool_name, args, tool_call_id, tool_id, presentation_kind, ui_visibility } =

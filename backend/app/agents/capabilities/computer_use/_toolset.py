@@ -373,7 +373,15 @@ def build_toolset(factory: ComputerFactory, policy: ToolPolicy) -> ComputerTools
                     local_desktop=isinstance(computer, LocalComputer),
                 )
             )
-        capture = await computer.capture()
+        try:
+            capture = await computer.capture()
+        except ComputerError as exc:
+            await session.emit(
+                BrowserEvent(
+                    kind="browser_frame", call_id=call_id, step=session.step, detail=str(exc)
+                )
+            )
+            raise
         image, screen = await anyio.to_thread.run_sync(
             fit, capture, policy.max_width, policy.max_height
         )

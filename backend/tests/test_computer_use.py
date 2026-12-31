@@ -1128,11 +1128,16 @@ class TestTheTools:
         )
         toolset = _toolset(LocalComputer(uuid4()))
         answer = await toolset.tools["computer_screenshot"].function(_ctx(frames))
-        await toolset.session.close_view()
 
         assert answer == "Your computer is not connected: open the AgenticOS app on it."
-        assert frames.kinds() == ["browser_opened", "browser_finished"]
+        assert frames.kinds() == ["browser_opened", "browser_frame"]
         assert frames.events[0].local_desktop is True
+        assert frames.events[-1].detail == answer
+        assert frames.events[-1].image is None
+
+        await toolset.session.close_view()
+
+        assert frames.kinds() == ["browser_opened", "browser_frame", "browser_finished"]
         assert frames.events[-1].outcome == "failed"
 
     async def test_one_window_is_named_after_the_first_look_and_closed_with_the_run(self):
@@ -1282,20 +1287,28 @@ class TestTheTools:
         have shown - after a batch, a screen that batch changed.
         """
         desktop = _Desktop()
+        frames = _Frames()
         tools = _tools(desktop)
-        ctx = _ctx(retries=1)
+        ctx = _ctx(frames, retries=1)
         await tools["computer_screenshot"](ctx)
         desktop.blind = True
         if failed == "looking":
             await tools["computer_screenshot"](ctx)
         else:
             await tools["computer_act"](ctx, [Click(x=10, y=10)])
+        assert frames.events[-1].kind == "browser_frame"
+        assert frames.events[-1].image is None
+        assert frames.events[-1].detail == "The desktop did not return a screenshot."
         desktop.blind = False
         performed = len(desktop.performed)
 
         with pytest.raises(ModelRetry, match="Take a screenshot with `computer_screenshot` first"):
             await tools["computer_act"](ctx, [Click(x=10, y=10)])
         assert len(desktop.performed) == performed
+
+        await tools["computer_screenshot"](ctx)
+        assert frames.events[-1].image is not None
+        assert frames.events[-1].detail is None
 
     @pytest.mark.security
     async def test_every_run_of_one_built_agent_has_a_session_of_its_own(self):

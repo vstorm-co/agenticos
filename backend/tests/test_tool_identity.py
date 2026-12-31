@@ -3,6 +3,7 @@
 from collections.abc import AsyncIterator
 from dataclasses import dataclass
 from unittest.mock import AsyncMock
+from uuid import uuid4
 
 import pytest
 from pydantic_ai import Agent
@@ -50,7 +51,7 @@ async def test_a_real_run_keeps_identity_in_frames_and_the_recorded_transcript()
         ],
     )
     capture = CaptureToolIdentity.for_spec(spec)
-    deps = AgentDeps()
+    deps = AgentDeps(run_id=uuid4())
 
     def respond(messages: list[ModelMessage], _info: AgentInfo) -> ModelResponse:
         if any(isinstance(part, ToolReturnPart) for msg in messages for part in msg.parts):
@@ -97,6 +98,8 @@ async def test_a_real_run_keeps_identity_in_frames_and_the_recorded_transcript()
         if call.args[0] == "part_start" and "tool_name" in call.args[1]
     ]
     assert starts[0]["tool_id"] == "draw"
+    calls = [call.args[1] for call in emitted.await_args_list if call.args[0] == "tool_call"]
+    assert calls[0]["run_id"] == str(deps.run_id)
     assert frames.tool_calls[0]["tool_id"] == "draw"
     assert deps.tool_identities["drawing"] == ToolIdentity("draw")
 

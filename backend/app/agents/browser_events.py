@@ -199,7 +199,8 @@ class BrowserEvent(BaseModel):
         description=(
             "One sentence about the outcome - what was blocking, or what broke; "
             "what the browser needs a person for, on `browser_needs_person`; the "
-            "site whose sign-in was kept, on `browser_released`. Page-derived "
+            "site whose sign-in was kept, on `browser_released`; why a screen capture "
+            "failed, on `browser_frame`. Page-derived "
             "text, so a surface renders it as data and never as markup."
         ),
     )

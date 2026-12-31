@@ -9210,9 +9210,14 @@ describe("useChat live workspace activity", () => {
       tool_name: "my_apps",
       tool_id: "computer_apps",
       tool_call_id: "apps",
+      run_id: "run-1",
       args: {},
     });
-    expect(result.current.workspaceActivity).toMatchObject({ id: "apps", panel: "desktop" });
+    expect(result.current.workspaceActivity).toMatchObject({
+      id: "apps",
+      runId: "run-1",
+      panel: "desktop",
+    });
     expect(result.current.browses).toEqual([]);
   });
 

@@ -66,6 +66,7 @@ export interface Browse {
   resumable?: boolean;
   navigable?: boolean;
   localDesktop?: boolean;
+  captureError?: string | null;
   controlError?: string | null;
   outcome: BrowseOutcome | null;
   detail: string | null;
@@ -102,6 +103,7 @@ function opened(frame: BrowserFrame): Browse {
     navigable: frame.navigable === true,
     localDesktop: frame.local_desktop === true,
     controlError: null,
+    captureError: null,
     outcome: null,
     detail: null,
   };
@@ -116,8 +118,9 @@ function applyTo(browse: Browse, frame: BrowserFrame): Browse {
       if (frame.step < browse.imageStep) return browse;
       return {
         ...browse,
-        image: frame.image ?? browse.image,
-        imageStep: frame.image ? frame.step : browse.imageStep,
+        image: frame.detail != null ? null : (frame.image ?? browse.image),
+        imageStep: frame.image || frame.detail != null ? frame.step : browse.imageStep,
+        captureError: frame.detail ?? (frame.image ? null : browse.captureError),
         url: frame.url ?? browse.url,
         title: frame.title ?? browse.title,
       };

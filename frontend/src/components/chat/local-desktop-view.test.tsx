@@ -85,6 +85,31 @@ it("hides Take over when this person may only watch", () => {
   expect(screen.queryByRole("button", { name: "Take over" })).not.toBeInTheDocument();
 });
 
+it.each([null, "data:image/jpeg;base64,AA=="])(
+  "reports a capture failure before the run ends with previous image %s",
+  (image) => {
+    const previous = desktop({ image });
+    live.value = { ...live.value, browse: previous };
+    const view = render(<LocalDesktopView browse={previous} visible />);
+
+    view.rerender(
+      <LocalDesktopView
+        browse={desktop({ image: null, captureError: "Your computer is not connected." })}
+        visible
+      />,
+    );
+    expect(screen.getByText("Your computer is not connected.")).toBeInTheDocument();
+    expect(screen.queryByText("Preparing environment")).not.toBeInTheDocument();
+    expect(screen.queryByText("Live", { exact: true })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Take over" })).not.toBeInTheDocument();
+
+    live.value = { ...live.value, browse: desktop() };
+    view.rerender(<LocalDesktopView browse={desktop()} visible />);
+    expect(screen.queryByText("Your computer is not connected.")).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Take over" })).toBeEnabled();
+  },
+);
+
 it("says when this person cannot watch the local desktop", () => {
   live.value = { ...live.value, status: "forbidden", browse: null };
   render(<LocalDesktopView browse={desktop()} visible />);

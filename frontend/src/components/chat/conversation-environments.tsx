@@ -69,6 +69,7 @@ export function ConversationEnvironments({
   const org = useOrgStore((state) => state.activeOrgId);
   const activityScope = workspaceActivityScope(owner, actor, org, conversationId, agentId, target);
   const openedActivity = useRef<string | null>(null);
+  const openedDesktopRun = useRef<string | null>(null);
   const routedLegacyActivity = useRef<string | null>(null);
   const browserPanel = useBrowserPanelStore.useApi();
   const showActivity = useEffectEvent((panel: WorkspaceEnvironment) => {
@@ -85,11 +86,18 @@ export function ConversationEnvironments({
   useEffect(() => {
     if (!activity || activity.scope !== activityScope || !panels.includes(activity.panel)) return;
     const key = JSON.stringify([activity.scope, activity.id]);
+    const desktopRun =
+      activity.panel === "desktop" && activity.runId
+        ? JSON.stringify([activity.scope, activity.runId])
+        : null;
     let openingNow = false;
     if (openedActivity.current !== key) {
       openedActivity.current = key;
-      // Open immediately; a late readiness response must never undo a later dismissal.
-      openingNow = showActivity(activity.panel);
+      // Open immediately, but give each desktop run only one chance to open the pane.
+      if (desktopRun === null || openedDesktopRun.current !== desktopRun) {
+        if (desktopRun !== null) openedDesktopRun.current = desktopRun;
+        openingNow = showActivity(activity.panel);
+      }
     }
     if (activity.legacyBrowserCallId)
       routeLegacyActivity(key, activity.legacyBrowserCallId, openingNow);
@@ -137,6 +145,8 @@ export function ConversationEnvironments({
       !browse.navigable && !browse.nativeId && (browse.localDesktop || browse.environmentId),
   );
   const localBrowse = latestDesktop?.localDesktop ? latestDesktop : null;
+  // The selected workspace can route an auto backend to this screen without the toggle.
+  const showLocalPane = localDesktop || localBrowse !== null;
   const desktopActivity = browses.findLast(
     (browse) => browse.environmentId && !browse.navigable && !browse.nativeId && isRunning(browse),
   );
@@ -192,14 +202,16 @@ export function ConversationEnvironments({
     workspace.openEnvironment("desktop");
   });
   useEffect(() => {
-    if (!localDesktop || !panels.includes("desktop") || conversationId === null) return;
+    if (!panels.includes("desktop") || conversationId === null) return;
     if (localBrowse === null || !isRunning(localBrowse)) return;
     const key = JSON.stringify([activityScope, localBrowse.runId ?? localBrowse.callId]);
     if (openedLocal.current === key) return;
     const newRun = openedLocal.current !== null;
     openedLocal.current = key;
+    if (openedDesktopRun.current === key) return;
+    if (localBrowse.runId) openedDesktopRun.current = key;
     showLocalDesktop(newRun);
-  }, [activityScope, localBrowse, localDesktop, panels, conversationId]);
+  }, [activityScope, localBrowse, panels, conversationId]);
 
   async function openWorkspace() {
     if (workspace.activePanel !== null) {
@@ -221,7 +233,7 @@ export function ConversationEnvironments({
       workspace.openPanel("browser", trigger.current);
       return;
     }
-    if (panels.includes("desktop") && localDesktop) {
+    if (panels.includes("desktop") && showLocalPane) {
       workspace.openEnvironment("desktop", trigger.current);
       return;
     }
@@ -283,7 +295,7 @@ export function ConversationEnvironments({
         const active = visible && selected === kind;
         const localPane =
           kind === "desktop" &&
-          (localDesktop || environment?.refusal?.code === "local_device_required");
+          (showLocalPane || environment?.refusal?.code === "local_device_required");
         return (
           <ChatWorkspaceFrame key={kind} panel={kind} environment>
             {localPane ? (

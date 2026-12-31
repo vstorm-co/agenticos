@@ -26,7 +26,7 @@ function phaseOf(
   return null;
 }
 
-function DesktopState({ state }: { state: Phase }) {
+function DesktopState({ state, detail }: { state: Phase; detail?: string }) {
   const t = useTranslations("chat.environmentView");
   return (
     <div
@@ -38,7 +38,7 @@ function DesktopState({ state }: { state: Phase }) {
       <div className="max-w-sm space-y-2">
         <h2 className="text-base font-medium">{t(`phase.${state}.title`)}</h2>
         <p className="text-muted-foreground text-sm leading-relaxed">
-          {t(`phase.${state}.description`)}
+          {detail ?? t(`phase.${state}.description`)}
         </p>
       </div>
     </div>
@@ -53,7 +53,10 @@ export function LocalDesktopView({ browse, visible }: Props) {
     browse?.callId ?? "",
     Boolean(visible && browse?.runId && browse.callId && running),
   );
-  const shown = browse ? withLivePreview(browse, live.browse) : null;
+  // Use the chat's capture state while the preview socket catches up.
+  const shown = browse
+    ? withLivePreview(browse, live.browse?.captureError ? null : live.browse)
+    : null;
   const phase = browse === null ? null : phaseOf(browse, live.status, shown?.image);
 
   if (!visible) return null;
@@ -62,6 +65,7 @@ export function LocalDesktopView({ browse, visible }: Props) {
     return <DesktopState state="notStarted" />;
   }
 
+  if (browse?.captureError) return <DesktopState state="failed" detail={browse.captureError} />;
   if (phase !== null) return <DesktopState state={phase} />;
 
   return (
