@@ -19,13 +19,6 @@ Two things are versioned separately from this file and worth knowing about:
 
 ## [Unreleased]
 
-### Added
-
-- Use [AI API (aiapi.network)](docs/models.md#hosted) as an OpenAI-compatible
-  provider with a vault key and the default endpoint or your own URL. The model
-  picker lists the text models available to that key. Set token prices on the
-  profile to use a spending limit.
-
 ### Fixed
 
 - Read the headers, footers and text boxes of a Word document attached to a chat, and
@@ -43,6 +36,18 @@ Two things are versioned separately from this file and worth knowing about:
   reader. A cell merged across columns is written once instead of repeated, and one
   merged down still names every row. Documents already indexed keep their text until
   they are ingested again.
+
+## [1.137.0] - 2026-12-31
+
+### Added
+
+- Use [AI API (aiapi.network)](docs/models.md#hosted) as an OpenAI-compatible
+  provider with a vault key and the default endpoint or your own URL. The model
+  picker lists the text models available to that key. Set token prices on the
+  profile to use a spending limit.
+
+### Fixed
+
 - An agent's step in the desktop app's browser no longer fails at random on macOS
   with "Execution context was destroyed" while the page stays the same. The app
   told a new page by a clock that can move, and now looks at the page itself.
@@ -26395,7 +26400,8 @@ installed hook did nothing.
   codebase has diverged from the generator past the point where a 3-way merge
   helps.
 
-[Unreleased]: https://github.com/vstorm-co/agenticos/compare/v1.136.0...HEAD
+[Unreleased]: https://github.com/vstorm-co/agenticos/compare/v1.137.0...HEAD
+[1.137.0]: https://github.com/vstorm-co/agenticos/compare/v1.136.0...v1.137.0
 [1.136.0]: https://github.com/vstorm-co/agenticos/compare/v1.135.0...v1.136.0
 [1.135.0]: https://github.com/vstorm-co/agenticos/compare/v1.134.0...v1.135.0
 [1.134.0]: https://github.com/vstorm-co/agenticos/compare/v1.133.0...v1.134.0
