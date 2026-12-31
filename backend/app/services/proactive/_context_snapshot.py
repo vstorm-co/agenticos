@@ -171,9 +171,8 @@ async def current_packet(
     routine_rows, routine_total = await AgentTriggerService(db).list_for_organization(
         ctx, skip=0, limit=100
     )
-    # The proactivity model has no guardrails of its own, so a prompt goes out as the routine's
-    # agent lets a model read it, and one it would refuse stays out. The routine and what starts
-    # it stay in, or it would be proposed again.
+    # The proactivity model has no guardrails of its own, so a routine's prompt goes out as its
+    # agent lets a model read it. A routine whose prompt stays out is kept, or it is proposed again.
     screened = {
         routine.id: prompt
         for routine in await agent_trigger_repo.routine_prompts_for_screening(

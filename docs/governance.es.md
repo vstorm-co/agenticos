@@ -1,5 +1,5 @@
 ---
-source_sha: "107687e5a23f"
+source_sha: "e1889d6b0e91"
 ---
 
 # Governance { #governance }
@@ -752,7 +752,10 @@ envió, porque el modelo de proactividad no tiene guardrails propios:
   su run.
 - Lo que una rutina escribió en su historial compartido no es una petición de la
   persona, así que queda fuera allí y en un chat bifurcado de él. Lo que la persona
-  añade en ese chat sí se lee.
+  añade en ese chat sí se lee. Un chat que una rutina abrió para una ejecución, o que
+  se abrió con una clave de API, se lee como un chat propio de la persona cuando su
+  run ya se borró, y un chat bifurcado, cuando se borró el historial compartido
+  ([#4537](https://github.com/vstorm-co/agenticos/issues/4537)).
 
 La tarea también lee las rutinas que una persona puede ver: las suyas y las de
 otras personas. Comprueba cada prompt con la versión fijada del agent, la versión
@@ -771,8 +774,8 @@ la descripción, y el hallazgo correspondiente de la bandeja de entrada sin el t
 Lo que un guardrail redacta en un mensaje del chat, en el prompt de una rutina o en una
 de esas tareas queda redactado también para la tarea nocturna, y por tanto en las citas
 que guarda con una sugerencia. Un mensaje anterior a la versión 1.74.0 no tiene copia
-redactada: si la retención borró su run, la tarea nocturna lo lee tal como está
-guardado.
+redactada: en un chat bifurcado, y si la retención borró su run, la tarea nocturna lo
+lee tal como está guardado.
 
 Además, los runs por iniciativa propia de cada persona en un mes natural los
 limita el **límite de trabajo por iniciativa propia** de la organización - 1 $ por
@@ -1099,7 +1102,7 @@ y sus últimas ejecuciones.
 | `daily_briefing` | La mirada nocturna a la semana de cada persona y el briefing que se construye con ella | En la pestaña Proactivity: el mismo modelo y límite, aquí solo de lectura |
 | `memory_maintenance` | Lee una vez un turno admitido terminado y registra los hechos, preferencias y decisiones duraderos que contiene como [claims](reference/capabilities.md#memory-claims) | Aquí: un interruptor, un modelo y un presupuesto mensual propio |
 
-Daily briefing lee la memoria vigente del perfil personal y la que la persona comparte con el agente inicial, además de las notas anteriores. Las propuestas de rutinas y agentes requieren evidencia de distintos hilos o días y se contrastan con las propuestas previas y las rutinas existentes. Memory maintenance compara las entradas vigentes del ámbito de origen y exige una cita del usuario antes de guardar una afirmación. Lee cada mensaje de la persona tal como lo dejó el [guardrail](reference/capabilities.md#guardrails) de entrada de ese agent, y omite el que ese guardrail rechazó.
+Daily briefing lee la memoria vigente del perfil personal y la que la persona comparte con el agente inicial, además de las notas anteriores. Las propuestas de rutinas y agentes requieren evidencia de distintos hilos o días y se contrastan con las propuestas previas y las rutinas existentes. Memory maintenance compara las entradas vigentes del ámbito de origen y exige una cita del usuario antes de guardar una afirmación. Lee cada mensaje de la persona tal como lo dejó el [guardrail](reference/capabilities.md#guardrails) de entrada del agent al que se envió, y omite el que ese guardrail rechazó.
 
 El mantenimiento de memoria no necesita al agente inicial AgenticOS. Su run conserva el agente de origen como referencia de almacenamiento y se contabiliza como `memory_maintenance`; solo ejecuta las instrucciones de extracción de la plataforma con el modelo elegido para el rol. Eliminar o retirar la publicación del agente inicial no desactiva la extracción de otros agentes publicados.
 

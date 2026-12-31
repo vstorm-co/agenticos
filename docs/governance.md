@@ -690,7 +690,10 @@ because the proactivity model has no guardrails of its own:
   records no model, so it is left out once its run is gone.
 - What a routine wrote in its shared history is not the person's request, so it is
   left out there and in a chat forked from it. What the person adds to that chat is
-  read.
+  read. A chat that a routine opened for one run, or an API key, is read as the
+  person's own once its run is deleted, and so is a forked chat once the shared
+  history is deleted
+  ([#4537](https://github.com/vstorm-co/agenticos/issues/4537)).
 
 The job also reads the routines a person can see, their own and other people's.
 It screens each prompt with the pinned agent version, the named environment's
@@ -708,8 +711,8 @@ description, and the Inbox finding about it without the title.
 
 What a guardrail redacts from a chat message, a routine's prompt or such a task is
 redacted for the job too, and so in the quotes it keeps with a suggestion. A message
-from before version 1.74.0 has no redacted copy: once run retention deleted its run,
-the job reads it as it is stored.
+from before version 1.74.0 has no redacted copy: in a forked chat, and once run
+retention deleted its run, the job reads it as it is stored.
 
 On top of that, each person's proactive runs in a calendar month are capped by
 the organization's **proactive limit** - $1 by default, set on the same card
@@ -1011,7 +1014,7 @@ spend and its recent executions.
 | `daily_briefing`     | The nightly look at each person's week and the briefing built from it                                                                                    | In the Proactivity tab: the same model and limit, shown here read-only |
 | `memory_maintenance` | Reads a completed admitted turn once and records the durable facts, preferences and decisions in it as [claims](reference/capabilities.md#memory-claims) | Here: a switch, a model and a monthly budget of its own                |
 
-Daily briefing reads current personal profile memory and the person's memory with the starter agent, alongside legacy notes. Routine and agent proposals need evidence from separate threads or dates and are checked against prior proposals and existing routines. Memory maintenance compares against current claims in the source scope and requires a quote from a user turn before recording a claim. It reads a person's message as the input [guardrail](reference/capabilities.md#guardrails) of that agent left it, and skips a message which that guardrail refused.
+Daily briefing reads current personal profile memory and the person's memory with the starter agent, alongside legacy notes. Routine and agent proposals need evidence from separate threads or dates and are checked against prior proposals and existing routines. Memory maintenance compares against current claims in the source scope and requires a quote from a user turn before recording a claim. It reads a person's message as the input [guardrail](reference/capabilities.md#guardrails) of the agent it was sent to left it, and skips a message which that guardrail refused.
 
 Memory maintenance does not require the AgenticOS starter. Its run retains the originating agent as a storage reference and is accounted as `memory_maintenance`; only platform extraction instructions and the role-selected model execute. Removing or unpublishing the starter does not disable extraction for other published agents.
 

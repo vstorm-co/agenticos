@@ -1,5 +1,5 @@
 ---
-source_sha: "107687e5a23f"
+source_sha: "e1889d6b0e91"
 ---
 
 # Governance { #governance }
@@ -738,7 +738,10 @@ bo model proaktywności nie ma własnych guardraili:
   jej runu.
 - To, co rutyna napisała we wspólnej historii, nie jest prośbą danej osoby, więc
   jest pomijane i tam, i w czacie, który powstał jako fork tej historii. To, co
-  osoba sama dopisze w takim czacie, jest czytane.
+  osoba sama dopisze w takim czacie, jest czytane. Czat, który rutyna otworzyła dla
+  jednego uruchomienia albo który otwarto kluczem API, jest po usunięciu jego runu
+  czytany jak własny czat osoby, a fork po usunięciu wspólnej historii
+  ([#4537](https://github.com/vstorm-co/agenticos/issues/4537)).
 
 Zadanie czyta też rutyny, które dana osoba widzi: własne i cudze. Każdy prompt
 sprawdza według przypiętej wersji agenta, wersji nazwanego środowiska lub
@@ -757,7 +760,8 @@ opisu, a znalezisko o nim w Inboxie bez tytułu.
 To, co guardrail redaguje w wiadomości z czatu, w prompcie rutyny albo w takim
 zadaniu, jest zredagowane także dla nocnego przeglądu, a więc i w cytatach, które
 zapisuje on przy propozycji. Wiadomość sprzed wersji 1.74.0 nie ma zredagowanej
-kopii: gdy retencja usunęła jej run, przegląd czyta ją tak, jak jest zapisana.
+kopii: w czacie, który powstał jako fork, i wtedy, gdy retencja usunęła jej run,
+przegląd czyta ją tak, jak jest zapisana.
 
 Ponadto runy z własnej inicjatywy każdej osoby w miesiącu kalendarzowym ogranicza
 **limit pracy z własnej inicjatywy** organizacji - domyślnie 1 $, ustawiany na tej
@@ -1076,7 +1080,7 @@ miesiącu i ostatnimi wykonaniami.
 | `daily_briefing` | Nocne spojrzenie na tydzień każdej osoby i zbudowany z niego briefing | W zakładce Proaktywność: ten sam model i limit, tutaj tylko do odczytu |
 | `memory_maintenance` | Czyta zakończoną dopuszczoną turę raz i zapisuje trwałe fakty, preferencje i decyzje jako [claimy](reference/capabilities.md#memory-claims) | Tutaj: przełącznik, model i własny budżet miesięczny |
 
-Daily briefing czyta aktualną pamięć profilu i pamięć danej osoby z domyślnym agentem oraz starsze notatki. Propozycje rutyn i agentów wymagają dowodów z osobnych wątków lub dni i są porównywane z wcześniejszymi sugestiami oraz istniejącymi rutynami. Memory maintenance porównuje aktualne wpisy w zakresie rozmowy i wymaga cytatu z wypowiedzi użytkownika przed zapisem. Wiadomość danej osoby czyta tak, jak zostawił ją wejściowy [guardrail](reference/capabilities.md#guardrails) tego agenta, a pomija tę, którą guardrail odrzucił.
+Daily briefing czyta aktualną pamięć profilu i pamięć danej osoby z domyślnym agentem oraz starsze notatki. Propozycje rutyn i agentów wymagają dowodów z osobnych wątków lub dni i są porównywane z wcześniejszymi sugestiami oraz istniejącymi rutynami. Memory maintenance porównuje aktualne wpisy w zakresie rozmowy i wymaga cytatu z wypowiedzi użytkownika przed zapisem. Wiadomość danej osoby czyta tak, jak zostawił ją wejściowy [guardrail](reference/capabilities.md#guardrails) agenta, do którego ją wysłano, a pomija tę, którą guardrail odrzucił.
 
 Utrzymanie pamięci nie wymaga startowego agenta AgenticOS. Przebieg zachowuje agenta źródłowego jako referencję zapisu i jest rozliczany jako `memory_maintenance`; wykonują się wyłącznie platformowe instrukcje ekstrakcji na modelu wybranym dla roli. Usunięcie lub wycofanie publikacji agenta startowego nie wyłącza ekstrakcji innych opublikowanych agentów.
 

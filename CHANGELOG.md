@@ -40,9 +40,9 @@ Two things are versioned separately from this file and worth knowing about:
   there. Each person's next look reads the affected chats again and replaces their
   open suggestions. The ones they already accepted or dismissed keep their quotes.
   (#4499)
-- Memory maintenance reads a person's message the way the input guardrail of that
-  agent left it, too. What an agent remembered earlier stays as it is: the person
-  can read it under **Settings → Memory** and delete it. (#4499)
+- Memory maintenance also reads a person's message the way the input guardrail of
+  the agent it was sent to left it. What was remembered earlier stays as it is: the
+  person can read it under **Settings → Memory** and delete it. (#4499)
 
 ### Fixed
 

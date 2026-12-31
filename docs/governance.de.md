@@ -1,5 +1,5 @@
 ---
-source_sha: "107687e5a23f"
+source_sha: "e1889d6b0e91"
 ---
 
 # Governance { #governance }
@@ -785,7 +785,11 @@ passiert hat, an den er ging, denn das Proaktivitätsmodell hat keine eigenen
   Model auf, also bleibt er draußen, sobald sein Run weg ist.
 - Was eine Routine in ihren gemeinsamen Verlauf geschrieben hat, ist keine Bitte
   der Person. Es wird dort und in einem davon verzweigten Chat ausgelassen. Was die
-  Person in diesem Chat ergänzt, wird gelesen.
+  Person in diesem Chat ergänzt, wird gelesen. Ein Chat, den eine Routine für eine
+  Ausführung oder ein API-Schlüssel geöffnet hat, wird wie ein eigener Chat der
+  Person gelesen, sobald sein Run gelöscht ist, und ein verzweigter Chat, sobald der
+  gemeinsame Verlauf gelöscht ist
+  ([#4537](https://github.com/vstorm-co/agenticos/issues/4537)).
 
 Der Job liest auch die Routinen, die eine Person sehen kann: ihre eigenen und die
 anderer Personen. Er prüft jeden Prompt mit der festgelegten Agent-Version, der
@@ -806,8 +810,8 @@ Titel und Beschreibung und den Fund dazu im Posteingang ohne Titel.
 Was ein Guardrail in einer Chat-Nachricht, im Prompt einer Routine oder in einer
 solchen Aufgabe schwärzt, ist auch für den Job geschwärzt und damit auch in den
 Zitaten, die er zu einem Vorschlag speichert. Eine Nachricht von vor Version 1.74.0
-hat keine geschwärzte Kopie: Hat die Aufbewahrung ihren Run gelöscht, liest der Job
-sie so, wie sie gespeichert ist.
+hat keine geschwärzte Kopie: In einem verzweigten Chat und wenn die Aufbewahrung
+ihren Run gelöscht hat, liest der Job sie so, wie sie gespeichert ist.
 
 Darüber hinaus begrenzt das **Limit für Arbeit aus eigener Initiative** der
 Organisation die Runs jeder Person in einem Kalendermonat - standardmäßig 1 $,
@@ -1143,7 +1147,7 @@ Ausführungen.
 | `daily_briefing` | Der nächtliche Blick auf die Woche jeder Person und das daraus gebaute Briefing | Im Tab Proaktivität: dasselbe Modell und Limit, hier nur lesbar |
 | `memory_maintenance` | Liest eine abgeschlossene zugelassene Runde einmal und hält die dauerhaften Fakten, Vorlieben und Entscheidungen darin als [Claims](reference/capabilities.md#memory-claims) fest | Hier: ein Schalter, ein Modell und ein eigenes Monatsbudget |
 
-Daily briefing liest den aktuellen persönlichen Profilspeicher, den Speicher der Person mit dem Standardagenten und ältere Notizen. Vorschläge für Routinen und Agenten brauchen Belege aus mehreren Unterhaltungen oder Tagen und werden mit früheren Vorschlägen und vorhandenen Routinen verglichen. Memory maintenance gleicht aktuelle Einträge im Bereich der Quellunterhaltung ab und verlangt vor dem Speichern ein Zitat aus einer Nutzernachricht. Eine Nachricht der Person liest sie so, wie der Eingabe-[Guardrail](reference/capabilities.md#guardrails) dieses Agents sie gelassen hat, und überspringt eine, die er abgelehnt hat.
+Daily briefing liest den aktuellen persönlichen Profilspeicher, den Speicher der Person mit dem Standardagenten und ältere Notizen. Vorschläge für Routinen und Agenten brauchen Belege aus mehreren Unterhaltungen oder Tagen und werden mit früheren Vorschlägen und vorhandenen Routinen verglichen. Memory maintenance gleicht aktuelle Einträge im Bereich der Quellunterhaltung ab und verlangt vor dem Speichern ein Zitat aus einer Nutzernachricht. Eine Nachricht der Person liest sie so, wie der Eingabe-[Guardrail](reference/capabilities.md#guardrails) des Agents, an den sie ging, sie gelassen hat, und überspringt eine, die er abgelehnt hat.
 
 Die Gedächtnispflege benötigt den AgenticOS-Starter nicht. Ihr Run behält den Ursprungsagenten als Speicherreferenz und wird als `memory_maintenance` abgerechnet; ausgeführt werden nur die Extraktionsanweisungen der Plattform auf dem für die Rolle gewählten Modell. Entfernen oder Zurückziehen des Starters deaktiviert die Extraktion anderer veröffentlichter Agenten nicht.
 
