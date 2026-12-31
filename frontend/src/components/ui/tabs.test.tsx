@@ -170,3 +170,26 @@ it("does not ask again for a tab when a dialog hands focus back to it", async ()
   await userEvent.keyboard("{ArrowRight}");
   await waitFor(() => expect(onValueChange).toHaveBeenCalledWith("settings"));
 });
+
+it("reveals the selected tab again once a count that arrived later has widened it", async () => {
+  const observed = new Map<Element, () => void>();
+  vi.stubGlobal(
+    "ResizeObserver",
+    class {
+      constructor(private readonly resized: () => void) {}
+      observe(element: Element) {
+        observed.set(element, this.resized);
+      }
+      unobserve() {}
+      disconnect() {}
+    },
+  );
+  render(<Strip value="settings" />);
+  const strip = screen.getByRole("tablist");
+  strip.scrollLeft = 0;
+
+  observed.get(screen.getByRole("tab", { name: "Settings" }))?.();
+
+  expect(strip.scrollLeft).toBe(140);
+  vi.unstubAllGlobals();
+});

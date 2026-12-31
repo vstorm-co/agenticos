@@ -66,6 +66,8 @@ const TabsList = React.forwardRef<
     selection.observe(list, { subtree: true, attributes: true, attributeFilter: ["data-state"] });
     const size = new ResizeObserver(reveal);
     size.observe(list);
+    // A count that arrives later widens its tab without resizing the strip.
+    for (const tab of list.querySelectorAll('[role="tab"]')) size.observe(tab);
     return () => {
       selection.disconnect();
       size.disconnect();
