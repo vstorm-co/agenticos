@@ -1422,6 +1422,11 @@ class PausedRunState(BaseModel):
             "continued after an approval stays under it"
         ),
     )
+    unpriced_usage_is_off_cap: bool = Field(
+        default=False,
+        exclude_if=lambda flag: not flag,
+        description="Whether all unpriced usage was outside the dollar cap, as with remote A2A",
+    )
     output_schema: dict[str, Any] | None = Field(
         default=None,
         description=(
@@ -4564,8 +4569,10 @@ class RoutineBudgetSpent(BudgetExceeded):
         )
 
 
-def _spend_already_booked(run: AgentRun, *, parked_at: datetime) -> SpendEntry:
-    """A resumed run's opening balance, as one ledger entry.
+def _spend_already_booked(
+    run: AgentRun, *, parked_at: datetime, unpriced_usage_is_off_cap: bool = False
+) -> tuple[SpendEntry, ...]:
+    """A resumed run's opening balance.
 
     A resumed run keeps its own row, so its ledger has to start with what the
     run already spent. Otherwise finishing it would overwrite the cost with only
@@ -4575,15 +4582,30 @@ def _spend_already_booked(run: AgentRun, *, parked_at: datetime) -> SpendEntry:
     Booked when the run parked: an hourly cap counts it only while that is still
     the current hour.
     """
-    return SpendEntry(
+    balance = SpendEntry(
         model_name=run.model_label or "unknown",
         input_tokens=run.input_tokens,
         output_tokens=run.output_tokens,
         cache_read_tokens=run.cache_read_tokens or 0,
         cache_write_tokens=run.cache_write_tokens or 0,
         cost_usd=run.cost_usd,
-        priced=not run.cost_is_partial,
+        priced=not run.cost_is_partial or unpriced_usage_is_off_cap,
         booked_at=parked_at,
+    )
+    if not unpriced_usage_is_off_cap:
+        return (balance,)
+    # Keep known spend in the cap and carry the partial-cost flag separately.
+    return (
+        balance,
+        SpendEntry(
+            model_name=balance.model_name,
+            input_tokens=0,
+            output_tokens=0,
+            cost_usd=Decimal(0),
+            priced=False,
+            booked_at=parked_at,
+            counts_toward_cap=False,
+        ),
     )
 
 
@@ -9768,6 +9790,7 @@ class AgentRunnerService:
         so a run that parked mid-plan resumes with the steps it had rather than an
         empty list. Empty for a run without the capability.
         """
+        ledger = prepared.built.ledger
         return paused_state.model_copy(
             update={
                 # What the request asked for, recorded here for the same reason
@@ -9780,6 +9803,9 @@ class AgentRunnerService:
                 "history_provenance": prepared.history_provenance,
                 "output_schema": prepared.output_schema,
                 "run_limit_usd": prepared.run_limit_usd,
+                "unpriced_usage_is_off_cap": (
+                    ledger.has_unpriced_models and not ledger.has_unpriced_cap_usage
+                ),
                 "delegated_approvals": {
                     str(parked.approval_id): parked.task_id
                     for parked in prepared.approvals.requested
@@ -10764,7 +10790,10 @@ class AgentRunnerService:
         prepared.room_poll = polling
         prepared.output_schema = state.output_schema
         prepared.run_limit_usd = ceiling
-        prepared.built.ledger.book(_spend_already_booked(run, parked_at=parked_at))
+        for entry in _spend_already_booked(
+            run, parked_at=parked_at, unpriced_usage_is_off_cap=state.unpriced_usage_is_off_cap
+        ):
+            prepared.built.ledger.book(entry)
         # What the run made before parking is still its own: the starting image a
         # parked `generate_video` names was drawn earlier in this same run.
         prepared.admitted_as.conversation_task_id = state.admitted_as.conversation_task_id
