@@ -80,6 +80,9 @@ describe("the people's rows against the bill", () => {
 
     expect(await screen.findByText(LINE)).toHaveTextContent(/^\$1\.06 of the spend above/);
     expect(screen.getByText(FOR_EVERYBODY)).toBeVisible();
+    expect(
+      screen.getByText(/^Runs counts what a person started themselves\. Cost also covers their/),
+    ).toBeVisible();
   });
 
   it("asks for the bill of the very days the table covers", async () => {

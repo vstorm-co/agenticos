@@ -147,8 +147,10 @@ export interface AgentRun {
   /** For a platform agent's run - the judge, the assistant, the knowledge-gap and case helpers. */
   origin?: RunOrigin | null;
   /**
-   * One line of what the run was asked: its first user turn, or the eval
-   * case's question. Sent on the listing; null for a run with no conversation.
+   * One line of what the run was asked: its first user turn, the eval case's
+   * question, or what a watch's check looks for, when the reader may view the
+   * agent's configuration. Sent on the listing; null for any other run with no
+   * conversation.
    */
   preview?: string | null;
   error: string | null;

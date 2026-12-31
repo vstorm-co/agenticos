@@ -255,6 +255,71 @@ describe("the vendor and key facets", () => {
   });
 });
 
+describe("the rows against the bill", () => {
+  const LINE = /^\$0\.60 of the spend above is in no row of this table, for example indexing/;
+  const RUNS = "Runs counts every run, also platform work and tasks one agent gave to another.";
+  const ROWS: Partial<CostSummary> = {
+    by_agent: [
+      agentRow({ cost_usd: "1.00", background_usd: "0.25" }),
+      agentRow({ agent_id: "a2", agent_name: "Clerk", cost_usd: "0.40" }),
+    ],
+    by_provider: [
+      { provider: "openai", cost_usd: "1.10", run_count: 4 },
+      { provider: null, cost_usd: "0.30", run_count: 1 },
+    ],
+    by_key: [{ secret_id: null, label: null, cost_usd: "1.40", run_count: 5 }],
+  };
+
+  it("says under every table how much of the bill is in none of its rows", async () => {
+    serve({ ...ROWS, window_cost_usd: "2.00" });
+    render(<Tab />, { wrapper });
+
+    expect(await screen.findByText(LINE)).toBeVisible();
+    expect(screen.queryByText(RUNS)).toBeNull();
+    for (const slice of ["By provider", "By key"]) {
+      await facet(slice);
+      expect(screen.getByText(LINE)).toBeVisible();
+      // The column it explains is not on a phone.
+      expect(screen.getByText(RUNS)).toHaveClass("max-sm:hidden");
+    }
+  });
+
+  it("marks the amount as a guess when the bill is one", async () => {
+    serve({
+      ...ROWS,
+      window_cost_usd: "2.00",
+      window_retained_usd: "0.10",
+      from_date: "2026-07-08T00:00:00Z",
+    });
+    render(<Tab />, { wrapper });
+    expect(await screen.findByText(/^≈ \$0\.60 of the spend above/)).toBeVisible();
+  });
+
+  it.each([
+    ["the rows hold it all", { window_cost_usd: "1.40" }, undefined],
+    ["the bill is not known", {}, undefined],
+    ["the bill is one group's", { window_cost_usd: "2.00" }, "group-1"],
+  ])("says nothing when %s", async (_when, bill, group) => {
+    serve({ ...ROWS, ...bill });
+    render(<Tab opensOn={group} />, { wrapper });
+
+    for (const slice of ["By agent", "By provider", "By key"]) {
+      await facet(slice);
+      expect(screen.queryByText(/of the spend above/)).toBeNull();
+    }
+  });
+
+  it("explains no count above a table without rows", async () => {
+    serve({ window_cost_usd: "0.60" });
+    render(<Tab />, { wrapper });
+    for (const slice of ["By provider", "By key"]) {
+      await facet(slice);
+      expect(screen.getByText(LINE)).toBeVisible();
+      expect(screen.queryByText(RUNS)).toBeNull();
+    }
+  });
+});
+
 describe("the unpriced-runs caveat over the whole window", () => {
   it("says how many of the window's runs could not be priced", async () => {
     // The one caveat that governs every figure below: the slices are a floor

@@ -62,6 +62,8 @@ function groupsAskedFor(path: string) {
     .map(([, options]) => (options?.params as Record<string, string>).group_id);
 }
 
+const WHOLE_QUEUE =
+  "This queue is the whole organization's. The group you chose does not narrow it.";
 const inAddress = () => new URL(window.location.href).searchParams.get("group");
 const groupFilter = () => screen.findByRole("combobox", { name: "Filter by group" });
 
@@ -108,6 +110,42 @@ describe("Activity, arriving from a group's dashboard", () => {
     await userEvent.click(screen.getByRole("tab", { name: /^Runs/ }));
     await waitFor(() => expect(groupsAskedFor("/runs")).not.toEqual([]));
     expect(new Set(groupsAskedFor("/runs"))).toEqual(new Set([undefined]));
+  });
+
+  it("names the group beside the closed filters, and takes it off there", async () => {
+    render(<RunsPage />, { wrapper });
+    const chosen = await screen.findByRole("button", { name: "Remove the filter Sales" });
+    expect(chosen).toHaveTextContent("Sales");
+    expect(screen.getByRole("button", { name: /^Filters/ })).toHaveAttribute(
+      "aria-expanded",
+      "false",
+    );
+
+    vi.mocked(apiClient.get).mockClear();
+    await userEvent.click(chosen);
+
+    expect(inAddress()).toBeNull();
+    expect(chosen).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /^Filters/ })).toHaveFocus();
+    await waitFor(() => expect(groupsAskedFor("/runs")).toContain(undefined));
+  });
+
+  it("says that the approvals waiting are not the group's", async () => {
+    const answer = vi.mocked(apiClient.get).getMockImplementation()!;
+    vi.mocked(apiClient.get).mockImplementation((path: string, options) =>
+      path === "/approvals" ? Promise.resolve({ items: [], total: 4 }) : answer(path, options),
+    );
+    const page = render(<RunsPage />, { wrapper });
+    const tab = await screen.findByRole("tab", { name: /^Approvals/ });
+    await userEvent.click(tab);
+    expect(await screen.findByText(WHOLE_QUEUE)).toBeVisible();
+    expect(tab).toHaveTextContent(/^Approvals$/);
+
+    params.delete("group");
+    page.rerender(<RunsPage />);
+
+    await waitFor(() => expect(tab).toHaveTextContent("Approvals4"));
+    expect(screen.queryByText(WHOLE_QUEUE)).toBeNull();
   });
 
   it("follows an address that no longer names the group", async () => {

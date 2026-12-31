@@ -15,6 +15,7 @@ import { Perm } from "@/types/permissions";
 export function PlatformWorkHint() {
   const t = useTranslations("pages.runs");
   const tOrgs = useTranslations("pages.orgs");
+  const tCapabilities = useTranslations("capabilityGuide");
   const { can } = usePermissions();
   const orgId = useOrgStore((state) => state.activeOrgId);
   // Whoever has the tab. The link takes anybody else to Members.
@@ -35,7 +36,8 @@ export function PlatformWorkHint() {
                 {tab}
               </Link>
             ),
-          })}
+          })}{" "}
+          {t("followUpsPerAgent", { name: tCapabilities("follow_ups.name") })}
         </>
       ) : null}
     </p>

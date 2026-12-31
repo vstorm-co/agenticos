@@ -209,6 +209,8 @@ export default function RunsPage() {
     enabled: canView,
   });
   const groupId = chosenGroup(filters);
+  // Nothing narrows the queue, so beside one group's runs its count would read as theirs.
+  const queueIsWider = canDecide && groupId !== undefined;
   const { spend, isStale: spendIsStale } = useSpend(range, { enabled: canView, groupId });
   // A group is one organization's, so a reader who goes to another leaves it behind.
   // Before the first one is known, nobody has gone anywhere.
@@ -307,7 +309,7 @@ export default function RunsPage() {
                 <TabsTrigger value="approvals" data-tour="activity-tab-approvals">
                   <ShieldCheck className="size-4 shrink-0" aria-hidden />
                   {t("approvals")}
-                  {waiting > 0 && <TabCount>{waiting}</TabCount>}
+                  {waiting > 0 && !queueIsWider && <TabCount>{waiting}</TabCount>}
                 </TabsTrigger>
               )}
               <TabsTrigger value="spend" data-tour="activity-tab-spend">
@@ -339,6 +341,11 @@ export default function RunsPage() {
                     className="mt-0 min-h-0 flex-1 flex-col data-[state=active]:flex"
                   >
                     <div className="flex min-h-0 flex-1 flex-col gap-4">
+                      {queueIsWider && (
+                        <p className="text-muted-foreground px-1 text-sm">
+                          {t("approvalsOfEveryGroup")}
+                        </p>
+                      )}
                       <WorkflowApprovalsCard />
                       <ApprovalsTab
                         period={period}

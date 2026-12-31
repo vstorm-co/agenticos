@@ -6391,6 +6391,7 @@
       "nothingRecordedForThisRun": "Bu run için kayıt tutulmadı",
       "nothingSpentYet": "Henüz harcama yok.",
       "nothingWaiting": "Bekleyen onay yok",
+      "approvalsOfEveryGroup": "Bu kuyruk tüm kuruluşa aittir. Seçtiğiniz grup onu daraltmaz.",
       "openTheAgent": "Agenti aç",
       "openTheChatBehind": "Bu runın gerçekleştiği sohbeti aç",
       "openTheRunItCame": "Kaynak runı aç",
@@ -6402,6 +6403,7 @@
       "platformWorkHint": "Platform işleri maliyetten ayrı sayılır. Bunlar platformun kişiler için kendiliğinden yaptığı işlerdir: örneğin gece önerilerini hazırlar, belleklerini düzenler ve sonraki soruları önerir. Yeni bir şey bulmayan izleme kontrolleri de bunlara dahildir.",
       "platformWorkInMonth": "Agent adının altındaki aylık tutar platform işlerini de içerir, çünkü aylık bütçesi bunları da sayar.",
       "platformWorkLimits": "Bunları <link>{tab}</link> bölümünde sınırlayabilirsiniz.",
+      "followUpsPerAgent": "Sonraki sorular her agent’ta ayrı ayrı, {name} yeteneğiyle açılır.",
       "platformWorkLeftOutCount": "Platform işleri ve yeni bir şey bulmayan izleme kontrolleri gizli: {count, plural, =1 {1 run} other {# run}}, {amount}. <toggle>Göster</toggle>",
       "platformWorkLeftOut": "Platform işleri ve yeni bir şey bulmayan izleme kontrolleri gizli. <toggle>Göster</toggle>",
       "platformWorkIncluded": "Platform işleri ve yeni bir şey bulmayan izleme kontrolleri dahil. <toggle>Gizle</toggle>",
@@ -6475,6 +6477,9 @@
       "spendWindow": "Harcama",
       "spentOnNobodyListed": "Yukarıdaki harcamanın {amount} tutarındaki kısmı bu tablodaki hiç kimseye ait değildir: örneğin değerlendirmeler, iyileştirmeler, dizinleme ve hesabı olmayan kişilerin run’ları.",
       "spentOnNobodyListedInGroup": "Yukarıdaki harcamanın {amount} tutarındaki kısmı bu tablodaki hiç kimseye ait değildir: örneğin değerlendirmeler ve iyileştirmeler.",
+      "spentInNoRow": "Yukarıdaki harcamanın {amount} tutarındaki kısmı bu tablonun hiçbir satırında yoktur: örneğin dizin oluşturma, iş akışı ücretleri ve silinen run’lar.",
+      "runsOfPersonHint": "Runlar, kişinin kendi başlattıklarını sayar. Maliyet, kişinin rutinlerini ve izlemelerini de içerir.",
+      "runsOfRowHint": "Runlar tüm run’ları sayar; platform işleri ve bir agent’ın diğerine verdiği görevler de dahildir.",
       "nobodyInGroupUsedAnAgent": "Bu gruptan kimse bu zaman aralığında agent kullanmadı",
       "started": "Başlangıç",
       "status": "Durum",
@@ -10188,6 +10193,7 @@
           "title": "Yayımlanmış agent yok"
         },
         "idle": "Yayımlandı ancak bu dönemde kullanılmadı:",
+        "idleInGroup": "Yayımlandı ancak bu dönemde bu grupta kullanılmadı:",
         "title": "Agentlar: kullanılanlar ve unutulanlar",
         "description": "Hangi agentların kullanıldığı, hangilerinin unutulduğu."
       },
@@ -11853,7 +11859,7 @@
         "body": "Bir provider, model ve vault key’i seçip model profilini ekleyin. Profil oluşturulunca hemen kaydedilir; Kaydet, bunu gece önerilerine uygular. Öneriler bu modeli AgenticOS başlangıç agent’ından bağımsız olarak kullanır. İzleme seçilen ajanın modelini kullanır."
       },
       "org-proactivity": {
-        "title": "Proactivity",
+        "title": "Asistan önerileri ve izleme",
         "body": "Gece önerilerini, bağlantı watch’larını ve proaktif sohbet selamlamalarını yapılandırın. Modeli, zamanlamayı ve kişi başına budget’ı burada seçin."
       },
       "project-file-location": {
@@ -11890,7 +11896,7 @@
       },
       "org-system-agents": {
         "title": "Arka plan hizmetleri",
-        "body": "Platform hizmetlerinin modellerini ve bütçelerini seçin, kullanımı inceleyin. Günlük özet Asistan önerileri ve izleme kartında ayarlanır."
+        "body": "Platform hizmetlerinin modellerini ve bütçelerini seçin, kullanımı inceleyin. Günlük özet Günlük özet ve öneriler kartında ayarlanır."
       },
       "personal-coding-accounts": {
         "title": "Kodlama hesapları",
@@ -15456,6 +15462,8 @@
     "noCapSpent": "bu ay harcandı - aylık sınır yok",
     "ofCap": "aylık {cap} sınırından {left} kaldı",
     "spendLeavesOut": "Bu tutar rutinleri, izlemeleri ve platform işlerinin çoğunu içermez, çünkü aylık bütçe bunları sınırlamaz.",
+    "spendLeavesOutNoCap": "Bu tutar rutinleri, izlemeleri ve platform işlerinin çoğunu içermez.",
+    "fullSpend": "Tüm harcamayı grubun panosunda gör",
     "quality": {
       "title": "Yanıt kalitesi",
       "ratingCount": "{count, plural, =0 {Değerlendirme yok} =1 {1 değerlendirme} other {# değerlendirme}} · 30 gün",
@@ -15475,6 +15483,8 @@
     "filter": {
       "label": "Gruba göre filtrele",
       "every": "Tüm gruplar",
+      "remove": "{name} filtresini kaldır",
+      "unknown": "Bilinmeyen grup",
       "nothingShared": "{name} ile henüz hiçbir şey paylaşılmadı",
       "nothingSharedHint": "Grubun Paylaşım panelinden bir öğe paylaşın veya grup sayfasından aynı anda birkaç öğe ekleyin."
     },
@@ -17172,7 +17182,7 @@
   "watches": {
     "title": "Salt okunur izleme",
     "description": "Asistan, kendi bağlı hesaplarınızı zamanlanmış aralıklarla kontrol edip yenilikleri bildirir. Yalnızca okur ve bulduklarını yalnızca siz görürsünüz.",
-    "orgOff": "Kuruluşunuz watch’ları açmadı. Bir yönetici bunu kuruluş sayfasındaki Proactivity bölümünden açabilir.",
+    "orgOff": "Kuruluşunuz izlemeleri açmadı. Bir yönetici bunu kuruluşun sayfasında, Yapay zekâ ve hizmetler bölümünde, “Salt okunur izleme rutinlerine izin ver” anahtarıyla yapabilir.",
     "noConnections": "Önce MCP servers sayfasından kendi hesaplarınızdan birini bağlayın - GitHub, Linear veya posta kutunuz.",
     "add": "İzle ve bildir",
     "resumed": "İzleme yeniden başladı",
@@ -17725,8 +17735,8 @@
     "title": "Yapılandırma mevcut",
     "voiceModel": "Ses için varsayılan sağlayıcı veya model yok. Sağlayıcı üzerinden transkripsiyon için Yapay zekâ ve hizmetler → Ses bölümünde seçin.",
     "voiceKey": "Ses sağlayıcısı ve modeli var ancak anahtar yok. Yapay zekâ ve hizmetler → Ses bölümünde kuruluş anahtarı seçin.",
-    "proactivityOff": "Gece önerileri kapalı. Asistanın ekibiniz için öneriler hazırlamasını istiyorsanız Yapay zekâ ve hizmetler → Asistan önerileri ve izleme bölümünde açın.",
-    "proactivityModel": "Gece önerileri açık ancak model seçilmedi. Asistan önerileri ve izleme kartında bir model seçin.",
+    "proactivityOff": "Gece önerileri kapalı. Asistanın ekibiniz için öneriler hazırlamasını istiyorsanız Yapay zekâ ve hizmetler → Günlük özet ve öneriler bölümünde açın.",
+    "proactivityModel": "Gece önerileri açık ancak model seçilmedi. Günlük özet ve öneriler kartında bir model seçin.",
     "memoryModel": "Bellek bakımı için model seçilmedi. Otomatik bellek bakımı için Yapay zekâ ve hizmetler → Arka plan hizmetleri bölümünde model seçin.",
     "architectModel": "Architect bir model gerektiriyor. Yapay zekâ ve hizmetler üzerinden Agent Builder’da açın ve bir model seçin.",
     "mobilePush": "iPhone anlık bildirimleri için Apple anahtarı yapılandırılmadı. Kendi iOS uygulama derlemenizi kullanıyorsanız buraya APNs anahtarınızı ekleyin."

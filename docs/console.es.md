@@ -1,5 +1,5 @@
 ---
-source_sha: "bab112161486"
+source_sha: "450a8ef112cc"
 ---
 
 **Refresh models** en el catálogo del proveedor vuelve a obtener la lista y conserva la búsqueda y la selección. Junto a los modelos guardados de la organización, vuelve a cargar los perfiles guardados. Actualizar no guarda un modelo ni inicia un agente. Endpoint, clave de Vault, tipo de API y región aparecen según las capacidades del proveedor; las suscripciones personales utilizan los ajustes de su cuenta conectada.
@@ -392,7 +392,9 @@ By person**, que las nombra. La API da las mismas cifras: consulta
 
 **Agents: adopted and forgotten** nombra los agents publicados que no hicieron ningún
 trabajo en el periodo. Deja fuera un agent sobre el que corre la vigilancia activa de
-alguien, y **AgenticOS**, bajo el que se registran las sugerencias nocturnas.
+alguien, y **AgenticOS**, bajo el que se registran las sugerencias nocturnas. En el
+dashboard de un grupo nombra los agents que no hicieron nada para las personas de ese
+grupo.
 
 La tarjeta **Approval outcomes** espera en el catálogo, para quien pueda ver workflows.
 Muestra cómo decidieron las personas los [pasos de aprobación](workflows.md#running-a-workflow)
@@ -1627,7 +1629,8 @@ Un run que espera la decisión de una persona siempre aparece en la lista. La co
 **Surface** llama a cada run por lo que fue: **Watch check**, **Channel reply** o
 **Platform work**. La superficie **Watch check** muestra cada revisión, y una que no
 encontró nada lleva la marca **Nothing new**. La superficie **Follow-ups** contiene solo
-trabajo de la plataforma.
+trabajo de la plataforma. Bajo la revisión de una vigilancia está lo que esta busca, para
+quien pueda abrir el agent sobre el que corre.
 
 El filtro de **grupo** limita **Runs** y **Spend** a las personas que están hoy en un
 [grupo](departments.md), y se mantiene al cambiar de pestaña. Quien está en dos grupos
@@ -1638,6 +1641,10 @@ en curso, el mes de un agent frente a su budget, el coste de la indexación ni l
 comparación de las versiones de un agent. Una organización sin grupos no tiene este
 filtro.
 
+El nombre del grupo elegido está junto a **Filters**; selecciónalo para quitar el filtro.
+**Approvals** nunca se limita: la cola dice entonces que es la de toda la organización, y
+su pestaña no muestra ningún número.
+
 **Spend → By agent** tiene una columna **Platform work** junto a **Cost**. Juntas son lo
 que costaron los runs del agent. El mes de un agent frente a su budget incluye las dos,
 porque el budget cuenta las dos.
@@ -1647,7 +1654,15 @@ trabajo de la plataforma. Los evals, las mejoras y la indexación no pertenecen 
 así que una frase bajo la tabla dice cuánto del gasto de arriba deja fuera. El nombre de
 una persona abre los runs de su fila. Quien puede abrir **AI & services** en los ajustes
 de la organización recibe también un enlace, porque ahí se limita el trabajo de la
-plataforma.
+plataforma, en las tarjetas con la marca **Platform work**. Las preguntas de seguimiento son la excepción: se activan en cada agent, con la
+capacidad **Follow-ups**.
+
+**By agent**, **By provider** y **By key** tienen una frase parecida para toda la
+organización: cuánto del gasto de arriba no está en ninguna de sus filas. **Runs** no
+cuenta lo mismo en todas las tablas. Por persona cuenta lo que una persona inició ella
+misma, mientras que **Cost** incluye también sus rutinas y vigilancias. Por proveedor y
+por clave cuenta todos los runs, también el trabajo de la plataforma y las tareas que un
+agent encargó a otro.
 
 La dirección de la página conserva los filtros de la lista, la elección sobre el trabajo
 de la plataforma, la pestaña abierta y cómo reparte el coste **Spend**, así que un enlace

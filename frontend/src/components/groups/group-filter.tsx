@@ -2,11 +2,12 @@
 
 import { Skeleton } from "@/components/ui/skeleton";
 
-import { Users } from "lucide-react";
+import { Users, X } from "lucide-react";
 import { useTranslations } from "next-intl";
 
 import { GroupIcon } from "@/components/groups/group-icon";
 import {
+  Button,
   ListCardEmpty,
   Select,
   SelectContent,
@@ -64,6 +65,35 @@ export function GroupFilter({
         ))}
       </SelectContent>
     </Select>
+  );
+}
+
+/**
+ * The one group a list is narrowed to, and the way back to every group.
+ *
+ * For a toolbar that folds its filters away: a list holding one group's rows
+ * looks like the whole of it as long as nothing on screen names the group.
+ */
+export function ChosenGroup({ groupId, onRemove }: { groupId: string; onRemove: () => void }) {
+  const t = useTranslations("groups.filter");
+  const orgId = useOrgStore((state) => state.activeOrgId) ?? "";
+  const { groups, isLoading } = useGroups(orgId);
+  if (isLoading) return <Skeleton aria-hidden className="h-9 w-28" />;
+  const group = groups.find((entry) => entry.id === groupId);
+  const name = group?.name ?? t("unknown");
+  return (
+    <Button
+      variant="secondary"
+      size="sm"
+      className="h-9 max-w-48 min-w-0 gap-1.5"
+      aria-label={t("remove", { name })}
+      title={name}
+      onClick={onRemove}
+    >
+      <GroupIcon icon={group?.icon ?? null} className="text-muted-foreground size-4 shrink-0" />
+      <span className="truncate">{name}</span>
+      <X className="size-3.5 shrink-0" aria-hidden />
+    </Button>
   );
 }
 

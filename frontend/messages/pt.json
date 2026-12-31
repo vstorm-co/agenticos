@@ -3732,6 +3732,7 @@
           "title": "Nenhum agente publicado"
         },
         "idle": "Publicados, mas sem uso neste período:",
+        "idleInGroup": "Publicados, mas sem uso neste grupo neste período:",
         "title": "Agentes: adotados e esquecidos",
         "description": "Quais agentes são adotados e quais são esquecidos."
       },
@@ -7200,7 +7201,7 @@
         "body": "Escolha um provedor, um modelo e uma chave do vault e, em seguida, adicione o perfil do modelo. Criar um perfil o armazena imediatamente; Salvar o aplica às sugestões noturnas. Elas usam este modelo de forma independente do agente inicial do AgenticOS. O monitoramento usa o modelo de cada agente selecionado."
       },
       "org-proactivity": {
-        "title": "Proatividade",
+        "title": "Sugestões do assistente e monitoramento",
         "body": "Configure sugestões noturnas, monitoramentos de conexão e saudações proativas no chat. Escolha aqui o modelo, a programação e o orçamento por pessoa."
       },
       "project-file-location": {
@@ -7349,7 +7350,7 @@
       },
       "org-system-agents": {
         "title": "Serviços em segundo plano",
-        "body": "Escolha modelos e orçamentos para os serviços da plataforma e revise o uso deles. O briefing diário é configurado no cartão Sugestões do assistente e monitoramento."
+        "body": "Escolha modelos e orçamentos para os serviços da plataforma e revise o uso deles. O briefing diário é configurado no cartão Resumo diário e sugestões."
       },
       "personal-coding-accounts": {
         "title": "Contas de código",
@@ -9800,6 +9801,7 @@
       "nothingRecordedForThisRun": "Nada foi registrado para esta execução",
       "nothingSpentYet": "Nada gasto ainda.",
       "nothingWaiting": "Nenhuma aprovação pendente",
+      "approvalsOfEveryGroup": "Esta fila é de toda a organização. O grupo escolhido não a restringe.",
       "openTheAgent": "Abrir o agente",
       "openTheChatBehind": "Abrir o chat em que esta execução aconteceu",
       "openTheRunItCame": "Abrir a execução de origem",
@@ -9810,6 +9812,7 @@
       "platformWorkHint": "O trabalho da plataforma é contado à parte do custo. É o que a plataforma faz pelas pessoas por conta própria, como preparar sugestões noturnas, organizar a memória delas e propor próximas perguntas. As verificações de monitoramento sem novidades também fazem parte dele.",
       "platformWorkInMonth": "O valor do mês abaixo do nome de um agente inclui o trabalho da plataforma, porque o orçamento mensal dele também o conta.",
       "platformWorkLimits": "Você pode limitá-lo em <link>{tab}</link>.",
+      "followUpsPerAgent": "As próximas perguntas são ativadas em cada agente, com a capacidade {name}.",
       "platformWorkLeftOutCount": "O trabalho da plataforma e as verificações de monitoramento sem novidades estão ocultos: {count, plural, =1 {1 execução} other {# execuções}}, {amount}. <toggle>Mostrar</toggle>",
       "platformWorkLeftOut": "O trabalho da plataforma e as verificações de monitoramento sem novidades estão ocultos. <toggle>Mostrar</toggle>",
       "platformWorkIncluded": "O trabalho da plataforma e as verificações de monitoramento sem novidades estão incluídos. <toggle>Ocultar</toggle>",
@@ -9884,6 +9887,9 @@
       "spendWindow": "Gastos",
       "spentOnNobodyListed": "{amount} dos gastos acima não pertencem a ninguém desta tabela: por exemplo, avaliações, melhorias, indexação e execuções de pessoas sem conta.",
       "spentOnNobodyListedInGroup": "{amount} dos gastos acima não pertencem a ninguém desta tabela: por exemplo, avaliações e melhorias.",
+      "spentInNoRow": "{amount} dos gastos acima não estão em nenhuma linha desta tabela: por exemplo, indexação, custos de workflows e execuções excluídas.",
+      "runsOfPersonHint": "Execuções conta o que a própria pessoa iniciou. O custo também inclui as rotinas e os monitoramentos dela.",
+      "runsOfRowHint": "Execuções conta todas as execuções, inclusive o trabalho da plataforma e as tarefas que um agente passou a outro.",
       "nobodyInGroupUsedAnAgent": "Ninguém deste grupo usou um agente neste período",
       "started": "Iniciada",
       "status": "Status",
@@ -16420,6 +16426,8 @@
     "noCapSpent": "gastos neste mês - sem limite mensal",
     "ofCap": "de {cap} de limite mensal - restam {left}",
     "spendLeavesOut": "Este valor não inclui rotinas, monitoramentos nem a maior parte do trabalho da plataforma, porque o orçamento mensal não os limita.",
+    "spendLeavesOutNoCap": "Este valor não inclui rotinas, monitoramentos nem a maior parte do trabalho da plataforma.",
+    "fullSpend": "Ver todos os gastos no painel do grupo",
     "quality": {
       "title": "Qualidade das respostas",
       "ratingCount": "{count, plural, =0 {Nenhuma avaliação} =1 {1 avaliação} other {# avaliações}} · últimos 30 dias",
@@ -16439,6 +16447,8 @@
     "filter": {
       "label": "Filtrar por grupo",
       "every": "Todos os grupos",
+      "remove": "Remover o filtro {name}",
+      "unknown": "Grupo desconhecido",
       "nothingShared": "Nada aqui foi compartilhado com {name} ainda",
       "nothingSharedHint": "Compartilhe algo com o grupo pelo painel de Compartilhamento, ou adicione vários de uma vez na página do grupo."
     },
@@ -19104,7 +19114,7 @@
   "watches": {
     "title": "Monitoramento somente leitura",
     "description": "O assistente verifica as suas próprias contas conectadas em uma programação e informa o que há de novo. Ele apenas lê, e somente você vê o que encontra.",
-    "orgOff": "Sua organização ainda não ativou os monitoramentos. Um administrador pode fazer isso na página da organização, em Proatividade.",
+    "orgOff": "Sua organização ainda não ativou os monitoramentos. Um administrador pode fazer isso na página da organização, em IA e serviços, com a opção “Permitir rotinas de monitoramento somente leitura”.",
     "noConnections": "Primeiro conecte uma das suas contas na página de servidores MCP - GitHub, Linear, seu e-mail.",
     "add": "Monitorar e informar",
     "resumed": "Monitorando novamente",
@@ -22164,8 +22174,8 @@
     "title": "Configuração disponível",
     "voiceModel": "A voz não tem provedor nem modelo padrão. Escolha-os em IA e serviços → Voz para usar a transcrição baseada em provedor.",
     "voiceKey": "A voz tem provedor e modelo, mas não tem chave. Selecione uma chave da organização em IA e serviços → Voz.",
-    "proactivityOff": "As sugestões noturnas estão desativadas. Ative-as em IA e serviços → Sugestões do assistente e monitoramento se quiser que o assistente prepare sugestões para sua equipe.",
-    "proactivityModel": "As sugestões noturnas estão ativadas, mas nenhum modelo está selecionado. Escolha um no cartão Sugestões do assistente e monitoramento.",
+    "proactivityOff": "As sugestões noturnas estão desativadas. Ative-as em IA e serviços → Resumo diário e sugestões se quiser que o assistente prepare sugestões para sua equipe.",
+    "proactivityModel": "As sugestões noturnas estão ativadas, mas nenhum modelo está selecionado. Escolha um no cartão Resumo diário e sugestões.",
     "memoryModel": "A manutenção da memória não tem modelo selecionado. Escolha um em IA e serviços → Serviços em segundo plano para usar a manutenção automática da memória.",
     "architectModel": "O Architect precisa de um modelo. Abra-o no Agent Builder em IA e serviços e selecione um.",
     "mobilePush": "As notificações push do iPhone não têm uma chave da Apple configurada. Adicione sua chave APNs aqui se você usa a sua própria versão do app para iOS."

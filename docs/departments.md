@@ -142,7 +142,8 @@ its CSV from `GET /orgs/{org_id}/groups/{group_id}/spend.csv`.
 The number of runs, on the page and in the file, leaves out [platform
 work](governance.md#what-the-dashboards-aggregates-show). The amount holds the cost of
 proposing follow-up questions, because the budget counts it. The rest of platform work,
-routines and watches are in neither, because the budget does not limit them.
+routines and watches are in neither, because the budget does not limit them. A link under
+the month opens the group's dashboard, which counts all of it.
 
 To see what its people spent in another period, by agent, provider, key, person or day,
 choose the department in the group filter of [**Activity →

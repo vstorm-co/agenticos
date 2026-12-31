@@ -355,7 +355,8 @@ same figures: see
 
 **Agents: adopted and forgotten** names the published agents that did no work in the
 period. It leaves out an agent that somebody's active watch runs on, and **AgenticOS**,
-which nightly suggestions are recorded under.
+which nightly suggestions are recorded under. On a group's dashboard it names the agents
+that did nothing for the people of that group.
 
 **Approval outcomes** waits in the catalog, for whoever may view workflows. It shows how
 people decided the [approval steps](workflows.md#running-a-workflow) the period's
@@ -1535,7 +1536,8 @@ the filters or changing the period does not change it.
 A run that waits for a person's decision is always listed. The **Surface** column calls a
 run by what it was: a **Watch check**, a **Channel reply**, or **Platform work**. Choosing
 the surface **Watch check** shows every check, and one that found nothing says **Nothing
-new**. The surface **Follow-ups** holds platform work alone.
+new**. The surface **Follow-ups** holds platform work alone. Under a watch's check stands
+what the watch looks for, for a reader who may open the agent it runs on.
 
 The **group** filter narrows **Runs** and **Spend** to the people who are in one
 [group](departments.md) today, and it stays when you move between the two tabs. Somebody
@@ -1545,6 +1547,10 @@ hold only that group's runs. What belongs to the whole organization is not shown
 month to date, an agent's month against its budget, the cost of indexing and the
 comparison of an agent's versions. An organization without groups has no such filter.
 
+The chosen group's name stands beside **Filters**; select it to take the filter off.
+**Approvals** is never narrowed: the queue then says that it is the whole organization's,
+and its tab shows no number.
+
 **Spend → By agent** has a **Platform work** column beside **Cost**. Together they are
 what the agent's runs cost. An agent's month against its budget includes both, because
 the budget counts both.
@@ -1553,7 +1559,15 @@ the budget counts both.
 Evals, improvements and indexing belong to nobody, so a line under the table says how much
 of the spend above it leaves out. A person's name opens the runs behind the row. A reader
 who may open **AI & services** in the organization's settings also gets a link to it,
-because platform work is limited there.
+because platform work is limited there, on the cards marked **Platform work**. Follow-up
+questions are the exception: they are switched on in each agent, with the capability
+**Follow-ups**.
+
+**By agent**, **By provider** and **By key** have a line like it for the whole
+organization: how much of the spend above is in none of their rows. **Runs** does not
+count the same thing in every table. By person it counts what a person started themselves,
+while **Cost** also covers their routines and watches. By provider and by key it counts
+every run, also platform work and the tasks one agent gave to another.
 
 The page's address keeps the list's filters, the choice about platform work, the open
 tab and how **Spend** splits the cost, so a link you share opens the same view.

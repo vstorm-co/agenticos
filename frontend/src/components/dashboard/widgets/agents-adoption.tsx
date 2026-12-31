@@ -66,7 +66,7 @@ export function AgentsAdoptionWidget({
               />
               {idle.length > 0 ? (
                 <p className="text-muted-foreground text-xs">
-                  {t("idle")}{" "}
+                  {t(options?.groupId ? "idleInGroup" : "idle")}{" "}
                   {idle.map((name) => (
                     <span
                       key={name}

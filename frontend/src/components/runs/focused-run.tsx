@@ -36,6 +36,7 @@ import { Button, Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/u
 import { useDelegatedRuns, usePermissions, usePrefetchRuns, useResumeRun, useRun } from "@/hooks";
 import { useAgentCard } from "@/hooks/use-agent-card";
 import { useRunsADataset } from "@/hooks/use-eval-runs";
+import { systemRoleLabel } from "@/lib/runs/system-role";
 import { useAuthStore } from "@/stores";
 import { ApiError } from "@/lib/api-client";
 import { ROUTES } from "@/lib/constants";
@@ -216,6 +217,7 @@ export function FocusedRun({
     );
   }
   const usedTokens = run.input_tokens > 0 || run.output_tokens > 0;
+  const systemRole = systemRoleLabel(run.system_role, t);
 
   return (
     // `Tabs` is the shell rather than a section of it, because the strip belongs
@@ -242,7 +244,11 @@ export function FocusedRun({
           <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-3 gap-y-1">
             {/* The agent's identity needs agents:view to resolve; without it the
               header simply starts at the status - never a request that 403s. */}
-            {can(Perm.agentsView) && <AgentIdentity agentId={run.agent_id} />}
+            {systemRole !== null ? (
+              <span className="text-sm font-medium italic">{systemRole}</span>
+            ) : (
+              can(Perm.agentsView) && <AgentIdentity agentId={run.agent_id} />
+            )}
             <RunStatusBadge status={run.status} />
             <PartialBadge reason={run.partial_reason} status={run.status} />
             <NothingNewBadge foundNothing={run.found_nothing} />

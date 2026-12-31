@@ -3693,6 +3693,7 @@
           "title": "Chưa có agent nào được xuất bản"
         },
         "idle": "Đã xuất bản nhưng không hoạt động trong kỳ này:",
+        "idleInGroup": "Đã xuất bản nhưng không hoạt động trong nhóm này trong kỳ này:",
         "title": "Agent: được dùng và bị bỏ quên",
         "description": "Những agent nào được dùng, những agent nào bị bỏ quên."
       },
@@ -7265,7 +7266,7 @@
         "body": "Chọn provider, mô hình và khoá vault, rồi thêm hồ sơ mô hình. Tạo hồ sơ sẽ lưu ngay; Lưu áp dụng nó cho các gợi ý hằng đêm. Các gợi ý này dùng mô hình đó, độc lập với bộ khởi tạo AgenticOS. Giám sát dùng mô hình của từng agent được chọn."
       },
       "org-proactivity": {
-        "title": "Chủ động",
+        "title": "Gợi ý và giám sát của trợ lý",
         "body": "Cấu hình gợi ý hằng đêm, trình theo dõi kết nối và lời chào chủ động trong chat. Chọn mô hình, lịch và budget cho mỗi người tại đây."
       },
       "project-file-location": {
@@ -7414,7 +7415,7 @@
       },
       "org-system-agents": {
         "title": "Dịch vụ nền",
-        "body": "Chọn mô hình và budget cho các dịch vụ nền tảng và xem mức sử dụng của chúng. Bản tin hằng ngày được cài đặt trên thẻ Gợi ý và giám sát của trợ lý."
+        "body": "Chọn mô hình và budget cho các dịch vụ nền tảng và xem mức sử dụng của chúng. Bản tin hằng ngày được cài đặt trên thẻ Bản tóm tắt hằng ngày & gợi ý."
       },
       "personal-coding-accounts": {
         "title": "Tài khoản lập trình",
@@ -9874,6 +9875,7 @@
       "nothingRecordedForThisRun": "Không có gì được ghi lại cho run này",
       "nothingSpentYet": "Chưa chi tiêu gì.",
       "nothingWaiting": "Không có phê duyệt nào đang chờ",
+      "approvalsOfEveryGroup": "Hàng chờ này là của toàn tổ chức. Nhóm bạn chọn không thu hẹp nó.",
       "openTheAgent": "Mở agent",
       "openTheChatBehind": "Mở cuộc trò chuyện mà run này diễn ra",
       "openTheRunItCame": "Mở run mà nó bắt nguồn",
@@ -9884,6 +9886,7 @@
       "platformWorkHint": "Công việc của nền tảng có cột riêng, không nằm trong cột Chi phí. Đó là những việc nền tảng tự làm cho mọi người, chẳng hạn chuẩn bị gợi ý hằng đêm, sắp xếp bộ nhớ của họ và đề xuất câu hỏi tiếp theo. Các lượt kiểm tra theo dõi không có gì mới cũng thuộc loại này.",
       "platformWorkInMonth": "Số tiền trong tháng dưới tên agent bao gồm cả công việc của nền tảng, vì budget hằng tháng của agent cũng tính phần này.",
       "platformWorkLimits": "Bạn có thể giới hạn phần này trong <link>{tab}</link>.",
+      "followUpsPerAgent": "Câu hỏi tiếp theo được bật riêng trong từng agent, bằng khả năng {name}.",
       "platformWorkLeftOutCount": "Đã ẩn công việc của nền tảng và các lượt kiểm tra theo dõi không có gì mới: {count, plural, =1 {1 run} other {# run}}, {amount}. <toggle>Hiện</toggle>",
       "platformWorkLeftOut": "Đã ẩn công việc của nền tảng và các lượt kiểm tra theo dõi không có gì mới. <toggle>Hiện</toggle>",
       "platformWorkIncluded": "Đang hiện công việc của nền tảng và các lượt kiểm tra theo dõi không có gì mới. <toggle>Ẩn</toggle>",
@@ -9957,6 +9960,9 @@
       "spendWindow": "Chi phí",
       "spentOnNobodyListed": "{amount} trong chi phí ở trên không thuộc về ai trong bảng này, ví dụ đánh giá, cải tiến, lập chỉ mục và run của người không có tài khoản.",
       "spentOnNobodyListedInGroup": "{amount} trong chi phí ở trên không thuộc về ai trong bảng này, ví dụ đánh giá và cải tiến.",
+      "spentInNoRow": "{amount} trong chi phí ở trên không nằm ở hàng nào của bảng này, ví dụ lập chỉ mục, chi phí quy trình làm việc và các run đã xóa.",
+      "runsOfPersonHint": "Run đếm những gì một người tự khởi chạy. Chi phí còn gồm tác vụ định kỳ và mục theo dõi của họ.",
+      "runsOfRowHint": "Run đếm mọi run, kể cả công việc của nền tảng và nhiệm vụ mà agent này giao cho agent khác.",
       "nobodyInGroupUsedAnAgent": "Không ai trong nhóm này dùng agent trong khoảng này",
       "started": "Bắt đầu lúc",
       "status": "Trạng thái",
@@ -16497,6 +16503,8 @@
     "noCapSpent": "đã chi trong tháng này - không giới hạn hằng tháng",
     "ofCap": "trên giới hạn {cap} hằng tháng - còn {left}",
     "spendLeavesOut": "Số tiền này không gồm tác vụ định kỳ, mục theo dõi và phần lớn công việc của nền tảng, vì budget hằng tháng không giới hạn chúng.",
+    "spendLeavesOutNoCap": "Số tiền này không gồm tác vụ định kỳ, mục theo dõi và phần lớn công việc của nền tảng.",
+    "fullSpend": "Xem toàn bộ chi phí trên bảng điều khiển của nhóm",
     "quality": {
       "title": "Chất lượng câu trả lời",
       "ratingCount": "{count, plural, =0 {Chưa có đánh giá} =1 {1 đánh giá} other {# đánh giá}} · 30 ngày",
@@ -16516,6 +16524,8 @@
     "filter": {
       "label": "Lọc theo nhóm",
       "every": "Tất cả nhóm",
+      "remove": "Bỏ bộ lọc {name}",
+      "unknown": "Nhóm không xác định",
       "nothingShared": "Chưa có gì được chia sẻ với {name}",
       "nothingSharedHint": "Hãy chia sẻ nội dung với nhóm từ bảng Chia sẻ của nó, hoặc thêm nhiều mục cùng lúc từ trang của nhóm."
     },
@@ -19181,7 +19191,7 @@
   "watches": {
     "title": "Giám sát chỉ đọc",
     "description": "Trợ lý kiểm tra các tài khoản đã kết nối của chính bạn theo lịch và cho bạn biết điều gì mới. Nó chỉ đọc, và chỉ bạn thấy những gì nó tìm được.",
-    "orgOff": "Tổ chức của bạn chưa bật các mục theo dõi. Quản trị viên có thể bật ở trang của tổ chức, mục Chủ động.",
+    "orgOff": "Tổ chức của bạn chưa bật các mục theo dõi. Quản trị viên có thể bật ở trang của tổ chức, trong AI & dịch vụ, bằng công tắc “Cho phép các tác vụ định kỳ giám sát chỉ đọc”.",
     "noConnections": "Trước tiên hãy kết nối một tài khoản của chính bạn ở trang máy chủ MCP - GitHub, Linear, hộp thư của bạn.",
     "add": "Theo dõi và thông báo",
     "resumed": "Đã theo dõi lại",
@@ -22241,8 +22251,8 @@
     "title": "Có thể thiết lập",
     "voiceModel": "Giọng nói chưa có provider hoặc mô hình mặc định. Hãy chọn trong AI & dịch vụ → Giọng nói để dùng tính năng chuyển giọng nói thành văn bản qua provider.",
     "voiceKey": "Giọng nói đã có provider và mô hình nhưng chưa có key. Hãy chọn một key của tổ chức trong AI & dịch vụ → Giọng nói.",
-    "proactivityOff": "Gợi ý hằng đêm đang tắt. Hãy bật trong AI & dịch vụ → Gợi ý và giám sát của trợ lý nếu bạn muốn trợ lý chuẩn bị gợi ý cho nhóm.",
-    "proactivityModel": "Gợi ý hằng đêm đang bật nhưng chưa chọn mô hình. Hãy chọn một mô hình trên thẻ Gợi ý và giám sát của trợ lý.",
+    "proactivityOff": "Gợi ý hằng đêm đang tắt. Hãy bật trong AI & dịch vụ → Bản tóm tắt hằng ngày & gợi ý nếu bạn muốn trợ lý chuẩn bị gợi ý cho nhóm.",
+    "proactivityModel": "Gợi ý hằng đêm đang bật nhưng chưa chọn mô hình. Hãy chọn một mô hình trên thẻ Bản tóm tắt hằng ngày & gợi ý.",
     "memoryModel": "Bảo trì bộ nhớ chưa chọn mô hình. Hãy chọn một mô hình trong AI & dịch vụ → Dịch vụ nền để dùng tính năng bảo trì bộ nhớ tự động.",
     "architectModel": "Architect cần một mô hình. Hãy mở nó trong Agent Builder từ AI & dịch vụ và chọn một mô hình.",
     "mobilePush": "Thông báo đẩy trên iPhone chưa cấu hình key Apple. Hãy thêm key APNs của bạn tại đây nếu bạn dùng bản dựng ứng dụng iOS riêng."

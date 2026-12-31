@@ -1,5 +1,5 @@
 ---
-source_sha: "2958621b4f27"
+source_sha: "9d1f1fd46d6d"
 ---
 
 # Działy i grupy { #departments-and-groups }
@@ -146,7 +146,8 @@ z `GET /orgs/{org_id}/groups/{group_id}/spend.csv`.
 Liczba runów, na stronie i w pliku, nie obejmuje [pracy
 platformy](governance.md#what-the-dashboards-aggregates-show). Kwota zawiera koszt
 proponowania kolejnych pytań, bo budżet go liczy. Reszty pracy platformy, rutyn i
-obserwacji nie ma ani w liczbie, ani w kwocie, bo budżet ich nie ogranicza.
+obserwacji nie ma ani w liczbie, ani w kwocie, bo budżet ich nie ogranicza. Link pod
+kwotą otwiera dashboard grupy, który liczy to wszystko.
 
 Ile osoby z działu wydały w innym okresie, według agenta, dostawcy, klucza, osoby albo
 dnia, zobaczysz w [**Aktywność → Wydatki**](console.md#activity), gdy wybierzesz ten

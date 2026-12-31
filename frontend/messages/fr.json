@@ -3732,6 +3732,7 @@
           "title": "Aucun agent publié"
         },
         "idle": "Publiés mais inactifs sur cette période :",
+        "idleInGroup": "Publiés mais inactifs dans ce groupe sur cette période :",
         "title": "Agents : adoptés et oubliés",
         "description": "Quels agents sont adoptés, et lesquels sont oubliés."
       },
@@ -7200,7 +7201,7 @@
         "body": "Choisissez un provider, un modèle et une clé du vault, puis ajoutez le profil de modèle. Créer un profil l’enregistre immédiatement ; Enregistrer l’applique aux suggestions nocturnes. Elles utilisent ce modèle indépendamment du starter AgenticOS. La veille utilise le modèle de chaque agent sélectionné."
       },
       "org-proactivity": {
-        "title": "Proactivité",
+        "title": "Suggestions de l’assistant et veille",
         "body": "Configurez les suggestions nocturnes, les veilles de connexion et les salutations proactives du chat. Choisissez ici le modèle, le calendrier et le budget par personne."
       },
       "project-file-location": {
@@ -7349,7 +7350,7 @@
       },
       "org-system-agents": {
         "title": "Services en arrière-plan",
-        "body": "Choisissez les modèles et budgets des services de la plateforme et examinez leur usage. Le briefing quotidien se règle sur la carte Suggestions de l’assistant et veille."
+        "body": "Choisissez les modèles et budgets des services de la plateforme et examinez leur usage. Le briefing quotidien se règle sur la carte Briefing quotidien et suggestions."
       },
       "personal-coding-accounts": {
         "title": "Comptes de code",
@@ -9800,6 +9801,7 @@
       "nothingRecordedForThisRun": "Rien n’a été consigné pour ce run",
       "nothingSpentYet": "Rien n’a encore été dépensé.",
       "nothingWaiting": "Aucune approbation en attente",
+      "approvalsOfEveryGroup": "Cette file est celle de toute l’organisation. Le groupe choisi ne la restreint pas.",
       "openTheAgent": "Ouvrir l’agent",
       "openTheChatBehind": "Ouvrir le chat dans lequel ce run a eu lieu",
       "openTheRunItCame": "Ouvrir le run d’où il vient",
@@ -9810,6 +9812,7 @@
       "platformWorkHint": "Le travail de la plateforme est compté à part du coût. C’est ce que la plateforme fait d’elle-même pour les personnes : par exemple préparer des suggestions nocturnes, mettre de l’ordre dans leur mémoire et proposer des questions de suivi. Les vérifications de veille sans résultat en font aussi partie.",
       "platformWorkInMonth": "Le montant du mois sous le nom d’un agent comprend le travail de la plateforme, car son budget mensuel le compte aussi.",
       "platformWorkLimits": "Vous pouvez le limiter dans <link>{tab}</link>.",
+      "followUpsPerAgent": "Les questions de suivi s’activent dans chaque agent, avec la capacité {name}.",
       "platformWorkLeftOutCount": "Le travail de la plateforme et les vérifications de veille sans résultat sont masqués : {count, plural, =1 {1 run} other {# runs}}, {amount}. <toggle>Les afficher</toggle>",
       "platformWorkLeftOut": "Le travail de la plateforme et les vérifications de veille sans résultat sont masqués. <toggle>Les afficher</toggle>",
       "platformWorkIncluded": "Le travail de la plateforme et les vérifications de veille sans résultat sont inclus. <toggle>Les masquer</toggle>",
@@ -9884,6 +9887,9 @@
       "spendWindow": "Dépense",
       "spentOnNobodyListed": "{amount} de la dépense ci-dessus ne concernent personne dans ce tableau : par exemple les évals, les améliorations, l’indexation et les runs de personnes sans compte.",
       "spentOnNobodyListedInGroup": "{amount} de la dépense ci-dessus ne concernent personne dans ce tableau : par exemple les évals et les améliorations.",
+      "spentInNoRow": "{amount} de la dépense ci-dessus ne figurent dans aucune ligne de ce tableau : par exemple l’indexation, les frais des workflows et les runs supprimés.",
+      "runsOfPersonHint": "Runs compte ce qu’une personne a lancé elle-même. Le coût comprend aussi ses routines et ses veilles.",
+      "runsOfRowHint": "Runs compte tous les runs, y compris le travail de la plateforme et les tâches qu’un agent a confiées à un autre.",
       "nobodyInGroupUsedAnAgent": "Personne dans ce groupe n’a utilisé d’agent sur cette période",
       "started": "Démarré",
       "status": "Statut",
@@ -16419,6 +16425,8 @@
     "noCapSpent": "dépensés ce mois-ci - aucun plafond mensuel",
     "ofCap": "sur le plafond mensuel de {cap} - {left} restants",
     "spendLeavesOut": "Ce montant ne comprend ni les routines, ni les veilles, ni l’essentiel du travail de la plateforme, car le budget mensuel ne les limite pas.",
+    "spendLeavesOutNoCap": "Ce montant ne comprend ni les routines, ni les veilles, ni l’essentiel du travail de la plateforme.",
+    "fullSpend": "Voir toute la dépense sur le tableau de bord du groupe",
     "quality": {
       "title": "Qualité des réponses",
       "ratingCount": "{count, plural, =0 {Aucune note} =1 {1 note} other {# notes}} · 30 jours",
@@ -16438,6 +16446,8 @@
     "filter": {
       "label": "Filtrer par groupe",
       "every": "Tous les groupes",
+      "remove": "Retirer le filtre {name}",
+      "unknown": "Groupe inconnu",
       "nothingShared": "Rien ici n’est encore partagé avec {name}",
       "nothingSharedHint": "Partagez quelque chose avec le groupe depuis son panneau Partage, ou ajoutez-en plusieurs à la fois depuis la page du groupe."
     },
@@ -19103,7 +19113,7 @@
   "watches": {
     "title": "Veille en lecture seule",
     "description": "L’assistant consulte vos propres comptes connectés à intervalle régulier et vous dit ce qui est nouveau. Il ne fait que lire, et vous seul voyez ce qu’il trouve.",
-    "orgOff": "Votre organisation n’a pas activé les veilles. Un administrateur peut le faire sur la page de l’organisation, sous Proactivité.",
+    "orgOff": "Votre organisation n’a pas activé les veilles. Un administrateur peut le faire sur la page de l’organisation, dans IA et services, avec l’interrupteur « Autoriser les routines de veille en lecture seule ».",
     "noConnections": "Connectez d’abord l’un de vos propres comptes sur la page des serveurs MCP - GitHub, Linear, votre messagerie.",
     "add": "Surveiller et informer",
     "resumed": "Veille reprise",
@@ -22163,8 +22173,8 @@
     "title": "Configuration disponible",
     "voiceModel": "La voix n’a ni provider ni modèle par défaut. Choisissez-les dans IA et services → Voix pour utiliser la transcription par provider.",
     "voiceKey": "La voix a un provider et un modèle, mais aucune clé. Sélectionnez une clé d’organisation dans IA et services → Voix.",
-    "proactivityOff": "Les suggestions nocturnes sont désactivées. Activez-les dans IA et services → Suggestions de l’assistant et veille si vous voulez que l’assistant prépare des suggestions pour votre équipe.",
-    "proactivityModel": "Les suggestions nocturnes sont activées, mais aucun modèle n’est sélectionné. Choisissez-en un sur la carte Suggestions de l’assistant et veille.",
+    "proactivityOff": "Les suggestions nocturnes sont désactivées. Activez-les dans IA et services → Briefing quotidien et suggestions si vous voulez que l’assistant prépare des suggestions pour votre équipe.",
+    "proactivityModel": "Les suggestions nocturnes sont activées, mais aucun modèle n’est sélectionné. Choisissez-en un sur la carte Briefing quotidien et suggestions.",
     "memoryModel": "Aucun modèle n’est sélectionné pour la maintenance de la mémoire. Choisissez-en un dans IA et services → Services d’arrière-plan pour utiliser la maintenance automatique de la mémoire.",
     "architectModel": "L’Architect a besoin d’un modèle. Ouvrez-le dans Agent Builder depuis IA et services et sélectionnez-en un.",
     "mobilePush": "Aucune clé Apple n’est configurée pour les notifications push iPhone. Ajoutez ici votre clé APNs si vous utilisez votre propre build de l’application iOS."

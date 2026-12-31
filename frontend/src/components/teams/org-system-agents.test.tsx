@@ -409,7 +409,7 @@ it("leaves briefing configuration to the combined card and keeps memory directly
   state.roles = [briefing, agent()];
   render(<OrgSystemAgents org={ORG} excludeBriefing />);
   expect(screen.queryByTestId("system-agent-daily_briefing")).not.toBeInTheDocument();
-  expect(
-    within(screen.getByTestId("system-agent-memory_maintenance")).getByRole("switch"),
-  ).toBeVisible();
+  const memory = within(screen.getByTestId("system-agent-memory_maintenance"));
+  expect(memory.getByRole("switch")).toBeVisible();
+  expect(memory.getByText("platformWork")).toBeVisible();
 });

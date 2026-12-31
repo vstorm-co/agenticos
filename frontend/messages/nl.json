@@ -3732,6 +3732,7 @@
           "title": "Geen gepubliceerde agents"
         },
         "idle": "Gepubliceerd maar deze periode ongebruikt:",
+        "idleInGroup": "Gepubliceerd maar deze periode ongebruikt in deze groep:",
         "title": "Agents: in gebruik en vergeten",
         "description": "Welke agents in gebruik zijn en welke vergeten."
       },
@@ -7200,7 +7201,7 @@
         "body": "Kies een provider, model en vault-sleutel, en voeg dan het modelprofiel toe. Een profiel aanmaken slaat het meteen op; Opslaan past het toe op nachtelijke suggesties. Die gebruiken dit model los van de AgenticOS-starter. Bewaking gebruikt het model van elke gekozen agent."
       },
       "org-proactivity": {
-        "title": "Proactiviteit",
+        "title": "Suggesties en bewaking van de assistent",
         "body": "Stel nachtelijke suggesties, bewakingen van koppelingen en proactieve chatbegroetingen in. Kies hier het model, de planning en het budget per persoon."
       },
       "project-file-location": {
@@ -7349,7 +7350,7 @@
       },
       "org-system-agents": {
         "title": "Achtergrondservices",
-        "body": "Kies modellen en budgetten voor platformservices en bekijk hun gebruik. De dagelijkse briefing stel je in op de kaart Suggesties en bewaking van de assistent."
+        "body": "Kies modellen en budgetten voor platformservices en bekijk hun gebruik. De dagelijkse briefing stel je in op de kaart Dagelijkse briefing en suggesties."
       },
       "personal-coding-accounts": {
         "title": "Codeeraccounts",
@@ -9800,6 +9801,7 @@
       "nothingRecordedForThisRun": "Er is niets vastgelegd voor deze run",
       "nothingSpentYet": "Nog niets uitgegeven.",
       "nothingWaiting": "Geen openstaande goedkeuringen",
+      "approvalsOfEveryGroup": "Deze wachtrij is van de hele organisatie. De gekozen groep beperkt haar niet.",
       "openTheAgent": "De agent openen",
       "openTheChatBehind": "De chat openen waarin deze run plaatsvond",
       "openTheRunItCame": "De run openen waaruit het kwam",
@@ -9810,6 +9812,7 @@
       "platformWorkHint": "Werk van het platform wordt apart van de kosten geteld. Het is wat het platform uit zichzelf voor mensen doet, zoals nachtelijke suggesties voorbereiden, hun geheugen opruimen en vervolgvragen voorstellen. Watchcontroles zonder resultaat horen er ook bij.",
       "platformWorkInMonth": "Het maandbedrag onder de naam van een agent bevat ook werk van het platform, omdat het maandbudget dat meetelt.",
       "platformWorkLimits": "Je kunt het beperken in <link>{tab}</link>.",
+      "followUpsPerAgent": "Vervolgvragen zet je per agent aan, met de mogelijkheid {name}.",
       "platformWorkLeftOutCount": "Werk van het platform en watchcontroles zonder resultaat zijn weggelaten: {count, plural, =1 {1 run} other {# runs}}, {amount}. <toggle>Tonen</toggle>",
       "platformWorkLeftOut": "Werk van het platform en watchcontroles zonder resultaat zijn weggelaten. <toggle>Tonen</toggle>",
       "platformWorkIncluded": "Werk van het platform en watchcontroles zonder resultaat zijn inbegrepen. <toggle>Weglaten</toggle>",
@@ -9884,6 +9887,9 @@
       "spendWindow": "Uitgaven",
       "spentOnNobodyListed": "{amount} van de uitgaven hierboven hoort bij niemand in deze tabel, bijvoorbeeld evals, verbeteringen, indexeren en runs van mensen zonder account.",
       "spentOnNobodyListedInGroup": "{amount} van de uitgaven hierboven hoort bij niemand in deze tabel, bijvoorbeeld evals en verbeteringen.",
+      "spentInNoRow": "{amount} van de uitgaven hierboven staat in geen enkele rij van deze tabel, bijvoorbeeld indexering, workflowkosten en verwijderde runs.",
+      "runsOfPersonHint": "Runs telt wat iemand zelf heeft gestart. De kosten omvatten ook de routines en watches van die persoon.",
+      "runsOfRowHint": "Runs telt elke run, ook werk van het platform en taken die de ene agent aan de andere gaf.",
       "nobodyInGroupUsedAnAgent": "Niemand in deze groep gebruikte een agent in deze periode",
       "started": "Gestart",
       "status": "Status",
@@ -16420,6 +16426,8 @@
     "noCapSpent": "uitgegeven deze maand - geen maandlimiet",
     "ofCap": "van de maandlimiet van {cap} - nog {left}",
     "spendLeavesOut": "Routines, watches en het meeste werk van het platform zitten niet in dit bedrag, omdat het maandbudget ze niet beperkt.",
+    "spendLeavesOutNoCap": "Routines, watches en het meeste werk van het platform zitten niet in dit bedrag.",
+    "fullSpend": "Bekijk alle uitgaven op het dashboard van de groep",
     "quality": {
       "title": "Kwaliteit van antwoorden",
       "ratingCount": "{count, plural, =0 {Geen beoordelingen} =1 {1 beoordeling} other {# beoordelingen}} · 30 dagen",
@@ -16439,6 +16447,8 @@
     "filter": {
       "label": "Filteren op groep",
       "every": "Elke groep",
+      "remove": "Filter {name} verwijderen",
+      "unknown": "Onbekende groep",
       "nothingShared": "Hier is nog niets gedeeld met {name}",
       "nothingSharedHint": "Deel iets met de groep via het paneel Delen ervan, of voeg er meerdere tegelijk toe vanaf de pagina van de groep."
     },
@@ -19104,7 +19114,7 @@
   "watches": {
     "title": "Bewaking met alleen-lezentoegang",
     "description": "De assistent controleert volgens een planning je eigen gekoppelde accounts en vertelt je wat er nieuw is. Hij leest alleen, en alleen jij ziet wat hij vindt.",
-    "orgOff": "Je organisatie heeft bewakingen niet ingeschakeld. Een beheerder kan dat doen op de pagina van de organisatie, onder Proactiviteit.",
+    "orgOff": "Je organisatie heeft bewakingen niet ingeschakeld. Een beheerder kan dat doen op de pagina van de organisatie, in AI en services, met de schakelaar “Bewakingsroutines met alleen-lezentoegang toestaan”.",
     "noConnections": "Koppel eerst een van je eigen accounts op de pagina MCP-servers - GitHub, Linear, je mailbox.",
     "add": "Bewaken en melden",
     "resumed": "Wordt weer bewaakt",
@@ -22164,8 +22174,8 @@
     "title": "Nog in te stellen",
     "voiceModel": "Stem heeft geen standaardprovider of -model. Kies ze in AI en services → Stem om transcriptie via een provider te gebruiken.",
     "voiceKey": "Stem heeft een provider en model, maar geen sleutel. Selecteer een organisatiesleutel in AI en services → Stem.",
-    "proactivityOff": "Nachtelijke suggesties staan uit. Schakel ze in via AI en services → Suggesties en bewaking van de assistent als je wilt dat de assistent suggesties voor je team voorbereidt.",
-    "proactivityModel": "Nachtelijke suggesties staan aan, maar er is geen model geselecteerd. Kies er een op de kaart Suggesties en bewaking van de assistent.",
+    "proactivityOff": "Nachtelijke suggesties staan uit. Schakel ze in via AI en services → Dagelijkse briefing en suggesties als je wilt dat de assistent suggesties voor je team voorbereidt.",
+    "proactivityModel": "Nachtelijke suggesties staan aan, maar er is geen model geselecteerd. Kies er een op de kaart Dagelijkse briefing en suggesties.",
     "memoryModel": "Voor geheugenonderhoud is geen model geselecteerd. Kies er een in AI en services → Achtergrondservices om automatisch geheugenonderhoud te gebruiken.",
     "architectModel": "De Architect heeft een model nodig. Open hem in de Agent Builder vanuit AI en services en selecteer er een.",
     "mobilePush": "Voor pushmeldingen op de iPhone is geen Apple-sleutel ingesteld. Voeg hier je APNs-sleutel toe als je je eigen build van de iOS-app gebruikt."

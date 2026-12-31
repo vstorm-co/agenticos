@@ -210,8 +210,10 @@ class AgentRunRead(BaseSchema):
         default=None,
         description=(
             "What the run was asked, as one line: its first user turn, or the eval "
-            "case's question for a run that answered or graded one. Sent on the "
-            "listing; null for a run that kept no conversation"
+            "case's question for a run that answered or graded one. A watch's check "
+            "says what it looks for, to a reader who may view its agent's "
+            "configuration. Sent on the listing; null for any other run that kept no "
+            "conversation"
         ),
     )
     eval_case: EvalCaseLinkRead | None = Field(

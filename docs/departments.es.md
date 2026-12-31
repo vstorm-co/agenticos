@@ -1,5 +1,5 @@
 ---
-source_sha: "2958621b4f27"
+source_sha: "9d1f1fd46d6d"
 ---
 
 # Departamentos y grupos { #departments-and-groups }
@@ -156,7 +156,8 @@ El número de runs, en la página y en el archivo, no incluye el [trabajo de la
 plataforma](governance.md#what-the-dashboards-aggregates-show). El importe incluye el
 coste de proponer preguntas de seguimiento, porque el budget lo cuenta. El resto del
 trabajo de la plataforma, las rutinas y los seguimientos no están ni en el número ni en
-el importe, porque el budget no los limita.
+el importe, porque el budget no los limita. Un enlace bajo el importe abre el dashboard del
+grupo, que lo cuenta todo.
 
 Para ver lo que gastó su gente en otro periodo, por agent, proveedor, clave, persona o
 día, elige el departamento en el filtro de grupo de [**Activity →

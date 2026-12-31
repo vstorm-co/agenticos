@@ -37,6 +37,7 @@ import { ExportMenu } from "@/components/runs/export-menu";
 import { SpendSkeleton } from "@/components/runs/spend-skeleton";
 import { PlatformWorkHint } from "@/components/runs/platform-work-hint";
 import { SpendByPerson } from "@/components/runs/spend-by-person";
+import { SpendInNoRow } from "@/components/runs/spend-in-no-row";
 import { UnpricedMark } from "@/components/runs/unpriced-mark";
 import { ProviderIcon } from "@/components/vault/provider-icon";
 import { usePermissions, useSpend } from "@/hooks";
@@ -383,6 +384,15 @@ export function SpendTab({
   const { month_to_date_usd: month } = spend;
   const approximate = hasPartialMonthSpend(spend);
   const agentTotal = agents.reduce((sum, row) => sum + Number(row.cost_usd), 0);
+  // One group's bill is what its people's runs cost, and those are the rows.
+  const inNoRow = (rows: readonly { cost_usd: string }[]) =>
+    groupId === undefined && (
+      <SpendInNoRow
+        spend={spend}
+        listed={rows.reduce((sum, row) => sum + Number(row.cost_usd), 0)}
+        sentence="spentInNoRow"
+      />
+    );
   const ownTotal = agents.reduce((sum, row) => sum + Number(row.ownCost), 0);
   const runCount = agents.reduce((sum, row) => sum + row.ownRuns, 0);
   const platformWorkUnknown = agents.some((row) => row.platformCost === null);
@@ -541,6 +551,7 @@ export function SpendTab({
                 empty={nothingSpent}
                 className="rounded-none border-0 bg-transparent"
               />
+              {inNoRow(agents)}
               {agents.some((row) => row.platformCost !== null) && <PlatformWorkHint />}
               {agents.some((row) => row.monthly_cap_usd !== null) && (
                 <p className="text-muted-foreground px-5 text-xs">{t("platformWorkInMonth")}</p>
@@ -548,7 +559,7 @@ export function SpendTab({
             </div>
           )}
           {facet === "provider" && (
-            <div {...heldFigures(isStale)}>
+            <div {...heldFigures(isStale, "space-y-2 pb-4")}>
               <DataTable<CostByProvider>
                 columns={providerColumns}
                 rows={spend.by_provider}
@@ -556,10 +567,16 @@ export function SpendTab({
                 empty={nothingSpent}
                 className="rounded-none border-0 bg-transparent"
               />
+              {inNoRow(spend.by_provider)}
+              {spend.by_provider.length > 0 && (
+                <p className="text-muted-foreground px-5 text-xs max-sm:hidden">
+                  {t("runsOfRowHint")}
+                </p>
+              )}
             </div>
           )}
           {facet === "key" && (
-            <div {...heldFigures(isStale)}>
+            <div {...heldFigures(isStale, "space-y-2 pb-4")}>
               <DataTable<CostByKey>
                 columns={keyColumns}
                 rows={spend.by_key}
@@ -567,6 +584,12 @@ export function SpendTab({
                 empty={nothingSpent}
                 className="rounded-none border-0 bg-transparent"
               />
+              {inNoRow(spend.by_key)}
+              {spend.by_key.length > 0 && (
+                <p className="text-muted-foreground px-5 text-xs max-sm:hidden">
+                  {t("runsOfRowHint")}
+                </p>
+              )}
             </div>
           )}
           {facet === "person" && (

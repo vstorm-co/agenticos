@@ -62,6 +62,9 @@ def no_ratings(monkeypatch):
     monkeypatch.setattr(
         "app.services.agent_runner.conversation_repo.first_user_turns", AsyncMock(return_value={})
     )
+    monkeypatch.setattr(
+        "app.services.agent_runner.watch_repo.checked_for", AsyncMock(return_value=[])
+    )
 
 
 @pytest.mark.usefixtures("no_ratings")

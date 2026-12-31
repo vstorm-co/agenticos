@@ -1,5 +1,5 @@
 ---
-source_sha: "bab112161486"
+source_sha: "450a8ef112cc"
 ---
 
 Selektor modeli utrzymuje nagłówek, karty dostawcy i wyszukiwarkę na miejscu, a listy modeli i dostawców przewijają się niezależnie. Zmiana karty dashboardu zachowuje krótkie przejście; wejście na dashboard ani przywrócenie historii przeglądarki nie animuje całego panelu. Karuzela avatarów pozostaje dostępna także obok wgranego zdjęcia, z wyjaśnieniem, że wybór koloru dotyczy avatara pokazywanego, gdy zdjęcie jest niedostępne.
@@ -376,6 +376,7 @@ osoby są wymienione. Te same liczby podaje API: zobacz,
 **Agenci: używani i zapomniani** (Agents: adopted and forgotten) wymienia opublikowanych
 agentów, którzy w tym okresie nic nie zrobili. Pomija agenta, na którym działa czyjaś
 włączona obserwacja, oraz **AgenticOS**, pod którym zapisywane są nocne sugestie.
+Na dashboardzie grupy wymienia agentów, którzy nic nie zrobili dla osób z tej grupy.
 
 Karta **Wyniki zatwierdzeń (Approval outcomes)** czeka w katalogu, dla każdego, kto może
 oglądać workflow. Pokazuje, jak ludzie rozstrzygali [kroki zatwierdzenia](workflows.md#running-a-workflow),
@@ -1572,7 +1573,8 @@ Run, który czeka na decyzję człowieka, jest na liście zawsze. Kolumna **Powi
 nazywa run tym, czym był: **Sprawdzenie obserwacji**, **Odpowiedź na kanale** albo **Praca
 platformy**. Wybór powierzchni **Sprawdzenie obserwacji** pokazuje każde sprawdzenie, a
 to, które nic nie znalazło, ma oznaczenie **Nic nowego**. Powierzchnia **Następne kroki**
-zawiera samą pracę platformy.
+zawiera samą pracę platformy. Pod sprawdzeniem obserwacji stoi to, czego ona szuka, jeśli
+czytelnik może otworzyć agenta, na którym działa.
 
 Filtr **grupy** zawęża **Runy** i **Wydatki** do osób, które są dziś w danej
 [grupie](departments.md), i zostaje, gdy przechodzisz między tymi zakładkami. Osoba w
@@ -1581,6 +1583,10 @@ wiersz o pracy platformy, **Eksportuj CSV** i każda tabela w **Wydatkach** obej
 wtedy tylko runy tej grupy. Nie widać tego, co dotyczy całej organizacji: kwoty od
 początku miesiąca, miesiąca agenta na tle budżetu, kosztu indeksowania ani porównania
 wersji agenta. Organizacja bez grup nie ma tego filtra.
+
+Nazwa wybranej grupy stoi obok przycisku **Filtry**. Wybierz ją, aby zdjąć filtr.
+Zakładki **Zatwierdzenia** grupa nigdy nie zawęża: kolejka mówi wtedy, że dotyczy całej
+organizacji, a na zakładce nie ma liczby.
 
 **Wydatki → Według agenta** (Spend → By agent) ma kolumnę **Praca platformy** (Platform
 work) obok kolumny **Koszt** (Cost). Razem to pełny koszt runów agenta. Kwota za miesiąc
@@ -1591,7 +1597,14 @@ osoby, a obok pracę platformy. Ewaluacje, ulepszenia i indeksowanie nie należ�
 więc zdanie pod tabelą mówi, jaką część wydatków powyżej tabela pomija. Nazwa osoby
 otwiera runy z jej wiersza. Kto może otworzyć **AI i usługi** (AI & services) w
 ustawieniach organizacji, dostaje też link do tej zakładki, bo tam ogranicza się pracę
-platformy.
+platformy, na kartach z oznaczeniem **Praca platformy**. Wyjątkiem są podpowiedzi
+kolejnych pytań: włącza się je w każdym agencie osobno, funkcją **Następne kroki**.
+
+Tabele **Według agenta**, **Według dostawcy** i **Według klucza** mają dla całej
+organizacji podobne zdanie: ile z wydatków powyżej nie ma w żadnym ich wierszu. Kolumna
+**Runy** nie w każdej tabeli liczy to samo. Według osoby liczy to, co osoba uruchomiła
+sama, a **Koszt** obejmuje też jej rutyny i obserwacje. Według dostawcy i według klucza
+liczy wszystkie runy, także pracę platformy i zadania, które jeden agent zlecił drugiemu.
 
 Adres strony zapamiętuje filtry listy, wybór dotyczący pracy platformy, otwartą zakładkę
 i podział kosztów w **Wydatkach**, więc udostępniony link otwiera ten sam widok.
