@@ -2025,11 +2025,10 @@ class TestStatsScopeIsDecidedInTheService:
             ),
             ("window_totals", (0, Decimal(0), Decimal(0), Decimal(0), Decimal(0))),
             ("runs_by_bin", []),
+            ("window_spend_by_provider", []),
             (
                 "window_breakdown",
-                WindowBreakdown(
-                    by_day=[], by_surface=[], by_status=[], by_model=[], by_provider=[]
-                ),
+                WindowBreakdown(by_day=[], by_surface=[], by_status=[], by_model=[]),
             ),
         ):
             monkeypatch.setattr(
