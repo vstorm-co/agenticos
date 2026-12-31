@@ -19,6 +19,7 @@ from docx.oxml.ns import nsdecls
 from app.services import file_upload as fu
 from app.services import office_word
 from app.services.file_upload import FileUploadService
+from app.services.rag import documents as rag_documents
 from app.services.rag.documents import DocxDocumentParser
 
 pytestmark = pytest.mark.anyio
@@ -169,9 +170,9 @@ class TestHeadersAndFooters:
         reads: list[object] = []
         original = office_word.show_final_text
 
-        def count(root: Any) -> None:
+        def count(root: Any) -> set[Any]:
             reads.append(root)
-            original(root)
+            return original(root)
 
         monkeypatch.setattr(office_word, "show_final_text", count)
 
@@ -331,6 +332,52 @@ class TestTrackedChangesAndWrappers:
         assert await _indexed(document, tmp_path) == (
             f"{head}| Pumps | p2 |\n| {group} | v2 |\n| {group} | v3 |"
         )
+
+    @pytest.mark.parametrize("name", ["Group", "Group " * 50])
+    async def test_a_group_begun_in_a_deleted_row_names_the_rows_below(
+        self, name: str, tmp_path: Path
+    ):
+        def row(cell: str, text: str, mark: str = "") -> str:
+            return (
+                f"<w:tr>{mark}<w:tc><w:tcPr>{cell}</w:tcPr><w:p><w:r><w:t>"
+                f"{name if 'restart' in cell else ''}</w:t></w:r></w:p></w:tc>"
+                f"<w:tc><w:p><w:r><w:t>{text}</w:t></w:r></w:p></w:tc></w:tr>"
+            )
+
+        rows = (
+            row('<w:vMerge w:val="restart"/>', "gone", "<w:trPr><w:del/></w:trPr>")
+            + row("<w:vMerge/>", "")
+            + row("<w:vMerge/>", "x")
+        )
+        document = docx.Document()
+        document.element.body.insert(0, parse_xml(f"<w:tbl {NAMESPACES}>{rows}</w:tbl>"))
+
+        assert _chat(document).count(name.strip()) == 1
+        assert name.strip() in await _indexed(document, tmp_path)
+
+    @pytest.mark.security
+    async def test_a_table_as_wide_as_one_of_its_rows_claims_is_not_padded(
+        self, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+    ):
+        monkeypatch.setattr(rag_documents, "_MAX_PADDED_CELLS", 5)
+        cell = "<w:tc><w:p><w:r><w:t>x</w:t></w:r></w:p></w:tc>"
+        document = docx.Document()
+        table = f"<w:tbl {NAMESPACES}><w:tr>{cell * 3}</w:tr><w:tr>{cell}</w:tr></w:tbl>"
+        document.element.body.insert(0, parse_xml(table))
+
+        text = await _indexed(document, tmp_path)
+        assert text.splitlines() == ["| x | x | x |", "|---|---|---|", "| x |"]
+
+    @pytest.mark.security
+    def test_markers_between_deleted_marks_are_stepped_over_once(self):
+        paragraph = "<w:p><w:pPr><w:rPr><w:del/></w:rPr></w:pPr><w:r><w:t>a</w:t></w:r></w:p>"
+        body = parse_xml(
+            f"<w:body {NAMESPACES}>{(paragraph + '<w:proofErr/>') * 50}<w:p/></w:body>"
+        )
+
+        office_word.show_final_text(body)
+
+        assert len(body) == 1
 
     async def test_paragraphs_joined_by_a_deleted_mark_are_one(self, tmp_path: Path):
         mark = "<w:pPr><w:rPr><w:del/></w:rPr></w:pPr>"

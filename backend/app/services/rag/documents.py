@@ -255,12 +255,21 @@ class TextDocumentParser(BaseDocumentParser):
         return self._parse_text_file(filepath)
 
 
+_MAX_PADDED_CELLS = 1_000_000
+"""How many cells a Word table may have once all its rows are as wide as the widest."""
+
+
 def _markdown_table(rows: list[list[str]]) -> str:
     """A Word table as a markdown table, its first row as the header, all rows one width."""
     if not rows:
         return ""
     width = max(len(row) for row in rows)
-    header, *body = (markdown_row(row + [""] * (width - len(row))) for row in rows)
+    if width * len(rows) > _MAX_PADDED_CELLS:
+        # One row of a file can claim any width. The others are then left as short as they
+        # are, which markdown allows, and nothing they hold is lost.
+        header, *body = map(markdown_row, rows)
+    else:
+        header, *body = (markdown_row(row + [""] * (width - len(row))) for row in rows)
     return "\n".join([header, "|" + "---|" * width, *body])
 
 
@@ -360,7 +369,7 @@ class DocxDocumentParser(BaseDocumentParser):
             else _markdown_heading(block)
             for block in reader.blocks()
         ]
-        content = "\n\n".join(block for block in blocks if block)
+        content = "\n\n".join(block for block in (*reader.watermarks, *blocks) if block)
         return Document(
             pages=[DocumentPage(page_num=1, content=content)],
             metadata=self.get_document_metadata(filepath),

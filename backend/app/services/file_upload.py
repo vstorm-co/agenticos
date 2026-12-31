@@ -445,6 +445,10 @@ class DocumentText:
     one per way a file can reach a model.
     """
 
+    _reads_comments = True
+    """Whether a Word document is read with its reviewers' comments: for an attachment,
+    which a person hands over to be asked about, comments and all."""
+
     async def parse_content(
         self,
         data: bytes,
@@ -603,8 +607,8 @@ class DocumentText:
         """
         return self._parse_pdf_pymupdf(data, max_chars)
 
-    @staticmethod
-    def _parse_docx_content(data: bytes, max_chars: int) -> str | _ReadText | None:
+    @classmethod
+    def _parse_docx_content(cls, data: bytes, max_chars: int) -> str | _ReadText | None:
         """Extract a DOCX: its paragraphs and tables in document order, between its headers and footers."""
         try:
             from docx import Document as DOCXDocument
@@ -615,7 +619,12 @@ class DocumentText:
             # total-size and member-count guards the ODF/PPTX parsers already apply
             # (#1591, §7 finding 1).
             doc: Any = DOCXDocument(safe_unzip(data))
-            reader = WordReader(doc, max_cells=_DOCX_MAX_CELLS)
+            reader = WordReader(
+                doc,
+                max_cells=_DOCX_MAX_CELLS,
+                comments=cls._reads_comments,
+                bare_pictures=True,
+            )
             text = _join_within(reader.lines(), "\n", max_chars)
             # One row can reach both, and the cut marker already says the rest is left out.
             if reader.capped and len(text) <= max_chars:
@@ -942,6 +951,12 @@ class DocumentText:
             return None
 
 
+class _FetchedText(DocumentText):
+    """The text of a document nobody attached: what its reviewers wrote is left out."""
+
+    _reads_comments = False
+
+
 async def extract_text(
     data: bytes,
     mime_type: str,
@@ -956,9 +971,10 @@ async def extract_text(
     type and the name - so a PDF read from a URL reaches the model as the same
     text it would have had attached. `max_chars` is how much of it the caller
     keeps; the parse stops there rather than reading the rest, and ends text cut
-    there with `cut_marker` (#1990).
+    there with `cut_marker` (#1990). Unlike an attachment, a Word document is read
+    without its reviewers' comments, which whoever published it may not have noticed.
     """
-    return await DocumentText().parse_content(
+    return await _FetchedText().parse_content(
         data,
         classify_file(mime_type, filename),
         mime_type,
