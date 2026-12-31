@@ -187,7 +187,10 @@ class _Patched:
                 f"{_MODULE}.agent_run_repo.get_approval",
                 new=AsyncMock(
                     return_value=MagicMock(
-                        status=ApprovalStatus.PENDING.value, tool_id="send_email", always_asks=False
+                        status=ApprovalStatus.PENDING.value,
+                        tool_id="send_email",
+                        always_asks=False,
+                        person_may_answer=False,
                     )
                 ),
             ),
@@ -227,6 +230,7 @@ def _parked_platform_call(*, of: uuid.UUID) -> list[Any]:
                     tool_id="agenticos_accept_improvement",
                     always_asks=True,
                     platform_call=True,
+                    person_may_answer=False,
                 ),
             ),
             ("get_run", MagicMock(id=RUN, user_id=of, status=RunStatus.AWAITING_APPROVAL.value)),
@@ -1470,7 +1474,10 @@ class TestAPressThatLostTheRace:
                 f"{_MODULE}.agent_run_repo.get_approval",
                 new=AsyncMock(
                     return_value=MagicMock(
-                        status=approval_status, tool_id="send_email", always_asks=False
+                        status=approval_status,
+                        tool_id="send_email",
+                        always_asks=False,
+                        person_may_answer=False,
                     )
                 ),
             ),

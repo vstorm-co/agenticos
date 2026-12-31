@@ -1209,8 +1209,9 @@ is the queue somebody acts on; `?status=approved&status=rejected` is the record 
 what was decided, and it carries the decider's name and note because a bare UUID is
 not an accountability trail. There are deliberately no controls on a decided row.
 
-A caller without `approvals:decide` reads only their own platform calls that always
-ask and still wait, signed in as themselves; `status` does not widen that. A
+A caller without `approvals:decide` reads only the waiting calls they may answer as
+the run's own person, signed in as themselves: their platform calls that always ask
+and the calls through their own MCP account; `status` does not widen that. A
 routine's call, asked in no conversation, reaches its person that way.
 
 | Parameter                    |                                                                                                                                                                                                                                                                                                                      |
@@ -1865,6 +1866,10 @@ When a delegate asks for a gated tool, the chat card names it ("Asked by …"), 
 
 A platform call that always asks - accepting an improvement, publishing an agent, inviting a member - runs with the platform authority of the person its run acts for. So only that person, signed in as themselves, may approve it: not another member holding `approvals:decide`, not an API key, the person's own included, and not an administrator impersonating them. Anybody holding `approvals:decide` may still reject it. The person needs no permission beyond being that person, so a Builder or a Member approves the Architect's card in their own chat and continues the run there. Only they may continue a run past an approved platform call.
 
+**A call through the person's own MCP account.** An agent bound to personal MCP accounts calls an external server with the account of the person its run acts for. Such a call is that person's to approve or reject, signed in as themselves and without `approvals:decide`: a Member answers it in their own chat, in their Inbox or in the queue, and continues the run there. Another member without the permission, an API key and an administrator impersonating them may not. Unlike a platform call that always asks, anybody holding `approvals:decide` may still approve it as well as reject it. A call through a connection the organization owns keeps the queue's rule.
+
+The organization's `members_approve_own_accounts` switch decides this. It is on by default and sits with the other approval switches on the organization's members page. Changing it needs `approvals:decide` and is written to the audit log as `organization.own_account_approvals_changed`. Turning it off also takes the calls already waiting back to `approvals:decide`; turning it on applies to calls raised from then on. A voice call, an action pressed on an MCP App's page, a workflow's own MCP step and a native integration's account still wait for somebody holding `approvals:decide`, and so does waiving a whole chat's approvals.
+
 The card of such a call says what it does in names, read as the run's person when it parks: the agent, the attempt and its verdict, the skill fork or the agents a skill change moves, the dataset an eval runs on, the price it was quoted at. An accepted attempt is held to the one the card named. The raw arguments stay under Details, and a call whose records the person cannot read shows only those.
 
 On a channel such as Slack or Telegram, the person answers it in that chat, from the chat account linked to them. When the run asks about other calls at the same time, the person answers only their own, and the rest waits for somebody holding `approvals:decide`. The run continues once every call has an answer, as that person, whoever answered last.
@@ -2018,7 +2023,8 @@ exactly those tools.
 The platform's MCP server lists what waits with `list_pending_approvals` and
 decides one with `decide_approval`. A connection made with a person's own key or
 sign-in decides exactly as that person could in the console: it needs
-`approvals:decide`, except for their own platform call, and the decision and its
+`approvals:decide`, except for their own platform call or a call through their own
+MCP account, and the decision and its
 audit entry are the same.
 
 An agent's own run never decides. Its credential is refused whatever permissions
@@ -2510,7 +2516,7 @@ So the audience is split by the permission rather than trimmed to it:
 | Recipient holds | Gets |
 | --- | --- |
 | `approvals:decide` | the request, with the link to the queue, whose run it is and, for up to three calls, what each does with excerpts of its arguments ([what is quoted](data-protection.md#outside-the-database)) |
-| nothing, but is the run's own person and the calls include their own platform call that always asks | the request, with the same detail and a link to the conversation it was asked in, or to their Inbox for a run asked in none, while that call waits |
+| nothing, but is the run's own person and the calls include their own platform call that always asks or one through their own MCP account | the request, with the same detail and a link to the conversation it was asked in, or to their Inbox for a run asked in none, while that call waits |
 | anything less | the _fact_: the run is held not failed, somebody who may decide approvals has to answer it, and nothing is asked of them. It names what each call does, its tool and account, never its arguments or whose run it is |
 
 Trimming instead would leave the one person definitely waiting on the run - the

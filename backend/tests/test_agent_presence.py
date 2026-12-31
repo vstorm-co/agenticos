@@ -546,7 +546,11 @@ def _parked(
     row = _row(agent, RunStatus.AWAITING_APPROVAL, age=timedelta(hours=hours))
     row.run.user_id = ctx.user_id
     repos.rows.append(row)
-    repos.kinds.append(PendingCallKind(run_id=row.run.id, always_asks=theirs, platform_call=theirs))
+    repos.kinds.append(
+        PendingCallKind(
+            run_id=row.run.id, always_asks=theirs, platform_call=theirs, person_may_answer=False
+        )
+    )
     return row.run.id
 
 

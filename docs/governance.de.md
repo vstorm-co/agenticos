@@ -1,5 +1,5 @@
 ---
-source_sha: "b4158d96e48d"
+source_sha: "f9c67e46d3bc"
 ---
 
 # Governance { #governance }
@@ -1365,8 +1365,9 @@ wurde, und er trägt den Namen und die Notiz der entscheidenden Person, denn ein
 nackte UUID ist keine Spur der Verantwortlichkeit. Auf einer entschiedenen Zeile
 gibt es bewusst keine Bedienelemente.
 
-Wer `approvals:decide` nicht hat, liest nur die eigenen Plattform-Aufrufe, die
-jedes Mal fragen und noch warten, angemeldet als er selbst; `status` erweitert das
+Wer `approvals:decide` nicht hat, liest nur die wartenden Aufrufe, die er als Person
+des Runs beantworten darf, angemeldet als er selbst: die eigenen Plattform-Aufrufe,
+die jedes Mal fragen, und die Aufrufe über das eigene MCP-Konto; `status` erweitert das
 nicht. So erreicht der Aufruf einer Routine, die in keiner Unterhaltung gestellt
 wurde, ihre Person.
 
@@ -2097,6 +2098,10 @@ Bittet ein Delegat um ein Tool mit Freigabepflicht, nennt die Chat-Karte ihn (�
 
 Ein Plattform-Aufruf, der jedes Mal fragt - eine Verbesserung annehmen, einen Agent veröffentlichen, ein Mitglied einladen -, läuft mit den Plattform-Rechten der Person, für die sein Run handelt. Deshalb gibt ihn nur diese Person frei, angemeldet als sie selbst: kein anderes Mitglied mit `approvals:decide`, kein API-Schlüssel, auch nicht ihr eigener, und kein Administrator per Impersonierung. Wer `approvals:decide` hat, kann ihn weiterhin ablehnen. Die Person braucht dafür keine Berechtigung außer dieser Person zu sein, also gibt ein Builder oder ein Member die Karte des Architect im eigenen Chat frei und setzt den Run dort fort. Nur sie kann einen Run nach einem freigegebenen Plattform-Aufruf fortsetzen.
 
+**Ein Aufruf über das eigene MCP-Konto der Person.** Ein Agent mit persönlichen MCP-Konten ruft einen externen Server mit dem Konto der Person auf, für die sein Run handelt. Einen solchen Aufruf gibt diese Person frei oder lehnt ihn ab, angemeldet als sie selbst und ohne `approvals:decide`: Ein Member beantwortet ihn im eigenen Chat, im Posteingang oder in der Warteschlange und setzt den Run dort fort. Ein anderes Mitglied ohne diese Berechtigung, ein API-Schlüssel und ein Administrator per Impersonierung können das nicht. Anders als bei einem Plattform-Aufruf, der jedes Mal fragt, kann jeder mit `approvals:decide` ihn weiterhin freigeben und ablehnen. Für einen Aufruf über eine Verbindung der Organisation gilt weiter die Regel der Warteschlange.
+
+Darüber entscheidet der Schalter `members_approve_own_accounts` der Organisation. Er ist standardmäßig aktiv und steht bei den anderen Freigabe-Schaltern auf der Mitgliederseite der Organisation. Ihn zu ändern erfordert `approvals:decide` und wird im Audit-Log als `organization.own_account_approvals_changed` festgehalten. Das Ausschalten gibt auch bereits wartende Aufrufe an `approvals:decide` zurück; das Einschalten gilt für Aufrufe, die ab dann entstehen. Ein Sprachanruf, eine Aktion auf der Seite einer MCP App, der eigene MCP-Schritt eines Workflows und das Konto einer nativen Integration warten weiterhin auf jemanden mit `approvals:decide`, ebenso der Verzicht auf alle Freigaben eines Chats.
+
 Die Karte eines solchen Aufrufs sagt mit Namen, was er tut, gelesen als die Person des Runs, wenn er parkt: der Agent, der Versuch und sein Urteil, der Skill-Fork oder die Agenten, die eine Skill-Änderung verschiebt, das Dataset, auf dem ein Eval läuft, und der genannte Preis. Übernommen wird nur der Versuch, den die Karte nennt. Die rohen Argumente bleiben unter Details, und ein Aufruf, dessen Datensätze die Person nicht lesen kann, zeigt nur diese.
 
 Auf einem Kanal wie Slack oder Telegram antwortet die Person in diesem Chat, über das mit ihr verknüpfte Chat-Konto. Fragt der Run zugleich nach anderen Aufrufen, beantwortet die Person nur ihre eigenen, und der Rest wartet auf jemanden mit `approvals:decide`. Der Run geht weiter, sobald jeder Aufruf eine Antwort hat, als diese Person, wer auch immer zuletzt geantwortet hat.
@@ -2260,7 +2265,7 @@ Der MCP-Server der Plattform listet mit `list_pending_approvals`, was wartet, un
 entscheidet einen Eintrag mit `decide_approval`. Eine Verbindung mit dem eigenen
 Schlüssel oder der Anmeldung einer Person entscheidet genau so, wie diese Person es
 in der Konsole könnte: Sie braucht `approvals:decide`, außer für den eigenen
-Plattformaufruf, und die Entscheidung samt Audit-Eintrag ist dieselbe.
+Plattformaufruf oder einen Aufruf über das eigene MCP-Konto, und die Entscheidung samt Audit-Eintrag ist dieselbe.
 
 Der eigene Lauf eines Agenten entscheidet nie. Sein Zugang wird unabhängig von
 seinen Berechtigungen abgewiesen, mit dem Link zur Warteschlange, also listet ein
@@ -2821,7 +2826,7 @@ Das Publikum wird also nach der Berechtigung aufgeteilt, statt darauf beschnitte
 | Empfänger hält | Bekommt |
 | --- | --- |
 | `approvals:decide` | die Anfrage, mit dem Link zur Queue, wessen Run es ist, und für bis zu drei Aufrufe, was jeder tut, mit Auszügen seiner Argumente ([was zitiert wird](data-protection.md#outside-the-database)) |
-| nichts, ist aber die Person des Runs, und unter den Aufrufen ist ihr eigener Plattform-Aufruf, der jedes Mal fragt | die Anfrage, mit denselben Angaben und einem Link zur Unterhaltung, in der danach gefragt wurde, oder zu ihrem Posteingang für einen Run ohne Unterhaltung, solange dieser Aufruf wartet |
+| nichts, ist aber die Person des Runs, und unter den Aufrufen ist ihr eigener Plattform-Aufruf, der jedes Mal fragt, oder einer über ihr eigenes MCP-Konto | die Anfrage, mit denselben Angaben und einem Link zur Unterhaltung, in der danach gefragt wurde, oder zu ihrem Posteingang für einen Run ohne Unterhaltung, solange dieser Aufruf wartet |
 | irgendetwas Geringeres | die _Tatsache_: Der Run ist angehalten, nicht gescheitert, antworten muss jemand, der über Freigaben entscheiden darf, und von ihnen wird nichts verlangt. Sie nennt, was jeder Aufruf tut, sein Werkzeug und sein Konto, nie seine Argumente oder wessen Run es ist |
 
 Zu beschneiden würde stattdessen die eine Person, die definitiv auf den Run

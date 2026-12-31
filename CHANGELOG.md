@@ -19,6 +19,8 @@ Two things are versioned separately from this file and worth knowing about:
 
 ## [Unreleased]
 
+## [1.136.0] - 2026-12-31
+
 ### Added
 
 - An `openai_compatible` model profile can tell your own gateway which member
@@ -50,10 +52,6 @@ Two things are versioned separately from this file and worth knowing about:
   /api/v1/workflow-runs/{id}/steps/{node_run_id}/stop`. The step fails with
   `AGENT_STOPPED` and is not retried. See [Running a
   workflow](docs/workflows.md#running-a-workflow). (#4519)
-- Use [AI API (aiapi.network)](docs/models.md#hosted) as an OpenAI-compatible
-  provider with a vault key and the default endpoint or your own URL. The model
-  picker lists the text models available to that key. Set token prices on the
-  profile to use a spending limit.
 
 ### Changed
 
@@ -161,6 +159,11 @@ Two things are versioned separately from this file and worth knowing about:
 - More Ukrainian texts, and some Bulgarian, Italian and Romanian ones, say what the
   English ones say: skills, watches, knowledge gaps, notifications and voice. No
   native speaker has confirmed the new words. (#4468, #4472)
+- A member approves or rejects what a shared agent does through their own
+  personal MCP account, such as Jira or Confluence, without the permission to
+  decide approvals. Whoever holds that permission can still answer, and calls
+  through an organization's connection wait for them as before. See
+  [Approvals](docs/governance.md#approvals). (#4545)
 
 ### Security
 
@@ -178,6 +181,11 @@ Two things are versioned separately from this file and worth knowing about:
 - Apply `0523_workflow_agent_stop.py`, which adds the nullable
   `stop_requested_at` to `node_attempts`. An agent step already running on an
   old worker cannot be stopped until that worker is replaced.
+- Migration `0524_own_account_approvals` adds two columns. After it, members of
+  every organization may approve calls through their own MCP accounts. To keep
+  those calls for people who decide approvals, turn off **Members approve their
+  own account's actions** on the organization's members page. Calls already
+  waiting keep their approvers. (#4545)
 
 ## [1.135.0] - 2026-12-29
 
@@ -26311,7 +26319,8 @@ installed hook did nothing.
   codebase has diverged from the generator past the point where a 3-way merge
   helps.
 
-[Unreleased]: https://github.com/vstorm-co/agenticos/compare/v1.135.0...HEAD
+[Unreleased]: https://github.com/vstorm-co/agenticos/compare/v1.136.0...HEAD
+[1.136.0]: https://github.com/vstorm-co/agenticos/compare/v1.135.0...v1.136.0
 [1.135.0]: https://github.com/vstorm-co/agenticos/compare/v1.134.0...v1.135.0
 [1.134.0]: https://github.com/vstorm-co/agenticos/compare/v1.133.0...v1.134.0
 [1.133.0]: https://github.com/vstorm-co/agenticos/compare/v1.132.0...v1.133.0
