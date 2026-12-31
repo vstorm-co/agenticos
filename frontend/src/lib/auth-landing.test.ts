@@ -83,6 +83,28 @@ describe("getting to where a fresh session lands", () => {
     expect(navigate).toHaveBeenCalledWith("/agents/a-1");
   });
 
+  it("loads the document for an app that carries the console", () => {
+    const assign = vi.fn();
+    vi.spyOn(window, "location", "get").mockReturnValue({
+      ...window.location,
+      assign,
+    } as unknown as Location);
+    window.__AGENTICOS_SHELL__ = {
+      platform: "ios",
+      version: "1.0.0",
+      window: "main",
+      vibrancy: false,
+      packagedConsole: true,
+    };
+    const navigate = vi.fn();
+
+    goToDestination("/chat", navigate);
+
+    delete window.__AGENTICOS_SHELL__;
+    expect(assign).toHaveBeenCalledWith("/chat");
+    expect(navigate).not.toHaveBeenCalled();
+  });
+
   it("loads the document when it does", () => {
     // next@16.2's segment cache appends the fragment a second time on a soft
     // navigation, so `/path#x` arrives as `/path#x#x` in a production build.

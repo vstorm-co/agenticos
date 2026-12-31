@@ -2,7 +2,8 @@ import { Folder } from "lucide-react";
 import { PageHeader } from "@/components/dashboard/page-header";
 import { WorkspaceExplorer } from "@/components/sandboxes/workspace-explorer";
 import { ROUTES } from "@/lib/constants";
-import { getTranslations } from "next-intl/server";
+import { useTranslations } from "next-intl";
+import { use } from "react";
 
 /**
  * One folder of Documents - the files one workspace holds - browsable.
@@ -17,9 +18,9 @@ import { getTranslations } from "next-intl/server";
  * mean fetching the listing twice - once for a heading and once for the files - and
  * the explorer already shows whose files these are.
  */
-export default async function DocumentFolderPage({ params }: { params: Promise<{ id: string }> }) {
-  const t = await getTranslations("pages.workspaces");
-  const { id } = await params;
+export default function DocumentFolderPage({ params }: { params: Promise<{ id: string }> }) {
+  const t = useTranslations("pages.workspaces");
+  const { id } = use(params);
 
   return (
     // The height chain, in full: `main` is a flex column that scrolls, so this page

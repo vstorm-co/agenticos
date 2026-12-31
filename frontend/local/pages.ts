@@ -40,6 +40,8 @@ export function localPages(root: string): LocalPage[] {
   const pages: LocalPage[] = [];
   for (const name of files) {
     if (!/(^|\/)page\.tsx$/.test(name) || name.includes("[...")) continue;
+    // Design previews for a developer's own server.
+    if (name.startsWith("dev/")) continue;
     const page = join(top, name);
     const layouts: LocalPage["layouts"] = [];
     for (let folder = dirname(page); folder !== root; folder = dirname(folder)) {

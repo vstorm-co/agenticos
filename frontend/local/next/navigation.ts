@@ -7,6 +7,7 @@
 import { createContext, use, useMemo } from "react";
 
 import { useAddress } from "./location";
+import { loadMessages, localeOf } from "../messages";
 import { preloadPath } from "../routes";
 
 export class Redirect extends Error {
@@ -55,8 +56,10 @@ export async function navigate(
 ): Promise<void> {
   const target = new URL(href, window.location.href);
   const asked = ++latest;
-  const held =
-    target.origin === window.location.origin ? await preloadPath(target.pathname) : false;
+  const [held] =
+    target.origin === window.location.origin
+      ? await Promise.all([preloadPath(target.pathname), loadMessages(localeOf(target.pathname))])
+      : [false];
   // Another navigation started while this one's code was loading.
   if (asked !== latest) return;
   if (!held) {

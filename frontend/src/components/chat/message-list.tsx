@@ -12,6 +12,7 @@ import { toolLabel } from "@/lib/tool-catalog";
 import { canonicalParts, mergeToolCall } from "@/lib/turn-timeline";
 import { buildAssistantParts } from "@/lib/conversation-to-chat";
 import { dayLabel, startsAStretch } from "@/lib/day-separator";
+import { serverOrigin } from "@/lib/server-origin";
 import type { AskedBefore } from "@/components/datasets/follows-on";
 import type { ChatMessage, TurnUsage, Delegation, ToolCall, MessagePart } from "@/types";
 import type { PinnedPrompts } from "./chat-container";
@@ -373,13 +374,9 @@ function Transcript({
     const href = anchor?.getAttribute("href");
     const link = consoleLink(
       href
-        ? appLinkFromChat(
-            href,
-            window.location.pathname + window.location.search,
-            window.location.origin,
-          )
+        ? appLinkFromChat(href, window.location.pathname + window.location.search, serverOrigin())
         : null,
-      window.location.origin,
+      serverOrigin(),
     );
     if (link === null) return;
     event.preventDefault();

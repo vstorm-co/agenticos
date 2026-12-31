@@ -25,6 +25,8 @@ export interface ShellInfo {
   /** Only shells with the Speech command can transcribe a recorded draft. */
   nativeDictation?: true;
   widgetChats?: true;
+  /** The app carries the console's screens, and opens one at the next full page load. */
+  packagedConsole?: true;
 }
 
 const PLATFORMS: readonly ShellPlatform[] = ["macos", "windows", "linux", "ios", "android"];
@@ -65,6 +67,7 @@ export function parseShellInfo(value: unknown): ShellInfo | null {
     window,
     vibrancy,
     ...(platform === "ios" && value.widgetChats === true ? { widgetChats: true } : {}),
+    ...(value.packagedConsole === true ? { packagedConsole: true } : {}),
     ...(platform === "ios" && value.nativeDictation === true ? { nativeDictation: true } : {}),
   };
 }

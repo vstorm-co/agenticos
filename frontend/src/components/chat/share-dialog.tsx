@@ -25,6 +25,7 @@ import { useCopyToClipboard } from "@/hooks/use-copy-to-clipboard";
 import { getErrorMessage } from "@/lib/api-error";
 import { DIALOG_BODY, DIALOG_COLUMN, DIALOG_FORM } from "@/lib/dialog-sizes";
 import { cn } from "@/lib/utils";
+import { serverOrigin } from "@/lib/server-origin";
 import { useAuthStore, useOrgStore } from "@/stores";
 import type { ConversationShare } from "@/types";
 
@@ -218,9 +219,7 @@ export function ShareDialog({
     return person ? [{ share, person }] : [];
   });
   const linkShare = shares.find((share) => share.share_token) ?? generatedLink;
-  const link = linkShare?.share_token
-    ? `${window.location.origin}/shared/${linkShare.share_token}`
-    : null;
+  const link = linkShare?.share_token ? `${serverOrigin()}/shared/${linkShare.share_token}` : null;
 
   const content = (
     <div className={cn(DIALOG_BODY, "space-y-6")}>

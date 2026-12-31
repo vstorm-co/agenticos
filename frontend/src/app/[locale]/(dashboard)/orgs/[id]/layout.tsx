@@ -1,14 +1,14 @@
-import { Suspense, type ReactNode } from "react";
+import { Suspense, use, type ReactNode } from "react";
 import { OrganizationSettingsLayout } from "@/components/orgs/organization-settings-layout";
 
-export default async function Layout({
+export default function Layout({
   children,
   params,
 }: {
   children: ReactNode;
   params: Promise<{ id: string }>;
 }) {
-  const { id } = await params;
+  const { id } = use(params);
   return (
     <Suspense>
       <OrganizationSettingsLayout id={id}>{children}</OrganizationSettingsLayout>

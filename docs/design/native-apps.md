@@ -75,27 +75,39 @@ processor slowed four times. It was 10 and is now 36 to 41, so this is still ope
 
 ### 2. Shared foundation
 
-**How the app reaches the server.** The app serves the packaged screens from its own address
-and passes every `/api` request on to the server itself, with the session it keeps in the
-system's secure storage. The screens keep calling `/api`, as they do in the browser. So
-`lib/api-client.ts` needs no second transport, the 201 routes under `app/api` work as they
-are, the server needs no CORS change, and no token reaches a script.
+**How the app reaches the server.** The app serves the packaged screens from an address of its
+own, one for each server (`agenticos-console://acme.com.443.https`), and passes every `/api` request on to the server
+(`mobile/src-tauri/src/local.rs`). The screens keep calling `/api`, as they do in the browser. So
+`lib/api-client.ts` needs no second transport, the 201 routes under `app/api` work as they are
+and the server needs no CORS change. Sockets go to the API directly, as they always did.
+
+**The session is shared with the server's own pages.** The app adds the web view's cookies to a
+request and takes the new ones off the answer. Every kind of sign-in therefore stays on the
+server's pages, unchanged, and coming back from one lands on the packaged screens signed in. The
+session cookies stay out of a script's reach. The short-lived access token does not, on the web
+either: the sockets need it.
 
 - [x] **Local entry.** `frontend/local` builds the same components without a Next.js server:
   small stand-ins for `next/link`, `next/navigation`, `next/dynamic` and `next/image`, and
   translations, fonts, branding and settings read at the start. The list of screens is read
-  from the files, so a new one is included by itself. 72 of the dashboard's 84 screens
-  qualify today. The rest, and everything outside the dashboard, open from the server.
+  from the files, so a new one is included by itself. Every screen of the dashboard qualifies
+  but the developer previews. Everything outside it opens from the server.
 - [x] **Versions.** `GET /api/public/console` answers a contract number and the public
   settings. `lib/console-contract.ts` says when to raise it.
-- [ ] When the number differs, or the server is too old to answer, open the server's own
-  console. Today the local entry only refuses to start.
-- [ ] **The app's own address.** Serve the build from the package in Tauri and pass `/api` on
-  natively. To prove: streamed and large bodies, uploads, and the sockets, which connect to
-  the API directly and check the origin.
-- [ ] **Session.** Tokens in the system's secure storage; sign-in, refresh and sign-out.
-- [ ] **Content security policy** for the packaged pages.
-- [ ] The 12 server-rendered screens, most of which only read `params`.
+- [x] When the number differs, or the server is too old to answer, open the server's own
+  console. The app remembers the last answer of each server it opens, so a known one starts on
+  the device without asking first.
+- [x] **The app's own address**, on iPhone. Uploads are read into memory before they are sent:
+  WebKit hands the app a request with no body when that body holds a file. An answer reaches the
+  page whole, which is enough while nothing under `/api` streams.
+- [x] **Content security policy** for the packaged pages, written from the server's settings.
+- [x] The server-rendered screens that only read an address.
+- [ ] **Android.** Its web view does not give the app the body of a request at an address of the
+  app's own. The way left is to answer the page and its files at the server's own address and let
+  `/api` go to the network. WebKit offers no such thing, so the two differ.
+- [ ] Progress of an upload, which does not reach the page at such an address.
+- [ ] Put `mobile/package-console.sh` into the release build. Without the package the app opens
+  every screen from the server, as before.
 
 **Try it** against any running console:
 
@@ -105,15 +117,27 @@ bun run build:local
 CONSOLE_SERVER=http://localhost:3000 bun run preview:local
 ```
 
-The build is 36 MB, 15 languages included. Each language is about 1.5 MB and loads alone.
+On an iPhone, package the screens and build the app as `mobile/native-dev/README.md` says:
+
+```bash
+mobile/package-console.sh
+```
+
+The build is 36 MB, 14 languages included. Each language is about 1.5 MB and loads alone.
+
+**Checked in the iPhone simulator**, against a stand-in for the API that answers the chat itself:
+sign-in on the server's page and back to the packaged chat, sign-out, a restart with the session
+kept, an answer over the socket, a photo sent and shown, a change of language, a changed API
+address, a server with another contract number (its own console opens, still signed in, and the
+packaged one returns once the numbers agree) and no server at all. Not checked: a real iPhone, a
+real agent's answer, two organizations, a refused permission.
 
 **Go on when** sign-in, refresh, sign-out, switching organization and a refused permission
 behave as they do in the browser, against a server one release older as well.
 
 ### 3. Chat and inbox on the device
 
-- [ ] Sign-in, conversation list, chat.
-- [ ] Inbox with approvals.
+- [ ] Conversation list, chat, and inbox with approvals, on a real iPhone.
 - [ ] Last conversations and inbox kept encrypted on the device, shown first and then
   refreshed. Removed on sign-out and on losing access to an organization.
 - [ ] Messages written without a network leave when it returns. The outbox for this exists.

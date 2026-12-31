@@ -17,6 +17,7 @@
 mod apns;
 mod chrome;
 mod live;
+mod local;
 mod managed;
 mod navigation;
 mod pin;
@@ -148,14 +149,14 @@ fn take_asked(state: &mut LockState) -> Option<Asked> {
 /// What a page needs to know about the shell before its first paint, as the
 /// desktop shell announces itself: the console reads it to lay itself out for a
 /// phone's screen.
-fn shell_script(version: &str) -> String {
+fn shell_script(version: &str, packaged: bool) -> String {
     let platform = if cfg!(target_os = "ios") {
         "ios"
     } else {
         "android"
     };
     format!(
-        "Object.defineProperty(window, \"__AGENTICOS_SHELL__\", {{ value: Object.freeze({{\"platform\":\"{platform}\",\"version\":\"{version}\",\"window\":\"main\",\"vibrancy\":false,\"nativeDictation\":{0},\"widgetChats\":{0}}}) }});",
+        "Object.defineProperty(window, \"__AGENTICOS_SHELL__\", {{ value: Object.freeze({{\"platform\":\"{platform}\",\"version\":\"{version}\",\"window\":\"main\",\"vibrancy\":false,\"nativeDictation\":{0},\"widgetChats\":{0},\"packagedConsole\":{packaged}}}) }});",
         cfg!(target_os = "ios")
     )
 }
@@ -194,22 +195,9 @@ fn watch_navigation(app: &AppHandle, url: &Url) -> Result<(), String> {
             if !attempt.claim() {
                 return;
             }
-            let state = recovery.state::<navigation::Navigation>();
-            if let Ok(mut notice) = state.notice.lock() {
-                *notice = Some(format!(
-                    "Could not load {origin}. Check your connection, then try again or enter another server."
-                ));
-            }
-            let origin = if cfg!(target_os = "android") {
-                "http://tauri.localhost"
-            } else {
-                "tauri://localhost"
-            };
-            let local = Url::parse(&format!("{origin}/index.html"))
-                .expect("a literal onboarding URL parses");
-            if let Err(e) = console(&recovery).and_then(|window| {
-                window.navigate(local).map_err(|e| e.to_string())
-            }) {
+            if let Err(e) = recover(&recovery, format!(
+                "Could not load {origin}. Check your connection, then try again or enter another server."
+            )) {
                 eprintln!("Could not open connection recovery: {e}");
             }
         }) {
@@ -219,8 +207,48 @@ fn watch_navigation(app: &AppHandle, url: &Url) -> Result<(), String> {
     Ok(())
 }
 
+/// The app's own connection page.
+fn onboarding_url() -> Url {
+    let origin = if cfg!(target_os = "android") {
+        "http://tauri.localhost"
+    } else {
+        "tauri://localhost"
+    };
+    Url::parse(&format!("{origin}/index.html")).expect("a literal onboarding URL parses")
+}
+
+/// Back to the connection page, saying why.
+fn recover(app: &AppHandle, why: String) -> Result<(), String> {
+    if let Ok(mut notice) = app.state::<navigation::Navigation>().notice.lock() {
+        *notice = Some(why);
+    }
+    console(app)?
+        .navigate(onboarding_url())
+        .map_err(|e| e.to_string())
+}
+
+/// Schemes of an app's own have no comparable origin.
+fn is_onboarding(url: &Url) -> bool {
+    let here = onboarding_url();
+    url.scheme() == here.scheme() && url.host_str() == here.host_str()
+}
+
+/// The packaged console runs in the same window as the connection page, and Tauri
+/// calls both local. Only the connection page may see or change the saved servers.
+fn from_onboarding(window: &WebviewWindow) -> Result<(), String> {
+    let url = window.url().map_err(|e| e.to_string())?;
+    if is_onboarding(&url) {
+        Ok(())
+    } else {
+        Err("Only the connection page can do this.".to_owned())
+    }
+}
+
 fn navigate_console(app: &AppHandle, url: Url) -> Result<(), String> {
     let window = console(app)?;
+    if let Some(server) = settings(app).server_url {
+        local::probe(app, server);
+    }
     watch_navigation(app, &url)?;
     if let Err(e) = window.navigate(url) {
         app.state::<navigation::Navigation>().finish()?;
@@ -242,7 +270,10 @@ fn open_window(app: &AppHandle, url: WebviewUrl) -> tauri::Result<WebviewWindow>
     let handle = app.clone();
     let version = app.package_info().version.to_string();
     WebviewWindowBuilder::new(app, WINDOW, url)
-        .initialization_script(shell_script(&version))
+        .initialization_script(shell_script(
+            &version,
+            app.state::<local::Local>().packaged(),
+        ))
         // The veil lives in the page, so a page loaded while locked - a sign-in
         // returning, a pairing - is veiled again rather than opened by it.
         .on_page_load(|window, payload| {
@@ -254,6 +285,9 @@ fn open_window(app: &AppHandle, url: WebviewUrl) -> tauri::Result<WebviewWindow>
             }
             // Recovery contains no account content and must remain usable when
             // a failed remote page was locked behind biometrics.
+            if payload.url().scheme().starts_with("http") {
+                window.state::<local::Local>().forget_cookies();
+            }
             if payload.url().scheme() == "tauri"
                 || payload.url().host_str() == Some("tauri.localhost")
             {
@@ -276,7 +310,7 @@ fn open_window(app: &AppHandle, url: WebviewUrl) -> tauri::Result<WebviewWindow>
         .on_navigation(move |url| {
             let server = settings(&handle).server_url;
             if !is_oauth_start(server.as_ref(), url) {
-                return true;
+                return local::on_navigation(&handle, server.as_ref(), url);
             }
             if let Err(error) = handle.state::<SignInProof>().clear() {
                 eprintln!("Could not start sign-in: {error}");
@@ -303,10 +337,22 @@ fn open_window(app: &AppHandle, url: WebviewUrl) -> tauri::Result<WebviewWindow>
 /// server's origin only, as the desktop shell grants its console's commands.
 fn grant_console(app: &AppHandle, server: &Url) -> Result<(), String> {
     let pattern = format!("{}/*", server.origin().ascii_serialization());
+    let remote = tauri::ipc::CapabilityBuilder::new(format!("console-{pattern}"))
+        .remote(pattern)
+        .local(false);
+    add_console(app, remote)?;
+    if app.state::<local::Local>().packaged() {
+        add_console(
+            app,
+            tauri::ipc::CapabilityBuilder::new("console-packaged").local(true),
+        )?;
+    }
+    Ok(())
+}
+
+fn add_console(app: &AppHandle, console: tauri::ipc::CapabilityBuilder) -> Result<(), String> {
     app.add_capability(
-        tauri::ipc::CapabilityBuilder::new(format!("console-{pattern}"))
-            .remote(pattern)
-            .local(false)
+        console
             .window(WINDOW)
             .permission("allow-unlock")
             .permission("allow-mobile-settings")
@@ -374,6 +420,7 @@ fn lock_enabled(app: &AppHandle, stored: &Settings) -> bool {
 /// Sign in with a scanned code: remember its console and send the webview to redeem it.
 fn pair(app: &AppHandle, pairing: &Pairing) -> Result<(), String> {
     check_managed(app, &pairing.server)?;
+    app.state::<local::Local>().reset();
     grant_console(app, &pairing.server)?;
     let mut stored = settings(app);
     stored.remember(pairing.server.clone(), None)?;
@@ -394,15 +441,23 @@ fn server_url(app: AppHandle) -> Option<Url> {
 
 /// A code the in-app scanner read.
 #[tauri::command]
-fn pair_with(app: AppHandle, link: String) -> Result<(), String> {
+fn pair_with(app: AppHandle, window: WebviewWindow, link: String) -> Result<(), String> {
+    from_onboarding(&window)?;
     pair(&app, &pairing_link(&link, LAN_HTTP)?)
 }
 
 /// An address typed by hand: remember it and open its sign-in page.
 #[tauri::command]
-fn connect(app: AppHandle, url: String, name: Option<String>) -> Result<(), String> {
+fn connect(
+    app: AppHandle,
+    window: WebviewWindow,
+    url: String,
+    name: Option<String>,
+) -> Result<(), String> {
+    from_onboarding(&window)?;
     let server = parse_server_url_with(&url, LAN_HTTP)?;
     check_managed(&app, &server)?;
+    app.state::<local::Local>().reset();
     grant_console(&app, &server)?;
     let mut stored = settings(&app);
     stored.remember(server.clone(), name)?;
@@ -449,15 +504,16 @@ async fn mobile_settings(app: AppHandle) -> Result<MobileSettings, String> {
 }
 
 #[tauri::command]
-fn mobile_servers(app: AppHandle) -> Vec<settings::Server> {
+fn mobile_servers(app: AppHandle, window: WebviewWindow) -> Result<Vec<settings::Server>, String> {
+    from_onboarding(&window)?;
     let mut stored = settings(&app);
     stored.migrate();
     let policy = managed(&app);
-    stored
+    Ok(stored
         .visible_servers(true)
         .into_iter()
         .filter(|s| policy.allows(&s.url))
-        .collect()
+        .collect())
 }
 
 #[tauri::command]
@@ -552,7 +608,8 @@ async fn open_mobile_settings(app: AppHandle) -> Result<(), String> {
 }
 
 #[tauri::command]
-fn forget_server(app: AppHandle, url: String) -> Result<(), String> {
+fn forget_server(app: AppHandle, window: WebviewWindow, url: String) -> Result<(), String> {
+    from_onboarding(&window)?;
     let server = parse_server_url_with(&url, LAN_HTTP)?;
     let mut stored = settings(&app);
     if stored.server_url.as_ref() == Some(&server) {
@@ -589,13 +646,9 @@ async fn choose_server(app: AppHandle) -> Result<(), String> {
         .lock()
         .map_err(|e| e.to_string())?
         .asked = None;
-    let origin = if cfg!(target_os = "android") {
-        "http://tauri.localhost"
-    } else {
-        "tauri://localhost"
-    };
+    app.state::<local::Local>().reset();
     console(&app)?
-        .navigate(Url::parse(&format!("{origin}/index.html")).map_err(|e| e.to_string())?)
+        .navigate(onboarding_url())
         .map_err(|e| e.to_string())
 }
 
@@ -839,6 +892,9 @@ pub fn run() {
     #[cfg(mobile)]
     let builder = builder.plugin(tauri_plugin_barcode_scanner::init());
     builder
+        .register_asynchronous_uri_scheme_protocol(local::SCHEME, |ctx, request, responder| {
+            local::serve(ctx.app_handle(), ctx.webview_label(), request, responder);
+        })
         .invoke_handler(tauri::generate_handler![
             server_url,
             mobile_settings,
@@ -896,6 +952,7 @@ pub fn run() {
                 save(handle, &stored)?;
             }
             app.manage(Managed(policy));
+            app.manage(local::Local::load(handle, stored.console.clone()));
             let start = match stored.server_url {
                 // The chat, not the root: the root sends everyone to the
                 // sign-in form, and a session kept in the app's cookies would be
@@ -904,8 +961,14 @@ pub fn run() {
                 Some(server) => {
                     grant_console(handle, &server)?;
                     let destination = server.join("chat")?;
-                    watch_navigation(handle, &destination)?;
-                    WebviewUrl::External(destination)
+                    match app.state::<local::Local>().address(&server, &destination) {
+                        Some(packaged) => WebviewUrl::CustomProtocol(packaged),
+                        None => {
+                            local::probe(handle, server);
+                            watch_navigation(handle, &destination)?;
+                            WebviewUrl::External(destination)
+                        }
+                    }
                 }
                 None => WebviewUrl::App("index.html".into()),
             };
@@ -940,7 +1003,21 @@ mod tests {
 
     use agenticos_shell_core::{ActivityAction, Mode};
 
-    use super::{shell_script, should_lock, take_asked, Asked, LockState, Settings, LOCK_AFTER};
+    use super::{
+        is_onboarding, onboarding_url, shell_script, should_lock, take_asked, Asked, LockState,
+        Settings, LOCK_AFTER,
+    };
+
+    #[test]
+    fn the_saved_servers_are_the_connection_pages_alone() {
+        assert!(is_onboarding(&onboarding_url()));
+        for page in [
+            "agenticos-console://acme.test.443.https/chat",
+            "https://acme.test/chat",
+        ] {
+            assert!(!is_onboarding(&page.parse().unwrap()), "{page}");
+        }
+    }
 
     #[test]
     fn the_console_locks_on_first_open_and_after_a_while_away_only() {
@@ -1022,7 +1099,7 @@ mod tests {
 
     #[test]
     fn the_shell_announces_itself_as_a_phone() {
-        let script = shell_script("0.1.0");
+        let script = shell_script("0.1.0", true);
         assert!(script.contains("__AGENTICOS_SHELL__"));
         assert!(script.contains("\"vibrancy\":false"));
         assert!(script.contains(&format!("\"nativeDictation\":{}", cfg!(target_os = "ios"))));

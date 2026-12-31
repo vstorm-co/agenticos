@@ -27,6 +27,7 @@ import { roleChoice, selectedAssignable } from "@/lib/assignable-roles";
 import type { InvitationCreated } from "@/types";
 import { useTranslations } from "next-intl";
 import { DIALOG_CONFIRM } from "@/lib/dialog-sizes";
+import { serverOrigin } from "@/lib/server-origin";
 
 interface InviteMemberDialogProps {
   open: boolean;
@@ -82,7 +83,7 @@ export function InviteMemberDialog({ open, onOpenChange, orgId }: InviteMemberDi
     setSent(null);
   };
 
-  const acceptUrl = sent ? `${window.location.origin}/invitations/${sent.invitation_token}` : "";
+  const acceptUrl = sent ? `${serverOrigin()}/invitations/${sent.invitation_token}` : "";
 
   return (
     <Dialog
@@ -100,7 +101,7 @@ export function InviteMemberDialog({ open, onOpenChange, orgId }: InviteMemberDi
         <DialogHeader>
           <DialogTitle>{sent ? t("inviteReady") : t("inviteMember")}</DialogTitle>
         </DialogHeader>
-        {typeof window !== "undefined" && isLoopbackAddress(window.location.origin) && (
+        {typeof window !== "undefined" && isLoopbackAddress(serverOrigin()) && (
           <p role="note" className="text-muted-foreground text-sm">
             {start("localTeamWarning")}
           </p>

@@ -11,6 +11,7 @@ import { ErrorState } from "@/components/states";
 import { usePermissions } from "@/hooks/use-permissions";
 import { Perm } from "@/types/permissions";
 import { isLoopbackAddress } from "@/lib/local-server";
+import { serverOrigin } from "@/lib/server-origin";
 import type { Organization } from "@/types";
 import styles from "./administration.module.css";
 
@@ -29,7 +30,7 @@ export function StartInviteTeam({
   const [linkOpen, setLinkOpen] = useState(false);
   const local = useSyncExternalStore(
     subscribe,
-    () => isLoopbackAddress(window.location.origin),
+    () => isLoopbackAddress(serverOrigin()),
     () => false,
   );
   if (error)

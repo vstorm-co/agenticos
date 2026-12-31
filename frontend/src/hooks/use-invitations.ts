@@ -6,6 +6,7 @@ import { useTranslations } from "next-intl";
 import { toast } from "sonner";
 import { apiClient } from "@/lib/api-client";
 import { qk } from "@/lib/query-keys";
+import { serverOrigin } from "@/lib/server-origin";
 import type {
   Invitation,
   InvitationCreated,
@@ -106,7 +107,7 @@ export function useInvitations(orgId: string) {
         );
         const { invitation_token: token, ...invitation } = created;
         writeCache((prev) => [invitation, ...prev]);
-        return `${window.location.origin}/invitations/${token}`;
+        return `${serverOrigin()}/invitations/${token}`;
       } catch {
         toast.error(t("failedCreateLink"));
         return null;

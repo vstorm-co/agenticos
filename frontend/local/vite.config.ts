@@ -7,6 +7,7 @@ import { defineConfig, type Plugin, type ProxyOptions } from "vite";
 import { APPEARANCE_BOOTSTRAP_SCRIPT } from "../src/lib/appearance";
 import { MOTION_BOOTSTRAP_SCRIPT } from "../src/lib/motion-preference";
 import { localFontsPlugin } from "./fonts";
+import { manifestPlugin } from "./manifest";
 import { localPages, localPagesPlugin } from "./pages";
 
 const frontend = resolve(import.meta.dirname, "..");
@@ -65,6 +66,7 @@ export default defineConfig({
     localPagesPlugin(screens),
     localFontsPlugin(resolve(frontend, "src/app")),
     bootPlugin(),
+    manifestPlugin(screens),
     react(),
   ],
   resolve: {

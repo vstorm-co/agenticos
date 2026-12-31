@@ -17,6 +17,7 @@ import { InviteMemberDialog } from "@/components/teams/invite-member-dialog";
 import { useMembers } from "@/hooks/use-members";
 import { useMemberStartPreview } from "@/hooks/use-start";
 import { isLoopbackAddress } from "@/lib/local-server";
+import { serverOrigin } from "@/lib/server-origin";
 
 const subscribe = () => () => {};
 export function StartTeam({ orgId }: { orgId: string }) {
@@ -27,7 +28,7 @@ export function StartTeam({ orgId }: { orgId: string }) {
   const preview = useMemberStartPreview(person);
   const local = useSyncExternalStore(
     subscribe,
-    () => isLoopbackAddress(window.location.origin),
+    () => isLoopbackAddress(serverOrigin()),
     () => false,
   );
   return (

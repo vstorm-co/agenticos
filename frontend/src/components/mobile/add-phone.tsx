@@ -8,6 +8,7 @@ import { QrCode } from "@/components/mobile/qr-code";
 import { SectionCard } from "@/components/settings/settings-section";
 import { Button } from "@/components/ui/button";
 import { createPairingCode, pairingLink, type PairingCode } from "@/lib/pairing-api";
+import { serverOrigin } from "@/lib/server-origin";
 
 interface Shown {
   pairing: PairingCode;
@@ -50,10 +51,7 @@ export function AddPhone() {
       <div className="flex flex-col items-center gap-4 sm:flex-row sm:items-start">
         {live && (
           <div className="bg-muted flex size-[224px] shrink-0 items-center justify-center rounded-xl">
-            <QrCode
-              value={pairingLink(window.location.origin, shown.pairing.code)}
-              label={t("qrLabel")}
-            />
+            <QrCode value={pairingLink(serverOrigin(), shown.pairing.code)} label={t("qrLabel")} />
           </div>
         )}
         <div className="w-full space-y-3">

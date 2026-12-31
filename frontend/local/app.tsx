@@ -1,9 +1,16 @@
-import { Component, Suspense, useEffect, useState, type ReactNode } from "react";
+import { Component, Suspense, useEffect, useMemo, useState, type ReactNode } from "react";
 
 import DashboardError from "@/app/[locale]/(dashboard)/error";
 import DashboardNotFound from "@/app/[locale]/(dashboard)/not-found";
 
-import { navigate, NotFound, ParamsContext, Redirect, usePathname } from "./next/navigation";
+import {
+  navigate,
+  NotFound,
+  ParamsContext,
+  Redirect,
+  usePathname,
+  useSearchParams,
+} from "./next/navigation";
 import { preloadPath, routeAt } from "./routes";
 
 /** Asks again when the address changes under it: a switched language keeps the screen. */
@@ -33,6 +40,8 @@ export function LocalConsole() {
   const pathname = usePathname();
   const route = routeAt(pathname);
   const [, arrived] = useState(0);
+  const search = useSearchParams();
+  const searchParams = useMemo(() => Promise.resolve(Object.fromEntries(search)), [search]);
 
   // Going back can name a screen that was opened before a reload and has no code yet.
   useEffect(() => {
@@ -48,7 +57,7 @@ export function LocalConsole() {
   const page = (
     <Boundary key={key}>
       <Suspense fallback={null}>
-        <Page params={pageParams} />
+        <Page params={pageParams} searchParams={searchParams} />
       </Suspense>
     </Boundary>
   );

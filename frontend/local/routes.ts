@@ -8,7 +8,10 @@ export interface LocalRoute {
   /** Changes with the parameters, as Next remounts a screen for another record. */
   key: string;
   params: Record<string, string>;
-  Page: ComponentType<{ params: Promise<Record<string, string>> }>;
+  Page: ComponentType<{
+    params: Promise<Record<string, string>>;
+    searchParams: Promise<Record<string, string>>;
+  }>;
   /** Next hands a page a promise, which has to be the same one on every render. */
   pageParams: Promise<Record<string, string>>;
   layouts: { key: string; Layout: ComponentType<{ children: ReactNode }> }[];

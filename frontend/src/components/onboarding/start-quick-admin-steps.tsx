@@ -30,6 +30,7 @@ import type { SignupMode } from "@/lib/branding";
 import { isLoopbackAddress } from "@/lib/local-server";
 import type { QuickUsage } from "@/lib/onboarding/quick-start";
 import { qk } from "@/lib/query-keys";
+import { serverOrigin } from "@/lib/server-origin";
 import { useAuthStore } from "@/stores";
 import { StartAccountMfa } from "./start-account-mfa";
 import { AgentTurn, Answers, Choices, Replies, type ChoiceOption } from "./start-quick-chat";
@@ -311,7 +312,7 @@ export function TeamStep({ onDone }: { onDone: () => void }) {
   const [linking, setLinking] = useState(false);
   const local = useSyncExternalStore(
     subscribe,
-    () => isLoopbackAddress(window.location.origin),
+    () => isLoopbackAddress(serverOrigin()),
     () => false,
   );
   const invited = invitations.filter(

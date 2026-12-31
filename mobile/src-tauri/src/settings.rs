@@ -17,6 +17,9 @@ pub struct Settings {
     pub servers: Vec<Server>,
     #[serde(default = "locked_by_default")]
     pub lock: bool,
+    /// What the active server said about the packaged console, when it speaks to it.
+    #[serde(default)]
+    pub console: Option<crate::local::Known>,
 }
 
 fn locked_by_default() -> bool {
@@ -29,6 +32,7 @@ impl Default for Settings {
             server_url: None,
             servers: Vec::new(),
             lock: true,
+            console: None,
         }
     }
 }

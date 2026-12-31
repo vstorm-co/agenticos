@@ -40,6 +40,7 @@ import { rehypeStreamWords } from "@/lib/stream-words";
 import { cn } from "@/lib/utils";
 import { useOrgStore } from "@/stores/org-store";
 import { useMediaSurface } from "@/lib/generated-media";
+import { serverOrigin } from "@/lib/server-origin";
 
 import { useAnswerInfo } from "./answer-context";
 import { AnswerPreview, InsideLink, AnswerImage, PreviewSource } from "./answer-preview";
@@ -461,12 +462,12 @@ export const MarkdownContent = memo(function MarkdownContent({
         // An app this console published opens here, under the app's mark and a
         // name rather than the forty characters of its address; a page on a
         // service the reader knows leads with that service's logo.
-        const app = !!href && isAppLink(href, window.location.origin);
+        const app = !!href && isAppLink(href, serverOrigin());
         // Off-site by where the browser resolves it (#2550): `//host`, and
         // `https:host` on an `http:` console, leave it without starting
         // `https://`, and with no target they leave in this tab. An absolute `http(s)://` address on this
         // console still opens in a new tab, as before.
-        const offsite = href ? offsiteUrl(href, window.location.origin) : null;
+        const offsite = href ? offsiteUrl(href, serverOrigin()) : null;
         const external =
           app || !href ? null : (offsite ?? (/^https?:\/\//i.test(href) ? href : null));
         const isExternal = external !== null;
@@ -474,7 +475,7 @@ export const MarkdownContent = memo(function MarkdownContent({
           !!href && offsite === null && (href.startsWith("/") || /^https?:\/\//i.test(href));
         const brand = external ? brandForUrl(external) : null;
         // A console page the agent points at wears the sidebar's mark for it.
-        const PageIcon = !app && href ? consolePageIcon(href, window.location.origin) : null;
+        const PageIcon = !app && href ? consolePageIcon(href, serverOrigin()) : null;
         const domain = rich && offsite ? hostOf(offsite) : null;
         const title = textOf(children);
         // Where a named link goes, on hover: its words alone do not say.
@@ -486,7 +487,7 @@ export const MarkdownContent = memo(function MarkdownContent({
             ? appLinkFromChat(
                 href,
                 window.location.pathname + window.location.search,
-                window.location.origin,
+                serverOrigin(),
               )
             : href;
         return (

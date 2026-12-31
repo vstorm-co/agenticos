@@ -1,12 +1,14 @@
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+import { messagesOf } from "../messages";
 import Link from "./link";
 import { watchHistory } from "./location";
 import { usePathname, useSearchParams } from "./navigation";
 
 const routes = vi.hoisted(() => ({ preloadPath: vi.fn() }));
 vi.mock("../routes", () => routes);
+vi.mock("next-intl/server", () => import("./intl-server"));
 
 function Where() {
   return <output>{`${usePathname()}?${useSearchParams()}`}</output>;
@@ -47,6 +49,20 @@ describe("a link in the local console", () => {
     await screen.findByText("/quick?");
     await act(async () => slow(true));
     expect(screen.getByText("/quick?")).toBeInTheDocument();
+  });
+
+  it("has a language before the address names it", async () => {
+    const before: unknown[] = [];
+    const push = window.history.pushState.bind(window.history);
+    const spy = vi.spyOn(window.history, "pushState").mockImplementation((...args) => {
+      before.push(messagesOf("pl"));
+      push(...args);
+    });
+    render(<Link href="/pl/chat">Polski</Link>);
+    fireEvent.click(screen.getByRole("link"));
+    await vi.waitFor(() => expect(before).toHaveLength(1));
+    expect(before[0]).toBeDefined();
+    spy.mockRestore();
   });
 
   it("leaves a modified click to the browser", () => {

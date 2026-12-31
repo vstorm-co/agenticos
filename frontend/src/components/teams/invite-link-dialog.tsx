@@ -26,6 +26,7 @@ import { roleChoice, selectedAssignable } from "@/lib/assignable-roles";
 import { useCopyToClipboard } from "@/hooks/use-copy-to-clipboard";
 import { useTranslations } from "next-intl";
 import { DIALOG_CONFIRM } from "@/lib/dialog-sizes";
+import { serverOrigin } from "@/lib/server-origin";
 
 interface InviteLinkDialogProps {
   open: boolean;
@@ -98,7 +99,7 @@ export function InviteLinkDialog({ open, onOpenChange, orgId }: InviteLinkDialog
           <DialogDescription>{t("oneUrlAnybodyCan")}</DialogDescription>
         </DialogHeader>
 
-        {typeof window !== "undefined" && isLoopbackAddress(window.location.origin) && (
+        {typeof window !== "undefined" && isLoopbackAddress(serverOrigin()) && (
           <p role="note" className="text-muted-foreground text-sm">
             {start("localTeamWarning")}
           </p>

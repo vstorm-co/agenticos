@@ -1,6 +1,7 @@
 import { isSafeReturnPath } from "@/lib/safe-return-path";
 import { ROUTES } from "@/lib/constants";
 import { invitationFlowFrom, pendingLandingFor } from "@/lib/invitation-links";
+import { readShellInfo } from "@/lib/desktop/shell";
 
 /**
  * Where a fresh session lands: the deep link the visitor was headed to when
@@ -118,7 +119,9 @@ export function goToDestination(
   navigate: (href: string) => void,
   replace = false,
 ): void {
-  if (destination.includes("#")) {
+  // An app that carries the console takes over from the server's page here, and it
+  // sees a page load only.
+  if (destination.includes("#") || readShellInfo()?.packagedConsole) {
     if (replace) window.location.replace(destination);
     else window.location.assign(destination);
     return;

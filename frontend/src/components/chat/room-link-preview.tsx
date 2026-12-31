@@ -8,6 +8,7 @@ import { BrandIcon } from "@/components/icons/brand-icon";
 import { brandForUrl } from "@/lib/link-brands";
 import { previewRoomLink, type RoomLinkDetails } from "@/lib/rooms-api";
 import { cn } from "@/lib/utils";
+import { serverOrigin } from "@/lib/server-origin";
 
 const Dismissals = createContext<{
   hidden: ReadonlySet<string>;
@@ -90,7 +91,7 @@ function LinkCard({ url, roomId, draft }: { url: URL; roomId: string; draft: boo
     !url.search &&
     !url.port &&
     typeof window !== "undefined" &&
-    url.origin !== window.location.origin;
+    url.origin !== serverOrigin();
   const path = url.pathname.split("/").filter(Boolean).join(" / ");
   async function load() {
     setPending(true);

@@ -25,6 +25,7 @@ import {
 import { ROUTES } from "@/lib/constants";
 import { DIALOG_BODY, DIALOG_COLUMN, DIALOG_FORM } from "@/lib/dialog-sizes";
 import { cn } from "@/lib/utils";
+import { serverOrigin } from "@/lib/server-origin";
 import { useOrgStore } from "@/stores";
 import type {
   ArtifactDetail,
@@ -79,7 +80,7 @@ function PageLinkField({ artifactId }: { artifactId: string }) {
   // last working in another would otherwise be told it is not available.
   const activeOrgId = useOrgStore((state) => state.activeOrgId);
   const org = activeOrgId === null ? "" : `?org=${activeOrgId}`;
-  const pageUrl = `${window.location.origin}${ROUTES.ARTIFACT_DETAIL(artifactId)}${org}`;
+  const pageUrl = `${serverOrigin()}${ROUTES.ARTIFACT_DETAIL(artifactId)}${org}`;
   return (
     <div className="space-y-2">
       <ShareLinkField label={t("pageLink")} url={pageUrl} />

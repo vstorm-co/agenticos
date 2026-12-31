@@ -15,6 +15,8 @@ xcrun devicectl device install app --device "$PHONE" .build/iphoneos/Build/Produ
 
 For a simulator, run `./build.sh simulator` and install the app under `.build/iphonesimulator/Build/Products/Debug-iphonesimulator/`.
 
+To carry the console's screens in the app instead of opening each from the server, run `../package-console.sh` before `./build.sh`. Run it again after a change in `frontend/`. Delete `../ui/console` to go back.
+
 ## Check the shared chat
 
 Open an existing conversation, type a draft and add a photo or file. Switch between Chat and Developer in the drawer and check that the draft and attachment stay in place. In a long conversation, scroll back during a reply, then return to the newest message. Drag across a message and scroll a wide code block horizontally. Neither should start a reply. Tap Reply below the latest answer and check that the quoted message appears in the composer.

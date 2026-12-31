@@ -18,10 +18,11 @@ describe("the local screens", () => {
     expect(patterns).toEqual(expect.arrayContaining(["/chat", "/inbox", "/agents", "/settings"]));
   });
 
-  it("leave a screen that needs the Next.js server to that server", () => {
-    // Reads `generateMetadata` and the server's own API client.
-    expect(patterns).not.toContain("/admin/background-jobs");
-    expect(patterns).not.toContain("/documents/[id]");
+  it("leave the pages outside the dashboard to the server", () => {
+    // Outside the dashboard: sign-in, setup and public pages.
+    expect(patterns).not.toContain("/login");
+    expect(patterns).not.toContain("/onboarding");
+    expect(patterns.filter((pattern) => pattern.startsWith("/dev"))).toEqual([]);
   });
 
   it("name the layouts from the outside in", () => {
