@@ -353,6 +353,7 @@ class AgentPresenceService:
                 ctx,
                 always_asks=kind.always_asks,
                 platform_call=kind.platform_call,
+                person_may_answer=kind.person_may_answer,
                 person_id=parked[kind.run_id].user_id,
             )
         }

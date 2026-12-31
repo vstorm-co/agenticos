@@ -112,7 +112,7 @@ class _Patched:
                 new=AsyncMock(side_effect=lambda *a: self.own_call),
             ),
             patch(
-                f"{_MODULE}.past_own_platform_call",
+                f"{_MODULE}.past_own_call",
                 new=AsyncMock(side_effect=lambda *a: self.past_own_call),
             ),
             patch(f"{_MODULE}.AgentRunnerService", new=runner),

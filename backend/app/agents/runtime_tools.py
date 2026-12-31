@@ -22,7 +22,7 @@ from app.agents.ask_user import answers_to_response, wire_questions
 from app.agents.capabilities.budget import assert_ambient_budget
 from app.agents.deps import AgentDeps
 from app.agents.isolation import ToolClass, classify
-from app.agents.mcp import ACCOUNT, PLATFORM_TOOL
+from app.agents.mcp import ACCOUNT, OWN_ACCOUNT, PLATFORM_TOOL
 from app.agents.model_context import check_model_context
 from app.agents.runtime_questions import (
     RuntimeQuestion,
@@ -194,6 +194,8 @@ class RuntimeTools:
                         always_asks=True,
                         platform_call=definition.capability_id is None
                         and (definition.metadata or {}).get(PLATFORM_TOOL) is True,
+                        own_account=definition.capability_id is None
+                        and (definition.metadata or {}).get(OWN_ACCOUNT) is True,
                     )
                 )
                 if not isinstance(decision, ApprovalGranted):

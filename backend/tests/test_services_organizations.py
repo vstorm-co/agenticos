@@ -59,6 +59,7 @@ def _org_row(*, name: str) -> Organization:
         # and fails it, which is the honest failure rather than one to coerce away.
         chat_may_waive_approvals=False,
         routines_may_trust_agent=False,
+        members_approve_own_accounts=True,
         ai_assistance_enabled=True,
         public_live_data=False,
         rooms_enabled=True,
@@ -634,6 +635,60 @@ class TestOrganizationService:
 
         assert org.routines_may_trust_agent is False
         audit.assert_not_awaited()
+
+    @pytest.mark.anyio
+    async def test_turning_own_account_approvals_off_reserves_what_waits_and_is_audited(
+        self, service, mock_db
+    ):
+        org = _org_row(name="Acme")
+        reserve = AsyncMock()
+        with (
+            patch.object(
+                service, "get_for_user", new=AsyncMock(return_value=(org, MagicMock(role="admin")))
+            ),
+            patch("app.services.organization.organization_repo.update", new=AsyncMock()),
+            patch(
+                "app.services.organization.agent_run_repo.reserve_own_account_approvals",
+                new=reserve,
+            ),
+            patch("app.services.organization.record_audit", new=AsyncMock()) as audit,
+        ):
+            for allowed in (False, False, True):
+                await service.update(
+                    org.id,
+                    OrganizationUpdate(members_approve_own_accounts=allowed),
+                    requester_id=uuid.uuid4(),
+                )
+
+        # The repeated value changes nothing, and turning it on hands nothing over.
+        reserve.assert_awaited_once_with(mock_db, organization_id=org.id)
+        assert [call.kwargs["details"] for call in audit.await_args_list] == [
+            {"from": True, "to": False},
+            {"from": False, "to": True},
+        ]
+        assert {call.kwargs["action"] for call in audit.await_args_list} == {
+            "organization.own_account_approvals_changed"
+        }
+
+    @pytest.mark.security
+    @pytest.mark.anyio
+    @pytest.mark.parametrize("role", ["member", "builder", "viewer"])
+    async def test_nobody_without_approvals_decide_changes_own_account_approvals(
+        self, service, mock_db, role
+    ):
+        org = _org_row(name="Acme")
+        with (
+            patch.object(
+                service, "get_for_user", new=AsyncMock(return_value=(org, MagicMock(role=role)))
+            ),
+            pytest.raises(AuthorizationError, match="approvals:decide"),
+        ):
+            await service.update(
+                org.id,
+                OrganizationUpdate(members_approve_own_accounts=False),
+                requester_id=uuid.uuid4(),
+            )
+        assert org.members_approve_own_accounts is True
 
     def test_a_new_organization_lets_routines_trust_their_agent(self):
         assert OrganizationUpdate().routines_may_trust_agent is None

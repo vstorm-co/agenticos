@@ -1,5 +1,5 @@
 ---
-source_sha: "6f1c1db1925f"
+source_sha: "5103620e0b50"
 ---
 
 # MCP — las herramientas que aquí nadie tiene que escribir { #mcp-the-tools-nobody-here-has-to-write }
@@ -241,6 +241,11 @@ El servidor propio de AgenticOS marca con `destructiveHint: true` cada llamada q
 AgenticOS siempre pregunta a una persona, cada escritura de tareas o registros de
 tabla que puede iniciar trabajo de un agente, y cada delete, discard, end o publish, y sus
 instrucciones piden al cliente confirmarlas antes con su persona.
+
+La llamada espera a alguien con `approvals:decide`. Cuando la vinculación usa la cuenta
+propia de cada persona, también puede responderla la persona para la que actúa el run,
+salvo que la organización lo haya desactivado; consulta
+[gobernanza](governance.md#approvals).
 
 Una vinculación que no indica `approval` pregunta antes de las escrituras. El
 Builder escribe `writes` para un servidor que vincula, y un spec de la versión 16

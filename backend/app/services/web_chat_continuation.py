@@ -32,7 +32,7 @@ from app.db.session import get_db_context
 from app.repositories import agent_repo, agent_run_repo
 from app.services import chat_room
 from app.services.agent_runner import AgentRunnerService, RunSegment
-from app.services.approvals import holds_approved_own_call, past_own_platform_call
+from app.services.approvals import holds_approved_own_call, past_own_call
 from app.services.authz import PrincipalService
 from app.services.background_jobs import enqueue
 from app.services.notifications import NotificationService
@@ -114,7 +114,7 @@ async def _attempt(
     )
     if decider is None or (
         not PrincipalService.holds(decider, Perm.APPROVALS_DECIDE)
-        and not await past_own_platform_call(db, decider, run)
+        and not await past_own_call(db, decider, run)
     ):
         logger.info("web_chat_continuation_refused run_id=%s", run_id)
         return
