@@ -8,7 +8,7 @@ With Daily briefing & suggestions on, the same message also tells them, once a
 day and since the last one: how their routines, watches and schedules ended,
 what waits for them - approvals, questions, runs that left a gated step for
 them to finish - and how many things their agents newly remembered about them,
-with where to undo any of it. Only counts leave the console: what was
+with where to undo any of it. Of these only counts leave the console: what was
 remembered is personal, and a chat app is a third party.
 
 The setting is on in a new organization before anyone chose the model its

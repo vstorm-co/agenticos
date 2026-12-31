@@ -43,6 +43,7 @@ function renderWidget(state: Record<string, unknown>) {
   useRecentFailuresMock.mockReturnValue({
     failures: [],
     isLoading: false,
+    isStale: false,
     error: null,
     refetch: vi.fn(),
     ...state,
@@ -99,6 +100,33 @@ describe("the recent failures widget", () => {
 
     expect(screen.getByText(messages.dashboard.widgets["recent-failures"].partial)).toBeVisible();
     expect(screen.queryByText(messages.dashboard.widgets["recent-failures"].failed)).toBeNull();
+  });
+
+  it("lists the period it was given", () => {
+    renderWidget({ failures: [failure("r-1")] });
+
+    expect(useRecentFailuresMock).toHaveBeenCalledWith(PERIOD, 25);
+  });
+
+  it("opens the newest run of a group", () => {
+    renderWidget({ failures: [failure("r-2"), failure("r-1")] });
+
+    expect(screen.getByRole("link", { name: "Open run" })).toHaveAttribute("href", "/runs?run=r-2");
+  });
+
+  it("opens the failures and the partial answers of the same period, which it lists", () => {
+    renderWidget({ failures: [failure("r-1")] });
+
+    expect(screen.getByRole("link", { name: "See all" })).toHaveAttribute(
+      "href",
+      "/runs?status=attention&period=30d",
+    );
+  });
+
+  it("marks the last period's failures while the next ones load", () => {
+    renderWidget({ failures: [failure("r-1")], isStale: true });
+
+    expect(screen.getByRole("list")).toHaveAttribute("aria-busy", "true");
   });
 
   it("asks again when the list did not load", async () => {

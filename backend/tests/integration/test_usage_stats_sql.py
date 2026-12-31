@@ -602,13 +602,10 @@ class TestSurfacesAndCost:
                 db, organization=organization, agent=agent, started_at=START, surface=surface
             )
 
-        rows = dict(
-            (
-                await agent_run_repo.window_breakdown(
-                    db, organization_id=organization.id, start=START, end=END
-                )
-            ).by_surface
+        breakdown = await agent_run_repo.window_breakdown(
+            db, organization_id=organization.id, start=START, end=END
         )
+        rows = {name: runs for _surface, name, runs in breakdown.by_surface}
 
         assert rows == {"embed": 1, "mattermost": 1, "web": 1}
 
@@ -755,11 +752,9 @@ class TestSurfacesAndCost:
             db, organization_id=organization.id, start=START, end=END
         )
         by_provider = dict(
-            (
-                await agent_run_repo.window_breakdown(
-                    db, organization_id=organization.id, start=START, end=END
-                )
-            ).by_provider
+            await agent_run_repo.window_spend_by_provider(
+                db, organization_id=organization.id, start=START, end=END
+            )
         )
 
         assert total == Decimal("2")
@@ -767,10 +762,10 @@ class TestSurfacesAndCost:
 
 
 class TestTheGroupingSetsBreakdown:
-    """`window_breakdown` reads five slices from one scan (#949).
+    """`window_breakdown` reads four slices from one scan (#949).
 
-    The day bucket, the surface/status/model splits and the provider sum used to
-    be five queries over the same window's same rows. One `GROUPING SETS` scan
+    The day bucket and the surface/status/model splits read the same window's
+    same rows. One `GROUPING SETS` scan
     returns them together, and the risk that move introduces is the one these
     tests hold shut: a row's `NULL` in a column it is not grouped by must not be
     read as a slice of its own.
@@ -833,7 +828,10 @@ class TestTheGroupingSetsBreakdown:
 
         # The run with a NULL model label is a model row, not a surface row that
         # happens to be missing its surface: GROUPING tells the two apart.
-        assert dict(breakdown.by_surface) == {"web": 1, "embed": 1}
+        assert {name: runs for _surface, name, runs in breakdown.by_surface} == {
+            "web": 1,
+            "embed": 1,
+        }
         assert dict(breakdown.by_status) == {RunStatus.COMPLETED.value: 2}
         assert {
             (model, provider): (runs, repaired)
@@ -842,7 +840,6 @@ class TestTheGroupingSetsBreakdown:
             (None, None): (1, 0),
             ("claude-sonnet-5", "anthropic"): (1, 3),
         }
-        assert dict(breakdown.by_provider) == {None: Decimal("0.30"), "anthropic": Decimal("0.70")}
         assert breakdown.by_day == [(START.date(), 2, 2, Decimal("1.00"), 1)]
 
     async def test_tied_counts_come_back_in_a_stable_label_order(self, db) -> None:
@@ -866,19 +863,21 @@ class TestTheGroupingSetsBreakdown:
         # All three tie at one run, so the count leaves the order undecided and
         # the label decides it: embed, mattermost, web.
         assert breakdown.by_surface == [
-            (RunSurface.EMBED.value, 1),
-            (RunSurface.MATTERMOST.value, 1),
-            (RunSurface.WEB.value, 1),
+            (RunSurface.EMBED.value, RunSurface.EMBED.value, 1),
+            (RunSurface.MATTERMOST.value, RunSurface.MATTERMOST.value, 1),
+            (RunSurface.WEB.value, RunSurface.WEB.value, 1),
         ]
 
-    async def test_the_composed_response_reads_no_more_than_four_run_queries(
+    async def test_the_composed_response_reads_no_more_than_six_run_queries(
         self, db, engine
     ) -> None:
         """The acceptance criterion, and a guard on the next dimension added: the
         composed answer is window_aggregates, window_totals, window_breakdown,
-        runs_by_agent and the timeline's runs_by_bin - five scans of `agent_runs`,
-        not one per card. The timeline is its own scan because its step is chosen
-        from the window's first run, which window_aggregates reads."""
+        runs_by_agent, the timeline's runs_by_bin and window_spend_by_provider -
+        six scans of `agent_runs`, not one per card. The timeline is its own scan
+        because its step is chosen from the window's first run, which
+        window_aggregates reads; the providers' because only a bill holds the
+        delegated rows, evals and platform work."""
         organization, owner = await _org_with_owner(db, "Budget")
         agent = await _agent(db, organization, owner)
         await _run(
@@ -904,7 +903,7 @@ class TestTheGroupingSetsBreakdown:
         finally:
             event.remove(engine.sync_engine, "before_cursor_execute", record)
 
-        assert len(run_queries) == 5, run_queries
+        assert len(run_queries) == 6, run_queries
 
 
 class TestScopedRatings:
@@ -1195,15 +1194,15 @@ class TestPersonRows:
             cost=Decimal("0.25"),
         )
 
-        rows = await agent_run_repo.usage_by_user(
+        people = await agent_run_repo.usage_by_user(
             db, organization_id=organization.id, start=START, end=END, limit=10
         )
 
-        assert [(row[0], row[3], row[4]) for row in rows] == [
+        assert [(row.user_id, row.runs, row.cost_usd) for row in people.rows] == [
             (busy.id, 3, Decimal("4.50")),
             (quiet.id, 1, Decimal("0.25")),
         ]
-        assert rows[1][5] == START + timedelta(days=2)
+        assert people.rows[1].last_run_at == START + timedelta(days=2)
 
     async def test_a_run_with_nobody_behind_it_names_nobody(self, db) -> None:
         """The same rows COUNT(DISTINCT user_id) skips - the two must agree."""
@@ -1213,21 +1212,21 @@ class TestPersonRows:
         await _run(db, organization=organization, agent=agent, started_at=START, user_id=person.id)
         await _run(db, organization=organization, agent=agent, started_at=START, user_id=None)
 
-        rows = await agent_run_repo.usage_by_user(
+        people = await agent_run_repo.usage_by_user(
             db, organization_id=organization.id, start=START, end=END, limit=10
         )
         active = await agent_run_repo.count_distinct_users(
             db, organization_id=organization.id, start=START, end=END
         )
 
-        assert [row[0] for row in rows] == [person.id]
-        assert active == len(rows)
+        assert [row.user_id for row in people.rows] == [person.id]
+        assert active == len(people.rows)
 
     async def test_the_limit_keeps_the_busiest_not_an_arbitrary_page(self, db) -> None:
         organization, owner = await _org_with_owner(db, "Limited")
         agent = await _agent(db, organization, owner)
-        people = [await _user(db) for _ in range(4)]
-        for index, person in enumerate(people):
+        members = [await _user(db) for _ in range(4)]
+        for index, person in enumerate(members):
             for _ in range(index + 1):
                 await _run(
                     db,
@@ -1237,11 +1236,14 @@ class TestPersonRows:
                     user_id=person.id,
                 )
 
-        rows = await agent_run_repo.usage_by_user(
+        people = await agent_run_repo.usage_by_user(
             db, organization_id=organization.id, start=START, end=END, limit=2
         )
 
-        assert [(row[0], row[3]) for row in rows] == [(people[3].id, 4), (people[2].id, 3)]
+        assert [(row.user_id, row.runs) for row in people.rows] == [
+            (members[3].id, 4),
+            (members[2].id, 3),
+        ]
 
     async def test_another_organizations_people_are_not_named(self, db) -> None:
         mine, my_owner = await _org_with_owner(db, "Mine")
@@ -1261,11 +1263,11 @@ class TestPersonRows:
                 user_id=shared_person.id,
             )
 
-        rows = await agent_run_repo.usage_by_user(
+        people = await agent_run_repo.usage_by_user(
             db, organization_id=mine.id, start=START, end=END, limit=10
         )
 
-        assert [(row[0], row[3]) for row in rows] == [(shared_person.id, 1)]
+        assert [(row.user_id, row.runs) for row in people.rows] == [(shared_person.id, 1)]
 
     async def test_own_scope_answers_with_the_callers_single_row(self, db) -> None:
         organization, owner = await _org_with_owner(db, "OwnRow")
@@ -1348,11 +1350,9 @@ class TestDelegationsAndDoubleCounting:
         total = await agent_run_repo.sum_cost_window(
             db, organization_id=organization.id, start=START, end=END
         )
-        by_provider = (
-            await agent_run_repo.window_breakdown(
-                db, organization_id=organization.id, start=START, end=END
-            )
-        ).by_provider
+        by_provider = await agent_run_repo.window_spend_by_provider(
+            db, organization_id=organization.id, start=START, end=END
+        )
 
         # The parent's 1.00 already contains the child's 0.40.
         assert total == Decimal("1.00")
@@ -1389,11 +1389,11 @@ class TestDelegationsAndDoubleCounting:
                 db, organization_id=organization.id, start=START, end=END
             )
         ).by_surface
-        assert surfaces == [(RunSurface.WEB.value, 1)]
+        assert surfaces == [(RunSurface.WEB.value, RunSurface.WEB.value, 1)]
         people = await agent_run_repo.usage_by_user(
             db, organization_id=organization.id, start=START, end=END, limit=10
         )
-        assert [(row[0], row[3]) for row in people] == [(owner.id, 1)]
+        assert [(row.user_id, row.runs) for row in people.rows] == [(owner.id, 1)]
 
     async def test_the_status_split_still_sums_to_the_total(self, db) -> None:
         """The donut's invariant, which a half-applied filter would break."""
@@ -1497,6 +1497,22 @@ class TestDelegationsAndDoubleCounting:
         )
 
         assert [(row[1], row[2]) for row in rows] == [(1, 1)]
+
+        asked = await _run(
+            db, organization=organization, agent=delegate, started_at=START, cost=Decimal("0.10")
+        )
+        asked.agent_version_id = version.id
+        await db.flush()
+        for include, runs, cost in ((True, 2, "0.25"), (False, 1, "0.10")):
+            ((_, number, counted, _, _, _, average),) = await agent_run_repo.usage_by_version(
+                db,
+                organization_id=organization.id,
+                agent_id=delegate.id,
+                start=START,
+                end=END,
+                include_delegations=include,
+            )
+            assert (number, counted, average) == (1, runs, Decimal(cost))
 
     async def test_a_deleted_parent_makes_its_child_count(self, db) -> None:
         """`ondelete=SET NULL`: the cost is no longer inside anything."""

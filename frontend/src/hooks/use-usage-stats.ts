@@ -70,10 +70,15 @@ export function useUsageStats(
 export function useVersionUsage(
   agentId: string | null,
   period: UsagePeriod,
-  options?: { enabled?: boolean },
+  options?: {
+    enabled?: boolean;
+    /** Whether to count what the agent did for another agent. It is unless this says no. */
+    delegated?: boolean;
+  },
 ) {
-  const { data, isLoading, error, refetch } = useQuery({
-    queryKey: qk.stats.usageByVersion(agentId ?? "none", period.from, period.to),
+  const delegated = options?.delegated ?? true;
+  const { data, isLoading, isPlaceholderData, error, refetch } = useQuery({
+    queryKey: qk.stats.usageByVersion(agentId ?? "none", period.from, period.to, delegated),
     queryFn: () =>
       apiClient.get<UsageStats>("/stats/usage", {
         params: {
@@ -81,6 +86,7 @@ export function useVersionUsage(
           to: period.to,
           group_by: "version",
           agent_id: agentId ?? "",
+          ...(delegated ? {} : { include_delegations: "false" }),
         },
       }),
     // No agent picked yet (the composed answer has not arrived, or no agent
@@ -88,7 +94,14 @@ export function useVersionUsage(
     enabled: (options?.enabled ?? true) && agentId !== null,
     ...DASHBOARD_FRESHNESS,
   });
-  return { byVersion: data?.by_version ?? [], isLoading, error, refetch };
+  return {
+    byVersion: data?.by_version ?? [],
+    isLoading,
+    // With no agent nothing is asked, so the held answer would stay old for good.
+    isStale: isPlaceholderData && agentId !== null,
+    error,
+    refetch,
+  };
 }
 
 /**
@@ -111,7 +124,7 @@ export function usePeopleUsage(
     agentId: options?.filter?.agentId,
     groupId: options?.filter?.groupId,
   };
-  const { data, isLoading, error, refetch } = useQuery({
+  const { data, isLoading, isPlaceholderData, error, refetch } = useQuery({
     queryKey: qk.stats.usageByUser(scope, period.from, period.to, limit, filter),
     queryFn: () =>
       apiClient.get<UsageStats>("/stats/usage", {
@@ -127,7 +140,14 @@ export function usePeopleUsage(
     enabled: options?.enabled ?? true,
     ...DASHBOARD_FRESHNESS,
   });
-  return { byUser: data?.by_user ?? [], isLoading, error, refetch };
+  return {
+    byUser: data?.by_user ?? [],
+    withoutUse: data?.people_without_use ?? null,
+    isLoading,
+    isStale: isPlaceholderData,
+    error,
+    refetch,
+  };
 }
 
 /**
@@ -143,7 +163,7 @@ export function useUsageByHour(
 ) {
   const scope = options?.scope ?? "org";
   const filter = options?.filter;
-  const { data, isLoading, error, refetch } = useQuery({
+  const { data, isLoading, isPlaceholderData, error, refetch } = useQuery({
     queryKey: qk.stats.usageByHour(scope, period.from, period.to, filter),
     queryFn: () =>
       apiClient.get<UsageStats>("/stats/usage", {
@@ -158,7 +178,7 @@ export function useUsageByHour(
     enabled: options?.enabled ?? true,
     ...DASHBOARD_FRESHNESS,
   });
-  return { byHour: data?.by_hour ?? [], isLoading, error, refetch };
+  return { byHour: data?.by_hour ?? [], isLoading, isStale: isPlaceholderData, error, refetch };
 }
 
 /** Answer quality for the window: the thumbs split and its per-day series. */
@@ -167,7 +187,7 @@ export function useRatingsSummary(
   options?: { scope?: UsageScope; enabled?: boolean },
 ) {
   const scope = options?.scope ?? "org";
-  const { data, isLoading, error, refetch } = useQuery({
+  const { data, isLoading, isPlaceholderData, error, refetch } = useQuery({
     queryKey: qk.ratings.summary(scope, period.from, period.to),
     queryFn: () =>
       apiClient.get<RatingsSummary>("/ratings/summary", {
@@ -176,7 +196,7 @@ export function useRatingsSummary(
     enabled: options?.enabled ?? true,
     ...DASHBOARD_FRESHNESS,
   });
-  return { ratings: data ?? null, isLoading, error, refetch };
+  return { ratings: data ?? null, isLoading, isStale: isPlaceholderData, error, refetch };
 }
 
 /**
@@ -185,7 +205,7 @@ export function useRatingsSummary(
  * like every organization-wide figure.
  */
 export function useAgentAttention(period: UsagePeriod, { enabled = true } = {}) {
-  const { data, isLoading, error, refetch } = useQuery({
+  const { data, isLoading, isPlaceholderData, error, refetch } = useQuery({
     queryKey: qk.stats.attention(period.from, period.to),
     queryFn: () =>
       apiClient.get<AgentAttentionList>("/stats/attention", {
@@ -194,5 +214,5 @@ export function useAgentAttention(period: UsagePeriod, { enabled = true } = {}) 
     enabled,
     ...DASHBOARD_FRESHNESS,
   });
-  return { agents: data?.items ?? [], isLoading, error, refetch };
+  return { agents: data?.items ?? [], isLoading, isStale: isPlaceholderData, error, refetch };
 }

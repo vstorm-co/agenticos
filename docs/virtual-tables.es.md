@@ -1,5 +1,5 @@
 ---
-source_sha: "d6aced28bc8e"
+source_sha: "48b9b7f8e22f"
 ---
 
 # Virtual Tables { #virtual-tables }
@@ -632,7 +632,8 @@ tabla o ya no puede ejecutar el agente, esa celda se omite y las demás siguen.
 
 El diálogo estima un relleno antes de empezar: cuántas celdas y cuánto costarían, según lo
 que ha costado esta columna hasta ahora o, si nunca se ha rellenado, según las ejecuciones
-recientes del agente. **Start** rellena las celdas vacías; **Fill every cell again**
+recientes del agente sin el
+[trabajo de la plataforma](governance.md#what-the-dashboards-aggregates-show). **Start** rellena las celdas vacías; **Fill every cell again**
 también sobrescribe las que editaron personas. El relleno también puede ejecutarse
 solo cuando se añade un registro, cuando cambia una columna que lee, o en ambos casos. Una
 franja sobre la tabla muestra su progreso, lo que ha costado y **Stop**.
@@ -649,9 +650,13 @@ estaba seguro y la columna pide revisión, o fallida. Al abrirla se ven la nota 
 sus fuentes y un enlace a la ejecución. La edición de una persona siempre gana: borra la
 marca, y solo un nuevo relleno la sobrescribe.
 
-Cuando hay celdas por revisar, el miembro
-cuyo cambio o **Start** inició el relleno recibe una notificación **Cells to review** al día
-por columna. Abre la revisión de la columna, que también abre **Review** en la franja:
+Cuando un relleno termina con celdas por revisar o que el agente no pudo rellenar, el
+miembro cuyo cambio o **Start** lo inició recibe una notificación **Cells to review** al
+día por columna. Un relleno que se detiene antes, por el límite diario, un presupuesto
+agotado, un lote fallido o **Stop**, avisa igual; las celdas a las que no llegó no cuentan.
+Una celda suelta no envía ninguna notificación propia, ni cuando se rellena ni cuando falla.
+
+La notificación abre la revisión de la columna, que también abre **Review** en la franja:
 cada respuesta insegura con su nota y sus fuentes, y luego cada celda que el agente no
 pudo rellenar. **Keep** acepta una respuesta tal cual y solo cambia su marca;
 **Open to correct** abre el registro; **Fill the empty cells again** inicia

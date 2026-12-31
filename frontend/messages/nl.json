@@ -1437,7 +1437,7 @@
     "observationMentioned": "Threads waarin de agent al is vermeld",
     "observationTimingHint": "Een @vermelding geeft meteen een antwoord, ongeacht deze intervallen. Geplande controles analyseren alleen nieuwe berichten; lege intervallen doen geen modelverzoeken.",
     "observationAllChannels": "Alle kanalen waartoe deze bot toegang heeft",
-    "observationAuthorityHint": "Het beslissingsmodel heeft geen tools. Automatische antwoorden gebruiken het hoofdmodel van de gepubliceerde agent en de gekoppelde MCP-accounts van de organisatie, met hun gewone goedkeuringsregels. Persoonlijke accounts en andere actietools vereisen dat iemand de bot in de thread vermeldt. Aanroepen die goedkeuring nodig hebben, worden niet automatisch uitgevoerd. De kosten van beide modellen verschijnen in Activiteit.",
+    "observationAuthorityHint": "Het beslissingsmodel heeft geen tools. Automatische antwoorden gebruiken het hoofdmodel van de gepubliceerde agent en de gekoppelde MCP-accounts van de organisatie, met hun gewone goedkeuringsregels. Persoonlijke accounts en andere actietools vereisen dat iemand de bot in de thread vermeldt. Aanroepen die goedkeuring nodig hebben, worden niet automatisch uitgevoerd. De kosten van beide modellen verschijnen in Activiteit, die van het beslissingsmodel als werk van het platform.",
     "observationRequired": "Selecteer het model dat beslist of de agent moet deelnemen.",
     "observationSaveFailed": "Kon niet opslaan. Je wijzigingen blijven in dit formulier staan; probeer het opnieuw.",
     "observationSave": "Deelname-instellingen opslaan",
@@ -3732,6 +3732,7 @@
           "title": "Geen gepubliceerde agents"
         },
         "idle": "Gepubliceerd maar deze periode ongebruikt:",
+        "idleInGroup": "Gepubliceerd maar deze periode ongebruikt in deze groep:",
         "title": "Agents: in gebruik en vergeten",
         "description": "Welke agents in gebruik zijn en welke vergeten."
       },
@@ -3971,7 +3972,7 @@
         },
         "failed": "mislukt",
         "partial": "gedeeltelijk antwoord",
-        "open": "Runs openen",
+        "open": "Run openen",
         "title": "Recente fouten",
         "unknownAgent": "Onbekende agent",
         "description": "Runs die mislukten of waarvan het budget op was, meest recente eerst.",
@@ -4076,8 +4077,8 @@
         "notRecorded": "niet vastgelegd",
         "title": "Uitgaven",
         "unit": "in deze periode",
-        "description": "Wat de periode kostte, en deze kalendermaand tot nu toe. Het maandbedrag sluit aan op de factuur, dus het negeert bewust het periodefilter.",
-        "split": "{models} aan modellen{evals, select, none {} other { · {evals} aan evals}}{improving, select, none {} other { · {improving} aan verbeteringen}}{ingestion, select, none {} other { · {ingestion} aan indexeren}}",
+        "description": "Wat de periode kostte. Voor de hele organisatie ook deze kalendermaand tot nu toe; dat bedrag sluit aan op de factuur en negeert daarom het periodefilter.",
+        "split": "{agents} aan werk van agents{evals, select, none {} other { · {evals} aan evals}}{improving, select, none {} other { · {improving} aan verbeteringen}}{platform, select, none {} other { · {platform} aan werk van het platform}}{ingestion, select, none {} other { · {ingestion} aan indexeren}}",
         "spentLabel": "{amount} uitgegeven"
       },
       "surfaces": {
@@ -4097,7 +4098,6 @@
           "telegram": "Telegram",
           "web": "Webchat",
           "workflow": "Workflow",
-          "proactive": "Proactief",
           "table": "Tabel",
           "whatsapp": "WhatsApp",
           "zalo": "Zalo"
@@ -4122,7 +4122,7 @@
       "top-people": {
         "columns": {
           "cost": "Kosten",
-          "lastRun": "Laatste run",
+          "lastUsed": "Laatst gebruikt",
           "person": "Persoon",
           "runs": "Runs"
         },
@@ -4131,6 +4131,8 @@
           "title": "Niemand heeft iets uitgevoerd"
         },
         "others": "{count, plural, =1 {Nog 1 persoon voerde minstens één agent uit} other {Nog # personen voerden minstens één agent uit}}",
+        "platformWork": "+{amount} werk van het platform",
+        "withoutUse": "{count, plural, =1 {1 persoon gebruikte geen agent, maar het werk voor deze persoon kostte {amount}} other {# personen gebruikten geen agent, maar het werk voor hen kostte {amount}}}",
         "title": "Wie het gebruikt",
         "description": "De personen die het het meest gebruiken, naar aantal runs, met de kosten erbij. Ook builders en operators zien deze lijst, niet alleen eigenaren en beheerders."
       },
@@ -4736,7 +4738,9 @@
       "morningNamed": "Goedemorgen, {name}",
       "afternoonNamed": "Goedemiddag, {name}",
       "eveningNamed": "Goedenavond, {name}",
-      "ran": "Je agents draaiden <b>{runs, plural, =0 {geen enkele keer} =1 {één keer} other {# keer}}</b> in deze periode.",
+      "ran": "{runs, plural, =0 {Je hebt in deze periode zelf <b>geen agents</b> uitgevoerd.} =1 {Je hebt in deze periode <b>één keer</b> een agent uitgevoerd.} other {Je hebt in deze periode <b># keer</b> een agent uitgevoerd.}}",
+      "automatic": "{count, plural, =1 {1 run is automatisch namens jou gestart.} other {# runs zijn automatisch namens jou gestart.}}",
+      "automaticList": "{total, plural, =1 {<link>Tonen</link>.} other {<link>Alle # tonen</link>.}}",
       "nothingWaiting": "Er wacht niets op jou.",
       "runsWaiting": "{count, plural, one {# van je runs wacht} other {# van je runs wachten}} op een beslissing van iemand.",
       "waitingOn": "Je hebt <b>{items}</b>.",
@@ -4843,6 +4847,7 @@
     "quietGroup": {
       "title": "{name} heeft in deze periode niets uitgevoerd",
       "body": "{count, plural, =0 {Er zit nog niemand in - voeg mensen toe en deel er een agent mee.} =1 {Het enige lid heeft geen agent uitgevoerd. Deel een agent met de groep en hij verschijnt in hun chat.} other {Geen van de # leden heeft een agent uitgevoerd. Deel een agent met de groep en hij verschijnt in hun chat.}}",
+      "cost": "Het werk voor de groep kostte in deze periode toch {amount}.",
       "openGroup": "De groep openen",
       "widen": "De afgelopen 90 dagen tonen"
     },
@@ -6186,11 +6191,11 @@
       },
       "activity-overview": {
         "title": "Activiteit volgen",
-        "body": "Elke run wordt vastgelegd met de kosten en uitkomst, zodat je ziet wat je agents deden en kunt ingrijpen als er een op een beslissing wacht. Deze cijfers vatten alles samen."
+        "body": "Elke run wordt vastgelegd met de kosten en uitkomst, zodat je ziet wat je agents deden en kunt ingrijpen als er een op een beslissing wacht. Het getal op elk tabblad vat samen wat erop staat."
       },
       "activity-runs": {
-        "title": "Elke run",
-        "body": "De volledige geschiedenis: wie welke agent uitvoerde, wat het kostte en hoe het afliep. Filter erop, of open een run om het hele gesprek en de aangeroepen tools te zien."
+        "title": "Rungeschiedenis",
+        "body": "Wie welke agent uitvoerde, wat het kostte en hoe het afliep. Wat het platform uit zichzelf voor mensen doet, is weggelaten totdat je het toont, net als watchcontroles zonder resultaat. Filter de lijst, of open een run om het hele gesprek en de aangeroepen tools te zien."
       },
       "activity-spend": {
         "title": "Waar het geld naartoe ging",
@@ -6863,7 +6868,7 @@
       },
       "assistant-widget": {
         "title": "Je Architect",
-        "body": "Vraag hem alles over het platform - hij bouwt samen met jou agents, legt fouten uit en vindt instellingen. Zijn tekstballonnen stellen voor wat je op elke pagina kunt doen; zet ze uit in Instellingen → Assistent."
+        "body": "Vraag hem alles over het platform - hij bouwt samen met jou agents, legt fouten uit en vindt instellingen. Zijn tekstballonnen stellen voor wat je op elke pagina kunt doen; zet ze uit in Instellingen → Account en beveiliging."
       },
       "groups-new": {
         "title": "Een groep toevoegen",
@@ -7195,10 +7200,10 @@
       },
       "org-proactivity-model": {
         "title": "Het proactiviteitsmodel kiezen",
-        "body": "Kies een provider, model en vault-sleutel, en voeg dan het modelprofiel toe. Een profiel aanmaken slaat het meteen op; Opslaan past het toe op nachtelijke suggesties en MCP-bewakingen. Deze controles gebruiken dit model los van de AgenticOS-starter die in Activiteit wordt getoond."
+        "body": "Kies een provider, model en vault-sleutel, en voeg dan het modelprofiel toe. Een profiel aanmaken slaat het meteen op; Opslaan past het toe op nachtelijke suggesties. Die gebruiken dit model los van de AgenticOS-starter. Bewaking gebruikt het model van elke gekozen agent."
       },
       "org-proactivity": {
-        "title": "Proactiviteit",
+        "title": "Suggesties en bewaking van de assistent",
         "body": "Stel nachtelijke suggesties, bewakingen van koppelingen en proactieve chatbegroetingen in. Kies hier het model, de planning en het budget per persoon."
       },
       "project-file-location": {
@@ -7347,7 +7352,7 @@
       },
       "org-system-agents": {
         "title": "Achtergrondservices",
-        "body": "Kies modellen en budgetten voor platformservices en bekijk hun gebruik. De instellingen voor de dagelijkse briefing staan bij Proactiviteit."
+        "body": "Kies modellen en budgetten voor platformservices en bekijk hun gebruik. De dagelijkse briefing stel je in op de kaart Dagelijkse briefing en suggesties."
       },
       "personal-coding-accounts": {
         "title": "Codeeraccounts",
@@ -9781,9 +9786,11 @@
       "modelSettings": "Modelinstellingen",
       "monthToDate": "Maand tot nu toe",
       "narrowedToOneAgent": "Beperkt tot één agent, inclusief wat hij deed als iemands gedelegeerde.",
+      "narrowedToDirectRuns": "Beperkt tot één agent, zonder wat hij deed als iemands gedelegeerde.",
       "nextRun": "Volgende run",
       "noAccessToRuns": "Geen toegang tot runactiviteit",
       "noAgentHasSpent": "Nog geen agent heeft iets gekost.",
+      "onlyPlatformWorkHasSpent": "Afgezien van het werk van het platform heeft geen agent iets gekost.",
       "noInstructionsSent": "Er zijn geen instructies met deze run meegestuurd.",
       "noRequestsRecorded": "Deze run deed geen modelverzoek.",
       "noRunsInWindow": "Geen runs in deze periode",
@@ -9799,12 +9806,29 @@
       "nothingRecordedForThisRun": "Er is niets vastgelegd voor deze run",
       "nothingSpentYet": "Nog niets uitgegeven.",
       "nothingWaiting": "Geen openstaande goedkeuringen",
+      "approvalsOfEveryGroup": "Deze wachtrij is van de hele organisatie. De gekozen groep beperkt haar niet.",
       "openTheAgent": "De agent openen",
       "openTheChatBehind": "De chat openen waarin deze run plaatsvond",
       "openTheRunItCame": "De run openen waaruit het kwam",
       "openTheTraceInLogfire": "De trace openen in Logfire",
-      "othersRanAgents": "{count, plural, =1 {Nog 1 persoon voerde minstens één agent uit} other {Nog # personen voerden minstens één agent uit}}",
-      "overRunsInWindow": "Op basis van {count, plural, =0 {geen runs} =1 {1 run} other {# runs}} in deze periode.",
+      "peopleNotListed": "{count, plural, =1 {Nog 1 persoon staat niet in de lijst} other {Nog # personen staan niet in de lijst}}",
+      "nothingNew": "Niets nieuws",
+      "platformWork": "Werk van het platform",
+      "platformWorkHint": "Werk van het platform wordt apart van de kosten geteld. Het is wat het platform uit zichzelf voor mensen doet, zoals nachtelijke suggesties voorbereiden, hun geheugen opruimen en vervolgvragen voorstellen. Watchcontroles zonder resultaat horen er ook bij.",
+      "platformWorkInMonth": "Het maandbedrag onder de naam van een agent bevat ook werk van het platform, omdat het maandbudget dat meetelt.",
+      "platformWorkLimits": "De dagelijkse briefing, het geheugenonderhoud en alle watches beperk je of zet je uit in <services>{tab}</services>, één watch in <routines>{page}</routines>, en vervolgvragen en beslissingen over deelname aan een kanaal in de instellingen van elke <agents>agent</agents>.",
+      "platformWorkByKind": "<link>Bekijk het werk van het platform per soort</link>.",
+      "platformWorkKind": "Soort werk",
+      "platformWorkWatchChecks": "Watchcontroles zonder resultaat",
+      "platformWorkOther": "Ander werk van het platform",
+      "noPlatformWorkInWindow": "Geen werk van het platform in deze periode",
+      "platformWorkLeftOutCount": "Werk van het platform en watchcontroles zonder resultaat zijn weggelaten: {count, plural, =1 {1 run} other {# runs}}, {amount}. <toggle>Tonen</toggle>.",
+      "platformWorkLeftOut": "Werk van het platform en watchcontroles zonder resultaat zijn weggelaten. <toggle>Tonen</toggle>.",
+      "platformWorkIncluded": "Werk van het platform en watchcontroles zonder resultaat zijn inbegrepen. <toggle>Weglaten</toggle>.",
+      "onlyPlatformWork": "Hier is alleen werk van het platform",
+      "onlyPlatformWorkHint": "Deze lijst laat watchcontroles zonder resultaat weg en wat het platform uit zichzelf voor mensen doet. Er zijn geen andere passende runs.",
+      "showPlatformWork": "Werk van het platform tonen",
+      "overRunsInWindow": "Op basis van {count, plural, =0 {geen runs} =1 {1 run} other {# runs}} in deze periode, zonder werk van het platform.",
       "perPersonDisclosure": "Ook builders en operators zien deze lijst, niet alleen eigenaren en beheerders.",
       "perRun": "Kosten per run",
       "perVersionCompleted": "voltooid",
@@ -9812,10 +9836,10 @@
       "perVersionLatency": "p95",
       "personColumn": "Persoon",
       "visibleColumns": "Kolommen",
-      "askedByColumn": "Gevraagd door",
       "personFilter": "Filteren op persoon",
       "previousRun": "Vorige run",
       "problemsOnly": "Problemen",
+      "problemsAndPartial": "Problemen en gedeeltelijke antwoorden",
       "partialOnly": "Gedeeltelijke antwoorden",
       "wholeOnly": "Volledig afgerond",
       "providerColumn": "Provider",
@@ -9860,6 +9884,7 @@
       "runs2": "Runs",
       "runsViewIsMissing": "Rungeschiedenis en uitgaven lezen vereist het recht runs:view, en dat heeft dit account niet. Er is niets mislukt - de pagina heeft het niet gevraagd.",
       "settingPair": "{key} {value}",
+      "showDelegatedRuns": "Dat ook tonen",
       "showEveryAgent": "Elke agent tonen",
       "showingTheNewestOf": "{shown, plural, =1 {Je ziet het nieuwste van {total} afgehandelde verzoeken in deze periode} other {Je ziet de nieuwste # van {total} afgehandelde verzoeken in deze periode}}. Exporteer het CSV-bestand voor het volledige overzicht.",
       "someRunsCouldNotBePriced": "{count, plural, =1 {Voor 1 run in deze periode kon geen prijs worden bepaald, dus de werkelijke bedragen kunnen hoger zijn dan de cijfers hieronder} other {Voor # runs in deze periode kon geen prijs worden bepaald, dus de werkelijke bedragen kunnen hoger zijn dan de cijfers hieronder}}",
@@ -9867,9 +9892,16 @@
       "spend": "Uitgaven",
       "spendCouldNotBeRead": "Uitgaven konden niet worden gelezen",
       "spendFacet": "Uitgaven opdelen per",
-      "organizationSpendIncludes": "Inclusief kosten voor indexering en workflows.",
+      "organizationSpendIncludes": "Inclusief werk van het platform en kosten voor indexering en workflows.",
       "retainedMonthlySpend": "Inclusief {amount} voor verwijderde runs over hele maanden. De gekozen periode kan minder kosten.",
       "spendWindow": "Uitgaven",
+      "spentOnNobodyListed": "{amount} van de uitgaven hierboven hoort bij niemand in deze tabel, bijvoorbeeld evals, verbeteringen, indexeren en privégesprekken op WhatsApp met mensen zonder account.",
+      "spentOnNobodyListedInGroup": "{amount} van de uitgaven hierboven hoort bij niemand in deze tabel, bijvoorbeeld evals en verbeteringen.",
+      "spentInNoRow": "{amount} van de uitgaven hierboven staat in geen enkele rij van deze tabel, bijvoorbeeld indexering, workflowkosten en verwijderde runs.",
+      "automaticRuns": "Automatisch",
+      "runsOfPersonHint": "Runs telt wat iemand zelf heeft gestart. Automatisch telt wat namens die persoon vanzelf liep, zoals routines, watches, workflows en antwoorden in kanalen. Ook runs van mensen zonder account tellen mee als zij een pagina of widget van die persoon gebruikten, of een agent die door die persoon aan een kanaal is toegevoegd. De kosten omvatten beide.",
+      "runsOfRowHint": "Runs telt elke run, ook werk van het platform en taken die de ene agent aan de andere gaf.",
+      "nobodyInGroupUsedAnAgent": "Niemand in deze groep gebruikte een agent in deze periode",
       "started": "Gestart",
       "status": "Status",
       "statusFilter": "Filteren op status",
@@ -9912,7 +9944,7 @@
       "version": "versie",
       "versionFilter": "Filteren op versie",
       "versionStripCouldNot": "De samenvatting per versie kon niet worden gelezen",
-      "versionsCaption": "De afgelopen 30 dagen, dus een versie kan minder runs tonen dan de hele geschiedenis in de tabel hieronder. Voltooid telt elke status - niets uitgesloten, zodat het overeenkomt met de donut Uitkomsten op het dashboard. Runs omvatten wat deze versie deed als gedelegeerde.",
+      "versionsCaption": "De gekozen periode, zonder evals, werk van het platform en automatische antwoorden in kanalen, dus een versie kan minder runs tonen dan de tabel hieronder. Voltooid telt elke status - niets uitgesloten, zodat het overeenkomt met de donut Uitkomsten op het dashboard. {delegated, select, no {Runs laten weg wat deze versie deed als gedelegeerde.} other {Runs omvatten wat deze versie deed als gedelegeerde.}} De andere filters van de tabel gelden hier niet.",
       "versionsTitle": "Per versie",
       "whatWentIn": "Wat erin ging",
       "whatYourAgentsDid2": "Wat je agents deden, wat het kostte, en wat op een persoon wacht.",
@@ -9936,7 +9968,7 @@
       "anAgent": "Een agent",
       "decidedSection": "Beslist",
       "waitingSection": "Wacht op jou",
-      "share": "Delen",
+      "share": "Aandeel",
       "monthAgainstCap": "{spent} van {cap} deze maand",
       "spendOverTime": "Uitgaven per dag",
       "actionInService": "{action} in {service}",
@@ -9976,7 +10008,8 @@
       "stepApprovalLength": "{count, number} van {max, number} tekens",
       "stepApprovalNotYours": "Alleen de personen die deze stap noemt, kunnen erover beslissen.",
       "stepApprovalEdited": "Bewerkt",
-      "surfaceProactive": "Proactief",
+      "surfaceWatchCheck": "Watchcontrole",
+      "surfaceChannelReply": "Antwoord in een kanaal",
       "surfaceTable": "Tabel",
       "standaloneRequest": "Modelverzoek",
       "standaloneResponse": "Modelantwoord",
@@ -9992,7 +10025,8 @@
       "grading": "Beoordeling: {input}",
       "sourceFilter": "Filteren op bron",
       "anySource": "Elke bron",
-      "sourceConversations": "Gesprekken",
+      "sourceConversations": "Werk van agents",
+      "sourcePerson": "Gestart door een persoon",
       "sourceEvaluation": "Verbeteren en evals",
       "sourceSystem": "Systeemagents",
       "source": {
@@ -10092,7 +10126,8 @@
         "context_summary": "Gesprekssamenvatting",
         "accounting": "Samenvattingen zijn al in de kosten van de uitvoering opgenomen. Een streepje betekent dat gebruik of prijs onbekend is."
       },
-      "surfaceZalo": "Zalo"
+      "surfaceZalo": "Zalo",
+      "surfaceImessage": "iMessage"
     },
     "sandboxes": {
       "noAccess": "Geen toegang tot sandboxkoppelingen",
@@ -10251,7 +10286,7 @@
         "noTimeZone": "Niet ingesteld"
       },
       "prefSuggestion": "Suggesties voor jou",
-      "prefSuggestionTrigger": "AgenticOS merkte iets op dat het instellen waard is - een verzoek dat je steeds herhaalt, een rollenpakket, je profiel. Hoogstens één keer per dag, naar jou.",
+      "prefSuggestionTrigger": "AgenticOS merkte iets op dat het instellen waard is, zoals een routine voor een verzoek dat je steeds herhaalt. Hoogstens één keer per dag, naar jou.",
       "prefCapabilityRequested": "Een gevraagde capability",
       "prefCapabilityRequestedTrigger": "Iemand vroeg om een capability die een van je agents mist. Verstuurd naar de eigenaar van de agent, één keer per persoon en capability.",
       "prefFinding": "Bevindingen van je bewakingen",
@@ -10337,7 +10372,7 @@
       "prefContentReported": "Gemelde berichten",
       "prefContentReportedTrigger": "Een lid meldt een bericht als aanstootgevend. Verstuurd naar mensen die leden beheren.",
       "prefTableCellsReview": "Te controleren cellen",
-      "prefTableCellsReviewTrigger": "Een agent die een tabelkolom vult, twijfelde over sommige cellen. Hooguit één keer per dag per kolom verzonden, aan het lid wiens wijziging of „Starten” het vullen begon.",
+      "prefTableCellsReviewTrigger": "Een agent die een tabelkolom vult, twijfelde over sommige cellen of kon ze niet vullen. Hooguit één keer per dag per kolom verzonden, aan het lid wiens wijziging of „Starten” het vullen begon.",
       "prefMemoryDeadlineChange": "Deadlinewijzigingen in geheugen",
       "prefMemoryDeadlineChangeTrigger": "De deadline van een gedeelde toezegging die je kunt lezen, wijzigt, vervalt of moet worden beoordeeld."
     },
@@ -12275,7 +12310,7 @@
       "title": "Suggesties en bewaking van de assistent",
       "description": "Suggesties op basis van gesprekken en bewaking met alleen-lezentoegang staan los van elkaar. Geplande routines en gebeurtenisroutines vereisen niet dat suggesties zijn ingeschakeld.",
       "nightly": "Dagelijkse briefing en suggesties",
-      "nightlyHint": "Stel routines, agents en profielupdates voor op basis van recente gesprekken en het geheugen. Doorzoekt geen mailboxen. Een voorgestelde routine aanmaken vereist nog steeds de bevestiging van de persoon.",
+      "nightlyHint": "Stel routines, agents en taken voor op basis van gesprekken en het geheugen. Doorzoekt geen mailboxen. Een voorgestelde routine aanmaken vereist nog steeds de bevestiging van de persoon.",
       "model": "Model",
       "modelHint": "Alleen gebruikt om verbeteringen voor te stellen op basis van gesprekken. Bewaking gebruikt het model van elke gekozen agent.",
       "label": "Limiet per persoon ({currency} per maand)",
@@ -12313,6 +12348,7 @@
       "enabled": "Deze rol uitvoeren",
       "model": "Model",
       "modelHint": "Altijd zelf gekozen, nooit een standaard: deze rol geeft geld uit zonder dat iemand er op dat moment om vraagt.",
+      "waitingForModel": "Geheugenonderhoud staat aan, maar wacht op een model. Gesprekken die eindigen voordat er een gekozen is, worden niet gelezen, ook later niet.",
       "budget": "Maandbudget ({currency})",
       "noBudget": "Geen eigen limiet",
       "invalid": "Vul een getal van nul of meer in.",
@@ -12326,7 +12362,7 @@
       "roles": {
         "daily_briefing": {
           "name": "Dagelijkse briefing",
-          "what": "De nachtelijke blik op de week van elke persoon en de briefing die daaruit wordt opgebouwd."
+          "what": "De nachtelijke blik op de gesprekken en het geheugen van elke persoon, die hun suggesties voorbereidt."
         },
         "memory_maintenance": {
           "name": "Geheugenonderhoud",
@@ -12864,6 +12900,11 @@
     "activityTitle": "Routines",
     "activityEmptyTitle": "Nog geen agentroutines",
     "searchRoutines": "Routines zoeken",
+    "whose": {
+      "label": "Wiens routines",
+      "everyone": "Iedereen",
+      "mine": "Van mij"
+    },
     "noRoutineMatches": "Geen routines gevonden.",
     "routineCount": "{count, plural, =1 {1 routine} other {# routines}}",
     "schedulePreview": "Schema: {cadence}",
@@ -13950,6 +13991,7 @@
         "not_completed": "De controle is niet geslaagd; bekijk Activiteit.",
         "budget_paused": "De controle bereikte een runlimiet; bekijk Activiteit en het budget.",
         "delivery_unavailable": "De bronchat is niet beschikbaar. Bekijk de bezorgbestemming.",
+        "finding_not_saved": "Er is iets gevonden, maar het kon niet worden opgeslagen. Bekijk de bron zelf.",
         "watch_auto_stopped": "Automatisch gepauzeerd na {failures, plural, one {# mislukte controle} other {# mislukte controles}}. Bekijk Activiteit en hervat wanneer je klaar bent."
       },
       "capabilityRequested": "{requester} vroeg om {capability} in {agent}: {reason}",
@@ -16406,6 +16448,9 @@
     "exportCsv": "CSV exporteren",
     "noCapSpent": "uitgegeven deze maand - geen maandlimiet",
     "ofCap": "van de maandlimiet van {cap} - nog {left}",
+    "spendLeavesOut": "Routines, watches en het meeste werk van het platform zitten niet in dit bedrag, omdat het maandbudget ze niet beperkt.",
+    "spendLeavesOutNoCap": "Routines, watches en het meeste werk van het platform zitten niet in dit bedrag.",
+    "fullSpend": "Bekijk alle uitgaven op het dashboard van de groep",
     "quality": {
       "title": "Kwaliteit van antwoorden",
       "ratingCount": "{count, plural, =0 {Geen beoordelingen} =1 {1 beoordeling} other {# beoordelingen}} · 30 dagen",
@@ -16425,6 +16470,8 @@
     "filter": {
       "label": "Filteren op groep",
       "every": "Elke groep",
+      "remove": "Filter {name} verwijderen",
+      "unknown": "Onbekende groep",
       "nothingShared": "Hier is nog niets gedeeld met {name}",
       "nothingSharedHint": "Deel iets met de groep via het paneel Delen ervan, of voeg er meerdere tegelijk toe vanaf de pagina van de groep."
     },
@@ -19090,7 +19137,7 @@
   "watches": {
     "title": "Bewaking met alleen-lezentoegang",
     "description": "De assistent controleert volgens een planning je eigen gekoppelde accounts en vertelt je wat er nieuw is. Hij leest alleen, en alleen jij ziet wat hij vindt.",
-    "orgOff": "Je organisatie heeft bewakingen niet ingeschakeld. Een beheerder kan dat doen op de pagina van de organisatie, onder Proactiviteit.",
+    "orgOff": "Je organisatie heeft bewakingen niet ingeschakeld. Een beheerder kan dat doen op de pagina van de organisatie, in AI en services, met de schakelaar “Bewakingsroutines met alleen-lezentoegang toestaan”.",
     "noConnections": "Koppel eerst een van je eigen accounts op de pagina MCP-servers - GitHub, Linear, je mailbox.",
     "add": "Bewaken en melden",
     "resumed": "Wordt weer bewaakt",
@@ -19232,6 +19279,10 @@
     "emptyDescription": "Kies een van je accounts en zeg waarnaar moet worden gekeken. Wat een bewaking vindt, komt in je inbox terecht; dringende dingen bereiken je meteen.",
     "rowLooked": "{cadence} · gekeken {when}",
     "rowFirst": "{cadence} · eerste blik binnen een minuut",
+    "rowNeverLooked": "{cadence} · nog geen voltooide controle",
+    "ownedBy": "Eigenaar: {name}",
+    "onlyOwnerChanges": "Alleen de eigenaar kan deze wijzigen of stoppen.",
+    "active": "Actief",
     "waiting": "{count, plural, =1 {1 in je inbox} other {# in je inbox}}",
     "accountNamed": "{server} ({account})",
     "createdWhere": "Hij staat onder Routines, en wat hij vindt, komt in je inbox terecht.",
@@ -22150,8 +22201,8 @@
     "title": "Nog in te stellen",
     "voiceModel": "Stem heeft geen standaardprovider of -model. Kies ze in AI en services → Stem om transcriptie via een provider te gebruiken.",
     "voiceKey": "Stem heeft een provider en model, maar geen sleutel. Selecteer een organisatiesleutel in AI en services → Stem.",
-    "proactivityOff": "Nachtelijke suggesties staan uit. Schakel ze in via AI en services → Suggesties en bewaking van de assistent als je wilt dat de assistent suggesties voor je team voorbereidt.",
-    "proactivityModel": "Nachtelijke suggesties staan aan, maar er is geen model geselecteerd. Kies een model in Proactiviteit.",
+    "proactivityOff": "Nachtelijke suggesties staan uit. Schakel ze in via AI en services → Dagelijkse briefing en suggesties als je wilt dat de assistent suggesties voor je team voorbereidt.",
+    "proactivityModel": "Nachtelijke suggesties staan aan, maar er is geen model geselecteerd. Kies er een op de kaart Dagelijkse briefing en suggesties.",
     "memoryModel": "Voor geheugenonderhoud is geen model geselecteerd. Kies er een in AI en services → Achtergrondservices om automatisch geheugenonderhoud te gebruiken.",
     "architectModel": "De Architect heeft een model nodig. Open hem in de Agent Builder vanuit AI en services en selecteer er een.",
     "mobilePush": "Voor pushmeldingen op de iPhone is geen Apple-sleutel ingesteld. Voeg hier je APNs-sleutel toe als je je eigen build van de iOS-app gebruikt."
@@ -32966,7 +33017,6 @@
     "recentEmpty": "Er is nog niets vanzelf gedraaid",
     "recentEmptyHint": "Runs van de routines en watches van deze agent verschijnen hier.",
     "routineRun": "Routinerun",
-    "watchRun": "Watchcontrole",
     "issue": {
       "routineStopped": "{name} is na herhaalde fouten zelf gestopt",
       "routineSetup": "{name} moet worden ingesteld voordat hij kan draaien",
@@ -32974,7 +33024,7 @@
       "routineFailing": "{name} is bij de laatste run mislukt",
       "watchStopped": "Watch {name} is gestopt",
       "watchFailing": "Watch {name} is bij de laatste controle mislukt",
-      "runsFailed": "{count, plural, one {# routinerun eindigde} other {# routineruns eindigden}} deze week met een probleem"
+      "runsFailed": "{count, plural, one {# routinerun eindigde} other {# routineruns eindigden}} in de afgelopen 7 dagen met een probleem"
     }
   },
   "moderation": {

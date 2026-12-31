@@ -112,7 +112,7 @@ describe("VoiceCaptions", () => {
   });
 
   it("puts every part of one answer in one message, live until the last part is final", () => {
-    const agent = { id: "a-1", slug: "support", has_avatar: false } as Agent;
+    const agent = { id: "a-1", slug: "support", has_avatar: false, avatar_color: 4 } as Agent;
     render(
       <VoiceCaptions
         agentName="Support"
@@ -128,6 +128,9 @@ describe("VoiceCaptions", () => {
     expect(visible).toHaveTextContent("Let me check. Eight degrees.");
     expect(within(visible).getAllByText("Live")).toHaveLength(1);
     expect(visible.querySelector(".voice-live-rule")).not.toBeNull();
+    expect(visible.querySelector('[data-agent-avatar="a-1"] g.mo-root path')).toHaveStyle({
+      fill: "var(--avatar-4)",
+    });
   });
 
   it("marks nothing live once the call is over", () => {

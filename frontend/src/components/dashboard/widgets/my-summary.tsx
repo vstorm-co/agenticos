@@ -11,6 +11,7 @@ import { useWaitingOnMe, waitingOn, type WaitingKind } from "@/hooks/use-waiting
 import { ROUTES } from "@/lib/constants";
 import { bucketLabeller, timelineOf } from "@/lib/dashboard/timeline";
 import { completedSeries } from "@/lib/run-outcomes";
+import { useAuthStore } from "@/stores";
 
 import { FinishedFigure } from "../finished-figure";
 import { WidgetFrame } from "../widget-frame";
@@ -37,8 +38,9 @@ export function MySummaryWidget({ title, hint, period, seeAll, options }: Dashbo
   const t = useTranslations("dashboard.widgets.my-summary");
   const locale = useLocale();
   const { format: formatMoney } = useMoney();
+  const userId = useAuthStore((state) => state.user?.id);
   const others = useWaitingOnMe();
-  const { usage, isLoading, error, refetch } = useUsageStats(
+  const { usage, isLoading, isStale, error, refetch } = useUsageStats(
     { from: period.from, to: period.to },
     { scope: "own" },
   );
@@ -51,7 +53,7 @@ export function MySummaryWidget({ title, hint, period, seeAll, options }: Dashbo
   const trend = (usage?.total_runs ?? 0) >= MIN_RUNS_FOR_TREND;
 
   return (
-    <WidgetFrame title={title} hint={hint} seeAll={seeAll} options={options}>
+    <WidgetFrame title={title} hint={hint} seeAll={seeAll} options={options} isStale={isStale}>
       {error || others.failed ? (
         <WidgetErrorBody
           onRetry={() => {
@@ -78,6 +80,7 @@ export function MySummaryWidget({ title, hint, period, seeAll, options }: Dashbo
             byStatus={usage?.by_status ?? []}
             partialRuns={usage?.partial_runs}
             period={period}
+            card={{ userId }}
             spark={trend ? completedSeries(timelineOf(usage)) : undefined}
             sparkLabels={labels}
           />

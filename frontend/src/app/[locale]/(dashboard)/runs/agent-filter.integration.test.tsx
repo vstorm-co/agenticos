@@ -54,7 +54,7 @@ const EMPTY_SPEND = {
 };
 
 beforeEach(() => {
-  params.delete("agent");
+  for (const name of [...params.keys()]) params.delete(name);
   vi.mocked(apiClient.get).mockReset();
   // `/spend` has a shape of its own, and the page reads `.length` off three of
   // its arrays - a blanket `{items, total}` makes the whole page throw.
@@ -95,27 +95,23 @@ describe("Activity, arriving from the Builder", () => {
     });
   });
 
-  it("still counts the organization's runs beside the organization's bill", async () => {
-    // The stat cards above the tabs are the organization's, and the middle one
-    // used to follow the table's filter - so arriving from the Builder put one
-    // agent's run count next to the whole organization's month.
+  it("counts on the tab the same runs the table lists", async () => {
+    // The number sits on the tab that holds the table, so one agent's rows under
+    // everybody's count would read as rows gone missing.
     params.set("agent", "agent-42");
 
     render(<RunsPage />, { wrapper });
 
     await waitFor(() => expect(runsCalls()).not.toHaveLength(0));
-    // No `agent_id`, so it is still the organization's count - and windowed to
-    // the page's period, which is what makes it comparable to the money beside
-    // it rather than a total since the organization was created (#198).
-    const organizationCall = runsCalls()
-      .map((call) => call[1])
-      .find(
-        (options) =>
-          (options?.params as Record<string, string> | undefined)?.agent_id === undefined,
-      );
-    expect(
-      (organizationCall?.params as Record<string, string> | undefined)?.started_from,
-    ).toBeDefined();
+    for (const [, options] of runsCalls()) {
+      expect(options?.params).toMatchObject({
+        agent_id: "agent-42",
+        include_delegations: "true",
+        include_background: "false",
+        started_from: expect.any(String),
+        started_to: expect.any(String),
+      });
+    }
   });
 
   it("asks for the whole organization when the URL names nobody", async () => {
@@ -164,6 +160,44 @@ describe("Activity, arriving from the Builder", () => {
         );
       expect(widened.length).toBeGreaterThan(0);
     });
+  });
+
+  it("leaves out what the agent did for another one until the reader asks for it", async () => {
+    // A row of Spend links here, and that work is in the other agent's row.
+    params.set("agent", "agent-42");
+    params.set("delegated", "hide");
+
+    render(<RunsPage />, { wrapper });
+    await openRunHistory();
+
+    expect(await screen.findByText(/without what it did as somebody's delegate/)).toBeVisible();
+    expect(runsCalls()).not.toHaveLength(0);
+    for (const [, options] of runsCalls()) {
+      expect(options?.params).toMatchObject({ agent_id: "agent-42" });
+      expect(options?.params).not.toHaveProperty("include_delegations");
+    }
+
+    await userEvent.click(screen.getByRole("button", { name: "Show that too" }));
+
+    expect(screen.getByText(/including what it did as somebody's delegate/)).toBeVisible();
+    await waitFor(() =>
+      expect(runsCalls().at(-1)?.[1]?.params).toMatchObject({
+        agent_id: "agent-42",
+        include_delegations: "true",
+      }),
+    );
+  });
+
+  it("forgets that choice with the agent it was made for", async () => {
+    params.set("agent", "agent-42");
+    params.set("delegated", "hide");
+    window.history.replaceState(null, "", `/runs?${params}`);
+    render(<RunsPage />, { wrapper });
+    await openRunHistory();
+
+    await userEvent.click(await screen.findByRole("button", { name: "Show every agent" }));
+
+    expect(window.location.search).not.toMatch(/agent|delegated/);
   });
 
   it("says nothing about narrowing when nothing is narrowed", async () => {

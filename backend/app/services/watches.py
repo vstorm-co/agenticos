@@ -18,7 +18,7 @@ from app.core.exceptions import (
     NotFoundError,
 )
 from app.core.field_errors import refused_field
-from app.core.permissions import AuthContext
+from app.core.permissions import AuthContext, Perm
 from app.db.models.mcp_connection import McpConnection
 from app.db.models.organization import Organization
 from app.db.models.watch import Watch
@@ -30,9 +30,17 @@ from app.repositories import (
     watch_repo,
 )
 from app.schemas.routine_notifications import read_channels, read_report_mode
-from app.schemas.watch import WatchConnectionRead, WatchCreate, WatchRead, WatchStopped, WatchUpdate
+from app.schemas.watch import (
+    OthersWatchRead,
+    WatchConnectionRead,
+    WatchCreate,
+    WatchRead,
+    WatchStopped,
+    WatchUpdate,
+)
 from app.schemas.watch_sources import WatchSources
 from app.services import watch_presets
+from app.services.access import AGENT, accessible_ids
 from app.services.agent_registry import AgentRegistryService
 from app.services.conversation import ConversationService
 from app.services.mcp_connection import account_source_organization
@@ -268,6 +276,48 @@ class WatchService:
                     )
                 )
         return reads
+
+    async def list_of_others(
+        self, ctx: AuthContext, *, skip: int = 0, limit: int = 50
+    ) -> tuple[list[OthersWatchRead], int]:
+        """Everybody else's watches here, for a reader of the organization's run history.
+
+        Who set one up, which agent runs it, how often it looks and when it last did
+        are what its checks in that history show. Its title and instructions are the
+        owner's own words, so only a reader who may view the agent's configuration
+        gets them, as with those checks.
+        """
+        rows, total = await watch_repo.list_of_others(
+            self.db,
+            organization_id=ctx.organization_id,
+            reader_id=ctx.user_id,
+            skip=skip,
+            limit=limit,
+        )
+        # A workflow's own agent answers to the workflow, which this check does not ask.
+        readable = await accessible_ids(
+            self.db,
+            ctx,
+            {row.agent for row in rows if row.agent is not None and row.agent.workflow_id is None},
+            Perm.AGENTS_CONFIGURATION,
+            resource_type=AGENT,
+        )
+        return [
+            OthersWatchRead(
+                id=watch.id,
+                owner_user_id=owner.id,
+                owner_name=owner.full_name or owner.email,
+                agent_id=watch.agent_id,
+                agent_name=agent.name if agent is not None else None,
+                title=watch.title if watch.agent_id in readable else None,
+                instructions=watch.instructions if watch.agent_id in readable else None,
+                interval_minutes=watch.interval_minutes,
+                is_active=watch.is_active,
+                last_run_at=watch.last_run_at,
+                created_at=watch.created_at,
+            )
+            for watch, owner, agent in rows
+        ], total
 
     async def _validate_feed_selection(
         self, ctx: AuthContext, connection: McpConnection, sources: WatchSources

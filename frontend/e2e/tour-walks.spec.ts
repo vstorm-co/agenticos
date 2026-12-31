@@ -69,7 +69,7 @@ test("an organization's tour opens each settings tab it describes", async ({ pag
   await page.goto(`/orgs/${organizationId}/members`);
   const tabFor: Record<string, string> = {
     "Budget and approvals": "Budget and approvals",
-    Proactivity: "AI & services",
+    "Assistant suggestions and monitoring": "AI & services",
     Voice: "AI & services",
     "The AI Architect": "AI & services",
   };
@@ -85,6 +85,11 @@ test("an organization's tour opens each settings tab it describes", async ({ pag
       ).toHaveAttribute("aria-current", "page");
   });
   expect(seen).toEqual(
-    expect.arrayContaining(["Name and face", "Budget and approvals", "Proactivity", "Voice"]),
+    expect.arrayContaining([
+      "Name and face",
+      "Budget and approvals",
+      "Assistant suggestions and monitoring",
+      "Voice",
+    ]),
   );
 });

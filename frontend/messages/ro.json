@@ -1441,7 +1441,7 @@
     "observationMentioned": "Fire în care agentul a fost deja menționat",
     "observationTimingHint": "O @mențiune declanșează un răspuns imediat, indiferent de aceste intervale. Verificările programate analizează doar mesajele noi; intervalele goale nu fac solicitări către model.",
     "observationAllChannels": "Toate canalele la care acest bot are acces",
-    "observationAuthorityHint": "Modelul de decizie nu are instrumente. Răspunsurile automate folosesc modelul principal al agentului publicat și conturile MCP asociate organizației, cu regulile lor normale de aprobare. Conturile personale și alte instrumente de acțiune necesită ca cineva să menționeze botul în fir. Apelurile care necesită aprobare nu sunt executate automat. Costurile ambelor modele apar în Activitate.",
+    "observationAuthorityHint": "Modelul de decizie nu are instrumente. Răspunsurile automate folosesc modelul principal al agentului publicat și conturile MCP asociate organizației, cu regulile lor normale de aprobare. Conturile personale și alte instrumente de acțiune necesită ca cineva să menționeze botul în fir. Apelurile care necesită aprobare nu sunt executate automat. Costurile ambelor modele apar în Activitate, iar costul modelului de decizie este inclus în munca platformei.",
     "observationRequired": "Selectează modelul care decide dacă agentul ar trebui să intre.",
     "observationSaveFailed": "Nu s-a putut salva. Modificările tale rămân în acest formular; încearcă din nou.",
     "observationSave": "Salvează setările de participare",
@@ -3732,6 +3732,7 @@
           "title": "Niciun agent publicat"
         },
         "idle": "Publicați, dar inactivi în această perioadă:",
+        "idleInGroup": "Publicați, dar inactivi în acest grup în această perioadă:",
         "title": "Agenți: adoptați și uitați",
         "description": "Care agenți sunt adoptați și care sunt uitați."
       },
@@ -3971,7 +3972,7 @@
         },
         "failed": "eșuat",
         "partial": "răspuns parțial",
-        "open": "Deschide run-urile",
+        "open": "Deschide run-ul",
         "title": "Eșecuri recente",
         "unknownAgent": "Agent necunoscut",
         "description": "Run-uri care au eșuat sau au rămas fără budget, cele mai recente primele.",
@@ -4076,8 +4077,8 @@
         "notRecorded": "neînregistrat",
         "title": "Cheltuieli",
         "unit": "în această perioadă",
-        "description": "Cât a costat perioada și luna calendaristică curentă până la zi. Suma lunară corespunde facturii, așa că ignoră intenționat filtrul de perioadă.",
-        "split": "{models} pe modele{evals, select, none {} other { · {evals} pe evaluări}}{improving, select, none {} other { · {improving} pe îmbunătățiri}}{ingestion, select, none {} other { · {ingestion} pe indexare}}",
+        "description": "Cât a costat perioada. Pentru întreaga organizație, și luna calendaristică curentă până la zi. Această sumă corespunde facturii, așa că ignoră filtrul de perioadă.",
+        "split": "{agents} pe munca agenților{evals, select, none {} other { · {evals} pe evaluări}}{improving, select, none {} other { · {improving} pe îmbunătățiri}}{platform, select, none {} other { · {platform} pe munca platformei}}{ingestion, select, none {} other { · {ingestion} pe indexare}}",
         "spentLabel": "{amount} cheltuit"
       },
       "surfaces": {
@@ -4097,7 +4098,6 @@
           "telegram": "Telegram",
           "web": "Chat web",
           "workflow": "Workflow",
-          "proactive": "Proactiv",
           "table": "Tabel",
           "whatsapp": "WhatsApp",
           "zalo": "Zalo"
@@ -4122,7 +4122,7 @@
       "top-people": {
         "columns": {
           "cost": "Cost",
-          "lastRun": "Ultimul run",
+          "lastUsed": "Ultima utilizare",
           "person": "Persoană",
           "runs": "Run-uri"
         },
@@ -4131,6 +4131,8 @@
           "title": "Nimeni nu a rulat nimic"
         },
         "others": "{count, plural, =1 {Încă 1 persoană a rulat cel puțin un agent} few {Încă # persoane au rulat cel puțin un agent} other {Încă # de persoane au rulat cel puțin un agent}}",
+        "platformWork": "+{amount} munca platformei",
+        "withoutUse": "{count, plural, =1 {1 persoană nu a folosit niciun agent, dar munca făcută pentru ea a costat {amount}} few {# persoane nu au folosit niciun agent, dar munca făcută pentru ele a costat {amount}} other {# de persoane nu au folosit niciun agent, dar munca făcută pentru ele a costat {amount}}}",
         "title": "Cine îl folosește",
         "description": "Persoanele cu cea mai mare utilizare, după numărul de run-uri, cu costul alături. Constructorii și operatorii văd și ei această listă, nu doar proprietarii și administratorii."
       },
@@ -4736,7 +4738,9 @@
       "morningNamed": "Bună dimineața, {name}",
       "afternoonNamed": "Bună ziua, {name}",
       "eveningNamed": "Bună seara, {name}",
-      "ran": "Agenții tăi au avut <b>{runs, plural, =0 {niciun run} =1 {1 run} few {# run-uri} other {# de run-uri}}</b> în această perioadă.",
+      "ran": "{runs, plural, =0 {Nu ai rulat personal <b>niciun agent</b> în această perioadă.} =1 {Ai rulat un agent <b>o dată</b> în această perioadă.} few {Ai rulat agenți de <b># ori</b> în această perioadă.} other {Ai rulat agenți de <b># de ori</b> în această perioadă.}}",
+      "automatic": "{count, plural, =1 {1 run a pornit automat în numele tău.} few {# run-uri au pornit automat în numele tău.} other {# de run-uri au pornit automat în numele tău.}}",
+      "automaticList": "{total, plural, =1 {<link>Afișează</link>.} few {<link>Afișează toate (#)</link>.} other {<link>Afișează toate (#)</link>.}}",
       "nothingWaiting": "Nimic nu așteaptă după tine.",
       "runsWaiting": "{count, plural, one {# dintre run-urile tale așteaptă} few {# dintre run-urile tale așteaptă} other {# dintre run-urile tale așteaptă}} decizia cuiva.",
       "waitingOn": "Ai <b>{items}</b>.",
@@ -4843,6 +4847,7 @@
     "quietGroup": {
       "title": "{name} nu a rulat nimic în această perioadă",
       "body": "{count, plural, =0 {Nu este nimeni încă în grup — adaugă persoane și partajează un agent cu el.} =1 {Singurul său membru nu a rulat niciun agent. Partajează un agent cu grupul și va apărea în chatul său.} few {Niciunul dintre cei # membri ai săi nu a rulat vreun agent. Partajează un agent cu grupul și va apărea în chatul lor.} other {Niciunul dintre cei # de membri ai săi nu a rulat vreun agent. Partajează un agent cu grupul și va apărea în chatul lor.}}",
+      "cost": "Munca făcută pentru grup a costat totuși {amount} în această perioadă.",
       "openGroup": "Deschide grupul",
       "widen": "Arată ultimele 90 de zile"
     },
@@ -6071,11 +6076,11 @@
       },
       "activity-overview": {
         "title": "Monitorizează activitatea",
-        "body": "Fiecare run este înregistrat cu costul și rezultatul său, astfel încât să poți vedea ce au făcut agenții tăi și să intervii când unul așteaptă o decizie. Aceste cifre rezumă totul."
+        "body": "Fiecare run este înregistrat cu costul și rezultatul său, astfel încât să poți vedea ce au făcut agenții tăi și să intervii când unul așteaptă o decizie. Cifra de pe fiecare filă îi rezumă conținutul."
       },
       "activity-runs": {
-        "title": "Fiecare run",
-        "body": "Istoricul complet: cine a rulat ce agent, cât a costat și cum s-a încheiat. Filtrează-l sau deschide un run pentru a vedea întreaga conversație și instrumentele pe care le-a apelat."
+        "title": "Istoric run-uri",
+        "body": "Cine a rulat ce agent, cât a costat și cum s-a încheiat. Munca pe care platforma o face din proprie inițiativă pentru oameni rămâne ascunsă până când alegi să o afișezi, la fel și verificările de monitorizare fără noutăți. Filtrează lista sau deschide un run pentru a vedea întreaga conversație și instrumentele pe care le-a apelat."
       },
       "activity-spend": {
         "title": "Unde s-au dus banii",
@@ -6748,7 +6753,7 @@
       },
       "assistant-widget": {
         "title": "Arhitectul tău",
-        "body": "Întreabă-l orice despre platformă — construiește agenți alături de tine, explică erorile și găsește setările. Bulele sale de dialog îți sugerează ce să faci pe fiecare pagină; le poți dezactiva din Setări → Asistent."
+        "body": "Întreabă-l orice despre platformă — construiește agenți alături de tine, explică erorile și găsește setările. Bulele sale de dialog îți sugerează ce să faci pe fiecare pagină; le poți dezactiva din Setări → Cont și securitate."
       },
       "groups-new": {
         "title": "Adaugă un grup",
@@ -7092,10 +7097,10 @@
       },
       "org-proactivity-model": {
         "title": "Alege modelul de proactivitate",
-        "body": "Alege un provider, un model și o cheie din vault, apoi adaugă profilul de model. Crearea unui profil îl salvează imediat; Salvează îl aplică sugestiilor de peste noapte și monitorizărilor MCP. Aceste verificări folosesc acest model independent de inițiatorul AgenticOS afișat în Activitate."
+        "body": "Alege un provider, un model și o cheie din vault, apoi adaugă profilul de model. Crearea unui profil îl salvează imediat; Salvează îl aplică sugestiilor de peste noapte. Acestea folosesc modelul independent de agentul de pornire AgenticOS. Monitorizarea folosește modelul fiecărui agent selectat."
       },
       "org-proactivity": {
-        "title": "Proactivitate",
+        "title": "Sugestii ale asistentului și monitorizare",
         "body": "Configurează sugestiile de peste noapte, monitorizările conexiunilor și mesajele proactive de întâmpinare în chat. Alege aici modelul, programarea și budget-ul per persoană."
       },
       "project-file-location": {
@@ -7252,7 +7257,7 @@
       },
       "org-system-agents": {
         "title": "Servicii de fundal",
-        "body": "Alege modele și budget-uri pentru serviciile platformei și verifică utilizarea lor. Setările pentru rezumatul zilnic sunt în Proactivitate."
+        "body": "Alege modele și budget-uri pentru serviciile platformei și verifică utilizarea lor. Rezumatul zilnic se setează pe cardul Briefing zilnic și sugestii."
       },
       "personal-coding-accounts": {
         "title": "Conturi de programare",
@@ -9665,9 +9670,11 @@
       "modelSettings": "Setări model",
       "monthToDate": "Luna curentă până azi",
       "narrowedToOneAgent": "Restrâns la un singur agent, inclusiv ceea ce a făcut ca delegat al altcuiva.",
+      "narrowedToDirectRuns": "Restrâns la un singur agent, fără ceea ce a făcut ca delegat al altcuiva.",
       "nextRun": "Run-ul următor",
       "noAccessToRuns": "Fără acces la activitatea run-urilor",
       "noAgentHasSpent": "Niciun agent nu a generat costuri încă.",
+      "onlyPlatformWorkHasSpent": "Niciun agent nu a generat costuri în afară de munca platformei.",
       "noInstructionsSent": "Nu au fost trimise instrucțiuni cu acest run.",
       "noRequestsRecorded": "Acest run nu a efectuat nicio solicitare către model.",
       "noRunsInWindow": "Niciun run în acest interval",
@@ -9683,12 +9690,29 @@
       "nothingRecordedForThisRun": "Nu a fost înregistrat nimic pentru acest run",
       "nothingSpentYet": "Nimic cheltuit încă.",
       "nothingWaiting": "Nicio aprobare în așteptare",
+      "approvalsOfEveryGroup": "Această coadă este a întregii organizații. Grupul ales nu o restrânge.",
       "openTheAgent": "Deschide agentul",
       "openTheChatBehind": "Deschide chatul în care a avut loc acest run",
       "openTheRunItCame": "Deschide run-ul din care provine",
       "openTheTraceInLogfire": "Deschide urma în Logfire",
-      "othersRanAgents": "{count, plural, =1 {Încă 1 persoană a rulat cel puțin un agent} few {Încă # persoane au rulat cel puțin un agent} other {Încă # de persoane au rulat cel puțin un agent}}",
-      "overRunsInWindow": "Din {count, plural, =0 {niciun run} =1 {1 run} few {# run-uri} other {# de run-uri}} în acest interval.",
+      "peopleNotListed": "{count, plural, =1 {Mai este 1 persoană care nu apare în tabel} few {Mai sunt # persoane care nu apar în tabel} other {Mai sunt # de persoane care nu apar în tabel}}",
+      "nothingNew": "Nicio noutate",
+      "platformWork": "Munca platformei",
+      "platformWorkHint": "Munca platformei se calculează separat de cost. Este ceea ce face platforma din proprie inițiativă pentru oameni: de exemplu, le pregătește sugestii nocturne, le face ordine în memorie și le propune ce să întrebe mai departe. Din ea fac parte și verificările de monitorizare fără noutăți.",
+      "platformWorkInMonth": "Suma lunară de sub numele unui agent include munca platformei, deoarece și aceasta se scade din budget-ul lunar al agentului.",
+      "platformWorkLimits": "Rezumatul zilnic, întreținerea memoriei și toate monitorizările pot fi limitate sau dezactivate în <services>{tab}</services>, o singură monitorizare în <routines>{page}</routines>, iar întrebările următoare și deciziile de participare în canal, în setările fiecărui <agents>agent</agents>.",
+      "platformWorkByKind": "<link>Vezi munca platformei pe tipuri</link>.",
+      "platformWorkKind": "Tip de muncă",
+      "platformWorkWatchChecks": "Verificări de monitorizare fără noutăți",
+      "platformWorkOther": "Altă muncă a platformei",
+      "noPlatformWorkInWindow": "Nicio muncă a platformei în acest interval",
+      "platformWorkLeftOutCount": "Munca platformei și verificările de monitorizare fără noutăți sunt ascunse: {count, plural, =1 {1 run} few {# run-uri} other {# de run-uri}}, {amount}. <toggle>Afișează-le</toggle>.",
+      "platformWorkLeftOut": "Munca platformei și verificările de monitorizare fără noutăți sunt ascunse. <toggle>Afișează-le</toggle>.",
+      "platformWorkIncluded": "Munca platformei și verificările de monitorizare fără noutăți sunt incluse. <toggle>Ascunde-le</toggle>.",
+      "onlyPlatformWork": "Niciun run în afară de munca platformei",
+      "onlyPlatformWorkHint": "Această listă ascunde verificările de monitorizare fără noutăți și ceea ce face platforma din proprie inițiativă pentru oameni. Niciun alt run nu corespunde filtrelor.",
+      "showPlatformWork": "Afișează munca platformei",
+      "overRunsInWindow": "Din {count, plural, =0 {niciun run} =1 {1 run} few {# run-uri} other {# de run-uri}} în acest interval, fără munca platformei.",
       "perPersonDisclosure": "Constructorii și operatorii văd și ei această listă, nu doar proprietarii și administratorii.",
       "perRun": "Cost per run",
       "perVersionCompleted": "finalizate",
@@ -9696,10 +9720,10 @@
       "perVersionLatency": "p95",
       "personColumn": "Persoană",
       "visibleColumns": "Coloane",
-      "askedByColumn": "Solicitat de",
       "personFilter": "Filtrează după persoană",
       "previousRun": "Run-ul anterior",
       "problemsOnly": "Probleme",
+      "problemsAndPartial": "Probleme și răspunsuri parțiale",
       "partialOnly": "Răspunsuri parțiale",
       "wholeOnly": "Finalizate complet",
       "providerColumn": "Provider",
@@ -9744,6 +9768,7 @@
       "runs2": "Run-uri",
       "runsViewIsMissing": "Citirea istoricului de run-uri și a cheltuielilor necesită permisiunea runs:view, pe care acest cont nu o deține. Nimic nu a eșuat - pagina nu a făcut solicitarea.",
       "settingPair": "{key} {value}",
+      "showDelegatedRuns": "Afișează și asta",
       "showEveryAgent": "Afișează toți agenții",
       "showingTheNewestOf": "{shown, plural, =1 {Se afișează cea mai nouă din {total} decise în acest interval} few {Se afișează cele mai noi # din {total} decise în acest interval} other {Se afișează cele mai noi # din {total} decise în acest interval}}. Exportă CSV-ul pentru întregul istoric.",
       "someRunsCouldNotBePriced": "{count, plural, =1 {1 run din acest interval nu a putut fi evaluat ca preț, deci sumele reale pot fi mai mari decât cele de mai jos} few {# run-uri din acest interval nu au putut fi evaluate ca preț, deci sumele reale pot fi mai mari decât cele de mai jos} other {# de run-uri din acest interval nu au putut fi evaluate ca preț, deci sumele reale pot fi mai mari decât cele de mai jos}}",
@@ -9751,9 +9776,16 @@
       "spend": "Cheltuieli",
       "spendCouldNotBeRead": "Cheltuielile nu au putut fi citite",
       "spendFacet": "Detaliază cheltuielile după",
-      "organizationSpendIncludes": "Include costurile de indexare și de workflow-uri.",
+      "organizationSpendIncludes": "Include munca platformei, precum și costurile de indexare și de workflow-uri.",
       "retainedMonthlySpend": "Include {amount} pentru run-uri șterse pe luni întregi. Perioada selectată poate costa mai puțin.",
       "spendWindow": "Cheltuieli",
+      "spentOnNobodyListed": "{amount} din cheltuielile de mai sus nu revin nimănui din acest tabel: de exemplu evaluări, îmbunătățiri, indexare și conversații private pe WhatsApp cu persoane fără cont.",
+      "spentOnNobodyListedInGroup": "{amount} din cheltuielile de mai sus nu revin nimănui din acest tabel: de exemplu evaluări și îmbunătățiri.",
+      "spentInNoRow": "{amount} din cheltuielile de mai sus nu apar în niciun rând din acest tabel: de exemplu indexarea, costurile de workflow-uri și run-urile șterse.",
+      "automaticRuns": "Automate",
+      "runsOfPersonHint": "Run-uri numără ce a pornit persoana însăși. Automate numără ce a rulat în numele ei fără ea, de exemplu rutine, monitorizări, workflow-uri și răspunsuri în canale. Include și run-urile persoanelor fără cont care au folosit o pagină sau un widget publicat de ea ori un agent adăugat de ea într-un canal. Costul le include pe amândouă.",
+      "runsOfRowHint": "Run-uri numără toate run-urile, inclusiv munca platformei și sarcinile pe care un agent le-a dat altuia.",
+      "nobodyInGroupUsedAnAgent": "Nimeni din acest grup nu a folosit un agent în acest interval",
       "started": "Început",
       "status": "Stare",
       "statusFilter": "Filtrează după stare",
@@ -9796,7 +9828,7 @@
       "version": "versiune",
       "versionFilter": "Filtrează după versiune",
       "versionStripCouldNot": "Rezumatul pe versiuni nu a putut fi citit",
-      "versionsCaption": "Ultimele 30 de zile, astfel încât o versiune poate afișa mai puține run-uri decât întregul istoric din tabelul de mai jos. Finalizate numără fiecare stare - fără excluderi, deci corespunde cu diagrama Rezultate din tabloul de bord. Run-urile includ și ce a făcut această versiune ca delegat.",
+      "versionsCaption": "Perioada selectată, fără run-urile de evaluare, fără munca platformei și fără răspunsurile automate pe canale, astfel încât o versiune poate afișa mai puține run-uri decât tabelul de mai jos. Finalizate numără fiecare stare - fără excluderi, deci corespunde cu diagrama Rezultate din tabloul de bord. {delegated, select, no {Run-urile nu includ ce a făcut această versiune ca delegat.} other {Run-urile includ și ce a făcut această versiune ca delegat.}} Celelalte filtre ale tabelului nu se aplică aici.",
       "versionsTitle": "După versiune",
       "whatWentIn": "Date de intrare",
       "whatYourAgentsDid2": "Ce au făcut agenții tăi, cât a costat și ce așteaptă aprobarea unei persoane.",
@@ -9820,7 +9852,7 @@
       "anAgent": "Un agent",
       "decidedSection": "Decise",
       "waitingSection": "Așteaptă de la tine",
-      "share": "Partajează",
+      "share": "Pondere",
       "monthAgainstCap": "{spent} din {cap} luna aceasta",
       "spendOverTime": "Cheltuieli în timp",
       "actionInService": "{action} în {service}",
@@ -9860,7 +9892,8 @@
       "stepApprovalLength": "{count, number} din {max, number} de caractere",
       "stepApprovalNotYours": "Doar persoanele menționate în acest pas pot lua o decizie.",
       "stepApprovalEdited": "Editat",
-      "surfaceProactive": "Proactiv",
+      "surfaceWatchCheck": "Verificare de monitorizare",
+      "surfaceChannelReply": "Răspuns pe canal",
       "surfaceTable": "Tabel",
       "standaloneRequest": "Solicitare către model",
       "standaloneResponse": "Răspuns de la model",
@@ -9876,7 +9909,8 @@
       "grading": "Notare: {input}",
       "sourceFilter": "Filtrează după sursă",
       "anySource": "Orice sursă",
-      "sourceConversations": "Conversații",
+      "sourceConversations": "Munca agenților",
+      "sourcePerson": "Pornite de o persoană",
       "sourceEvaluation": "Îmbunătățire și Evaluări",
       "sourceSystem": "Agenți de sistem",
       "source": {
@@ -9977,7 +10011,8 @@
         "context_summary": "Rezumat conversație",
         "accounting": "Costurile rezumatelor sunt incluse în totalurile run-ului. O liniuță înseamnă că utilizarea sau prețul este necunoscut."
       },
-      "surfaceZalo": "Zalo"
+      "surfaceZalo": "Zalo",
+      "surfaceImessage": "iMessage"
     },
     "sandboxes": {
       "noAccess": "Fără acces la conexiunile de sandbox",
@@ -10136,7 +10171,7 @@
         "noTimeZone": "Nesetat"
       },
       "prefSuggestion": "Sugestii pentru tine",
-      "prefSuggestionTrigger": "AgenticOS a observat ceva ce merită configurat – o cerere pe care o tot repeți, un pachet de rol, profilul tău. Cel mult o dată pe zi, către tine.",
+      "prefSuggestionTrigger": "AgenticOS a observat ceva ce merită configurat, de exemplu o rutină pentru o cerere pe care o tot repeți. Cel mult o dată pe zi, către tine.",
       "prefCapabilityRequested": "O capability solicitată",
       "prefCapabilityRequestedTrigger": "Cineva a solicitat o capability care îi lipsește unuia dintre agenții tăi. Trimis proprietarului agentului, o dată per persoană și capability.",
       "prefFinding": "Constatări din monitorizările tale",
@@ -10222,7 +10257,7 @@
       "prefContentReported": "Mesaje raportate",
       "prefContentReportedTrigger": "Un membru raportează un mesaj ca fiind necorespunzător. Trimis persoanelor care gestionează membrii.",
       "prefTableCellsReview": "Celule de revizuit",
-      "prefTableCellsReviewTrigger": "Un agent care completa o coloană de tabel nu a fost sigur de unele celule. Trimis cel mult o dată pe zi per coloană, membrului a cărui modificare sau Start a pornit completarea.",
+      "prefTableCellsReviewTrigger": "Un agent care completa o coloană de tabel nu a fost sigur de unele celule sau nu le-a putut completa. Trimis cel mult o dată pe zi per coloană, membrului a cărui modificare sau acțiune Pornește a declanșat completarea.",
       "prefMemoryDeadlineChange": "Modificări ale termenelor din memorie",
       "prefMemoryDeadlineChangeTrigger": "Un angajament comun pe care îl poți citi își schimbă termenul, este anulat sau necesită revizuire."
     },
@@ -12160,7 +12195,7 @@
       "title": "Sugestii ale asistentului și monitorizare",
       "description": "Sugestiile bazate pe conversații și monitorizarea doar-citire sunt independente. Rutinele programate și cele pe bază de evenimente nu necesită activarea sugestiilor.",
       "nightly": "Briefing zilnic și sugestii",
-      "nightlyHint": "Sugerează rutine, agenți și actualizări de profil din conversațiile recente și din memorie. Nu scanează căsuțele poștale. Crearea unei rutine sugerate necesită în continuare confirmarea persoanei.",
+      "nightlyHint": "Sugerează rutine, agenți și sarcini din conversații și din memorie. Nu scanează căsuțele poștale. Crearea unei rutine sugerate necesită în continuare confirmarea persoanei.",
       "model": "Model",
       "modelHint": "Folosit doar pentru a sugera îmbunătățiri din conversații. Monitorizarea folosește modelul fiecărui agent selectat.",
       "label": "Limită per persoană ({currency} pe lună)",
@@ -12198,6 +12233,7 @@
       "enabled": "Rulează acest rol",
       "model": "Model",
       "modelHint": "Ales explicit, niciodată implicit: rolul cheltuiește bani fără ca cineva să fi cerut asta în acel moment.",
+      "waitingForModel": "Întreținerea memoriei este activată, dar așteaptă un model. Chaturile încheiate înainte de alegerea lui nu sunt citite, nici mai târziu.",
       "budget": "Budget lunar ({currency})",
       "noBudget": "Fără plafon propriu",
       "invalid": "Introdu un număr mai mare sau egal cu zero.",
@@ -12211,7 +12247,7 @@
       "roles": {
         "daily_briefing": {
           "name": "Briefing zilnic",
-          "what": "Analiza nocturnă a săptămânii fiecărei persoane și briefingul construit pe baza ei."
+          "what": "Analiza nocturnă a conversațiilor și a memoriei fiecărei persoane, care îi pregătește sugestiile."
         },
         "memory_maintenance": {
           "name": "Întreținere memorie",
@@ -12750,6 +12786,11 @@
     "activityTitle": "Rutine",
     "activityEmptyTitle": "Încă nu există rutine de agent",
     "searchRoutines": "Caută rutine",
+    "whose": {
+      "label": "Ale cui rutine",
+      "everyone": "Toată lumea",
+      "mine": "Ale mele"
+    },
     "noRoutineMatches": "Nicio rutină nu corespunde căutării.",
     "routineCount": "{count, plural, =1 {1 rutină} few {# rutine} other {# de rutine}}",
     "schedulePreview": "Programare: {cadence}",
@@ -13834,6 +13875,7 @@
         "not_completed": "Verificarea sa nu s-a finalizat cu succes; verifică Activitatea.",
         "budget_paused": "Verificarea sa a atins o limită de run; verifică Activitatea și budget-ul.",
         "delivery_unavailable": "Conversația sa sursă este indisponibilă. Verifică destinația de livrare.",
+        "finding_not_saved": "A găsit ceva, dar nu s-a putut salva. Verifică personal sursa sa.",
         "watch_auto_stopped": "Pusă în pauză automat după {failures, plural, one {# verificare nereușită} few {# verificări nereușite} other {# de verificări nereușite}}. Verifică Activitatea și reia când ești pregătit."
       },
       "capabilityRequested": "{requester} a solicitat capability {capability} în {agent}: {reason}",
@@ -16290,6 +16332,9 @@
     "exportCsv": "Exportă CSV",
     "noCapSpent": "cheltuit luna aceasta — fără plafon lunar",
     "ofCap": "din plafonul lunar de {cap} — {left} disponibil",
+    "spendLeavesOut": "Suma nu include rutinele, monitorizările și cea mai mare parte din munca platformei, deoarece budget-ul lunar nu le limitează.",
+    "spendLeavesOutNoCap": "Suma nu include rutinele, monitorizările și cea mai mare parte din munca platformei.",
+    "fullSpend": "Vezi toate cheltuielile în panoul grupului",
     "quality": {
       "title": "Calitatea răspunsurilor",
       "ratingCount": "{count, plural, =0 {Nicio evaluare} =1 {1 evaluare} one {# evaluare} few {# evaluări} other {# de evaluări}} · 30 de zile",
@@ -16309,6 +16354,8 @@
     "filter": {
       "label": "Filtrează după grup",
       "every": "Toate grupurile",
+      "remove": "Elimină filtrul {name}",
+      "unknown": "Grup necunoscut",
       "nothingShared": "Nimic de aici nu este partajat cu {name} încă",
       "nothingSharedHint": "Partajează ceva cu grupul din panoul său de partajare sau adaugă mai multe elemente deodată din pagina grupului."
     },
@@ -18974,7 +19021,7 @@
   "watches": {
     "title": "Monitorizare doar în citire",
     "description": "Asistentul verifică conturile tale conectate conform unei programări și îți spune ce este nou. Doar citește și numai tu vezi ce găsește.",
-    "orgOff": "Organizația ta nu a activat monitorizările. Un administrator poate face acest lucru pe pagina organizației, la Proactivitate.",
+    "orgOff": "Organizația ta nu a activat monitorizările. Un administrator poate face acest lucru pe pagina organizației, în AI și servicii, cu comutatorul „Permite rutine de monitorizare doar-citire”.",
     "noConnections": "Conectează mai întâi unul dintre conturile tale pe pagina serverelor MCP — GitHub, Linear, căsuța ta poștală.",
     "add": "Monitorizează și informează",
     "resumed": "Monitorizarea a fost reluată",
@@ -19116,6 +19163,10 @@
     "emptyDescription": "Alege unul dintre conturile tale și spune ce să urmărească. Ce găsește o monitorizare ajunge în Inbox-ul tău; lucrurile urgente ajung la tine imediat.",
     "rowLooked": "{cadence} · verificat {when}",
     "rowFirst": "{cadence} · prima verificare într-un minut",
+    "rowNeverLooked": "{cadence} · nicio verificare finalizată încă",
+    "ownedBy": "Proprietar: {name}",
+    "onlyOwnerChanges": "Doar proprietarul o poate modifica sau opri.",
+    "active": "Activă",
     "waiting": "{count, plural, =1 {1 în Inbox-ul tău} other {# în Inbox-ul tău}}",
     "accountNamed": "{server} ({account})",
     "createdWhere": "Se află în Rutine, iar ce găsește ajunge în Inbox-ul tău.",
@@ -22034,8 +22085,8 @@
     "title": "Configurare disponibilă",
     "voiceModel": "Vocea nu are un provider sau un model implicit. Alege-le în AI și servicii → Voce pentru a folosi transcrierea bazată pe provider.",
     "voiceKey": "Vocea are un provider și un model, dar nu are cheie. Selectează o cheie a organizației în AI și servicii → Voce.",
-    "proactivityOff": "Sugestiile de noapte sunt dezactivate. Activează-le în AI și servicii → Sugestii ale asistentului și monitorizare dacă vrei ca asistentul să pregătească sugestii pentru echipa ta.",
-    "proactivityModel": "Sugestiile de noapte sunt activate, dar nu este selectat niciun model. Alege un model în Proactivitate.",
+    "proactivityOff": "Sugestiile de noapte sunt dezactivate. Activează-le în AI și servicii → Briefing zilnic și sugestii dacă vrei ca asistentul să pregătească sugestii pentru echipa ta.",
+    "proactivityModel": "Sugestiile de noapte sunt activate, dar nu este selectat niciun model. Alege unul pe cardul Briefing zilnic și sugestii.",
     "memoryModel": "Întreținerea memoriei nu are niciun model selectat. Alege unul în AI și servicii → Servicii în fundal pentru a folosi întreținerea automată a memoriei.",
     "architectModel": "Arhitectul are nevoie de un model. Deschide-l în Agent Builder din AI și servicii și selectează unul.",
     "mobilePush": "Notificările push pentru iPhone nu au nicio cheie Apple configurată. Adaugă cheia ta APNs aici dacă folosești propriul build al aplicației iOS."
@@ -32850,7 +32901,6 @@
     "recentEmpty": "Nimic nu a rulat automat încă",
     "recentEmptyHint": "Run-urile din rutinele și monitorizările acestui agent apar aici.",
     "routineRun": "Run al rutinei",
-    "watchRun": "Verificare de monitorizare",
     "issue": {
       "routineStopped": "{name} s-a oprit după eșecuri repetate",
       "routineSetup": "{name} necesită configurare înainte de a putea rula",
@@ -32858,7 +32908,7 @@
       "routineFailing": "{name} a eșuat la ultimul run",
       "watchStopped": "Monitorizarea {name} s-a oprit",
       "watchFailing": "Monitorizarea {name} a eșuat la ultima verificare",
-      "runsFailed": "{count, plural, one {# run de rutină s-a încheiat} few {# run-uri de rutină s-au încheiat} other {# de run-uri de rutină s-au încheiat}} cu o problemă săptămâna aceasta"
+      "runsFailed": "{count, plural, one {# run de rutină s-a încheiat} few {# run-uri de rutină s-au încheiat} other {# de run-uri de rutină s-au încheiat}} cu o problemă în ultimele 7 zile"
     }
   },
   "moderation": {

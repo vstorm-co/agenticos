@@ -1,5 +1,5 @@
 ---
-source_sha: "00d358cf83e7"
+source_sha: "05dacfb995cc"
 ---
 
 # Workflows { #workflows }
@@ -534,6 +534,13 @@ Przypadek, którego run nie może wystartować - za dużo pracy w toku, wyczerpa
 miesięczny - jest oznaczany jako niezaliczony z powodem. Uruchamiaj przypadki po zmianie
 promptu, modelu lub instrukcji. Krok mieści do 50 przypadków, a ich uruchomienie wymaga
 `workflows:edit`, jak testowanie szkicu.
+
+Te runy mierzą krok, więc nie są niczyim użyciem agenta. Dashboard dolicza ich koszt do
+ewaluacji, a Aktywność pokazuje je pod **Poprawianie i ewaluacje** (Improve and evals)
+i jako runy testowe. Nikt nie dostaje osobnego powiadomienia o każdym runie, który się
+zakończył albo nie powiódł, ale prośba o zgodę lub odpowiedź nadal przychodzi. Agent
+uruchomiony w ten sposób do nikogo nie zadzwoni. **Testuj krok** (Test step) pozostaje
+użyciem osoby, która go kliknęła.
 
 ### Agenci z katalogu { #an-agent-configured-in-the-step }
 

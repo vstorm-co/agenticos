@@ -606,7 +606,7 @@ class DispatchOutcome(Payload):
 
 
 class ThinkForPerson(Payload):
-    """One person in one organization, for the platform's nightly look at their week (#2301)."""
+    """One person in one organization, for the nightly look at what they work on (#2301)."""
 
     organization_id: UUID
     user_id: UUID

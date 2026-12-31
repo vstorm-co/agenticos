@@ -28,7 +28,10 @@ vi.mock("@/lib/api-client", () => ({
     raw: vi.fn(),
   },
 }));
-vi.mock("@/lib/file-access", () => ({ saveBlob: vi.fn() }));
+vi.mock("@/lib/file-access", async (original) => ({
+  ...(await original<typeof import("@/lib/file-access")>()),
+  saveBlob: vi.fn(),
+}));
 const toastSuccess = vi.fn();
 const toastError = vi.fn();
 vi.mock("sonner", () => ({
@@ -279,7 +282,9 @@ describe("exportDataset", () => {
   it("saves the file under the name the server gave it", async () => {
     const blob = new Blob(["input\n"]);
     vi.mocked(apiClient.raw).mockResolvedValue({
-      headers: new Headers({ "content-disposition": 'attachment; filename="dataset_v2.csv"' }),
+      headers: new Headers({
+        "content-disposition": "attachment; filename*=UTF-8''dataset_v2.csv",
+      }),
       blob: () => Promise.resolve(blob),
     } as unknown as Response);
     await exportDataset("d1", { format: "csv", version: 2 });

@@ -1,5 +1,6 @@
 import { expect, test } from "./fixtures";
 
+import type { AgentRun, AgentRunList } from "../src/types/runs";
 import { AUTH_STATE, pageHeading } from "./helpers";
 
 test.use({ storageState: AUTH_STATE });
@@ -46,13 +47,13 @@ test.describe("Activity", () => {
     // "Spend" too, and an exact-text locator would match both. The month's
     // figure and the per-run caption are drawn only from an answered spend read
     // (a refused one draws the error state instead), and the caption counts the
-    // runs that read returned. They live on the Spend tab, so they are reached
-    // the way a person reaches them.
+    // agents' own runs in that read. They live on the Spend tab, so they are
+    // reached the way a person reaches them.
     await page.getByRole("tab", { name: "Spend", exact: true }).click();
     const panel = page.getByRole("tabpanel", { name: "Spend" });
     await expect(panel.getByText("Month to date", { exact: true })).toBeVisible();
     await expect(
-      panel.getByText(/^Over (no runs|1 run|[\d,]+ runs) in this window\.$/),
+      panel.getByText(/^Over (no runs|1 run|[\d,]+ runs) in this window, without platform work\.$/),
     ).toBeVisible();
   });
 
@@ -100,4 +101,55 @@ test.describe("Activity", () => {
     await expect(empty).toHaveCount(1);
     await expect(empty).toBeVisible();
   });
+
+  for (const way of ["its close button", "Back"] as const) {
+    test(`closing a run with ${way} keeps what was chosen beside it`, async ({ page }) => {
+      const run: AgentRun = {
+        id: "00000000-0000-4000-8000-000000000003",
+        agent_id: "00000000-0000-4000-8000-000000000001",
+        agent_version_id: null,
+        user_id: null,
+        surface: "web",
+        surface_name: "web",
+        status: "completed",
+        model_label: null,
+        provider: null,
+        input_tokens: 40,
+        output_tokens: 10,
+        cost_usd: "0.05",
+        cost_is_partial: false,
+        logfire_trace_id: null,
+        error: null,
+        preview: "Compare the renewal terms for the next quarter.",
+        down_rated: false,
+        conversation_id: null,
+        modality: "text",
+        voice_chain: null,
+        started_at: "2026-11-01T10:00:00Z",
+        ended_at: "2026-11-01T10:00:01Z",
+        parent_run_id: null,
+        subagent_task_id: null,
+      };
+      const runs: AgentRunList = {
+        items: [run],
+        total: 1,
+        background_left_out: { run_count: 3, cost_usd: "0.42", partial_run_count: 0 },
+      };
+      await page.route(/\/api\/runs(?:\?|$)/, (route) => route.fulfill({ json: runs }));
+      await page.goto("/runs");
+      await page.getByRole("cell", { name: "Completed" }).click();
+      const detail = page.getByRole("complementary", { name: "Run detail" });
+      await expect(detail).toBeVisible();
+      await expect(page).toHaveURL(`/runs?run=${run.id}`);
+
+      await page.getByRole("button", { name: "Show them", exact: true }).click();
+      await expect(page).toHaveURL(`/runs?run=${run.id}&background=show`);
+      if (way === "Back") await page.goBack();
+      else await page.getByRole("button", { name: "Close the run detail" }).click();
+
+      await expect(detail).toHaveCount(0);
+      await expect(page).toHaveURL("/runs?background=show");
+      await expect(page.getByRole("button", { name: "Leave them out", exact: true })).toBeVisible();
+    });
+  }
 });

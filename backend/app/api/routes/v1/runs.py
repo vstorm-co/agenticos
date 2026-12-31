@@ -21,6 +21,7 @@ from app.api.deps import (
     ParkedRunSvc,
     RunExportSvc,
     RunOutcomeSvc,
+    RunsOfGroup,
     SkillSvc,
     require,
 )
@@ -31,6 +32,8 @@ from app.api.routes.v1._run_results import run_result
 from app.core.permissions import Perm
 from app.db.models.agent_run import (
     ApprovalStatus,
+    PlatformWorkKind,
+    ProactiveWork,
     RunOrder,
     RunRating,
     RunSource,
@@ -50,8 +53,10 @@ from app.schemas.agent_run import (
     CostByAgent,
     CostByDay,
     CostByKey,
+    CostByPlatformWork,
     CostByProvider,
     CostSummary,
+    RunsLeftOutRead,
     RunTranscript,
     RunTranscriptMessage,
     ToolConsentRead,
@@ -71,6 +76,7 @@ async def list_runs(
     service: AgentRunnerSvc,
     evals: EvalRunSvc,
     ctx: Auth,
+    group_id: RunsOfGroup,
     agent_id: UUID | None = Query(None),
     status: str | None = Query(
         None, description="Comma-separated run statuses, e.g. failed,budget_exceeded"
@@ -89,9 +95,27 @@ async def list_runs(
     include_delegations: bool = Query(
         False, description="Include delegated runs - what one agent itself did"
     ),
-    surface: RunSurface | None = Query(None, description="Where the run came from"),
+    surface: RunSurface | ProactiveWork | None = Query(
+        None,
+        description=(
+            "Where the run came from. `proactive` holds three kinds of work, and "
+            "`watch_check`, `channel_reply` or `platform_work` asks for one of them, as a "
+            "run's `surface_name` says it"
+        ),
+    ),
     exclude_surface: RunSurface | None = Query(
         None, description="Leave out runs from this surface - the eval traffic, say"
+    ),
+    include_background: bool = Query(
+        True,
+        description=(
+            "`false` leaves out platform work: what the platform does on its own to look "
+            "after people, which is preparing nightly suggestions, tidying their memory, "
+            "proposing follow-up questions and deciding whether to answer in a watched "
+            "channel, and a watch's checks that found nothing. `background_left_out` then "
+            "says how many runs that was and what they cost. A run waiting for somebody's "
+            "decision is listed either way"
+        ),
     ),
     user_id: UUID | None = Query(None, description="Who the run ran as"),
     conversation_id: UUID | None = Query(None, description="Runs that ran inside this thread"),
@@ -115,14 +139,30 @@ async def list_runs(
     rated: RunRating | None = Query(None, description="Only runs somebody rated this way"),
     modality: Literal["text", "voice"] | None = Query(None, description="Text runs or voice calls"),
     test: bool | None = Query(
-        None, description="Only runs from the Builder's test panel, or only the rest"
+        None,
+        description=(
+            "Only runs from the Builder's test panel or from trying a workflow step on its "
+            "cases, or only the rest"
+        ),
     ),
     source: RunSource | None = Query(
         None,
         description=(
-            "Conversations, the organization's agents answering evals, or the "
-            "platform's own agents at work - the judge, the assistant, the "
-            "knowledge-gap and case helpers"
+            "`conversation` leaves out evals and platform work. `person` is the part of it "
+            "that the person each run names started themselves: a chat, a channel message, an "
+            "API call or a workflow, and never a routine, a watch, a delegated run or a "
+            "widget visitor's, which names its publisher. `evaluation` is the "
+            "organization's agents answering evals, `system` the platform's own agents at "
+            "work - the judge, the assistant, the knowledge-gap and case helpers. "
+            "`platform_work` is what `include_background=false` leaves out, with a run of it "
+            "that waits for somebody's decision"
+        ),
+    ),
+    platform_work_kind: PlatformWorkKind | None = Query(
+        None,
+        description=(
+            "Only the platform work that was this job, as `by_platform_work` in `GET /spend` "
+            "counts it. `watch_check` is a watch's checks that found nothing"
         ),
     ),
     order_by: RunOrder = Query(
@@ -169,31 +209,35 @@ async def list_runs(
     out, and the first run carries `voice_chain` - every connection summed.
     `modality=voice` lists calls alone.
     """
+    filters = RunFilters(
+        statuses=RunStatus.parse_csv(status),
+        partial=partial,
+        surface=None if surface is None else surface.value,
+        exclude_surface=None if exclude_surface is None else exclude_surface.value,
+        include_background=include_background,
+        user_id=user_id,
+        group_id=group_id,
+        conversation_id=conversation_id,
+        trigger_id=trigger_id,
+        model_label=model_label,
+        started_from=started_from,
+        started_to=started_to,
+        environment_id=environment_id,
+        exposure_id=exposure_id,
+        agent_version_id=agent_version_id,
+        rated=rated,
+        modality=modality,
+        one_row_per_call=True,
+        is_test=test,
+        source=source,
+        platform_work_kind=platform_work_kind,
+    )
     items, total = await service.list_runs(
         ctx,
         agent_id=agent_id,
         parent_run_id=parent_run_id,
         include_delegations=include_delegations,
-        filters=RunFilters(
-            statuses=RunStatus.parse_csv(status),
-            partial=partial,
-            surface=None if surface is None else surface.value,
-            exclude_surface=None if exclude_surface is None else exclude_surface.value,
-            user_id=user_id,
-            conversation_id=conversation_id,
-            trigger_id=trigger_id,
-            model_label=model_label,
-            started_from=started_from,
-            started_to=started_to,
-            environment_id=environment_id,
-            exposure_id=exposure_id,
-            agent_version_id=agent_version_id,
-            rated=rated,
-            modality=modality,
-            one_row_per_call=True,
-            is_test=test,
-            source=source,
-        ),
+        filters=filters,
         order_by=order_by,
         descending=descending,
         skip=skip,
@@ -214,6 +258,17 @@ async def list_runs(
     chains = await service.voice_chains(ctx, [run.id for run in items if run.modality == "voice"])
     channel_runs = [run.id for run in items if run.channel_identity_id is not None]
     askers = await service.run_chat_askers(ctx, channel_runs) if channel_runs else {}
+    left_out = None
+    if not include_background:
+        left_out = RunsLeftOutRead.model_validate(
+            await service.background_left_out(
+                ctx,
+                agent_id=agent_id,
+                parent_run_id=parent_run_id,
+                include_delegations=include_delegations,
+                filters=filters,
+            )
+        )
     return AgentRunList(
         items=[
             AgentRunRead.model_validate(run).model_copy(
@@ -229,6 +284,7 @@ async def list_runs(
             for run in items
         ],
         total=total,
+        background_left_out=left_out,
     )
 
 
@@ -240,6 +296,7 @@ async def list_runs(
 async def export_runs(
     service: RunExportSvc,
     ctx: Auth,
+    group_id: RunsOfGroup,
     started_from: datetime | None = Query(None, description="Window start, inclusive. Required"),
     started_to: datetime | None = Query(None, description="Window end, inclusive. Required"),
     agent_id: UUID | None = Query(None),
@@ -250,8 +307,15 @@ async def export_runs(
     ),
     parent_run_id: UUID | None = Query(None),
     include_delegations: bool = Query(False),
-    surface: RunSurface | None = Query(None),
+    surface: RunSurface | ProactiveWork | None = Query(None),
     exclude_surface: RunSurface | None = Query(None),
+    include_background: bool = Query(
+        True,
+        description=(
+            "As on `GET /runs`: `false` leaves out platform work, a watch's checks that "
+            "found nothing included, and the file's name says so"
+        ),
+    ),
     user_id: UUID | None = Query(None),
     model_label: str | None = Query(None, max_length=255),
     environment_id: UUID | None = Query(None),
@@ -263,6 +327,7 @@ async def export_runs(
     ),
     test: bool | None = Query(None),
     source: RunSource | None = Query(None),
+    platform_work_kind: PlatformWorkKind | None = Query(None),
 ) -> Any:
     """Run history as CSV, over exactly the rows `GET /runs` would list.
 
@@ -283,7 +348,9 @@ async def export_runs(
             partial=partial,
             surface=None if surface is None else surface.value,
             exclude_surface=None if exclude_surface is None else exclude_surface.value,
+            include_background=include_background,
             user_id=user_id,
+            group_id=group_id,
             model_label=model_label,
             started_from=started_from,
             started_to=started_to,
@@ -296,6 +363,7 @@ async def export_runs(
             modality=modality,
             is_test=test,
             source=source,
+            platform_work_kind=platform_work_kind,
         ),
     )
     return csv_response(result)
@@ -880,6 +948,7 @@ async def decide_approval(
 async def get_spend(
     service: AgentRunnerSvc,
     ctx: Auth,
+    group_id: RunsOfGroup,
     days: int = Query(30, ge=1, le=365, description="A rolling window. Ignored if `from` is given"),
     from_date: datetime | None = Query(
         None, alias="from", description="Start of an explicit window, instead of `days`"
@@ -900,10 +969,14 @@ async def get_spend(
 
     Month-to-date is also calendar-aligned rather than rolling, so the number can
     be reconciled against an invoice.
+
+    `group_id` narrows the window's total and every breakdown to one group's people.
+    Month-to-date and the caps are then null: they measure the whole organization's
+    runs, or an agent's.
     """
     since = from_date if from_date is not None else datetime.now(UTC) - timedelta(days=days)
-    agents = await service.spend_by_agent(ctx, since=since, until=to_date)
-    window = await service.window_spend(ctx, since=since, until=to_date)
+    agents = await service.spend_by_agent(ctx, since=since, until=to_date, group_id=group_id)
+    window = await service.window_spend(ctx, since=since, until=to_date, group_id=group_id)
     return CostSummary(
         # Null once a range is explicit: "30 days" beside a `from`/`to` that says
         # otherwise is a second answer to a question already answered.
@@ -912,7 +985,7 @@ async def get_spend(
         to_date=to_date,
         window_cost_usd=window.total,
         window_retained_usd=window.retained,
-        month_to_date_usd=await service.monthly_spend(ctx),
+        month_to_date_usd=None if group_id is not None else await service.monthly_spend(ctx),
         # How much of everything below is a fact. Summed from the per-agent rows
         # rather than queried again, so this figure and `by_agent` cannot
         # disagree about which runs could not be priced - they count the same
@@ -924,9 +997,14 @@ async def get_spend(
                 agent_id=row.agent_id,
                 agent_slug=row.agent_slug,
                 agent_name=row.agent_name,
+                agent_has_avatar=row.agent_has_avatar,
+                agent_avatar_color=row.agent_avatar_color,
                 cost_usd=row.cost_usd,
                 run_count=row.run_count,
                 partial_run_count=row.partial_run_count,
+                background_usd=row.background_usd,
+                background_run_count=row.background_run_count,
+                background_partial_run_count=row.background_partial_run_count,
                 month_to_date_usd=row.month_to_date_usd,
                 monthly_cap_usd=row.monthly_cap_usd,
             )
@@ -937,18 +1015,26 @@ async def get_spend(
         by_provider=[
             CostByProvider(provider=provider, cost_usd=cost, run_count=runs)
             for provider, cost, runs in await service.spend_by_provider(
-                ctx, since=since, until=to_date
+                ctx, since=since, until=to_date, group_id=group_id
             )
         ],
         by_key=[
             CostByKey(secret_id=secret_id, label=label, cost_usd=cost, run_count=runs)
             for secret_id, label, cost, runs in await service.spend_by_key(
-                ctx, since=since, until=to_date
+                ctx, since=since, until=to_date, group_id=group_id
+            )
+        ],
+        by_platform_work=[
+            CostByPlatformWork(kind=kind, cost_usd=cost, run_count=runs, partial_run_count=unpriced)
+            for kind, cost, runs, unpriced in await service.spend_by_platform_work(
+                ctx, since=since, until=to_date, group_id=group_id
             )
         ],
         by_day=[
             CostByDay(day=day, cost_usd=cost, run_count=runs)
-            for day, cost, runs in await service.spend_by_day(ctx, since=since, until=to_date)
+            for day, cost, runs in await service.spend_by_day(
+                ctx, since=since, until=to_date, group_id=group_id
+            )
         ],
         # Where a cost investigation looks for full-price tokens the provider
         # could have served from cache (#2109).
@@ -962,9 +1048,11 @@ async def get_spend(
                 expiries=expiries,
                 missed_tokens=missed,
                 run_count=runs,
+                agent_has_avatar=has_avatar,
+                agent_avatar_color=color,
             )
-            for agent_id, name, slug, model, busts, expiries, missed, runs in (
-                await service.cache_collapses(ctx, since=since, until=to_date)
+            for agent_id, name, slug, model, busts, expiries, missed, runs, has_avatar, color in (
+                await service.cache_collapses(ctx, since=since, until=to_date, group_id=group_id)
             )
         ],
     )
@@ -978,20 +1066,23 @@ async def get_spend(
 async def export_spend(
     service: RunExportSvc,
     ctx: Auth,
+    group_id: RunsOfGroup,
     from_date: datetime | None = Query(None, alias="from", description="Window start. Required"),
     to_date: datetime | None = Query(None, alias="to", description="Window end. Required"),
 ) -> Any:
     """The per-agent spend breakdown as CSV, over the window on the Spend tab.
 
     One row per agent - its window share (top-level runs only, so the column sums
-    to the bill), the runs behind it and how many could not be priced. The tab's
+    to the bill), the runs behind it, how many could not be priced, and how much of
+    each was platform work - which is inside them, not beside them. The tab's
     month-to-date and cap columns are left off, so every dollar column in the file
-    shares one time base. The date range is **mandatory**, unlike `GET /spend`
-    where `days` stands in for it, because an export has no default window to fall
-    back to. The `Scope.OWN` floor pins the sums to the caller's own runs when it
-    binds.
+    shares one time base, and an agent that did nothing in the window has no row.
+    The date range is **mandatory**, unlike `GET /spend` where `days` stands in for
+    it, because an export has no default window to fall back to. `group_id` narrows
+    it as it does `GET /spend`. The `Scope.OWN` floor pins the sums to the caller's
+    own runs when it binds.
     """
-    result = await service.export_spend(ctx, since=from_date, until=to_date)
+    result = await service.export_spend(ctx, since=from_date, until=to_date, group_id=group_id)
     return csv_response(result)
 
 

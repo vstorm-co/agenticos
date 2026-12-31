@@ -1,5 +1,5 @@
 ---
-source_sha: "70fb0a5db561"
+source_sha: "e147a4c780da"
 ---
 
 # Configurar un trigger de evento { #setting-up-an-event-trigger }
@@ -130,7 +130,7 @@ Cuatro superficies, una lista:
 
 | Dónde | Para qué sirve |
 |---|---|
-| **Routines** (`/routines`) | Todas las rutinas de la organización, y las dos maneras de empezar una |
+| **Routines** (`/routines`) | Todas las rutinas de la organización, los [seguimientos](console.md#routines-and-watches) que puedes ver y las maneras de empezar una |
 | La pestaña **Availability** de un agent | Solo las de ese agent, al lado de donde se configura su exposición |
 | La sección Routines de la barra lateral del **chat** | Lo que hace por su cuenta el agent con el que estás hablando |
 | La tarjeta **Routines** del dashboard | Lo más próximo primero, con cómo fue el último disparo - una rutina que falla cada hora es invisible en cualquier otro sitio de esa página |

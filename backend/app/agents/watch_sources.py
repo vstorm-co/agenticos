@@ -2,6 +2,7 @@
 
 import hashlib
 import json
+from collections.abc import Iterable, Mapping
 from dataclasses import dataclass, field
 from datetime import datetime
 
@@ -15,6 +16,8 @@ from app.agents.mcp import NEEDS_APPROVAL, PLATFORM_TOOL, needs_approval
 from app.agents.routine_authority import RoutineCheck
 from app.core.exceptions import AuthorizationError, BadRequestError
 
+REPORTING_TOOL = "agenticos_publish_inbox_finding"
+
 
 @dataclass
 class WatchReadReceipt:
@@ -23,7 +26,25 @@ class WatchReadReceipt:
     check: RoutineCheck | None = None
     failed_requests: set[str] = field(default_factory=set)
     failed_reports: set[str] = field(default_factory=set)
+    answered_reports: set[tuple[str | None, str | None]] = field(default_factory=set)
+    """Reports the platform took, each as its tool call id and its finding's key."""
     activation_at: datetime | None = None
+
+    def lost_report(self, attempts: Iterable[tuple[str, Mapping[str, object]]]) -> bool:
+        """Whether a finding the run tried to report was never taken.
+
+        `attempts` are the run's reporting calls in order, as tool call id and
+        arguments, including those refused before they reached the platform. The
+        last attempt at each finding decides, so a retry that got through settles
+        the failures before it, and one that failed is not hidden by an earlier
+        success. An attempt that names no finding cannot be matched to its retry.
+        It counts as lost only when the platform took no report at all, because the
+        run has usually corrected it since.
+        """
+        last = {_finding_key(args): call_id for call_id, args in attempts}
+        if self.answered_reports:
+            last.pop(None, None)
+        return any((call_id, key) not in self.answered_reports for key, call_id in last.items())
 
 
 _ARGUMENTS = TypeAdapter(dict[str, JsonValue])
@@ -65,12 +86,16 @@ class WatchSourceTools[DepsT](WrapperToolset[DepsT]):
             request = hashlib.sha256(
                 json.dumps(_ARGUMENTS.validate_python(tool_args), sort_keys=True).encode()
             ).hexdigest()
+            attempt = (ctx.tool_call_id, _finding_key(tool_args))
+            self.receipt.answered_reports.discard(attempt)
             try:
                 result = await self.wrapped.call_tool(name, tool_args, ctx, tool)
             except Exception:
                 self.receipt.failed_reports.add(request)
                 raise
             self.receipt.failed_reports.discard(request)
+            if not _refused(result):
+                self.receipt.answered_reports.add(attempt)
             return result
         if needs_approval(tool.tool_def, "writes"):
             raise AuthorizationError(message="A watch cannot mutate its source.")
@@ -88,8 +113,17 @@ class WatchSourceTools[DepsT](WrapperToolset[DepsT]):
         return result
 
 
+def _finding_key(args: Mapping[str, object]) -> str | None:
+    """The stable source item id a report carries, or None when it names none."""
+    finding = args.get("finding")
+    key = finding.get("key") if isinstance(finding, dict) else None
+    return key.strip() if isinstance(key, str) else None
+
+
+def _refused(result: object) -> bool:
+    """Whether the platform answered a report with its readable refusal, storing nothing."""
+    return isinstance(result, dict) and isinstance(result.get("error"), dict)
+
+
 def _reporter(tool: ToolDefinition) -> bool:
-    return (
-        tool.name == "agenticos_publish_inbox_finding"
-        and (tool.metadata or {}).get(PLATFORM_TOOL) is True
-    )
+    return tool.name == REPORTING_TOOL and (tool.metadata or {}).get(PLATFORM_TOOL) is True

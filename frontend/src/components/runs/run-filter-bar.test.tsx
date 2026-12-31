@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { cleanup, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { NextIntlClientProvider } from "next-intl";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -27,6 +27,8 @@ beforeEach(() => {
   versionsQuery.mockClear();
 });
 const org = vi.hoisted(() => ({ activeOrgId: "org-1" as string | null }));
+const groups = vi.hoisted(() => ({ value: [] as { id: string; name: string; icon: null }[] }));
+const usageQuery = vi.hoisted(() => vi.fn());
 
 vi.mock("@/hooks", () => ({
   usePermissions: () => ({ can: (p: string) => p !== "agents:view" || perm.agentsView }),
@@ -40,9 +42,13 @@ vi.mock("@/hooks", () => ({
     return { versions: [{ id: "ver-1", version: 1 }], isLoading: false };
   },
   useMembers: () => ({ members: [] }),
+  useGroups: () => ({ groups: groups.value, isLoading: false }),
   // The model facet's vocabulary is the window's own labels; an empty window
   // renders no select at all, which is what these gate specs expect.
-  useUsageStats: () => ({ usage: usage.value, isLoading: false, isStale: false, error: null }),
+  useUsageStats: (...args: unknown[]) => {
+    usageQuery(...args);
+    return { usage: usage.value, isLoading: false, isStale: false, error: null };
+  },
 }));
 
 const PERIOD = { preset: "30d", from: "2026-07-16", to: "2026-08-14" } as const;
@@ -129,6 +135,8 @@ describe("the model facet", () => {
       by_model: [
         { model_label: "gpt-4o-mini", runs: 3 },
         { model_label: "claude-sonnet-5", runs: 2 },
+        // The same model through another provider.
+        { model_label: "gpt-4o-mini", runs: 1 },
         // A run that recorded no label cannot be asked for by one: the filter
         // matches the column, and "not recorded" is its absence.
         { model_label: null, runs: 1 },
@@ -164,6 +172,45 @@ describe("the model facet", () => {
   });
 });
 
+describe("the group filter", () => {
+  const SALES = { id: "group-1", name: "Sales", icon: null };
+  beforeEach(() => {
+    groups.value = [];
+  });
+
+  it("is offered only where the organization has groups", () => {
+    renderBar();
+
+    expect(screen.queryByRole("combobox", { name: "Filter by group" })).toBeNull();
+  });
+
+  it("narrows to one group and back to everybody", async () => {
+    groups.value = [SALES];
+    const onChange = vi.fn();
+    renderBar(null, { ...DEFAULT_RUN_FILTERS, status: "failed" }, onChange);
+
+    await userEvent.click(screen.getByRole("combobox", { name: "Filter by group" }));
+    await userEvent.click(screen.getByRole("option", { name: "Sales" }));
+    const narrowed = { ...DEFAULT_RUN_FILTERS, status: "failed", groupId: "group-1" } as const;
+    expect(onChange).toHaveBeenLastCalledWith(narrowed);
+
+    cleanup();
+    renderBar(null, narrowed, onChange);
+    await userEvent.click(screen.getByRole("combobox", { name: "Filter by group" }));
+    await userEvent.click(screen.getByRole("option", { name: "Every group" }));
+    expect(onChange).toHaveBeenLastCalledWith({ ...narrowed, groupId: "all" });
+  });
+
+  it("offers the models that group's runs used", () => {
+    renderBar(null, { ...DEFAULT_RUN_FILTERS, groupId: "group-1" });
+
+    expect(usageQuery).toHaveBeenLastCalledWith(
+      { from: PERIOD.from, to: PERIOD.to },
+      { filter: { groupId: "group-1" } },
+    );
+  });
+});
+
 describe("the kind filter", () => {
   it("narrows to voice calls", async () => {
     perm.agentsView = true;
@@ -185,6 +232,38 @@ describe("the kind filter", () => {
     expect(screen.getByRole("option", { name: "Text" })).toBeInTheDocument();
     await userEvent.click(screen.getByRole("option", { name: "Voice calls" }));
     expect(onChange).toHaveBeenCalledWith({ ...DEFAULT_RUN_FILTERS, modality: "voice" });
+  });
+});
+
+describe("the surface filter", () => {
+  const surfaceFilter = () => screen.getByRole("combobox", { name: "Filter by surface" });
+
+  it("offers an agent's work on its own under two names, and none for both", async () => {
+    renderBar();
+    await userEvent.click(surfaceFilter());
+
+    expect(screen.getByRole("option", { name: "Watch check" })).toBeInTheDocument();
+    expect(screen.getByRole("option", { name: "Channel reply" })).toBeInTheDocument();
+    expect(screen.queryByRole("option", { name: /Proactive|, / })).toBeNull();
+  });
+
+  it("says what an older link holds that narrowed to all of it", () => {
+    renderBar("agent-1", { ...DEFAULT_RUN_FILTERS, surface: "proactive" });
+
+    expect(surfaceFilter()).toHaveTextContent("Watch check, Channel reply, Platform work");
+  });
+});
+
+describe("the source filter", () => {
+  it("takes off the kind of platform work together with its source", async () => {
+    const onChange = vi.fn();
+    const filters = { ...DEFAULT_RUN_FILTERS, source: "platform_work", work: "other" } as const;
+    renderBar("agent-1", filters, onChange);
+
+    await userEvent.click(screen.getByRole("combobox", { name: "Filter by source" }));
+    await userEvent.click(screen.getByRole("option", { name: "Agent work" }));
+
+    expect(onChange).toHaveBeenCalledWith({ ...DEFAULT_RUN_FILTERS, source: "conversation" });
   });
 });
 

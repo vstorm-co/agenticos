@@ -2,13 +2,15 @@
 
 import type { ReactNode } from "react";
 
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import { Activity, Columns3, ThumbsDown } from "lucide-react";
 import { useConsoleRouter as useRouter } from "@/hooks/use-console-router";
 
 import { getErrorMessage } from "@/lib/api-error";
+import { ChosenGroup } from "@/components/groups/group-filter";
 import { ExportMenu } from "@/components/runs/export-menu";
+import { PlatformWorkLine } from "@/components/runs/platform-work-line";
 import { RunFilterBar } from "@/components/runs/run-filter-bar";
 import { ListFilters } from "@/components/ui/list-filters";
 import { activeFilterCount } from "@/lib/runs/filter-params";
@@ -20,6 +22,7 @@ import {
   CardContent,
   CardHeader,
   CardTitle,
+  ChosenFilter,
   ListCardEmpty,
   ListCardFootRow,
   PaginationBar,
@@ -34,7 +37,16 @@ import { useAgents, useMembers, usePermissions, useRuns } from "@/hooks";
 import { useJudges } from "@/hooks/use-agents";
 import { useOrgStore } from "@/stores";
 import { formatPeriodParam, periodEnd, periodStart, type Period } from "@/lib/dashboard/period";
-import { isNarrowed, runStatusQuery, type RunFilters } from "@/lib/runs/filter-params";
+import {
+  chosenGroup,
+  DEFAULT_RUN_FILTERS,
+  isNarrowed,
+  offersPlatformWork,
+  type RunFilters,
+} from "@/lib/runs/filter-params";
+import { heldFigures } from "@/lib/query-freshness";
+import { platformWorkKindLabel } from "@/lib/runs/platform-work-kind";
+import { activityQuery, runListParams } from "@/lib/runs/run-query";
 import { setUrlParam } from "@/lib/utils";
 import { Perm } from "@/types/permissions";
 
@@ -71,6 +83,10 @@ export function RunHistoryTab({
   filters,
   onFiltersChange,
   onAgentChange,
+  platformWorkShown,
+  onPlatformWorkChange,
+  delegatedShown,
+  onShowDelegated,
   onFocusRun,
   focusedRunId = null,
   initialDurationSort = false,
@@ -82,6 +98,12 @@ export function RunHistoryTab({
   filters: RunFilters;
   onFiltersChange: (filters: RunFilters) => void;
   onAgentChange: (agentId: string | null) => void;
+  /** Whether platform work is listed. The page's too: the count on the tab follows it. */
+  platformWorkShown: boolean;
+  onPlatformWorkChange: (shown: boolean) => void;
+  /** Whether one agent's list holds what it did as a delegate. The page's as well. */
+  delegatedShown: boolean;
+  onShowDelegated: () => void;
   onFocusRun: (runId: string | null) => void;
   /**
    * The page's window, drawn first among this tab's own filters: it narrows
@@ -129,14 +151,6 @@ export function RunHistoryTab({
     onFiltersChange({ ...filters, versionId: "all" });
     onAgentChange(next);
   };
-  // The same reset for an `?agent=` that changes without `changeAgent` - a
-  // navigation rewrites the prop directly (the useUrlState navigation-wins
-  // path), so the narrowing is keyed on the prop like the paging below.
-  const [seenAgentId, setSeenAgentId] = useState(agentId);
-  if (seenAgentId !== agentId) {
-    setSeenAgentId(agentId);
-    if (filters.versionId !== "all") onFiltersChange({ ...filters, versionId: "all" });
-  }
 
   // The `?sort=` in the URL is the dashboard's hand-off, not state this tab
   // mirrors: left standing after the reader re-sorts, a copied link reasserts
@@ -156,6 +170,8 @@ export function RunHistoryTab({
     sort.by,
     sort.dir,
     JSON.stringify(filters),
+    platformWorkShown,
+    delegatedShown,
   ].join("|");
   const [paging, setPaging] = useState({ key: narrowingKey, page: 0 });
   if (paging.key !== narrowingKey) {
@@ -163,46 +179,31 @@ export function RunHistoryTab({
   }
   const page = paging.key === narrowingKey ? paging.page : 0;
 
-  const { runs, total, isLoading, error, refetch } = useRuns(agentId ?? undefined, {
-    startedFrom: periodStart(period),
-    startedTo: periodEnd(period),
-    orderBy: sort.by,
-    descending: sort.dir === "desc",
-    rated: filters.rated === "all" ? undefined : filters.rated,
-    ...runStatusQuery(filters.status),
-    surface: filters.surface === "all" ? undefined : filters.surface,
-    source: filters.source === "all" ? undefined : filters.source,
-    modality: filters.modality === "all" ? undefined : filters.modality,
-    modelLabel: filters.model === "all" ? undefined : filters.model,
-    userId: filters.userId === "all" ? undefined : filters.userId,
-    agentVersionId: filters.versionId === "all" ? undefined : filters.versionId,
-    isTest: filters.test === "all" ? undefined : filters.test === "only",
-    skip: page * PAGE_SIZE,
-    // Not asked without the permission: `GET /runs` refuses that caller, so the
-    // request would be a predictable 403 drawn as a failure card below.
-    enabled: canView,
-  });
+  const query = activityQuery(filters, period, platformWorkShown, delegatedShown);
+  const { runs, total, backgroundLeftOut, isStale, isLoading, error, refetch } = useRuns(
+    agentId ?? undefined,
+    {
+      ...query,
+      orderBy: sort.by,
+      descending: sort.dir === "desc",
+      skip: page * PAGE_SIZE,
+      // Not asked without the permission: `GET /runs` refuses that caller, so the
+      // request would be a predictable 403 drawn as a failure card below.
+      enabled: canView,
+    },
+  );
   const narrowed = isNarrowed(filters);
-
-  // Exactly what the table was asked with, in the export route's own names -
-  // the file is what is on screen, and a filter dropped here is the #763
-  // defect: a CSV read as "the failed Slack runs" that is neither.
-  const exportParams: Record<string, string> = {};
-  if (agentId !== null) {
-    exportParams.agent_id = agentId;
-    exportParams.include_delegations = "true";
-  }
-  const { statuses, partial } = runStatusQuery(filters.status);
-  if (statuses) exportParams.status = statuses.join(",");
-  if (partial !== undefined) exportParams.partial = String(partial);
-  if (filters.surface !== "all") exportParams.surface = filters.surface;
-  if (filters.source !== "all") exportParams.source = filters.source;
-  if (filters.modality !== "all") exportParams.modality = filters.modality;
-  if (filters.model !== "all") exportParams.model_label = filters.model;
-  if (filters.rated !== "all") exportParams.rated = filters.rated;
-  if (filters.userId !== "all") exportParams.user_id = filters.userId;
-  if (filters.versionId !== "all") exportParams.agent_version_id = filters.versionId;
-  if (filters.test !== "all") exportParams.test = String(filters.test === "only");
+  const platformWorkToggle = useRef<HTMLButtonElement>(null);
+  const filtersButton = useRef<HTMLButtonElement>(null);
+  const groupId = chosenGroup(filters);
+  // An empty list held over from the last question says nothing about what this one will find.
+  const awaitingRows = isStale && runs.length === 0;
+  // The pages of one question share its count, and another question starts from its first page.
+  const countIsStale = isStale && page === 0;
+  // A list that got shorter can end before the page being read.
+  const lastPage = Math.max(0, Math.ceil(total / PAGE_SIZE) - 1);
+  if (page > lastPage && !isLoading && !isStale && !error)
+    setPaging({ key: narrowingKey, page: lastPage });
 
   return (
     // A column that fills the height its caller gives it: the filters and the
@@ -213,8 +214,11 @@ export function RunHistoryTab({
       {/* Narrowed to an agent, a per-version summary sits above the table - the
           builder's "did v4 behave better than v3" answered where the evidence
           is. Its completed share is the shared `completedShare`, so it reads as
-          the same figure the dashboard's Outcomes donut shows (§8a.4). */}
-      {agentId !== null && canView && <VersionStrip agentId={agentId} period={period} />}
+          the same figure the dashboard's Outcomes donut shows (§8a.4). A version is
+          measured over everybody's runs, so one group's page has no such summary. */}
+      {agentId !== null && canView && groupId === undefined && (
+        <VersionStrip agentId={agentId} period={period} delegatedShown={delegatedShown} />
+      )}
       <Card className="flex min-h-0 flex-1 flex-col">
         <CardHeader className="shrink-0 gap-3 space-y-0 border-b px-4 py-3 sm:px-5">
           <CardTitle className="sr-only">{t("runHistory2")}</CardTitle>
@@ -223,6 +227,7 @@ export function RunHistoryTab({
               <>
                 {periodControl}
                 <ListFilters
+                  ref={filtersButton}
                   compact
                   mobilePopover
                   active={activeFilterCount(filters) + (agentId === null ? 0 : 1)}
@@ -235,6 +240,25 @@ export function RunHistoryTab({
                     onAgentChange={changeAgent}
                   />
                 </ListFilters>
+                {groupId !== undefined && (
+                  <ChosenGroup
+                    groupId={groupId}
+                    onRemove={() => {
+                      // It goes away with the group, and would take the keyboard focus with it.
+                      filtersButton.current?.focus();
+                      onFiltersChange({ ...filters, groupId: DEFAULT_RUN_FILTERS.groupId });
+                    }}
+                  />
+                )}
+                {filters.work !== "all" && (
+                  <ChosenFilter
+                    name={platformWorkKindLabel(filters.work, t)}
+                    onRemove={() => {
+                      filtersButton.current?.focus();
+                      onFiltersChange({ ...filters, work: "all" });
+                    }}
+                  />
+                )}
                 <DropdownMenu>
                   <DropdownMenuTrigger asChild>
                     {/* Not on a phone, where the row folds to status and cost
@@ -247,7 +271,7 @@ export function RunHistoryTab({
                   <DropdownMenuContent align="end">
                     {(
                       [
-                        ["user", "askedByColumn"],
+                        ["user", "personColumn"],
                         ["surface", "surface"],
                         ["model", "model"],
                         ["tokens", "tokens"],
@@ -279,7 +303,7 @@ export function RunHistoryTab({
                   permission={Perm.runsView}
                   endpoint="/runs/export"
                   kind="runs"
-                  params={Object.keys(exportParams).length > 0 ? exportParams : undefined}
+                  params={runListParams(agentId ?? undefined, query)}
                   rangeParams={{ from: "started_from", to: "started_to" }}
                   range={{ from: periodStart(period), to: periodEnd(period) }}
                 />
@@ -289,7 +313,19 @@ export function RunHistoryTab({
           {agentId !== null && (
             <div className="min-w-0">
               <p className="text-muted-foreground text-xs">
-                {t("narrowedToOneAgent")}{" "}
+                {t(delegatedShown ? "narrowedToOneAgent" : "narrowedToDirectRuns")}{" "}
+                {!delegatedShown && (
+                  <>
+                    <button
+                      type="button"
+                      onClick={onShowDelegated}
+                      className="underline underline-offset-4"
+                    >
+                      {t("showDelegatedRuns")}
+                    </button>
+                    {" · "}
+                  </>
+                )}
                 <button
                   type="button"
                   onClick={() => changeAgent(null)}
@@ -299,6 +335,16 @@ export function RunHistoryTab({
                 </button>
               </p>
             </div>
+          )}
+          {canView && offersPlatformWork(filters) && (
+            <PlatformWorkLine
+              ref={platformWorkToggle}
+              shown={platformWorkShown}
+              leftOut={backgroundLeftOut}
+              loading={isLoading}
+              isStale={countIsStale}
+              onShownChange={onPlatformWorkChange}
+            />
           )}
         </CardHeader>
         <CardContent className="flex min-h-0 flex-1 flex-col p-0">
@@ -313,7 +359,7 @@ export function RunHistoryTab({
                   title={t("noAccessToRuns")}
                   description={t("runsViewIsMissing")}
                 />
-              ) : isLoading ? (
+              ) : isLoading || awaitingRows ? (
                 <LoadingState variant="skeleton-table" columns={7} rows={6} className="m-5" />
               ) : error ? (
                 <ErrorState
@@ -323,7 +369,21 @@ export function RunHistoryTab({
                   className="m-5"
                 />
               ) : runs.length === 0 ? (
-                filters.rated === "down" ? (
+                backgroundLeftOut && backgroundLeftOut.run_count > 0 ? (
+                  <ListCardEmpty
+                    icon={Activity}
+                    title={t("onlyPlatformWork")}
+                    description={t("onlyPlatformWorkHint")}
+                    cta={{
+                      label: t("showPlatformWork"),
+                      onClick: () => {
+                        onPlatformWorkChange(true);
+                        // The rows replace this button, and the line above keeps its own.
+                        platformWorkToggle.current?.focus();
+                      },
+                    }}
+                  />
+                ) : filters.rated === "down" ? (
                   <ListCardEmpty
                     icon={ThumbsDown}
                     title={t("noRunsRatedDown")}
@@ -350,21 +410,23 @@ export function RunHistoryTab({
                 )
               ) : (
                 <>
-                  <RunTable
-                    detailColumns={detailColumns}
-                    fillHeight
-                    runs={runs}
-                    sort={sort}
-                    onSort={changeSort}
-                    // The open row closes rather than reopening itself: a row
-                    // that is already the panel's subject is the one somebody
-                    // clicks to put the panel away.
-                    onOpen={(run) => onFocusRun(run.id === focusedRunId ? null : run.id)}
-                    openRunId={focusedRunId}
-                    agentsById={canAgents ? agentsById : undefined}
-                    membersById={membersById}
-                  />
-                  <ListCardFootRow className="shrink-0">
+                  <div {...heldFigures(isStale, "flex min-h-0 flex-1 flex-col")}>
+                    <RunTable
+                      detailColumns={detailColumns}
+                      fillHeight
+                      runs={runs}
+                      sort={sort}
+                      onSort={changeSort}
+                      // The open row closes rather than reopening itself: a row
+                      // that is already the panel's subject is the one somebody
+                      // clicks to put the panel away.
+                      onOpen={(run) => onFocusRun(run.id === focusedRunId ? null : run.id)}
+                      openRunId={focusedRunId}
+                      agentsById={canAgents ? agentsById : undefined}
+                      membersById={membersById}
+                    />
+                  </div>
+                  <ListCardFootRow {...heldFigures(countIsStale, "shrink-0")}>
                     <PaginationBar
                       page={page}
                       pageSize={PAGE_SIZE}

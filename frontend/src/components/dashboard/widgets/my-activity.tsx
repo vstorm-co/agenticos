@@ -22,14 +22,14 @@ import type { DashboardWidgetProps } from "./types";
 export function MyActivityWidget({ title, hint, period, seeAll, options }: DashboardWidgetProps) {
   const t = useTranslations("dashboard.widgets.my-activity");
   const locale = useLocale();
-  const { usage, isLoading, error, refetch } = useUsageStats(
+  const { usage, isLoading, isStale, error, refetch } = useUsageStats(
     { from: period.from, to: period.to },
     { scope: "own" },
   );
   const label = bucketLabeller(usage, useLocale());
 
   return (
-    <WidgetFrame title={title} hint={hint} seeAll={seeAll} options={options}>
+    <WidgetFrame title={title} hint={hint} seeAll={seeAll} options={options} isStale={isStale}>
       {isLoading ? (
         <WidgetSkeleton variant="chart" />
       ) : error ? (

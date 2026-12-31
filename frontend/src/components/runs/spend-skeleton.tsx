@@ -3,17 +3,34 @@ import { useTranslations } from "next-intl";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle, Figure } from "@/components/ui";
 import { Skeleton } from "@/components/ui/skeleton";
 import { LoadingState } from "@/components/states";
+import type { SpendFacet } from "@/lib/runs/filter-params";
+import { cn } from "@/lib/utils";
 
-export function SpendSkeleton() {
+const FIGURES = ["spendWindow", "monthToDate", "perRun", "dearestAgent"] as const;
+
+export function SpendSkeleton({
+  facet,
+  oneGroup,
+}: {
+  facet: SpendFacet;
+  /** A group's spend has no month to wait for. */
+  oneGroup: boolean;
+}) {
   const t = useTranslations("pages.runs");
+  const figures = FIGURES.filter((label) => !oneGroup || label !== "monthToDate");
   return (
     <div className="space-y-4">
       <Card>
         <div className="border-b px-4 py-3 sm:px-5">
           <Skeleton className="h-9 w-36" />
         </div>
-        <CardContent className="grid grid-cols-2 gap-5 p-5 lg:grid-cols-4">
-          {(["spendWindow", "monthToDate", "perRun", "dearestAgent"] as const).map((label) => (
+        <CardContent
+          className={cn(
+            "grid grid-cols-2 gap-5 p-5",
+            oneGroup ? "lg:grid-cols-3" : "lg:grid-cols-4",
+          )}
+        >
+          {figures.map((label) => (
             <Figure
               key={label}
               label={t(label)}
@@ -51,7 +68,12 @@ export function SpendSkeleton() {
           <div className="border-b px-5 py-3">
             <Skeleton className="h-8 w-64 max-w-full" />
           </div>
-          <LoadingState variant="skeleton-table" columns={4} rows={6} className="px-5" />
+          <LoadingState
+            variant="skeleton-table"
+            columns={facet === "agent" || facet === "person" ? 5 : 4}
+            rows={6}
+            className="px-5"
+          />
         </CardContent>
       </Card>
     </div>

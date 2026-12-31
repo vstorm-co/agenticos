@@ -23,7 +23,7 @@ The **Needs** column names what must already exist. Check it with the chain's fi
 Combinations that only make sense with a repository and a terminal at hand. Each uses chains from the tables below.
 
 - After a deploy, list failed runs since the deploy time and group them by `error`.
-- Pair `get_spend` with per-run token counts to find the agent burning context.
+- Pair `get_spend` with per-run token counts to find the agent burning context. Rank agents by `cost_usd` minus `background_usd`.
 - Run a fixed set of regression prompts against an agent draft before publishing it.
 - Load the repository's Markdown docs into a knowledge base so agents answer from them.
 - Record each release or CI result as a table row keyed by commit SHA, for an agent or workflow to react to.
@@ -34,9 +34,9 @@ Combinations that only make sense with a repository and a terminal at hand. Each
 
 | Use case | A prompt that starts it | Tool chain | Needs |
 |---|---|---|---|
-| Explain a failed run | "Why did my last run fail?" | `list_runs` (`status: "failed"`) → `read_run_transcript` → `read_run_tool_call` → `get_run` → `get_agent` | a failed run |
+| Explain a failed run | "Why did my last run fail?" | `list_runs` (`status: "failed"`, `include_background: false`) → `read_run_transcript` → `read_run_tool_call` → `get_run` → `get_agent` | a failed run |
 | Triage one channel or period | "What failed on Telegram since yesterday?" | `list_runs` with `surface`, `status`, `started_from` | |
-| Spend report | "What did our agents cost this month?" | `get_spend`, then `list_runs` per agent for the expensive ones | |
+| Spend report | "What did our agents cost this month?" | `get_spend`, then `list_runs` (`include_background: false`) for the agents with the highest `cost_usd` minus `background_usd` | |
 | Organization snapshot | "Give me a status of this AgenticOS org" | `whoami` → `list_agents` → `list_routines` → `list_workflow_definitions` → `list_improvements` → `list_skills_behind_main` | |
 | Review a draft before publishing | "What is in this agent's draft?" | `get_agent` for `draft_spec`; the published side shows only as `current_version_id` (summary fields such as `published_capabilities` come from `list_agents`), so say when a full diff needs the console's version history | |
 | Reread a past chat | "What did Architect tell me about budgets?" | `list_conversations` (`search`) → `read_conversation` → `read_conversation_tool_call` | |
