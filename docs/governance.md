@@ -688,6 +688,9 @@ because the proactivity model has no guardrails of its own:
   answer follows it. A prompt from before version 1.36.0 is read the same way, so
   an input guardrail's refusal, which left no answer, stays out. A spoken turn
   records no model, so it is left out once its run is gone.
+- What a routine wrote in its shared history is not the person's request, so it is
+  left out there and in a chat forked from it. What the person adds to that chat is
+  read.
 
 The job also reads the routines a person can see, their own and other people's.
 It screens each prompt with the pinned agent version, the named environment's

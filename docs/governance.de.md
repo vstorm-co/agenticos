@@ -1,5 +1,5 @@
 ---
-source_sha: "77d2cc3ec58a"
+source_sha: "107687e5a23f"
 ---
 
 # Governance { #governance }
@@ -783,6 +783,9 @@ passiert hat, an den er ging, denn das Proaktivitätsmodell hat keine eigenen
   genauso gelesen, also bleibt die Ablehnung eines Eingabe-Guardrails draußen,
   denn sie hat keine Antwort hinterlassen. Ein gesprochener Turn zeichnet kein
   Model auf, also bleibt er draußen, sobald sein Run weg ist.
+- Was eine Routine in ihren gemeinsamen Verlauf geschrieben hat, ist keine Bitte
+  der Person. Es wird dort und in einem davon verzweigten Chat ausgelassen. Was die
+  Person in diesem Chat ergänzt, wird gelesen.
 
 Der Job liest auch die Routinen, die eine Person sehen kann: ihre eigenen und die
 anderer Personen. Er prüft jeden Prompt mit der festgelegten Agent-Version, der

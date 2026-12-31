@@ -1,5 +1,5 @@
 ---
-source_sha: "77d2cc3ec58a"
+source_sha: "107687e5a23f"
 ---
 
 # Governance { #governance }
@@ -750,6 +750,9 @@ envió, porque el modelo de proactividad no tiene guardrails propios:
   que el rechazo de un guardrail de entrada, que no dejó respuesta, queda fuera.
   Un turno hablado no registra el modelo, así que queda fuera cuando ya no existe
   su run.
+- Lo que una rutina escribió en su historial compartido no es una petición de la
+  persona, así que queda fuera allí y en un chat bifurcado de él. Lo que la persona
+  añade en ese chat sí se lee.
 
 La tarea también lee las rutinas que una persona puede ver: las suyas y las de
 otras personas. Comprueba cada prompt con la versión fijada del agent, la versión

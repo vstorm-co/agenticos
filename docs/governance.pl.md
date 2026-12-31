@@ -1,5 +1,5 @@
 ---
-source_sha: "77d2cc3ec58a"
+source_sha: "107687e5a23f"
 ---
 
 # Governance { #governance }
@@ -736,6 +736,9 @@ bo model proaktywności nie ma własnych guardraili:
   odmowa wejściowego guardraila, która nie zostawiła odpowiedzi, pozostaje poza
   odczytem. Tura mówiona nie zapisuje modelu, więc jest pomijana, gdy nie ma już
   jej runu.
+- To, co rutyna napisała we wspólnej historii, nie jest prośbą danej osoby, więc
+  jest pomijane i tam, i w czacie, który powstał jako fork tej historii. To, co
+  osoba sama dopisze w takim czacie, jest czytane.
 
 Zadanie czyta też rutyny, które dana osoba widzi: własne i cudze. Każdy prompt
 sprawdza według przypiętej wersji agenta, wersji nazwanego środowiska lub

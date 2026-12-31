@@ -1,5 +1,6 @@
 """Real source revision fences and membership-scoped checkpoint persistence."""
 
+from datetime import UTC, datetime, timedelta
 from uuid import UUID, uuid4
 
 import pytest
@@ -7,7 +8,8 @@ from sqlalchemy import delete, select, text
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.db.models.conversation import Message
+from app.db.models.conversation import Conversation, Message
+from app.repositories import conversation_repo
 from app.repositories import personal_context as cache
 from tests.integration.test_system_agents import _chat_run, _transcript, _world
 
@@ -770,6 +772,95 @@ async def test_retained_model_output_remains_indexable_without_a_run_row(db: Asy
     await db.execute(delete(AgentRun).where(AgentRun.id == run.id))
     turns, _ = await PersonalLook(db)._turns(ctx, conversation, datetime.min.replace(tzinfo=UTC))
     assert any(turn.text == "A retained model answer" for turn in turns)
+
+
+async def _fired(
+    db: AsyncSession, *, origin: str | None = "routine"
+) -> tuple[Conversation, Message]:
+    """A chat with one exchange from yesterday whose run is gone, and the answer in it."""
+    user, org, *_ = await _world(db)
+    history = Conversation(organization_id=org.id, user_id=user.id, title="Orders", origin=origin)
+    db.add(history)
+    await db.flush()
+    yesterday = datetime.now(UTC) - timedelta(days=1)
+    exchange = [
+        Message(
+            conversation_id=history.id,
+            ordinal=ordinal,
+            role=role,
+            content=content,
+            model_name=model_name,
+            created_at=yesterday,
+        )
+        for ordinal, (role, content, model_name) in enumerate(
+            [("user", "Summarise the orders.", None), ("assistant", "Six orders.", "gpt-4.1")]
+        )
+    ]
+    db.add_all(exchange)
+    await db.flush()
+    return history, exchange[-1]
+
+
+async def _copy(db: AsyncSession, source: Conversation, through: Message) -> Conversation:
+    copy = await conversation_repo.fork_conversation(
+        db, source=source, through=through, copy_bytes=0
+    )
+    await _exchange(db, copy, "What about last month?", "Nine orders.")
+    return copy
+
+
+async def _exchange(db: AsyncSession, chat: Conversation, asked: str, answer: str) -> Message:
+    await conversation_repo.create_message(db, conversation_id=chat.id, role="user", content=asked)
+    return await conversation_repo.create_message(
+        db, conversation_id=chat.id, role="assistant", content=answer, model_name="gpt-4.1"
+    )
+
+
+async def _read(db: AsyncSession, chat: Conversation) -> list[str]:
+    page = await cache.transcript_page(
+        db,
+        organization_id=chat.organization_id,
+        conversation_id=chat.id,
+        after=-1,
+        since=datetime.min.replace(tzinfo=UTC),
+    )
+    return [message.content for message, _ in page]
+
+
+async def test_a_routines_history_is_nobodys_request_after_its_runs_are_gone(
+    db: AsyncSession,
+) -> None:
+    history, _ = await _fired(db)
+    assert await _read(db, history) == []
+
+
+async def test_a_copy_of_a_routines_history_holds_only_what_the_person_asked_in_it(
+    db: AsyncSession,
+) -> None:
+    history, fired = await _fired(db)
+    copy = await _copy(db, history, fired)
+    assert await _read(db, copy) == ["What about last month?", "Nine orders."]
+
+
+async def test_a_copy_of_that_copy_still_leaves_out_what_the_routine_wrote(
+    db: AsyncSession,
+) -> None:
+    history, fired = await _fired(db)
+    copy = await _copy(db, history, fired)
+    last = (await db.scalars(select(Message).where(Message.conversation_id == copy.id))).all()[-1]
+    again = await conversation_repo.fork_conversation(db, source=copy, through=last, copy_bytes=0)
+    assert await _read(db, again) == ["What about last month?", "Nine orders."]
+
+
+async def test_a_copy_of_a_persons_own_chat_is_read_whole(db: AsyncSession) -> None:
+    chat, answered = await _fired(db, origin=None)
+    copy = await _copy(db, chat, answered)
+    assert await _read(db, copy) == [
+        "Summarise the orders.",
+        "Six orders.",
+        "What about last month?",
+        "Nine orders.",
+    ]
 
 
 async def _asked(db: AsyncSession, conversation_id: UUID) -> Message:

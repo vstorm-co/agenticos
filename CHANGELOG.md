@@ -56,6 +56,10 @@ Two things are versioned separately from this file and worth knowing about:
   limit was used up, and nothing was delivered. When something the suggestions
   rely on does change, they are still dropped and written again, now three times
   in a row at most. (#4502)
+- Nightly suggestions do not take a routine's prompts for the person's own requests
+  in a chat forked from the routine's shared history, nor in that history after its
+  runs were deleted. They could propose a routine that the person already has. What
+  the person adds to such a chat is still read. (#4499)
 
 ## [1.135.0] - 2026-12-29
 
