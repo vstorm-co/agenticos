@@ -183,7 +183,7 @@ export function SpendByPerson({
         />
       ) : null}
       {byUser.length > 0 && (
-        <p className="text-muted-foreground px-5 text-xs">{t("runsOfPersonHint")}</p>
+        <p className="text-muted-foreground px-5 text-xs max-sm:hidden">{t("runsOfPersonHint")}</p>
       )}
       <PlatformWorkHint />
       <p className="text-muted-foreground px-5 text-xs">{t("perPersonDisclosure")}</p>

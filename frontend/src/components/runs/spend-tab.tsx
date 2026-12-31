@@ -569,7 +569,9 @@ export function SpendTab({
               />
               {inNoRow(spend.by_provider)}
               {spend.by_provider.length > 0 && (
-                <p className="text-muted-foreground px-5 text-xs">{t("runsOfRowHint")}</p>
+                <p className="text-muted-foreground px-5 text-xs max-sm:hidden">
+                  {t("runsOfRowHint")}
+                </p>
               )}
             </div>
           )}
@@ -584,7 +586,9 @@ export function SpendTab({
               />
               {inNoRow(spend.by_key)}
               {spend.by_key.length > 0 && (
-                <p className="text-muted-foreground px-5 text-xs">{t("runsOfRowHint")}</p>
+                <p className="text-muted-foreground px-5 text-xs max-sm:hidden">
+                  {t("runsOfRowHint")}
+                </p>
               )}
             </div>
           )}

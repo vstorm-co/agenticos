@@ -279,7 +279,8 @@ describe("the rows against the bill", () => {
     for (const slice of ["By provider", "By key"]) {
       await facet(slice);
       expect(screen.getByText(LINE)).toBeVisible();
-      expect(screen.getByText(RUNS)).toBeVisible();
+      // The column it explains is not on a phone.
+      expect(screen.getByText(RUNS)).toHaveClass("max-sm:hidden");
     }
   });
 
