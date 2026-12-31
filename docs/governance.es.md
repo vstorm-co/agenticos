@@ -1,5 +1,5 @@
 ---
-source_sha: "831158ffa240"
+source_sha: "bf20d5ac6011"
 ---
 
 # Governance { #governance }
@@ -697,12 +697,15 @@ cambio, como un turno de chat terminado. Propone una rutina, un agent, una tarea
 asunto pendiente o una función que vale la pena probar, y los primeros mensajes que ofrece
 su chat vacío ([Consola](console.md#chat)). Una mirada lee:
 
-- Los chats propios de la persona, los de sus proyectos y sus hilos de canal, también los
-  archivados, hasta el primer mensaje o hasta la última vez que se borró su memoria. Lee
-  lo que escribió allí todo el mundo y lo que respondieron los agents. No lee un chat que
-  alguien solo compartió con ella.
-- Su perfil, notas, tareas, proyectos, agents, tablas, rutinas y elementos abiertos de la
-  bandeja de entrada.
+- Los chats propios de la persona, los de cada proyecto que puede ver y los hilos de canal
+  en los que participa, también los archivados, hasta el primer mensaje o hasta la última
+  vez que se borró su memoria. Lee lo que escribió allí todo el mundo y lo que
+  respondieron los agents. No lee un chat que alguien solo compartió con ella.
+- Su perfil, sus notas, los hechos recordados sobre ella, sus tareas, los elementos
+  abiertos de su bandeja de entrada y lo que decidió sobre propuestas anteriores.
+- Los nombres y descripciones de los proyectos, agents y tablas que puede ver, las rutinas
+  que puede ver, con sus prompts, y los nombres de los servicios conectados.
+- Qué herramientas usó y cuántos días estuvo activa.
 
 Una mirada hace varias llamadas al modelo: una por cada parte nueva de un chat, como mucho
 ocho de una vez, una para las propuestas, una para comprobar cada propuesta y una para los
@@ -722,10 +725,11 @@ La mirada nocturna vence 20 horas después de su propio último intento. Las
 vigilancias y el mantenimiento de memoria no cambian ese momento. Las
 vigilancias siguen contando para el límite personal de gasto en proactividad.
 
-Una mirada guarda las citas en las que se apoyan sus propuestas y un resumen de cada chat.
-La siguiente solo lee los chats que cambiaron desde entonces, y una espera terminada de una
-aprobación o una respuesta es un cambio de ese tipo. Una mirada que se detuvo a medias
-sigue desde la última parte que leyó.
+Una mirada guarda un resumen de cada chat, con las citas en las que se apoya y las
+respuestas de la persona a las preguntas de los agents. La siguiente solo lee los chats
+que cambiaron desde entonces, y una espera terminada de una aprobación o una respuesta es
+un cambio de ese tipo. Una mirada que se detuvo a medias sigue desde la última parte que
+leyó.
 
 La tarea nocturna solo lee un prompt que pasó el
 [guardrail](reference/capabilities.md#guardrails) de entrada del agent al que se

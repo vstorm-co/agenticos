@@ -1,5 +1,5 @@
 ---
-source_sha: "831158ffa240"
+source_sha: "bf20d5ac6011"
 ---
 
 # Governance { #governance }
@@ -693,12 +693,15 @@ zakończonej turze czatu. Proponuje rutynę, agenta, zadanie, otwartą sprawę a
 wartą wypróbowania oraz pierwsze wiadomości, które oferuje jej pusty czat
 ([Konsola](console.md#chat)). Jeden przegląd czyta:
 
-- Własne czaty osoby, czaty jej projektów i jej wątki na kanałach, także
-  zarchiwizowane, wstecz do pierwszej wiadomości albo do ostatniego wymazania jej
-  pamięci. Czyta to, co napisali tam wszyscy, i to, co odpowiedzieli agenci. Czat, który
-  ktoś jej tylko udostępnił, nie jest czytany.
-- Jej profil, notatki, zadania, projekty, agentów, tabele, rutyny i otwarte pozycje w
-  Inbox.
+- Własne czaty osoby, czaty z każdego projektu, który widzi, i wątki na kanałach, w
+  których bierze udział, także zarchiwizowane, wstecz do pierwszej wiadomości albo do
+  ostatniego wymazania jej pamięci. Czyta to, co napisali tam wszyscy, i to, co
+  odpowiedzieli agenci. Czat, który ktoś jej tylko udostępnił, nie jest czytany.
+- Jej profil, notatki, zapamiętane o niej fakty, zadania, otwarte pozycje w Inbox i to,
+  co zdecydowała o wcześniejszych propozycjach.
+- Nazwy i opisy projektów, agentów i tabel, które widzi, rutyny, które widzi, razem z ich
+  promptami, i nazwy podłączonych usług.
+- Których narzędzi używała i przez ile dni była aktywna.
 
 Jeden przegląd to kilka wywołań modelu: po jednym na każdą nową część czatu, najwyżej
 osiem naraz, jedno na propozycje, jedno na sprawdzenie każdej propozycji i jedno na
@@ -717,10 +720,10 @@ Nocny przegląd staje się należny 20 godzin po własnej ostatniej próbie.
 Obserwacje i konserwacja pamięci nie przesuwają tego terminu. Obserwacje nadal
 wliczają się do limitu wydatków na proaktywność danej osoby.
 
-Przegląd zachowuje cytaty, na których opierają się jego propozycje, i podsumowanie
-każdego czatu. Następny czyta tylko czaty, które się od tego czasu zmieniły, a zakończone
-oczekiwanie na zatwierdzenie albo odpowiedź jest taką zmianą. Przegląd przerwany w
-połowie idzie dalej od ostatniej przeczytanej części.
+Przegląd zachowuje podsumowanie każdego czatu, razem z cytatami, na których się ono
+opiera, i odpowiedziami osoby na pytania agentów. Następny czyta tylko czaty, które się od
+tego czasu zmieniły, a zakończone oczekiwanie na zatwierdzenie albo odpowiedź jest taką
+zmianą. Przegląd przerwany w połowie idzie dalej od ostatniej przeczytanej części.
 
 Nocne zadanie czyta tylko prompt, który przeszedł wejściowy
 [guardrail](reference/capabilities.md#guardrails) agenta, do którego go wysłano,

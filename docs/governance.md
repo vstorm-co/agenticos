@@ -650,11 +650,15 @@ finished chat turn. It proposes a routine, an agent, a task, an open matter or a
 worth trying, and the first messages their empty chat offers
 ([Console](console.md#chat)). One look reads:
 
-- The person's own chats, those of their projects and their channel threads, archived
-  ones too, back to the first message or to the last time their memory was erased. It
-  reads what everybody wrote there and what the agents answered. A chat that somebody
-  only shared with them is not read.
-- Their profile, notes, tasks, projects, agents, tables, routines and open Inbox items.
+- The person's own chats, those of every project they can see and the channel threads
+  they take part in, archived ones too, back to the first message or to the last time
+  their memory was erased. It reads what everybody wrote there and what the agents
+  answered. A chat that somebody only shared with them is not read.
+- Their profile, their notes, the facts remembered about them, their tasks, the open
+  items in their Inbox and what they decided about earlier proposals.
+- The names and descriptions of the projects, agents and tables they can see, the
+  routines they can see, with their prompts, and the names of connected services.
+- Which tools they used and on how many days they were active.
 
 One look makes several model calls: one for each new part of a chat, at most eight at a
 time, one for the proposals, one to check each proposal and one for the first messages.
@@ -673,9 +677,10 @@ The nightly look becomes due 20 hours after its own last attempt. Watches and
 memory maintenance do not move that clock. Watches still count toward the
 person's proactivity spending limit.
 
-A look keeps the quotes its proposals rest on and a summary of each chat. The next one
-reads only the chats that changed since, and a finished wait for an approval or an answer
-is such a change. A look that stopped halfway goes on from the last part it read.
+A look keeps a summary of each chat, with the quotes the summary rests on and the
+person's answers to agents' questions. The next one reads only the chats that changed
+since, and a finished wait for an approval or an answer is such a change. A look that
+stopped halfway goes on from the last part it read.
 
 The nightly job reads only a prompt that passed the input
 [guardrail](reference/capabilities.md#guardrails) of the agent it was sent to,

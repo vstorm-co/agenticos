@@ -1,5 +1,5 @@
 ---
-source_sha: "831158ffa240"
+source_sha: "bf20d5ac6011"
 ---
 
 # Governance { #governance }
@@ -740,16 +740,20 @@ Routine, einen Agent, eine Aufgabe, eine offene Angelegenheit oder eine Funktion
 einen Versuch wert ist, und die ersten Nachrichten, die ihr leerer Chat anbietet
 ([Konsole](console.md#chat)). Ein Durchgang liest:
 
-- Die eigenen Chats der Person, die ihrer Projekte und ihre Kanal-Threads, auch
-  archivierte, zurück bis zur ersten Nachricht oder bis zur letzten Löschung ihres
-  Gedächtnisses. Er liest, was dort alle geschrieben und die Agents geantwortet haben.
-  Einen Chat, den jemand nur mit ihr geteilt hat, liest er nicht.
-- Ihr Profil, ihre Notizen, Aufgaben, Projekte, Agents, Tabellen, Routinen und offenen
-  Einträge in Inbox.
+- Die eigenen Chats der Person, die jedes Projekts, das sie sehen kann, und die
+  Kanal-Threads, an denen sie teilnimmt, auch archivierte, zurück bis zur ersten Nachricht
+  oder bis zur letzten Löschung ihres Gedächtnisses. Er liest, was dort alle geschrieben
+  und die Agents geantwortet haben. Einen Chat, den jemand nur mit ihr geteilt hat, liest
+  er nicht.
+- Ihr Profil, ihre Notizen, die über sie gemerkten Fakten, ihre Aufgaben, die offenen
+  Einträge in Inbox und was sie über frühere Vorschläge entschieden hat.
+- Die Namen und Beschreibungen der Projekte, Agents und Tabellen, die sie sehen kann, die
+  Routinen, die sie sehen kann, mit ihren Prompts, und die Namen verbundener Dienste.
+- Welche Tools sie verwendet hat und an wie vielen Tagen sie aktiv war.
 
-Ein Durchgang sind mehrere Modellaufrufe: einer für jeden neuen Teil eines Chats,
-höchstens acht auf einmal, einer für die Vorschläge, einer zum Prüfen jedes Vorschlags und
-einer für die ersten Nachrichten. Sie verwenden das Modell, das die Organisation gewählt
+Ein Durchgang besteht aus mehreren Modellaufrufen: einem für jeden neuen Teil eines Chats,
+höchstens acht auf einmal, einem für die Vorschläge, einem zum Prüfen jedes Vorschlags und
+einem für die ersten Nachrichten. Sie verwenden das Modell, das die Organisation gewählt
 hat (es gibt keinen Standard: `proactive_model_profile_id` ist Pflicht), stehen in der
 Run-Historie als **Arbeit der Plattform** und zählen wie jeder andere Run zum Budget der
 Organisation. Eine Person kann sich mit **Nächtliche Vorschläge für mich** unter
@@ -765,11 +769,11 @@ Der nächtliche Blick wird 20 Stunden nach seinem eigenen letzten Versuch
 fällig. Beobachtungen und Speicherwartung verschieben diesen Zeitpunkt nicht.
 Beobachtungen zählen weiterhin zum persönlichen Proaktivitätsbudget.
 
-Ein Durchgang behält die Zitate, auf denen seine Vorschläge beruhen, und eine
-Zusammenfassung jedes Chats. Der nächste liest nur die Chats, die sich seitdem geändert
-haben, und eine abgeschlossene Wartezeit auf eine Freigabe oder Antwort ist eine solche
-Änderung. Ein Durchgang, der auf halbem Weg anhielt, macht beim letzten gelesenen Teil
-weiter.
+Ein Durchgang behält eine Zusammenfassung jedes Chats, mit den Zitaten, auf denen sie
+beruht, und den Antworten der Person auf Fragen der Agents. Der nächste liest nur die
+Chats, die sich seitdem geändert haben, und eine abgeschlossene Wartezeit auf eine
+Freigabe oder Antwort ist eine solche Änderung. Ein Durchgang, der auf halbem Weg anhielt,
+macht beim letzten gelesenen Teil weiter.
 
 Der nächtliche Job liest nur einen Prompt, der den Eingabe-Guardrail des Agents
 passiert hat, an den er ging, denn das Proaktivitätsmodell hat keine eigenen
