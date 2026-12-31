@@ -49,6 +49,7 @@ const USAGE = {
   timeline: null,
   by_surface: null,
   by_agent: null,
+  agents_on_duty: null,
   by_status: BY_STATUS,
   by_model: null,
   latency_ms: null,
@@ -58,6 +59,7 @@ const USAGE = {
   agent_id: null,
   by_version: null,
   by_user: null,
+  people_without_use: null,
   by_hour: null,
 } satisfies UsageStats;
 
@@ -84,6 +86,7 @@ beforeEach(() => {
   vi.mocked(useVersionUsage).mockReturnValue({
     byVersion: [VERSION],
     isLoading: false,
+    isStale: false,
     error: null,
     refetch: vi.fn(),
   } as ReturnType<typeof useVersionUsage>);
@@ -112,6 +115,7 @@ describe("a window with partial answers", () => {
     vi.mocked(useVersionUsage).mockReturnValue({
       byVersion: [{ ...VERSION, runs: 5, completed_runs: 4, partial_runs: 2 }],
       isLoading: false,
+      isStale: false,
       error: null,
       refetch: vi.fn(),
     } as ReturnType<typeof useVersionUsage>);

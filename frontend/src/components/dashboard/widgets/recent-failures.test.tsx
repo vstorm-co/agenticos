@@ -47,6 +47,7 @@ function renderWidget(state: Record<string, unknown>) {
   useRecentFailuresMock.mockReturnValue({
     failures: [],
     isLoading: false,
+    isStale: false,
     error: null,
     refetch: vi.fn(),
     ...state,
@@ -103,6 +104,35 @@ describe("the recent failures widget", () => {
 
     expect(screen.getByText(messages.dashboard.widgets["recent-failures"].partial)).toBeVisible();
     expect(screen.queryByText(messages.dashboard.widgets["recent-failures"].failed)).toBeNull();
+  });
+
+  it("lists the period it was given", () => {
+    renderWidget({ failures: [failure("r-1")] });
+
+    expect(useRecentFailuresMock).toHaveBeenCalledWith(PERIOD, 25);
+  });
+
+  it("opens the agent's failures and partial answers of the period", () => {
+    renderWidget({ failures: [failure("r-2"), failure("r-1")] });
+
+    expect(screen.getByRole("link", { name: "Open" }).getAttribute("href")).toMatch(
+      /^\/runs\?status=attention&agent=[^&]+&period=30d$/,
+    );
+  });
+
+  it("opens the failures and the partial answers of the same period, which it lists", () => {
+    renderWidget({ failures: [failure("r-1")] });
+
+    expect(screen.getByRole("link", { name: "See all" })).toHaveAttribute(
+      "href",
+      "/runs?status=attention&period=30d",
+    );
+  });
+
+  it("marks the last period's failures while the next ones load", () => {
+    renderWidget({ failures: [failure("r-1")], isStale: true });
+
+    expect(screen.getByRole("list").closest("[aria-busy='true']")).not.toBeNull();
   });
 
   it("asks again when the list did not load", async () => {

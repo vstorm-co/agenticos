@@ -196,6 +196,13 @@ export function negateUsd(value: string): string | null {
   return decimal(value)?.negated().toFixed() ?? null;
 }
 
+/** What is left of an amount once a part of it is taken out, or null for one that cannot be read. */
+export function subtractUsd(total: string, part: string): string | null {
+  const whole = decimal(total),
+    taken = decimal(part);
+  return whole === null || taken === null ? null : whole.minus(taken).toFixed();
+}
+
 /** Sum available canonical receipts without changing their accounting unit. */
 export function sumUsd(...values: string[]): string | null {
   let sum = new Money(0);

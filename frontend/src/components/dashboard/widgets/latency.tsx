@@ -2,7 +2,7 @@
 
 import { useLocale, useTranslations } from "next-intl";
 
-import { runsHref } from "@/lib/runs/filter-params";
+import { cardRunsHref } from "@/lib/runs/filter-params";
 import { formatMs } from "../format";
 import { WidgetFrame } from "../widget-frame";
 import { WidgetEmpty } from "../widget-states";
@@ -19,7 +19,7 @@ export function LatencyWidget({ title, period, options }: DashboardWidgetProps) 
   return (
     <WidgetFrame
       title={title}
-      seeAll={runsHref({ period, sort: "duration" })}
+      seeAll={cardRunsHref({ period, card: options, sort: "duration" })}
       seeAllLabel={t("viewSlowest")}
       options={options}
     >

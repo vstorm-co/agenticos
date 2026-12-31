@@ -1239,7 +1239,7 @@
     "observationMentioned": "已提及 agent 的執行緒",
     "observationTimingHint": "@提及會觸發立即回答，不受這些間隔影響。計畫檢查只分析新訊息；間隔為空則不會發出模型請求。",
     "observationAllChannels": "此機器人可存取的所有頻道",
-    "observationAuthorityHint": "決策模型沒有工具。自動回覆使用已發布 agent 的主模型和已繫結的組織 MCP 帳戶，並遵循其正常的核准規則。個人帳戶和其他操作類工具需要有人線上程中提及機器人。需要核准的呼叫不會自動執行。兩個模型的成本都會顯示在活動中。",
+    "observationAuthorityHint": "決策模型沒有工具。自動回覆使用已發布 agent 的主模型和已繫結的組織 MCP 帳戶，並遵循其正常的核准規則。個人帳戶和其他操作類工具需要有人線上程中提及機器人。需要核准的呼叫不會自動執行。兩個模型的成本都會顯示在活動中，其中決策模型的成本屬於平台工作。",
     "observationRequired": "選擇決定 agent 是否應加入的模型。",
     "observationSaveFailed": "無法儲存。你的修改仍保留在此表單中；請重試。",
     "observationSave": "儲存參與設定",
@@ -4136,7 +4136,6 @@
           "telegram": "Telegram",
           "web": "網頁聊天",
           "workflow": "工作流",
-          "proactive": "主動觸達",
           "table": "表",
           "whatsapp": "WhatsApp",
           "zalo": "Zalo"
@@ -4165,7 +4164,9 @@
         "title": "人員",
         "active": "{total} 人中 {active} 人活躍",
         "all": "全部成員",
-        "runs": "{count, plural, =0 {還沒有 run} =1 {1 個 run} other {# 個 run}}"
+        "runs": "{count, plural, =0 {還沒有 run} =1 {1 個 run} other {# 個 run}}",
+        "platformWork": "+{amount} 平台工作",
+        "withoutUse": "{count, plural, =1 {1 人沒有使用 agent，但為其完成的工作花費了 {amount}} other {# 人沒有使用 agent，但為他們完成的工作花費了 {amount}}}"
       },
       "version-compare": {
         "empty": {
@@ -4655,7 +4656,8 @@
       "evening": "晚上好",
       "morningNamed": "早上好，{name}",
       "afternoonNamed": "下午好，{name}",
-      "eveningNamed": "晚上好，{name}"
+      "eveningNamed": "晚上好，{name}",
+      "automatic": "{count, plural, =1 {有 1 個 run 以你的名義自動啟動。} other {有 # 個 run 以你的名義自動啟動。}}"
     },
     "discover": {
       "next": "下一則提示",
@@ -6030,11 +6032,11 @@
       },
       "activity-overview": {
         "title": "檢視活動",
-        "body": "每個 run 都會連同成本和結果一起記錄，你可以看到 agent 做了什麼，並在某個 run 等待決定時介入。這些數字是全部活動的彙總。"
+        "body": "每個 run 都會連同成本和結果一起記錄，你可以看到 agent 做了什麼，並在某個 run 等待決定時介入。每個分頁上的數字彙總該頁的內容。"
       },
       "activity-runs": {
-        "title": "所有 run",
-        "body": "完整歷史：誰執行了哪個 agent、花了多少成本、如何結束。可以篩選，也可以開啟某個 run 檢視完整對話及其呼叫的工具。"
+        "title": "Run 歷史",
+        "body": "誰執行了哪個 agent、花了多少成本、如何結束。平台主動為人們做的事和沒有新發現的監視檢查預設隱藏，需要時可以顯示。可以篩選清單，也可以開啟某個 run 檢視完整對話及其呼叫的工具。"
       },
       "activity-spend": {
         "title": "錢花在了哪裡",
@@ -6691,7 +6693,7 @@
       },
       "assistant-widget": {
         "title": "你的 Architect",
-        "body": "可以問它任何關於平臺的問題：它會與你一起建置 agent、解釋錯誤並查詢設定。它的對話氣泡會針對每個頁面建議下一步該做什麼；可在“設定 → 助理”中關閉。"
+        "body": "可以問它任何關於平臺的問題：它會與你一起建置 agent、解釋錯誤並查詢設定。它的對話氣泡會針對每個頁面建議下一步該做什麼；可在“設定 → 帳戶與安全”中關閉。"
       },
       "groups-new": {
         "title": "新增群組",
@@ -7031,10 +7033,10 @@
       },
       "org-proactivity-model": {
         "title": "選擇主動式模型",
-        "body": "選擇 provider、模型和 vault 金鑰，然後新增模型設定。建立設定會立即儲存；“儲存”會將其應用於夜間建議和 MCP 監視。這些檢查獨立使用此模型，與“活動”中顯示的 AgenticOS 起始項無關。"
+        "body": "選擇 provider、模型和 vault 金鑰，然後新增模型設定。建立設定會立即儲存；“儲存”會將其應用於夜間建議。夜間建議獨立使用此模型，與 AgenticOS 起始 agent 無關。監控使用每個所選 agent 的模型。"
       },
       "org-proactivity": {
-        "title": "主動式",
+        "title": "助理建議與監控",
         "body": "設定夜間建議、連線監視和主動式聊天問候。在此選擇模型、計畫和每人的 budget。"
       },
       "project-file-location": {
@@ -7191,7 +7193,7 @@
       },
       "org-system-agents": {
         "title": "背景服務",
-        "body": "為平臺服務選擇模型和 budget，並檢視它們的用量。每日簡報設定在“主動式”中。"
+        "body": "為平臺服務選擇模型和 budget，並檢視它們的用量。每日簡報在“每日簡報與建議”卡片中設定。"
       },
       "personal-coding-accounts": {
         "title": "編碼帳戶",
@@ -9633,13 +9635,11 @@
       "openTheChatBehind": "開啟此 run 所在的聊天",
       "openTheRunItCame": "開啟其來源的 run",
       "openTheTraceInLogfire": "在 Logfire 中開啟追蹤",
-      "othersRanAgents": "{count, plural, =1 {另有 1 人執行過至少一個 agent} other {另有 # 人執行過至少一個 agent}}",
       "perPersonDisclosure": "除擁有者和管理員外，建置者和維運人員也能看到此列表。",
       "perVersionCompleted": "已完成",
       "perVersionCostPerRun": "每個 run",
       "perVersionLatency": "p95",
       "personColumn": "人員",
-      "askedByColumn": "提問者",
       "personFilter": "人員",
       "previousRun": "上一個 run",
       "problemsOnly": "有問題",
@@ -9738,7 +9738,7 @@
       "version": "版本",
       "versionFilter": "版本",
       "versionStripCouldNot": "無法讀取各版本彙總",
-      "versionsCaption": "最近 30 天，因此某個版本顯示的 run 可能少於下表中的完整歷史。“已完成”統計所有狀態，不排除任何項，因此與儀表板“結果”環形圖的讀數一致。Run 包含此版本作為被委派方所執行的部分。",
+      "versionsCaption": "所選時間段，不含評估、平台工作和頻道中的自動回覆，因此某個版本顯示的 run 可能少於下表。“已完成”統計所有狀態，不排除任何項，因此與儀表板“結果”環形圖的讀數一致。{delegated, select, no {Run 不包含此版本作為被委派方所執行的部分。} other {Run 包含此版本作為被委派方所執行的部分。}}表格的其他篩選條件在此不適用。",
       "versionsTitle": "按版本",
       "whatWentIn": "輸入內容",
       "whatYourAgentsDid2": "agent 做了什麼、花了多少成本，以及哪些在等待人工處理。",
@@ -9761,7 +9761,7 @@
       "anAgent": "某個 agent",
       "decidedSection": "已處理",
       "waitingSection": "等你處理",
-      "share": "分享",
+      "share": "佔比",
       "monthAgainstCap": "本月 {spent} / {cap}",
       "spendOverTime": "支出趨勢",
       "actionInService": "{service}：{action}",
@@ -9800,7 +9800,6 @@
       "stepApprovalLength": "{count, number} / {max, number} 個字元",
       "stepApprovalNotYours": "只有此步驟指定的人可以決定。",
       "stepApprovalEdited": "已編輯",
-      "surfaceProactive": "主動",
       "surfaceTable": "表",
       "standaloneRequest": "模型請求",
       "standaloneResponse": "模型回應",
@@ -9816,7 +9815,7 @@
       "grading": "評審：{input}",
       "sourceFilter": "來源",
       "anySource": "任意來源",
-      "sourceConversations": "對話",
+      "sourceConversations": "Agent 工作",
       "sourceEvaluation": "改進與評估",
       "sourceSystem": "系統 agent",
       "source": {
@@ -9930,7 +9929,39 @@
       "readWhole": "閱讀完整訊息",
       "setBudget": "設定預算",
       "undoAnswer": "撤銷",
-      "runNeedsPermission": "讀取 run 需要 runs:view 權限，此帳戶沒有該權限。請聯絡此組織的管理員。"
+      "runNeedsPermission": "讀取 run 需要 runs:view 權限，此帳戶沒有該權限。請聯絡此組織的管理員。",
+      "narrowedToDirectRuns": "已限定為單個 agent，不包含其作為他人代理所執行的操作。",
+      "approvalsOfEveryGroup": "這是整個組織的佇列。所選群組不會縮小其範圍。",
+      "peopleNotListed": "{count, plural, =1 {另有 1 人未列出} other {另有 # 人未列出}}",
+      "nothingNew": "沒有新發現",
+      "platformWork": "平台工作",
+      "platformWorkHint": "平台工作與成本分開計算。它是平台主動為人們做的事，例如準備夜間建議、整理他們的記憶和推薦後續問題。沒有新發現的監視檢查也算作平台工作。",
+      "platformWorkInMonth": "agent 名稱下方的本月金額包含平台工作，因為它的每月 budget 也計入這部分。",
+      "platformWorkLimits": "每日簡報、記憶維護和全部監視可在 <services>{tab}</services> 中限制或關閉，單個監視在 <routines>{page}</routines> 中設定，後續問題和頻道參與決策在各個 <agents>agent</agents> 的設定中調整。",
+      "platformWorkByKind": "<link>按類型檢視平台工作</link>。",
+      "platformWorkKind": "工作類型",
+      "platformWorkWatchChecks": "沒有新發現的監視檢查",
+      "platformWorkOther": "其他平台工作",
+      "noPlatformWorkInWindow": "此時間視窗內沒有平台工作",
+      "platformWorkLeftOutCount": "已隱藏平台工作和沒有新發現的監視檢查：{count, plural, =1 {1 個 run} other {# 個 run}}，{amount}。<toggle>顯示</toggle>。",
+      "platformWorkLeftOut": "已隱藏平台工作和沒有新發現的監視檢查。<toggle>顯示</toggle>。",
+      "platformWorkIncluded": "已顯示平台工作和沒有新發現的監視檢查。<toggle>隱藏</toggle>。",
+      "onlyPlatformWork": "這裡只有平台工作",
+      "onlyPlatformWorkHint": "此清單不顯示平台主動為人們做的事，也不顯示沒有新發現的監視檢查。沒有其他符合條件的 run。",
+      "showPlatformWork": "顯示平台工作",
+      "problemsAndPartial": "有問題或部分回答",
+      "showDelegatedRuns": "也顯示這些操作",
+      "spentOnNobodyListed": "上方支出中有 {amount} 不屬於此表中的任何人，例如評估、改進、索引以及與沒有帳戶的人的 WhatsApp 私聊。",
+      "spentOnNobodyListedInGroup": "上方支出中有 {amount} 不屬於此表中的任何人，例如評估和改進。",
+      "spentInNoRow": "上方支出中有 {amount} 不在此表的任何一列中，例如索引、工作流費用和已刪除的 run。",
+      "automaticRuns": "自動",
+      "runsOfPersonHint": "「Run」只計此人自己發起的 run。「自動」計入未經其操作、以其名義執行的 run，例如例行任務、監視、工作流和頻道中的回覆。沒有帳戶的人使用此人發布的頁面或 widget，或使用此人加入頻道的 agent 時產生的 run，也計入其中。成本包含兩者。",
+      "runsOfRowHint": "「Run」計入所有 run，包括平台工作以及一個 agent 交給另一個 agent 的任務。",
+      "nobodyInGroupUsedAnAgent": "此時間視窗內，該群組中沒有人使用 agent",
+      "surfaceWatchCheck": "監視檢查",
+      "surfaceChannelReply": "頻道回覆",
+      "sourcePerson": "由人啟動",
+      "surfaceImessage": "iMessage"
     },
     "sandboxes": {
       "noAccess": "無權存取 sandbox 連線",
@@ -10088,7 +10119,7 @@
         "noTimeZone": "未設定"
       },
       "prefSuggestion": "為你推薦",
-      "prefSuggestionTrigger": "AgenticOS 發現了值得設定的事項——你反覆提出的請求、角色包、你的個人資料。每天最多一次，僅發給你。",
+      "prefSuggestionTrigger": "AgenticOS 發現了值得設定的事項，例如為你反覆提出的請求設定例行任務。每天最多一次，僅發給你。",
       "prefCapabilityRequested": "有人請求某項 capability",
       "prefCapabilityRequestedTrigger": "有人請求了你的某個 agent 所缺少的 capability。傳送給該 agent 的擁有者，每人每項 capability 僅一次。",
       "prefFinding": "來自你的監視項的發現",
@@ -10174,7 +10205,7 @@
       "prefContentReported": "被舉報的訊息",
       "prefContentReportedTrigger": "成員將某條訊息舉報為不當內容。傳送給管理成員的人。",
       "prefTableCellsReview": "待稽核的儲存格",
-      "prefTableCellsReviewTrigger": "agent 填充表的某一欄時，對部分儲存格不確定。每欄每天最多傳送一次，發給其更改或“開始”操作觸發此次填充的成員。",
+      "prefTableCellsReviewTrigger": "agent 填充表的某一欄時，對部分儲存格不確定，或無法填充這些儲存格。每欄每天最多傳送一次，發給其更改或“開始”操作觸發此次填充的成員。",
       "prefMemoryDeadlineChange": "記憶截止日期變更",
       "prefMemoryDeadlineChangeTrigger": "你能閱讀的共享承諾更改了截止日期、被取消或需要稽核。"
     },
@@ -12099,7 +12130,7 @@
       "title": "助理建議與監控",
       "description": "基於對話的建議和只讀監控相互獨立。計畫型和事件型例行任務無需啟用建議。",
       "nightly": "每日簡報與建議",
-      "nightlyHint": "根據近期對話和記憶，建議例行任務、agent 和個人資料更新。不會掃描信箱。建立建議的例行任務仍需本人確認。",
+      "nightlyHint": "根據對話和記憶，建議例行任務、agent 和一次性任務。不會掃描信箱。建立建議的例行任務仍需本人確認。",
       "model": "模型",
       "modelHint": "僅用於根據對話提出改進建議。監控使用每個所選 agent 的模型。",
       "label": "每人限額（每月 {currency}）",
@@ -12150,14 +12181,15 @@
       "roles": {
         "daily_briefing": {
           "name": "每日簡報",
-          "what": "每晚檢視每個人的一週，並據此產生簡報。"
+          "what": "每晚檢視每個人的對話和記憶，為其準備建議。"
         },
         "memory_maintenance": {
           "name": "記憶維護",
           "what": "對已結束的聊天只讀取一次，並在該對話自己的範圍內記錄其中持久的事實、偏好和決定。關閉或未設定模型時不會執行。"
         }
       },
-      "starterAgentMissing": "此角色目前不起作用：其所屬的 AgenticOS 起始 agent 已缺失、未發布或已被重新命名。請以 agenticos 控制代碼重新發布。"
+      "starterAgentMissing": "此角色目前不起作用：其所屬的 AgenticOS 起始 agent 已缺失、未發布或已被重新命名。請以 agenticos 控制代碼重新發布。",
+      "waitingForModel": "記憶維護已開啟，但在等待模型。在選定模型之前結束的聊天不會被讀取，之後也不會。"
     },
     "agentsPerChat": "一次聊天中的 agent 數",
     "agentsPerChatDescription": "人們最多可以用 @ 把多少個 agent 拉進同一次聊天（含開啟聊天時的那個）。每個 agent 以自己的身分回答，並閱讀其他 agent 說過的內容。",
@@ -12971,7 +13003,12 @@
     "nextDays": "未來七天",
     "nothingThatDay": "當天沒有執行。",
     "readWhole": "閱讀全文",
-    "recentRuns": "{count, plural, other {最近 # 次執行}}，{failed} 次失敗"
+    "recentRuns": "{count, plural, other {最近 # 次執行}}，{failed} 次失敗",
+    "whose": {
+      "label": "誰的例行任務",
+      "everyone": "所有人",
+      "mine": "我的"
+    }
   },
   "portals": {
     "backToServices": "返回服務",
@@ -13810,7 +13847,8 @@
         "not_completed": "檢查未成功完成；請檢視“活動”。",
         "budget_paused": "檢查已達到 run 上限；請檢視“活動”及其 budget。",
         "delivery_unavailable": "其來源聊天不可用。請檢查其投遞目標。",
-        "watch_auto_stopped": "已因 {failures, plural, other {# 次檢查未成功}}自動暫停。請檢視“活動”，準備好後再恢復。"
+        "watch_auto_stopped": "已因 {failures, plural, other {# 次檢查未成功}}自動暫停。請檢視“活動”，準備好後再恢復。",
+        "finding_not_saved": "它發現了內容，但未能儲存。請自行檢視其來源。"
       },
       "capabilityRequested": "{requester} 在 {agent} 中申請了 {capability}：{reason}",
       "suggestionsReady": "AgenticOS 為你準備了 {count, plural, other {# 條新建議}}。",
@@ -16304,7 +16342,9 @@
       "label": "群組",
       "every": "所有群組",
       "nothingShared": "尚未向 {name} 共享這裡的任何內容",
-      "nothingSharedHint": "在群組的“共享”面板中向其共享內容，或在群組頁面中一次新增多項。"
+      "nothingSharedHint": "在群組的“共享”面板中向其共享內容，或在群組頁面中一次新增多項。",
+      "remove": "移除篩選條件 {name}",
+      "unknown": "未知群組"
     },
     "addToGroupAll": "全選",
     "addToGroupNone": "清除",
@@ -16315,7 +16355,10 @@
     "formDescription": "選擇名稱和圖示。新增簡短描述，讓大家知道這裡屬於什麼。",
     "budgetOptions": "budget 上限",
     "agentsFor": "此群組的代理",
-    "addTile": "代理、應用程式、技能或知識庫"
+    "addTile": "代理、應用程式、技能或知識庫",
+    "spendLeavesOut": "此金額不包含例行任務、監視和大部分平台工作，因為每月 budget 不限制它們。",
+    "spendLeavesOutNoCap": "此金額不包含例行任務、監視和大部分平台工作。",
+    "fullSpend": "在群組的儀表板上檢視全部支出"
   },
   "directory": {
     "searchMappings": "搜尋對映…",
@@ -18988,7 +19031,7 @@
   "watches": {
     "title": "只讀監控",
     "description": "助理按計畫檢查你自己已連線的帳戶，並告訴你有什麼新情況。它只讀取，且只有你能看到它的發現。",
-    "orgOff": "你的組織尚未開啟監視。管理員可在組織頁面的“主動服務”下開啟。",
+    "orgOff": "你的組織尚未開啟監視。管理員可在組織頁面的「AI 與服務」中，用「允許只讀監控例行任務」開關開啟。",
     "noConnections": "請先在 MCP 伺服器頁面連線你自己的帳戶——GitHub、Linear、你的信箱。",
     "add": "監控並通知",
     "resumed": "已恢復監視",
@@ -19156,7 +19199,11 @@
     "reportMode": "報告時機",
     "reportModeHint": "讀取失敗或不可用時，始終顯示為失敗。",
     "changesOnly": "僅在相關內容有變化時",
-    "everyCheck": "每次檢查後，包括沒有變化時"
+    "everyCheck": "每次檢查後，包括沒有變化時",
+    "rowNeverLooked": "{cadence} · 尚無已完成的檢視",
+    "ownedBy": "擁有者：{name}",
+    "onlyOwnerChanges": "只有擁有者可以變更或停止它。",
+    "active": "已啟用"
   },
   "inbox": {
     "title": "收件匣",
@@ -22091,8 +22138,8 @@
     "title": "可進行的設定",
     "voiceModel": "語音沒有預設 provider 或模型。請在“AI 與服務 → 語音”中選擇，以使用基於 provider 的轉錄。",
     "voiceKey": "語音已有 provider 和模型，但沒有金鑰。請在“AI 與服務 → 語音”中選擇組織金鑰。",
-    "proactivityOff": "夜間建議已關閉。如果希望助理為你的團隊準備建議，請在“AI 與服務 → 助理建議與監控”中啟用。",
-    "proactivityModel": "夜間建議已開啟，但未選擇模型。請在“主動協助”中選擇模型。",
+    "proactivityOff": "夜間建議已關閉。如果希望助理為你的團隊準備建議，請在“AI 與服務 → 每日簡報與建議”中啟用。",
+    "proactivityModel": "夜間建議已開啟，但未選擇模型。請在“每日簡報與建議”卡片中選擇模型。",
     "memoryModel": "記憶維護未選擇模型。請在“AI 與服務 → 背景服務”中選擇一個，以使用自動記憶維護。",
     "architectModel": "Architect 需要一個模型。請從“AI 與服務”開啟 Agent Builder 並選擇一個。",
     "mobilePush": "iPhone 推送通知尚未設定 Apple 金鑰。如果你使用自己建置的 iOS 應用，請在此新增 APNs 金鑰。"
@@ -32922,7 +32969,6 @@
     "recentTitle": "最近的背景 run",
     "recentEmpty": "尚無自動執行的內容。",
     "routineRun": "例行任務 run",
-    "watchRun": "監視檢查",
     "issue": {
       "routineStopped": "{name} 因反覆失敗而自行停止",
       "routineSetup": "{name} 需要先設定才能執行",
@@ -32930,7 +32976,7 @@
       "routineFailing": "{name} 上次執行失敗",
       "watchStopped": "監視 {name} 已停止",
       "watchFailing": "監視 {name} 上次檢查失敗",
-      "runsFailed": "本週有 {count, plural, other {# 個例行任務 run}} 因問題而結束"
+      "runsFailed": "最近 7 天有 {count, plural, other {# 個例行任務 run}} 因問題而結束"
     }
   },
   "moderation": {

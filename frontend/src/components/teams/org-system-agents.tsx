@@ -207,9 +207,12 @@ function Profile({ agent, org }: { agent: SystemAgent; org: Organization }) {
       id={`system-agent-${agent.role}-settings`}
       testId={`system-agent-${agent.role}`}
       status={
-        <Badge variant={form.enabled ? "success" : "secondary"}>
-          {form.enabled ? t("on") : t("off")}
-        </Badge>
+        <span className="flex flex-wrap items-center gap-1.5">
+          <Badge variant={form.enabled ? "success" : "secondary"}>
+            {form.enabled ? t("on") : t("off")}
+          </Badge>
+          <PlatformWorkBadge />
+        </span>
       }
       action={
         <Switch
@@ -242,7 +245,11 @@ function Profile({ agent, org }: { agent: SystemAgent; org: Organization }) {
               errors[MODEL_FIELD] ? (
                 <span>{errors[MODEL_FIELD]}</span>
               ) : form.enabled && form.modelId === null ? (
-                proactive("waitingForModel")
+                briefing ? (
+                  proactive("waitingForModel")
+                ) : (
+                  t("waitingForModel")
+                )
               ) : (
                 t("modelHint")
               )
@@ -292,6 +299,12 @@ function Profile({ agent, org }: { agent: SystemAgent; org: Organization }) {
       <SystemAgentActivity agent={agent} />
     </ServiceCard>
   );
+}
+
+/** Says on a service's card that its runs are the ones Activity calls platform work. */
+export function PlatformWorkBadge() {
+  const t = useTranslations("pages.runs");
+  return <Badge variant="outline">{t("platformWork")}</Badge>;
 }
 
 export function SystemAgentActivity({ agent }: { agent: SystemAgent }) {

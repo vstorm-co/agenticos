@@ -12,10 +12,10 @@ import type { DashboardWidgetProps } from "./types";
 /** Answer quality across every organization, over the page's period. */
 export function PlatformRatingsWidget({ title, period, seeAll, options }: DashboardWidgetProps) {
   const t = useTranslations("dashboard.widgets.platform-ratings");
-  const { summary, isLoading, error, refetch } = useAdminRatingsSummary(period);
+  const { summary, isLoading, isStale, error, refetch } = useAdminRatingsSummary(period);
 
   return (
-    <WidgetFrame title={title} seeAll={seeAll} options={options}>
+    <WidgetFrame title={title} seeAll={seeAll} options={options} isStale={isStale}>
       {isLoading ? (
         <WidgetSkeleton shape="bars" />
       ) : error ? (

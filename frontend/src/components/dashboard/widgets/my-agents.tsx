@@ -43,7 +43,12 @@ export function MyAgentsWidget({ title, period, seeAll, options }: DashboardWidg
     .slice(0, 4);
 
   return (
-    <WidgetFrame title={title} seeAll={seeAll} options={options}>
+    <WidgetFrame
+      title={title}
+      seeAll={seeAll}
+      options={options}
+      isStale={policy.showRunCounts && usage.isStale}
+    >
       {isLoading ? (
         <WidgetSkeleton />
       ) : error ? (

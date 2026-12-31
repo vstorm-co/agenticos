@@ -25,7 +25,10 @@ import type { AgentRun } from "@/types/runs";
 vi.mock("@/lib/api-client", () => ({
   apiClient: { get: vi.fn(), raw: vi.fn() },
 }));
-vi.mock("@/lib/file-access", () => ({ saveBlob: vi.fn() }));
+vi.mock("@/lib/file-access", async (original) => ({
+  ...(await original<typeof import("@/lib/file-access")>()),
+  saveBlob: vi.fn(),
+}));
 
 const perm = vi.hoisted(() => ({ canView: true }));
 vi.mock("@/hooks/use-permissions", () => ({
@@ -77,6 +80,10 @@ function ControlledTab({ agentId = null }: { agentId?: string | null }) {
         filters={filters}
         onFiltersChange={setFilters}
         onAgentChange={vi.fn()}
+        platformWorkShown={false}
+        onPlatformWorkChange={vi.fn()}
+        delegatedShown
+        onShowDelegated={vi.fn()}
         onFocusRun={focus}
         focusedRunId={focused}
       />
@@ -141,6 +148,7 @@ function aRun(id: string, modelLabel: string): AgentRun {
     agent_version_id: "version-1",
     user_id: "user-1",
     surface: "web",
+    surface_name: "web",
     status: "completed",
     model_label: modelLabel,
     input_tokens: 1000,
@@ -219,6 +227,7 @@ describe("the export beside the filters", () => {
     expect(params.surface).toBe("slack");
     expect(params.started_from).toBe("2026-07-16T00:00:00.000Z");
     expect(params.started_to).toBe("2026-08-14T23:59:59.999Z");
+    expect(params.include_background).toBe("false");
   });
 
   it("sends the problems narrowing as the statuses it stands for", async () => {

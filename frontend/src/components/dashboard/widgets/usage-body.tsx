@@ -7,9 +7,14 @@ import type { WidgetOptions } from "@/lib/dashboard/layouts";
 import { EMPTY_CARDS } from "@/lib/dashboard/next-steps";
 import type { Period } from "@/lib/dashboard/period";
 import type { WidgetId } from "@/lib/dashboard/registry";
+import { heldFigures } from "@/lib/query-freshness";
 import type { UsageScope, UsageStats } from "@/types/stats";
-import { cn } from "@/lib/utils";
 import { WidgetEmpty, WidgetErrorBody, WidgetSkeleton } from "../widget-states";
+
+/** Whether nobody ran anything in the window. */
+export function ranNothing(usage: UsageStats): boolean {
+  return !usage.total_runs;
+}
 
 /**
  * The loading/error/empty tree every usage-backed card repeats, once.
@@ -18,17 +23,21 @@ import { WidgetEmpty, WidgetErrorBody, WidgetSkeleton } from "../widget-states";
  * over the answer, so cards that ask the same question share one request.
  *
  * Empty tells three things apart: nothing ever ran (`first_run_at` is null),
- * nothing in this window, and nothing from the agent or person chosen.
+ * nothing in this window, and nothing from the agent or person chosen. A card
+ * about money is empty only when nothing was spent either.
  */
 export function UsageBody({
   widget,
   period,
+  isEmpty = ranNothing,
   options,
   scope,
   children,
 }: {
   widget: WidgetId;
   period: Period;
+  /** When the card has nothing to draw. No runs, unless it also reads something else. */
+  isEmpty?: (usage: UsageStats) => boolean;
   options?: WidgetOptions;
   scope?: UsageScope;
   children: (usage: UsageStats) => ReactNode;
@@ -43,7 +52,7 @@ export function UsageBody({
 
   if (isLoading) return <WidgetSkeleton shape={EMPTY_CARDS[widget].shape} />;
   if (error) return <WidgetErrorBody onRetry={() => void refetch()} />;
-  if (!usage?.total_runs) {
+  if (!usage || isEmpty(usage)) {
     return (
       <WidgetEmpty
         widget={widget}
@@ -52,19 +61,7 @@ export function UsageBody({
       />
     );
   }
-  return (
-    <div
-      aria-busy={isStale || undefined}
-      className={cn(
-        "flex flex-1 flex-col transition-opacity",
-        // Recede, do not vanish: the numbers a reader was looking at stay put
-        // and visibly stop being current until the new window's arrive.
-        isStale && "pointer-events-none opacity-50",
-      )}
-    >
-      {children(usage)}
-    </div>
-  );
+  return <div {...heldFigures(isStale, "flex flex-1 flex-col")}>{children(usage)}</div>;
 }
 
 /**

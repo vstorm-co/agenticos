@@ -4,7 +4,7 @@ import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
 
 import { appHistoryState, HELD_ENTRY, OVERLAY_ENTRY, traverseHistory } from "@/lib/history-entries";
-import { pushUrlParam, setUrlParam, setUrlParams } from "@/lib/utils";
+import { pushUrlParam, replaceUrl, setUrlParam, setUrlParams } from "@/lib/utils";
 
 /**
  * Page state mirrored into one query parameter.
@@ -56,13 +56,41 @@ export interface UrlOverlay {
  * second copy of the page; the browser's Back closes it the same way. Opened
  * from a link, there is no entry of ours to go back over, so closing drops the
  * parameter in place.
+ *
+ * Going back also undoes whatever else was written to the address meanwhile. That
+ * suits an object with parameters of its own, such as its open tab. A page whose
+ * filters stay in use beside the object asks for `keepParams`: the entry it goes
+ * back to then takes every parameter except the object's.
  */
-export function useUrlOverlay(key: string): [string | null, UrlOverlay] {
+export function useUrlOverlay(
+  key: string,
+  { keepParams = false }: { keepParams?: boolean } = {},
+): [string | null, UrlOverlay] {
   const [value, show] = useParamValue(key);
+  // By the time `popstate` fires, the address is already the entry gone back to.
+  const left = useRef<URL | null>(null);
+  useEffect(() => {
+    if (!keepParams) return;
+    if (appHistoryState()[OVERLAY_ENTRY] === key) {
+      left.current = new URL(window.location.href);
+      return;
+    }
+    // The router hears of Back first and can draw the page before `onTraverse` runs,
+    // so the address is let go of only once that event is over.
+    const over = window.setTimeout(() => (left.current = null));
+    return () => window.clearTimeout(over);
+  });
   // Back can return before the router ever renders the pushed parameter. Its
   // unchanged value then cannot clear the optimistic overlay by itself.
   const onTraverse = useEffectEvent(() => {
-    show(new URL(window.location.href).searchParams.get(key));
+    const landed = new URL(window.location.href);
+    const kept = left.current;
+    if (kept && kept.pathname === landed.pathname && !landed.searchParams.has(key)) {
+      left.current = null;
+      kept.searchParams.delete(key);
+      replaceUrl(kept);
+    }
+    show(landed.searchParams.get(key));
   });
   useEffect(() => {
     const traversed = () => onTraverse();
@@ -91,6 +119,31 @@ export function useUrlOverlay(key: string): [string | null, UrlOverlay] {
     traverseHistory(state[HELD_ENTRY] ? -2 : -1);
   };
   return [value, { open, close, replace }];
+}
+
+/**
+ * Page state read out of several query parameters at once, such as a list's filters.
+ *
+ * `read` makes the value from the address and `write` mirrors a new one into it. As in
+ * `useUrlState`, a navigation that changes what the address says wins.
+ */
+export function useUrlValue<T>(
+  read: (params: URLSearchParams) => T,
+  write: (value: T) => void,
+): [T, (value: T) => void] {
+  const searchParams = useSearchParams();
+  const asked = read(new URLSearchParams(searchParams.toString()));
+  const seen = JSON.stringify(asked);
+  const [state, setState] = useState({ seen, value: asked });
+  if (state.seen !== seen) {
+    setState({ seen, value: asked });
+  }
+  const value = state.seen === seen ? state.value : asked;
+  const set = (next: T) => {
+    setState({ seen, value: next });
+    write(next);
+  };
+  return [value, set];
 }
 
 /**

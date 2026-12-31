@@ -8,8 +8,8 @@ import sqlalchemy as sa
 
 from alembic import op
 
-revision = "0525_dashboard_layout_view"
-down_revision = "0524_own_account_approvals"
+revision = "0527_dashboard_layout_view"
+down_revision = "0526_watch_check_found_nothing"
 branch_labels = None
 depends_on = None
 

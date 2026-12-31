@@ -1,5 +1,5 @@
 ---
-source_sha: "e11d6e8c4bbd"
+source_sha: "209b64a322a0"
 ---
 
 # Każdy ekran w konsoli { #every-screen-in-the-console }
@@ -279,7 +279,7 @@ Pytania, dla których agent przeszukał bazy wiedzy i nie znalazł nic trafnego,
 
 ### Runs { #runs }
 
-Każdy run, który wykonała ta organizacja, ze swoim statusem, powierzchnią, modelem, osobą i kosztem. Run jest procesem: startuje, można go zatrzymać i zostawia zapis.
+Runy, które wykonała ta organizacja, każdy ze swoim statusem, powierzchnią, modelem, osobą i kosztem. [Praca platformy](governance.md#what-the-dashboards-aggregates-show) jest pominięta, dopóki nie wybierzesz **Pokaż je**. Run jest procesem: startuje, można go zatrzymać i zostawia zapis.
 
 ![Runs](assets/screens/light/activity.webp?v=20261102-industrial#only-light)
 ![Runs](assets/screens/dark/activity.webp?v=20261102-industrial#only-dark)
@@ -300,7 +300,7 @@ Wszystko, co czeka na człowieka, razem z tym, co agent zamierza zrobić. Approv
 
 ### Spend { #spend }
 
-Ile faktycznie wydano, w podziale na okresy. Budżet jest sprawdzany _przed_ żądaniem do modelu, a nie sumowany po fakcie, więc run, który go przekroczy, zatrzymuje się w środku odpowiedzi i mimo to zapisuje swój koszt.
+Ile faktycznie wydano, w podziale na okresy. W widoku według agenta [praca platformy](governance.md#what-the-cost-screen-shows) ma osobną linię pod kosztem własnych runów agenta. Budżet jest sprawdzany _przed_ żądaniem do modelu, a nie sumowany po fakcie, więc run, który go przekroczy, zatrzymuje się w środku odpowiedzi i mimo to zapisuje swój koszt.
 
 ![Spend](assets/screens/light/spend.webp?v=20261102-industrial#only-light)
 ![Spend](assets/screens/dark/spend.webp?v=20261102-industrial#only-dark)

@@ -309,11 +309,12 @@ class TestRunNotifications:
             notifications.return_value.run_failed.assert_not_called()
 
     @pytest.mark.anyio
-    async def test_an_eval_run_notifies_nobody_when_it_completes_or_fails(self):
-        """A judge grading or an agent answering a case is one of the many runs an
-        eval starts; a notification per run would bury the eval's own report."""
-        run = MagicMock(surface=RunSurface.EVAL.value)
-        for status in (RunStatus.COMPLETED, RunStatus.FAILED):
+    @pytest.mark.parametrize("surface", [RunSurface.EVAL, RunSurface.TABLE])
+    async def test_one_run_of_many_notifies_nobody_when_it_completes_or_fails(self, surface):
+        """An eval's case or a column's cell is one of the many runs its work starts;
+        a notification per run would bury the report on the whole."""
+        run = MagicMock(surface=surface.value)
+        for status in (RunStatus.COMPLETED, RunStatus.FAILED, RunStatus.LOOP_STOPPED):
             with patch(
                 "app.services.agent_runner.NotificationService", new=_notifier()
             ) as notifications:
@@ -328,6 +329,53 @@ class TestRunNotifications:
 
             notifications.return_value.run_completed.assert_not_called()
             notifications.return_value.run_failed.assert_not_called()
+
+    @pytest.mark.anyio
+    @pytest.mark.parametrize("tried", [True, False])
+    async def test_a_steps_run_is_told_one_by_one_unless_it_tries_a_case(self, tried: bool):
+        """**Try** starts up to fifty runs at once and reports on them together."""
+        run = MagicMock(surface=RunSurface.WORKFLOW.value, is_test=tried, routine_kind=None)
+        with patch(
+            "app.services.agent_runner.NotificationService", new=_notifier()
+        ) as notifications:
+            told = notifications.return_value
+            told.run_completed, told.run_failed = AsyncMock(), AsyncMock()
+            for status in (RunStatus.COMPLETED, RunStatus.FAILED, RunStatus.LOOP_STOPPED):
+                await AgentRunnerService(MagicMock())._notify(
+                    run,
+                    agent=MagicMock(),
+                    spec=AgentSpec(name="Support"),
+                    status=status,
+                    error=None,
+                    budget_scope=None,
+                )
+
+        assert told.run_completed.await_count == (0 if tried else 1)
+        assert told.run_failed.await_count == (0 if tried else 2)
+
+    @pytest.mark.anyio
+    async def test_a_tried_case_still_asks_for_an_approval(self):
+        run = MagicMock(surface=RunSurface.WORKFLOW.value, is_test=True)
+        with (
+            patch(
+                "app.services.agent_runner.agent_run_repo.list_approvals_for_run",
+                new=AsyncMock(return_value=[MagicMock(status=ApprovalStatus.PENDING.value)]),
+            ),
+            patch(
+                "app.services.agent_runner.NotificationService", new=_notifier()
+            ) as notifications,
+        ):
+            notifications.return_value.approval_requested = AsyncMock()
+            await AgentRunnerService(MagicMock())._notify(
+                run,
+                agent=MagicMock(),
+                spec=AgentSpec(name="Support"),
+                status=RunStatus.AWAITING_APPROVAL,
+                error=None,
+                budget_scope=None,
+            )
+
+        notifications.return_value.approval_requested.assert_awaited_once()
 
     @pytest.mark.anyio
     async def test_a_cancelled_run_off_web_still_notifies_nobody(self):

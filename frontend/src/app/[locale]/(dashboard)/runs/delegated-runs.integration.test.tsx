@@ -92,6 +92,7 @@ function run(overrides: Partial<AgentRun> = {}): AgentRun {
     agent_version_id: "version-1",
     user_id: "user-1",
     surface: "web",
+    surface_name: "web",
     status: "completed",
     model_label: "openai · gpt-5",
     input_tokens: 1000,

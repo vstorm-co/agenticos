@@ -69,6 +69,7 @@ export function BotAgentCell({
             agentId={agent.id}
             slug={agent.slug}
             hasAvatar={agent.has_avatar}
+            colorSlot={agent.avatar_color}
             size="sm"
           />
           {/* The Availability tab is where its environment, pause, lookups and

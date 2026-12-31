@@ -24,13 +24,13 @@ const SHOWN = 5;
 export function NeedsAttentionWidget({ title, period, options }: DashboardWidgetProps) {
   const t = useTranslations("dashboard.widgets.needs-attention");
   const tParts = useTranslations("attention");
-  const { agents, isLoading, error, refetch } = useAgentAttention({
+  const { agents, isLoading, isStale, error, refetch } = useAgentAttention({
     from: period.from,
     to: period.to,
   });
 
   return (
-    <WidgetFrame title={title} options={options}>
+    <WidgetFrame title={title} options={options} isStale={isStale}>
       {isLoading ? (
         <WidgetSkeleton rows={SHOWN} />
       ) : error ? (

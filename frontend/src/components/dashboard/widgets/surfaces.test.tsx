@@ -24,16 +24,21 @@ vi.mock("@/hooks", () => ({
 
 const PERIOD: Period = { preset: "90d", from: "2026-05-18", to: "2026-08-15" };
 
-function renderWidget() {
+const RARE = [
+  { surface: "teams", surface_name: "teams", runs: 1 },
+  { surface: "zalo", surface_name: "zalo", runs: 1 },
+];
+
+function renderWidget(rows?: typeof RARE) {
   useUsageStatsMock.mockReturnValue({
     usage: {
       total_runs: 47,
-      by_surface: [
-        { surface: "mattermost", runs: 31 },
-        { surface: "web", runs: 16 },
-        { surface: "workflow", runs: 3 },
-        { surface: "proactive", runs: 2 },
-        { surface: "zalo", runs: 1 },
+      by_surface: rows ?? [
+        { surface: "mattermost", surface_name: "mattermost", runs: 31 },
+        { surface: "web", surface_name: "web", runs: 16 },
+        { surface: "workflow", surface_name: "workflow", runs: 3 },
+        { surface: "proactive", surface_name: "watch_check", runs: 2 },
+        { surface: "proactive", surface_name: "channel_reply", runs: 2 },
       ],
     },
     isLoading: false,
@@ -72,17 +77,37 @@ describe("the surfaces widget", () => {
   });
 
   it("names a run that came in over Zalo", () => {
-    renderWidget();
+    renderWidget(RARE);
     const link = screen.getByRole("link", { name: "Zalo" });
     expect(link.getAttribute("href")).toContain("surface=zalo");
   });
 
-  it("names proactive checks and links to their Activity filter", () => {
+  it.each([
+    ["Watch check", "watch_check"],
+    ["Channel reply", "channel_reply"],
+  ])("gives %s a bar of its own that opens its own runs", (label, name) => {
     renderWidget();
-    const link = screen.getByRole("link", { name: "Proactive" });
-    expect(link.getAttribute("href")).toContain("surface=proactive");
+
+    const link = screen.getByRole("link", { name: label });
+    expect(link.getAttribute("href")).toContain(`surface=${name}`);
     expect(link.closest("li")?.querySelector("svg")).not.toBeNull();
   });
+
+  it("calls a surface it has no word of its own for as the run list does", () => {
+    renderWidget(RARE);
+
+    expect(screen.getByRole("link", { name: "Microsoft Teams" })).toBeVisible();
+  });
+
+  it.each(["Workflow", "Watch check", "Mattermost"])(
+    "leaves the evals and platform work on %s out of the runs it opens, as the bar does",
+    (name) => {
+      renderWidget();
+
+      const href = screen.getByRole("link", { name }).getAttribute("href");
+      expect(href).toContain("source=conversation");
+    },
+  );
 
   it("draws the surface's own mark beside its name", () => {
     const { container } = renderWidget();

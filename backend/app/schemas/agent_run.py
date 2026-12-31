@@ -8,7 +8,7 @@ from uuid import UUID
 from pydantic import AliasPath, Field, model_validator
 
 from app.agents.failures import still_waiting_reason
-from app.db.models.agent_run import PartialReason
+from app.db.models.agent_run import PartialReason, PlatformWorkKind
 from app.schemas.base import BaseSchema
 from app.schemas.conversation import MessageRead
 from app.schemas.eval_run import EvalCaseLinkRead
@@ -91,6 +91,21 @@ class AgentRunRead(BaseSchema):
         ),
     )
     surface: str
+    surface_name: str = Field(
+        description=(
+            "What the console calls the run where it shows its surface: the surface itself, "
+            "or on `proactive` what the run was. `watch_check` is a look through somebody's "
+            "watch, `channel_reply` the agent's own message in a channel it watches, and "
+            "`platform_work` what the platform did on its own to look after people"
+        )
+    )
+    found_nothing: bool = Field(
+        description=(
+            "Whether this was a watch's check that read its source, answered in full and had "
+            "nothing for anybody. Such a check counts as platform work. False on every other "
+            "run, and on a check from before this was recorded"
+        )
+    )
     system_role: str | None = Field(
         default=None,
         description=(
@@ -100,7 +115,10 @@ class AgentRunRead(BaseSchema):
         ),
     )
     is_test: bool = Field(
-        default=False, description="Started from the Builder's test panel (#2074)"
+        default=False,
+        description=(
+            "Started from the Builder's test panel, or by trying a workflow step on its cases"
+        ),
     )
     status: str
     model_label: str | None = None
@@ -178,9 +196,10 @@ class AgentRunRead(BaseSchema):
         default=None,
         description=(
             "The run before this one in its own conversation, by start time - "
-            "how a run detail walks to its neighbours. Sent on the single-run "
-            "read only, like `logfire_url`; null at the history's edge, and on "
-            "a run that never started or ran with no conversation"
+            "how a run detail walks to its neighbours. Steps over what the platform "
+            "does on its own, unless that waits for a person's decision. Sent on "
+            "the single-run read only, like `logfire_url`; null at the history's "
+            "edge, and on a run that never started or ran with no conversation"
         ),
     )
     next_run_id: UUID | None = Field(
@@ -191,8 +210,10 @@ class AgentRunRead(BaseSchema):
         default=None,
         description=(
             "What the run was asked, as one line: its first user turn, or the eval "
-            "case's question for a run that answered or graded one. Sent on the "
-            "listing; null for a run that kept no conversation"
+            "case's question for a run that answered or graded one. A watch's check "
+            "says what it looks for, to a reader who may view its agent's "
+            "configuration. Sent on the listing; null for any other run that kept no "
+            "conversation"
         ),
     )
     eval_case: EvalCaseLinkRead | None = Field(
@@ -341,9 +362,28 @@ class AgentRunRead(BaseSchema):
         return self
 
 
+class RunsLeftOutRead(BaseSchema):
+    """How many runs a list does not show, and what they cost."""
+
+    run_count: int
+    cost_usd: Decimal
+    partial_run_count: int = Field(
+        description=(
+            "How many of those runs could not be fully priced. Above zero, `cost_usd` is a floor"
+        )
+    )
+
+
 class AgentRunList(BaseSchema):
     items: list[AgentRunRead]
     total: int
+    background_left_out: RunsLeftOutRead | None = Field(
+        default=None,
+        description=(
+            "What `include_background=false` leaves out under the same filters. "
+            "Null when the list was not asked to leave it out"
+        ),
+    )
 
 
 class RunTranscriptMessage(MessageRead):
@@ -626,7 +666,7 @@ class ApprovalDecision(BaseSchema):
 class CostByAgent(BaseSchema):
     """One agent's line on the Spend tab.
 
-    Two cost figures with two different names, which is the rule this page
+    Three cost figures with three different names, which is the rule this page
     follows throughout: a number needing a different denominator needs a
     different word, never the same word with different arithmetic.
     """
@@ -647,6 +687,14 @@ class CostByAgent(BaseSchema):
             "groups by agent *and model* and carries `model_label` instead"
         ),
     )
+    agent_has_avatar: bool = Field(
+        default=False,
+        description="Whether `GET /agents/{id}/avatar` answers with a picture of the agent's own",
+    )
+    agent_avatar_color: int | None = Field(
+        default=None,
+        description="The colour slot, 1-10, chosen for the generated face. Null is automatic",
+    )
     model_label: str | None = Field(
         default=None,
         description=(
@@ -657,8 +705,8 @@ class CostByAgent(BaseSchema):
     )
     cost_usd: Decimal = Field(
         description=(
-            "This agent's share of the window, top-level runs only, so the "
-            "column sums to the total printed above it"
+            "What this agent's runs in the window cost, platform work included. "
+            "Top-level runs only, so the rows add up to the bill"
         )
     )
     run_count: int
@@ -676,20 +724,34 @@ class CostByAgent(BaseSchema):
             "row is outside the window (agenticos#620)"
         ),
     )
+    background_usd: Decimal = Field(
+        description=(
+            "The part of `cost_usd` that was platform work: what the platform did "
+            "on its own for people, such as preparing nightly suggestions or "
+            "proposing follow-up questions, and a watch's checks that found nothing. It is "
+            "inside `cost_usd`, never on top of it"
+        )
+    )
+    background_run_count: int = Field(description="The part of `run_count` that was platform work")
+    background_partial_run_count: int = Field(
+        description="The part of `partial_run_count` that was platform work"
+    )
     month_to_date_usd: Decimal | None = Field(
         default=None,
         description=(
-            "This agent's own calendar month, delegated runs **included** - "
-            "that is the spend its cap is a cap on, and a delegate's rows are "
-            "the only record of what it itself did. It does not sum to the "
-            "organization's month and must not be drawn as if it did"
+            "This agent's own calendar month, delegated runs and platform work "
+            "**included** - that is the spend its cap is a cap on, and a "
+            "delegate's rows are the only record of what it itself did. It does "
+            "not sum to the organization's month and must not be drawn as if it did. "
+            "Null when the answer is about one group"
         ),
     )
     monthly_cap_usd: Decimal | None = Field(
         default=None,
         description=(
             "The cap in the published spec, or null for an agent that sets "
-            "none. Always the calendar month, whatever window the tab is "
+            "none and when the answer is about one group, whose part of the "
+            "month it does not hold. Always the calendar month, whatever window the tab is "
             "showing: a rolling seven days measured against a monthly ceiling "
             "reads as 20% used on the day the cap was actually reached"
         ),
@@ -723,6 +785,22 @@ class CostByKey(BaseSchema):
     run_count: int
 
 
+class CostByPlatformWork(BaseSchema):
+    """One kind of platform work's share of the bill."""
+
+    kind: PlatformWorkKind = Field(
+        description=(
+            "What the platform did. `watch_check` is a watch's checks that found nothing, "
+            "and `other` the runs that no job put its name on"
+        )
+    )
+    cost_usd: Decimal
+    run_count: int
+    partial_run_count: int = Field(
+        description="How many of those runs had no full price, which makes the cost a floor"
+    )
+
+
 class CacheByAgentModel(BaseSchema):
     """Prompt-cache collapses for one agent on one model over the window (#2109).
 
@@ -744,6 +822,14 @@ class CacheByAgentModel(BaseSchema):
         description="Tokens earlier requests had cached that these requests did not read back"
     )
     run_count: int = Field(description="Runs with at least one bust or expiry")
+    agent_has_avatar: bool = Field(
+        default=False,
+        description="Whether `GET /agents/{id}/avatar` answers with a picture of the agent's own",
+    )
+    agent_avatar_color: int | None = Field(
+        default=None,
+        description="The colour slot, 1-10, chosen for the generated face. Null is automatic",
+    )
 
 
 class CostByDay(BaseSchema):
@@ -769,13 +855,16 @@ class CostSummary(BaseSchema):
     )
     to_date: datetime | None = Field(default=None, description="End of it, or null for 'up to now'")
     window_cost_usd: Decimal = Field(
-        description="Organization spend in the selected window, including ingestion, direct workflow charges and retained costs from deleted runs."
+        description="Organization spend in the selected window, including ingestion, direct workflow charges and retained costs from deleted runs. "
+        "With `group_id`, what the runs of that group's people cost, which is what `by_agent` adds up to."
     )
     window_retained_usd: Decimal = Field(
         description="Part of window_cost_usd retained by month after run deletion. "
         "A partial month includes all retained charges for that month and can overstate the total."
     )
-    month_to_date_usd: Decimal
+    month_to_date_usd: Decimal | None = Field(
+        description="The organization's calendar month, whatever the window. Null with `group_id`"
+    )
     partial_run_count: int = Field(
         default=0,
         description=(
@@ -797,6 +886,12 @@ class CostSummary(BaseSchema):
     by_agent: list[CostByAgent]
     by_provider: list[CostByProvider]
     by_key: list[CostByKey]
+    by_platform_work: list[CostByPlatformWork] = Field(
+        description=(
+            "What platform work was made of, the dearest first. The rows add up to "
+            "`background_usd` and `background_run_count` of `by_agent`"
+        )
+    )
     by_day: list[CostByDay] = Field(
         default_factory=list,
         description="Spend per UTC day over the window; a day with no runs has no entry",

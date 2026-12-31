@@ -1,5 +1,5 @@
 ---
-source_sha: "d06c836bb610"
+source_sha: "6e09fbaf0ab7"
 ---
 
 # Środowiska { #environments }
@@ -274,7 +274,9 @@ zatwierdzeniu kontynuuje na wersji roboczej takiej, jaka była na jego początku
 Każda tura jest tam **runem testowym**: liczonym w budżecie i zapisywanym jak każdy
 inny, oznaczonym `test` w Aktywności i możliwym do odfiltrowania (**With test
 runs**, **Bez runów testowych** (Without test runs), **Tylko runy testowe** (Only test runs); `?test=true` albo `false` w
-`GET /api/v1/runs`). Panel zaczyna nową rozmowę, wysyła ostatnią wiadomość ponownie
+`GET /api/v1/runs`). Ten sam znak mają runy, które
+[sprawdzają krok workflow na jego przypadkach](workflows.md#evals-for-a-model-step).
+Panel zaczyna nową rozmowę, wysyła ostatnią wiadomość ponownie
 po zmianie i trzyma kilka przypiętych promptów do uruchomienia jednym kliknięciem.
 Jego szerokość, to, co odpowiada, i przypięte prompty są zapamiętywane per agent w
 przeglądarce. Ramka czatu wysyła w każdej turze `draft: true` albo `test: true` z

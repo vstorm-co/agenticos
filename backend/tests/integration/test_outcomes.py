@@ -911,13 +911,13 @@ async def test_an_unavailable_working_chat_does_not_consume_a_new_source_revisio
     target = await service.publish(**args, item=item)
     chat = await db.get(Conversation, target)
     assert chat is not None
-    chat.is_archived = True
+    chat.user_id = users[1].id
     await db.flush()
     next_item = item.model_copy(update={"revision": "next"})
     with pytest.raises(ConflictError):
         async with db.begin_nested():
             await service.publish(**args, item=next_item)
     await db.refresh(chat)
-    chat.is_archived = False
+    chat.user_id = users[0].id
     await db.flush()
     assert await service.publish(**args, item=next_item) == target

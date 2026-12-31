@@ -1,5 +1,5 @@
 ---
-source_sha: "c1f451db1dd9"
+source_sha: "7f444189ef5f"
 ---
 
 # Integraciones incorporadas { #built-in-integrations }
@@ -97,7 +97,7 @@ Las fuentes Drive y SharePoint seleccionan la misma conexión de organización e
 
 Los triggers reutilizan la cola transaccional, deduplicación y política de fuentes aprobadas existentes. Filtros Gmail/Outlook, anticipación de eventos y cambios de archivos funcionan con cuentas nativas. Slack añade mensajes, menciones y DM; Teams mensajes/menciones; IMAP correo nuevo. Sheets sigue **filas añadidas al final** de una hoja elegida. La base es la última fila ocupada en las columnas A:ZZ; insertar/eliminar filas y editar filas existentes no son eventos de adición.
 
-Una watch elige una conexión personal y producto, y recibe solo una herramienta fija de cambios de lectura. Active el producto en el agente primero. Elija conversaciones Slack y chats Teams delegados en la capability. Los canales Teams usan `channel/team-id/channel-id`; app-only sin conversaciones lee todos los chats del usuario configurado.
+Una watch elige una conexión personal y un producto. De esa cuenta recibe solo una herramienta fija de cambios de lectura, y lo que encuentra llega a su bandeja de entrada. Active el producto en el agente primero. Elija conversaciones Slack y chats Teams delegados en la capability. Los canales Teams usan `channel/team-id/channel-id`; app-only sin conversaciones lee todos los chats del usuario configurado.
 
 Cada watch mantiene un cursor persistente independiente que avanza tras consumir correctamente la revisión. Los cursores nuevos/restablecidos crean una base silenciosa. Gmail usa history IDs, Outlook/calendarios cursores del proveedor, Slack timestamps por conversación e IMAP UIDVALIDITY/UID. Teams delegado usa `lastModifiedDateTime`; canales y aplicación usan Graph delta. Si una lectura acotada informa demasiados cambios, reduzca la fuente.
 

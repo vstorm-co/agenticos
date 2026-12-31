@@ -3,6 +3,7 @@
 import { useMoney } from "@/components/providers/currency-provider";
 
 import { useState } from "react";
+import Link from "next/link";
 import { Download } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { toast } from "sonner";
@@ -13,6 +14,7 @@ import { ErrorState } from "@/components/states";
 import { Button, Figure, ListCard, Skeleton } from "@/components/ui";
 import { useGroupSpend } from "@/hooks";
 import { getErrorMessage } from "@/lib/api-error";
+import { ROUTES } from "@/lib/constants";
 import { saveBlob } from "@/lib/file-access";
 import { downloadGroupSpend } from "@/lib/groups-api";
 import type { Group } from "@/types/groups";
@@ -77,6 +79,15 @@ export function DepartmentBudget({ orgId, group }: { orgId: string; group: Group
             }
           />
           {cap !== null && <CapMeter used={used} cap={cap} />}
+          <p className="text-muted-foreground text-xs">
+            {t(cap === null ? "spendLeavesOutNoCap" : "spendLeavesOut")}{" "}
+            <Link
+              href={`${ROUTES.DASHBOARD}?view=group&group=${group.id}&period=tm`}
+              className="text-foreground underline underline-offset-4"
+            >
+              {t("fullSpend")}
+            </Link>
+          </p>
         </div>
       )}
     </ListCard>

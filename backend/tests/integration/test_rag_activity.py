@@ -16,7 +16,7 @@ from app.api import deps
 from app.core.blocking import run_blocking_settled
 from app.core.permissions import AuthContext
 from app.db.models.agent import Agent
-from app.db.models.agent_run import AgentRun, RunOrder, RunStatus
+from app.db.models.agent_run import AgentRun, RunOrder, RunStatus, RunSurface
 from app.db.models.knowledge_base import KnowledgeBase
 from app.db.models.organization import Organization
 from app.db.models.rag_document import RAGDocument
@@ -266,10 +266,22 @@ async def test_runs_and_calls_share_one_order_across_pages(
                 assert seen[: len(expected)] == [str(row.id) for row in expected]
                 assert set(seen) == everything and len(seen) == 4
         only = await client.get(path, params={"operation": "vision"})
-        assert only.json() == {"items": [], "total": 0}
+        assert only.json() == {"items": [], "total": 0, "background_left_out": None}
         window = {
             "started_from": (start + timedelta(minutes=1)).isoformat(),
             "started_to": (start + timedelta(minutes=2)).isoformat(),
         }
         narrowed = await client.get(path, params=window)
         assert [item["kind"] for item in narrowed.json()["items"]] == ["run", "call"]
+        assert narrowed.json()["background_left_out"] is None
+
+        looked = run(ours, 6, 1, "0.05")
+        looked.surface = RunSurface.FOLLOW_UPS.value
+        db.add(looked)
+        await db.commit()
+        quiet = (await client.get(path, params={"include_background": "false"})).json()
+        assert {item[item["kind"]]["id"] for item in quiet["items"]} == everything
+        assert quiet["total"] == 4
+        assert quiet["background_left_out"]["run_count"] == 1
+        assert Decimal(quiet["background_left_out"]["cost_usd"]) == Decimal("0.05")
+        assert (await client.get(path)).json()["total"] == 5

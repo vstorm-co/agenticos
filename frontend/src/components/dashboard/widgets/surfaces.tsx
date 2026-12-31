@@ -2,40 +2,13 @@
 
 import { useTranslations } from "next-intl";
 
-import { SurfaceIcon } from "@/components/runs/surface-icon";
+import { SurfaceIcon, surfaceLabel } from "@/components/runs/surface-icon";
 import { resolveStyle } from "@/lib/dashboard/registry";
-import { runsHref } from "@/lib/runs/filter-params";
+import { cardRunsHref } from "@/lib/runs/filter-params";
 import { Breakdown } from "../primitives/breakdown";
 import { WidgetFrame } from "../widget-frame";
 import type { DashboardWidgetProps } from "./types";
 import { UsageBody } from "./usage-body";
-
-const KNOWN_SURFACES = new Set([
-  "playground",
-  "web",
-  "embed",
-  "api",
-  "slack",
-  "telegram",
-  "mattermost",
-  "a2a",
-  "teams",
-  "sms",
-  "email",
-
-  "discord",
-  "matrix",
-  "whatsapp",
-  "feishu",
-  "google_chat",
-  "zalo",
-  "schedule",
-  "eval",
-  "workflow",
-  "follow_ups",
-  "proactive",
-  "table",
-]);
 
 /**
  * Where runs come from, as recorded on each run. Old periods fold widget
@@ -46,26 +19,33 @@ const KNOWN_SURFACES = new Set([
  * surface filter draw from - one face per surface across the product, never a
  * second mapping (#144's rule).
  */
-export function SurfacesWidget({ title, period, seeAll, options }: DashboardWidgetProps) {
+export function SurfacesWidget({ title, period, options }: DashboardWidgetProps) {
   const t = useTranslations("dashboard.widgets.surfaces");
+  const tSurfaces = useTranslations("pages.runs");
   const style = resolveStyle("surfaces", options?.style);
 
   return (
-    <WidgetFrame title={title} suffix={t("byRuns")} seeAll={seeAll} options={options}>
+    <WidgetFrame
+      title={title}
+      suffix={t("byRuns")}
+      seeAll={cardRunsHref({ period, card: options })}
+      options={options}
+    >
       <UsageBody widget="surfaces" period={period} options={options}>
         {(usage) => {
-          const rows = (usage.by_surface ?? []).slice(0, 5).map((row) => ({
-            label: KNOWN_SURFACES.has(row.surface) ? t(`names.${row.surface}`) : row.surface,
-            value: row.runs,
+          const rows = (usage.by_surface ?? []).slice(0, 5).map(({ surface_name: name, runs }) => ({
+            // The card says some surfaces its own way, and the rest as the run list does.
+            label: t.has(`names.${name}`) ? t(`names.${name}`) : surfaceLabel(name, tSurfaces),
+            value: runs,
             icon: (
               <span className="bg-foreground/[0.05] text-muted-foreground grid size-7 place-items-center rounded-lg">
-                <SurfaceIcon surface={row.surface} className="size-4" />
+                <SurfaceIcon surface={name} className="size-4" />
               </span>
             ),
             // The runs behind this bar, over the window this bar counted -
             // the hand-off the p95 figure has had all along, now that
             // Activity's facets travel in the URL (#768).
-            href: runsHref({ period, filters: { surface: row.surface } }),
+            href: cardRunsHref({ period, card: options, filters: { surface: name } }),
           }));
           return (
             <Breakdown rows={rows} style={style === "donut" ? "donut" : "bars"} next="surfaces" />

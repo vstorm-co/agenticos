@@ -14,13 +14,13 @@ import type { DashboardWidgetProps } from "./types";
 export function MyQualityWidget({ title, period, seeAll, options }: DashboardWidgetProps) {
   const t = useTranslations("dashboard.widgets.my-quality");
   const ran = useEverRan(period, "own");
-  const { ratings, isLoading, error, refetch } = useRatingsSummary(
+  const { ratings, isLoading, isStale, error, refetch } = useRatingsSummary(
     { from: period.from, to: period.to },
     { scope: "own" },
   );
 
   return (
-    <WidgetFrame title={title} seeAll={seeAll} options={options}>
+    <WidgetFrame title={title} seeAll={seeAll} options={options} isStale={isStale}>
       {isLoading ? (
         <WidgetSkeleton shape="bars" />
       ) : error ? (

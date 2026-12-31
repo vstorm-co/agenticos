@@ -16,6 +16,7 @@ import type { ReactNode } from "react";
 
 import type { RawMessage } from "@/lib/conversation-to-chat";
 import { announceChange } from "@/lib/live-updates";
+import type { Agent } from "@/types/agents";
 import type { ChangeEvent } from "@/types/change-events";
 import type { Conversation, ConversationMessage } from "@/types/conversation";
 import { messageOf } from "./composer-editor";
@@ -405,12 +406,12 @@ beforeEach(() => {
   voiceCall.call = initialCall;
 });
 
-function chooseAgent(id = "a-1") {
+function chooseAgent(id = "a-1", fields: Partial<Agent> = {}) {
   const base = get.getMockImplementation()!;
   get.mockImplementation((url: string) =>
     url === "/agents"
       ? Promise.resolve({
-          items: [{ id, name: "AgenticOS", status: "published", slug: "agenticos" }],
+          items: [{ id, name: "AgenticOS", status: "published", slug: "agenticos", ...fields }],
           total: 1,
         })
       : base(url),

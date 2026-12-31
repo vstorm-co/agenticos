@@ -19,7 +19,7 @@ const SHOWN = 6;
  */
 export function MyTopAgentsWidget({ title, period, seeAll, options }: DashboardWidgetProps) {
   const t = useTranslations("dashboard.widgets.my-top-agents");
-  const { usage, isLoading, error, refetch } = useUsageStats(
+  const { usage, isLoading, isStale, error, refetch } = useUsageStats(
     { from: period.from, to: period.to },
     { scope: "own" },
   );
@@ -27,7 +27,13 @@ export function MyTopAgentsWidget({ title, period, seeAll, options }: DashboardW
   const faces = (usage?.by_agent ?? []).slice(0, SHOWN);
 
   return (
-    <WidgetFrame title={title} seeAll={seeAll} seeAllLabel={t("all")} options={options}>
+    <WidgetFrame
+      title={title}
+      seeAll={seeAll}
+      seeAllLabel={t("all")}
+      options={options}
+      isStale={isStale}
+    >
       {isLoading ? (
         <WidgetSkeleton />
       ) : error ? (

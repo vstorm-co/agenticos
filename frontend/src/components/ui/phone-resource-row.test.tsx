@@ -20,6 +20,22 @@ describe("PhoneResourceRow", () => {
     expect(within(row).getByText("alex@example.com")).toBeVisible();
   });
 
+  it("keeps a second detail whole and apart from the first", () => {
+    render(
+      <PhoneResourceRow
+        name="Morning digest"
+        avatar={<span aria-hidden>M</span>}
+        subtitle="Paused"
+        detail="Owner: Ana Reyes"
+        onOpen={vi.fn()}
+      />,
+    );
+    const row = screen.getByRole("button", { name: "Morning digest" });
+    expect(row).toHaveAccessibleDescription(/Paused Owner: Ana Reyes$/);
+    expect(within(row).getByText("Paused")).toBeVisible();
+    expect(within(row).getByText("Owner: Ana Reyes")).toBeVisible();
+  });
+
   it.each([
     { icon: Lock, label: "Private" },
     { icon: Users, label: "Product team" },

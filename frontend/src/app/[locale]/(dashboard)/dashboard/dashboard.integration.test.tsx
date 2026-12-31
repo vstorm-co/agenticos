@@ -112,7 +112,7 @@ const USAGE = {
     step_seconds: 86400,
     buckets: [{ start: "2026-08-01T00:00:00Z", runs: 40, completed: 36, cost_usd: "1.00" }],
   },
-  by_surface: [{ surface: "web", runs: 40 }],
+  by_surface: [{ surface: "web", surface_name: "web", runs: 40 }],
   by_agent: [{ agent_id: "a1", name: "Support triage", runs: 40 }],
   by_status: [
     { status: "completed", runs: 36 },
@@ -125,6 +125,7 @@ const USAGE = {
   cost: {
     period_usd: "1.64",
     previous_period_usd: "1.24",
+    background_usd: "0",
     by_provider: [{ provider: "anthropic", cost_usd: "1.64" }],
   },
   active_users: { active: 14, total_members: 23 },
@@ -132,6 +133,7 @@ const USAGE = {
   agent_id: null,
   by_version: null,
   by_user: null,
+  people_without_use: null,
 };
 
 const PEOPLE = [
@@ -141,6 +143,7 @@ const PEOPLE = [
     full_name: "Katarzyna Nowak",
     runs: 24,
     cost_usd: "1.10",
+    background_usd: "0",
     last_run_at: "2026-08-04T09:30:00Z",
   },
   {
@@ -149,6 +152,7 @@ const PEOPLE = [
     full_name: null,
     runs: 16,
     cost_usd: "0.54",
+    background_usd: "0",
     last_run_at: "2026-08-03T17:05:00Z",
   },
 ];

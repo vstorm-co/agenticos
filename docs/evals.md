@@ -88,7 +88,7 @@ A dataset’s **Test runs** view, in its **⋯** menu, lists every agent measure
 The dashboard's **Eval runs** card lists the organization's latest runs with
 their agent and verdict. An eval's cases and the judge's grading are kept out
 of every other dashboard figure. [Activity](console.md#activity) lists them
-with every other run, labelled **Eval** and **Grader**, and its **Source**
+with the other runs, labelled **Eval** and **Grader**, and its **Source**
 filter narrows to them. Activity's list shows what
 every run was asked - its first user turn, or the eval case's question, and for
 the judge's run what it graded - so a run can be found again to become a case.
@@ -114,7 +114,9 @@ The body names the dataset (`dataset_id`, `dataset_version`), the candidate
 the `environment_id`, the `model_profile_ids` to compare, and
 `paired_baseline`. The estimate is the agent's average cost per run on each
 model, over its recent completed runs, times the number of cases, plus a judge
-call per case when a judge scores the dataset .
+call per case when a judge scores the dataset. The average leaves out
+[platform work](governance.md#what-the-dashboards-aggregates-show), which says
+little about what an answer costs.
 
 The estimate includes model-backed grading whenever the dataset requires it, priced on the model selected in Grading. No organization switch disables that scorer.
 
@@ -237,7 +239,7 @@ A pass obtained through review permits an explicit promotion. It never promotes 
 
 Every case is an ordinary agent run with the surface `eval`. It is checked
 against the budgets before each model request and its cost is recorded. It is
-kept out of the dashboard's usage figures, which count production alone and
+kept out of the dashboard's usage figures, which count the work agents do and
 report the eval traffic's cost beside it (`cost.eval_usd`), and run history
 leaves it out when asked to (`?exclude_surface=eval`). Its single-run read
 names the eval run and case it answered (`eval_case`), for a reader who may see

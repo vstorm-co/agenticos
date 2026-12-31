@@ -1,5 +1,5 @@
 ---
-source_sha: "880bf94b795e"
+source_sha: "a9fd1720f330"
 title: "Asystent tworzenia"
 description: "Asystent tworzenia czyta, co ludzie ocenili negatywnie i jak kończyły się runy, i sugeruje zmiany w instrukcjach agenta, jego narzędziach, konfiguracji, skillach i plikach kontekstowych. O każdej decyduje człowiek."
 ---
@@ -49,7 +49,8 @@ ostatnich 30 dni:
 [Późniejszy wynik](#outcomes) liczy się jak ocena: `bad` razem z odpowiedziami
 ocenionymi negatywnie, z etykietą i notatką czytanymi jako ich komentarz, `good`
 jako kontrast. Udany run bez oceny nie mówi niczego i nie jest czytany. Nie jest też czytany
-test z panelu testowego Buildera ani run delegata.
+test z panelu testowego Buildera, run delegata ani
+[praca platformy](governance.md#what-the-dashboards-aggregates-show).
 
 Wbudowany asystent nie ma narzędzi. Agent pomocniczy wybrany w jego miejsce może
 podpiąć `thinking`, `knowledge`, `context` albo `skills` i nic, co sięga dalej, a taki, który
@@ -296,8 +297,8 @@ odrzucane, tak jak odrzuciłby je Builder.
 ### Zmiana modelu { #a-change-of-model }
 
 Sugestia zmiany modelu mówi, ile kosztowałby jeden run na każdym z modeli,
-wycenione na podstawie ostatnich runów agenta. Gdy wycena opiera się na mniej
-niż pięciu, mówi, że to przybliżone oszacowanie, i z ilu runów.
+wycenione na podstawie ostatnich runów agenta, bez pracy platformy. Gdy wycena
+opiera się na mniej niż pięciu, mówi, że to przybliżone oszacowanie, i z ilu runów.
 
 Zmianę modelu przyjmuje się dopiero, gdy się opłaciła. **Przyjmij** pozostaje
 wyłączone i mówi dlaczego, dopóki [sprawdzenie w ewaluacji](#check-with-evals)

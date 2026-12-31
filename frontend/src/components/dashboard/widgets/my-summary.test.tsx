@@ -6,6 +6,8 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import messages from "../../../../messages/en.json";
 import { TooltipProvider } from "@/components/ui";
 import type { Period } from "@/lib/dashboard/period";
+import { useAuthStore } from "@/stores";
+import type { User } from "@/types/auth";
 import type { UsageStats } from "@/types/stats";
 import { MySummaryWidget } from "./my-summary";
 
@@ -50,6 +52,7 @@ function usage(overrides: Partial<UsageStats> = {}): UsageStats {
       period_usd: "5.00",
       previous_period_usd: "0",
       model_usd: "5.00",
+      background_usd: "0",
       ingestion_usd: "0",
       by_provider: [],
     },
@@ -79,6 +82,7 @@ function renderWidget(state: Record<string, unknown>, period = PERIOD) {
 }
 
 beforeEach(() => {
+  useAuthStore.setState({ user: { id: "user-1" } as User });
   useUsageStatsMock.mockReset();
 });
 

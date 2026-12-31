@@ -2,13 +2,15 @@
 
 import type { ReactNode } from "react";
 
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import { Activity, ThumbsDown } from "lucide-react";
 import { useConsoleRouter as useRouter } from "@/hooks/use-console-router";
 
 import { getErrorMessage } from "@/lib/api-error";
+import { ChosenGroup } from "@/components/groups/group-filter";
 import { ExportMenu } from "@/components/runs/export-menu";
+import { PlatformWorkLine } from "@/components/runs/platform-work-line";
 import { RunFilterBar } from "@/components/runs/run-filter-bar";
 import { PageToolbar } from "@/components/ui/page-toolbar";
 import { ListFilters } from "@/components/ui/list-filters";
@@ -16,20 +18,25 @@ import { activeFilterCount } from "@/lib/runs/filter-params";
 import { RunTable, type RunSort } from "@/components/runs/run-table";
 import { VersionStrip } from "@/components/runs/version-strip";
 import { ErrorState } from "@/components/states";
-import { ListCardEmpty, ListCardFootRow, PaginationBar } from "@/components/ui";
+import { ChosenFilter, ListCardEmpty, ListCardFootRow, PaginationBar } from "@/components/ui";
 import { ROUTES } from "@/lib/constants";
-import { useAgents, useMembers, usePermissions, useRuns } from "@/hooks";
+import { useAgents, useMembers, usePermissions } from "@/hooks";
 import { useJudges } from "@/hooks/use-agents";
-import { useActivityFeed } from "@/hooks/use-rag-activity";
+import { useActivityRows } from "@/hooks/use-rag-activity";
 import { activityRowKey, openCallId } from "@/types/rag-activity";
 import { useOrgStore } from "@/stores";
 import { formatPeriodParam, periodEnd, periodStart, type Period } from "@/lib/dashboard/period";
 import {
+  chosenGroup,
+  DEFAULT_RUN_FILTERS,
   isNarrowed,
-  runStatusQuery,
+  offersPlatformWork,
   typeOperation,
   type RunFilters,
 } from "@/lib/runs/filter-params";
+import { heldFigures } from "@/lib/query-freshness";
+import { platformWorkKindLabel } from "@/lib/runs/platform-work-kind";
+import { runListParams } from "@/lib/runs/run-query";
 import { setUrlParam } from "@/lib/utils";
 import { Perm } from "@/types/permissions";
 
@@ -70,6 +77,10 @@ export function RunHistoryTab({
   filters,
   onFiltersChange,
   onAgentChange,
+  platformWorkShown,
+  onPlatformWorkChange,
+  delegatedShown,
+  onShowDelegated,
   onFocusRun,
   focusedRunId = null,
   initialDurationSort = false,
@@ -81,6 +92,12 @@ export function RunHistoryTab({
   filters: RunFilters;
   onFiltersChange: (filters: RunFilters) => void;
   onAgentChange: (agentId: string | null) => void;
+  /** Whether platform work is listed. The page's too: the count on the tab follows it. */
+  platformWorkShown: boolean;
+  onPlatformWorkChange: (shown: boolean) => void;
+  /** Whether one agent's list holds what it did as a delegate. The page's as well. */
+  delegatedShown: boolean;
+  onShowDelegated: () => void;
   onFocusRun: (runId: string | null) => void;
   /**
    * The page's window, drawn first among this tab's own filters: it narrows
@@ -127,14 +144,6 @@ export function RunHistoryTab({
     });
     onAgentChange(next);
   };
-  // The same reset for an `?agent=` that changes without `changeAgent` - a
-  // navigation rewrites the prop directly (the useUrlState navigation-wins
-  // path), so the narrowing is keyed on the prop like the paging below.
-  const [seenAgentId, setSeenAgentId] = useState(agentId);
-  if (seenAgentId !== agentId) {
-    setSeenAgentId(agentId);
-    if (filters.versionId !== "all") onFiltersChange({ ...filters, versionId: "all" });
-  }
 
   // The `?sort=` in the URL is the dashboard's hand-off, not state this tab
   // mirrors: left standing after the reader re-sorts, a copied link reasserts
@@ -154,6 +163,8 @@ export function RunHistoryTab({
     sort.by,
     sort.dir,
     JSON.stringify(filters),
+    platformWorkShown,
+    delegatedShown,
   ].join("|");
   const [paging, setPaging] = useState({ key: narrowingKey, page: 0 });
   if (paging.key !== narrowingKey) {
@@ -161,66 +172,46 @@ export function RunHistoryTab({
   }
   const page = paging.key === narrowingKey ? paging.page : 0;
 
-  const operation = agentId === null ? typeOperation(filters.type) : undefined;
-  const showsCalls = agentId === null && (operation !== undefined || !isNarrowed(filters));
-  const window = { startedFrom: periodStart(period), startedTo: periodEnd(period) };
-  const order = {
+  const {
+    rows,
+    total,
+    backgroundLeftOut,
+    isStale,
+    isLoading,
+    error,
+    refetch,
+    operation,
+    showsCalls,
+    query,
+  } = useActivityRows(agentId, filters, period, {
+    platformWorkShown,
+    delegatedShown,
     orderBy: sort.by,
     descending: sort.dir === "desc",
     skip: page * PAGE_SIZE,
-  };
-  const feed = useActivityFeed({
-    ...window,
-    ...order,
-    operation,
-    enabled: canView && showsCalls,
-  });
-  const history = useRuns(agentId ?? undefined, {
-    ...window,
-    ...order,
-    rated: filters.rated === "all" ? undefined : filters.rated,
-    ...runStatusQuery(filters.status),
-    surface: filters.surface === "all" ? undefined : filters.surface,
-    source: filters.source === "all" ? undefined : filters.source,
-    modality: filters.modality === "all" ? undefined : filters.modality,
-    modelLabel: filters.model === "all" ? undefined : filters.model,
-    userId: filters.userId === "all" ? undefined : filters.userId,
-    agentVersionId: filters.versionId === "all" ? undefined : filters.versionId,
-    isTest: filters.test === "all" ? undefined : filters.test === "only",
     // Not asked without the permission: `GET /runs` refuses that caller, so the
     // request would be a predictable 403 drawn as a failure card below.
-    enabled: canView && !showsCalls,
+    enabled: canView,
   });
-  const rows = showsCalls ? feed.rows : history.runs;
-  const { total, isLoading, error, refetch } = showsCalls ? feed : history;
   const narrowed = isNarrowed(filters);
-
-  // Exactly what the table was asked with, in the export route's own names -
-  // the file is what is on screen, and a filter dropped here is the #763
-  // defect: a CSV read as "the failed Slack runs" that is neither.
-  const exportParams: Record<string, string> = {};
-  if (agentId !== null) {
-    exportParams.agent_id = agentId;
-    exportParams.include_delegations = "true";
-  }
-  const { statuses, partial } = runStatusQuery(filters.status);
-  if (statuses) exportParams.status = statuses.join(",");
-  if (partial !== undefined) exportParams.partial = String(partial);
-  if (filters.surface !== "all") exportParams.surface = filters.surface;
-  if (filters.source !== "all") exportParams.source = filters.source;
-  if (filters.modality !== "all") exportParams.modality = filters.modality;
-  if (filters.model !== "all") exportParams.model_label = filters.model;
-  if (filters.rated !== "all") exportParams.rated = filters.rated;
-  if (filters.userId !== "all") exportParams.user_id = filters.userId;
-  if (filters.versionId !== "all") exportParams.agent_version_id = filters.versionId;
-  if (filters.test !== "all") exportParams.test = String(filters.test === "only");
+  const platformWorkToggle = useRef<HTMLButtonElement>(null);
+  const filtersButton = useRef<HTMLButtonElement>(null);
+  const groupId = chosenGroup(filters);
+  // An empty list held over from the last question says nothing about what this one will find.
+  const awaitingRows = isStale && rows.length === 0;
+  // The pages of one question share its count, and another question starts from its first page.
+  const countIsStale = isStale && page === 0;
+  // A list that got shorter can end before the page being read.
+  const lastPage = Math.max(0, Math.ceil(total / PAGE_SIZE) - 1);
+  if (page > lastPage && !isLoading && !isStale && !error)
+    setPaging({ key: narrowingKey, page: lastPage });
 
   // Two files for a table of both, because a run and a call have different columns.
   const runsFile = {
     label: t("rag.agentRuns"),
     endpoint: "/runs/export",
     kind: "runs",
-    params: Object.keys(exportParams).length > 0 ? exportParams : undefined,
+    params: runListParams(agentId ?? undefined, query),
   };
   const callsFile = {
     label: t("rag.title"),
@@ -230,7 +221,21 @@ export function RunHistoryTab({
   };
 
   const nothing =
-    filters.rated === "down" ? (
+    backgroundLeftOut && backgroundLeftOut.run_count > 0 ? (
+      <ListCardEmpty
+        icon={Activity}
+        title={t("onlyPlatformWork")}
+        description={t("onlyPlatformWorkHint")}
+        cta={{
+          label: t("showPlatformWork"),
+          onClick: () => {
+            onPlatformWorkChange(true);
+            // The rows replace this button, and the line above keeps its own.
+            platformWorkToggle.current?.focus();
+          },
+        }}
+      />
+    ) : filters.rated === "down" ? (
       <ListCardEmpty
         icon={ThumbsDown}
         title={t("noRunsRatedDown")}
@@ -266,8 +271,11 @@ export function RunHistoryTab({
       {/* Narrowed to an agent, a per-version summary sits above the table - the
           builder's "did v4 behave better than v3" answered where the evidence
           is. Its completed share is the shared `completedShare`, so it reads as
-          the same figure the dashboard's Outcomes card shows (§8a.4). */}
-      {agentId !== null && canView && <VersionStrip agentId={agentId} period={period} />}
+          the same figure the dashboard's Outcomes card shows (§8a.4). A version is
+          measured over everybody's runs, so one group's page has no such summary. */}
+      {agentId !== null && canView && groupId === undefined && (
+        <VersionStrip agentId={agentId} period={period} delegatedShown={delegatedShown} />
+      )}
       <section
         aria-label={t("runHistory2")}
         data-list-frame="page"
@@ -278,7 +286,10 @@ export function RunHistoryTab({
             {canView && (
               <>
                 {periodControl}
-                <ListFilters active={activeFilterCount(filters) + (agentId === null ? 0 : 1)}>
+                <ListFilters
+                  ref={filtersButton}
+                  active={activeFilterCount(filters) + (agentId === null ? 0 : 1)}
+                >
                   <RunFilterBar
                     filters={filters}
                     period={period}
@@ -287,6 +298,25 @@ export function RunHistoryTab({
                     onAgentChange={changeAgent}
                   />
                 </ListFilters>
+                {groupId !== undefined && (
+                  <ChosenGroup
+                    groupId={groupId}
+                    onRemove={() => {
+                      // It goes away with the group, and would take the keyboard focus with it.
+                      filtersButton.current?.focus();
+                      onFiltersChange({ ...filters, groupId: DEFAULT_RUN_FILTERS.groupId });
+                    }}
+                  />
+                )}
+                {filters.work !== "all" && (
+                  <ChosenFilter
+                    name={platformWorkKindLabel(filters.work, t)}
+                    onRemove={() => {
+                      filtersButton.current?.focus();
+                      onFiltersChange({ ...filters, work: "all" });
+                    }}
+                  />
+                )}
               </>
             )}
             {canView && (
@@ -301,18 +331,38 @@ export function RunHistoryTab({
           </div>
         </PageToolbar>
         {agentId !== null && (
-          <div className="min-w-0 shrink-0 py-2.5">
-            <p className="text-muted-foreground text-xs">
-              {t("narrowedToOneAgent")}{" "}
-              <button
-                type="button"
-                onClick={() => changeAgent(null)}
-                className="underline underline-offset-4"
-              >
-                {t("showEveryAgent")}
-              </button>
-            </p>
-          </div>
+          <p className="text-muted-foreground min-w-0 shrink-0 py-2.5 text-xs">
+            {t(delegatedShown ? "narrowedToOneAgent" : "narrowedToDirectRuns")}{" "}
+            {!delegatedShown && (
+              <>
+                <button
+                  type="button"
+                  onClick={onShowDelegated}
+                  className="underline underline-offset-4"
+                >
+                  {t("showDelegatedRuns")}
+                </button>
+                {" · "}
+              </>
+            )}
+            <button
+              type="button"
+              onClick={() => changeAgent(null)}
+              className="underline underline-offset-4"
+            >
+              {t("showEveryAgent")}
+            </button>
+          </p>
+        )}
+        {canView && offersPlatformWork(filters) && operation === undefined && (
+          <PlatformWorkLine
+            ref={platformWorkToggle}
+            shown={platformWorkShown}
+            leftOut={backgroundLeftOut}
+            loading={isLoading}
+            isStale={countIsStale}
+            onShownChange={onPlatformWorkChange}
+          />
         )}
         <div className="flex flex-1 flex-col md:min-h-0">
           {
@@ -328,35 +378,37 @@ export function RunHistoryTab({
                 />
               ) : (
                 <>
-                  <RunTable
-                    loading={isLoading}
-                    error={
-                      error ? (
-                        <ErrorState
-                          title={t("runHistoryCouldNot")}
-                          description={getErrorMessage(error, tErrors, t("theseRunsHappenedThe"))}
-                          cta={{ label: t("tryAgain"), onClick: () => void refetch() }}
-                        />
-                      ) : null
-                    }
-                    empty={nothing}
-                    fillHeight
-                    runs={rows}
-                    sort={sort}
-                    onSort={changeSort}
-                    // The open row closes rather than reopening itself: a row
-                    // that is already the panel's subject is the one somebody
-                    // clicks to put the panel away.
-                    onOpen={(row) => {
-                      const key = activityRowKey(row);
-                      onFocusRun(key === focusedRunId ? null : key);
-                    }}
-                    openRunId={focusedRunId && (openCallId(focusedRunId) ?? focusedRunId)}
-                    agentsById={canAgents ? agentsById : undefined}
-                    membersById={membersById}
-                  />
+                  <div {...heldFigures(isStale, "flex min-h-0 flex-1 flex-col")}>
+                    <RunTable
+                      loading={isLoading || awaitingRows}
+                      error={
+                        error ? (
+                          <ErrorState
+                            title={t("runHistoryCouldNot")}
+                            description={getErrorMessage(error, tErrors, t("theseRunsHappenedThe"))}
+                            cta={{ label: t("tryAgain"), onClick: () => void refetch() }}
+                          />
+                        ) : null
+                      }
+                      empty={nothing}
+                      fillHeight
+                      runs={rows}
+                      sort={sort}
+                      onSort={changeSort}
+                      // The open row closes rather than reopening itself: a row
+                      // that is already the panel's subject is the one somebody
+                      // clicks to put the panel away.
+                      onOpen={(row) => {
+                        const key = activityRowKey(row);
+                        onFocusRun(key === focusedRunId ? null : key);
+                      }}
+                      openRunId={focusedRunId && (openCallId(focusedRunId) ?? focusedRunId)}
+                      agentsById={canAgents ? agentsById : undefined}
+                      membersById={membersById}
+                    />
+                  </div>
                   {rows.length > 0 && !error && (
-                    <ListCardFootRow className="shrink-0">
+                    <ListCardFootRow {...heldFigures(countIsStale, "shrink-0")}>
                       <PaginationBar
                         page={page}
                         pageSize={PAGE_SIZE}

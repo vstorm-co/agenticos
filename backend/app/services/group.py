@@ -129,6 +129,14 @@ class GroupService:
             raise NotFoundError(message="Group not found", details={"group_id": str(group_id)})
         return group
 
+    async def require_group(self, ctx: AuthContext, group_id: UUID) -> None:
+        """Refuse a group that is not one of the caller's organization's.
+
+        Raises:
+            NotFoundError: No such group here. One of another organization reads the same.
+        """
+        await self._group(ctx.organization_id, group_id)
+
     async def list_groups(self, ctx: AuthContext) -> list[tuple[Group, int]]:
         """Every group in the organization with its member count. Any member may call this."""
         organization_id = ctx.organization_id

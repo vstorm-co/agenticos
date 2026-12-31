@@ -53,7 +53,7 @@ let visits = 0;
  */
 export function AssistantWidget() {
   // A failed read leaves the corner empty on every page rather than an error
-  // following the reader around; Settings → Assistant is where it is said.
+  // following the reader around; Organization → AI & services is where it is said.
   const { assistant } = useAssistant();
   if (!assistant || !assistant.can_use || assistant.agent_id === null) return null;
   if (assistant.status === "ready" || assistant.status === "needs_model") {

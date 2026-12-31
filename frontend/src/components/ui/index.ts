@@ -20,6 +20,7 @@ export {
   ListCardFootRow,
   ListCardNote,
 } from "./list-card";
+export { ChosenFilter } from "./chosen-filter";
 export { Badge, badgeVariants } from "./badge";
 export { DocPeek } from "./doc-peek";
 export { BlankPeek, TextPeek } from "./text-peek";

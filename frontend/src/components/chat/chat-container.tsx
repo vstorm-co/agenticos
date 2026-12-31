@@ -2082,7 +2082,12 @@ function ChatUIContent({
               // Without it the rail's card fell back to an empty seed, so every
               // agent wore the same generated face there - and a different one
               // from the avatar beside its own answer in the transcript.
-              { name: agent.name, slug: agent.slug, hasAvatar: agent.has_avatar },
+              {
+                name: agent.name,
+                slug: agent.slug,
+                hasAvatar: agent.has_avatar,
+                colorSlot: agent.avatar_color,
+              },
             ] as const,
         ),
       ),

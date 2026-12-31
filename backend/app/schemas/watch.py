@@ -183,6 +183,36 @@ class WatchList(BaseSchema):
     total: int
 
 
+class OthersWatchRead(BaseSchema):
+    """Another person's watch, to look at and not to change.
+
+    What it found, the connection it reads and why a check failed are its owner's
+    alone and have no field here.
+    """
+
+    id: UUID
+    owner_user_id: UUID
+    owner_name: str = Field(description="The owner's name, or their email address without one.")
+    agent_id: UUID | None = Field(description="The agent that runs it; null once that is deleted.")
+    agent_name: str | None
+    title: str | None = Field(
+        description=(
+            "The owner's own words, as `instructions` are: null for a reader who may not view "
+            "the agent's configuration, and always where the agent belongs to a workflow."
+        )
+    )
+    instructions: str | None
+    interval_minutes: int
+    is_active: bool
+    last_run_at: datetime | None = Field(description="Its last completed check.")
+    created_at: datetime
+
+
+class OthersWatchList(BaseSchema):
+    items: list[OthersWatchRead]
+    total: int
+
+
 class WatchPresetRead(BaseSchema):
     key: str
     server: str = Field(description="The catalog server it is for.")

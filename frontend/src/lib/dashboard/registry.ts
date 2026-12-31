@@ -158,7 +158,10 @@ export interface WidgetDef {
   defaultSpan: CardWidth;
   /** Which shelf the picker files this card under. Not a gate, not a layout. */
   category: WidgetCategory;
-  /** Where "see all" points - a page that already exists. Absent = no link. */
+  /**
+   * Where "see all" points - a page that already exists. Absent = no link. A card about
+   * runs links Activity itself, with `cardRunsHref`, for the runs it counted.
+   */
   seeAll?: string;
   /** What a person may change about this card. Absent = nothing. */
   options?: WidgetOptionSpec;
@@ -205,7 +208,6 @@ export const WIDGETS: Record<WidgetId, WidgetDef> = {
     defaultSpan: "s8",
     category: "usage",
     options: { period: true, agent: true, person: true },
-    seeAll: ROUTES.RUNS,
   },
   routines: {
     id: "routines",
@@ -284,7 +286,6 @@ export const WIDGETS: Record<WidgetId, WidgetDef> = {
     defaultSpan: "s8",
     category: "usage",
     options: { period: true, agent: true, person: true },
-    seeAll: ROUTES.RUNS,
   },
   platform: {
     id: "platform",
@@ -333,7 +334,6 @@ export const WIDGETS: Record<WidgetId, WidgetDef> = {
     defaultSpan: "s8",
     category: "usage",
     options: { period: true, agent: true, person: true, styles: ["area", "bars"] },
-    seeAll: ROUTES.RUNS,
   },
   outcomes: {
     id: "outcomes",
@@ -341,7 +341,6 @@ export const WIDGETS: Record<WidgetId, WidgetDef> = {
     defaultSpan: "s4",
     category: "usage",
     options: { period: true, agent: true, person: true },
-    seeAll: ROUTES.RUNS,
   },
   surfaces: {
     id: "surfaces",
@@ -349,7 +348,6 @@ export const WIDGETS: Record<WidgetId, WidgetDef> = {
     defaultSpan: "s4",
     category: "usage",
     options: { period: true, agent: true, person: true, styles: ["bars", "donut"] },
-    seeAll: ROUTES.RUNS,
   },
   agents: {
     id: "agents",
@@ -375,7 +373,6 @@ export const WIDGETS: Record<WidgetId, WidgetDef> = {
     defaultSpan: "s4",
     category: "people",
     options: { period: true, agent: true },
-    seeAll: ROUTES.RUNS,
   },
   // The only card that answers with names. Same gate as the count it sits
   // under, which means builder and operator see it too - the card says so
@@ -386,15 +383,14 @@ export const WIDGETS: Record<WidgetId, WidgetDef> = {
     defaultSpan: "s4",
     category: "people",
     options: { period: true, agent: true },
-    seeAll: ROUTES.RUNS,
   },
+  // No seeAll here: the widget links the Spend tab for the period it draws.
   spend: {
     id: "spend",
     gate: holds(Perm.runsView),
     defaultSpan: "s4",
     category: "usage",
     options: { period: true, agent: true, person: true },
-    seeAll: ROUTES.RUNS,
   },
   // Call minutes by agent, and the month against the organization's limit (#54).
   // What `GET /voice/usage` asks, and nothing more.
@@ -411,7 +407,6 @@ export const WIDGETS: Record<WidgetId, WidgetDef> = {
     defaultSpan: "s4",
     category: "usage",
     options: { period: true },
-    seeAll: runsHref({ filters: { modality: "voice" } }),
   },
   "model-mix": {
     id: "model-mix",
@@ -419,7 +414,6 @@ export const WIDGETS: Record<WidgetId, WidgetDef> = {
     defaultSpan: "s4",
     category: "usage",
     options: { period: true, agent: true, person: true, styles: ["bars", "donut"] },
-    seeAll: ROUTES.RUNS,
   },
   "version-compare": {
     id: "version-compare",
@@ -440,12 +434,12 @@ export const WIDGETS: Record<WidgetId, WidgetDef> = {
     // there was no URL for the tab until #934.
     seeAll: runsHref({ tab: "approvals" }),
   },
+  // No seeAll here: the widget links the failed runs of the period it draws.
   "recent-failures": {
     id: "recent-failures",
     gate: holds(Perm.runsView),
     defaultSpan: "s4",
     category: "quality",
-    seeAll: ROUTES.RUNS,
   },
   // No seeAll here: the page worth reaching from the headroom card is the
   // organization's settings, whose path carries an id this catalog has no

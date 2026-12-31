@@ -1464,7 +1464,7 @@
     "observationMentioned": "Thread in cui l'agent è già stato menzionato",
     "observationTimingHint": "Una @menzione fa partire una risposta immediata, a prescindere da questi intervalli. I controlli pianificati analizzano solo i messaggi nuovi; gli intervalli senza messaggi non generano richieste al modello.",
     "observationAllChannels": "Tutti i canali accessibili da questo bot",
-    "observationAuthorityHint": "Il modello decisionale non ha strumenti. Le risposte automatiche usano il modello principale dell'agent pubblicato e gli account MCP dell'organizzazione associati, con le loro normali regole di approvazione. Per gli account personali e gli altri strumenti di azione qualcuno deve menzionare il bot nel thread. Le chiamate che richiedono approvazione non vengono eseguite automaticamente. I costi di entrambi i modelli compaiono in Attività.",
+    "observationAuthorityHint": "Il modello decisionale non ha strumenti. Le risposte automatiche usano il modello principale dell'agent pubblicato e gli account MCP dell'organizzazione associati, con le loro normali regole di approvazione. Per gli account personali e gli altri strumenti di azione qualcuno deve menzionare il bot nel thread. Le chiamate che richiedono approvazione non vengono eseguite automaticamente. I costi di entrambi i modelli compaiono in Attività, quelli del modello decisionale come lavoro della piattaforma.",
     "observationRequired": "Seleziona il modello che decide se l'agent deve partecipare.",
     "observationSaveFailed": "Impossibile salvare. Le tue modifiche restano in questo modulo; riprova.",
     "observationSave": "Salva le impostazioni di partecipazione",
@@ -4346,7 +4346,6 @@
           "telegram": "Telegram",
           "web": "Chat web",
           "workflow": "Workflow",
-          "proactive": "Proattivo",
           "table": "Tabella",
           "whatsapp": "WhatsApp",
           "zalo": "Zalo"
@@ -4375,7 +4374,9 @@
         "title": "Persone",
         "active": "{active} attivi su {total}",
         "all": "Tutte le persone",
-        "runs": "{count, plural, =0 {Nessun run} =1 {1 run} other {# run}}"
+        "runs": "{count, plural, =0 {Nessun run} =1 {1 run} other {# run}}",
+        "platformWork": "+{amount} lavoro della piattaforma",
+        "withoutUse": "{count, plural, =1 {1 persona non ha usato nessun agent, ma il lavoro svolto per lei è costato {amount}} other {# persone non hanno usato nessun agent, ma il lavoro svolto per loro è costato {amount}}}"
       },
       "version-compare": {
         "empty": {
@@ -4865,7 +4866,8 @@
       "evening": "Buonasera",
       "morningNamed": "Buongiorno, {name}",
       "afternoonNamed": "Buon pomeriggio, {name}",
-      "eveningNamed": "Buonasera, {name}"
+      "eveningNamed": "Buonasera, {name}",
+      "automatic": "{count, plural, =1 {1 run è stato avviato automaticamente a tuo nome.} other {# run sono stati avviati automaticamente a tuo nome.}}"
     },
     "discover": {
       "next": "Prossimo suggerimento",
@@ -6240,11 +6242,11 @@
       },
       "activity-overview": {
         "title": "Monitora l'attività",
-        "body": "Ogni run viene registrato con costo ed esito, così puoi vedere cosa hanno fatto i tuoi agent e intervenire quando uno è in attesa di decisione. Questi numeri riassumono tutto."
+        "body": "Ogni run viene registrato con costo ed esito, così puoi vedere cosa hanno fatto i tuoi agent e intervenire quando uno è in attesa di decisione. Il numero su ogni scheda ne riassume il contenuto."
       },
       "activity-runs": {
-        "title": "Tutti i run",
-        "body": "La cronologia completa: chi ha avviato quale agent, quanto è costato e come si è concluso. Filtrala o apri un run per vedere l'intera conversazione e gli strumenti richiamati."
+        "title": "Cronologia dei run",
+        "body": "Chi ha avviato quale agent, quanto è costato e come si è concluso. Ciò che la piattaforma fa di propria iniziativa per le persone resta escluso finché non scegli di mostrarlo, e così anche i controlli del monitoraggio senza novità. Filtra l'elenco o apri un run per vedere l'intera conversazione e gli strumenti richiamati."
       },
       "activity-spend": {
         "title": "Dove sono andati i soldi",
@@ -6913,7 +6915,7 @@
       },
       "assistant-widget": {
         "title": "Il tuo Architect",
-        "body": "Chiedigli qualsiasi cosa sulla piattaforma: costruisce agent insieme a te, spiega gli errori e trova le impostazioni. I suoi fumetti suggeriscono cosa fare in ogni pagina; puoi disattivarli in Impostazioni → Assistente."
+        "body": "Chiedigli qualsiasi cosa sulla piattaforma: costruisce agent insieme a te, spiega gli errori e trova le impostazioni. I suoi fumetti suggeriscono cosa fare in ogni pagina; puoi disattivarli in Impostazioni → Account e sicurezza."
       },
       "groups-new": {
         "title": "Aggiungi un gruppo",
@@ -7257,10 +7259,10 @@
       },
       "org-proactivity-model": {
         "title": "Scegli il modello di proattività",
-        "body": "Scegli un provider, un modello e una chiave del vault, poi aggiungi il profilo del modello. Creando un profilo lo salvi subito; Salva lo applica ai suggerimenti notturni e ai monitoraggi MCP. Questi controlli usano questo modello indipendentemente dallo starter AgenticOS mostrato in Attività."
+        "body": "Scegli un provider, un modello e una chiave del vault, poi aggiungi il profilo del modello. Creando un profilo lo salvi subito; Salva lo applica ai suggerimenti notturni. Questi usano il modello indipendentemente dall'agent iniziale di AgenticOS. Il monitoraggio usa il modello di ciascun agent selezionato."
       },
       "org-proactivity": {
-        "title": "Proattività",
+        "title": "Suggerimenti dell'assistente e monitoraggio",
         "body": "Configura i suggerimenti notturni, i monitoraggi delle connessioni e i saluti proattivi in chat. Qui scegli modello, pianificazione e budget per persona."
       },
       "project-file-location": {
@@ -7417,7 +7419,7 @@
       },
       "org-system-agents": {
         "title": "Servizi in background",
-        "body": "Scegli modelli e budget per i servizi della piattaforma e controllane l'utilizzo. Le impostazioni del riepilogo quotidiano si trovano in Proattività."
+        "body": "Scegli modelli e budget per i servizi della piattaforma e controllane l'utilizzo. Il riepilogo quotidiano si imposta nella scheda Briefing giornaliero e suggerimenti."
       },
       "personal-coding-accounts": {
         "title": "Account di coding",
@@ -9844,13 +9846,11 @@
       "openTheChatBehind": "Apri la chat di questo run",
       "openTheRunItCame": "Apri il run di origine",
       "openTheTraceInLogfire": "Apri la traccia in Logfire",
-      "othersRanAgents": "{count, plural, =1 {1 altra persona ha eseguito almeno un agent} other {# altre persone hanno eseguito almeno un agent}}",
       "perPersonDisclosure": "Anche chi crea agent e gli operatori vedono questo elenco, non solo proprietari e amministratori.",
       "perVersionCompleted": "completati",
       "perVersionCostPerRun": "per run",
       "perVersionLatency": "p95",
       "personColumn": "Persona",
-      "askedByColumn": "Richiesta da",
       "personFilter": "Persona",
       "previousRun": "Run precedente",
       "problemsOnly": "Problemi",
@@ -9949,7 +9949,7 @@
       "version": "versione",
       "versionFilter": "Versione",
       "versionStripCouldNot": "Impossibile leggere il riepilogo per versione",
-      "versionsCaption": "Ultimi 30 giorni, quindi una versione può mostrare meno run rispetto all'intera cronologia nella tabella sotto. Completati include tutti gli stati, senza esclusioni, per corrispondere al grafico a ciambella Esiti nella dashboard. I run includono anche quanto svolto da questa versione come delegato.",
+      "versionsCaption": "Il periodo selezionato, senza i run di valutazione, il lavoro della piattaforma e le risposte automatiche nei canali, quindi una versione può mostrare meno run rispetto alla tabella sotto. Completati include tutti gli stati, senza esclusioni, per corrispondere al grafico a ciambella Esiti nella dashboard. {delegated, select, no {I run non includono quanto svolto da questa versione come delegato.} other {I run includono anche quanto svolto da questa versione come delegato.}} Gli altri filtri della tabella non si applicano qui.",
       "versionsTitle": "Per versione",
       "whatWentIn": "Dati in ingresso",
       "whatYourAgentsDid2": "Cosa hanno fatto i tuoi agent, quanto è costato e cosa è in attesa di una persona.",
@@ -9972,7 +9972,7 @@
       "anAgent": "Un agent",
       "decidedSection": "Decise",
       "waitingSection": "In attesa di te",
-      "share": "Condividi",
+      "share": "Quota",
       "monthAgainstCap": "{spent} su {cap} questo mese",
       "spendOverTime": "Spesa nel tempo",
       "actionInService": "{action} in {service}",
@@ -10011,7 +10011,6 @@
       "stepApprovalLength": "{count, number} di {max, number} caratteri",
       "stepApprovalNotYours": "Solo le persone indicate in questo passaggio possono decidere.",
       "stepApprovalEdited": "Modificata",
-      "surfaceProactive": "Proattivo",
       "surfaceTable": "Tabella",
       "standaloneRequest": "Richiesta al modello",
       "standaloneResponse": "Risposta del modello",
@@ -10027,7 +10026,7 @@
       "grading": "Giudizio: {input}",
       "sourceFilter": "Origine",
       "anySource": "Qualsiasi origine",
-      "sourceConversations": "Conversazioni",
+      "sourceConversations": "Lavoro degli agent",
       "sourceEvaluation": "Miglioramento e valutazioni",
       "sourceSystem": "Agent di sistema",
       "source": {
@@ -10140,7 +10139,39 @@
       "setBudget": "Imposta un budget",
       "averageRun": "{amount} in media per run",
       "undoAnswer": "Annulla",
-      "runNeedsPermission": "Per leggere un run serve il permesso runs:view, che questo account non ha. Chiedi a un amministratore di questa organizzazione."
+      "runNeedsPermission": "Per leggere un run serve il permesso runs:view, che questo account non ha. Chiedi a un amministratore di questa organizzazione.",
+      "narrowedToDirectRuns": "Filtrato su un singolo agent, escluse le attività svolte come delegato.",
+      "approvalsOfEveryGroup": "Questa coda è di tutta l'organizzazione. Il gruppo scelto non la restringe.",
+      "peopleNotListed": "{count, plural, =1 {1 altra persona non è elencata} other {Altre # persone non sono elencate}}",
+      "nothingNew": "Nessuna novità",
+      "platformWork": "Lavoro della piattaforma",
+      "platformWorkHint": "Il lavoro della piattaforma è conteggiato separatamente dal costo. È ciò che la piattaforma fa di propria iniziativa per le persone: ad esempio prepara suggerimenti notturni, riordina la loro memoria e propone domande di approfondimento. Ne fanno parte anche i controlli del monitoraggio senza novità.",
+      "platformWorkInMonth": "L'importo del mese sotto il nome di un agent include il lavoro della piattaforma, perché anche questo viene conteggiato nel budget mensile dell'agent.",
+      "platformWorkLimits": "Il briefing giornaliero, la manutenzione della memoria e tutti i monitoraggi si limitano o si disattivano in <services>{tab}</services>, un singolo monitoraggio in <routines>{page}</routines>, mentre le domande di approfondimento e le decisioni di partecipazione al canale si regolano nelle impostazioni di ogni <agents>agent</agents>.",
+      "platformWorkByKind": "<link>Vedi il lavoro della piattaforma per tipo</link>.",
+      "platformWorkKind": "Tipo di lavoro",
+      "platformWorkWatchChecks": "Controlli del monitoraggio senza novità",
+      "platformWorkOther": "Altro lavoro della piattaforma",
+      "noPlatformWorkInWindow": "Nessun lavoro della piattaforma in questo intervallo",
+      "platformWorkLeftOutCount": "Il lavoro della piattaforma e i controlli del monitoraggio senza novità sono esclusi: {count, plural, =1 {1 run} other {# run}}, {amount}. <toggle>Mostrali</toggle>.",
+      "platformWorkLeftOut": "Il lavoro della piattaforma e i controlli del monitoraggio senza novità sono esclusi. <toggle>Mostrali</toggle>.",
+      "platformWorkIncluded": "Il lavoro della piattaforma e i controlli del monitoraggio senza novità sono inclusi. <toggle>Escludili</toggle>.",
+      "onlyPlatformWork": "Qui c'è solo il lavoro della piattaforma",
+      "onlyPlatformWorkHint": "Questo elenco esclude i controlli del monitoraggio senza novità e ciò che la piattaforma fa di propria iniziativa per le persone. Nessun altro run corrisponde ai filtri.",
+      "showPlatformWork": "Mostra il lavoro della piattaforma",
+      "problemsAndPartial": "Problemi e risposte parziali",
+      "showDelegatedRuns": "Mostra anche quelle",
+      "spentOnNobodyListed": "{amount} della spesa qui sopra non riguardano nessuno in questa tabella: ad esempio valutazioni, miglioramenti, indicizzazione e chat private di WhatsApp con persone senza account.",
+      "spentOnNobodyListedInGroup": "{amount} della spesa qui sopra non riguardano nessuno in questa tabella: ad esempio valutazioni e miglioramenti.",
+      "spentInNoRow": "{amount} della spesa qui sopra non sono in nessuna riga di questa tabella: ad esempio indicizzazione, costi dei workflow e run eliminati.",
+      "automaticRuns": "Automatici",
+      "runsOfPersonHint": "Run conta ciò che una persona ha avviato da sé. Automatici conta ciò che è partito a suo nome senza il suo intervento, ad esempio routine, monitoraggi, workflow e risposte nei canali. Conta anche i run di chi, senza account, ha usato una pagina o un widget pubblicati da quella persona, o un agente che quella persona ha aggiunto a un canale. Il costo comprende entrambi.",
+      "runsOfRowHint": "Run conta tutti i run, compresi il lavoro della piattaforma e le attività che un agent ha affidato a un altro.",
+      "nobodyInGroupUsedAnAgent": "Nessuno in questo gruppo ha usato un agent in questo intervallo",
+      "surfaceWatchCheck": "Controllo del monitoraggio",
+      "surfaceChannelReply": "Risposta nel canale",
+      "sourcePerson": "Avviati da una persona",
+      "surfaceImessage": "iMessage"
     },
     "sandboxes": {
       "noAccess": "Nessun accesso alle connessioni sandbox",
@@ -10298,7 +10329,7 @@
         "noTimeZone": "Non impostato"
       },
       "prefSuggestion": "Suggerimenti per te",
-      "prefSuggestionTrigger": "AgenticOS ha individuato qualcosa che vale la pena configurare: una richiesta che ripeti spesso, un pacchetto di ruolo o il tuo profilo. Al massimo una volta al giorno, solo a te.",
+      "prefSuggestionTrigger": "AgenticOS ha individuato qualcosa che vale la pena configurare, per esempio una routine per una richiesta che ripeti spesso. Al massimo una volta al giorno, solo a te.",
       "prefCapabilityRequested": "Capability richiesta",
       "prefCapabilityRequestedTrigger": "Qualcuno ha richiesto una capability che manca a uno dei tuoi agent. Inviato al proprietario dell'agent, una volta per persona e capability.",
       "prefFinding": "Risultati dei tuoi monitoraggi",
@@ -10384,7 +10415,7 @@
       "prefContentReported": "Messaggi segnalati",
       "prefContentReportedTrigger": "Un membro segnala un messaggio come inappropriato. Inviato a chi gestisce i membri.",
       "prefTableCellsReview": "Celle da rivedere",
-      "prefTableCellsReviewTrigger": "Un agent che stava compilando una colonna di tabella aveva dubbi su alcune celle. Inviato al massimo una volta al giorno per colonna al membro la cui modifica o avvio ha dato inizio alla compilazione.",
+      "prefTableCellsReviewTrigger": "Un agent che stava compilando una colonna di tabella aveva dubbi su alcune celle o non è riuscito a compilarle. Inviato al massimo una volta al giorno per colonna al membro la cui modifica o avvio ha dato inizio alla compilazione.",
       "prefMemoryDeadlineChange": "Modifiche alle scadenze in memoria",
       "prefMemoryDeadlineChangeTrigger": "Un impegno condiviso che puoi leggere cambia scadenza, viene annullato o richiede una revisione."
     },
@@ -12322,7 +12353,7 @@
       "title": "Suggerimenti dell'assistente e monitoraggio",
       "description": "I suggerimenti basati sulle conversazioni e il monitoraggio in sola lettura sono indipendenti. Le routine pianificate e quelle basate su eventi non richiedono che i suggerimenti siano attivi.",
       "nightly": "Briefing giornaliero e suggerimenti",
-      "nightlyHint": "Suggerisce routine, agent e aggiornamenti del profilo a partire dalle conversazioni recenti e dalla memoria. Non analizza le caselle email. Per creare una routine suggerita serve comunque la conferma della persona.",
+      "nightlyHint": "Suggerisce routine, agent e attività a partire dalle conversazioni e dalla memoria. Non analizza le caselle email. Per creare una routine suggerita serve comunque la conferma della persona.",
       "model": "Modello",
       "modelHint": "Usato solo per suggerire miglioramenti dalle conversazioni. Il monitoraggio usa il modello di ciascun agent selezionato.",
       "label": "Limite per persona ({currency} al mese)",
@@ -12373,14 +12404,15 @@
       "roles": {
         "daily_briefing": {
           "name": "Briefing giornaliero",
-          "what": "L'analisi notturna della settimana di ciascuna persona e il briefing generato da essa."
+          "what": "L'analisi notturna delle conversazioni e della memoria di ciascuna persona, che prepara i suoi suggerimenti."
         },
         "memory_maintenance": {
           "name": "Manutenzione della memoria",
           "what": "Legge una volta una chat conclusa e registra i fatti, le preferenze e le decisioni persistenti nell'ambito della conversazione stessa. Non esegue nulla finché è disattivo o privo di modello."
         }
       },
-      "starterAgentMissing": "Per ora questo ruolo non fa nulla: l'agent iniziale di AgenticOS a cui è associato manca, non è pubblicato o ha cambiato nome. Pubblicalo di nuovo con l'handle agenticos."
+      "starterAgentMissing": "Per ora questo ruolo non fa nulla: l'agent iniziale di AgenticOS a cui è associato manca, non è pubblicato o ha cambiato nome. Pubblicalo di nuovo con l'handle agenticos.",
+      "waitingForModel": "La manutenzione della memoria è attiva, ma in attesa di un modello. Le chat concluse prima della scelta non vengono lette, nemmeno in seguito."
     },
     "agentsPerChat": "Agent in una chat",
     "agentsPerChatDescription": "Quanti agent è possibile coinvolgere in una chat con @, incluso quello con cui è iniziata. Ciascuno risponde per sé e legge ciò che hanno detto gli altri.",
@@ -13194,7 +13226,12 @@
     "keepRunning": "Mantieni attiva “{name}”",
     "nextDays": "I prossimi sette giorni",
     "nothingThatDay": "Quel giorno non viene eseguito nulla.",
-    "recentRuns": "{count, plural, one {Ultima esecuzione} other {Ultime # esecuzioni}}, {failed} non riuscite"
+    "recentRuns": "{count, plural, one {Ultima esecuzione} other {Ultime # esecuzioni}}, {failed} non riuscite",
+    "whose": {
+      "label": "Routine per proprietario",
+      "everyone": "Tutti",
+      "mine": "Le mie"
+    }
   },
   "portals": {
     "backToServices": "Torna ai servizi",
@@ -14033,7 +14070,8 @@
         "not_completed": "Il controllo non è terminato correttamente: guarda Attività.",
         "budget_paused": "Il controllo ha raggiunto un limite del run: guarda Attività e il suo budget.",
         "delivery_unavailable": "La chat di origine non è disponibile. Controlla la destinazione della consegna.",
-        "watch_auto_stopped": "In pausa automaticamente dopo {failures, plural, one {# controllo non riuscito} other {# controlli non riusciti}}. Controlla Attività e riprendi quando vuoi."
+        "watch_auto_stopped": "In pausa automaticamente dopo {failures, plural, one {# controllo non riuscito} other {# controlli non riusciti}}. Controlla Attività e riprendi quando vuoi.",
+        "finding_not_saved": "Ha trovato qualcosa, ma non è stato possibile salvarlo. Controlla tu la sua fonte."
       },
       "capabilityRequested": "{requester} ha richiesto {capability} in {agent}: {reason}",
       "suggestionsReady": "AgenticOS ha {count, plural, one {un nuovo suggerimento} other {# nuovi suggerimenti}} per te.",
@@ -16527,7 +16565,9 @@
       "label": "Gruppo",
       "every": "Tutti i gruppi",
       "nothingShared": "Qui non c'è ancora nulla condiviso con {name}",
-      "nothingSharedHint": "Condividi una risorsa con il gruppo dal suo pannello Condivisione oppure aggiungine più di una dalla pagina del gruppo."
+      "nothingSharedHint": "Condividi una risorsa con il gruppo dal suo pannello Condivisione oppure aggiungine più di una dalla pagina del gruppo.",
+      "remove": "Rimuovi il filtro {name}",
+      "unknown": "Gruppo sconosciuto"
     },
     "addToGroupAll": "Seleziona tutti",
     "addToGroupNone": "Deseleziona",
@@ -16538,7 +16578,10 @@
     "formDescription": "Scegli un nome e un'icona. Aggiungi una breve descrizione per chiarire cosa include questo gruppo.",
     "budgetOptions": "Limite di budget",
     "agentsFor": "Agenti per questo gruppo",
-    "addTile": "Agente, app, skill o knowledge base"
+    "addTile": "Agente, app, skill o knowledge base",
+    "spendLeavesOut": "Questo importo non include le routine, i monitoraggi e la maggior parte del lavoro della piattaforma, perché il budget mensile non li limita.",
+    "spendLeavesOutNoCap": "Questo importo non include le routine, i monitoraggi e la maggior parte del lavoro della piattaforma.",
+    "fullSpend": "Vedi tutta la spesa nella dashboard del gruppo"
   },
   "directory": {
     "searchMappings": "Cerca mappature…",
@@ -19211,7 +19254,7 @@
   "watches": {
     "title": "Monitoraggio in sola lettura",
     "description": "L'assistente controlla periodicamente i tuoi account collegati e ti avvisa delle novità. Legge soltanto, e solo tu puoi vedere ciò che trova.",
-    "orgOff": "La tua organizzazione non ha attivato i monitoraggi. Un amministratore può farlo nella pagina dell'organizzazione, alla voce Proattività.",
+    "orgOff": "La tua organizzazione non ha attivato i monitoraggi. Un amministratore può farlo nella pagina dell'organizzazione, in AI e servizi, con l'interruttore “Consenti routine di monitoraggio in sola lettura”.",
     "noConnections": "Collega prima uno dei tuoi account nella pagina dei server MCP: GitHub, Linear o la tua casella di posta.",
     "add": "Monitora e informa",
     "resumed": "Monitoraggio ripreso",
@@ -19379,7 +19422,11 @@
     "reportMode": "Quando segnalare",
     "reportModeHint": "Una lettura non riuscita o non disponibile viene sempre mostrata come errore.",
     "changesOnly": "Solo quando cambia qualcosa di rilevante",
-    "everyCheck": "Dopo ogni controllo, anche senza cambiamenti"
+    "everyCheck": "Dopo ogni controllo, anche senza cambiamenti",
+    "rowNeverLooked": "{cadence}, nessun controllo completato finora",
+    "ownedBy": "Proprietario: {name}",
+    "onlyOwnerChanges": "Solo il proprietario può modificarlo o interromperlo.",
+    "active": "Attivo"
   },
   "inbox": {
     "title": "In arrivo",
@@ -22314,8 +22361,8 @@
     "title": "Configurazione disponibile",
     "voiceModel": "La voce non ha un provider o un modello predefinito. Sceglili in AI e servizi → Voce per usare la trascrizione tramite provider.",
     "voiceKey": "La voce ha un provider e un modello, ma nessuna chiave. Seleziona una chiave dell'organizzazione in AI e servizi → Voce.",
-    "proactivityOff": "I suggerimenti notturni sono disattivati. Attivali in AI e servizi → Suggerimenti e monitoraggio dell'assistente se vuoi che l'assistente prepari suggerimenti per il tuo team.",
-    "proactivityModel": "I suggerimenti notturni sono attivi, ma non è selezionato alcun modello. Scegli un modello in Proattività.",
+    "proactivityOff": "I suggerimenti notturni sono disattivati. Attivali in AI e servizi → Briefing giornaliero e suggerimenti se vuoi che l'assistente prepari suggerimenti per il tuo team.",
+    "proactivityModel": "I suggerimenti notturni sono attivi, ma non è selezionato alcun modello. Scegline uno nella scheda Briefing giornaliero e suggerimenti.",
     "memoryModel": "La manutenzione della memoria non ha alcun modello selezionato. Scegline uno in AI e servizi → Servizi in background per usare la manutenzione automatica della memoria.",
     "architectModel": "L'Architect ha bisogno di un modello. Aprilo nell'Agent Builder da AI e servizi e selezionane uno.",
     "mobilePush": "Le notifiche push per iPhone non hanno una chiave Apple configurata. Aggiungi qui la tua chiave APNs se usi una tua build dell'app iOS."
@@ -33145,7 +33192,6 @@
     "recentTitle": "Run recenti in background",
     "recentEmpty": "Nulla è ancora stato eseguito in autonomia.",
     "routineRun": "Run della routine",
-    "watchRun": "Controllo del monitoraggio",
     "issue": {
       "routineStopped": "{name} si è interrotta da sola dopo ripetuti errori",
       "routineSetup": "{name} va configurata prima di poter essere eseguita",
@@ -33153,7 +33199,7 @@
       "routineFailing": "L'ultima esecuzione di {name} non è riuscita",
       "watchStopped": "Il monitoraggio {name} si è fermato",
       "watchFailing": "L'ultimo controllo del monitoraggio {name} non è riuscito",
-      "runsFailed": "{count, plural, one {# run di routine si è concluso} other {# run di routine si sono conclusi}} con un problema questa settimana"
+      "runsFailed": "{count, plural, one {# run di routine si è concluso} other {# run di routine si sono conclusi}} con un problema negli ultimi 7 giorni"
     }
   },
   "moderation": {

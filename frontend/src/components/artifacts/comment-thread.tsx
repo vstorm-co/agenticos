@@ -228,7 +228,13 @@ function CommentAgent({ id }: { id: string }) {
   const { agents } = useAgents();
   const agent = agents.find((a) => a.id === id);
   return agent ? (
-    <AgentAvatar agentId={id} slug={agent.slug} hasAvatar={agent.has_avatar} size="sm" />
+    <AgentAvatar
+      agentId={id}
+      slug={agent.slug}
+      hasAvatar={agent.has_avatar}
+      colorSlot={agent.avatar_color}
+      size="sm"
+    />
   ) : (
     <Bot className="size-4" />
   );

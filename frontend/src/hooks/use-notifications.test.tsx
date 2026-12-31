@@ -235,8 +235,8 @@ describe("useNotificationInbox", () => {
 
     await act(async () => result.current.markAllRead());
 
-    expect(api.markAllNotificationsRead).toHaveBeenNthCalledWith(1, undefined);
-    expect(api.markAllNotificationsRead).toHaveBeenNthCalledWith(2, "c1");
+    expect(api.markAllNotificationsRead).toHaveBeenNthCalledWith(1, undefined, undefined);
+    expect(api.markAllNotificationsRead).toHaveBeenNthCalledWith(2, "c1", undefined);
   });
 
   it("refetches the badge after a capped sweep rather than trusting the subtraction", async () => {

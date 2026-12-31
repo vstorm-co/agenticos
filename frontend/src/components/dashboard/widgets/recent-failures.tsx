@@ -11,7 +11,7 @@ import { WidgetFrame } from "../widget-frame";
 
 import { WidgetEmpty, WidgetErrorBody, WidgetSkeleton } from "../widget-states";
 import { Button } from "@/components/ui";
-import { runsHref } from "@/lib/runs/filter-params";
+import { cardRunsHref } from "@/lib/runs/filter-params";
 import { CardRows } from "../primitives/card-rows";
 import type { DashboardWidgetProps } from "./types";
 import type { PartialReason } from "@/types/runs";
@@ -25,6 +25,8 @@ const SHOWN_GROUPS = 4;
 /** One agent failing the same way, however many times it did it. */
 interface FailureGroup {
   key: string;
+  /** The newest run in the group, which its link opens. */
+  runId: string;
   agentId: string;
   /** What went wrong, as the run recorded it. */
   message: string;
@@ -77,6 +79,7 @@ function groupFailures(
     }
     groups.set(key, {
       key,
+      runId: run.id,
       agentId: run.agent_id,
       message,
       startedAt: run.started_at,
@@ -102,7 +105,7 @@ function headline(message: string): string {
   return cut > 0 ? message.slice(0, cut) : message;
 }
 
-export function RecentFailuresWidget({ title, seeAll, options }: DashboardWidgetProps) {
+export function RecentFailuresWidget({ title, period, options }: DashboardWidgetProps) {
   const t = useTranslations("dashboard.widgets.recent-failures");
   const tTime = useTranslations("time");
   const locale = useLocale();
@@ -112,7 +115,10 @@ export function RecentFailuresWidget({ title, seeAll, options }: DashboardWidget
   // empty while four genuinely different failures sit unread on the next page.
   // Twenty-five is the run list's own page size, so this costs no extra round
   // trip shape - and what is drawn is still five groups.
-  const { failures, isLoading, error, refetch } = useRecentFailures(FAILURE_CANDIDATES);
+  const { failures, isLoading, isStale, error, refetch } = useRecentFailures(
+    period,
+    FAILURE_CANDIDATES,
+  );
   const { agents } = useAgents();
   const names = new Map(agents.map((agent) => [agent.id, agent.name]));
   const groups = useMemo(
@@ -128,7 +134,17 @@ export function RecentFailuresWidget({ title, seeAll, options }: DashboardWidget
   );
 
   return (
-    <WidgetFrame title={title} seeAll={seeAll} options={options}>
+    <WidgetFrame
+      title={title}
+      seeAll={cardRunsHref({
+        period,
+        card: options,
+        // It lists what `/runs` answered: an eval or a judge that failed is there too.
+        filters: { status: "attention", source: "all" },
+      })}
+      options={options}
+      isStale={isStale}
+    >
       {isLoading ? (
         <WidgetSkeleton />
       ) : error ? (
@@ -150,7 +166,14 @@ export function RecentFailuresWidget({ title, seeAll, options }: DashboardWidget
               .join(" · "),
             end: (
               <Button asChild size="sm" variant="secondary">
-                <Link href={runsHref({ agentId: group.agentId, filters: { status: "problems" } })}>
+                <Link
+                  href={cardRunsHref({
+                    period,
+                    card: options,
+                    agentId: group.agentId,
+                    filters: { status: "attention", source: "all" },
+                  })}
+                >
                   {t("open")}
                 </Link>
               </Button>

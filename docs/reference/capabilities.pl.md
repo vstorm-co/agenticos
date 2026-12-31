@@ -1,5 +1,5 @@
 ---
-source_sha: "40dd65dbb3f3"
+source_sha: "de4dfe04fef7"
 ---
 
 # Katalog capability { #the-capability-catalog }
@@ -3872,9 +3872,11 @@ Wywołanie modelu ma limit 15 sekund, najwyżej dwóch żądań i 512 tokenów w
 Nie ma automatycznego retry. Sugestie mogą przepaść przy zamykaniu procesu lub
 utracie połączenia; nigdy nie zastępują odpowiedzi błędem.
 
-Activity oznacza run pomocniczy jako **Następne kroki**. Dziedziczy on
-prawo odczytu rozmowy źródłowej i wchodzi do jej łącznego kosztu, ale nie oznacza
-rozmowy jako zajętej i nie zastępuje jej ostatniego głównego runu.
+Run pomocniczy to
+[praca platformy](../governance.md#what-the-dashboards-aggregates-show): Aktywność go
+pomija, dopóki nie wybierzesz **Pokaż je** nad jej listą albo powierzchni **Następne
+kroki**. Dziedziczy on prawo odczytu rozmowy źródłowej i wchodzi do jej łącznego kosztu,
+ale nie oznacza rozmowy jako zajętej i nie zastępuje jej ostatniego głównego runu.
 
 `suggest_next_steps` pozostaje identyfikatorem zapisanych przycisków, dla historii
 i istniejących ustawień specyfikacji; główny model nie może wywołać tego narzędzia.

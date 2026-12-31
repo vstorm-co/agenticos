@@ -66,6 +66,7 @@ async def _rated(
     surface: str | None,
     rating: int,
     owner: User | None,
+    **marks: object,
 ) -> None:
     conversation = Conversation(organization_id=organization.id, user_id=owner and owner.id)
     db.add(conversation)
@@ -78,6 +79,7 @@ async def _rated(
             conversation_id=conversation.id,
             status="completed",
             surface=surface,
+            **marks,
         )
         db.add(run)
         await db.flush()
@@ -107,12 +109,42 @@ async def test_ratings_are_counted_per_surface_and_a_chat_rating_is_its_rater_s(
     everywhere = await rating_repo.get_rating_summary(db, **window)
 
     assert org["ratings_by_surface"] == [
-        {"surface": "slack", "likes": 1, "dislikes": 1},
-        {"surface": "web", "likes": 1, "dislikes": 1},
+        {"surface": "slack", "surface_name": "slack", "likes": 1, "dislikes": 1},
+        {"surface": "web", "surface_name": "web", "likes": 1, "dislikes": 1},
     ]
     assert mine["total_ratings"] == 3
-    assert {"surface": "slack", "likes": 1, "dislikes": 0} in mine["ratings_by_surface"]
+    slack = {"surface": "slack", "surface_name": "slack", "likes": 1, "dislikes": 0}
+    assert slack in mine["ratings_by_surface"]
     assert any(row["surface"] == "slack" for row in everywhere["ratings_by_surface"])
+
+
+async def test_a_watch_check_and_a_channel_reply_are_rated_apart(db: AsyncSession) -> None:
+    organization, owner, agent = await _setup(db)
+    watch = {"routine_kind": "watch", "routine_origin_id": uuid.uuid4(), "routine_policy": {}}
+    reply = {"initiated_by_publisher_fallback": True}
+    for marks, rating in ((watch, 1), (reply, -1)):
+        await _rated(
+            db,
+            organization,
+            agent,
+            owner,
+            surface="proactive",
+            rating=rating,
+            owner=owner,
+            **marks,
+        )
+
+    summary = await rating_repo.get_rating_summary_scoped(
+        db,
+        organization_id=organization.id,
+        start=_NOW - timedelta(days=1),
+        end=_NOW + timedelta(days=1),
+    )
+
+    assert summary["ratings_by_surface"] == [
+        {"surface": "proactive", "surface_name": "channel_reply", "likes": 0, "dislikes": 1},
+        {"surface": "proactive", "surface_name": "watch_check", "likes": 1, "dislikes": 0},
+    ]
 
 
 @pytest.mark.security

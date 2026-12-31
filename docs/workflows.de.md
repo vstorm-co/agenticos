@@ -1,5 +1,5 @@
 ---
-source_sha: "79a8c183083c"
+source_sha: "c8f7fcdfa3cb"
 ---
 
 # Workflows { #workflows }
@@ -580,6 +580,13 @@ Lauf nicht starten kann - zu viel Arbeit in Bearbeitung, das Monatsbudget aufgeb
 -, wird mit dem Grund als nicht bestanden markiert. Führen Sie die Fälle nach einer
 Änderung von Prompt, Modell oder Anweisungen aus. Ein Schritt hält bis zu 50 Fälle,
 und sie auszuführen braucht `workflows:edit`, wie das Testen des Drafts.
+
+Diese Läufe messen den Schritt, sie sind also niemandes Nutzung eines Agents. Das
+Dashboard rechnet ihre Kosten zu den Evals, und die Aktivität führt sie unter **Improve
+und Evals** (Improve and evals) und als Test-Runs. Niemand bekommt für jeden Lauf, der
+endet oder fehlschlägt, eine eigene Meldung, aber eine Bitte um Freigabe oder Antwort
+kommt weiterhin an. Ein so ausgeführter Agent kann niemanden anrufen. **Schritt testen**
+(Test step) bleibt die Nutzung der Person, die darauf geklickt hat.
 
 ### Katalogagenten { #an-agent-configured-in-the-step }
 

@@ -75,6 +75,21 @@ describe("the Runs figure and the Spend figure", () => {
     expect(await screen.findByText("≈ $12.50")).toBeVisible();
   });
 
+  it("marks the spend badge as the last window's until the next one answers", async () => {
+    renderPage();
+    const badge = await screen.findByText("≈ $12.50");
+    expect(badge).not.toHaveAttribute("aria-busy");
+
+    const answer = vi.mocked(apiClient.get).getMockImplementation()!;
+    vi.mocked(apiClient.get).mockImplementation(((path: string, options: object) =>
+      path === "/spend" ? new Promise(() => {}) : answer(path, options)) as typeof apiClient.get);
+    await userEvent.click(screen.getByRole("button", { name: "Period" }));
+    await userEvent.click(await screen.findByRole("button", { name: "Last 7 days" }));
+
+    expect(screen.getByText("≈ $12.50")).toHaveAttribute("aria-busy", "true");
+    expect(screen.getByText("≈ $12.50")).toHaveClass("opacity-50");
+  });
+
   it("counts runs over the very instants the spend request names", async () => {
     renderPage();
 
@@ -144,6 +159,28 @@ describe("the Runs figure and the Spend figure", () => {
     // Grouped, like every other figure in the product - four digits of runs
     // read as a quantity rather than as an identifier.
     await waitFor(() => expect(screen.getByText("8,412")).toBeInTheDocument());
+  });
+
+  it("moves on to the new day when Today is picked again after midnight", async () => {
+    vi.useFakeTimers({ now: new Date("2026-07-08T23:58:00Z"), toFake: ["Date"] });
+    try {
+      params.set("period", "1d");
+      renderPage();
+      const askedFor = () =>
+        vi
+          .mocked(apiClient.get)
+          .mock.calls.filter(([path]) => path === "/spend")
+          .map(([, options]) => (options?.params as Record<string, string> | undefined)?.from);
+      await waitFor(() => expect(askedFor()).toContain("2026-07-08T00:00:00.000Z"));
+
+      vi.setSystemTime(new Date("2026-07-09T00:02:00Z"));
+      await userEvent.click(screen.getByRole("button", { name: "Period" }));
+      await userEvent.click(await screen.findByRole("button", { name: "Today" }));
+
+      await waitFor(() => expect(askedFor()).toContain("2026-07-09T00:00:00.000Z"));
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it("opens on the window the URL names, and writes a new pick back to it", async () => {
