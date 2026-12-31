@@ -136,6 +136,9 @@ class ListingSpec:
     # A gateway may list embeddings, audio and Responses-only models alongside chat.
     operations_path: str | None = None
     required_operation: str | None = None
+    # Or it states one kind per model, as a plain string: AI API's `"type": "text"`.
+    # A row is listed only when every field named here holds exactly this value.
+    required_fields: dict[str, str] = field(default_factory=dict)
     # Some catalogs label both a classifier and a general-purpose model as chat.
     allowed_ids: tuple[str, ...] = ()
 
@@ -278,6 +281,8 @@ def _read_listing(payload: Any, spec: ListingSpec, *, bounded: bool = False) -> 
         if spec.required_operation is not None and spec.required_operation not in _modalities(
             row, spec.operations_path
         ):
+            continue
+        if any(row.get(name) != value for name, value in spec.required_fields.items()):
             continue
         model_id = raw.removeprefix(spec.id_prefix)
         if spec.allowed_ids and model_id not in spec.allowed_ids:
@@ -465,6 +470,7 @@ CUSTOM_LISTINGS: dict[str, bool] = {
     "hopscotch": True,
     "voight": True,
     "xindu": True,
+    "aiapi_network": True,
     "chutes": True,
     "synthetic": True,
     "cliproxyapi": True,

@@ -328,6 +328,44 @@ class TestProviderCatalog:
         assert request.headers["X-Title"] == title
         assert json.loads(request.content)["model"] == model_id
 
+    @pytest.mark.anyio
+    async def test_aiapi_network_does_not_send_the_deployments_openai_settings(
+        self, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        from app.agents.profile_pricing import PriceRequiredModel
+
+        monkeypatch.setenv("OPENAI_ORG_ID", "org-other")
+        monkeypatch.setenv("OPENAI_PROJECT_ID", "proj-other")
+        monkeypatch.setenv(
+            "OPENAI_CUSTOM_HEADERS", "Authorization: Bearer other\nX-Other-Service: other"
+        )
+        received: list[httpx2.Request] = []
+
+        def respond(request: httpx2.Request) -> httpx2.Response:
+            received.append(request)
+            return httpx2.Response(200, json={"object": "list", "data": []})
+
+        model = build_model(
+            ResolvedCredential(provider="aiapi_network", secret=ApiKeySecret(api_key="test-only")),
+            "deepseek-v4.1-flash",
+        )
+        assert isinstance(model, PriceRequiredModel)
+        chat_model = model.wrapped
+        assert isinstance(chat_model, OpenAIChatModel)
+        monkeypatch.setattr(
+            chat_model.client,
+            "_client",
+            httpx2.AsyncClient(
+                transport=httpx2.MockTransport(respond), base_url=chat_model.client.base_url
+            ),
+        )
+        await chat_model.client.models.list()
+
+        (request,) = received
+        assert request.headers["Authorization"] == "Bearer test-only"
+        for name in ("OpenAI-Organization", "OpenAI-Project", "X-Other-Service"):
+            assert name not in request.headers
+
     def test_minimax_does_not_accept_a_keyless_profile(self) -> None:
         with pytest.raises(BadRequestError, match="MiniMax requires a vault API key"):
             build_model(ResolvedCredential(provider="minimax", secret=NoSecret()), "MiniMax-M3")
@@ -414,6 +452,7 @@ class TestProviderCatalog:
             ("nodecode", "https://api.nodecode.ai/v1/"),
             ("trustedrouter", "https://api.trustedrouter.com/v1/"),
             ("xindu", "https://xindu.xyz/v1/"),
+            ("aiapi_network", "https://api.aiapi.network/v1/"),
             ("chutes", "https://llm.chutes.ai/v1/"),
             ("synthetic", "https://api.synthetic.new/openai/v1/"),
         ],
@@ -439,6 +478,7 @@ class TestProviderCatalog:
             "nodecode",
             "trustedrouter",
             "xindu",
+            "aiapi_network",
         }
         model = build_model(
             ResolvedCredential(provider=provider, secret=ApiKeySecret(api_key="plan-key")), "m"
