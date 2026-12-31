@@ -1,6 +1,7 @@
 """A selected watch cannot gain accounts, tools or attached sources through a new publication."""
 
 import hashlib
+from dataclasses import replace
 from unittest.mock import AsyncMock, MagicMock, patch
 from uuid import uuid4
 
@@ -18,7 +19,7 @@ from app.agents.spec import (
     PersonalMcpServerRef,
     SubagentRef,
 )
-from app.agents.watch_sources import WatchReadReceipt, WatchSourceTools, reported_item
+from app.agents.watch_sources import WatchReadReceipt, WatchSourceTools
 from app.core.exceptions import AuthorizationError, BadRequestError
 from app.db.models.mcp_connection import McpConnection
 from app.services.mcp_connection import _own_specs
@@ -527,7 +528,7 @@ async def test_monitor_reporter_is_not_a_source_write_but_requires_a_successful_
             == "published"
         )
         assert published == [True] and receipt.completed_calls == 1
-        assert receipt.answered_reports == {None}
+        assert receipt.answered_reports == {(None, None)}
     else:
         with pytest.raises(BadRequestError, match="successfully"):
             await bounded.call_tool(
@@ -563,61 +564,7 @@ async def test_failed_reporting_does_not_poison_source_evidence_and_a_retry_can_
     assert not receipt.answered_reports
     await bounded.call_tool("agenticos_publish_inbox_finding", {}, ctx, tool)
     assert not receipt.failed_reports and receipt.completed_calls == 1
-    assert receipt.answered_reports == {None}
-
-
-@pytest.mark.parametrize(
-    ("reported", "answered", "lost"),
-    [
-        pytest.param({("7", "1")}, {("7", "1")}, False, id="answered, perhaps after a refusal"),
-        pytest.param({("7", "1"), ("8", "1")}, {("7", "1")}, True, id="one of two"),
-        pytest.param({("7", "1"), ("7", "2")}, {("7", "1")}, True, id="a later revision"),
-        pytest.param({None}, set(), True, id="arguments that name nothing"),
-        pytest.param({None, ("7", "1")}, {("7", "1")}, False, id="arguments put right"),
-        pytest.param(set(), set(), False, id="no report"),
-    ],
-)
-def test_a_report_is_lost_when_its_item_was_never_answered(reported, answered, lost):
-    assert WatchReadReceipt(answered_reports=answered).lost(reported) is lost
-
-
-@pytest.mark.parametrize(
-    ("arguments", "item"),
-    [
-        ({"finding": {"key": " thread ", "revision": "2", "title": "t"}}, ("thread", "2")),
-        ({"finding": {"key": "thread"}}, None),
-        ({"finding": {"key": 7, "revision": "2"}}, None),
-        ({"finding": "thread"}, None),
-        ({}, None),
-    ],
-)
-def test_a_report_names_its_item_when_its_arguments_do(arguments, item):
-    assert reported_item(arguments) == item
-
-
-async def test_a_refused_report_put_right_in_the_same_check_is_not_lost():
-    from app.agents.mcp import PLATFORM_TOOL
-
-    async def publish(finding: dict[str, str]) -> dict[str, object]:
-        if len(finding["title"]) > 5:
-            return {"error": {"code": "BAD_REQUEST", "message": "The title is too long."}}
-        return {"status": "unchanged_or_muted"}
-
-    raw = FunctionToolset[object](
-        tools=[
-            Tool(publish, name="agenticos_publish_inbox_finding", metadata={PLATFORM_TOOL: True})
-        ]
-    )
-    receipt = WatchReadReceipt(completed_calls=1)
-    bounded = WatchSourceTools(raw, receipt=receipt)
-    ctx = _ctx()
-    tool = (await bounded.get_tools(ctx))["agenticos_publish_inbox_finding"]
-    reported = set()
-    for title, lost in (("Invoice from June", True), ("June", False)):
-        arguments = {"finding": {"key": "thread", "revision": "1", "title": title}}
-        await bounded.call_tool("agenticos_publish_inbox_finding", arguments, ctx, tool)
-        reported.add(reported_item(arguments))
-        assert receipt.lost(reported) is lost
+    assert receipt.answered_reports == {(None, None)}
 
 
 async def test_a_report_the_platform_refused_is_not_an_answered_one():
@@ -639,3 +586,61 @@ async def test_a_report_the_platform_refused_is_not_an_answered_one():
     result = await bounded.call_tool("agenticos_publish_inbox_finding", {}, ctx, tool)
     assert result == await publish()
     assert not receipt.answered_reports
+
+
+@pytest.mark.parametrize(
+    ("attempts", "lost"),
+    [
+        pytest.param([], False, id="nothing to report"),
+        pytest.param([("1", "a", True)], False, id="taken"),
+        pytest.param([("1", "a", False), ("2", "a", True)], False, id="a retry got through"),
+        pytest.param([("1", "a", True), ("2", "a", False)], True, id="a later update failed"),
+        pytest.param([("1", "a", False), ("2", "b", True)], True, id="another finding was taken"),
+        pytest.param([("1", "a", False), ("1", "b", True)], True, id="a reused call id"),
+        pytest.param([("1", "a", True), ("1", "a", False)], True, id="a reused id that failed"),
+        pytest.param([("1", None, False), ("2", "a", True)], True, id="an attempt with no key"),
+    ],
+)
+async def test_the_last_attempt_at_each_finding_decides_whether_it_was_lost(attempts, lost) -> None:
+    from app.agents.mcp import PLATFORM_TOOL
+
+    outcomes = iter([taken for _, _, taken in attempts])
+
+    async def publish(finding: dict[str, str]) -> dict[str, object]:
+        return {"status": "published"} if next(outcomes) else {"error": {"code": "BAD_REQUEST"}}
+
+    name = "agenticos_publish_inbox_finding"
+    receipt = WatchReadReceipt(completed_calls=1)
+    bounded = WatchSourceTools(
+        FunctionToolset[object](tools=[Tool(publish, name=name, metadata={PLATFORM_TOOL: True})]),
+        receipt=receipt,
+    )
+    made = [
+        (call_id, {"finding": {"title": "Overdue"} if key is None else {"key": key}})
+        for call_id, key, _ in attempts
+    ]
+    for call_id, args in made:
+        ctx = replace(_ctx(), tool_call_id=call_id)
+        await bounded.call_tool(name, args, ctx, (await bounded.get_tools(ctx))[name])
+    assert receipt.lost_report(made) is lost
+    assert WatchReadReceipt().lost_report([("1", {})])
+
+
+@pytest.mark.parametrize(
+    ("attempts", "answered", "missing"),
+    [
+        pytest.param([], set(), False, id="nothing to report"),
+        pytest.param([("1", "a"), ("2", "a")], {("2", "a")}, False, id="a retry got through"),
+        pytest.param([("1", "a"), ("2", "b")], {("2", "b")}, True, id="another finding was taken"),
+        pytest.param([("1", None)], set(), True, id="no key and nothing taken"),
+        pytest.param([("1", None), ("2", "a")], {("2", "a")}, False, id="a key put in later"),
+        pytest.param(
+            [("1", None), ("2", "a"), ("3", "b")], {("3", "b")}, True, id="no key and one refused"
+        ),
+    ],
+)
+def test_an_attempt_with_no_key_is_a_missing_finding_only_when_none_was_taken(
+    attempts, answered, missing
+) -> None:
+    made = [(call_id, {"finding": {"key": key}}) for call_id, key in attempts]
+    assert WatchReadReceipt(answered_reports=answered).lost_finding(made) is missing

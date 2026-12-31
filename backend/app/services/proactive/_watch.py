@@ -23,7 +23,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.agents.person_briefing import LANGUAGE_NAMES
 from app.agents.routine_authority import RoutineCheck
-from app.agents.watch_sources import REPORTING_TOOL, WatchReadReceipt, reported_item
+from app.agents.watch_sources import REPORTING_TOOL, WatchReadReceipt
 from app.core.exceptions import (
     AuthorizationError,
     BadRequestError,
@@ -308,16 +308,19 @@ class WatchLook:
                 return recorded
             except ConflictError:
                 delivery_blocked = True
-        lost_report = receipt.lost(
-            {reported_item(call.args) for call in calls if call.tool_name == REPORTING_TOOL}
-        )
-        lost_for_good = lost_report
+        reports = [
+            (call.tool_call_id, call.args) for call in calls if call.tool_name == REPORTING_TOOL
+        ]
+        lost_report = receipt.lost_report(reports)
+        lost_finding = receipt.lost_finding(reports)
         if receipt.integration_cursor is not None:
             place = receipt.integration_cursor
             # A finding that was not stored is read once more. A place kept for longer
             # would hide everything after it behind a refusal that never passes.
-            if lost_for_good and (kept := keep_for_another_read(watch.integration_cursor)):
-                place, lost_for_good = kept, False
+            if (lost_finding or (lost_report and not recorded)) and (
+                kept := keep_for_another_read(watch.integration_cursor)
+            ):
+                place, lost_finding = kept, False
             await watch_repo.update_fields(
                 self.db, watch=watch, changes={"integration_cursor": place}
             )
@@ -355,7 +358,7 @@ class WatchLook:
                 reason="delivery",
                 recovered_at=now,
             )
-        if lost_for_good:
+        if lost_finding:
             await NotificationService(self.db).watch_finding_lost(watch, run=run, observed_at=now)
         return recorded
 

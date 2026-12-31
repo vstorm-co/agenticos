@@ -9,7 +9,7 @@ import pytest
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.agents.watch_sources import REPORTING_TOOL, reported_item
+from app.agents.watch_sources import REPORTING_TOOL
 from app.core.exceptions import ConflictError
 from app.core.permissions import AuthContext
 from app.db.models.agent import STARTER_SLUG, Agent
@@ -232,7 +232,7 @@ class Mailbox:
                 except ConnectionError:
                     receipt.failed_reports.add(str(uid))
                     continue
-                receipt.answered_reports.add(reported_item(arguments))
+                receipt.answered_reports.add((str(uid), thread))
             run.status, run.ended_at = RunStatus.COMPLETED.value, datetime.now(UTC)
             await self.db.flush()
             receipt.completed_calls, receipt.check = 1, AsyncMock()

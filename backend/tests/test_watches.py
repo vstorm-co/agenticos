@@ -20,7 +20,7 @@ from httpx import AsyncClient
 from pydantic import ValidationError as PydanticValidationError
 
 from app.agents.spec import AgentSpec, PersonalMcpServerRef
-from app.agents.watch_sources import REPORTING_TOOL, WatchReadReceipt, reported_item
+from app.agents.watch_sources import REPORTING_TOOL, WatchReadReceipt
 from app.api.deps import get_auth_context, get_watch_service
 from app.core.exceptions import (
     AuthenticationError,
@@ -506,16 +506,19 @@ class TestOneLook:
             assert isinstance(receipt, WatchReadReceipt)
             receipt.completed_calls = source_reads
             receipt.failed_requests = set(failed_requests)
-            for index, report in enumerate(reports):
-                arguments = {"finding": {"key": str(index), "revision": "1"}}
-                kwargs["tool_calls"].extend(
-                    RecordedToolCall(
-                        tool_call_id=f"{index}-{attempt}", tool_name=REPORTING_TOOL, args=arguments
-                    )
-                    for attempt in range(2 if report == "put right" else 1)
+            receipt.answered_reports = {
+                (str(index), key)
+                for index, (key, result) in enumerate(reports)
+                if result == "answered"
+            }
+            kwargs["tool_calls"].extend(
+                RecordedToolCall(
+                    tool_call_id=str(index),
+                    tool_name=REPORTING_TOOL,
+                    args={"finding": {"key": key}},
                 )
-                if report != "refused":
-                    receipt.answered_reports.add(reported_item(arguments))
+                for index, (key, _) in enumerate(reports)
+            )
             receipt.integration_cursor = integration_cursor
             receipt.check = (check or AsyncMock()) if retain_check else None
             assert "structured" not in kwargs and "output_schema" not in kwargs
@@ -709,8 +712,18 @@ class TestOneLook:
             pytest.param({}, {"partial_reason": "request_limit"}, False, id="part of an answer"),
             pytest.param({}, {"source_reads": 0}, False, id="source not read"),
             pytest.param({}, {"failed_requests": {"page 2"}}, False, id="source read in part"),
-            pytest.param({}, {"reports": ["answered"]}, True, id="a finding reported before"),
-            pytest.param({}, {"reports": ["answered", "refused"]}, False, id="a report refused"),
+            pytest.param(
+                {}, {"reports": [("a", "answered")]}, True, id="a finding reported before"
+            ),
+            pytest.param(
+                {}, {"reports": [("a", "answered"), ("b", "refused")]}, False, id="a report refused"
+            ),
+            pytest.param(
+                {}, {"reports": [("a", "refused"), ("a", "answered")]}, True, id="a report retried"
+            ),
+            pytest.param(
+                {}, {"reports": [(None, "refused"), ("a", "answered")]}, False, id="one with no key"
+            ),
             pytest.param({}, {"held_back_calls": 1}, False, id="a step left to the person"),
             pytest.param({}, {"status": RunStatus.FAILED}, False, id="failed"),
             pytest.param({}, {"status": RunStatus.CANCELLED}, False, id="stopped"),
@@ -1344,6 +1357,7 @@ async def test_a_changes_only_watch_delivers_its_finding_summary_without_a_compl
         "report_refused",
         "refused_again",
         "refused_before_a_place_was_set",
+        "report_retried",
         "one_report_stored",
     ],
 )
@@ -1360,7 +1374,13 @@ async def test_integration_cursor_is_persisted_only_after_an_authorized_consumed
         watch,
         integration_cursor=cursor,
         check=check,
-        reports=("refused",) if "refused" in outcome or stored else (),
+        reports={
+            "report_refused": [("a", "refused")],
+            "refused_again": [("a", "refused")],
+            "refused_before_a_place_was_set": [("a", "refused")],
+            "report_retried": [("a", "refused"), ("a", "answered")],
+            "one_report_stored": [("a", "refused")],
+        }.get(outcome, ()),
     )
     update = AsyncMock()
     with ExitStack() as stack:
@@ -1397,14 +1417,29 @@ async def test_integration_cursor_is_persisted_only_after_an_authorized_consumed
     assert lost.await_count == int(outcome in before)
 
 
-@pytest.mark.parametrize("place", [None, {"history_id": "stored"}])
-async def test_a_known_finding_refused_and_then_put_right_is_nothing_lost(place):
-    """The second try of one item is answered as unchanged, so nothing new is recorded."""
-    cursor = {"history_id": "consumed"} if place else None
+_PLACE = {"history_id": "stored"}
+_NEXT = {"history_id": "consumed"}
+
+
+@pytest.mark.parametrize(
+    ("first_try", "stored", "place", "after"),
+    [
+        pytest.param("a", 0, None, None, id="no place to return to"),
+        pytest.param("a", 0, _PLACE, _NEXT, id="a known finding"),
+        pytest.param(None, 0, None, None, id="no key, no place to return to"),
+        pytest.param(None, 1, _PLACE, _NEXT, id="no key, then stored"),
+        pytest.param(None, 0, _PLACE, keep_for_another_read(_PLACE), id="no key, read once more"),
+        pytest.param(None, 0, keep_for_another_read(_PLACE), _NEXT, id="no key, twice"),
+    ],
+)
+async def test_a_report_refused_and_then_put_right_is_no_lost_finding(
+    first_try, stored, place, after
+):
     patches, _ = TestOneLook._patches(
         _watch(integration_cursor=place),
-        integration_cursor=cursor,
-        reports=("put right",),
+        integration_cursor=_NEXT if place else None,
+        findings=stored,
+        reports=[(first_try, "refused"), ("a", "answered")],
     )
     update = AsyncMock()
     with ExitStack() as stack:
@@ -1414,15 +1449,15 @@ async def test_a_known_finding_refused_and_then_put_right_is_nothing_lost(place)
         lost = stack.enter_context(
             patch(f"{LOOK}.NotificationService.watch_finding_lost", new=AsyncMock())
         )
-        assert await WatchLook(MagicMock()).look(uuid.uuid4()) == 0
+        assert await WatchLook(MagicMock()).look(uuid.uuid4()) == stored
     lost.assert_not_awaited()
     assert [call.kwargs["changes"] for call in update.await_args_list] == (
-        [{"integration_cursor": cursor}] if place else []
+        [{"integration_cursor": after}] if after else []
     )
 
 
 async def test_a_watch_with_no_place_to_return_to_tells_of_a_refused_finding_at_once():
-    patches, _ = TestOneLook._patches(_watch(), reports=("refused",))
+    patches, _ = TestOneLook._patches(_watch(), reports=[("a", "refused")])
     with ExitStack() as stack:
         for each in patches:
             stack.enter_context(each)
