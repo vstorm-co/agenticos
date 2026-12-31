@@ -322,7 +322,8 @@ export function RunHistoryTab({
                       className="underline underline-offset-4"
                     >
                       {t("showDelegatedRuns")}
-                    </button>{" · "}
+                    </button>
+                    {" · "}
                   </>
                 )}
                 <button
