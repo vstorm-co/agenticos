@@ -35,6 +35,7 @@ from app.db.models.project import Project
 from app.db.models.run_manifest import RunManifest
 from app.db.models.user import User
 from app.db.models.watch import Watch
+from app.db.models.workflow import Workflow
 from app.schemas.agent_run import RunTranscriptMessage
 from app.schemas.run_outcome import RunOutcomeCreate
 from app.services.agent_runner import AgentRunnerService
@@ -351,29 +352,7 @@ async def test_a_listing_previews_what_each_run_was_asked(db) -> None:
     assert await AgentRunnerService(db).previews(ctx, [], questions={}) == {}
 
 
-async def _check(db, watch: Watch, agent: Agent) -> AgentRun:
-    run = AgentRun(
-        organization_id=watch.organization_id,
-        agent_id=agent.id,
-        user_id=watch.user_id,
-        status="completed",
-        started_at=_START,
-        ended_at=_START + timedelta(minutes=1),
-        routine_kind="watch",
-        routine_origin_id=watch.id,
-        routine_policy={},
-    )
-    db.add(run)
-    await db.flush()
-    return run
-
-
-@pytest.mark.security
-async def test_a_check_says_what_it_looks_for_only_to_whoever_may_read_its_agent(db) -> None:
-    """A check keeps no conversation, and its record needs the agent's configuration."""
-    organization, owner = await _org(db)
-    neighbour, _ = await _org(db)
-    agent, successor = await _agent(db, organization), await _agent(db, organization)
+async def _watch(db, organization: Organization, owner: User, agent: Agent) -> Watch:
     connection = McpConnection(
         user_id=owner.id,
         scope="user",
@@ -397,6 +376,33 @@ async def test_a_check_says_what_it_looks_for_only_to_whoever_may_read_its_agent
     )
     db.add(watch)
     await db.flush()
+    return watch
+
+
+async def _check(db, watch: Watch, agent: Agent) -> AgentRun:
+    run = AgentRun(
+        organization_id=watch.organization_id,
+        agent_id=agent.id,
+        user_id=watch.user_id,
+        status="completed",
+        started_at=_START,
+        ended_at=_START + timedelta(minutes=1),
+        routine_kind="watch",
+        routine_origin_id=watch.id,
+        routine_policy={},
+    )
+    db.add(run)
+    await db.flush()
+    return run
+
+
+@pytest.mark.security
+async def test_a_check_says_what_it_looks_for_only_to_whoever_may_read_its_agent(db) -> None:
+    """A check keeps no conversation, and its record needs the agent's configuration."""
+    organization, owner = await _org(db)
+    neighbour, _ = await _org(db)
+    agent, successor = await _agent(db, organization), await _agent(db, organization)
+    watch = await _watch(db, organization, owner, agent)
     check = await _check(db, watch, agent)
     in_room = await _check(db, watch, agent)
     in_room.was_in_room = True
@@ -418,6 +424,40 @@ async def test_a_check_says_what_it_looks_for_only_to_whoever_may_read_its_agent
         user_id=owner.id, organization_id=neighbour.id, role=OrgRoleName.OWNER.value
     )
     assert await service.previews(abroad, ids, questions={}) == {}
+
+
+@pytest.mark.security
+async def test_a_check_by_a_workflows_own_agent_does_not_say_what_it_looks_for(db) -> None:
+    """Such an agent is read through its workflow, whatever a role says of agents."""
+    organization, owner = await _org(db)
+    reader = await _user(db)
+    agent = await _agent(db, organization)
+    workflow = Workflow(
+        id=uuid.uuid4(),
+        organization_id=organization.id,
+        owner_user_id=owner.id,
+        name="Triage",
+        slug=f"triage-{uuid.uuid4().hex[:8]}",
+        visibility="private",
+        draft_graph={},
+    )
+    db.add(workflow)
+    await db.flush()
+    check = await _check(db, await _watch(db, organization, owner, agent), agent)
+    ctx = AuthContext(
+        user_id=reader.id,
+        organization_id=organization.id,
+        role=CUSTOM_ROLE,
+        role_perms=((Perm.RUNS_VIEW, Scope.ALL), (Perm.AGENTS_CONFIGURATION, Scope.ALL)),
+    )
+    service = AgentRunnerService(db)
+    assert await service.previews(ctx, [check.id], questions={}) == {
+        check.id: "Look for reviews waiting on me"
+    }
+
+    agent.workflow_id, agent.workflow_node_id = workflow.id, uuid.uuid4()
+    await db.flush()
+    assert await service.previews(ctx, [check.id], questions={}) == {}
 
 
 class TestWhoAskedEachQuestion:
