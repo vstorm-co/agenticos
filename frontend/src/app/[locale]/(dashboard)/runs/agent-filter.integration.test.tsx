@@ -54,7 +54,7 @@ const EMPTY_SPEND = {
 };
 
 beforeEach(() => {
-  params.delete("agent");
+  for (const name of [...params.keys()]) params.delete(name);
   vi.mocked(apiClient.get).mockReset();
   // `/spend` has a shape of its own, and the page reads `.length` off three of
   // its arrays - a blanket `{items, total}` makes the whole page throw.
@@ -160,6 +160,44 @@ describe("Activity, arriving from the Builder", () => {
         );
       expect(widened.length).toBeGreaterThan(0);
     });
+  });
+
+  it("leaves out what the agent did for another one until the reader asks for it", async () => {
+    // A row of Spend links here, and that work is in the other agent's row.
+    params.set("agent", "agent-42");
+    params.set("delegated", "hide");
+
+    render(<RunsPage />, { wrapper });
+    await openRunHistory();
+
+    expect(await screen.findByText(/without what it did as somebody's delegate/)).toBeVisible();
+    expect(runsCalls()).not.toHaveLength(0);
+    for (const [, options] of runsCalls()) {
+      expect(options?.params).toMatchObject({ agent_id: "agent-42" });
+      expect(options?.params).not.toHaveProperty("include_delegations");
+    }
+
+    await userEvent.click(screen.getByRole("button", { name: "Show that too" }));
+
+    expect(screen.getByText(/including what it did as somebody's delegate/)).toBeVisible();
+    await waitFor(() =>
+      expect(runsCalls().at(-1)?.[1]?.params).toMatchObject({
+        agent_id: "agent-42",
+        include_delegations: "true",
+      }),
+    );
+  });
+
+  it("forgets that choice with the agent it was made for", async () => {
+    params.set("agent", "agent-42");
+    params.set("delegated", "hide");
+    window.history.replaceState(null, "", `/runs?${params}`);
+    render(<RunsPage />, { wrapper });
+    await openRunHistory();
+
+    await userEvent.click(await screen.findByRole("button", { name: "Show every agent" }));
+
+    expect(window.location.search).not.toMatch(/agent|delegated/);
   });
 
   it("says nothing about narrowing when nothing is narrowed", async () => {

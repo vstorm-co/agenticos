@@ -1448,7 +1448,7 @@ run detail above.
 
 The number on Activity's **Runs** tab counts what the list holds, with the same filters
 and the same choice about platform work. Narrowed to one agent, that includes what the
-agent did as a delegate. The number on **Spend** follows only the period and the group.
+agent did as a delegate, unless the list says it leaves that out. The number on **Spend** follows only the period and the group.
 The one on **Approvals** stays the organization's.
 
 **An orphaned delegation is reported without its handle.** `parent_run_id` is

@@ -529,6 +529,7 @@ export const qk = {
         surface?: string;
         source?: string;
         includeBackground?: boolean;
+        includeDelegated?: boolean;
         modality?: string;
         modelLabel?: string;
         userId?: string;
@@ -563,6 +564,7 @@ export const qk = {
         ...(opts.groupId ? ["group", opts.groupId] : []),
         ...(opts.triggerId ? ["trigger", opts.triggerId] : []),
         ...(opts.includeBackground === false ? ["without-background"] : []),
+        ...(opts.includeDelegated === false ? ["without-delegated"] : []),
       ] as const,
     detail: (id: string) => ["runs", id] as const,
     // One run's transcript, where the run-detail surface reads the answers

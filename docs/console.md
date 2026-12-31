@@ -1553,7 +1553,9 @@ and its tab shows no number.
 
 **Spend → By agent** has a **Platform work** column beside **Cost**. Together they are
 what the agent's runs cost. An agent's month against its budget includes both, because
-the budget counts both.
+the budget counts both. An agent's name opens the runs its row counts. What it did for
+another agent is in that agent's row, so the list leaves it out and says so; **Show that
+too** adds it.
 
 **Spend → By person** counts what agents did for each person, and platform work beside it.
 Evals, improvements and indexing belong to nobody, so a line under the table says how much

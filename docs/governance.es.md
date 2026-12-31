@@ -1,5 +1,5 @@
 ---
-source_sha: "9c2116256f45"
+source_sha: "e86b0756696d"
 ---
 
 # Governance { #governance }
@@ -1539,7 +1539,8 @@ los comentarios se quedan detrás del detalle del run de arriba.
 
 El número de la pestaña **Runs** de Activity cuenta lo que contiene la lista, con los
 mismos filtros y la misma elección sobre el trabajo de la plataforma. Acotado a un
-agent, eso incluye lo que este hizo como delegado. El número de **Spend** sigue solo el
+agent, eso incluye lo que este hizo como delegado, salvo que la lista diga que lo deja
+fuera. El número de **Spend** sigue solo el
 periodo y el grupo. El de **Approvals** sigue siendo el de la organización.
 
 **Una delegación huérfana se informa sin su manejador.** `parent_run_id` es

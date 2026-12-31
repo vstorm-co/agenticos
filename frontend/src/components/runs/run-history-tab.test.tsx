@@ -130,6 +130,8 @@ function ControlledTab(props: Partial<Parameters<typeof RunHistoryTab>[0]>) {
       onAgentChange={vi.fn()}
       platformWorkShown={false}
       onPlatformWorkChange={vi.fn()}
+      delegatedShown
+      onShowDelegated={vi.fn()}
       onFocusRun={vi.fn()}
       {...props}
     />

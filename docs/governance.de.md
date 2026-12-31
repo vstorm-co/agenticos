@@ -1,5 +1,5 @@
 ---
-source_sha: "9c2116256f45"
+source_sha: "e86b0756696d"
 ---
 
 # Governance { #governance }
@@ -1636,7 +1636,8 @@ dem Run-Detail oben.
 
 Die Zahl am Tab **Runs** in **Aktivität** zählt, was die Liste enthält: mit denselben
 Filtern und derselben Wahl zur Arbeit der Plattform. Auf einen Agent eingeengt, gehört
-dazu auch, was er als Delegate getan hat. Die Zahl an **Ausgaben** folgt nur dem
+dazu auch, was er als Delegate getan hat, es sei denn, die Liste sagt, dass sie es
+auslässt. Die Zahl an **Ausgaben** folgt nur dem
 Zeitraum und der Gruppe. Die an **Freigaben** bleibt die der Organisation.
 
 **Eine verwaiste Delegation wird ohne ihr Handle gemeldet.** `parent_run_id` ist

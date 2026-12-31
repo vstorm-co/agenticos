@@ -1,5 +1,5 @@
 ---
-source_sha: "450a8ef112cc"
+source_sha: "83ac9a4f6a65"
 ---
 
 **Modelle aktualisieren** (Refresh models) im Anbieterkatalog lädt die Liste erneut und behält Suche und Auswahl bei. Bei gespeicherten Organisationsmodellen werden stattdessen die gespeicherten Profile neu geladen. Aktualisieren speichert kein Modell und startet keinen Agenten. Endpoint, Vault-Schlüssel, API-Typ und Region erscheinen entsprechend den Fähigkeiten des Anbieters; persönliche Abonnements verwenden die Einstellungen ihres verbundenen Kontos.
@@ -1688,7 +1688,9 @@ für die ganze Organisation gilt, und ihr Tab zeigt keine Zahl.
 **Ausgaben → Nach Agent** (Spend → By agent) hat neben **Kosten** (Cost) eine Spalte
 **Arbeit der Plattform** (Platform work). Zusammen sind sie das, was die Runs des Agents
 gekostet haben. Der Monatsbetrag eines Agents neben seinem Budget enthält beides, weil das
-Budget beides zählt.
+Budget beides zählt. Der Name eines Agents öffnet die Runs, die seine Zeile zählt. Was er
+für einen anderen Agent getan hat, steht in dessen Zeile; die Liste lässt es deshalb aus
+und sagt das, und **Auch das anzeigen** (Show that too) nimmt es dazu.
 
 **Ausgaben → Nach Person** (Spend → By person) zählt, was Agents für jede Person getan
 haben, und daneben die Arbeit der Plattform. Evals, Verbesserungen und Indexierung gehören

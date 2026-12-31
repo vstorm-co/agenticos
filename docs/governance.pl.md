@@ -1,5 +1,5 @@
 ---
-source_sha: "9c2116256f45"
+source_sha: "e86b0756696d"
 ---
 
 # Governance { #governance }
@@ -1537,7 +1537,7 @@ komentarze zostają za szczegółami runa, powyżej.
 
 Liczba na zakładce **Runy** w Aktywności mówi, ile runów jest na liście, z tymi samymi
 filtrami i tym samym wyborem dotyczącym pracy platformy. Po zawężeniu do jednego agenta
-obejmuje też to, co zrobił jako delegat. Liczba na zakładce **Wydatki** zależy tylko od
+obejmuje też to, co zrobił jako delegat, chyba że lista mówi, że to pomija. Liczba na zakładce **Wydatki** zależy tylko od
 okresu i grupy. Liczba na zakładce **Zatwierdzenia** pozostaje liczbą całej organizacji.
 
 **Osierocona delegacja jest raportowana bez swojego uchwytu.** `parent_run_id` ma

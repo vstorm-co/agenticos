@@ -193,6 +193,8 @@ export function runsHref(options: {
   /** `duration` is the p95 figure's hand-off: the slow runs, slowest first. */
   sort?: "duration";
   agentId?: string;
+  /** `hide` leaves out what the agent did for another one, whose own row holds the cost. */
+  delegated?: "hide";
   /** Which tab to open on. `runs` is the default and is never written. */
   tab?: RunsTab;
   /** Which slice the Spend tab opens on. `agent` is the default and is never written. */
@@ -202,6 +204,7 @@ export function runsHref(options: {
   if (options.tab && options.tab !== "runs") params.set("tab", options.tab);
   if (options.by && options.by !== "agent") params.set("by", options.by);
   if (options.agentId) params.set("agent", options.agentId);
+  if (options.delegated) params.set("delegated", options.delegated);
   if (options.sort) params.set("sort", options.sort);
   if (options.period) params.set("period", formatPeriodParam(options.period));
   const query = params.toString();

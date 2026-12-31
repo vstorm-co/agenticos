@@ -5,6 +5,7 @@ import { useMoney } from "@/components/providers/currency-provider";
 import type { ReactNode } from "react";
 
 import { useId } from "react";
+import Link from "next/link";
 import { useLocale, useTranslations } from "next-intl";
 
 import { Activity, KeyRound } from "lucide-react";
@@ -45,7 +46,7 @@ import { periodEnd, periodStart, type Period } from "@/lib/dashboard/period";
 import { heldFigures } from "@/lib/query-freshness";
 import { cn, formatDate } from "@/lib/utils";
 import { agentSpend, type AgentSpend } from "@/lib/runs/agent-spend";
-import { SPEND_FACETS, type SpendFacet } from "@/lib/runs/filter-params";
+import { runsHref, SPEND_FACETS, type SpendFacet } from "@/lib/runs/filter-params";
 import { dailySpend, hasPartialMonthSpend } from "@/lib/spend-series";
 import { TrendChart } from "@/components/dashboard/primitives/trend-chart";
 import { Perm } from "@/types/permissions";
@@ -81,6 +82,37 @@ function windowLabel(
   return spend?.to_date == null
     ? t("fromDateToNow", { from })
     : t("fromDateToDate", { from, to: formatDate(spend.to_date, locale, "UTC") });
+}
+
+/**
+ * An agent's name, which opens the runs its row counts: its own, or the platform's where
+ * that is all there was. An agent that is here only for its month has none to open.
+ */
+function AgentName({
+  row,
+  period,
+  groupId,
+}: {
+  row: AgentSpend;
+  period: Period;
+  groupId?: string;
+}) {
+  const t = useTranslations("pages.runs");
+  const name = row.agent_name ?? t("deletedAgent");
+  if (row.run_count === 0) return name;
+  const link = { period, agentId: row.agent_id };
+  return (
+    <Link
+      href={
+        row.ownRuns > 0
+          ? runsHref({ ...link, delegated: "hide", filters: { groupId } })
+          : runsHref({ ...link, filters: { groupId, source: "platform_work" } })
+      }
+      className="rounded-sm hover:underline"
+    >
+      {name}
+    </Link>
+  );
 }
 
 /** A right-aligned money cell; `partial` marks a floor the way the run table does. */
@@ -259,7 +291,7 @@ export function SpendTab({
             <span
               className={cn("block", row.agent_name === null && "text-muted-foreground italic")}
             >
-              {row.agent_name ?? t("deletedAgent")}
+              <AgentName row={row} period={period} groupId={groupId} />
             </span>
             {/* Against the calendar month, the period a cap is a cap on - not
                 the window on screen. */}

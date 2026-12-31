@@ -123,6 +123,12 @@ describe("a link to a slice", () => {
     expect(href).toContain("sort=duration");
   });
 
+  it("says when the list leaves out what the agent did for another one", () => {
+    expect(runsHref({ agentId: "agent-1", delegated: "hide" })).toBe(
+      "/runs?agent=agent-1&delegated=hide",
+    );
+  });
+
   it("is the plain runs page when nothing narrows it", () => {
     expect(runsHref({})).toBe("/runs");
   });

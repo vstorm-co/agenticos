@@ -77,6 +77,8 @@ function ControlledTab({ agentId = null }: { agentId?: string | null }) {
       onAgentChange={vi.fn()}
       platformWorkShown={false}
       onPlatformWorkChange={vi.fn()}
+      delegatedShown
+      onShowDelegated={vi.fn()}
       onFocusRun={vi.fn()}
     />
   );

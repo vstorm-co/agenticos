@@ -1,5 +1,5 @@
 ---
-source_sha: "450a8ef112cc"
+source_sha: "83ac9a4f6a65"
 ---
 
 Selektor modeli utrzymuje nagłówek, karty dostawcy i wyszukiwarkę na miejscu, a listy modeli i dostawców przewijają się niezależnie. Zmiana karty dashboardu zachowuje krótkie przejście; wejście na dashboard ani przywrócenie historii przeglądarki nie animuje całego panelu. Karuzela avatarów pozostaje dostępna także obok wgranego zdjęcia, z wyjaśnieniem, że wybór koloru dotyczy avatara pokazywanego, gdy zdjęcie jest niedostępne.
@@ -1590,7 +1590,9 @@ organizacji, a na zakładce nie ma liczby.
 
 **Wydatki → Według agenta** (Spend → By agent) ma kolumnę **Praca platformy** (Platform
 work) obok kolumny **Koszt** (Cost). Razem to pełny koszt runów agenta. Kwota za miesiąc
-przy budżecie agenta obejmuje obie części, bo budżet liczy obie.
+przy budżecie agenta obejmuje obie części, bo budżet liczy obie. Nazwa agenta otwiera
+runy, które liczy jego wiersz. To, co zrobił dla innego agenta, jest w wierszu tamtego
+agenta, więc lista to pomija i o tym mówi, a **Pokaż także to** (Show that too) to dodaje.
 
 **Wydatki → Według osoby** (Spend → By person) liczy to, co agenci zrobili dla każdej
 osoby, a obok pracę platformy. Ewaluacje, ulepszenia i indeksowanie nie należą do nikogo,

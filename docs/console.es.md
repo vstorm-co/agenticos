@@ -1,5 +1,5 @@
 ---
-source_sha: "450a8ef112cc"
+source_sha: "83ac9a4f6a65"
 ---
 
 **Refresh models** en el catálogo del proveedor vuelve a obtener la lista y conserva la búsqueda y la selección. Junto a los modelos guardados de la organización, vuelve a cargar los perfiles guardados. Actualizar no guarda un modelo ni inicia un agente. Endpoint, clave de Vault, tipo de API y región aparecen según las capacidades del proveedor; las suscripciones personales utilizan los ajustes de su cuenta conectada.
@@ -1647,7 +1647,9 @@ su pestaña no muestra ningún número.
 
 **Spend → By agent** tiene una columna **Platform work** junto a **Cost**. Juntas son lo
 que costaron los runs del agent. El mes de un agent frente a su budget incluye las dos,
-porque el budget cuenta las dos.
+porque el budget cuenta las dos. El nombre de un agent abre los runs que cuenta su fila.
+Lo que hizo para otro agent está en la fila de ese otro, así que la lista lo deja fuera y
+lo dice, y **Show that too** lo añade.
 
 **Spend → By person** cuenta lo que los agents hicieron para cada persona y, al lado, el
 trabajo de la plataforma. Los evals, las mejoras y la indexación no pertenecen a nadie,

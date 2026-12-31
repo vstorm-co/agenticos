@@ -37,6 +37,7 @@ from tests.integration.test_platform_work import (
     END,
     FIRST,
     LAST,
+    LOOK,
     START,
     _agent,
     _kinds,
@@ -198,6 +199,38 @@ async def test_every_figure_of_a_dashboard_opens_the_runs_it_counted(
     assert [await listed(user_id=row.user_id, source="person") for row in people.by_user] == [
         row.runs for row in people.by_user
     ]
+
+
+@pytest.mark.parametrize("which", ["sales", "support", None])
+async def test_an_agents_row_in_spend_opens_the_runs_it_counted(
+    db: AsyncSession, office: Office, http: AsyncClient, which: str | None
+) -> None:
+    """Without what it did for another agent, which is in that agent's row."""
+    suggester = await _agent(db, office.org, office.dee)
+    for person in (office.ana, office.bo, office.dee):
+        await _run(db, suggester, person, "0.02", **LOOK)
+        asked = await _run(db, office.helper, person, "0.60")
+        await _run(db, office.desk, person, "0.30", parent_run_id=asked.id)
+    group: Group | None = getattr(office, which) if which else None
+    whose = {"group_id": group.id} if group else {}
+
+    spend = await _get(http, "/spend", **whose, **SPEND)
+
+    rows = {row["agent_id"]: row for row in spend["by_agent"]}
+    assert rows.keys() == {str(agent.id) for agent in (office.desk, office.helper, suggester)}
+    alone = rows.pop(str(suggester.id))
+    for agent_id, row in rows.items():
+        opened = await _get(
+            http, "/runs", agent_id=agent_id, include_background=False, **whose, **RUNS
+        )
+        left_out = opened["background_left_out"]
+        assert opened["total"] == row["run_count"] - row["background_run_count"] > 0
+        assert left_out["run_count"] == row["background_run_count"]
+        assert Decimal(left_out["cost_usd"]) == Decimal(row["background_usd"])
+    platform = await _get(
+        http, "/runs", agent_id=alone["agent_id"], source="platform_work", **whose, **RUNS
+    )
+    assert platform["total"] == alone["run_count"] == alone["background_run_count"] > 0
 
 
 @pytest.mark.parametrize(("which", "whose"), [("sales", ["ana", "bo"]), ("support", ["bo"])])

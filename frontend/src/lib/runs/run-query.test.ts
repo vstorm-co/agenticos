@@ -64,6 +64,12 @@ describe("what Activity asks the server", () => {
     });
   });
 
+  it("leaves out one agent's delegated runs where the reader asked for that", () => {
+    const query = activityQuery(DEFAULT_RUN_FILTERS, PERIOD, true, false);
+
+    expect(runListParams("agent-1", query)).toEqual({ ...WINDOW, agent_id: "agent-1" });
+  });
+
   it("sends the statuses a choice stands for", () => {
     const asked = (status: RunFilters["status"]) =>
       runListParams(undefined, activityQuery({ ...DEFAULT_RUN_FILTERS, status }, PERIOD, false));

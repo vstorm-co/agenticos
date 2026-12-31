@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { render, screen, waitFor } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useState, type ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -8,7 +8,8 @@ import { SpendTab } from "./spend-tab";
 import type { Period } from "@/lib/dashboard/period";
 import { apiClient } from "@/lib/api-client";
 import { saveBlob } from "@/lib/file-access";
-import type { SpendFacet } from "@/lib/runs/filter-params";
+import { parseRunFilters, showsPlatformWork, type SpendFacet } from "@/lib/runs/filter-params";
+import { activityQuery, runListParams } from "@/lib/runs/run-query";
 import { useOrgStore } from "@/stores";
 import type { CostByAgent, CostSummary } from "@/types/runs";
 
@@ -459,6 +460,70 @@ describe("the agent facet, which is the tab's opening view", () => {
     render(<Tab />, { wrapper });
 
     expect(await screen.findByText("Nothing spent yet.")).toBeVisible();
+  });
+});
+
+describe("an agent's name", () => {
+  /** What Activity asks the server for when somebody follows the link in this row. */
+  function opened(name: string): Record<string, string> {
+    const link = within(row(name)).getByRole("link", { name });
+    const address = new URL(link.getAttribute("href")!, "http://localhost");
+    expect(address.pathname).toBe("/runs");
+    expect(address.searchParams.get("period")).toBe("30d");
+    const filters = parseRunFilters(address.searchParams);
+    const query = activityQuery(
+      filters,
+      PERIOD,
+      showsPlatformWork(address.searchParams.get("background"), filters),
+      address.searchParams.get("delegated") !== "hide",
+    );
+    return runListParams(address.searchParams.get("agent")!, query);
+  }
+
+  const WINDOW = {
+    started_from: "2026-07-16T00:00:00.000Z",
+    started_to: "2026-08-14T23:59:59.999Z",
+  };
+
+  it.each([
+    ["the organization's", undefined, {}],
+    ["one group's", "group-1", { group_id: "group-1" }],
+  ])("opens the runs its row counts, on %s spend", async (_whose, opensOn, group) => {
+    serve({
+      by_agent: [
+        agentRow({ run_count: 7, background_run_count: 2, background_usd: "0.2500" }),
+        agentRow({
+          agent_id: "agent-2",
+          agent_name: "Starter",
+          run_count: 4,
+          background_run_count: 4,
+          background_usd: "1.2500",
+        }),
+      ],
+    });
+    render(<Tab opensOn={opensOn} />, { wrapper });
+    await screen.findAllByText("Billing clerk");
+
+    expect(opened("Billing clerk")).toEqual({
+      ...WINDOW,
+      ...group,
+      agent_id: "agent-1",
+      include_background: "false",
+    });
+    expect(opened("Starter")).toMatchObject({
+      ...WINDOW,
+      ...group,
+      agent_id: "agent-2",
+      source: "platform_work",
+    });
+  });
+
+  it("opens nothing where the agent did nothing in this window", async () => {
+    serve({ by_agent: [agentRow({ run_count: 0, cost_usd: "0", month_to_date_usd: "3.00" })] });
+    render(<Tab />, { wrapper });
+
+    expect(await screen.findByText("Billing clerk")).toBeVisible();
+    expect(screen.queryByRole("link", { name: "Billing clerk" })).toBeNull();
   });
 });
 
