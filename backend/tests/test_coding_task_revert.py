@@ -310,8 +310,6 @@ async def test_a_symlink_parent_cannot_redirect_undo_outside_the_workspace(root:
     "path",
     ["../outside", "/outside", "a/../outside", "./a", ".git/config", "tool_output/x", "", "a\x00b"],
 )
-
-
 async def test_an_unsafe_recorded_path_never_reaches_the_workspace(root: Path, path: str) -> None:
     changes = await captured(root, lambda directory: (directory / "one.txt").write_text("after\n"))
     changed = changes.files[0].model_copy(update={"path": path})
@@ -324,8 +322,6 @@ async def test_an_unsafe_recorded_path_never_reaches_the_workspace(root: Path, p
 @pytest.mark.parametrize(
     "status", ["invalid_patch", "unavailable", "broken-json", "nonzero", "raised"]
 )
-
-
 async def test_a_failed_restore_reports_the_failure_without_exposing_its_output(
     root: Path, status: str
 ) -> None:
@@ -560,8 +556,6 @@ async def test_a_reader_without_edit_access_cannot_queue_undo(
         "finished",
     ],
 )
-
-
 async def test_unsafe_or_duplicate_undo_requests_never_start_another_job(
     facade: SimpleNamespace, stored: CodingTaskChange, reason: str
 ) -> None:
@@ -620,8 +614,6 @@ async def test_unsafe_or_duplicate_undo_requests_never_start_another_job(
         "bad-failure",
     ],
 )
-
-
 async def test_read_reports_undo_progress_and_only_offers_a_safe_action(
     facade: SimpleNamespace, stored: CodingTaskChange, state: str
 ) -> None:
@@ -879,8 +871,6 @@ async def test_the_worker_rebuilds_the_original_keys_current_scopes(
         "omitted",
     ],
 )
-
-
 async def test_a_job_rechecks_access_and_capture_safety_before_any_external_effect(
     worker: SimpleNamespace, stored: CodingTaskChange, reason: str
 ) -> None:
@@ -924,8 +914,6 @@ async def test_a_job_rechecks_access_and_capture_safety_before_any_external_effe
         "lost-after-effect",
     ],
 )
-
-
 async def test_a_worker_without_the_current_fence_cannot_mutate_or_settle_the_task(
     worker: SimpleNamespace, stored: CodingTaskChange, reason: str
 ) -> None:
@@ -1066,8 +1054,6 @@ async def test_manual_queue_retry_cannot_reuse_a_retired_attempt_fence(
         ("*.txt ident\n", b"$Id: before $\nbefore\n", b"$Id: after $\nafter\n"),
     ],
 )
-
-
 async def test_attributes_cannot_transform_task_snapshot_or_restored_bytes(
     root: Path, attributes: str, before: bytes, after: bytes
 ) -> None:

@@ -6,7 +6,6 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import settings
 from app.core.exceptions import AuthorizationError, BadRequestError, ConflictError, NotFoundError
-from app.services.authz.types import Principal
 from app.core.permissions import Perm
 from app.db.models.artifact import Artifact, ArtifactMediaType, ArtifactVersion
 from app.db.models.artifact_workspace import ArtifactRevision
@@ -28,6 +27,7 @@ from app.schemas.artifact_workspace import (
 from app.services import artifact_files
 from app.services.artifact import ArtifactService, version_source_text
 from app.services.authz import PrincipalService
+from app.services.authz.types import Principal
 
 MAX_DRAFT_APPS_PER_ORG = 10_000
 MAX_DRAFT_BYTES_PER_ORG = 1024 * 1024 * 1024
@@ -94,9 +94,7 @@ class ArtifactWorkspace:
         self.db = db
         self.apps = ArtifactService(db)
 
-    async def editable(
-        self, ctx: Principal, artifact_id: UUID, *, lock: bool = False
-    ) -> Artifact:
+    async def editable(self, ctx: Principal, artifact_id: UUID, *, lock: bool = False) -> Artifact:
         editor_id(ctx)
         if lock:
             # Always check grants and the archive flag after acquiring the publication lock.

@@ -25,7 +25,17 @@ pytestmark = pytest.mark.anyio
 
 
 def _owned_page() -> tuple[Principal, Artifact]:
-    owner = Principal(user_id=uuid4(), organization_id=uuid4(), active_member_role=OrgRoleName.OWNER, account_is_app_admin=False, execution=Execution.REQUEST, credential=Credential.SESSION, impersonator_id=None, key_scopes=None, deployment_admin_granted=False)
+    owner = Principal(
+        user_id=uuid4(),
+        organization_id=uuid4(),
+        active_member_role=OrgRoleName.OWNER,
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+    )
     page = Artifact(
         id=uuid4(),
         organization_id=owner.organization_id,

@@ -74,6 +74,7 @@ from app.services.authz.approval_policy import (
 may_decide = may_decide
 may_approve = may_approve
 from app.services.authz import Principal, PrincipalService
+from app.services.authz.personal_policy import as_themselves
 from app.services.channels.handback import (
     EXPIRED_NOTICE,
     STRANDED_NOTICE,
@@ -84,7 +85,6 @@ from app.services.channels.handback import (
 from app.services.channels.handback_jobs import queue_notices
 from app.services.operator_plan import PLAN_TOOL, PlanGrant, is_next_step
 from app.services.outcome import OutcomeService
-from app.services.authz.personal_policy import as_themselves
 from app.services.room import RoomService, room_input_hidden
 from app.services.transcript import TranscriptService
 from app.services.workflow_execution.approval_wake import wake_after_approval_decision

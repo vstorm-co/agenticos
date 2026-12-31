@@ -8,14 +8,24 @@ import pytest
 
 from app.core.permissions import OrgRoleName
 from app.schemas.table_view import CalendarLayerRead
+from app.services.authz.types import Credential, Execution, Principal
 from app.services.virtual_tables.calendar import agenda_gaps
 from app.services.virtual_tables.exceptions import InvalidQueryError
 from app.services.virtual_tables.facade import TableViewService
-from app.services.authz.types import Principal, Execution, Credential
 
 pytestmark = pytest.mark.anyio
 
-_CTX = Principal(user_id=uuid.uuid4(), organization_id=uuid.uuid4(), active_member_role=OrgRoleName.MEMBER, account_is_app_admin=False, execution=Execution.REQUEST, credential=Credential.SESSION, impersonator_id=None, key_scopes=None, deployment_admin_granted=False)
+_CTX = Principal(
+    user_id=uuid.uuid4(),
+    organization_id=uuid.uuid4(),
+    active_member_role=OrgRoleName.MEMBER,
+    account_is_app_admin=False,
+    execution=Execution.REQUEST,
+    credential=Credential.SESSION,
+    impersonator_id=None,
+    key_scopes=None,
+    deployment_admin_granted=False,
+)
 _START = datetime(2026, 12, 9, tzinfo=UTC)
 
 

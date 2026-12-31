@@ -656,7 +656,17 @@ async def test_group_contents_require_member_visibility_even_for_a_known_group()
 
 
 async def test_a_former_lead_with_no_membership_cannot_manage_the_group() -> None:
-    ctx = Principal(user_id=CALLER, organization_id=ORG, active_member_role="member", account_is_app_admin=False, execution=Execution.REQUEST, credential=Credential.SESSION, impersonator_id=None, key_scopes=None, deployment_admin_granted=False)
+    ctx = Principal(
+        user_id=CALLER,
+        organization_id=ORG,
+        active_member_role="member",
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+    )
     with (
         patch("app.services.group.member_repo.get", new=AsyncMock(return_value=None)),
         pytest.raises(NotFoundError, match="Organization not found"),

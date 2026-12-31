@@ -874,7 +874,17 @@ class TestPresence:
         keep a log of when each person opens the console."""
         org, person = uuid.uuid4(), uuid.uuid4()
         event = change_feed.presence_event(org, person)
-        member = Principal(user_id=uuid.uuid4(), organization_id=org, active_member_role=OrgRoleName.MEMBER, account_is_app_admin=False, execution=Execution.REQUEST, credential=Credential.SESSION, impersonator_id=None, key_scopes=None, deployment_admin_granted=False)
+        member = Principal(
+            user_id=uuid.uuid4(),
+            organization_id=org,
+            active_member_role=OrgRoleName.MEMBER,
+            account_is_app_admin=False,
+            execution=Execution.REQUEST,
+            credential=Credential.SESSION,
+            impersonator_id=None,
+            key_scopes=None,
+            deployment_admin_granted=False,
+        )
         key = Principal(
             user_id=uuid.uuid4(),
             organization_id=org,
@@ -911,7 +921,17 @@ async def test_room_changes_refresh_only_the_right_consoles(
     from app.services.room import RoomService
 
     org, person, room = uuid.uuid4(), uuid.uuid4(), uuid.uuid4()
-    member = Principal(user_id=person, organization_id=org, active_member_role=OrgRoleName.MEMBER, account_is_app_admin=False, execution=Execution.REQUEST, credential=Credential.SESSION, impersonator_id=None, key_scopes=None, deployment_admin_granted=False)
+    member = Principal(
+        user_id=person,
+        organization_id=org,
+        active_member_role=OrgRoleName.MEMBER,
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+    )
     key = Principal(
         user_id=person,
         organization_id=org,

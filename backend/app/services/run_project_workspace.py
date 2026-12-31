@@ -132,8 +132,7 @@ class ProjectRunAuthority:
                 active_member_role=current.active_member_role,
                 custom_role_id=current.custom_role_id,
                 role_perms=current.role_perms,
-                account_is_app_admin=original.account_is_app_admin
-                and current.account_is_app_admin,
+                account_is_app_admin=original.account_is_app_admin and current.account_is_app_admin,
                 deployment_admin_granted=(
                     original.deployment_admin_granted and current.deployment_admin_granted
                 ),

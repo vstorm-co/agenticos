@@ -6,6 +6,7 @@ from uuid import UUID, uuid4
 import pytest
 
 from app.core.permissions import OrgRoleName, Perm
+from app.services.authz import Action, AuthorizationService, ParkedCallTarget
 from app.services.authz.approval_policy import (
     can_remember_in_run,
     can_remember_run,
@@ -17,7 +18,6 @@ from app.services.authz.approval_policy import (
     may_resume_parked,
     personal_session,
 )
-from app.services.authz import Action, AuthorizationService, ParkedCallTarget
 from app.services.authz.types import Credential, Execution, Principal, Reason
 from app.services.workflow_execution.approvals import WorkflowApprovalService
 

@@ -20,11 +20,21 @@ from app.api.routes.v1.people import router
 from app.core.exceptions import NotFoundError
 from app.main import app
 from app.schemas.person import PersonCardProject, PersonCardRead
-from app.services.authz.types import Principal, Execution, Credential
+from app.services.authz.types import Credential, Execution, Principal
 
 pytestmark = pytest.mark.anyio
 
-CTX = Principal(organization_id=uuid4(), user_id=uuid4(), active_member_role="member", account_is_app_admin=False, execution=Execution.REQUEST, credential=Credential.SESSION, impersonator_id=None, key_scopes=None, deployment_admin_granted=False)
+CTX = Principal(
+    organization_id=uuid4(),
+    user_id=uuid4(),
+    active_member_role="member",
+    account_is_app_admin=False,
+    execution=Execution.REQUEST,
+    credential=Credential.SESSION,
+    impersonator_id=None,
+    key_scopes=None,
+    deployment_admin_granted=False,
+)
 
 
 @pytest.fixture

@@ -86,12 +86,20 @@ class TestConversationReadPolicy:
 
     async def test_a_room_member_may_open_it(self, monkeypatch: pytest.MonkeyPatch) -> None:
         monkeypatch.setattr(
+            "app.services.authz.conversation_policy.organization_repo.rooms_enabled",
+            AsyncMock(return_value=True),
+        )
+        monkeypatch.setattr(
             "app.services.authz.conversation_policy.conversation_member_repo.get",
             AsyncMock(return_value=object()),
         )
         assert await _decide(_chat(kind="room", user_id=None)) is Reason.ALLOWED
 
     async def test_a_room_outsider_is_refused(self, monkeypatch: pytest.MonkeyPatch) -> None:
+        monkeypatch.setattr(
+            "app.services.authz.conversation_policy.organization_repo.rooms_enabled",
+            AsyncMock(return_value=True),
+        )
         monkeypatch.setattr(
             "app.services.authz.conversation_policy.conversation_member_repo.get",
             AsyncMock(return_value=None),

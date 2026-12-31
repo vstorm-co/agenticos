@@ -20,12 +20,12 @@ from app.db.models.rag_model_call import RagModelCall
 from app.db.models.user import User
 from app.main import app
 from app.repositories import rag_model_call as calls
+from app.services.authz.types import Credential, Execution, Principal
 from app.services.rag.activity import capture_calls, document_source, single_call
 from app.services.rag.embeddings import OpenAIEmbeddingProvider
 from app.services.rag.image_describer import PydanticAIImageDescriber
 from app.services.retention import RetentionService, SweepResult
 from tests.embedding_responses import embedding_response
-from app.services.authz.types import Principal, Execution, Credential
 
 pytestmark = pytest.mark.anyio
 
@@ -60,7 +60,17 @@ async def test_private_activity_rechecks_access_and_cascades(
     )
     db.add(doc)
     await db.commit()
-    ctx = Principal(user_id=user.id, organization_id=org.id, active_member_role="owner", account_is_app_admin=False, execution=Execution.REQUEST, credential=Credential.SESSION, impersonator_id=None, key_scopes=None, deployment_admin_granted=False)
+    ctx = Principal(
+        user_id=user.id,
+        organization_id=org.id,
+        active_member_role="owner",
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+    )
     monkeypatch.setitem(app.dependency_overrides, deps.get_db_session, lambda: db)
     monkeypatch.setitem(app.dependency_overrides, deps.get_auth_context, lambda: ctx)
     ledger = SpendLedger(organization_id=org.id)
@@ -143,10 +153,30 @@ async def test_private_activity_rechecks_access_and_cascades(
             limit=10,
         )
         assert len(own_page) == own_count == 2
-        ctx = Principal(user_id=user.id, organization_id=uuid4(), active_member_role="owner", account_is_app_admin=False, execution=Execution.REQUEST, credential=Credential.SESSION, impersonator_id=None, key_scopes=None, deployment_admin_granted=False)
+        ctx = Principal(
+            user_id=user.id,
+            organization_id=uuid4(),
+            active_member_role="owner",
+            account_is_app_admin=False,
+            execution=Execution.REQUEST,
+            credential=Credential.SESSION,
+            impersonator_id=None,
+            key_scopes=None,
+            deployment_admin_granted=False,
+        )
         assert (await client.get(path)).json()["total"] == 0
         assert (await client.get(image_url)).status_code == 404
-        ctx = Principal(user_id=uuid4(), organization_id=org.id, active_member_role="owner", account_is_app_admin=False, execution=Execution.REQUEST, credential=Credential.SESSION, impersonator_id=None, key_scopes=None, deployment_admin_granted=False)
+        ctx = Principal(
+            user_id=uuid4(),
+            organization_id=org.id,
+            active_member_role="owner",
+            account_is_app_admin=False,
+            execution=Execution.REQUEST,
+            credential=Credential.SESSION,
+            impersonator_id=None,
+            key_scopes=None,
+            deployment_admin_granted=False,
+        )
         assert (await client.get(path)).json()["total"] == 0
         assert (await client.get(image_url)).status_code == 404
         ctx = Principal.anonymous(org.id)

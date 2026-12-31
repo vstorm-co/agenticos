@@ -8,7 +8,6 @@ page never reveals a table or a project its reader could not find for themselves
 from uuid import UUID
 
 from app.core.exceptions import NotFoundError
-from app.services.authz.types import Principal
 from app.core.permissions import Perm
 from app.repositories import table_home as table_home_repo
 from app.repositories import virtual_table as virtual_table_repo
@@ -21,6 +20,7 @@ from app.schemas.virtual_table import (
 from app.services.access import TABLE
 from app.services.authz import AuthorizationService
 from app.services.authz.list_reach import action_and_target
+from app.services.authz.types import Principal
 from app.services.virtual_tables._base import Operations
 from app.services.virtual_tables.comments import record_title
 from app.services.virtual_tables.home import visible_project_ids
@@ -57,11 +57,14 @@ class LinkedFromOperations(Operations):
                 and column.link_table_id == table.id
                 and not column.archived
             }
-            if not links or not (
-                await AuthorizationService(self.db).authorize(
-                    ctx, *action_and_target(TABLE.key, source, Perm.TABLES_VIEW)
-                )
-            ).allowed:
+            if (
+                not links
+                or not (
+                    await AuthorizationService(self.db).authorize(
+                        ctx, *action_and_target(TABLE.key, source, Perm.TABLES_VIEW)
+                    )
+                ).allowed
+            ):
                 continue
             room = MAX_LINKED_FROM - len(found)
             rows = await virtual_table_repo.records_linking(

@@ -56,12 +56,6 @@ from app.services.authz import (
     TableTarget,
     WorkflowTarget,
 )
-from app.services.authz.types import Principal
-from app.services.collection_access import readable_kb
-from app.services.criterion_access import criterion_source_access, readable_criterion_skill_ids
-from app.services.memory_access import can_read_shared_memory
-from app.services.memory_inbox_policy import InboxWording, inbox_wording
-from app.services.notification_catalog import ContentGate, content_gate_for, is_mandatory
 from app.services.authz.notification_content_policy import (
     app_admin_visible,
     channels_manage_visible,
@@ -70,6 +64,12 @@ from app.services.authz.notification_content_policy import (
     org_escalation_visible,
     runs_view_visible,
 )
+from app.services.authz.types import Principal
+from app.services.collection_access import readable_kb
+from app.services.criterion_access import criterion_source_access, readable_criterion_skill_ids
+from app.services.memory_access import can_read_shared_memory
+from app.services.memory_inbox_policy import InboxWording, inbox_wording
+from app.services.notification_catalog import ContentGate, content_gate_for, is_mandatory
 from app.services.outcome import OutcomeService
 from app.services.push import PushService
 from app.services.routine_notifications import allowed_channels as routine_channels

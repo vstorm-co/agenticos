@@ -831,7 +831,9 @@ async def test_suite_owner_email_requires_directory_access(
         )
     else:
         grants = ((Perm.RUNS_VIEW, Scope.ALL), (Perm.AGENTS_VIEW, Scope.SHARED))
-        reader = replace(member, active_member_role=CUSTOM_ROLE, custom_role_id=uuid.uuid4(), role_perms=grants)
+        reader = replace(
+            member, active_member_role=CUSTOM_ROLE, custom_role_id=uuid.uuid4(), role_perms=grants
+        )
         agent_grants = (*grants, (Perm.AGENTS_CONFIGURATION, Scope.SHARED))
         agent_reader = replace(reader, role_perms=agent_grants)
         allowed = replace(agent_reader, role_perms=(*agent_grants, (Perm.MEMBERS_VIEW, Scope.ALL)))
@@ -2080,8 +2082,6 @@ async def test_the_listing_finds_the_datasets_already_testing_an_agent(db):
         (None, "not_runnable"),
     ],
 )
-
-
 async def test_a_start_refused_after_pricing_is_skipped_without_pausing_the_suite(
     db: AsyncSession, details: dict[str, str] | None, reason: str
 ) -> None:

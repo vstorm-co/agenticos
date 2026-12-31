@@ -52,9 +52,9 @@ from app.services.authz import (
     AuthorizationService,
     PrincipalService,
 )
+from app.services.authz.personal_policy import delegates_personal_mcp_for
 from app.services.authz.types import Principal, Reason
 from app.services.email_confirmation import require_confirmed_address
-from app.services.authz.personal_policy import delegates_personal_mcp_for
 from app.services.security_notice import queue_security_notice
 
 KEY_PREFIX = "aos_"
@@ -201,7 +201,11 @@ class ApiKeyService:
         from app.services.authz.api_key_policy import grantable_scopes
 
         return sorted(
-            grantable_scopes(role=ctx.active_member_role or "", role_perms=ctx.role_perms, key_scopes=ctx.key_scopes)
+            grantable_scopes(
+                role=ctx.active_member_role or "",
+                role_perms=ctx.role_perms,
+                key_scopes=ctx.key_scopes,
+            )
         )
 
     def scope_catalog(self, ctx: Principal) -> ApiKeyScopeCatalog:

@@ -340,7 +340,7 @@ async def tables_view_list_predicate(db: AsyncSession, principal: Principal) -> 
         reach = VirtualTable.organization_id == principal.organization_id
     else:
         reach = shareable
-    if managed and shareable is not Empty:
+    if managed and isinstance(reach, ColumnElement):
         reach = or_(reach, VirtualTable.id.in_(managed))
     if excluded:
         if reach is Empty:

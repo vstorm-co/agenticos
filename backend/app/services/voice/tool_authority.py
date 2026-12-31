@@ -44,11 +44,11 @@ from app.agents.spec import (
 )
 from app.agents.voice import ToolAuthority, ToolVerdict
 from app.core.exceptions import AppException
-from app.services.authz.types import Principal
 from app.core.platform_tool_policy import DEFAULT_APPROVAL_FREE, UNGATED
 from app.repositories import mcp_connection_repo
 from app.services import mcp_policy
 from app.services.agent_registry import AgentRegistryService
+from app.services.authz.types import Principal
 from app.services.integrations import PRODUCTS, AccountSelection
 from app.services.mcp_catalog import binding_name
 from app.services.text_to_speech_settings import TextToSpeechSettingsService

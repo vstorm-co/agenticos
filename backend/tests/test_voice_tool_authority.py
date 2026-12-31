@@ -29,14 +29,24 @@ from app.agents.spec import (
     PlatformMcpServerRef,
 )
 from app.core.exceptions import BadRequestError
+from app.services.authz.types import Credential, Execution, Principal
 from app.services.voice.tool_authority import CallToolAuthority
-from app.services.authz.types import Principal, Execution, Credential
 
 pytestmark = [pytest.mark.anyio, pytest.mark.security]
 _M = "app.services.voice.tool_authority"
 
 _ORG = uuid4()
-_CTX = Principal(user_id=uuid4(), organization_id=_ORG, active_member_role="member", account_is_app_admin=False, execution=Execution.REQUEST, credential=Credential.SESSION, impersonator_id=None, key_scopes=None, deployment_admin_granted=False)
+_CTX = Principal(
+    user_id=uuid4(),
+    organization_id=_ORG,
+    active_member_role="member",
+    account_is_app_admin=False,
+    execution=Execution.REQUEST,
+    credential=Credential.SESSION,
+    impersonator_id=None,
+    key_scopes=None,
+    deployment_admin_granted=False,
+)
 _SERVER = uuid4()
 _GENERATION = uuid4()
 _MCP_TOOL = "crm_delete_contact"

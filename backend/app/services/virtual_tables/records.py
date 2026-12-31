@@ -43,7 +43,6 @@ from app.core.exceptions import (
     RateLimitError,
 )
 from app.core.field_errors import field_problems
-from app.services.authz.types import Principal
 from app.core.permissions import Perm
 from app.db.locks import LockScope, try_hold_name
 from app.db.models.virtual_table import VirtualTable, VirtualTableRecord

@@ -10,9 +10,9 @@ from app.core.permissions import Perm
 from app.db.models.task_board import TaskBoard, TaskLink
 from app.repositories import virtual_table_repo
 from app.services import task_access as access
-from app.services.tasks import _board_description
 from app.services.authz import Principal
 from app.services.authz.types import Credential, Execution
+from app.services.tasks import _board_description
 
 pytestmark = [pytest.mark.anyio, pytest.mark.security]
 

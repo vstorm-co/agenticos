@@ -450,7 +450,17 @@ class TestCodingTaskRevertAdmission:
         # #3959 review: each saved correction may queue a model-read lesson.
         from app.core.exceptions import RateLimitError
 
-        context = Principal(user_id=uuid4(), organization_id=uuid4(), active_member_role="owner", account_is_app_admin=False, execution=Execution.REQUEST, credential=Credential.SESSION, impersonator_id=None, key_scopes=None, deployment_admin_granted=False)
+        context = Principal(
+            user_id=uuid4(),
+            organization_id=uuid4(),
+            active_member_role="owner",
+            account_is_app_admin=False,
+            execution=Execution.REQUEST,
+            credential=Credential.SESSION,
+            impersonator_id=None,
+            key_scopes=None,
+            deployment_admin_granted=False,
+        )
         rate_limit.configure(None)
         for _ in range(10):
             await deps.limit_draft_correction(context)

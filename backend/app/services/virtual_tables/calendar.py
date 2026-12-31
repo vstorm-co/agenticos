@@ -23,7 +23,6 @@ from pydantic import Field, TypeAdapter
 from pydantic import ValidationError as PydanticValidationError
 
 from app.core.exceptions import NotFoundError
-from app.services.authz.types import Principal
 from app.core.permissions import Perm
 from app.db.models.agent_trigger import AgentTrigger
 from app.db.models.task_board import TaskBoard, TaskLink
@@ -54,6 +53,7 @@ from app.schemas.virtual_table import (
 from app.services.access import AGENT
 from app.services.authz import Action, AuthorizationService, PrincipalService
 from app.services.authz.list_reach import action_and_target
+from app.services.authz.types import Principal
 from app.services.virtual_tables.computed import read_through
 from app.services.virtual_tables.exceptions import InvalidQueryError, TableArchivedError
 from app.services.virtual_tables.records import _filters, _search

@@ -28,7 +28,7 @@ from app.db.models.agent import Agent
 from app.services.access import GrantLevel
 from app.services.agent_runner import AgentRunnerService, ApprovalChannel
 from app.services.agent_session import _refusal
-from app.services.authz.types import Principal, Execution, Credential
+from app.services.authz.types import Credential, Execution, Principal
 
 pytestmark = [pytest.mark.anyio, pytest.mark.security]
 
@@ -57,7 +57,17 @@ def _agent(*, organization_id: uuid.UUID = ORG, owner: uuid.UUID = AUTHOR) -> Ag
 
 
 def _ctx(role: str, *, user_id: uuid.UUID = MEMBER, organization_id: uuid.UUID = ORG):
-    return Principal(user_id=user_id, organization_id=organization_id, active_member_role=role, account_is_app_admin=False, execution=Execution.REQUEST, credential=Credential.SESSION, impersonator_id=None, key_scopes=None, deployment_admin_granted=False)
+    return Principal(
+        user_id=user_id,
+        organization_id=organization_id,
+        active_member_role=role,
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+    )
 
 
 async def _ask_all(

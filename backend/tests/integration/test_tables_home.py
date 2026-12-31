@@ -24,10 +24,10 @@ from app.db.models.virtual_table import VirtualTable, VirtualTableRecord
 from app.repositories import resource_grant_repo
 from app.schemas.virtual_table import TableCreate, TableScope, TableSort
 from app.services.access import PROJECT, TABLE
+from app.services.authz.types import Credential, Execution, Principal
 from app.services.virtual_tables import TableViewService, VirtualTableService
 from app.services.virtual_tables.templates import TableTemplateService, list_templates
 from tests.integration.virtual_table_support import ctx_for, insert_rows, make_org, make_user
-from app.services.authz.types import Principal, Execution, Credential
 
 pytestmark = pytest.mark.anyio
 

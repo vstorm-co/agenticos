@@ -45,6 +45,7 @@ def _rebuilt_user(monkeypatch: pytest.MonkeyPatch) -> None:
         ),
     )
 
+
 pytestmark = pytest.mark.anyio
 
 

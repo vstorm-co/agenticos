@@ -29,8 +29,8 @@ from app.schemas.memory import (
     MemoryNoteEdit,
     MemoryNoteRestore,
 )
+from app.services.authz.types import Credential, Execution, Principal
 from app.services.memory import MemoryService, extraction, runtime
-from app.services.authz.types import Principal, Execution, Credential
 
 pytestmark = [pytest.mark.anyio, pytest.mark.security]
 
@@ -75,7 +75,17 @@ async def world(db: AsyncSession) -> World:
     )
     await db.commit()
     return World(
-        Principal(user_id=user.id, organization_id=org.id, active_member_role=OrgRoleName.OWNER, account_is_app_admin=False, execution=Execution.REQUEST, credential=Credential.SESSION, impersonator_id=None, key_scopes=None, deployment_admin_granted=False),
+        Principal(
+            user_id=user.id,
+            organization_id=org.id,
+            active_member_role=OrgRoleName.OWNER,
+            account_is_app_admin=False,
+            execution=Execution.REQUEST,
+            credential=Credential.SESSION,
+            impersonator_id=None,
+            key_scopes=None,
+            deployment_admin_granted=False,
+        ),
         agent.id,
         version.id,
         note,

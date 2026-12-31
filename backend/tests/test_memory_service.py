@@ -109,8 +109,6 @@ async def test_shared_library_and_inbox_require_shared_view_and_current_membersh
     ("scope", "groups"),
     [(Scope.OWN, True), (Scope.SHARED, True), (Scope.ALL, False)],
 )
-
-
 async def test_recall_replaces_stale_groups_and_respects_the_current_view_scope(
     scope: Scope, groups: bool, monkeypatch: pytest.MonkeyPatch
 ) -> None:

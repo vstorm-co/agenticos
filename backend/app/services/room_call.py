@@ -32,7 +32,6 @@ from app.core.exceptions import (
     NotFoundError,
 )
 from app.core.field_errors import refused_field
-from app.services.authz.types import Principal
 from app.db.models.room_activity import RoomCall
 from app.db.models.user import User
 from app.repositories import conversation_repo, room_activity_repo, room_call_repo, room_repo
@@ -46,6 +45,7 @@ from app.schemas.room_activity import (
     RoomCallRead,
 )
 from app.services import chat_room
+from app.services.authz.types import Principal
 from app.services.change_feed import announce_conversation
 from app.services.room import RoomService
 

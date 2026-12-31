@@ -318,8 +318,6 @@ async def test_current_membership_rechecked(monkeypatch, actor, app_admin, remov
 @pytest.mark.parametrize(
     "initial,current", [(None, None), (None, frozenset()), (frozenset(), None)]
 )
-
-
 async def test_unbounded_scope_intersection(monkeypatch, actor, initial, current):
     admitted = replace(actor, api_key_id=uuid4(), key_scopes=initial)
     monkeypatch.setattr(
@@ -356,8 +354,6 @@ async def test_cancelled_receipt_failure_retained_with_cancellation(actor, ident
 @pytest.mark.parametrize(
     "initial,current", [(True, False), (False, True), (True, True), (False, False)]
 )
-
-
 async def test_internal_credential_restriction_is_never_dropped(
     monkeypatch, actor, initial, current
 ):

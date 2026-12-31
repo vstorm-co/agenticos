@@ -530,8 +530,6 @@ async def test_a_discord_ask_preflight_spends_one_allowance_when_routed_to_its_t
         ("admin", None, frozenset(), None),
     ],
 )
-
-
 def test_unread_roles_cannot_retain_or_add_unjustified_authority(
     previous, confirmed, unread, expected
 ):

@@ -39,7 +39,7 @@ from app.schemas.artifact_slides import (
     SlideText,
 )
 from app.services import artifact_slides as slides
-from app.services.authz.types import Principal, Execution, Credential
+from app.services.authz.types import Credential, Execution, Principal
 
 _PATH = f"{settings.API_V1_STR}/apps/slides"
 
@@ -101,7 +101,17 @@ def _deck() -> SlideDeck:
 
 @pytest.mark.anyio
 async def test_editable_pptx_objects_survive_an_api_round_trip(client: AsyncClient) -> None:
-    context = Principal(user_id=uuid4(), organization_id=uuid4(), active_member_role=OrgRoleName.VIEWER, account_is_app_admin=False, execution=Execution.REQUEST, credential=Credential.SESSION, impersonator_id=None, key_scopes=None, deployment_admin_granted=False)
+    context = Principal(
+        user_id=uuid4(),
+        organization_id=uuid4(),
+        active_member_role=OrgRoleName.VIEWER,
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+    )
     app.dependency_overrides[deps.get_auth_context] = lambda: context
     deck = _deck()
     exported = await client.post(f"{_PATH}/export", json=deck.model_dump())

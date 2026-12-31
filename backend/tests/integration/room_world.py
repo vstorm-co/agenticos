@@ -8,8 +8,8 @@ from app.core.permissions import OrgRoleName
 from app.db.models.organization import Organization, OrganizationMember
 from app.db.models.user import User
 from app.schemas.room import RoomCreate, RoomMessagePost, RoomRead
+from app.services.authz.types import Credential, Execution, Principal
 from app.services.room import RoomService
-from app.services.authz.types import Principal, Execution, Credential
 
 
 class RoomWorld:

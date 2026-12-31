@@ -4,8 +4,8 @@ from pydantic import BaseModel
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.exceptions import AuthorizationError, BadRequestError
-from app.services.authz.types import Principal
 from app.db.session import get_worker_db_context
+from app.services.authz.types import Principal
 from app.services.memory.workflow import (
     MemoryObservationConfig,
     MemoryObservationOutput,

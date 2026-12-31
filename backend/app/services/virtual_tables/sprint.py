@@ -20,7 +20,6 @@ from uuid import UUID
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from app.core.exceptions import AppException, NotFoundError
-from app.services.authz.types import Principal
 from app.core.permissions import Perm
 from app.db.models.virtual_table import VirtualTable
 from app.repositories import virtual_table_repo
@@ -43,6 +42,7 @@ from app.schemas.table_view import (
     TableViewConfig,
 )
 from app.schemas.virtual_table import ColumnDef, RecordFilter, RecordRead, RecordUpdate
+from app.services.authz.types import Principal
 from app.services.virtual_tables.calendar import _title
 from app.services.virtual_tables.exceptions import InvalidQueryError, RevisionConflictError
 from app.services.virtual_tables.records import RecordOperations, _filters, _search

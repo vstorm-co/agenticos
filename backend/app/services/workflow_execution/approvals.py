@@ -44,6 +44,7 @@ from app.schemas.workflow_approval import (
     WorkflowApprovalRead,
 )
 from app.services import text_similarity
+from app.services.authz import Principal, PrincipalService
 from app.services.authz.approval_policy import (
     may_decide_workflow_step,
     may_read_workflow_approvals,
@@ -51,7 +52,6 @@ from app.services.authz.approval_policy import (
 from app.services.authz.approval_policy import (
     personal_session as _is_personal_session,
 )
-from app.services.authz import Principal, PrincipalService
 from app.services.workflow_execution import dispatch_queue
 from app.services.workflow_execution.approval_audience import (
     group_approvers,

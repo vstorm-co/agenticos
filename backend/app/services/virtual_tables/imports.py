@@ -37,7 +37,6 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import settings
 from app.core.exceptions import BadRequestError, ConflictError, NotFoundError
-from app.services.authz.types import Principal
 from app.core.permissions import Perm
 from app.db.models.table_import import ImportState, ImportStop, TableImport
 from app.db.models.virtual_table import VirtualTable
@@ -57,6 +56,7 @@ from app.schemas.virtual_table import (
     RecordCreate,
     TableImports,
 )
+from app.services.authz.types import Principal
 from app.services.background_jobs import enqueue
 from app.services.file_storage import BaseFileStorage, get_file_storage
 from app.services.virtual_tables import quotas
@@ -505,9 +505,7 @@ class ImportOperations(Operations):
             part_bytes=PART_BYTES,
         )
 
-    async def start_import(
-        self, ctx: Principal, table_id: UUID, data: ImportCreate
-    ) -> ImportRead:
+    async def start_import(self, ctx: Principal, table_id: UUID, data: ImportCreate) -> ImportRead:
         """Open an import for the parts of a file to follow.
 
         Raises:

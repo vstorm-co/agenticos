@@ -194,8 +194,6 @@ async def test_registration_is_durable_even_when_the_token_exchange_fails(
         "http://127.0.0.1:1455/auth/callback?code=x",
     ],
 )
-
-
 async def test_callback_requires_the_exact_loopback_and_unambiguous_state(
     setup, callback: str
 ) -> None:
@@ -227,8 +225,6 @@ async def test_another_member_cannot_consume_the_pending_callback(setup) -> None
 @pytest.mark.parametrize(
     "change", ["declined", "missing_client", "mismatch", "stale", "superseded"]
 )
-
-
 async def test_refused_or_superseded_sign_ins_cannot_store_a_grant(
     setup, monkeypatch: pytest.MonkeyPatch, change: str
 ) -> None:
@@ -579,8 +575,6 @@ async def test_reconnect_checks_owner_and_edit_access_before_exchanging_a_code(
         {"models": [{"slug": "hidden", "display_name": "Hidden", "visibility": "hidden"}] * 2049},
     ],
 )
-
-
 async def test_account_catalog_is_bounded_and_rejects_ambiguous_or_incompatible_shapes(
     setup, monkeypatch: pytest.MonkeyPatch, body: dict[str, object]
 ) -> None:

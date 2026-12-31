@@ -614,7 +614,17 @@ async def test_a_departed_member_cannot_mount_a_project_with_a_live_personal_acc
 
     from app.services.personal_coding import PersonalCodingSessionFactory
 
-    ctx = Principal(user_id=uuid4(), organization_id=uuid4(), active_member_role="member", account_is_app_admin=False, execution=Execution.REQUEST, credential=Credential.SESSION, impersonator_id=None, key_scopes=None, deployment_admin_granted=False)
+    ctx = Principal(
+        user_id=uuid4(),
+        organization_id=uuid4(),
+        active_member_role="member",
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+    )
     factory = PersonalCodingSessionFactory(
         ctx=ctx, spec=MagicMock(), config=MagicMock(), agent_id=uuid4(), project_id=uuid4()
     )

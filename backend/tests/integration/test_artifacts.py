@@ -119,9 +119,7 @@ def _owner_principal(organization: Organization, user: User, role: str = "owner"
     )
 
 
-async def _listed(
-    db: AsyncSession, principal: Principal, **kwargs
-) -> tuple[list[Artifact], int]:
+async def _listed(db: AsyncSession, principal: Principal, **kwargs) -> tuple[list[Artifact], int]:
     query = artifact_repo.listing_select(
         organization_id=kwargs.pop("organization_id", principal.organization_id),
         user_id=kwargs.pop("user_id", principal.subject_id),
@@ -764,6 +762,7 @@ class TestRetention:
         assert len(paths) == 1
         assert removed == 1
         assert await db.get(Artifact, old.artifact_id) is None
+
 
 LIVE_PAGE = "This page reads live data; only a run acting for a member can republish it."
 READ = frozenset({"read"})

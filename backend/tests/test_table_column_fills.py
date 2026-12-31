@@ -33,13 +33,13 @@ from app.schemas.virtual_table import (
     OptionDef,
     RecordRead,
 )
+from app.services.authz.types import Credential, Execution, Principal
 from app.services.virtual_tables import fills as module
 from app.services.virtual_tables import tables as tables_module
 from app.services.virtual_tables.exceptions import InvalidRecordError, InvalidSchemaError
 from app.services.virtual_tables.record_sources import filling, filling_now
 from app.services.virtual_tables.schema import build_columns
 from app.worker.jobs import FillColumn
-from app.services.authz.types import Principal, Execution, Credential
 
 pytestmark = pytest.mark.anyio
 
@@ -527,7 +527,17 @@ async def test_a_write_queues_the_cell_as_its_writer_or_not_at_all(queued):
 
     queued.reset_mock()
     for ctx in (
-        Principal(user_id=None, organization_id=ORG, active_member_role="member", account_is_app_admin=False, execution=Execution.REQUEST, credential=Credential.SESSION, impersonator_id=None, key_scopes=None, deployment_admin_granted=False),
+        Principal(
+            user_id=None,
+            organization_id=ORG,
+            active_member_role="member",
+            account_is_app_admin=False,
+            execution=Execution.REQUEST,
+            credential=Credential.SESSION,
+            impersonator_id=None,
+            key_scopes=None,
+            deployment_admin_granted=False,
+        ),
         _person(subject_is_publisher_fallback=True),
         _person(principal_agent_id=uuid.uuid4()),
         _person(routine_id=uuid.uuid4()),

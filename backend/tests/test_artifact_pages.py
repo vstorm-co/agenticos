@@ -52,6 +52,7 @@ def _no_public_data_state() -> Any:
     ):
         yield
 
+
 PATH = "app.services.artifact"
 
 
@@ -142,6 +143,7 @@ def _version(artifact: Artifact, *, number: int = 1, sha: str = "0") -> Artifact
 
 def _service() -> ArtifactService:
     return ArtifactService(MagicMock())
+
 
 _UNBOUND = VersionConsent(
     published_by_user_id=None,
@@ -1204,6 +1206,7 @@ class TestTheLibrarySet:
             "saveTask",
             "submit",
         }
+
 
 _SCRIPT = artifacts.base_platform_script()
 "What the placement tests put in: where it goes does not depend on what it is."

@@ -17,9 +17,9 @@ from app.db.models.context_proposal import ContextProposal
 from app.db.models.skill_proposal import ProposalStatus
 from app.services import context as context_module
 from app.services import context_proposal as proposal_module
+from app.services.authz.types import Credential, Decision, Execution, Principal, Reason
 from app.services.context import ContextService
 from app.services.context_proposal import ContextProposalService
-from app.services.authz.types import Decision, Principal, Execution, Credential, Reason
 
 pytestmark = [pytest.mark.anyio, pytest.mark.security]
 
@@ -27,7 +27,17 @@ FLAGGED = "# Glossary\n\nSLA: service level agreement.\n<!-- reviewer note -->"
 
 
 def _ctx() -> Principal:
-    return Principal(user_id=uuid.uuid4(), organization_id=uuid.uuid4(), active_member_role=OrgRoleName.OWNER, account_is_app_admin=False, execution=Execution.REQUEST, credential=Credential.SESSION, impersonator_id=None, key_scopes=None, deployment_admin_granted=False)
+    return Principal(
+        user_id=uuid.uuid4(),
+        organization_id=uuid.uuid4(),
+        active_member_role=OrgRoleName.OWNER,
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+    )
 
 
 def _file() -> ContextFile:
@@ -136,6 +146,7 @@ def reviewing(monkeypatch: pytest.MonkeyPatch):
             "list_for_organization",
             AsyncMock(return_value=[proposal]),
         )
+
         async def authorize(_self, _ctx, action, _target):
             allowed = may_edit or action is not proposal_module.Action.CONTEXT_EDIT
             return Decision(Reason.ALLOWED if allowed else Reason.MISSING_PERMISSION)

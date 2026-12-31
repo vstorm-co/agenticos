@@ -9,11 +9,11 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.blocking import run_blocking_settled
 from app.core.config import settings
 from app.core.exceptions import BadRequestError
-from app.services.authz.types import Principal
 from app.db.models.project_resource import ProjectResourceKind
 from app.schemas.project import ProjectCreate
 from app.schemas.project_resource import ProjectResourceRef
 from app.schemas.resource_bundle import BundleAsset, BundleContentLayer, BundleResource
+from app.services.authz.types import Principal
 from app.services.portability.content import ProjectContent
 from app.services.project import ProjectService, project_path
 from app.services.project_resources import ProjectResourceService

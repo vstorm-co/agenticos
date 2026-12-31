@@ -10,12 +10,6 @@ from app.db.models.agent_run import ApprovalStatus
 from app.db.models.notification import Notification, NotificationEventType
 from app.repositories import agent_run_repo
 from app.services.authz import Principal
-from app.services.authz.types import Credential, Execution
-from app.services.notification_center import (
-    APPROVABLE_BY,
-    APPROVABLE_CALLS,
-    NotificationCenterService,
-)
 from app.services.authz.notification_content_policy import (
     DegradePresentation,
     app_admin_visible,
@@ -27,6 +21,12 @@ from app.services.authz.notification_content_policy import (
     org_admin_or_app_admin_visible_for,
     org_escalation_visible,
     runs_view_visible,
+)
+from app.services.authz.types import Credential, Execution
+from app.services.notification_center import (
+    APPROVABLE_BY,
+    APPROVABLE_CALLS,
+    NotificationCenterService,
 )
 
 pytestmark = pytest.mark.security

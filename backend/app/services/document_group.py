@@ -18,7 +18,6 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.audit import record_audit
 from app.core.exceptions import BadRequestError, ConflictError, NotFoundError
 from app.core.field_errors import refused_field
-from app.services.authz.types import Principal
 from app.core.security import create_grouping_token, verify_special_token
 from app.db.models.knowledge_base import KnowledgeBase
 from app.db.models.rag_document import EditionDecision
@@ -37,6 +36,7 @@ from app.schemas.document_group import (
     GroupingTotals,
     GroupPreview,
 )
+from app.services.authz.types import Principal
 from app.services.knowledge_base import KnowledgeBaseService
 from app.services.rag.edition_names import EditionPattern, ParsedName, PatternReader
 from app.services.rag.editions import (
@@ -266,9 +266,7 @@ class DocumentGroupService:
             waiting_total=len(waiting),
         )
 
-    async def preview(
-        self, ctx: Principal, kb_id: UUID, change: GroupingChange
-    ) -> GroupingPreview:
+    async def preview(self, ctx: Principal, kb_id: UUID, change: GroupingChange) -> GroupingPreview:
         """What saving this change would do, and the token that lets it be saved.
 
         With a pattern in the change, the files that fit it and that nobody has

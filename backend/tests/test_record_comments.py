@@ -14,9 +14,9 @@ from app.schemas.virtual_table import (
     RecordCommentUpdate,
     RecordSource,
 )
+from app.services.authz.types import Action, Credential, Decision, Execution, Principal, Reason
 from app.services.virtual_tables import VirtualTableService
 from app.services.virtual_tables.comments import record_title
-from app.services.authz.types import Action, Decision, Principal, Execution, Credential, Reason
 
 pytestmark = pytest.mark.anyio
 
@@ -34,7 +34,17 @@ AGENT = RecordSource(kind="agent", id=uuid.uuid4(), name="Scout").stored()
 
 
 def _ctx(user: uuid.UUID | None = ME) -> Principal:
-    return Principal(user_id=user, organization_id=uuid.uuid4(), active_member_role="viewer", account_is_app_admin=False, execution=Execution.REQUEST, credential=Credential.SESSION, impersonator_id=None, key_scopes=None, deployment_admin_granted=False)
+    return Principal(
+        user_id=user,
+        organization_id=uuid.uuid4(),
+        active_member_role="viewer",
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+    )
 
 
 def _comment(**fields) -> SimpleNamespace:
@@ -76,9 +86,7 @@ class _Patched:
 
     async def access(self, ctx, action, _target) -> Decision:
         if action is Action.TABLES_EDIT:
-            return Decision(
-                Reason.ALLOWED if self.edits_table else Reason.MISSING_PERMISSION
-            )
+            return Decision(Reason.ALLOWED if self.edits_table else Reason.MISSING_PERMISSION)
         allowed = ctx.user_id in self.readable
         return Decision(Reason.ALLOWED if allowed else Reason.NOT_ADMITTED)
 

@@ -98,9 +98,7 @@ async def _listed(
     skip: int = 0,
     limit: int = 50,
 ):
-    query = project_repo.listing_select(
-        organization_id=org.id, search=search, only_ids=only_ids
-    )
+    query = project_repo.listing_select(organization_id=org.id, search=search, only_ids=only_ids)
     query = await AuthorizationService(db).filter_query(principal, Action.PROJECTS_VIEW, query)
     return await project_repo.page_listing(db, query, skip=skip, limit=limit)
 

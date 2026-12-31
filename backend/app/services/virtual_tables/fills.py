@@ -54,7 +54,6 @@ from app.core.exceptions import (
     ConflictError,
     NotFoundError,
 )
-from app.services.authz.types import Principal
 from app.core.permissions import Perm
 from app.db.models.agent_run import AgentRun, RunStatus, RunSurface
 from app.db.models.table_column_fill import FillState, FillStop, FillTrigger, TableColumnFill
@@ -80,6 +79,7 @@ from app.schemas.virtual_table import (
     RecordRead,
 )
 from app.services.authz import PrincipalService
+from app.services.authz.types import Principal
 from app.services.background_jobs import enqueue
 from app.services.virtual_tables import quotas
 from app.services.virtual_tables._base import Operations

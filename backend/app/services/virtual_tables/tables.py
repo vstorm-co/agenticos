@@ -233,7 +233,11 @@ class TableOperations(Operations):
         over the same search and archive filter either way.
         """
         if ctx.is_anonymous:
-            return TableList(items=[], total=0)
+            return TableList(
+                items=[],
+                total=0,
+                scopes=TableScopeCounts(mine=0, organization=0, agents=0, projects=0, shared=0),
+            )
         q = await self._visible_listing(
             ctx,
             include_archived=include_archived,

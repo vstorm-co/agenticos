@@ -8,8 +8,8 @@ from unittest.mock import MagicMock
 import pytest
 
 from app.core.permissions import Perm
+from app.services.authz.types import Credential, Execution, Principal
 from app.services.virtual_tables.calendar import CalendarOperations, _fires, _Range
-from app.services.authz.types import Principal, Execution, Credential
 
 pytestmark = pytest.mark.anyio
 

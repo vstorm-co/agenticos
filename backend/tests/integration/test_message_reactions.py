@@ -20,9 +20,9 @@ from app.db.models.message_reaction import MessageReaction
 from app.db.models.organization import Organization
 from app.db.models.user import User
 from app.repositories import message_reaction as reaction_repo
+from app.services.authz.types import Credential, Execution, Principal
 from app.services.conversation import ConversationService
 from app.services.message_reaction import MessageReactionService
-from app.services.authz.types import Principal, Execution, Credential
 
 pytestmark = pytest.mark.anyio
 
@@ -63,7 +63,17 @@ async def _thread(db) -> tuple[Organization, User, Conversation, Message, Messag
 
 
 def _ctx(organization, reader) -> Principal:
-    return Principal(user_id=reader.id, organization_id=organization.id, active_member_role=OrgRoleName.MEMBER, account_is_app_admin=False, execution=Execution.REQUEST, credential=Credential.SESSION, impersonator_id=None, key_scopes=None, deployment_admin_granted=False)
+    return Principal(
+        user_id=reader.id,
+        organization_id=organization.id,
+        active_member_role=OrgRoleName.MEMBER,
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+    )
 
 
 async def _react(db, organization, reader, conversation, message, emoji: str):

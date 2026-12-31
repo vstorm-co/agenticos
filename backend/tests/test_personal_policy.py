@@ -6,8 +6,8 @@ from uuid import uuid4
 import pytest
 
 from app.core.permissions import OrgRoleName, Perm, Scope
-from app.services.authz import personal_policy as policy
 from app.services.authz import Principal
+from app.services.authz import personal_policy as policy
 from app.services.authz.types import Credential, Execution
 
 _ORG = uuid4()

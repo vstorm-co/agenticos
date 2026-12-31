@@ -179,9 +179,7 @@ async def test_xindu_rejects_another_providers_key_or_an_unshared_key(
             "app.services.organization_secret.organization_secret_repo.get",
             new=AsyncMock(return_value=secret),
         ),
-        patch(
-            "app.services.organization_secret._authorized", new=AsyncMock(return_value=visible)
-        ),
+        patch("app.services.organization_secret._authorized", new=AsyncMock(return_value=visible)),
         patch("app.services.organization_secret.unseal_kind") as unseal,
         patch("app.api.routes.v1.model_providers.models_for", new=AsyncMock()) as listing,
         pytest.raises(BadRequestError),

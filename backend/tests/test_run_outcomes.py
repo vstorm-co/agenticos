@@ -19,9 +19,9 @@ from app.main import app
 from app.schemas.run_outcome import RunOutcomeCreate
 from app.services import run_outcome as module
 from app.services.authz import PrincipalService
+from app.services.authz.types import Credential, Execution, Principal
 from app.services.outcome import OutcomeService
 from app.services.run_outcome import RunOutcomeService
-from app.services.authz.types import Principal, Execution, Credential
 
 pytestmark = pytest.mark.anyio
 

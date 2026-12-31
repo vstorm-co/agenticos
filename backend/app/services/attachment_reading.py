@@ -44,7 +44,6 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.agents.spec import AgentSpec
 from app.core.config import settings
 from app.core.exceptions import AppException, BadRequestError
-from app.services.authz.types import Principal
 from app.db.models.chat_file import ChatFile
 from app.db.models.organization import Organization
 from app.db.models.service_connection import ServiceConnectionKind
@@ -55,6 +54,7 @@ from app.repositories import (
     service_connection_repo,
 )
 from app.services import rate_limit
+from app.services.authz.types import Principal
 from app.services.background_jobs import enqueue
 from app.services.file_storage import get_file_storage
 from app.services.rag.config import PARSER_FORMATS

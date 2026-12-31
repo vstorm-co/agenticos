@@ -21,8 +21,8 @@ from app.db.models.project import Project
 from app.db.models.resource_grant import GrantLevel, Visibility
 from app.db.models.user import User
 from app.repositories import project_repo, resource_grant_repo
+from app.services.authz.types import Credential, Execution, Principal
 from app.services.person_card import SHARED_PROJECTS_SHOWN, PersonCardService
-from app.services.authz.types import Principal, Execution, Credential
 
 pytestmark = pytest.mark.anyio
 
@@ -102,7 +102,17 @@ async def _share_with_group(db: AsyncSession, project: Project, *users: User) ->
 
 
 def _reader(org: Organization, user: User, role: str) -> Principal:
-    return Principal(organization_id=org.id, user_id=user.id, active_member_role=role, account_is_app_admin=False, execution=Execution.REQUEST, credential=Credential.SESSION, impersonator_id=None, key_scopes=None, deployment_admin_granted=False)
+    return Principal(
+        organization_id=org.id,
+        user_id=user.id,
+        active_member_role=role,
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+    )
 
 
 async def test_a_card_names_who_the_person_is_and_the_projects_both_can_open(

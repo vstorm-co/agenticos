@@ -56,6 +56,7 @@ def _no_public_data_state() -> Any:
     ):
         yield
 
+
 PATH = "app.services.artifact"
 
 

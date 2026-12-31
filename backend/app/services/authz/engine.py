@@ -642,10 +642,32 @@ class AuthorizationService:
                 | Action.CLASSIFY_GAPS
             ):
                 return Decision(Reason.NOT_ADMITTED)
-            case _:
+            case (
+                Action.MEMORY_READ_OWN
+                | Action.MEMORY_WRITE_OWN
+                | Action.MEMORY_READ_SHARED
+                | Action.MEMORY_WRITE_SHARED
+                | Action.MEMORY_INSPECT
+                | Action.MEMORY_ERASE
+                | Action.CHANNELS_MANAGE
+                | Action.TELEPHONY_CONSENT
+                | Action.TELEPHONY_READ
+                | Action.MCP_MANAGE_SHARED
+                | Action.EVALS_VIEW
+                | Action.EVALS_SAVE_SUITE
+                | Action.INVITATIONS_LIST
+                | Action.INVITATIONS_REVOKE
+                | Action.BUDGETS_MANAGE
+                | Action.ARTIFACT_CHANGE_OWNER
+                | Action.TABLE_VIEWS_MANAGE
+                | Action.DEPLOYMENT_ADMIN
+                | Action.PROMOTIONS_OVERRIDE
+            ):
                 leftover = decide_leftover(principal, action, target)
-                if leftover is not None:
-                    return leftover
+                if leftover is None:
+                    return Decision(Reason.NOT_ADMITTED)
+                return leftover
+            case _:
                 assert_never(action)
 
     async def authorize(self, principal: Principal, action: Action, target: Target) -> Decision:

@@ -10,12 +10,12 @@ and the records blocking it come back as the table itself would show them.
 from datetime import datetime, timedelta
 from uuid import UUID
 
-from app.services.authz.types import Principal
 from app.core.permissions import Perm
 from app.repositories import virtual_table_repo
 from app.repositories.virtual_table import FilterClause, SortClause
 from app.schemas.table_view import TimelineConfig, TimelineItem, TimelineRead
 from app.schemas.virtual_table import MAX_COUNT, ColumnDef, RecordRead
+from app.services.authz.types import Principal
 from app.services.virtual_tables.calendar import (
     CalendarOperations,
     _check_range,

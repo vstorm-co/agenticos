@@ -1,4 +1,3 @@
-
 """Requests to bind an agent to a public line, on real rows (#2076).
 
 A Builder who may publish an agent cannot decide who answers customers of a bot that
@@ -52,6 +51,7 @@ from app.schemas.channel_bot import ChannelBotUpdate
 from app.schemas.custom_role import CustomRoleCreate
 from app.services.agent_environment import AgentEnvironmentService
 from app.services.agent_exposure import AgentExposureService
+from app.services.authz import Principal
 from app.services.channel_binding_requests import (
     ChannelBindingRequestService,
     deciders,
@@ -61,7 +61,6 @@ from app.services.channel_binding_requests import (
     waiting_for,
 )
 from app.services.channel_bot import ChannelBotService
-from app.services.authz import Principal
 from app.services.custom_role import CustomRoleService
 from app.services.member import MemberService
 from tests.integration.test_platform_flows import (

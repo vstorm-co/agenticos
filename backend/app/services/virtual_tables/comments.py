@@ -18,7 +18,6 @@ from uuid import UUID
 from pydantic import ValidationError
 
 from app.core.exceptions import AuthorizationError, NotFoundError
-from app.services.authz.types import Principal
 from app.core.permissions import Perm
 from app.db.models.record_comment import RecordComment
 from app.db.models.virtual_table import VirtualTable, VirtualTableRecord
@@ -38,6 +37,7 @@ from app.schemas.virtual_table import (
 from app.services.access import TABLE
 from app.services.authz import AuthorizationService, PrincipalService
 from app.services.authz.list_reach import action_and_target
+from app.services.authz.types import Principal
 from app.services.notifications import NotificationService
 from app.services.virtual_tables import quotas
 from app.services.virtual_tables._base import Operations
@@ -173,11 +173,14 @@ class CommentOperations(Operations):
             reader = await PrincipalService(self.db).for_tool_member(
                 organization_id=ctx.organization_id, user_id=person.id
             )
-            if reader is None or not (
-                await AuthorizationService(self.db).authorize(
-                    reader, *action_and_target(TABLE.key, table, Perm.TABLES_VIEW)
-                )
-            ).allowed:
+            if (
+                reader is None
+                or not (
+                    await AuthorizationService(self.db).authorize(
+                        reader, *action_and_target(TABLE.key, table, Perm.TABLES_VIEW)
+                    )
+                ).allowed
+            ):
                 unreached.append(person.name)
                 continue
             await notifications.mentioned_in_comment(

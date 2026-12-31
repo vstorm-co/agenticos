@@ -27,7 +27,6 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.agents.prompt_variables import flattened
 from app.core.exceptions import AuthorizationError
-from app.services.authz.types import Principal
 from app.core.permissions import Perm, Scope
 from app.db.models.mcp_connection import McpConnection
 from app.repositories import agent_run_repo
@@ -35,6 +34,7 @@ from app.schemas.agent_trigger import TriggerRead
 from app.schemas.watch import WatchRead
 from app.services.agent_trigger import AgentTriggerService
 from app.services.authz import PrincipalService
+from app.services.authz.types import Principal
 from app.services.mcp_connection import McpConnectionService
 from app.services.outcome import OutcomeService
 from app.services.tasks import TaskService
@@ -187,7 +187,7 @@ class RunStateService:
             if (scope := PrincipalService.scope_for(ctx, perm)) is not Scope.NONE
         )
         permissions = ", ".join(f"{perm} ({scope})" for perm, scope in held) or "none"
-        return f"Role: {flattened(ctx.active_member_role or "")}. Permissions: {permissions}."
+        return f"Role: {flattened(ctx.active_member_role or '')}. Permissions: {permissions}."
 
 
 def _when(moment: datetime | None, zone: ZoneInfo) -> str:

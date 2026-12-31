@@ -248,8 +248,6 @@ async def test_two_projected_skills_with_one_name_are_refused_before_a_run(
         ("You have 90 days.", "knowledge", "invalid_config"),
     ],
 )
-
-
 async def test_comments_do_not_prove_a_repeated_answer_and_reserved_names_are_refused(
     db: AsyncSession, quote: str, name: str, reason: str
 ) -> None:

@@ -186,7 +186,8 @@ def service(rows: Rows, monkeypatch: pytest.MonkeyPatch) -> CollectionAccessServ
 
     monkeypatch.setattr(collection_teardown_repo, "is_reserved", not_reserved)
     monkeypatch.setattr(
-        "app.services.authz.collection_policy.member_repo.get_active", AsyncMock(return_value=MagicMock())
+        "app.services.authz.collection_policy.member_repo.get_active",
+        AsyncMock(return_value=MagicMock()),
     )
     monkeypatch.setattr(rag_document_repo, "holds_unfiled_outside", AsyncMock(return_value=False))
     monkeypatch.setattr(

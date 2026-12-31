@@ -13,11 +13,11 @@ from uuid import UUID
 from pydantic import ValidationError
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.services.authz.types import Principal
 from app.db.models.virtual_table import VirtualTable
 from app.repositories import table_home as table_home_repo
 from app.schemas.virtual_table import RecordSource, TableBelonging, TableLastChange
 from app.services.authz import Action, AuthorizationService
+from app.services.authz.types import Principal
 
 _BOARD_KINDS: dict[str, Literal["organization", "group", "agent", "project", "room"]] = {
     "organization": "organization",

@@ -1,5 +1,5 @@
 ---
-source_sha: "5f2679674e19"
+source_sha: "3a3507dc985e"
 ---
 
 # Wzorce w kodzie { #code-patterns }

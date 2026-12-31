@@ -13,7 +13,6 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.agents.untrusted_text import as_data
 from app.core.exceptions import AuthorizationError, BadRequestError, ConflictError, NotFoundError
-from app.services.authz.types import Principal
 from app.core.permissions import Perm
 from app.db.models.artifact import Artifact
 from app.db.models.artifact_workspace import ArtifactComment
@@ -30,11 +29,11 @@ from app.schemas.artifact_workspace import (
     DraftWrite,
 )
 from app.services.access import ARTIFACT
-from app.services.authz import AuthorizationService
-from app.services.authz.list_reach import action_and_target
 from app.services.artifact_consent import served
 from app.services.artifact_workspace import ArtifactWorkspace, editor_id
-from app.services.authz import PrincipalService
+from app.services.authz import AuthorizationService, PrincipalService
+from app.services.authz.list_reach import action_and_target
+from app.services.authz.types import Principal
 from app.services.notifications import NotificationService
 
 Access = Literal["hidden", "view", "comment", "edit"]
@@ -172,7 +171,9 @@ class ArtifactDiscussion:
 
     async def access(self, ctx: Principal, app: Artifact, version_id: UUID | None) -> Access:
         view_action, view_target = action_and_target(ARTIFACT.key, app, Perm.ARTIFACTS_VIEW)
-        if not (await AuthorizationService(self.db).authorize(ctx, view_action, view_target)).allowed:
+        if not (
+            await AuthorizationService(self.db).authorize(ctx, view_action, view_target)
+        ).allowed:
             return "hidden"
         edit_action, edit_target = action_and_target(ARTIFACT.key, app, Perm.ARTIFACTS_EDIT)
         if (await AuthorizationService(self.db).authorize(ctx, edit_action, edit_target)).allowed:

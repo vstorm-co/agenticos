@@ -15,7 +15,7 @@ from app.core.exceptions import AuthorizationError, ConflictError
 from app.core.permissions import OrgRoleName
 from app.main import app
 from app.schemas.document_group import EditionOverview, GroupingPreview, GroupingTotals
-from app.services.authz.types import Principal, Execution, Credential
+from app.services.authz.types import Credential, Execution, Principal
 
 pytestmark = pytest.mark.anyio
 

@@ -8,7 +8,6 @@ from pydantic import BaseModel, ConfigDict, Field, model_validator
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.exceptions import BadRequestError, ConflictError
-from app.services.authz.types import Principal
 from app.core.resource_icons import ResourceIconName
 from app.schemas.resource_bundle import BundleContentLayer, BundleDestination, BundleResource
 from app.schemas.virtual_table import (
@@ -27,6 +26,7 @@ from app.schemas.virtual_table import (
     TableCreate,
     TableRead,
 )
+from app.services.authz.types import Principal
 from app.services.portability.documents import MAX_DOCUMENT_BYTES
 from app.services.virtual_tables import VirtualTableService
 from app.services.virtual_tables.types import CellProblem, validate_cell

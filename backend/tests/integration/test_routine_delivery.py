@@ -754,7 +754,17 @@ async def test_only_a_member_points_a_routine_at_a_room_and_an_agent_only_at_its
 ) -> None:
     room = await _room_with(db, world)
     service = AgentTriggerService(db)
-    ctx = Principal(user_id=world.user.id, organization_id=world.org.id, active_member_role="owner", account_is_app_admin=False, execution=Execution.REQUEST, credential=Credential.SESSION, impersonator_id=None, key_scopes=None, deployment_admin_granted=False)
+    ctx = Principal(
+        user_id=world.user.id,
+        organization_id=world.org.id,
+        active_member_role="owner",
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+    )
     await service._delivery_target(ctx, "conversation", room.id)
     await service._delivery_target(
         replace(ctx, source_conversation_id=room.id), "conversation", room.id
@@ -777,7 +787,17 @@ async def test_somebody_elses_edit_takes_a_routine_out_of_the_room(
     db.add(OrganizationMember(organization_id=world.org.id, user_id=other.id, role="owner"))
     await db.flush()
     service = AgentTriggerService(db)
-    theirs = Principal(user_id=other.id, organization_id=world.org.id, active_member_role="owner", account_is_app_admin=False, execution=Execution.REQUEST, credential=Credential.SESSION, impersonator_id=None, key_scopes=None, deployment_admin_granted=False)
+    theirs = Principal(
+        user_id=other.id,
+        organization_id=world.org.id,
+        active_member_role="owner",
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+    )
     await service.update(theirs, world.agent.id, world.trigger.id, TriggerUpdate(is_active=False))
     assert world.trigger.delivery_conversation_id == room.id
     await service.update(theirs, world.agent.id, world.trigger.id, TriggerUpdate(prompt="Leak"))

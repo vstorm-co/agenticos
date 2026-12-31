@@ -45,6 +45,7 @@ from app.schemas.skill_github import GitHubFileChange
 from app.schemas.skill_improvement import SkillImprovementTarget
 from app.services import skill_github, skill_library
 from app.services.authoring import AuthoringService
+from app.services.authz.types import Principal
 from app.services.skill_github import BranchCheck, SkillGitHubService
 from app.services.skill_improvement import SkillImprovementService
 from app.services.skill_proposal import SkillProposalService
@@ -63,7 +64,6 @@ from tests.github_fake import (
 )
 from tests.integration.test_authoring import _member, _owner
 from tests.integration.test_skill_bindings import _serving, _spec
-from app.services.authz.types import Principal
 
 pytestmark = pytest.mark.anyio
 

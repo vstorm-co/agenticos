@@ -36,15 +36,25 @@ from app.schemas.artifact_workspace import (
 from app.services import artifact_discussion as discussion
 from app.services import artifact_workspace as workspace
 from app.services.artifact import ArtifactService
+from app.services.authz.types import Credential, Decision, Execution, Principal, Reason
 from app.services.notification_center import NotificationCenterService
 from app.services.notifications import NotificationService
-from app.services.authz.types import Action, Decision, Principal, Execution, Credential, Reason
 
 pytestmark = pytest.mark.anyio
 
 
 def _person() -> Principal:
-    return Principal(user_id=uuid4(), organization_id=uuid4(), active_member_role="owner", account_is_app_admin=False, execution=Execution.REQUEST, credential=Credential.SESSION, impersonator_id=None, key_scopes=None, deployment_admin_granted=False)
+    return Principal(
+        user_id=uuid4(),
+        organization_id=uuid4(),
+        active_member_role="owner",
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+    )
 
 
 def _page(ctx: Principal) -> Artifact:
@@ -111,7 +121,18 @@ def test_overlap_needs_a_decision(current: str, proposed: str) -> None:
 def test_refuse_invalid_requests() -> None:
     with pytest.raises(AuthorizationError):
         workspace.editor_id(
-            Principal(user_id=uuid4(), api_key_id=uuid4(), organization_id=uuid4(), active_member_role="owner", account_is_app_admin=False, execution=Execution.REQUEST, credential=Credential.SESSION, impersonator_id=None, key_scopes=None, deployment_admin_granted=False)
+            Principal(
+                user_id=uuid4(),
+                api_key_id=uuid4(),
+                organization_id=uuid4(),
+                active_member_role="owner",
+                account_is_app_admin=False,
+                execution=Execution.REQUEST,
+                credential=Credential.SESSION,
+                impersonator_id=None,
+                key_scopes=None,
+                deployment_admin_granted=False,
+            )
         )
     with pytest.raises(BadRequestError):
         workspace.validate_source("x\\y\x00")

@@ -27,7 +27,7 @@ from app.db.models.organization import Organization, OrganizationMember
 from app.db.models.user import User
 from app.repositories import agent_run_repo
 from app.services.approvals import ApprovalService
-from app.services.authz.types import Principal, Execution, Credential
+from app.services.authz.types import Credential, Execution, Principal
 
 pytestmark = [pytest.mark.anyio, pytest.mark.security]
 

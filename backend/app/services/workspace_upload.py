@@ -11,8 +11,8 @@ from uuid import UUID, uuid4
 from pydantic_ai.workspaces import Workspace
 
 from app.core.exceptions import BadRequestError
-from app.services.authz.types import Principal
 from app.schemas.workspace import WorkspaceUploadProgress
+from app.services.authz.types import Principal
 from app.services.file_limits import MIB
 
 HTTP_SLOTS = 4

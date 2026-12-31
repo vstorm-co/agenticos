@@ -10,7 +10,6 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.audit import record_audit
 from app.core.config import settings
 from app.core.exceptions import BadRequestError
-from app.services.authz.types import Principal
 from app.core.permissions import Perm
 from app.db.models.artifact import Artifact, ArtifactMediaType, ConsentState
 from app.repositories import artifact as artifact_repo
@@ -29,6 +28,7 @@ from app.schemas.virtual_table import ColumnDef
 from app.services import artifact, artifact_actions, artifact_bindings
 from app.services.agent_registry import AgentRegistryService
 from app.services.artifact_consent import VersionConsent
+from app.services.authz.types import Principal
 from app.services.file_storage import get_file_storage
 from app.services.virtual_tables import TableSource, VirtualTableService
 from app.services.virtual_tables.types import OPTION_TYPES

@@ -28,13 +28,13 @@ from app.agents.capabilities.drafts._spec import DRAFTED, WRITE_DRAFT, DraftCard
 from app.agents.memory_scope import claim_write_scope
 from app.core.audit import current_impersonator
 from app.core.exceptions import BadRequestError, NotFoundError
-from app.services.authz.types import Principal
 from app.db.locks import LockScope, hold_subject, hold_subject_shared
 from app.db.models.agent_run import AgentRun
 from app.db.models.system_agent_profile import MEMORY_MAINTENANCE
 from app.repositories import agent_repo, agent_run_repo, conversation_repo, system_agent_repo
 from app.schemas.draft_correction import DraftCorrectionCreate
 from app.services.authz import PrincipalService
+from app.services.authz.types import Principal
 from app.services.background_jobs import enqueue
 from app.services.memory import _claims
 from app.services.memory._native import person_still_exists

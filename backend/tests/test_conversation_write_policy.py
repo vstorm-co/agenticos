@@ -92,12 +92,20 @@ class TestConversationWritePolicy:
 
     async def test_a_room_member_may_add_a_turn(self, monkeypatch: pytest.MonkeyPatch) -> None:
         monkeypatch.setattr(
+            "app.services.authz.conversation_policy.organization_repo.rooms_enabled",
+            AsyncMock(return_value=True),
+        )
+        monkeypatch.setattr(
             "app.services.authz.conversation_policy.conversation_member_repo.current",
             AsyncMock(return_value=object()),
         )
         assert await _decide(_chat(kind="room", user_id=None), turn=True) is Reason.ALLOWED
 
     async def test_an_archived_room_refuses_a_turn(self, monkeypatch: pytest.MonkeyPatch) -> None:
+        monkeypatch.setattr(
+            "app.services.authz.conversation_policy.organization_repo.rooms_enabled",
+            AsyncMock(return_value=True),
+        )
         monkeypatch.setattr(
             "app.services.authz.conversation_policy.conversation_member_repo.current",
             AsyncMock(return_value=object()),
@@ -108,6 +116,10 @@ class TestConversationWritePolicy:
         )
 
     async def test_a_room_outsider_cannot_add_a_turn(self, monkeypatch: pytest.MonkeyPatch) -> None:
+        monkeypatch.setattr(
+            "app.services.authz.conversation_policy.organization_repo.rooms_enabled",
+            AsyncMock(return_value=True),
+        )
         monkeypatch.setattr(
             "app.services.authz.conversation_policy.conversation_member_repo.current",
             AsyncMock(return_value=None),

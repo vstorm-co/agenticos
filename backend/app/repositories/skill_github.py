@@ -7,7 +7,7 @@ organization that follows it, and each skill is then written under its own.
 
 from collections.abc import Collection, Sequence
 from datetime import datetime
-from typing import Any
+from typing import Any, cast
 from uuid import UUID
 
 from sqlalchemy import Select, func, or_, select
@@ -90,7 +90,8 @@ def needing_attention_select(*, organization_id: UUID) -> Select[tuple[SkillGitH
     can AND the skill list predicate. No skill's text is read, nor the waiting
     update's.
     """
-    return (
+    return cast(
+        Select[tuple[SkillGitHubSource, str]],
         select(SkillGitHubSource, Skill.name)
         .options(defer(SkillGitHubSource.candidate))
         .join(Skill, Skill.id == SkillGitHubSource.skill_id)
@@ -102,7 +103,7 @@ def needing_attention_select(*, organization_id: UUID) -> Select[tuple[SkillGitH
                 SkillGitHubSource.auto_publish == AutoPublish.PAUSED.value,
             ),
         )
-        .order_by(Skill.name)
+        .order_by(Skill.name),
     )
 
 
@@ -116,7 +117,7 @@ async def needing_attention(
     counted = query.with_only_columns(SkillGitHubSource.skill_id).order_by(None)
     total = await db.scalar(select(func.count()).select_from(counted.subquery())) or 0
     rows = await db.execute(query.options(defer(SkillGitHubSource.candidate)).limit(limit))
-    return rows.tuples().all(), total
+    return cast(Sequence[tuple[SkillGitHubSource, str]], rows.tuples().all()), total
 
 
 async def update(db: AsyncSession, *, source: SkillGitHubSource, values: dict[str, Any]) -> None:

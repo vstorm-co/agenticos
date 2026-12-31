@@ -12,6 +12,7 @@ import pytest
 from app.core.config import settings
 from app.services import file_upload as upload_module
 from app.services.attachment_reading import AttachmentReader, AttachmentReadingService
+from app.services.authz.types import Credential, Execution, Principal
 from app.services.file_storage import (
     BINARY_FILE_TYPE,
     canonical_mime,
@@ -20,7 +21,6 @@ from app.services.file_storage import (
     is_accepted_extension,
 )
 from app.services.file_upload import FileUploadService
-from app.services.authz.types import Principal, Execution, Credential
 
 pytestmark = pytest.mark.anyio
 
@@ -106,7 +106,17 @@ class TestADocumentIsReadByTheChosenReader:
     async def test_an_upload_for_an_agent_reads_the_way_that_agent_does(
         self, monkeypatch: pytest.MonkeyPatch
     ) -> None:
-        ctx = Principal(user_id=uuid.uuid4(), organization_id=ORG, active_member_role="member", account_is_app_admin=False, execution=Execution.REQUEST, credential=Credential.SESSION, impersonator_id=None, key_scopes=None, deployment_admin_granted=False)
+        ctx = Principal(
+            user_id=uuid.uuid4(),
+            organization_id=ORG,
+            active_member_role="member",
+            account_is_app_admin=False,
+            execution=Execution.REQUEST,
+            credential=Credential.SESSION,
+            impersonator_id=None,
+            key_scopes=None,
+            deployment_admin_granted=False,
+        )
         agent_id = uuid.uuid4()
         reader = AttachmentReader(kind="none")
         monkeypatch.setattr(AttachmentReadingService, "reader_for", AsyncMock(return_value=reader))

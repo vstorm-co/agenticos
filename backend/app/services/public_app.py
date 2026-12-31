@@ -13,7 +13,6 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.audit import record_audit
 from app.core.exceptions import AppException, BadRequestError, NotFoundError, RateLimitError
 from app.core.field_errors import refused_field
-from app.services.authz.types import Principal
 from app.core.permissions import Perm
 from app.db.models.artifact import Artifact, ArtifactVersion
 from app.db.models.workflow_run import WorkflowRun, WorkflowRunStatus, WorkflowRunTrigger
@@ -38,11 +37,11 @@ from app.schemas.artifact import (
 )
 from app.services import artifact_actions, rate_limit
 from app.services.access import WORKFLOW
-from app.services.authz import AuthorizationService
-from app.services.authz.list_reach import action_and_target
 from app.services.artifact_consent import as_themselves, owner_membership_id
 from app.services.artifact_public_data import public_version
-from app.services.authz import PrincipalService
+from app.services.authz import AuthorizationService, PrincipalService
+from app.services.authz.list_reach import action_and_target
+from app.services.authz.types import Principal
 from app.services.file_storage import get_file_storage
 from app.services.workflow_execution import WorkflowExecutionService
 from app.services.workflow_execution.staged_files import ALLOWED_SUFFIXES, Upload

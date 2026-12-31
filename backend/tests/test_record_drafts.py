@@ -23,6 +23,7 @@ from app.schemas.virtual_table import (
     RecordSource,
     RecordUpdate,
 )
+from app.services.authz.types import Credential, Execution, Principal
 from app.services.virtual_tables import VirtualTableService, record_sources
 from app.services.virtual_tables.drafts import (
     MAX_DOCUMENT_CHARS,
@@ -32,7 +33,6 @@ from app.services.virtual_tables.drafts import (
     draft_prompt,
 )
 from app.worker.jobs import RUN_AGENT, CommentReply, RunAgent
-from app.services.authz.types import Principal, Execution, Credential
 
 pytestmark = pytest.mark.anyio
 
@@ -203,7 +203,17 @@ class TestAcceptingADraft:
     @pytest.mark.parametrize(
         "ctx",
         [
-            Principal(user_id=None, organization_id=uuid.uuid4(), active_member_role="member", account_is_app_admin=False, execution=Execution.REQUEST, credential=Credential.SESSION, impersonator_id=None, key_scopes=None, deployment_admin_granted=False),
+            Principal(
+                user_id=None,
+                organization_id=uuid.uuid4(),
+                active_member_role="member",
+                account_is_app_admin=False,
+                execution=Execution.REQUEST,
+                credential=Credential.SESSION,
+                impersonator_id=None,
+                key_scopes=None,
+                deployment_admin_granted=False,
+            ),
             Principal(
                 user_id=uuid.uuid4(),
                 organization_id=uuid.uuid4(),
@@ -507,7 +517,17 @@ class TestTheAnswerWaitsForItsAsker:
 
     async def test_a_caller_who_is_no_person_has_no_asks(self) -> None:
         ask = _Ask(_ctx())
-        nobody = Principal(user_id=None, organization_id=uuid.uuid4(), active_member_role="member", account_is_app_admin=False, execution=Execution.REQUEST, credential=Credential.SESSION, impersonator_id=None, key_scopes=None, deployment_admin_granted=False)
+        nobody = Principal(
+            user_id=None,
+            organization_id=uuid.uuid4(),
+            active_member_role="member",
+            account_is_app_admin=False,
+            execution=Execution.REQUEST,
+            credential=Credential.SESSION,
+            impersonator_id=None,
+            key_scopes=None,
+            deployment_admin_granted=False,
+        )
         with ask.patches():
             listed = await ask.service.comment_answers(nobody, ask.table.id, ask.record.id)
         assert listed.items == []

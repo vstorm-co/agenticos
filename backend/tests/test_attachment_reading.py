@@ -36,10 +36,10 @@ from app.services.attachment_reading import (
     turn_files,
     view_of,
 )
+from app.services.authz.types import Credential, Execution, Principal
 from app.services.rag.models import Document, DocumentMetadata, DocumentPage
 from app.services.rag.parser_errors import ParserEndpoint, ParserRefused, ParserUnavailable
 from app.worker.jobs import READ_CHAT_FILE, ReadChatFile
-from app.services.authz.types import Principal, Execution, Credential
 
 pytestmark = pytest.mark.anyio
 
@@ -145,7 +145,17 @@ class TestChoosingAReader:
         lookup.assert_not_awaited()
 
     async def test_an_upload_for_an_agent_reads_the_way_that_agent_does(self) -> None:
-        ctx = Principal(user_id=uuid.uuid4(), organization_id=ORG, active_member_role="member", account_is_app_admin=False, execution=Execution.REQUEST, credential=Credential.SESSION, impersonator_id=None, key_scopes=None, deployment_admin_granted=False)
+        ctx = Principal(
+            user_id=uuid.uuid4(),
+            organization_id=ORG,
+            active_member_role="member",
+            account_is_app_admin=False,
+            execution=Execution.REQUEST,
+            credential=Credential.SESSION,
+            impersonator_id=None,
+            key_scopes=None,
+            deployment_admin_granted=False,
+        )
         agent_id = uuid.uuid4()
         spec = AgentSpec(name="Clerk", attachment_reader=AttachmentReaderSpec(kind="none"))
         org = SimpleNamespace(attachment_reader="builtin")
@@ -165,7 +175,17 @@ class TestChoosingAReader:
 
     async def test_an_upload_to_test_a_draft_reads_the_way_the_draft_does(self) -> None:
         """The Builder's test panel runs the draft, published or not (#2074)."""
-        ctx = Principal(user_id=uuid.uuid4(), organization_id=ORG, active_member_role="member", account_is_app_admin=False, execution=Execution.REQUEST, credential=Credential.SESSION, impersonator_id=None, key_scopes=None, deployment_admin_granted=False)
+        ctx = Principal(
+            user_id=uuid.uuid4(),
+            organization_id=ORG,
+            active_member_role="member",
+            account_is_app_admin=False,
+            execution=Execution.REQUEST,
+            credential=Credential.SESSION,
+            impersonator_id=None,
+            key_scopes=None,
+            deployment_admin_granted=False,
+        )
         agent_id = uuid.uuid4()
         spec = AgentSpec(name="Clerk", attachment_reader=AttachmentReaderSpec(kind="none"))
         org = SimpleNamespace(attachment_reader="builtin")
@@ -192,7 +212,17 @@ class TestChoosingAReader:
     ) -> None:
         """A draft is not checked as it is saved; testing it must not use a key its
         editor may not name (Codex on #3991)."""
-        ctx = Principal(user_id=uuid.uuid4(), organization_id=ORG, active_member_role="member", account_is_app_admin=False, execution=Execution.REQUEST, credential=Credential.SESSION, impersonator_id=None, key_scopes=None, deployment_admin_granted=False)
+        ctx = Principal(
+            user_id=uuid.uuid4(),
+            organization_id=ORG,
+            active_member_role="member",
+            account_is_app_admin=False,
+            execution=Execution.REQUEST,
+            credential=Credential.SESSION,
+            impersonator_id=None,
+            key_scopes=None,
+            deployment_admin_granted=False,
+        )
         spec = AgentSpec(
             name="Clerk",
             attachment_reader=AttachmentReaderSpec(kind="connection", connection_id=CONNECTION),

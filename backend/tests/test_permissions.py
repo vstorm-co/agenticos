@@ -30,8 +30,8 @@ from app.core.permissions import (
     role_has,
 )
 from app.services.authz import Principal, PrincipalService
-from app.services.authz.types import Credential, Execution
 from app.services.authz.personal_policy import in_person_for
+from app.services.authz.types import Credential, Execution
 
 pytestmark = pytest.mark.security
 
@@ -427,7 +427,17 @@ class TestCustomRoles:
 
     def test_custom_without_its_grants_holds_nothing(self):
         """A `custom` context built without the role's row must fail closed."""
-        ctx = Principal(user_id=uuid.uuid4(), organization_id=uuid.uuid4(), active_member_role=CUSTOM_ROLE, account_is_app_admin=False, execution=Execution.REQUEST, credential=Credential.SESSION, impersonator_id=None, key_scopes=None, deployment_admin_granted=False)
+        ctx = Principal(
+            user_id=uuid.uuid4(),
+            organization_id=uuid.uuid4(),
+            active_member_role=CUSTOM_ROLE,
+            account_is_app_admin=False,
+            execution=Execution.REQUEST,
+            credential=Credential.SESSION,
+            impersonator_id=None,
+            key_scopes=None,
+            deployment_admin_granted=False,
+        )
         assert PrincipalService.effective_permissions(ctx) == {}
         assert not role_has(CUSTOM_ROLE, Perm.MEMBERS_VIEW)
 

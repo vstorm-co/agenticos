@@ -35,6 +35,7 @@ from app.schemas.agent_embed import (
     WidgetConfig,
 )
 from app.services.agent_embed import Admission, AgentEmbedService, EmbedDenied, _origin_of
+from app.services.authz.types import Credential, Execution, Principal
 from app.services.embed_session import (
     HISTORY_MESSAGES,
     EmbedSession,
@@ -44,7 +45,6 @@ from app.services.embed_session import (
 )
 from app.services.ml.facade import ServerDictation
 from app.services.rate_limit import Decision
-from app.services.authz.types import Principal, Execution, Credential
 
 _CONFIG: TypeAdapter[EmbedConfig] = TypeAdapter(EmbedConfig)
 

@@ -1252,9 +1252,7 @@ class TestListRuns:
             organization_id=org.id,
             task_reader=TaskWorkReader(every=True),
         )
-        query = await AuthorizationService(db).filter_query(
-            reader, Action.WORKFLOWS_VIEW, query
-        )
+        query = await AuthorizationService(db).filter_query(reader, Action.WORKFLOWS_VIEW, query)
         items, total = await workflow_run_repo.page_runs(db, query)
 
         assert total == 3

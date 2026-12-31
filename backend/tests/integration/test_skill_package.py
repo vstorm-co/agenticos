@@ -17,13 +17,13 @@ from app.db.models.skill_version import SkillFile, SkillVersion
 from app.repositories import skill_version_repo
 from app.schemas.skill import SkillUpdate
 from app.schemas.skill_version import SkillVersionRestore
+from app.services.authz.types import Credential, Execution, Principal
 from app.services.skill_package import SkillPackageService
 from app.services.skill_versions import SkillVersionService
 from app.services.skill_workspace import materialise
 from app.services.skills import SkillService
 from tests.integration.test_authoring import _member, _owner
 from tests.workspaces import document_workspace
-from app.services.authz.types import Principal, Execution, Credential
 
 pytestmark = [pytest.mark.anyio, pytest.mark.security]
 BODY = b"---\nname: proposal-builder\ndescription: Generate proposals.\nlicense: MIT\nallowed-tools: [execute]\n---\nUse assets/template.xlsx.\n"

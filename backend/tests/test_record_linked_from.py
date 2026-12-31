@@ -8,8 +8,8 @@ import pytest
 
 from app.core.exceptions import NotFoundError
 from app.repositories.table_home import ProjectLink
+from app.services.authz.types import Credential, Decision, Execution, Principal, Reason
 from app.services.virtual_tables import VirtualTableService, linked
-from app.services.authz.types import Decision, Principal, Execution, Credential, Reason
 
 pytestmark = pytest.mark.anyio
 
@@ -18,7 +18,17 @@ TABLE, RECORD, ORG = uuid.uuid4(), uuid.uuid4(), uuid.uuid4()
 
 
 def _ctx() -> Principal:
-    return Principal(user_id=uuid.uuid4(), organization_id=ORG, active_member_role="member", account_is_app_admin=False, execution=Execution.REQUEST, credential=Credential.SESSION, impersonator_id=None, key_scopes=None, deployment_admin_granted=False)
+    return Principal(
+        user_id=uuid.uuid4(),
+        organization_id=ORG,
+        active_member_role="member",
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+    )
 
 
 def _columns(*links: uuid.UUID, archived: uuid.UUID | None = None) -> list[dict]:

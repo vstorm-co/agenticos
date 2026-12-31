@@ -9,10 +9,10 @@ import pytest
 from app.core.exceptions import BadRequestError, NotFoundError
 from app.core.permissions import OrgRoleName
 from app.schemas.draft_correction import DraftCorrectionCreate
+from app.services.authz.types import Credential, Execution, Principal
 from app.services.memory import corrections as module
 from app.services.memory.corrections import DraftCorrectionService
 from app.worker.jobs import LearnFromCorrection
-from app.services.authz.types import Principal, Execution, Credential
 
 pytestmark = pytest.mark.anyio
 
@@ -34,7 +34,9 @@ def _ctx(**fields: object) -> Principal:
     fields.setdefault("impersonator_id", None)
     fields.setdefault("key_scopes", None)
     fields.setdefault("deployment_admin_granted", False)
-    return Principal(user_id=PERSON, organization_id=ORG, active_member_role=OrgRoleName.MEMBER.value, **fields)
+    return Principal(
+        user_id=PERSON, organization_id=ORG, active_member_role=OrgRoleName.MEMBER.value, **fields
+    )
 
 
 def _run() -> SimpleNamespace:

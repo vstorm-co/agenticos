@@ -139,8 +139,6 @@ async def test_a_triggered_source_sync_is_queued_waiting_behind_any_other_sync_o
     [(None, None), ("handbooks", None)],
     ids=["no collection", "a collection but no base"],
 )
-
-
 async def test_a_source_with_nowhere_to_write_is_not_queued(
     session, queued, monkeypatch, collection_name, knowledge_base_id
 ) -> None:

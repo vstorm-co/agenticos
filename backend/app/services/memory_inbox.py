@@ -6,13 +6,13 @@ from datetime import UTC, datetime
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.services.authz.types import Principal
 from app.db.models.memory_claim import MemoryClaim, MemoryInboxRule
 from app.db.models.notification import NotificationChannel, NotificationEventType
 from app.repositories import member as member_repo
 from app.repositories import memory_claim
 from app.schemas.memory import MemoryInboxContext, MemoryInboxShadowResult
 from app.services.authz import PrincipalService
+from app.services.authz.types import Principal
 from app.services.memory_inbox_policy import (
     POLICY_VERSION,
     authorized_inbox_source,

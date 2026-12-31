@@ -11,11 +11,11 @@ from uuid import UUID
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.exceptions import NotFoundError
-from app.services.authz.types import Principal
 from app.repositories import room_activity_repo
 from app.repositories import task as task_repo
 from app.schemas.room_activity import RoomActivity, RoomTaskCreate
 from app.schemas.task import TaskCreate, TaskFields, TaskStatus, TaskUpdate
+from app.services.authz.types import Principal
 from app.services.room import RoomService
 from app.services.room_activity import RoomActivityService
 from app.services.tasks import TaskService

@@ -18,11 +18,21 @@ from app.api.public_api import is_assistant_route, is_public_route
 from app.api.routes.v1.presence import router
 from app.main import app
 from app.schemas.presence import MAX_PEOPLE, PersonPresence
-from app.services.authz.types import Principal, Execution, Credential
+from app.services.authz.types import Credential, Execution, Principal
 
 pytestmark = pytest.mark.anyio
 
-CTX = Principal(organization_id=uuid4(), user_id=uuid4(), active_member_role="member", account_is_app_admin=False, execution=Execution.REQUEST, credential=Credential.SESSION, impersonator_id=None, key_scopes=None, deployment_admin_granted=False)
+CTX = Principal(
+    organization_id=uuid4(),
+    user_id=uuid4(),
+    active_member_role="member",
+    account_is_app_admin=False,
+    execution=Execution.REQUEST,
+    credential=Credential.SESSION,
+    impersonator_id=None,
+    key_scopes=None,
+    deployment_admin_granted=False,
+)
 
 
 @pytest.fixture

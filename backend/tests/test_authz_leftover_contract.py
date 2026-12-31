@@ -463,6 +463,10 @@ class TestConversationListAndBatchEngine:
             "app.repositories.conversation_member_repo.roles_of",
             AsyncMock(return_value={room.id: "member"}),
         )
+        monkeypatch.setattr(
+            "app.services.authz.conversation_policy.organization_repo.rooms_enabled",
+            AsyncMock(return_value=True),
+        )
         visible = await accessible_conversation_ids(MagicMock(), _principal(), [room, outsider])
         assert visible == {room.id}
 

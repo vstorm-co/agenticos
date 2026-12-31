@@ -57,9 +57,9 @@ from app.core.exceptions import ExternalServiceError, NotFoundError
 from app.services import run_project_workspace as module
 from app.services import sandbox_workspace
 from app.services.authz import PrincipalService
+from app.services.authz.types import Credential, Execution, Principal
 from app.services.run_project_workspace import RunProjectWorkspace, _shown, _stale_state
 from tests.workspaces import document_workspace
-from app.services.authz.types import Principal, Execution, Credential
 
 pytestmark = [pytest.mark.anyio, pytest.mark.security]
 
@@ -133,7 +133,17 @@ def setup(monkeypatch: pytest.MonkeyPatch) -> SimpleNamespace:
         close=AsyncMock(return_value=None),
     )
     monkeypatch.setattr(module, "SandboxWorkspaceService", lambda _: service)
-    ctx = Principal(user_id=uuid4(), organization_id=uuid4(), active_member_role="owner", account_is_app_admin=False, execution=Execution.REQUEST, credential=Credential.SESSION, impersonator_id=None, key_scopes=None, deployment_admin_granted=False)
+    ctx = Principal(
+        user_id=uuid4(),
+        organization_id=uuid4(),
+        active_member_role="owner",
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+    )
     selector = RunProjectWorkspace(
         document_workspace(),
         ctx,

@@ -18,7 +18,6 @@ from app.services.authz import (
 )
 from app.services.authz.types import Credential, Execution
 from app.services.skills import SkillService
-from app.services.authz.types import Principal, Execution, Credential
 
 pytestmark = [pytest.mark.anyio, pytest.mark.security]
 

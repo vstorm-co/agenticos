@@ -32,12 +32,12 @@ from app.schemas.virtual_table import (
     TableCreate,
     TableRead,
 )
+from app.services.authz.types import Credential, Execution, Principal
 from app.services.tasks import TaskService
 from app.services.virtual_tables import TableViewService, VirtualTableService
 from app.services.virtual_tables import calendar as calendar_module
 from app.services.virtual_tables.exceptions import InvalidQueryError
 from tests.integration.virtual_table_support import column, ctx_for, make_org, make_user
-from app.services.authz.types import Principal, Execution, Credential
 
 pytestmark = pytest.mark.anyio
 
@@ -98,7 +98,17 @@ async def _member(db: AsyncSession, org_id: uuid.UUID, role: str = "member") -> 
     user = await make_user(db)
     db.add(OrganizationMember(organization_id=org_id, user_id=user.id, role=role))
     await db.flush()
-    return Principal(user_id=user.id, organization_id=org_id, active_member_role=role, account_is_app_admin=False, execution=Execution.REQUEST, credential=Credential.SESSION, impersonator_id=None, key_scopes=None, deployment_admin_granted=False)
+    return Principal(
+        user_id=user.id,
+        organization_id=org_id,
+        active_member_role=role,
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+    )
 
 
 async def test_a_calendar_view_is_saved_with_its_columns_and_read_back(db):

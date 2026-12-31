@@ -1448,8 +1448,6 @@ async def test_a_collection_is_checked_as_its_own_scope(
         (True, False, "owner"),
     ],
 )
-
-
 async def test_only_new_keyed_docling_binding_requires_connection_permission(
     keyed: bool, retained: bool, role: str
 ) -> None:

@@ -30,13 +30,13 @@ from app.schemas.document_group import EditionQuery, GroupingChange, GroupingPre
 from app.schemas.knowledge_base import KnowledgeBaseUpdate
 from app.schemas.rag import KBDocumentQuery
 from app.schemas.resource_bundle import BundleContentLayer, BundleResource, BundleResourceKind
+from app.services.authz.types import Credential, Execution, Principal
 from app.services.document_group import DocumentGroupService
 from app.services.file_storage import LocalFileStorage
 from app.services.knowledge_base import KnowledgeBaseService
 from app.services.portability.content import KnowledgeBaseContent
 from app.services.portability.knowledge import KnowledgeTransfer
 from app.services.rag_document import RAGDocumentService
-from app.services.authz.types import Principal, Execution, Credential
 
 pytestmark = pytest.mark.anyio
 
@@ -54,12 +54,20 @@ async def owner(db: AsyncSession, role: str = "owner") -> Principal:
     await db.flush()
     db.add(OrganizationMember(organization_id=organization.id, user_id=user.id, role=role))
     await db.flush()
-    return Principal(user_id=user.id, organization_id=organization.id, active_member_role=role, account_is_app_admin=False, execution=Execution.REQUEST, credential=Credential.SESSION, impersonator_id=None, key_scopes=None, deployment_admin_granted=False)
+    return Principal(
+        user_id=user.id,
+        organization_id=organization.id,
+        active_member_role=role,
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+    )
 
 
-async def base(
-    db: AsyncSession, ctx: Principal, *, collection: str | None = None
-) -> KnowledgeBase:
+async def base(db: AsyncSession, ctx: Principal, *, collection: str | None = None) -> KnowledgeBase:
     kb = KnowledgeBase(
         id=uuid.uuid4(),
         name="House documents",

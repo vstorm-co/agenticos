@@ -118,7 +118,17 @@ async def test_discovery_only_names_a_members_own_departments() -> None:
         assert result == {resource: ["Support"]}
         memberships.assert_awaited_once_with(db, organization_id=ORG, user_id=CTX.user_id)
         names.assert_awaited_once_with(db, organization_id=ORG, group_ids=[mine])
-        guest = Principal(user_id=None, organization_id=ORG, active_member_role="owner", account_is_app_admin=False, execution=Execution.REQUEST, credential=Credential.SESSION, impersonator_id=None, key_scopes=None, deployment_admin_granted=False)
+        guest = Principal(
+            user_id=None,
+            organization_id=ORG,
+            active_member_role="owner",
+            account_is_app_admin=False,
+            execution=Execution.REQUEST,
+            credential=Credential.SESSION,
+            impersonator_id=None,
+            key_scopes=None,
+            deployment_admin_granted=False,
+        )
         assert await groups_sharing(
             db, guest, resource_type=AGENT, resource_ids=[resource], member_only=True
         ) == {resource: []}

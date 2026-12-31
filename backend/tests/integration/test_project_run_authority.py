@@ -12,7 +12,13 @@ from app.agents.audience import RunAudience
 from app.core.permissions import Perm
 from app.schemas.api_key import ApiKeyCreate
 from app.services.api_key import ApiKeyService
-from app.services.authz import Action, AuthorizationService, Principal, PrincipalService, ProjectTarget
+from app.services.authz import (
+    Action,
+    AuthorizationService,
+    Principal,
+    PrincipalService,
+    ProjectTarget,
+)
 from app.services.run_project_workspace import ProjectRunAuthority
 from tests.integration.authz_world import World
 

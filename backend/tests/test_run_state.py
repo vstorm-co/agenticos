@@ -17,8 +17,8 @@ from app.schemas.outcome import InboxItem, InboxItems
 from app.schemas.task import TaskBoardRead, TaskList, TaskRead
 from app.schemas.watch import WatchRead
 from app.services import run_state
+from app.services.authz.types import Credential, Execution, Principal
 from app.services.run_state import LIMIT, RunStateService
-from app.services.authz.types import Principal, Execution, Credential
 
 pytestmark = pytest.mark.anyio
 
@@ -26,7 +26,17 @@ NOW = datetime(2026, 12, 10, 12, 0, tzinfo=UTC)
 ZONE = ZoneInfo("Europe/Warsaw")
 PERSON = uuid.uuid4()
 AGENT = uuid.uuid4()
-CTX = Principal(user_id=PERSON, organization_id=uuid.uuid4(), active_member_role="member", account_is_app_admin=False, execution=Execution.REQUEST, credential=Credential.SESSION, impersonator_id=None, key_scopes=None, deployment_admin_granted=False)
+CTX = Principal(
+    user_id=PERSON,
+    organization_id=uuid.uuid4(),
+    active_member_role="member",
+    account_is_app_admin=False,
+    execution=Execution.REQUEST,
+    credential=Credential.SESSION,
+    impersonator_id=None,
+    key_scopes=None,
+    deployment_admin_granted=False,
+)
 
 
 def _routine(**fields: object) -> TriggerRead:

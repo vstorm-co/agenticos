@@ -33,7 +33,7 @@ from app.core.exceptions import (
 from app.core.excerpt import excerpt
 from app.core.field_errors import refused_field
 from app.core.github_public import GitHubProblem
-from app.core.permissions import Perm, Scope
+from app.core.permissions import Perm
 from app.core.skill_files import (
     MAX_SKILL_FILE_BYTES,
     MAX_SKILL_PACKAGE_BYTES,

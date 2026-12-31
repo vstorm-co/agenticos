@@ -37,12 +37,12 @@ from app.schemas.room_activity import RoomTaskCreate
 from app.services import approvals as approvals_module
 from app.services.agent_runner import AgentRunnerService, PausedRunState
 from app.services.approvals import ApprovalService
+from app.services.authz.types import Credential, Execution, Principal
 from app.services.parked_runs import ParkedRunService
 from app.services.room import RoomService, room_input_hidden
 from app.services.room_tasks import RoomTaskService
 from app.services.run_export import RunExportService
 from app.services.transcript import TranscriptService
-from app.services.authz.types import Principal, Execution, Credential
 
 pytestmark = [pytest.mark.anyio, pytest.mark.security]
 
@@ -69,7 +69,17 @@ class _Org:
             )
         )
         await db.flush()
-        ctx = Principal(user_id=user.id, organization_id=self.organization.id, active_member_role=role.value, account_is_app_admin=False, execution=Execution.REQUEST, credential=Credential.SESSION, impersonator_id=None, key_scopes=None, deployment_admin_granted=False)
+        ctx = Principal(
+            user_id=user.id,
+            organization_id=self.organization.id,
+            active_member_role=role.value,
+            account_is_app_admin=False,
+            execution=Execution.REQUEST,
+            credential=Credential.SESSION,
+            impersonator_id=None,
+            key_scopes=None,
+            deployment_admin_granted=False,
+        )
         self.people[name] = ctx
         return ctx
 

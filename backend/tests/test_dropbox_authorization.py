@@ -81,6 +81,7 @@ def queued() -> Iterator[AsyncMock]:
     with patch("app.services.organization_secret.enqueue", new=AsyncMock()) as enqueue:
         yield enqueue
 
+
 _REPO = "app.services.organization_secret.organization_secret_repo"
 _NONCE = "n" * 43
 _OTHER_ACCOUNT = "dbid:" + "Z" * 40
@@ -225,8 +226,6 @@ def _state(url: str) -> str:
         ("http://127.0.0.1:3000", "http://127.0.0.1:3000", False),
     ],
 )
-
-
 def test_the_redirect_address_is_built_from_the_frontend_url(
     monkeypatch: pytest.MonkeyPatch, frontend: str, uri: str, accepted: bool
 ) -> None:
@@ -749,8 +748,6 @@ async def test_nothing_secret_reaches_a_log_across_hold_save_and_discard(
         pytest.param(lambda ctx: (ctx, "x" * 43), id="a wrong nonce"),
     ],
 )
-
-
 async def test_a_callback_by_anyone_but_its_starter_reads_as_expired(
     mutate: Callable[[Principal], tuple[Principal, str]], queued: AsyncMock
 ) -> None:
@@ -902,8 +899,6 @@ async def test_a_lost_permission_is_refused_before_the_exchange() -> None:
         ),
     ],
 )
-
-
 async def test_every_refusal_says_what_to_do_and_carries_a_code(
     answer: httpx.Response | Exception, code: str, text: str, caplog: pytest.LogCaptureFixture
 ) -> None:

@@ -129,7 +129,6 @@ async def test_worker_rebuilds_live_membership_and_user_authority(
     row = _row(ctx)
     if missing in ("organization_id", "user_id"):
         setattr(row, missing, None)
-    from app.services.authz import principals as principal_mod
 
     monkeypatch.setattr(
         principals.member_repo,

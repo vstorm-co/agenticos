@@ -20,7 +20,6 @@ from app.services.authz import (
     WorkflowTarget,
 )
 from app.services.authz.types import Credential, Execution
-from app.services.authz.types import Principal, Execution, Credential
 
 pytestmark = [pytest.mark.anyio, pytest.mark.security]
 

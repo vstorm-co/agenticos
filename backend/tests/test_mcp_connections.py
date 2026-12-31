@@ -223,6 +223,7 @@ def _seal_into(conn: McpConnection, plaintext: str) -> str:
 def _open_from(conn: McpConnection, ciphertext: str) -> str:
     return unseal(ciphertext, scope=connection_scope(conn), key_version=conn.secret_key_version)
 
+
 _PREFIX_CASES = json.loads(
     (Path(__file__).resolve().parents[2] / "frontend/src/lib/mcp-tool-prefix.cases.json").read_text(
         encoding="utf-8"
@@ -3731,7 +3732,17 @@ class TestMcpConnectionService:
             with pytest.raises(AuthorizationError, match="organization-wide MCP access"):
                 await service.publish_template(restricted, "help", definition, revision)
         lock.assert_not_awaited()
-        builder = Principal(user_id=uuid4(), organization_id=org, active_member_role=OrgRoleName.BUILDER, account_is_app_admin=False, execution=Execution.REQUEST, credential=Credential.SESSION, impersonator_id=None, key_scopes=None, deployment_admin_granted=False)
+        builder = Principal(
+            user_id=uuid4(),
+            organization_id=org,
+            active_member_role=OrgRoleName.BUILDER,
+            account_is_app_admin=False,
+            execution=Execution.REQUEST,
+            credential=Credential.SESSION,
+            impersonator_id=None,
+            key_scopes=None,
+            deployment_admin_granted=False,
+        )
         with pytest.raises(NotFoundError, match="Organization not found"):
             await service.publish_template(builder, "help", None, "current")
         lock.assert_awaited_once_with(service.db, org)
@@ -3750,7 +3761,17 @@ class TestMcpConnectionService:
         from app.services.agent_registry import AgentRegistryService
 
         user = uuid4()
-        ctx = Principal(user_id=user, organization_id=uuid4(), active_member_role=OrgRoleName.OWNER, account_is_app_admin=False, execution=Execution.REQUEST, credential=Credential.SESSION, impersonator_id=None, key_scopes=None, deployment_admin_granted=False)
+        ctx = Principal(
+            user_id=user,
+            organization_id=uuid4(),
+            active_member_role=OrgRoleName.OWNER,
+            account_is_app_admin=False,
+            execution=Execution.REQUEST,
+            credential=Credential.SESSION,
+            impersonator_id=None,
+            key_scopes=None,
+            deployment_admin_granted=False,
+        )
         org = Organization(id=ctx.organization_id)
         monkeypatch.setattr(organization_repo, "get_by_id", AsyncMock(return_value=org))
         locked = AsyncMock(return_value=org)
@@ -3786,7 +3807,17 @@ class TestMcpConnectionService:
         ref = PersonalMcpServerRef(account="personal", catalog_key=published.key)
         registry = AgentRegistryService(service.db)
         assert not await registry._mcp_problems(ctx, [ref], taken={})
-        other = Principal(user_id=user, organization_id=uuid4(), active_member_role=OrgRoleName.OWNER, account_is_app_admin=False, execution=Execution.REQUEST, credential=Credential.SESSION, impersonator_id=None, key_scopes=None, deployment_admin_granted=False)
+        other = Principal(
+            user_id=user,
+            organization_id=uuid4(),
+            active_member_role=OrgRoleName.OWNER,
+            account_is_app_admin=False,
+            execution=Execution.REQUEST,
+            credential=Credential.SESSION,
+            impersonator_id=None,
+            key_scopes=None,
+            deployment_admin_granted=False,
+        )
         assert await registry._mcp_problems(other, [ref], taken={})
         assert (
             await mcp_connection_service._own_specs(
@@ -7040,8 +7071,6 @@ class TestAPreRegisteredClientIsRefusedBeforeItIsStaged:
         ),
     ],
 )
-
-
 async def test_dynamic_registration_follows_the_servers_auth_methods(
     monkeypatch: pytest.MonkeyPatch,
     supported_methods: list[str] | None,
@@ -8722,8 +8751,6 @@ class TestPortalReadToken:
 @pytest.mark.parametrize(
     "content", ["vendor error with secret", "{}", "[]", '{"error":"wrong shape"}']
 )
-
-
 async def test_platform_adapter_does_not_reclassify_unexpected_failures(content):
     from unittest.mock import AsyncMock, MagicMock
 

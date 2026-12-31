@@ -21,7 +21,6 @@ from uuid import UUID
 
 from app.agents.untrusted_text import as_data
 from app.core.exceptions import BadRequestError, ConflictError, NotFoundError
-from app.services.authz.types import Principal
 from app.core.permissions import Perm
 from app.db.models.agent_run import RunStatus
 from app.db.models.background_job import BackgroundJob
@@ -38,6 +37,7 @@ from app.schemas.virtual_table import (
     RecordDraftRequest,
     RecordRead,
 )
+from app.services.authz.types import Principal
 from app.services.virtual_tables.comments import CommentOperations, record_title, stored_source
 from app.services.virtual_tables.presentation import readable
 from app.services.virtual_tables.record_sources import from_agent

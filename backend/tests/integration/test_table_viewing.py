@@ -20,9 +20,9 @@ from app.db.models.user import User
 from app.schemas.presence import TableViewer
 from app.schemas.virtual_table import RecordCreate, TableCreate, TableRead
 from app.services import table_viewers
+from app.services.authz.types import Credential, Execution, Principal
 from app.services.virtual_tables import VirtualTableService
 from tests.integration.virtual_table_support import column, ctx_for, make_org, make_user
-from app.services.authz.types import Principal, Execution, Credential
 
 pytestmark = pytest.mark.anyio
 

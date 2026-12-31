@@ -1695,9 +1695,7 @@ class TestTheEditorsWarning:
         monkeypatch.setattr(
             f"{SKILLS_PATH}.AuthorizationService.authorize",
             AsyncMock(
-                return_value=Decision(
-                    Reason.ALLOWED if may_edit else Reason.MISSING_PERMISSION
-                )
+                return_value=Decision(Reason.ALLOWED if may_edit else Reason.MISSING_PERMISSION)
             ),
         )
         skill = self._flagged()

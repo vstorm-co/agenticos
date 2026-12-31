@@ -581,8 +581,6 @@ def _google(handler) -> None:
         (httpx.Response(401, json={"error": "invalid"}), None),
     ],
 )
-
-
 async def test_the_address_is_read_from_googles_userinfo(monkeypatch, response, expected):
     seen: list[httpx.Request] = []
 
@@ -663,8 +661,6 @@ async def test_a_long_email_has_a_short_label_and_a_complete_identity(repo, monk
 @pytest.mark.parametrize(
     "nonce,actor", [(None, INITIATOR), ("wrong", INITIATOR), (NONCE, None), (NONCE, uuid4())]
 )
-
-
 async def test_account_consent_requires_the_starting_browser_and_identity(
     repo, nonce, actor, monkeypatch
 ):
@@ -854,8 +850,6 @@ async def test_duplicate_account_cannot_replace_the_existing_credential_source(
     "mismatch",
     ["subject", "unknown", "client", "endpoint", "managed", "slack", "old-token", "new-token"],
 )
-
-
 async def test_duplicate_account_keeps_its_grant_without_proof_of_token_continuity(
     repo: MagicMock, monkeypatch: pytest.MonkeyPatch, mismatch: str
 ) -> None:
@@ -1100,8 +1094,6 @@ async def test_slack_token_connect_requires_a_real_token_and_current_membership(
         ("microsoft", ["teams"], "00000000-0000-0000-0000-000000000001"),
     ],
 )
-
-
 @pytest.mark.parametrize("reconnect", [False, True])
 @pytest.mark.parametrize("for_organization", [False, True])
 async def test_application_accounts_revalidate_the_source_credential_before_minting_tokens(
@@ -1198,8 +1190,6 @@ async def test_application_accounts_revalidate_the_source_credential_before_mint
         ("microsoft", ["teams"], "email@example.com"),
     ],
 )
-
-
 async def test_unsupported_application_operations_are_refused_before_a_credential_exchange(
     ctx, native_repo, monkeypatch, provider, products, subject
 ):
@@ -1319,8 +1309,6 @@ async def test_oauth_accounts_are_named_by_the_provider_subject_after_consent(
         "unknown_portal",
     ],
 )
-
-
 async def test_native_trigger_connection_cannot_cross_owners_or_providers(ctx, native_repo, change):
     from app.core.exceptions import BadRequestError
 
@@ -1592,8 +1580,6 @@ async def test_odoo_connection_requires_live_membership(ctx, monkeypatch):
     "provider,products",
     [("imap", None), ("google", []), ("google", ["word"]), ("google", ["gmail", "unknown"])],
 )
-
-
 async def test_account_oauth_refuses_unknown_or_mixed_product_selections(ctx, provider, products):
     from app.core.exceptions import BadRequestError
 
@@ -1607,8 +1593,6 @@ async def test_account_oauth_refuses_unknown_or_mixed_product_selections(ctx, pr
     "headers",
     [None, {}, {"Authorization": "Basic not-a-bearer"}, {"Authorization": "Bearer user-token"}],
 )
-
-
 async def test_delegated_native_token_resolution_preserves_the_authorization_contract(
     ctx, monkeypatch, headers
 ):
@@ -1641,8 +1625,6 @@ async def test_disconnecting_an_old_account_without_a_source_organization_still_
         ("microsoft", ["teams"], "00000000-0000-0000-0000-000000000001"),
     ],
 )
-
-
 @pytest.mark.parametrize("for_organization", [False, True])
 async def test_viewing_an_application_credential_cannot_authorize_an_arbitrary_subject(
     ctx, native_repo, monkeypatch, provider, products, subject, for_organization
@@ -1726,8 +1708,6 @@ async def test_slack_user_refresh_keeps_the_rotated_user_token_and_optional_refr
 @pytest.mark.parametrize(
     "authorized,auth_type", [(False, "oauth"), (True, "bearer"), (True, "oauth")]
 )
-
-
 async def test_account_reconnect_state_checks_authorization_and_unreadable_payload(
     ctx, authorized, auth_type
 ):
@@ -2096,8 +2076,6 @@ async def test_reconnecting_direct_accounts_keeps_the_id_and_name_and_invalidate
         "method",
     ],
 )
-
-
 async def test_reconnect_refuses_foreign_accounts_and_method_changes_before_opening_a_credential(
     ctx, native_repo, monkeypatch, case
 ):
@@ -2493,8 +2471,6 @@ def bridge_challenge(verifier: str) -> str:
 @pytest.mark.parametrize(
     "change", ["valid", "wrong_org", "left_org", "bridge_changed", "secret_mix", "not_native"]
 )
-
-
 async def test_bridge_source_still_requires_the_original_tenant_and_owner_membership(
     monkeypatch, change
 ):
@@ -2599,8 +2575,6 @@ async def test_bridge_refresh_persists_rotated_receipt_with_rotated_token(monkey
 @pytest.mark.parametrize(
     "original,requested", [("own", "agenticos"), ("missing", "agenticos"), ("agenticos", "own")]
 )
-
-
 async def test_reconnect_refuses_silent_credential_source_changes(
     ctx, repo, client, monkeypatch, original, requested
 ):

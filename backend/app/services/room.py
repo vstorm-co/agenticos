@@ -29,7 +29,6 @@ from app.core.exceptions import (
     NotFoundError,
 )
 from app.core.field_errors import refused_field
-from app.services.authz.types import Principal
 from app.core.permissions import OrgRoleName, Perm
 from app.db.locks import LockScope, hold_subject
 from app.db.models.agent_run import AgentRun, RunSurface
@@ -62,6 +61,7 @@ from app.schemas.room import (
 )
 from app.services import chat_room, rate_limit
 from app.services.authz import PrincipalService
+from app.services.authz.types import Principal
 from app.services.background_jobs import enqueue
 from app.worker.jobs import TELL_ROOM, TellRoom
 

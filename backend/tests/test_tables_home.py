@@ -9,9 +9,9 @@ import pytest
 
 from app.core.permissions import CUSTOM_ROLE, Perm, Scope
 from app.repositories.table_home import Belonging, LastChange, ProjectLink
+from app.services.authz.types import Credential, Execution, Principal
 from app.services.virtual_tables.home import home_facts
 from app.services.virtual_tables.templates import _TEMPLATES, list_templates
-from app.services.authz.types import Principal, Execution, Credential
 
 pytestmark = pytest.mark.anyio
 
@@ -229,7 +229,17 @@ async def test_a_template_saves_its_views_on_the_new_columns_and_defaults_to_the
         describe_table=AsyncMock(return_value="described"),
     )
     service.views = MagicMock(create_view=AsyncMock(side_effect=[first, second]))
-    ctx = Principal(user_id=ME, organization_id=uuid.uuid4(), active_member_role="owner", account_is_app_admin=False, execution=Execution.REQUEST, credential=Credential.SESSION, impersonator_id=None, key_scopes=None, deployment_admin_granted=False)
+    ctx = Principal(
+        user_id=ME,
+        organization_id=uuid.uuid4(),
+        active_member_role="owner",
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+    )
 
     made = await service.create(ctx, "crm", TableCreate(name="Deals", template="crm"))
 
@@ -282,7 +292,17 @@ async def test_a_sprint_template_makes_its_sprints_first_under_a_free_name(monke
     service = _sprint_service(templates, sprints, work)
     taken = AsyncMock(side_effect=[object(), object(), None])
     monkeypatch.setattr(templates.virtual_table_repo, "get_live_table_by_name", taken)
-    ctx = Principal(user_id=ME, organization_id=uuid.uuid4(), active_member_role="owner", account_is_app_admin=False, execution=Execution.REQUEST, credential=Credential.SESSION, impersonator_id=None, key_scopes=None, deployment_admin_granted=False)
+    ctx = Principal(
+        user_id=ME,
+        organization_id=uuid.uuid4(),
+        active_member_role="owner",
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+    )
 
     assert await service.create(ctx, "sprint", TableCreate(name="Team", template="sprint")) == (
         "described"
@@ -313,7 +333,17 @@ async def test_a_companion_name_keeps_within_the_label_limit(monkeypatch):
     monkeypatch.setattr(
         templates.virtual_table_repo, "get_live_table_by_name", AsyncMock(return_value=None)
     )
-    ctx = Principal(user_id=ME, organization_id=uuid.uuid4(), active_member_role="owner", account_is_app_admin=False, execution=Execution.REQUEST, credential=Credential.SESSION, impersonator_id=None, key_scopes=None, deployment_admin_granted=False)
+    ctx = Principal(
+        user_id=ME,
+        organization_id=uuid.uuid4(),
+        active_member_role="owner",
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+    )
 
     named = await service._free_name(ctx, templates._named("x" * 64, "sprints"))
     chosen = await service._free_name(ctx, "y" * 64)
@@ -351,9 +381,21 @@ class TestPageSearch:
         found = [(notes.id, record, "Acme kickoff"), (notes.id, uuid.uuid4(), "Acme 2")]
         search = AsyncMock(return_value=found)
         listed = AsyncMock(return_value=([notes, plain, untitled], 3))
-        ctx = Principal(user_id=uuid.uuid4(), organization_id=uuid.uuid4(), active_member_role="member", account_is_app_admin=False, execution=Execution.REQUEST, credential=Credential.SESSION, impersonator_id=None, key_scopes=None, deployment_admin_granted=False)
+        ctx = Principal(
+            user_id=uuid.uuid4(),
+            organization_id=uuid.uuid4(),
+            active_member_role="member",
+            account_is_app_admin=False,
+            execution=Execution.REQUEST,
+            credential=Credential.SESSION,
+            impersonator_id=None,
+            key_scopes=None,
+            deployment_admin_granted=False,
+        )
         with (
-            patch.object(VirtualTableService, "_visible_listing", AsyncMock(return_value=MagicMock())),
+            patch.object(
+                VirtualTableService, "_visible_listing", AsyncMock(return_value=MagicMock())
+            ),
             patch(f"{self.MODULE}.virtual_table_repo.page_listing", listed),
             patch(
                 f"{self.MODULE}.virtual_table_repo.current_columns",
@@ -389,7 +431,17 @@ async def test_a_sprint_template_takes_the_name_the_caller_gives_its_sprints(mon
     monkeypatch.setattr(
         templates.virtual_table_repo, "get_live_table_by_name", AsyncMock(return_value=None)
     )
-    ctx = Principal(user_id=ME, organization_id=uuid.uuid4(), active_member_role="owner", account_is_app_admin=False, execution=Execution.REQUEST, credential=Credential.SESSION, impersonator_id=None, key_scopes=None, deployment_admin_granted=False)
+    ctx = Principal(
+        user_id=ME,
+        organization_id=uuid.uuid4(),
+        active_member_role="owner",
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+    )
 
     await service.create(
         ctx, "sprint", TableCreate(name="Zadania", template="sprint", companion_name="Sprinty")

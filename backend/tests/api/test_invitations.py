@@ -226,7 +226,10 @@ class TestRevokingAsAnAdministrator:
         assert response.status_code == 204
         org_id, invitation_id, authority = service.revoke_by_id.await_args.args
         assert (org_id, invitation_id) == (_ORGANIZATION_ID, _INVITATION_ID)
-        assert authority.organization_id == org_id and authority.active_member_role == OrgRoleName.ADMIN
+        assert (
+            authority.organization_id == org_id
+            and authority.active_member_role == OrgRoleName.ADMIN
+        )
 
     async def test_a_token_cannot_be_passed_where_the_id_goes(self, client: AsyncClient) -> None:
         """The segment is typed as a UUID, so this route can never carry a credential.

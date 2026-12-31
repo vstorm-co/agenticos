@@ -20,7 +20,6 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.agents.deps import AgentDeps
 from app.agents.mcp import PLATFORM_MCP_NAME
 from app.core.exceptions import AppException, AuthorizationError
-from app.services.authz.types import Principal
 from app.core.permissions import Perm
 from app.db.session import get_db_context
 from app.schemas.base import BaseSchema

@@ -4,10 +4,10 @@ from uuid import UUID
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.services.authz.types import Principal
 from app.core.permissions import Perm
 from app.repositories import member_repo
 from app.services.authz import PrincipalService
+from app.services.authz.types import Principal
 
 
 async def visible_member_emails(

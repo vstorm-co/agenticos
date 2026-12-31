@@ -25,7 +25,6 @@ from app.services.authz import (
 from app.services.authz.list_reach import shareable_list_reach
 from app.services.authz.shareable import agent_allows, allows_shareable
 from app.services.authz.types import Credential, Execution
-from app.services.authz.types import Principal, Execution, Credential
 
 pytestmark = pytest.mark.security
 

@@ -72,7 +72,17 @@ async def test_table_assignment_options_use_authenticated_scope_without_a_collec
 async def test_a_copy_names_the_task_and_passes_only_its_id_and_terms():
     from app.schemas.task import TaskCopy
 
-    ctx = Principal(user_id=uuid4(), organization_id=uuid4(), active_member_role="member", account_is_app_admin=False, execution=Execution.REQUEST, credential=Credential.SESSION, impersonator_id=None, key_scopes=None, deployment_admin_granted=False)
+    ctx = Principal(
+        user_id=uuid4(),
+        organization_id=uuid4(),
+        active_member_role="member",
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+    )
     identifier = uuid4()
     copy = AsyncMock(side_effect=NotFoundError(message="Task not found"))
     app.dependency_overrides[deps.get_auth_context] = lambda: ctx

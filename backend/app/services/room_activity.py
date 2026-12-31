@@ -15,7 +15,6 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.background import spawn_after_commit
 from app.core.exceptions import AuthorizationError, BadRequestError, NotFoundError
 from app.core.field_errors import refused_field
-from app.services.authz.types import Principal
 from app.db.models.conversation import Message
 from app.db.models.room_activity import RoomMark, RoomPoll
 from app.db.models.user import User
@@ -38,6 +37,7 @@ from app.schemas.room_activity import (
     RoomTaskRead,
 )
 from app.services import chat_room, rate_limit
+from app.services.authz.types import Principal
 from app.services.room import OWNER, RoomService
 from app.services.task_access import may_edit_board_table
 from app.services.task_columns import from_cells
@@ -132,9 +132,7 @@ class RoomActivityService:
         )
         return await self._changed(ctx, room_id)
 
-    async def start_poll(
-        self, ctx: Principal, room_id: UUID, data: RoomPollCreate
-    ) -> RoomActivity:
+    async def start_poll(self, ctx: Principal, room_id: UUID, data: RoomPollCreate) -> RoomActivity:
         """Ask the room a question with answers to choose from, as a message of the asker's.
 
         The answers are in the message's own words too, so the room's search, an

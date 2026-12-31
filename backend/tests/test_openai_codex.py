@@ -15,7 +15,6 @@ from app.core.permissions import OrgRoleName
 from app.core.secret_kinds import OpenAICodexSecret, SecretKind, seal_secret, unseal_secret
 from app.core.vault import VaultScope
 from app.db.models.resource_grant import Visibility
-from app.repositories import member_repo
 from app.services import openai_codex
 from app.services.authz import Principal
 from app.services.authz.types import Credential, Execution

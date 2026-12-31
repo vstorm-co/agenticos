@@ -40,7 +40,6 @@ from app.core.exceptions import (
     RateLimitError,
 )
 from app.core.field_errors import field_details
-from app.services.authz.types import Principal
 from app.core.permissions import Perm
 from app.core.vault import VaultScope, seal, unseal
 from app.db.models.channel_bot import ChannelBot

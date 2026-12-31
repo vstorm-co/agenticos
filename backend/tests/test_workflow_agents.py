@@ -14,8 +14,8 @@ import pytest
 
 from app.agents.spec import AgentSpec
 from app.services import workflow_agents
+from app.services.authz.types import Credential, Execution, Principal
 from app.services.workflow_agents import WorkflowAgentService
-from app.services.authz.types import Principal, Execution, Credential
 
 pytestmark = pytest.mark.anyio
 
@@ -27,7 +27,17 @@ _LOOKAHEAD = {
 
 
 def _ctx() -> Principal:
-    return Principal(user_id=uuid.uuid4(), organization_id=uuid.uuid4(), active_member_role="owner", account_is_app_admin=False, execution=Execution.REQUEST, credential=Credential.SESSION, impersonator_id=None, key_scopes=None, deployment_admin_granted=False)
+    return Principal(
+        user_id=uuid.uuid4(),
+        organization_id=uuid.uuid4(),
+        active_member_role="owner",
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+    )
 
 
 def _service(validate_spec: AsyncMock) -> WorkflowAgentService:

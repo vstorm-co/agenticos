@@ -15,11 +15,11 @@ from app.db.models.chat_file import ChatFile
 from app.db.models.knowledge_base import KnowledgeBase
 from app.schemas.deployment_settings import DeploymentSettingsUpdate
 from app.services.agent_runner import AgentRunnerService
+from app.services.authz.types import Credential, Execution, Principal
 from app.services.deployment_settings import DeploymentSettingsService
 from app.services.file_limits import MIB, check_chat_files, check_knowledge_upload
 from app.services.file_upload import FileUploadService
 from app.services.project import _check_project_upload
-from app.services.authz.types import Principal, Execution, Credential
 
 pytestmark = pytest.mark.anyio
 
@@ -127,7 +127,17 @@ async def test_unmeasurable_projects_do_not_appear_to_have_free_space(entry: Fil
 async def test_a_chat_over_its_quota_is_refused_before_a_run_starts() -> None:
     db = MagicMock(spec=AsyncSession)
     db.scalar.side_effect = [1, MIB]
-    caller = Principal(user_id=uuid4(), organization_id=uuid4(), active_member_role="owner", account_is_app_admin=False, execution=Execution.REQUEST, credential=Credential.SESSION, impersonator_id=None, key_scopes=None, deployment_admin_granted=False)
+    caller = Principal(
+        user_id=uuid4(),
+        organization_id=uuid4(),
+        active_member_role="owner",
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+    )
     item = ChatFile(id=uuid4(), user_id=caller.user_id, size=1, message_id=None)
     with pytest.raises(BadRequestError, match="chat"):
         await AgentRunnerService(db).execute(

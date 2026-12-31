@@ -233,8 +233,8 @@ class TestTheLimits:
             impersonator_id=None,
             key_scopes=None,
             deployment_admin_granted=False,
-        custom_role_id=None,
-        role_perms=None,
+            custom_role_id=None,
+            role_perms=None,
         )
         with patch(
             f"{THINKER}.organization_repo.get_by_id", new=AsyncMock(return_value=_organization())
@@ -350,8 +350,8 @@ class TestTheLimitsMidway:
             impersonator_id=None,
             key_scopes=None,
             deployment_admin_granted=False,
-        custom_role_id=None,
-        role_perms=None,
+            custom_role_id=None,
+            role_perms=None,
         )
         with (
             org,
@@ -931,7 +931,6 @@ def _user(**overrides):
         "job_title": None,
         "about": None,
         "working_hours": None,
-        "is_app_admin": False,
     }
     values.update(overrides)
     return SimpleNamespace(**values)

@@ -49,7 +49,6 @@ from app.core.github_public import (
     reading_github,
 )
 from app.core.hidden_text import holds_refused, unix_newlines_in
-from app.services.authz.types import Principal
 from app.core.permissions import OrgRoleName, Perm
 from app.core.skill_files import MAX_SKILL_PACKAGE_BYTES, MAX_SKILL_PACKAGE_FILES
 from app.db.models.skill import Skill
@@ -80,9 +79,10 @@ from app.services import proposal_reach
 from app.services.access import SKILL
 from app.services.authz import Action, AuthorizationService, PrincipalService
 from app.services.authz.list_reach import action_and_target
+from app.services.authz.personal_policy import as_themselves
+from app.services.authz.types import Principal
 from app.services.background_jobs import enqueue
 from app.services.notifications import NotificationService
-from app.services.authz.personal_policy import as_themselves
 from app.services.skill_library import MANIFEST
 from app.services.skill_package import SkillPackage, read_package_files
 from app.services.skill_versions import SkillVersionService

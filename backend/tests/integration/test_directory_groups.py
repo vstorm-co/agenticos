@@ -38,7 +38,6 @@ from app.services.authz.types import Credential, Execution
 from app.services.directory import DirectoryMappingService, DirectorySyncService
 from app.services.group import GroupService
 from app.services.member import MemberService
-from app.services.authz.types import Principal
 
 pytestmark = pytest.mark.anyio
 
@@ -618,7 +617,17 @@ class TestGroupService:
             )
 
         renamed, count = await service.update(
-            Principal(user_id=owner.id, organization_id=org.id, active_member_role="owner", account_is_app_admin=False, execution=Execution.REQUEST, credential=Credential.SESSION, impersonator_id=None, key_scopes=None, deployment_admin_granted=False),
+            Principal(
+                user_id=owner.id,
+                organization_id=org.id,
+                active_member_role="owner",
+                account_is_app_admin=False,
+                execution=Execution.REQUEST,
+                credential=Credential.SESSION,
+                impersonator_id=None,
+                key_scopes=None,
+                deployment_admin_granted=False,
+            ),
             ops.id,
             GroupUpdate(description="Runs things"),
         )

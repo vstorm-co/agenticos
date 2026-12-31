@@ -28,9 +28,9 @@ from app.repositories import message_reaction
 from app.repositories import room as room_repo
 from app.schemas.conversation import ConversationCreate, MessageCreate
 from app.schemas.room import RoomCreate, RoomMessagePost
+from app.services.authz.types import Credential, Execution, Principal
 from app.services.conversation import ConversationService
 from app.services.room import RoomService
-from app.services.authz.types import Principal, Execution, Credential
 
 pytestmark = [pytest.mark.anyio, pytest.mark.security]
 

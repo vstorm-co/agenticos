@@ -202,9 +202,7 @@ async def test_archived_agents_offer_choices_only_when_listed(db: AsyncSession) 
     )
     shown = await agent_repo.listing_labels(
         db,
-        agent_repo.listing_select(
-            organization_id=org.id, user_id=owner.id, include_archived=True
-        ),
+        agent_repo.listing_select(organization_id=org.id, user_id=owner.id, include_archived=True),
     )
 
     assert hidden == ([], [])

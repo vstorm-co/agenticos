@@ -14,7 +14,6 @@ from uuid import UUID
 from pydantic import ValidationError
 
 from app.core.exceptions import BadRequestError, NotFoundError
-from app.services.authz.types import Principal
 from app.core.permissions import Perm
 from app.db.models.virtual_table import (
     VirtualTable,
@@ -32,6 +31,7 @@ from app.schemas.virtual_table import (
     RecordSource,
     RecordUpdate,
 )
+from app.services.authz.types import Principal
 from app.services.virtual_tables.conversions import as_text
 from app.services.virtual_tables.records import RecordOperations, RecordWrite
 from app.services.virtual_tables.types import READ_ONLY_TYPES

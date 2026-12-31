@@ -23,9 +23,7 @@ SOURCE_TOOLS = ["search"]
 
 
 @asynccontextmanager
-async def notion_watch_source(
-    ctx: Principal, profile_id: UUID
-) -> AsyncIterator[tuple[UUID, UUID]]:
+async def notion_watch_source(ctx: Principal, profile_id: UUID) -> AsyncIterator[tuple[UUID, UUID]]:
     """Publish a watch-compatible agent and attach the fixture for this case only."""
     await probe_mcp_server(SOURCE_URL)
     async with get_db_context() as db:

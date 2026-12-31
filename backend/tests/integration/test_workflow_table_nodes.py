@@ -354,7 +354,17 @@ async def test_an_upsert_creates_then_updates_the_same_record(engine: AsyncEngin
 
 async def test_filter_value_from_manual_trigger_reaches_the_query(engine: AsyncEngine):
     member, table = await _world(engine)
-    ctx = Principal(user_id=member[0].id, organization_id=member[1].id, active_member_role="owner", account_is_app_admin=False, execution=Execution.REQUEST, credential=Credential.SESSION, impersonator_id=None, key_scopes=None, deployment_admin_granted=False)
+    ctx = Principal(
+        user_id=member[0].id,
+        organization_id=member[1].id,
+        active_member_role="owner",
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+    )
     column = str(table.columns[0].id)
     async with async_sessionmaker(engine)() as db:
         for address in ("one@x", "two@x"):

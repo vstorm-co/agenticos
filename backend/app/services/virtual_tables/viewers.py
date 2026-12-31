@@ -3,12 +3,12 @@
 from uuid import UUID
 
 from app.core.exceptions import AuthorizationError, NotFoundError
-from app.services.authz.types import Principal
 from app.core.permissions import Perm
 from app.repositories import member_repo, user_repo, virtual_table_repo
 from app.schemas.conversation import ChatPerson
 from app.schemas.presence import TableViewer, TableViewerList
 from app.services import table_viewers
+from app.services.authz.types import Principal
 from app.services.virtual_tables._base import Operations
 
 

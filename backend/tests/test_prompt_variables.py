@@ -744,7 +744,17 @@ class TestTheRunnersState:
 
         from app.services.agent_runner import AgentRunnerService
 
-        ctx = ctx or Principal(user_id=uuid.uuid4(), organization_id=uuid.uuid4(), active_member_role="member", account_is_app_admin=False, execution=Execution.REQUEST, credential=Credential.SESSION, impersonator_id=None, key_scopes=None, deployment_admin_granted=False)
+        ctx = ctx or Principal(
+            user_id=uuid.uuid4(),
+            organization_id=uuid.uuid4(),
+            active_member_role="member",
+            account_is_app_admin=False,
+            execution=Execution.REQUEST,
+            credential=Credential.SESSION,
+            impersonator_id=None,
+            key_scopes=None,
+            deployment_admin_granted=False,
+        )
         runner = AgentRunnerService(MagicMock())
         with (
             patch(
@@ -774,7 +784,17 @@ class TestTheRunnersState:
     async def test_the_person_s_own_chat_reads_them_as_the_person(self) -> None:
         from unittest.mock import MagicMock
 
-        ctx = Principal(user_id=uuid.uuid4(), organization_id=uuid.uuid4(), active_member_role="member", account_is_app_admin=False, execution=Execution.REQUEST, credential=Credential.SESSION, impersonator_id=None, key_scopes=None, deployment_admin_granted=False)
+        ctx = Principal(
+            user_id=uuid.uuid4(),
+            organization_id=uuid.uuid4(),
+            active_member_role="member",
+            account_is_app_admin=False,
+            execution=Execution.REQUEST,
+            credential=Credential.SESSION,
+            impersonator_id=None,
+            key_scopes=None,
+            deployment_admin_granted=False,
+        )
 
         request = await self._request(ctx=ctx, conversation=MagicMock(project_id=None))
 
@@ -803,7 +823,17 @@ class TestTheRunnersState:
     async def test_a_project_chat_is_withheld(self) -> None:
         from unittest.mock import MagicMock
 
-        ctx = Principal(user_id=uuid.uuid4(), organization_id=uuid.uuid4(), active_member_role="member", account_is_app_admin=False, execution=Execution.REQUEST, credential=Credential.SESSION, impersonator_id=None, key_scopes=None, deployment_admin_granted=False)
+        ctx = Principal(
+            user_id=uuid.uuid4(),
+            organization_id=uuid.uuid4(),
+            active_member_role="member",
+            account_is_app_admin=False,
+            execution=Execution.REQUEST,
+            credential=Credential.SESSION,
+            impersonator_id=None,
+            key_scopes=None,
+            deployment_admin_granted=False,
+        )
         request = await self._request(
             ctx=ctx,
             conversation=MagicMock(project_id=uuid.uuid4(), organization_id=ctx.organization_id),
@@ -835,7 +865,17 @@ class TestTheRunnersState:
         from app.services.agent_runner import AgentRunnerService, _StateRequest
         from app.services.run_state import WITHHELD
 
-        ctx = Principal(user_id=uuid.uuid4(), organization_id=uuid.uuid4(), active_member_role="member", account_is_app_admin=False, execution=Execution.REQUEST, credential=Credential.SESSION, impersonator_id=None, key_scopes=None, deployment_admin_granted=False)
+        ctx = Principal(
+            user_id=uuid.uuid4(),
+            organization_id=uuid.uuid4(),
+            active_member_role="member",
+            account_is_app_admin=False,
+            execution=Execution.REQUEST,
+            credential=Credential.SESSION,
+            impersonator_id=None,
+            key_scopes=None,
+            deployment_admin_granted=False,
+        )
         runner = AgentRunnerService(MagicMock())
         names = frozenset({"user_role", "automations"})
         withheld = _StateRequest(
@@ -843,7 +883,18 @@ class TestTheRunnersState:
         )
         read = replace(withheld, owner=ctx, private=True)
         nobody = replace(
-            read, owner=Principal(user_id=None, organization_id=uuid.uuid4(), active_member_role="", account_is_app_admin=False, execution=Execution.REQUEST, credential=Credential.SESSION, impersonator_id=None, key_scopes=None, deployment_admin_granted=False)
+            read,
+            owner=Principal(
+                user_id=None,
+                organization_id=uuid.uuid4(),
+                active_member_role="",
+                account_is_app_admin=False,
+                execution=Execution.REQUEST,
+                credential=Credential.SESSION,
+                impersonator_id=None,
+                key_scopes=None,
+                deployment_admin_granted=False,
+            ),
         )
         values = AsyncMock(return_value={"user_role": "Role: member."})
         now = datetime(2026, 12, 10, tzinfo=UTC)

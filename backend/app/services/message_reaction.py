@@ -6,12 +6,12 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.background import spawn_after_commit
 from app.core.exceptions import NotFoundError, ValidationError
-from app.services.authz.types import Principal
 from app.repositories import conversation as conversation_repo
 from app.repositories import message_reaction as reaction_repo
 from app.repositories import room_repo
 from app.schemas.message_reaction import REACTION_EMOJI, ReactionGroup
 from app.services import chat_room, rate_limit
+from app.services.authz.types import Principal
 from app.services.conversation import ConversationService
 from app.services.reaction_groups import reactions_by_message
 

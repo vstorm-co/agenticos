@@ -167,6 +167,7 @@ async def test_clearing_one_agents_store_names_the_agent_in_the_query() -> None:
     assert response.status_code == 200
     assert clear.await_args.args[1] == agent_id
 
+
 _CLAIM_ID = uuid4()
 _CLAIM = {
     "id": _CLAIM_ID,
@@ -694,8 +695,6 @@ async def test_memory_writes_share_one_rate_per_member(monkeypatch: pytest.Monke
         ("POST", "/claims/shared/{claim_id}/resolve"),
     ],
 )
-
-
 def test_memory_changes_that_keep_history_count_against_the_write_rate(
     method: str, path: str
 ) -> None:

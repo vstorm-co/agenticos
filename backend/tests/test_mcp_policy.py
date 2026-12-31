@@ -31,7 +31,7 @@ from app.schemas.mcp_connection import (
 from app.services import mcp_connection as servers
 from app.services import mcp_policy as policy
 from app.services.agent_registry import AgentRegistryService
-from app.services.authz.types import Principal, Execution, Credential
+from app.services.authz.types import Credential, Execution, Principal
 
 pytestmark = [pytest.mark.anyio, pytest.mark.security]
 NOTION = "https://mcp.notion.com/mcp"
@@ -49,7 +49,17 @@ def rules(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
 
 
 def actor() -> Principal:
-    return Principal(organization_id=uuid4(), user_id=uuid4(), active_member_role="owner", account_is_app_admin=False, execution=Execution.REQUEST, credential=Credential.SESSION, impersonator_id=None, key_scopes=None, deployment_admin_granted=False)
+    return Principal(
+        organization_id=uuid4(),
+        user_id=uuid4(),
+        active_member_role="owner",
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+    )
 
 
 def row(ctx: Principal) -> McpConnection:

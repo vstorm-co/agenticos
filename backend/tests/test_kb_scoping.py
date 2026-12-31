@@ -213,6 +213,7 @@ def _kb(
     kb.visibility = visibility
     return kb
 
+
 _NOTHING_DELETED = DeletedDocuments(storage_paths=[], vector_document_ids=[])
 
 
@@ -2229,8 +2230,6 @@ async def test_custom_embedding_endpoint_requires_connection_authority():
         ("personal", "owner", None, False, False, False),
     ],
 )
-
-
 @pytest.mark.usefixtures("kb_contents_unread")
 async def test_detail_reports_effective_write_access(
     mock_db_session: AsyncMock,

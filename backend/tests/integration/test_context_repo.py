@@ -239,9 +239,7 @@ async def test_list_visible_scopes_a_private_file_to_its_owner(db) -> None:
         visibility=Visibility.ORG.value,
     )
 
-    owner_items, owner_total = await _listed(
-        db, org, owner, _principal(owner, org, "member")
-    )
+    owner_items, owner_total = await _listed(db, org, owner, _principal(owner, org, "member"))
     assert {file.name for file in owner_items} == {"private", "shared"}
     assert owner_total == 2
 
@@ -312,15 +310,11 @@ async def test_list_visible_searches_name_and_description_and_sorts_by_update(db
             mode="inject",
             visibility=Visibility.ORG.value,
         )
-    hits, total = await _listed(
-        db, org, owner, _principal(owner, org, "owner"), search="alpha"
-    )
+    hits, total = await _listed(db, org, owner, _principal(owner, org, "owner"), search="alpha")
     assert {file.name for file in hits} == {"alpha", "beta"}
     assert total == 2
 
-    by_update, _ = await _listed(
-        db, org, owner, _principal(owner, org, "owner"), sort="updated"
-    )
+    by_update, _ = await _listed(db, org, owner, _principal(owner, org, "owner"), sort="updated")
     assert {file.name for file in by_update} == {"alpha", "beta"}
 
 

@@ -156,6 +156,7 @@ def _claude_stream(*, result: dict[str, Any] | None = None) -> list[dict[str, An
         events.append({"type": "result", "session_id": "s-1", **result})
     return events
 
+
 _CLAUDE_DONE = {
     "subtype": "success",
     "is_error": False,
@@ -507,6 +508,7 @@ class TestReadingCodex:
         assert reader.take(b'yyyy"}\n{"type": "b"}\n') == [{"type": "b"}]
         assert not reader.skipping
 
+
 _TASK_FILE = re.compile("\\.agenticos/coding-agent/[0-9a-f]+\\.(?:jsonl|err|exit)")
 GROUP = 4242
 
@@ -610,6 +612,7 @@ def _no_waiting(monkeypatch: pytest.MonkeyPatch) -> None:
     """Polls back to back: a test waits on nothing but its own events."""
     monkeypatch.setattr(_task, "POLL_SECONDS", 0)
 
+
 THREAD = uuid4()
 RUNNER = uuid4()
 
@@ -671,6 +674,7 @@ async def _call(
     return await _tools(**kwargs)["run_coding_agent"].function(
         ctx, task=task, fresh_session=fresh_session
     )
+
 
 _SPENDING = [
     {
@@ -1083,6 +1087,7 @@ class TestRunningATask:
             await _call(_Shell(), task="  ")
         with pytest.raises(ModelRetry, match="no API key"):
             await _call(_Shell(), api_key=None)
+
 
 TREE = "a" * 40
 _SHA = "0" * 40
@@ -1503,6 +1508,7 @@ def _jwt(claims: dict[str, Any]) -> str:
         return base64.urlsafe_b64encode(json.dumps(value).encode()).decode().rstrip("=")
 
     return f"{part({'alg': 'RS256'})}.{part(claims)}.c2ln"
+
 
 ACCESS = _jwt(
     {

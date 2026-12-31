@@ -22,7 +22,6 @@ from uuid import UUID
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.services.authz.types import Principal
 from app.repositories import virtual_table_repo
 from app.schemas.table_view import (
     CalendarConfig,
@@ -50,6 +49,7 @@ from app.schemas.virtual_table import (
     TableTemplateRead,
     TableUpdate,
 )
+from app.services.authz.types import Principal
 from app.services.virtual_tables.facade import TableViewService, VirtualTableService
 
 

@@ -25,10 +25,10 @@ from app.db.models.user import User
 from app.schemas.conversation import ConversationCreate, MessageCreate
 from app.schemas.room import RoomCreate, RoomMessagePost, RoomUpdate
 from app.services.agent_runner import AgentRunnerService
+from app.services.authz.types import Credential, Execution, Principal
 from app.services.chat_participants import ChatParticipantService
 from app.services.conversation import ConversationService
 from app.services.room import RoomService
-from app.services.authz.types import Principal, Execution, Credential
 
 pytestmark = [pytest.mark.anyio, pytest.mark.security]
 

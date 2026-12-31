@@ -12,11 +12,11 @@ from uuid import UUID
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.exceptions import BadRequestError, NotFoundError
-from app.services.authz.types import Principal
 from app.db.models.agent_run import AgentRun, RunStatus
 from app.db.models.run_outcome import RunOutcomeReport
 from app.repositories import agent_run_repo, run_outcome_repo
 from app.schemas.run_outcome import RunOutcomeCreate
+from app.services.authz.types import Principal
 from app.services.room import room_input_hidden
 
 MAX_OUTCOMES_PER_RUN = 20

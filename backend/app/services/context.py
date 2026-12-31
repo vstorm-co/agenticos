@@ -37,7 +37,6 @@ from app.services.authz import (
     AuthorizationService,
     ContextTarget,
     Principal,
-    PrincipalService,
 )
 from app.services.authz.list_reach import action_for
 from app.services.resource_usage import agents_using, groups_sharing, shared_with_group

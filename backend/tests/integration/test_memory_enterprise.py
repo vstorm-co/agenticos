@@ -55,6 +55,7 @@ from app.schemas.memory import (
 from app.schemas.notification import NotificationRead
 from app.schemas.workflow_exposure import WebhookAdmitted
 from app.services import memory_inbox
+from app.services.authz.types import Credential, Execution, Principal
 from app.services.mcp_connection import GRANT_REVOKED
 from app.services.memory import MemoryService, claims, runtime
 from app.services.memory.sources import SourceObservation, apply_observation
@@ -73,7 +74,6 @@ from app.worker.jobs import (
 from app.worker.tasks import memory_tasks
 from app.workflows.graph.model import Edge, WorkflowGraph
 from tests.integration.test_workflow_exposures import _publish, _signed, _step, _webhook, _workflow
-from app.services.authz.types import Principal, Execution, Credential
 
 pytestmark = [pytest.mark.anyio, pytest.mark.security]
 
@@ -127,7 +127,17 @@ async def test_memory_headcount_as_of_and_retro_correction(db: AsyncSession) -> 
     ).claim
     assert old.object_id is not None
     before = datetime.now(UTC)
-    user = Principal(user_id=owner.id, organization_id=org.id, active_member_role="owner", account_is_app_admin=False, execution=Execution.REQUEST, credential=Credential.SESSION, impersonator_id=None, key_scopes=None, deployment_admin_granted=False)
+    user = Principal(
+        user_id=owner.id,
+        organization_id=org.id,
+        active_member_role="owner",
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+    )
     memory = MemoryService(db)
     corrected = await memory.correct_claim(
         user, old.id, MemoryClaimCorrect(statement="22 employees", historical=True)
@@ -208,9 +218,39 @@ async def test_memory_relevance_after_noise(db: AsyncSession) -> None:
 async def test_project_no_workspace_and_group_revocation(db: AsyncSession) -> None:
     org, owner, reader = await _org(db)
     other, outsider, _ = await _org(db)
-    editor = Principal(user_id=owner.id, organization_id=org.id, active_member_role="owner", account_is_app_admin=False, execution=Execution.REQUEST, credential=Credential.SESSION, impersonator_id=None, key_scopes=None, deployment_admin_granted=False)
-    viewer = Principal(user_id=reader.id, organization_id=org.id, active_member_role="viewer", account_is_app_admin=False, execution=Execution.REQUEST, credential=Credential.SESSION, impersonator_id=None, key_scopes=None, deployment_admin_granted=False)
-    outsider_ctx = Principal(user_id=outsider.id, organization_id=other.id, active_member_role="owner", account_is_app_admin=False, execution=Execution.REQUEST, credential=Credential.SESSION, impersonator_id=None, key_scopes=None, deployment_admin_granted=False)
+    editor = Principal(
+        user_id=owner.id,
+        organization_id=org.id,
+        active_member_role="owner",
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+    )
+    viewer = Principal(
+        user_id=reader.id,
+        organization_id=org.id,
+        active_member_role="viewer",
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+    )
+    outsider_ctx = Principal(
+        user_id=outsider.id,
+        organization_id=other.id,
+        active_member_role="owner",
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+    )
     project = (
         await claims.remember(
             db,
@@ -293,7 +333,17 @@ async def _mail(
     db: AsyncSession, *, sender: str | None = "desk@example.org"
 ) -> tuple[Organization, User, User, Principal, McpConnection]:
     org, owner, reader = await _org(db)
-    ctx = Principal(user_id=owner.id, organization_id=org.id, active_member_role="owner", account_is_app_admin=False, execution=Execution.REQUEST, credential=Credential.SESSION, impersonator_id=None, key_scopes=None, deployment_admin_granted=False)
+    ctx = Principal(
+        user_id=owner.id,
+        organization_id=org.id,
+        active_member_role="owner",
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+    )
     grant = McpConnection(
         organization_id=org.id,
         scope="org",
@@ -408,7 +458,17 @@ async def test_gmail_keeps_stored_evidence_and_refuses_new_writes_after_grant_lo
     with pytest.raises(AuthorizationError, match="no longer authorized"):
         await _apply(db, org, ctx, "pending")
 
-    viewer = Principal(user_id=reader.id, organization_id=org.id, active_member_role="viewer", account_is_app_admin=False, execution=Execution.REQUEST, credential=Credential.SESSION, impersonator_id=None, key_scopes=None, deployment_admin_granted=False)
+    viewer = Principal(
+        user_id=reader.id,
+        organization_id=org.id,
+        active_member_role="viewer",
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+    )
     assert (await store.shared_claims(viewer, q="", limit=10, skip=0)).total == 1
     assert (await store.shared_claim_detail(viewer, items[0].id)).evidence == detail.evidence
 
@@ -439,7 +499,17 @@ async def test_gmail_draft_and_revoked_dispatch_do_not_write(db: AsyncSession) -
     org, _, reader, ctx, grant = await _mail(db)
     await _admit(db, grant, _delivery("before", "Deadline: cancelled"))
     run_id = await _mail_run(db, org, "before")
-    viewer = Principal(user_id=reader.id, organization_id=org.id, active_member_role="viewer", account_is_app_admin=False, execution=Execution.REQUEST, credential=Credential.SESSION, impersonator_id=None, key_scopes=None, deployment_admin_granted=False)
+    viewer = Principal(
+        user_id=reader.id,
+        organization_id=org.id,
+        active_member_role="viewer",
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+    )
     with pytest.raises(AuthorizationError, match="context:edit"):
         await record_observation(db, auth=viewer, run_id=run_id, config=_CONFIG)
     run = await db.get(WorkflowRun, run_id)
@@ -478,7 +548,17 @@ async def test_same_named_people_require_separate_external_identity(db: AsyncSes
         ids.add(recorded.claim.object_id)
     assert len(ids) == 2
 
-    ctx = Principal(user_id=owner.id, organization_id=org.id, active_member_role="owner", account_is_app_admin=False, execution=Execution.REQUEST, credential=Credential.SESSION, impersonator_id=None, key_scopes=None, deployment_admin_granted=False)
+    ctx = Principal(
+        user_id=owner.id,
+        organization_id=org.id,
+        active_member_role="owner",
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+    )
     page = await MemoryService(db).objects(
         ctx, library="personal", kind="person", q="Anna", cursor=None, limit=1
     )
@@ -491,7 +571,17 @@ async def test_same_named_people_require_separate_external_identity(db: AsyncSes
 
 async def test_erasure_removes_shared_copy(db: AsyncSession) -> None:
     org, owner, _ = await _org(db)
-    ctx = Principal(user_id=owner.id, organization_id=org.id, active_member_role="owner", account_is_app_admin=False, execution=Execution.REQUEST, credential=Credential.SESSION, impersonator_id=None, key_scopes=None, deployment_admin_granted=False)
+    ctx = Principal(
+        user_id=owner.id,
+        organization_id=org.id,
+        active_member_role="owner",
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+    )
 
     source = await claims.remember(
         db,
@@ -543,8 +633,28 @@ async def test_late_email_fills_its_interval_without_another_alert(db: AsyncSess
 
 async def test_shared_note_is_a_reviewed_snapshot_and_erasure_cascades(db: AsyncSession) -> None:
     org, owner, viewer = await _org(db)
-    editor = Principal(user_id=owner.id, organization_id=org.id, active_member_role="owner", account_is_app_admin=False, execution=Execution.REQUEST, credential=Credential.SESSION, impersonator_id=None, key_scopes=None, deployment_admin_granted=False)
-    member = Principal(user_id=viewer.id, organization_id=org.id, active_member_role="viewer", account_is_app_admin=False, execution=Execution.REQUEST, credential=Credential.SESSION, impersonator_id=None, key_scopes=None, deployment_admin_granted=False)
+    editor = Principal(
+        user_id=owner.id,
+        organization_id=org.id,
+        active_member_role="owner",
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+    )
+    member = Principal(
+        user_id=viewer.id,
+        organization_id=org.id,
+        active_member_role="viewer",
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+    )
     agent = Agent(
         organization_id=org.id, slug="handoff", name="Handoff", created_by_user_id=owner.id
     )
@@ -582,8 +692,28 @@ async def test_manual_personal_memory_is_owned_and_readable_by_the_selected_agen
 ) -> None:
     org, owner, viewer = await _org(db)
     other, other_owner, _ = await _org(db)
-    ctx = Principal(user_id=owner.id, organization_id=org.id, active_member_role="owner", account_is_app_admin=False, execution=Execution.REQUEST, credential=Credential.SESSION, impersonator_id=None, key_scopes=None, deployment_admin_granted=False)
-    reader = Principal(user_id=viewer.id, organization_id=org.id, active_member_role="viewer", account_is_app_admin=False, execution=Execution.REQUEST, credential=Credential.SESSION, impersonator_id=None, key_scopes=None, deployment_admin_granted=False)
+    ctx = Principal(
+        user_id=owner.id,
+        organization_id=org.id,
+        active_member_role="owner",
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+    )
+    reader = Principal(
+        user_id=viewer.id,
+        organization_id=org.id,
+        active_member_role="viewer",
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+    )
     agent = Agent(
         organization_id=org.id,
         slug="manual",
@@ -629,7 +759,17 @@ async def test_manual_personal_memory_is_owned_and_readable_by_the_selected_agen
         await store.create_claim(
             reader, fact.model_copy(update={"subject": "..."}), library="personal"
         )
-    missing = Principal(user_id=uuid.uuid4(), organization_id=org.id, active_member_role="viewer", account_is_app_admin=False, execution=Execution.REQUEST, credential=Credential.SESSION, impersonator_id=None, key_scopes=None, deployment_admin_granted=False)
+    missing = Principal(
+        user_id=uuid.uuid4(),
+        organization_id=org.id,
+        active_member_role="viewer",
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+    )
     with pytest.raises(NotFoundError):
         await store.create_claim(missing, fact, library="personal")
     recorded = await store.create_claim(reader, fact, library="personal")
@@ -648,9 +788,39 @@ async def test_manual_organization_memory_requires_visible_scope_and_preserves_h
 ) -> None:
     org, owner, viewer = await _org(db)
     other, other_owner, _ = await _org(db)
-    ctx = Principal(user_id=owner.id, organization_id=org.id, active_member_role="owner", account_is_app_admin=False, execution=Execution.REQUEST, credential=Credential.SESSION, impersonator_id=None, key_scopes=None, deployment_admin_granted=False)
-    reader = Principal(user_id=viewer.id, organization_id=org.id, active_member_role="viewer", account_is_app_admin=False, execution=Execution.REQUEST, credential=Credential.SESSION, impersonator_id=None, key_scopes=None, deployment_admin_granted=False)
-    outsider = Principal(user_id=other_owner.id, organization_id=other.id, active_member_role="owner", account_is_app_admin=False, execution=Execution.REQUEST, credential=Credential.SESSION, impersonator_id=None, key_scopes=None, deployment_admin_granted=False)
+    ctx = Principal(
+        user_id=owner.id,
+        organization_id=org.id,
+        active_member_role="owner",
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+    )
+    reader = Principal(
+        user_id=viewer.id,
+        organization_id=org.id,
+        active_member_role="viewer",
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+    )
+    outsider = Principal(
+        user_id=other_owner.id,
+        organization_id=other.id,
+        active_member_role="owner",
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+    )
     store = MemoryService(db)
     draft = SharedMemoryNoteCreate(name="Release handoff", content="V1")
     with pytest.raises(AuthorizationError):
@@ -719,7 +889,17 @@ async def test_manual_organization_memory_requires_visible_scope_and_preserves_h
 
 async def test_object_versions_use_stable_cursors_and_amend_legacy_rows(db: AsyncSession) -> None:
     org, owner, _ = await _org(db)
-    ctx = Principal(user_id=owner.id, organization_id=org.id, active_member_role="owner", account_is_app_admin=False, execution=Execution.REQUEST, credential=Credential.SESSION, impersonator_id=None, key_scopes=None, deployment_admin_granted=False)
+    ctx = Principal(
+        user_id=owner.id,
+        organization_id=org.id,
+        active_member_role="owner",
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+    )
     store = MemoryService(db)
     key = person_owner_key(owner.id)
     entity = await memory_claim.put_object(
@@ -823,7 +1003,17 @@ async def test_group_claim_recall_keeps_private_audience_boundaries(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     org, owner, reader = await _org(db)
-    ctx = Principal(user_id=owner.id, organization_id=org.id, active_member_role="owner", account_is_app_admin=False, execution=Execution.REQUEST, credential=Credential.SESSION, impersonator_id=None, key_scopes=None, deployment_admin_granted=False)
+    ctx = Principal(
+        user_id=owner.id,
+        organization_id=org.id,
+        active_member_role="owner",
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+    )
     group = Group(organization_id=org.id, name="Sales")
     db.add(group)
     await db.flush()
@@ -908,7 +1098,17 @@ async def test_group_claim_recall_keeps_private_audience_boundaries(
     await db.flush()
     with pytest.raises(AuthorizationError):
         await store.shared_claims(
-            Principal(user_id=reader.id, organization_id=org.id, active_member_role=member.role, account_is_app_admin=False, execution=Execution.REQUEST, credential=Credential.SESSION, impersonator_id=None, key_scopes=None, deployment_admin_granted=False),
+            Principal(
+                user_id=reader.id,
+                organization_id=org.id,
+                active_member_role=member.role,
+                account_is_app_admin=False,
+                execution=Execution.REQUEST,
+                credential=Credential.SESSION,
+                impersonator_id=None,
+                key_scopes=None,
+                deployment_admin_granted=False,
+            ),
             q="Atlas",
             limit=5,
             skip=0,
@@ -943,7 +1143,17 @@ async def test_share_cannot_copy_an_object_from_a_different_scope(db: AsyncSessi
         observed_at=datetime.now(UTC),
     )
     store = MemoryService(db)
-    actor = Principal(user_id=owner.id, organization_id=org.id, active_member_role="owner", account_is_app_admin=False, execution=Execution.REQUEST, credential=Credential.SESSION, impersonator_id=None, key_scopes=None, deployment_admin_granted=False)
+    actor = Principal(
+        user_id=owner.id,
+        organization_id=org.id,
+        active_member_role="owner",
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+    )
     with pytest.raises(ConflictError):
         await store.publish_claim(actor, claim.id, MemoryClaimShare(confirmed=True))
     assert (await store.shared_claims(actor, q="", limit=10, skip=0)).total == 0
@@ -1004,7 +1214,17 @@ async def test_chat_gmail_agreement_keeps_both_sources(
         published = await store.publish_claim(ctx, private, share)
     assert published.id == before_publication[0].id
 
-    viewer = Principal(user_id=reader.id, organization_id=org.id, active_member_role="viewer", account_is_app_admin=False, execution=Execution.REQUEST, credential=Credential.SESSION, impersonator_id=None, key_scopes=None, deployment_admin_granted=False)
+    viewer = Principal(
+        user_id=reader.id,
+        organization_id=org.id,
+        active_member_role="viewer",
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+    )
     detail = await store.shared_claim_detail(viewer, published.id)
     assert detail.derived_from_count == 0  # The organization API does not expose private ancestry.
     assert detail.sources == []
@@ -1051,7 +1271,17 @@ async def test_conflicting_chat_and_gmail_need_a_member_decision(
     stored = await store.shared_claim_detail(ctx, published.id)
     assert {row.value for row in stored.conflicts} == {"2026-12-01", "2026-12-02"}
     data = MemoryConflictResolve(candidate_ids=[row.id for row in stored.conflicts])
-    viewer = Principal(user_id=reader.id, organization_id=org.id, active_member_role="viewer", account_is_app_admin=False, execution=Execution.REQUEST, credential=Credential.SESSION, impersonator_id=None, key_scopes=None, deployment_admin_granted=False)
+    viewer = Principal(
+        user_id=reader.id,
+        organization_id=org.id,
+        active_member_role="viewer",
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+    )
     with pytest.raises(AuthorizationError):
         await store.resolve_shared_conflict(viewer, published.id, data)
     with pytest.raises(ConflictError):
@@ -1061,7 +1291,17 @@ async def test_conflicting_chat_and_gmail_need_a_member_decision(
     elsewhere, other_owner, _ = await _org(db)
     with pytest.raises(NotFoundError):
         await store.resolve_shared_conflict(
-            Principal(user_id=other_owner.id, organization_id=elsewhere.id, active_member_role="owner", account_is_app_admin=False, execution=Execution.REQUEST, credential=Credential.SESSION, impersonator_id=None, key_scopes=None, deployment_admin_granted=False),
+            Principal(
+                user_id=other_owner.id,
+                organization_id=elsewhere.id,
+                active_member_role="owner",
+                account_is_app_admin=False,
+                execution=Execution.REQUEST,
+                credential=Credential.SESSION,
+                impersonator_id=None,
+                key_scopes=None,
+                deployment_admin_granted=False,
+            ),
             published.id,
             data,
         )
@@ -1116,7 +1356,17 @@ async def test_crm_fixture_through_shared_memory_contract(db: AsyncSession) -> N
     fixture = Path(__file__).resolve().parents[3] / "evals/personal/fixtures/memory_crm.json"
     rows = TypeAdapter(list[CrmDealFixture]).validate_json(fixture.read_bytes())
     org, owner, _ = await _org(db)
-    ctx = Principal(user_id=owner.id, organization_id=org.id, active_member_role="owner", account_is_app_admin=False, execution=Execution.REQUEST, credential=Credential.SESSION, impersonator_id=None, key_scopes=None, deployment_admin_granted=False)
+    ctx = Principal(
+        user_id=owner.id,
+        organization_id=org.id,
+        active_member_role="owner",
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+    )
     store = MemoryService(db)
 
     async def apply(index: int):
@@ -1279,7 +1529,17 @@ async def test_signed_crm_delivery_runs_the_workflow_action(
     from app.workflows.nodes.memory_observe import _handler
 
     org, owner, _ = await _org(db)
-    ctx = Principal(user_id=owner.id, organization_id=org.id, active_member_role="owner", account_is_app_admin=False, execution=Execution.REQUEST, credential=Credential.SESSION, impersonator_id=None, key_scopes=None, deployment_admin_granted=False)
+    ctx = Principal(
+        user_id=owner.id,
+        organization_id=org.id,
+        active_member_role="owner",
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+    )
     workflow = await _workflow(db, org=org, owner=owner)
     graph = _observation_graph("trigger.webhook")
     exposure_id, secret = await _webhook(db, ctx, workflow, graph)
@@ -1369,7 +1629,17 @@ async def test_signed_workflow_observes_distinct_keys_in_the_reviewed_namespace(
     db: AsyncSession, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     org, owner, _ = await _org(db)
-    ctx = Principal(user_id=owner.id, organization_id=org.id, active_member_role="owner", account_is_app_admin=False, execution=Execution.REQUEST, credential=Credential.SESSION, impersonator_id=None, key_scopes=None, deployment_admin_granted=False)
+    ctx = Principal(
+        user_id=owner.id,
+        organization_id=org.id,
+        active_member_role="owner",
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+    )
     config = MemoryObservationConfig(
         object_kind="company",
         object_name="CRM company",
@@ -1547,8 +1817,28 @@ async def test_memory_workflow_validate_publish_permissions_and_properties(
     from app.workflows.nodes.memory_observe import _handler
 
     org, owner, reader = await _org(db)
-    editor = Principal(user_id=owner.id, organization_id=org.id, active_member_role="owner", account_is_app_admin=False, execution=Execution.REQUEST, credential=Credential.SESSION, impersonator_id=None, key_scopes=None, deployment_admin_granted=False)
-    viewer = Principal(user_id=reader.id, organization_id=org.id, active_member_role="viewer", account_is_app_admin=False, execution=Execution.REQUEST, credential=Credential.SESSION, impersonator_id=None, key_scopes=None, deployment_admin_granted=False)
+    editor = Principal(
+        user_id=owner.id,
+        organization_id=org.id,
+        active_member_role="owner",
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+    )
+    viewer = Principal(
+        user_id=reader.id,
+        organization_id=org.id,
+        active_member_role="viewer",
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+    )
     assert await _handler.check_resources(db, editor, _CONFIG) == []
     assert (await _handler.check_resources(db, viewer, _CONFIG))[0][0] == "object_key"
     with pytest.raises(ValueError, match="Choose a valid business property"):
@@ -1572,7 +1862,17 @@ async def test_workflow_memory_inbox_shadow_live_cancellation_and_revocation(
 ) -> None:
     org, owner, reader, ctx, grant = await _mail(db)
     store = MemoryService(db)
-    viewer = Principal(user_id=reader.id, organization_id=org.id, active_member_role="viewer", account_is_app_admin=False, execution=Execution.REQUEST, credential=Credential.SESSION, impersonator_id=None, key_scopes=None, deployment_admin_granted=False)
+    viewer = Principal(
+        user_id=reader.id,
+        organization_id=org.id,
+        active_member_role="viewer",
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+    )
     initial = await store.inbox_rule(ctx)
     assert initial.version == 0 and initial.mode == "off"
     draft = MemoryInboxRuleUpdate(
@@ -1683,8 +1983,28 @@ async def test_workflow_memory_inbox_shadow_live_cancellation_and_revocation(
 
 async def test_merge_timeline_keeps_evidence_and_is_reversible(db: AsyncSession) -> None:
     org, owner, reader = await _org(db)
-    ctx = Principal(user_id=owner.id, organization_id=org.id, active_member_role="owner", account_is_app_admin=False, execution=Execution.REQUEST, credential=Credential.SESSION, impersonator_id=None, key_scopes=None, deployment_admin_granted=False)
-    viewer = Principal(user_id=reader.id, organization_id=org.id, active_member_role="viewer", account_is_app_admin=False, execution=Execution.REQUEST, credential=Credential.SESSION, impersonator_id=None, key_scopes=None, deployment_admin_granted=False)
+    ctx = Principal(
+        user_id=owner.id,
+        organization_id=org.id,
+        active_member_role="owner",
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+    )
+    viewer = Principal(
+        user_id=reader.id,
+        organization_id=org.id,
+        active_member_role="viewer",
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+    )
     store = MemoryService(db)
     scope = ClaimScope(organization_owner_key(org.id))
 
@@ -1772,7 +2092,17 @@ async def test_merge_timeline_keeps_evidence_and_is_reversible(db: AsyncSession)
 
 async def test_backfill_resumes_and_links_only_exact_same_scope_lineage(db: AsyncSession) -> None:
     org, owner, reader = await _org(db)
-    ctx = Principal(user_id=owner.id, organization_id=org.id, active_member_role="owner", account_is_app_admin=False, execution=Execution.REQUEST, credential=Credential.SESSION, impersonator_id=None, key_scopes=None, deployment_admin_granted=False)
+    ctx = Principal(
+        user_id=owner.id,
+        organization_id=org.id,
+        active_member_role="owner",
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+    )
     store = MemoryService(db)
     scope = ClaimScope(person_owner_key(owner.id))
     original = (
@@ -1849,7 +2179,17 @@ async def test_backfill_resumes_and_links_only_exact_same_scope_lineage(db: Asyn
     assert await store.object_backfill_status(ctx) is None
     with pytest.raises(AuthorizationError):
         await store.advance_object_backfill(
-            Principal(user_id=reader.id, organization_id=org.id, active_member_role="viewer", account_is_app_admin=False, execution=Execution.REQUEST, credential=Credential.SESSION, impersonator_id=None, key_scopes=None, deployment_admin_granted=False),
+            Principal(
+                user_id=reader.id,
+                organization_id=org.id,
+                active_member_role="viewer",
+                account_is_app_admin=False,
+                execution=Execution.REQUEST,
+                credential=Credential.SESSION,
+                impersonator_id=None,
+                key_scopes=None,
+                deployment_admin_granted=False,
+            ),
             MemoryObjectBackfillAdvance(limit=1),
         )
     first = await store.advance_object_backfill(ctx, MemoryObjectBackfillAdvance(limit=1))
@@ -1876,7 +2216,17 @@ async def test_backfill_worker_uses_committed_cursor_and_fences_old_owner(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     org, owner, reader = await _org(db)
-    operator = Principal(user_id=owner.id, organization_id=org.id, active_member_role="owner", account_is_app_admin=False, execution=Execution.REQUEST, credential=Credential.SESSION, impersonator_id=None, key_scopes=None, deployment_admin_granted=False)
+    operator = Principal(
+        user_id=owner.id,
+        organization_id=org.id,
+        active_member_role="owner",
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+    )
     reader_id = reader.id
     store = MemoryService(db)
 
@@ -1943,7 +2293,17 @@ async def test_backfill_worker_uses_committed_cursor_and_fences_old_owner(
     assert done is not None and done.scanned == 201 and done.completed_at is not None
     assert await store.run_object_backfill(operator, MemoryObjectBackfillRun()) == done
     empty, empty_owner, _ = await _org(db)
-    empty_ctx = Principal(user_id=empty_owner.id, organization_id=empty.id, active_member_role="owner", account_is_app_admin=False, execution=Execution.REQUEST, credential=Credential.SESSION, impersonator_id=None, key_scopes=None, deployment_admin_granted=False)
+    empty_ctx = Principal(
+        user_id=empty_owner.id,
+        organization_id=empty.id,
+        active_member_role="owner",
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+    )
     no_rows = await store.advance_object_backfill(empty_ctx, MemoryObjectBackfillAdvance())
     assert no_rows.completed_at is not None and no_rows.scanned == 0
     new = await store.run_object_backfill(operator, MemoryObjectBackfillRun(restart=True))
@@ -1953,8 +2313,28 @@ async def test_backfill_worker_uses_committed_cursor_and_fences_old_owner(
 
 async def test_inbox_rechecks_group_access_before_delivery_and_read(db: AsyncSession) -> None:
     org, owner, reader = await _org(db)
-    operator = Principal(user_id=owner.id, organization_id=org.id, active_member_role="owner", account_is_app_admin=False, execution=Execution.REQUEST, credential=Credential.SESSION, impersonator_id=None, key_scopes=None, deployment_admin_granted=False)
-    watcher = Principal(user_id=reader.id, organization_id=org.id, active_member_role="viewer", account_is_app_admin=False, execution=Execution.REQUEST, credential=Credential.SESSION, impersonator_id=None, key_scopes=None, deployment_admin_granted=False)
+    operator = Principal(
+        user_id=owner.id,
+        organization_id=org.id,
+        active_member_role="owner",
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+    )
+    watcher = Principal(
+        user_id=reader.id,
+        organization_id=org.id,
+        active_member_role="viewer",
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+    )
     store = MemoryService(db)
     draft = MemoryInboxRuleUpdate(
         expected_version=0,
@@ -2058,10 +2438,30 @@ async def test_inbox_sends_review_then_accepted_change_for_one_claim(
 
 async def test_policy_skips_non_deadline_changes_and_survives_inbox_mute(db: AsyncSession) -> None:
     org, owner, reader = await _org(db)
-    ctx = Principal(user_id=owner.id, organization_id=org.id, active_member_role="owner", account_is_app_admin=False, execution=Execution.REQUEST, credential=Credential.SESSION, impersonator_id=None, key_scopes=None, deployment_admin_granted=False)
+    ctx = Principal(
+        user_id=owner.id,
+        organization_id=org.id,
+        active_member_role="owner",
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+    )
     store = MemoryService(db)
     center = NotificationCenterService(db)
-    reader_ctx = Principal(user_id=reader.id, organization_id=org.id, active_member_role="viewer", account_is_app_admin=False, execution=Execution.REQUEST, credential=Credential.SESSION, impersonator_id=None, key_scopes=None, deployment_admin_granted=False)
+    reader_ctx = Principal(
+        user_id=reader.id,
+        organization_id=org.id,
+        active_member_role="viewer",
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+    )
     rule_data = MemoryInboxRuleUpdate(
         expected_version=0,
         mode="live",
@@ -2160,7 +2560,17 @@ async def test_inbox_checks_the_still_authorized_source_at_delivery(
     assert await deliver_memory_inbox(db, invalid_proof) == 0
     assert await deliver_memory_inbox(db, job) == 1
     assert await deliver_memory_inbox(db, job) == 0
-    member = Principal(user_id=reader.id, organization_id=org.id, active_member_role="viewer", account_is_app_admin=False, execution=Execution.REQUEST, credential=Credential.SESSION, impersonator_id=None, key_scopes=None, deployment_admin_granted=False)
+    member = Principal(
+        user_id=reader.id,
+        organization_id=org.id,
+        active_member_role="viewer",
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+    )
     center = NotificationCenterService(db)
     _, gates, _ = await center.list_inbox(member, after=None, limit=10)
     (gate,) = gates.values()
@@ -2179,7 +2589,17 @@ async def test_corrections_preserve_or_replace_typed_values(
     db: AsyncSession, historical: bool, replacement: int | bool | str | None
 ) -> None:
     org, owner, _ = await _org(db)
-    ctx = Principal(user_id=owner.id, organization_id=org.id, active_member_role="owner", account_is_app_admin=False, execution=Execution.REQUEST, credential=Credential.SESSION, impersonator_id=None, key_scopes=None, deployment_admin_granted=False)
+    ctx = Principal(
+        user_id=owner.id,
+        organization_id=org.id,
+        active_member_role="owner",
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+    )
     start = datetime(2026, 1, 1, tzinfo=UTC)
     end = start + timedelta(days=1) if historical else None
     original = (
@@ -2250,7 +2670,17 @@ async def test_external_identity_can_rename_without_losing_claim_links(db: Async
     assert new.claim.object_id == old_obj.id == old.claim.object_id
     assert old_obj.name == "Atlas Group"
 
-    ctx = Principal(user_id=owner.id, organization_id=org.id, active_member_role="owner", account_is_app_admin=False, execution=Execution.REQUEST, credential=Credential.SESSION, impersonator_id=None, key_scopes=None, deployment_admin_granted=False)
+    ctx = Principal(
+        user_id=owner.id,
+        organization_id=org.id,
+        active_member_role="owner",
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+    )
     store = MemoryService(db)
     await store.publish_claim(ctx, private_fact.claim.id, MemoryClaimShare(confirmed=True))
     assert old_obj.name == "Atlas Group"  # A copy with the old label cannot undo the rename.
@@ -2331,13 +2761,33 @@ async def test_relations_validate_types_and_copy_both_objects_on_publication(
         await claims.correct(
             db, claim=corrected, statement="Invalid", author_user_id=owner.id, value=2
         )
-    ctx = Principal(user_id=owner.id, organization_id=org.id, active_member_role="owner", account_is_app_admin=False, execution=Execution.REQUEST, credential=Credential.SESSION, impersonator_id=None, key_scopes=None, deployment_admin_granted=False)
+    ctx = Principal(
+        user_id=owner.id,
+        organization_id=org.id,
+        active_member_role="owner",
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+    )
     copy = await MemoryService(db).publish_claim(
         ctx, corrected.id, MemoryClaimShare(confirmed=True)
     )
     assert copy.related_object_id is not None and copy.related_object_id != entry.related_object_id
     assert copy.object_id is not None and copy.object_id != entry.object_id
-    viewer = Principal(user_id=reader.id, organization_id=org.id, active_member_role="viewer", account_is_app_admin=False, execution=Execution.REQUEST, credential=Credential.SESSION, impersonator_id=None, key_scopes=None, deployment_admin_granted=False)
+    viewer = Principal(
+        user_id=reader.id,
+        organization_id=org.id,
+        active_member_role="viewer",
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+    )
     timeline = await MemoryService(db).object_timeline(
         viewer,
         library="organization",
@@ -2366,8 +2816,28 @@ async def test_relations_validate_types_and_copy_both_objects_on_publication(
 async def test_workflow_authority_is_property_scoped_and_audited(db: AsyncSession) -> None:
     org, owner, viewer = await _org(db)
     other_org, other_owner, _ = await _org(db)
-    ctx = Principal(user_id=owner.id, organization_id=org.id, active_member_role="owner", account_is_app_admin=False, execution=Execution.REQUEST, credential=Credential.SESSION, impersonator_id=None, key_scopes=None, deployment_admin_granted=False)
-    reader = Principal(user_id=viewer.id, organization_id=org.id, active_member_role="viewer", account_is_app_admin=False, execution=Execution.REQUEST, credential=Credential.SESSION, impersonator_id=None, key_scopes=None, deployment_admin_granted=False)
+    ctx = Principal(
+        user_id=owner.id,
+        organization_id=org.id,
+        active_member_role="owner",
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+    )
+    reader = Principal(
+        user_id=viewer.id,
+        organization_id=org.id,
+        active_member_role="viewer",
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+    )
     record = await _workflow(db, org=org, owner=owner)
     report = await _workflow(db, org=org, owner=owner)
     outsider = await _workflow(db, org=other_org, owner=other_owner)

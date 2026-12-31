@@ -16,6 +16,7 @@ import httpx
 import pytest
 
 from app.core.permissions import OrgRoleName
+from app.services.authz.types import Credential, Execution, Principal
 from app.services.channels.teams import TeamsAdapter
 from app.services.channels.teams_auth import TeamsCredentials
 from app.services.workflow_execution import context
@@ -31,7 +32,6 @@ from app.workflows.nodes.teams_message_send._handler import TeamsMessageSendInpu
 from app.workflows.nodes.teams_message_send._handler import handle as send
 from app.workflows.nodes.teams_message_update._handler import TeamsMessageUpdateInput
 from app.workflows.nodes.teams_message_update._handler import handle as update
-from app.services.authz.types import Principal, Execution, Credential
 
 pytestmark = pytest.mark.anyio
 
@@ -50,7 +50,17 @@ def _dispatch(organization_id: uuid.UUID) -> context.DispatchContext:
         node_run_id=uuid.uuid4(),
         node_instance_id=uuid.uuid4(),
         attempt_no=1,
-        auth=Principal(user_id=uuid.uuid4(), organization_id=organization_id, active_member_role="owner", account_is_app_admin=False, execution=Execution.REQUEST, credential=Credential.SESSION, impersonator_id=None, key_scopes=None, deployment_admin_granted=False),
+        auth=Principal(
+            user_id=uuid.uuid4(),
+            organization_id=organization_id,
+            active_member_role="owner",
+            account_is_app_admin=False,
+            execution=Execution.REQUEST,
+            credential=Credential.SESSION,
+            impersonator_id=None,
+            key_scopes=None,
+            deployment_admin_granted=False,
+        ),
         resumed_agent_run_id=None,
     )
 

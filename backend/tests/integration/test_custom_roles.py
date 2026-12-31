@@ -43,6 +43,7 @@ from app.repositories import (
 from app.schemas.custom_role import CustomRoleCreate, CustomRoleUpdate
 from app.schemas.deployment_settings import DeploymentSettingsUpdate
 from app.services.authz import PrincipalService
+from app.services.authz.types import Credential, Execution, Principal
 from app.services.custom_role import (
     CustomRoleService,
     choice_of,
@@ -55,7 +56,6 @@ from app.services.deployment_settings import DeploymentSettingsService
 from app.services.invitation import InvitationService
 from app.services.member import MemberService
 from app.services.session import SessionService
-from app.services.authz.types import Principal, Execution, Credential
 
 pytestmark = [pytest.mark.anyio, pytest.mark.security]
 

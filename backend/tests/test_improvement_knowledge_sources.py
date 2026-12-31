@@ -40,6 +40,7 @@ def _ctx(organization_id):
         deployment_admin_granted=False,
     )
 
+
 pytestmark = pytest.mark.anyio
 
 
@@ -184,8 +185,6 @@ async def test_training_answers_stay_the_improver_s_and_count_as_missing_knowled
         ("chat", -1, None, None, ("unknown", None)),
     ],
 )
-
-
 def test_each_source_example_says_where_its_fix_belongs(
     kind, rating, eval_branch, chat_branch, expected
 ) -> None:

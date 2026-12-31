@@ -10,6 +10,7 @@ from sqlalchemy.ext.asyncio import AsyncEngine, async_sessionmaker
 
 from app.db.models.knowledge_base import KnowledgeBase
 from app.db.models.rag_document import DocumentStatus, RAGDocument
+from app.services.authz.types import Principal
 from app.services.document_group import DocumentGroupService
 from app.services.rag.config import RAGSettings
 from app.services.rag.filters import RetrievalScope, scope_for
@@ -18,7 +19,6 @@ from app.services.rag.retrieval import RetrievalService
 from app.services.rag.vectorstore import PgVectorStore
 from app.services.rag_document import RAGDocumentService
 from tests.integration.test_document_groups import base, change, confirmed, owner
-from app.services.authz.types import Principal
 
 
 def towards(similarity: float) -> list[float]:

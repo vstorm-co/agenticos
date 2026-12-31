@@ -28,7 +28,7 @@ from app.schemas.artifact import (
 from app.services import app_agent_actions, artifact_actions
 from app.services.app_task import AppTaskService
 from app.services.artifact import ArtifactService
-from app.services.authz.types import Principal, Execution, Credential
+from app.services.authz.types import Credential, Execution, Principal
 
 pytestmark = pytest.mark.anyio
 
@@ -36,7 +36,17 @@ ORG = uuid.uuid4()
 
 
 def _ctx() -> Principal:
-    return Principal(user_id=uuid.uuid4(), organization_id=ORG, active_member_role="member", account_is_app_admin=False, execution=Execution.REQUEST, credential=Credential.SESSION, impersonator_id=None, key_scopes=None, deployment_admin_granted=False)
+    return Principal(
+        user_id=uuid.uuid4(),
+        organization_id=ORG,
+        active_member_role="member",
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+    )
 
 
 def _agent(name: str = "Reviewer") -> Agent:
@@ -148,7 +158,19 @@ async def test_only_a_member_acting_as_themselves_starts_an_action():
     page = Artifact(id=uuid.uuid4(), organization_id=ORG)
     with pytest.raises(AuthorizationError):
         await artifact_actions.require_member(
-            MagicMock(), Principal(user_id=None, organization_id=ORG, active_member_role="member", account_is_app_admin=False, execution=Execution.REQUEST, credential=Credential.SESSION, impersonator_id=None, key_scopes=None, deployment_admin_granted=False), page
+            MagicMock(),
+            Principal(
+                user_id=None,
+                organization_id=ORG,
+                active_member_role="member",
+                account_is_app_admin=False,
+                execution=Execution.REQUEST,
+                credential=Credential.SESSION,
+                impersonator_id=None,
+                key_scopes=None,
+                deployment_admin_granted=False,
+            ),
+            page,
         )
     with (
         patch.object(artifact_actions.member_repo, "get_active", AsyncMock(return_value=None)),

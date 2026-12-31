@@ -11,13 +11,13 @@ from uuid import UUID
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.exceptions import NotFoundError
-from app.services.authz.types import Principal
 from app.core.permissions import CUSTOM_ROLE
 from app.repositories import member_repo, project_repo, resource_grant_repo
 from app.schemas.conversation import ChatPerson
 from app.schemas.person import PersonCardProject, PersonCardRead
 from app.services.access import PROJECT
 from app.services.authz import Action, AuthorizationService
+from app.services.authz.types import Principal
 from app.services.custom_role import label_of
 
 SHARED_PROJECTS_SHOWN = 5

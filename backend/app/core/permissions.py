@@ -623,4 +623,3 @@ def assignable_roles(role: str) -> frozenset[str]:
 def assignable_by(held: Mapping[Perm, Scope]) -> frozenset[str]:
     """The built-in roles a holder of `held` strictly outranks (:func:`outranks`)."""
     return frozenset(name for name, perms in ROLE_PERMS.items() if outranks(held, perms))
-

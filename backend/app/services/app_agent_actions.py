@@ -37,7 +37,6 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.agents.spec import AgentSpec
 from app.core.audit import record_audit
 from app.core.exceptions import AuthorizationError, BadRequestError, NotFoundError
-from app.services.authz.types import Principal
 from app.db.models.agent import Agent
 from app.db.models.agent_run import AgentRun, RunStatus
 from app.db.models.app_task import (
@@ -62,6 +61,7 @@ from app.schemas.artifact import (
 )
 from app.schemas.presented_file import PresentedFile, PresentedFileResult
 from app.services import artifact_actions
+from app.services.authz.types import Principal
 from app.services.file_storage import delete_files_best_effort, get_file_storage
 from app.worker.jobs import RUN_AGENT
 

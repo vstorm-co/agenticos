@@ -23,9 +23,9 @@ from app.schemas.artifact import ArtifactActionField, ArtifactActionView, Artifa
 from app.services import app_task, artifact
 from app.services.app_task import AppTaskService, filing_folder
 from app.services.artifact import ArtifactService
+from app.services.authz.types import Credential, Execution, Principal
 from app.services.project import ProjectService
 from app.services.sandbox_workspace import WorkspaceContents
-from app.services.authz.types import Principal, Execution, Credential
 
 
 def test_output_is_one_name_and_collisions_are_unique_even_within_one_second() -> None:
@@ -71,7 +71,17 @@ def test_output_is_one_name_and_collisions_are_unique_even_within_one_second() -
 async def test_reservation_survives_partial_delivery_without_recopying_inputs(
     mock_db_session: AsyncMock, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    ctx = Principal(user_id=uuid4(), organization_id=uuid4(), active_member_role="owner", account_is_app_admin=False, execution=Execution.REQUEST, credential=Credential.SESSION, impersonator_id=None, key_scopes=None, deployment_admin_granted=False)
+    ctx = Principal(
+        user_id=uuid4(),
+        organization_id=uuid4(),
+        active_member_role="owner",
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+    )
     service = AppTaskService(mock_db_session)
     rule = AppTaskFiling(
         project_id=uuid4(), workflow_id=uuid4(), root="Mailings", group_by="product"
@@ -154,7 +164,17 @@ async def test_reservation_survives_partial_delivery_without_recopying_inputs(
 async def test_confirmed_task_replays_only_for_same_project_and_action(
     mock_db_session: AsyncMock, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    ctx = Principal(user_id=uuid4(), organization_id=uuid4(), active_member_role="owner", account_is_app_admin=False, execution=Execution.REQUEST, credential=Credential.SESSION, impersonator_id=None, key_scopes=None, deployment_admin_granted=False)
+    ctx = Principal(
+        user_id=uuid4(),
+        organization_id=uuid4(),
+        active_member_role="owner",
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+    )
     service = AppTaskService(mock_db_session)
     app = Artifact(id=uuid4())
     data = AutomaticAppTaskCreate(
@@ -211,7 +231,17 @@ async def test_confirmed_task_replays_only_for_same_project_and_action(
 async def test_builder_rules_apply_only_to_runnable_file_workflows(
     mock_db_session: AsyncMock, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    ctx = Principal(user_id=uuid4(), organization_id=uuid4(), active_member_role="owner", account_is_app_admin=False, execution=Execution.REQUEST, credential=Credential.SESSION, impersonator_id=None, key_scopes=None, deployment_admin_granted=False)
+    ctx = Principal(
+        user_id=uuid4(),
+        organization_id=uuid4(),
+        active_member_role="owner",
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+    )
     service = ArtifactService(mock_db_session)
     app = Artifact(id=uuid4())
     data = AutomaticAppTaskCreate(
@@ -292,7 +322,17 @@ async def test_builder_rules_apply_only_to_runnable_file_workflows(
 async def test_worker_commits_one_reservation_before_files_and_retries_with_a_corrected_name(
     mock_db_session: AsyncMock, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    ctx = Principal(user_id=uuid4(), organization_id=uuid4(), active_member_role="owner", account_is_app_admin=False, execution=Execution.REQUEST, credential=Credential.SESSION, impersonator_id=None, key_scopes=None, deployment_admin_granted=False)
+    ctx = Principal(
+        user_id=uuid4(),
+        organization_id=uuid4(),
+        active_member_role="owner",
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+    )
     service = AppTaskService(mock_db_session)
     rule = AppTaskFiling(
         project_id=uuid4(), workflow_id=uuid4(), root="Mailings", group_by="product"

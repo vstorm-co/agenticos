@@ -146,9 +146,7 @@ class PortabilityService:
         require_project_root(bundle)
         return await self.preview_import(ctx, bundle)
 
-    async def import_project(
-        self, ctx: Principal, request: BundleImportCreate
-    ) -> BundleImportRead:
+    async def import_project(self, ctx: Principal, request: BundleImportCreate) -> BundleImportRead:
         require_project_root(request.bundle)
         return await self.import_bundle(ctx, request)
 

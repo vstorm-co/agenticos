@@ -15,9 +15,9 @@ from app.schemas.artifact import ArtifactForm
 from app.schemas.workflow_exposure import WorkflowFormSubmission
 from app.services import artifact_actions, rate_limit
 from app.services.artifact import ArtifactService
+from app.services.authz.types import Credential, Decision, Execution, Principal, Reason
 from app.services.workflow_exposure import WorkflowExposureService
 from app.workflows.triggers import FORM
-from app.services.authz.types import Decision, Principal, Execution, Credential, Reason
 
 pytestmark = [pytest.mark.anyio, pytest.mark.security]
 
@@ -46,7 +46,17 @@ async def test_restore_rechecks_the_exact_trigger_on_the_current_workflow(
     monkeypatch: pytest.MonkeyPatch, case: str, problem: str | None
 ) -> None:
     org = uuid4()
-    ctx = Principal(user_id=uuid4(), organization_id=org, active_member_role=OrgRoleName.OWNER, account_is_app_admin=False, execution=Execution.REQUEST, credential=Credential.SESSION, impersonator_id=None, key_scopes=None, deployment_admin_granted=False)
+    ctx = Principal(
+        user_id=uuid4(),
+        organization_id=org,
+        active_member_role=OrgRoleName.OWNER,
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+    )
     artifact = Artifact(id=uuid4(), organization_id=org)
     workflow = Workflow(
         id=uuid4(),

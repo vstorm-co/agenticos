@@ -66,6 +66,7 @@ def _ctx() -> Principal:
         account_is_app_admin=False,
     )
 
+
 _BOT_ID = uuid.uuid4()
 
 

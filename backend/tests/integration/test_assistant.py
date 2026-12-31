@@ -541,7 +541,17 @@ async def test_it_is_off_until_an_administrator_switches_it_on(db: AsyncSession)
     """Off by default since 2026-12-10: no look at the console installs it."""
     organization, owner = await _organization(db)
     await _model(db, organization)
-    admin = Principal(user_id=owner.id, organization_id=organization.id, active_member_role="owner", account_is_app_admin=False, execution=Execution.REQUEST, credential=Credential.SESSION, impersonator_id=None, key_scopes=None, deployment_admin_granted=False)
+    admin = Principal(
+        user_id=owner.id,
+        organization_id=organization.id,
+        active_member_role="owner",
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+    )
     service = AssistantService(db)
 
     await service.seed(organization.id)

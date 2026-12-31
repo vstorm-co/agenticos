@@ -436,13 +436,6 @@ from app.services.agent_registry import (
     models_a_run_reaches,
 )
 from app.services.api_key import ApiKeyService, mint_for_run
-from app.services.authz.approval_policy import (
-    answers_for,
-    described_for,
-    may_approve,
-    may_decide,
-    runs_as_its_person,
-)
 from app.services.approvals import (
     ApprovalService,
     run_redacts_question_secrets,
@@ -457,6 +450,14 @@ from app.services.attachments import (
     restore_earlier_attachments,
 )
 from app.services.authz import Action, AuthorizationService, Principal, PrincipalService
+from app.services.authz.approval_policy import (
+    answers_for,
+    described_for,
+    may_approve,
+    may_decide,
+    runs_as_its_person,
+)
+from app.services.authz.personal_policy import delegates_personal_mcp_for
 from app.services.channel_link import mcp_servers_link
 from app.services.channels.attachments import (
     ChannelFileBudget,
@@ -529,7 +530,6 @@ from app.services.personal_model_policy import (
     personal_delegate_problem,
     require_personal_model_run,
 )
-from app.services.authz.personal_policy import delegates_personal_mcp_for
 from app.services.plan_coordinator import PlanConsent, PlanCoordinator
 from app.services.project import ProjectService
 from app.services.rag.filters import bind_collection, can_union
@@ -4837,9 +4837,7 @@ class AgentRunnerService:
     ) -> list[UnavailableSkillNotice]:
         """Each unavailable skill as the person running the agent may see it."""
         rows = [skill.skill for skill in unavailable if skill.skill is not None]
-        visible = await AuthorizationService(self.db).accessible_ids(
-            ctx, Action.SKILLS_VIEW, rows
-        )
+        visible = await AuthorizationService(self.db).accessible_ids(ctx, Action.SKILLS_VIEW, rows)
         return [
             UnavailableSkillNotice(
                 name=(

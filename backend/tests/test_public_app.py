@@ -16,9 +16,9 @@ from app.db.models.workflow_run import WorkflowRun
 from app.schemas.artifact import ArtifactPublicLinkUpdate, PublicExecution, VisitorReceipt
 from app.services import public_app as p
 from app.services.artifact import ArtifactService
+from app.services.authz.types import Credential, Decision, Execution, Principal, Reason
 from app.services.workflow_execution.staged_files import Upload
 from app.workflows.contracts.io import FileRef
-from app.services.authz.types import Decision, Principal, Execution, Credential, Reason
 
 pytestmark = pytest.mark.anyio
 KEY = "k" * 32
@@ -26,7 +26,17 @@ KEY = "k" * 32
 
 @pytest.fixture
 def page(monkeypatch: pytest.MonkeyPatch):
-    ctx = Principal(user_id=uuid4(), organization_id=uuid4(), active_member_role=OrgRoleName.OWNER, account_is_app_admin=False, execution=Execution.REQUEST, credential=Credential.SESSION, impersonator_id=None, key_scopes=None, deployment_admin_granted=False)
+    ctx = Principal(
+        user_id=uuid4(),
+        organization_id=uuid4(),
+        active_member_role=OrgRoleName.OWNER,
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+    )
     artifact = Artifact(
         id=uuid4(),
         owner_user_id=ctx.user_id,

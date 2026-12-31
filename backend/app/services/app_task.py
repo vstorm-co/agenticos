@@ -326,9 +326,7 @@ class AppTaskService:
         await self._event(ctx, task, AppTaskEventKind.CREATED, folder=task.folder)
         return await self.read(ctx, task.id)
 
-    async def create(
-        self, ctx: Principal, artifact: Artifact, data: AppTaskCreate
-    ) -> AppTaskRead:
+    async def create(self, ctx: Principal, artifact: Artifact, data: AppTaskCreate) -> AppTaskRead:
         """Start a task in `artifact`, for its Project folder or as the caller's own.
 
         The caller has opened `artifact`. A Project destination needs the right to use
@@ -840,9 +838,7 @@ class AppTaskService:
 
     # Runs ---------------------------------------------------------------------
 
-    async def for_agent_action(
-        self, ctx: Principal, task_id: UUID, artifact: Artifact
-    ) -> AppTask:
+    async def for_agent_action(self, ctx: Principal, task_id: UUID, artifact: Artifact) -> AppTask:
         """The task an App's agent action runs for, when the caller may continue it (#3898).
 
         Raises:
@@ -1194,9 +1190,7 @@ class AppTaskService:
             await self.db.flush()
         return rule
 
-    async def _file_originals(
-        self, principal: Principal, task: AppTask, run: WorkflowRun
-    ) -> None:
+    async def _file_originals(self, principal: Principal, task: AppTask, run: WorkflowRun) -> None:
         rule = await self._reserve_folder(principal, task, run)
         assert task.folder is not None
         parent = (

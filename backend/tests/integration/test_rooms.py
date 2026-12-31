@@ -31,10 +31,10 @@ from app.db.models.user import User
 from app.repositories import room_repo
 from app.schemas.room import RoomCreate, RoomMembersAdd, RoomMessagePost, RoomUpdate
 from app.services import rate_limit
+from app.services.authz.types import Credential, Execution, Principal
 from app.services.organization import OrganizationService
 from app.services.room import RoomService
 from tests.integration.room_world import room_world
-from app.services.authz.types import Principal, Execution, Credential
 
 pytestmark = [pytest.mark.anyio, pytest.mark.security]
 
@@ -479,7 +479,17 @@ async def test_a_chat_is_not_a_room_to_the_room_routes(db: AsyncSession) -> None
 
 async def test_a_context_with_nobody_behind_it_opens_no_room(db: AsyncSession) -> None:
     org = await _org(db, "ada")
-    nobody = Principal(user_id=None, organization_id=org.organization.id, active_member_role="member", account_is_app_admin=False, execution=Execution.REQUEST, credential=Credential.SESSION, impersonator_id=None, key_scopes=None, deployment_admin_granted=False)
+    nobody = Principal(
+        user_id=None,
+        organization_id=org.organization.id,
+        active_member_role="member",
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+    )
 
     with pytest.raises(AuthorizationError):
         await RoomService(db).create(nobody, RoomCreate(name="Launch"))

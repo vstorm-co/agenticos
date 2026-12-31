@@ -23,11 +23,11 @@ from app.schemas.virtual_table import (
     TableCreate,
     TableRead,
 )
+from app.services.authz.types import Principal
 from app.services.virtual_tables import TableViewService, VirtualTableService
 from app.services.virtual_tables import timeline as timeline_module
 from app.services.virtual_tables.exceptions import InvalidQueryError
 from tests.integration.virtual_table_support import column, ctx_for, make_org, make_user
-from app.services.authz.types import Principal
 
 pytestmark = pytest.mark.anyio
 
