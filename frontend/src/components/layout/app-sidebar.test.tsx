@@ -50,7 +50,6 @@ vi.mock("@/hooks/use-waiting-workflow-questions", () => ({
 }));
 const sidebar = {
   openGroups: [] as string[],
-  closedGroups: [] as string[],
   toggleGroup: vi.fn<(key: string) => void>(),
 };
 vi.mock("@/stores", () => ({
@@ -59,7 +58,6 @@ vi.mock("@/stores", () => ({
 }));
 
 beforeEach(() => {
-  sidebar.closedGroups = [];
   approvals.mockReturnValue(0);
   questions.mockReturnValue(0);
   workflowQuestions.mockReturnValue(0);

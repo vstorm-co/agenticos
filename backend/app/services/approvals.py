@@ -816,14 +816,17 @@ class ApprovalService:
         ]
 
     async def revoke_consent(self, ctx: AuthContext, approval_id: UUID) -> None:
-        """The consenting person can withdraw a remembered approval without changing history."""
+        """The consenting person can withdraw a remembered approval without changing history.
+
+        Every click that remembered the same choice goes with it: any one of them
+        would keep the tool from asking again.
+        """
         approval = await agent_run_repo.get_approval(
             self.db, approval_id, organization_id=ctx.organization_id, for_update=True
         )
         if approval is None or approval.decided_by_user_id != ctx.subject_id:
             raise NotFoundError(message="Remembered approval not found")
-        approval.remember_scope = None
-        await self.db.flush()
+        await agent_run_repo.forget_tool_consent(self.db, approval)
         await record_audit(
             self.db,
             organization_id=ctx.organization_id,

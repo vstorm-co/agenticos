@@ -6,6 +6,7 @@ of the rows: each run's state and place, which ended runs still count, the order
 and that an agent the person cannot see is never shown.
 """
 
+from collections.abc import Collection
 from dataclasses import replace
 from datetime import UTC, datetime, timedelta
 from types import SimpleNamespace
@@ -19,7 +20,7 @@ from app.agents.ask_user import QuestionItem
 from app.core.exceptions import AuthorizationError, NotFoundError
 from app.core.permissions import AuthContext, OrgRoleName
 from app.db.models.agent_run import AgentRun, RunStatus, RunSurface
-from app.repositories.agent_presence import PresenceRunRow
+from app.repositories.agent_presence import PendingCallKind, PresenceRunRow
 from app.schemas.agent import ParkedCall, ParkedQuestion
 from app.services import agent_presence as module
 from app.services.agent_presence import HEADLINE_LENGTH, RUNS_PER_AGENT, AgentPresenceService
@@ -29,8 +30,8 @@ pytestmark = pytest.mark.anyio
 NOW = datetime.now(UTC)
 
 
-def _ctx() -> AuthContext:
-    return AuthContext(user_id=uuid4(), organization_id=uuid4(), role=OrgRoleName.MEMBER)
+def _ctx(role: OrgRoleName = OrgRoleName.MEMBER) -> AuthContext:
+    return AuthContext(user_id=uuid4(), organization_id=uuid4(), role=role)
 
 
 def _agent(name: str, status: str = "published") -> Any:
@@ -101,6 +102,8 @@ def repos(monkeypatch: pytest.MonkeyPatch) -> SimpleNamespace:
         heads={},
         head_runs=[],
         parked={},
+        kinds=[],
+        kind_reads=[],
         asked={},
         views={},
     )
@@ -111,6 +114,12 @@ def repos(monkeypatch: pytest.MonkeyPatch) -> SimpleNamespace:
     async def answer_heads(*_a: object, run_ids: list[UUID], **_k: object) -> dict[UUID, str]:
         fakes.head_runs.extend(run_ids)
         return {run_id: head for run_id, head in fakes.heads.items() if run_id in run_ids}
+
+    async def pending_call_kinds(
+        *_a: object, run_ids: Collection[UUID], **_k: object
+    ) -> list[PendingCallKind]:
+        fakes.kind_reads.append(set(run_ids))
+        return [kind for kind in fakes.kinds if kind.run_id in run_ids]
 
     class Runner:
         def __init__(self, _db: object) -> None:
@@ -161,6 +170,7 @@ def repos(monkeypatch: pytest.MonkeyPatch) -> SimpleNamespace:
         return found, len(found)
 
     monkeypatch.setattr(module.agent_presence_repo, "presence_runs", presence_runs)
+    monkeypatch.setattr(module.agent_presence_repo, "pending_call_kinds", pending_call_kinds)
     monkeypatch.setattr(module.agent_presence_repo, "pinned_agent_ids", pinned_agent_ids)
     monkeypatch.setattr(module.agent_presence_repo, "recent_agent_ids", recent_agent_ids)
     monkeypatch.setattr(module.agent_presence_repo, "own_agent_ids", own_agent_ids)
@@ -527,6 +537,67 @@ async def test_an_agent_lists_its_most_demanding_runs_first_and_only_a_few(
     assert [run.started_at for run in runs[1:]] == sorted(
         (run.started_at for run in runs[1:]), reverse=True
     )
+
+
+def _parked(
+    repos: SimpleNamespace, ctx: AuthContext, agent: Any, *, theirs: bool, hours: int
+) -> UUID:
+    """A run of the reader's parked on a call: one only they may answer, or an administrator's."""
+    row = _row(agent, RunStatus.AWAITING_APPROVAL, age=timedelta(hours=hours))
+    row.run.user_id = ctx.user_id
+    repos.rows.append(row)
+    repos.kinds.append(PendingCallKind(run_id=row.run.id, always_asks=theirs, platform_call=theirs))
+    return row.run.id
+
+
+async def test_a_run_waiting_for_the_reader_comes_before_newer_ones_waiting_for_others(
+    repos: SimpleNamespace,
+) -> None:
+    ctx, agent = _ctx(), _agent("Legal")
+    _known(repos, agent)
+    others = [_parked(repos, ctx, agent, theirs=False, hours=n) for n in range(RUNS_PER_AGENT)]
+    call = _parked(repos, ctx, agent, theirs=True, hours=20)
+    question = _row(agent, RunStatus.AWAITING_ANSWER, age=timedelta(hours=30))
+    repos.rows += [question, _row(agent, RunStatus.FAILED)]
+
+    result = await AgentPresenceService(AsyncMock()).for_person(ctx)
+
+    assert [run.run_id for run in result.items[0].runs] == [
+        call,
+        question.run.id,
+        *others[: RUNS_PER_AGENT - 2],
+    ]
+
+
+async def test_somebody_who_decides_for_everybody_reads_the_newest_waiting_run_first(
+    repos: SimpleNamespace,
+) -> None:
+    ctx, agent = _ctx(OrgRoleName.ADMIN), _agent("Legal")
+    _known(repos, agent)
+    newer = _parked(repos, ctx, agent, theirs=False, hours=1)
+    older = _parked(repos, ctx, agent, theirs=True, hours=2)
+
+    result = await AgentPresenceService(AsyncMock()).for_person(ctx)
+
+    assert [run.run_id for run in result.items[0].runs] == [newer, older]
+
+
+async def test_an_agent_waiting_for_the_reader_comes_before_one_waiting_for_others(
+    repos: SimpleNamespace,
+) -> None:
+    ctx = _ctx()
+    others, theirs, stopped = _agent("Others"), _agent("Theirs"), _agent("Stopped")
+    _known(repos, others, theirs, stopped)
+    waiting = {
+        _parked(repos, ctx, others, theirs=False, hours=1),
+        _parked(repos, ctx, theirs, theirs=True, hours=2),
+    }
+    repos.rows.append(_row(stopped, RunStatus.FAILED))
+
+    result = await AgentPresenceService(AsyncMock()).for_person(ctx)
+
+    assert [item.name for item in result.items] == ["Theirs", "Others", "Stopped"]
+    assert repos.kind_reads == [waiting]
 
 
 async def test_an_agent_the_person_is_building_is_shown_as_a_draft_after_the_rest(

@@ -1,5 +1,5 @@
 ---
-source_sha: "57e1e8a06c52"
+source_sha: "d153244a521a"
 ---
 
 # Begriffe { #concepts }
@@ -101,7 +101,10 @@ ZIP legt Context-Texte und Skill-Dateien in geprüften Archivdateien ab.
 **Agent importieren** im Katalog zeigt die Abhängigkeiten vor dem Erstellen
 eines neuen Entwurfs. Wählen Sie für jede Abhängigkeit Kopieren, vorhandene
 Ressource verwenden oder Überspringen. Vorhandene Ressourcen werden nie
-überschrieben. Überspringen entfernt die Bindungen aus dem Entwurf.
+überschrieben. Überspringen entfernt die Bindungen aus dem Entwurf, außer beim
+Signaturschlüssel, mit dem ein Modellprofil seine
+[Bestätigung](models.md#member-assertions) signiert: Wird er übersprungen, wird
+der Import abgelehnt.
 
 Kopiert werden derzeit Context, exakte Skill-Versionen und Forks, Modellprofile
 und private deaktivierte MCP-Konfigurationen. Wissensdatenbanken,

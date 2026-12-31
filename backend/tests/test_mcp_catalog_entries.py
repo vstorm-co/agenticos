@@ -68,6 +68,16 @@ def test_questionpunk_uses_the_hosted_oauth_server() -> None:
     assert not entry.token_hint
 
 
+def test_supabird_uses_the_hosted_oauth_server_and_says_it_is_paid() -> None:
+    entry = BY_KEY["supabird"]
+    assert entry.category == "marketing"
+    assert entry.auth == "oauth" and entry.url == "https://api.supabird.io/mcp"
+    assert entry.docs_url == "https://github.com/Farid18baku/supabird-mcp"
+    assert entry.icon == "supabird" and catalog.custom_icon(entry.icon) is not None
+    assert "paid" in entry.description and "published for real" in entry.description
+    assert not entry.token_hint
+
+
 def test_the_self_hosted_mail_servers_are_offered() -> None:
     for key in ("google-workspace", "ms-365"):
         entry = BY_KEY[key]

@@ -351,6 +351,7 @@ def test_invalid_tagged_costs_cannot_reduce_spending_or_become_a_catalog_price(c
         ("hopscotch", "anthropic/claude-sonnet-5-5"),
         ("voight", "qwen/qwen3.8-27b"),
         ("voight", "z-ai/glm-5.4"),
+        ("nodecode", "nodecode-cyber-v1"),
         ("trustedrouter", "anthropic/claude-sonnet-5.5"),
     ],
 )
@@ -402,6 +403,7 @@ async def test_gateway_price_cannot_borrow_the_vendor_snapshot(
         ("worldrouter", "deepseek-v4-flash"),
         ("hopscotch", "z-ai/glm-5.3"),
         ("voight", "qwen/qwen3.8-27b"),
+        ("nodecode", "nodecode-cyber-v1"),
         ("trustedrouter", "anthropic/claude-sonnet-5.5"),
         ("xindu", "gpt-6.3-astra"),
     ],

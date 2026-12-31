@@ -136,6 +136,8 @@ class ListingSpec:
     # A gateway may list embeddings, audio and Responses-only models alongside chat.
     operations_path: str | None = None
     required_operation: str | None = None
+    # Some catalogs label both a classifier and a general-purpose model as chat.
+    allowed_ids: tuple[str, ...] = ()
 
 
 # Loaded from data rather than written out here. Every field is declarative - a
@@ -278,6 +280,8 @@ def _read_listing(payload: Any, spec: ListingSpec, *, bounded: bool = False) -> 
         ):
             continue
         model_id = raw.removeprefix(spec.id_prefix)
+        if spec.allowed_ids and model_id not in spec.allowed_ids:
+            continue
         name = row.get(spec.name_field) if spec.name_field else None
         context = row.get(spec.context_field) if spec.context_field else None
         modalities = _modalities(row, spec.modalities_path)
@@ -439,6 +443,7 @@ def _fallback(curated: list[CatalogModel]) -> tuple[list[CatalogModel], CatalogS
 
 CUSTOM_LISTINGS: dict[str, bool] = {
     "openrouter": False,
+    "nodecode": False,
     "trustedrouter": False,
     "stav": True,
     "otari": True,
@@ -469,8 +474,8 @@ CUSTOM_LISTINGS: dict[str, bool] = {
 """Providers whose model list can be read at an endpoint the caller names, and
 whether the vault key goes with that request.
 
-OpenRouter's and TrustedRouter's lists are public, so an endpoint of theirs is
-asked with no key.
+OpenRouter, Nodecode and TrustedRouter publish their lists, so these endpoints
+are asked with no key.
 The others need one; the key is the one the profile sends to that same
 endpoint on every run - listing there reaches no host the profile does not.
 The two custom providers need one for the same reason: the endpoint is the

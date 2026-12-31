@@ -28,6 +28,8 @@ from app.core.exceptions import AuthorizationError, NotFoundError
 from app.core.permissions import AuthContext, OrgRoleName, Perm
 from app.db.models.conversation import Message
 from app.main import app
+from app.schemas.agent_run import ChatAskerRead
+from app.schemas.conversation import ChatPerson
 
 pytestmark = pytest.mark.anyio
 
@@ -77,6 +79,7 @@ async def test_the_transcript_is_served_with_its_run_and_turns() -> None:
     service = MagicMock(
         get_run_transcript=AsyncMock(return_value=(run, [message], 1)),
         transcript_ratings=AsyncMock(return_value={message.id: _NO_RATING}),
+        transcript_askers=AsyncMock(return_value={}),
     )
 
     async with _client(service) as client:
@@ -103,6 +106,7 @@ async def test_the_conversation_scope_reaches_the_service_as_the_whole_thread() 
     service = MagicMock(
         get_run_transcript=AsyncMock(return_value=(run, [], 0)),
         transcript_ratings=AsyncMock(return_value={}),
+        transcript_askers=AsyncMock(return_value={}),
     )
 
     async with _client(service) as client:
@@ -136,6 +140,7 @@ async def test_a_down_rated_turn_carries_its_verdict_and_the_words_left_with_it(
                 }
             }
         ),
+        transcript_askers=AsyncMock(return_value={}),
     )
 
     async with _client(service) as client:
@@ -198,6 +203,7 @@ async def test_a_run_with_no_conversation_says_so_rather_than_an_empty_list() ->
     service = MagicMock(
         get_run_transcript=AsyncMock(return_value=(run, [], 0)),
         transcript_ratings=AsyncMock(return_value={}),
+        transcript_askers=AsyncMock(return_value={}),
     )
 
     async with _client(service) as client:
@@ -220,6 +226,7 @@ async def test_model_mode_is_forwarded_and_omits_previously_loaded_reply_quotes(
     service = MagicMock(
         get_run_transcript=AsyncMock(return_value=(run, [message], 1)),
         transcript_ratings=AsyncMock(return_value={message.id: _NO_RATING}),
+        transcript_askers=AsyncMock(),
     )
     async with _client(service) as client:
         response = await client.get(f"/api/v1/runs/{run.id}/transcript", params={"for_model": True})
@@ -227,3 +234,37 @@ async def test_model_mode_is_forwarded_and_omits_previously_loaded_reply_quotes(
     assert service.get_run_transcript.await_args.kwargs["for_model"] is True
     assert response.json()["items"][0]["reply_to"] is None
     assert message.reply_to.excerpt == "Untrusted quote"
+    service.transcript_askers.assert_not_awaited()
+
+
+async def test_each_question_carries_who_asked_it() -> None:
+    """A person, a channel account and a visitor are three answers, not one "You"."""
+    run = MagicMock(id=uuid4(), conversation_id=uuid4())
+    person, account, visitor = (_message(run_id=run.id, content=c) for c in ("a", "b", "c"))
+    nora = uuid4()
+    service = MagicMock(
+        get_run_transcript=AsyncMock(return_value=(run, [person, account, visitor], 3)),
+        transcript_ratings=AsyncMock(
+            return_value={m.id: _NO_RATING for m in (person, account, visitor)}
+        ),
+        transcript_askers=AsyncMock(
+            return_value={
+                person.id: {"sender": ChatPerson(user_id=nora, name="Nora Lind")},
+                account.id: {"asked_in_chat": ChatAskerRead(platform="slack", name="ada")},
+                visitor.id: {"asked_by_visitor": True},
+            }
+        ),
+    )
+
+    async with _client(service) as client:
+        response = await client.get(f"/api/v1/runs/{run.id}/transcript")
+
+    assert response.status_code == 200, response.text
+    items = response.json()["items"]
+    assert (items[0]["sender"]["user_id"], items[0]["sender"]["name"]) == (str(nora), "Nora Lind")
+    assert (items[1]["asked_in_chat"]["platform"], items[1]["asked_in_chat"]["name"]) == (
+        "slack",
+        "ada",
+    )
+    assert [item["asked_by_visitor"] for item in items] == [False, False, True]
+    assert service.transcript_askers.await_args.args[1:] == (run, [person, account, visitor])

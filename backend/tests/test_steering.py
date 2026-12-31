@@ -72,7 +72,7 @@ async def test_a_correction_sent_mid_run_is_read_at_the_next_step_and_kept():
     assert any("use the EU numbers" in text for text in seen[1])
     # In the history too, so the transcript and any later request keep it.
     assert any("use the EU numbers" in text for text in _said(result.all_messages()))
-    applied.assert_awaited_once_with("use the EU numbers")
+    applied.assert_awaited_once_with("use the EU numbers", None)
     assert inbox.transcript == {"lookup": ["use the EU numbers"]}
     assert inbox.delivered == ["use the EU numbers"]
     assert inbox.unapplied() == []
@@ -496,7 +496,7 @@ async def test_a_fallback_attempt_carries_the_correction_once(streamed: bool):
 
     assert attempts == [("primary", 0), ("primary", 1), ("fallback", 1)]
     assert _steers(result.all_messages()) == _steers(result.new_messages()) == 1
-    applied.assert_awaited_once_with("use the EU numbers")
+    applied.assert_awaited_once_with("use the EU numbers", None)
     assert inbox.transcript == {"l1": ["use the EU numbers"]}
 
 
@@ -638,4 +638,4 @@ async def test_a_replaced_response_s_next_attempt_carries_the_correction_once(st
 
     assert attempts == [0, 1, 1]
     assert _steers(result.all_messages()) == _steers(result.new_messages()) == 1
-    applied.assert_awaited_once_with("use the EU numbers")
+    applied.assert_awaited_once_with("use the EU numbers", None)

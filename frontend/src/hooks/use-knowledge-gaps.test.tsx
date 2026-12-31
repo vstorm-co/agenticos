@@ -163,7 +163,7 @@ describe("useClassifyKnowledgeGaps", () => {
     await result.current.mutateAsync();
     expect(apiClient.post).toHaveBeenCalledWith("/knowledge-gaps/collections/kb1/classify");
     expect(toastSuccess).toHaveBeenCalledWith(
-      "Checking answers. New topics appear when it finishes. Its runs are in Activity, with evals included.",
+      "Checking answers. New topics appear when it finishes. Its runs are in Activity. To find them, choose the source “System agents”.",
     );
 
     vi.mocked(apiClient.post).mockRejectedValueOnce(new Error("AI assistance is off"));
