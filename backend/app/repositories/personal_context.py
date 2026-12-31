@@ -4,7 +4,7 @@ from collections.abc import Collection
 from datetime import datetime
 from uuid import UUID
 
-from sqlalchemy import ColumnElement, delete, func, or_, select
+from sqlalchemy import ColumnElement, delete, func, or_, select, true
 from sqlalchemy.dialects.postgresql import JSONB, insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -66,7 +66,12 @@ async def erase(db: AsyncSession, *, organization_id: UUID, user_id: UUID) -> No
 async def conversation_revision(
     db: AsyncSession, *, organization_id: UUID, conversation_id: UUID
 ) -> str:
-    """Hash source rows in PostgreSQL, without transferring unchanged transcript text."""
+    """Hash source rows in PostgreSQL, without transferring unchanged transcript text.
+
+    What a run on a surface that `transcript_page` does not read wrote, such as a
+    routine's, is left out. A refusal of it still counts: it moves the conversation's
+    `guardrail_revision`.
+    """
     from sqlalchemy import Text, cast, func, literal
     from sqlalchemy.dialects.postgresql import aggregate_order_by
 
@@ -76,12 +81,14 @@ async def conversation_revision(
     def hashed(value: ColumnElement[str]) -> ColumnElement[str]:
         return func.encode(func.sha256(func.convert_to(value, "UTF8")), "hex")
 
+    eligible = or_(AgentRun.id.is_(None), AgentRun.surface.in_(_INTERACTIVE_SURFACES))
     turn_hash = hashed(
         cast(
             func.jsonb_build_array(
                 Message.id,
                 Message.role,
                 Message.content,
+                Message.model_content,
                 Message.author_user_id,
                 ChannelIdentity.user_id,
                 ChannelIdentity.is_active,
@@ -117,7 +124,7 @@ async def conversation_revision(
             AgentRun.id == Message.run_id,
         )
         .outerjoin(ChannelIdentity, ChannelIdentity.id == Message.channel_identity_id)
-        .where(Message.conversation_id == conversation_id)
+        .where(Message.conversation_id == conversation_id, eligible)
         .scalar_subquery()
     )
     tool_hash = hashed(
@@ -149,7 +156,8 @@ async def conversation_revision(
             Message,
             Message.id == ToolCall.message_id,
         )
-        .where(Message.conversation_id == conversation_id)
+        .outerjoin(AgentRun, AgentRun.id == Message.run_id)
+        .where(Message.conversation_id == conversation_id, eligible)
         .scalar_subquery()
     )
     revision = await db.scalar(
@@ -174,10 +182,45 @@ async def conversation_revision(
     return revision or "missing"
 
 
+async def _copied_from_a_routine_at(db: AsyncSession, conversation_id: UUID) -> datetime | None:
+    """When this chat, or a chat it was copied from, was copied from a routine's history."""
+    from sqlalchemy.orm import aliased
+
+    from app.db.models.conversation import Conversation
+
+    lineage = (
+        select(
+            Conversation.id,
+            Conversation.forked_from_conversation_id,
+            Conversation.created_at,
+            Conversation.origin,
+        )
+        .where(Conversation.id == conversation_id)
+        .cte(recursive=True)
+    )
+    source = aliased(Conversation)
+    lineage = lineage.union(
+        select(
+            source.id, source.forked_from_conversation_id, source.created_at, source.origin
+        ).join(lineage, source.id == lineage.c.forked_from_conversation_id)
+    )
+    copy, history = lineage.alias(), lineage.alias()
+    return await db.scalar(
+        select(copy.c.created_at)
+        .join(history, history.c.id == copy.c.forked_from_conversation_id)
+        .where(history.c.origin == "routine")
+    )
+
+
 async def transcript_page(
     db: AsyncSession, *, organization_id: UUID, conversation_id: UUID, after: int, since: datetime
 ) -> list[tuple[Message, AgentRun | None]]:
-    """Admitted text plus native identities, paged by immutable transcript ordinal."""
+    """Admitted text plus native identities, paged by immutable transcript ordinal.
+
+    A message whose run is gone no longer says who asked. Nobody but the routine writes in
+    its history, and a copy keeps the date of each message, so what a routine wrote is
+    left out there and before the moment the copy was made.
+    """
     from sqlalchemy import and_
     from sqlalchemy.orm import selectinload
 
@@ -185,6 +228,7 @@ async def transcript_page(
     from app.db.models.conversation import Conversation, Message, ToolCall
     from app.repositories.conversation import retained_prompt_admitted
 
+    copied_at = await _copied_from_a_routine_at(db, conversation_id)
     rows = await db.execute(
         select(Message, AgentRun)
         .join(Conversation, Conversation.id == Message.conversation_id)
@@ -211,6 +255,8 @@ async def transcript_page(
                 and_(
                     AgentRun.id.is_(None),
                     Message.run_id.is_(None),
+                    Conversation.origin.is_distinct_from("routine"),
+                    true() if copied_at is None else Message.created_at >= copied_at,
                     or_(
                         and_(Message.role == "user", retained_prompt_admitted()),
                         and_(Message.role == "assistant", Message.model_name.is_not(None)),

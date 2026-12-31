@@ -66,12 +66,14 @@ async def test_each_job_reaches_its_person(service):
     service.install_role_pack.assert_awaited_once_with(ORG, USER, "sales")
 
 
-@pytest.mark.parametrize("refresh", [False, True])
-async def test_explicit_refresh_reaches_the_nightly_service(service, refresh):
+@pytest.mark.parametrize("options", [{}, {"refresh_open": True}, {"restarts": 2}])
+async def test_how_a_look_was_queued_reaches_the_nightly_service(service, options):
     await proactive_tasks.think_for_person(
-        ThinkForPerson(organization_id=ORG, user_id=USER, refresh_open=refresh)
+        ThinkForPerson(organization_id=ORG, user_id=USER, **options)
     )
-    service.think_for.assert_awaited_once_with(ORG, USER, refresh_open=refresh)
+    service.think_for.assert_awaited_once_with(
+        ORG, USER, **{"refresh_open": False, "restarts": 0, **options}
+    )
 
 
 def test_every_kind_is_bound_and_the_sweep_is_scheduled_hourly():
