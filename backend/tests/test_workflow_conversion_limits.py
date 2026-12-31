@@ -230,8 +230,19 @@ def _word_package(xml: bytes) -> bytes:
 
     result = io.BytesIO()
     with zipfile.ZipFile(result, "w", compression=zipfile.ZIP_DEFLATED) as archive:
-        archive.writestr("[Content_Types].xml", b"types")
-        archive.writestr("_rels/.rels", b"relations")
+        archive.writestr(
+            "[Content_Types].xml",
+            '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">'
+            '<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>'
+            '<Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/>'
+            "</Types>",
+        )
+        archive.writestr(
+            "_rels/.rels",
+            '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'
+            '<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/>'
+            "</Relationships>",
+        )
         archive.writestr("word/document.xml", xml)
     return result.getvalue()
 
@@ -265,11 +276,11 @@ def test_streamed_word_text_preserves_paragraphs_links_and_run_controls():
     data = _word_package(
         _word_body("""
       <w:p><w:r><w:t>A</w:t><w:tab/><w:ptab/><w:noBreakHyphen/><w:br/><w:cr/><w:br w:type="page"/><w:br w:type="column"/><w:rPr/></w:r><w:hyperlink><w:r><w:t>😀</w:t></w:r></w:hyperlink></w:p>
-      <w:tbl><w:tr><w:tc><w:p><w:r><w:t>ignored table</w:t></w:r></w:p></w:tc></w:tr></w:tbl>
+      <w:tbl><w:tr><w:tc><w:p><w:r><w:t>a table</w:t></w:r></w:p></w:tc></w:tr></w:tbl>
       <w:p/><w:p><w:r><w:t>Z</w:t></w:r></w:p>
     """)
     )
-    expected = "A\t\t-\n\n😀\n\nZ"
+    expected = "A\t\t-\n\n😀\n\n| a table |\n|---|\n\n\nZ"
     assert _documents.docx_text(data, max_chars=len(expected)) == expected
     with pytest.raises(_documents.DocumentTextTooLong):
         _documents.docx_text(data, max_chars=len(expected) - 1)
@@ -296,6 +307,125 @@ def test_streamed_word_xml_bounds_nesting_even_without_text():
     data = _word_package(_word_body("<x>" * 128 + "</x>" * 128))
     with pytest.raises(_documents.DocumentTooLarge):
         _documents.docx_text(data)
+
+
+@pytest.mark.parametrize("fault", ["macros", "missing part"])
+def test_a_word_package_that_only_streams_still_gives_its_paragraphs(fault: str):
+    import io
+    import zipfile
+
+    data = _word_package(_word_body("<w:p><w:r><w:t>hello</w:t></w:r></w:p>"))
+    faulty = io.BytesIO()
+    with zipfile.ZipFile(io.BytesIO(data)) as source, zipfile.ZipFile(faulty, "w") as target:
+        for name in source.namelist():
+            content = source.read(name)
+            if fault == "macros":
+                content = content.replace(
+                    b"application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml",
+                    b"application/vnd.ms-word.document.macroEnabled.main+xml",
+                )
+            target.writestr(name, content)
+        if fault == "missing part":
+            target.writestr(
+                "word/_rels/document.xml.rels",
+                '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'
+                '<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="../NULL"/>'
+                "</Relationships>",
+            )
+
+    assert _documents.docx_text(faulty.getvalue()) == "hello"
+
+
+def test_a_word_document_is_refused_by_its_whole_text_and_by_its_cells(monkeypatch):
+    table = "<w:tbl><w:tr><w:tc><w:p><w:r><w:t>abcdef</w:t></w:r></w:p></w:tc></w:tr></w:tbl>"
+    data = _word_package(_word_body(table))
+    with pytest.raises(_documents.DocumentTextTooLong):
+        _documents.docx_text(data, max_chars=5)
+    monkeypatch.setattr(_documents, "MAX_DOCX_CELLS", 1)
+    with pytest.raises(_documents.DocumentTooLarge, match="more than 1 table cells"):
+        _documents.docx_text(data)
+
+
+@pytest.mark.security
+@pytest.mark.parametrize(
+    "row", ["<w:tr><w:tc><w:p/></w:tc><w:tc><w:p/></w:tc></w:tr>", "<w:tr/>" * 2]
+)
+def test_table_cells_are_counted_before_a_tree_is_built(monkeypatch, row: str):
+    """Blank cells compress to nothing and have no text, so only their number can stop them."""
+    monkeypatch.setattr(_documents, "MAX_DOCX_CELLS", 1)
+    monkeypatch.setattr("docx.Document", lambda _: pytest.fail("built the tree"))
+    with pytest.raises(_documents.DocumentTooLarge, match="more than 1 table cells"):
+        _documents.docx_text(_word_package(_word_body(f"<w:tbl>{row}</w:tbl>")))
+
+
+@pytest.mark.security
+def test_the_elements_of_every_part_are_counted_before_a_tree_is_built(monkeypatch):
+    import io
+    import zipfile
+
+    package = io.BytesIO(_word_package(_word_body(_TEXT.format("A"))))
+    with zipfile.ZipFile(package, "a") as archive:
+        archive.writestr("word/media/picture.png", b"\x89PNG\r\n")
+        archive.writestr("word/notes.bin", "<w:footnotes xmlns:w='w'>" + "<w:tc/>" * 50)
+    assert _documents.docx_text(package.getvalue()) == "A"
+
+    monkeypatch.setattr(_documents, "MAX_DOCX_ELEMENTS", 50)
+    monkeypatch.setattr("docx.Document", lambda _: pytest.fail("built the tree"))
+    with pytest.raises(_documents.DocumentTooLarge, match="more than 50 XML elements"):
+        _documents.docx_text(package.getvalue())
+
+
+@pytest.mark.parametrize("mark", ["del", "moveFrom"])
+def test_paragraphs_joined_by_a_deleted_mark_are_measured_as_one(mark: str):
+    def paragraph(text: str, properties: str = "") -> str:
+        return f"<w:p>{properties}<w:r><w:t>{text}</w:t></w:r></w:p>"
+
+    first = paragraph("a", f"<w:pPr><w:rPr><w:{mark}/></w:rPr></w:pPr>")
+    joined = _word_package(_word_body(first + paragraph("b")))
+    assert _documents.docx_text(joined, max_chars=2) == "ab"
+    with pytest.raises(_documents.DocumentTextTooLong):
+        _documents.docx_text(joined, max_chars=1)
+
+    # There is nothing to run it on into where a table comes next.
+    table = "<w:tbl><w:tr><w:tc><w:p/></w:tc></w:tr></w:tbl>"
+    apart = _word_package(_word_body(first + table + paragraph("b")))
+    assert _documents.docx_text(apart, max_chars=3) == "a\nb"
+    with pytest.raises(_documents.DocumentTextTooLong):
+        _documents.docx_text(apart, max_chars=2)
+
+
+_TEXT = "<w:p><w:r><w:t>{}</w:t></w:r></w:p>"
+_REMOVED = "<w:p><w:pPr><w:rPr><w:del/></w:rPr></w:pPr></w:p>"
+
+
+@pytest.mark.parametrize(
+    ("body", "text"),
+    [
+        (_TEXT.format("A") + _REMOVED + "<w:sectPr/>", "A"),
+        (_TEXT.format("A") + _REMOVED, "A\n"),
+        (_TEXT.format("A") + _REMOVED + _TEXT.format("B"), "A\nB"),
+        (_REMOVED + _TEXT.format("B"), "B"),
+        (_REMOVED * 3 + "<w:sectPr/>", ""),
+        (_TEXT.format("A") + "<w:p/>" + _REMOVED + "<w:sectPr/>", "A\n"),
+        ("<w:p/>" + _TEXT.format("B"), "\nB"),
+    ],
+)
+def test_a_removed_empty_paragraph_costs_no_line_end(body: str, text: str):
+    document = _word_package(_word_body(body))
+
+    assert _documents.docx_text(document, max_chars=len(text)) == text
+    if text:
+        with pytest.raises(_documents.DocumentTextTooLong):
+            _documents.docx_text(document, max_chars=len(text) - 1)
+
+
+def test_a_word_document_whose_reading_fails_is_corrupt(monkeypatch):
+    def broken(*_args: object, **_kwargs: object) -> None:
+        raise KeyError("part")
+
+    monkeypatch.setattr(_documents, "WordReader", broken)
+    with pytest.raises(_documents.DocumentCorrupt):
+        _documents.docx_text(_word_package(_word_body("<w:p/>")))
 
 
 def _pdf_with_shared_resources(*, draw_on_second: bool) -> bytes:

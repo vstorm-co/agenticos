@@ -51,7 +51,9 @@
 #   fo         The XSL-FO namespace prefix OpenDocument writes page and
 #              paragraph properties in (`fo:page-width`), in the drawing the
 #              PDF corpus exports (`backend/tests/fixtures/pdf_corpus`).
-ignore-words-list = alle,voight,dependant,nam,adres,ue,couldn,re-use,re-declaring,selectin,ans,oraz,jest,informacji,falied,instrucitons,ist,sie,unter,referenz,plattform,afterall,foto,fo,convertor,convertors,tekst,tabel,connexion
+#   ser        The element a chart keeps each of its series in (`c:ser`), which the
+#              Word reader looks for by that name.
+ignore-words-list = alle,voight,dependant,nam,adres,ue,couldn,re-use,re-declaring,selectin,ans,oraz,jest,informacji,falied,instrucitons,ist,sie,unter,referenz,plattform,afterall,foto,fo,ser,convertor,convertors,tekst,tabel,connexion
 
 # Lockfiles, generated code, uploaded media, the third-party licence texts and
 # the translated message catalogs and documentation pages are not English prose.
