@@ -351,16 +351,14 @@ def build_toolset(factory: ComputerFactory, policy: ToolPolicy) -> ComputerTools
         # right after actions that changed the screen - the next batch is refused
         # until a screenshot succeeds, rather than aimed by the one before.
         session.screen = session.seen = None
-        capture = await computer.capture()
-        image, screen = await anyio.to_thread.run_sync(
-            fit, capture, policy.max_width, policy.max_height
-        )
-        session.screen = screen
         call_id = session.call_id
         if call_id is None:
             # One window for the whole run rather than one per call: an agent
             # working a desktop makes dozens of calls. It is named after the call
             # that opened it, because that is the call the chat draws it under.
+            # Open it before the capture: the first local screenshot waits for
+            # the person to allow the screen, and a disconnected device fails
+            # the capture. Either way the sidebar needs the window already.
             call_id = session.call_id = ctx.tool_call_id or f"computer-{uuid4()}"
             await open_live(ctx, computer, call_id)
             await session.emit(
@@ -375,6 +373,11 @@ def build_toolset(factory: ComputerFactory, policy: ToolPolicy) -> ComputerTools
                     local_desktop=isinstance(computer, LocalComputer),
                 )
             )
+        capture = await computer.capture()
+        image, screen = await anyio.to_thread.run_sync(
+            fit, capture, policy.max_width, policy.max_height
+        )
+        session.screen = screen
         if session.sink is not None:
             await session.emit(
                 BrowserEvent(

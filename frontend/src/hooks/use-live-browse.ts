@@ -60,6 +60,17 @@ export function useLiveBrowse(runId: string, callId: string, enabled = true) {
   const [canControl, setCanControl] = useState(false);
   const [canRemember, setCanRemember] = useState(false);
   const [status, setStatus] = useState<LiveBrowseStatus>("connecting");
+  const [boundScope, setBoundScope] = useState(scope);
+  if (boundScope !== scope) {
+    // Drop the previous socket's snapshot, control and close status before paint.
+    setBoundScope(scope);
+    setLoadedFor(null);
+    setBrowses([]);
+    setTask("");
+    setCanControl(false);
+    setCanRemember(false);
+    setStatus("connecting");
+  }
 
   const url = useMemo(
     () => `${wsUrl}/api/v1/ws/browse/${encodeURIComponent(runId)}/${encodeURIComponent(callId)}`,
@@ -90,11 +101,15 @@ export function useLiveBrowse(runId: string, callId: string, enabled = true) {
     [scope],
   );
 
-  const onClose = useCallback((event: CloseEvent) => {
-    setStatus((current) => CLOSED[event.code] ?? (current === "live" ? "unavailable" : current));
-    setCanControl(false);
-    setCanRemember(false);
-  }, []);
+  const onClose = useCallback(
+    (event: CloseEvent) => {
+      setLoadedFor(scope);
+      setStatus((current) => CLOSED[event.code] ?? (current === "live" ? "unavailable" : current));
+      setCanControl(false);
+      setCanRemember(false);
+    },
+    [scope],
+  );
 
   const { connect, disconnect, sendMessage } = useWebSocket({
     url,

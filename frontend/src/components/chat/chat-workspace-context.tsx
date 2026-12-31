@@ -236,10 +236,7 @@ export function ChatWorkspaceProvider({
   const [previousConversation, setPreviousConversation] = useState(conversationId);
   if (previousBrowserRequest !== browserRequest) {
     setPreviousBrowserRequest(browserRequest);
-    if (
-      browserId !== null &&
-      (!automaticBrowser || (activePanel === null && !sourcesOpen && lastPanel !== "desktop"))
-    )
+    if (browserId !== null && (!automaticBrowser || (activePanel === null && !sourcesOpen)))
       setActivePanel("browser");
     if (!automaticBrowser) {
       setEnvironment(null);

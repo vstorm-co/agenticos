@@ -19,6 +19,7 @@ from typing import Any
 from unittest.mock import AsyncMock, MagicMock
 from uuid import UUID, uuid4
 
+import anyio
 import httpx
 import pytest
 from PIL import Image
@@ -1083,6 +1084,56 @@ class TestTheTools:
         await _tools(LocalComputer(uuid4()))["computer_screenshot"](_ctx(frames))
         assert frames.events[0].kind == "browser_opened"
         assert frames.events[0].local_desktop is True
+
+    async def test_the_live_view_opens_before_the_first_capture(
+        self, monkeypatch: pytest.MonkeyPatch
+    ):
+        """The first local capture waits for the person to allow the screen.
+
+        The sidebar has to leave "Environment not started" during that wait, so
+        the window opens before the screenshot, not after it.
+        """
+        frames = _Frames()
+        started = anyio.Event()
+        release = anyio.Event()
+        desktop = _Desktop()
+
+        async def capture() -> Capture:
+            started.set()
+            await release.wait()
+            return await _Desktop.capture(desktop)
+
+        monkeypatch.setattr(desktop, "capture", capture)
+        tools = _tools(desktop)
+        async with anyio.create_task_group() as tasks:
+            tasks.start_soon(tools["computer_screenshot"], _ctx(frames))
+            await started.wait()
+            assert frames.kinds() == ["browser_opened"]
+            release.set()
+        assert frames.kinds() == ["browser_opened", "browser_frame"]
+
+    async def test_a_failed_first_local_capture_still_opens_the_desktop_view(
+        self, monkeypatch: pytest.MonkeyPatch
+    ):
+        """A disconnected device never produces a screenshot, and the sidebar still opens."""
+        frames = _Frames()
+        monkeypatch.setattr(
+            LocalComputer,
+            "capture",
+            AsyncMock(
+                side_effect=ComputerError(
+                    "Your computer is not connected: open the AgenticOS app on it."
+                )
+            ),
+        )
+        toolset = _toolset(LocalComputer(uuid4()))
+        answer = await toolset.tools["computer_screenshot"].function(_ctx(frames))
+        await toolset.session.close_view()
+
+        assert answer == "Your computer is not connected: open the AgenticOS app on it."
+        assert frames.kinds() == ["browser_opened", "browser_finished"]
+        assert frames.events[0].local_desktop is True
+        assert frames.events[-1].outcome == "failed"
 
     async def test_one_window_is_named_after_the_first_look_and_closed_with_the_run(self):
         """The chat draws a window under the tool call whose id it carries.

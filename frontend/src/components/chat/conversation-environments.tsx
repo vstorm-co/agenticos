@@ -71,10 +71,8 @@ export function ConversationEnvironments({
   const openedActivity = useRef<string | null>(null);
   const routedLegacyActivity = useRef<string | null>(null);
   const browserPanel = useBrowserPanelStore.useApi();
-  const desktopCollapsed = workspace.activePanel === null && workspace.lastPanel === "desktop";
   const showActivity = useEffectEvent((panel: WorkspaceEnvironment) => {
-    if (desktopCollapsed || (workspace.activePanel === "desktop" && workspace.desktopPinned))
-      return false;
+    if (workspace.activePanel === "desktop" && workspace.desktopPinned) return false;
     workspace.openEnvironment(panel);
     return true;
   });
@@ -146,11 +144,7 @@ export function ConversationEnvironments({
   const desktopCallId = desktopActivity?.callId;
   const openedDesktop = useRef(new Set<string>());
   const showDesktop = useEffectEvent(() => {
-    if (
-      workspace.activePanel === null &&
-      !desktopCollapsed &&
-      !useSourcesPanelStore.getState().isOpen
-    )
+    if (workspace.activePanel === null && !useSourcesPanelStore.getState().isOpen)
       workspace.openEnvironment("desktop");
   });
   useEffect(() => {
@@ -194,18 +188,18 @@ export function ConversationEnvironments({
     if (useSourcesPanelStore.getState().isOpen) return;
     if (workspace.activePanel !== null) return;
     // A pin can restore a later run, while collapse still holds for the current run.
-    if (desktopCollapsed && !(workspace.desktopPinned && newRun)) return;
+    if (workspace.lastPanel === "desktop" && !(workspace.desktopPinned && newRun)) return;
     workspace.openEnvironment("desktop");
   });
   useEffect(() => {
-    if (!panels.includes("desktop") || conversationId === null) return;
+    if (!localDesktop || !panels.includes("desktop") || conversationId === null) return;
     if (localBrowse === null || !isRunning(localBrowse)) return;
     const key = JSON.stringify([activityScope, localBrowse.runId ?? localBrowse.callId]);
     if (openedLocal.current === key) return;
     const newRun = openedLocal.current !== null;
     openedLocal.current = key;
     showLocalDesktop(newRun);
-  }, [activityScope, localBrowse, panels, conversationId]);
+  }, [activityScope, localBrowse, localDesktop, panels, conversationId]);
 
   async function openWorkspace() {
     if (workspace.activePanel !== null) {
@@ -227,7 +221,7 @@ export function ConversationEnvironments({
       workspace.openPanel("browser", trigger.current);
       return;
     }
-    if (panels.includes("desktop") && (localDesktop || localBrowse !== null)) {
+    if (panels.includes("desktop") && localDesktop) {
       workspace.openEnvironment("desktop", trigger.current);
       return;
     }
@@ -289,9 +283,7 @@ export function ConversationEnvironments({
         const active = visible && selected === kind;
         const localPane =
           kind === "desktop" &&
-          (localBrowse !== null ||
-            localDesktop ||
-            environment?.refusal?.code === "local_device_required");
+          (localDesktop || environment?.refusal?.code === "local_device_required");
         return (
           <ChatWorkspaceFrame key={kind} panel={kind} environment>
             {localPane ? (

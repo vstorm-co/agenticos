@@ -155,6 +155,34 @@ describe("useLiveBrowse", () => {
   });
 });
 
+it("does not keep the previous socket's control when a follow-up run starts", () => {
+  const { result, rerender } = renderHook(({ run }) => useLiveBrowse(run, "c1"), {
+    initialProps: { run: "run-1" },
+  });
+  receive({
+    type: "browser_snapshot",
+    task: "Desktop",
+    can_control: true,
+    can_remember: true,
+    trace: [frame({ kind: "browser_opened", step: 0, local_desktop: true })],
+    frame: frame({ kind: "browser_frame", image: "data:image/jpeg;base64,AA==" }),
+  });
+  expect(result.current).toMatchObject({
+    status: "live",
+    canControl: true,
+    canRemember: true,
+  });
+
+  rerender({ run: "run-2" });
+  expect(result.current).toMatchObject({
+    browse: null,
+    task: "",
+    status: "connecting",
+    canControl: false,
+    canRemember: false,
+  });
+});
+
 it("fetches a completed snapshot once, releases the socket and retains the final image", () => {
   const { result, rerender } = renderHook(({ run }) => useLiveBrowse(run, "c1"), {
     initialProps: { run: "run-1" },
