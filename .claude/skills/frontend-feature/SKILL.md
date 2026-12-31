@@ -46,7 +46,8 @@ Routes are **locale-prefixed**. There is no `(marketing)` group.
 ## Permissions hide controls, and that needs a test
 
 `use-permissions.ts` reads the effective permission set for the active organization.
-A control the caller may not use should not be rendered — not rendered-and-then-403.
+The server still decides with `AuthorizationService.authorize`. A control the
+caller may not use should not be rendered — not rendered-and-then-403.
 
 **Write the integration test.** `*.integration.test.tsx` runs Testing Library against a
 mocked API and is the cheap, precise place to assert that a permission actually hides a

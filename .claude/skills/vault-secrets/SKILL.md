@@ -97,7 +97,8 @@ quietly dropped the call would answer as if the API had said no.
 
 `secrets:view` / `secrets:edit` (resource permissions, so they carry a scope),
 `mcp:manage`, `connections:manage`. A secret can be shared to one member or agent with
-a grant. See the `permissions-rbac` skill.
+a grant. Row access asks `AuthorizationService.authorize`. See the
+`permissions-rbac` skill.
 
 ## Test
 

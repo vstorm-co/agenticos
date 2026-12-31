@@ -15,21 +15,6 @@ single source of truth, and this page explains it.
     They do not form a hierarchy and none implies another. Most confusion about
     access on this platform comes from assuming otherwise.
 
-    There used to be a fourth - a `users.role` column of `admin` | `user`,
-    inherited from the project template, with `User.has_role()`, `RoleChecker`
-    and a `CurrentAdmin` alias behind it. It was removed before the migration chain was squashed. It
-    was a third answer to a question the two below already answered, and it
-    agreed with neither: an account called `admin@example.com` sat at
-    `role = 'user'`, which reads as a broken installation and sent people to fix
-    the wrong layer.
-
-    It was not quite inert, which is why removing it was a behaviour change:
-    `GET /conversations/{id}` and its `/messages` sibling dropped the ownership
-    filter for anybody whose `role` said `admin`. There is no cross-user
-    conversation *read* anywhere now: the deployment-wide browser was removed in
-    favour of Activity, and `/admin/conversations?user_id=` lists one account's
-    threads without opening any of them.
-
 ```mermaid
 flowchart TD
     subgraph L1["Layer 1 · the deployment"]
@@ -430,13 +415,16 @@ groups they are in.
     Sharing one agent with a Viewer works without promoting them, and a
     Builder's org-wide view is not taken away by the absence of a grant.
 
-For a single row, use `AuthorizationService.authorize` with a principal, action
+For a single row, use `AuthorizationService.authorize` with a `Principal`, action
 and typed target. The engine and organization knowledge bases share the row
-policy in `services/authz/shareable.py`. For a person, the rule is:
+policy in `services/authz/shareable.py`. Resolve the principal once through
+`PrincipalService` and pass it through the flow. A permission lookup stays
+`PrincipalService.holds`. Listings use `filter_query`. Per-row UI flags use
+`accessible_ids`. For a person, the rule is:
 
 ```mermaid
 flowchart TD
-    S{"a subject in the context?"} -->|no| R1([refused])
+    S{"a subject on the principal?"} -->|no| R1([refused])
     S -->|yes| T{"same organization<br/>as the row?"}
     T -->|no| R2([refused])
     T -->|yes| Sc{"does the role's scope<br/>reach this row?"}
@@ -446,7 +434,7 @@ flowchart TD
     G -->|no| R3([refused])
 ```
 
-Tenancy is checked before anything else, and a context with no subject is refused
+Tenancy is checked before anything else, and a principal with no subject is refused
 whatever its role says.
 
 ### Work that runs after the request
@@ -513,7 +501,7 @@ controls, testing a draft and stopping an eval run, and `AgentRead.can_publish`,
 for publishing - so a Viewer granted run on one agent sees the control there and
 nowhere else.
 
-A context with no subject, and an empty input, both resolve to the empty set
+A principal with no subject, and an empty input, both resolve to the empty set
 before any query.
 
 Context, skill and vault listings carry `can_edit` for each resource. The console
@@ -564,7 +552,7 @@ included, as on every request - and still allowed `workflows:run` on the
 workflow, and `workflows:edit` as well for a `test` run. When any of that has
 changed, the run
 fails with `PRINCIPAL_REVOKED` before the node's handler runs. A run needs a
-person to act as, so a context with no subject cannot start one.
+person to act as, so a principal with no subject cannot start one.
 
 ## A page that reads data { #a-page-that-reads-data }
 
@@ -609,15 +597,15 @@ audience.
 
 ## Where the gates go
 
-!!! danger "`require(...)` belongs on collection routes, not per-resource ones"
+!!! danger "`require(...)` belongs on routes with no `{id}`"
 
-    Listing, creating and reading a catalog carry a role gate. Anything acting on
-    *one* agent, skill or collection must not.
+    Listing, creating and reading a catalog carry a permission gate. A route
+    with `{id}` acts on one agent, skill or collection and must not.
 
-    A role gate cannot see the grants on a row, so it would refuse a Viewer
+    A route gate cannot see the grants on a row, so it would refuse a Viewer
     holding an explicit `edit` grant before `authorize` ever widened their
-    access - which contradicts "a grant widens what a role allows". Per-resource
-    routes hand the decision to a service that calls `authorize`.
+    access. A `{id}` route hands the decision to a service that calls
+    `authorize`.
 
     `tests/api/test_platform_routes.py` enforces both halves.
 
@@ -629,7 +617,7 @@ the caller's own and demands nothing beyond a signed-in membership.
 
 A route-level `require(runs:view)` would refuse a member's `scope=own` before the
 parameter was ever read. So the route carries no gate and `StatsService` makes the
-decision — the same principle as per-resource routes, that the layer which can see
+decision — the same principle as a `{id}` route, that the layer which can see
 the deciding fact decides, where the fact is the scope parameter rather than a grant
 on a row.
 
@@ -778,8 +766,9 @@ these APIs gains nothing.
   with the membership on every request.
 - Effective access to one row is `max(role scope, grant)`. **A grant widens; it
   never narrows.**
-- `require(...)` goes on **collection** routes. Anything acting on one row hands
-  the decision to a service that calls `authorize`.
+- `require(...)` goes on routes with no `{id}`. A route with `{id}` hands
+  the decision to a service that calls `authorize`. Listings use `filter_query`.
+- `Auth` is a `Principal`.
 - A page that reads table data is read with its **owner's** access and shared only by
   the owner's consent; widening it is the owner's, and anyone else files a request.
 - A surface with nobody in front of it runs as **whoever published it**, falling

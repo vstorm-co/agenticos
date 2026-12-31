@@ -1,5 +1,5 @@
 ---
-source_sha: "115f2cce8a93"
+source_sha: "6dd554de2954"
 ---
 
 # Architektur { #architecture }
@@ -461,10 +461,10 @@ Wiederholung unterbrochener Befehle.
 
 Delegation ist der schärfste Fall für diese Regel. Ein Delegierter ist eine Zeile;
 ebenso seine gepinnte Version, seine Collections, seine Skills und seine Secrets,
-und jedes davon muss `resolve_access` passieren, bevor es gelesen wird. Also läuft
+und jedes davon muss `AuthorizationService.authorize` passieren, bevor es gelesen wird. Also läuft
 der Runner den ganzen Baum ab — die Verschachtelung, die Tiefengrenze, die
 Ablehnung eines Delegierten, der im selben Run bereits darüber läuft —, solange er
-noch eine Session und einen Auth-Kontext hält, und hinterlässt Closures, die einen
+noch eine Session und einen Principal hält, und hinterlässt Closures, die einen
 bereits aufgelösten Agent bauen, plus einen Recorder, der eine Zeile schreibt. Was
 zur Laufzeit passiert, ist CPU-Arbeit und Pydantic AI.
 
@@ -776,12 +776,15 @@ Zwei Dependencies, und nur zwei:
 Alles andere läuft über eines von:
 
 ```python
-# A permission, on a collection route.
-@router.post("/agents", dependencies=[Depends(require(Perm.AGENTS_EDIT))])
+# A permission on a route with no {id}.
+@router.post("/agents", dependencies=[Depends(require(Perm.AGENTS_CREATE))])
 async def create_agent(...): ...
 
 # A permission on one row, resolved in the service.
-if not await resolve_access(db, ctx, agent, Perm.AGENTS_EDIT, resource_type=AGENT):
+decision = await AuthorizationService(db).authorize(
+    ctx, Action.AGENTS_EDIT, AgentTarget(agent_id=agent.id, row=agent)
+)
+if not decision.allowed:
     raise AuthorizationError(...)
 
 # A permission decided by a parameter, resolved in the service: scope=org
@@ -790,11 +793,11 @@ if not await resolve_access(db, ctx, agent, Perm.AGENTS_EDIT, resource_type=AGEN
 return await service.usage(ctx, scope=scope, ...)
 ```
 
-!!! note "`require(...)` gehört nicht auf eine Route für eine einzelne Ressource"
+!!! note "`require(...)` gehört nicht auf eine Route mit `{id}`"
 
-    Ein Rollen-Tor kann die Grants auf einer Zeile nicht sehen, es würde einen
+    Ein Routentor kann die Grants auf einer Zeile nicht sehen, es würde einen
     Viewer mit einem ausdrücklichen `edit`-Grant also ablehnen, bevor
-    `resolve_access` seinen Zugriff je erweitert hätte. Dieselbe Form gilt, wenn ein
+    `authorize` seinen Zugriff je erweitert hätte. Dieselbe Form gilt, wenn ein
     *Parameter* die Frage entscheidet - `GET /stats/usage?scope=own` muss für ein
     einfaches Mitglied erreichbar sein, sein Tor lebt also im Service.
     `tests/api/test_platform_routes.py` setzt das alles durch.
@@ -830,11 +833,6 @@ return await service.usage(ctx, scope=scope, ...)
     (`tests/test_dashboard_registry.py` hält die beiden Spiegel gleich); beim Lesen
     kommen die Optionen wortgetreu zurück, denn ein inzwischen gelöschter Agent darf
     nicht eine ganze Anordnung mit sich reißen.
-
-`UserRole`, `User.has_role()`, `RoleChecker`, `CurrentAdmin` und
-`CurrentSuperuser` waren das Modell des Templates und sind fort, zusammen mit der
-Spalte `users.role`, die mit dem Zusammenfassen in `0001_baseline` ging. Sie waren
-eine dritte Antwort auf eine Frage, die bereits zwei hatte.
 
 ### Schutz vor IDOR { #idor-protection }
 
@@ -890,7 +888,7 @@ Vier Konsequenzen, die man kennen sollte:
   Unterhaltung geteilt wurde, sie genauso mit einem Stern versehen wie ihr
   Besitzer. `for_write` würde dort genau dem Leser etwas verweigern, für den es
   das Feature gibt. Beide Routen tragen `Auth`, aus demselben Grund wie jeder andere
-  Lesezugriff auf eine: Ohne Kontext antwortet `_may_read_trigger_log` mit falsch,
+  Lesezugriff auf eine: Ohne Principal antwortet `_may_read_trigger_log` mit falsch,
   und das Run-Log eines Triggers, das der Aufrufer über `runs:view` öffnen kann,
   wäre eines, das er nicht mit einem Stern versehen könnte (#1254).
 - **`is_favourite` gehört dem Aufrufer, und es wird in `get_conversation`

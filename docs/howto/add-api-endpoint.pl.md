@@ -1,5 +1,5 @@
 ---
-source_sha: "4ad2bb97f109"
+source_sha: "c4869a4f962c"
 ---
 
 # Dodaj endpoint API { #add-an-api-endpoint }
@@ -236,8 +236,9 @@ async def list_unread(service: NotificationSvc, user: CurrentUser) -> Any:
     że adnotacja kosztowałaby drugi przebieg walidacji, bo nie kosztuje.
 
 Wszystko, co jest w zakresie organizacji, bierze uprawnienie z katalogu na
-route'cie **kolekcji** — `dependencies=[Depends(require(Perm.X))]` — podczas gdy
-route per zasób oddaje decyzję serwisowi wołającemu `resolve_access`. Zobacz
+route bez `{id}` — `dependencies=[Depends(require(Perm.X))]`. Route z `{id}`
+oddaje decyzję serwisowi wołającemu `AuthorizationService.authorize` na
+`Principal` żądania. Listingi używają `filter_query`. Zobacz
 [Uprawnienia](../permissions.md).
 
 ### 7. Zarejestruj router { #7-register-the-router }

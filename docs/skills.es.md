@@ -1,5 +1,5 @@
 ---
-source_sha: "fb503dd901b4"
+source_sha: "87a85e6411e1"
 ---
 
 # Skills { #skills }
@@ -1219,7 +1219,7 @@ Consulta [Permisos](permissions.md#layer-3-visibility-and-grants).
     haya ejecutado — así que publicar exige que el **publicador** tenga
     `skills:view` sobre esa fila.
 
-Esa comprobación pasa por `resolve_access`, así que un grant cuenta: un miembro
+Esa comprobación pasa por `AuthorizationService.authorize`, así que un grant cuenta: un miembro
 con quien se compartió un skill puede vincularlo sin ser promovido.
 
 Un skill al que no pueden llegar se rechaza como `Skill not found: <id>`,
@@ -1240,7 +1240,7 @@ agent — la regla que ya siguen las colecciones y los delegados, la de que
 La alternativa es peor de dos maneras concretas:
 
 - Todo contexto sin sujeto — una clave de API, un widget embebido, un mensaje de
-  canal — es rechazado por `resolve_access` por diseño, así que una comprobación
+  canal — es rechazado por `AuthorizationService.authorize` por diseño, así que una comprobación
   por runner despojaría de todos sus skills precisamente a esas superficies.
 - Donde _sí_ hay un sujeto, una misma versión publicada le daría a un miembro
   —cuyo rol solo alcanza los skills compartidos— instrucciones más pobres que las

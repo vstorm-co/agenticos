@@ -323,6 +323,7 @@ edits, each demonstrated by every existing widget:
 
 `use-permissions.ts` gives the effective permission set for the active organization. A
 control the caller may not use is **not rendered** — not rendered and then 403.
+The server still re-checks with `AuthorizationService.authorize`.
 
 Prove it with an integration test (`*.integration.test.tsx`, Testing Library against a
 mocked API), not with Playwright.

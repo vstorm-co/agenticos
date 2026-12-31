@@ -1,5 +1,5 @@
 ---
-source_sha: "fb503dd901b4"
+source_sha: "87a85e6411e1"
 ---
 
 # Skills { #skills }
@@ -1284,7 +1284,7 @@ Siehe [Berechtigungen](permissions.md#layer-3-visibility-and-grants).
     gestartet hat — deshalb verlangt das Veröffentlichen, dass die **Person, die
     veröffentlicht**, `skills:view` auf dieser Zeile hält.
 
-Diese Prüfung geht durch `resolve_access`, ein Grant zählt also: ein Mitglied,
+Diese Prüfung geht durch `AuthorizationService.authorize`, ein Grant zählt also: ein Mitglied,
 dem ein Skill geteilt wurde, kann ihn binden, ohne befördert zu werden.
 
 Ein Skill, den sie nicht erreichen können, wird als `Skill not found: <id>`
@@ -1305,7 +1305,7 @@ nach der Regel, der Collections und Delegates bereits folgen, dass
 Die Alternative ist auf zwei konkrete Weisen schlechter:
 
 - Jeder Kontext ohne Subjekt — ein API-Key, ein eingebettetes Widget, eine
-  Kanalnachricht — wird von `resolve_access` konstruktionsbedingt abgelehnt, eine
+  Kanalnachricht — wird von `AuthorizationService.authorize` konstruktionsbedingt abgelehnt, eine
   Prüfung pro Runner würde also genau diesen Oberflächen jeden Skill entziehen.
 - Wo es _doch_ ein Subjekt gibt, würde ein und dieselbe veröffentlichte Version
   einem Mitglied — dessen Rolle nur geteilte Skills erreicht — dünnere Anweisungen

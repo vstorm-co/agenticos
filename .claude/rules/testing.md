@@ -182,8 +182,8 @@ async def test_get_user_not_found_raises(monkeypatch, mock_db_session):
 ## API test
 
 ```python
-async def test_creating_an_agent_without_agents_edit_is_refused(client: AsyncClient):
-    app.dependency_overrides[deps.get_auth_context] = lambda: caller_without(Perm.AGENTS_EDIT)
+async def test_creating_an_agent_without_agents_create_is_refused(client: AsyncClient):
+    app.dependency_overrides[deps.get_auth_context] = lambda: caller_without(Perm.AGENTS_CREATE)
     resp = await client.post("/api/v1/agents", json={...})
     assert resp.status_code == 403
 ```

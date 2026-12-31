@@ -1,5 +1,5 @@
 ---
-source_sha: "f4552454285f"
+source_sha: "d8acb122d4db"
 ---
 
 # Permisos { #permissions }
@@ -18,22 +18,6 @@ fuente de verdad, y esta página la explica.
 
     No forman una jerarquía y ninguna implica otra. Casi toda la confusión sobre
     el acceso en esta plataforma viene de suponer lo contrario.
-
-    Hubo una cuarta - una columna `users.role` de `admin` | `user`, heredada de
-    la plantilla del proyecto, con `User.has_role()`, `RoleChecker` y un alias
-    `CurrentAdmin` detrás. Se quitó antes de que se aplastara la cadena de
-    migraciones. Era una tercera respuesta a una pregunta que las dos de abajo ya
-    respondían, y no coincidía con ninguna: una cuenta llamada
-    `admin@example.com` estaba en `role = 'user'`, lo que se lee como una
-    instalación rota y mandaba a la gente a arreglar la capa equivocada.
-
-    No estaba del todo inerte, que es por lo que quitarla fue un cambio de
-    comportamiento: `GET /conversations/{id}` y su hermano `/messages` dejaban
-    caer el filtro de propiedad para cualquiera cuyo `role` dijera `admin`. Ahora
-    no hay *lectura* de conversaciones entre usuarios en ninguna parte: el
-    navegador de todo el despliegue se retiró en favor de Activity, y
-    `/admin/conversations?user_id=` lista los hilos de una cuenta sin abrir
-    ninguno.
 
 ```mermaid
 flowchart TD
@@ -467,14 +451,16 @@ concesiones a los grupos en los que está.
     Compartir un agent con un Viewer funciona sin promoverlo, y la vista de toda
     la organización de un Builder no se la quita la ausencia de una concesión.
 
-Para una fila, usa `AuthorizationService.authorize` con un principal, una acción
+Para una fila, usa `AuthorizationService.authorize` con un `Principal`, una acción
 y un destino tipado. El motor y las bases de conocimiento de la organización
-comparten la política de `services/authz/shareable.py`. Mientras se migran las
-llamadas, `authorize` delega en esa política. Para una persona, el orden es:
+comparten la política de `services/authz/shareable.py`. Resuelve el principal
+una vez con `PrincipalService` y pásalo por el flujo. Una consulta de permiso
+sigue siendo `PrincipalService.holds`. Los listados usan `filter_query`. Los
+indicadores de UI por fila usan `accessible_ids`. Para una persona, el orden es:
 
 ```mermaid
 flowchart TD
-    S{"a subject in the context?"} -->|no| R1([refused])
+    S{"a subject on the principal?"} -->|no| R1([refused])
     S -->|yes| T{"same organization<br/>as the row?"}
     T -->|no| R2([refused])
     T -->|yes| Sc{"does the role's scope<br/>reach this row?"}
@@ -484,7 +470,7 @@ flowchart TD
     G -->|no| R3([refused])
 ```
 
-El tenant se comprueba antes que nada, y un contexto sin sujeto se rechaza diga
+El tenant se comprueba antes que nada, y un principal sin sujeto se rechaza diga
 lo que diga su rol.
 
 ### Trabajo que corre después de la petición { #work-that-runs-after-the-request }
@@ -543,8 +529,7 @@ vez.
 Aplica `AuthorizationService.filter_query` a la consulta antes de contar o
 paginar. El motor decide qué filas son accesibles y la aplicación se encarga de
 la búsqueda y la ordenación. El filtro de organización se mantiene incluso para
-los roles con acceso a toda la organización. Solo la ruta alternativa del antiguo
-procesamiento por lotes sigue usando `visible_resource_ids`.
+los roles con acceso a toda la organización.
 
 `AuthorizationService.accessible_ids` es la versión por lotes de `authorize`: dada una
 página de filas ya cargadas, devuelve el subconjunto sobre el que quien llama
@@ -559,7 +544,7 @@ página del agent, probar un borrador o detener un eval run, y
 `AgentRead.can_publish`, para publicar - así que un Viewer con concesión de run
 ve el control ahí y en ningún otro sitio.
 
-Un contexto sin sujeto, y una entrada vacía, se resuelven al conjunto vacío
+Un principal sin sujeto, y una entrada vacía, se resuelven al conjunto vacío
 antes de consultar.
 
 Las listas de contextos, skills y secretos incluyen `can_edit` por recurso.
@@ -616,7 +601,7 @@ organización - también un app admin, como en cada solicitud - y siga teniendo
 Si algo de eso
 ha cambiado, el run falla con `PRINCIPAL_REVOKED` antes de que se ejecute el
 handler del nodo. Un run necesita a una persona en cuyo nombre actuar, así que
-un contexto sin sujeto no puede iniciarlo.
+un principal sin sujeto no puede iniciarlo.
 
 ## Una página que lee datos { #a-page-that-reads-data }
 
@@ -662,15 +647,14 @@ forman parte de la audiencia de toda página.
 
 ## Dónde van las puertas { #where-the-gates-go }
 
-!!! danger "`require(...)` va en las rutas de colección, no en las de un recurso"
+!!! danger "`require(...)` va en las rutas sin `{id}`"
 
-    Listar, crear y leer un catálogo llevan una puerta de rol. Cualquier cosa que
-    actúe sobre *un* agent, skill o colección no debe llevarla.
+    Listar, crear y leer un catálogo llevan una puerta de permiso. Una ruta
+    con `{id}` actúa sobre un agent, skill o colección y no debe llevarla.
 
-    Una puerta de rol no puede ver las concesiones sobre una fila, así que
+    Una puerta de ruta no puede ver las concesiones sobre una fila, así que
     rechazaría a un Viewer con una concesión explícita de `edit` antes de que
-    `authorize` llegara a ampliar su acceso - lo que contradice "una
-    concesión amplía lo que permite un rol". Las rutas por recurso le entregan la
+    `authorize` llegara a ampliar su acceso. Una ruta con `{id}` le entrega la
     decisión a un servicio que llama a `authorize`.
 
     `tests/api/test_platform_routes.py` impone las dos mitades.
@@ -684,8 +668,8 @@ con sesión iniciada.
 
 Un `require(runs:view)` a nivel de ruta rechazaría el `scope=own` de un miembro
 antes de que el parámetro se llegara a leer. Así que la ruta no lleva puerta y la
-decisión la toma `StatsService` — el mismo principio que en las rutas por
-recurso, que decide la capa capaz de ver el dato decisivo, donde el dato es el
+decisión la toma `StatsService` — el mismo principio que en una ruta con `{id}`,
+que decide la capa capaz de ver el dato decisivo, donde el dato es el
 parámetro de scope en lugar de una concesión sobre una fila.
 
 El barrido de rutas reconoce un servicio así igual que reconoce los que saben de
@@ -773,15 +757,15 @@ fila puede responder. Mira [Scopes](reference/capabilities.md#scopes).
 Todo run de esta plataforma tiene un sujeto: los budgets, las concesiones, el
 rastro de auditoría y la puerta de aprobación se indexan todos por uno.
 
-- `Principal.anonymous()` es el único constructor de un contexto así, con lo
-  que "de dónde puede salir un contexto sin sujeto" es un `grep` y no una
+- `Principal.anonymous()` es el único constructor de un principal así, con lo
+  que "de dónde puede salir un principal sin sujeto" es un `grep` y no una
   auditoría.
-- Su rol es la cadena `"anonymous"`, deliberadamente no un miembro de
-  `OrgRoleName` y no una clave de `ROLE_PERMS`, así que nunca puede recoger
-  permisos de una edición posterior en ninguno de los dos.
-- `.permissions` devuelve `{}` cuando no hay sujeto - comprobado sobre el sujeto
-  y no sobre la cadena del rol, porque un contexto sin sujeto construido con
-  `"owner"` alcanzaría si no todas las filas de la organización.
+- No tiene `active_member_role`, así que nunca puede recoger permisos de
+  `ROLE_PERMS`.
+- `PrincipalService.effective_permissions` devuelve `{}` cuando no hay sujeto -
+  comprobado sobre el sujeto y no sobre la cadena del rol, porque un principal
+  sin sujeto construido con `"owner"` alcanzaría si no todas las filas de la
+  organización.
 - `.subject_id` lanza `AuthorizationError` en vez de devolver `None`: un camino
   autenticado que ha llegado hasta aquí tiene una persona, y dejar viajar la
   ausencia escribe una entrada que no nombra a nadie - indistinguible de las dos
@@ -844,8 +828,10 @@ que ignore estas APIs no gana nada.
   organización, leída junto con la membresía en cada petición.
 - El acceso efectivo a una fila es `max(role scope, grant)`. **Una concesión
   amplía; nunca estrecha.**
-- `require(...)` va en las rutas de **colección**. Cualquier cosa que actúe sobre
-  una fila le entrega la decisión a un servicio que llama a `authorize`.
+- `require(...)` va en las rutas sin `{id}`. Una ruta con `{id}` le entrega
+  la decisión a un servicio que llama a `authorize`. Los listados usan
+  `filter_query`.
+- `Auth` es un `Principal`.
 - Una página que lee datos de tabla se lee con el acceso de su **propietario** y solo se
   comparte con el consentimiento del propietario; ampliarla es cosa del propietario, y
   cualquier otro presenta una solicitud.

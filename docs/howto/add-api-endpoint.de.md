@@ -1,5 +1,5 @@
 ---
-source_sha: "4ad2bb97f109"
+source_sha: "c4869a4f962c"
 ---
 
 # Einen API-Endpunkt hinzufügen { #add-an-api-endpoint }
@@ -239,10 +239,11 @@ async def list_unread(service: NotificationSvc, user: CurrentUser) -> Any:
     würde, denn das tut sie nicht.
 
 Alles, was auf eine Organisation begrenzt ist, nimmt eine Permission aus dem
-Katalog auf der **Collection**-Route —
-`dependencies=[Depends(require(Perm.X))]` —, während eine Route auf einer
-einzelnen Ressource die Entscheidung an einen Service übergibt, der
-`resolve_access` aufruft. Siehe [Berechtigungen](../permissions.md).
+Katalog auf einer Route ohne `{id}` —
+`dependencies=[Depends(require(Perm.X))]`. Eine Route mit `{id}` übergibt die
+Entscheidung an einen Service, der `AuthorizationService.authorize` mit dem
+Request-`Principal` aufruft. Listen nutzen `filter_query`. Siehe
+[Berechtigungen](../permissions.md).
 
 ### 7. Den Router registrieren { #7-register-the-router }
 

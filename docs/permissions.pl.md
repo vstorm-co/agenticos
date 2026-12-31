@@ -1,5 +1,5 @@
 ---
-source_sha: "f4552454285f"
+source_sha: "d8acb122d4db"
 ---
 
 # Uprawnienia { #permissions }
@@ -18,21 +18,6 @@ Katalogiem jest [`app/core/permissions.py`](reference/permissions.md). To jedyne
 
     Nie tworzą hierarchii i żadna nie implikuje innej. Większość nieporozumień
     wokół dostępu na tej platformie bierze się z założenia przeciwnego.
-
-    Była kiedyś czwarta — kolumna `users.role` o wartościach `admin` | `user`,
-    odziedziczona z szablonu projektu, a za nią `User.has_role()`, `RoleChecker`
-    i alias `CurrentAdmin`. Została usunięta, zanim łańcuch migracji zgnieciono do
-    jednej. Była trzecią odpowiedzią na pytanie, na które dwie poniższe już
-    odpowiadały, i nie zgadzała się z żadną z nich: konto o nazwie
-    `admin@example.com` siedziało na `role = 'user'`, co czyta się jak zepsuta
-    instalacja i wysyłało ludzi do naprawiania niewłaściwej warstwy.
-
-    Nie była całkiem bezczynna, dlatego jej usunięcie było zmianą zachowania:
-    `GET /conversations/{id}` i bliźniacze `/messages` porzucały filtr
-    właścicielski dla każdego, czyje `role` mówiło `admin`. Nigdzie nie ma dziś
-    międzyużytkownikowego *odczytu* rozmów: przeglądarka obejmująca całe wdrożenie
-    została usunięta na rzecz Activity, a `/admin/conversations?user_id=` listuje
-    wątki jednego konta, nie otwierając żadnego z nich.
 
 ```mermaid
 flowchart TD
@@ -448,14 +433,16 @@ grup, w których ona jest.
     Buildera na całą organizację nie zostaje mu odebrany przez brak grantu.
 
 Dla pojedynczego wiersza wywołaj `AuthorizationService.authorize`, przekazując
-podmiot, akcję i obiekt docelowy odpowiedniego typu. Silnik i bazy wiedzy
+`Principal`, akcję i obiekt docelowy odpowiedniego typu. Silnik i bazy wiedzy
 organizacji korzystają ze wspólnej reguły w `services/authz/shareable.py`.
-Do czasu zakończenia migracji `authorize` przekazuje decyzję tej regule.
+Rozwiąż principal raz przez `PrincipalService` i przekaż go przez cały przepływ.
+Odczyt uprawnienia zostaje w `PrincipalService.holds`. Listingi używają
+`filter_query`. Flagi UI per wiersz używają `accessible_ids`.
 W przypadku użytkownika kolejność jest następująca:
 
 ```mermaid
 flowchart TD
-    S{"a subject in the context?"} -->|no| R1([refused])
+    S{"a subject on the principal?"} -->|no| R1([refused])
     S -->|yes| T{"same organization<br/>as the row?"}
     T -->|no| R2([refused])
     T -->|yes| Sc{"does the role's scope<br/>reach this row?"}
@@ -465,7 +452,7 @@ flowchart TD
     G -->|no| R3([refused])
 ```
 
-Przynależność do tenanta sprawdzana jest przed czymkolwiek innym, a kontekst bez
+Przynależność do tenanta sprawdzana jest przed czymkolwiek innym, a principal bez
 podmiotu zostaje odrzucony, cokolwiek mówi jego rola.
 
 ### Praca, która biegnie po żądaniu { #work-that-runs-after-the-request }
@@ -521,8 +508,7 @@ dwie kopie decyzji autoryzacyjnej to decyzja, którą naprawia się raz.
 Zastosuj `AuthorizationService.filter_query` do zapytania przed zliczaniem wyników
 lub podziałem na strony. Silnik decyduje, które wiersze są dostępne, a aplikacja
 odpowiada za wyszukiwanie i sortowanie. Filtr organizacji obowiązuje również
-przy dostępie do całej organizacji. Z `visible_resource_ids` korzysta już tylko
-zapasowa ścieżka starej funkcji wsadowej.
+przy dostępie do całej organizacji.
 
 `AuthorizationService.accessible_ids` jest wsadowym odpowiednikiem `authorize`: dla wczytanej
 już strony wierszy zwraca ten podzbiór, na którym wywołujący może skorzystać z
@@ -537,7 +523,7 @@ zaoferować kontrolki edycji na stronie agenta, test draftu i zatrzymanie eval
 runa, oraz `AgentRead.can_publish` dla publikacji — więc Viewer z przyznanym
 runem na jednym agencie widzi tę kontrolkę tam i nigdzie indziej.
 
-Kontekst bez podmiotu oraz puste wejście rozwiązują się oba do pustego zbioru
+Principal bez podmiotu oraz puste wejście rozwiązują się oba do pustego zbioru
 przed jakimkolwiek zapytaniem.
 
 Listy kontekstów, skilli i sekretów zwracają `can_edit` dla każdego zasobu.
@@ -592,7 +578,7 @@ także app admin, tak jak przy każdym żądaniu - i nadal miało `workflows:run
 workflowie, a przy runie `test` także `workflows:edit`. Gdy
 cokolwiek z tego się zmieniło, run kończy się błędem `PRINCIPAL_REVOKED`, zanim
 handler węzła się uruchomi. Run potrzebuje osoby, w której imieniu działa, więc
-kontekst bez podmiotu nie może go uruchomić.
+principal bez podmiotu nie może go uruchomić.
 
 ## Strona, która czyta dane { #a-page-that-reads-data }
 
@@ -639,15 +625,14 @@ odbiorców każdej strony.
 
 ## Gdzie stoją bramki { #where-the-gates-go }
 
-!!! danger "`require(...)` należy do routów kolekcyjnych, a nie tych per zasób"
+!!! danger "`require(...)` należy do routów bez `{id}`"
 
-    Listowanie, tworzenie i odczyt katalogu niosą bramkę rolową. Nic, co działa
-    na *jednym* agencie, skillu albo kolekcji, nieść jej nie może.
+    Listowanie, tworzenie i odczyt katalogu niosą bramkę uprawnienia. Route
+    z `{id}` działa na jednym agencie, skillu albo kolekcji i nieść jej nie może.
 
-    Bramka rolowa nie widzi grantów na wierszu, więc odrzuciłaby Viewera
+    Bramka na route nie widzi grantów na wierszu, więc odrzuciłaby Viewera
     trzymającego jawny grant `edit`, zanim `authorize` w ogóle poszerzyłoby
-    jego dostęp — co przeczy zdaniu „grant poszerza to, na co pozwala rola”.
-    Routy per zasób oddają decyzję serwisowi, który woła `authorize`.
+    jego dostęp. Route z `{id}` oddaje decyzję serwisowi, który woła `authorize`.
 
     `tests/api/test_platform_routes.py` egzekwuje obie połowy.
 
@@ -661,7 +646,7 @@ członkostwo.
 
 `require(runs:view)` na poziomie route'a odrzuciłoby `scope=own` członka, zanim
 parametr zostałby w ogóle odczytany. Route nie niesie więc żadnej bramki, a
-decyzję podejmuje `StatsService` — ta sama zasada, co przy routach per zasób: że
+decyzję podejmuje `StatsService` — ta sama zasada, co przy route z `{id}`: że
 decyduje ta warstwa, która widzi rozstrzygający fakt, przy czym tym faktem jest
 tutaj parametr scope, a nie grant na wierszu.
 
@@ -748,14 +733,14 @@ wiersz. Zobacz [Scopes](reference/capabilities.md#scopes).
 run na tej platformie ma podmiot: budżety, granty, ślad audytowy i bramka
 zatwierdzeń — wszystkie kluczują po nim.
 
-- `Principal.anonymous()` jest jedynym konstruktorem takiego kontekstu, więc
-  „skąd może się wziąć kontekst bez podmiotu” to `grep`, a nie audyt.
-- Jego rolą jest string `"anonymous"`, celowo niebędący elementem `OrgRoleName`
-  ani kluczem w `ROLE_PERMS`, żeby nigdy nie mógł nabrać uprawnień z późniejszej
-  zmiany w którymkolwiek z nich.
-- `.permissions` zwraca `{}`, kiedy nie ma podmiotu — sprawdzane na podmiocie, a
-  nie na stringu roli, bo kontekst bez podmiotu zbudowany z `"owner"` sięgnąłby
-  w przeciwnym razie każdego wiersza w organizacji.
+- `Principal.anonymous()` jest jedynym konstruktorem takiego principala, więc
+  „skąd może się wziąć principal bez podmiotu” to `grep`, a nie audyt.
+- Nie ma `active_member_role`, więc nigdy nie może nabrać uprawnień z
+  `ROLE_PERMS`.
+- `PrincipalService.effective_permissions` zwraca `{}`, kiedy nie ma podmiotu —
+  sprawdzane na podmiocie, a nie na stringu roli, bo principal bez podmiotu
+  zbudowany z `"owner"` sięgnąłby w przeciwnym razie każdego wiersza w
+  organizacji.
 - `.subject_id` podnosi `AuthorizationError`, zamiast zwrócić `None`:
   uwierzytelniona ścieżka, która zaszła tak daleko, ma człowieka, a pozwolenie,
   by ten brak podróżował dalej, zapisuje wpis nienazywający nikogo —
@@ -818,8 +803,9 @@ ignorujący te API nic na tym nie zyskuje.
   organizację, czytany razem z członkostwem przy każdym żądaniu.
 - Efektywny dostęp do jednego wiersza to `max(role scope, grant)`. **Grant
   poszerza; nigdy nie zawęża.**
-- `require(...)` trafia na routy **kolekcyjne**. Cokolwiek działa na jednym
-  wierszu, oddaje decyzję serwisowi, który woła `authorize`.
+- `require(...)` trafia na routy bez `{id}`. Route z `{id}` oddaje decyzję
+  serwisowi, który woła `authorize`. Listingi używają `filter_query`.
+- `Auth` to `Principal`.
 - Strona czytająca dane tabel jest czytana z dostępem swojego **właściciela** i
   udostępniana tylko za jego zgodą; jej poszerzanie należy do właściciela, a każdy
   inny składa prośbę.

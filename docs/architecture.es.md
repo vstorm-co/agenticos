@@ -1,5 +1,5 @@
 ---
-source_sha: "115f2cce8a93"
+source_sha: "6dd554de2954"
 ---
 
 # Arquitectura { #architecture }
@@ -458,10 +458,10 @@ ni repetición automática de comandos interrumpidos.
 
 La delegación es el caso más afilado para la regla. Un delegado es una fila, y
 también lo son su versión fijada, sus colecciones, sus skills y sus secretos:
-cada uno pasa por `resolve_access` antes de leerse. Así que el runner recorre el
+cada uno pasa por `AuthorizationService.authorize` antes de leerse. Así que el runner recorre el
 árbol entero — el anidamiento, el límite de profundidad, el rechazo de un
 delegado que ya corre por encima de él en el mismo run — mientras todavía tiene
-sesión y contexto de autenticación, y deja closures que construyen un agent ya
+sesión y un principal, y deja closures que construyen un agent ya
 resuelto más un grabador que escribe una fila. Lo que queda para el tiempo de
 ejecución es CPU y Pydantic AI.
 
@@ -763,12 +763,15 @@ Dos dependencias, y solo dos:
 Todo lo demás pasa por una de estas:
 
 ```python
-# A permission, on a collection route.
-@router.post("/agents", dependencies=[Depends(require(Perm.AGENTS_EDIT))])
+# A permission on a route with no {id}.
+@router.post("/agents", dependencies=[Depends(require(Perm.AGENTS_CREATE))])
 async def create_agent(...): ...
 
 # A permission on one row, resolved in the service.
-if not await resolve_access(db, ctx, agent, Perm.AGENTS_EDIT, resource_type=AGENT):
+decision = await AuthorizationService(db).authorize(
+    ctx, Action.AGENTS_EDIT, AgentTarget(agent_id=agent.id, row=agent)
+)
+if not decision.allowed:
     raise AuthorizationError(...)
 
 # A permission decided by a parameter, resolved in the service: scope=org
@@ -777,10 +780,10 @@ if not await resolve_access(db, ctx, agent, Perm.AGENTS_EDIT, resource_type=AGEN
 return await service.usage(ctx, scope=scope, ...)
 ```
 
-!!! note "`require(...)` no pinta nada en una ruta por recurso"
+!!! note "`require(...)` no pinta nada en una ruta con `{id}`"
 
-    Una puerta por rol no puede ver las concesiones de una fila, así que rechazaría
-    a un Viewer con una concesión explícita de `edit` antes de que `resolve_access`
+    Una puerta de ruta no puede ver las concesiones de una fila, así que rechazaría
+    a un Viewer con una concesión explícita de `edit` antes de que `authorize`
     llegara a ampliar su acceso. La misma forma aplica cuando es un *parámetro* el
     que decide la cuestión - `GET /stats/usage?scope=own` tiene que ser alcanzable
     por un miembro normal, así que su puerta vive en el servicio.
@@ -815,11 +818,6 @@ return await service.usage(ctx, scope=scope, ...)
     (`tests/test_dashboard_registry.py` mantiene iguales los dos espejos); al leer,
     las opciones vuelven tal cual, porque un agent que se haya borrado desde
     entonces no debe llevarse por delante una disposición entera.
-
-`UserRole`, `User.has_role()`, `RoleChecker`, `CurrentAdmin` y `CurrentSuperuser`
-eran el modelo de la plantilla y ya no están, junto con la columna `users.role`,
-que se fue con el aplastamiento en `0001_baseline`. Eran una tercera respuesta a
-una pregunta que ya tenía dos.
 
 ### Protección contra IDOR { #idor-protection }
 
@@ -873,7 +871,7 @@ Cuatro consecuencias que merece conocer:
   quien la pone y no cambia nada del hilo, así que alguien con quien se compartió
   una conversación puede marcarla exactamente igual que su dueño. Un `for_write`
   ahí le negaría la funcionalidad justo al lector para quien existe. Las dos rutas
-  llevan `Auth` por la misma razón que cualquier otra lectura de una: sin contexto
+  llevan `Auth` por la misma razón que cualquier otra lectura de una: sin principal
   `_may_read_trigger_log` responde falso, y el log de ejecuciones de un trigger que
   quien llama puede abrir gracias a `runs:view` sería uno que no podría marcar
   (#1254).

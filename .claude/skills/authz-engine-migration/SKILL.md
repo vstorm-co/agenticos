@@ -3,152 +3,155 @@ name: authz-engine-migration
 description: >
   Migrate a resource type or action onto the centralized authz engine —
   authorize for one row, then filter_query for lists, then accessible_ids for UI
-  flags. Use when working on M7 / filter_query, Q5, adding a named policy,
-  twinning row and list predicates, M9 list paths (product Select + filter_query),
-  or when the user mentions engine-owned listing, SeeAll, or "move this to
-  authorize". Legacy resolve_access / visible_resource_ids / access.accessible_ids
-  were removed in M8 — use this skill for engine APIs. Not for day-to-day
-  require() vs authorize on unchanged paths — use permissions-rbac. Not for M0
-  inventory fill/verify — use authz-inventory.
+  flags. Use when adding a named policy, twinning row and list predicates,
+  moving a leftover access check onto the engine, or when the user mentions
+  engine-owned listing, SeeAll, or "move this to authorize". Not for day-to-day
+  require() vs authorize — use permissions-rbac. Not for M0 inventory
+  fill/verify — use authz-inventory.
 user-invocable: true
 ---
 
 # Authz engine migration (row → list → ids)
 
-**Plan (source of truth for phases):**
-`docs/plans/authz/AGENTICOS_AUTHZ_CENTRALIZATION_PLAN.md` §1 [B], §6 **M7** (F0–F5), §6 **M9**, §6 **M11**, §9 Q5
-
-**Carve-out:** `docs/plans/authz/m6/carve_outs.yaml` — Q5 **closed** (M7 **F5**,
-`engine-filter-query`, 2026-12-16)
+**Remaining paths:** `docs/plans/authz/REMAINING_DATA_PATHS.md`
 
 **Sibling skills**
 
 | Skill | Use when |
 |---|---|
-| `permissions-rbac` | Current gating (`require` / `authorize`) on **unmigrated** domains |
+| `permissions-rbac` | Day-to-day gating: `require` / `authorize` / `holds` |
 | `authz-inventory` | M0 YAML only — fill/verify; does not change production code |
-| **this skill** | **Moving** a type onto `authorize` / `filter_query` / `accessible_ids` |
+| **this skill** | **Moving** a type or leftover rule onto `authorize` / `filter_query` / `accessible_ids` |
+
+Keep today's allow and deny. If a move would change a result, stop and ask.
 
 ## Goal
 
 One named policy per `(action, resource_kind)` with up to three shapes:
 
-| API | Shape | Replaces (historical) |
-|---|---|---|
-| `authorize(principal, action, target) -> Decision` | one row | `resolve_access`, `readable_kb` / `writable_kb`, domain bools |
-| `filter_query(principal, action, query) -> Select` | list SQL | repo `see_all` / reach-`shared_ids` kwargs (**M9 retired**) |
-| `accessible_ids(principal, action, resources) -> set[UUID]` | UI batch | engine batch over candidates |
+| API | Shape |
+|---|---|
+| `authorize(principal, action, target) -> Decision` | one row |
+| `filter_query(principal, action, query) -> Select` | list SQL |
+| `accessible_ids(principal, action, resources) -> set[UUID]` | UI batch |
 
-**Invariant (every migrated type):**
-`authorize` allows ⟺ row ∈ `filter_query` result ⟺ id ∈ `accessible_ids` (same action).
+**Invariant:** `authorize` allows ⟺ row ∈ `filter_query` result ⟺ id ∈
+`accessible_ids` (same action).
 
-## Order of work (per type — not global)
+`Auth` / call sites take a `Principal`. Resolve it once through
+`PrincipalService` and pass it through.
+
+## Order of work (per type)
 
 ```text
-1. Row:    named policy + authorize(…)           # truth
-2. List:   same policy.predicate → filter_query  # SQL twin
-3. Flags:  accessible_ids for that action        # UI twin
+1. Row:    named policy + authorize(…)
+2. List:   same policy.predicate → filter_query
+3. Flags:  accessible_ids for that action
 ```
 
 | Do | Do not |
 |---|---|
-| Finish (or land in the same PR) row `authorize` before `filter_query` for **that** type | Migrate every type’s row path before any list work |
-| Slice: KB → agents → workflows → skills → artifacts/secrets/datasets → M9 list kwargs → Q5 (F5) | Ship `filter_query` while detail still only calls legacy helpers |
-| Keep one-line shims only until inventory search is clean | Implement list as “load all + `authorize` each” |
+| Finish row `authorize` before `filter_query` for **that** type | Migrate every type’s row path before any list work |
+| Keep today's allow and deny unless a finding PR flips the matrix | Change who may share, open, or list as part of a move |
+| Ask a named Action when the call is a resource decision | Turn every `PrincipalService.holds` lookup into an Action |
 
-Map slices to plan phases: **F0** API → **F1** KB → **F2** agents/workflows/skills → **F3** rest → **F4** `accessible_ids` → **F5** Q5 tenant → **M9** drop list reach kwargs. Details: [references/phases.md](references/phases.md).
+Leftover paths are in `REMAINING_DATA_PATHS.md`.
 
-## What `filter_query` is (and is not)
+## What `filter_query` is
 
-**Is:** call site builds a product `Select` (search, sort, limit); engine **ANDs** the authz predicate (or skips reach when `SeeAll`).
+The call site builds a product `Select` (search, sort, limit). The engine ANDs
+the authz predicate, or skips reach when `SeeAll`.
 
-**Is not:** engine invents the full query from principal + action alone.
-**Is not:** “loosen” a query the call site already narrowed (e.g. `owner_id == me` stays; admin does not get peers’ rows unless the call site omitted that filter).
+The engine does not invent the full query from principal + action alone. It does
+not loosen a query the call site already narrowed (`owner_id == me` stays).
 
 | Principal case | Engine effect |
 |---|---|
 | Normal reach | AND owner / visibility / grants |
-| `Scope.ALL` | `SeeAll` — do **not** AND reach (product filters remain) |
+| `Scope.ALL` | `SeeAll` — do not AND reach (product filters remain) |
 | No subject / no key | empty (`0=1`), never `SeeAll` |
 
-Never collapse full org reach to `[]` when the role is `ALL`.
+Conversation sidebar, search, and open stay three reaches. Workspace listing
+and workspace open stay two reaches.
 
 ## Call-site patterns
 
-### Row (after migration)
+### Row
 
 ```python
 decision = await authz.authorize(
     principal,
-    Action.AGENTS_VIEW,  # or COLLECTIONS_VIEW, …
-    AgentTarget(...),    # typed target for that resource
+    Action.AGENTS_VIEW,
+    AgentTarget(...),
 )
 if not decision.allowed:
     raise AuthorizationError(...)  # or 404 when hide_existence
 ```
 
-### List (M9 — production pattern)
+### List
 
 ```python
-q = select(Agent).where(...)  # product filters only — no authz “only mine”
+q = select(Agent).where(...)  # product filters only
 q = await authz.filter_query(principal, Action.AGENTS_VIEW, q)
 rows = (await db.execute(q)).scalars().all()
 ```
 
-`shared_with_me`: narrow with grant ids in the product `where`, then `filter_query`.
-Do not pass reach as `see_all` / `shared_ids` into the repository.
+`shared_with_me`: narrow with grant ids in the product `where`, then
+`filter_query`.
 
-### UI flags (after migration)
+### UI flags
 
 ```python
 editable = await authz.accessible_ids(
     principal,
-    Action.AGENTS_EDIT,  # often stronger than the list action
+    Action.AGENTS_EDIT,
     page_rows,
 )
-# can_edit = row.id in editable
 ```
 
 ## Checklist for one resource type
 
-Full checklist: [references/checklist.md](references/checklist.md). Short form:
+Full checklist: [references/checklist.md](references/checklist.md).
 
-1. Inventory call sites (`authorize` / `filter_query` / `accessible_ids` / type bools).
+1. Inventory call sites (`authorize` / `filter_query` / `accessible_ids` / leftover helpers).
 2. Add `Action` + typed target if missing; register named policy.
-3. Route detail/mutate through `authorize`; parity with today’s allow/deny.
+3. Route detail/mutate through `authorize`; keep today's allow/deny.
 4. Add SQL `predicate` (`SeeAll` / `Empty`); no search/pagination in the policy.
-5. Lists → `filter_query`; **no** `see_all` / reach-`shared_ids` on public list APIs (M9 done for listables).
+5. Lists → `filter_query`.
 6. UI batch → `accessible_ids` when that action’s policy exists.
 7. Tests: row ↔ list; `ALL → SeeAll`; anonymous → empty; key ceiling; authz **before** limit/offset.
-8. Cleanup dead helpers for this type; update matrices only if behaviour intentionally changes.
+8. Update `docs/permissions.md` and `REMAINING_DATA_PATHS.md` if a path moves.
 
-## Code anchors (today)
+## Code anchors
 
 | Concern | Where |
 |---|---|
 | Engine / `authorize` / `filter_query` / `accessible_ids` | `backend/app/services/authz/engine.py` |
 | `Principal`, `Action`, targets | `backend/app/services/authz/types.py` |
-| List predicate helpers (internal) | `backend/app/services/authz/list_reach.py` — `shareable_list_reach`, `collections_view_reach` |
-| `ResourceType`, grant mins, misc | `backend/app/services/access.py` — **not** list/row resolution |
+| Principal resolution | `backend/app/services/authz/principals.py` |
+| List predicate helpers (internal) | `backend/app/services/authz/list_reach.py` |
+| `ResourceType`, grant mins, misc | `backend/app/services/access.py` — not list/row resolution |
 | KB row + list | `authz/collection_policy.py`, `collection_access.py` |
 | Conversation open / change / list / batch | `authz/conversation_policy.py` |
 | Custom-role manage / define / assign | `authz/custom_role_policy.py` |
+| Memory | `authz/memory_policy.py` |
+| Workspaces | `authz/workspace_policy.py` |
+| Leftover named Actions | `authz/leftover_policy.py` |
 
-M8 deleted `resolve_access`, `visible_resource_ids`, and the `access.accessible_ids` shim. M9 (2026-12-21) removed repo list reach kwargs from production.
-
-## Non-goals / traps
+## Traps
 
 - Pre-filter “only mine” for authz and expect admin to widen it.
-- Claiming Q5 closed after reach-only (F0–F4). Tenant/admission is **F5** (done 2026-12-16).
-- Putting create/approve/etc. into `filter_query` unless the action is **listable**.
-- Composing decisions from internal helpers (`owns`, `grant_level`) at call sites — only the engine/policy module.
-- Editing M0 inventory as a substitute for migration — inventory records; this skill changes code.
-- Full tenant coverage or peeling constructor `org:act` — out of M9; see full-coverage inventory.
+- Claiming full tenant coverage or peeling `get_active_organization`.
+- Putting create/approve into `filter_query` unless the action is listable.
+- Composing decisions from internal helpers (`owns`, `grant_level`) at call sites.
+- Editing M0 inventory as a substitute for migration.
+- Chat share stays owner-only in `ConversationShareService`. Standard share asks the type’s edit Action.
+- Collapsing conversation sidebar, search, and open into one reach.
 
 ## Done for a slice
 
 - [ ] Detail/mutate on `authorize` for the slice’s actions
 - [ ] List on `filter_query` (if listable)
 - [ ] UI flags on `accessible_ids` (if used)
-- [ ] Parity tests green; no reach kwargs on list repo APIs for the slice
-- [ ] Plan §6 M7 / M9 / `carve_outs.yaml` updated if a phase moves
+- [ ] Parity tests green
+- [ ] `docs/permissions.md` and `REMAINING_DATA_PATHS.md` updated if a path moves

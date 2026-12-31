@@ -1567,12 +1567,12 @@ An app-scoped base belongs to no organization, and the schema keeps it that way:
 as it refuses any collection outside the publisher's organization - while a
 workflow's Knowledge search node, which asks only who may read it, can search it.
 
-"Reaching the row" is `resolve_access`, the same decision every shareable resource
+"Reaching the row" is `AuthorizationService.authorize`, the same decision every shareable resource
 takes: the caller's scope for that permission, widened by any explicit grant on that
 one collection. A grant widens what a role allows and never narrows it, so **a Viewer
 holding an explicit `edit` grant can manage that collection** — the case a role gate
-would refuse before ever looking. That is why the per-resource routes carry no
-`require(...)` and hand the decision to the service instead.
+would refuse before ever looking. That is why a route with `{id}` carries no
+`require(...)` and hands the decision to the service instead.
 
 What that buys, per operation:
 

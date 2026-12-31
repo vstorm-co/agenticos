@@ -123,8 +123,8 @@ Everything inside an organization is a permission from
 `app/core/permissions.py`:
 
 ```python
-# A permission, on a collection route.
-@router.post("/agents", dependencies=[Depends(require(Perm.AGENTS_EDIT))])
+# A permission on a route with no {id}: list, create, or a catalog.
+@router.post("/agents", dependencies=[Depends(require(Perm.AGENTS_CREATE))])
 async def create_agent(...) -> Any: ...
 
 # A permission on one row - in the service, never as a route gate.
@@ -136,11 +136,7 @@ if not (
     raise AuthorizationError(message="...")
 ```
 
-`require(...)` belongs on collection routes only. A role gate cannot see the
-grants on a row, so on a per-resource route it refuses a Viewer holding an
-explicit `edit` grant before `AuthorizationService.authorize` can widen their access.
-
-`UserRole`, `User.has_role()`, `RoleChecker`, `CurrentAdmin` and
-`CurrentSuperuser` no longer exist - the `users.role` column was dropped before
-the migration chain was squashed, so `0001_baseline` simply creates `users`
-without it. Do not reintroduce them.
+A route with no `{id}` uses `require(...)`. A route with `{id}` stays ungated:
+the service loads the row and calls `AuthorizationService.authorize`, which can
+see a grant on that row. Pass the request `Principal`. Listings use
+`filter_query`. A permission lookup stays `PrincipalService.holds`.

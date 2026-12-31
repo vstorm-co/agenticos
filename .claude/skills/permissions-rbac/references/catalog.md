@@ -1,50 +1,39 @@
-# The catalog, the matrix, and how access resolves
+# Catalog and engine calls
 
-Source of truth: `backend/app/core/permissions.py` (catalog + role matrix) and
-`backend/app/services/authz/` (`AuthorizationService.authorize`,
-`filter_query`, `accessible_ids`, and named policies). Regenerate the reader-facing
-version with the docs build — `docs/reference/permissions.md` is mkdocstrings over
-these docstrings.
+Source of truth: `backend/app/core/permissions.py` (`Perm`, `RESOURCE_PERMS`,
+`ROLE_PERMS`, `Scope`) and `backend/app/services/authz/`
+(`AuthorizationService`, `PrincipalService`). Reader copy:
+`docs/reference/permissions.md`.
 
-`backend/app/services/access.py` holds `ResourceType` metadata (grant lookup keys),
-minimum grant levels per permission, and unrelated helpers (`can_read_workflow_task`,
-`platform_skill_write_allowed`) — **not** row or list resolution.
+`backend/app/services/access.py` holds `ResourceType` metadata and helpers
+(`can_read_workflow_task`, `platform_skill_write_allowed`). Row and list
+decisions go through `AuthorizationService`.
 
-## Two kinds of permission
+## Permission kinds
 
-**Global** — binary and org-wide. You may manage members, or you may not.
-
-```
-approvals:decide  audit:read       budgets:manage    channels:manage
-connections:manage  models:manage  mcp:manage        members:manage
-org:delete        org:settings     roles:manage      runs:view
-api_keys:create   api_keys:view    api_keys:revoke
-```
+**Global** — binary, org-wide. A role that holds one holds it at `Scope.ALL`.
 
 **Create** — one global permission per resource type (`agents:create`,
-`collections:create`, `skills:create`, `context:create`, `tables:create`,
-`workflows:create`, `secrets:create`, `artifacts:create`, `datasets:create`,
-`event_sources:create`, `projects:create`). Gate a route or service path that
-*adds* a row on it, never on `<resource>:edit`: a grant widens `edit` on one row
-and must not become the authority to make new ones. Every built-in role holds
-`create` exactly where it holds the matching `edit` at some scope;
-`tests/test_permissions.py` holds that invariant. Adding an MCP connection requires
-`mcp:manage`. Saving a chat visual requires `artifacts:create`. An agent
-publishing a new app for a member checks `can_create_run_artifact` before
-inserting the page. Custom roles need `artifacts:create`. Built-in roles retain
-the ability to publish through an authorized run.
+`collections:create`, …). Gate adding a row on create. A grant widens `edit` on
+one row and does not grant create. Built-in roles hold create exactly where they
+hold the matching edit (`tests/test_permissions.py`).
 
-**Resource** — carries a `Scope`, answering *which* rows.
+**Resource** — in `RESOURCE_PERMS`, carries a `Scope`:
 
 ```
 agents:view  agents:configuration  agents:edit  agents:publish  agents:run
 collections:view  collections:edit
 skills:view  skills:edit
+context:view  context:edit
+tables:view  tables:edit
+workflows:view  workflows:edit  workflows:run
 secrets:view  secrets:edit
+artifacts:view  artifacts:edit
+datasets:view  datasets:edit  datasets:run
+event_sources:view  event_sources:use  event_sources:edit
+projects:view  projects:use  projects:edit
+mcp:manage
 ```
-
-`RESOURCE_PERMS` is the set that distinguishes them. A global permission is
-`Scope.ALL` for any role that has it at all (`_ALL_GLOBAL`).
 
 ## Scopes
 
@@ -52,98 +41,56 @@ secrets:view  secrets:edit
 |---|---|
 | `none` | Nothing |
 | `own` | Rows this member created |
-| `shared` | Own rows plus rows explicitly granted to them |
+| `shared` | Own rows plus rows granted to them |
+| `team` | Own rows plus team or org visibility |
 | `all` | Every row in the organization |
 
-## The role matrix
+The built-in matrix is `ROLE_PERMS`. Adding or re-shaping a role is an edit
+there.
 
-| | Owner | Admin | Builder | Operator | Member | Viewer |
-|---|---|---|---|---|---|---|
-| `agents:view` | all | all | all | all | shared | shared |
-| `agents:configuration` | all | all | all | own | own | own |
-| `agents:edit` | all | all | shared | — | own | — |
-| `agents:publish` | all | all | shared | — | — | — |
-| `agents:run` | all | all | all | all | shared | — |
-| `collections:view` | all | all | all | all | shared | shared |
-| `collections:edit` | all | all | shared | — | own | — |
-| `skills:view` | all | all | all | all | shared | shared |
-| `skills:edit` | all | all | shared | — | own | — |
-| `secrets:view` | all | all | shared | shared | shared | — |
-| `secrets:edit` | all | all | own | — | own | — |
-| `approvals:decide` | ✓ | ✓ | — | ✓ | — | — |
-| `runs:view` | ✓ | ✓ | ✓ | ✓ | — | — |
-| `mcp:manage` | ✓ | ✓ | ✓ | — | — | — |
-| `connections:manage` | ✓ | ✓ | ✓ | — | — | — |
-| `models:manage` | ✓ | ✓ | — | — | — | — |
-| other global | ✓ | ✓ except `org:delete` | — | — | — | — |
-
-The reasoning behind each row is in the matrix's own comments. Two worth knowing:
-
-- **Builder** sees the whole org to learn from it but edits only what is theirs or
-  was shared, so one builder cannot rewrite another's agent.
-- **Operator** keeps the running system healthy — approves, watches, reruns — but
-  does not build.
-
-## Row access — `AuthorizationService.authorize`
+## Row — `AuthorizationService.authorize`
 
 ```
 effective = max(role scope, grant on this resource)
 ```
 
-Better of the two, never worse. Sharing one agent with a Viewer works without
-promoting them, and a Builder's org-wide view is not taken away by the absence of a
-grant.
+A grant never applies across organizations. Pass the matching `Action` and
+`Target` (`AgentTarget`, `SecretTarget`, …). `action_and_target` builds that
+pair for a shareable row.
 
-Policies check tenancy and role scope first; grants widen access when scope alone does
-not reach the row. **A grant never applies across organizations.**
+## List — `AuthorizationService.filter_query`
 
-## List access — `AuthorizationService.filter_query`
-
-Build the product query (search, sort, filters), then AND the engine predicate before
-count/pagination. Role `Scope.ALL` yields `SeeAll` (no reach AND). No subject → empty
-result, never full org.
-
-`shared_with_me` narrows with grant ids in the product layer, then still runs
-`filter_query`.
+Build the product `Select`, then `filter_query` before count/pagination.
+`shared_with_me` narrows in the product query, then still runs `filter_query`.
 
 ## UI batch — `AuthorizationService.accessible_ids`
 
-Given candidates already loaded, returns ids the principal may exercise the action on,
-using the same policy as `authorize` without N per-row calls.
+Given rows already loaded, returns the ids the principal may exercise the
+action on, using the same policy as `authorize`.
 
-## Contexts with no subject
+## No subject
 
-An API key, an embed session and a channel run have no `user_id`. They cannot hold
-grants, so every scope narrower than `all` resolves to nothing for them, and listings
-return empty unless the role scope is `all` for that action. See `docs/permissions.md`
-for what each surface is allowed to do instead.
+A principal with `user_id is None` holds no grants. `PrincipalService.holds`
+returns false for an anonymous principal. See
+`docs/permissions.md#contexts-with-no-subject`.
 
+## Agent grants
 
-Agent discovery is not configuration access. `use_only` is an agent-only grant
-for discovery and chat, below `read`. Existing `read`/`use`/`edit` keep their
-meaning; agent run checks exclude `read` while combining a person's direct and
-group grants, so `read` plus `use_only` preserves both actions. Use the public
-card route for discovery and `agents:configuration` for specs, exports, history
-and binding inspection. See `docs/permissions.md#agent-profiles-and-configuration`.
+`agents:view` is discovery. `agents:configuration` is specs, exports, history,
+and bindings. `use_only` is an agent-only grant below `read`. See
+`docs/permissions.md#agent-profiles-and-configuration`.
 
 ## Custom roles
 
-An organization's own roles live in `custom_roles` (`app/services/custom_role.py`).
-A membership holding one carries the role string `custom` (`CUSTOM_ROLE`) and a
-`custom_role_id`; the role's permissions arrive with the membership through a joined
-relationship and reach `Principal.role_perms`. Rules worth knowing before touching
-anything that reads a role:
+Custom roles live in `custom_roles` (`app/services/custom_role.py`). A
+membership holding one has role `CUSTOM_ROLE` and a `custom_role_id`.
+Permissions reach `Principal.role_perms`.
 
-- **Read a membership's authority with its grants.** `role_has(member.role, perm,
-  member.role_perms)` and `Principal(..., active_member_role=member.role,
-  role_perms=member.role_perms)`. A `custom` role without its grants holds nothing -
-  fail closed, never somebody else's authority.
-- **Never list role names to find who may do something.** Use
-  `member_repo.holding(perm, scope=...)` / `list_member_ids_holding`, which match
-  built-in roles by the catalog and custom roles by their stored permissions.
-- **Assigning and defining use `outranks`.** `may_assign` adds `roles:manage` for a
-  custom role; `NOT_IN_CUSTOM_ROLES` (`roles:manage`, `members:manage`,
-  `org:delete`) can never be part of one. Defining, changing and giving a custom
-  role is in person only (no key, no MCP client, no impersonation).
-- **Deleting is `RESTRICT`.** Every reference - membership, invitation, directory
-  and Discord mapping, deployment default - is `ON DELETE RESTRICT`.
+- Look up a stored membership with `role_has(member.role, perm, member.role_perms)`.
+- Find who may do something with `member_repo.holding(perm, scope=...)` or
+  `list_member_ids_holding`.
+- Assigning a role is `Action.ROLES_ASSIGN`. Managing a custom role is
+  `Action.ROLES_MANAGE`. Defining one is `Action.ROLES_DEFINE`.
+- `NOT_IN_CUSTOM_ROLES` (`roles:manage`, `members:manage`, `org:delete`) cannot
+  be part of a custom role.
+- Resolve the actor through `PrincipalService`.

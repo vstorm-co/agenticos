@@ -229,9 +229,10 @@ async def list_unread(service: NotificationSvc, user: CurrentUser) -> Any:
     disagree. Follow it for consistency with the surrounding code — not because
     an annotation would cost a second validation pass, which it does not.
 
-Anything org-scoped takes a permission from the catalog on the **collection**
-route — `dependencies=[Depends(require(Perm.X))]` — while a per-resource route
-hands the decision to a service calling `resolve_access`. See
+Anything org-scoped takes a permission from the catalog on a route with no
+`{id}` — `dependencies=[Depends(require(Perm.X))]`. A route with `{id}` hands
+the decision to a service calling `AuthorizationService.authorize` on the
+request `Principal`. Listings use `filter_query`. See
 [Permissions](../permissions.md).
 
 ### 7. Register the router

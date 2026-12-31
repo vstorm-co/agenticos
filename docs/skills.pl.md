@@ -1,5 +1,5 @@
 ---
-source_sha: "fb503dd901b4"
+source_sha: "87a85e6411e1"
 ---
 
 # Skille { #skills }
@@ -1190,7 +1190,7 @@ widoczność plus granty na poszczególnych wierszach na wierzchu roli. Zobacz
     więc publikacja wymaga, żeby to **publikujący** miał `skills:view` na tym
     wierszu.
 
-To sprawdzenie idzie przez `resolve_access`, więc grant się liczy: członek, z
+To sprawdzenie idzie przez `AuthorizationService.authorize`, więc grant się liczy: członek, z
 którym udostępniono jeden skill, może go podpiąć bez awansu roli.
 
 Skill, do którego nie sięga, zostaje odrzucony jako `Skill not found: <id>`,
@@ -1211,7 +1211,7 @@ którą kolekcje i delegaci już stosują, że
 Alternatywa jest gorsza na dwa konkretne sposoby:
 
 - Każdy kontekst bez podmiotu — klucz API, osadzony widget, wiadomość z kanału —
-  zostaje z założenia odrzucony przez `resolve_access`, więc sprawdzanie przy
+  zostaje z założenia odrzucony przez `AuthorizationService.authorize`, więc sprawdzanie przy
   każdym uruchomieniu zdarłoby każdy skill dokładnie z tych powierzchni.
 - Tam, gdzie podmiot _jest_, jedna opublikowana wersja dawałaby członkowi —
   którego rola sięga wyłącznie udostępnionych skilli — chudsze instrukcje niż
