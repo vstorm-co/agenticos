@@ -10673,6 +10673,8 @@
       "runRetry": "Ab dem fehlgeschlagenen Schritt wiederholen",
       "runRetried": "Wiederholung gestartet",
       "runStepResolve": "Klären",
+      "runStepStop": "Agent stoppen",
+      "runStepStopping": "Der Agent wird gestoppt…",
       "stepResolveTitle": "{step} klären",
       "stepResolveMayHaveHappened": "{step} ist möglicherweise schon passiert; ein erneuter Lauf kann es doppelt ausführen.",
       "stepResolveStoppedWaiting": "{step} wartet nicht mehr, und nichts weckt es noch auf.",

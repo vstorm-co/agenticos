@@ -426,10 +426,13 @@ describe("useWorkflowRun", () => {
     expect(client.getQueryState(globalHistory)?.isInvalidated).toBe(true);
   });
 
-  it("polls only the steps of a cancelled run until its attempt settles", async () => {
-    vi.mocked(api.getWorkflowRun).mockResolvedValue(run("cancelled"));
+  it.each([
+    ["a cancelled run until its attempt settles", "cancelled", {}],
+    ["a failed run until its stopped agent settles", "failed", { stop_requested: true }],
+  ] as const)("polls only the steps of %s", async (_case, status, stopped) => {
+    vi.mocked(api.getWorkflowRun).mockResolvedValue(run(status));
     const step = (last_attempt_status: string) => ({
-      items: [{ id: "n", status: "cancelled", last_attempt_status } as never],
+      items: [{ id: "n", status: "cancelled", last_attempt_status, ...stopped } as never],
       total: 1,
     });
     vi.mocked(api.listWorkflowRunNodes)

@@ -8271,6 +8271,8 @@
       "runRetry": "Повторен опит от неуспешната стъпка",
       "runRetried": "Повторният опит е стартиран",
       "runStepResolve": "Решаване",
+      "runStepStop": "Спиране на agent-а",
+      "runStepStopping": "Agent-ът се спира…",
       "stepResolveTitle": "Решение за {step}",
       "stepResolveMayHaveHappened": "{step} може вече да се е случила. Ако я пуснете отново, може да се извърши два пъти.",
       "stepResolveStoppedWaiting": "{step} спря да чака и няма какво да я събуди.",

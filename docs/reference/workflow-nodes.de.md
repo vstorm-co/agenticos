@@ -1,5 +1,5 @@
 ---
-source_sha: "cfa9dcb1d5a6"
+source_sha: "817da0fa0790"
 ---
 
 # Workflow-Knoten { #workflow-nodes }
@@ -976,6 +976,7 @@ solches Modell kann es mit Text beantworten und wird dann erneut gefragt.
 | Wartet auf Antwort | Wartet auf die Person und setzt dieselbe Unterhaltung fort |
 | Budget überschritten | `AGENT_BUDGET_EXCEEDED` |
 | Von einem Guardrail blockiert | `AGENT_GUARDRAIL_BLOCKED` |
+| Aus dem Workflow gestoppt | `AGENT_STOPPED` oder ungewiss, wenn ein Aufruf unterbrochen wurde, der schon gewirkt haben könnte |
 | Sonst | `AGENT_RUN_FAILED` mit dem Grund, den der Run gespeichert hat |
 
 Gebundene `attachments` sind Bilder aus den Dateien des Runs - ein Download, eine

@@ -7856,6 +7856,8 @@
       "runRetry": "从失败的步骤重试",
       "runRetried": "已开始重试",
       "runStepResolve": "处理",
+      "runStepStop": "停止 agent",
+      "runStepStopping": "正在停止 agent…",
       "stepResolveTitle": "处理 {step}",
       "stepResolveMayHaveHappened": "{step} 可能已经执行过，再次运行可能会重复执行。",
       "stepResolveStoppedWaiting": "{step} 已停止等待，且没有任何机制能将其唤醒。",
