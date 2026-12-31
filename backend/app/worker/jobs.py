@@ -611,6 +611,7 @@ class ThinkForPerson(Payload):
     organization_id: UUID
     user_id: UUID
     refresh_open: bool = False
+    restarts: int = 0
 
 
 class LearnFromCorrection(Payload):

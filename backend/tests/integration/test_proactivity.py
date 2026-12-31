@@ -576,6 +576,10 @@ _GUARDED: dict[str, object] = {
         {"id": "guardrails", "config": {"blocked_keywords_in": "project falcon"}},
     ],
 }
+_REDACTING = {
+    **_GUARDED,
+    "capabilities": [{"id": "guardrails", "config": {"redact_pii_in": True}}],
+}
 _BLOCKED = "Summarize project falcon's budget"
 _CLEAN = "Draft the Monday sales report"
 
@@ -712,6 +716,17 @@ class TestOnlyWhatPassedTheInputEdgeIsRead:
         await self._prompt(db, chat, _CLEAN, run=stopped)
 
         assert await self._read(db, org, person) == [_CLEAN]
+
+    async def test_a_prompt_its_agent_redacts_is_read_redacted(self, db) -> None:
+        person = await _person(db)
+        org = await _organization(db, person)
+        agent = await _agent(db, org, slug="careful", spec=_REDACTING)
+        chat = Conversation(id=uuid.uuid4(), user_id=person.id, organization_id=org.id)
+        db.add(chat)
+        run = await _turn(db, org, agent, person, version=agent.current_version_id)
+        await self._prompt(db, chat, "Write to sales@acme.test", run=run)
+
+        assert await self._read(db, org, person) == ["Write to [redacted:email]"]
 
     async def test_an_agent_with_no_input_rules_refuses_nothing(self, db) -> None:
         person = await _person(db)
@@ -1798,6 +1813,24 @@ async def test_nightly_screens_routines_with_the_version_they_fire(db, target):
 
 
 @pytest.mark.security
+async def test_nightly_reads_a_routine_prompt_as_its_agent_redacts_it(db):
+    person = await _person(db)
+    org = await _organization(db, person)
+    agent = await _agent(db, org, spec=_REDACTING)
+    db.add(_weekly(org, agent, person, name="Summary", prompt="Send it to sales@acme.test"))
+    await db.flush()
+    look = NightlyLook(db)
+    look.thinker = thinker = MagicMock(
+        starter_agent=AsyncMock(return_value=agent), think=AsyncMock(return_value=None)
+    )
+
+    await look.look(org.id, person.id)
+
+    material = json.loads(thinker.think.await_args.kwargs["prompt"])
+    assert material["their_routines"] == ["Send it to [redacted:email]"]
+
+
+@pytest.mark.security
 async def test_marking_a_workflow_refusal_is_confined_to_its_source_turn(db):
     person = await _person(db)
     org = await _organization(db, person)
@@ -1877,6 +1910,735 @@ async def test_retention_cannot_make_a_refused_routine_look_unfired(db):
     )
     await look.look(org.id, person.id)
     assert json.loads(thinker.think.await_args.kwargs["prompt"])["their_routines"] == []
+
+
+def _weekly(org: Organization, agent: Agent, creator: User, **fields: Any) -> AgentTrigger:
+    return AgentTrigger(
+        **{
+            "id": uuid.uuid4(),
+            "organization_id": org.id,
+            "agent_id": agent.id,
+            "created_by_user_id": creator.id,
+            "trigger_type": "schedule",
+            "schedule_kind": "cron",
+            "cron_expression": "0 18 * * 4",
+            "time_zone": "Europe/Warsaw",
+            "next_fire_at": _NOW + timedelta(hours=1),
+            **fields,
+        }
+    )
+
+
+async def _read_by_the_personal_look(
+    db, monkeypatch, org: Organization, reader: User
+) -> tuple[str, dict[str, Any]]:
+    """One look with a model that proposes nothing: all it was sent, and the state in it."""
+    from app.services.proactive._personal import PersonalLook
+    from app.services.proactive._thinker import ProactiveThinker
+
+    sent: list[str] = []
+
+    async def think(self: ProactiveThinker, ctx: AuthContext, **kwargs: Any) -> object:
+        sent.append(kwargs["prompt"])
+        return kwargs["output_type"]()
+
+    monkeypatch.setattr(ProactiveThinker, "think", think)
+    assert await PersonalLook(db).look(org.id, reader.id) == 0
+    assert sent
+    return "".join(sent), json.loads(sent[-1])["context"]["current_state"]
+
+
+async def _sent_by_the_personal_look(
+    db, monkeypatch, org: Organization, reader: User
+) -> tuple[str, dict[str, dict[str, Any]]]:
+    """All one look sent, and the routines in it by name."""
+    sent, state = await _read_by_the_personal_look(db, monkeypatch, org, reader)
+    return sent, {routine["name"]: routine for routine in state["routines"]}
+
+
+@pytest.mark.security
+@pytest.mark.parametrize("creator", ["reader", "colleague"])
+@pytest.mark.parametrize(
+    "reason",
+    [
+        "refused_by_the_current_version",
+        "refused_by_the_pinned_version",
+        "refused_by_the_environment_version",
+        "never_published",
+        "unreadable_spec",
+        "latest_fire_refused",
+        "last_run_pruned",
+    ],
+)
+async def test_the_personal_look_gets_a_routine_without_a_prompt_its_agent_would_refuse(
+    db, monkeypatch, reason, creator
+):
+    """The routine itself stays in what the model reads, or it would be proposed again."""
+    from app.db.models.agent_environment import AgentEnvironment
+    from app.repositories import personal_context as context_repo
+
+    reader = await _person(db)
+    org = await _organization(db, reader)
+    await _turned_on(db, org)
+    author = reader
+    if creator == "colleague":
+        author = await _person(db)
+        await _join(db, org, author)
+    starter = await _agent(db, org, spec=_GUARDED)
+    specs = {
+        "refused_by_the_current_version": _GUARDED,
+        "unreadable_spec": {},
+    }
+    agent = await _agent(
+        db,
+        org,
+        slug="reporter",
+        published=reason != "never_published",
+        spec=specs.get(reason, {**_GUARDED, "capabilities": []}),
+    )
+    starter.visibility = agent.visibility = "org"
+    guarded = AgentVersion(
+        id=uuid.uuid4(), organization_id=org.id, agent_id=agent.id, version=2, spec=_GUARDED
+    )
+    db.add(guarded)
+    await db.flush()
+    environment = AgentEnvironment(
+        id=uuid.uuid4(),
+        organization_id=org.id,
+        agent_id=agent.id,
+        name="guarded",
+        version_id=guarded.id,
+    )
+    db.add(environment)
+    await db.flush()
+    refused = await _turn(db, org, agent, author, status=RunStatus.GUARDRAIL_BLOCKED)
+    target: dict[str, dict[str, Any]] = {
+        "refused_by_the_pinned_version": {"pinned_version_id": guarded.id},
+        "refused_by_the_environment_version": {"environment_id": environment.id},
+        "latest_fire_refused": {"last_run_id": refused.id, "last_fired_at": _NOW},
+        "last_run_pruned": {"last_fired_at": _NOW},
+    }
+    db.add_all(
+        [
+            _weekly(org, agent, author, name="Budget", prompt=_BLOCKED, **target.get(reason, {})),
+            _weekly(org, starter, author, name="Sales", prompt=_CLEAN),
+        ]
+    )
+    await db.commit()
+
+    sent, routines = await _sent_by_the_personal_look(db, monkeypatch, org, reader)
+
+    assert _BLOCKED not in sent
+    assert routines.keys() == {"Budget", "Sales"}
+    assert routines["Sales"]["prompt"] == _CLEAN
+    assert "prompt" not in routines["Budget"] and routines["Budget"]["prompt_withheld"] is True
+    assert routines["Budget"]["cron_expression"] == "0 18 * * 4"
+    kept = await context_repo.load(db, organization_id=org.id, user_id=reader.id)
+    assert "reading" in kept
+
+
+@pytest.mark.security
+async def test_the_personal_look_knows_what_starts_a_routine_whose_prompt_it_does_not_get(
+    db, monkeypatch
+):
+    person = await _person(db)
+    org = await _organization(db, person)
+    await _turned_on(db, org)
+    agent = await _agent(db, org, spec=_GUARDED)
+    agent.visibility = "org"
+    hourly = {"schedule_kind": "interval", "interval_seconds": 3600, "cron_expression": None}
+    on_mail = {
+        "trigger_type": "event",
+        "event_source": "gmail",
+        "cron_expression": None,
+        "next_fire_at": None,
+    }
+    db.add_all(
+        [
+            _weekly(org, agent, person, name="Hourly", prompt=_BLOCKED, **hourly),
+            _weekly(org, agent, person, name="On mail", prompt=_BLOCKED, **on_mail),
+        ]
+    )
+    await db.commit()
+
+    sent, routines = await _sent_by_the_personal_look(db, monkeypatch, org, person)
+
+    assert _BLOCKED not in sent
+    assert routines["Hourly"]["interval_seconds"] == 3600
+    assert routines["On mail"]["event_source"] == "gmail"
+
+
+@pytest.mark.security
+async def test_the_personal_look_gets_a_routine_prompt_as_its_agent_redacts_it(db, monkeypatch):
+    person = await _person(db)
+    org = await _organization(db, person)
+    await _turned_on(db, org)
+    agent = await _agent(db, org, spec=_REDACTING)
+    agent.visibility = "org"
+    # Only the first 2000 characters are sent, and they end inside the address.
+    opening = "x" * 1989 + " "
+    db.add_all(
+        [
+            _weekly(org, agent, person, name="Summary", prompt="Send it to sales@acme.test"),
+            _weekly(org, agent, person, name="Long", prompt=f"{opening}sales@acme.test"),
+        ]
+    )
+    await db.commit()
+
+    sent, routines = await _sent_by_the_personal_look(db, monkeypatch, org, person)
+
+    assert "sales@acme" not in sent
+    assert routines["Summary"]["prompt"] == "Send it to [redacted:email]"
+    assert "prompt_withheld" not in routines["Summary"]
+    assert routines["Long"]["prompt"] == f"{opening}[redacted:email]"[:2000]
+
+
+@pytest.mark.security
+async def test_the_personal_look_does_not_get_the_title_of_a_chat_that_waits_for_an_answer(
+    db, monkeypatch
+):
+    """A chat is titled with the first words of its first message, as they were typed."""
+    person = await _person(db)
+    org = await _organization(db, person)
+    await _turned_on(db, org)
+    agent = await _agent(db, org, spec=_REDACTING)
+    chat = Conversation(
+        id=uuid.uuid4(),
+        user_id=person.id,
+        organization_id=org.id,
+        title="Write to sales@acme.test",
+    )
+    db.add(chat)
+    await db.flush()
+    run = await _turn(db, org, agent, person, status=RunStatus.AWAITING_ANSWER)
+    run.conversation_id = chat.id
+    run.paused_state = {"questions": ["ask"]}
+    await db.commit()
+
+    sent, _ = await _sent_by_the_personal_look(db, monkeypatch, org, person)
+
+    assert "sales@acme.test" not in sent
+    assert str(chat.id) in sent
+
+
+async def _given_to(db, org: Organization, agent: Agent, person: User, **fields: Any):
+    """A task `person` gave to `agent` for tomorrow, and the routine that will start it."""
+    from app.db.models.task_board import TaskLink
+    from app.schemas.task import TaskCreate
+    from app.services.authz import PrincipalService
+    from app.services.tasks import TaskService
+
+    agent.visibility, agent.status, agent.draft_spec = "org", "published", {"name": agent.name}
+    ctx = await PrincipalService(db).for_member(organization_id=org.id, user_id=person.id)
+    task = await TaskService(db).create(
+        ctx,
+        TaskCreate(
+            **{"assignee_agent_id": agent.id, "start_at": _NOW + timedelta(days=1), **fields}
+        ),
+    )
+    await db.commit()
+    link = await db.get(TaskLink, task.id)
+    return ctx, task, link.trigger_id and await db.get(AgentTrigger, link.trigger_id)
+
+
+async def _changed(db, ctx: AuthContext, task_id: uuid.UUID, **fields: Any) -> None:
+    from app.schemas.task import TaskFields, TaskUpdate
+    from app.services.tasks import TaskService
+
+    service = TaskService(db)
+    task = await service.get(ctx, task_id)
+    kept = task.model_dump(include=set(TaskFields.model_fields))
+    await service.update(
+        ctx, task_id, TaskUpdate(**{**kept, **fields, "expected_revision": task.revision})
+    )
+    await db.commit()
+
+
+async def _ended(db, org: Organization, person: User, trigger: AgentTrigger, status: RunStatus):
+    """The routine of a task fired, and its run ended with `status`."""
+    from app.services.task_execution import TaskExecution
+
+    agent = await db.get(Agent, trigger.agent_id)
+    run = await _turn(db, org, agent, person, status=status, version=trigger.pinned_version_id)
+    trigger.last_run_id, trigger.last_fired_at = run.id, _NOW
+    await TaskExecution(db).finished(trigger, run)
+    await db.commit()
+    return run
+
+
+@pytest.mark.security
+@pytest.mark.parametrize(
+    "reason",
+    [
+        "would_be_refused",
+        "refused",
+        "refused_before_the_rules_changed",
+        "last_run_pruned",
+        "agent_deleted",
+        "routine_deleted",
+        "not_started",
+        "never_published",
+    ],
+)
+async def test_the_personal_look_gets_a_task_without_a_text_its_agent_would_refuse(
+    db, monkeypatch, reason
+):
+    from app.services.agent_trigger import AgentTriggerService
+
+    person = await _person(db)
+    org = await _organization(db, person)
+    await _turned_on(db, org)
+    await _agent(db, org)
+    published = reason != "never_published"
+    agent = await _agent(db, org, slug="reporter", spec=_GUARDED, published=published)
+    due = _NOW + timedelta(days=2)
+    waits = reason in ("not_started", "never_published")
+    ctx, task, routine = await _given_to(
+        db,
+        org,
+        agent,
+        person,
+        title="Budget",
+        description=_BLOCKED,
+        due_at=due,
+        next_actor="user" if waits else "agent",
+    )
+    never_ran = waits or reason == "would_be_refused"
+    if not never_ran:
+        run = await _ended(db, org, person, routine, RunStatus.GUARDRAIL_BLOCKED)
+    if reason == "refused_before_the_rules_changed":
+        version = await db.get(AgentVersion, agent.current_version_id)
+        version.spec = {**_GUARDED, "capabilities": []}
+    if reason == "last_run_pruned":
+        await db.delete(run)
+    if reason == "agent_deleted":
+        await agent_repo.delete(db, agent)
+    if reason == "routine_deleted":
+        await AgentTriggerService(db).delete(ctx, agent.id, routine.id)
+    await db.commit()
+
+    sent, state = await _read_by_the_personal_look(db, monkeypatch, org, person)
+
+    assert _BLOCKED not in sent
+    assert state["deleted_resources"] == []
+    (read,) = state["tasks"]
+    assert read["id"] == str(task.id)
+    assert "title" not in read and "description" not in read
+    assert read["text_withheld"] is True
+    assert read["status"] == ("planned" if never_ran else "blocked")
+    assert datetime.fromisoformat(read["due_at"]) == due
+    findings = [] if never_ran else [None]
+    assert [finding["title"] for finding in state["existing_inbox"]] == findings
+
+
+@pytest.mark.security
+@pytest.mark.parametrize("next_actor", ["agent", "user"])
+async def test_the_personal_look_does_not_get_a_task_refused_for_the_words_around_it(
+    db, monkeypatch, next_actor
+):
+    """An agent gets the text and the platform's instructions as one prompt."""
+    from app.services.task_columns import work_on
+
+    person = await _person(db)
+    org = await _organization(db, person)
+    await _turned_on(db, org)
+    await _agent(db, org)
+    capabilities = [{"id": "guardrails", "config": {"blocked_keywords_in": "publish"}}]
+    agent = await _agent(db, org, slug="reporter", spec={**_GUARDED, "capabilities": capabilities})
+    _, task, _ = await _given_to(
+        db,
+        org,
+        agent,
+        person,
+        title="Budget",
+        description="Add up the spend",
+        next_actor=next_actor,
+    )
+    assert "publish" in work_on(task.id, task)
+
+    sent, state = await _read_by_the_personal_look(db, monkeypatch, org, person)
+
+    assert "Add up the spend" not in sent
+    (read,) = state["tasks"]
+    assert read["text_withheld"] is True
+
+
+@pytest.mark.security
+@pytest.mark.parametrize("also_gone", [None, "agent", "routine"])
+async def test_the_personal_look_does_not_get_the_title_of_a_deleted_task_its_agent_refused(
+    db, monkeypatch, also_gone
+):
+    """What was decided about its finding outlives the task, title included."""
+    from app.services.agent_trigger import AgentTriggerService
+    from app.services.virtual_tables import VirtualTableService
+
+    person = await _person(db)
+    org = await _organization(db, person)
+    await _turned_on(db, org)
+    await _agent(db, org)
+    agent = await _agent(db, org, slug="reporter", spec=_GUARDED)
+    ctx, task, routine = await _given_to(db, org, agent, person, title=_BLOCKED)
+    await _ended(db, org, person, routine, RunStatus.GUARDRAIL_BLOCKED)
+    (finding,) = await suggestion_repo.list_open(db, organization_id=org.id, user_id=person.id)
+    await suggestion_repo.decide(db, suggestion=finding, status=SuggestionStatus.DISMISSED)
+    await VirtualTableService(db).delete_record(ctx, task.table_id, task.id, expected_revision=None)
+    if also_gone == "agent":
+        await agent_repo.delete(db, agent)
+    if also_gone == "routine":
+        await AgentTriggerService(db).delete(ctx, agent.id, routine.id)
+    await db.commit()
+
+    sent, state = await _read_by_the_personal_look(db, monkeypatch, org, person)
+
+    assert _BLOCKED not in sent
+    assert state["tasks"] == []
+    assert [decision["title"] for decision in state["prior_decisions"]] == [None]
+
+
+@pytest.mark.security
+@pytest.mark.parametrize("refused", [False, True])
+async def test_an_agent_also_screens_the_title_of_a_task_that_the_personal_look_does_not_read(
+    db, monkeypatch, refused
+):
+    """A project's task with nobody on it reaches the Inbox of whoever made it, not their tasks."""
+    from app.db.models.project import Project
+    from app.schemas.task import TaskCreate
+    from app.services.authz import PrincipalService
+    from app.services.task_execution import TaskExecution
+    from app.services.tasks import TaskService
+    from app.worker.jobs import WakeTask
+
+    person = await _person(db)
+    org = await _organization(db, person)
+    await _turned_on(db, org)
+    agent = await _agent(db, org, spec=_GUARDED)
+    agent.visibility = "org"
+    project = Project(organization_id=org.id, owner_user_id=person.id, name="Budget")
+    db.add(project)
+    await db.flush()
+    ctx = await PrincipalService(db).for_member(organization_id=org.id, user_id=person.id)
+    task = await TaskService(db).create(
+        ctx,
+        TaskCreate(
+            title=_BLOCKED,
+            scope="project",
+            scope_id=project.id,
+            start_at=_NOW - timedelta(days=1),
+            assignee_agent_id=agent.id if refused else None,
+            next_actor="user",
+        ),
+    )
+    await _changed(db, ctx, task.id, assignee_user_id=None)
+    task = await TaskService(db).get(ctx, task.id)
+    reminder = WakeTask(organization_id=org.id, task_id=task.id, revision=task.revision)
+    await TaskExecution(db).wake(reminder)
+    await db.commit()
+
+    _, state = await _read_by_the_personal_look(db, monkeypatch, org, person)
+
+    assert state["tasks"] == []
+    titles = [finding["title"] for finding in state["existing_inbox"]]
+    assert titles == [None if refused else _BLOCKED]
+
+
+@pytest.mark.security
+async def test_the_personal_look_does_not_get_a_text_put_in_a_task_after_its_agent_was_done(
+    db, monkeypatch
+):
+    person = await _person(db)
+    org = await _organization(db, person)
+    await _turned_on(db, org)
+    agent = await _agent(db, org, spec=_GUARDED)
+    ctx, task, routine = await _given_to(db, org, agent, person, title=_CLEAN)
+    await _ended(db, org, person, routine, RunStatus.COMPLETED)
+    await _changed(db, ctx, task.id, title=_BLOCKED)
+
+    sent, state = await _read_by_the_personal_look(db, monkeypatch, org, person)
+
+    assert _BLOCKED not in sent
+    assert state["tasks"][0]["text_withheld"] is True
+    assert [finding["title"] for finding in state["existing_inbox"]] == [_CLEAN]
+
+
+@pytest.mark.security
+async def test_the_personal_look_gets_a_task_as_its_agent_redacts_it(db, monkeypatch):
+    person = await _person(db)
+    org = await _organization(db, person)
+    await _turned_on(db, org)
+    agent = await _agent(db, org, spec=_REDACTING)
+    # Only the first 2000 characters are sent, and they end inside the address.
+    opening = "x" * 1989 + " "
+    title = "Write to sales@acme.test"
+    _, _, routine = await _given_to(
+        db, org, agent, person, title=title, description=f"{opening}sales@acme.test"
+    )
+    await _ended(db, org, person, routine, RunStatus.COMPLETED)
+
+    sent, state = await _read_by_the_personal_look(db, monkeypatch, org, person)
+
+    assert "sales@acme" not in sent
+    (read,) = state["tasks"]
+    assert read["title"] == "Write to [redacted:email]"
+    assert read["description"] == f"{opening}[redacted:email]"[:2000]
+    assert "text_withheld" not in read
+    assert [finding["title"] for finding in state["existing_inbox"]] == [read["title"]]
+
+
+@pytest.mark.parametrize("given", ["to_nobody", "not_yet", "again_after_a_refusal"])
+async def test_the_personal_look_gets_the_text_of_a_task_that_no_agent_refuses(
+    db, monkeypatch, given
+):
+    person = await _person(db)
+    org = await _organization(db, person)
+    await _turned_on(db, org)
+    agent = await _agent(db, org, spec=_GUARDED)
+    other = await _agent(db, org, slug="reporter", spec={**_GUARDED, "capabilities": []})
+    fields = {"to_nobody": {"assignee_agent_id": None}, "not_yet": {"next_actor": "user"}}
+    first = other if given == "not_yet" else agent
+    ctx, task, routine = await _given_to(
+        db, org, first, person, title=_BLOCKED, **fields.get(given, {})
+    )
+    assert (routine is None) == (given in fields)
+    if given == "again_after_a_refusal":
+        await _ended(db, org, person, routine, RunStatus.GUARDRAIL_BLOCKED)
+        other.visibility, other.status, other.draft_spec = "org", "published", {"name": "Other"}
+        await _changed(
+            db, ctx, task.id, status="planned", next_actor="agent", assignee_agent_id=other.id
+        )
+
+    _, state = await _read_by_the_personal_look(db, monkeypatch, org, person)
+
+    (read,) = state["tasks"]
+    assert read["title"] == _BLOCKED
+    assert "text_withheld" not in read
+
+
+@pytest.mark.security
+async def test_only_a_routine_made_for_a_task_speaks_for_it(db):
+    from app.repositories import task as task_repo
+
+    person = await _person(db)
+    org, elsewhere = await _organization(db, person), await _organization(db, person)
+    agent, foreign = await _agent(db, org), await _agent(db, elsewhere)
+    task_id, unknown = uuid.uuid4(), uuid.uuid4()
+    prompt = f"{task_repo.WORK_ON_TASK}{task_id}: Budget"
+    later = _NOW + timedelta(minutes=1)
+    made = _weekly(org, agent, person, prompt=prompt, one_shot=True, created_at=_NOW)
+    db.add_all(
+        [
+            made,
+            _weekly(org, agent, person, prompt=prompt, created_at=later),
+            _weekly(org, agent, person, prompt=f"See {prompt}", one_shot=True, created_at=later),
+            _weekly(elsewhere, foreign, person, prompt=prompt, one_shot=True, created_at=later),
+        ]
+    )
+    await db.flush()
+
+    assert await task_repo.latest_routines(db, org.id, {task_id, unknown}) == {task_id: made.id}
+
+
+@pytest.mark.security
+async def test_a_task_is_found_only_in_its_own_organization(db):
+    from app.repositories import task as task_repo
+
+    person = await _person(db)
+    org, elsewhere = await _organization(db, person), await _organization(db, person)
+    agent = await _agent(db, org, spec=_GUARDED)
+    _, task, _ = await _given_to(db, org, agent, person, title="Budget")
+
+    ((board, record),) = await task_repo.records(db, {task.id, uuid.uuid4()}, org.id)
+    assert (board.id, record.id) == (task.board_id, task.id)
+    assert await task_repo.records(db, {task.id}, elsewhere.id) == []
+
+
+async def test_the_personal_look_is_told_which_routines_the_person_no_longer_has(db, monkeypatch):
+    from app.services.agent_trigger import AgentTriggerService
+    from app.services.authz import PrincipalService
+
+    person = await _person(db)
+    org = await _organization(db, person)
+    await _turned_on(db, org)
+    agent = await _agent(db, org)
+    agent.visibility = "org"
+    routine = _weekly(org, agent, person, name="Monday report", prompt=_CLEAN)
+    db.add(routine)
+    await db.flush()
+    ctx = await PrincipalService(db).for_member(organization_id=org.id, user_id=person.id)
+    await AgentTriggerService(db).delete(ctx, agent.id, routine.id)
+    await db.commit()
+
+    _, state = await _read_by_the_personal_look(db, monkeypatch, org, person)
+
+    assert [gone["name"] for gone in state["deleted_resources"]] == ["Monday report"]
+
+
+async def test_routine_prompts_are_not_read_for_a_whole_organization(db):
+    with pytest.raises(ValueError, match="one person or for named routines"):
+        await agent_trigger_repo.routine_prompts_for_screening(db, organization_id=uuid.uuid4())
+
+
+async def _look_while(db, monkeypatch, org: Organization, person: User, happens) -> list[str]:
+    """What one look sent to a model that proposes nothing, with `happens` awaited meanwhile."""
+    from app.schemas.personal_context import PersonalReading
+    from app.services.proactive._personal import PersonalLook
+    from app.services.proactive._thinker import ProactiveThinker
+
+    sent: list[str] = []
+
+    async def think(self: ProactiveThinker, ctx: AuthContext, **kwargs: Any) -> PersonalReading:
+        assert kwargs["output_type"] is PersonalReading
+        sent.append(kwargs["prompt"])
+        await happens()
+        await db.commit()
+        return PersonalReading()
+
+    monkeypatch.setattr(ProactiveThinker, "think", think)
+    assert await PersonalLook(db).look(org.id, person.id) == 0
+    await db.commit()
+    return sent
+
+
+async def _delivered(db, org: Organization, person: User) -> bool:
+    from app.repositories import personal_context as context_repo
+
+    kept = await context_repo.load(db, organization_id=org.id, user_id=person.id)
+    return "reading" in kept
+
+
+async def _looks_queued(db, org: Organization) -> list[dict[str, Any]]:
+    from app.db.models.background_job import BackgroundJob
+
+    jobs = await db.scalars(
+        select(BackgroundJob.payload).where(
+            BackgroundJob.organization_id == org.id, BackgroundJob.kind == "think-for-person"
+        )
+    )
+    return list(jobs.all())
+
+
+@pytest.mark.parametrize("did", ["nothing", "write_a_record", "answer_in_a_project"])
+async def test_a_routine_that_ran_while_the_personal_look_read_does_not_stop_its_delivery(
+    db, monkeypatch, did
+):
+    from app.db.models.project import Project
+    from app.schemas.virtual_table import RecordCreate, TableCreate
+    from app.services.authz import PrincipalService
+    from app.services.virtual_tables import VirtualTableService
+
+    person, colleague = await _person(db), await _person(db)
+    org = await _organization(db, person)
+    await _join(db, org, colleague)
+    await _turned_on(db, org)
+    agent = await _agent(db, org)
+    agent.visibility = "org"
+    routine = _weekly(org, agent, colleague, name="Budget", prompt="Check the budget")
+    projects = [
+        Project(organization_id=org.id, owner_user_id=person.id, name=name)
+        for name in ("Audit", "Launch")
+    ]
+    db.add_all([routine, *projects])
+    await db.flush()
+    log = Conversation(
+        id=uuid.uuid4(), organization_id=org.id, origin="routine", project_id=projects[1].id
+    )
+    db.add(log)
+    ctx = await PrincipalService(db).for_member(organization_id=org.id, user_id=person.id)
+    tables = VirtualTableService(db)
+    table = await tables.create_table(
+        ctx, TableCreate(name="Spend", columns=[{"label": "Name", "type": "text"}])
+    )
+    await db.commit()
+
+    async def fires() -> None:
+        run = await _turn(db, org, agent, colleague)
+        run.surface = RunSurface.SCHEDULE.value
+        routine.last_fired_at, routine.last_run_id = datetime.now(UTC), run.id
+        if did == "write_a_record":
+            await tables.create_record(ctx, table.id, RecordCreate(values={}))
+        elif did == "answer_in_a_project":
+            await conversation_repo.create_message(
+                db, conversation_id=log.id, role="assistant", content="All fine", run_id=run.id
+            )
+
+    assert len(await _look_while(db, monkeypatch, org, person, fires)) == 1
+    assert await _delivered(db, org, person)
+    assert await _looks_queued(db, org) == []
+
+
+@pytest.mark.security
+@pytest.mark.parametrize("change", ["refused", "paused", "renamed", "deleted", "out_of_reach"])
+async def test_a_routine_changed_while_the_personal_look_reads_stops_its_delivery(
+    db, monkeypatch, change
+):
+    person, colleague = await _person(db), await _person(db)
+    org = await _organization(db, colleague)
+    await _join(db, org, person)
+    await _turned_on(db, org)
+    agent = await _agent(db, org, spec={**_GUARDED, "capabilities": []})
+    agent.visibility = "org"
+    fire = await _turn(db, org, agent, colleague)
+    routine = _weekly(
+        org,
+        agent,
+        colleague,
+        name="Budget",
+        prompt=_BLOCKED,
+        last_run_id=fire.id,
+        last_fired_at=_NOW,
+    )
+    db.add(routine)
+    await db.commit()
+
+    async def changes() -> None:
+        if change == "refused":
+            fire.status = RunStatus.GUARDRAIL_BLOCKED.value
+        elif change == "paused":
+            routine.is_active = False
+        elif change == "renamed":
+            routine.name = "Payroll"
+        elif change == "deleted":
+            await db.delete(routine)
+        else:
+            agent.visibility = "private"
+
+    (sent,) = await _look_while(db, monkeypatch, org, person, changes)
+
+    assert _BLOCKED in sent
+    assert not await _delivered(db, org, person)
+    assert len(await _looks_queued(db, org)) == 1
+
+
+async def test_a_look_starts_over_a_few_times_at_most(db, monkeypatch):
+    from app.db.models.background_job import BackgroundJob
+    from app.services.proactive import ProactiveService
+    from app.services.proactive._thinker import ProactiveThinker
+
+    person = await _person(db)
+    org = await _organization(db, person)
+    await _turned_on(db, org)
+    agent = await _agent(db, org)
+    agent.visibility = "org"
+    routine = _weekly(org, agent, person, name="Budget", prompt="Check it")
+    db.add(routine)
+    await db.commit()
+    names = iter(range(10))
+
+    async def think(self: ProactiveThinker, ctx: AuthContext, **kwargs: Any) -> object:
+        routine.name = f"Budget {next(names)}"
+        await db.commit()
+        return kwargs["output_type"]()
+
+    monkeypatch.setattr(ProactiveThinker, "think", think)
+    looks = 1
+    await ProactiveService(db).think_for(org.id, person.id)
+    while queued := await _looks_queued(db, org):
+        (again,) = queued
+        await db.execute(delete(BackgroundJob).where(BackgroundJob.organization_id == org.id))
+        looks += 1
+        await ProactiveService(db).think_for(org.id, person.id, restarts=again["restarts"])
+
+    assert looks == 4
+    assert not await _delivered(db, org, person)
 
 
 @pytest.mark.security

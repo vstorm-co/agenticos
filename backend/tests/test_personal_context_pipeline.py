@@ -29,6 +29,7 @@ from app.services.proactive._context_pipeline import (
     supported,
     with_human_answers,
 )
+from app.services.proactive._context_snapshot import still_stands
 
 pytestmark = pytest.mark.anyio
 NOW = datetime(2026, 11, 22, tzinfo=UTC)
@@ -59,6 +60,51 @@ def packet(**changes: object) -> ContextPacket:
             **changes,
         }
     )
+
+
+@pytest.mark.parametrize(
+    ("field", "read", "current", "stands"),
+    [
+        (
+            "current_state",
+            {"routines": [{"id": "r", "last_fired_at": None}], "feature_usage": {"active_days": 1}},
+            {"routines": [{"id": "r", "last_fired_at": "now"}], "feature_usage": {}},
+            True,
+        ),
+        (
+            "current_state",
+            {
+                "projects": [{"id": "a", "updated_at": None}, {"id": "b"}],
+                "tables": [{"id": "t", "record_count": 1, "updated_at": None}],
+                "tasks": [{"id": "k", "revision": 1}],
+            },
+            {
+                "projects": [{"id": "b"}, {"id": "a", "updated_at": "now"}],
+                "tables": [{"id": "t", "record_count": 2, "updated_at": "now"}],
+                "tasks": [{"id": "k", "revision": 2}],
+            },
+            True,
+        ),
+        ("current_state", {"tables": [{"id": "t"}]}, {"tables": []}, False),
+        (
+            "current_state",
+            {"routines": [{"id": "r", "is_active": True}]},
+            {"routines": [{"id": "r", "is_active": False}]},
+            False,
+        ),
+        ("memory", [{"id": "a"}, {"id": "b"}], [{"id": "b"}, {"id": "a"}], True),
+        ("memory", [{"id": "a", "statement": "Likes tea"}], [], False),
+        ("profile", {"role": "Analyst"}, {"role": "Lead"}, False),
+        (
+            "available_features",
+            [{"id": "tables", "available": True}],
+            [{"id": "tables", "available": False}],
+            False,
+        ),
+    ],
+)
+def test_only_a_change_in_what_was_read_makes_a_look_start_over(field, read, current, stands):
+    assert still_stands(packet(**{field: read}), packet(**{field: current})) is stands
 
 
 def evidence() -> SourceEvidence:

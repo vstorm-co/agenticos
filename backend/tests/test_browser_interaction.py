@@ -1,5 +1,6 @@
 """Readiness, manual input and session preview regressions at the CDP boundary."""
 
+import json
 from collections.abc import AsyncGenerator
 from contextlib import asynccontextmanager
 from unittest.mock import AsyncMock, MagicMock
@@ -51,8 +52,24 @@ async def test_reopening_the_same_url_waits_for_a_new_document(
     monkeypatch.setattr(target, "_evaluate", evaluate)
     await target.navigate("https://example.test/page")
     client.navigate.assert_awaited_once()
-    assert evaluate.await_args_list[1].args == ("String(performance.timeOrigin)",)
     assert evaluate.await_args_list[-1].kwargs == {"await_promise": True}
+
+
+async def test_a_document_keeps_its_first_mark_and_a_new_one_gets_its_own(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    target, _ = page()
+    document: dict[str, str] = {}
+
+    async def evaluate(script: str) -> dict[str, str]:
+        place, mark = script.split(" ??= ")
+        return {"value": document.setdefault(place, json.loads(mark))}
+
+    monkeypatch.setattr(target, "_evaluate", evaluate)
+    first = await target._document()
+    assert await target._document() == first
+    document.clear()
+    assert await target._document() != first
 
 
 async def test_same_document_navigation_has_no_document_change_wait(

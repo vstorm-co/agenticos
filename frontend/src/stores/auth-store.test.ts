@@ -400,3 +400,41 @@ it("always invalidates an explicit sign-out even when already anonymous", () => 
   useAuthStore.getState().logout();
   expect(useAuthStore.getState().sessionGeneration).toBe(generation + 1);
 });
+
+describe("keeping the session for the next page", () => {
+  const kept = () => localStorage.getItem("auth-storage");
+
+  beforeEach(() => {
+    useAuthStore.getState().logout();
+    useAuthStore.getState().setUser(createMockUser({ id: "mine" }));
+  });
+
+  it("leaves what another tab kept since, until its own session changes", () => {
+    localStorage.setItem("auth-storage", "another tab's");
+    useAuthStore.getState().setLoading(true);
+    expect(kept()).toBe("another tab's");
+
+    useAuthStore.getState().setUser(null);
+    expect(kept()).toContain('"user":null');
+  });
+
+  it("does the same for a session it has only read", async () => {
+    const mine = kept()!;
+    useAuthStore.getState().setUser(null);
+    localStorage.setItem("auth-storage", mine);
+    await useAuthStore.persist.rehydrate();
+    expect(useAuthStore.getState().user?.id).toBe("mine");
+
+    localStorage.setItem("auth-storage", "another tab's");
+    useAuthStore.getState().setLoading(true);
+    expect(kept()).toBe("another tab's");
+  });
+
+  it("keeps the session again after what was kept is cleared", () => {
+    useAuthStore.persist.clearStorage();
+    expect(kept()).toBeNull();
+
+    useAuthStore.getState().setLoading(true);
+    expect(kept()).toContain('"id":"mine"');
+  });
+});

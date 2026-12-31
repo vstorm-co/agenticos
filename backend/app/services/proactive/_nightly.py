@@ -21,7 +21,7 @@ import hashlib
 import json
 import logging
 import re
-from collections.abc import Iterable, Mapping
+from collections.abc import Iterable, Mapping, Sequence
 from datetime import UTC, datetime, timedelta
 from uuid import UUID
 from zoneinfo import ZoneInfo
@@ -36,6 +36,7 @@ from app.agents.spec import AgentSpec
 from app.core.cron import cron_has_next
 from app.core.memory_keys import person_owner_key
 from app.db.locks import LockScope, hold_subject, hold_subject_shared
+from app.db.models.agent import AgentVersion
 from app.db.models.agent_run import AgentRun, RunStatus
 from app.db.models.conversation import Message
 from app.db.models.organization import OrganizationMember
@@ -59,6 +60,7 @@ from app.repositories import (
 from app.repositories.conversation import PersonRequest
 from app.schemas.user import WorkingHours
 from app.services.agent_runner import input_screen_for
+from app.services.attachments import BLOCK_BREAK
 from app.services.authz import PrincipalService
 from app.services.notifications import NotificationService
 from app.services.proactive._thinker import ProactiveThinker
@@ -269,7 +271,7 @@ def _person(user: User) -> dict[str, object]:
     }
 
 
-def _request_context(message: Message, zone: ZoneInfo) -> dict[str, str]:
+def _request_context(message: Message, zone: ZoneInfo, text: str) -> dict[str, str]:
     local = message.created_at.astimezone(zone)
     return {
         "thread": str(message.conversation_id),
@@ -278,7 +280,7 @@ def _request_context(message: Message, zone: ZoneInfo) -> dict[str, str]:
         "local_date": local.date().isoformat(),
         "weekday_local": local.strftime("%A"),
         "time_zone": str(zone),
-        "text": message.content[:_CLIP],
+        "text": text[:_CLIP],
     }
 
 
@@ -292,8 +294,8 @@ def _reached_a_model(run: AgentRun) -> bool:
     return run.status == RunStatus.COMPLETED.value or run.input_tokens > 0
 
 
-def _passes(stored_spec: Mapping[str, object], text: str) -> bool:
-    """Whether the input edge of `stored_spec` lets `text` through.
+def _screened(stored_spec: Mapping[str, object], text: str) -> str | None:
+    """`text` as the input edge of `stored_spec` lets a model read it; `None` when it refuses.
 
     A spec written by an older version of this code may no longer validate. Then
     nothing can vouch for the prompt, and it must not take the person's whole look
@@ -301,14 +303,38 @@ def _passes(stored_spec: Mapping[str, object], text: str) -> bool:
     """
     try:
         screen = input_screen_for(AgentSpec.model_validate(stored_spec))
-        if screen is not None:
-            screen(text)
+        if screen is None:
+            return text
+        verdict = screen(text)
     except GuardrailBlocked:
-        return False
+        return None
     except ValidationError:
         logger.warning("nightly_look_unreadable_spec")
-        return False
-    return True
+        return None
+    return str(verdict.replacement) if verdict.action == "replace" else text
+
+
+def _spec_of(run: AgentRun, versions: Mapping[UUID, AgentVersion]) -> Mapping[str, object] | None:
+    """The spec `run` was on, or `None` once its version is gone."""
+    if run.test_spec is not None or run.agent_version_id is None:
+        return run.test_spec
+    version = versions.get(run.agent_version_id)
+    return None if version is None else version.spec
+
+
+def as_a_model_read_it(message: Message, stored_spec: Mapping[str, object] | None) -> str | None:
+    """What a person wrote, as the input edge of the agent they wrote to left it.
+
+    `Message.model_content` also holds the attached files' text and the notes the
+    console adds, which are not the person's words: it settles what was redacted,
+    and is used itself only when their own words cannot be found in it.
+    """
+    text = message.content if stored_spec is None else _screened(stored_spec, message.content)
+    read = message.model_content
+    if text is None or read is None or text in read:
+        return text
+    files = (message.attachment_context or "").count(BLOCK_BREAK)
+    return read.rsplit(BLOCK_BREAK, files)[0]
 
 
 class NightlyLook:
@@ -345,16 +371,15 @@ class NightlyLook:
         erased = await audit_log_repo.latest_memory_erasure(
             self.db, organization_id=organization_id, user_id=user_id
         )
-        requests = await self._past_the_input_edge(
-            organization_id,
-            await conversation_repo.person_requests_since(
-                self.db,
-                organization_id=organization_id,
-                user_id=user_id,
-                since=max(now - WINDOW, erased) if erased is not None else now - WINDOW,
-                limit=MAX_REQUESTS,
-            ),
+        requests = await conversation_repo.person_requests_since(
+            self.db,
+            organization_id=organization_id,
+            user_id=user_id,
+            since=max(now - WINDOW, erased) if erased is not None else now - WINDOW,
+            limit=MAX_REQUESTS,
         )
+        read = await self._past_the_input_edge(organization_id, requests)
+        requests = [request for request in requests if request.message.id in read]
         content_hashes = {
             request.message.id: hashlib.sha256(request.message.content.encode()).hexdigest()
             for request in requests
@@ -421,13 +446,16 @@ class NightlyLook:
             self.db, user_id=user_id, enabled_only=True
         )
         routine_prompts = [
-            routine.prompt for routine in routines if _passes(routine.spec, routine.prompt)
+            prompt
+            for routine in routines
+            if (prompt := _screened(routine.spec, routine.prompt)) is not None
         ]
         request_ids = {index: request.message for index, request in enumerate(requests, start=1)}
         connected_services = sorted({connection.name for connection in connections})
         zone = ZoneInfo(user.time_zone or "UTC")
         evidence_context = {
-            str(message.id): _request_context(message, zone) for message in request_ids.values()
+            str(message.id): _request_context(message, zone, read[message.id])
+            for message in request_ids.values()
         }
         material = {
             "person": _person(user),
@@ -558,30 +586,30 @@ class NightlyLook:
         )
 
     async def _past_the_input_edge(
-        self, organization_id: UUID, requests: list[PersonRequest]
-    ) -> list[PersonRequest]:
-        """`requests` without the ones the input edge of their own agent would have stopped.
+        self, organization_id: UUID, requests: Sequence[PersonRequest]
+    ) -> dict[UUID, str]:
+        """What a model may read of each request, by message, without the refused ones.
 
-        A run that ended before its first request left nothing to read a verdict
-        from, so the edge it never reached is asked now, the way a steer is. It
-        has the version the run was on; with that version gone there is nothing
-        to vouch for the prompt, and it is left out.
+        The input edge of the version a run was on is asked again even when the run
+        reached a model: a message stored without `Message.model_content` does not
+        say whether anything was redacted from it. With that version gone a request
+        is read as it was stored, unless its run ended before its first model
+        request: then nothing ever vouched for it, and it is left out.
         """
-        passed: list[PersonRequest] = []
-        for request in requests:
-            run = request.run
-            if run is None or _reached_a_model(run):
-                passed.append(request)
+        versions = await agent_repo.get_versions_by_ids(
+            self.db,
+            list({run.agent_version_id for _, run in requests if run and run.agent_version_id}),
+            organization_id=organization_id,
+        )
+        read: dict[UUID, str] = {}
+        for message, run in requests:
+            stored = None if run is None else _spec_of(run, versions)
+            if run is not None and stored is None and not _reached_a_model(run):
                 continue
-            stored = run.test_spec
-            if stored is None and run.agent_version_id is not None:
-                version = await agent_repo.get_version(
-                    self.db, run.agent_version_id, organization_id=organization_id
-                )
-                stored = None if version is None else version.spec
-            if stored is not None and _passes(stored, request.message.content):
-                passed.append(request)
-        return passed
+            text = as_a_model_read_it(message, stored)
+            if text is not None:
+                read[message.id] = text
+        return read
 
     async def _record(
         self,

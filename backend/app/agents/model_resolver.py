@@ -430,6 +430,21 @@ class _TrustedRouterProvider(OpenAICompatibleProvider):
         self._client = self._client.with_options(default_headers={"X-Title": "AgenticOS"})
 
 
+class _AIAPINetworkProvider(OpenAICompatibleProvider):
+    """AI API, without the deployment's own OpenAI account settings.
+
+    The SDK reads `OPENAI_ORG_ID`, `OPENAI_PROJECT_ID` and `OPENAI_CUSTOM_HEADERS`
+    by itself. They belong to another account, and the headers can even replace
+    the profile's key.
+    """
+
+    def __init__(self, *, api_key: str, base_url: str) -> None:
+        super().__init__("aiapi_network", base_url=base_url, api_key=api_key)
+        self._client.organization = None
+        self._client.project = None
+        self._client._custom_headers = {}
+
+
 class _EndpointOpenRouterProvider(OpenRouterProvider):
     """Keep OpenRouter's native model handling and SDK-owned client lifecycle."""
 
@@ -492,6 +507,7 @@ COMPATIBLE_ENDPOINTS: dict[str, str] = {
     "nodecode": "https://api.nodecode.ai/v1",
     "trustedrouter": "https://api.trustedrouter.com/v1",
     "xindu": "https://xindu.xyz/v1",
+    "aiapi_network": "https://api.aiapi.network/v1",
     "chutes": "https://llm.chutes.ai/v1",
     "synthetic": "https://api.synthetic.new/openai/v1",
     # Required in the profile. Loopback is never reachable from the server, so the
@@ -518,6 +534,7 @@ PROFILE_PRICED_GATEWAYS = frozenset(
         "nodecode",
         "trustedrouter",
         "xindu",
+        "aiapi_network",
     }
 )
 """Gateways that need profile rates because their bill can differ from the model maker's."""
@@ -620,6 +637,12 @@ PROVIDERS: dict[str, ProviderSpec] = {
             base_url_param="base_url",
             model_prefix="openai-chat",
             native_api="responses",
+        ),
+        _api_key(
+            "aiapi_network",
+            "AI API (aiapi.network)",
+            base_url_param="base_url",
+            model_prefix="openai-chat",
         ),
         _api_key("chutes", "Chutes", base_url_param="base_url", model_prefix="openai-chat"),
         _api_key("synthetic", "Synthetic", base_url_param="base_url", model_prefix="openai-chat"),
@@ -961,6 +984,11 @@ def _build_provider(
             )
         if spec.id == "trustedrouter":
             return _TrustedRouterProvider(
+                api_key=secret.api_key.get_secret_value(),
+                base_url=credential.base_url or default,
+            )
+        if spec.id == "aiapi_network":
+            return _AIAPINetworkProvider(
                 api_key=secret.api_key.get_secret_value(),
                 base_url=credential.base_url or default,
             )
