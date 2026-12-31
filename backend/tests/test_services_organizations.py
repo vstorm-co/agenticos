@@ -636,6 +636,7 @@ class TestOrganizationService:
         assert org.routines_may_trust_agent is False
         audit.assert_not_awaited()
 
+    @pytest.mark.security
     @pytest.mark.anyio
     async def test_turning_own_account_approvals_off_reserves_what_waits_and_is_audited(
         self, service, mock_db

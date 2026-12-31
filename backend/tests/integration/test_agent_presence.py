@@ -350,8 +350,12 @@ async def test_only_calls_still_undecided_say_who_a_run_waits_for(db: AsyncSessi
     kinds = await agent_presence_repo.pending_call_kinds(db, organization_id=org.id, run_ids=asked)
 
     assert sorted(kinds, key=lambda kind: kind.always_asks) == [
-        PendingCallKind(run_id=runs[0].id, always_asks=False, platform_call=False),
-        PendingCallKind(run_id=runs[1].id, always_asks=True, platform_call=True),
+        PendingCallKind(
+            run_id=runs[0].id, always_asks=False, platform_call=False, person_may_answer=False
+        ),
+        PendingCallKind(
+            run_id=runs[1].id, always_asks=True, platform_call=True, person_may_answer=False
+        ),
     ]
     assert not await agent_presence_repo.pending_call_kinds(
         db, organization_id=elsewhere.id, run_ids=asked

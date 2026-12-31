@@ -7,6 +7,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.exceptions import AuthorizationError, BadRequestError
 from app.core.permissions import AuthContext, OrgRoleName
+from app.db.models.agent import Agent
 from app.db.models.agent_run import ApprovalStatus, ToolApproval
 from app.db.models.organization import Organization
 from app.repositories import agent_presence as agent_presence_repo
@@ -33,6 +34,8 @@ async def _own_call(
 ) -> ToolApproval:
     """`person`'s run, parked on a call written through the service that raises one."""
     run, parked = await _parked(db, org, person, tool_id="jira_create_issue", always_asks=False)
+    agent = await db.get_one(Agent, run.agent_id)
+    agent.visibility = "org"
     own = await ApprovalService(db).request(
         approval_id=uuid.uuid4(),
         organization_id=org.id,
