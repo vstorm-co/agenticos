@@ -389,16 +389,20 @@ for (const platform of ["ios", "android"] as const) {
       );
       await page.setViewportSize({ width: 320, height: 844 });
       await page.goto("/inbox");
-      // A phone asks about one thing at a time, on a card of its own.
       const queue = page.getByRole("main");
+      const entry = queue.getByRole("listitem").filter({ hasText: "Account agent" });
+      const title = entry.locator("[aria-expanded]").first();
+      await expect(title).toHaveAttribute("aria-expanded", "false");
       const details = queue.getByRole("button", { name: "Details", exact: true });
-      await expect(details).toHaveAttribute("aria-expanded", "false");
       await expectTouchTarget(queue.getByRole("button", { name: "Approve", exact: true }));
       await expectTouchTarget(queue.getByRole("button", { name: "Reject", exact: true }));
       await expectContained(page);
+      await title.tap();
+      await expect(title).toHaveAttribute("aria-expanded", "true");
+      await expect(details).toHaveAttribute("aria-expanded", "false");
       await details.tap();
       await expect(details).toHaveAttribute("aria-expanded", "true");
-      // The whole message is there, in a card that scrolls above its decision.
+      // The whole message is there, under the buttons that decide it.
       const ending = queue.getByText(lastLine);
       await ending.scrollIntoViewIfNeeded();
       await expect(ending).toBeVisible();
@@ -546,9 +550,7 @@ for (const platform of ["ios", "android"] as const) {
       await expect(sheet).toBeHidden();
     });
 
-    test("keeps the project phone actions on one row with secondary actions in More", async ({
-      page,
-    }) => {
+    test("offers every way to add project files from one button on a phone", async ({ page }) => {
       await page.goto("/projects");
       const project = page.locator("main a[href*='/projects/']").first();
       await expect(project).toBeVisible();
@@ -577,22 +579,12 @@ for (const platform of ["ios", "android"] as const) {
           "true",
         );
         await page.getByRole("tab", { name: "Files", exact: true }).tap();
-        const add = page.getByRole("button", { name: "Upload files", exact: true });
-        // The navigation bar has a More of its own.
-        const main = page.getByRole("main");
-        const more = main.getByRole("button", { name: "More", exact: true });
+        const add = page.getByRole("button", { name: "Add files", exact: true });
         await expectTouchTarget(add);
-        await expectTouchTarget(more);
-        // Read the shared row in one frame: separate protocol calls can straddle
-        // the tab panel's entrance animation and compare different translations.
-        const tops = await main
-          .getByRole("button", { name: /^(Upload files|More)$/ })
-          .evaluateAll((buttons) => buttons.map((button) => button.getBoundingClientRect().y));
-        expect(tops).toHaveLength(2);
-        expect(tops[0]).toBe(tops[1]);
-        await expect(page.getByRole("button", { name: "Upload folder", exact: true })).toBeHidden();
-        await expect(page.getByRole("button", { name: "New folder", exact: true })).toBeHidden();
-        await more.tap();
+        await add.tap();
+        for (const way of ["Upload files", "Upload folder"]) {
+          await expect(page.getByRole("menuitem", { name: way, exact: true })).toBeVisible();
+        }
         await page.getByRole("menuitem", { name: "New folder", exact: true }).tap();
         const dialog = page.getByRole("dialog");
         await expect(dialog).toBeVisible();

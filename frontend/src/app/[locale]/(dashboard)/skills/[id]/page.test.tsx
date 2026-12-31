@@ -517,7 +517,8 @@ describe("SkillPage's lines and writes", () => {
       complete: true,
     };
     await mount();
-    expect(await screen.findByText("Sends a credential elsewhere")).toBeVisible();
+    await userEvent.click(await screen.findByText("One passage matches an attack pattern"));
+    expect(screen.getByText("Sends a credential elsewhere")).toBeVisible();
     expect(screen.getByText("references/api.md")).toBeVisible();
 
     cleanup();

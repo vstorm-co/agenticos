@@ -164,8 +164,13 @@ it.each([true, false])("warns of a flagged claim on its details (scanned: %s)", 
       </QueryClientProvider>,
     );
     await waitFor(() => expect(get).toHaveBeenCalledWith("/memory/claims/mine/claim"));
-    if (flagged) expect(await screen.findByText("<!-- reviewer note -->")).toBeVisible();
-    else expect(screen.queryByText("intro")).toBeNull();
+    if (flagged) {
+      const passage = await screen.findByText("<!-- reviewer note -->");
+      // Folded beside the claim until somebody opens it.
+      expect(passage).not.toBeVisible();
+      await userEvent.click(passage.closest("details")!.querySelector("summary")!);
+      expect(passage).toBeVisible();
+    } else expect(screen.queryByText("intro")).toBeNull();
     expect(screen.getByRole("button", { name: "share" })).toBeEnabled();
   } finally {
     get.mockRestore();

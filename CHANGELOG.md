@@ -98,7 +98,11 @@ Two things are versioned separately from this file and worth knowing about:
 - When an agent answers about several agents or routines, the chat lists them with
   their state, schedule and last run. An agent can be asked from there, and a
   routine switched off or given a larger budget.
-- Inbox on phones is a list of cards, each with its answers under your thumb.
+- Every entry in **Inbox** has the same row: the agent's face, what it asks, the
+  fact that decides it and two buttons in fixed places. Pressing a row opens the
+  rest in place, one at a time. On phones the buttons sit under your thumb.
+  `GET /conversations/waiting-questions` and `GET /suggestions` name the agent as
+  `agent_id`.
 - Cards on wide screens show what they hold: an agent's face and status, a
   table's first rows, the kinds of file and number of documents in a knowledge
   base, and a workflow's first steps. Phones keep the plain rows.
@@ -109,7 +113,7 @@ Two things are versioned separately from this file and worth knowing about:
   routines and your tasks, your latest chats, projects and agents, what they are
   working on and what they made last. Every view - Me, the organization, a group and
   the deployment - has **Customize** and keeps an arrangement of its own.
-- Opening a row in **Inbox**, a document, a routine, an eval case or a table record
+- Opening a document, a routine, an eval case or a table record
   shows it beside the list, so the next one is a click away. On a narrow window and
   on phones it opens over the list.
 - A project opens on **Home**, with its board's progress, its latest chats and files.
@@ -127,7 +131,7 @@ Two things are versioned separately from this file and worth knowing about:
 - While an agent fills a table's column, its cursor with its face and name is on the
   cell it is filling. `GET /tables/{id}/columns/{column}/fill` names that record as
   `asking_record_id`.
-- On phones, a card in **Inbox** can be swiped: right approves, left rejects.
+- On phones, a request in **Inbox** can be swiped: right approves, left rejects.
 - **New task** and **New decision** in a room's panel start one without a message
   first; what you write is posted and kept. `POST /rooms/{id}/tasks` and
   `POST /rooms/{id}/decisions` do the same over the API.

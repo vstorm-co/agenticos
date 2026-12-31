@@ -39,7 +39,6 @@ export function SwipeToDecide({
   disabled = false,
   rejectOnly = false,
   className,
-  frameClassName,
   children,
 }: {
   onApprove: () => void;
@@ -50,8 +49,6 @@ export function SwipeToDecide({
   /** Only the swipe that rejects decides; the row does not follow a finger towards approving. */
   rejectOnly?: boolean;
   className?: string;
-  /** The box the row moves in. */
-  frameClassName?: string;
   children: ReactNode;
 }) {
   const [offset, setOffset] = useState(0);
@@ -130,7 +127,7 @@ export function SwipeToDecide({
   };
 
   return (
-    <div className={cn("relative overflow-hidden", frameClassName)}>
+    <div className="relative overflow-hidden">
       <div
         aria-hidden
         className={cn(

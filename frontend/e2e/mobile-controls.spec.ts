@@ -78,7 +78,9 @@ test("phone browser preview fits the final frame after a browse ends", async ({ 
   const [panelBox, frameBox] = await Promise.all([panel.boundingBox(), frame.boundingBox()]);
   expect(panelBox).not.toBeNull();
   expect(frameBox).not.toBeNull();
-  expect(panelBox!.y + panelBox!.height).toBeCloseTo(frameBox!.y + frameBox!.height, 0);
+  // The window's own border is all that may stand under the frame.
+  const under = panelBox!.y + panelBox!.height - (frameBox!.y + frameBox!.height);
+  expect(Math.abs(under)).toBeLessThanOrEqual(1);
 });
 
 test("phone table controls fit, switch formats and persist a default view", async ({ page }) => {

@@ -2107,10 +2107,11 @@ class ConversationService:
                     run_id=run_id,
                     conversation_id=conversation_id,
                     conversation_title=title,
+                    agent_id=agent_id,
                     agent_name=agent,
                     expires_at=asked_at + expiry,
                 )
-                for run_id, conversation_id, title, agent, asked_at in rows
+                for run_id, conversation_id, title, agent_id, agent, asked_at in rows
             ],
             total=total,
         )

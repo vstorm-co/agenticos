@@ -14,7 +14,6 @@ import {
 } from "@/components/runs/approval-request";
 import { HeldRow, UndoAnswer, useHeldAnswer } from "@/components/runs/held-answer";
 import { useActionPhrase } from "@/hooks/use-approval-action";
-import { quoteOf, RequestQuote } from "@/components/runs/request-quote";
 import { RejectionFeedback } from "@/components/runs/rejection-feedback";
 import { surfaceLabel } from "@/components/runs/surface-icon";
 import { Badge, Button, SwipeToDecide } from "@/components/ui";
@@ -37,7 +36,7 @@ import styles from "./approval-row.module.css";
  * call nobody described always read. A decided row keeps its arguments folded. A
  * reader who may not see the run is told why the content is missing.
  */
-function useCallLine(approval: ToolApproval, withArguments: boolean): string | null {
+export function useCallLine(approval: ToolApproval, withArguments: boolean): string | null {
   const t = useTranslations("pages.runs");
   const tTools = useTranslations("chat.tools");
   if (approval.content_hidden) return t("contentHidden");
@@ -56,7 +55,7 @@ function useCallLine(approval: ToolApproval, withArguments: boolean): string | n
  * message (the run ran as the binding's publisher, whom it was not for), else the
  * person the run acts for.
  */
-function useAskedLine(approval: ToolApproval): string | null {
+export function useAskedLine(approval: ToolApproval): string | null {
   const t = useTranslations("pages.runs");
   const me = useAuthStore((state) => state.user?.email);
   const chat = approval.asked_in_chat;
@@ -76,7 +75,7 @@ function useAskedLine(approval: ToolApproval): string | null {
 }
 
 /** Who is asking: the delegate when one is, else the run's own agent. */
-function useActor(approval: ToolApproval): string {
+export function useActor(approval: ToolApproval): string {
   const t = useTranslations("pages.runs");
   return approval.subagent_name ?? approval.agent_name ?? t("anAgent");
 }
@@ -99,7 +98,6 @@ export function PendingApproval({
   onDecide,
   onOpenRun,
   review = false,
-  quoted = false,
   className,
 }: {
   className?: string;
@@ -107,8 +105,6 @@ export function PendingApproval({
   deciding: boolean;
   /** A direct link opens the arguments and requires a button press to decide. */
   review?: boolean;
-  /** A message going out reads as its first lines until somebody opens it. */
-  quoted?: boolean;
   /** Called once the answer can no longer be undone. */
   onDecide: (approved: boolean, note?: string) => void;
   /** Absent where the reader may not open the run's page. */
@@ -145,8 +141,6 @@ export function PendingApproval({
     );
   const call = requestOf(approval);
   const words = useRequestWords(call);
-  const message = quoted ? quoteOf(approval) : null;
-  const folded = message !== null && !unfolded;
   // A call the chat asks about in its own words is asked the same way here, with
   // everything it carries in view, so there is nothing left to unfold.
   const spoken =
@@ -225,8 +219,7 @@ export function PendingApproval({
                 )}
                 {!(asksInWords && words.ask === null) && meta}
               </div>
-              {folded && <RequestQuote text={message} onOpen={() => setUnfolded(true)} />}
-              {summary !== null && !asksInWords && !folded && (
+              {summary !== null && !asksInWords && (
                 <p
                   className="text-foreground/80 line-clamp-2 text-sm wrap-anywhere"
                   title={summary}
@@ -243,7 +236,7 @@ export function PendingApproval({
                 name={approval.subagent_name}
                 agentId={approval.subagent_agent_id}
               />
-              {folded ? null : spoken ? (
+              {spoken ? (
                 words.ask !== null && <RequestSubject action={call} row />
               ) : plan !== null ? (
                 <OperatorPlanProposal plan={plan} />

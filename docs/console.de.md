@@ -1,5 +1,5 @@
 ---
-source_sha: "da798f47a8ae"
+source_sha: "7ebbc12f06b1"
 ---
 
 **Modelle aktualisieren** (Refresh models) im Anbieterkatalog lädt die Liste erneut und behält Suche und Auswahl bei. Bei gespeicherten Organisationsmodellen werden stattdessen die gespeicherten Profile neu geladen. Aktualisieren speichert kein Modell und startet keinen Agenten. Endpoint, Vault-Schlüssel, API-Typ und Region erscheinen entsprechend den Fähigkeiten des Anbieters; persönliche Abonnements verwenden die Einstellungen ihres verbundenen Kontos.
@@ -38,7 +38,9 @@ Die geführte Einrichtung speichert den aktuellen Schritt und den Aktualisierung
 
 Ein Schritt vor der Auswahl einer Organisation oder dem Beitritt wird nicht als Mitgliedschaftsfortschritt gespeichert. Kontosprache und Darstellung werden separat gespeichert. Im Organisationstab Assistent stehen Architect und die anderen Assistentendienste vor der Chat-Startseite, jeweils unter demselben Kartenkopf wie jede andere Einstellungskarte.
 
-Der Posteingang verwendet in Alle, Dringend, Routinen-Ergebnisse, Vorschläge und Erledigt denselben Listenrahmen, Zeilenabstand, dieselben Quellenmarkierungen, Titel- und Beschreibungsschriften sowie dieselbe responsive Anordnung der Aktionen. Erledigte Einträge behalten ihren Entscheidungsstatus und die Wiederherstellung abgelehnter Einträge; Quelle und Zeit bleiben auch auf dem Telefon sichtbar. Freigabeformulare verwenden denselben äußeren Abstand und behalten ihre Pflichtfelder und Berechtigungsprüfungen.
+Jeder Eintrag im **Posteingang** hat dieselbe Zeile, unabhängig von seiner Quelle: das Gesicht des Agenten, die Frage mit Quelle und Zeit, die entscheidende Angabe, zwei Schaltflächen und ein Menü **…**. Drücken Sie auf die Zeile, um den Rest an Ort und Stelle zu öffnen; es ist immer nur ein Eintrag offen, und die Schaltflächen bleiben stehen.
+
+Auf dem Smartphone stehen sie unter dem Text, und eine Anfrage lässt sich auch wischen. Das Menü öffnet den Lauf oder lehnt mit einer Notiz für den Agenten ab. Ein Schritt mit mehreren Möglichkeiten zeigt sie im geöffneten Eintrag, einer mit einem Vorschlag öffnet ihn zur Prüfung. Unter den erledigten Einträgen steht jede Entscheidung; abgelehnte lassen sich zurückholen.
 
 Auf dem Computer nimmt der Arbeitsbereich zunächst 55% der Chatbreite ein. Ziehen Sie die Trennlinie, um die Breite zwischen 35% und 65% einzustellen. Die erste Seite listet auf, was der Chat enthält, und behält eine feste Breite; eine App, eine Zeichnung, der Browser oder der Computer öffnet sich daraus in der von Ihnen gewählten Breite. Auf dem Smartphone füllt das Panel den Bildschirm aus.
 

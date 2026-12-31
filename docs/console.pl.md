@@ -1,5 +1,5 @@
 ---
-source_sha: "da798f47a8ae"
+source_sha: "7ebbc12f06b1"
 ---
 
 Selektor modeli utrzymuje nagłówek, karty dostawcy i wyszukiwarkę na miejscu, a listy modeli i dostawców przewijają się niezależnie. Zmiana karty dashboardu zachowuje krótkie przejście; wejście na dashboard ani przywrócenie historii przeglądarki nie animuje całego panelu. Karuzela avatarów pozostaje dostępna także obok wgranego zdjęcia, z wyjaśnieniem, że wybór koloru dotyczy avatara pokazywanego, gdy zdjęcie jest niedostępne.
@@ -36,7 +36,9 @@ Konfiguracja z przewodnikiem zapisuje bieżący krok i czas aktualizacji dla two
 
 Krok wyświetlony przed wyborem organizacji lub dołączeniem do niej nie jest zapisywany jako postęp członkostwa. Język konta i wygląd zapisują się osobno. W karcie Asystent organizacji Architect i pozostałe usługi asystenta są przed stroną startową czatu, każda pod takim samym nagłówkiem karty jak każda inna karta ustawień.
 
-Inbox zachowuje tę samą ramę listy, odstępy wierszy, oznaczenia źródeł, typografię tytułów i opisów oraz responsywne położenie akcji w zakładkach Wszystkie, Pilne, Wyniki rutyn, Sugestie i Zakończone. Zakończone zachowują status decyzji i przywracanie odrzuconych wpisów; źródło i czas są widoczne także na telefonie. Formularze zgód mają zgodne zewnętrzne odstępy, zachowując wymagane pola i kontrolę uprawnień.
+Każdy wpis w **Inboxie** ma taki sam wiersz, niezależnie od źródła: twarz agenta, pytanie ze źródłem i czasem, fakt, który przesądza o decyzji, dwa przyciski i menu **…**. Naciśnij wiersz, aby otworzyć resztę na miejscu; otwarty jest jeden wpis naraz, a przyciski się nie przesuwają.
+
+Na telefonie przyciski są pod tekstem, a prośbę można też przesunąć palcem. Menu otwiera uruchomienie albo odrzuca prośbę z notatką dla agenta. Krok z kilkoma możliwościami pokazuje je w otwartym wpisie, a krok z propozycją otwiera ją do przejrzenia. Zakładka zakończonych pokazuje każdą decyzję i pozwala przywrócić odrzucone wpisy.
 
 Na komputerze panel roboczy zajmuje początkowo 55% szerokości czatu. Przeciągnij krawędź, żeby zmienić szerokość w zakresie od 35% do 65%. Pierwsza strona panelu wymienia to, co jest w czacie, i ma stałą szerokość; aplikacja, rysunek, przeglądarka lub komputer otwierają się z niej w szerokości, którą wybierzesz. Na telefonie panel zajmuje cały ekran.
 

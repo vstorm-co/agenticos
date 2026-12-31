@@ -154,6 +154,58 @@ async def test_routine_channel_limits_cannot_suppress_mandatory_security_events(
     assert any(item.channel == "email" for item in deliveries)
 
 
+async def test_a_finding_names_the_agent_whose_watch_found_it(db: AsyncSession):
+    from datetime import timedelta
+
+    from app.db.models.mcp_connection import McpConnection
+    from app.db.models.watch import Watch
+    from app.repositories import suggestion_repo
+    from app.schemas.suggestion import SuggestionRead
+
+    user, org, trigger = await _routine(db, None)
+    connection = McpConnection(
+        user_id=user.id,
+        scope="user",
+        purpose="mcp",
+        name="GitHub",
+        catalog_key="github",
+        url="https://github.example/mcp",
+    )
+    db.add(connection)
+    await db.flush()
+    watch = Watch(
+        organization_id=org.id,
+        user_id=user.id,
+        connection_id=connection.id,
+        agent_id=trigger.agent_id,
+        approved_sources={},
+        title="Report",
+        instructions="Check",
+        interval_minutes=60,
+        next_run_at=datetime.now(UTC) + timedelta(hours=1),
+    )
+    db.add(watch)
+    await db.flush()
+
+    found = {}
+    for watch_id in (watch.id, None):
+        finding = await suggestion_repo.propose(
+            db,
+            organization_id=org.id,
+            user_id=user.id,
+            kind="finding",
+            title="Review contract",
+            detail=None,
+            payload={},
+            dedupe_key=uuid4().hex,
+            watch_id=watch_id,
+        )
+        assert finding is not None
+        await db.refresh(finding)
+        found[watch_id] = SuggestionRead.model_validate(finding).agent_id
+    assert found == {watch.id: trigger.agent_id, None: None}
+
+
 async def test_report_activation_is_monotonic_atomic_and_rolls_back_with_results(db: AsyncSession):
     import asyncio
     from datetime import timedelta

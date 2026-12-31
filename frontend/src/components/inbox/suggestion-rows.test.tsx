@@ -1,4 +1,4 @@
-import { render, screen, within } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -43,6 +43,9 @@ vi.mock("@/components/triggers/trigger-form-dialog", () => ({
       </div>
     );
   },
+}));
+vi.mock("@/components/dashboard/agent-face", () => ({
+  AgentFace: ({ agentId }: { agentId: string }) => <span>face of {agentId}</span>,
 }));
 vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
 
@@ -98,32 +101,28 @@ describe("SuggestionRows", () => {
     expect(state.dismiss).not.toHaveBeenCalled();
   });
 
-  it("shows one line of a suggestion, unfolds it when pressed and keeps its actions", async () => {
-    render(
-      <SuggestionRows
-        items={[
-          item("selected", {
-            kind: "finding",
-            detail: "Full context and the requested next step.",
-          }),
-        ]}
-      />,
-    );
-    const detail = screen.getByRole("button", {
-      name: "Full context and the requested next step.",
-    });
-    expect(detail).toHaveClass("line-clamp-1");
-    expect(detail).toHaveAttribute("aria-expanded", "false");
-    await userEvent.click(detail);
-    expect(detail).not.toHaveClass("line-clamp-1");
-    expect(detail).toHaveAttribute("aria-expanded", "true");
-    // Pressed again, it folds back to its one line.
-    await userEvent.click(detail);
-    expect(detail).toHaveAttribute("aria-expanded", "false");
-    await userEvent.click(detail);
+  it("shows a suggestion in two lines, opens the rest in place and keeps its actions", async () => {
+    const detail = "Full context and the requested next step.";
+    render(<SuggestionRows items={[item("selected", { kind: "finding", detail })]} />);
+    expect(screen.getByText(detail)).toHaveClass("line-clamp-2");
+    const title = screen.getByRole("button", { name: "Title selected" });
+    expect(title).toHaveAttribute("aria-expanded", "false");
+    await userEvent.click(title);
+    expect(title).toHaveAttribute("aria-expanded", "true");
+    expect(screen.getAllByText(detail)).toHaveLength(2);
+    // Pressed again, it folds back to its two lines.
+    await userEvent.click(title);
+    expect(title).toHaveAttribute("aria-expanded", "false");
+    await waitFor(() => expect(screen.getAllByText(detail)).toHaveLength(1));
     await userEvent.click(screen.getByRole("button", { name: "Done" }));
     expect(state.accept).toHaveBeenCalledWith("selected");
   });
+
+  it("wears the face of the agent whose watch found it", () => {
+    render(<SuggestionRows items={[item("f", { kind: "finding", agent_id: "agent-7" })]} />);
+    expect(screen.getByText("face of agent-7")).toBeInTheDocument();
+  });
+
   it("keeps compact briefing actions while leaving details to the inbox", async () => {
     render(
       <SuggestionRows
@@ -161,7 +160,7 @@ describe("SuggestionRows", () => {
     },
   );
 
-  it("leads with what cannot wait and says where each came from", () => {
+  it("leads with what cannot wait and says where each came from", async () => {
     render(
       <SuggestionRows
         items={[
@@ -184,12 +183,13 @@ describe("SuggestionRows", () => {
     ]);
     expect(rows[0]).toHaveTextContent("Urgent");
     expect(rows[0]).toHaveTextContent("Linear · just now");
+    await userEvent.click(within(rows[0]!).getByRole("button", { name: "Title eng" }));
     expect(within(rows[0]!).getByRole("link", { name: "Title eng" })).toHaveAttribute(
       "href",
       "https://linear.app/x/ENG-1",
     );
     expect(rows[1]).toHaveTextContent("Routine idea · just now");
-    expect(screen.getByText("You asked for it four times")).toHaveClass("line-clamp-1");
+    expect(screen.getByText("You asked for it four times")).toHaveClass("line-clamp-2");
     // A watch on a server the catalog does not know is still a watch.
     expect(rows[2]).toHaveTextContent("Routine · just now");
     expect(within(rows[2]!).queryByRole("link", { name: /Title/ })).toBeNull();
@@ -221,7 +221,7 @@ it.each([
   expect(screen.getByText("Title unsafe")).toBeInTheDocument();
 });
 
-it("opens an internal web service over HTTP as well", () => {
+it("opens an internal web service over HTTP as well", async () => {
   render(
     <SuggestionRows
       items={[
@@ -229,6 +229,7 @@ it("opens an internal web service over HTTP as well", () => {
       ]}
     />,
   );
+  await userEvent.click(screen.getByRole("button", { name: "Title internal" }));
   expect(screen.getByRole("link", { name: "Title internal" })).toHaveAttribute(
     "href",
     "http://intranet.example/task/1",
@@ -273,11 +274,12 @@ it("does not turn a malformed working chat reference into a navigation link", as
   expect(screen.queryByRole("link", { name: "Open" })).toBeNull();
 });
 
-it("links task titles to their table without a separate Open table action", () => {
+it("links task titles to their table without a separate Open table action", async () => {
   const table = "00000000-0000-4000-8000-000000000123";
   render(
     <SuggestionRows items={[item("task", { kind: "finding", payload: { table_id: table } })]} />,
   );
+  await userEvent.click(screen.getByRole("button", { name: "Title task" }));
   const link = screen.getByRole("link", { name: "Title task" });
   expect(link).toHaveAttribute("href", `/tables/${table}`);
   expect(link).not.toHaveAttribute("target");

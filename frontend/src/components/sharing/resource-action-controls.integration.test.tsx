@@ -105,8 +105,11 @@ it.each(["context", "skill", "secret"] as const)(
           : await screen.findByText("Granted resource"),
       );
       expect(await screen.findByRole("button", { name: /^Save/ })).toBeInTheDocument();
+      // A context file opens as a page, whose actions sit behind the page's own menu.
       await userEvent.click(
-        screen.getByRole("button", { name: "More actions for Granted resource" }),
+        screen.getByRole("button", {
+          name: kind === "skill" ? "More actions for Granted resource" : "More actions",
+        }),
       );
       expect(await screen.findByRole("menuitem", { name: /Delete/ })).toBeInTheDocument();
     } else {

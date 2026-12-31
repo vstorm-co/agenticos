@@ -1,5 +1,5 @@
 ---
-source_sha: "da798f47a8ae"
+source_sha: "7ebbc12f06b1"
 ---
 
 **Refresh models** en el catálogo del proveedor vuelve a obtener la lista y conserva la búsqueda y la selección. Junto a los modelos guardados de la organización, vuelve a cargar los perfiles guardados. Actualizar no guarda un modelo ni inicia un agente. Endpoint, clave de Vault, tipo de API y región aparecen según las capacidades del proveedor; las suscripciones personales utilizan los ajustes de su cuenta conectada.
@@ -38,7 +38,9 @@ La configuración guiada guarda el paso actual y la fecha de actualización en t
 
 Un paso mostrado antes de elegir una organización o unirte a ella no se registra como progreso de pertenencia. El idioma y la apariencia de la cuenta se guardan por separado. En la pestaña Asistente de la organización, Architect y los demás servicios aparecen antes de la página de inicio del chat, cada uno bajo el mismo encabezado de tarjeta que cualquier otra tarjeta de ajustes.
 
-Inbox mantiene el mismo marco de lista, espaciado de filas, marcas de origen, tipografía de títulos y detalles y alineación adaptable de acciones en Todas, Urgentes, Resultados de rutinas, Sugerencias y Terminadas. Las terminadas conservan el estado de la decisión y la acción de recuperar elementos descartados; origen y hora también se ven en el teléfono. Los formularios de aprobación mantienen el mismo margen exterior, sus campos obligatorios y controles de permisos.
+Cada entrada de **Inbox** tiene la misma fila, venga de donde venga: la cara del agente, lo que pide con su origen y hora, el dato que decide, dos botones y un menú **…**. Pulsa la fila para abrir el resto en su sitio; solo hay una entrada abierta a la vez y los botones no se mueven.
+
+En el teléfono los botones están debajo del texto y una solicitud también se puede deslizar. El menú abre la ejecución o rechaza con una nota para el agente. Un paso con varias opciones las muestra en la entrada abierta, y uno con una propuesta la abre para revisarla. Las entradas terminadas muestran cada decisión y permiten recuperar las descartadas.
 
 En el ordenador, el espacio de trabajo ocupa inicialmente el 55% del ancho del chat. Arrastra el separador para ajustar el ancho entre el 35% y el 65%. Su primera página enumera lo que tiene el chat y mantiene un ancho fijo; una aplicación, un dibujo, el navegador o el ordenador se abre desde ella con el ancho que elijas. En el móvil el panel ocupa toda la pantalla.
 

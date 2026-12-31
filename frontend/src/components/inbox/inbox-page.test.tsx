@@ -22,7 +22,6 @@ const state = vi.hoisted(() => ({
   history: [] as Suggestion[],
   restore: vi.fn(),
   shown: [] as Suggestion[],
-  carded: [] as Suggestion[],
   filter: null as string | null,
   push: vi.fn(),
 }));
@@ -138,12 +137,6 @@ vi.mock("./setup-steps", () => ({
   ),
 }));
 vi.mock("@/hooks/use-ask-agenticos", () => ({ useAskAgenticOS: () => vi.fn() }));
-vi.mock("./inbox-cards", () => ({
-  InboxCards: ({ inbox }: { inbox: { suggestions: Suggestion[] } }) => {
-    state.carded = inbox.suggestions;
-    return <div data-testid="cards" />;
-  },
-}));
 vi.mock("@/hooks", () => ({ useMcpCatalog: () => ({ servers: [] }) }));
 vi.mock("next/navigation", () => ({
   useSearchParams: () => new URLSearchParams(state.filter ? { filter: state.filter } : {}),
@@ -221,6 +214,7 @@ describe("parked chat questions", () => {
         run_id: "run-1",
         conversation_id: "chat-1",
         conversation_title: "Delivery",
+        agent_id: "agent-1",
         agent_name: "Support",
         expires_at: "2026-11-22T12:00:00Z",
       },
@@ -228,6 +222,7 @@ describe("parked chat questions", () => {
         run_id: "run-2",
         conversation_id: "chat-2",
         conversation_title: null,
+        agent_id: "agent-2",
         agent_name: "Clerk",
         expires_at: "2026-11-22T13:00:00Z",
       },
@@ -383,24 +378,18 @@ describe("InboxPage", () => {
     state.open = [urgent, normal];
     render(<InboxPage />);
 
-    // Everything that waits is a card of its own.
-    expect(state.carded).toEqual([urgent, normal]);
+    expect(state.shown).toEqual([urgent, normal]);
 
     const filter = screen.getByRole("combobox", { name: "Show" });
     expect(screen.queryByText("2 waiting")).not.toBeInTheDocument();
     await userEvent.click(filter);
     await userEvent.click(screen.getByRole("option", { name: "Results" }));
     expect(filter).toHaveTextContent("Results");
-    expect(state.carded).toEqual([urgent]);
+    expect(state.shown).toEqual([urgent]);
 
     await userEvent.click(filter);
     await userEvent.click(screen.getByRole("option", { name: "Approvals" }));
-    expect(screen.queryByText("normal")).not.toBeInTheDocument();
-
-    // What is decided needs no answer, so it stays a list.
-    await userEvent.click(filter);
-    await userEvent.click(screen.getByRole("option", { name: "Done" }));
-    expect(screen.queryByTestId("cards")).not.toBeInTheDocument();
+    expect(screen.queryByTestId("rows")).not.toBeInTheDocument();
   });
 
   it("narrows what waits to what the routines found", async () => {
@@ -569,7 +558,8 @@ describe("approvals waiting on the reader", () => {
     expect(section).toHaveTextContent("Send the refund?");
     expect(section).toHaveTextContent("Refunds");
     expect(section).toHaveTextContent("Confirm the delivery date");
-    expect(section).toHaveTextContent(/Support wants to send email/i);
+    expect(section).toHaveTextContent(/send email/i);
+    expect(section).toHaveTextContent("Support");
     expect(section).not.toHaveTextContent("send_email");
     expect(section).toHaveTextContent(/create lead/i);
     // Fills the page from md up; a phone scrolls the page, not the card.
@@ -612,7 +602,11 @@ describe("approvals waiting on the reader", () => {
     const section = screen.getByRole("region", { name: "Approval requests" });
     expect(screen.queryByRole("link", { name: /more approval/ })).toBeNull();
     const [own] = section.querySelectorAll("li");
-    expect(within(own as HTMLElement).queryByRole("button", { name: "Open the run" })).toBeNull();
+    await userEvent.click(
+      within(own as HTMLElement).getByRole("button", { name: /^More actions for/ }),
+    );
+    expect(screen.queryByRole("menuitem", { name: "Open the run" })).toBeNull();
+    await userEvent.keyboard("{Escape}");
     await userEvent.click(within(own as HTMLElement).getByRole("button", { name: "Reject" }));
     await waitFor(() => expect(decideTool).toHaveBeenCalledWith({ id: "t1", approved: false }));
   });
@@ -625,10 +619,11 @@ describe("approvals waiting on the reader", () => {
     expect(step).toBeDefined();
     expect(tool).toBeDefined();
     await userEvent.click(within(step as HTMLElement).getByRole("button", { name: "Approve" }));
-    await userEvent.click(within(tool as HTMLElement).getByRole("button", { name: "Reject" }));
     await userEvent.click(
-      within(tool as HTMLElement).getByRole("button", { name: "Open the run" }),
+      within(tool as HTMLElement).getByRole("button", { name: /^More actions for/ }),
     );
+    await userEvent.click(screen.getByRole("menuitem", { name: "Open the run" }));
+    await userEvent.click(within(tool as HTMLElement).getByRole("button", { name: "Reject" }));
 
     await waitFor(() =>
       expect(decideStep).toHaveBeenCalledWith({
@@ -694,7 +689,7 @@ describe("approvals waiting on the reader", () => {
     expect(section).toHaveTextContent("Sales bro");
     expect(section).not.toHaveTextContent("filterGroups");
     expect(section).toHaveTextContent("ed7b79b6-02bf-4303-a08c-9b95e37af56f");
-    expect(section.querySelector("li .font-medium")).not.toHaveTextContent("Oasis*");
+    expect(within(section).queryByRole("button", { name: /Oasis/ })).toBeNull();
   });
 
   it("keeps the preview bounded and leaves every request reachable in the queue", () => {

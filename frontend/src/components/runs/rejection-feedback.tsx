@@ -27,6 +27,8 @@ export function RejectionFeedback({
   onReject,
   compact = false,
   label,
+  open,
+  onOpenChange,
 }: {
   requests: { id: string; label?: string }[];
   disabled: boolean;
@@ -34,6 +36,9 @@ export function RejectionFeedback({
   compact?: boolean;
   /** Names the way out for what would be changed; the card then draws it as a second action. */
   label?: string;
+  /** Opened from a menu instead of by a button of its own. */
+  open?: boolean;
+  onOpenChange?: (open: boolean) => void;
 }) {
   const t = useTranslations("approvalFeedback");
   const common = useTranslations("common");
@@ -42,20 +47,22 @@ export function RejectionFeedback({
   const batch = requests.length > 1;
 
   return (
-    <Dialog>
-      <DialogTrigger asChild>
-        <Button
-          type="button"
-          size={compact ? "icon-sm" : "sm"}
-          variant={label && !compact ? "secondary" : "ghost"}
-          disabled={disabled}
-          aria-label={compact ? (label ?? t("trigger")) : undefined}
-          title={compact ? (label ?? t("trigger")) : undefined}
-        >
-          {label ? <Pencil aria-hidden /> : compact ? <MessageSquareText aria-hidden /> : null}
-          {!compact && (label ?? t("trigger"))}
-        </Button>
-      </DialogTrigger>
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      {open === undefined && (
+        <DialogTrigger asChild>
+          <Button
+            type="button"
+            size={compact ? "icon-sm" : "sm"}
+            variant={label && !compact ? "secondary" : "ghost"}
+            disabled={disabled}
+            aria-label={compact ? (label ?? t("trigger")) : undefined}
+            title={compact ? (label ?? t("trigger")) : undefined}
+          >
+            {label ? <Pencil aria-hidden /> : compact ? <MessageSquareText aria-hidden /> : null}
+            {!compact && (label ?? t("trigger"))}
+          </Button>
+        </DialogTrigger>
+      )}
       <DialogContent mobilePresentation="sheet" className={cn(DIALOG_FORM, DIALOG_SCROLL)}>
         <DialogHeader>
           <DialogTitle>{label ?? t("trigger")}</DialogTitle>

@@ -25,6 +25,8 @@ export interface Suggestion {
   payload: Record<string, unknown>;
   /** The watch a finding came from. */
   watch_id?: string | null;
+  /** The agent that runs that watch. */
+  agent_id?: string | null;
   /** The shared case shown in the source chat and notifications. */
   outcome_id?: string | null;
   outcome_status?: OutcomeStatus | null;

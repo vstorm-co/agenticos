@@ -20,17 +20,18 @@ test("context editing keeps changes through close, failed save and reopen", asyn
     .getByRole("button", { name: new RegExp(name) })
     .first()
     .click();
-  const editor = page.getByRole("dialog", { name, exact: true });
+  // The file opens on the page itself; Cancel is the way back to the list.
   const content = page.getByRole("textbox", { name: `${name}.md source`, exact: true });
+  const cancel = page.getByRole("main").getByRole("button", { name: "Cancel", exact: true });
   await content.fill("Original policy. Include the next step.");
-  await page.keyboard.press("Escape");
+  await cancel.click();
   const guard = page.getByRole("dialog", { name: "You have unsaved changes" });
   await expect(guard).toBeVisible();
   await guard.getByRole("button", { name: "Stay", exact: true }).click();
   await expect(content).toHaveValue("Original policy. Include the next step.");
-  await editor.getByRole("button", { name: "Cancel", exact: true }).click();
+  await cancel.click();
   await guard.getByRole("button", { name: "Discard", exact: true }).click();
-  await expect(editor).toBeHidden();
+  await expect(content).toBeHidden();
   await page
     .getByRole("button", { name: new RegExp(name) })
     .first()
@@ -42,14 +43,14 @@ test("context editing keeps changes through close, failed save and reopen", asyn
       ? route.fulfill({ status: 409, json: { detail: "Context changed elsewhere" } })
       : route.continue(),
   );
-  await page.keyboard.press("Escape");
+  await cancel.click();
   await guard.getByRole("button", { name: "Save", exact: true }).click();
   await expect(guard).toBeHidden();
   await expect(content).toHaveValue("Saved policy with the next step.");
   await page.unroute("**/api/context/*");
-  await page.keyboard.press("Escape");
+  await cancel.click();
   await guard.getByRole("button", { name: "Save", exact: true }).click();
-  await expect(editor).toBeHidden();
+  await expect(content).toBeHidden();
   await page.reload();
   await page
     .getByRole("button", { name: new RegExp(name) })

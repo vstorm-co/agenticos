@@ -324,7 +324,7 @@ test("an agent without a voice offers a muted call row that opens where calls ar
   // The seeded owner may edit the agent, so the row says how to turn calls on
   // and opens its Voice card.
   const row = page.getByRole("button", { name: new RegExp(`^Call ${SEEDED_AGENT_NAME}`) });
-  await expect(row).toContainText("Turn on calls on its Voice card");
+  await expect(row).toHaveAttribute("title", "Turn on calls on its Voice card");
   await row.click();
   await expect(page).toHaveURL(/\/agents\/[^/]+#agent-voice$/);
 });

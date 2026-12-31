@@ -35,6 +35,9 @@ class SuggestionRead(BaseSchema):
     outcome_id: UUID | None = None
     outcome_status: OutcomeStatus | None = None
     watch_id: UUID | None = Field(default=None, description="The watch a finding came from.")
+    agent_id: UUID | None = Field(
+        default=None, description="The agent that runs the watch a finding came from."
+    )
     urgent: bool = Field(
         default=False, description="A finding sent at once rather than kept for the briefing."
     )

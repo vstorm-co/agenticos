@@ -1,18 +1,17 @@
 "use client";
 
-import Link from "next/link";
 import { Workflow } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 
 import { Button } from "@/components/ui/button";
-import { Answer } from "./inbox-answer";
 import { shortRunId } from "@/components/workflows/runs/run-reference";
 import type { useWaitingWorkflowQuestions } from "@/hooks/use-waiting-workflow-questions";
 import { ROUTES } from "@/lib/constants";
 import { getPathname } from "@/lib/locale-navigation";
 import { formatDateTimeSeconds } from "@/lib/utils";
 import { workflowQuestionAnchor } from "@/lib/workflows/run-questions";
-import styles from "./inbox-row.module.css";
+
+import { EntryLink, EntryMark, InboxEntry, useEntry } from "./inbox-entry";
 
 type WaitingQuestion = ReturnType<typeof useWaitingWorkflowQuestions>["items"][number];
 
@@ -64,27 +63,9 @@ export function WorkflowQuestionsWaiting({
           </Button>
         </div>
       )}
-      <ul className={styles.rows}>
+      <ul>
         {rows.map((question) => (
-          <li key={question.id}>
-            <Link
-              href={question.href}
-              prefetch={false}
-              aria-label={t("open", { workflow: question.title, source: question.source })}
-              className={`${styles.row} focus-visible:ring-ring outline-none focus-visible:ring-2`}
-            >
-              <span
-                className={`${styles.mark} bg-muted flex shrink-0 items-center justify-center rounded-full`}
-              >
-                <Workflow className="text-muted-foreground size-4" aria-hidden />
-              </span>
-              <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-                <span className={styles.title}>{question.title}</span>
-                <span className={styles.metadata}>{question.source}</span>
-              </span>
-              <Answer label={t("answer")} />
-            </Link>
-          </li>
+          <WorkflowQuestionEntry key={question.id} question={question} />
         ))}
       </ul>
       {questions.hasNextPage && (
@@ -101,5 +82,38 @@ export function WorkflowQuestionsWaiting({
         </div>
       )}
     </section>
+  );
+}
+
+function WorkflowQuestionEntry({
+  question,
+}: {
+  question: ReturnType<typeof useStackedWorkflowQuestions>[number];
+}) {
+  const t = useTranslations("inbox.workflowQuestions");
+  const card = useTranslations("inbox.card");
+  return (
+    <InboxEntry
+      mark={
+        <EntryMark>
+          <Workflow />
+        </EntryMark>
+      }
+      title={question.title}
+      source={question.source}
+      fact={card("workflowWaits")}
+      entry={useEntry(question.id)}
+      actions={
+        <Button asChild size="sm">
+          <EntryLink
+            href={question.href}
+            prefetch={false}
+            aria-label={t("open", { workflow: question.title, source: question.source })}
+          >
+            {t("answer")}
+          </EntryLink>
+        </Button>
+      }
+    />
   );
 }

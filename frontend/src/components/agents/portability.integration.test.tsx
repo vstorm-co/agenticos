@@ -121,6 +121,13 @@ beforeEach(() => {
   vi.mocked(getBundleTransfer).mockResolvedValue(transferRow());
 });
 
+async function chooseConfiguration(text: string) {
+  await userEvent.upload(
+    screen.getByLabelText("Choose a ZIP, YAML or JSON file", { selector: "input" }),
+    new File([text], "agent.yaml", { type: "application/yaml" }),
+  );
+}
+
 describe("agent portability", () => {
   it("downloads only the explicitly selected content and keeps keys as references", async () => {
     render(<ExportAgentDialog agentId="source" open onOpenChange={vi.fn()} />, {
@@ -176,9 +183,7 @@ describe("agent portability", () => {
     });
     const close = vi.fn();
     render(<ImportAgentDialog open onOpenChange={close} />, { wrapper: Wrapper });
-    fireEvent.change(screen.getByRole("textbox", { name: "Or paste the configuration" }), {
-      target: { value: "name: Researcher" },
-    });
+    await chooseConfiguration("name: Researcher");
     await userEvent.click(screen.getByRole("button", { name: "Review dependencies" }));
     await screen.findByRole("group", { name: "Researcher" });
     expect(screen.getByRole("combobox", { name: "Action for Researcher" })).toBeDisabled();
@@ -212,9 +217,7 @@ describe("agent portability", () => {
     );
     await userEvent.click(screen.getByRole("button", { name: "Review dependencies" }));
     expect(await screen.findByRole("alert")).toHaveTextContent("Invalid configuration");
-    expect(screen.getByRole("textbox", { name: "Or paste the configuration" })).toHaveValue(
-      "name: From file",
-    );
+    expect(screen.getByText("agent.yaml")).toBeVisible();
     expect(vi.mocked(previewResourceImport).mock.calls[0]?.[1]).toBe("name: From file");
   });
 
@@ -254,9 +257,7 @@ describe("agent portability", () => {
       skipped: [],
     });
     render(<ImportAgentDialog open onOpenChange={vi.fn()} />, { wrapper: Wrapper });
-    fireEvent.change(screen.getByRole("textbox", { name: "Or paste the configuration" }), {
-      target: { value: "name: Researcher" },
-    });
+    await chooseConfiguration("name: Researcher");
     await userEvent.click(screen.getByRole("button", { name: "Review dependencies" }));
     await screen.findByRole("group", { name: "Policy" });
     await userEvent.click(screen.getByRole("combobox", { name: "Action for Policy" }));
@@ -285,18 +286,14 @@ describe("agent portability", () => {
     render(<ImportAgentDialog open onOpenChange={close} />, { wrapper: Wrapper });
     const input = screen.getByLabelText("Choose a ZIP, YAML or JSON file", { selector: "input" });
     const pick = vi.spyOn(input, "click");
-    await userEvent.click(screen.getByRole("button", { name: "Choose a ZIP, YAML or JSON file" }));
+    await userEvent.click(screen.getByRole("button", { name: /Choose a ZIP, YAML or JSON file/ }));
     expect(pick).toHaveBeenCalledOnce();
     fireEvent.change(input, { target: { files: [] } });
-    fireEvent.change(screen.getByRole("textbox", { name: "Or paste the configuration" }), {
-      target: { value: "name: Researcher" },
-    });
+    await chooseConfiguration("name: Researcher");
     await userEvent.click(screen.getByRole("button", { name: "Review dependencies" }));
     await screen.findByRole("group", { name: "Researcher" });
     await userEvent.click(screen.getByRole("button", { name: "Back" }));
-    expect(screen.getByRole("textbox", { name: "Or paste the configuration" })).toHaveValue(
-      "name: Researcher",
-    );
+    expect(screen.getByText("agent.yaml")).toBeVisible();
     await userEvent.click(screen.getByText("Close", { selector: "button" }));
     expect(close).toHaveBeenCalledWith(false);
   });
@@ -306,9 +303,7 @@ describe("agent portability", () => {
     vi.mocked(previewResourceImport).mockReturnValue(request.promise);
     const close = vi.fn();
     render(<ImportAgentDialog open onOpenChange={close} />, { wrapper: Wrapper });
-    fireEvent.change(screen.getByRole("textbox", { name: "Or paste the configuration" }), {
-      target: { value: "name: Researcher" },
-    });
+    await chooseConfiguration("name: Researcher");
     await userEvent.click(screen.getByRole("button", { name: "Review dependencies" }));
     await userEvent.keyboard("{Escape}");
     expect(close).not.toHaveBeenCalled();
@@ -323,9 +318,7 @@ describe("agent portability", () => {
       skipped: [],
     });
     render(<ImportAgentDialog open onOpenChange={vi.fn()} />, { wrapper: Wrapper });
-    fireEvent.change(screen.getByRole("textbox", { name: "Or paste the configuration" }), {
-      target: { value: "name: Researcher" },
-    });
+    await chooseConfiguration("name: Researcher");
     await userEvent.click(screen.getByRole("button", { name: "Review dependencies" }));
     await screen.findByRole("group", { name: "Researcher" });
     await userEvent.click(screen.getByRole("button", { name: "Import private drafts" }));
@@ -409,9 +402,7 @@ describe("agent portability", () => {
           },
     );
     render(<ImportAgentDialog open onOpenChange={vi.fn()} />, { wrapper: Wrapper });
-    fireEvent.change(screen.getByRole("textbox", { name: "Or paste the configuration" }), {
-      target: { value: "name: Agent" },
-    });
+    await chooseConfiguration("name: Agent");
     await userEvent.click(screen.getByRole("button", { name: "Review dependencies" }));
     const ownerRow = await screen.findByRole("group", { name: "Skill owner" });
     await waitFor(() =>

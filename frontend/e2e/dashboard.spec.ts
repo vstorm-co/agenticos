@@ -37,6 +37,9 @@ async function answerFirstRun(page: Page, firstRunAt: string | null) {
  * them dresses a failed request as "no rows".
  */
 test.describe("Dashboard", () => {
+  // A usage read still in flight when a test ends must not fail it.
+  test.afterEach(({ page }) => page.unrouteAll({ behavior: "ignoreErrors" }));
+
   test("slides one selection underline between dashboard views", async ({ page }) => {
     await page.emulateMedia({ reducedMotion: "no-preference" });
     await page.goto("/dashboard?view=me");

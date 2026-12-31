@@ -22,7 +22,6 @@ import {
   DialogHeader,
   DialogTitle,
   DialogDescription,
-  Badge,
   Button,
   ListCard,
   ListCardEmpty,
@@ -40,21 +39,17 @@ import { useSuggestionHistory, useSuggestions } from "@/hooks/use-suggestions";
 import { getErrorMessage } from "@/lib/api-error";
 import { ROUTES } from "@/lib/constants";
 import type { Suggestion } from "@/lib/suggestions-api";
-import { cn, timeAgo } from "@/lib/utils";
+import { timeAgo } from "@/lib/utils";
 import { crossfade } from "@/lib/page-swap";
 import { usePendingApprovals } from "@/hooks/use-pending-approvals";
 import { useWaitingChatQuestions } from "@/hooks/use-waiting-chat-questions";
 import { useWaitingWorkflowQuestions } from "@/hooks/use-waiting-workflow-questions";
-import { InboxCards } from "./inbox-cards";
 import { ApprovalsWaiting } from "./approvals-waiting";
-import styles from "./inbox-row.module.css";
+import { InboxEntries, InboxEntry, useEntry } from "./inbox-entry";
 import { QuestionsWaiting } from "./questions-waiting";
 import { SetupRows, useSetupSteps } from "./setup-steps";
 import { SuggestionRows } from "./suggestion-rows";
-import {
-  useStackedWorkflowQuestions,
-  WorkflowQuestionsWaiting,
-} from "./workflow-questions-waiting";
+import { WorkflowQuestionsWaiting } from "./workflow-questions-waiting";
 
 type Filter = "all" | "approvals" | "watches" | "done";
 
@@ -125,55 +120,38 @@ export function InboxPage({ preview = false }: { preview?: boolean }) {
     if (next) setFilter(next === "all" ? null : next);
   };
 
-  const waitingWorkflowQuestions = useStackedWorkflowQuestions(workflowQuestions.items);
-  // A phone reads what waits as cards, with buttons for a thumb. Anything not
-  // loaded, empty or already decided falls back to the list.
-  const cards = {
-    questions: showsUrgent ? questions.items : [],
-    workflowQuestions: showsUrgent ? waitingWorkflowQuestions : [],
-    steps: showsUrgent ? pending.steps : [],
-    tools: showsUrgent ? pending.tools : [],
-    suggestions: open,
-    setup: showsSetup ? setup : [],
-  };
-  const carded =
-    phone && !preview && loaded && Object.values(cards).some((items) => items.length > 0);
-
   const list = (
-    <ListCard
-      fill={!preview}
-      namedByPage
-      title={t("title")}
-      contentClassName={cn("p-0", styles.list)}
-    >
-      {showsQuestions && <QuestionsWaiting questions={questions} />}
-      {showsWorkflowQuestions && <WorkflowQuestionsWaiting questions={workflowQuestions} />}
-      {showsApprovals && (
-        <ApprovalsWaiting
-          tools={pending.tools}
-          steps={pending.steps}
-          decidesAll={pending.decidesAll}
-        />
-      )}
-      {filter === "done" ? (
-        <Decided />
-      ) : isLoading || (showsUrgent && questionsLoading) ? (
-        <LoadingState variant="skeleton-list" rows={3} className="px-0 py-6 max-sm:px-3" />
-      ) : error ? (
-        <ErrorState
-          className="my-6 flex-1"
-          description={getErrorMessage(error, tErrors)}
-          cta={{ label: ts("retry"), onClick: () => void refetch() }}
-        />
-      ) : open.length === 0 ? (
-        !showsApprovals &&
-        !showsQuestions &&
-        !showsWorkflowQuestions &&
-        !showsSetup && <Nothing filter={filter} />
-      ) : (
-        <SuggestionRows items={open} />
-      )}
-      {showsSetup && <SetupRows steps={setup} />}
+    <ListCard fill={!preview} namedByPage title={t("title")} contentClassName="p-0">
+      <InboxEntries>
+        {showsQuestions && <QuestionsWaiting questions={questions} />}
+        {showsWorkflowQuestions && <WorkflowQuestionsWaiting questions={workflowQuestions} />}
+        {showsApprovals && (
+          <ApprovalsWaiting
+            tools={pending.tools}
+            steps={pending.steps}
+            decidesAll={pending.decidesAll}
+          />
+        )}
+        {filter === "done" ? (
+          <Decided />
+        ) : isLoading || (showsUrgent && questionsLoading) ? (
+          <LoadingState variant="skeleton-list" rows={3} className="px-0 py-6 max-sm:px-3" />
+        ) : error ? (
+          <ErrorState
+            className="my-6 flex-1"
+            description={getErrorMessage(error, tErrors)}
+            cta={{ label: ts("retry"), onClick: () => void refetch() }}
+          />
+        ) : open.length === 0 ? (
+          !showsApprovals &&
+          !showsQuestions &&
+          !showsWorkflowQuestions &&
+          !showsSetup && <Nothing filter={filter} />
+        ) : (
+          <SuggestionRows items={open} />
+        )}
+        {showsSetup && <SetupRows steps={setup} />}
+      </InboxEntries>
     </ListCard>
   );
 
@@ -244,7 +222,7 @@ export function InboxPage({ preview = false }: { preview?: boolean }) {
               </SelectContent>
             </Select>
           </div>
-          {carded ? <InboxCards inbox={cards} /> : list}
+          {list}
         </div>
       ) : (
         <Tabs value={filter} className="flex min-h-0 flex-1 flex-col" onValueChange={changeFilter}>
@@ -305,8 +283,6 @@ function Decided() {
   const t = useTranslations("inbox");
   const tStatus = useTranslations("assistantSettings.suggestions");
   const tErrors = useTranslations("errors");
-  const tTime = useTranslations("time");
-  const locale = useLocale();
   const ts = useTranslations("common");
   const { history, restore, isLoading, error, refetch } = useSuggestionHistory();
   if (isLoading)
@@ -332,38 +308,47 @@ function Decided() {
     }
   };
   return (
-    <ul className={styles.rows}>
+    <ul>
       {decided.map((item) => (
-        <li key={item.id} aria-label={item.title} className={styles.row}>
-          <SuggestionMark
-            suggestion={item}
-            className={`bg-muted rounded-full shadow-none ${styles.mark}`}
-          />
-          <div className="min-w-0">
-            <p className={styles.title}>{item.title}</p>
-            <span className={styles.metadata}>
-              {t("sourceAt", {
-                source: t(`source.${item.kind}`),
-                when: timeAgo(item.created_at, tTime, locale),
-              })}
-            </span>
-            {item.detail && <p className={`${styles.detail} line-clamp-2`}>{item.detail}</p>}
-          </div>
-          <div className={styles.actions}>
-            <Badge variant="secondary">{tStatus(`status.${item.status}`)}</Badge>
-            {item.status === "dismissed" && (
-              <Button
-                size="sm"
-                variant="outline"
-                className="touch:min-h-11 h-8"
-                onClick={() => bringBack(item.id)}
-              >
-                {tStatus("restore")}
-              </Button>
-            )}
-          </div>
-        </li>
+        <DecidedEntry key={item.id} item={item} onRestore={() => void bringBack(item.id)} />
       ))}
     </ul>
+  );
+}
+
+/** Its answer stands where the first button was, and the way back where the second one was. */
+function DecidedEntry({ item, onRestore }: { item: Suggestion; onRestore: () => void }) {
+  const t = useTranslations("inbox");
+  const tStatus = useTranslations("assistantSettings.suggestions");
+  const tTime = useTranslations("time");
+  const locale = useLocale();
+  return (
+    <InboxEntry
+      aria-label={item.title}
+      mark={
+        <SuggestionMark suggestion={item} className="bg-muted size-9 rounded-full shadow-none" />
+      }
+      title={item.title}
+      source={t("sourceAt", {
+        source: t(`source.${item.kind}`),
+        when: timeAgo(item.created_at, tTime, locale),
+      })}
+      fact={item.detail}
+      entry={useEntry(item.id)}
+      actions={
+        <>
+          <span className="text-muted-foreground grid place-items-center text-sm">
+            {tStatus(`status.${item.status}`)}
+          </span>
+          {item.status === "dismissed" && (
+            <Button size="sm" variant="secondary" onClick={onRestore}>
+              {tStatus("restore")}
+            </Button>
+          )}
+        </>
+      }
+    >
+      {item.detail && <p className="whitespace-pre-wrap">{item.detail}</p>}
+    </InboxEntry>
   );
 }

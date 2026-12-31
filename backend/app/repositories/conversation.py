@@ -550,7 +550,7 @@ async def waiting_chat_questions(
     asked_since: datetime,
     skip: int,
     limit: int,
-) -> tuple[Sequence[tuple[UUID, UUID, str | None, str, datetime]], int]:
+) -> tuple[Sequence[tuple[UUID, UUID, str | None, UUID, str, datetime]], int]:
     """Page this person's unexpired web questions in chats they can continue."""
     edit_share = select(ConversationShare.id).where(
         ConversationShare.conversation_id == Conversation.id,
@@ -562,6 +562,7 @@ async def waiting_chat_questions(
             AgentRun.id.label("run_id"),
             Conversation.id.label("conversation_id"),
             Conversation.title,
+            Agent.id.label("agent_id"),
             Agent.name,
             type_coerce(AgentRun.ended_at, DateTime(timezone=True)).label("asked_at"),
         )
@@ -605,8 +606,8 @@ async def waiting_chat_questions(
     )
     total = await db.scalar(select(func.count()).select_from(waiting.subquery()))
     return [
-        (run_id, conversation_id, title, agent, asked_at)
-        for run_id, conversation_id, title, agent, asked_at in rows
+        (run_id, conversation_id, title, agent_id, agent, asked_at)
+        for run_id, conversation_id, title, agent_id, agent, asked_at in rows
     ], total or 0
 
 

@@ -13,7 +13,6 @@ import {
 import { callArgs } from "@/components/chat/small-approval";
 import { fieldLabel } from "@/components/chat/tool-results/readable";
 import { RequestSubject, useRequestWords } from "@/components/chat/tool-approval-dialog";
-import type { InboxQueues } from "@/components/inbox/inbox-cards";
 import { suggestionChatUrl } from "@/components/inbox/suggestion-rows";
 import { HeldRow, UndoAnswer, useHeldAnswer } from "@/components/runs/held-answer";
 import { quoteOf, RequestQuote } from "@/components/runs/request-quote";
@@ -25,6 +24,7 @@ import { useDecideWorkflowApproval } from "@/hooks/use-workflow-approvals";
 import { approvalKind, requestOf } from "@/lib/approval-card";
 import { spokenArgs } from "@/lib/approval-view";
 import { ROUTES } from "@/lib/constants";
+import type { WaitingChatQuestion } from "@/lib/chat-questions-api";
 import type { Suggestion } from "@/lib/suggestions-api";
 import { timeAgo } from "@/lib/utils";
 import type { WorkflowApprovalRead } from "@/lib/workflows/types";
@@ -34,6 +34,15 @@ import { AgentFace } from "./agent-face";
 import { Tile } from "./primitives/status-list";
 
 const OPAQUE = /^[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12}$/i;
+
+export interface InboxQueues {
+  questions: WaitingChatQuestion[];
+  /** Where each question a workflow asks is answered. */
+  workflowQuestions: { id: string; title: string; source: string; href: string }[];
+  steps: WorkflowApprovalRead[];
+  tools: ToolApproval[];
+  suggestions: Suggestion[];
+}
 
 /**
  * A call's arguments as one line, each with its name, or null when a line would
@@ -56,13 +65,7 @@ function callLine(request: ActionRequest): string | null {
 }
 
 /** What waits for the person, one line a thing, answered where it stands. */
-export function WaitingRows({
-  inbox,
-  limit,
-}: {
-  inbox: Omit<InboxQueues, "setup">;
-  limit: number;
-}) {
+export function WaitingRows({ inbox, limit }: { inbox: InboxQueues; limit: number }) {
   const t = useTranslations("inbox");
   const words = useTranslations("inbox.questions");
   const card = useTranslations("inbox.card");

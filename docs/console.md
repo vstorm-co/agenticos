@@ -32,7 +32,9 @@ Guided setup records the current step and its update time on your organization m
 
 A step shown before you choose or join an organization is not recorded as membership progress. Account language and appearance are saved separately. Under the organization’s Assistant tab, Architect and the other assistant services appear before Chat home, each under the same card header as every other settings card.
 
-Inbox keeps the same list frame, row spacing, source marks, title/detail typography and responsive action alignment across All, Urgent, Routine results, Suggestions and Done. Done retains its decision badge and Bring back action for dismissed items, with source and time visible on phones too. Approval forms keep the same outer inset while retaining their required fields and permission checks.
+Every entry in **Inbox** has the same row, whatever it came from: the agent's face, what it asks with its source and time, the fact that decides it, two buttons and a **…** menu. Press the row to open the rest in place; one entry is open at a time and the buttons do not move.
+
+On a phone the buttons sit under the text, and a request can also be swiped. The menu opens the run, or rejects with a note for the agent. A step that offers several choices lists them in the opened entry, and one with a proposal opens it for review. **Done** shows each decision, with **Bring back** for dismissed items.
 
 The chat workspace opens at 55% of the chat width on desktop. Drag the divider to adjust it from 35% to 65%. Its first page lists what the chat has and keeps one width; an app, a drawing, the browser or the computer opens from it at the width you chose. On phones the panel fills the screen.
 

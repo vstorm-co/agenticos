@@ -21,8 +21,8 @@ import { ROUTES } from "@/lib/constants";
 import { shouldOfferStart } from "@/lib/onboarding-api";
 import { useSetupSnoozeStore } from "@/stores/setup-snooze-store";
 import { Perm } from "@/types/permissions";
-import { cn } from "@/lib/utils";
-import styles from "./inbox-row.module.css";
+
+import { EntryMark, InboxEntry, useEntry } from "./inbox-entry";
 
 const DAY_MS = 86_400_000;
 
@@ -137,39 +137,37 @@ export function useSetupLaterLabel(): string {
 
 export function SetupRows({ steps }: { steps: SetupStep[] }) {
   const t = useTranslations("inbox.setup");
-  const later = useSetupLaterLabel();
   return (
-    <ul aria-label={t("label")} className={styles.rows}>
+    <ul aria-label={t("label")}>
       {steps.map((step) => (
-        <li key={step.id} aria-label={step.title} className={styles.row}>
-          <span
-            className={cn(
-              styles.mark,
-              "bg-muted text-muted-foreground grid place-items-center rounded-full",
-            )}
-            aria-hidden
-          >
-            <step.icon className="size-4" />
-          </span>
-          <div className="min-w-0">
-            <p className={styles.title}>{step.title}</p>
-            <span className={styles.metadata}>{t("label")}</span>
-          </div>
-          <div className={cn(styles.controls, styles.actions)}>
-            <SetupAction step={step} size="sm" variant="secondary" className={styles.main} />
-            <Button
-              type="button"
-              size="sm"
-              variant="ghost"
-              className={styles.second}
-              title={later}
-              onClick={step.later}
-            >
-              {t("later")}
-            </Button>
-          </div>
-        </li>
+        <SetupEntry key={step.id} step={step} />
       ))}
     </ul>
+  );
+}
+
+function SetupEntry({ step }: { step: SetupStep }) {
+  const t = useTranslations("inbox.setup");
+  const later = useSetupLaterLabel();
+  return (
+    <InboxEntry
+      aria-label={step.title}
+      mark={
+        <EntryMark>
+          <step.icon />
+        </EntryMark>
+      }
+      title={step.title}
+      source={t("label")}
+      entry={useEntry(step.id)}
+      actions={
+        <>
+          <SetupAction step={step} size="sm" variant="secondary" />
+          <Button type="button" size="sm" variant="secondary" title={later} onClick={step.later}>
+            {t("later")}
+          </Button>
+        </>
+      }
+    />
   );
 }

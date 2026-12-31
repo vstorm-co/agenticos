@@ -2,10 +2,9 @@ import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import type { InboxQueues } from "@/components/inbox/inbox-cards";
 import type { Suggestion } from "@/lib/suggestions-api";
 import type { ToolApproval } from "@/types/runs";
-import { WaitingRows } from "./waiting-rows";
+import { WaitingRows, type InboxQueues } from "./waiting-rows";
 
 const decide = vi.hoisted(() => vi.fn());
 const decideStep = vi.hoisted(() => vi.fn());
@@ -48,7 +47,7 @@ const call = (args: Record<string, unknown>, extra: Partial<ToolApproval> = {}) 
   }) as unknown as ToolApproval;
 const suggestion = (id: string, urgent = false) =>
   ({ id, title: `Topic ${id}`, detail: "Why", kind: "finding", urgent, payload: {} }) as Suggestion;
-const show = (inbox: Partial<Omit<InboxQueues, "setup">>, limit = 5) =>
+const show = (inbox: Partial<InboxQueues>, limit = 5) =>
   render(
     <WaitingRows
       limit={limit}
