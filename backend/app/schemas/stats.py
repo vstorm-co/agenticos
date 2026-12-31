@@ -263,8 +263,8 @@ class PersonUsageRow(BaseSchema):
     person's runs with `source=conversation` in `GET /runs`. `cost_usd` is the cost
     of both; `background_usd` is what platform work for them cost, on top of
     `cost_usd`.
-    Somebody with a cost and no use of their own has a row last, with no runs and
-    no date.
+    Somebody with no use of their own, but with automatic runs or a cost, has a row
+    last, with no runs and no date.
 
     Ordered by `runs`, deliberately not by cost - the same rows sorted by
     spend read as a league table, and the question the card answers is

@@ -1,5 +1,5 @@
 ---
-source_sha: "2233b07f4ce2"
+source_sha: "2adb6c5af88e"
 ---
 
 # Governance { #governance }
@@ -1230,12 +1230,15 @@ zwraca dokładnie te runy, które się liczą, więc karta o jednej osobie otwie
 policzyła.
 
 `?group_by=user` podaje też `automatic_runs` każdej osoby: to, co działo się w jej imieniu
-bez niej. Razem z `runs` daje to, co `GET /runs?source=conversation&user_id=` zwraca dla tego
-samego okna. `background_usd` dolicza się tutaj do `cost_usd`. Kto kosztował, a sam nie użył agenta, jest na końcu, z `runs: 0` i bez
-`last_run_at`. `people_without_use` mówi, ilu ich jest w całym oknie i ile kosztowali,
-niezależnie od liczby zamówionych wierszy. `?user_id=` zawęża złożoną odpowiedź tak
-samo: liczby pokazują to, co ta osoba zrobiła sama, a koszty wszystko, co agenci zrobili
-w jej imieniu. Dzień może więc mieć koszt i zero runów.
+bez niej. Razem z `runs` daje to, co `GET /runs?source=conversation&user_id=` zwraca dla
+tego samego okna. `background_usd` dolicza się tutaj do `cost_usd`. Kto sam nie użył
+agenta, ale agent pracował w jego imieniu albo coś kosztowało, jest na końcu, z `runs: 0`
+i bez `last_run_at`. `people_without_use` mówi, ile osób w całym oknie kosztowało, choć
+nie użyło agenta, i ile kosztowały, niezależnie od liczby zamówionych wierszy.
+
+`?user_id=` zawęża złożoną odpowiedź tak samo: liczby pokazują to, co ta osoba zrobiła
+sama, a koszty wszystko, co agenci zrobili w jej imieniu. Dzień może więc mieć koszt i
+zero runów.
 
 Dwa agregaty biorą drugą stronę i oba są pytaniami o jednego agenta:
 

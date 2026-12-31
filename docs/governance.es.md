@@ -1,5 +1,5 @@
 ---
-source_sha: "2233b07f4ce2"
+source_sha: "2adb6c5af88e"
 ---
 
 # Governance { #governance }
@@ -1242,11 +1242,14 @@ persona abre los runs que contó.
 
 `?group_by=user` da también los `automatic_runs` de cada persona: lo que se ejecutó en su
 nombre sin ella. Junto con `runs` es lo que lista `GET /runs?source=conversation&user_id=`
-para la misma ventana. `background_usd` se suma aquí a su `cost_usd`. Quien costó dinero sin usar un agent aparece al final, con `runs: 0` y sin
-`last_run_at`. `people_without_use` dice cuántas personas así hay en toda la ventana y
-cuánto costaron, por pocas filas que se pidan. `?user_id=` acota la respuesta compuesta
-del mismo modo: las cantidades son lo que hizo esa persona, y los costes todo lo que
-hicieron los agents en su nombre. Por eso un día puede tener coste y ningún run.
+para la misma ventana. `background_usd` se suma aquí a su `cost_usd`. Quien no usó ningún
+agent, pero tuvo uno trabajando en su nombre o costó dinero, aparece al final, con
+`runs: 0` y sin `last_run_at`. `people_without_use` dice cuántas personas costaron dinero en toda
+la ventana sin usar un agent, y cuánto, por pocas filas que se pidan.
+
+`?user_id=` acota la respuesta compuesta del mismo modo: las cantidades son lo que hizo
+esa persona, y los costes todo lo que hicieron los agents en su nombre. Por eso un día
+puede tener coste y ningún run.
 
 Dos agregados toman la otra cara, y ambos se preguntan sobre un agent:
 

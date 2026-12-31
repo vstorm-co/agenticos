@@ -490,6 +490,23 @@ async def test_a_free_model_working_for_somebody_leaves_nothing_to_list(
     assert people.idle_people == 0
 
 
+async def test_a_routine_on_a_free_model_lists_the_person_it_ran_for(db: AsyncSession) -> None:
+    """Listed for the automatic run, and not among the people who cost money."""
+    owner = await make_user(db)
+    org = await make_org(db, owner=owner)
+    agent = await _agent(db, org, owner)
+    away = await make_user(db)
+    await _run(db, agent, away, "0", surface=RunSurface.SCHEDULE, **_routine())
+
+    people = await agent_run_repo.usage_by_user(
+        db, organization_id=org.id, start=START, end=END, limit=10
+    )
+
+    (row,) = people.rows
+    assert (row.user_id, row.runs, row.automatic_runs) == (away.id, 0, 1)
+    assert (row.last_run_at, people.idle_people, people.idle_cost_usd) == (None, 0, Decimal(0))
+
+
 async def test_a_person_is_counted_active_for_what_they_did_themselves(db: AsyncSession) -> None:
     owner = await make_user(db)
     org = await make_org(db, owner=owner)

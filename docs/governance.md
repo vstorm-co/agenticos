@@ -1160,12 +1160,15 @@ was already deleted when this distinction was added. `GET /runs?source=person` l
 exactly the runs that count, so a card about one person opens the runs it counted.
 
 `?group_by=user` also gives each person's `automatic_runs`: what ran in their name without
-them. Together with `runs` it is what `GET /runs?source=conversation&user_id=` lists for the
-same window. `background_usd` here comes on top of their `cost_usd`. Somebody who cost money without using an agent comes last, with
-`runs: 0` and no `last_run_at`. `people_without_use` says how many of them the whole
-window has and what they cost, however few rows were asked for. `?user_id=` narrows the
-composed response in the same way: its counts are what that person did, and its costs
-are everything agents did in their name. A day can therefore have a cost and no runs.
+them. Together with `runs` it is what `GET /runs?source=conversation&user_id=` lists for
+the same window. `background_usd` here comes on top of their `cost_usd`. Somebody who used
+no agent, but had one work in their name or cost money, comes last, with `runs: 0` and no
+`last_run_at`. `people_without_use` says how many people in the whole window cost money
+without using an agent, and how much, however few rows were asked for.
+
+`?user_id=` narrows the composed response in the same way: its counts are what that person
+did, and its costs are everything agents did in their name. A day can therefore have a
+cost and no runs.
 
 Two aggregates take the other side, and both are asked about one agent:
 
