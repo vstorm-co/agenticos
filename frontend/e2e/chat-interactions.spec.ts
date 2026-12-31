@@ -52,6 +52,29 @@ async function expectComposerControlsFit(composer: Locator) {
   await expect.poll(layout).toMatchObject({ outside: [], overlaps: [] });
 }
 
+/**
+ * A phone's composer grows over several frames for its first draft, and a chat at its
+ * end follows it up. The browser measures a wheel turn from the last painted frame, so
+ * one that starts meanwhile ends short of the top by what the chat has just moved.
+ */
+async function composerStopsGrowing(composer: Locator) {
+  await composer.evaluate(
+    (element) =>
+      new Promise<void>((resolve) => {
+        let height = element.getBoundingClientRect().height;
+        let still = 0;
+        const frame = () => {
+          const now = element.getBoundingClientRect().height;
+          still = now === height ? still + 1 : 0;
+          height = now;
+          if (still < 10) requestAnimationFrame(frame);
+          else resolve();
+        };
+        requestAnimationFrame(frame);
+      }),
+  );
+}
+
 // Persist real messages through the authenticated backend. Only the model's socket
 // frames are controlled, so geometry and replay tests need no paid model calls.
 async function openQuestionConversation(page: Page, conversationId: string) {
@@ -175,6 +198,7 @@ for (const theme of ["light", "dark"] as const) {
         await expect(scroller.getByText(/^History fixture 6\./)).toBeVisible();
         const draft = composer.getByRole("textbox");
         await draft.fill("Draft kept while answering");
+        await composerStopsGrowing(composer);
         await scroller.hover();
         await page.mouse.wheel(0, -10000);
         const earlier = scroller.getByText(/^History fixture 1\./);
