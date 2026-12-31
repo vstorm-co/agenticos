@@ -9522,7 +9522,6 @@
       "noPlatformWorkInWindow": "此时间窗口内没有平台工作",
       "platformWorkLeftOutCount": "已隐藏平台工作和没有新发现的监视检查：{count, plural, =1 {1 个 run} other {# 个 run}}，{amount}。<toggle>显示</toggle>。",
       "platformWorkLeftOut": "已隐藏平台工作和没有新发现的监视检查。<toggle>显示</toggle>。",
-      "platformWorkWaiting": "等待审批的平台工作会保留在列表中。",
       "platformWorkIncluded": "已显示平台工作和没有新发现的监视检查。<toggle>隐藏</toggle>。",
       "onlyPlatformWork": "这里只有平台工作",
       "onlyPlatformWorkHint": "此列表不显示平台主动为人们做的事，也不显示没有新发现的监视检查。没有其他符合条件的 run。",

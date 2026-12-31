@@ -11,12 +11,11 @@ import type { RunsLeftOut } from "@/types/runs";
 const NOTHING: RunsLeftOut = { run_count: 0, cost_usd: "0.000000", partial_run_count: 0 };
 const SOME: RunsLeftOut = { run_count: 2, cost_usd: "0.420000", partial_run_count: 0 };
 
-function line(props: { leftOut?: RunsLeftOut | null; waiting?: boolean; loading: boolean }) {
+function line(props: { leftOut?: RunsLeftOut | null; loading: boolean }) {
   return (
     <PlatformWorkLine
       shown={false}
       leftOut={undefined}
-      waiting={false}
       isStale={false}
       onShownChange={vi.fn()}
       {...props}
@@ -33,9 +32,6 @@ describe("the line about platform work", () => {
     expect(screen.queryByRole("button")).toBeNull();
 
     rerender(line({ loading: false, leftOut: NOTHING }));
-    expect(container).toBeEmptyDOMElement();
-    // With nothing left out, a row that waits contradicts nothing.
-    rerender(line({ loading: false, leftOut: NOTHING, waiting: true }));
     expect(container).toBeEmptyDOMElement();
   });
 

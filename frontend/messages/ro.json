@@ -9706,7 +9706,6 @@
       "noPlatformWorkInWindow": "Nicio muncă a platformei în acest interval",
       "platformWorkLeftOutCount": "Munca platformei și verificările de monitorizare fără noutăți sunt ascunse: {count, plural, =1 {1 run} few {# run-uri} other {# de run-uri}}, {amount}. <toggle>Afișează-le</toggle>.",
       "platformWorkLeftOut": "Munca platformei și verificările de monitorizare fără noutăți sunt ascunse. <toggle>Afișează-le</toggle>.",
-      "platformWorkWaiting": "Munca platformei care așteaptă aprobarea rămâne în listă.",
       "platformWorkIncluded": "Munca platformei și verificările de monitorizare fără noutăți sunt incluse. <toggle>Ascunde-le</toggle>.",
       "onlyPlatformWork": "Niciun run în afară de munca platformei",
       "onlyPlatformWorkHint": "Această listă ascunde verificările de monitorizare fără noutăți și ceea ce face platforma din proprie inițiativă pentru oameni. Niciun alt run nu corespunde filtrelor.",

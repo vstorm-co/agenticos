@@ -9822,7 +9822,6 @@
       "noPlatformWorkInWindow": "Aucun travail de la plateforme sur cette période",
       "platformWorkLeftOutCount": "Le travail de la plateforme et les vérifications de veille sans résultat sont masqués : {count, plural, =1 {1 run} other {# runs}}, {amount}. <toggle>Les afficher</toggle>.",
       "platformWorkLeftOut": "Le travail de la plateforme et les vérifications de veille sans résultat sont masqués. <toggle>Les afficher</toggle>.",
-      "platformWorkWaiting": "Le travail de la plateforme en attente d’approbation reste dans la liste.",
       "platformWorkIncluded": "Le travail de la plateforme et les vérifications de veille sans résultat sont inclus. <toggle>Les masquer</toggle>.",
       "onlyPlatformWork": "Il n’y a ici que du travail de la plateforme",
       "onlyPlatformWorkHint": "Cette liste masque les vérifications de veille sans résultat et ce que la plateforme fait d’elle-même pour les personnes. Rien d’autre ne correspond.",

@@ -9937,7 +9937,6 @@
       "noPlatformWorkInWindow": "No platform work in this window",
       "platformWorkLeftOutCount": "Platform work and watch checks that found nothing are left out: {count, plural, =1 {1 run} other {# runs}}, {amount}. <toggle>Show them</toggle>.",
       "platformWorkLeftOut": "Platform work and watch checks that found nothing are left out. <toggle>Show them</toggle>.",
-      "platformWorkWaiting": "Platform work that waits for approval stays in the list.",
       "platformWorkIncluded": "Platform work and watch checks that found nothing are included. <toggle>Leave them out</toggle>.",
       "onlyPlatformWork": "Only platform work ran here",
       "onlyPlatformWorkHint": "This list leaves out what the platform does for people on its own and watch checks that found nothing. Nothing else matches.",

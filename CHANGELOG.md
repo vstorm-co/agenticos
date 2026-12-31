@@ -168,11 +168,10 @@ Two things are versioned separately from this file and worth knowing about:
   nightly suggestions are recorded under. (#4384, #4514)
 - **Activity** opens without platform work. A line above the list says how many
   runs that leaves out and what they cost, and **Show them** adds them. A run
-  that waits for a person stays in the list, and the line says so when platform
-  work waits for approval. The number on the **Runs** tab and **Export CSV**
-  follow the list, so the costs in that file add up to less than the bill. In an
-  open run, the arrows to the previous and next run step over platform work,
-  unless it waits for a person. (#4386)
+  that waits for a person stays in the list. The number on the **Runs** tab and
+  **Export CSV** follow the list, so the costs in that file add up to less than
+  the bill. In an open run, the arrows to the previous and next run step over
+  platform work, unless it waits for a person. (#4386)
 - In the **Source** filter of **Activity**, "Conversations" is now called
   **Agent work**, because it also lists routines, watches, workflows and tables.
   It no longer lists platform work. (#4386, #4399)

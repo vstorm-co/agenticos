@@ -24,7 +24,6 @@ import type { RunsLeftOut } from "@/types/runs";
 export function PlatformWorkLine({
   shown,
   leftOut,
-  waiting,
   loading,
   isStale,
   onShownChange,
@@ -33,8 +32,6 @@ export function PlatformWorkLine({
   shown: boolean;
   /** As `useRuns` answers it: undefined before an answer, null from a list that holds it all. */
   leftOut: RunsLeftOut | null | undefined;
-  /** Whether a row below is platform work all the same, because it waits for approval. */
-  waiting: boolean;
   /** Whether the list's first answer is still on its way. */
   loading: boolean;
   /** Whether `leftOut` still answers the question before this one. */
@@ -87,7 +84,6 @@ export function PlatformWorkLine({
           {...heldFigures(isStale, "text-muted-foreground text-xs")}
         >
           {sentence()}
-          {waiting && !shown && <> {t("platformWorkWaiting")}</>}
         </p>
       )}
     </div>

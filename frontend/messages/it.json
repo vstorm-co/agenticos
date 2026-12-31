@@ -9706,7 +9706,6 @@
       "noPlatformWorkInWindow": "Nessun lavoro della piattaforma in questo intervallo",
       "platformWorkLeftOutCount": "Il lavoro della piattaforma e i controlli del monitoraggio senza novità sono esclusi: {count, plural, =1 {1 run} other {# run}}, {amount}. <toggle>Mostrali</toggle>.",
       "platformWorkLeftOut": "Il lavoro della piattaforma e i controlli del monitoraggio senza novità sono esclusi. <toggle>Mostrali</toggle>.",
-      "platformWorkWaiting": "Il lavoro della piattaforma in attesa di approvazione resta nell'elenco.",
       "platformWorkIncluded": "Il lavoro della piattaforma e i controlli del monitoraggio senza novità sono inclusi. <toggle>Escludili</toggle>.",
       "onlyPlatformWork": "Qui c'è solo il lavoro della piattaforma",
       "onlyPlatformWorkHint": "Questo elenco esclude i controlli del monitoraggio senza novità e ciò che la piattaforma fa di propria iniziativa per le persone. Nessun altro run corrisponde ai filtri.",

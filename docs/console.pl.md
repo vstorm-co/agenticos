@@ -1,5 +1,5 @@
 ---
-source_sha: "91d140ffe42d"
+source_sha: "80d7cb2ae1ea"
 ---
 
 Selektor modeli utrzymuje nagłówek, karty dostawcy i wyszukiwarkę na miejscu, a listy modeli i dostawców przewijają się niezależnie. Zmiana karty dashboardu zachowuje krótkie przejście; wejście na dashboard ani przywrócenie historii przeglądarki nie animuje całego panelu. Karuzela avatarów pozostaje dostępna także obok wgranego zdjęcia, z wyjaśnieniem, że wybór koloru dotyczy avatara pokazywanego, gdy zdjęcie jest niedostępne.
@@ -1589,8 +1589,7 @@ wiersz nad nią mówi, ile ich jest i ile kosztowały: **Pokaż je** dodaje je d
 tych runów nie dało się w pełni wycenić. Liczba na zakładce **Runy** i **Eksportuj CSV**
 trzymają się tego samego wyboru. Wyczyszczenie filtrów ani zmiana okresu go nie zmienia.
 
-Run, który czeka na decyzję człowieka, jest na liście zawsze. Gdy na widocznej stronie na
-zatwierdzenie czeka praca platformy, linijka nad listą mówi, czemu tu jest.
+Run, który czeka na decyzję człowieka, jest na liście zawsze.
 
 Kolumna **Powierzchnia** nazywa run tym, czym był: **Sprawdzenie obserwacji**, **Odpowiedź
 na kanale** albo **Praca platformy**. Wybór powierzchni **Sprawdzenie obserwacji**

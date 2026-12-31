@@ -9822,7 +9822,6 @@
       "noPlatformWorkInWindow": "Nenhum trabalho da plataforma neste período",
       "platformWorkLeftOutCount": "O trabalho da plataforma e as verificações de monitoramento sem novidades estão ocultos: {count, plural, =1 {1 execução} other {# execuções}}, {amount}. <toggle>Mostrar</toggle>.",
       "platformWorkLeftOut": "O trabalho da plataforma e as verificações de monitoramento sem novidades estão ocultos. <toggle>Mostrar</toggle>.",
-      "platformWorkWaiting": "O trabalho da plataforma que aguarda aprovação continua na lista.",
       "platformWorkIncluded": "O trabalho da plataforma e as verificações de monitoramento sem novidades estão incluídos. <toggle>Ocultar</toggle>.",
       "onlyPlatformWork": "Aqui só há trabalho da plataforma",
       "onlyPlatformWorkHint": "Esta lista oculta as verificações de monitoramento sem novidades e o que a plataforma faz pelas pessoas por conta própria. Nada mais corresponde.",

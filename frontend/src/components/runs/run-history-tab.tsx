@@ -341,9 +341,6 @@ export function RunHistoryTab({
               ref={platformWorkToggle}
               shown={platformWorkShown}
               leftOut={backgroundLeftOut}
-              waiting={runs.some(
-                (run) => run.surface_name === "platform_work" && run.status === "awaiting_approval",
-              )}
               loading={isLoading}
               isStale={countIsStale}
               onShownChange={onPlatformWorkChange}

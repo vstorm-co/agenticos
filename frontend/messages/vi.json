@@ -9896,7 +9896,6 @@
       "noPlatformWorkInWindow": "Không có công việc nào của nền tảng trong khoảng này",
       "platformWorkLeftOutCount": "Đã ẩn công việc của nền tảng và các lượt kiểm tra theo dõi không có gì mới: {count, plural, =1 {1 run} other {# run}}, {amount}. <toggle>Hiện</toggle>.",
       "platformWorkLeftOut": "Đã ẩn công việc của nền tảng và các lượt kiểm tra theo dõi không có gì mới. <toggle>Hiện</toggle>.",
-      "platformWorkWaiting": "Công việc của nền tảng đang chờ phê duyệt vẫn nằm trong danh sách.",
       "platformWorkIncluded": "Đang hiện công việc của nền tảng và các lượt kiểm tra theo dõi không có gì mới. <toggle>Ẩn</toggle>.",
       "onlyPlatformWork": "Ở đây chỉ có công việc của nền tảng",
       "onlyPlatformWorkHint": "Danh sách này ẩn các lượt kiểm tra theo dõi không có gì mới và những việc nền tảng tự làm cho mọi người. Không còn run nào khác phù hợp.",

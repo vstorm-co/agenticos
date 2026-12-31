@@ -6411,7 +6411,6 @@
       "noPlatformWorkInWindow": "Bu zaman aralığında platform işi yok",
       "platformWorkLeftOutCount": "Platform işleri ve yeni bir şey bulmayan izleme kontrolleri gizli: {count, plural, =1 {1 run} other {# run}}, {amount}. <toggle>Göster</toggle>.",
       "platformWorkLeftOut": "Platform işleri ve yeni bir şey bulmayan izleme kontrolleri gizli. <toggle>Göster</toggle>.",
-      "platformWorkWaiting": "Onay bekleyen platform işleri listede kalır.",
       "platformWorkIncluded": "Platform işleri ve yeni bir şey bulmayan izleme kontrolleri dahil. <toggle>Gizle</toggle>.",
       "onlyPlatformWork": "Burada yalnızca platform işleri var",
       "onlyPlatformWorkHint": "Bu liste, yeni bir şey bulmayan izleme kontrollerini ve platformun kişiler için kendiliğinden yaptığı işleri göstermez. Eşleşen başka run yok.",

@@ -1,5 +1,5 @@
 ---
-source_sha: "91d140ffe42d"
+source_sha: "80d7cb2ae1ea"
 ---
 
 **Modelle aktualisieren** (Refresh models) im Anbieterkatalog lädt die Liste erneut und behält Suche und Auswahl bei. Bei gespeicherten Organisationsmodellen werden stattdessen die gespeicherten Profile neu geladen. Aktualisieren speichert kein Modell und startet keinen Agenten. Endpoint, Vault-Schlüssel, API-Typ und Region erscheinen entsprechend den Fähigkeiten des Anbieters; persönliche Abonnements verwenden die Einstellungen ihres verbundenen Kontos.
@@ -1687,9 +1687,7 @@ Liste auf, **Ausblenden** nimmt sie wieder heraus. Ein `+` hinter den Kosten hei
 Zahl am Tab **Runs** und **CSV exportieren** folgen derselben Wahl. Wer die Filter
 löscht oder den Zeitraum ändert, ändert diese Wahl nicht.
 
-Ein Run, der auf die Entscheidung eines Menschen wartet, steht immer in der Liste. Wartet
-auf der sichtbaren Seite Arbeit der Plattform auf Freigabe, sagt die Zeile über der Liste,
-warum sie dort steht.
+Ein Run, der auf die Entscheidung eines Menschen wartet, steht immer in der Liste.
 
 Die Spalte **Oberfläche** nennt einen Run nach dem, was er war: eine
 **Beobachtungsprüfung**, eine **Antwort im Kanal** oder **Arbeit der Plattform**. Die

@@ -1553,8 +1553,7 @@ again. A `+` after the cost means at least that much: some of those runs could n
 priced. The number on the **Runs** tab and **Export CSV** follow the same choice. Clearing
 the filters or changing the period does not change it.
 
-A run that waits for a person's decision is always listed. When platform work waits for
-approval on the page you see, the line above the list says why it is there.
+A run that waits for a person's decision is always listed.
 
 The **Surface** column calls a run by what it was: a **Watch check**, a **Channel reply**,
 or **Platform work**. Choosing the surface **Watch check** shows every check, and one that

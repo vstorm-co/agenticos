@@ -4625,7 +4625,6 @@
       "noPlatformWorkInWindow": "Brak pracy platformy w tym oknie",
       "platformWorkLeftOutCount": "Praca platformy i sprawdzenia obserwacji, które nic nie znalazły, są pominięte: {count, plural, one {# run} few {# runy} many {# runów} other {# runu}}, {amount}. <toggle>Pokaż je</toggle>.",
       "platformWorkLeftOut": "Praca platformy i sprawdzenia obserwacji, które nic nie znalazły, są pominięte. <toggle>Pokaż je</toggle>.",
-      "platformWorkWaiting": "Praca platformy, która czeka na zatwierdzenie, zostaje na liście.",
       "platformWorkIncluded": "Praca platformy i sprawdzenia obserwacji, które nic nie znalazły, są uwzględnione. <toggle>Pomiń je</toggle>.",
       "onlyPlatformWork": "Jest tu tylko praca platformy",
       "onlyPlatformWorkHint": "Ta lista pomija to, co platforma robi dla ludzi sama, i sprawdzenia obserwacji, które nic nie znalazły. Nic innego nie pasuje.",
