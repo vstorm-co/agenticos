@@ -1,5 +1,5 @@
 ---
-source_sha: "f4436d9115c8"
+source_sha: "05dacfb995cc"
 ---
 
 # Workflows { #workflows }
@@ -558,6 +558,13 @@ como no superado con el motivo. Prueba los casos tras cambiar el prompt, el mode
 las instrucciones. Un paso admite hasta 50 casos, y probarlos requiere
 `workflows:edit`, como probar el borrador.
 
+Estas ejecuciones miden el paso, así que no son el uso de un agente por parte de nadie.
+El dashboard suma su coste a los evals, y Activity las muestra en **Improve and evals** y
+como runs de prueba. Nadie recibe un aviso por cada ejecución que termina o falla, pero
+la petición de una aprobación o de una respuesta sigue llegando. Un agente probado así
+no puede llamar a nadie por teléfono. **Test step** sigue siendo el uso de la persona
+que lo pulsó.
+
 ### Agentes del catálogo { #an-agent-configured-in-the-step }
 
 **Run an agent** selecciona un agente publicado del catálogo y fija su versión publicada actual. Puede elegir una versión anterior, o **Always the live version**. Una versión fijada es inmutable: un workflow publicado sigue ejecutándola. **Always the live version** ejecuta la versión que esté live cuando se ejecuta el paso, la que sirve el entorno predeterminado del agente. Si esa versión no puede ejecutarse, el paso falla con el motivo y nunca recurre a una anterior. La tarjeta del run muestra «live (v4)», la versión que respondió. **Use published version** completa una versión ausente antes de probar. Cree y edite agentes en Agent Builder.
@@ -1021,6 +1028,22 @@ empezaron solo se ven en el lienzo; los omitidos aparecen atenuados. Al hacer cl
 en la fila de un paso de un bucle se ven su entrada y su salida en esa iteración.
 
 Un run en curso se actualiza cada pocos segundos. **Cancelar run** impide que se ejecuten más pasos y retira el trabajo en cola, como los temporizadores. El trabajo externo ya iniciado puede continuar, incluidos los trabajos en la sandbox. Los detalles del run cancelado muestran los pasos con un resultado pendiente y se actualizan mientras haya un intento en curso. Los pasos cuyo resultado sea incierto siguen visibles.
+
+Cancelar también detiene a un agent que está trabajando. En pocos segundos su worker cancela
+el agent y su solicitud MCP en curso, y no empieza ninguna otra solicitud al modelo ni
+llamada a una herramienta. Tras un máximo de 30 segundos de limpieza, el paso y el run del
+agent se cierran con lo que gastaron.
+
+Para detener solo el agent de un paso y dejar que el
+run continúe, elige **Stop agent** en ese paso o llama a
+`POST /api/v1/workflow-runs/{id}/steps/{node_run_id}/stop`, con el mismo acceso que **Cancelar run**.
+El paso falla con `AGENT_STOPPED` y no se reintenta: se ejecuta su ruta de error o el run
+falla. Un agent que terminó antes de que llegara la parada conserva su resultado.
+
+Si la parada interrumpió una llamada que pudo cambiar algo, nadie puede confirmar su efecto.
+El paso termina entonces como incierto y no como fallido: requiere atención o, en un run
+cancelado, sigue en la lista. AgenticOS no repite la llamada por su cuenta. Comprueba su
+efecto antes de reintentar.
 
 En **Archivos** puedes descargar lo que guardó el run, como una página renderizada o la salida de un script.
 
@@ -1531,8 +1554,8 @@ mantenerse la espera hasta finalizar.
 Cancelar el llamador, o que agote su presupuesto, cancela cada hijo sin terminar que
 llamó y cada uno que estos llamaron, con sus solicitudes de aprobación y preguntas. Un
 hijo cuyo paso se está ejecutando en ese momento se detiene antes del siguiente paso,
-igual que uno cuyo llamador perdió el acceso; una solicitud externa en curso puede
-terminar.
+igual que uno cuyo llamador perdió el acceso. El agent que ejecuta ese paso también se
+detiene; otra solicitud externa en curso puede terminar.
 
 Reintentar una llamada reutiliza los pasos exitosos del hijo original con su versión
 fijada. Si ese hijo sigue activo, debe terminar o detenerse primero. Los archivos de

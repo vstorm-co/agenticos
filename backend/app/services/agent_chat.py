@@ -517,6 +517,7 @@ class OpenedRun:
     model_label: str
     agent_version_id: UUID | None
     draft_tools: frozenset[str] = field(default_factory=frozenset)
+    impersonated: bool = False
     mcp_origins: Mapping[str, UUID] = field(default_factory=dict)
     """The run's own `PreparedRun.mcp_origins`, filled as it lists its tools."""
 
@@ -580,6 +581,7 @@ class ChatTurn:
     """
 
     draft_tools: frozenset[str] = field(default_factory=frozenset)
+    impersonated: bool = False
     mcp_origins: Mapping[str, UUID] = field(default_factory=dict)
     """Which organization MCP connection served each tool, by the name called -
     what the surface stores each call against (`PreparedRun.mcp_origins`)."""
@@ -865,6 +867,7 @@ class ChatAgentRunner:
                     agent_version_id=prepared.run.agent_version_id,
                     mcp_origins=prepared.mcp_origins,
                     draft_tools=draft_tool_names(prepared.spec),
+                    impersonated=prepared.built.deps.impersonated,
                 )
             )
 
@@ -1084,6 +1087,7 @@ class ChatAgentRunner:
             questions=tuple(paused.questions) if paused is not None else (),
             mcp_origins=prepared.mcp_origins,
             draft_tools=draft_tool_names(prepared.spec),
+            impersonated=prepared.built.deps.impersonated,
             usage=await self._usage(ctx, prepared),
             history_snapshot=history_snapshot,
             history_provenance=prepared.history_provenance,

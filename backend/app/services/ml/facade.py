@@ -241,6 +241,7 @@ class MLService:
         provider: str | None,
         model: str | None,
         secret_id: UUID | None = None,
+        service_id: UUID | None = None,
     ) -> Transcript:
         """Turn a recording into text on the organization's own engine (FA-072).
 
@@ -249,17 +250,24 @@ class MLService:
         is named, never looked up: `secret_id`, which the caller must be able to
         view and which must be an API key for the provider, or - with none
         named - the organization's default key, when the provider is the one it
-        names that key for.
+        names that key for. A provider reached through a connection
+        (`openai_compatible`) takes a `speech` connection in place of the key:
+        `service_id`, or with none named the organization's default server
+        (`_transcription_server`).
 
         Raises:
             BadRequestError: If the deployment offers no transcription at all,
                 the provider and model named are not a pair it offers, the key
-                named is not one the caller may use for it, the recording is
+                named is not one the caller may use for it, the server named is
+                of another kind or provider or turned off, the recording is
                 over the size limit (`reason="too_large"`), or the engine heard
                 nothing in it (`reason="empty"`).
-            ConfigurationError: `reason="not_configured"` - no key is named and
-                the organization has no default key for the provider, or the
-                one named is no longer usable.
+            NotFoundError: The server named is not one the caller can see.
+            AuthorizationError: A keyed server named without `connections:view`.
+            ConfigurationError: `reason="not_configured"` - no key or server is
+                named and the organization has no default for the provider, or
+                the one named is no longer usable; `reason="not_json"` - the server
+                named answered no JSON object.
             ExternalServiceError: `reason="provider_error"` or `reason="timeout"`.
                 The client's own text stays in the log, where it cannot carry a key.
         """
@@ -275,17 +283,49 @@ class MLService:
             _refuse_oversized(content, ceiling=transcription.MAX_BYTES)
             org = await organization_repo.get_by_id(self.db, ctx.organization_id)
             chosen = self._transcription_choice(provider, model, organization=org)
-            key, shared = await self._transcription_key(
-                ctx, provider=chosen[0], secret_id=secret_id, organization=org
+            key: UUID | None = None
+            server: UUID | None = None
+            server_named = server_keyless = False
+            shared = False
+            if speech_to_text.via_connection(chosen[0]):
+                if secret_id is not None:
+                    raise refused_field(
+                        "secret_id",
+                        f"{chosen[0]} is a self-hosted server: name it with `service_id`; "
+                        "its key, if it wants one, is the connection's.",
+                    )
+                server, server_named, server_keyless = await self._transcription_server(
+                    ctx, provider=chosen[0], service_id=service_id, organization=org
+                )
+            else:
+                if service_id is not None:
+                    raise refused_field(
+                        "service_id",
+                        f"{chosen[0]} is reached at its own address with a key; "
+                        "`service_id` names a self-hosted server.",
+                    )
+                key, shared = await self._transcription_key(
+                    ctx, provider=chosen[0], secret_id=secret_id, organization=org
+                )
+            call = replace(
+                call, provider=chosen[0], model=chosen[1], secret_id=key, service_id=server
             )
-            call = replace(call, provider=chosen[0], model=chosen[1], secret_id=key)
             result = await TranscriptionService(self.db).transcribe(
-                Recording(content=content, filename=filename, mime_type=mime_type),
+                Recording(
+                    content=content,
+                    filename=filename,
+                    mime_type=mime_type,
+                    # Only a server's answer is held to the length; a vendor's is not.
+                    seconds=audio_duration.measure(content) if server is not None else None,
+                ),
                 organization_id=ctx.organization_id,
                 provider=chosen[0],
                 model=chosen[1],
                 secret_id=key,
                 shared_key=shared,
+                service_id=server,
+                server_named=server_named,
+                server_keyless=server_keyless,
             )
         except AppException as exc:
             await self._record_transcription_failure(
@@ -324,7 +364,8 @@ class MLService:
         Raises:
             ConfigurationError: `reason="not_configured"` - the agent's switch
                 is off, the agent is archived, no pair resolves, or no usable
-                key is named beside it.
+                key is named beside it; `reason="not_json"` - the self-hosted
+                server it reaches answered no JSON object.
             BadRequestError: `reason` `empty`, `unsupported_type` or `too_large`.
             ExternalServiceError: `reason` `provider_error` or `timeout`.
         """
@@ -423,7 +464,9 @@ class MLService:
 
         Raises:
             ConfigurationError: `reason="not_configured"` - the gate is shut, no
-                pair resolves, or no usable key is named beside it.
+                pair resolves, or no usable key is named beside it;
+                `reason="not_json"` - the self-hosted server it reaches answered
+                no JSON object.
             BadRequestError: `reason` `empty`, `unsupported_type` (a type or a
                 WAV this does not accept, or a compressed length that cannot
                 be read, unless `accept_unmeasured`) or `too_large`, the latter
@@ -449,6 +492,7 @@ class MLService:
                 provider=resolved.provider,
                 model=resolved.model,
                 secret_id=resolved.secret_id,
+                service_id=resolved.service_id,
             )
             if not content:
                 raise BadRequestError(
@@ -485,7 +529,8 @@ class MLService:
             if len(content) > cap:
                 raise too_long
             if base_type in DICTATION_PCM_TYPES:
-                recording, measured = _pcm_recording(content)
+                recording = _pcm_recording(content)
+                measured = recording.seconds
             else:
                 measured = audio_duration.measure(content)
                 if measured is None and not accept_unmeasured:
@@ -499,6 +544,7 @@ class MLService:
                     content=content,
                     filename=f"recording.{transcription.RECORDING_EXTENSIONS[base_type]}",
                     mime_type=base_type,
+                    seconds=measured,
                 )
             if measured is not None and measured > limit + DICTATION_GRACE_SECONDS:
                 raise too_long
@@ -510,6 +556,7 @@ class MLService:
                 secret_id=resolved.secret_id,
                 shared_key=resolved.shared_key,
                 language=resolved.language,
+                service_id=resolved.service_id,
             )
         except AppException as exc:
             await self._record_transcription_failure(
@@ -570,11 +617,12 @@ class MLService:
         """Whether a recording for `agent` would reach a provider, whatever the gate.
 
         `available` needs a pair that resolves for this agent, the catalog still
-        offering it, and a usable key named beside the pair - checked for
-        existence, never opened (`TranscriptionService.has_key`). Configured,
-        not proven: a revoked key fails on the first recording. Where it is not
-        available, `unavailable` says which of the three is missing, so a card
-        can say "choose a key" rather than "not set up". The provider and the
+        offering it, and a usable key named beside the pair - or, for a provider
+        reached through a connection, a usable server named in its place -
+        checked for existence, never opened (`TranscriptionService.has_key`).
+        Configured, not proven: a revoked key fails on the first recording. Where
+        it is not available, `unavailable` says which is missing, so a card can
+        say "choose a key" or "choose a server" rather than "not set up". The provider and the
         format are returned whether or not it is available, because a browser
         records in the format they say.
 
@@ -596,8 +644,11 @@ class MLService:
             provider=resolved.provider,
             secret_id=resolved.secret_id,
             shared_key=resolved.shared_key,
+            service_id=resolved.service_id,
         ):
-            unavailable = "no_key"
+            unavailable = (
+                "no_server" if speech_to_text.via_connection(resolved.provider) else "no_key"
+            )
         else:
             unavailable = None
         provider = resolved.provider if resolved is not None else None
@@ -776,6 +827,11 @@ class MLService:
         if entry is None:
             raise refused_field("provider", f"{provider} does not transcribe on this deployment.")
         if model is None:
+            if entry.via_connection:
+                raise refused_field(
+                    "model",
+                    f"{provider} lists no models: name the model as the server knows it.",
+                )
             return provider, entry.models[0].id
         if not speech_to_text.is_offered(provider, model):
             raise refused_field(
@@ -824,6 +880,75 @@ class MLService:
                 details={"reason": "not_configured", "provider": provider},
             )
         return organization.speech_to_text_secret_id, True
+
+    async def _transcription_server(
+        self,
+        ctx: Principal,
+        *,
+        provider: str,
+        service_id: UUID | None,
+        organization: Organization | None,
+    ) -> tuple[UUID, bool, bool]:
+        """The `speech` connection an ML API transcription on `provider` is sent to,
+        whether the caller named it on an authority of its own, and whether that
+        authority covers only a keyless one.
+
+        A connection the caller names must be one the organization may name - its
+        own or the deployment's - of this provider and switched on; one carrying a
+        key also needs `connections:view`, since naming it spends that key, unless
+        it is the organization's own default. A refusal names the connection only
+        to a caller holding `connections:view`, who may list it anyway. With none named, the organization's
+        default server is taken, but only for the provider it was chosen for.
+
+        Taken as the default - with none named, or a keyed one named without
+        `connections:view` - it is sent to only while the organization still
+        names it (`TranscriptionService.usable_server`): what allowed it is the
+        organization's choice, and moving the connection unnames it. Named
+        keyless without `connections:view`, it is sent to only while it is still
+        keyless, as read when the recording is sent: a key given to it in between
+        was not the caller's to spend, so the recording is refused as
+        `not_configured` - the default too, which the next request takes as one.
+
+        Raises:
+            NotFoundError: The named connection is not visible to the caller.
+            BadRequestError: On `service_id`, for a connection of another kind or
+                provider, or one turned off.
+            AuthorizationError: A keyed connection named without `connections:view`.
+            ConfigurationError: `reason="not_configured"` - nothing is named and
+                the organization has no default server for this provider.
+        """
+        default = (
+            organization.speech_to_text_service_id
+            if organization is not None and organization.speech_to_text_provider == provider
+            else None
+        )
+        if service_id is None:
+            if default is None:
+                raise ConfigurationError(
+                    message=(
+                        f"No transcription server is chosen for {provider}: name one with "
+                        "`service_id`, or set this organization's speech-to-text default."
+                    ),
+                    details={"reason": "not_configured", "provider": provider},
+                )
+            return default, False, False
+        row = await ServiceConnectionService(self.db).get_visible(ctx, service_id)
+        may_view = PrincipalService.holds(ctx, Perm.CONNECTIONS_VIEW)
+        # A connection's name is the connection list's to show, behind `connections:view`.
+        named = f"'{row.name}'" if may_view else "That connection"
+        if row.kind != ServiceConnectionKind.SPEECH.value or row.provider != provider:
+            raise refused_field(
+                "service_id", f"{named} is not a transcription server for {provider}."
+            )
+        if not row.is_active:
+            raise refused_field("service_id", f"{named} is turned off; turn it on or name another.")
+        as_default = row.requires_key and not may_view
+        if as_default and row.id != default:
+            raise AuthorizationError(
+                message="Naming a keyed transcription server requires 'connections:view'",
+                details={"required": [Perm.CONNECTIONS_VIEW.value]},
+            )
+        return row.id, not as_default, not may_view and not row.requires_key
 
     async def _record(
         self,
@@ -948,8 +1073,8 @@ _ACCEPTED_AUDIO: dict[bool, str] = {
 """What a refused type is told, by whether the deployment accepts compressed audio."""
 
 
-def _pcm_recording(content: bytes) -> tuple[Recording, float]:
-    """A dictation WAV as the provider is sent it, and its exact length in seconds.
+def _pcm_recording(content: bytes) -> Recording:
+    """A dictation WAV as the provider is sent it, with its exact length in seconds.
 
     The samples behind a header built by `pcm_wav.wrap`, so the provider is
     sent what was counted and nothing the caller's header said.
@@ -963,9 +1088,11 @@ def _pcm_recording(content: bytes) -> tuple[Recording, float]:
         raise refused_field("file", _ACCEPTED_AUDIO[False], reason="unsupported_type")
     if not pcm:
         raise BadRequestError(message="The recording is empty.", details={"reason": "empty"})
-    return (
-        Recording(content=pcm_wav.wrap(pcm), filename="recording.wav", mime_type="audio/wav"),
-        len(pcm) / DICTATION_BYTES_PER_SECOND,
+    return Recording(
+        content=pcm_wav.wrap(pcm),
+        filename="recording.wav",
+        mime_type="audio/wav",
+        seconds=len(pcm) / DICTATION_BYTES_PER_SECOND,
     )
 
 

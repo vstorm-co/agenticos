@@ -1,13 +1,17 @@
 "use client";
 
+import Link from "next/link";
 import type { ReactNode } from "react";
 import { useLocale, useTranslations } from "next-intl";
 
-import { useUsageStats } from "@/hooks";
+import { usePermissions, useUsageStats } from "@/hooks";
 import { useLocalClock } from "@/hooks/use-local-clock";
-import { useWaitingOnMe, waitingOn } from "@/hooks/use-waiting-on-me";
+import { runsWaitingOnOthers, useWaitingOnMe, waitingOn } from "@/hooks/use-waiting-on-me";
 import { useAuthStore } from "@/stores";
 import type { Period } from "@/lib/dashboard/period";
+import { heldFigures } from "@/lib/query-freshness";
+import { runsHref } from "@/lib/runs/filter-params";
+import { Perm } from "@/types/permissions";
 import { PageHeader } from "./page-header";
 
 /** What a greeting calls a person: the first word of their name, else their address's local part. */
@@ -69,7 +73,12 @@ export function DashboardHeader({
   );
 }
 
-/** Personal activity stays scoped to its reader; other views need no personal queries. */
+/**
+ * Personal activity stays scoped to its reader; other views need no personal queries.
+ *
+ * It counts what the reader started, then what ran in their name without them. The
+ * link opens both, as their name does in Spend → By person.
+ */
 export function MeHeader({
   period,
   canRun,
@@ -82,28 +91,54 @@ export function MeHeader({
   const t = useTranslations("dashboard.greeting");
   const tPage = useTranslations("dashboard");
   const locale = useLocale();
-  const { usage } = useUsageStats(
+  const { usage, isStale } = useUsageStats(
     { from: period.from, to: period.to },
     { scope: "own", enabled: canRun },
   );
+  const userId = useAuthStore((state) => state.user?.id);
+  const { can } = usePermissions();
   const runs = usage?.total_runs ?? 0;
+  const automatic = usage?.automatic_runs ?? 0;
+  const list =
+    can(Perm.runsView) && userId
+      ? runsHref({ period, filters: { userId, source: "conversation" } })
+      : undefined;
   const others = useWaitingOnMe();
-  const waiting = waitingOn(usage?.pending_approvals ?? 0, others).map(([kind, count]) =>
-    t(`waiting.${kind}`, { count }),
-  );
+  const waiting = waitingOn(others).map(([kind, count]) => t(`waiting.${kind}`, { count }));
+  const elsewhere = others.settled ? runsWaitingOnOthers(usage?.pending_approvals ?? 0, others) : 0;
   const bold = (chunks: ReactNode) => <span className="text-foreground font-medium">{chunks}</span>;
   return (
     <DashboardHeader
       description={
         usage ? (
           <>
-            {t.rich("ran", { runs, b: bold })}{" "}
+            <span {...heldFigures(isStale)}>
+              {t.rich("ran", { runs, b: bold })}
+              {automatic > 0 && <> {t("automatic", { count: automatic })}</>}
+              {automatic > 0 && list && (
+                <>
+                  {" "}
+                  {t.rich("automaticList", {
+                    total: runs + automatic,
+                    link: (chunks) => (
+                      <Link
+                        href={list}
+                        className="hover:text-foreground underline underline-offset-2"
+                      >
+                        {chunks}
+                      </Link>
+                    ),
+                  })}
+                </>
+              )}
+            </span>{" "}
             {waiting.length > 0
               ? t.rich("waitingOn", {
                   items: new Intl.ListFormat(locale, { type: "conjunction" }).format(waiting),
                   b: bold,
                 })
-              : others.settled && t("nothingWaiting")}
+              : others.settled && elsewhere === 0 && t("nothingWaiting")}{" "}
+            {elsewhere > 0 && t("runsWaiting", { count: elsewhere })}
           </>
         ) : (
           tPage("views.me.description")

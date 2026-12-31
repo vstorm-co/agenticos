@@ -5,7 +5,7 @@ import { useTranslations } from "next-intl";
 import { completedShare, formatCompletedShare, statusTally } from "@/lib/run-outcomes";
 import { seriesColor } from "@/lib/dashboard/system";
 import { resolveStyle } from "@/lib/dashboard/registry";
-import { runsHref, type RunFilters } from "@/lib/runs/filter-params";
+import { cardRunsHref, type RunFilters } from "@/lib/runs/filter-params";
 import { BarList } from "../primitives/bar-list";
 import { DonutChart } from "../primitives/donut-chart";
 import { WidgetFrame } from "../widget-frame";
@@ -31,12 +31,17 @@ import { UsageBody } from "./usage-body";
  * The awaiting count is still the same number the approvals card lists: both
  * read the same rows.
  */
-export function OutcomesWidget({ title, hint, period, seeAll, options }: DashboardWidgetProps) {
+export function OutcomesWidget({ title, hint, period, options }: DashboardWidgetProps) {
   const t = useTranslations("dashboard.widgets.outcomes");
   const style = resolveStyle("outcomes", options?.style);
 
   return (
-    <WidgetFrame title={title} hint={hint} seeAll={seeAll} options={options}>
+    <WidgetFrame
+      title={title}
+      hint={hint}
+      seeAll={cardRunsHref({ period, card: options })}
+      options={options}
+    >
       <UsageBody period={period} emptyKey="outcomes" options={options}>
         {(usage) => {
           const byStatus = usage.by_status ?? [];
@@ -70,7 +75,8 @@ export function OutcomesWidget({ title, hint, period, seeAll, options }: Dashboa
           // The last row is two statuses at once, and the filter takes one, so
           // it keeps its count and offers no link rather than pointing at half
           // of what it counted.
-          const drill = (status: RunFilters["status"]) => runsHref({ period, filters: { status } });
+          const drill = (status: RunFilters["status"]) =>
+            cardRunsHref({ period, card: options, filters: { status } });
           const rows = [
             {
               name: t("status.completed"),
@@ -113,7 +119,7 @@ export function OutcomesWidget({ title, hint, period, seeAll, options }: Dashboa
             share: total > 0 ? row.value / total : 0,
           }));
           return (
-            <div className="flex h-full flex-col justify-between gap-3">
+            <div className="flex h-full flex-col justify-between gap-2">
               {/* Bars for a reader who wants the counts ranked rather than the
                   window's shape - the same five rows, and the completed share
                   moves into the ring's place as the figure it always was. */}

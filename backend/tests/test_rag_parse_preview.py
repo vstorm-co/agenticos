@@ -512,7 +512,7 @@ async def test_an_index_after_a_preview_asks_the_model(monkeypatch, tmp_path: Pa
     assert "defer_model" not in worker.build.await_args.kwargs
 
 
-def test_a_polled_document_reports_its_preview_parse(session) -> None:
+async def test_a_polled_document_reports_its_preview_parse(session) -> None:
     document = _stored(
         parse_state=ParseState.PARSED,
         parsed_content_path="rag/handbooks/_parsed/policy.jsonl",
@@ -527,7 +527,7 @@ def test_a_polled_document_reports_its_preview_parse(session) -> None:
         embedding_model=None,
     )
 
-    item = RAGDocumentService(session).tracked(document)
+    item = await RAGDocumentService(session).tracked(document)
 
     assert (item.parse_state, item.has_parsed_content) == ("parsed", True)
 

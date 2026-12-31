@@ -333,8 +333,19 @@ async def test_post_commit_task_owns_its_session(monkeypatch):
     write = AsyncMock()
     monkeypatch.setattr(FollowUpService, "write", write)
     message, org = uuid4(), uuid4()
-    await write_next_steps(message, org)
-    write.assert_awaited_once_with(message, org)
+    await write_next_steps(message, org, impersonated=True, public_origin=True)
+    write.assert_awaited_once_with(message, org, impersonated=True, public_origin=True)
+
+
+@pytest.mark.security
+@pytest.mark.parametrize("terms", [{}, {"impersonated": True}, {"public_origin": True}])
+async def test_suggestions_run_on_the_terms_of_the_run_they_follow(scenario, terms):
+    """The run row names a member even when an administrator or an outsider did the asking."""
+    s = scenario
+    await s.service.write(s.row.id, s.org, **terms)
+    prepared = s.runner.prepare.await_args.kwargs
+    expected = {"impersonated": False, "public_origin": False, **terms}
+    assert {name: prepared[name] for name in expected} == expected
 
 
 async def test_channel_waits_until_its_answer_is_delivered(scenario, monkeypatch):
@@ -414,7 +425,7 @@ async def test_saved_answer_defers_the_helper_until_commit(monkeypatch):
     called.assert_not_awaited()
     background.start_deferred(db)
     await background.drain(timeout=1)
-    called.assert_awaited_once_with(message, org)
+    called.assert_awaited_once_with(message, org, impersonated=False, public_origin=False)
     await db.close()
 
 

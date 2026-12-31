@@ -177,7 +177,7 @@ class TestReadingAnotherOrganizationsTranscript:
         # Same arguments the route passes: `include_tool_calls` has to be on,
         # because the rating enrichment validates each row through `MessageRead`
         # and that reads `tool_calls`.
-        items, total, _cost = await service.transcript(
+        items, total, _cost, _requires_rooms = await service.transcript(
             conversation.id,
             organization_id=theirs.id,
             include_tool_calls=True,
@@ -364,7 +364,7 @@ async def test_submission_correlation_round_trips_with_its_actual_author(db) -> 
         organization_id=organization.id,
         user_id=owner.id,
     )
-    items, total, _cost = await service.transcript(
+    items, total, _cost, _requires_rooms = await service.transcript(
         conversation.id, organization_id=organization.id, user_id=owner.id, include_tool_calls=True
     )
     assert total == 2

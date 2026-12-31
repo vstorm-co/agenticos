@@ -7,6 +7,7 @@ that resolve to a private one.
 
 import json
 import socket
+from decimal import Decimal
 from typing import Any
 from unittest.mock import AsyncMock, patch
 
@@ -14,6 +15,7 @@ import anyio
 import anyio.lowlevel
 import httpx2
 import pytest
+from pydantic_ai import Agent
 from pydantic_ai.messages import (
     ModelMessage,
     ModelRequest,
@@ -23,10 +25,23 @@ from pydantic_ai.messages import (
     ToolReturnPart,
     UserPromptPart,
 )
+from pydantic_ai.models.test import TestModel
+from pydantic_ai.usage import RequestUsage
 
 from app.agents import a2a_delegate as delegate_module
 from app.agents.a2a_delegate import a2a_delegate, latest_prompt, thread_of
+from app.agents.capabilities.budget import (
+    BudgetGuard,
+    BudgetScope,
+    SpendLedger,
+    SpendLimit,
+    guarded_by,
+    metered_by,
+)
+from app.agents.profile_pricing import ProfilePricingModel
 from app.core.config import settings
+from app.core.exceptions import BadRequestError
+from app.schemas.token_pricing import TokenPricing
 from app.services import a2a_client
 from app.services.a2a_client import A2AClientError, card_address, fetch_card, send_message
 
@@ -597,3 +612,70 @@ class TestDelegatingToARemoteAgent:
             )()
             async with agent.run_stream("Hi") as run:
                 assert await run.get_output() == "Streamed"
+
+    @pytest.mark.security
+    async def test_a_budgeted_parent_can_continue_after_an_unpriced_remote_call(self) -> None:
+        """#4501: a remote call is billed on the other system's account.
+
+        It is booked unpriced so the run's cost stays a floor, and it spends
+        nothing a dollar cap counts. The parent's next custom-priced request
+        must still go out; refusing it discarded a completed remote answer.
+        """
+        reply = a2a_client.A2AReply(text="POC-A2A-OK", context_id=None, state="completed")
+        ledger = SpendLedger()
+        guard = BudgetGuard(
+            ledger=ledger,
+            limits=[SpendLimit(BudgetScope.RUN, Decimal("1"))],
+        )
+        rates = TokenPricing(input=Decimal("1"), output=Decimal("2"))
+        parent = ProfilePricingModel(TestModel(model_name="deepseek-flash"), rates, None)
+
+        with (
+            patch.object(delegate_module, "send_message", AsyncMock(return_value=reply)),
+            metered_by(ledger),
+            guarded_by(guard),
+        ):
+            remote = await a2a_delegate(
+                handle="reviewer", endpoint=CARD["url"], card_url=CARD_URL, bearer=None
+            )().run("delegate: reply with the phrase POC-A2A-OK")
+            result = await Agent(parent, capabilities=[guard]).run("Summarise the remote answer")
+
+        assert remote.output == "POC-A2A-OK"
+        assert result.output
+        assert ledger.has_unpriced_models
+        assert not ledger.has_unpriced_cap_usage
+        assert any(
+            entry.model_name == "a2a:reviewer" and not entry.priced for entry in ledger.entries
+        )
+
+    @pytest.mark.security
+    async def test_unpriced_parent_usage_still_blocks_a_capped_request_after_a_remote_call(
+        self,
+    ) -> None:
+        """A remote call must not hide later unpriced usage the cap does count."""
+        reply = a2a_client.A2AReply(text="POC-A2A-OK", context_id=None, state="completed")
+        ledger = SpendLedger()
+        guard = BudgetGuard(
+            ledger=ledger,
+            limits=[SpendLimit(BudgetScope.RUN, Decimal("1"))],
+        )
+        rates = TokenPricing(input=Decimal("1"), output=Decimal("2"))
+        inner = TestModel(model_name="deepseek-flash")
+        parent = ProfilePricingModel(inner, rates, None)
+
+        with (
+            patch.object(delegate_module, "send_message", AsyncMock(return_value=reply)),
+            metered_by(ledger),
+            guarded_by(guard),
+        ):
+            await a2a_delegate(
+                handle="reviewer", endpoint=CARD["url"], card_url=CARD_URL, bearer=None
+            )().run("delegate: reply with the phrase POC-A2A-OK")
+            ledger.record(
+                "mystery-model", RequestUsage(input_tokens=1, output_tokens=1), "unknown-vendor"
+            )
+            with pytest.raises(BadRequestError, match="active dollar budget"):
+                await Agent(parent, capabilities=[guard]).run("Summarise the remote answer")
+
+        assert inner.last_model_request_parameters is None
+        assert ledger.has_unpriced_cap_usage

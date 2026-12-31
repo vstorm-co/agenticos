@@ -1,5 +1,5 @@
 ---
-source_sha: "70fb0a5db561"
+source_sha: "e147a4c780da"
 ---
 
 # Einen Event-Trigger einrichten { #setting-up-an-event-trigger }
@@ -131,7 +131,7 @@ Vier Oberflächen, eine Liste:
 
 | Wo                                                  | Wofür es da ist                                                                                                                                    |
 | --------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Routinen** (`/routines`)                          | Jede Routine der Organisation, und die beiden Wege, eine zu beginnen                                                                               |
+| **Routinen** (`/routines`)                          | Jede Routine der Organisation, die [Beobachtungen](console.md#routines-and-watches), die Sie sehen dürfen, und die Wege, eine zu beginnen          |
 | Der Tab **Verfügbarkeit** (Availability) eines Agents               | Nur die dieses Agents, neben der Stelle, an der seine Exposure konfiguriert wird                                                                   |
 | Der Abschnitt Routines in der **Chat**-Seitenleiste | Was der Agent, mit dem Sie sprechen, von sich aus tut                                                                                              |
 | Die Dashboard-Karte **Routinen**                    | Die nächsten zuerst, mit dem Ausgang der letzten Auslösung - eine Routine, die stündlich fehlschlägt, ist sonst nirgends auf dieser Seite sichtbar |

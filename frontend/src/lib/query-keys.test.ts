@@ -1,6 +1,8 @@
 import { QueryClient } from "@tanstack/react-query";
 import { describe, expect, it } from "vitest";
 
+import type { RunListQuery } from "@/lib/runs/run-query";
+
 import { qk } from "./query-keys";
 
 /**
@@ -16,6 +18,37 @@ import { qk } from "./query-keys";
  * and a table of two hundred literals would need editing every time a namespace
  * is added without ever failing for a reason worth knowing.
  */
+
+type RunListOptions = NonNullable<Parameters<typeof qk.runs.list>[0]>;
+
+/**
+ * Everything a run list can be asked by, at a value other than its default. `Required`
+ * is what covers a future option: one missing here does not type-check.
+ */
+const RUN_LIST_OPTIONS: Required<RunListOptions & RunListQuery> = {
+  agentId: "a1",
+  startedFrom: "2026-08-01T00:00:00.000Z",
+  startedTo: "2026-08-31T23:59:59.999Z",
+  orderBy: "duration",
+  descending: false,
+  rated: "down",
+  statuses: ["failed"],
+  partial: true,
+  surface: "slack",
+  source: "evaluation",
+  platformWorkKind: "follow_ups",
+  includeBackground: false,
+  includeDelegated: false,
+  modality: "voice",
+  modelLabel: "gpt-5",
+  userId: "u1",
+  groupId: "g1",
+  conversationId: "c1",
+  triggerId: "t1",
+  agentVersionId: "v1",
+  isTest: true,
+  skip: 50,
+};
 
 /** Every factory in the tree, with the arguments its arity implies. */
 function keys(): [string, readonly unknown[]][] {
@@ -110,6 +143,7 @@ describe("the query key factory", () => {
       "any-status",
       "any-answer",
       "any-surface",
+      "any-source",
       "any-modality",
       "any-model",
       "anyone",
@@ -130,6 +164,7 @@ describe("the query key factory", () => {
       "any-status",
       "any-answer",
       "any-surface",
+      "any-source",
       "any-modality",
       "any-model",
       "anyone",
@@ -140,11 +175,21 @@ describe("the query key factory", () => {
     ]);
   });
 
+  it.each(Object.entries(RUN_LIST_OPTIONS))("keys a run list by %s", (option, value) => {
+    expect(qk.runs.list({ [option]: value })).not.toEqual(qk.runs.list());
+  });
+
   it("keys a run list by its window as well as its agent", () => {
     // The same agent over two windows is two answers. Caching one as the other
     // is how a figure ends up describing a period nobody asked for - which is
     // the shape of #198, one layer up.
     expect(qk.runs.list({ startedFrom: "2026-08-01T00:00:00.000Z" })).not.toEqual(qk.runs.list());
+  });
+
+  it("keys a run list by whether the platform's own work is in it", () => {
+    expect(qk.runs.list({ includeBackground: false })).not.toEqual(qk.runs.list());
+    // Listing it is the server's default, said or not.
+    expect(qk.runs.list({ includeBackground: true })).toEqual(qk.runs.list());
   });
 
   it("keys a run list by its sort", () => {
@@ -172,6 +217,7 @@ describe("the query key factory", () => {
       "any-status",
       "any-answer",
       "any-surface",
+      "any-source",
       "any-modality",
       "any-model",
       "anyone",

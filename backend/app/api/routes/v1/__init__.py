@@ -87,6 +87,7 @@ from app.api.routes.v1 import email_webhook, imessage_webhook, sms_webhook, tele
 from app.api.routes.v1 import slack_webhook
 from app.api.routes.v1 import a2a, external_agents, mattermost_webhook, portability, projects
 from app.api.routes.v1 import feishu_webhook, google_chat_webhook
+from app.api.routes.v1 import zalo_webhook
 from app.api.routes.v1 import teams_webhook
 from app.api.routes.v1 import whatsapp_webhook
 from app.api.routes.v1 import embed as embed_widget
@@ -304,6 +305,7 @@ v1_router.include_router(
 )
 v1_router.include_router(me_suggestions.router, prefix="/me/suggestions", tags=["me:suggestions"])
 v1_router.include_router(me_watches.router, prefix="/me/watches", tags=["me:watches"])
+v1_router.include_router(me_watches.org_router, tags=["me:watches"])
 v1_router.include_router(me_agenda.router, prefix="/me/agenda", tags=["me:agenda"])
 
 v1_router.include_router(
@@ -359,6 +361,7 @@ v1_router.include_router(
 v1_router.include_router(teams_webhook.router, prefix="/teams", tags=["teams"])
 v1_router.include_router(whatsapp_webhook.router, prefix="/whatsapp", tags=["whatsapp"])
 v1_router.include_router(google_chat_webhook.router, prefix="/google-chat", tags=["google-chat"])
+v1_router.include_router(zalo_webhook.router, prefix="/zalo", tags=["zalo"])
 v1_router.include_router(feishu_webhook.router, prefix="/feishu", tags=["feishu"])
 
 v1_router.include_router(organizations.router, prefix="/orgs", tags=["organizations"])

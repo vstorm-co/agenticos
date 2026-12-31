@@ -3,6 +3,7 @@
 import { useMoney } from "@/components/providers/currency-provider";
 
 import { useState } from "react";
+import Link from "next/link";
 import { Download } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { toast } from "sonner";
@@ -10,9 +11,10 @@ import { toast } from "sonner";
 import { HeadroomBar } from "@/components/dashboard/widgets/budget-headroom";
 
 import { ErrorState } from "@/components/states";
-import { Button, Figure, ListCard } from "@/components/ui";
+import { Button, Figure, ListCard, Skeleton } from "@/components/ui";
 import { useGroupSpend } from "@/hooks";
 import { getErrorMessage } from "@/lib/api-error";
+import { ROUTES } from "@/lib/constants";
 import { saveBlob } from "@/lib/file-access";
 import { downloadGroupSpend } from "@/lib/groups-api";
 import type { Group } from "@/types/groups";
@@ -28,7 +30,8 @@ export function DepartmentBudget({ orgId, group }: { orgId: string; group: Group
   const locale = useLocale();
   const { format: formatMoney } = useMoney();
   const tErrors = useTranslations("errors");
-  const { spend, isLoading, error } = useGroupSpend(orgId);
+  const tStates = useTranslations("states");
+  const { spend, error } = useGroupSpend(orgId);
   const [saving, setSaving] = useState(false);
   const row = spend?.items.find((item) => item.group_id === group.id);
   const used = Number(row?.spent_usd ?? 0);
@@ -48,7 +51,7 @@ export function DepartmentBudget({ orgId, group }: { orgId: string; group: Group
   return (
     <ListCard
       title={t("thisMonth")}
-      counted={isLoading || error ? null : t("runCount", { count: row?.run_count ?? 0 })}
+      counted={!spend || error ? null : t("runCount", { count: row?.run_count ?? 0 })}
       controls={
         <Button variant="outline" size="sm" disabled={saving} onClick={() => void download()}>
           <Download className="size-3.5" aria-hidden />
@@ -58,6 +61,14 @@ export function DepartmentBudget({ orgId, group }: { orgId: string; group: Group
     >
       {error ? (
         <ErrorState description={getErrorMessage(error, tErrors)} />
+      ) : !spend ? (
+        <div className="space-y-3" role="status" aria-label={tStates("loading")}>
+          <div>
+            <Skeleton className="mt-1 h-8 w-24" />
+            <Skeleton className="mt-1 h-4 w-60" />
+          </div>
+          {cap !== null && <Skeleton className="h-2 rounded-r-sm" />}
+        </div>
       ) : (
         <div className="space-y-3">
           <Figure
@@ -72,6 +83,15 @@ export function DepartmentBudget({ orgId, group }: { orgId: string; group: Group
             }
           />
           {cap !== null && <HeadroomBar used={used} cap={cap} />}
+          <p className="text-muted-foreground text-xs">
+            {t(cap === null ? "spendLeavesOutNoCap" : "spendLeavesOut")}{" "}
+            <Link
+              href={`${ROUTES.DASHBOARD}?view=group&group=${group.id}&period=tm`}
+              className="text-foreground underline underline-offset-4"
+            >
+              {t("fullSpend")}
+            </Link>
+          </p>
         </div>
       )}
     </ListCard>

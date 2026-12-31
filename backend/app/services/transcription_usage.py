@@ -33,7 +33,7 @@ import math
 from dataclasses import dataclass
 from uuid import UUID
 
-from sqlalchemy.exc import SQLAlchemyError
+from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.exceptions import AppException
@@ -44,6 +44,15 @@ logger = logging.getLogger(__name__)
 
 SERVICE = "speech_to_text"
 """The catalog id every transcription is recorded under."""
+
+_SERVER_REFERENCE = "ml_service_calls_service_connection_id_fkey"
+
+
+def _violated(exc: IntegrityError) -> str | None:
+    """The constraint the driver named, through SQLAlchemy's adapter."""
+    return getattr(exc.orig, "constraint_name", None) or getattr(
+        getattr(exc.orig, "__cause__", None), "constraint_name", None
+    )
 
 
 @dataclass(frozen=True)
@@ -63,6 +72,9 @@ class TranscriptionCall:
     secret_id: UUID | None = None
     """The vault key the recording was sent with - the one named next to the
     pair - or `None` where the call was refused before one was chosen."""
+    service_id: UUID | None = None
+    """The `speech` connection the recording was sent to, for a provider reached
+    through one, in place of `secret_id`."""
 
 
 def failure_of(exc: AppException) -> tuple[str, str]:
@@ -96,9 +108,12 @@ async def record(
 
     Returns the row, or `None` when it could not be written: a database refusal
     is logged and stays inside the savepoint, because the transcript the caller
-    is holding is worth more than its bookkeeping. A length that is not finite -
-    a provider's or a chat platform's `inf` or `NaN` - is no length at all, and
-    is recorded as unmeasured rather than raised out of the rounding.
+    is holding is worth more than its bookkeeping. A server deleted while the
+    recording was with it is the exception: the row is written again without it,
+    as the deletion's `SET NULL` leaves a row written before, so the call is
+    still counted. A length that is not finite - a provider's or a chat
+    platform's `inf` or `NaN` - is no length at all, and is recorded as
+    unmeasured rather than raised out of the rounding.
     """
     measured = audio_seconds is not None and math.isfinite(audio_seconds)
     audio_ms = max(0, round(audio_seconds * 1000)) if measured else None
@@ -112,7 +127,8 @@ async def record(
         status = MLCallStatus.FAILED.value
         units, unit = 0, ""
         stage, reason = failure_of(failure)
-    try:
+
+    async def write(service_connection_id: UUID | None) -> MLServiceCall:
         async with db.begin_nested():
             return await ml_service_call_repo.record(
                 db,
@@ -132,8 +148,19 @@ async def record(
                 agent_id=call.agent_id,
                 channel_bot_id=call.channel_bot_id,
                 secret_id=call.secret_id,
+                service_connection_id=service_connection_id,
                 audio_ms=audio_ms,
             )
+
+    try:
+        try:
+            return await write(call.service_id)
+        except IntegrityError as exc:
+            if _violated(exc) != _SERVER_REFERENCE:
+                raise
+        # The server was deleted while the recording was with it, and the row
+        # is what its `SET NULL` would have left: the call counted, the server gone.
+        return await write(None)
     except SQLAlchemyError:
         logger.warning(
             "Could not record a %s transcription for organization %s",

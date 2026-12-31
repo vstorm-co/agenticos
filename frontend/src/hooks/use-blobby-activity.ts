@@ -24,6 +24,7 @@ export function useBlobbyActivity(enabled: boolean): Activity {
   const { total: running } = useRuns(undefined, {
     enabled: enabled && userId !== undefined,
     statuses: ["running"],
+    includeBackground: false,
     userId,
     refetchIntervalMs: RUNNING_POLL_MS,
   });

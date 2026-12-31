@@ -1,6 +1,7 @@
 """Platform upgrades refresh defaults, not the user's model or unpublished work."""
 
 from dataclasses import replace
+from datetime import UTC, datetime, timedelta
 from unittest.mock import AsyncMock
 from uuid import UUID, uuid4
 
@@ -13,7 +14,7 @@ from app.core.permissions import Perm
 from app.db.models.agent import Agent
 from app.db.models.credential import ModelProfile
 from app.db.models.organization import Organization
-from app.repositories import agent_repo, skill_repo
+from app.repositories import agent_presence_repo, agent_repo, skill_repo
 from app.schemas.skill import SkillUpdate
 from app.services import agent_templates
 from app.services.agent_defaults import STARTER, baseline, fingerprint
@@ -476,6 +477,52 @@ async def _pinned_starter(db: AsyncSession, ctx: Principal) -> tuple[Agent, Agen
         update_data={"shipped_template": {**baseline(STARTER, shipped), "release": "pinned"}},
     )
     return starter, architect
+
+
+@pytest.mark.parametrize("last_edit", [None, datetime(2026, 3, 2, 9, 30, tzinfo=UTC)])
+@pytest.mark.parametrize("new_defaults", [True, False])
+async def test_a_refresh_does_not_read_as_somebodys_edit(
+    db: AsyncSession, last_edit: datetime | None, new_defaults: bool
+) -> None:
+    ctx = await _owner(db)
+    starter, _architect = await _pinned_starter(db, ctx)
+    if not new_defaults:
+        await ShippedAgentService(db).refresh(ctx, starter, STARTER)
+    version = starter.current_version_id
+    marker = {**(starter.shipped_template or {}), "release": "earlier"}
+    made = datetime.now(UTC) - timedelta(days=90)
+    await agent_repo.update(
+        db,
+        agent=starter,
+        update_data={"shipped_template": marker, "created_at": made},
+    )
+    await agent_repo.save_shipped_template(
+        db, agent=starter, shipped_template=marker, edited_at=last_edit
+    )
+
+    async def on_the_makers_list() -> bool:
+        return starter.id in await agent_presence_repo.own_agent_ids(
+            db,
+            organization_id=ctx.organization_id,
+            user_id=ctx.subject_id,
+            since=datetime.now(UTC) - timedelta(days=14),
+            limit=5,
+        )
+
+    await ShippedAgentService(db).refresh(ctx, starter, STARTER)
+
+    assert starter.shipped_template is not None
+    assert starter.shipped_template["release"] != "earlier"
+    assert (starter.current_version_id != version) is new_defaults
+    assert starter.updated_at == last_edit
+    assert not await on_the_makers_list()
+
+    draft = AgentSpec.model_validate(starter.draft_spec)
+    await AgentRegistryService(db).save_draft(
+        ctx, starter.id, draft.model_copy(update={"instructions": "Answer in one line."})
+    )
+    assert starter.updated_at is not None and starter.updated_at != last_edit
+    assert await on_the_makers_list()
 
 
 async def test_starter_drops_the_architect_pin_an_earlier_release_delivered(

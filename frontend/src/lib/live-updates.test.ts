@@ -23,6 +23,11 @@ describe("staleQueries", () => {
   it("marks a resource's whole family stale, not only the row", () => {
     expect(staleQueries(change("organization"))).toEqual([
       qk.organizations.all(),
+      qk.rooms.all(),
+      qk.conversationShares.accessAll(),
+      qk.conversations.searches(),
+      qk.notifications.inbox(),
+      qk.notifications.unreadCount(),
       qk.channelBots.discordRoleMappings(),
       qk.assistant(change("organization").organization_id),
       qk.organizations.permissions(ORG),
@@ -156,6 +161,8 @@ describe("staleQueries", () => {
       qk.organizations.permissions(ORG),
       qk.eventSources.all(),
       qk.triggers.readinessAll(),
+      qk.runs.all(),
+      qk.stats.all(),
     ]);
     expect(staleQueries(change("invitation"))).toEqual([qk.invitations.list(ORG)]);
     expect(staleQueries(change("group"))).toEqual([
@@ -163,6 +170,8 @@ describe("staleQueries", () => {
       qk.sharing.all(),
       qk.triggers.readinessAll(),
       qk.eventSources.all(),
+      qk.runs.all(),
+      qk.stats.all(),
     ]);
   });
 

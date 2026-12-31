@@ -1,5 +1,5 @@
 ---
-source_sha: "f4436d9115c8"
+source_sha: "05dacfb995cc"
 ---
 
 # Workflows { #workflows }
@@ -535,6 +535,13 @@ miesięczny - jest oznaczany jako niezaliczony z powodem. Uruchamiaj przypadki p
 promptu, modelu lub instrukcji. Krok mieści do 50 przypadków, a ich uruchomienie wymaga
 `workflows:edit`, jak testowanie szkicu.
 
+Te runy mierzą krok, więc nie są niczyim użyciem agenta. Dashboard dolicza ich koszt do
+ewaluacji, a Aktywność pokazuje je pod **Poprawianie i ewaluacje** (Improve and evals)
+i jako runy testowe. Nikt nie dostaje osobnego powiadomienia o każdym runie, który się
+zakończył albo nie powiódł, ale prośba o zgodę lub odpowiedź nadal przychodzi. Agent
+uruchomiony w ten sposób do nikogo nie zadzwoni. **Testuj krok** (Test step) pozostaje
+użyciem osoby, która go kliknęła.
+
 ### Agenci z katalogu { #an-agent-configured-in-the-step }
 
 **Uruchom agenta** (Run an agent) wybiera opublikowanego agenta z katalogu i przypina jego aktualną opublikowaną wersję. Możesz wybrać starszą wersję albo **Zawsze wersja live**. Przypięta wersja jest niezmienna: opublikowany workflow nadal ją uruchamia. **Zawsze wersja live** uruchamia tę wersję, która jest live w chwili uruchomienia kroku, czyli tę, którą obsługuje domyślne środowisko agenta. Jeśli ta wersja nie może się uruchomić, krok kończy się błędem z powodem i nigdy nie wraca do starszej. Karta runa pokazuje „live (v4)”, czyli wersję, która odpowiedziała. W istniejącym niekompletnym kroku **Użyj opublikowanej wersji** uzupełnia brak przed testem. Agentów tworzysz i edytujesz w Agent Builderze.
@@ -982,6 +989,23 @@ zaczęły, widać tylko na kanwie; pominięte są wyszarzone. Kliknięcie wiersz
 w pętli pokazuje jego wejście i wyjście w tej iteracji.
 
 Trwający run odświeża się co kilka sekund. **Anuluj run** blokuje uruchamianie kolejnych kroków i wycofuje pracę z kolejki, w tym liczniki czasu. Rozpoczęta już praca zewnętrzna może trwać dalej, także w sandboxie. Szczegóły anulowanego runu pokazują kroki oczekujące na wynik i odświeżają się, dopóki trwa choć jedna próba. Kroki pozostają na liście, jeśli wynik próby jest niepewny.
+
+Anulowanie zatrzymuje też agenta, który pracuje. W ciągu kilku sekund jego worker anuluje
+agenta wraz z trwającym żądaniem MCP i nie zaczyna się już żadne żądanie do modelu ani
+wywołanie narzędzia. Na sprzątanie jest do 30 sekund, potem krok i run agenta kończą się z
+zapisanym kosztem.
+
+Aby zatrzymać agenta jednego kroku i nie przerywać runu, wybierz
+**Zatrzymaj agenta** przy tym kroku albo wywołaj
+`POST /api/v1/workflow-runs/{id}/steps/{node_run_id}/stop`. Wymaga to tego samego dostępu co **Anuluj
+run**. Krok kończy się błędem `AGENT_STOPPED` i nie jest ponawiany: działa jego gałąź błędu
+albo run kończy się niepowodzeniem. Agent, który skończył, zanim dotarło zatrzymanie,
+zachowuje wynik.
+
+Jeśli zatrzymanie przerwało wywołanie, które mogło coś zmienić, nikt nie może potwierdzić
+jego skutku. Krok ma wtedy wynik niepewny, a nie błąd: wymaga uwagi, a w anulowanym runie
+pozostaje na liście. AgenticOS sam nie powtarza takiego wywołania. Sprawdź jego skutek,
+zanim ponowisz run.
 
 W sekcji **Pliki** pobierzesz to, co zapisał run, na przykład wyrenderowaną stronę albo wynik skryptu.
 
@@ -1468,7 +1492,8 @@ Anulowanie przebiegu nadrzędnego albo wyczerpanie jego budżetu anuluje każdy
 niezakończony podproces, który wywołał, i każdy wywołany przez nie, razem z ich prośbami
 o zatwierdzenie i pytaniami. Podproces, którego krok właśnie się wykonuje, zatrzymuje
 się przed kolejnym krokiem, tak samo jak podproces, którego przebieg nadrzędny stracił
-dostęp; rozpoczęte żądanie zewnętrzne może się zakończyć.
+dostęp. Agent działający w tym kroku też jest zatrzymywany; inne rozpoczęte żądanie
+zewnętrzne może się zakończyć.
 
 Ponowienie wywołania korzysta z udanych kroków pierwotnej, zamrożonej wersji podprocesu.
 Jeśli podproces nadal działa, trzeba go najpierw zakończyć lub zatrzymać. Pliki wynikowe

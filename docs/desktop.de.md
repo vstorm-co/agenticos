@@ -1,5 +1,5 @@
 ---
-source_sha: "0759c1debf16"
+source_sha: "f53065f4ac63"
 ---
 
 # Die Desktop-App { #the-desktop-app }
@@ -87,8 +87,8 @@ sie sind keine Voraussetzung für die Wahl einer Verbindung.
 
 Beim Verbinden der Desktop-App können Sie statt der Serveradresse den ursprünglichen Einladungslink einfügen. Die App verbindet sich mit dessen Server und öffnet die Einladung; das Ziel bleibt beim Anmelden erhalten. Die Einladung wird nicht automatisch angenommen und ihr Token nicht in den nativen Einstellungen gespeichert. Die optionale Verbindungsprüfung wartet, bis die Einladung abgeschlossen ist.
 
-Der native Start unterstützt Englisch, Polnisch, Deutsch, Türkisch, Niederländisch, brasilianisches Portugiesisch Ukrainisch, Vietnamesisch, vereinfachtes Chinesisch und traditionelles Chinesisch. Die Konsole unterstützt
-zusätzlich Französisch.
+Der native Start unterstützt Englisch, Polnisch, Deutsch, Türkisch, Französisch, Niederländisch, brasilianisches Portugiesisch, Ukrainisch, Vietnamesisch, vereinfachtes Chinesisch, traditionelles Chinesisch, Bulgarisch, Italienisch und Rumänisch, also dieselben
+Sprachen wie die Konsole.
 Die Auswahl wird an die Konsole übergeben; die gespeicherte Kontosprache hat
 weiterhin Vorrang. Lokal wird ein Arbeitsbereichsname abgefragt; ein separater
 Organisationsname ist eine erweiterte Option. Nach der Verbindungsprüfung öffnet
@@ -338,7 +338,8 @@ Ein Wesen im Stil der Agent-Avatare, das auf dem Desktop sitzt, während die
 Konsole offen, minimiert oder geschlossen ist: einer aus einer Besetzung von sechs,
 das Gesicht eines Ihrer Agents oder ein eigenes Gesicht. Es sagt, wenn eine
 Freigabe wartet, etwas Neues im Posteingang ist oder Ihre Runs laufen, und öffnet
-es per Klick. Ziehen Sie es irgendwohin; ziehen Sie es mit zwei Fingern auf, scrollen
+es per Klick. Die [Arbeit der Plattform](governance.md#what-the-dashboards-aggregates-show)
+zählt es nicht mit. Ziehen Sie es irgendwohin; ziehen Sie es mit zwei Fingern auf, scrollen
 Sie mit gedrücktem `⌘` darüber oder nutzen Sie den Regler in den Einstellungen, um
 die Größe zu ändern. Sein eigener Tab in den Einstellungen wählt die Figur, wie
 gesprächig sie ist und ob sie überhaupt Aktivität zeigt.

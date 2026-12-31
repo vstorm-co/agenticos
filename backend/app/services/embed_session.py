@@ -1236,13 +1236,15 @@ WIDGET_JS = r"""(function () {
   }
 
   // What a refused `/dictation` means for the visitor. The server's own
-  // `details.reason` first; then what the status alone says.
+  // `details.reason` first; then what the status alone says. A server that
+  // answers no JSON (`not_json`) is a setting, like one not set up: sending the
+  // recording again would only fail the same way.
   function refusalReason(status, body) {
     var reason = body && body.error && body.error.details && body.error.details.reason;
     if (reason && SERVER_REASONS.indexOf(reason) !== -1) return reason;
     if (status === 429) return "rate_limited";
     if (status === 413) return "too_large";
-    if (status === 404 || reason === "not_configured") return "unavailable";
+    if (status === 404 || reason === "not_configured" || reason === "not_json") return "unavailable";
     return "provider_error";
   }
 

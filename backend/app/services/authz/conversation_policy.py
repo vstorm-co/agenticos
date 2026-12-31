@@ -26,6 +26,7 @@ from app.repositories import (
     project_repo,
     user_repo,
 )
+from app.repositories import organization as organization_repo
 from app.repositories.conversation_member import sources_visible
 from app.services.authz.list_reach import action_for
 from app.services.authz.principals import PrincipalService
@@ -97,8 +98,10 @@ async def may_write_conversation(
     if getattr(conversation, "kind", "chat") == "room":
         if not target.turn:
             return Decision(Reason.NOT_ADMITTED)
-        allowed = not conversation.is_archived and (
-            await conversation_member_repo.current(
+        allowed = (
+            not conversation.is_archived
+            and await organization_repo.rooms_enabled(db, conversation.organization_id)
+            and await conversation_member_repo.current(
                 db, conversation_id=conversation.id, user_id=user_id
             )
             is not None
@@ -136,7 +139,8 @@ async def may_write_conversation(
 
 async def _in_room(db: AsyncSession, conversation: Conversation, user_id: UUID) -> bool:
     return (
-        await conversation_member_repo.get(db, conversation_id=conversation.id, user_id=user_id)
+        await organization_repo.rooms_enabled(db, conversation.organization_id)
+        and await conversation_member_repo.get(db, conversation_id=conversation.id, user_id=user_id)
         is not None
     )
 
@@ -404,10 +408,13 @@ async def accessible_conversation_ids(
         if any(row.project_id is not None for row in rows)
         else set()
     )
-    rooms = await conversation_member_repo.roles_of(
-        db,
-        user_id=principal.user_id,
-        conversation_ids=[row.id for row in rows if row.kind == "room"],
+    room_ids = [row.id for row in rows if row.kind == "room"]
+    rooms = (
+        await conversation_member_repo.roles_of(
+            db, user_id=principal.user_id, conversation_ids=room_ids
+        )
+        if room_ids and await organization_repo.rooms_enabled(db, principal.organization_id)
+        else {}
     )
     visible: set[UUID] = set()
     remaining: list[Conversation] = []

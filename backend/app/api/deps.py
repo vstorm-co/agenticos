@@ -1776,6 +1776,26 @@ def _membership_read(request: Request, org: Organization, user: User) -> Organiz
 Auth = Annotated[Principal, Depends(get_auth_context)]
 
 
+async def runs_of_group(
+    ctx: Auth,
+    groups: GroupSvc,
+    group_id: UUID | None = Query(
+        None,
+        description=(
+            "Only the runs of people who are in this group today. A group of another "
+            "organization is not found"
+        ),
+    ),
+) -> UUID | None:
+    """The group that run history and spend are narrowed to, once it is known to be ours."""
+    if group_id is not None:
+        await groups.require_group(ctx, group_id)
+    return group_id
+
+
+RunsOfGroup = Annotated[UUID | None, Depends(runs_of_group)]
+
+
 async def get_path_org_context(
     org_id: UUID, request: Request, user: CurrentUser, db: DBSession
 ) -> Principal:

@@ -1,12 +1,14 @@
 import {
-  BellRing,
   CalendarClock,
   Code2,
+  Eye,
   FlaskConical,
   Globe,
   Mic,
   Network,
   Mail,
+  Reply,
+  ServerCog,
   Smartphone,
   Sparkles,
   Zap,
@@ -23,9 +25,8 @@ import { cn } from "@/lib/utils";
 import type { Translate } from "@/lib/agent-step-captions";
 
 /**
- * One mark per `RunSurface` value - the single mapping the run table and the
- * surface filter both draw from, so a surface never wears two faces (#144's
- * rule, applied to surfaces).
+ * One mark per name a run goes by (`surface_name`) - the single mapping the run
+ * table and the surface filter both draw from, so a surface never wears two faces.
  *
  * The messaging channels get their brand marks, the same components the
  * channels list draws, monochrome `currentColor` like every brand mark in the
@@ -49,12 +50,14 @@ const MARKS = {
   teams: brandMark("microsoftteams"),
   sms: Smartphone,
   email: Mail,
+  imessage: MessageSquare,
 
   discord: brandMark("discord"),
   matrix: brandMark("matrix"),
   whatsapp: brandMark("whatsapp"),
   feishu: brandMark("feishu"),
   google_chat: brandMark("googlechat"),
+  zalo: MessageSquare,
   // Nobody sat at a keyboard for these two: a clock for the run a schedule was
   // due to make, a bolt for the one an event fired. They are in this table and
   // not yet in `SURFACES` on the filter bar, because the filter's vocabulary is
@@ -66,7 +69,10 @@ const MARKS = {
   // A workflow's `agent.run` step - the workflows module's own mark, so a run a
   // graph asked for is recognisable as one.
   workflow: Workflow,
-  proactive: BellRing,
+  // The routines list's own mark for a watch.
+  watch_check: Eye,
+  channel_reply: Reply,
+  platform_work: ServerCog,
   // An agent filling a table column's cells: the tables module's own mark.
   table: TableIcon,
 } as const;
@@ -84,17 +90,21 @@ const LABEL_KEYS = {
   teams: "surfaceTeams",
   sms: "surfaceSms",
   email: "surfaceEmail",
+  imessage: "surfaceImessage",
 
   discord: "surfaceDiscord",
   matrix: "surfaceMatrix",
   whatsapp: "surfaceWhatsapp",
   feishu: "surfaceFeishu",
   google_chat: "surfaceGoogleChat",
+  zalo: "surfaceZalo",
   schedule: "surfaceSchedule",
   trigger: "surfaceTrigger",
   eval: "surfaceEval",
   workflow: "surfaceWorkflow",
-  proactive: "surfaceProactive",
+  watch_check: "surfaceWatchCheck",
+  channel_reply: "surfaceChannelReply",
+  platform_work: "platformWork",
   table: "surfaceTable",
 } as const;
 

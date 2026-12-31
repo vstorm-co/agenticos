@@ -119,7 +119,7 @@ class ListingSpec:
     name_field: str | None = None
     context_field: str | None = None
     # The header a key goes in, and its value template. None means the endpoint
-    # is public - true only of OpenRouter and a local Ollama.
+    # is public - OpenRouter, TrustedRouter and a local Ollama among them.
     auth_header: str | None = None
     auth_template: str = "{key}"
     extra_headers: dict[str, str] = field(default_factory=dict)
@@ -136,6 +136,11 @@ class ListingSpec:
     # A gateway may list embeddings, audio and Responses-only models alongside chat.
     operations_path: str | None = None
     required_operation: str | None = None
+    # Or it states one kind per model, as a plain string: AI API's `"type": "text"`.
+    # A row is listed only when every field named here holds exactly this value.
+    required_fields: dict[str, str] = field(default_factory=dict)
+    # Some catalogs label both a classifier and a general-purpose model as chat.
+    allowed_ids: tuple[str, ...] = ()
 
 
 # Loaded from data rather than written out here. Every field is declarative - a
@@ -277,7 +282,11 @@ def _read_listing(payload: Any, spec: ListingSpec, *, bounded: bool = False) -> 
             row, spec.operations_path
         ):
             continue
+        if any(row.get(name) != value for name, value in spec.required_fields.items()):
+            continue
         model_id = raw.removeprefix(spec.id_prefix)
+        if spec.allowed_ids and model_id not in spec.allowed_ids:
+            continue
         name = row.get(spec.name_field) if spec.name_field else None
         context = row.get(spec.context_field) if spec.context_field else None
         modalities = _modalities(row, spec.modalities_path)
@@ -439,6 +448,8 @@ def _fallback(curated: list[CatalogModel]) -> tuple[list[CatalogModel], CatalogS
 
 CUSTOM_LISTINGS: dict[str, bool] = {
     "openrouter": False,
+    "nodecode": False,
+    "trustedrouter": False,
     "stav": True,
     "otari": True,
     "zai": True,
@@ -457,6 +468,9 @@ CUSTOM_LISTINGS: dict[str, bool] = {
     "worldrouter": True,
     "cheaper_inference": True,
     "hopscotch": True,
+    "voight": True,
+    "xindu": True,
+    "aiapi_network": True,
     "chutes": True,
     "synthetic": True,
     "cliproxyapi": True,
@@ -466,7 +480,8 @@ CUSTOM_LISTINGS: dict[str, bool] = {
 """Providers whose model list can be read at an endpoint the caller names, and
 whether the vault key goes with that request.
 
-OpenRouter's list is public, so a regional OpenRouter is asked with no key.
+OpenRouter, Nodecode and TrustedRouter publish their lists, so these endpoints
+are asked with no key.
 The others need one; the key is the one the profile sends to that same
 endpoint on every run - listing there reaches no host the profile does not.
 The two custom providers need one for the same reason: the endpoint is the
@@ -582,7 +597,10 @@ async def models_for(
         # because its endpoint already is the `/v1` root.
         provider_spec = PROVIDERS.get(provider)
         prefix = provider_spec.api_prefix if provider_spec is not None else ""
-        spec = replace(spec, url=f"{endpoint}{prefix}/models")
+        # The listing's own filter goes along: TrustedRouter's unfiltered list is
+        # larger than `MAX_LISTING_BYTES`, and its text models fit.
+        _, question, query = spec.url.partition("?")
+        spec = replace(spec, url=f"{endpoint}{prefix}/models{question}{query}")
         curated = []
         cache_key = f"{provider}:{endpoint}"
 
@@ -688,4 +706,9 @@ async def _listed(
             _cache.move_to_end(cache_key)
             while len(_cache) > MAX_CACHED_CATALOGS:
                 _cache.popitem(last=False)
+    elif refresh and entry is not None:
+        async with _lock:
+            # A concurrent refresh may already have replaced the old catalog.
+            if _cache.get(cache_key) is entry:
+                del _cache[cache_key]
     return models

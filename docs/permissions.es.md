@@ -1,5 +1,5 @@
 ---
-source_sha: "d8acb122d4db"
+source_sha: "9c5f32b69c3a"
 ---
 
 # Permisos { #permissions }
@@ -132,6 +132,11 @@ propia sesión, puede aprobarla, y no necesita ningún permiso para ello. Cualqu
 otra persona con `approvals:decide` puede rechazarla, y ni una clave de API ni una
 sesión mediante suplantación pueden aprobarla. La cola indica en esa llamada quién
 puede aprobarla.
+
+La persona también aprueba o rechaza, sin ese permiso, una llamada mediante su propia
+cuenta MCP mientras la organización tenga activado `members_approve_own_accounts`, como
+ocurre por defecto. Quien tiene `approvals:decide` también puede aprobar esa llamada.
+Consulta [gobernanza](governance.md#approvals).
 
 Sin `approvals:decide`, la cola solo lista esas llamadas propias de
 la persona, que también muestra su bandeja de entrada, así que la llamada de una
@@ -857,3 +862,5 @@ Los servicios vuelven a comprobar la autorización al exportar, leer versiones, 
 Las concesiones existentes conservan su significado. Cambia `use` a `use_only` si el destinatario solo debe chatear. Las claves API no reciben `agents:configuration` automáticamente; los clientes de configuración necesitan ese alcance dentro de la autoridad actual del emisor y los de descubrimiento usan el endpoint de tarjeta. La migración `0393_agent_use_only_grants.py` añade el nivel sin reescribir filas. El retroceso se rechaza mientras existan concesiones `use_only`: un operador debe sustituirlas o revocarlas explícitamente porque los niveles anteriores no conservan autoridad exclusiva de chat.
 
 Los manifiestos de ejecución conservan los tiempos de las solicitudes, el consumo y los nombres de las herramientas invocadas. Los lectores sin acceso a la configuración no reciben instrucciones del modelo, esquemas de herramientas ni el contexto sin procesar.
+
+El mismo límite vale para los [seguimientos](console.md#routines-and-watches) de otras personas. `GET /watches` exige `runs:view`, como **Activity**, y devuelve el propietario, el agent, cada cuánto comprueba el seguimiento, si está activo y cuándo terminó la última comprobación. El título y las instrucciones son palabras del propietario, así que solo las recibe quien puede leer la configuración del agent del seguimiento, y nadie si ese agent pertenece a un workflow. La ruta nunca devuelve hallazgos, la conexión, las exclusiones, los ajustes de entrega ni el motivo de una comprobación fallida.

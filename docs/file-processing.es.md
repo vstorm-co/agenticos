@@ -1,5 +1,5 @@
 ---
-source_sha: "a522d92a3238"
+source_sha: "e8be88faf232"
 ---
 
 # Procesamiento de archivos { #file-processing }
@@ -107,7 +107,7 @@ archivo que puede abrir, y uno sin workspace recibe el texto en su prompt.
 | **Imágenes** | image/jpeg, image/png, image/webp, image/gif | .jpg, .png, .webp, .gif | Se guardan tal cual. Se envían al LLM como `BinaryContent` para análisis de visión. |
 | **TIFF** | image/tiff | .tiff, .tif | Se guarda tal cual; se convierte a página(s) PNG en el momento de mostrarlo al modelo, con el tope `CHAT_TIFF_MAX_INLINE_PAGES`. No se muestra en línea en el navegador — se sirve como descarga. |
 | **PDF** | application/pdf | .pdf | Texto extraído con el parser de PDF configurado. Se añade al prompt como contexto. |
-| **DOCX** | …wordprocessingml.document | .docx | Párrafos extraídos con `python-docx`. Se añaden al prompt como contexto. |
+| **DOCX** | …wordprocessingml.document | .docx | Párrafos y tablas, en el orden del documento, con `python-docx`; cada tabla se convierte en una tabla markdown. Se añaden al prompt como contexto. |
 | **DOC** | application/msword | .doc | Convertido a texto mediante un subproceso gestionado de LibreOffice (`soffice`). Necesita LibreOffice en la imagen; si falta, el texto se informa como no disponible. |
 | **Hoja de cálculo** | …spreadsheetml.sheet, …ms-excel.sheet.macroEnabled.12, application/vnd.ms-excel, …opendocument.spreadsheet | .xlsx, .xlsm, .xls, .ods | Cada hoja se lee, se nombra y sus filas se separan por tabuladores — `openpyxl` para OOXML, `xlrd` para el `.xls` heredado, `odfpy` para `.ods`. Se añade al prompt como contexto. |
 | **Presentación** | …presentationml.presentation, …opendocument.presentation | .pptx, .odp | Texto de las formas, celdas de tabla y notas de diapositiva con `python-pptx` (`.pptx`) u `odfpy` (`.odp`). Se añade al prompt como contexto. |
@@ -261,8 +261,10 @@ ilegibles y a uno sin workspace como nada en absoluto.
 
 **Limitaciones.** Un PDF o TIFF escaneado produce una imagen, no texto OCR — la
 ruta de chat no tiene OCR (la base de conocimiento sí, mediante LiteParse). Las
-tablas de los formatos de oficina y DOCX se aplanan a texto separado por
-tabuladores o saltos de línea. DOC necesita LibreOffice en la imagen; sin él, el
+tablas de los formatos de oficina se aplanan a texto separado por
+tabuladores o saltos de línea; una tabla de DOCX se convierte en una tabla markdown,
+con el texto de una celda combinada una sola vez y una tabla anidada dentro de su
+celda. DOC necesita LibreOffice en la imagen; sin él, el
 texto se informa como no disponible. Los adjuntos incrustados de un `.msg` se
 listan por nombre, no se extraen. Un TIFF de varias páginas muestra al modelo hasta
 `CHAT_TIFF_MAX_INLINE_PAGES` páginas; un agent con workspace abre el resto desde el
@@ -274,8 +276,9 @@ análisis.** Un PDF se carga página a página y se detiene en la página que su
 límite, o tras 2.000 páginas. Un `.xlsx` lee sus filas en streaming, se detiene en
 la fila y lee como máximo un millón de celdas, así que una hoja que declara un rango vacío enorme no cuesta nada más, y un libro
 detenido por ese límite termina con una nota que lo indica. DOCX, PPTX, ODT y ODP dejan de extraer texto en el
-párrafo o la diapositiva, pero sus bibliotecas descomprimen y analizan primero el
-archivo entero, dentro de los límites de tamaño del archivo comprimido. El texto
+párrafo, la fila de la tabla o la diapositiva, pero sus bibliotecas descomprimen y analizan primero el
+archivo entero, dentro de los límites de tamaño del archivo comprimido, y un DOCX lee como máximo
+100.000 celdas de tabla, con la misma nota cuando ese límite lo detiene. El texto
 plano, `.msg` y `.doc` se leen enteros. El texto que supera el límite termina con
 una marca que indica que el resto del documento se omitió.
 
@@ -1363,7 +1366,8 @@ Limitaciones:
   el mismo id de clave sigue pasando.
 - Un Test muestrea **3 chunks**. Un endpoint que coincide en ellos y difiere en otros
   sitios no se detecta.
-- Los providers de chat, voz e imagen todavía no usan conexiones de servicio.
+- Los providers de chat e imagen todavía no usan conexiones de servicio; la voz a texto sí,
+  mediante [un servidor de su propio tipo](ml-services.md#a-self-hosted-server).
 - La herramienta de la plataforma MCP `create_knowledge_base` no puede crear una base de
   conocimiento propia: no tiene token de prueba. Usa la consola.
 
@@ -2130,12 +2134,12 @@ base de conocimiento (`GET /kb/{kb_id}/documents` lee `get_for_kb`), ausente del
 propio `document_count` de la colección, inalcanzable por un borrado, y un fallo
 era un número en el log de sincronización sin motivo por archivo en ningún sitio.
 
-Las ingestas fallidas se pueden reintentar con `POST /rag/documents/{id}/retry`.
-Vuelve a leer `storage_path` — la copia que la subida guardó exactamente para esto
-— y despacha el parseo otra vez, sustituyendo lo que indexara el intento fallido.
-Un documento que no falló, o que no tiene archivo guardado — uno anterior a que
-las subidas guardaran el suyo, o uno que ingirió una sincronización — se rechaza
-con un 400 en vez de pasar a `processing`
+Usa `POST /rag/documents/{id}/retry` para reintentar una indexación fallida o
+estancada. El endpoint lee el original guardado en `storage_path` y pone en
+cola un nuevo intento. Si la indexación sigue en curso, puedes reintentar
+tras cinco minutos sin novedades del intento actual, pero no mientras ese
+intento siga esperando en la cola. Si falta el original
+guardado, el endpoint devuelve HTTP 400
 ([#441](https://github.com/vstorm-co/agenticos/issues/441)).
 
 Los ajustes propios de una colección están en **Edit**, en la cabecera de su
@@ -2149,8 +2153,10 @@ deployment que crea una colección ve también **Every organization
 (deployment-wide)**: una colección app-scoped, que solo puede nombrar conexiones
 de todo el deployment y providers sin clave.
 
-En la consola, un documento fallido tiene un icono de reintento junto a **Failed**
-para quien puede editar la colección. Un reintento parsea con los ajustes de la
+Durante la indexación, la consola muestra el paso actual, los recuentos
+disponibles y la hora del último avance. Quien pueda editar la colección puede
+seleccionar **Reintentar** en documentos fallidos o que parezcan estancados.
+Un reintento parsea con los ajustes de la
 colección tal como están al pulsarlo, y los registra en el documento. Así, un
 escaneo que falló con el OCR apagado se reintenta tras activar el OCR, sin volver
 a subirlo. Se rechaza el reintento cuando el parser actual ya no lee el formato

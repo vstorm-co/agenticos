@@ -1,5 +1,7 @@
 "use client";
 
+import { RoomsDisabled } from "@/components/rooms/rooms-disabled";
+import { useRoomsEnabled } from "@/hooks/use-organizations";
 import { useUnsavedChanges } from "@/hooks/use-unsaved-changes";
 import { useWorkingStore } from "@/stores/working-store";
 
@@ -143,6 +145,7 @@ import type {
   Delegation,
   TurnUsage,
 } from "@/types";
+import { accountName, namedAccount } from "@/lib/channel-account";
 import { conversationMessageToChatMessage } from "@/lib/conversation-to-chat";
 import { latestUsage } from "@/lib/message-usage";
 import { dockedPlan } from "@/lib/plan-state";
@@ -373,6 +376,23 @@ export function ChatContainer({
   // A room's members write to each other, and no agent answers (#3902): its
   // messages go out as room messages, past the agent, workflow and folder choices.
   const inRoom = (access.conversation?.kind ?? listed?.kind) === "room";
+  const roomsEnabled = useRoomsEnabled();
+  // A chat that quotes a room needs Rooms as much as the room does.
+  // Keep that requirement after a 404 from disabling Rooms clears access metadata.
+  const knownRequiresRooms =
+    inRoom || (access.conversation?.requires_rooms ?? listed?.requires_rooms) === true;
+  const [rememberedRoomsChat, setRememberedRoomsChat] = useState<string | null>(null);
+  if (
+    currentConversationId !== null &&
+    knownRequiresRooms &&
+    rememberedRoomsChat !== currentConversationId
+  ) {
+    setRememberedRoomsChat(currentConversationId);
+  }
+  const requiresRooms =
+    knownRequiresRooms ||
+    (currentConversationId !== null && rememberedRoomsChat === currentConversationId);
+  const roomDisabled = requiresRooms && !roomsEnabled;
   // Seen later, perhaps, than it was opened: by then only if it is still open.
   const readOpen = useCallback(
     (id: string) => {
@@ -400,7 +420,7 @@ export function ChatContainer({
     (roomPage && (!inRoom || currentConversationId !== requestedConversationId)) ||
     (redirectRooms && inRoom);
   useEffect(() => {
-    if (!redirectRooms || !inRoom || !currentConversationId) return;
+    if (!redirectRooms || !inRoom || !roomsEnabled || !currentConversationId) return;
     const url = new URL(window.location.href);
     const target = url.searchParams.get("id");
     if (target && target !== currentConversationId) return;
@@ -409,7 +429,15 @@ export function ChatContainer({
     // A subsequent bare /chat must not resume a room or redirect back to it.
     conversationApi.getState().reset();
     chatApi.getState().clearMessages();
-  }, [redirectRooms, inRoom, currentConversationId, router, conversationApi, chatApi]);
+  }, [
+    redirectRooms,
+    inRoom,
+    roomsEnabled,
+    currentConversationId,
+    router,
+    conversationApi,
+    chatApi,
+  ]);
   // The one agent a conversation used, when it used exactly one. Recovered from the
   // conversation rather than the message, which is the only source history has left.
   const conversationAgents = [
@@ -664,7 +692,7 @@ export function ChatContainer({
     sendComputerAccessResponse,
     reportVisual,
   } = useChat({
-    conversationId: currentConversationId,
+    conversationId: roomDisabled ? null : currentConversationId,
     askAllLocked,
     requestedQuestionRunId:
       currentConversationId === requestedConversationId ? requestedQuestionRunId : null,
@@ -675,8 +703,8 @@ export function ChatContainer({
     workspaceTarget: executionTarget,
     page,
     inRoom,
-    conversationKnown: accessKnown,
-    outboxReady: !readOnly,
+    conversationKnown: accessKnown && !roomDisabled,
+    outboxReady: !readOnly && !roomDisabled,
     // A room is in nobody's chat list, so no listing calls it unread: a
     // teammate's message landing in the open room is read as it lands.
     onRoomMessageHeard: readWhenSeen,
@@ -840,7 +868,7 @@ export function ChatContainer({
       for (const file of message.files ?? [])
         seen.set(file.id, {
           ...file,
-          sent: { by: message.sender?.name, at: message.timestamp },
+          sent: { by: message.sender?.name ?? message.account?.name, at: message.timestamp },
         });
     return [...seen.values()];
   }, [messages]);
@@ -1003,7 +1031,8 @@ export function ChatContainer({
       for (let i = idx; i >= 0; i--) {
         const m = messages[i];
         if (m?.role === "user") {
-          const ownPrompt = !m.sender || m.sender.user_id === meId;
+          // The server retries only what was typed here, so a channel's message is asked anew.
+          const ownPrompt = !m.account && (!m.sender || m.sender.user_id === meId);
           if (!ownPrompt && m.fileIds?.length) return;
           const answer = messages[idx];
           const target = answer?.runFailed ? answer.agentId : undefined;
@@ -1037,7 +1066,8 @@ export function ChatContainer({
   // Only the original sender may reuse a saved attachment in a shared chat.
   const lastPrompt = messages.findLast((message) => message.role === "user");
   const otherMembersFile =
-    lastPrompt?.sender && lastPrompt.sender.user_id !== meId && lastPrompt.fileIds?.length;
+    lastPrompt?.fileIds?.length &&
+    (lastPrompt.account || (lastPrompt.sender && lastPrompt.sender.user_id !== meId));
 
   const canForkOpenConversation =
     ownsOpenConversation || openConversation?.can_fork_routine_log === true;
@@ -1087,6 +1117,7 @@ export function ChatContainer({
     },
   };
 
+  if (roomDisabled) return <RoomsDisabled />;
   return (
     <>
       <LocalAccessDialog />
@@ -1553,6 +1584,7 @@ function ChatUIContent({
   // The AI Architect's window: its composer carries the chat's shield and ⋯.
   const architect = minimalComposer && !mainChat;
   const tDictation = useTranslations("chat.dictation");
+  const tActivity = useTranslations("pages.runs");
   const activeOrgId = useOrgStore((state) => state.activeOrgId);
   const selectedAgentId = useAgentSelectionStore((state) => state.selectedAgentId);
   const {
@@ -1594,6 +1626,7 @@ function ChatUIContent({
             maxSeconds,
             voiceSettingsHref,
             agentVoiceHref,
+            canManageConnections: can(Perm.connectionsManage),
             // `ChatInput` says "Inserted N words" in its status region.
             insertAnnounced: true,
           },
@@ -1964,7 +1997,12 @@ function ChatUIContent({
               // Without it the rail's card fell back to an empty seed, so every
               // agent wore the same generated face there - and a different one
               // from the avatar beside its own answer in the transcript.
-              { name: agent.name, slug: agent.slug, hasAvatar: agent.has_avatar },
+              {
+                name: agent.name,
+                slug: agent.slug,
+                hasAvatar: agent.has_avatar,
+                colorSlot: agent.avatar_color,
+              },
             ] as const,
         ),
       ),
@@ -1982,7 +2020,7 @@ function ChatUIContent({
                   ? message.sender.name
                   : message.senderGone
                     ? t("rail.formerMember")
-                    : t("rail.you")
+                    : (accountName(namedAccount(message, authUser?.id), tActivity) ?? t("rail.you"))
                 : ((message.agentId ? agentNames.get(message.agentId)?.name : undefined) ??
                   t("rail.agent")),
             preview: (message.content ?? "").trim(),
@@ -1991,15 +2029,19 @@ function ChatUIContent({
             agentSlug:
               message.role === "user" ? undefined : agentNames.get(message.agentId ?? "")?.slug,
             hasAvatar: message.agentId ? agentNames.get(message.agentId)?.hasAvatar : false,
+            colorSlot: agentNames.get(message.agentId ?? "")?.colorSlot,
             // A person's face is drawn from their id, an agent's from its own; the
             // rail never has to know which, it just hands over the seed.
             seed:
               message.role === "user"
-                ? (message.sender?.user_id ?? authUser?.id ?? message.id)
+                ? (message.sender?.user_id ??
+                  namedAccount(message, authUser?.id)?.name ??
+                  authUser?.id ??
+                  message.id)
                 : (message.agentId ?? message.id),
           }))
         : [],
-    [showRail, transcript, agentNames, authUser, t],
+    [showRail, transcript, agentNames, authUser, t, tActivity],
   );
   // The usage meter and closed Files button share the default listing. Only
   // the open panel needs to resolve and read a specific file location.

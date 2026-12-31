@@ -111,6 +111,7 @@ class MessagePart(BaseSchema):
 
     A `steer` entry is what the person added while the agent was working, stored
     where it reached the model (#2087): the transcript says when the course changed.
+    `author_user_id` says who that was.
 
     A `mention` entry is on a *user* turn: something the person pointed the agent at
     with `@` (#2189), stored by kind, id and name so the transcript draws the chip
@@ -208,6 +209,24 @@ class MessagePart(BaseSchema):
     mention_id: str | None = Field(
         default=None, description="Which one, for a `mention` entry; its name is in `text`."
     )
+    author_user_id: UUID | None = Field(
+        default=None,
+        description="Who added a `steer`; the server records it, and refuses one sent by a client.",
+    )
+    author_name: str | None = Field(
+        default=None,
+        description=(
+            "What the agent was told to call that person, where somebody else in the room "
+            "added the `steer`; the server records it too."
+        ),
+    )
+
+
+class MessagePartRead(MessagePart):
+    """An entry as a reader gets it: who added a `steer` is in the message's `steered_by`."""
+
+    author_user_id: UUID | None = Field(default=None, exclude=True)
+    author_name: str | None = Field(default=None, exclude=True)
 
 
 class ToolCallBase(BaseSchema):
@@ -420,6 +439,25 @@ class ChatPerson(BaseSchema):
         )
 
 
+class SteerSender(BaseSchema):
+    """Who added a `steer`. With no field set, nobody knows whose words they are."""
+
+    sender: ChatPerson | None = None
+    sender_gone: bool = Field(default=False, description="Their account no longer exists")
+    author: MessageAuthor | None = Field(
+        default=None,
+        description="The chat account that wrote it, where it came from a channel and no member is known to have",
+    )
+
+    def without_members(self, reader: UUID | None) -> SteerSender:
+        """The same for a reader who may not see the members, `reader` themself aside."""
+        if self.sender is not None and self.sender.user_id != reader:
+            return SteerSender()
+        if self.author is not None and self.author.user_id != reader:
+            return SteerSender(author=self.author.model_copy(update={"user_id": None}))
+        return self
+
+
 class MessageReplyRef(BaseSchema):
     """The message a turn answers, as much of it as a quote above the turn needs."""
 
@@ -427,6 +465,9 @@ class MessageReplyRef(BaseSchema):
     role: str
     excerpt: str
     sender: ChatPerson | None = None
+    author: MessageAuthor | None = Field(
+        default=None, description="The chat account that wrote it, where it came from a channel"
+    )
     agent_id: UUID | None = Field(
         default=None, description="The agent that wrote it, where it is an answer"
     )
@@ -478,7 +519,7 @@ class MessageRead(MessageBase, TimestampSchema):
         ),
     )
     model_name: str | None = None
-    parts: list[MessagePart] | None = Field(
+    parts: list[MessagePartRead] | None = Field(
         default=None,
         description=(
             "The turn's timeline, in the order it happened - reasoning, the text the "
@@ -487,6 +528,10 @@ class MessageRead(MessageBase, TimestampSchema):
             "which is a client's signal to fall back to reconstructing an order from "
             "`content`, `thinking` and `tool_calls` rather than to render nothing."
         ),
+    )
+    steered_by: list[SteerSender] | None = Field(
+        default=None,
+        description="Who added each `steer` entry of `parts`, in their order; null without one",
     )
     tokens_used: int | None = None
     input_tokens: int | None = Field(
@@ -589,9 +634,10 @@ class MessageRead(MessageBase, TimestampSchema):
     sender: ChatPerson | None = Field(
         default=None,
         description=(
-            "Who typed a user turn, when they were signed in - in a project's chat "
-            "that is not always the conversation's owner. Null on assistant turns, "
-            "on channel turns (`author` says who) and on turns older than the field."
+            "Who wrote a user turn - in a project's chat that is not always the "
+            "conversation's owner. Set on a channel turn whose chat account is known "
+            "to be a member's; otherwise only `author` says who. Null on assistant "
+            "turns and on turns older than the field."
         ),
     )
     reply_to: MessageReplyRef | None = Field(
@@ -717,6 +763,7 @@ class ConversationRead(ConversationBase, TimestampSchema):
         default="chat",
         description="`chat` for a person's conversation with agents, `room` for one people share by membership (`/rooms`), `direct` for a direct message",
     )
+    requires_rooms: bool = False
     is_favourite: bool = Field(
         default=False,
         description=(
@@ -893,6 +940,7 @@ class MessageList(BaseSchema):
 
     items: list[MessageRead]
     total: int
+    requires_rooms: bool = False
     cost: ConversationCost | None = Field(
         default=None,
         description=(
@@ -913,6 +961,7 @@ class ConversationSearchRead(BaseSchema):
     snippet: str
     speaker_role: str
     speaker_name: str | None
+    requires_rooms: bool = False
 
 
 class ConversationSearchList(BaseSchema):

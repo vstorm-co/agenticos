@@ -1,6 +1,11 @@
 "use client";
 
-import { CHART_TOOLTIP_CONTENT, CHART_TOOLTIP_ITEM, CHART_TOOLTIP_LABEL } from "@/lib/chart-styles";
+import {
+  CHART_TOOLTIP_CONTENT,
+  CHART_TOOLTIP_ITEM,
+  CHART_TOOLTIP_LABEL,
+  labelMargins,
+} from "@/lib/chart-styles";
 
 import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 
@@ -13,9 +18,16 @@ import type { RatingsByDay } from "@/types/stats";
  * `RatingsByDay`, the one shape the summaries and this chart agree on (#559).
  */
 export function RatingsTrendImpl({ data }: { data: RatingsByDay[] }) {
+  // Month and day, as the runs chart beside it prints them: the year is the same on
+  // every tick, and four full dates are wider than the card.
+  const label = (date: string) => date.slice(5);
+  const margins = labelMargins(
+    data.map((day) => label(day.date)),
+    { fontSize: 12, left: 36 },
+  );
   return (
     <ResponsiveContainer width="100%" height="100%">
-      <BarChart data={data} margin={{ top: 4, right: 16, bottom: 0, left: 0 }} barGap={2}>
+      <BarChart data={data} margin={{ top: 4, bottom: 0, ...margins }} barGap={2}>
         {/* Solid hairline: a dashed grid is ink that is not data. */}
         <CartesianGrid stroke="oklch(from var(--color-foreground) l c h / 0.07)" vertical={false} />
         <XAxis
@@ -27,10 +39,7 @@ export function RatingsTrendImpl({ data }: { data: RatingsByDay[] }) {
           minTickGap={24}
           tickMargin={8}
           interval="preserveStartEnd"
-          // Month and day, as the runs chart beside it prints them: the year is
-          // the same on every tick, and four full dates were wider than the
-          // card, so the last one was cut at its edge.
-          tickFormatter={(date: string) => date.slice(5)}
+          tickFormatter={label}
           tick={{
             fontFamily: "var(--font-mono)",
             fill: "var(--color-muted-foreground)",

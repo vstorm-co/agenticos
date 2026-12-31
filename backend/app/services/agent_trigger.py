@@ -592,6 +592,7 @@ class AgentTriggerService:
             read.can_manage = can_run and (can_edit or trigger.created_by_user_id == ctx.subject_id)
             reads.append(read)
         await self._mark_spend(list(zip(reads, rows, strict=True)))
+        await self._name_creators(ctx, reads)
         return reads
 
     async def filtered_event(
@@ -816,6 +817,7 @@ class AgentTriggerService:
             )
             triggers.append(read)
         await self._mark_spend(list(zip(triggers, [row for row, _ in rows], strict=True)))
+        await self._name_creators(ctx, triggers)
         return triggers, total
 
     async def list_portals(self, ctx: Principal) -> list[PortalRead]:
@@ -1974,8 +1976,11 @@ class AgentTriggerService:
             routine_id=trigger.id,
             routine_kind="trigger",
         )
+        # A one-time routine is named after its task, and the task's agent may have refused
+        # that title. Proactive work does not list these routines, so it need not hear of one.
         if (
-            trigger.created_by_user_id is not None
+            trigger.one_shot is not True
+            and trigger.created_by_user_id is not None
             and await member_repo.get_active(
                 self.db, organization_id=ctx.organization_id, user_id=trigger.created_by_user_id
             )
@@ -4401,6 +4406,23 @@ class AgentTriggerService:
             used = spent.get(row.id, Decimal(0))
             read.spent_this_month = used
             read.paused_for_budget = used >= (row.monthly_budget_usd or Decimal(0))
+
+    async def _name_creators(self, ctx: Principal, reads: list[TriggerRead]) -> None:
+        """Say, on each read, whose routine it is: a member's, or somebody's who left.
+
+        A reader without `members:view` is told only which ones are their own.
+        """
+        sees_members = PrincipalService.holds(ctx, Perm.MEMBERS_VIEW)
+        creators = {read.created_by_user_id for read in reads if read.created_by_user_id}
+        names = await member_repo.get_names_for_users(
+            self.db,
+            organization_id=ctx.organization_id,
+            user_ids=[user_id for user_id in creators if sees_members or user_id == ctx.user_id],
+        )
+        for read in reads:
+            name = names.get(read.created_by_user_id) if read.created_by_user_id else None
+            read.created_by_name = name
+            read.created_by_left = sees_members and name is None
 
     def _announce_answer(
         self, *, organization_id: UUID, owner_user_id: UUID, agent_id: UUID, conversation_id: UUID

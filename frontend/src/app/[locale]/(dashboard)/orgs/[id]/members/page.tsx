@@ -14,6 +14,7 @@ import {
   InviteMemberDialog,
   OrgAgentsPerChat,
   OrgApprovalWaiver,
+  OrgOwnAccountApprovals,
   OrgRoutineTrust,
   OrgAssistant,
   OrgPublicAttribution,
@@ -23,6 +24,7 @@ import {
   OrgSpendingLimit,
   OrgVoiceSettings,
 } from "@/components/teams";
+import { OrgRooms } from "@/components/teams/org-rooms";
 import { useTenantId } from "@/hooks/use-organizations";
 import { DeleteOrganizationAction } from "@/components/orgs/delete-organization-action";
 import { useOrganizationSettings } from "@/components/orgs/organization-settings-layout";
@@ -490,11 +492,13 @@ export default function OrgMembersPage({ params }: PageProps) {
           {org && <OrgCurrency org={org} />}
           {org && <OrgSpendingLimit org={org} />}
           {org && <OrgApprovalWaiver org={org} />}
+          {org && <OrgOwnAccountApprovals org={org} />}
           {org && <OrgAgentsPerChat org={org} />}
           {org && <OrgAttachmentReader org={org} />}
           {org && <OrgRoutineTrust org={org} />}
           {org && <OrgPublicAttribution org={org} />}
           {org && <OrgPublicLiveData org={org} />}
+          {org && canSettings && <OrgRooms org={org} />}
         </SettingsDrafts>
       </section>
       {tab === "security" && org && canSettings && <OrgMfaPolicy org={org} />}

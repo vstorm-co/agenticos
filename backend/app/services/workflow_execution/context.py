@@ -20,8 +20,10 @@ Two directions, both scoped to one dispatch call by `dispatching_as`:
   `ApprovalGate` tells the dispatcher which `agent_runs` row `NodeRun.
   waiting_agent_run_id` must point at, `report_cost` is how a handler
   that spends money says how much, `report_run_output` is how
-  `core.output` names the run's answer, and `report_webhook_response` is how
-  `webhook.respond` names what its delivery is answered with. `NodeResult` (#1786's frozen contract)
+  `core.output` names the run's answer, `report_webhook_response` is how
+  `webhook.respond` names what its delivery is answered with, and
+  `report_agent_stop` is how a stopped agent says whether its last call is
+  accounted for. `NodeResult` (#1786's frozen contract)
   carries none of them, so they travel beside the return value rather than in it.
 """
 
@@ -152,6 +154,7 @@ class _Outbox:
     cost_is_partial: bool = False
     run_output: dict[str, Any] | None = None
     webhook_response: dict[str, Any] | None = None
+    agent_stop_unknown: bool | None = None
 
 
 _current: ContextVar[DispatchContext | None] = ContextVar("workflow_dispatch_context", default=None)
@@ -205,6 +208,11 @@ class DispatchScope:
     @property
     def webhook_response(self) -> dict[str, Any] | None:
         return self._outbox.webhook_response
+
+    @property
+    def agent_stop_unknown(self) -> bool | None:
+        """`None` unless the step's agent was stopped; then whether its outcome is unknown."""
+        return self._outbox.agent_stop_unknown
 
 
 def dispatching_as(context: DispatchContext) -> DispatchScope:
@@ -305,3 +313,15 @@ def report_webhook_response(response: dict[str, Any]) -> None:
     outbox = _outbox.get()
     if outbox is not None:
         outbox.webhook_response = response
+
+
+def report_agent_stop(*, outcome_unknown: bool) -> None:
+    """Say the agent run this handler is executing was stopped before it answered.
+
+    The dispatcher settles the attempt from this rather than from what the handler
+    makes of a cancelled run: as stopped, or - when a call that may have acted was cut
+    off - as uncertain. A no-op outside `dispatching_as`, like the other reports.
+    """
+    outbox = _outbox.get()
+    if outbox is not None:
+        outbox.agent_stop_unknown = bool(outbox.agent_stop_unknown) or outcome_unknown

@@ -4,11 +4,13 @@ import { NextIntlClientProvider } from "next-intl";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import messages from "../../../../messages/en.json";
-import polish from "../../../../messages/pl.json";
 import { TooltipProvider } from "@/components/ui";
 import { NotificationsWidget } from "./notifications";
 import type { Notification } from "@/lib/notifications-api";
 import type { Period } from "@/lib/dashboard/period";
+import { loadCatalog } from "@/test-utils/catalogs";
+
+const polish = await loadCatalog("pl");
 
 vi.unmock("next-intl");
 

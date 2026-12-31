@@ -33,7 +33,15 @@ def _no_query(value: str) -> str:
 
 ConnectionAddress = Annotated[ServiceAddress, AfterValidator(_no_query)]
 
-ServiceConnectionKindLiteral = Literal["embedding", "ocr", "document_parser"]
+ServiceConnectionKindLiteral = Literal["embedding", "ocr", "document_parser", "speech"]
+
+SpeechResponseFormat = Literal["json", "verbose_json"]
+
+_RESPONSE_FORMAT_DESCRIPTION = (
+    "For a `speech` connection only: the `response_format` sent to the server. "
+    "`verbose_json` is how a Whisper server states the recording's length; null sends "
+    "none and takes the server's default."
+)
 
 _PRICE_DESCRIPTION = "USD per million input tokens for a keyed embedding connection. Zero is free. Null uses catalog pricing."
 
@@ -45,7 +53,8 @@ class ServiceConnectionCreate(BaseSchema):
     kind: ServiceConnectionKindLiteral = Field(
         description=(
             "`embedding` for an embedding endpoint, `ocr` for LiteParse OCR, "
-            "`document_parser` for a document parser."
+            "`document_parser` for a document parser, `speech` for a transcription "
+            "server behind an OpenAI-compatible `/audio/transcriptions` route."
         )
     )
     provider: str = Field(
@@ -53,7 +62,7 @@ class ServiceConnectionCreate(BaseSchema):
         description=(
             "Fixed API style. Embedding uses `ollama` or `openai_compatible` from "
             "`GET /rag/embedding-models`. OCR uses `liteparse`. Parsing uses `docling`, "
-            "`openai_vision` or `markdown_http`."
+            "`openai_vision` or `markdown_http`. Speech uses `openai_compatible`."
         ),
     )
     base_url: ConnectionAddress = Field(
@@ -72,7 +81,8 @@ class ServiceConnectionCreate(BaseSchema):
         default=None,
         description=(
             "The organization's vault key, of the purpose its provider takes "
-            "(`openai_vision`: `openai_compatible`; `markdown_http`: `document_parser`). "
+            "(`openai_vision` and `openai_compatible`: `openai_compatible`; "
+            "`markdown_http`: `document_parser`). "
             "Only an organization's own connection may carry one."
         ),
     )
@@ -85,6 +95,9 @@ class ServiceConnectionCreate(BaseSchema):
         ),
     )
     price_per_million_tokens: TokenRate | None = Field(default=None, description=_PRICE_DESCRIPTION)
+    response_format: SpeechResponseFormat | None = Field(
+        default=None, description=_RESPONSE_FORMAT_DESCRIPTION
+    )
 
 
 class ServiceConnectionUpdate(BaseSchema):
@@ -110,6 +123,9 @@ class ServiceConnectionUpdate(BaseSchema):
         ),
     )
     price_per_million_tokens: TokenRate | None = Field(default=None, description=_PRICE_DESCRIPTION)
+    response_format: SpeechResponseFormat | None = Field(
+        default=None, description=_RESPONSE_FORMAT_DESCRIPTION
+    )
     probe_token: str | None = Field(
         default=None,
         max_length=2048,
@@ -141,6 +157,7 @@ class ServiceConnectionRead(BaseSchema, TimestampSchema):
     secret_id: UUID | None = None
     requires_key: bool
     price_per_million_tokens: Decimal | None = None
+    response_format: str | None = None
 
 
 class ServiceConnectionList(BaseSchema):

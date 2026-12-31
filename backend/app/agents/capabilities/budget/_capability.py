@@ -29,7 +29,7 @@ total as a floor.
 import asyncio
 import logging
 from collections.abc import AsyncGenerator, Awaitable, Callable, Generator, Mapping
-from contextlib import asynccontextmanager, contextmanager
+from contextlib import asynccontextmanager, contextmanager, suppress
 from contextvars import ContextVar
 from copy import copy
 from dataclasses import dataclass, field, replace
@@ -361,6 +361,15 @@ class SpendEntry:
     window, such as the hourly breaker's (#3959 review). A resumed run's opening
     balance carries the moment it parked."""
 
+    counts_toward_cap: bool = True
+    """Whether a dollar cap is supposed to count this entry.
+
+    A remote A2A call is billed on the other system's account, and a coding agent
+    on the person's own computer on theirs, so neither spends anything a cap
+    counts. Both are still booked unpriced, which keeps the run's cost a floor,
+    but they must not make the cap unenforceable (#4501).
+    """
+
 
 @dataclass(frozen=True)
 class SpendShare:
@@ -435,6 +444,17 @@ class SpendLedger:
     def has_unpriced_models(self) -> bool:
         """Whether any request could not be priced - the total is then a floor."""
         return any(not entry.priced for entry in self.entries)
+
+    @property
+    def has_unpriced_cap_usage(self) -> bool:
+        """Whether unpriced usage a dollar cap counts makes that cap unenforceable.
+
+        Off-cap entries such as a remote A2A call still mark
+        :attr:`has_unpriced_models`, because the run's total is a floor. They do
+        not belong here: the cap never counted that spend, so a later priced
+        request can still be checked against what the cap does count.
+        """
+        return any(not entry.priced and entry.counts_toward_cap for entry in self.entries)
 
     def share_of(self, delegation: str) -> SpendShare:
         """What one delegation booked into this ledger, and nothing else.
@@ -525,6 +545,7 @@ class SpendLedger:
         provider: str | None = None,
         *,
         custom_pricing: TokenPricing | None = None,
+        counts_toward_cap: bool = True,
     ) -> SpendEntry:
         cost = price_request(usage, model_name, provider, custom_pricing=custom_pricing)
         reported = (
@@ -559,6 +580,7 @@ class SpendLedger:
                 # reconciled with a provider's console (#2170).
                 cache_read_tokens=usage.cache_read_tokens or 0,
                 cache_write_tokens=usage.cache_write_tokens or 0,
+                counts_toward_cap=counts_toward_cap,
             )
         )
 
@@ -730,6 +752,8 @@ def require_ambient_price(
 
     Called by providers whose new model IDs have no reviewed price snapshot.
     Uncapped runs keep the existing partial-cost accounting contract.
+    Unpriced usage that a cap does not count, such as a remote A2A call billed
+    on another system's account, does not make the ceiling unenforceable.
     """
     guard = _active_guard.get()
     if guard is None or not guard.limits:
@@ -740,7 +764,7 @@ def require_ambient_price(
         probe = RequestUsage(
             input_tokens=3, output_tokens=1, cache_read_tokens=1, cache_write_tokens=1
         )
-    if guard.ledger.has_unpriced_models or (
+    if guard.ledger.has_unpriced_cap_usage or (
         price_per_request is None
         and price_request(
             probe,
@@ -778,6 +802,7 @@ def record_ambient_usage(
     provider: str | None = None,
     *,
     custom_pricing: TokenPricing | None = None,
+    counts_toward_cap: bool = True,
 ) -> None:
     """Book one model call to whichever ledger is active, if any is.
 
@@ -786,10 +811,19 @@ def record_ambient_usage(
     warmup - simply have no active ledger, and the call is a no-op rather than
     an error. Silence is deliberate: an embedding provider should not refuse to
     embed because nobody is counting.
+
+    `counts_toward_cap` is false for work billed to an account other than the
+    organization's - see :attr:`SpendEntry.counts_toward_cap`.
     """
     ledger = _active_ledger.get()
     if ledger is not None:
-        ledger.record(model_name, usage, provider, custom_pricing=custom_pricing)
+        ledger.record(
+            model_name,
+            usage,
+            provider,
+            custom_pricing=custom_pricing,
+            counts_toward_cap=counts_toward_cap,
+        )
 
 
 def record_ambient_cost(model_name: str, cost_usd: Decimal | None) -> None:
@@ -824,6 +858,26 @@ async def can_afford_ambient_call(cost_usd: Decimal = Decimal(0)) -> bool:
     if guard is None:
         return True
     return await guard.can_afford_next_request(cost_usd)
+
+
+@asynccontextmanager
+async def ambient_call_admission(
+    cost_usd: Decimal = Decimal(0), *, wait_seconds: float
+) -> AsyncGenerator[bool]:
+    """Admit an auxiliary model call under the active guard, if any.
+
+    Yields `True` when no guard is active, for the reason
+    :func:`can_afford_ambient_call` does. Under a run's guard it is
+    :meth:`BudgetGuard.ambient_admission`: concurrent calls hold their estimated
+    cost until they settle, so a fan-out cannot spend past a cap one request per
+    sibling.
+    """
+    guard = _active_guard.get()
+    if guard is None:
+        yield True
+        return
+    async with guard.ambient_admission(cost_usd, wait_seconds=wait_seconds) as admitted:
+        yield admitted
 
 
 def reserved_limits(limits: UsageLimits | None) -> UsageLimits | None:
@@ -1023,10 +1077,17 @@ class RunSpendState:
     queue behind the parent's, which is most of what a fan-out is for. It cannot
     prevent an overshoot - no check knows what a request will cost before it is
     made, which is what `max_fanout` bounds instead - and it does not try to.
+
+    `reserved`, `in_flight` and `settled` are the ambient calls admitted by
+    :meth:`BudgetGuard.ambient_admission` and not yet settled: what they were
+    estimated to cost, how many there are, and the event the next settle sets.
     """
 
     baselines: dict[str, Decimal] = field(default_factory=dict)
     check: asyncio.Lock = field(default_factory=asyncio.Lock)
+    reserved: Decimal = Decimal(0)
+    in_flight: int = 0
+    settled: asyncio.Event = field(default_factory=asyncio.Event)
 
 
 class RefusedAfterAnswer(Exception):
@@ -1189,10 +1250,14 @@ class BudgetGuard(AbstractCapability[Any]):
         released before the model request itself - see :class:`RunSpendState`.
         """
         async with self.run_state.check:
-            for limit in self.limits:
-                spent = sum_usd((await self._baseline_for(limit), limit.run_spend(self.ledger)))
-                if spent >= limit.limit_usd or sum_usd((spent, cost_usd)) > limit.limit_usd:
-                    return limit
+            return await self._exceeded_while_checking(cost_usd)
+
+    async def _exceeded_while_checking(self, cost_usd: Decimal) -> SpendLimit | None:
+        """:meth:`_first_exceeded` for a caller already holding `run_state.check`."""
+        for limit in self.limits:
+            spent = sum_usd((await self._baseline_for(limit), limit.run_spend(self.ledger)))
+            if spent >= limit.limit_usd or sum_usd((spent, cost_usd)) > limit.limit_usd:
+                return limit
         return None
 
     def _unpriced_override(self) -> bool:
@@ -1239,6 +1304,97 @@ class BudgetGuard(AbstractCapability[Any]):
         the overshoot :class:`RunSpendState` already accepts for concurrent work.
         """
         return not self._unpriced_override() and await self._first_exceeded(cost_usd) is None
+
+    @asynccontextmanager
+    async def ambient_admission(
+        self, cost_usd: Decimal = Decimal(0), *, wait_seconds: float
+    ) -> AsyncGenerator[bool]:
+        """Admit one ambient call against the caps, holding its estimated cost until it settles.
+
+        Yields `False` without admitting when a cap is reached, or when no room
+        opens within `wait_seconds` - at once for a `wait_seconds` of zero; the
+        caller then skips the call the way it would at an exhausted budget.
+        Yields `True` once admitted, and settles the admission on leaving the
+        block - on an exception, a timeout or a cancellation as on success.
+
+        :meth:`can_afford_next_request` reserves nothing, so calls checked at
+        once all see the same ledger and each can pass the cap. Here every
+        admitted call holds an estimate of its cost until it settles. A call is
+        admitted when nothing else is in flight - the single request that may
+        pass a cap, as the run's own request may - or when its estimate fits
+        under every cap beside the others'. Otherwise it waits for one to
+        settle and asks again, so far from a cap calls still run concurrently
+        and near one they run one at a time.
+
+        The estimate is `cost_usd` where the caller knows it, else the largest
+        single request this run has booked. With neither, nothing is known about
+        the call's cost, and it is admitted only when nothing else is in flight.
+        Concurrent ambient calls therefore pass a cap by at most one request
+        while none costs more than its estimate. The estimate is per request: an
+        admitted call that retries its output makes further requests, checked
+        only against what has been spent (:func:`assert_ambient_budget`).
+        """
+        if not self.limits:
+            yield True
+            return
+        held = await self._reserve_ambient(cost_usd, wait_seconds)
+        if held is None:
+            yield False
+            return
+        try:
+            yield True
+        finally:
+            self._settle_ambient(held)
+
+    def _ambient_estimate(self, cost_usd: Decimal) -> Decimal | None:
+        if cost_usd > 0:
+            return cost_usd
+        booked = [entry.cost_usd for entry in self.ledger.entries if entry.cost_usd > 0]
+        return max(booked) if booked else None
+
+    async def _fits_beside_reserved(self, estimate: Decimal) -> bool:
+        for limit in self.limits:
+            spent = sum_usd((await self._baseline_for(limit), limit.run_spend(self.ledger)))
+            if sum_usd((spent, self.run_state.reserved, estimate)) > limit.limit_usd:
+                return False
+        return True
+
+    async def _reserve_ambient(self, cost_usd: Decimal, wait_seconds: float) -> Decimal | None:
+        """What the admitted call holds, or `None` when it is refused or its wait ran out."""
+        state = self.run_state
+        deadline = asyncio.get_running_loop().time() + wait_seconds
+        while True:
+            async with state.check:
+                if self._unpriced_override() or await self._exceeded_while_checking(cost_usd):
+                    return None
+                estimate = self._ambient_estimate(cost_usd)
+                if state.in_flight == 0 or (
+                    estimate is not None and await self._fits_beside_reserved(estimate)
+                ):
+                    held = estimate or Decimal(0)
+                    state.reserved = sum_usd((state.reserved, held))
+                    state.in_flight += 1
+                    return held
+                settled = state.settled
+            remaining = deadline - asyncio.get_running_loop().time()
+            if remaining > 0:
+                with suppress(TimeoutError):
+                    async with asyncio.timeout(remaining):
+                        await settled.wait()
+                    continue
+            logger.warning(
+                "An ambient call found no room under a budget cap within %.0f s and was skipped",
+                wait_seconds,
+            )
+            return None
+
+    def _settle_ambient(self, held: Decimal) -> None:
+        # Synchronous, so a cancellation cannot interrupt it between the two halves.
+        state = self.run_state
+        state.reserved = difference_usd(state.reserved, held)
+        state.in_flight -= 1
+        settled, state.settled = state.settled, asyncio.Event()
+        settled.set()
 
     async def headroom(self) -> Decimal | None:
         """How much this run may still spend before the tightest cap binds, or `None` uncapped.

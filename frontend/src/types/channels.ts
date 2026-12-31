@@ -17,6 +17,7 @@ export type ChannelPlatform =
   | "email"
   | "imessage"
   | "whatsapp"
+  | "zalo"
   | "feishu";
 
 /** Feishu (`cn`, open.feishu.cn) or Lark (`intl`, open.larksuite.com): two deployments, never mixed. */
@@ -249,6 +250,7 @@ export interface BotAgent {
   name: string;
   slug: string;
   has_avatar: boolean;
+  avatar_color?: number | null;
 }
 
 export interface ChannelBotList {

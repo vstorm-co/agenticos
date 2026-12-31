@@ -176,6 +176,7 @@ def ensure_channel_adapters() -> None:
     from app.services.channels.teams import teams_adapter
     from app.services.channels.telegram_lazy import build_telegram_adapter
     from app.services.channels.whatsapp import whatsapp_adapter
+    from app.services.channels.zalo import ZaloAdapter
 
     for adapter_class in (
         SlackAdapter,
@@ -185,6 +186,7 @@ def ensure_channel_adapters() -> None:
         SmsAdapter,
         EmailAdapter,
         ImessageAdapter,
+        ZaloAdapter,
     ):
         try:
             get_adapter(adapter_class.platform)

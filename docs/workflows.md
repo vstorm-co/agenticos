@@ -526,6 +526,12 @@ flight, the monthly budget spent - is marked failed with the reason. Try the cas
 after changing the prompt, the model or the instructions. A step holds up to 50
 cases, and trying them needs `workflows:edit`, like testing the draft.
 
+These runs measure the step, so they are nobody's use of an agent. The dashboard adds
+their cost to the evals, and Activity lists them under **Improve and evals** and as
+test runs. Nobody gets a notice for each run that finishes or fails, but a request for
+an approval or an answer still arrives. An agent tried this way cannot call anybody by
+phone. **Test step** stays the use of the person who pressed it.
+
 ### Catalog agents { #an-agent-configured-in-the-step }
 
 **Run an agent** selects a published agent from the catalog. Choosing it pins its current published version; the version picker can choose an older one, or **Always the live version**. A pinned version is immutable: a published workflow keeps running it. **Always the live version** runs whichever version is live when the step runs, the one the agent's default environment serves. If that version cannot run, the step fails with the reason and never falls back to an older one. The run card shows "live (v4)", the version that answered. For an existing incomplete step, **Use published version** fills the missing pin before testing. Create or edit agents in the Agent Builder.
@@ -962,6 +968,20 @@ on the canvas; skipped steps appear faded. Clicking a loop step's row shows its
 input and output in that iteration.
 
 A run in progress refreshes every few seconds. **Cancel run** prevents further steps from being dispatched and withdraws queued work such as timers. Already-started external work may continue, including sandbox jobs. The cancelled run lists steps with outstanding attempts and refreshes while any attempt is in progress. It keeps the steps visible if their outcome is uncertain.
+
+Cancelling also stops an agent that is working. Within a few seconds its worker cancels
+the agent and its MCP request in flight, and no further model request or tool call starts.
+After up to 30 seconds for cleanup, the step and the agent run settle with what they spent.
+
+To stop one step's agent and leave the run going, choose **Stop agent** on that step, or call
+`POST /api/v1/workflow-runs/{id}/steps/{node_run_id}/stop`, with the same access as **Cancel run**. The
+step fails with `AGENT_STOPPED` and is not retried: its error route runs, or the run fails.
+An agent that finished before the stop reached it keeps its result.
+
+If the stop cut off a call that may have changed something, nobody can confirm its effect.
+The step then ends as uncertain rather than failed: it needs attention, or, in a cancelled
+run, stays listed. AgenticOS does not repeat the call by itself. Check its effect before you
+retry.
 
 Use **Files** to download what the run stored, such as a rendered page or a script's output.
 
@@ -1439,7 +1459,8 @@ With a finite caller budget, **Wait for it to finish** must stay on.
 Cancelling a caller, or its running out of budget, cancels every unfinished run it
 called and every run those called, with their approval requests and questions. A called
 run whose step is executing at that moment stops before its next dispatch, as does one
-whose caller lost its access; an external request already in flight may finish.
+whose caller lost its access. An agent that step runs is stopped too; any other external
+request already in flight may finish.
 
 Retrying a failed call reuses successful steps of its original, frozen child rather than
 repeating their effects. A still running original child must finish or be stopped first.

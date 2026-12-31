@@ -84,6 +84,7 @@ from pydantic_ai.tools import RunContext
 from pydantic_ai.usage import RequestUsage
 
 from app import __version__
+from app.agents.member_assertion import MemberAssertionModel, MemberAssertionSigner, MemberSource
 from app.agents.tool_call_id_charset import STRICT_TOOL_CALL_ID_PROVIDERS, StrictToolCallIdModel
 from app.core.exceptions import BadRequestError
 from app.core.secret_kinds import (
@@ -417,6 +418,33 @@ class _OpenCodeGoProvider(OpenAICompatibleProvider):
         )
 
 
+class _TrustedRouterProvider(OpenAICompatibleProvider):
+    """TrustedRouter, told the application's name so its usage is attributed to it.
+
+    The name is a client default, so an `X-Title` in a profile's `extra_headers`
+    still wins.
+    """
+
+    def __init__(self, *, api_key: str, base_url: str) -> None:
+        super().__init__("trustedrouter", base_url=base_url, api_key=api_key)
+        self._client = self._client.with_options(default_headers={"X-Title": "AgenticOS"})
+
+
+class _AIAPINetworkProvider(OpenAICompatibleProvider):
+    """AI API, without the deployment's own OpenAI account settings.
+
+    The SDK reads `OPENAI_ORG_ID`, `OPENAI_PROJECT_ID` and `OPENAI_CUSTOM_HEADERS`
+    by itself. They belong to another account, and the headers can even replace
+    the profile's key.
+    """
+
+    def __init__(self, *, api_key: str, base_url: str) -> None:
+        super().__init__("aiapi_network", base_url=base_url, api_key=api_key)
+        self._client.organization = None
+        self._client.project = None
+        self._client._custom_headers = {}
+
+
 class _EndpointOpenRouterProvider(OpenRouterProvider):
     """Keep OpenRouter's native model handling and SDK-owned client lifecycle."""
 
@@ -475,6 +503,11 @@ COMPATIBLE_ENDPOINTS: dict[str, str] = {
     "worldrouter": "https://inference-api.worldrouter.ai/v1",
     "cheaper_inference": "https://api.cheaperinference.com/v1",
     "hopscotch": "https://api.hopscotchlabs.ai/v1",
+    "voight": "https://gateway.voight.xyz/v1",
+    "nodecode": "https://api.nodecode.ai/v1",
+    "trustedrouter": "https://api.trustedrouter.com/v1",
+    "xindu": "https://xindu.xyz/v1",
+    "aiapi_network": "https://api.aiapi.network/v1",
     "chutes": "https://llm.chutes.ai/v1",
     "synthetic": "https://api.synthetic.new/openai/v1",
     # Required in the profile. Loopback is never reachable from the server, so the
@@ -497,6 +530,11 @@ PROFILE_PRICED_GATEWAYS = frozenset(
         "cheaper_inference",
         "worldrouter",
         "hopscotch",
+        "voight",
+        "nodecode",
+        "trustedrouter",
+        "xindu",
+        "aiapi_network",
     }
 )
 """Gateways that need profile rates because their bill can differ from the model maker's."""
@@ -585,6 +623,27 @@ PROVIDERS: dict[str, ProviderSpec] = {
             model_prefix="openai-chat",
         ),
         _api_key("hopscotch", "Hopscotch", base_url_param="base_url", model_prefix="openai-chat"),
+        _api_key("voight", "Voight", base_url_param="base_url", model_prefix="openai-chat"),
+        _api_key("nodecode", "Nodecode", base_url_param="base_url", model_prefix="openai-chat"),
+        _api_key(
+            "trustedrouter",
+            "TrustedRouter",
+            base_url_param="base_url",
+            model_prefix="openai-chat",
+        ),
+        _api_key(
+            "xindu",
+            "Xindu",
+            base_url_param="base_url",
+            model_prefix="openai-chat",
+            native_api="responses",
+        ),
+        _api_key(
+            "aiapi_network",
+            "AI API (aiapi.network)",
+            base_url_param="base_url",
+            model_prefix="openai-chat",
+        ),
         _api_key("chutes", "Chutes", base_url_param="base_url", model_prefix="openai-chat"),
         _api_key("synthetic", "Synthetic", base_url_param="base_url", model_prefix="openai-chat"),
         # A CLIProxyAPI gateway the operator or person runs: it holds account
@@ -816,6 +875,9 @@ class ResolvedCredential:
     exchange_rates: Mapping[str, Decimal] = field(default_factory=lambda: {"USD": Decimal(1)})
     custom_pricing: TokenPricing | None = None
     profile_id: UUID | None = None
+    # The profile's, like `region`: how its requests say which member they are for
+    # (`app.agents.member_assertion`). `None` for a profile that does not.
+    member_assertion: MemberAssertionSigner | None = None
 
 
 def _build_provider(
@@ -919,6 +981,16 @@ def _build_provider(
                 api_key=secret.api_key.get_secret_value(),
                 base_url=credential.base_url or default,
                 session=session or uuid4().hex,
+            )
+        if spec.id == "trustedrouter":
+            return _TrustedRouterProvider(
+                api_key=secret.api_key.get_secret_value(),
+                base_url=credential.base_url or default,
+            )
+        if spec.id == "aiapi_network":
+            return _AIAPINetworkProvider(
+                api_key=secret.api_key.get_secret_value(),
+                base_url=credential.base_url or default,
             )
         # A compatible API is a different history authority, not an OpenAI proxy.
         return OpenAICompatibleProvider(
@@ -1096,16 +1168,25 @@ def preload_model_modules() -> None:
         importlib.import_module(name)
 
 
-def build_model(credential: ResolvedCredential, model: str, session: str | None = None) -> Model:
+def build_model(
+    credential: ResolvedCredential,
+    model: str,
+    session: str | None = None,
+    member: MemberSource | None = None,
+) -> Model:
     """Build a provider client for one model.
 
     `session` identifies the conversation to a provider that routes by one; see
-    :func:`_build_provider`.
+    :func:`_build_provider`. `member` is who the requests are made for, which a
+    profile that asserts its members signs into each one; without it they assert
+    nobody.
 
     Raises:
         BadRequestError: If the provider has no catalog entry.
     """
     model_client = _build_model(credential, model, session)
+    if credential.member_assertion is not None:
+        model_client = MemberAssertionModel(model_client, credential.member_assertion, member)
     if credential.provider in STRICT_TOOL_CALL_ID_PROVIDERS and not is_decision_api(
         credential.provider, credential.api
     ):
@@ -1336,22 +1417,25 @@ def build_with_fallbacks(
     primary: tuple[ResolvedCredential, str],
     fallbacks: Sequence[ProfileFallback],
     session: str | None = None,
+    member: MemberSource | None = None,
 ) -> Model:
     """Build a model that fails over to the next profile in order.
 
     A single provider outage should not take an organization's agents down when
     they have a second key or a second provider configured. Every model in the
-    chain gets the same `session`, so a fallback continues the conversation.
+    chain gets the same `session`, so a fallback continues the conversation, and
+    the same `member`, whom each profile that asserts one signs for with its own key.
     This is the chain for a bare model; an agent run moves between the same
     profiles with `app.agents.model_fallback`, which also gives each its settings.
     """
     refuse_plan_fallbacks(primary[0], fallbacks)
     session = session if session is not None else uuid4().hex
-    model = build_model(*primary, session)
+    model = build_model(*primary, session, member)
     if not fallbacks:
         return model
     return FallbackModel(
-        model, *(build_model(entry.credential, entry.model, session) for entry in fallbacks)
+        model,
+        *(build_model(entry.credential, entry.model, session, member) for entry in fallbacks),
     )
 
 
@@ -1391,8 +1475,13 @@ class ModelRequestSpec:
     # and otherwise `None`, which gives every built model a session of its own:
     # stable for that model's requests, but not across a conversation's runs.
     provider_session: str | None = None
+    # Who the requests are made for, for a profile that asserts its members. Set
+    # from the run, like `provider_session` - by the agent factory, and by the
+    # proactive thinker for its background run; otherwise `None`, and the
+    # requests of such a profile assert nobody.
+    member: MemberSource | None = None
 
     def build(self) -> Model:
         return build_with_fallbacks(
-            (self.credential, self.model), self.fallbacks, self.provider_session
+            (self.credential, self.model), self.fallbacks, self.provider_session, self.member
         )

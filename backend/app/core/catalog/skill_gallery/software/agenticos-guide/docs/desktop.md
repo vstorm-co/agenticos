@@ -82,8 +82,8 @@ or when used, rather than a required step before choosing a connection.
 
 When connecting the desktop app, you can paste the original invitation link instead of only a server address. The app connects to that link’s server and opens the invitation, preserving its destination through sign-in. It does not accept the invitation automatically or store its token in native settings. Optional connection review waits until the invitation is finished.
 
-The native start supports English, Polish, German, Turkish, Dutch, Brazilian Portuguese Ukrainian, Vietnamese, Simplified Chinese and Traditional Chinese. The console also supports
-French. Your native choice is carried to the console; an existing account's saved language
+The native start supports English, Polish, German, Turkish, French, Dutch, Brazilian Portuguese, Ukrainian, Vietnamese, Simplified Chinese, Traditional Chinese, Bulgarian, Italian and Romanian, the same
+languages as the console. Your native choice is carried to the console; an existing account's saved language
 still takes precedence. Local setup asks for one workspace name; a separate
 organization name is an advanced option. After connection review, **Get started**
 opens the common first-task flow. A local workspace can still send material to
@@ -316,7 +316,8 @@ file attached.
 A creature in the agents' avatar style that sits on the desktop while the console
 is open, minimised or closed: one of a cast of six, the face of one of your agents,
 or a face of your own. It says when an approval is waiting, something new is in
-your inbox or your runs are in progress, and opens it on a click. Drag it anywhere;
+your inbox or your runs are in progress, and opens it on a click. It does not count
+[platform work](https://vstorm-co.github.io/agenticos/governance/#what-the-dashboards-aggregates-show). Drag it anywhere;
 pinch it, scroll over it with `⌘` held or use the slider in Settings to resize it.
 Its own tab in Settings picks the character, how chatty it is and whether it shows
 activity at all.

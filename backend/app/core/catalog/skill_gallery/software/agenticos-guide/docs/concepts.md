@@ -90,7 +90,9 @@ and content. YAML and JSON carry small configurations; ZIP moves Context text
 and Skill files into verified archive assets. **Import agent** on the catalog
 reviews the dependencies before creating a new draft. Choose **Create a copy**,
 **Use an existing resource**, or **Skip** for each dependency. Existing resources
-are never overwritten. Skipping a dependency removes its bindings from the draft.
+are never overwritten. Skipping a dependency removes its bindings from the draft,
+except the signing key of a model profile's
+[member assertion](https://vstorm-co.github.io/agenticos/models/#member-assertions): skipping that refuses the import.
 
 Copies currently include Context, exact Skill snapshots and forks, model profiles
 and private disabled MCP configurations. Knowledge bases, sandbox connections and
@@ -421,6 +423,10 @@ the user's question included — so a holder of `runs:view` could already assemb
 the thread by iterating its runs' transcripts. The detail read also carries
 `prev_run_id` / `next_run_id`, the runs either side *in the same conversation*, so
 stepping through a thread is two arrows rather than trips back to the list.
+
+The arrows step over [platform work](https://vstorm-co.github.io/agenticos/governance/#what-the-dashboards-aggregates-show),
+such as the run that suggested follow-up questions, unless it waits for a person's
+decision.
 
 !!! warning "The link is a column, not a time window — and that is deliberate"
 

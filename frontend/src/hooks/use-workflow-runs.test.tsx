@@ -426,13 +426,17 @@ describe("useWorkflowRun", () => {
     expect(client.getQueryState(globalHistory)?.isInvalidated).toBe(true);
   });
 
-  it("polls only the steps of a cancelled run until its attempt settles", async () => {
-    vi.mocked(api.getWorkflowRun).mockResolvedValue(run("cancelled"));
+  it.each([
+    ["a cancelled run until its attempt settles", "cancelled", {}],
+    ["a failed run until its stopped agent settles", "failed", { stop_requested: true }],
+  ] as const)("polls only the steps of %s", async (_case, status, stopped) => {
+    vi.mocked(api.getWorkflowRun).mockResolvedValue(run(status));
     const step = (last_attempt_status: string) => ({
-      items: [{ id: "n", status: "cancelled", last_attempt_status } as never],
+      items: [{ id: "n", status: "cancelled", last_attempt_status, ...stopped } as never],
       total: 1,
     });
     vi.mocked(api.listWorkflowRunNodes)
+      .mockResolvedValueOnce(step("in_flight"))
       .mockResolvedValueOnce(step("in_flight"))
       .mockResolvedValue(step("completed"));
     vi.mocked(api.getWorkflowRunGraph).mockResolvedValue(null as never);
@@ -443,12 +447,13 @@ describe("useWorkflowRun", () => {
       timeout: 2700,
     });
     await act(() => new Promise((resolve) => setTimeout(resolve, 2100)));
-    expect(api.listWorkflowRunNodes).toHaveBeenCalledTimes(2);
+    // Asked for before the run was known to have ended, once after, then one poll.
+    expect(api.listWorkflowRunNodes).toHaveBeenCalledTimes(3);
+    expect(api.listWorkflowRunFiles).toHaveBeenCalledTimes(2);
     // The settled attempt may have booked a late cost and logged: the run and its
     // logs are read once more, and only once.
     expect(api.getWorkflowRun).toHaveBeenCalledTimes(2);
-    expect(logsApi.listRunLogs).toHaveBeenCalledTimes(2);
-    expect(api.listWorkflowRunFiles).toHaveBeenCalledTimes(1);
+    expect(logsApi.listRunLogs).toHaveBeenCalledTimes(3);
   });
 
   it("reads its steps once more when the run ends after they were last read", async () => {
@@ -475,30 +480,49 @@ describe("useWorkflowRun", () => {
     await waitFor(() => expect(logsApi.listRunLogs).toHaveBeenCalledTimes(2));
   });
 
-  it("reads an ended run's steps only once, though they answer before the run does", async () => {
-    let answer: (value: WorkflowRunRead) => void = () => undefined;
-    vi.mocked(api.getWorkflowRun).mockReturnValue(new Promise((resolve) => (answer = resolve)));
-    vi.mocked(api.listWorkflowRunNodes).mockResolvedValue({ items: [], total: 0 });
-    vi.mocked(api.getWorkflowRunGraph).mockResolvedValue(null as never);
-    vi.mocked(api.listWorkflowRunFiles).mockResolvedValue({ items: [] });
-    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-    const own = ({ children }: { children: ReactNode }) => (
-      <QueryClientProvider client={client}>{children}</QueryClientProvider>
-    );
-    const { result } = renderHook(() => useWorkflowRun("r"), { wrapper: own });
-    await waitFor(() =>
-      expect(client.getQueryState(qk.workflows.runNodes("r"))?.status).toBe("success"),
-    );
+  it.each(["before", "after"] as const)(
+    "reads a run's steps once more when they were asked for before its end and answer %s it",
+    async (order) => {
+      const early = { nodes: Promise.withResolvers<never>(), run: Promise.withResolvers<never>() };
+      const step = (status: string) => ({ items: [{ id: "n", status }], total: 1 }) as never;
+      vi.mocked(api.getWorkflowRun)
+        .mockReturnValueOnce(early.run.promise)
+        .mockResolvedValue(run("succeeded"));
+      vi.mocked(api.listWorkflowRunNodes)
+        .mockReturnValueOnce(early.nodes.promise)
+        .mockResolvedValue(step("succeeded"));
+      vi.mocked(api.getWorkflowRunGraph).mockResolvedValue(null as never);
+      vi.mocked(api.listWorkflowRunFiles).mockResolvedValue({ items: [] });
+      const client = new QueryClient({
+        defaultOptions: { queries: { retry: false, staleTime: Infinity } },
+      });
+      const own = ({ children }: { children: ReactNode }) => (
+        <QueryClientProvider client={client}>{children}</QueryClientProvider>
+      );
+      const { result, unmount } = renderHook(() => useWorkflowRun("r"), { wrapper: own });
 
-    // Read ended after its steps, but never seen live: nothing could have moved.
-    await act(async () => answer(run("succeeded")));
-    await waitFor(() => expect(result.current.run?.status).toBe("succeeded"));
-    // A later read of the run says nothing new about its steps either.
-    await act(() => client.refetchQueries({ queryKey: qk.workflows.run("r"), exact: true }));
+      // The run is never seen live: its first answer already says it ended.
+      const answers = [
+        () => early.nodes.resolve(step("pending")),
+        () => early.run.resolve(run("succeeded") as never),
+      ];
+      if (order === "after") answers.reverse();
+      for (const answer of answers) await act(async () => answer());
 
-    expect(api.listWorkflowRunNodes).toHaveBeenCalledTimes(1);
-    expect(api.listWorkflowRunFiles).toHaveBeenCalledTimes(1);
-  });
+      await waitFor(() => expect(result.current.nodes[0]?.status).toBe("succeeded"));
+      expect(result.current.run?.status).toBe("succeeded");
+      // A later read of the run, or opening it again, says nothing new about its steps.
+      await act(() => client.refetchQueries({ queryKey: qk.workflows.run("r"), exact: true }));
+      unmount();
+      const again = renderHook(() => useWorkflowRun("r"), { wrapper: own });
+      await act(async () => undefined);
+      expect(again.result.current.nodes[0]?.status).toBe("succeeded");
+
+      expect(api.listWorkflowRunNodes).toHaveBeenCalledTimes(2);
+      expect(api.listWorkflowRunFiles).toHaveBeenCalledTimes(2);
+      expect(logsApi.listRunLogs).toHaveBeenCalledTimes(2);
+    },
+  );
 
   it("reads a run's steps once more when it ends, and not again on later reads of it", async () => {
     vi.mocked(api.getWorkflowRun).mockResolvedValue(run("running"));
@@ -511,15 +535,12 @@ describe("useWorkflowRun", () => {
     );
     renderHook(() => useWorkflowRun("r"), { wrapper: own });
     await waitFor(() => expect(api.listWorkflowRunFiles).toHaveBeenCalledTimes(1));
-    // Its end is read a moment after its steps: the two are told apart by time.
-    await new Promise((resolve) => setTimeout(resolve, 5));
 
     vi.mocked(api.getWorkflowRun).mockResolvedValue(run("succeeded"));
     await act(() => client.refetchQueries({ queryKey: qk.workflows.run("r"), exact: true }));
     await waitFor(() => expect(api.listWorkflowRunFiles).toHaveBeenCalledTimes(2));
 
     for (const _ of [1, 2]) {
-      await new Promise((resolve) => setTimeout(resolve, 5));
       await act(() => client.refetchQueries({ queryKey: qk.workflows.run("r"), exact: true }));
     }
     expect(api.listWorkflowRunNodes).toHaveBeenCalledTimes(2);
@@ -542,7 +563,7 @@ describe("useWorkflowRun", () => {
   });
 });
 
-it("refreshes final files even when the steps are newer than the terminal observation", async () => {
+it("refreshes final files and steps even when an early answer arrives after the end", async () => {
   vi.mocked(api.getWorkflowRun).mockResolvedValue(run("running"));
   vi.mocked(api.listWorkflowRunNodes).mockResolvedValue({ items: [], total: 0 });
   vi.mocked(api.listWorkflowRunFiles)
@@ -567,7 +588,7 @@ it("refreshes final files even when the steps are newer than the terminal observ
     );
   });
   await waitFor(() => expect(result.current.files).toHaveLength(1));
-  expect(api.listWorkflowRunNodes).toHaveBeenCalledTimes(1);
+  expect(api.listWorkflowRunNodes).toHaveBeenCalledTimes(2);
   expect(api.listWorkflowRunFiles).toHaveBeenCalledTimes(2);
 });
 

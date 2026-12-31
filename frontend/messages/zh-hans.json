@@ -144,7 +144,7 @@
       "tracing": "{project, select, custom {自定义项目} other {部署项目}} · {content, select, none {不含内容} other {完整追踪}}",
       "approvalReviewer": "{state, select, on {批准 {count, plural, =0 {暂无工具} =1 {1 个工具} other {# 个工具}}} other {关闭}}"
     },
-    "voiceUnreportedTokenUsage": "此 provider 不报告 token 费用。设有支出 budget 时无法发起通话；已记录的音频成本仅为下限。",
+    "voiceUnreportedTokenUsage": "此 provider 不报告 token 费用。设有支出 budget 时无法发起通话。系统只记录音频成本，因此实际成本可能更高。",
     "accentColour": "强调色",
     "actsOutsideWorld": "会对外部世界执行操作",
     "actsWorld": "会对外部执行操作",
@@ -1255,7 +1255,7 @@
     "observationMentioned": "已提及 agent 的线程",
     "observationTimingHint": "@提及会触发立即回答，不受这些间隔影响。计划检查只分析新消息；间隔为空则不会发出模型请求。",
     "observationAllChannels": "此机器人可访问的所有渠道",
-    "observationAuthorityHint": "决策模型没有工具。自动回复使用已发布 agent 的主模型和已绑定的组织 MCP 账户，并遵循其正常的审批规则。个人账户和其他操作类工具需要有人在线程中提及机器人。需要审批的调用不会自动执行。两个模型的成本都会显示在活动中。",
+    "observationAuthorityHint": "决策模型没有工具。自动回复使用已发布 agent 的主模型和已绑定的组织 MCP 账户，并遵循其正常的审批规则。个人账户和其他操作类工具需要有人在线程中提及机器人。需要审批的调用不会自动执行。两个模型的成本都会显示在活动中，其中决策模型的成本属于平台工作。",
     "observationRequired": "选择决定 agent 是否应加入的模型。",
     "observationSaveFailed": "无法保存。你的修改仍保留在此表单中；请重试。",
     "observationSave": "保存参与设置",
@@ -2154,7 +2154,7 @@
     "thoughtAboutIt": "已思考",
     "title": "聊天",
     "tokensDetail": "输入 {input, number} · 输出 {output, number} token",
-    "tokensDetailPartial": "输入 {input, number} · 输出 {output, number} token，这是下限值：此 run 中有模型没有定价",
+    "tokensDetailPartial": "输入 {input, number} · 输出 {output, number} token。实际成本可能更高：此 run 中有模型没有定价",
     "tokensWithCache": "{detail}，其中输入有 {read, number} 从缓存读取、{write, number} 写入缓存",
     "toolApprovalRequired": "需要工具审批",
     "draftProposalTitle": "新的 agent 草稿",
@@ -2441,6 +2441,7 @@
       "approveUpdateRecord": "更改 {table} 中的一条记录",
       "approveCorrectMemory": "将“{before}”更正为“{after}”",
       "approveShareMemory": "分享给{audience, select, organization {整个组织} other {该项目}}：“{claim}”",
+      "approveUploadFile": "将 {file} 发送到 {destination}",
       "approveUpsertRecord": "创建或更新 {table} 中的一条记录",
       "recordsChecking": "正在检查记录",
       "recordsCreating": "正在添加记录",
@@ -2547,7 +2548,7 @@
       "threadTotal": "{cost}",
       "threadTotalDetail": "此对话累计计费：输入 {input, number} · 输出 {output, number}",
       "threadTotalPartial": "≥ {cost}",
-      "threadTotalPartialDetail": "此对话累计计费：输入 {input, number} · 输出 {output, number}，这是下限值：其中有模型没有定价",
+      "threadTotalPartialDetail": "此对话累计计费：输入 {input, number} · 输出 {output, number}。实际成本可能更高：其中有模型没有定价",
       "unmeasured": "使用中，此主机未报告具体数值",
       "workspace": "Workspace",
       "workspaceUsed": "已用 workspace",
@@ -2584,6 +2585,7 @@
       "jumpTo": "跳转到 {author} 的消息",
       "you": "你",
       "formerMember": "前成员",
+      "someone": "此聊天中的某人",
       "agent": "Agent",
       "empty": "此消息没有文本"
     },
@@ -2615,7 +2617,7 @@
       "today": "今天",
       "yesterday": "昨天"
     },
-    "exactCostPartial": "{cost}，这是下限值：本轮中有模型没有定价",
+    "exactCostPartial": "{cost}，实际成本可能更高：本轮中有模型没有定价",
     "sendNow": "立即发送",
     "sendNowHint": "立即发送到正在运行的任务，而不是等回答结束后",
     "sendNowNotWithFiles": "带文件的消息需等回答结束后发送",
@@ -2796,6 +2798,8 @@
         "keptBody": "你的 {duration} 录音会保留，直到你重试或丢弃。",
         "notSetUpTitle": "语音输入尚未设置。",
         "notSetUpBody": "此 agent 的语音转文字 provider 已没有可用的密钥。",
+        "notJson": "<strong>语音输入设置有误。</strong>转写服务器的回复不是语音输入能读取的格式。请联系组织管理员检查转写服务器。",
+        "notJsonAdmin": "<strong>语音输入设置有误。</strong>转写服务器没有以 JSON 回复。请确认其连接请求的是 json（通过 API 设置），并检查连接的地址。",
         "speechDenied": "在 iOS 设置中允许此应用使用语音识别，然后重试听写。"
       },
       "pill": "语音输入",
@@ -3243,6 +3247,7 @@
       "heading": "Agent",
       "thinking": "正在思考",
       "waitingApproval": "需要你的审批",
+      "waitingOthers": "需由其他人审批",
       "waitingAnswer": "有问题要问你",
       "stopped": "已停止",
       "done": "答案已就绪",
@@ -3543,6 +3548,7 @@
           "title": "没有已发布的 agent"
         },
         "idle": "已发布但本周期闲置：",
+        "idleInGroup": "已发布但本周期在此群组中闲置：",
         "title": "Agent：被采用的与被遗忘的",
         "description": "哪些 agent 被采用，哪些被遗忘。"
       },
@@ -3671,7 +3677,7 @@
           "description": "运行任意 agent，你自己的历史会显示在这里，且只有你能看到。",
           "title": "你还没有 run"
         },
-        "pending": "你的 run 中有 {count} 个正在等待他人的决定",
+        "pending": "你的 run 中有 {count, plural, other {# 个}}正在等待他人的决定",
         "title": "你的活动",
         "unit": "你在本周期内的 run",
         "description": "你自己的 run，以及等待决定的内容。"
@@ -3870,8 +3876,8 @@
         "notRecorded": "未记录",
         "title": "支出",
         "unit": "本周期内",
-        "description": "本周期的成本，以及本自然月累计成本。月度数字与账单对账，因此特意不受周期筛选影响。",
-        "split": "模型 {models}{evals, select, none {} other { · 评估 {evals}}}{improving, select, none {} other { · 改进 {improving}}}{ingestion, select, none {} other { · 索引 {ingestion}}}",
+        "description": "本周期的成本。对整个组织还显示本自然月累计成本；该数字与账单对账，因此不受周期筛选影响。",
+        "split": "Agent 工作 {agents}{evals, select, none {} other { · 评估 {evals}}}{improving, select, none {} other { · 改进 {improving}}}{platform, select, none {} other { · 平台工作 {platform}}}{ingestion, select, none {} other { · 索引 {ingestion}}}",
         "spentLabel": "已支出 {amount}"
       },
       "surfaces": {
@@ -3891,9 +3897,9 @@
           "telegram": "Telegram",
           "web": "网页聊天",
           "workflow": "工作流",
-          "proactive": "主动触达",
           "table": "表",
-          "whatsapp": "WhatsApp"
+          "whatsapp": "WhatsApp",
+          "zalo": "Zalo"
         },
         "title": "run 的来源",
         "description": "run 的来源：网页聊天、API、渠道。",
@@ -3915,7 +3921,7 @@
       "top-people": {
         "columns": {
           "cost": "成本",
-          "lastRun": "最近一次 run",
+          "lastUsed": "最近使用",
           "person": "人员",
           "runs": "Run"
         },
@@ -3924,6 +3930,8 @@
           "title": "还没有人运行过任何内容"
         },
         "others": "{count, plural, =1 {另有 1 人运行过至少一个 agent} other {另有 # 人运行过至少一个 agent}}",
+        "platformWork": "+{amount} 平台工作",
+        "withoutUse": "{count, plural, =1 {1 人没有使用 agent，但为其完成的工作花费了 {amount}} other {# 人没有使用 agent，但为他们完成的工作花费了 {amount}}}",
         "title": "谁在使用",
         "description": "使用最多的人，按 run 数排序，并附上成本。构建者和运维人员也能看到此列表，不仅限于所有者和管理员。"
       },
@@ -4003,7 +4011,8 @@
           "imessage": "iMessage",
           "discord": "Discord",
           "matrix": "Matrix",
-          "whatsapp": "WhatsApp"
+          "whatsapp": "WhatsApp",
+          "zalo": "Zalo"
         },
         "webhook": "监听中",
         "polling": "轮询中",
@@ -4545,8 +4554,11 @@
       "morningNamed": "早上好，{name}",
       "afternoonNamed": "下午好，{name}",
       "eveningNamed": "晚上好，{name}",
-      "ran": "本周期内，你的 agent <b>{runs, plural, =0 {没有运行} =1 {运行了 1 次} other {运行了 # 次}}</b>。",
+      "ran": "{runs, plural, =0 {本周期内，你<b>没有亲自运行</b>任何 agent。} =1 {本周期内，你运行了 <b>1 次</b> agent。} other {本周期内，你运行了 <b># 次</b> agent。}}",
+      "automatic": "{count, plural, =1 {有 1 个 run 以你的名义自动启动。} other {有 # 个 run 以你的名义自动启动。}}",
+      "automaticList": "{total, plural, =1 {<link>查看</link>。} other {<link>查看全部（#）</link>。}}",
       "nothingWaiting": "没有等你处理的事项。",
+      "runsWaiting": "你的 run 中有 {count, plural, other {# 个}}正在等待他人的决定。",
       "waitingOn": "你有 <b>{items}</b>。",
       "waiting": {
         "questions": "{count, plural, other {# 个问题待回答}}",
@@ -4651,6 +4663,7 @@
     "quietGroup": {
       "title": "{name} 在本周期内没有运行任何内容",
       "body": "{count, plural, =0 {还没有人在其中，请添加成员并向它共享一个 agent。} =1 {它唯一的成员还没有运行过 agent。向该群组共享一个 agent 后，它会出现在成员的聊天中。} other {它的 # 位成员都没有运行过 agent。向该群组共享一个 agent 后，它会出现在成员的聊天中。}}",
+      "cost": "不过，本周期内为该群组完成的工作仍花费了 {amount}。",
       "openGroup": "打开群组",
       "widen": "显示最近 90 天"
     },
@@ -5879,11 +5892,11 @@
       },
       "activity-overview": {
         "title": "查看活动",
-        "body": "每个 run 都会连同成本和结果一起记录，你可以看到 agent 做了什么，并在某个 run 等待决定时介入。这些数字是全部活动的汇总。"
+        "body": "每个 run 都会连同成本和结果一起记录，你可以看到 agent 做了什么，并在某个 run 等待决定时介入。每个标签页上的数字汇总该页的内容。"
       },
       "activity-runs": {
-        "title": "所有 run",
-        "body": "完整历史：谁运行了哪个 agent、花了多少成本、如何结束。可以筛选，也可以打开某个 run 查看完整对话及其调用的工具。"
+        "title": "Run 历史",
+        "body": "谁运行了哪个 agent、花了多少成本、如何结束。平台主动为人们做的事和没有新发现的监视检查默认隐藏，需要时可以显示。可以筛选列表，也可以打开某个 run 查看完整对话及其调用的工具。"
       },
       "activity-spend": {
         "title": "钱花在了哪里",
@@ -6552,7 +6565,7 @@
       },
       "assistant-widget": {
         "title": "你的 Architect",
-        "body": "可以问它任何关于平台的问题：它会与你一起构建 agent、解释错误并查找设置。它的对话气泡会针对每个页面建议下一步该做什么；可在“设置 → 助手”中关闭。"
+        "body": "可以问它任何关于平台的问题：它会与你一起构建 agent、解释错误并查找设置。它的对话气泡会针对每个页面建议下一步该做什么；可在“设置 → 账户与安全”中关闭。"
       },
       "groups-new": {
         "title": "添加群组",
@@ -6758,6 +6771,10 @@
         "title": "共享页面上的 AgenticOS",
         "body": "在公开的应用、仪表盘和报告上，以及共享对话的下方，显示一个带 GitHub 链接的悬浮 AgenticOS 小徽标。"
       },
+      "org-rooms": {
+        "title": "房间",
+        "body": "为整个组织启用或停用聊天室、Global 和私信。"
+      },
       "org-public-live-data": {
         "title": "公开页面上的实时数据",
         "body": "公开链接和 embed 是否可以向没有账户的人显示表数据。默认关闭，且每个页面的所有者仍须确认自己的页面。"
@@ -6888,10 +6905,10 @@
       },
       "org-proactivity-model": {
         "title": "选择主动式模型",
-        "body": "选择 provider、模型和 vault 密钥，然后添加模型配置。创建配置会立即保存；“保存”会将其应用于夜间建议和 MCP 监视。这些检查独立使用此模型，与“活动”中显示的 AgenticOS 起始项无关。"
+        "body": "选择 provider、模型和 vault 密钥，然后添加模型配置。创建配置会立即保存；“保存”会将其应用于夜间建议。夜间建议独立使用此模型，与 AgenticOS 起始 agent 无关。监控使用每个所选 agent 的模型。"
       },
       "org-proactivity": {
-        "title": "主动式",
+        "title": "助手建议与监控",
         "body": "配置夜间建议、连接监视和主动式聊天问候。在此选择模型、计划和每人的 budget。"
       },
       "project-file-location": {
@@ -7048,7 +7065,7 @@
       },
       "org-system-agents": {
         "title": "后台服务",
-        "body": "为平台服务选择模型和 budget，并查看它们的用量。每日简报设置在“主动式”中。"
+        "body": "为平台服务选择模型和 budget，并查看它们的用量。每日简报在“每日简报与建议”卡片中设置。"
       },
       "personal-coding-accounts": {
         "title": "编码账户",
@@ -7844,6 +7861,8 @@
       "runRetry": "从失败的步骤重试",
       "runRetried": "已开始重试",
       "runStepResolve": "处理",
+      "runStepStop": "停止 agent",
+      "runStepStopping": "正在停止 agent…",
       "stepResolveTitle": "处理 {step}",
       "stepResolveMayHaveHappened": "{step} 可能已经执行过，再次运行可能会重复执行。",
       "stepResolveStoppedWaiting": "{step} 已停止等待，且没有任何机制能将其唤醒。",
@@ -8851,7 +8870,6 @@
       "botTokenHintImessage": "BlueBubbles 服务器密码。它存储在 vault 中；请勿将其放入服务器 URL。",
       "imessageRegisterWebhook": "注册 iMessage webhook",
       "imessageWebhookHint": "请先保存所有端点或密码的更改。此操作会在已保存的 BlueBubbles 服务器上注册一个带身份验证的回调。如果 AgenticOS 地址位于专用网络，其 BlueBubbles 管理员必须允许 API webhook 访问本地地址。",
-      "imessageWebhookRegistered": "iMessage webhook 已注册",
       "imessageReactionHint": "可选。iMessage 的 tapback 需要 BlueBubbles Private API；仅使用 AppleScript 时请保持关闭。",
       "botTokenHintDiscord": "Discord Developer Portal 中 Bot 下的 token。请在该处开启 Message Content Intent 并关闭 Public Bot，然后使用 bot 和 applications.commands 作用域邀请机器人。",
       "botTokenHintMatrix": "机器人 Matrix 账户的访问 token：在使用 MAS 的 homeserver 上，是通过 `mas-cli manage issue-compatibility-token` 获取的兼容 token；没有 MAS 时，则是密码登录得到的 token。之后请将机器人邀请到它需要回复的每个房间。",
@@ -9028,7 +9046,11 @@
       "mattermostPluginOrganization": "组织 ID：<code>{id}</code>",
       "mattermostPluginInstructions": "插件与安装说明",
       "mattermostPluginFinishHint": "在 Mattermost 中连接后，请在此刷新渠道。每个人在聊天前都必须关联自己的 AgenticOS 账户。",
-      "mattermostPluginRefresh": "刷新渠道"
+      "mattermostPluginRefresh": "刷新渠道",
+      "botTokenHintZalo": "创建机器人时 Zalo Bot Creator 在 Zalo 中发给你的 token。保存后，打开机器人的设置并注册 webhook。",
+      "zaloWebhookHint": "Zalo 会把消息发送到此部署的公开地址。请在保存机器人后注册，更换 token 后需重新注册。Zalo 会立即测试该地址：防火墙或 CDN 必须放行它的请求。",
+      "zaloRegisterWebhook": "注册 Zalo webhook",
+      "webhookRegistered": "Webhook 已注册"
     },
     "invitations": {
       "acceptInvitation": "接受邀请",
@@ -9125,6 +9147,10 @@
       "moreUploads": "{count, plural, other {上传队列中还有 # 个文件}}",
       "indexDocument": "索引",
       "retryDocument": "重试",
+      "ingestionStage": "{stage, select, waiting {等待开始} reading_pages {正在读取页面} describing_pictures {正在描述图片} indexing {正在建立索引} other {正在解析文件}}",
+      "ingestionCount": "{step}，已完成 {completed, number} 项，共 {total, number} 项 ({fraction, number, percent})",
+      "ingestionLastProgress": "上次进度更新于 {date}",
+      "ingestionMayBeStuck": "可能已卡住",
       "missingPictures": "缺少图片描述",
       "indexDocumentNamed": "索引 {name}",
       "retryPictures": "重试缺失的描述",
@@ -9454,15 +9480,17 @@
       "milliseconds": "{ms} ms",
       "model": "模型",
       "modelFilter": "按模型筛选",
-      "modelRunHadNo": "此 run 中有模型没有价格，因此这是下限",
+      "modelRunHadNo": "此 run 中有模型没有价格，因此实际成本可能更高",
       "toolArgsRepaired": "{count, plural, =1 {修复了 1 次工具调用的格式错误参数，而不是重试} other {修复了 # 次工具调用的格式错误参数，而不是重试}}",
       "cacheSplit": "输入中有 {read, number} 个读取自 provider 的缓存，{write, number} 个写入缓存——两者与其余部分分开计价",
       "modelSettings": "模型设置",
       "monthToDate": "本月至今",
       "narrowedToOneAgent": "已限定为单个 agent，包含其作为他人代理所执行的操作。",
+      "narrowedToDirectRuns": "已限定为单个 agent，不包含其作为他人代理所执行的操作。",
       "nextRun": "下一个 run",
       "noAccessToRuns": "无权查看 run 活动",
       "noAgentHasSpent": "尚无 agent 产生成本。",
+      "onlyPlatformWorkHasSpent": "除平台工作外，尚无 agent 产生成本。",
       "noInstructionsSent": "此 run 未发送任何指令。",
       "noRequestsRecorded": "此 run 未发起模型请求。",
       "noRunsInWindow": "此时间窗口内没有 run",
@@ -9478,12 +9506,29 @@
       "nothingRecordedForThisRun": "此 run 没有任何记录",
       "nothingSpentYet": "尚无支出。",
       "nothingWaiting": "没有待处理的审批",
+      "approvalsOfEveryGroup": "这是整个组织的队列。所选群组不会缩小其范围。",
       "openTheAgent": "打开 agent",
       "openTheChatBehind": "打开此 run 所在的聊天",
       "openTheRunItCame": "打开其来源的 run",
       "openTheTraceInLogfire": "在 Logfire 中打开追踪",
-      "othersRanAgents": "{count, plural, =1 {另有 1 人运行过至少一个 agent} other {另有 # 人运行过至少一个 agent}}",
-      "overRunsInWindow": "此时间窗口内共 {count, plural, =0 {没有 run} =1 {1 个 run} other {# 个 run}}。",
+      "peopleNotListed": "{count, plural, =1 {另有 1 人未列出} other {另有 # 人未列出}}",
+      "nothingNew": "没有新发现",
+      "platformWork": "平台工作",
+      "platformWorkHint": "平台工作与成本分开计算。它是平台主动为人们做的事，例如准备夜间建议、整理他们的记忆和推荐后续问题。没有新发现的监视检查也算作平台工作。",
+      "platformWorkInMonth": "agent 名称下方的本月金额包含平台工作，因为它的每月 budget 也计入这部分。",
+      "platformWorkLimits": "每日简报、记忆维护和全部监视可在 <services>{tab}</services> 中限制或关闭，单个监视在 <routines>{page}</routines> 中设置，后续问题和渠道参与决策在各个 <agents>agent</agents> 的设置中调整。",
+      "platformWorkByKind": "<link>按类型查看平台工作</link>。",
+      "platformWorkKind": "工作类型",
+      "platformWorkWatchChecks": "没有新发现的监视检查",
+      "platformWorkOther": "其他平台工作",
+      "noPlatformWorkInWindow": "此时间窗口内没有平台工作",
+      "platformWorkLeftOutCount": "已隐藏平台工作和没有新发现的监视检查：{count, plural, =1 {1 个 run} other {# 个 run}}，{amount}。<toggle>显示</toggle>。",
+      "platformWorkLeftOut": "已隐藏平台工作和没有新发现的监视检查。<toggle>显示</toggle>。",
+      "platformWorkIncluded": "已显示平台工作和没有新发现的监视检查。<toggle>隐藏</toggle>。",
+      "onlyPlatformWork": "这里只有平台工作",
+      "onlyPlatformWorkHint": "此列表不显示平台主动为人们做的事，也不显示没有新发现的监视检查。没有其他符合条件的 run。",
+      "showPlatformWork": "显示平台工作",
+      "overRunsInWindow": "此时间窗口内共 {count, plural, =0 {没有 run} =1 {1 个 run} other {# 个 run}}，不含平台工作。",
       "perPersonDisclosure": "除所有者和管理员外，构建者和运维人员也能看到此列表。",
       "perRun": "每个 run 的成本",
       "perVersionCompleted": "已完成",
@@ -9491,10 +9536,10 @@
       "perVersionLatency": "p95",
       "personColumn": "人员",
       "visibleColumns": "列",
-      "askedByColumn": "提问者",
       "personFilter": "按人员筛选",
       "previousRun": "上一个 run",
       "problemsOnly": "有问题",
+      "problemsAndPartial": "有问题或部分回答",
       "partialOnly": "部分回答",
       "wholeOnly": "完整完成",
       "providerColumn": "Provider",
@@ -9529,6 +9574,7 @@
       "resumeFailed": "无法恢复 run。",
       "resumeRun": "恢复",
       "runCouldNotBeRead": "无法读取该 run",
+      "runNeedsPermission": "读取 run 需要 runs:view 权限，此账户没有该权限。请联系此组织的管理员。",
       "runCount": "{count, plural, =1 {1 个 run} other {# 个 run}}",
       "runDetail": "Run 详情",
       "runHistory2": "Run 历史",
@@ -9538,16 +9584,24 @@
       "runs2": "Run",
       "runsViewIsMissing": "读取 run 历史和支出需要 runs:view 权限，此账户没有该权限。没有出错——页面并未发起请求。",
       "settingPair": "{key} {value}",
+      "showDelegatedRuns": "也显示这些操作",
       "showEveryAgent": "显示所有 agent",
       "showingTheNewestOf": "{shown, plural, =1 {显示此时间窗口内已处理的 {total} 个中最新的 1 个} other {显示此时间窗口内已处理的 {total} 个中最新的 # 个}}。导出 CSV 可获取完整记录。",
-      "someRunsCouldNotBePriced": "{count, plural, =1 {此时间窗口内有 1 个 run 无法计价，因此下方数字为下限} other {此时间窗口内有 # 个 run 无法计价，因此下方数字为下限}}",
+      "someRunsCouldNotBePriced": "{count, plural, =1 {此时间窗口内有 1 个 run 无法计价，因此实际金额可能高于下方数字} other {此时间窗口内有 # 个 run 无法计价，因此实际金额可能高于下方数字}}",
       "specialistHasNoAgent": "定义在其父级 agent 内部，而非单独发布，因此没有可打开的 agent 页面。",
       "spend": "支出",
       "spendCouldNotBeRead": "无法读取支出",
       "spendFacet": "支出分组依据",
-      "organizationSpendIncludes": "包含索引和工作流的费用。",
+      "organizationSpendIncludes": "包含平台工作、索引和工作流的费用。",
       "retainedMonthlySpend": "包含已删除 run 在整月范围内的 {amount}。所选时间段的实际费用可能更低。",
       "spendWindow": "支出",
+      "spentOnNobodyListed": "上方支出中有 {amount} 不属于此表中的任何人，例如评估、改进、索引以及与没有账户的人的 WhatsApp 私聊。",
+      "spentOnNobodyListedInGroup": "上方支出中有 {amount} 不属于此表中的任何人，例如评估和改进。",
+      "spentInNoRow": "上方支出中有 {amount} 不在此表的任何一行中，例如索引、工作流费用和已删除的 run。",
+      "automaticRuns": "自动",
+      "runsOfPersonHint": "“Run”只计此人自己发起的 run。“自动”计入未经其操作、以其名义执行的 run，例如例行任务、监视、工作流和渠道中的回复。没有账户的人使用此人发布的页面或 widget，或使用此人添加到渠道的 agent 时产生的 run，也计入其中。成本包含两者。",
+      "runsOfRowHint": "“Run”计入所有 run，包括平台工作以及一个 agent 交给另一个 agent 的任务。",
+      "nobodyInGroupUsedAnAgent": "此时间窗口内，该群组中没有人使用 agent",
       "started": "开始时间",
       "status": "状态",
       "statusFilter": "按状态筛选",
@@ -9569,7 +9623,7 @@
       "surfaceTrigger": "触发器",
       "surfaceWeb": "网页",
       "systemPrompt": "系统 prompt",
-      "theCostIsAFloor": "这些 run 中有模型没有价格，因此此 agent 的成本为下限",
+      "theCostIsAFloor": "这些 run 中有模型没有价格，因此此 agent 的实际成本可能更高",
       "theMoneyWasStill": "支出依然发生了。这是报表出了问题，不是计量出了问题。",
       "theRunNamedIn": "此链接所指的 run 不在本组织中，或已被删除。",
       "theseRunsHappenedThe": "run 照常发生了。这是列表出了问题，不是记录出了问题。",
@@ -9586,11 +9640,11 @@
       "turnSystem": "系统",
       "turnUser": "你",
       "turnsInRun": "{count, plural, =1 {1 轮} other {# 轮}}",
-      "unpricedRuns": "此行中有 {count, plural, =1 {1 个 run} other {# 个 run}}无法计价，成本为下限。",
+      "unpricedRuns": "此金额中有 {count, plural, =1 {1 个 run} other {# 个 run}}无法计价，实际金额可能更高。",
       "version": "版本",
       "versionFilter": "按版本筛选",
       "versionStripCouldNot": "无法读取各版本汇总",
-      "versionsCaption": "最近 30 天，因此某个版本显示的 run 可能少于下表中的完整历史。“已完成”统计所有状态，不排除任何项，因此与仪表盘“结果”环形图的读数一致。Run 包含此版本作为被委派方所执行的部分。",
+      "versionsCaption": "所选时间段，不含评估、平台工作和渠道中的自动回复，因此某个版本显示的 run 可能少于下表。“已完成”统计所有状态，不排除任何项，因此与仪表盘“结果”环形图的读数一致。{delegated, select, no {Run 不包含此版本作为被委派方所执行的部分。} other {Run 包含此版本作为被委派方所执行的部分。}}表格的其他筛选条件在此不适用。",
       "versionsTitle": "按版本",
       "whatWentIn": "输入内容",
       "whatYourAgentsDid2": "agent 做了什么、花了多少成本，以及哪些在等待人工处理。",
@@ -9614,7 +9668,7 @@
       "anAgent": "某个 agent",
       "decidedSection": "已处理",
       "waitingSection": "等你处理",
-      "share": "分享",
+      "share": "占比",
       "monthAgainstCap": "本月 {spent} / {cap}",
       "spendOverTime": "支出趋势",
       "actionInService": "{service}：{action}",
@@ -9654,7 +9708,8 @@
       "stepApprovalLength": "{count, number} / {max, number} 个字符",
       "stepApprovalNotYours": "只有此步骤指定的人可以决定。",
       "stepApprovalEdited": "已编辑",
-      "surfaceProactive": "主动",
+      "surfaceWatchCheck": "监视检查",
+      "surfaceChannelReply": "渠道回复",
       "surfaceTable": "表",
       "standaloneRequest": "模型请求",
       "standaloneResponse": "模型响应",
@@ -9670,7 +9725,8 @@
       "grading": "评审：{input}",
       "sourceFilter": "按来源筛选",
       "anySource": "任意来源",
-      "sourceConversations": "对话",
+      "sourceConversations": "Agent 工作",
+      "sourcePerson": "由人启动",
       "sourceEvaluation": "改进与评估",
       "sourceSystem": "系统 agent",
       "source": {
@@ -9770,7 +9826,9 @@
         "agentRuns": "Agent run",
         "context_summary": "对话摘要",
         "accounting": "摘要的费用已计入 run 总额。破折号表示用量或价格未知。"
-      }
+      },
+      "surfaceZalo": "Zalo",
+      "surfaceImessage": "iMessage"
     },
     "sandboxes": {
       "noAccess": "无权访问 sandbox 连接",
@@ -9929,7 +9987,7 @@
         "noTimeZone": "未设置"
       },
       "prefSuggestion": "为你推荐",
-      "prefSuggestionTrigger": "AgenticOS 发现了值得设置的事项——你反复提出的请求、角色包、你的个人资料。每天最多一次，仅发给你。",
+      "prefSuggestionTrigger": "AgenticOS 发现了值得设置的事项，例如为你反复提出的请求设置例行任务。每天最多一次，仅发给你。",
       "prefCapabilityRequested": "有人请求某项 capability",
       "prefCapabilityRequestedTrigger": "有人请求了你的某个 agent 所缺少的 capability。发送给该 agent 的所有者，每人每项 capability 仅一次。",
       "prefFinding": "来自你的监视项的发现",
@@ -10015,7 +10073,7 @@
       "prefContentReported": "被举报的消息",
       "prefContentReportedTrigger": "成员将某条消息举报为不当内容。发送给管理成员的人。",
       "prefTableCellsReview": "待审核的单元格",
-      "prefTableCellsReviewTrigger": "agent 填充表的某一列时，对部分单元格不确定。每列每天最多发送一次，发给其更改或“开始”操作触发此次填充的成员。",
+      "prefTableCellsReviewTrigger": "agent 填充表的某一列时，对部分单元格不确定，或无法填充这些单元格。每列每天最多发送一次，发给其更改或“开始”操作触发此次填充的成员。",
       "prefMemoryDeadlineChange": "记忆截止日期变更",
       "prefMemoryDeadlineChangeTrigger": "你能阅读的共享承诺更改了截止日期、被取消或需要审核。"
     },
@@ -11934,6 +11992,9 @@
     "publicAttributionSaved": "共享页面品牌设置已保存",
     "publicAttributionFailed": "无法更新共享页面品牌设置",
     "publicLiveData": "带实时数据的公开页面",
+    "roomsDescription": "允许成员使用聊天室，包括 Global 和私信。",
+    "roomsSaved": "已保存聊天室设置。",
+    "roomsSaveFailed": "无法保存聊天室设置。",
     "publicLiveDataDescription": "公开页面是否可以向没有账户的人展示表数据。",
     "publicLiveDataHint": "默认关闭。开启后，页面的公开链接和 embed 在所有者确认后会显示其表数据。关闭会在所有位置隐藏数据，但保留已有的确认。",
     "publicLiveDataOn": "公开页面现在可以显示实时数据",
@@ -11950,7 +12011,7 @@
       "title": "助手建议与监控",
       "description": "基于对话的建议和只读监控相互独立。计划型和事件型例行任务无需启用建议。",
       "nightly": "每日简报与建议",
-      "nightlyHint": "根据近期对话和记忆，建议例行任务、agent 和个人资料更新。不会扫描邮箱。创建建议的例行任务仍需本人确认。",
+      "nightlyHint": "根据对话和记忆，建议例行任务、agent 和一次性任务。不会扫描邮箱。创建建议的例行任务仍需本人确认。",
       "model": "模型",
       "modelHint": "仅用于根据对话提出改进建议。监控使用每个所选 agent 的模型。",
       "label": "每人限额（每月 {currency}）",
@@ -11988,6 +12049,7 @@
       "enabled": "运行此角色",
       "model": "模型",
       "modelHint": "需明确选择，不设默认值：此角色会产生没人在当下要求的支出。",
+      "waitingForModel": "记忆维护已开启，但在等待模型。在选定模型之前结束的聊天不会被读取，之后也不会。",
       "budget": "每月 budget（{currency}）",
       "noBudget": "无独立上限",
       "invalid": "请输入大于等于零的数字。",
@@ -12001,7 +12063,7 @@
       "roles": {
         "daily_briefing": {
           "name": "每日简报",
-          "what": "每晚查看每个人的一周，并据此生成简报。"
+          "what": "每晚查看每个人的对话和记忆，为其准备建议。"
         },
         "memory_maintenance": {
           "name": "记忆维护",
@@ -12016,6 +12078,12 @@
     "agentsPerChatCount": "{count, plural, other {# 个 agent}}",
     "agentsPerChatSaved": "一次聊天现在最多可有 {count} 个 agent",
     "agentsPerChatFailed": "无法更改一次聊天可有多少个 agent",
+    "ownAccountApprovals": "成员审批自己账户的操作",
+    "ownAccountApprovalsDescription": "成员是否可以审批智能体通过其本人已连接账户执行的操作。",
+    "ownAccountApprovalsHint": "开启后，通过某人个人 MCP 账户发起的调用由该账户的所有者批准或拒绝，无需审批决定权限。拥有该权限的人仍可处理。关闭后，只有他们可以处理。默认开启。",
+    "ownAccountApprovalsAllowed": "成员现在可以审批自己账户的操作",
+    "ownAccountApprovalsForbidden": "成员不能再审批自己账户的操作",
+    "ownAccountApprovalsFailed": "无法更改个人账户操作的审批人",
     "routineTrust": "例行任务可信任其 agent",
     "routineTrustDescription": "例行任务是否可以使用其 agent 日后获得的工具和数据源，而无需创建者再次审阅。",
     "routineTrustHint": "开启后，有权决定审批的人可以让计划型例行任务跟随其 agent：agent 日后获得的组织账户、工具和数据源无需新的审阅即可使用。其个人账户仍需审阅，且访问权限扩大时会通知他们。默认开启。",
@@ -12534,6 +12602,11 @@
     "activityTitle": "例行任务",
     "activityEmptyTitle": "还没有 agent 例行任务",
     "searchRoutines": "搜索例行任务",
+    "whose": {
+      "label": "谁的例行任务",
+      "everyone": "所有人",
+      "mine": "我的"
+    },
     "noRoutineMatches": "没有匹配的例行任务。",
     "routineCount": "{count, plural, =1 {1 个例行任务} other {# 个例行任务}}",
     "schedulePreview": "计划：{cadence}",
@@ -13618,6 +13691,7 @@
         "not_completed": "检查未成功完成；请查看“活动”。",
         "budget_paused": "检查已达到 run 上限；请查看“活动”及其 budget。",
         "delivery_unavailable": "其来源聊天不可用。请检查其投递目标。",
+        "finding_not_saved": "它发现了内容，但未能保存。请自行查看其来源。",
         "watch_auto_stopped": "已因 {failures, plural, other {# 次检查未成功}}自动暂停。请查看“活动”，准备好后再恢复。"
       },
       "capabilityRequested": "{requester} 在 {agent} 中申请了 {capability}：{reason}",
@@ -16074,6 +16148,9 @@
     "exportCsv": "导出 CSV",
     "noCapSpent": "本月已支出，无月度上限",
     "ofCap": "月度上限 {cap}，剩余 {left}",
+    "spendLeavesOut": "此金额不包含例行任务、监视和大部分平台工作，因为每月 budget 不限制它们。",
+    "spendLeavesOutNoCap": "此金额不包含例行任务、监视和大部分平台工作。",
+    "fullSpend": "在群组的仪表板上查看全部支出",
     "quality": {
       "title": "回答质量",
       "ratingCount": "{count, plural, =0 {没有评分} =1 {1 个评分} other {# 个评分}} · 30 天",
@@ -16093,6 +16170,8 @@
     "filter": {
       "label": "按群组筛选",
       "every": "所有群组",
+      "remove": "移除筛选条件 {name}",
+      "unknown": "未知群组",
       "nothingShared": "尚未向 {name} 共享这里的任何内容",
       "nothingSharedHint": "在群组的“共享”面板中向其共享内容，或在群组页面中一次添加多项。"
     },
@@ -16764,6 +16843,14 @@
       "example2": "准备更改并请求审批",
       "needs": "在 vault 中连接的账户，并具有所需的产品权限范围。",
       "never": "绝不会读取他人的账户；写入需要审批。"
+    },
+    "http_files": {
+      "name": "HTTP 文件",
+      "does": "将文件下载到所选项目的沙箱，并将已获批准的结果发送到固定的 HTTPS 地址。",
+      "example1": "下载图纸以供审阅",
+      "example2": "发送审阅后的文件以供审批",
+      "needs": "选择带有沙箱的项目，并从凭据库选择 HTTP 凭据。",
+      "never": "凭据绝不会进入沙箱。除非聊天设置为“全部批准”，否则上传需要授权。"
     },
     "google_drive": {
       "name": "Google Drive",
@@ -17729,6 +17816,20 @@
       "connection_ids": {
         "title": "组织账户",
         "description": "此 capability 可使用的组织账户。有多个账户时，若请求不明确，agent 会询问使用哪一个。"
+      }
+    },
+    "http_files": {
+      "download_folder": {
+        "title": "下载文件夹",
+        "description": "以斜杠结尾的 HTTPS 文件夹地址。只能请求此文件夹中的文件。"
+      },
+      "upload_url": {
+        "title": "上传地址",
+        "description": "接收多部分文件的固定 HTTPS 地址。留空即可禁用上传。"
+      },
+      "scheme": {
+        "title": "授权方案",
+        "description": "存储在 HTTP 凭据中的令牌前缀。"
       }
     },
     "google_drive": {
@@ -18736,7 +18837,7 @@
   "watches": {
     "title": "只读监控",
     "description": "助手按计划检查你自己已连接的账户，并告诉你有什么新情况。它只读取，且只有你能看到它的发现。",
-    "orgOff": "你的组织尚未开启监视。管理员可在组织页面的“主动服务”下开启。",
+    "orgOff": "你的组织尚未开启监视。管理员可在组织页面的“AI 与服务”中，用“允许只读监控例行任务”开关开启。",
     "noConnections": "请先在 MCP 服务器页面连接你自己的账户——GitHub、Linear、你的邮箱。",
     "add": "监控并通知",
     "resumed": "已恢复监视",
@@ -18878,6 +18979,10 @@
     "emptyDescription": "选择一个账户，并说明要查看什么。监视的发现会进入你的收件箱，紧急事项会立即通知你。",
     "rowLooked": "{cadence} · 上次查看：{when}",
     "rowFirst": "{cadence} · 一分钟内首次查看",
+    "rowNeverLooked": "{cadence} · 尚无已完成的查看",
+    "ownedBy": "所有者：{name}",
+    "onlyOwnerChanges": "只有所有者可以更改或停止它。",
+    "active": "已启用",
     "waiting": "{count, plural, =1 {收件箱中有 1 项} other {收件箱中有 # 项}}",
     "accountNamed": "{server}（{account}）",
     "createdWhere": "它位于“例行任务”下，其发现会进入你的收件箱。",
@@ -19644,7 +19749,7 @@
     "regroupStarted": "已开始分组。新主题将在一两分钟内出现。",
     "checkAnswers": "{count, plural, =1 {检查 1 个答案} other {检查 # 个答案}}",
     "checkAnswersHint": "模型会读取近期的答案，以及点踩评价上的评论，找出此知识库无法回答的问题。",
-    "checkStarted": "正在检查答案。完成后会出现新主题。其 run 在“活动”中，与评估一起列出。",
+    "checkStarted": "正在检查答案。完成后会出现新主题。其 run 在“活动”中，选择来源“系统 agent”即可找到。",
     "ungrouped": "{count, plural, =1 {有 1 个问题等待分组。} other {有 # 个问题等待分组。}}每 15 分钟分组一次。",
     "questionCount": "{count, plural, =1 {被问过 1 次} other {被问过 # 次}}",
     "lastAsked": "上次提问：{ago}",
@@ -21796,8 +21901,8 @@
     "title": "可进行的设置",
     "voiceModel": "语音没有默认 provider 或模型。请在“AI 与服务 → 语音”中选择，以使用基于 provider 的转录。",
     "voiceKey": "语音已有 provider 和模型，但没有密钥。请在“AI 与服务 → 语音”中选择组织密钥。",
-    "proactivityOff": "夜间建议已关闭。如果希望助手为你的团队准备建议，请在“AI 与服务 → 助手建议与监控”中启用。",
-    "proactivityModel": "夜间建议已开启，但未选择模型。请在“主动协助”中选择模型。",
+    "proactivityOff": "夜间建议已关闭。如果希望助手为你的团队准备建议，请在“AI 与服务 → 每日简报与建议”中启用。",
+    "proactivityModel": "夜间建议已开启，但未选择模型。请在“每日简报与建议”卡片中选择模型。",
     "memoryModel": "记忆维护未选择模型。请在“AI 与服务 → 后台服务”中选择一个，以使用自动记忆维护。",
     "architectModel": "Architect 需要一个模型。请从“AI 与服务”打开 Agent Builder 并选择一个。",
     "mobilePush": "iPhone 推送通知尚未配置 Apple 密钥。如果你使用自己构建的 iOS 应用，请在此添加 APNs 密钥。"
@@ -32612,7 +32717,6 @@
     "recentEmpty": "尚无自动运行的内容",
     "recentEmptyHint": "此 agent 的例行任务和监视产生的 run 会显示在这里。",
     "routineRun": "例行任务 run",
-    "watchRun": "监视检查",
     "issue": {
       "routineStopped": "{name} 因反复失败而自行停止",
       "routineSetup": "{name} 需要先设置才能运行",
@@ -32620,7 +32724,7 @@
       "routineFailing": "{name} 上次运行失败",
       "watchStopped": "监视 {name} 已停止",
       "watchFailing": "监视 {name} 上次检查失败",
-      "runsFailed": "本周有 {count, plural, other {# 个例行任务 run}} 因问题而结束"
+      "runsFailed": "最近 7 天有 {count, plural, other {# 个例行任务 run}} 因问题而结束"
     }
   },
   "moderation": {
@@ -32760,6 +32864,7 @@
     "calendarMeetings": "显示我日历中的会议"
   },
   "rooms": {
+    "disabled": "此组织已停用聊天室。",
     "mute": "静音通知",
     "unmute": "开启通知",
     "muted": "通知已静音",

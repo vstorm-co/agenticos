@@ -54,7 +54,7 @@ import asyncio
 import hashlib
 import json
 import logging
-from collections import Counter
+from collections import Counter, defaultdict
 from collections.abc import AsyncGenerator, Awaitable, Callable, Collection, Mapping, Sequence
 from contextlib import AbstractAsyncContextManager, asynccontextmanager
 from dataclasses import dataclass, field, replace
@@ -275,6 +275,7 @@ from app.agents.mcp import (
     unreachable_briefing,
 )
 from app.agents.mcp_apps import McpAppRecord
+from app.agents.member_assertion import MemberSource
 from app.agents.model_context import ModelContextCheck, checking_model_context
 from app.agents.model_resolver import ModelRequestSpec, ResolvedCredential
 from app.agents.native_model_spec import NATIVE_RUNTIME_LABELS, NativeModelSpec
@@ -339,6 +340,7 @@ from app.agents.watch_sources import WatchReadReceipt, WatchSourceTools
 from app.core.audit import current_impersonator, record_audit
 from app.core.background import spawn_after_commit
 from app.core.config import PRODUCT_NAME, settings
+from app.core.currency import sum_usd
 from app.core.exceptions import (
     AppException,
     ApprovedOutsideTheQueueError,
@@ -356,6 +358,7 @@ from app.core.logfire_setup import tracing_person
 from app.core.memory_keys import room_owner_key
 from app.core.permissions import Perm, Scope
 from app.core.redaction import scrubbed
+from app.core.run_stop import RunAbandoned, RunStopped
 from app.core.secret_kinds import ApiKeySecret, StorableSecret
 from app.core.tool_identity import ToolIdentity
 from app.core.update_gate import require_admission
@@ -369,6 +372,7 @@ from app.db.models.agent_run import (
     ApprovalDecidedVia,
     ApprovalStatus,
     PartialReason,
+    PlatformWorkKind,
     RunOrder,
     RunStatus,
     RunSurface,
@@ -405,9 +409,10 @@ from app.repositories import (
     skill_usage_repo,
     user_repo,
     voice_call_repo,
+    watch_repo,
 )
 from app.repositories import task as task_repo
-from app.repositories.agent_run import AgentSpendRow, RunFilters
+from app.repositories.agent_run import AgentSpendRow, RunFilters, RunsLeftOut
 from app.repositories.voice_call import VoiceChain
 from app.schemas.agent import ParkedCall, ParkedQuestion
 from app.schemas.agent_run import ChatAskerRead, RunOriginRead
@@ -512,6 +517,7 @@ from app.services.message_history import (
     without_standing_instructions,
 )
 from app.services.mirage_mounts import MirageMountService
+from app.services.model_member import RunModelMember
 from app.services.model_outputs import model_outputs, not_chat_refusal
 from app.services.model_profile import ModelProfileService, reaches_a_sign_in
 from app.services.notifications import NotificationService
@@ -1419,6 +1425,11 @@ class PausedRunState(BaseModel):
             "continued after an approval stays under it"
         ),
     )
+    unpriced_usage_is_off_cap: bool = Field(
+        default=False,
+        exclude_if=lambda flag: not flag,
+        description="Whether all unpriced usage was outside the dollar cap, as with remote A2A",
+    )
     output_schema: dict[str, Any] | None = Field(
         default=None,
         description=(
@@ -1517,6 +1528,8 @@ class ParkedApproval:
     """Only the agent's tool policy parked it - see `ApprovalRequest.gated_by_spec_alone`."""
     platform_call: bool = False
     """One of the platform's own tools - see `ApprovalRequest.platform_call`."""
+    own_account: bool = False
+    """Acts through its person's own MCP account - see `ApprovalRequest.own_account`."""
     standing: bool = False
     """Whether this was granted by standing consent rather than parked.
 
@@ -1773,6 +1786,7 @@ class ApprovalChannel:
                 tool_id=request.tool_name,
                 always_asks=request.always_asks,
                 platform_call=request.platform_call,
+                person_may_answer=False,
                 person_id=person.user_id,
                 content_hidden=False,
             ):
@@ -1963,6 +1977,7 @@ class ApprovalChannel:
                 always_asks=request.always_asks,
                 gated_by_spec_alone=request.gated_by_spec_alone,
                 platform_call=request.platform_call,
+                own_account=request.own_account,
                 standing=consenting is not None,
                 routine_consented_by=request.routine_consented_by,
                 tool_consented_by=consenting,
@@ -2987,14 +3002,39 @@ def _destinations(model: ModelRequestSpec) -> list[dict[str, object]]:
     ]
 
 
-def _conversation_judge(
+def _conversation_recipients(
     spec: AgentSpec, models: Mapping[UUID, ModelRequestSpec]
-) -> ModelRequestSpec | None:
-    """The tool-call judge's resolved model, when the judge is shown the conversation."""
+) -> dict[str, object]:
+    """The destinations of every second model the run shows its conversation to.
+
+    Each run reviewer reads the conversation; the tool-call judge and the approval
+    reviewer read it only with `include_conversation`. A model that did not resolve
+    is left out, as the run leaves it out.
+    """
+    recipients: dict[str, object] = {}
     judge = spec.tool_call_judge
-    if judge is None or not judge.include_conversation or judge.model_profile_id is None:
-        return None
-    return models.get(judge.model_profile_id)
+    if judge is not None and judge.include_conversation and judge.model_profile_id is not None:
+        model = models.get(judge.model_profile_id)
+        if model is not None:
+            recipients["judge_destinations"] = _destinations(model)
+    reviewers = {
+        reviewer.name: _destinations(models[reviewer.model_profile_id])
+        for reviewer in spec.reviewers
+        if reviewer.model_profile_id is not None and reviewer.model_profile_id in models
+    }
+    if reviewers:
+        recipients["reviewer_destinations"] = reviewers
+    approval = spec.approval_reviewer
+    if (
+        approval is not None
+        and approval.include_conversation
+        and approval.model_profile_id is not None
+        and approval.model_profile_id in models
+    ):
+        recipients["approval_reviewer_destinations"] = _destinations(
+            models[approval.model_profile_id]
+        )
+    return recipients
 
 
 def _history_provenance(
@@ -3003,12 +3043,12 @@ def _history_provenance(
     model: ModelRequestSpec,
     user_id: UUID | None,
     *,
-    judge: ModelRequestSpec | None = None,
+    recipients: Mapping[str, object] | None = None,
 ) -> HistoryProvenance:
     """Bind replay to resolved configuration without reading or retaining credential values.
 
-    `judge` is a second recipient of the conversation - the tool-call judge's model,
-    when it reads the conversation - so its destinations bind replay as the agent's do.
+    `recipients` are the other models shown the conversation, from
+    `_conversation_recipients`, so their destinations bind replay as the agent's do.
     """
     configuration: dict[str, object] = {
         "spec": spec.model_dump(mode="json"),
@@ -3020,8 +3060,8 @@ def _history_provenance(
     }
     if model.fallbacks:
         configuration["fallback_params"] = [dict(entry.params) for entry in model.fallbacks]
-    if judge is not None:
-        configuration["judge_destinations"] = _destinations(judge)
+    if recipients:
+        configuration.update(recipients)
     return HistoryProvenance(
         agent_id=agent_id,
         mcp_destination_digest=_mcp_destination_digest({}) if not spec.mcp_servers else None,
@@ -4204,6 +4244,9 @@ class _Delegation:
     asks before every write where the run's input quotes other people."""
     personal_mcp: _PersonalMcpDelegation | None = None
     identity_subject: McpIdentitySubject | None = None
+    model_member: MemberSource | None = None
+    """Whom the run's model requests are for: the run's member at every level of
+    the tree, so a delegate's gateway is told the same person its caller's is."""
     personal_models_blocked: bool = False
     """Public input, voice or a local model replacement cannot spend personal keys."""
     output_screen: ScreenedStream | None = None
@@ -4426,6 +4469,7 @@ def _delegate_builder(
             # models `_reviewers` leaves each one out, and an agent reviewed when
             # called directly would run unreviewed as a delegate.
             reviewer_models=reviewer_models,
+            model_member=delegation.model_member,
             # The person waiting on the parent is the person a delegate has to
             # ask, so the gate reaches the same queue rather than refusing
             # because a delegation has no channel of its own.
@@ -4537,8 +4581,10 @@ class RoutineBudgetSpent(BudgetExceeded):
         )
 
 
-def _spend_already_booked(run: AgentRun, *, parked_at: datetime) -> SpendEntry:
-    """A resumed run's opening balance, as one ledger entry.
+def _spend_already_booked(
+    run: AgentRun, *, parked_at: datetime, unpriced_usage_is_off_cap: bool = False
+) -> tuple[SpendEntry, ...]:
+    """A resumed run's opening balance.
 
     A resumed run keeps its own row, so its ledger has to start with what the
     run already spent. Otherwise finishing it would overwrite the cost with only
@@ -4548,15 +4594,37 @@ def _spend_already_booked(run: AgentRun, *, parked_at: datetime) -> SpendEntry:
     Booked when the run parked: an hourly cap counts it only while that is still
     the current hour.
     """
-    return SpendEntry(
+    balance = SpendEntry(
         model_name=run.model_label or "unknown",
         input_tokens=run.input_tokens,
         output_tokens=run.output_tokens,
         cache_read_tokens=run.cache_read_tokens or 0,
         cache_write_tokens=run.cache_write_tokens or 0,
         cost_usd=run.cost_usd,
-        priced=not run.cost_is_partial,
+        priced=not run.cost_is_partial or unpriced_usage_is_off_cap,
         booked_at=parked_at,
+    )
+    if not unpriced_usage_is_off_cap:
+        return (balance,)
+    # Keep known spend in the cap and carry the partial-cost flag separately.
+    return (
+        balance,
+        SpendEntry(
+            model_name=balance.model_name,
+            input_tokens=0,
+            output_tokens=0,
+            cost_usd=Decimal(0),
+            priced=False,
+            booked_at=parked_at,
+            counts_toward_cap=False,
+        ),
+    )
+
+
+def _unknown_spend(model_name: str) -> SpendEntry:
+    """An entry that costs nothing and makes the run's total a floor."""
+    return SpendEntry(
+        model_name=model_name, input_tokens=0, output_tokens=0, cost_usd=Decimal(0), priced=False
     )
 
 
@@ -5910,7 +5978,7 @@ class AgentRunnerService:
                 spec,
                 model_spec,
                 provenance_user_id,
-                judge=_conversation_judge(spec, reviewer_models),
+                recipients=_conversation_recipients(spec, reviewer_models),
             )
         )
         if model_spec is not None and expected_history_provenance is not None:
@@ -6094,12 +6162,14 @@ class AgentRunnerService:
                 resources["channel_actions"] = channel_actions
         completion_judge = await self._completion_judge(models_ctx, spec, surface=surface)
         step_profile = _browser_step_profile(spec)
-        if step_profile is not None:
-            # Built here, where the vault and the session are: a fast model for
-            # `browse_web`'s steps, which are most of a browse's time.
-            resources[BROWSER_STEP_MODEL_RESOURCE] = (
-                await self.models.resolve(models_ctx, profile_id=step_profile)
-            ).build()
+        # Resolved here, where the vault and the session are, and built once the run
+        # knows whom its requests are for: a fast model for `browse_web`'s steps,
+        # which are most of a browse's time.
+        step_model = (
+            None
+            if step_profile is None
+            else await self.models.resolve(models_ctx, profile_id=step_profile)
+        )
         # Read off the run on a resume, so a continuation reaches the systems
         # the run began on.
         test_connections = await self._test_connections(
@@ -6369,6 +6439,7 @@ class AgentRunnerService:
 
             assert watch_receipt is not None
             spec_toolsets = [
+                *spec_toolsets,
                 build_watch_toolset(
                     watch_sources,
                     watch_receipt,
@@ -6376,7 +6447,7 @@ class AgentRunnerService:
                     person_id=ctx.subject_id,
                     watch_id=ctx.routine_id,
                     agent_id=agent.id,
-                )
+                ),
             ]
 
         if personal_mcp is not None:
@@ -6847,7 +6918,7 @@ class AgentRunnerService:
                         spec,
                         model_spec,
                         provenance_user_id,
-                        judge=_conversation_judge(spec, reviewer_models),
+                        recipients=_conversation_recipients(spec, reviewer_models),
                     ),
                     resolved.sources,
                 )
@@ -7136,6 +7207,39 @@ class AgentRunnerService:
         # Who the run is about, for its deps and its delegates'. A run that is its agent
         # names nobody: a decider resuming it is a member, and `ctx` is theirs.
         audience_user_id = None if runs_as_agent else owner_user_id or ctx.user_id
+        # Whether an administrator started this run as its person: stated by a
+        # resume from the stored terms, otherwise read from the request that is
+        # starting it or the workflow dispatch it runs inside - the only places
+        # that still know. Carried on the deps and the admitted terms, because
+        # the ambient request state is gone in a spawned task, a worker and a
+        # run resumed after an approval.
+        impersonated = (
+            impersonated
+            or current_impersonator() is not None
+            or (dispatching is not None and dispatching.impersonated)
+        )
+        # The run's own person. On a resume that is `owner_user_id` alone, never
+        # the approver's `ctx.user_id`: a run whose member was deleted lost its
+        # owner to `SET NULL`, and the approver releasing it must not fill the gap.
+        run_person = run_person_for(
+            user_id=owner_user_id if existing_run is not None else audience_user_id,
+            subject_is_publisher_fallback=subject_is_publisher_fallback,
+            surface=surface,
+            public_origin=public_origin,
+        )
+        # Whom the run's model requests are for, for a profile that tells its gateway:
+        # one for the whole run, so its delegates' requests name the same member.
+        model_member = RunModelMember(
+            organization_id=ctx.organization_id,
+            run_id=run.id,
+            agent_id=agent.id,
+            person_id=run_person,
+            impersonated=impersonated,
+        )
+        if step_model is not None:
+            resources[BROWSER_STEP_MODEL_RESOURCE] = replace(
+                step_model, member=model_member
+            ).build()
         runtime = await self._delegation_runtime(
             ctx,
             allow_mcp_apps=interactive_chat,
@@ -7160,6 +7264,7 @@ class AgentRunnerService:
             personal_mcp_user_id=personal_mcp_user_id,
             personal_mcp=personal_mcp,
             identity_subject=identity_subject,
+            model_member=model_member,
             sender_present=sender_present,
             resources=resources,
             approvals=channel,
@@ -7211,26 +7316,6 @@ class AgentRunnerService:
                 or await self._read_by_others(ctx, conversation_id),
             ),
             quotes_others=quotes_others,
-        )
-        # Whether an administrator started this run as its person: stated by a
-        # resume from the stored terms, otherwise read from the request that is
-        # starting it or the workflow dispatch it runs inside - the only places
-        # that still know. Carried on the deps and the admitted terms, because
-        # the ambient request state is gone in a spawned task, a worker and a
-        # run resumed after an approval.
-        impersonated = (
-            impersonated
-            or current_impersonator() is not None
-            or (dispatching is not None and dispatching.impersonated)
-        )
-        # The run's own person. On a resume that is `owner_user_id` alone, never
-        # the approver's `ctx.user_id`: a run whose member was deleted lost its
-        # owner to `SET NULL`, and the approver releasing it must not fill the gap.
-        run_person = run_person_for(
-            user_id=owner_user_id if existing_run is not None else audience_user_id,
-            subject_is_publisher_fallback=subject_is_publisher_fallback,
-            surface=surface,
-            public_origin=public_origin,
         )
 
         async def open_agent_executor(db: AsyncSession, actor: Principal) -> OpenWorkspace | None:
@@ -7370,6 +7455,7 @@ class AgentRunnerService:
                     resources=resources,
                     secrets=secrets,
                     reviewer_models=reviewer_models,
+                    model_member=model_member,
                     extra_toolsets=[*(extra_toolsets or []), *spec_toolsets],
                     request_approval=channel,
                     gate_every_tool=approval_mode is ApprovalMode.ASK_ALL,
@@ -7574,6 +7660,7 @@ class AgentRunnerService:
             resources=resources,
             secrets=secrets,
             reviewer_models=reviewer_models,
+            model_member=model_member,
             extra_toolsets=[
                 *(extra_toolsets or []),
                 *spec_toolsets,
@@ -7652,7 +7739,9 @@ class AgentRunnerService:
             workspace=workspace,
             project_workspace=project_workspace,
             hand_off=hand_off,
-            completion_judge=completion_judge,
+            completion_judge=None
+            if completion_judge is None
+            else replace(completion_judge, member=model_member),
             earlier_attachments_checked=(
                 checked_earlier
                 and workspace is not None
@@ -7766,6 +7855,7 @@ class AgentRunnerService:
         routine_sources: dict[UUID, McpSourceIdentity] | None = None,
         personal_mcp: _PersonalMcpDelegation | None = None,
         identity_subject: McpIdentitySubject | None = None,
+        model_member: MemberSource | None = None,
         with_the_person: bool,
         read_alone: bool,
         quotes_others: bool,
@@ -7805,6 +7895,8 @@ class AgentRunnerService:
                 exactly as its parent's is.
             answering_call: The call the tree works for, when it is a call's
                 text twin that delegates (#54): see `_Delegation.answering_call`.
+            model_member: Whom the run's model requests are for, shared by every
+                delegate: see `_Delegation.model_member`.
             with_the_person: The run's own audience terms for its MCP servers,
                 held by every delegate: see `_Delegation.with_the_person`.
             read_alone: As `with_the_person`.
@@ -7841,6 +7933,7 @@ class AgentRunnerService:
             personal_mcp_user_id=personal_mcp_user_id,
             personal_mcp=personal_mcp,
             identity_subject=identity_subject,
+            model_member=model_member,
             sender_present=sender_present,
             approvals=approvals,
             budget=budget,
@@ -8976,6 +9069,8 @@ class AgentRunnerService:
                         # sender is theirs as much as the run that made it, and
                         # without these it read as the publisher's own.
                         initiated_by_publisher_fallback=parent.initiated_by_publisher_fallback,
+                        workflow_started_by_person=parent.workflow_started_by_person,
+                        is_test=parent.is_test,
                         runs_as_agent=parent.runs_as_agent,
                         channel_identity_id=parent.channel_identity_id,
                         conversation_id=parent.conversation_id,
@@ -9255,6 +9350,7 @@ class AgentRunnerService:
                 account=parked.account,
                 always_asks=parked.always_asks,
                 platform_call=parked.platform_call,
+                own_account=parked.own_account,
                 subagent_name=parked.subagent,
                 # Null when the delegate's agent was deleted after the call was
                 # parked: the record of what it was authorised to do outlives it.
@@ -9716,6 +9812,7 @@ class AgentRunnerService:
         so a run that parked mid-plan resumes with the steps it had rather than an
         empty list. Empty for a run without the capability.
         """
+        ledger = prepared.built.ledger
         return paused_state.model_copy(
             update={
                 # What the request asked for, recorded here for the same reason
@@ -9728,6 +9825,9 @@ class AgentRunnerService:
                 "history_provenance": prepared.history_provenance,
                 "output_schema": prepared.output_schema,
                 "run_limit_usd": prepared.run_limit_usd,
+                "unpriced_usage_is_off_cap": (
+                    ledger.has_unpriced_models and not ledger.has_unpriced_cap_usage
+                ),
                 "delegated_approvals": {
                     str(parked.approval_id): parked.task_id
                     for parked in prepared.approvals.requested
@@ -9907,10 +10007,12 @@ class AgentRunnerService:
             RunSurface.WEB,
             RunSurface.EVAL,
             RunSurface.FOLLOW_UPS,
-        ):
+            RunSurface.TABLE,
+        ) and not (run.surface == RunSurface.WORKFLOW.value and run.is_test):
             # A chat user watching `WEB` already sees the outcome on screen, a
-            # follow-up run is part of the answer it follows, and an `EVAL` run is
-            # one of many its eval reports on as a whole; every other surface is
+            # follow-up run is part of the answer it follows, and an `EVAL` or
+            # `TABLE` run, or a workflow step's try of a case, is one of many its
+            # eval, column fill or try reports on as a whole; every other surface is
             # the "stops silently" gap this module's docstring names.
             # A routine's own finish is told by the routine, with its name and the
             # start of its answer, which this point does not have (#2301).
@@ -10287,6 +10389,7 @@ class AgentRunnerService:
                         ctx,
                         always_asks=approval.always_asks,
                         platform_call=approval.platform_call,
+                        person_may_answer=approval.person_may_answer,
                         person_id=run.user_id,
                     ),
                     may_approve=may_approve(
@@ -10294,6 +10397,7 @@ class AgentRunnerService:
                         tool_id=approval.tool_id,
                         always_asks=approval.always_asks,
                         platform_call=approval.platform_call,
+                        person_may_answer=approval.person_may_answer,
                         person_id=run.user_id,
                         content_hidden=bool(hidden),
                     ),
@@ -10710,7 +10814,10 @@ class AgentRunnerService:
         prepared.room_poll = polling
         prepared.output_schema = state.output_schema
         prepared.run_limit_usd = ceiling
-        prepared.built.ledger.book(_spend_already_booked(run, parked_at=parked_at))
+        for entry in _spend_already_booked(
+            run, parked_at=parked_at, unpriced_usage_is_off_cap=state.unpriced_usage_is_off_cap
+        ):
+            prepared.built.ledger.book(entry)
         # What the run made before parking is still its own: the starting image a
         # parked `generate_video` names was drawn earlier in this same run.
         prepared.admitted_as.conversation_task_id = state.admitted_as.conversation_task_id
@@ -11068,6 +11175,8 @@ class AgentRunnerService:
                 subagent_task_id=frame.task_id,
                 user_id=run.user_id,
                 initiated_by_publisher_fallback=run.initiated_by_publisher_fallback,
+                workflow_started_by_person=run.workflow_started_by_person,
+                is_test=run.is_test,
                 runs_as_agent=run.runs_as_agent,
                 channel_identity_id=run.channel_identity_id,
                 conversation_id=run.conversation_id,
@@ -11612,6 +11721,7 @@ class AgentRunnerService:
         routed through here, sets the same boundary.
         """
         from app.services.conversation_tasks import ConversationTaskStopped, task_execution
+        from app.services.workflow_execution.agent_stop import run_stoppable
 
         status = RunStatus.FAILED
         error: str | None = None
@@ -11670,12 +11780,18 @@ class AgentRunnerService:
                         prepared.run.id,
                     ),
                 ):
-                    result = await self._answer(
-                        prepared,
-                        user_prompt=user_prompt,
-                        message_history=message_history,
-                        deferred_tool_results=deferred_tool_results,
-                        stream=stream,
+                    # Only the agent's own loop is what a workflow stop cancels, so
+                    # everything below still settles the run (#4519).
+                    result = await run_stoppable(
+                        prepared.run.id,
+                        partial(
+                            self._answer,
+                            prepared,
+                            user_prompt=user_prompt,
+                            message_history=message_history,
+                            deferred_tool_results=deferred_tool_results,
+                            stream=stream,
+                        ),
                     )
                 # `new_messages`, not `all_messages`: a resumed run is handed
                 # everything up to the park as history, and the wider list would
@@ -11753,11 +11869,20 @@ class AgentRunnerService:
                 status = RunStatus.CANCELLED
                 error = "This background topic is no longer active."
                 finished_cleanly = True
-            except asyncio.CancelledError:
+            except RunStopped as exc:
+                status = RunStatus.CANCELLED
+                error = str(exc)
+                if exc.abandoned:
+                    # What the task left behind may still spend is never booked.
+                    prepared.built.ledger.book(_unknown_spend(prepared.built.model_label))
+                finished_cleanly = True
+            except asyncio.CancelledError as exc:
                 # The caller went away, or a delegation this run sits under was
                 # stopped. Cancelled is not failed, and the tokens spent up to here
                 # were still spent.
                 status = RunStatus.CANCELLED
+                if isinstance(exc, RunAbandoned):
+                    prepared.built.ledger.book(_unknown_spend(prepared.built.model_label))
                 logger.info("Run %s cancelled", prepared.run.id)
                 raise
             except BudgetExceeded as exc:
@@ -11847,6 +11972,11 @@ class AgentRunnerService:
                             model_label=prepared.built.model_label,
                             mcp_origins=prepared.mcp_origins,
                             draft_tools=draft_tool_names(prepared.spec),
+                            impersonated=prepared.built.deps.impersonated,
+                            # A visitor's run is known by its publisher fallback; one
+                            # with nobody behind it otherwise had an outsider's input.
+                            public_origin=prepared.built.deps.run_person is None
+                            and not prepared.run.initiated_by_publisher_fallback,
                             # The last request's own size, for the anchor a replayed history
                             # is measured against - see `build_message_history`.
                             context_used_tokens=prepared.built.context.latest,
@@ -12005,6 +12135,25 @@ class AgentRunnerService:
             limit=limit,
         )
 
+    async def background_left_out(
+        self,
+        ctx: Principal,
+        *,
+        agent_id: UUID | None = None,
+        parent_run_id: UUID | None = None,
+        include_delegations: bool = False,
+        filters: RunFilters,
+    ) -> RunsLeftOut:
+        """What a list that leaves platform work out does not show, asked the same way."""
+        return await agent_run_repo.background_left_out(
+            self.db,
+            organization_id=ctx.organization_id,
+            agent_id=agent_id,
+            parent_run_id=parent_run_id,
+            include_delegations=include_delegations,
+            filters=filters,
+        )
+
     async def down_rated_run_ids(self, ctx: Principal, run_ids: Sequence[UUID]) -> set[UUID]:
         """Which of these runs an assistant answer was rated down on.
 
@@ -12047,18 +12196,36 @@ class AgentRunnerService:
         `questions` holds what is already known for some of them - an eval case's
         question, for a run that answered or graded one. The rest show the first
         user turn they recorded - the transcript's own text, read under the
-        `runs:view` the transcript is. A run that kept no conversation has none.
+        `runs:view` the transcript is. A run that kept no conversation has none,
+        except a watch's check: it shows what the watch looks for, to a reader who
+        may view its agent's configuration, as the check's own record does.
         The listing is scoped to the organization. A preview of a room message
         also requires current membership, just like its transcript.
         """
+        unknown = [run_id for run_id in run_ids if run_id not in questions]
         turns = await conversation_repo.first_user_turns(
             self.db,
-            [run_id for run_id in run_ids if run_id not in questions],
+            unknown,
             chars=_PREVIEW_CHARS * 4,
             organization_id=ctx.organization_id,
             reader_id=ctx.user_id,
         )
-        return {run_id: _preview(text) for run_id, text in {**turns, **questions}.items()}
+        checks = await watch_repo.checked_for(
+            self.db, unknown, organization_id=ctx.organization_id, reader_id=ctx.user_id
+        )
+        # A workflow's own agent answers to the workflow, which the shared check below
+        # does not ask, so its checks stay without words.
+        readable = await AuthorizationService(self.db).accessible_ids(
+            ctx,
+            Action.AGENTS_CONFIGURATION,
+            {check.agent for check in checks if check.agent.workflow_id is None},
+        )
+        looked_for = {
+            check.run_id: check.instructions for check in checks if check.agent.id in readable
+        }
+        return {
+            run_id: _preview(text) for run_id, text in {**looked_for, **turns, **questions}.items()
+        }
 
     async def voice_chains(self, ctx: Principal, run_ids: Sequence[UUID]) -> dict[UUID, VoiceChain]:
         """Each listed call, every connection of it summed - Activity's one row per call (#54).
@@ -12383,7 +12550,8 @@ class AgentRunnerService:
         - `reactions` are the emoji people put on the turn, grouped as the chat
           shows them. They are not ratings and count for nothing in quality
           numbers; Activity shows them beside the thumbs so a reader sees what
-          the people in the chat said about the answer.
+          the people in the chat said about the answer. A reader without
+          `members:view` gets every count and no other member's name.
 
         Every id in `message_ids` gets an entry, so a caller can attach the result
         to each turn without a membership test; a turn nobody rated maps to
@@ -12405,7 +12573,12 @@ class AgentRunnerService:
         comments = await message_rating_repo.get_down_rating_comments_for_messages(
             self.db, message_ids=message_ids
         )
-        reactions = await reactions_by_message(self.db, message_ids, ctx.user_id)
+        reactions = await reactions_by_message(
+            self.db,
+            message_ids,
+            ctx.user_id,
+            names_others=PrincipalService.holds(ctx, Perm.MEMBERS_VIEW),
+        )
         return {
             message_id: {
                 "user_rating": user_ratings.get(message_id),
@@ -12415,6 +12588,100 @@ class AgentRunnerService:
             }
             for message_id in message_ids
         }
+
+    async def transcript_askers(
+        self, ctx: Principal, run: AgentRun, messages: Sequence[Message | MessageRead]
+    ) -> dict[UUID, dict[str, Any]]:
+        """Who asked each question of a transcript, as the run list's "Asked by" names them,
+        and who added to an answer while it was written.
+
+        The account that signed the turn, as the chat shows it. A turn that no
+        account signed belongs to whoever its run names: the person it ran as, the
+        channel account that asked through the publisher, or a visitor. Where the run
+        names nobody, or there is none, the channel account on the turn itself does.
+
+        A signed turn carries its `sender` already, so only the unsigned ones that
+        can be named get an entry.
+
+        A reader without `members:view` gets no other member's name: a signed turn
+        then gets an entry that takes away its `sender`, and the channel account of
+        a member with it. An unsigned turn keeps the account without the id of the
+        member who linked it. Their own questions keep all of it. The same holds for
+        what somebody added to an answer.
+        """
+        rows = [m for m in messages if isinstance(m, Message)]
+        if run.conversation_id is None or not messages:
+            return {}
+        # An answer with a hidden call is a copy made before anybody was named on it
+        # (`ConversationService.shown_calls`), so its names are read from the stored row.
+        copied = {m.id for m in messages if not isinstance(m, Message)}
+        stored = (
+            list((await conversation_repo.messages_by_id(self.db, copied)).values())
+            if copied
+            else []
+        )
+        questions = [m for m in rows if m.role == "user"]
+        conversations = ConversationService(self.db)
+        await conversations.name_senders([*rows, *stored], run.conversation_id)
+        await conversations.attach_authors(questions)
+        sees_members = PrincipalService.holds(ctx, Perm.MEMBERS_VIEW)
+        named: defaultdict[UUID, dict[str, Any]] = defaultdict(dict)
+        for m in [*rows, *stored]:
+            added = getattr(m, "steered_by", None)
+            if added and (m.id in copied or not sees_members):
+                named[m.id]["steered_by"] = (
+                    added if sees_members else [by.without_members(ctx.user_id) for by in added]
+                )
+        if not sees_members:
+            for m in questions:
+                sender = getattr(m, "sender", None)
+                account = getattr(m, "author", None)
+                if sender is not None and sender.user_id != ctx.user_id:
+                    named[m.id] = {"sender": None, "author": None}
+                elif account is not None and account.user_id not in (None, ctx.user_id):
+                    named[m.id] = {"author": account.model_copy(update={"user_id": None})}
+        unsigned = [
+            m
+            for m in questions
+            if getattr(m, "sender", None) is None and not getattr(m, "sender_gone", False)
+        ]
+        starters = await agent_run_repo.run_starters(
+            self.db,
+            organization_id=ctx.organization_id,
+            run_ids={m.run_id for m in unsigned if m.run_id is not None},
+        )
+        accounts = await self.run_chat_askers(
+            ctx, [run_id for run_id, starter in starters.items() if starter.for_a_visitor]
+        )
+        people = await conversation_repo.users_by_id(
+            self.db,
+            {
+                starter.user_id
+                for starter in starters.values()
+                if starter.user_id is not None
+                and not starter.for_a_visitor
+                and (sees_members or starter.user_id == ctx.user_id)
+            },
+        )
+        authors = await conversation_repo.authors_of(
+            self.db, [m.channel_identity_id for m in unsigned if m.channel_identity_id is not None]
+        )
+        for message in unsigned:
+            starter = None if message.run_id is None else starters[message.run_id]
+            author = authors.get(message.channel_identity_id)
+            if starter is not None and starter.for_a_visitor:
+                account = accounts.get(message.run_id)
+                named[message.id] |= {"asked_in_chat": account, "asked_by_visitor": account is None}
+            elif starter is not None and starter.user_id is not None:
+                if starter.user_id in people:
+                    named[message.id] |= {"sender": ChatPerson.of(people[starter.user_id])}
+            elif author is not None:
+                named[message.id] |= {
+                    "asked_in_chat": ChatAskerRead(
+                        platform=author.platform, name=agent_run_repo.chat_account_name(author)
+                    )
+                }
+        return named
 
     async def trace_url(self, ctx: Principal, run: AgentRun) -> str | None:
         """Where this run's trace can be read, if anywhere can.
@@ -12466,9 +12733,21 @@ class AgentRunnerService:
         )
 
     async def window_spend(
-        self, ctx: Principal, *, since: datetime, until: datetime | None
+        self,
+        ctx: Principal,
+        *,
+        since: datetime,
+        until: datetime | None,
+        group_id: UUID | None = None,
     ) -> OrganizationSpend:
-        """Use UTC month boundaries for charges retained after run deletion."""
+        """Use UTC month boundaries for charges retained after run deletion.
+
+        One group's spend is what its people's runs cost and nothing more: indexing,
+        direct workflow charges and deleted runs name nobody.
+        """
+        if group_id is not None:
+            agents = await self.spend_by_agent(ctx, since=since, until=until, group_id=group_id)
+            return OrganizationSpend(sum_usd(row.cost_usd for row in agents), retained=Decimal(0))
         return await organization_spend_breakdown(
             self.db,
             ctx.organization_id,
@@ -12509,7 +12788,12 @@ class AgentRunnerService:
         return await organization_monthly_spend(self.db, ctx.organization_id)
 
     async def spend_by_provider(
-        self, ctx: Principal, *, since: datetime, until: datetime | None = None
+        self,
+        ctx: Principal,
+        *,
+        since: datetime,
+        until: datetime | None = None,
+        group_id: UUID | None = None,
     ) -> list[tuple[str | None, Decimal, int]]:
         """What each model provider was paid over a window.
 
@@ -12524,19 +12808,37 @@ class AgentRunnerService:
         further down.
         """
         return await agent_run_repo.spend_by_provider(
-            self.db, organization_id=ctx.organization_id, since=since, until=until
+            self.db,
+            organization_id=ctx.organization_id,
+            since=since,
+            until=until,
+            group_id=group_id,
         )
 
     async def cache_collapses(
-        self, ctx: Principal, *, since: datetime, until: datetime | None = None
-    ) -> list[tuple[UUID, str, str, str | None, int, int, int, int]]:
+        self,
+        ctx: Principal,
+        *,
+        since: datetime,
+        until: datetime | None = None,
+        group_id: UUID | None = None,
+    ) -> list[tuple[UUID, str, str, str | None, int, int, int, int, bool, int | None]]:
         """Prompt-cache busts and expiries per agent and model, over the Spend tab's window."""
         return await agent_run_repo.cache_collapses(
-            self.db, organization_id=ctx.organization_id, since=since, until=until
+            self.db,
+            organization_id=ctx.organization_id,
+            since=since,
+            until=until,
+            group_id=group_id,
         )
 
     async def spend_by_day(
-        self, ctx: Principal, *, since: datetime, until: datetime | None = None
+        self,
+        ctx: Principal,
+        *,
+        since: datetime,
+        until: datetime | None = None,
+        group_id: UUID | None = None,
     ) -> list[tuple[date, Decimal, int]]:
         """What the organization spent each day of a window, own spend per run.
 
@@ -12544,11 +12846,20 @@ class AgentRunnerService:
         breakdowns describe the same runs.
         """
         return await agent_run_repo.spend_by_day(
-            self.db, organization_id=ctx.organization_id, since=since, until=until
+            self.db,
+            organization_id=ctx.organization_id,
+            since=since,
+            until=until,
+            group_id=group_id,
         )
 
     async def spend_by_key(
-        self, ctx: Principal, *, since: datetime, until: datetime | None = None
+        self,
+        ctx: Principal,
+        *,
+        since: datetime,
+        until: datetime | None = None,
+        group_id: UUID | None = None,
     ) -> list[tuple[UUID | None, str | None, Decimal, int]]:
         """What each stored key was spent through over a window.
 
@@ -12556,11 +12867,37 @@ class AgentRunnerService:
         different stored key is the same question about the same money.
         """
         return await agent_run_repo.spend_by_key(
-            self.db, organization_id=ctx.organization_id, since=since, until=until
+            self.db,
+            organization_id=ctx.organization_id,
+            since=since,
+            until=until,
+            group_id=group_id,
+        )
+
+    async def spend_by_platform_work(
+        self,
+        ctx: Principal,
+        *,
+        since: datetime,
+        until: datetime | None = None,
+        group_id: UUID | None = None,
+    ) -> list[tuple[PlatformWorkKind, Decimal, int, int]]:
+        """What each kind of platform work cost over a window, its runs and how many had no price."""
+        return await agent_run_repo.spend_by_platform_work(
+            self.db,
+            organization_id=ctx.organization_id,
+            since=since,
+            until=until,
+            group_id=group_id,
         )
 
     async def spend_by_agent(
-        self, ctx: Principal, *, since: datetime, until: datetime | None = None
+        self,
+        ctx: Principal,
+        *,
+        since: datetime,
+        until: datetime | None = None,
+        group_id: UUID | None = None,
     ) -> list[AgentSpendRow]:
         """One row per agent for the Spend tab - the window, the month, the cap.
 
@@ -12574,7 +12911,9 @@ class AgentRunnerService:
             organization_id=ctx.organization_id,
             since=since,
             until=until,
-            month_since=month_start(),
+            # A cap holds everybody's runs, so one group's month measures nothing.
+            month_since=month_start() if group_id is None else None,
+            group_id=group_id,
         )
 
 

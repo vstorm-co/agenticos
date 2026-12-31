@@ -1058,7 +1058,7 @@ class TestFollowingFromAnotherSocket:
                 patch.object(member, "_admit_room_post", admitted),
             ):
                 await member.handle_frame({"type": "steer", "text": "In euros", **frame})
-                assert (await heard.get()).endswith("\nIn euros")
+                assert '"text":"In euros"' in await heard.get()
                 await member.handle_frame({"type": "stop", **frame})
             with pytest.raises(asyncio.CancelledError):
                 await writing

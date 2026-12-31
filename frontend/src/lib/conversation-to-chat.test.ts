@@ -126,6 +126,28 @@ describe("conversationMessageToChatMessage", () => {
     expect(conversationMessageToChatMessage(raw({})).senderGone).toBeUndefined();
   });
 
+  it("carries the chat account a channel's message came from, on the message and in a quote", () => {
+    const author = { platform: "slack", display_name: null, username: "ada", user_id: "u-2" };
+    const account = { platform: "slack", name: "@ada", userId: "u-2" };
+
+    expect(conversationMessageToChatMessage(raw({ role: "user", author })).account).toEqual(
+      account,
+    );
+    expect(
+      conversationMessageToChatMessage(raw({ author: { ...author, display_name: "Ada" } })).account
+        ?.name,
+    ).toBe("Ada");
+    expect(
+      conversationMessageToChatMessage(raw({ author: { platform: "slack" } })).account,
+    ).toEqual({ platform: "slack" });
+    expect(
+      conversationMessageToChatMessage(
+        raw({ reply_to: { message_id: "m-0", role: "user", excerpt: "x", author } }),
+      ).replyTo?.account,
+    ).toEqual(account);
+    expect(conversationMessageToChatMessage(raw({ author: null })).account).toBeUndefined();
+  });
+
   it("draws a person's mentions as the chips they picked, never as timeline blocks", () => {
     const user = conversationMessageToChatMessage(
       raw({
@@ -299,6 +321,42 @@ describe("a replayed turn that stopped to ask the person a question", () => {
 
     expect(message.parts?.[0]?.askedBy).toBeUndefined();
   });
+});
+
+it("gives each addition of a replayed turn the person who wrote it", () => {
+  const nora = { user_id: "u-2", name: "Nora", has_avatar: false, avatar_color: null };
+  const { parts } = conversationMessageToChatMessage(
+    raw({
+      role: "assistant",
+      parts: [
+        { type: "steer", text: "" },
+        { type: "text", text: "Looking." },
+        { type: "steer", text: "In euros" },
+        { type: "steer", text: "And round them" },
+      ],
+      steered_by: [{ sender: null }, { sender: nora }, { sender: null, sender_gone: true }],
+    }),
+  );
+
+  expect(parts?.map((part) => [part.content, part.steeredBy])).toEqual([
+    ["Looking.", undefined],
+    ["In euros", { sender: nora }],
+    ["And round them", { sender: null, sender_gone: true }],
+  ]);
+});
+
+it("gives an addition from a channel the chat account that wrote it", () => {
+  const { parts } = conversationMessageToChatMessage(
+    raw({
+      role: "assistant",
+      parts: [{ type: "steer", text: "In euros" }],
+      steered_by: [
+        { sender: null, sender_gone: false, author: { platform: "slack", username: "ada" } },
+      ],
+    }),
+  );
+
+  expect(parts?.[0]?.steeredBy?.account).toEqual({ platform: "slack", name: "@ada" });
 });
 
 describe("conversationMessagesToChatMessages", () => {

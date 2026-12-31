@@ -24,7 +24,7 @@ from typing import TYPE_CHECKING, Literal
 
 from app.core.exceptions import AuthorizationError, NotFoundError, ValidationError
 from app.core.permissions import Perm
-from app.db.models.agent import AgentKind
+from app.db.models.agent import STARTER_SLUG, AgentKind
 from app.db.models.eval_suite import EvalSuiteResultStatus
 from app.repositories import (
     agent_repo,
@@ -34,6 +34,7 @@ from app.repositories import (
     ingestion_spend_repo,
     member_repo,
     message_rating_repo,
+    watch_repo,
 )
 from app.repositories.agent_run import RunFilter
 from app.schemas.stats import (
@@ -46,6 +47,7 @@ from app.schemas.stats import (
     HourCount,
     LatencyMs,
     ModelCount,
+    PeopleWithoutUse,
     PersonUsageRow,
     ProviderCost,
     ScopedRatingSummary,
@@ -265,13 +267,14 @@ class StatsService:
             previous_model_usd,
             previous_eval_usd,
             previous_authoring_usd,
+            previous_background_usd,
         ) = await agent_run_repo.window_totals(
             self.db, organization_id=org, start=prev_start, end=prev_end, where=where
         )
         total = current.total
 
-        # Day, surface, status, model and provider grouped the same window's same
-        # rows five ways; one GROUPING SETS scan reads them together (#949).
+        # Day, surface, status and model group the same window's same rows four
+        # ways; one GROUPING SETS scan reads them together (#949).
         breakdown = await agent_run_repo.window_breakdown(
             self.db, organization_id=org, start=window.start, end=window.end, where=where
         )
@@ -290,7 +293,8 @@ class StatsService:
         timeline = await self._timeline(org, window, where, current.first_started_at)
 
         by_surface = [
-            SurfaceCount(surface=value or "", runs=runs) for value, runs in breakdown.by_surface
+            SurfaceCount(surface=surface, surface_name=name, runs=runs)
+            for surface, name, runs in breakdown.by_surface
         ]
         by_status = [
             StatusCount(status=value or "", runs=runs) for value, runs in breakdown.by_status
@@ -336,18 +340,23 @@ class StatsService:
             period_usd=model_usd
             + current.eval_cost_usd
             + current.authoring_cost_usd
+            + current.background_cost_usd
             + ingestion_usd,
             previous_period_usd=previous_model_usd
             + previous_eval_usd
             + previous_authoring_usd
+            + previous_background_usd
             + previous_ingestion_usd,
             model_usd=model_usd,
             eval_usd=current.eval_cost_usd,
             authoring_usd=current.authoring_cost_usd,
+            background_usd=current.background_cost_usd,
             ingestion_usd=ingestion_usd,
             by_provider=[
                 ProviderCost(provider=provider, cost_usd=cost_usd)
-                for provider, cost_usd in breakdown.by_provider
+                for provider, cost_usd in await agent_run_repo.window_spend_by_provider(
+                    self.db, organization_id=org, start=window.start, end=window.end, where=where
+                )
             ],
         )
 
@@ -382,6 +391,7 @@ class StatsService:
             timeline=timeline,
             by_surface=by_surface,
             by_agent=by_agent,
+            agents_on_duty=await self._agents_on_duty(org) if scope == "org" else None,
             by_status=by_status,
             partial_runs=breakdown.partial_runs,
             by_model=by_model,
@@ -389,7 +399,18 @@ class StatsService:
             cost=cost,
             active_users=active_users,
             pending_approvals=pending_approvals,
+            automatic_runs=current.automatic_runs if where.user_id is not None else None,
         )
+
+    async def _agents_on_duty(self, org: UUID) -> list[UUID]:
+        """Agents that nobody should be told are forgotten, whatever ran in the window."""
+        on_duty = await watch_repo.agents_watching(
+            self.db, organization_id=org, now=datetime.now(UTC)
+        )
+        starter = await agent_repo.get_by_slug(self.db, STARTER_SLUG, organization_id=org)
+        if starter is not None:
+            on_duty.add(starter.id)
+        return sorted(on_duty)
 
     async def _timeline(
         self, org: UUID, window: Window, where: RunFilter, first_run: datetime | None
@@ -473,6 +494,7 @@ class StatsService:
         scope: UsageScope = "org",
         from_date: date | None = None,
         to_date: date | None = None,
+        include_delegations: bool = True,
     ) -> UsageStats:
         """Per-version rows for one agent - the version-compare card's answer.
 
@@ -494,6 +516,7 @@ class StatsService:
             start=window.start,
             end=window.end,
             where=where,
+            include_delegations=include_delegations,
         )
         version_ids = [version_id for version_id, *_ in rows if version_id is not None]
         ratings: dict[UUID, tuple[int, int]] = {}
@@ -545,14 +568,14 @@ class StatsService:
         runs:view, and `scope=own` narrows to the caller, which answers with
         their own single row rather than with everybody's.
 
-        Fills only the envelope and `by_user`, for the same reason
-        usage_by_version() does: the card asking this question already holds
+        Fills only the envelope, `by_user` and `people_without_use`, for the same
+        reason usage_by_version() does: the card asking this question already holds
         the composed response, and the count it sits under comes from there.
         """
         where = await self._narrow(ctx, scope, agent_id=agent_id, user_id=None, group_id=group_id)
         window = resolve_window(from_date, to_date)
 
-        rows = await agent_run_repo.usage_by_user(
+        people = await agent_run_repo.usage_by_user(
             self.db,
             organization_id=ctx.organization_id,
             start=window.start,
@@ -566,15 +589,20 @@ class StatsService:
             scope=scope,
             by_user=[
                 PersonUsageRow(
-                    user_id=row_user_id,
-                    email=email,
-                    full_name=full_name,
-                    runs=runs,
-                    cost_usd=cost,
-                    last_run_at=last_run_at,
+                    user_id=person.user_id,
+                    email=person.email,
+                    full_name=person.full_name,
+                    runs=person.runs,
+                    automatic_runs=person.automatic_runs,
+                    cost_usd=person.cost_usd,
+                    background_usd=person.background_usd,
+                    last_run_at=person.last_run_at,
                 )
-                for row_user_id, email, full_name, runs, cost, last_run_at in rows
+                for person in people.rows
             ],
+            people_without_use=PeopleWithoutUse(
+                people=people.idle_people, cost_usd=people.idle_cost_usd
+            ),
         )
 
     async def ratings_summary(

@@ -216,6 +216,7 @@ TENANT_REQUIRED = [
     (agent_run_repo, "failed_by_agent"),
     (message_rating_repo, "down_rated_by_agent"),
     (agent_run_repo, "cost_of_runs"),
+    (agent_run_repo, "background_left_out"),
     (eval_suite_repo, "create"),
     (eval_suite_repo, "get"),
     (eval_suite_repo, "get_by_name"),

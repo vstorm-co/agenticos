@@ -529,6 +529,7 @@ class ChannelLinkService:
                         name=agent.name,
                         slug=agent.slug,
                         has_avatar=agent.has_avatar,
+                        avatar_color=agent.avatar_color,
                     )
                 )
         return visible

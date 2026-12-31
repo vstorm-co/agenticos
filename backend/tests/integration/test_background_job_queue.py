@@ -763,3 +763,42 @@ async def test_workspace_progress_and_activation_reject_expired_cancelled_and_re
             )
             assert await job_repo.lock_attempt(db, job_id, attempt=1) is None
             assert (await db.get(BackgroundJob, job_id)).result == {"copied_files": 2}
+
+
+async def test_ingest_jobs_are_read_for_the_attempt_each_document_is_on(
+    sessions: async_sessionmaker[AsyncSession],
+) -> None:
+    started, waiting, finished = uuid4(), uuid4(), uuid4()
+
+    async def dispatch(document_id: UUID, attempt: int) -> UUID:
+        payload = IngestDocument(
+            rag_document_id=document_id,
+            collection_name="docs",
+            filepath="media/_rag_tmp/x.pdf",
+            source_path="x.pdf",
+            replace=False,
+            attempt=attempt,
+        )
+        async with sessions() as db, db.begin():
+            job_id = await enqueue(db, INGEST_DOCUMENT, payload)
+        assert job_id is not None
+        return job_id
+
+    done = await dispatch(finished, 1)
+    assert await _claim(sessions, pool="ingest") is not None
+    async with sessions() as db, db.begin():
+        assert await job_repo.complete(db, done, fence=1)
+    running = await dispatch(started, 1)
+    assert await _claim(sessions, pool="ingest") is not None
+    await dispatch(waiting, 1)
+    await dispatch(waiting, 2)
+
+    async with sessions() as db:
+        jobs = await job_repo.ingest_jobs_for_documents(
+            db, {str(started): 1, str(waiting): 2, str(finished): 1}
+        )
+
+    assert jobs == {
+        started: [("running", (await _status(sessions, running)).started_at)],
+        waiting: [("queued", None)],
+    }

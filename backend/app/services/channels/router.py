@@ -108,7 +108,13 @@ from app.services.channels.public_line import (
     bot_ceiling,
     parse_policy,
 )
-from app.services.channels.steering import InFlight, answering_aside, aside_question, steerable
+from app.services.channels.steering import (
+    InFlight,
+    answering_aside,
+    aside_question,
+    current_steering,
+    steerable,
+)
 from app.services.conversation import ConversationService
 from app.services.message_history import ModelHistory
 from app.services.mfa import organization_requires_mfa
@@ -548,7 +554,7 @@ class ChannelMessageRouter:
                     await self._route_inner(incoming, db)
                 return
             steer = (
-                running.inbox.add(incoming.text)
+                running.inbox.add(incoming.text, source_id=incoming.message_id)
                 if running is not None
                 and running.authorization_generation == incoming.authorization_generation
                 and running.sender == incoming.platform_user_id
@@ -571,7 +577,7 @@ class ChannelMessageRouter:
                     # Too late for that turn's last request; mark it taken so the
                     # unapplied list stays honest, and answer it as its own turn.
                     steer.applied = True
-                inbox = SteeringInbox()
+                inbox = SteeringInbox(transcript={})
                 from app.services.channels.steering import current_receipt
 
                 if (receipt := current_receipt()) is not None:
@@ -1261,6 +1267,13 @@ class ChannelMessageRouter:
             await conversation_repo.bind_channel_source(
                 db, run_id=answered.run_id, role="assistant", source_id=handle()
             )
+            # The answer's row carries what was added to the turn, so the thread's
+            # history must not bring the same posts in again.
+            steering = current_steering()
+            for source_id in steering.applied_sources() if steering is not None else ():
+                await conversation_repo.bind_channel_source(
+                    db, run_id=answered.run_id, role="assistant", source_id=source_id
+                )
         if receipt is not None:
             await receipt.render(answer, native_id=handle())
             if not await receipt.begin_submission():
@@ -1644,17 +1657,19 @@ class ChannelMessageRouter:
                 agent_id=settings.agent_id,
                 channel_bot_id=bot.id,
                 secret_id=resolved.secret_id,
+                service_id=resolved.service_id,
             )
             started = time.monotonic()
             try:
                 result = await service.transcribe(
-                    self._as_sent(recording, content),
+                    self._as_sent(recording, content, seconds=seconds),
                     organization_id=bot.organization_id,
                     provider=resolved.provider,
                     model=resolved.model,
                     secret_id=resolved.secret_id,
                     shared_key=resolved.shared_key,
                     language=resolved.language,
+                    service_id=resolved.service_id,
                 )
             except AppException as exc:
                 await transcription_usage.record(
@@ -1711,8 +1726,11 @@ class ChannelMessageRouter:
         return None
 
     @staticmethod
-    def _as_sent(recording: IncomingAttachment, content: bytes) -> Recording:
-        """The recording as the provider is sent it: `voice.<ext>` for its type.
+    def _as_sent(
+        recording: IncomingAttachment, content: bytes, *, seconds: float | None = None
+    ) -> Recording:
+        """The recording as the provider is sent it: `voice.<ext>` for its type, and
+        the length measured for it, which a self-hosted server's answer is held to.
 
         OpenAI and Groq choose the decoder from the file name, and a platform's
         name is whatever somebody called the file - `audio` with no extension
@@ -1726,9 +1744,14 @@ class ChannelMessageRouter:
         extension = RECORDING_EXTENSIONS.get(mime_type)
         if extension is None:
             return Recording(
-                content=content, filename=recording.filename, mime_type=recording.mime_type
+                content=content,
+                filename=recording.filename,
+                mime_type=recording.mime_type,
+                seconds=seconds,
             )
-        return Recording(content=content, filename=f"voice.{extension}", mime_type=mime_type)
+        return Recording(
+            content=content, filename=f"voice.{extension}", mime_type=mime_type, seconds=seconds
+        )
 
     @staticmethod
     def _with_transcripts(text: str, transcripts: list[str]) -> str:

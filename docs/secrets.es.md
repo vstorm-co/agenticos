@@ -1,5 +1,5 @@
 ---
-source_sha: "de335be72656"
+source_sha: "ae635034a348"
 ---
 
 # Secretos y el vault { #secrets-and-the-vault }
@@ -113,11 +113,12 @@ secreto tiene un **kind**, y el kind decide qué campos existen.
 | `git_token` | Un access token para git sobre HTTPS, y el único host al que puede enviarse |
 | `entra_app` | El tenant id, el client id y el client secret de un registro de aplicación de Microsoft Entra |
 | `dropbox_app` | La clave y el secreto de una app de Dropbox, y el refresh token que una cuenta de Dropbox le concedió |
-| `http_credential` | Un token que envía un paso HTTP de un workflow, un nombre de usuario opcional y los orígenes a los que puede enviarse |
+| `http_credential` | Token para pasos y archivos HTTP, nombre de usuario opcional y orígenes permitidos |
 | `webhook_credentials` | Nombre de usuario y contraseña de solo escritura para Basic Auth de webhooks entrantes, sin pista del valor; no sirve para solicitudes HTTP salientes |
 | `smtp_account` | Servidor SMTP, puerto, TLS, remitente y credenciales sellados juntos para el correo de workflows |
 | `microsoft_oauth_app` | Los mismos tres campos, para un registro de aplicación con el que inician sesión las personas |
 | `openai_codex` | Un inicio de sesión de ChatGPT: un access token, un refresh token y el id de cuenta |
+| `member_assertion_key` | La clave, de al menos 32 caracteres, con la que un perfil de modelo firma la [aserción de miembro](models.md#member-assertions) de cada petición; guardada para el endpoint de la pasarela |
 | `none` | No es un secreto — la marca para un endpoint que no necesita credencial |
 
 **Fuentes de eventos reutilizables.** La fuente puede referenciar un secreto de Vault visible para la organización mediante `credentials.vault_secret_id`. La autenticación de proveedor, HMAC y por clave API usa `api_key`; Basic Auth entrante usa `webhook_credentials`. La fuente consulta el valor actual en cada entrega, por lo que la rotación en Vault no requiere copiar credenciales a fuentes ni definiciones de workflows. Seleccionar la clave exige `secrets:view`; se rechazan claves personales, de otra organización o incompatibles. `webhook_credentials` no sustituye a `http_credential`, limitado por orígenes, para solicitudes HTTP salientes.
@@ -308,7 +309,7 @@ marcados con `missing_key` hasta que reciban otra, también uno delante de un
 gateway. Solo un perfil guardado sin clave a propósito sigue ejecutándose sin
 ella ([Un perfil sin clave](models.md#a-profile-without-a-key)).
 
-**Conexiones de servicio.** Una conexión de embeddings del estilo compatible con OpenAI puede nombrar
+**Conexiones de servicio.** Una conexión de embeddings o de voz del estilo compatible con OpenAI puede nombrar
 una clave del vault, una clave de API cuyo propósito es `openai_compatible`. Solo una conexión propiedad
 de la organización puede tenerla; una conexión de todo el deployment no tiene clave. Vincular una clave
 es prestarla, como en un perfil de modelo: elegirla, al crear y en cada cambio de clave, exige

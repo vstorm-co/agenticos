@@ -317,6 +317,51 @@
     "auth_header": "Authorization",
     "auth_template": "Bearer {key}"
   },
+  "voight": {
+    "url": "https://gateway.voight.xyz/v1/models",
+    "array_path": "data",
+    "id_field": "id",
+    "name_field": "name",
+    "context_field": "context_length",
+    "modalities_path": "architecture.output_modalities",
+    "auth_header": "Authorization",
+    "auth_template": "Bearer {key}"
+  },
+  "nodecode": {
+    "url": "https://api.nodecode.ai/v1/models",
+    "array_path": "data",
+    "id_field": "id",
+    "name_field": "name",
+    "context_field": "context_length",
+    "allowed_ids": ["nodecode-cyber-v1"]
+  },
+  "trustedrouter": {
+    "url": "https://api.trustedrouter.com/v1/models?output_modalities=text",
+    "array_path": "data",
+    "id_field": "id",
+    "name_field": "name",
+    "context_field": "context_length",
+    "modalities_path": "architecture.output_modalities"
+  },
+  "xindu": {
+    "url": "https://xindu.xyz/v1/models",
+    "array_path": "data",
+    "id_field": "id",
+    "auth_header": "Authorization",
+    "auth_template": "Bearer {key}"
+  },
+  "aiapi_network": {
+    "url": "https://api.aiapi.network/v1/models",
+    "array_path": "data",
+    "id_field": "id",
+    "name_field": "name",
+    "context_field": "context_length",
+    "required_fields": {
+      "type": "text"
+    },
+    "auth_header": "Authorization",
+    "auth_template": "Bearer {key}"
+  },
   "chutes": {
     "url": "https://llm.chutes.ai/v1/models",
     "array_path": "data",

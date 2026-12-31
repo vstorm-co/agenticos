@@ -123,6 +123,11 @@ describe("ProviderIcon", () => {
     "worldrouter",
     "cheaper_inference",
     "hopscotch",
+    "voight",
+    "nodecode",
+    "trustedrouter",
+    "xindu",
+    "aiapi_network",
     "typesafe",
     "system-one",
   ])("draws a visible mark instead of a letter for %s", (provider) => {

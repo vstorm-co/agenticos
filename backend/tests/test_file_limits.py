@@ -65,6 +65,18 @@ def _entry(path: str, size: int | None, *, directory: bool = False) -> FileEntry
     return FileEntry(path=path, name=path.rsplit("/", 1)[-1], is_dir=directory, size=size)
 
 
+async def test_large_container_upload_still_obeys_remaining_project_capacity() -> None:
+    db = MagicMock(spec=AsyncSession)
+    db.scalar.return_value = 256
+    ws = MagicMock(spec=Workspace)
+    ws.working_dir.return_value = "/work"
+    ws.list_dir.return_value = [_entry("/work/existing.pdf", 128 * MIB)]
+
+    await _check_project_upload(db, ws, "new.pdf", 128 * MIB, container_upload=True)
+    with pytest.raises(BadRequestError, match="project is 256 MiB"):
+        await _check_project_upload(db, ws, "new.pdf", 128 * MIB + 1, container_upload=True)
+
+
 async def test_project_uses_metadata_counts_only_the_delta_and_allows_shrinking() -> None:
     db = MagicMock(spec=AsyncSession)
     db.scalar.return_value = 3072

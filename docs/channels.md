@@ -16,6 +16,7 @@ checks — the surface changes, the agent does not.
 | **Telegram** | a bot token | a Telegram account, optionally linked |
 | **Mattermost** | a bot token and your server URL | a Mattermost account, optionally linked |
 | **WhatsApp** | a Meta app, a business number and an access token | a WhatsApp account, linked by a code sent from the chat |
+| **Zalo** | a bot token | a Zalo account, optionally linked |
 | **Feishu / Lark** | a self-built app with outbound WebSocket or a public HTTPS webhook | a Feishu or Lark account, linked by a link sent from the chat |
 
 The dashboard also opens as a [desktop app](desktop.md): a window around the same
@@ -84,9 +85,9 @@ counted per address like the widget's.
 
 Automatic participation is off on every binding until a member with **Manage channels** enables it in **Availability → Chat apps → Configure**. Choose a separate decision model, a focus prompt, automatic observation of all channels the bot can access, and two intervals: 20 minutes before the agent is mentioned in a conversation and 1 minute afterwards by default. An explicit mention still runs immediately. Only new human messages trigger a check; empty intervals cause no model call.
 
-The worker batches at most 20 messages of 2,000 characters each. Native delivery receipts deduplicate messages for seven days, and reference windows expire after seven days without activity. Jobs survive restarts, but a paid analysis/reply is never retried automatically. Editing or disabling the binding, revoking its execution account, or answering a direct mention supersedes queued participation. Activity records the small-model decision separately from the full agent's answer and records both costs, including failed calls.
+The worker batches at most 20 messages of 2,000 characters each. Native delivery receipts deduplicate messages for seven days, and reference windows expire after seven days without activity. Jobs survive restarts, but a paid analysis/reply is never retried automatically. Editing or disabling the binding, revoking its execution account, or answering a direct mention supersedes queued participation. Activity records the small-model decision separately from the full agent's answer and records both costs, including failed calls. The decision is [platform work](governance.md#what-the-dashboards-aggregates-show), so the list leaves it out until you choose **Show them**.
 
-Automatic replies use the published agent's main model and instructions, preserving its budget, guardrails and tool search settings.
+Automatic replies use the published agent's main model and instructions, preserving its budget, guardrails and tool search settings. A reply is for everyone in the channel, so it does not count toward anybody's personal [proactive limit](governance.md#proactive-work): the agent's budget and the organization's are what stop it.
 
 They may use only organization MCP accounts explicitly bound to that agent, within the connection and binding allowlists. Personal connections, platform MCP credentials and other action capabilities are unavailable. Existing MCP approval policies still apply: a call needing approval is refused without parking or performing it. The agent explains the next step and asks someone to mention it in the thread; the ordinary run then follows that person’s identity and normal approval settings.
 
@@ -805,9 +806,9 @@ to dictate into and is answered 404.
 
 Refusals carry the same `details.reason` as the
 [composer's route](ml-services.md#dictation-in-chat): 400 `empty`,
-`unsupported_type` or `too_large`, 503 `not_configured`, `provider_error` or
-`timeout`. Unlike the composer's route, a compressed recording whose length
-cannot be read is refused here, as `unsupported_type`
+`unsupported_type` or `too_large`, 503 `not_configured`, `not_json`,
+`provider_error` or `timeout`. Unlike the composer's route, a compressed
+recording whose length cannot be read is refused here, as `unsupported_type`
 ([below](#what-it-costs-and-what-bounds-it)).
 Anything about the embed itself - unknown, paused, not on `server`,
 an origin it does not allow - is 404. Once a widget is admitted, every answer
@@ -844,10 +845,12 @@ seconds' grace for the browser's once-a-second stop. By default a recording is
 raw PCM and its length is its size - the server counts the samples, so the
 figure cannot be anything but true. Where the deployment accepts compressed
 audio, a WebM, Ogg or MP4 recording's length is read from its own header - the
-last Ogg page, the WebM block timestamps, the MP4 movie or fragment headers -
-and one whose length cannot be read is refused as `unsupported_type`. A byte
-cap alone would not do: Opus at a low bitrate fits hours into the bytes of a
-five-minute recording.
+furthest granule position of each Ogg stream, every whole page's checksum
+verified, added up when streams are chained one after another, the WebM block
+timestamps, the MP4 movie header, sample tables or fragment headers - and one
+whose length cannot be read is refused as `unsupported_type`. A byte cap alone
+would not do: Opus at a low bitrate fits hours into the bytes of a five-minute
+recording.
 
 !!! danger "The worst case for a leaked or public link"
 
@@ -2578,7 +2581,7 @@ are visible in **Admin → System → Background jobs** (`deliver-channel-handba
 
 ### Routine answers in a private chat { #routine-answers-in-a-private-chat }
 
-A routine made in a private chat on Telegram, Slack, Mattermost, Teams, Google Chat, Discord or Matrix that opens a new chat for each run (`chat_mode=per_run`) also has the bot post each run's answer to the chat it was made in, so the person reads it where they asked for it. The whole run stays in its own console chat.
+A routine made in a private chat on Telegram, Slack, Mattermost, Teams, Google Chat, Discord, Matrix or Zalo that opens a new chat for each run (`chat_mode=per_run`) also has the bot post each run's answer to the chat it was made in, so the person reads it where they asked for it. The whole run stays in its own console chat.
 
 The private-chat routine send has one durable attempt. If the worker stops or the platform does not confirm acceptance, it is marked unavailable rather than sent automatically again; the complete answer remains in the console. This favors avoiding duplicate messages over retrying an uncertain send.
 
@@ -2650,7 +2653,7 @@ and its comment form, `/help` and the other commands, the link invitation, the
 reply to an empty answer, and what the message says while the agent works
 ("Searching the web…", "Preparing the answer…", Slack's "is thinking…",
 Discord's "On it.") - follows the language the linked member chose for the
-console. French is translated; a phrase not yet translated stays in English. A
+console. French, Bulgarian, Italian and Romanian are translated; a phrase not yet translated stays in English. A
 sender nobody has linked gets English, except on Discord, where the rating form
 follows the presser's Discord client language. Telegram's command menu and the
 Teams app package are set once per bot and stay in English.
@@ -2677,7 +2680,7 @@ Teams app package are set once per bot and stay in English.
 
     Discord slash commands and message-context commands also use durable admission. Deferred reply credentials are organization-vault encrypted, rotated with attachment handles and restored only during routing. Requested reply files are stored under the organization's generated-file quota and retention before the final snapshot commits, so recovery can deliver them without replaying tools. Empty terminal replies use the run's status notice rather than internal error text. A stop request commits before its confirmation and prefers the sender's running root task over a newer completed side question. Native thread imports exclude `/btw` questions.
 
-- **The sender can add context while a run works.** Before its next model request, the worker consumes up to eight queued text additions from the same sender in the same thread. Access and input guardrails are checked again. Another person's message, a file, an unrelated command or a late addition stays queued for its own turn. Only messages addressed to the bot are consumed. This also works across workers. `/status` and `/stop` (or plain `status` and `stop`) refer only to the sender's own latest root run in that thread. Stop takes effect before the next model request; an already running action may finish. `/btw` uses an independent queue entry and always runs without tools, including when another worker owns the main turn.
+- **The sender can add context while a run works.** Before its next model request, the worker consumes up to eight queued text additions from the same sender in the same thread. Access and input guardrails are checked again. The chat and the run in **Activity** show the addition where the agent read it, with the name of the member or the chat account that sent it. Another person's message, a file, an unrelated command or a late addition stays queued for its own turn. Only messages addressed to the bot are consumed. This also works across workers. `/status` and `/stop` (or plain `status` and `stop`) refer only to the sender's own latest root run in that thread. Stop takes effect before the next model request; an already running action may finish. `/btw` uses an independent queue entry and always runs without tools, including when another worker owns the main turn.
 
 - **A button that continues a run waits its turn.** A press on Approve, Reject or an answer is acknowledged at once, and the run then continues in the same queue as the thread's messages: after a turn already running there, and before messages sent while it continues, which wait instead of being refused because the conversation's workspace is busy. A pick on a multi-select question continues nothing and is taken immediately. A run that is refused while it is being prepared is recorded as failed at once, so it never blocks the thread's next turn.
 
@@ -2895,6 +2898,11 @@ Personal-service diagnostics include both MCP bindings and native products such 
     themselves. Linking afterwards is what puts the earlier thread in front of
     somebody, with no backfill: the turn points at the chat account and the
     account gains a person.
+
+    **The chat names who wrote each message.** A member is named where the run
+    recorded them, or, for a post no run answered, where the account is linked to
+    an active member of the organization. Any other account keeps the name its owner
+    typed, with the note **Unverified**. "You" stands only above your own messages.
 
     **The `/chat` list leaves channel threads out by default.** `GET /conversations` takes `hide_channels`, true by default, so the sidebar does not fill with threads a bot answers in; they still open from their link, and `hide_channels=false` lists them again.
 
@@ -3710,6 +3718,29 @@ delivery or agent binding. Webhook registration remains a separate explicit
 `channel-webhook-register` action; no macOS permissions or Private API settings
 are changed.
 
+
+## Zalo { #zalo }
+
+A Zalo bot runs on the official [Zalo Bot Platform](https://bot.zapps.me/docs/) and answers in one-to-one chats. Zalo marks group chats as beta, so a message from a group is ignored.
+
+1. In the Zalo app, open the **Zalo Bot Manager** official account and choose **Tạo bot**. The bot's name must start with `Bot`. Zalo sends you its token in Zalo.
+2. Register the bot: **Channels → Add channel**, platform **Zalo**, and paste the token. It is sealed in the vault.
+3. Publish the agent and bind it to the bot under **Channels → Bind agent** or the agent's **Availability** tab.
+4. Edit the channel and choose **Register Zalo webhook**. From a terminal, `uv run agenticos cmd channel-webhook-register --bot-id <uuid>` does the same.
+
+**Register again after changing the token.** A new token replaces the webhook secret, so the bot the old token belonged to can no longer deliver messages.
+
+Zalo tests the address as soon as it is registered, and the console shows the reason when it fails. Zalo calls `/api/v1/zalo/{bot_id}/webhook` at the origin in `PUBLIC_BASE_URL` with a `Java/<version>` user agent: a firewall or CDN that blocks it (`webhook.http.403`) has to let it through. Every request carries the bot's own secret in `X-Bot-Api-Secret-Token`, which is checked before the body is read.
+
+**Who is speaking** is the sender's Zalo user ID. To use the bot as an AgenticOS member, send `/link` and confirm in the console.
+
+**How answers look.** Zalo cannot edit a sent message, so the bot shows that it is typing and then answers whole. An answer over 2,000 characters is split. Bold, italic, headings, lists and quotes are drawn; a table becomes plain lines, and a link is written out in full.
+
+**Approvals and questions are numbered.** Zalo has no buttons: reply with just the number shown.
+
+**Files.** The agent reads the photos, files and voice messages somebody sends, up to the upload limit; stickers are ignored. It sends photos up to 10 MB, and common documents, archives, images, audio and video up to 50 MB.
+
+**Limits are Zalo's.** Its plan caps the messages a bot sends each month and the people it serves, and each part of a split answer, file and prompt counts. When the quota is used up, Zalo refuses the answer; it stays in the console.
 
 ## Older history and authenticated previews { #history-pages-and-live-views }
 

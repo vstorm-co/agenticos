@@ -44,6 +44,8 @@ export interface Timeline {
 
 export interface SurfaceCount {
   surface: string;
+  /** What the runs are called, as on a run. */
+  surface_name: string;
   runs: number;
 }
 
@@ -87,9 +89,8 @@ export interface ProviderCost {
 
 export interface CostBlock {
   /**
-   * Serialised Decimals. `period_usd` is the whole bill - models, evals and
-   * ingestion - and the three parts below sum to it; the calendar
-   * month-to-date figure still lives on GET /spend.
+   * Serialised Decimals. `period_usd` is the whole bill and the parts below sum
+   * to it; the calendar month-to-date figure still lives on GET /spend.
    */
   period_usd: string;
   previous_period_usd: string;
@@ -98,8 +99,11 @@ export interface CostBlock {
   eval_usd: string;
   /** What the authoring assistant cost proposing improvements: named apart from evals. */
   authoring_usd?: string;
+  /** What the platform spent on its own to look after people. No run counts it. */
+  background_usd: string;
   /** Zero at scope=own: a document is indexed by a worker, for nobody. */
   ingestion_usd: string;
+  /** Everything but the indexing, evals and platform work too, by who was paid. */
   by_provider: ProviderCost[];
 }
 
@@ -121,10 +125,23 @@ export interface PersonUsageRow {
   user_id: string;
   email: string;
   full_name: string | null;
+  /** What they ran themselves. */
   runs: number;
-  /** Serialised Decimal - never parse into a float for arithmetic. */
+  /** What ran in their name without them; `cost_usd` is the cost of both. */
+  automatic_runs: number;
+  /** Serialised Decimals - never parse into a float for arithmetic. */
   cost_usd: string;
-  last_run_at: string;
+  /** What the platform spent on its own for them, on top of `cost_usd`. */
+  background_usd: string;
+  /** Null for somebody who cost money in the window without using an agent. */
+  last_run_at: string | null;
+}
+
+/** Everybody the window cost money who used no agent in it, however few rows came back. */
+export interface PeopleWithoutUse {
+  people: number;
+  /** Serialised Decimal. Display only - never arithmetic. */
+  cost_usd: string;
 }
 
 export interface UsageStats {
@@ -137,6 +154,11 @@ export interface UsageStats {
   timeline: Timeline | null;
   by_surface: SurfaceCount[] | null;
   by_agent: AgentCount[] | null;
+  /**
+   * For the whole organization only: agents in use whether or not a run of theirs is
+   * counted, because somebody's watch runs on them or the platform works under their name.
+   */
+  agents_on_duty: string[] | null;
   by_status: StatusCount[] | null;
   /**
    * Of the runs counted `completed`, those whose answer is only part of what was
@@ -151,11 +173,15 @@ export interface UsageStats {
   active_users: ActiveUsers | null;
   /** scope=own only: the caller's runs parked on somebody's decision. */
   pending_approvals: number | null;
+  /** One person's window only: agent work in their name that they did not start themselves. */
+  automatic_runs?: number | null;
   /** group_by=version only. */
   agent_id: string | null;
   by_version: VersionUsageRow[] | null;
   /** group_by=user only, capped by the request's limit. */
   by_user: PersonUsageRow[] | null;
+  /** group_by=user only. */
+  people_without_use: PeopleWithoutUse | null;
   /** group_by=hour only. Sparse: a slot nobody ran in is absent. */
   by_hour: HourCount[] | null;
 }
@@ -191,6 +217,8 @@ export interface RatingsSummary {
 
 export interface SurfaceRatings {
   surface: string;
+  /** What the rated runs are called, as on a run. */
+  surface_name: string;
   likes: number;
   dislikes: number;
 }

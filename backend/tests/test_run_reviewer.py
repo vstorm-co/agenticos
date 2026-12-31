@@ -7,6 +7,8 @@ run carried on when the reviewer could not review - is what the run did.
 
 import asyncio
 import logging
+from collections.abc import AsyncGenerator
+from contextlib import asynccontextmanager
 from typing import Any
 from unittest.mock import patch
 
@@ -33,6 +35,12 @@ from app.agents.run_reviewer import MAX_STEER_CHARS, RunReviewer
 pytestmark = pytest.mark.anyio
 
 MAX_STEPS = 12
+
+
+@asynccontextmanager
+async def _refused_admission(*_args: object, **_kwargs: object) -> AsyncGenerator[bool]:
+    """An ambient admission the budget refuses."""
+    yield False
 
 
 def _steered(messages: list[ModelMessage]) -> list[str]:
@@ -151,7 +159,7 @@ async def test_the_reviewer_is_told_the_run_is_material_whatever_its_focus() -> 
 async def test_a_review_refused_for_budget_is_skipped_and_the_run_goes_on() -> None:
     """Its call is checked against the caps like any other, before it is made."""
     asked: list[str] = []
-    with patch("app.agents.capabilities._ambient.can_afford_ambient_call", return_value=False):
+    with patch("app.agents.capabilities._ambient.ambient_call_admission", new=_refused_admission):
         result, recorder, _ = await _run(FunctionModel(_reviewing(asked)))
 
     assert asked == []

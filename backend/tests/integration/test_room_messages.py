@@ -34,13 +34,13 @@ from app.schemas.room import RoomCreate, RoomLink, RoomLinkPreview, RoomMessageP
 from app.services.agent import persist_user_turn
 from app.services.agent_session import AgentSession
 from app.services.attachments import load_turn_attachments
+from app.services.authz.types import Credential, Execution, Principal
 from app.services.conversation import ConversationService
 from app.services.conversation_mentions import ConversationMentionService
 from app.services.file_storage import get_file_storage
 from app.services.file_upload import FileUploadService
 from app.services.message_reaction import MessageReactionService
 from app.services.room import RoomService
-from app.services.authz.types import Principal, Execution, Credential
 
 pytestmark = [pytest.mark.anyio, pytest.mark.security]
 
@@ -337,7 +337,7 @@ async def test_a_message_whose_writer_has_gone_says_so(db: AsyncSession) -> None
     # carry the author the database has since set to null.
     db.expunge_all()
 
-    messages, _, _ = await ConversationService(db).transcript(
+    messages, _, _, _requires_rooms = await ConversationService(db).transcript(
         room.id, organization_id=organization_id, user_id=reader, include_tool_calls=True
     )
 
@@ -548,7 +548,7 @@ async def test_removal_preserves_threads_and_never_grants_moderation_to_a_member
     await service.remove_message(member, room.id, root.id, everyone=False)
 
     async def read(ctx: Principal) -> list[MessageRead]:
-        rows, _, _ = await ConversationService(db).transcript(
+        rows, _, _, _requires_rooms = await ConversationService(db).transcript(
             room.id,
             organization_id=ctx.organization_id,
             user_id=ctx.subject_id,
@@ -661,6 +661,10 @@ async def test_a_question_to_an_agent_counts_towards_the_rooms_storage(
     with pytest.raises(NotFoundError):
         await RoomService(db).charge_prompt(
             uuid.uuid4(), room.id, content="x", files=[], client_id=None, mentions=[]
+        )
+    with pytest.raises(NotFoundError):
+        await RoomService(db).charge_prompt(
+            org.organization.id, uuid.uuid4(), content="x", files=[], client_id=None, mentions=[]
         )
 
 

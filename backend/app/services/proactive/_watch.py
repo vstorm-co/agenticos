@@ -23,7 +23,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.agents.person_briefing import LANGUAGE_NAMES
 from app.agents.routine_authority import RoutineCheck
-from app.agents.watch_sources import WatchReadReceipt
+from app.agents.watch_sources import REPORTING_TOOL, WatchReadReceipt
 from app.core.exceptions import (
     AuthorizationError,
     BadRequestError,
@@ -50,10 +50,12 @@ from app.services.agent_runner import AgentRunnerService
 from app.services.authz import PrincipalService
 from app.services.authz.types import Principal
 from app.services.conversation import ConversationService
+from app.services.integrations.watch import keep_for_another_read
 from app.services.notifications import NotificationService
 from app.services.outcome import OutcomeService
 from app.services.routine_health import RoutineHealthService
 from app.services.spend import month_start
+from app.services.transcript import RecordedToolCall
 from app.services.watches import stopped_by
 
 logger = logging.getLogger(__name__)
@@ -236,6 +238,7 @@ class WatchLook:
             routine_kind="watch",
         )
         receipt = WatchReadReceipt(activation_at=now)
+        calls: list[RecordedToolCall] = []
         try:
             answer, run = await self.runner.execute(
                 ctx,
@@ -247,6 +250,7 @@ class WatchLook:
                 acts_for_sender=True,
                 run_limit_usd=remaining,
                 watch_receipt=receipt,
+                tool_calls=calls,
                 reports_failure=True,
             )
             if (
@@ -305,10 +309,27 @@ class WatchLook:
                 return recorded
             except ConflictError:
                 delivery_blocked = True
+        lost_report = receipt.lost_report(
+            (call.tool_call_id, call.args) for call in calls if call.tool_name == REPORTING_TOOL
+        )
+        lost_for_good = lost_report
         if receipt.integration_cursor is not None:
+            place = receipt.integration_cursor
+            # A finding that was not stored is read once more. A place kept for longer
+            # would hide everything after it behind a refusal that never passes.
+            if lost_report and (kept := keep_for_another_read(watch.integration_cursor)):
+                place, lost_for_good = kept, False
             await watch_repo.update_fields(
-                self.db, watch=watch, changes={"integration_cursor": receipt.integration_cursor}
+                self.db, watch=watch, changes={"integration_cursor": place}
             )
+        if not (
+            recorded
+            or lost_report
+            or run.held_back_calls
+            or run.partial_reason is not None
+            or watch.report_mode == "every_check"
+        ):
+            await agent_run_repo.mark_found_nothing(self.db, run=run)
         await RoutineHealthService(self.db).watch_result(
             watch, at=now, status=WatchAttemptStatus.COMPLETED, run=run
         )
@@ -335,6 +356,8 @@ class WatchLook:
                 reason="delivery",
                 recovered_at=now,
             )
+        if lost_for_good:
+            await NotificationService(self.db).watch_finding_lost(watch, run=run, observed_at=now)
         return recorded
 
     async def _mark_attempt(

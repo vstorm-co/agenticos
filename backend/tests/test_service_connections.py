@@ -559,6 +559,29 @@ class TestEditingAndRemoving:
             )
         assert update.call_args.kwargs["update_data"] == {"name": "Bigger box", "is_active": False}
 
+    @pytest.mark.parametrize(
+        "change",
+        [
+            ServiceConnectionUpdate(response_format="verbose_json"),
+            ServiceConnectionUpdate(is_active=False),
+        ],
+        ids=["response-format", "turned-off"],
+    )
+    async def test_an_edit_holds_the_row_without_waiting_for_its_references(self, change):
+        """A usage row naming the server holds it `FOR KEY SHARE` until its transcription
+        commits; an edit keeps the row's key, so it does not wait for that."""
+        row = _row(kind="speech", provider="openai_compatible")
+        with (
+            patch(f"{_REPO}.get_visible", new=AsyncMock(return_value=row)) as found,
+            patch(f"{_REPO}.update", new=AsyncMock(return_value=row)),
+            patch(_AUDIT, new=AsyncMock()),
+        ):
+            await _service().update(_ctx(), row.id, change)
+
+        assert [
+            (c.kwargs["for_update"], c.kwargs["for_no_key_update"]) for c in found.await_args_list
+        ] == [(False, True)]
+
     @pytest.mark.parametrize("price", [Decimal("0.02"), None])
     async def test_an_embedding_connection_states_or_clears_its_price_without_a_test(self, price):
         """A price moves no vector, so it is saved without a Test; null takes it away."""
@@ -760,12 +783,45 @@ class TestTheRepositoryScopesEveryLookup:
         assert "service_connections.organization_id IS NULL" in sql
         assert "service_connections.organization_id = " not in sql
 
-    async def test_an_edit_locks_the_scoped_row_before_reading_its_price(self) -> None:
+    async def test_a_deletion_locks_the_scoped_row_against_its_references(self) -> None:
         session = _RecordingSession(_scalar(None))
         await service_connection_repo.get_visible(
             session, uuid.uuid4(), organization_id=_ORG, for_update=True
         )
-        assert "FOR UPDATE" in _sql(session)
+        sql = _sql(session)
+        assert "FOR UPDATE" in sql
+        assert "NO KEY" not in sql
+
+    async def test_an_edit_or_a_settings_patch_locks_the_row_without_holding_off_its_references(
+        self,
+    ) -> None:
+        session = _RecordingSession(_scalar(None))
+        await service_connection_repo.get_visible(
+            session, uuid.uuid4(), organization_id=_ORG, for_no_key_update=True
+        )
+        assert "FOR NO KEY UPDATE" in _sql(session)
+
+    async def test_an_account_deletion_locks_what_it_owns_and_created_in_one_sorted_lock(
+        self,
+    ) -> None:
+        """Deleting the account nulls `created_by_user_id` on each connection the
+        person created, in any organization: those rows are locked with the
+        personal organizations' own, in one order, before anything else."""
+        session = _RecordingSession()
+        await service_connection_repo.hold_owned_or_created(session, [_ORG], user_id=uuid.uuid4())
+
+        sql = _sql(session)
+        assert "service_connections.organization_id IN" in sql
+        assert " OR service_connections.created_by_user_id = " in sql
+        assert sql.endswith("ORDER BY service_connections.id FOR NO KEY UPDATE")
+
+    async def test_the_connections_created_since_are_locked_without_waiting(self) -> None:
+        session = _RecordingSession()
+        await service_connection_repo.lock_created_nowait(session, user_id=uuid.uuid4())
+
+        sql = _sql(session)
+        assert "WHERE service_connections.created_by_user_id = " in sql
+        assert sql.endswith("ORDER BY service_connections.id FOR NO KEY UPDATE NOWAIT")
 
     async def test_the_listing_orders_by_kind_then_the_organizations_own_first(self):
         session = _RecordingSession(MagicMock(scalars=MagicMock(return_value=MagicMock(all=list))))
@@ -884,6 +940,27 @@ class TestMovingAnEmbeddingConnection:
         assert written.call_args.kwargs["update_data"] == {"base_url": self._NEW}
         assert recorded.call_args.kwargs["action"] == "service_connection.updated"
         assert recorded.call_args.kwargs["details"] == {"fields": ["base_url"], "verified": True}
+
+    async def test_a_move_waits_for_a_collection_being_attached_before_counting_them(self):
+        """The proof is bound to every collection using the connection, and one being
+        attached holds the row `FOR KEY SHARE`: the move takes the row `FOR UPDATE`
+        before it lists them, once it knows it moves."""
+        row = _row()
+        ctx = _ctx()
+        token = _proof(ctx, _identity(row, base_url=self._NEW), [])
+        get, update, audit, attached = self._patches(row, [])
+        with get as found, update, audit, attached, patch(_IDENTIFY) as identify:
+            identify.return_value = _identity(row, base_url=self._NEW)
+            await _service().update(
+                ctx, row.id, ServiceConnectionUpdate(base_url=self._NEW, probe_token=token)
+            )
+
+        assert [
+            (c.kwargs["for_update"], c.kwargs["for_no_key_update"]) for c in found.await_args_list
+        ] == [
+            (False, True),
+            (True, False),
+        ]
 
     @pytest.mark.security
     async def test_a_base_attached_after_the_test_voids_the_connection_token(self):
@@ -1444,3 +1521,205 @@ class TestTheOtherDocumentParsers:
 
         assert (result.outcome, result.version) == ("ok", "2.1")
         assert probed.call_args.args[0].model is None
+
+
+def _speech_create(**overrides: object) -> ServiceConnectionCreate:
+    return ServiceConnectionCreate(
+        **{
+            "name": "Whisper",
+            "kind": "speech",
+            "provider": "openai_compatible",
+            "base_url": "http://whisper:8000/v1",
+            **overrides,
+        }
+    )
+
+
+class TestATranscriptionServer:
+    """A `speech` connection: a self-hosted server behind OpenAI's transcription route."""
+
+    async def test_it_is_registered_keyless_with_the_response_format_it_is_asked_for(self):
+        saved = _row(kind="speech", provider="openai_compatible", response_format="verbose_json")
+        with (
+            patch(f"{_REPO}.get_by_name", new=AsyncMock(return_value=None)),
+            patch(f"{_REPO}.create", new=AsyncMock(return_value=saved)) as create,
+            patch(_AUDIT, new=AsyncMock()),
+        ):
+            await _service().create(_ctx(), _speech_create(response_format="verbose_json"))
+
+        assert create.call_args.kwargs["kind"] == "speech"
+        assert create.call_args.kwargs["response_format"] == "verbose_json"
+        assert create.call_args.kwargs["secret_id"] is None
+        assert create.call_args.kwargs["requires_key"] is False
+
+    async def test_its_key_is_an_openai_compatible_one(self):
+        """The same purpose as an OpenAI-compatible embedding endpoint's or a vision
+        model's: one gateway key can serve all three."""
+        from app.services.service_connection import KEY_PURPOSES
+
+        assert KEY_PURPOSES["openai_compatible"] == "openai_compatible"
+
+    @pytest.mark.parametrize("provider", ["openai", "ollama", "liteparse"])
+    async def test_a_vendor_or_another_kinds_provider_is_refused(self, provider):
+        """A vendor with its own address is chosen in the speech-to-text settings."""
+        with (
+            patch(f"{_REPO}.create", new=AsyncMock()) as create,
+            pytest.raises(BadRequestError) as refusal,
+        ):
+            await _service().create(_ctx(), _speech_create(provider=provider))
+
+        assert refusal.value.details["fields"][0]["field"] == "provider"
+        create.assert_not_called()
+
+    async def test_another_kind_is_never_asked_for_a_response_format(self):
+        with (
+            patch(f"{_REPO}.create", new=AsyncMock()) as create,
+            pytest.raises(BadRequestError) as refusal,
+        ):
+            await _service().create(_ctx(), _embedding(response_format="json"))
+
+        assert refusal.value.details["fields"][0]["field"] == "response_format"
+        create.assert_not_called()
+
+    def test_a_response_format_outside_the_two_is_refused_by_the_schema(self):
+        with pytest.raises(ValidationError):
+            _speech_create(response_format="srt")
+
+    async def test_its_response_format_can_be_changed_or_cleared(self):
+        row = _row(kind="speech", provider="openai_compatible", response_format="verbose_json")
+        with (
+            patch(f"{_REPO}.get_visible", new=AsyncMock(return_value=row)),
+            patch(f"{_REPO}.update", new=AsyncMock(return_value=row)) as update,
+            patch(_AUDIT, new=AsyncMock()),
+        ):
+            await _service().update(_ctx(), row.id, ServiceConnectionUpdate(response_format=None))
+
+        assert update.call_args.kwargs["update_data"] == {"response_format": None}
+
+    async def test_another_kinds_row_cannot_be_given_one_on_update(self):
+        row = _row()
+        with (
+            patch(f"{_REPO}.get_visible", new=AsyncMock(return_value=row)),
+            patch(f"{_REPO}.update", new=AsyncMock()) as update,
+            pytest.raises(BadRequestError) as refusal,
+        ):
+            await _service().update(
+                _ctx(), row.id, ServiceConnectionUpdate(response_format="verbose_json")
+            )
+
+        assert refusal.value.details["fields"][0]["field"] == "response_format"
+        update.assert_not_called()
+
+    async def test_it_cannot_be_tested_as_a_document_parser(self):
+        from app.schemas.service_connection import ServiceConnectionTest
+
+        with pytest.raises(BadRequestError) as refusal:
+            await _service().test(
+                _ctx(),
+                ServiceConnectionTest(
+                    kind="speech", provider="openai_compatible", base_url="http://whisper:8000/v1"
+                ),
+            )
+
+        assert refusal.value.details["fields"][0]["field"] == "kind"
+
+    @pytest.mark.security
+    def test_a_metadata_address_is_refused_as_for_every_connection(self):
+        """The worker POSTs recordings to whatever is stored: the SSRF rule every
+        connection address takes (`ServiceAddress`) applies to a server too."""
+        with pytest.raises(ValidationError):
+            _speech_create(base_url="http://169.254.169.254/latest")
+        with pytest.raises(ValidationError):
+            _speech_create(base_url="http://whisper:8000/v1?api_key=x")
+
+    @pytest.mark.security
+    async def test_moving_it_unnames_it_from_every_organization_that_chose_it(self):
+        """`connections:manage` is not `org:settings`: an operator who may edit the
+        connection must not redirect every dictation and voice note by moving it."""
+        row = _row(kind="speech", provider="openai_compatible", base_url="http://whisper:8000/v1")
+        chose = [uuid.uuid4(), uuid.uuid4()]
+        with (
+            patch(f"{_REPO}.get_visible", new=AsyncMock(return_value=row)),
+            patch(f"{_REPO}.update", new=AsyncMock(return_value=row)),
+            patch(
+                "app.services.service_connection.organization_repo.forget_speech_server",
+                new=AsyncMock(return_value=chose),
+            ) as forget,
+            patch(_AUDIT, new=AsyncMock()) as audit,
+        ):
+            await _service().update(
+                _ctx(), row.id, ServiceConnectionUpdate(base_url="http://elsewhere:8000/v1")
+            )
+
+        assert forget.await_args.args[1] == row.id
+        unnamed = [
+            call.kwargs
+            for call in audit.await_args_list
+            if call.kwargs["action"] == "organization.speech_server_unnamed"
+        ]
+        assert [entry["organization_id"] for entry in unnamed] == chose
+        assert all(entry["target_id"] == str(row.id) for entry in unnamed)
+
+    async def test_renaming_it_leaves_it_named(self):
+        row = _row(kind="speech", provider="openai_compatible")
+        with (
+            patch(f"{_REPO}.get_visible", new=AsyncMock(return_value=row)),
+            patch(f"{_REPO}.get_by_name", new=AsyncMock(return_value=None)),
+            patch(f"{_REPO}.update", new=AsyncMock(return_value=row)),
+            patch(
+                "app.services.service_connection.organization_repo.forget_speech_server",
+                new=AsyncMock(),
+            ) as forget,
+            patch(_AUDIT, new=AsyncMock()),
+        ):
+            await _service().update(_ctx(), row.id, ServiceConnectionUpdate(name="Whisper 2"))
+
+        forget.assert_not_awaited()
+
+    async def _delete(self, row: MagicMock, chose: list[uuid.UUID]) -> tuple[AsyncMock, AsyncMock]:
+        """Delete `row` as a caller who may; `(forget, audit)` as they were called."""
+        with (
+            patch(f"{_REPO}.get_visible", new=AsyncMock(return_value=row)) as found,
+            patch(f"{_REPO}.delete", new=AsyncMock()) as delete,
+            patch(
+                "app.services.service_connection.organization_repo.forget_speech_server",
+                new=AsyncMock(return_value=chose),
+            ) as forget,
+            patch(_AUDIT, new=AsyncMock()) as audit,
+        ):
+            await _service().delete(_ctx(), row.id)
+
+        delete.assert_awaited_once()
+        # Locked first, in the order a move takes its locks.
+        assert found.await_args.kwargs["for_update"] is True
+        return forget, audit
+
+    @staticmethod
+    def _unnamed(audit: AsyncMock) -> list[dict[str, object]]:
+        return [
+            call.kwargs
+            for call in audit.await_args_list
+            if call.kwargs["action"] == "organization.speech_server_unnamed"
+        ]
+
+    async def test_deleting_it_unnames_it_on_each_organizations_record(self):
+        """The foreign key would clear the choice too, and say nothing: each
+        organization that chose the server is told, as when it is moved."""
+        row = _row(kind="speech", provider="openai_compatible")
+        chose = [uuid.uuid4(), uuid.uuid4()]
+
+        forget, audit = await self._delete(row, chose)
+
+        assert forget.await_args.args[1] == row.id
+        unnamed = self._unnamed(audit)
+        assert [entry["organization_id"] for entry in unnamed] == chose
+        assert all(
+            (entry["target_id"], entry["details"]) == (str(row.id), {"reason": "deleted"})
+            for entry in unnamed
+        )
+
+    async def test_deleting_another_kind_unnames_nothing(self):
+        forget, audit = await self._delete(_row(kind="embedding", provider="ollama"), [])
+
+        forget.assert_not_awaited()
+        assert self._unnamed(audit) == []

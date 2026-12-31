@@ -275,6 +275,7 @@ class BundleSources:
                         "region": row.region,
                         "params": row.params,
                         "fallback_profile_ids": row.fallback_profile_ids,
+                        "member_assertion": row.member_assertion,
                     }
                 )
             except ValidationError as exc:

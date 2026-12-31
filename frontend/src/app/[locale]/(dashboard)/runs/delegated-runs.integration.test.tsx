@@ -92,6 +92,7 @@ function run(overrides: Partial<AgentRun> = {}): AgentRun {
     agent_version_id: "version-1",
     user_id: "user-1",
     surface: "web",
+    surface_name: "web",
     status: "completed",
     model_label: "openai · gpt-5",
     input_tokens: 1000,
@@ -354,7 +355,7 @@ describe("one run and what it delegated", () => {
     expect(selected).toHaveLength(1);
   });
 
-  it("says a run could not be read instead of drawing an empty table", async () => {
+  it("says a run needs runs:view instead of drawing an empty table", async () => {
     // The trap this page is full of: a failed query and a run with nothing in it
     // are the same pixels, and the first is the one somebody needs to know about.
     params.set("run", "run-child-1");
@@ -363,7 +364,8 @@ describe("one run and what it delegated", () => {
     render(<RunsPage />, { wrapper });
     await openRunsTab();
 
-    expect(await screen.findByText("That run could not be read")).toBeVisible();
+    expect(await screen.findByText("No access to run activity")).toBeVisible();
+    expect(within(panel()).getByText(/takes the runs:view permission/)).toBeVisible();
     // No table in the panel - the list's own table beside it is not the run.
     expect(within(panel()).queryByRole("table")).toBeNull();
   });

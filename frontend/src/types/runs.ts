@@ -1,3 +1,4 @@
+import type { RawSteerSender } from "@/lib/conversation-to-chat";
 import type { ReactionGroup, ToolUIVisibilityStamp } from "./chat";
 import type { ChatPerson } from "./conversation";
 
@@ -43,7 +44,19 @@ export interface VoiceChain {
 }
 
 /** Whose work a run was, as Activity's Source filter asks. */
-export type RunSource = "conversation" | "evaluation" | "system";
+export type RunSource = "conversation" | "person" | "evaluation" | "system" | "platform_work";
+
+/**
+ * Which of the platform's own jobs a run of platform work did. `watch_check` is only a
+ * check that found nothing, and `other` a run that no job put its name on.
+ */
+export type PlatformWorkKind =
+  | "daily_briefing"
+  | "memory_maintenance"
+  | "channel_decision"
+  | "follow_ups"
+  | "watch_check"
+  | "other";
 
 /** Which platform agent a run was, and where its work is read. */
 export interface RunOrigin {
@@ -80,6 +93,11 @@ export interface AgentRun {
     handle?: string | null;
   } | null;
   surface: string;
+  /**
+   * What the run is called on screen. Its surface, except for work on the `proactive`
+   * one: `watch_check`, `channel_reply` or `platform_work`.
+   */
+  surface_name: string;
   /** The platform role that did this run when no agent's instructions ran (#2575). */
   system_role?: string | null;
   status: RunStatus;
@@ -103,6 +121,8 @@ export interface AgentRun {
   cost_is_partial: boolean;
   /** Set on a completed run whose answer is only part of what was asked. */
   partial_reason?: PartialReason | null;
+  /** A watch's check that read its source, answered in full and had nothing for anybody. */
+  found_nothing?: boolean;
   /** Tool calls whose malformed JSON arguments were repaired rather than retried. */
   tool_args_repaired?: number;
   /**
@@ -119,7 +139,8 @@ export interface AgentRun {
    */
   logfire_url?: string | null;
   /**
-   * The runs either side of this one in its own conversation, by start time.
+   * The runs either side of this one in its own conversation, by start time,
+   * stepping over platform work unless it waits for a person's decision.
    * Sent on the single-run read only, like `logfire_url`; null at the thread's
    * edge, on a run that never started, and on a run with no conversation
    * behind it - an API call has no neighbours to step to.
@@ -138,8 +159,10 @@ export interface AgentRun {
   /** For a platform agent's run - the judge, the assistant, the knowledge-gap and case helpers. */
   origin?: RunOrigin | null;
   /**
-   * One line of what the run was asked: its first user turn, or the eval
-   * case's question. Sent on the listing; null for a run with no conversation.
+   * One line of what the run was asked: its first user turn, the eval case's
+   * question, or what a watch's check looks for, when the reader may view the
+   * agent's configuration. Sent on the listing; null for any other run with no
+   * conversation.
    */
   preview?: string | null;
   error: string | null;
@@ -152,7 +175,7 @@ export interface AgentRun {
    * it is `false` on any surface that does not, never absent.
    */
   down_rated: boolean;
-  /** Started from the Builder's test panel (#2074); optional on surfaces that predate it. */
+  /** From the Builder's test panel, or a workflow step tried on its cases; optional on surfaces that predate it. */
   is_test?: boolean;
   /**
    * The thread the run ran inside, or null when it ran with no conversation -
@@ -195,6 +218,17 @@ export interface AgentRun {
 export interface AgentRunList {
   items: AgentRun[];
   total: number;
+  /** Null on a list that was not asked to leave platform work out. */
+  background_left_out?: RunsLeftOut | null;
+}
+
+/** The platform work a run list leaves out, narrowed by the same filters as its rows. */
+export interface RunsLeftOut {
+  run_count: number;
+  /** Serialised Decimal, as on a run. */
+  cost_usd: string;
+  /** How many of them could not be fully priced: with any, the cost is a floor. */
+  partial_run_count: number;
 }
 
 /**
@@ -222,6 +256,14 @@ export interface RunTranscriptMessage {
    * from the rest of the thread when the transcript is read conversation-wide.
    */
   run_id?: string | null;
+  /** The member who asked; absent where none did, or where the reader may not see members. */
+  sender?: ChatPerson | null;
+  /** The account that asked has since been deleted. */
+  sender_gone?: boolean;
+  /** The channel account that asked, as `AgentRun.asked_in_chat` names it. Unverified. */
+  asked_in_chat?: AgentRun["asked_in_chat"];
+  /** Somebody who is not signed in asked, through a public surface. */
+  asked_by_visitor?: boolean;
   /** Reasoning trace, assistant turns only. */
   thinking?: string | null;
   /**
@@ -232,7 +274,7 @@ export interface RunTranscriptMessage {
    */
   parts?:
     | {
-        type: "text" | "thinking" | "tool" | "ask_user";
+        type: "text" | "thinking" | "tool" | "ask_user" | "steer";
         text?: string | null;
         tool_call_id?: string | null;
         question?: string | null;
@@ -240,6 +282,8 @@ export interface RunTranscriptMessage {
         asked_by?: string | null;
       }[]
     | null;
+  /** Who wrote each `steer` entry of `parts`, in their order. */
+  steered_by?: RawSteerSender[] | null;
   tool_calls?:
     | {
         tool_call_id: string;
@@ -446,8 +490,8 @@ export interface ToolApproval {
   continues_in_chat?: boolean;
   /**
    * The chat account that asked, for a run an unlinked person started in a chat. It
-   * ran as the binding's publisher, so `triggered_by_*` are null. Unverified: the
-   * name is what the account's owner typed.
+   * ran as the binding's publisher or as the agent itself, so `triggered_by_*` are
+   * null. Unverified: the name is what the account's owner typed.
    */
   asked_in_chat?: {
     platform: string;
@@ -565,12 +609,12 @@ export interface ApprovalList {
 /**
  * One agent's line on the Spend tab.
  *
- * Two cost figures with two different names, which is the rule this row follows:
+ * Three cost figures with three different names, which is the rule this row follows:
  * a number needing a different denominator needs a different word, never the same
- * word with different arithmetic. `cost_usd` is this agent's share of the window
- * with top-level runs only, so the column sums to the total printed above it;
- * `month_to_date_usd` is its own calendar month with delegated runs *included*,
- * because that is the spend its cap is a cap on.
+ * word with different arithmetic. `cost_usd` is what this agent's runs in the window
+ * cost, top-level runs only, so the rows add up to the bill; `background_usd` is the
+ * part of it that was platform work; `month_to_date_usd` is its own calendar month
+ * with delegated runs *included*, because that is the spend its cap is a cap on.
  */
 export interface CostByAgent {
   agent_id: string;
@@ -578,15 +622,31 @@ export interface CostByAgent {
   agent_slug: string;
   /** The agent's name. Null only on the usage email's rows, which group by model. */
   agent_name: string | null;
+  /** The face the agent was given. Older servers do not say. */
+  agent_has_avatar?: boolean;
+  agent_avatar_color?: number | null;
   /** The model, on the usage email's per-model rows only. Null on the Spend tab. */
   model_label: string | null;
   cost_usd: string;
   run_count: number;
   /** How many of those runs had a model with no price: the cost is a floor by that much. */
   partial_run_count: number;
-  /** Delegated runs included, and always the calendar month whatever window the tab shows. */
+  /**
+   * How much of the three figures above was platform work: inside them, never on top.
+   * Older servers do not say.
+   */
+  background_usd?: string;
+  background_run_count?: number;
+  background_partial_run_count?: number;
+  /**
+   * Delegated runs and platform work included, and always the calendar month whatever
+   * window the tab shows.
+   */
   month_to_date_usd: string | null;
-  /** The cap in the published spec, or null for an agent that sets none. */
+  /**
+   * The cap in the published spec, or null for an agent that sets none. Null with the
+   * month above in one group's answer: both hold everybody's runs.
+   */
   monthly_cap_usd: string | null;
 }
 
@@ -615,6 +675,15 @@ export interface CostByKey {
   run_count: number;
 }
 
+/** One kind of platform work, and what it cost. */
+export interface CostByPlatformWork {
+  kind: PlatformWorkKind;
+  cost_usd: string;
+  run_count: number;
+  /** How many of those runs had no full price, which makes the cost a floor. */
+  partial_run_count: number;
+}
+
 export interface CostSummary {
   /**
    * How many days the rolling window covered, or null once `from`/`to` made it
@@ -631,8 +700,11 @@ export interface CostSummary {
   from_date: string;
   /** Where it ends, or null for "up to now". */
   to_date: string | null;
-  /** Calendar-aligned, so it can be reconciled against an invoice. */
-  month_to_date_usd: string;
+  /**
+   * Calendar-aligned, so it can be reconciled against an invoice. Null in one group's
+   * answer: it is the whole organization's.
+   */
+  month_to_date_usd: string | null;
   /** Organization ledger total. Older servers only expose the per-agent rows. */
   window_cost_usd?: string;
   /** Included in the total at calendar-month granularity after retention. */
@@ -647,6 +719,8 @@ export interface CostSummary {
   by_provider: CostByProvider[];
   /** Which key it went through, which is how a leaked or misused one is found. */
   by_key: CostByKey[];
+  /** What platform work was made of. An older server's answer, or a saved one, has none. */
+  by_platform_work?: CostByPlatformWork[];
   /** Spend per UTC day over the window - days with no runs are absent. */
   by_day: CostByDay[];
   /** Prompt-cache busts and expiries per agent and model, most busts first (#2109). */
@@ -663,6 +737,9 @@ export interface CacheByAgentModel {
   agent_id: string;
   agent_slug: string;
   agent_name: string;
+  /** The face the agent was given. Older servers do not say. */
+  agent_has_avatar?: boolean;
+  agent_avatar_color?: number | null;
   model_label: string | null;
   busts: number;
   expiries: number;

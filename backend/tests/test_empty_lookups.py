@@ -22,5 +22,6 @@ async def test_lookups_by_no_ids_ask_the_database_nothing() -> None:
         )
         == {}
     )
+    assert await agent_presence_repo.pending_call_kinds(db, organization_id=org, run_ids=[]) == []
     db.execute.assert_not_called()
     db.scalars.assert_not_called()

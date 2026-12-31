@@ -529,6 +529,10 @@ class OrganizationSecretService:
         deleted out from under - they fail loudly at their next run, the same
         way a model profile whose key was deleted does. Silently substituting
         another secret is the alternative, and it is worse.
+
+        Raises:
+            NotFoundError: If the secret is not one the caller may edit, or went
+                with its organization before it could be deleted.
         """
         secret = await self._get(ctx, secret_id, perm=Perm.SECRETS_EDIT)
         previous_authorization = (
@@ -536,9 +540,11 @@ class OrganizationSecretService:
             if secret.kind == SecretKind.DROPBOX_APP.value
             else None
         )
-        await organization_secret_repo.delete(
+        if not await organization_secret_repo.delete(
             self.db, secret_id, organization_id=ctx.organization_id
-        )
+        ):
+            # Gone with its organization while the connections carrying it were awaited.
+            raise NotFoundError(message="Secret not found", details={"secret_id": str(secret_id)})
         notifications = NotificationService(self.db)
         # Before the audit entry, never after it: `record_audit` holds the
         # chain lock to the end of the transaction, and the notification
@@ -750,7 +756,13 @@ class OrganizationSecretService:
         return None
 
     async def usable_transcription_key(
-        self, organization_id: UUID, secret_id: UUID, *, provider: str, shared: bool
+        self,
+        organization_id: UUID,
+        secret_id: UUID,
+        *,
+        provider: str,
+        shared: bool,
+        sent_to: str | None = None,
     ) -> OrganizationSecret | None:
         """The named key, if a recording on `provider` may be sent with it - never opened.
 
@@ -760,6 +772,8 @@ class OrganizationSecretService:
         (an organization's default, a bot's), must also still be
         organization-visible: a key made private after it was chosen stops
         paying for other people's recordings rather than going on doing so.
+        A key `sent_to` an address a member chose - a self-hosted server's -
+        must be stored for it; `None` is a vendor's own fixed address.
 
         Existence only, so a readiness check can ask without a plaintext
         leaving the vault.
@@ -771,10 +785,18 @@ class OrganizationSecretService:
             return None
         if shared and row.visibility != Visibility.ORG.value:
             return None
+        if sent_to is not None and not may_send(row.endpoints, sent_to):
+            return None
         return row
 
     async def transcription_key(
-        self, organization_id: UUID, secret_id: UUID, *, provider: str, shared: bool
+        self,
+        organization_id: UUID,
+        secret_id: UUID,
+        *,
+        provider: str,
+        shared: bool,
+        sent_to: str | None = None,
     ) -> str | None:
         """The bearer token a transcription request is sent with, for the key it names.
 
@@ -785,13 +807,19 @@ class OrganizationSecretService:
         Takes an organization id rather than a `Principal`, because a channel
         bot transcribes before there is a sender to build one for.
 
+        The row opened is the row checked, read once: a rotation that changes
+        the value and where it may be sent together is either seen whole or not
+        at all, so a value is never opened on the strength of another one's
+        addresses.
+
         Returns:
             The key, or `None` when it is not usable
             (:meth:`usable_transcription_key`) - gone, of another kind or
-            purpose, or no longer organization-visible where it has to be.
+            purpose, no longer organization-visible where it has to be, or not
+            stored for `sent_to`.
         """
         row = await self.usable_transcription_key(
-            organization_id, secret_id, provider=provider, shared=shared
+            organization_id, secret_id, provider=provider, shared=shared, sent_to=sent_to
         )
         if row is None:
             return None

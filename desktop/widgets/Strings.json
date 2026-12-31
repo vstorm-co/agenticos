@@ -35,6 +35,15 @@
     "widget.name": "Atajos de AgenticOS",
     "widget.description": "Tus agentes, a un clic."
   },
+  "fr": {
+    "widget.ask": "Quick Ask",
+    "widget.chat": "Chat",
+    "widget.inbox": "Boîte de réception",
+    "widget.activity": "Activité",
+    "widget.subtitle": "Écrivez, dictez ou appelez votre agent.",
+    "widget.name": "Raccourcis AgenticOS",
+    "widget.description": "Vos agents, à portée de clic."
+  },
   "uk": {
     "widget.ask": "Швидке запитання",
     "widget.chat": "Чат",
@@ -70,5 +79,32 @@
     "widget.subtitle": "輸入、語音輸入，或呼叫你的 agent。",
     "widget.name": "AgenticOS 快捷方式",
     "widget.description": "你的 agent，一鍵直達。"
+  },
+  "bg": {
+    "widget.ask": "Бърз въпрос",
+    "widget.chat": "Чат",
+    "widget.inbox": "Входящи",
+    "widget.activity": "Активност",
+    "widget.subtitle": "Пишете, диктувайте или се обадете на agent-а си.",
+    "widget.name": "Преки пътища на AgenticOS",
+    "widget.description": "Вашите agent-и на един клик."
+  },
+  "it": {
+    "widget.ask": "Quick Ask",
+    "widget.chat": "Chat",
+    "widget.inbox": "In arrivo",
+    "widget.activity": "Attività",
+    "widget.subtitle": "Scrivi, detta o chiama il tuo agent.",
+    "widget.name": "Scorciatoie AgenticOS",
+    "widget.description": "I tuoi agent, a un clic."
+  },
+  "ro": {
+    "widget.ask": "Quick Ask",
+    "widget.chat": "Chat",
+    "widget.inbox": "Inbox",
+    "widget.activity": "Activitate",
+    "widget.subtitle": "Scrie, dictează sau sună-ți agentul.",
+    "widget.name": "Scurtături AgenticOS",
+    "widget.description": "Agenții tăi, la un clic distanță."
   }
 }

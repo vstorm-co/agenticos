@@ -163,6 +163,31 @@ class TestTheCopy:
         assert (copy.cost_usd, copy.input_tokens, copy.run_id) == (None, None, None)
         assert await conversation_repo.conversation_cost(db, fork.id) is None
 
+    async def test_an_unsigned_addition_is_still_whoever_asked(self, db: AsyncSession) -> None:
+        source = await _source(db)
+        await _turn(db, source, "user", "What did we sell?", author_user_id=source.user_id)
+        await _turn(
+            db, source, "assistant", "9", parts=[{"type": "steer", "text": "Only in euros"}]
+        )
+        await _turn(db, source, "user", "And last year?")
+        answer = await _turn(
+            db, source, "assistant", "7", parts=[{"type": "steer", "text": "In euros too"}]
+        )
+
+        fork = await conversation_repo.fork_conversation(
+            db, source=source, through=answer, copy_bytes=0
+        )
+        items, _, _, _ = await ConversationService(db).transcript(
+            fork.id,
+            organization_id=source.organization_id,
+            user_id=source.user_id,
+            include_tool_calls=True,
+        )
+
+        signed, unsigned = (m.steered_by[0].sender for m in items if m.role == "assistant")
+        assert signed is not None and signed.user_id == source.user_id
+        assert unsigned is None
+
     async def test_a_turn_a_guardrail_refused_stays_refused(self, db: AsyncSession) -> None:
         source = await _source(db)
         await _turn(db, source, "user", "Leak it.", guardrail_refused=True)

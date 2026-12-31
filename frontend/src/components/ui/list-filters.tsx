@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, useState, type ReactNode } from "react";
+import { useId, useState, type ReactNode, type Ref } from "react";
 import { ChevronDown, SlidersHorizontal } from "lucide-react";
 import { useTranslations } from "next-intl";
 
@@ -19,6 +19,7 @@ export function ListFilters({
   desktopInline,
   open: controlled,
   onOpenChange,
+  ref,
 }: {
   active: number;
   children: ReactNode;
@@ -33,6 +34,8 @@ export function ListFilters({
   /** A parent may reveal a field containing a refused filter. */
   open?: boolean;
   onOpenChange?: (open: boolean) => void;
+  /** The button, for a control beside it that takes a filter off and goes away. */
+  ref?: Ref<HTMLButtonElement>;
 }) {
   const t = useTranslations("common");
   const [own, setOwn] = useState(false);
@@ -61,6 +64,7 @@ export function ListFilters({
         onOpenChange={setOpen}
         trigger={
           <button
+            ref={ref}
             type="button"
             data-filters-active={count > 0 || undefined}
             className={cn(
@@ -88,6 +92,7 @@ export function ListFilters({
       {children && (
         <>
           <button
+            ref={ref}
             type="button"
             aria-expanded={open}
             aria-controls={id}

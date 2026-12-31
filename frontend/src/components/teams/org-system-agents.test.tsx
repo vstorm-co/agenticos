@@ -60,9 +60,12 @@ vi.mock("sonner", () => ({ toast: { success: toastSuccess, error: toastError } }
 vi.mock("next-intl", () => ({
   useLocale: () => "en",
   useTranslations:
-    () =>
-    (key: string, values?: Record<string, string>): string =>
-      values ? `${key}:${Object.values(values).join("|")}` : key,
+    (namespace: string) =>
+    (key: string, values?: Record<string, string>): string => {
+      // Two cards on one page say this, each about its own work.
+      if (key === "waitingForModel") return `${namespace}.${key}`;
+      return values ? `${key}:${Object.values(values).join("|")}` : key;
+    },
   useFormatter: () => ({
     dateTime: () => "1 Nov 2026",
     number: (value: number) => `$${value}`,
@@ -155,6 +158,8 @@ describe("OrgSystemAgents", () => {
     const card = within(screen.getByTestId("system-agent-daily_briefing"));
     expect(card.queryByRole("link")).not.toBeInTheDocument();
     await userEvent.click(card.getByRole("button", { name: /^roles\./ }));
+    await userEvent.click(card.getByRole("button", { name: "clear" }));
+    expect(card.getByText("teams.proactive.waitingForModel")).toBeVisible();
     await userEvent.click(card.getByRole("button", { name: "pick" }));
     await userEvent.click(card.getByRole("button", { name: "save" }));
     expect(state.setProactivity).toHaveBeenCalledWith("o1", {
@@ -173,7 +178,7 @@ describe("OrgSystemAgents", () => {
     await userEvent.click(card.getByRole("button", { name: /^roles\./ }));
     expect(card.getByRole("switch")).toBeChecked();
     expect(card.getByRole("switch")).toBeEnabled();
-    expect(card.getByText("waitingForModel")).toBeVisible();
+    expect(card.getByText("teams.systemAgents.waitingForModel")).toBeVisible();
     await userEvent.click(card.getByRole("button", { name: "pick" }));
     expect(card.getByText("modelHint")).toBeVisible();
     await userEvent.click(card.getByRole("button", { name: "clear" }));
@@ -409,7 +414,7 @@ it("leaves briefing configuration to the combined card and keeps memory directly
   state.roles = [briefing, agent()];
   render(<OrgSystemAgents org={ORG} excludeBriefing />);
   expect(screen.queryByTestId("system-agent-daily_briefing")).not.toBeInTheDocument();
-  expect(
-    within(screen.getByTestId("system-agent-memory_maintenance")).getByRole("switch"),
-  ).toBeVisible();
+  const memory = within(screen.getByTestId("system-agent-memory_maintenance"));
+  expect(memory.getByRole("switch")).toBeVisible();
+  expect(memory.getByText("platformWork")).toBeVisible();
 });

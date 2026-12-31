@@ -169,6 +169,7 @@ class TestListing:
             "openai_codex",
             "openai_chatgpt",
             "smtp_account",
+            "member_assertion_key",
         }
         assert all(entry["json_schema"]["properties"] for entry in response.json()["items"])
 

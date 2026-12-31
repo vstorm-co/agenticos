@@ -1,5 +1,5 @@
 ---
-source_sha: "55f69db6d369"
+source_sha: "655d733180e5"
 ---
 
 # Postawić agenta tam, gdzie ludzie już są { #putting-an-agent-where-people-already-are }
@@ -20,6 +20,7 @@ kontrole tenanta — zmienia się powierzchnia, nie agent.
 | **Telegram** | token bota | konto Telegrama, opcjonalnie powiązane |
 | **Mattermost** | token bota i URL twojego serwera | konto Mattermosta, opcjonalnie powiązane |
 | **WhatsApp** | aplikacja Mety, numer firmowy i token dostępu | konto WhatsApp, powiązane kodem wysłanym z czatu |
+| **Zalo** | token bota | konto Zalo, opcjonalnie powiązane |
 | **Feishu / Lark** | własna aplikacja z wychodzącym połączeniem WebSocket lub publicznym webhookiem HTTPS | konto Feishu lub Lark, powiązane linkiem wysłanym z czatu |
 
 Dashboard otwiera się też jako [aplikacja desktopowa](desktop.md): okno wokół tej
@@ -90,9 +91,11 @@ otwiera, a on jest liczony na adres, tak jak socket widgetu.
 
 Opcja jest domyślnie wyłączona na każdym powiązaniu. Osoba z uprawnieniem **Manage channels** włącza ją w **Availability → Chat apps → Configure**. Wybiera osobny model decyzyjny, instrukcję określającą cel, obserwację wszystkich kanałów dostępnych botowi oraz dwa interwały: domyślnie 20 minut przed oznaczeniem agenta w rozmowie i 1 minutę po oznaczeniu. Bezpośrednie oznaczenie nadal wywołuje odpowiedź natychmiast. Sprawdzane są tylko nowe wiadomości ludzi; puste interwały nie wywołują modelu.
 
-Worker grupuje maksymalnie 20 wiadomości po 2000 znaków. Identyfikatory dostarczenia zapobiegają duplikatom przez siedem dni; okna referencyjne wygasają po siedmiu dniach bez aktywności. Zadania przetrwają restart, lecz płatna analiza lub odpowiedź nie jest automatycznie ponawiana. Zmiana lub wyłączenie powiązania, odebranie kontu uprawnień oraz odpowiedź na bezpośrednie oznaczenie unieważniają oczekujące uczestnictwo. Activity oddzielnie zapisuje decyzję małego modelu i odpowiedź agenta oraz koszt obu, także przy błędzie.
+Worker grupuje maksymalnie 20 wiadomości po 2000 znaków. Identyfikatory dostarczenia zapobiegają duplikatom przez siedem dni; okna referencyjne wygasają po siedmiu dniach bez aktywności. Zadania przetrwają restart, lecz płatna analiza lub odpowiedź nie jest automatycznie ponawiana. Zmiana lub wyłączenie powiązania, odebranie kontu uprawnień oraz odpowiedź na bezpośrednie oznaczenie unieważniają oczekujące uczestnictwo. Aktywność oddzielnie zapisuje decyzję małego modelu i odpowiedź agenta oraz koszt obu, także przy błędzie. Decyzja to [praca platformy](governance.md#what-the-dashboards-aggregates-show), więc lista ją pomija, dopóki nie wybierzesz **Pokaż je**.
 
-Automatyczne odpowiedzi korzystają z głównego modelu i instrukcji opublikowanego agenta oraz zachowują jego budżet, guardraile i ustawienia wyszukiwania narzędzi. Mogą używać wyłącznie kont MCP organizacji jawnie przypiętych do agenta, w granicach list narzędzi połączenia i powiązania. Połączenia prywatne, poświadczenia MCP platformy i pozostałe capabilities wykonujące akcje są niedostępne. Zwykłe zasady akceptacji MCP nadal obowiązują: wywołanie wymagające zgody nie wykona się ani nie zatrzyma przebiegu w oczekiwaniu. Agent wyjaśnia kolejny krok i prosi osobę o oznaczenie go w wątku. Zwykły przebieg korzysta wtedy z jej tożsamości i normalnych ustawień akceptacji. Konto wykonawcze należy do osoby zapisującej konfigurację; aktualne członkostwo i uprawnienie zarządzania kanałami są ponownie sprawdzane przed wywołaniem modelu i dostarczeniem odpowiedzi.
+Automatyczne odpowiedzi korzystają z głównego modelu i instrukcji opublikowanego agenta oraz zachowują jego budżet, guardraile i ustawienia wyszukiwania narzędzi. Odpowiedź jest dla wszystkich na kanale, więc nie wlicza się do niczyjego osobistego [limitu pracy z własnej inicjatywy](governance.md#proactive-work): zatrzymują ją budżet agenta i budżet organizacji.
+
+Mogą używać wyłącznie kont MCP organizacji jawnie przypiętych do agenta, w granicach list narzędzi połączenia i powiązania. Połączenia prywatne, poświadczenia MCP platformy i pozostałe capabilities wykonujące akcje są niedostępne. Zwykłe zasady akceptacji MCP nadal obowiązują: wywołanie wymagające zgody nie wykona się ani nie zatrzyma przebiegu w oczekiwaniu. Agent wyjaśnia kolejny krok i prosi osobę o oznaczenie go w wątku. Zwykły przebieg korzysta wtedy z jej tożsamości i normalnych ustawień akceptacji. Konto wykonawcze należy do osoby zapisującej konfigurację; aktualne członkostwo i uprawnienie zarządzania kanałami są ponownie sprawdzane przed wywołaniem modelu i dostarczeniem odpowiedzi.
 
 Obserwacja wymaga strumienia wiadomości grupowych: WebSocket lub obserwowany webhook wychodzący Mattermosta; pełne zdarzenia wiadomości Slacka zamiast samego `app_mention`; zgody RSC na wszystkie wiadomości w Teams; odpowiednich ustawień prywatności lub administratora Telegrama; albo dostępu do wiadomości i intentów Discorda. Analizowane są wyłącznie wiadomości dostarczane przez platformę. SMS, email i iMessage zachowują zwykły tryb pytanie–odpowiedź, bez tej obserwacji kanału.
 
@@ -828,9 +831,9 @@ socket** nie ma do czego dyktować i dostaje odpowiedź 404.
 
 Odmowy niosą ten sam `details.reason` co
 [route composera](ml-services.md#dictation-in-chat): 400 `empty`,
-`unsupported_type` albo `too_large`, 503 `not_configured`, `provider_error` albo
-`timeout`. Inaczej niż route composera, ten odrzuca skompresowane nagranie,
-którego długości nie da się odczytać, jako `unsupported_type`
+`unsupported_type` albo `too_large`, 503 `not_configured`, `not_json`,
+`provider_error` albo `timeout`. Inaczej niż route composera, ten odrzuca
+skompresowane nagranie, którego długości nie da się odczytać, jako `unsupported_type`
 ([niżej](#what-it-costs-and-what-bounds-it)). Wszystko, co dotyczy samego embeda — nieznany, zapauzowany, nie na
 `server`, origin, na który nie pozwala — to 404. Gdy widget zostanie wpuszczony,
 każda odpowiedź niesie jego origin w `Access-Control-Allow-Origin`, łącznie
@@ -862,13 +865,15 @@ limity startów rozmów głosowych.
 **Długość jest mierzona, zanim provider zostanie wywołany**, a nagranie dłuższe
 niż `dictation_max_seconds` jest odrzucane jako `too_large`, z trzema sekundami
 zapasu na zatrzymanie przez przeglądarkę raz na sekundę. Domyślnie nagranie to
-surowy PCM, a jego długość to jego rozmiar — serwer liczy próbki, więc wynik nie
-może być nieprawdziwy. Gdy deployment przyjmuje skompresowane audio, długość
-nagrania WebM, Ogg albo MP4 jest odczytywana z jego własnego nagłówka — ostatniej
-strony Ogg, znaczników czasu bloków WebM, nagłówków filmu albo fragmentów MP4 —
-a nagranie, którego długości nie da się odczytać, jest odrzucane jako
-`unsupported_type`. Sam limit bajtów by nie wystarczył: Opus przy niskim
-bitrate mieści godziny w bajtach pięciominutowego nagrania.
+surowy PCM, a jego długość to jego rozmiar — serwer liczy próbki, więc wynik
+nie może być nieprawdziwy. Gdy deployment przyjmuje skompresowane audio,
+długość nagrania WebM, Ogg albo MP4 jest odczytywana z jego własnego nagłówka —
+najdalszej pozycji granuli każdego strumienia Ogg, po sprawdzeniu sumy
+kontrolnej każdej pełnej strony, z sumowaniem strumieni połączonych jeden po
+drugim, znaczników czasu bloków WebM, nagłówka filmu, tablic próbek albo
+nagłówków fragmentów MP4 — a nagranie, którego długości nie da się odczytać,
+jest odrzucane jako `unsupported_type`. Sam limit bajtów by nie wystarczył: Opus
+przy niskim bitrate mieści godziny w bajtach pięciominutowego nagrania.
 
 !!! danger "Najgorszy przypadek dla wyciekniętego albo publicznego linku"
 
@@ -2654,7 +2659,7 @@ Wyczerpane próby widać w **Admin → System → Background jobs** (`deliver-ch
 
 ### Odpowiedzi rutyn w czacie prywatnym { #routine-answers-in-a-private-chat }
 
-Gdy rutyna utworzona w czacie prywatnym na Telegramie, Slacku, Mattermoście, Teams, Google Chat, Discordzie lub Matrixie otwiera nowy czat dla każdego uruchomienia (`chat_mode=per_run`), bot publikuje odpowiedź każdego uruchomienia także w czacie, w którym ją utworzono, więc osoba czyta ją tam, gdzie o nią poprosiła. Całe uruchomienie zostaje w osobnym czacie w konsoli.
+Gdy rutyna utworzona w czacie prywatnym na Telegramie, Slacku, Mattermoście, Teams, Google Chat, Discordzie, Matrixie lub Zalo otwiera nowy czat dla każdego uruchomienia (`chat_mode=per_run`), bot publikuje odpowiedź każdego uruchomienia także w czacie, w którym ją utworzono, więc osoba czyta ją tam, gdzie o nią poprosiła. Całe uruchomienie zostaje w osobnym czacie w konsoli.
 
 Wysyłka wyniku rutyny do prywatnego czatu ma jedną trwałą próbę. Gdy worker się zatrzyma lub platforma nie potwierdzi przyjęcia, wynik zostaje oznaczony jako niedostępny zamiast automatycznie wysłany ponownie. Pełna odpowiedź pozostaje w konsoli. Takie zachowanie zapobiega powielaniu wiadomości po niepewnym wyniku wysyłki.
 
@@ -2728,7 +2733,7 @@ komentarza, `/help` i pozostałe polecenia, zaproszenie do połączenia konta,
 komunikat przy pustej odpowiedzi oraz to, co wiadomość mówi, gdy agent pracuje
 ("Searching the web…", "Preparing the answer…", "is thinking…" Slacka, "On it."
 Discorda) - jest w języku, który połączony członek wybrał
-dla konsoli. Francuski jest przetłumaczony; zdanie jeszcze nieprzetłumaczone
+dla konsoli. Francuski, bułgarski, włoski i rumuński są przetłumaczone; zdanie jeszcze nieprzetłumaczone
 zostaje po angielsku. Osoba bez połączonego konta dostaje angielski, z wyjątkiem
 Discorda, gdzie formularz oceny jest w języku jej klienta Discorda. Menu poleceń
 Telegrama i pakiet aplikacji Teams ustawia się raz na bota i zostają po
@@ -2756,7 +2761,7 @@ angielsku.
 
     Polecenia slash i polecenia kontekstowe Discorda również korzystają z trwałej kolejki. Dane odroczonej odpowiedzi są szyfrowane sejfem organizacji, rotowane razem z uchwytami załączników i odtwarzane tylko na czas routingu. Zamówione pliki odpowiedzi są zapisywane z limitem i retencją plików generowanych organizacji przed zatwierdzeniem końcowej migawki, więc odzyskanie nie powtarza narzędzi. Pusta odpowiedź końcowa używa komunikatu statusu zamiast wewnętrznego błędu. Żądanie zatrzymania jest zatwierdzane przed potwierdzeniem i wybiera trwające zadanie główne nadawcy przed nowszym zakończonym pytaniem pobocznym. Import wątku pomija pytania `/btw`.
 
-- **Nadawca może dopisać kontekst podczas pracy.** Przed następnym wywołaniem modelu worker pobiera do ośmiu oczekujących dopisków tekstowych tej samej osoby w tym samym wątku. Ponownie sprawdza dostęp i guardrails wejścia. Wiadomość innej osoby, plik, inne polecenie lub spóźniony dopisek pozostają w kolejce na własną turę. Pobierane są tylko wiadomości skierowane do bota. Działa to także między workerami. `/status` i `/stop` (także samo `status` i `stop`) dotyczą wyłącznie ostatniego głównego runa nadawcy w tym wątku. Stop działa przed kolejnym wywołaniem modelu; rozpoczęta akcja może się zakończyć. `/btw` korzysta z niezależnego zadania i zawsze działa bez narzędzi, także gdy główny run wykonuje inny worker.
+- **Nadawca może dopisać kontekst podczas pracy.** Przed następnym wywołaniem modelu worker pobiera do ośmiu oczekujących dopisków tekstowych tej samej osoby w tym samym wątku. Ponownie sprawdza dostęp i guardrails wejścia. Czat i run w sekcji **Aktywność** pokazują dopisek tam, gdzie agent go przeczytał, z nazwą członka organizacji albo konta w komunikatorze, z którego przyszedł. Wiadomość innej osoby, plik, inne polecenie lub spóźniony dopisek pozostają w kolejce na własną turę. Pobierane są tylko wiadomości skierowane do bota. Działa to także między workerami. `/status` i `/stop` (także samo `status` i `stop`) dotyczą wyłącznie ostatniego głównego runa nadawcy w tym wątku. Stop działa przed kolejnym wywołaniem modelu; rozpoczęta akcja może się zakończyć. `/btw` korzysta z niezależnego zadania i zawsze działa bez narzędzi, także gdy główny run wykonuje inny worker.
 
 - **Przycisk, który wznawia run, czeka na swoją kolej.** Naciśnięcie Approve, Reject lub odpowiedzi jest potwierdzane od razu, a run wznawia się w tej samej kolejce co wiadomości wątku: po turze, która już tam trwa, i przed wiadomościami wysłanymi w trakcie wznowienia, które czekają, zamiast dostać odmowę z powodu zajętego obszaru roboczego rozmowy. Zaznaczenie opcji w pytaniu wielokrotnego wyboru niczego nie wznawia i jest przyjmowane natychmiast. Run odrzucony w trakcie przygotowania jest od razu zapisywany jako nieudany, więc nie blokuje następnej tury wątku.
 
@@ -2985,6 +2990,12 @@ Diagnostyka usług osobistych obejmuje powiązania MCP oraz natywne produkty, ta
     więc pokój czyta się jak pokój, a nie jak jedna osoba mówiąca do siebie. To
     powiązanie założone potem stawia wcześniejszy wątek komuś przed oczami, bez
     uzupełniania wstecz: tura wskazuje konto czatowe, a konto zyskuje osobę.
+
+    **Czat podpisuje każdą wiadomość jej autorem.** Członka nazywa tam, gdzie
+    zapisał go run, a przy wpisie, na który nie odpowiedział żaden run, gdy konto
+    jest powiązane z aktywnym członkiem organizacji. Każde inne konto zachowuje
+    nazwę wpisaną przez jego właściciela, z dopiskiem **Niezweryfikowany**. „Ty”
+    stoi tylko nad twoimi własnymi wiadomościami.
 
     **Lista `/chat` domyślnie pomija wątki z kanałów.** `GET /conversations` przyjmuje `hide_channels`, domyślnie prawdę, więc pasek boczny nie zapełnia się wątkami, w których odpowiada bot; nadal otwierają się z linku, a `hide_channels=false` znów je wylistuje.
 
@@ -3853,6 +3864,29 @@ haseł ani czytania rozmów. Zgodny callback nie dowodzi dostarczenia wiadomośc
 ani powiązania agenta. Rejestracja webhooka pozostaje osobną, jawną operacją
 `channel-webhook-register`; polecenie nie zmienia uprawnień macOS ani Private API.
 
+
+## Zalo { #zalo }
+
+Bot Zalo działa na oficjalnej [Zalo Bot Platform](https://bot.zapps.me/docs/) i odpowiada w czatach jeden na jeden. Czaty grupowe Zalo oznacza jako beta, więc wiadomość z grupy jest ignorowana.
+
+1. W aplikacji Zalo otwórz oficjalne konto **Zalo Bot Manager** i wybierz **Tạo bot**. Nazwa bota musi zaczynać się od `Bot`. Zalo wyśle Ci token w Zalo.
+2. Zarejestruj bota: **Kanały → Dodaj kanał**, platforma **Zalo**, i wklej token. Zostanie zapieczętowany w vaulcie.
+3. Opublikuj agenta i powiąż go z botem w **Kanały → Powiąż agenta** albo na karcie **Dostępność** agenta.
+4. Otwórz edycję kanału i wybierz **Zarejestruj webhook Zalo**. W terminalu to samo robi `uv run agenticos cmd channel-webhook-register --bot-id <uuid>`.
+
+**Po zmianie tokena zarejestruj ponownie.** Nowy token zastępuje sekret webhooka, więc bot, do którego należał stary token, nie może już dostarczać wiadomości.
+
+Zalo sprawdza adres od razu przy rejestracji, a konsola pokazuje powód, gdy to się nie uda. Zalo wywołuje `/api/v1/zalo/{bot_id}/webhook` pod adresem z `PUBLIC_BASE_URL` z user agentem `Java/<version>`: zapora lub CDN, które go blokują (`webhook.http.403`), muszą go przepuścić. Każde żądanie niesie własny sekret bota w `X-Bot-Api-Secret-Token`, sprawdzany przed odczytaniem treści.
+
+**Kto mówi**, to identyfikator użytkownika Zalo nadawcy. Aby korzystać z bota jako członek AgenticOS, wyślij `/link` i potwierdź w konsoli.
+
+**Jak wyglądają odpowiedzi.** Zalo nie pozwala edytować wysłanej wiadomości, więc bot pokazuje, że pisze, a potem odpowiada w całości. Odpowiedź dłuższa niż 2000 znaków jest dzielona. Pogrubienie, kursywa, nagłówki, listy i cytaty są rysowane; tabela staje się zwykłymi wierszami, a link jest zapisany w całości.
+
+**Zatwierdzenia i pytania są numerowane.** Zalo nie ma przycisków: odpowiedz samym pokazanym numerem.
+
+**Pliki.** Agent czyta zdjęcia, pliki i wiadomości głosowe, które ktoś wysyła, do limitu przesyłania; naklejki są ignorowane. Wysyła zdjęcia do 10 MB oraz popularne dokumenty, archiwa, obrazy, audio i wideo do 50 MB.
+
+**Limity ustala Zalo.** Plan ogranicza liczbę wiadomości wysyłanych przez bota w miesiącu i liczbę obsługiwanych osób, a liczy się każda część podzielonej odpowiedzi, każdy plik i każde pytanie. Gdy limit się wyczerpie, Zalo odrzuca odpowiedź; zostaje ona w konsoli.
 
 ## Starsza historia i uwierzytelnione podglądy { #history-pages-and-live-views }
 

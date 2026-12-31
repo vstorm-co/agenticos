@@ -2638,6 +2638,146 @@ class TestAdvance:
         repo.update_run.assert_not_called()
 
 
+class TestAnAgentStopped:
+    """What a step settles to once its agent was stopped (#4519)."""
+
+    @pytest.mark.parametrize("raises", [False, True])
+    @pytest.mark.parametrize("outcome_unknown", [False, True])
+    async def test_a_stop_decides_the_result_whatever_the_handler_made_of_it(
+        self, test_node: str, outcome_unknown: bool, raises: bool
+    ):
+        node = _node_instance(test_node)
+        definition = REGISTRY[test_node][1]
+
+        async def _stopped(_config: object, _input: object) -> NodeResult:
+            context.report_cost(Decimal("0.2"), partial=True)
+            context.report_agent_stop(outcome_unknown=outcome_unknown)
+            if raises:
+                raise RuntimeError("the run was cancelled")
+            return Failed(error=WorkflowError(code="X", message="cancelled", retryable=True))
+
+        patched = definition.__class__(**{**definition.__dict__, "handler": _stopped})
+        outcome = await dispatcher.call_handler(_begun(node, patched))
+
+        if outcome_unknown:
+            assert isinstance(outcome.result, Uncertain)
+        else:
+            assert isinstance(outcome.result, Failed)
+            assert outcome.result.error.code == "AGENT_STOPPED"
+            assert outcome.result.error.retryable is False
+        assert outcome.cost == Decimal("0.2") and outcome.cost_is_partial
+
+    async def test_a_step_that_completed_after_all_is_completed(self, test_node: str):
+        node = _node_instance(test_node)
+        definition = REGISTRY[test_node][1]
+
+        async def _done(_config: object, _input: object) -> NodeResult:
+            context.report_agent_stop(outcome_unknown=True)
+            return Completed[_EchoOutput](output=_EchoOutput(echoed="done"))
+
+        patched = definition.__class__(**{**definition.__dict__, "handler": _done})
+        outcome = await dispatcher.call_handler(_begun(node, patched))
+        assert isinstance(outcome.result, Completed)
+
+    def test_a_stop_reported_outside_a_dispatch_is_ignored(self):
+        context.report_agent_stop(outcome_unknown=True)
+        assert context.active() is None
+
+    async def _settled(
+        self, repo, test_node: str, result: NodeResult, *, waiting: uuid.UUID | None = None
+    ) -> tuple[WorkflowRun, NodeRun, NodeAttempt]:
+        node = _node_instance(test_node)
+        run = _run(
+            mode=WorkflowRunMode.TEST.value,
+            workflow_version_id=None,
+            draft_graph_snapshot=_graph(node).model_dump(mode="json"),
+        )
+        node_run = _node_run(
+            workflow_run_id=run.id, node_instance_id=node.id, status=NodeRunStatus.RUNNING.value
+        )
+        attempt = _attempt(node_run_id=node_run.id, stop_requested_at=datetime.now(UTC))
+        begun = _begun(
+            node,
+            REGISTRY[test_node][1],
+            attempt_id=attempt.id,
+            node_run_id=node_run.id,
+            workflow_run_id=run.id,
+        )
+        repo.get_run_by_id_for_update.return_value = run
+        repo.get_node_run_by_id_for_update.return_value = node_run
+        repo.get_attempt.return_value = attempt
+        repo.get_outbox_for_node_run_for_update.return_value = _outbox(
+            node_run_id=node_run.id, claimed_by=begun.dispatch_token
+        )
+        repo.settle_attempt.side_effect = _settle_effect
+        repo.update_node_run.side_effect = lambda _db, *, node_run, update_data: _apply(
+            node_run, update_data
+        )
+        repo.update_run.side_effect = lambda _db, *, run, update_data: _apply(run, update_data)
+        repo.list_live_node_states.side_effect = _live_states_of(node_run)
+        await dispatcher.settle(
+            object(),
+            begun=begun,
+            outcome=dispatcher.HandlerOutcome(result=result, waiting_agent_run_id=waiting),
+        )
+        return run, node_run, attempt
+
+    async def test_a_retryable_failure_that_crossed_with_the_stop_is_not_retried(
+        self, repo, event_log, test_node
+    ):
+        error = WorkflowError(code="TRANSIENT", message="try again", retryable=True)
+        run, node_run, attempt = await self._settled(repo, test_node, Failed(error=error))
+        assert node_run.status == NodeRunStatus.FAILED.value
+        assert run.status == WorkflowRunStatus.FAILED.value
+        assert attempt.result["error"]["code"] == "TRANSIENT"
+        repo.create_outbox.assert_not_awaited()
+
+    async def test_an_agent_that_parked_as_it_was_stopped_waits_for_nobody(
+        self, repo, event_log, test_node
+    ):
+        child = uuid.uuid4()
+        with patch(f"{DISPATCHER_PATH}.cleanup.withdraw_late_wait", new=AsyncMock()) as withdrawn:
+            _, node_run, attempt = await self._settled(
+                repo, test_node, Waiting(reason="approval", resume_token="t"), waiting=child
+            )
+        assert attempt.status == NodeAttemptStatus.FAILED.value
+        assert attempt.result["error"]["code"] == "AGENT_STOPPED"
+        assert node_run.status == NodeRunStatus.FAILED.value
+        assert withdrawn.await_args.kwargs["waiting_agent_run_id"] == child
+
+    async def test_an_unknown_outcome_asks_a_person_and_is_never_replayed(
+        self, repo, event_log, test_node
+    ):
+        """Even for a step whose own calls would be safe to repeat."""
+        _, node_run, attempt = await self._settled(repo, test_node, Uncertain(detail="cut off"))
+        assert attempt.status == NodeAttemptStatus.UNCERTAIN.value
+        assert node_run.status == NodeRunStatus.NEEDS_ATTENTION.value
+        repo.create_outbox.assert_not_awaited()
+
+    async def test_a_worker_that_died_while_stopping_leaves_nothing_to_run_again(
+        self, repo, event_log
+    ):
+        run = _run()
+        node_run = _node_run(workflow_run_id=run.id, node_instance_id=uuid.uuid4())
+        attempt = _attempt(node_run_id=node_run.id, stop_requested_at=datetime.now(UTC))
+        repo.settle_attempt.side_effect = _settle_effect
+        repo.update_node_run.side_effect = lambda _db, *, node_run, update_data: _apply(
+            node_run, update_data
+        )
+        repo.update_run.side_effect = lambda _db, *, run, update_data: _apply(run, update_data)
+        with patch(
+            f"{DISPATCHER_PATH}.resolve_graph",
+            new=AsyncMock(side_effect=WorkflowGraphUnresolvableError(run_id=run.id)),
+        ):
+            await dispatcher.resolve_orphaned_attempt(
+                object(), run=run, node_run=node_run, attempt=attempt, outbox=None
+            )
+        assert attempt.status == NodeAttemptStatus.UNCERTAIN.value
+        assert node_run.status == NodeRunStatus.FAILED.value
+        assert run.error["code"] == "AGENT_STOPPED"
+        repo.create_outbox.assert_not_awaited()
+
+
 class TestResolveOrphanedAttempt:
     async def test_a_removed_child_leaves_an_interrupted_step_for_review_without_inventing_spend(
         self, repo, event_log

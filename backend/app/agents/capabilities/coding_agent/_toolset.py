@@ -35,7 +35,11 @@ from sqlalchemy.exc import SQLAlchemyError
 
 from app.agents.audience import RunAudience
 from app.agents.capabilities._failures import steer
-from app.agents.capabilities.budget import assert_ambient_budget, record_ambient_usage
+from app.agents.capabilities.budget import (
+    ambient_call_admission,
+    assert_ambient_budget,
+    record_ambient_usage,
+)
 from app.agents.capabilities.coding_agent import _changes
 from app.agents.capabilities.coding_agent._acp import (
     AcpError,
@@ -144,6 +148,12 @@ LOCAL_DOC = """Hand a software task to the coding agent, which works on it on th
 
 MISSING_COMMAND = 127
 """A shell's exit code for a program that is not installed."""
+NEAR_THE_CAP = (
+    "{label} was not started: other work in this run is still spending, and together "
+    "it could pass the run's budget cap. Try again once that work has finished, or "
+    "tell the user."
+)
+"""What a session refused admission near a budget cap answers, formatted with its `label`."""
 
 AUTH_ENV = "AGENTICOS_CODEX_AUTH"
 HOME_ENV = "CODEX_HOME"
@@ -427,8 +437,14 @@ def build_coding_toolset(
         narration = Narration.for_call(ctx.deps, ctx.tool_call_id or uuid.uuid4().hex, configured)
         await narration.started(task)
         try:
-            async with sandbox_tasks:
-                report = await signed_in(ctx, task, session, fresh_session, narration)
+            # Admitted without waiting: a session runs for minutes, and near a cap
+            # one that does not fit beside the calls in flight is refused instead.
+            async with sandbox_tasks, ambient_call_admission(wait_seconds=0) as admitted:
+                report = (
+                    await signed_in(ctx, task, session, fresh_session, narration)
+                    if admitted
+                    else NEAR_THE_CAP.format(label=label)
+                )
         except BaseException:
             # Stopped, or a bug: either way the panel must not keep spinning, and
             # a cancellation would otherwise cancel the frame that closes it.
@@ -873,8 +889,9 @@ async def run_local_task(
                         runtime_questions=questions if redactions else ctx.deps.runtime_questions,
                     )
         finally:
-            # Failed and cancelled tasks may have spent subscription tokens too.
-            _book(Usage())
+            # Failed and cancelled tasks may have spent tokens too. On the person's own
+            # sign-in no cap of the organization counts them; a vault key is its money.
+            record_ambient_usage(UNREPORTED, RequestUsage(), counts_toward_cap=pi_key is not None)
     except AcpError as failed:
         error = redact_text(failed.message, redactions)
         await narration.finished("failed", error=error[:500])

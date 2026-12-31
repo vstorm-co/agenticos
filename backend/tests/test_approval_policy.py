@@ -90,12 +90,15 @@ def _person_only(**overrides) -> ParkedCallTarget:
 
 async def test_member_may_approve_and_reject_own_person_only_call() -> None:
     ctx = _ctx()
-    assert may_decide(ctx, always_asks=True, platform_call=True, person_id=_PERSON)
+    assert may_decide(
+        ctx, always_asks=True, platform_call=True, person_may_answer=False, person_id=_PERSON
+    )
     assert may_approve(
         ctx,
         tool_id="agenticos_publish_agent",
         always_asks=True,
         platform_call=True,
+        person_may_answer=False,
         person_id=_PERSON,
         content_hidden=False,
     )
@@ -108,12 +111,15 @@ async def test_member_may_approve_and_reject_own_person_only_call() -> None:
 
 async def test_owner_may_reject_but_not_approve_another_persons_call() -> None:
     ctx = _ctx(user_id=_OTHER, role=OrgRoleName.OWNER.value)
-    assert may_decide(ctx, always_asks=True, platform_call=True, person_id=_PERSON)
+    assert may_decide(
+        ctx, always_asks=True, platform_call=True, person_may_answer=False, person_id=_PERSON
+    )
     assert not may_approve(
         ctx,
         tool_id="agenticos_publish_agent",
         always_asks=True,
         platform_call=True,
+        person_may_answer=False,
         person_id=_PERSON,
         content_hidden=False,
     )
@@ -128,7 +134,9 @@ async def test_owner_may_reject_but_not_approve_another_persons_call() -> None:
 
 async def test_member_key_cannot_decide_own_person_only_call() -> None:
     ctx = _ctx(api_key_id=uuid4(), key_scopes=frozenset(Perm))
-    assert not may_decide(ctx, always_asks=True, platform_call=True, person_id=_PERSON)
+    assert not may_decide(
+        ctx, always_asks=True, platform_call=True, person_may_answer=False, person_id=_PERSON
+    )
     engine = AuthorizationService(MagicMock())
     principal = _principal(credential=Credential.API_KEY, key_scopes=frozenset(Perm))
     target = _person_only()
@@ -157,6 +165,7 @@ def test_only_the_person_can_answer_and_remember_a_personal_call(
             tool_id="share_memory",
             always_asks=True,
             platform_call=True,
+            person_may_answer=False,
             person_id=_PERSON,
             content_hidden=False,
             impersonator_id=impersonator,
@@ -186,12 +195,15 @@ def test_a_key_or_other_person_cannot_read_the_platform_call_description() -> No
 
 async def test_hidden_content_blocks_approve_but_not_reject() -> None:
     ctx = _ctx(role=OrgRoleName.OPERATOR.value)
-    assert may_decide(ctx, always_asks=True, platform_call=False, person_id=_OTHER)
+    assert may_decide(
+        ctx, always_asks=True, platform_call=False, person_may_answer=False, person_id=_OTHER
+    )
     assert not may_approve(
         ctx,
         tool_id="send_email",
         always_asks=True,
         platform_call=False,
+        person_may_answer=False,
         person_id=_OTHER,
         content_hidden=True,
     )
@@ -225,6 +237,7 @@ async def test_deployment_change_needs_app_admin() -> None:
         tool_id="agenticos_change_deployment",
         always_asks=False,
         platform_call=False,
+        person_may_answer=False,
         person_id=_PERSON,
         content_hidden=False,
     )
@@ -308,9 +321,9 @@ def test_workflow_step_names_constrain_deciders() -> None:
 
 
 def test_resume_needs_decide_or_own_platform_call() -> None:
-    assert may_resume_parked(holds_approvals_decide=True, past_own_platform_call=False)
-    assert may_resume_parked(holds_approvals_decide=False, past_own_platform_call=True)
-    assert not may_resume_parked(holds_approvals_decide=False, past_own_platform_call=False)
+    assert may_resume_parked(holds_approvals_decide=True, past_own_call=False)
+    assert may_resume_parked(holds_approvals_decide=False, past_own_call=True)
+    assert not may_resume_parked(holds_approvals_decide=False, past_own_call=False)
 
 
 def test_remember_needs_own_top_level_web_chat() -> None:
@@ -344,3 +357,35 @@ def test_a_missing_run_cannot_remember_an_approval() -> None:
     from app.services.approvals import ApprovalService
 
     assert not ApprovalService.can_remember_in_run(_ctx(), None)
+
+
+@pytest.mark.parametrize("always_asks", [False, True])
+async def test_the_person_answers_a_call_through_their_own_account(always_asks: bool) -> None:
+    facts = {
+        "always_asks": always_asks,
+        "platform_call": False,
+        "person_may_answer": True,
+        "person_id": _PERSON,
+    }
+
+    def approves(ctx) -> bool:
+        return may_approve(ctx, tool_id="jira_create_issue", content_hidden=False, **facts)
+
+    person = _ctx()
+    assert may_decide(person, **facts) and approves(person)
+    # An approver keeps their say; anybody else, and the person's own key, has none.
+    owner = _ctx(user_id=_OTHER, role=OrgRoleName.OWNER.value)
+    assert may_decide(owner, **facts) and approves(owner)
+    for refused in (_ctx(user_id=_OTHER), _ctx(api_key_id=uuid4())):
+        assert not may_decide(refused, **facts) and not approves(refused)
+
+    engine = AuthorizationService(MagicMock())
+    target = _person_only(
+        tool_id="jira_create_issue",
+        always_asks=always_asks,
+        platform_call=False,
+        person_may_answer=True,
+    )
+    for action in (Action.APPROVALS_APPROVE, Action.APPROVALS_REJECT):
+        assert (await engine.authorize(_principal(), action, target)).allowed
+        assert not (await engine.authorize(_principal(subject_id=_OTHER), action, target)).allowed

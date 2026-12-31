@@ -23,6 +23,18 @@ describe("ReplyQuote", () => {
 
     rerender(
       <ReplyQuote
+        reply={{
+          messageId: "m",
+          role: "user",
+          excerpt: "x",
+          account: { platform: "slack", name: "ada" },
+        }}
+      />,
+    );
+    expect(screen.getByText("In reply to ada")).toBeInTheDocument();
+
+    rerender(
+      <ReplyQuote
         reply={{ messageId: "m", role: "assistant", excerpt: "x", agentId: "a-1" }}
         agents={[{ id: "a-1", name: "Analyst" }]}
         align="start"

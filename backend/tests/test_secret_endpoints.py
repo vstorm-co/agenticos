@@ -520,6 +520,7 @@ def _profile_row(ctx: Principal, key: MagicMock, *, provider: str = "openai", ba
     profile.fallback_profile_ids = []
     profile.runs_without_key = False
     profile.custom_pricing = None
+    profile.member_assertion = None
     return profile
 
 

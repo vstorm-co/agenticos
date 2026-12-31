@@ -798,7 +798,7 @@ async def test_routine_findings_keep_one_private_chat_and_case_across_revisions(
     assert chat.organization_id == org.id
     cases = await OutcomeService(db).list_mine(contexts[0], open_only=True, conversation_id=chat_id)
     assert len(cases) == 1
-    assert cases[0].context_url == f"/chat/{chat_id}"
+    assert cases[0].context_url == f"/chat?id={chat_id}"
     source = (await OutcomeService(db).finding_sources(contexts[0], cases))[cases[0].id]
     assert (source.item_id, source.revision) == ("mail-thread-1", "message-1")
     assert (
@@ -933,13 +933,13 @@ async def test_an_unavailable_working_chat_does_not_consume_a_new_source_revisio
     target = await service.publish(**args, item=item)
     chat = await db.get(Conversation, target)
     assert chat is not None
-    chat.is_archived = True
+    chat.user_id = users[1].id
     await db.flush()
     next_item = item.model_copy(update={"revision": "next"})
     with pytest.raises(ConflictError):
         async with db.begin_nested():
             await service.publish(**args, item=next_item)
     await db.refresh(chat)
-    chat.is_archived = False
+    chat.user_id = users[0].id
     await db.flush()
     assert await service.publish(**args, item=next_item) == target

@@ -161,6 +161,68 @@ describe("who sees Resolve and Cancel", () => {
   });
 });
 
+describe("stopping a step's agent", () => {
+  const working: WorkflowNodeRunRead = {
+    ...step("running"),
+    last_attempt_status: "in_flight",
+    agent_run_id: "agent-run",
+  };
+  const withStep = (patch: Partial<WorkflowNodeRunRead>) => ({
+    items: [{ ...working, ...patch }],
+    total: 1,
+  });
+
+  it("asks for the stop and says the agent is stopping", async () => {
+    seed({ status: "running" }, "running");
+    vi.mocked(runsApi.listWorkflowRunNodes)
+      .mockResolvedValueOnce(withStep({}))
+      .mockResolvedValue(withStep({ stop_requested: true }));
+    vi.mocked(runsApi.stopStepAgent).mockResolvedValue(run({ status: "running" }));
+    await renderPage();
+
+    fireEvent.click(await screen.findByRole("button", { name: "Stop agent" }));
+
+    expect(await screen.findByText("Stopping the agent…")).toBeInTheDocument();
+    expect(runsApi.stopStepAgent).toHaveBeenCalledExactlyOnceWith("r1", "n1");
+    expect(screen.queryByRole("button", { name: "Stop agent" })).toBeNull();
+  });
+
+  it("reads the step again when it settled before the stop arrived", async () => {
+    seed({ status: "running" }, "running");
+    vi.mocked(runsApi.listWorkflowRunNodes)
+      .mockResolvedValueOnce(withStep({}))
+      .mockResolvedValue(withStep({ status: "succeeded", last_attempt_status: "completed" }));
+    vi.mocked(runsApi.stopStepAgent).mockRejectedValue(new ApiError(409, "Nothing to stop"));
+    await renderPage();
+
+    fireEvent.click(await screen.findByRole("button", { name: "Stop agent" }));
+
+    await waitFor(() => expect(screen.queryByRole("button", { name: "Stop agent" })).toBeNull());
+    expect(screen.queryByText("Stopping the agent…")).toBeNull();
+  });
+
+  it("is offered on a failed run whose other branch still works", async () => {
+    seed({ status: "failed" }, "running");
+    vi.mocked(runsApi.listWorkflowRunNodes).mockResolvedValue(withStep({}));
+    await renderPage();
+    expect(await screen.findByRole("button", { name: "Stop agent" })).toBeInTheDocument();
+  });
+
+  it.each<[string, Partial<WorkflowRunRead>, Partial<WorkflowNodeRunRead>]>([
+    ["to someone who may not cancel the run", { can_cancel: false }, {}],
+    ["on a cancelled run", { status: "cancelled" }, {}],
+    ["on a run that spent its budget", { status: "budget_exceeded" }, {}],
+    ["on a step running no agent", {}, { agent_run_id: null }],
+    ["on a step that settled", {}, { last_attempt_status: "completed" }],
+  ])("is not offered %s", async (_case, runPatch, stepPatch) => {
+    seed({ status: "running", ...runPatch }, "running");
+    vi.mocked(runsApi.listWorkflowRunNodes).mockResolvedValue(withStep(stepPatch));
+    await renderPage();
+    await screen.findByRole("heading", { name: "Flow" });
+    expect(screen.queryByRole("button", { name: "Stop agent" })).toBeNull();
+  });
+});
+
 describe("work remaining after cancellation", () => {
   const inFlightNotice = "Run cancelled. These step attempts are still awaiting a final result.";
   const externalWorkNotice = "Already-started external work may continue.";
@@ -193,11 +255,14 @@ describe("work remaining after cancellation", () => {
     "updates the warning when an in-flight attempt becomes %s",
     async (status) => {
       seed({ status: "cancelled" }, "cancelled");
+      const inFlight = {
+        items: [{ ...step("cancelled"), last_attempt_status: "in_flight" as const }],
+        total: 1,
+      };
+      // Still in flight for the first read and the one the run's end asks for; a poll settles it.
       vi.mocked(runsApi.listWorkflowRunNodes)
-        .mockResolvedValueOnce({
-          items: [{ ...step("cancelled"), last_attempt_status: "in_flight" }],
-          total: 1,
-        })
+        .mockResolvedValueOnce(inFlight)
+        .mockResolvedValueOnce(inFlight)
         .mockResolvedValue({
           items: [{ ...step("cancelled"), last_attempt_status: status }],
           total: 1,

@@ -1,5 +1,5 @@
 ---
-source_sha: "d315648a5edf"
+source_sha: "9d1f1fd46d6d"
 ---
 
 # Departamentos y grupos { #departments-and-groups }
@@ -152,6 +152,20 @@ mes de cada departamento. Ambas requieren `runs:view`; el responsable de un
 departamento también puede descargar su CSV desde
 `GET /orgs/{org_id}/groups/{group_id}/spend.csv`.
 
+El número de runs, en la página y en el archivo, no incluye el [trabajo de la
+plataforma](governance.md#what-the-dashboards-aggregates-show). El importe incluye el
+coste de proponer preguntas de seguimiento, porque el budget lo cuenta. El resto del
+trabajo de la plataforma, las rutinas y los seguimientos no están ni en el número ni en
+el importe, porque el budget no los limita. Un enlace bajo el importe abre el dashboard del
+grupo, que lo cuenta todo.
+
+Para ver lo que gastó su gente en otro periodo, por agent, proveedor, clave, persona o
+día, elige el departamento en el filtro de grupo de [**Activity →
+Spend**](console.md#activity). El mismo filtro en **Runs** muestra lo que ejecutaron
+esas personas. Ese total incluye todo lo que se ejecutó en su nombre, también rutinas,
+seguimientos, todo el trabajo de la plataforma y visitantes de sus widgets, así que para
+el mismo mes puede ser mayor que el importe de aquí.
+
 ## Qué tan bien se responde a su gente { #how-well-its-people-are-answered }
 
 Junto al presupuesto, la página del grupo muestra cómo valoró la gente del
@@ -161,6 +175,11 @@ los agents que más usaron y las últimas respuestas que valoraron como no
 para el departamento de quien la dio, y para cada departamento en el que esté
 esa persona. La tarjeta **Answer quality by department** del dashboard ordena
 los departamentos, los menos útiles primero, en el periodo del dashboard.
+
+La lista de agents cuenta solo los runs que las personas
+[iniciaron ellas mismas](governance.md#what-the-dashboards-aggregates-show). El
+presupuesto incluye también el trabajo hecho en su nombre, como rellenar una columna
+de una tabla.
 
 La tarjeta de la página es para cualquiera con `runs:view` y para quien lidera
 el departamento; un miembro corriente, o uno de otro departamento, no ve nada

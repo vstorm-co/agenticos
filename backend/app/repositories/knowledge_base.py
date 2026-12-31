@@ -8,6 +8,8 @@ from sqlalchemy import Select, false, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.db.models.knowledge_base import KBScope, KnowledgeBase
+from app.repositories import organization as organization_repo
+from app.repositories import service_connection as service_connection_repo
 from app.repositories._visibility import shared_with_caller
 
 
@@ -184,7 +186,18 @@ async def create(
     it is safe to index into. The third is where those vectors were produced,
     and a row defaulting to whichever provider this module happened to name
     would be a claim about somebody else's data.
+
+    A row naming an embedding connection holds it `FOR KEY SHARE` and then its
+    organization, before the insert's own foreign keys take both in the order
+    of their triggers' names - which differs between a schema built from the
+    models and a migrated one. The connection first is the order an
+    organization's deletion locks them in: that deletion then refuses, rather
+    than deleting the organization under a row about to name it.
     """
+    if embedding_endpoint_id is not None:
+        await service_connection_repo.hold_key_share(db, embedding_endpoint_id)
+        if organization_id is not None:
+            await organization_repo.hold_key_share(db, organization_id)
     kb = KnowledgeBase(
         name=name,
         collection_name=collection_name,

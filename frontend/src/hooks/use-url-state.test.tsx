@@ -1,9 +1,12 @@
 import { act, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { useEffect, useState } from "react";
+import { flushSync } from "react-dom";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { takeOwnTraversal } from "@/lib/history-entries";
-import { useUrlList, useUrlOverlay, useUrlState } from "./use-url-state";
+import { setUrlParam } from "@/lib/utils";
+import { useUrlList, useUrlOverlay, useUrlState, useUrlValue } from "./use-url-state";
 
 /**
  * State mirrored into a query parameter, with the parameter winning on a
@@ -122,6 +125,54 @@ function ListProbe() {
   );
 }
 
+/** Two parameters read as one value, and written back as two. */
+function ValueProbe() {
+  const [size, setSize] = useUrlValue(
+    (address) => ({ wide: address.get("wide"), high: address.get("high") }),
+    ({ wide, high }) => {
+      setUrlParam("wide", wide);
+      setUrlParam("high", high);
+    },
+  );
+  return (
+    <div>
+      <output>{`${size.wide ?? "-"} by ${size.high ?? "-"}`}</output>
+      <button type="button" onClick={() => setSize({ wide: "3", high: null })}>
+        pick
+      </button>
+    </div>
+  );
+}
+
+describe("useUrlValue", () => {
+  beforeEach(() => {
+    params.delete("wide");
+    params.delete("high");
+  });
+
+  it("opens on what the address names, and mirrors a pick into it", async () => {
+    params.set("high", "2");
+    window.history.replaceState({}, "", "/runs?high=2");
+    render(<ValueProbe />);
+    expect(screen.getByRole("status")).toHaveTextContent("- by 2");
+
+    await userEvent.click(screen.getByRole("button", { name: "pick" }));
+
+    expect(screen.getByRole("status")).toHaveTextContent("3 by -");
+    expect(window.location.search).toBe("?wide=3");
+  });
+
+  it("lets a navigation win over the pick it changes under", async () => {
+    const view = render(<ValueProbe />);
+    await userEvent.click(screen.getByRole("button", { name: "pick" }));
+
+    params.set("high", "7");
+    view.rerender(<ValueProbe />);
+
+    expect(screen.getByRole("status")).toHaveTextContent("- by 7");
+  });
+});
+
 describe("useUrlOverlay", () => {
   beforeEach(() => {
     params.delete("case");
@@ -234,6 +285,116 @@ describe("useUrlOverlay", () => {
     expect(screen.getByRole("status")).toHaveTextContent("nothing");
     expect(new URL(window.location.href).searchParams.get("case")).toBeNull();
     go.mockRestore();
+  });
+});
+
+describe("a page that keeps its parameters when the object is closed", () => {
+  function Run({ keepParams }: { keepParams?: boolean }) {
+    const [, draw] = useState(0);
+    useEffect(() => {
+      const drawn = () => flushSync(() => draw((count) => count + 1));
+      window.addEventListener("draw", drawn);
+      return () => window.removeEventListener("draw", drawn);
+    }, []);
+    const [value, view] = useUrlOverlay("run", { keepParams });
+    const [, setAgent] = useUrlState("agent");
+    const [, setStatus] = useUrlState("status");
+    return (
+      <div>
+        <output>{value ?? "nothing"}</output>
+        <button type="button" onClick={() => view.open("r1")}>
+          open
+        </button>
+        <button type="button" onClick={() => setAgent("a2")}>
+          pick an agent
+        </button>
+        <button type="button" onClick={() => setStatus(null)}>
+          clear the status
+        </button>
+        <button type="button" onClick={view.close}>
+          close
+        </button>
+      </div>
+    );
+  }
+
+  const press = (name: string) => userEvent.click(screen.getByRole("button", { name }));
+
+  /** Take a step in the browser's history and wait for it to land. */
+  async function landed(step: () => unknown) {
+    const popped = new Promise((resolve) =>
+      window.addEventListener("popstate", resolve, { once: true }),
+    );
+    await act(async () => {
+      await step();
+      await popped;
+    });
+  }
+
+  // The router listens for Back before any page does, and draws the page gone back to at once.
+  const router = () => window.dispatchEvent(new Event("draw"));
+
+  beforeEach(() => {
+    takeOwnTraversal();
+    window.history.replaceState({}, "", "/runs?status=failed");
+    window.addEventListener("popstate", router);
+  });
+
+  afterEach(() => window.removeEventListener("popstate", router));
+
+  async function chooseBesideAnOpenRun(keepParams?: boolean) {
+    render(<Run keepParams={keepParams} />);
+    await press("open");
+    await press("pick an agent");
+    await press("clear the status");
+  }
+
+  it.each([
+    ["the page closes it", () => press("close")],
+    ["somebody presses Back", () => window.history.back()],
+  ])("leaves what was chosen beside it in the address when %s", async (_how, leave) => {
+    await chooseBesideAnOpenRun(true);
+    const length = window.history.length;
+
+    await landed(leave);
+
+    expect(screen.getByRole("status")).toHaveTextContent("nothing");
+    expect(window.location.search).toBe("?agent=a2");
+    expect(window.history.state).not.toHaveProperty("__urlOverlay");
+    expect(window.history.length).toBe(length);
+  });
+
+  it("leaves an older address of the page as it was", async () => {
+    window.history.replaceState({}, "", "/runs?status=completed");
+    window.history.pushState({}, "", "/runs?status=failed");
+    await chooseBesideAnOpenRun(true);
+    await landed(() => press("close"));
+
+    await landed(() => window.history.back());
+
+    expect(window.location.search).toBe("?status=completed");
+  });
+
+  it("leaves a page alone that was opened over the object", async () => {
+    await chooseBesideAnOpenRun(true);
+    act(() => {
+      window.history.pushState({}, "", "/runs");
+      router();
+    });
+    await new Promise((resolve) => setTimeout(resolve));
+    window.history.pushState({}, "", "/runs?tab=spend");
+
+    await landed(() => window.history.back());
+
+    expect(window.location.search).toBe("");
+  });
+
+  it("goes back to the page as it was unless the page asks", async () => {
+    await chooseBesideAnOpenRun();
+
+    await landed(() => press("close"));
+
+    expect(window.location.search).toBe("?status=failed");
   });
 });
 

@@ -1,5 +1,5 @@
 ---
-source_sha: "0759c1debf16"
+source_sha: "f53065f4ac63"
 ---
 
 # La app de escritorio { #the-desktop-app }
@@ -87,8 +87,8 @@ no son un requisito para elegir la conexión.
 
 Al conectar la aplicación de escritorio, puedes pegar el enlace original de invitación en lugar de solo la dirección del servidor. La aplicación se conecta al servidor del enlace y abre la invitación, conservando el destino durante el inicio de sesión. No acepta la invitación automáticamente ni guarda su token en los ajustes nativos. La revisión opcional de conexión espera a que termine la invitación.
 
-El inicio nativo admite inglés, polaco, alemán, turco, neerlandés, portugués de Brasil ucraniano, vietnamita, chino simplificado y chino tradicional. La consola admite además
-francés. La elección
+El inicio nativo admite inglés, polaco, alemán, turco, francés, neerlandés, portugués de Brasil, ucraniano, vietnamita, chino simplificado, chino tradicional, búlgaro, italiano y rumano, los mismos
+idiomas que la consola. La elección
 se pasa a la consola; el idioma guardado en una cuenta existente sigue teniendo
 prioridad. La instalación local pide un nombre de espacio; un nombre de organización
 separado es una opción avanzada. Tras revisar la conexión, **Get started** abre
@@ -340,7 +340,8 @@ Una criatura al estilo de los avatares de los agents que vive en el escritorio
 mientras la consola está abierta, minimizada o cerrada: uno de un reparto de seis,
 la cara de uno de tus agents o una cara propia. Avisa cuando hay una aprobación
 pendiente, algo nuevo en tu bandeja de entrada o tus runs en curso, y lo abre con
-un clic. Arrástralo a cualquier sitio; pellízcalo, desplázate sobre él con `⌘`
+un clic. No cuenta el [trabajo de la plataforma](governance.md#what-the-dashboards-aggregates-show).
+Arrástralo a cualquier sitio; pellízcalo, desplázate sobre él con `⌘`
 pulsado o usa el control deslizante de Ajustes para cambiar su tamaño. Su propia
 pestaña en Ajustes elige el personaje, cuánto habla y si muestra actividad.
 

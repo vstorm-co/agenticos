@@ -5403,6 +5403,7 @@ async def _own_specs(
             # Named on an approval wherever it is a question: one of several accounts
             # on the service, or one its person labelled.
             account=_account_name(account) if len(owned) > 1 else account.label,
+            own_account=True,
             source_connection_id=account.id,
             authorization_generation=account.authorization_generation,
         )

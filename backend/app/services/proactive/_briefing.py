@@ -8,7 +8,7 @@ With Daily briefing & suggestions on, the same message also tells them, once a
 day and since the last one: how their routines, watches and schedules ended,
 what waits for them - approvals, questions, runs that left a gated step for
 them to finish - and how many things their agents newly remembered about them,
-with where to undo any of it. Only counts leave the console: what was
+with where to undo any of it. Of these only counts leave the console: what was
 remembered is personal, and a chat app is a third party.
 
 The setting is on in a new organization before anyone chose the model its
@@ -60,6 +60,9 @@ HEADING = {
     "vi": "{count} phát hiện mới từ các mục theo dõi của bạn:",
     "zh-hans": "你的监视有 {count} 条新发现：",  # noqa: RUF001 - Chinese full-width punctuation
     "zh-hant": "你的監視有 {count} 條新發現：",  # noqa: RUF001 - Chinese full-width punctuation
+    "bg": "Нови находки от вашите наблюдения ({count}):",
+    "it": "Novità dai tuoi monitoraggi ({count}):",
+    "ro": "Noutăți din monitorizările tale ({count}):",
 }
 MORE = {
     "en": "…and {count} more.",
@@ -73,6 +76,9 @@ MORE = {
     "vi": "…và {count} mục nữa.",
     "zh-hans": "…还有 {count} 条。",
     "zh-hant": "…還有 {count} 條。",
+    "bg": "…и още {count}.",
+    "it": "…e altre {count}.",
+    "ro": "…și încă {count}.",
 }
 OPEN = {
     "en": "All of it in your inbox: {url}",
@@ -86,6 +92,9 @@ OPEN = {
     "vi": "Xem tất cả trong hộp thư của bạn: {url}",
     "zh-hans": "在收件箱中查看全部：{url}",  # noqa: RUF001 - Chinese full-width punctuation
     "zh-hant": "在收件匣中檢視全部：{url}",  # noqa: RUF001 - Chinese full-width punctuation
+    "bg": "Всичко е във Входящи: {url}",  # noqa: RUF001 - Bulgarian Cyrillic
+    "it": "Trovi tutto nella sezione In arrivo: {url}",
+    "ro": "Toate sunt în Inbox-ul tău: {url}",
 }
 
 
@@ -101,6 +110,9 @@ NEEDS_MODEL = {
     "vi": "Gợi ý đã bật nhưng chưa chọn mô hình. Chọn một mô hình: {url}",
     "zh-hans": "建议功能已开启，但尚未选择模型。请选择一个：{url}",  # noqa: RUF001 - Chinese full-width punctuation
     "zh-hant": "建議功能已開啟，但尚未選擇模型。請選擇一個：{url}",  # noqa: RUF001 - Chinese full-width punctuation
+    "bg": "Предложенията са включени, но още не е избран модел. Изберете модел: {url}",  # noqa: RUF001 - Bulgarian Cyrillic
+    "it": "I suggerimenti sono attivi, ma non è ancora stato scelto un modello. Scegline uno: {url}",
+    "ro": "Sugestiile sunt activate, dar nu a fost ales încă niciun model. Alege unul: {url}",  # codespell:ignore alege
 }
 """Said to whoever may choose the suggestions' model, while there is none."""
 
@@ -238,6 +250,39 @@ LABELS = {
         "問題",
         "跳過了需要你處理的一步",
         "記憶中的新內容：{count}。檢視或撤銷：{url}",  # noqa: RUF001 - Chinese full-width punctuation
+    ),
+    "bg": _Labels(
+        "През нощта",
+        "завършени",
+        "неуспешни",
+        "спрени заради budget",
+        "Чакат вас",
+        "одобрения",
+        "въпроси",
+        "пропуснали стъпка, за която сте нужни вие",
+        "Ново в паметта ви: {count}. Прегледайте или отменете: {url}",
+    ),
+    "it": _Labels(
+        "Stanotte",
+        "completati",
+        "non riusciti",
+        "fermati da un budget",
+        "In tua attesa",
+        "approvazioni",
+        "domande",
+        "hanno saltato un passaggio che richiedeva te",  # codespell:ignore te
+        "Novità nella tua memoria: {count}. Controlla o annulla: {url}",
+    ),
+    "ro": _Labels(
+        "Peste noapte",
+        "finalizate",
+        "eșuate",
+        "oprite de o limită de budget",
+        "Te așteaptă",  # codespell:ignore te
+        "aprobări",
+        "întrebări",
+        "au sărit peste un pas care avea nevoie de tine",
+        "Nou în memoria ta: {count}. Verifică sau anulează: {url}",
     ),
 }
 """The day's sections, as `label: count` pairs so no language needs plurals."""

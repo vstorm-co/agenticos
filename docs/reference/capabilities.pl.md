@@ -1,5 +1,5 @@
 ---
-source_sha: "c3c14c13e4aa"
+source_sha: "de4dfe04fef7"
 ---
 
 # Katalog capability { #the-capability-catalog }
@@ -167,6 +167,7 @@ zatrzymania po przejściu przez granicę sandboxa.
 | `ask_user` | Pytania do użytkownika | narzędzia | `ask_user_question` | — | — | na ekranie |
 | `drafts` | Wersje robocze | narzędzia | `write_draft` | — | — | niedostępna |
 | `follow_ups` | Następne kroki | narzędzia | `offer_buttons`, `suggest_next_steps`, `propose_setup` | — | — | niedostępna |
+| `http_files` | Pliki HTTP | integrations | `download_project_file`, `download_project_files`, `upload_project_file` | `projects:read`, `projects:write`, `sandbox:execute`, `web:fetch` | HTTP | hand_off |
 
 Siedem z nich celowo nie ma narzędzi. `thinking` zmienia sposób, w jaki model
 pracuje, a nie to, do czego sięga, `clock` dodaje do instrukcji dzień tygodnia, datę i godzinę,
@@ -185,7 +186,8 @@ ma narzędzi, mówi to przez `tools=()`, a nie przez pominięcie argumentu — z
 [Dodaj capability](../howto/add-capability.md).
 
 **Ta kolumna mówi, co capability deklaruje, a to nie zawsze jest to, co dostaje
-model.** Delegowanie jest jedynym miejscem, w którym jedno różni się od drugiego:
+model.** `http_files` oferuje tylko to, co skonfigurowano: bez folderu pobierania
+nie ma narzędzi pobierania, a bez adresu wysyłki narzędzia wysyłki. W delegowaniu
 `create_agent` i `delegate` pojawiają się tylko przy `allow_dynamic`, a
 `answer_subagent` nie pojawia się nikomu — oba wyjaśnione niżej w sekcji
 [Delegowanie](#delegation).
@@ -217,6 +219,12 @@ osobno dla każdego powiązanego bota, w sekcji _Where this agent is available_,
 publikacja odrzuca spec, który próbuje ją nieść — zobacz
 [Podgląd kanału czatu](#chat-channel-lookup).
 
+## Pliki HTTP { #http-files }
+
+Wybierz projekt sandboxd, dane dostępowe HTTP ze skarbca i folder HTTPS z ukośnikiem na końcu. Pobieraj do 32 plików z Content-Length w partii, po cztery jednocześnie, z dwiema ponownymi próbami przy błędach przejściowych. Członkowie projektu widzą pliki. Zamknięcie lub wstrzymanie zadania usuwa pliki tymczasowe. Ustaw `temporary=false`, aby zachować plik w `uploads/`. Po awarii sprawdź katalog tymczasowy.
+
+Każda wysyłka z `outputs/` na stały adres HTTPS przez pole multipart `file` wymaga zgody i weryfikacji SHA-256 kopii tymczasowej. Domyślnie każdy plik wymaga osobnego potwierdzenia. W czacie internetowym uprawniona osoba może wcześniej zatwierdzić wysyłkę plików w tej rozmowie opcją **Approve everything**. Pusty adres wyłącza wysyłanie.
+
 ## Co uruchamia eval { #what-an-eval-runs }
 
 Eval uruchamia agenta naprawdę, więc wykonuje narzędzie tylko wtedy, gdy czyta
@@ -243,6 +251,7 @@ wstrzymuje i zapisuje:
 | `google_calendar` | `google_calendar_create_event`, `google_calendar_update_event` |
 | `google_docs` | `google_docs_batch_update`, `google_docs_create` |
 | `google_drive` | `google_drive_copy_file`, `google_drive_upload_file` |
+| `http_files` | `download_project_file`, `download_project_files`, `upload_project_file` |
 | `google_sheets` | `google_sheets_append_rows`, `google_sheets_batch_update`, `google_sheets_create`, `google_sheets_update_cells` |
 | `google_slides` | `google_slides_batch_update`, `google_slides_create` |
 | `image_generation` | `generate_image` |
@@ -1913,8 +1922,11 @@ Datowana cena działa od swojego dnia - tak zapisane jest podwojenie cen Gemini
 
 **Księgowane w trakcie mówienia, jedno nagranie naraz.** Każdy kawałek długiego
 tekstu jest księgowany, gdy przychodzi jego audio, więc błąd albo anulowany run w
-połowie wciąż księguje kawałki, które wróciły. Sprawdzenie budgetu niczego nie
-rezerwuje, więc narzędzie wykonuje jedno wywołanie naraz. `instructions` ma limit
+połowie wciąż księguje kawałki, które wróciły. Nagranie trzyma swoją cenę w
+budgecie, dopóki nie zostanie zaksięgowane, więc nagranie zamówione obok innych
+płatnych wywołań jest odrzucane, gdy razem przekroczyłyby limit. Narzędzie
+wykonuje jedno wywołanie naraz, więc nagrania trafiają do providera po kolei.
+`instructions` ma limit
 1000 znaków, trafia do providera z każdym kawałkiem i nie jest wyceniane.
 
 **Ma skutki uboczne**, z tych samych powodów co generowanie obrazów: wydaje
@@ -2785,10 +2797,12 @@ toczy się dalej.
 
 Budżet jest sprawdzany przed każdym wywołaniem. Wycena wywołania należy do zdalnego
 dostawcy i nikt jej nie publikuje, więc każde wywołanie jest księgowane bez ceny, a
-koszt runa mówi, że jest częściowy. Każde żądanie przechodzi przez kontrole adresów
-deploymentu, więc karta ani endpoint nie mogą skierować platformy do jej własnej
-sieci. Publikacja odrzuca odwołanie do nieistniejącej rejestracji, a run, którego
-rejestracja została w międzyczasie usunięta, kończy się błędem, który ją wskazuje.
+koszt runa mówi, że jest częściowy. Ten wpis bez ceny nie blokuje następnego
+wycenionego żądania agenta wywołującego przy limicie w dolarach. Każde żądanie przechodzi przez
+kontrole adresów deploymentu, więc karta ani endpoint nie mogą skierować platformy
+do jej własnej sieci. Publikacja odrzuca odwołanie do nieistniejącej rejestracji, a
+run, którego rejestracja została w międzyczasie usunięta, kończy się błędem, który
+ją wskazuje.
 
 [Eval](#what-an-eval-runs), i każdy inny run w izolacji, nie wysyła zdalnemu
 agentowi niczego. Zadanie dla niego jest wstrzymywane i zapisywane z powodem
@@ -3185,11 +3199,16 @@ nie zmienia: ludzie dalej widzą każdy krok.
 odrzucić żądanie z powodu jego treści — wystarczy polecenie powłoki we wcześniejszym
 wywołaniu narzędzia — stroną HTML z kodem 403. Odczytana jako odpowiedź dostawcy
 wygląda na błąd uwierzytelnienia i rozmowa zawodzi w każdej kolejnej turze.
-Capability rozpoznaje tę stronę, odkłada wszystkie wywołania sprzed bieżącej tury i
-wysyła żądanie ponownie; jeśli filtr nadal odmawia, odkłada też wywołania bieżącej
-tury. To, co filtr odrzuci potem, kończy turę zdaniem, że odmówił filtr, z Ray ID
-dla tego, kto obsługuje endpoint. Ponowienia są ograniczone na proces (20 na pięć
-minut), a treść nigdy nie jest maskowana ani przepisywana, by obejść filtr:
+Capability rozpoznaje tę stronę, odkłada wszystkie wywołania i fragmenty rozumowania
+sprzed bieżącej tury i wysyła żądanie ponownie; jeśli filtr nadal odmawia, odkłada
+też wywołania i rozumowanie bieżącej tury. Rozumowanie idzie razem z wywołaniami,
+bo model powtarza w nim polecenie, które zaraz uruchomi. Na końcu odkłada wiadomości
+i odpowiedzi wcześniejszych tur, bo odpowiedź może opisać polecenie słowami; ostatnia
+wiadomość zostaje, a transkrypt zachowuje wszystko. Krok, który wysłałby tę samą
+historię ponownie, jest pomijany. To, co filtr odrzuci potem, kończy turę zdaniem, że odmówił filtr, z Ray ID
+dla tego, kto obsługuje endpoint. Wywołanie odłożone po odmowie nie jest odczytywane
+z powrotem, bo zostałoby odrzucone ponownie. Ponowienia są ograniczone na przebieg (6)
+i na proces (20 na pięć minut), a treść nigdy nie jest maskowana ani przepisywana, by obejść filtr:
 rozwiązaniem jest wyjątek od tego, kto filtr obsługuje.
 
 **Odkładanie nie kosztuje wywołania modelu.** To tani pierwszy krok przed
@@ -3853,9 +3872,11 @@ Wywołanie modelu ma limit 15 sekund, najwyżej dwóch żądań i 512 tokenów w
 Nie ma automatycznego retry. Sugestie mogą przepaść przy zamykaniu procesu lub
 utracie połączenia; nigdy nie zastępują odpowiedzi błędem.
 
-Activity oznacza run pomocniczy jako **Następne kroki**. Dziedziczy on
-prawo odczytu rozmowy źródłowej i wchodzi do jej łącznego kosztu, ale nie oznacza
-rozmowy jako zajętej i nie zastępuje jej ostatniego głównego runu.
+Run pomocniczy to
+[praca platformy](../governance.md#what-the-dashboards-aggregates-show): Aktywność go
+pomija, dopóki nie wybierzesz **Pokaż je** nad jej listą albo powierzchni **Następne
+kroki**. Dziedziczy on prawo odczytu rozmowy źródłowej i wchodzi do jej łącznego kosztu,
+ale nie oznacza rozmowy jako zajętej i nie zastępuje jej ostatniego głównego runu.
 
 `suggest_next_steps` pozostaje identyfikatorem zapisanych przycisków, dla historii
 i istniejących ustawień specyfikacji; główny model nie może wywołać tego narzędzia.

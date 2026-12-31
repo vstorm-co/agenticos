@@ -2,7 +2,12 @@
 
 import { useMoney } from "@/components/providers/currency-provider";
 
-import { CHART_TOOLTIP_CONTENT, CHART_TOOLTIP_ITEM, CHART_TOOLTIP_LABEL } from "@/lib/chart-styles";
+import {
+  CHART_TOOLTIP_CONTENT,
+  CHART_TOOLTIP_ITEM,
+  CHART_TOOLTIP_LABEL,
+  labelMargins,
+} from "@/lib/chart-styles";
 
 import { useTranslations } from "next-intl";
 import { useId } from "react";
@@ -62,14 +67,14 @@ export function TrendChartImpl({
   // `useId` answers with characters (`:` or `«`) a `url(#…)` reference cannot hold.
   const washId = `wash-${useId().replace(/[^a-zA-Z0-9]/g, "")}`;
   const baseline = zeroBaseline(data);
+  const axisWidth = money ? 56 : 40;
+  const margins = labelMargins(
+    data.map((point) => point.label),
+    { fontSize: 12, left: axisWidth },
+  );
   return (
     <ResponsiveContainer width="100%" height="100%">
-      {/* The right margin is the last tick's other half. Recharts anchors an
-          edge tick on the point, so with no margin `08-15` was drawn half
-          outside the plot and clipped by the card - which is what "the chart
-          has ugly margins" was. The left is zero because the y-axis reserves
-          its own width. */}
-      <Chart data={data} margin={{ top: 8, right: 16, bottom: 0, left: 0 }}>
+      <Chart data={data} margin={{ top: 8, bottom: 0, ...margins }}>
         {/* Solid, and one step off the surface. A dashed grid adds ink that is
             not data and reads as "projection" or "threshold" when it is only a
             grid. */}
@@ -93,7 +98,7 @@ export function TrendChartImpl({
           fontSize={12}
           tickLine={false}
           axisLine={false}
-          width={money ? 56 : 40}
+          width={axisWidth}
           tickCount={4}
           domain={baseline?.domain}
           ticks={baseline?.ticks}

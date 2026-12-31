@@ -181,6 +181,7 @@ class ShippedAgentService:
 
         The published spec and draft are merged independently. A publication uses
         only the old published settings; a pending model/budget edit remains a draft.
+        The date of the agent's last edit stays, whatever the refresh changes.
         The caller owns the organization install lock and a savepoint.
         """
         if agent.organization_id != ctx.organization_id:
@@ -205,6 +206,7 @@ class ShippedAgentService:
         agent = await self.registry.get(ctx, agent.id, perm=Perm.AGENTS_EDIT, for_update=True)
         if agent.shipped_template is not None and agent.shipped_template.get("release") == release:
             return agent
+        edited_at = agent.updated_at
         draft = AgentSpec.model_validate(agent.draft_spec)
         previous = agent.shipped_template
         if previous is None:
@@ -272,10 +274,11 @@ class ShippedAgentService:
                 new_published is not None and fingerprint(new_published, field) != delivered[field]
             ):
                 delivered[field] = previous.get(field, "customized")
-        return await agent_repo.update(
+        return await agent_repo.save_shipped_template(
             self.db,
             agent=agent,
-            update_data={"shipped_template": {**delivered, "release": release}},
+            shipped_template={**delivered, "release": release},
+            edited_at=edited_at,
         )
 
     @staticmethod

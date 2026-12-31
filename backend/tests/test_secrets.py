@@ -19,6 +19,7 @@ from app.core.exceptions import AlreadyExistsError, BadRequestError, NotFoundErr
 from app.core.permissions import CUSTOM_ROLE, OrgRoleName, Perm, Scope
 from app.core.secret_kinds import (
     MIN_CREDENTIAL_LENGTH,
+    MIN_SIGNING_KEY_LENGTH,
     STORABLE_KINDS,
     ApiKeySecret,
     AwsCredentialsSecret,
@@ -26,6 +27,7 @@ from app.core.secret_kinds import (
     GcpServiceAccountSecret,
     GithubOAuthAppSecret,
     GoogleOAuthAppSecret,
+    MemberAssertionKeySecret,
     MicrosoftOAuthAppSecret,
     NoSecret,
     SecretKind,
@@ -231,6 +233,16 @@ class TestSecretKinds:
         assert ApiKeySecret(api_key="12345678").hint == "5678"
         properties = ApiKeySecret.model_json_schema()["properties"]
         assert properties["api_key"]["minLength"] == MIN_CREDENTIAL_LENGTH
+
+    def test_a_member_assertion_key_too_short_for_hs256_is_refused(self):
+        """HS256 needs 32 bytes of key; an API key's eight characters sign forgeable tokens."""
+        with pytest.raises(ValidationError, match="at least 32 characters"):
+            MemberAssertionKeySecret(signing_key="k" * 31)
+        key = MemberAssertionKeySecret(signing_key="k" * 28 + "1234")
+        assert key.hint == "1234"
+        assert "k" * 28 not in repr(key)
+        properties = MemberAssertionKeySecret.model_json_schema()["properties"]
+        assert properties["signing_key"]["minLength"] == MIN_SIGNING_KEY_LENGTH == 32
 
     def test_the_hint_is_taken_from_the_payload_not_from_the_envelope(self):
         """Sealing a JSON document makes the vault's own hint punctuation."""
@@ -617,6 +629,29 @@ class TestDeletingASecret:
         assert audit.call_args.kwargs["details"] == {"name": row.name, "kind": row.kind}
 
     @pytest.mark.anyio
+    async def test_one_gone_while_its_connections_were_awaited_is_not_found(self):
+        """The repository reads the secret again once it holds the connections
+        carrying it; an organization's deletion may have taken both meanwhile."""
+        ctx = _ctx()
+        row = _row(ctx, ApiKeySecret(api_key="wx-key-0000"))
+
+        with (
+            patch(
+                "app.services.organization_secret.organization_secret_repo.get",
+                new=AsyncMock(return_value=row),
+            ),
+            patch(
+                "app.services.organization_secret.organization_secret_repo.delete",
+                new=AsyncMock(return_value=False),
+            ),
+            patch("app.services.organization_secret.record_audit", new=AsyncMock()) as audit,
+            pytest.raises(NotFoundError),
+        ):
+            await OrganizationSecretService(_db()).delete(ctx, row.id)
+
+        assert audit.await_count == 0
+
+    @pytest.mark.anyio
     async def test_deleting_one_that_is_not_ours_is_not_found(self):
         with (
             patch(
@@ -815,6 +850,35 @@ class TestTheKeyATranscriptionIsPaidWith:
             )
         assert key is None
         unseal.assert_not_called()
+
+    @pytest.mark.anyio
+    @pytest.mark.parametrize(
+        ("stored", "opened"),
+        [(["http://whisper:8000/v1"], True), (["http://elsewhere:8000/v1"], False)],
+        ids=["stored-for-it", "stored-for-another"],
+    )
+    async def test_a_key_sent_to_a_chosen_address_opens_only_if_stored_for_it(
+        self, stored: list[str], opened: bool
+    ):
+        """The address is checked on the row that is unsealed, in the same read."""
+        ctx = _ctx()
+        row = self._speech_row(ctx, purpose="openai_compatible")
+        row.endpoints = stored
+
+        with patch(
+            "app.services.organization_secret.organization_secret_repo.get",
+            new=AsyncMock(return_value=row),
+        ) as got:
+            key = await OrganizationSecretService(_db()).transcription_key(
+                ctx.organization_id,
+                row.id,
+                provider="openai_compatible",
+                shared=False,
+                sent_to="http://whisper:8000/v1/audio/transcriptions",
+            )
+
+        assert key == ("sk-named-4242" if opened else None)
+        got.assert_awaited_once()
 
     @pytest.mark.anyio
     async def test_a_private_key_lent_by_an_agent_is_usable(self):

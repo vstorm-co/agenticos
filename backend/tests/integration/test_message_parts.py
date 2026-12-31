@@ -33,6 +33,7 @@ from app.schemas.conversation import (
     LocalMessageFileSource,
     MessageCreate,
     MessagePart,
+    MessagePartRead,
     MessageRead,
 )
 from app.services.chat_timeline import TurnTimeline
@@ -227,7 +228,7 @@ async def test_runner_file_origin_uuids_round_trip_through_the_service_and_jsonb
         },
         {"type": "text", "text": "Answer"},
     ]
-    transcript, total, _cost = await ConversationService(db).transcript(
+    transcript, total, _cost, _requires_rooms = await ConversationService(db).transcript(
         conversation.id,
         organization_id=conversation.organization_id,
         user_id=conversation.user_id,
@@ -236,7 +237,6 @@ async def test_runner_file_origin_uuids_round_trip_through_the_service_and_jsonb
     assert total == 1
     assert transcript[0].id == message_id
     parsed = MessageRead.model_validate(transcript[0]).parts
-    assert parsed == parts
-    assert parsed is not None
+    assert parsed == [MessagePartRead.model_validate(part.model_dump()) for part in parts]
     assert parsed[0].file_source is not None and parsed[0].file_source.id == file_id
     assert stored.run_id == run.id

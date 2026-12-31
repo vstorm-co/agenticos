@@ -53,6 +53,8 @@ async def _decider(
         ctx,
         always_asks=request.always_asks,
         platform_call=request.platform_call,
+        person_may_answer=request.own_account
+        and await ApprovalService(db).own_accounts_answerable(channel.organization_id),
         person_id=None if run is None else run.user_id,
     ):
         return ctx
@@ -103,6 +105,7 @@ async def decide_live(
                 subagent_agent_id=parked.subagent_agent_id,
                 always_asks=parked.always_asks,
                 platform_call=parked.platform_call,
+                own_account=parked.own_account,
             )
             ctx = await _decider(db, channel, user_id, request)
             hidden = await service.hidden_fields(ctx, row)

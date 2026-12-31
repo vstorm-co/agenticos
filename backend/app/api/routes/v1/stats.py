@@ -57,6 +57,13 @@ async def usage_stats(
         ),
     ),
     limit: int = Query(10, ge=1, le=100, description="Rows to return when group_by=user"),
+    include_delegations: bool = Query(
+        True,
+        description=(
+            "With group_by=version: count what the agent did for another agent too, as"
+            " `GET /runs` lists it with the same parameter."
+        ),
+    ),
 ) -> Any:
     """Runs in a window, sliced every way the dashboard asks at once.
 
@@ -89,7 +96,12 @@ async def usage_stats(
                 details={"group_by": "version"},
             )
         return await service.usage_by_version(
-            ctx, agent_id=agent_id, scope=scope, from_date=from_, to_date=to
+            ctx,
+            agent_id=agent_id,
+            scope=scope,
+            from_date=from_,
+            to_date=to,
+            include_delegations=include_delegations,
         )
     if group_by == "user":
         return await service.usage_by_user(

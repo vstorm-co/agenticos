@@ -43,6 +43,8 @@ const STALE: Record<ChangeResource, (orgId: string, id: string | null) => QueryK
     qk.eventSources.all(),
     // Or a routine creator's, who may no longer run its agent.
     qk.triggers.readinessAll(),
+    // Somebody who left the organization has left its groups.
+    ...figuresOfAGroup(),
   ],
   invitation: (orgId) => [qk.invitations.list(orgId)],
   // A group's members and shares are who reaches what it was shared.
@@ -51,10 +53,12 @@ const STALE: Record<ChangeResource, (orgId: string, id: string | null) => QueryK
     qk.sharing.all(),
     qk.triggers.readinessAll(),
     qk.eventSources.all(),
+    ...figuresOfAGroup(),
   ],
   // The organization's settings, the AI Architect's among them.
   organization: (orgId) => [
     qk.organizations.all(),
+    ...roomPolicyQueries(),
     qk.channelBots.discordRoleMappings(),
     qk.assistant(orgId),
     // Access changes also arrive as anonymous organization hints after a
@@ -114,6 +118,21 @@ const STALE: Record<ChangeResource, (orgId: string, id: string | null) => QueryK
   // Somebody came to a table, moved in it or left: only who is on it is read again.
   table_viewers: (_orgId, id) => (id ? [qk.tables.viewers(id)] : []),
 };
+
+/** Runs, spend and usage can be asked for one group: whoever is in it when they are read. */
+function figuresOfAGroup(): QueryKey[] {
+  return [qk.runs.all(), qk.stats.all()];
+}
+
+export function roomPolicyQueries(): QueryKey[] {
+  return [
+    qk.rooms.all(),
+    qk.conversationShares.accessAll(),
+    qk.conversations.searches(),
+    qk.notifications.inbox(),
+    qk.notifications.unreadCount(),
+  ];
+}
 
 export function staleQueries(event: ChangeEvent): QueryKey[] {
   const keys = STALE[event.resource](event.organization_id, event.id);

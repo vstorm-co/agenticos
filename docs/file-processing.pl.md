@@ -1,5 +1,5 @@
 ---
-source_sha: "a522d92a3238"
+source_sha: "e8be88faf232"
 ---
 
 # Przetwarzanie plików { #file-processing }
@@ -104,7 +104,7 @@ plik, który może otworzyć, a agent bez niego dostaje tekst w swoim prompcie.
 | **Obrazy** | image/jpeg, image/png, image/webp, image/gif | .jpg, .png, .webp, .gif | Zapisywane bez zmian. Wysyłane do LLM jako `BinaryContent` do analizy wizyjnej. |
 | **TIFF** | image/tiff | .tiff, .tif | Zapisywany bez zmian; w chwili pokazania modelowi konwertowany na stronę(-y) PNG, z limitem `CHAT_TIFF_MAX_INLINE_PAGES`. W przeglądarce nie jest pokazywany inline — serwowany jako pobranie. |
 | **PDF** | application/pdf | .pdf | Tekst wyciągany skonfigurowanym parserem PDF. Doklejany do promptu jako kontekst. |
-| **DOCX** | …wordprocessingml.document | .docx | Akapity wyciągane przez `python-docx`. Doklejane do promptu jako kontekst. |
+| **DOCX** | …wordprocessingml.document | .docx | Akapity i tabele, w kolejności dokumentu, przez `python-docx`; każda tabela staje się tabelą markdown. Doklejane do promptu jako kontekst. |
 | **DOC** | application/msword | .doc | Konwertowany na tekst przez zarządzany podproces LibreOffice (`soffice`). Wymaga LibreOffice w obrazie; gdy go brak, tekst jest zgłaszany jako niedostępny. |
 | **Arkusz** | …spreadsheetml.sheet, …ms-excel.sheet.macroEnabled.12, application/vnd.ms-excel, …opendocument.spreadsheet | .xlsx, .xlsm, .xls, .ods | Każdy arkusz czytany, nazwany, wiersze rozdzielone tabulatorami — `openpyxl` dla OOXML, `xlrd` dla starego `.xls`, `odfpy` dla `.ods`. Doklejane do promptu jako kontekst. |
 | **Prezentacja** | …presentationml.presentation, …opendocument.presentation | .pptx, .odp | Tekst kształtów, komórki tabel i notatki slajdów przez `python-pptx` (`.pptx`) lub `odfpy` (`.odp`). Doklejane do promptu jako kontekst. |
@@ -253,8 +253,10 @@ komunikacie. Przyjęcie uploadu bez sparsowania dotarłoby do agenta z workspace
 jako nieczytelne bajty, a do agenta bez niego jako zupełnie nic.
 
 **Ograniczenia.** Zeskanowany PDF lub TIFF daje obraz, nie tekst z OCR — ścieżka
-czatu nie ma OCR (baza wiedzy ma, przez LiteParse). Tabele w formatach biurowych i
-w DOCX są spłaszczane do tekstu rozdzielonego tabulatorami lub nowymi liniami. DOC
+czatu nie ma OCR (baza wiedzy ma, przez LiteParse). Tabele w formatach biurowych
+są spłaszczane do tekstu rozdzielonego tabulatorami lub nowymi liniami; tabela z DOCX
+staje się tabelą markdown, w której tekst scalonej komórki występuje raz, a tabela
+zagnieżdżona jest wpisana w swoją komórkę. DOC
 wymaga LibreOffice w obrazie; bez niego tekst jest zgłaszany jako niedostępny.
 Osadzone załączniki pliku `.msg` są wypisywane po nazwie, nie wypakowywane.
 Wielostronicowy TIFF pokazuje modelowi do `CHAT_TIFF_MAX_INLINE_PAGES` stron; agent
@@ -266,9 +268,10 @@ to, co jest wklejane agentowi bez workspace'u.
 wczytywany strona po stronie i zatrzymuje się na stronie, która przekracza limit,
 albo po 2000 stron. `.xlsx` czyta wiersze strumieniowo, zatrzymuje się na wierszu i
 odczytuje najwyżej milion komórek, więc arkusz deklarujący ogromny pusty zakres nic dodatkowo nie kosztuje, a
-skoroszyt zatrzymany przez ten limit kończy się notką, która to mówi. DOCX, PPTX, ODT i ODP przestają wyciągać tekst na akapicie
-lub slajdzie, ale ich biblioteki najpierw rozpakowują i parsują cały plik, w
-granicach limitów rozmiaru archiwum. Zwykły tekst, `.msg` i `.doc` są czytane w
+skoroszyt zatrzymany przez ten limit kończy się notką, która to mówi. DOCX, PPTX, ODT i ODP przestają wyciągać tekst na akapicie,
+wierszu tabeli lub slajdzie, ale ich biblioteki najpierw rozpakowują i parsują cały plik, w
+granicach limitów rozmiaru archiwum, a DOCX odczytuje najwyżej 100 000 komórek tabel, z taką samą
+notką, gdy zatrzyma go ten limit. Zwykły tekst, `.msg` i `.doc` są czytane w
 całości. Tekst, który przekracza limit, kończy się znacznikiem mówiącym, że reszta
 dokumentu została pominięta.
 
@@ -1326,7 +1329,8 @@ Ograniczenia:
   identyfikator klucza nadal przechodzi.
 - Test próbkuje **3 chunki**. Endpoint, który się z nimi zgadza, a gdzie indziej różni,
   nie zostanie wykryty.
-- Providery czatu, mowy i obrazów nie używają jeszcze połączeń usług.
+- Providery czatu i obrazów nie używają jeszcze połączeń usług; zamiana mowy na tekst już tak,
+  przez [serwer własnego rodzaju](ml-services.md#a-self-hosted-server).
 - Narzędzie platform MCP `create_knowledge_base` nie utworzy własnej bazy wiedzy: nie ma
   tokenu testu. Użyj konsoli.
 
@@ -2076,13 +2080,12 @@ bazy wiedzy (`GET /kb/{kb_id}/documents` czyta `get_for_kb`), nieobecny we
 własnym `document_count` kolekcji, nieosiągalny dla usunięcia, a porażka była
 liczbą w logu synchronizacji, bez powodu per plik gdziekolwiek.
 
-Nieudane ingestie da się ponowić przez `POST /rag/documents/{id}/retry`. Odczytuje
-ono ponownie `storage_path` — kopię, którą upload zachował dokładnie na tę
-okazję — i rozsyła parsowanie jeszcze raz, zastępując to, co zaindeksowała
-nieudana próba. Dokument, który nie zawiódł, albo taki, który nie ma zapisanego
-pliku — sprzed czasu, gdy uploady zaczęły zachowywać swoje, albo wciągnięty
-przez synchronizację — jest odrzucany z 400, zamiast być przestawiony na
-`processing`
+Użyj `POST /rag/documents/{id}/retry`, aby ponowić nieudane lub wstrzymane
+indeksowanie. Endpoint odczytuje oryginał zapisany pod `storage_path` i
+umieszcza nową próbę w kolejce. Trwające indeksowanie można ponowić po pięciu
+minutach bez informacji o postępie bieżącej próby, ale nie wtedy, gdy ta
+próba wciąż czeka w kolejce. Jeśli brakuje zapisanego
+oryginału, endpoint zwraca HTTP 400
 ([#441](https://github.com/vstorm-co/agenticos/issues/441)).
 
 Własne ustawienia kolekcji są pod **Edytuj** (Edit) w nagłówku jej strony: nazwa,
@@ -2094,8 +2097,10 @@ uploadów i zostawia kolekcję bez zmian. Administrator wdrożenia, tworząc
 kolekcję, widzi też **Każda organizacja (całe wdrożenie)** (Every organization (deployment-wide)): kolekcję app-scoped,
 która może wskazywać tylko połączenia całego wdrożenia i providerów bez klucza.
 
-W konsoli nieudany dokument ma ikonę ponowienia obok **Niepowodzenie** (Failed) dla każdego, kto
-może edytować kolekcję. Ponowienie parsuje z ustawieniami kolekcji takimi, jakie
+Podczas indeksowania konsola pokazuje bieżący etap, dostępne liczniki i czas
+ostatniej aktualizacji postępu. Osoby z uprawnieniami do edycji kolekcji mogą
+wybrać **Ponów** przy dokumencie, którego indeksowanie się nie udało lub mogło
+utknąć. Ponowienie parsuje z ustawieniami kolekcji takimi, jakie
 są w chwili kliknięcia, i zapisuje je na dokumencie. Skan, który zawiódł przy
 wyłączonym OCR, ponawia się więc po włączeniu OCR, bez ponownego uploadu.
 Ponowienie jest odrzucane, gdy obecny parser nie czyta już formatu pliku, a

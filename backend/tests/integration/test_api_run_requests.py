@@ -15,7 +15,7 @@ from typing import Literal
 from unittest.mock import AsyncMock, patch
 
 import pytest
-from sqlalchemy import select
+from sqlalchemy import func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.agents.spec import AgentSpec
@@ -551,6 +551,24 @@ async def test_an_expired_attempt_cannot_take_input_even_before_rescue(
     assert new_attempt.execution_token != stale.execution_token
     assert not await job_repo.lock_api_steering_target(db, job=stale)
     assert await job_repo.lock_api_steering_target(db, job=new_attempt)
+
+
+async def test_an_attempt_whose_lease_ended_since_the_transaction_began_cannot_take_input(
+    db: AsyncSession, stubbed
+) -> None:
+    ctx = await _person(db)
+    parent = await ApiRunService(db).queue(ctx, uuid.uuid4(), _ask(), idempotency_key=None)
+    claimed = await job_repo.claim(db, pool="agent", worker_id="w", lease=timedelta(minutes=1))
+    assert claimed is not None and claimed.id == parent.id
+    await db.execute(
+        update(BackgroundJob)
+        .where(BackgroundJob.id == parent.id)
+        .values(lease_until=func.clock_timestamp())
+    )
+
+    job = RUN_AGENT.load(claimed.payload)
+    assert await job_repo.api_steering_target(db, job=job) is None
+    assert not await job_repo.lock_api_steering_target(db, job=job)
 
 
 @pytest.mark.parametrize("global_pause", [False, True], ids=["organization", "deployment"])

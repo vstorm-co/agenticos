@@ -1,5 +1,5 @@
 ---
-source_sha: "d8acb122d4db"
+source_sha: "9c5f32b69c3a"
 ---
 
 # Uprawnienia { #permissions }
@@ -125,6 +125,11 @@ działa run, więc zatwierdzić je może tylko ta osoba, zalogowana jako ona sam
 potrzebuje do tego żadnego uprawnienia. Każdy inny z `approvals:decide` może je
 odrzucić, a klucz API ani sesja w trybie impersonacji nie mogą go zatwierdzić.
 Kolejka pokazuje przy takim wywołaniu, kto może je zatwierdzić.
+
+Wywołanie przez własne konto MCP osoby również zatwierdza lub odrzuca ona sama, bez
+tego uprawnienia, dopóki organizacja ma włączone `members_approve_own_accounts`, jak
+jest domyślnie. Takie wywołanie może też zatwierdzić każdy z `approvals:decide`.
+Zobacz [governance](governance.md#approvals).
 
 Bez `approvals:decide` kolejka pokazuje tylko własne takie wywołania tej osoby, które
 widzi ona też w swoim Inboxie, więc wywołanie z rutyny dociera do niej, choć nie
@@ -832,3 +837,5 @@ Serwisy ponownie sprawdzają dostęp do konfiguracji dla eksportów, wersji, zas
 Istniejące granty zachowują znaczenie. Zmień `use` na `use_only`, jeśli odbiorca ma tylko korzystać z czatu. Klucze API nie otrzymują `agents:configuration` automatycznie; klient konfiguracji potrzebuje tego zakresu w granicach bieżących uprawnień wystawcy, a klient wyszukiwania korzysta z endpointu karty. Migracja `0393_agent_use_only_grants.py` dodaje poziom bez przepisywania wierszy. Cofnięcie migracji jest odrzucane, dopóki istnieją granty `use_only`: operator musi je jawnie zastąpić lub odwołać, bo stare poziomy nie zachowują dostępu wyłącznie do czatu.
 
 Manifesty uruchomień zachowują czasy żądań, zużycie i nazwy wywołanych narzędzi. Osoby bez dostępu do konfiguracji nie otrzymują promptów, schematów narzędzi ani surowego kontekstu modelu.
+
+Ta sama granica dotyczy [obserwacji](console.md#routines-and-watches) innych osób. `GET /watches` wymaga `runs:view`, jak **Activity**, i zwraca właściciela, agenta, jak często obserwacja sprawdza, czy jest włączona i kiedy ostatnio ukończono sprawdzenie. Tytuł i polecenie to słowa właściciela, więc dostaje je tylko osoba z dostępem do konfiguracji agenta tej obserwacji, a dla agenta należącego do workflow nie dostaje ich nikt. Ta ścieżka nigdy nie zwraca znalezisk, połączenia, wykluczeń, ustawień dostarczania ani przyczyny nieudanego sprawdzenia.

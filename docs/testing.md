@@ -672,9 +672,12 @@ The backend suite runs in four isolated jobs, each with its own PostgreSQL,
 Redis and object store. The partitioner assigns each complete test file once
 and balances the shards using per-file durations from JUnit.
 Each shard keeps up to four pytest workers and collects coverage without a
-partial-suite threshold. The required `test` job refuses any
-unsuccessful shard and missing, extra, empty or corrupt coverage data, then merges
-all four reports and applies the unchanged **100% platform coverage gate**.
+partial-suite threshold. Its workers take one test at a time
+(`--maxschedchunk 1`), so a file of slow tests spreads over all four.
+
+The required `test` job refuses any unsuccessful shard and missing, extra, empty
+or corrupt coverage data, then merges all four reports and applies the unchanged
+**100% platform coverage gate**.
 Coverage paths are relative so data from separate checkouts can be combined.
 
 For files without timings, the partitioner multiplies the current file size by

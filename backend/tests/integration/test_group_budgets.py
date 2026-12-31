@@ -314,6 +314,36 @@ class TestTheSpendPage:
         assert baseline == Decimal("2")
         assert export.content.splitlines()[1:] == ["anna@acme.example,Payables,1,2.000000"]
 
+    async def test_a_departments_platform_work_costs_money_and_is_not_a_run(
+        self, db: AsyncSession
+    ) -> None:
+        """Follow-up questions are proposed inside a member's own chat, so the cap
+        holds their cost; nobody asked for them, so they are no run of theirs."""
+        org = await _Org(db).build()
+        anna = await org.member("anna@acme.example")
+        bob = await org.member("bob@acme.example")
+        finance = await org.department("Finance", "10", anna, bob)
+        await org.run(anna, "2")
+        await org.run(anna, "1")
+        await org.run(anna, "0.25", surface="follow_ups")
+        await org.run(bob, "0.5", surface="follow_ups")
+        await org.run(anna, "40", surface="schedule", routine=("trigger", uuid.uuid4()))
+        await org.run(anna, "30", surface="proactive", routine=("watch", uuid.uuid4()))
+
+        month = await GroupSpendService(db).month(org.owner_ctx)
+        held = await agent_run_repo.sum_cost_since(
+            db, organization_id=org.organization.id, since=month_start(), group_id=finance.id
+        )
+        export = await GroupSpendService(db).export(org.owner_ctx, finance.id)
+
+        [item] = [item for item in month.items if item.group_id == finance.id]
+        assert (item.spent_usd, item.run_count) == (Decimal("3.75"), 2)
+        assert held == item.spent_usd
+        assert export.content.splitlines()[1:] == [
+            "anna@acme.example,Payables,2,3.250000",
+            "bob@acme.example,Payables,0,0.500000",
+        ]
+
     async def test_the_export_is_a_row_per_member_and_agent(self, db: AsyncSession) -> None:
         org = await _Org(db).build()
         anna = await org.member("anna@acme.example")

@@ -1,5 +1,5 @@
 ---
-source_sha: "94841257d909"
+source_sha: "a50b5e38d5aa"
 ---
 
 # Glosario { #glossary }
@@ -19,7 +19,7 @@ tal como se ven en pantalla.
 | Draft | Los cambios sin publicar de un agent; fuera del Builder nadie los ve | `draft_spec` |
 | Publish | Congelar el borrador como una versión numerada que ejecutan todas las superficies | `POST /agents/{id}/publish` |
 | Version | Un estado publicado de un agent, guardado y comparable | `agent_version` |
-| Test panel | El chat junto al Builder que responde como el borrador o como cualquier versión | `is_test` en sus runs |
+| Test panel | El chat junto al Builder que responde como el borrador o como cualquier versión | `is_test` en sus runs y en los que prueban un paso de workflow con sus casos |
 | Instructions | Lo que se le dice al agent antes de cada conversación | `instructions` |
 | Variables | `{{name}}` en las instrucciones, que se rellena al empezar un run | `variables` |
 | Primeros mensajes | Lo que un chat vacío ofrece a quien abre el agent, cada uno con un clic | `starters` |
@@ -55,6 +55,9 @@ tal como se ven en pantalla.
 | Routine | Un agent que se ejecuta solo, con un horario o un evento | `trigger` |
 | Suite de evals | Un dataset con el que se mide un agent, ejecutado con un horario, al publicar o promocionar, o tras un cambio | `eval_suite` |
 | Run | Una vez que un agent respondió, con su coste y sus pasos | `agent_run` |
+| Platform work | Lo que la plataforma hace por las personas por su cuenta, como preparar sugerencias nocturnas, ordenar su memoria y proponer preguntas de seguimiento, y las revisiones de una vigilancia que no encontraron nada; cuesta dinero, pero no cuenta como uso | `background_usd` |
+| Watch check | Una revisión que hace un agent dentro de la vigilancia de alguien | `watch_check` |
+| Channel reply | Un mensaje que un agent envió en un canal sin que nadie lo mencionara | `channel_reply` |
 | Environment | Una etapa con nombre, como producción, que apunta a una versión | `environment` |
 | Guardiana | Una suite de evals que un entorno exige que pase en una versión antes de aceptarla | `guard_suite_ids` |
 | Excepción | Una promoción por encima de guardianas que no pasaron, con un motivo | `override_reason` |
@@ -154,6 +157,7 @@ se describe en [Capabilities](capabilities.md).
 | Google Sheets | `google_sheets` |
 | Google Docs | `google_docs` |
 | Google Drive | `google_drive` |
+| Archivos HTTP | `http_files` |
 | Google Calendar | `google_calendar` |
 | Gmail | `gmail` |
 | Chat channel lookup | `channel_tools` |

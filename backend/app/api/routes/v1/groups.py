@@ -125,6 +125,9 @@ async def export_group_spend(
 ) -> Any:
     """One department's month as CSV, a row per member and agent.
 
+    The runs leave out platform work, whose cost is in the row, so a row can cost
+    money and hold no run. Routines and watches are in neither.
+
     `runs:view`, or the department's own lead - decided in the service, since a
     role gate cannot see who leads what.
     """

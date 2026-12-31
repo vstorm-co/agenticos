@@ -47,7 +47,7 @@ from app.agents.runtime_questions import (
     RuntimeQuestionResponse,
     normalize_runtime_answers,
 )
-from app.agents.steering import SteeringInbox
+from app.agents.steering import SteeringInbox, from_the_room
 from app.agents.subagent_events import SubagentEvent
 from app.agents.visual_reports import VisualReports
 from app.core.config import PRODUCT_NAME, settings
@@ -72,6 +72,7 @@ from app.repositories import agent_repo, agent_run_repo, conversation_repo, memb
 from app.repositories import room as room_repo
 from app.repositories import room_call as room_call_repo
 from app.schemas.agent import QuestionAnswers
+from app.schemas.base import BaseSchema
 from app.schemas.conversation import (
     ChatPerson,
     ConversationMessageFileSource,
@@ -111,6 +112,7 @@ from app.services.agent_runner import (
     UnavailableSkillNotice,
 )
 from app.services.approvals import (
+    ApprovalService,
     may_approve,
     may_decide,
     run_redacts_question_secrets,
@@ -208,6 +210,13 @@ _SETUP_REPLY_CONNECT = {
     "vi": "Chào bạn, tôi là {name}. Tôi sẵn sàng giúp bạn lên kế hoạch, làm việc với tài liệu và hoàn thành công việc. Trước khi trả lời được, tôi cần một mô hình AI. Hãy kết nối một mô hình theo một trong các cách bên dưới, rồi hỏi lại tôi.",
     "zh-hans": "你好，我是 {name}。我可以帮你做计划、处理文档、完成任务。回答之前，我需要先连接一个 AI 模型。请按下面的任一方式连接一个，然后再问我一次。",  # noqa: RUF001 - Chinese full-width punctuation
     "zh-hant": "你好，我是 {name}。我可以幫你做計畫、處理文件、完成任務。回答之前，我需要先連線一個 AI 模型。請按下面的任一方式連線一個，然後再問我一次。",  # noqa: RUF001 - Chinese full-width punctuation
+    "bg": (
+        "Здравейте, аз съм {name}. Готов съм да ви помогна с планирането, работата с документи "  # noqa: RUF001 - Bulgarian Cyrillic
+        "и задачите. Преди да мога да отговоря, ми трябва AI модел. Свържете модел по някой от "
+        "начините по-долу и ме попитайте отново."
+    ),
+    "it": "Ciao, sono {name}. Posso aiutarti a pianificare, lavorare sui documenti e portare a termine le attività. Prima di rispondere mi serve un modello AI. Collegane uno in uno dei modi qui sotto, poi rifammi la domanda.",  # codespell:ignore termine
+    "ro": "Salut, sunt {name}. Te pot ajuta să planifici, să lucrezi cu documente și să îți duci sarcinile la bun sfârșit. Înainte să pot răspunde, am nevoie de un model AI. Conectează unul prin una dintre metodele de mai jos, apoi întreabă-mă din nou.",  # codespell:ignore te
 }
 _SETUP_REPLY_ASK_ADMIN = {
     "en": "Hi, I'm {name}. I'm ready to help you plan, work with documents and get things done, but I'm not connected to an AI model yet. Your workspace administrator can connect one for the team, and you don't need a key of your own. Ask me again once that's done.",
@@ -225,6 +234,14 @@ _SETUP_REPLY_ASK_ADMIN = {
     "vi": "Chào bạn, tôi là {name}. Tôi sẵn sàng giúp bạn lên kế hoạch, làm việc với tài liệu và hoàn thành công việc, nhưng tôi chưa được kết nối với mô hình AI nào. Quản trị viên workspace của bạn có thể kết nối một mô hình cho cả nhóm, và bạn không cần khoá riêng. Hãy hỏi lại tôi khi việc đó hoàn tất.",
     "zh-hans": "你好，我是 {name}。我可以帮你做计划、处理文档、完成任务，但目前还没有连接 AI 模型。你的 workspace 管理员可以为整个团队连接一个，你不需要自己的密钥。连接完成后，请再问我一次。",  # noqa: RUF001 - Chinese full-width punctuation
     "zh-hant": "你好，我是 {name}。我可以幫你做計畫、處理文件、完成任務，但目前還沒有連線 AI 模型。你的 workspace 管理員可以為整個團隊連線一個，你不需要自己的金鑰。連線完成後，請再問我一次。",  # noqa: RUF001 - Chinese full-width punctuation
+    "bg": (
+        "Здравейте, аз съм {name}. Готов съм да ви помогна с планирането, работата с документи "  # noqa: RUF001 - Bulgarian Cyrillic
+        "и задачите, но още не съм свързан с AI модел. Администраторът на workspace-а "  # noqa: RUF001 - Bulgarian Cyrillic
+        "може да свърже модел за целия екип и не ви трябва собствен ключ. Попитайте ме отново, "
+        "когато това е направено."  # noqa: RUF001 - Bulgarian Cyrillic
+    ),
+    "it": "Ciao, sono {name}. Posso aiutarti a pianificare, lavorare sui documenti e portare a termine le attività, ma non ho ancora un modello AI collegato. Chi amministra il tuo workspace può collegarne uno per tutto il team e non ti serve una chiave personale. Quando è fatto, rifammi la domanda.",  # codespell:ignore termine
+    "ro": "Salut, sunt {name}. Te pot ajuta să planifici, să lucrezi cu documente și să îți duci sarcinile la bun sfârșit, dar nu sunt încă conectat la un model AI. Administratorul workspace-ului tău poate conecta unul pentru întreaga echipă și nu ai nevoie de o cheie proprie. Întreabă-mă din nou după ce este configurat.",  # codespell:ignore te
 }
 
 # Closed with the same 4001 the handshake uses for a bad credential: the client
@@ -422,11 +439,22 @@ class _Outcome(NamedTuple):
     error: str | None
 
 
+class _RoomNote(BaseSchema):
+    """What a room member added to a turn somebody else asked, on its way to the writer."""
+
+    sender: ChatPerson
+    text: str
+
+
 class _RunAnswerRequest(QuestionAnswers):
     """A socket answer correlated with the card that sent it."""
 
     request_id: str = Field(min_length=1, max_length=128)
     run_id: UUID
+
+
+def _one_line(name: str) -> str:
+    return " ".join(name.split())
 
 
 def _cleared_answers(answers: list[Any]) -> list[Any]:
@@ -1023,7 +1051,7 @@ class AgentSession:
                     conversation_id,
                     token,
                     self._turn_owner(in_room=True),
-                    f"{' '.join((self.user.full_name or self.user.email).split())}\n{text}",
+                    _RoomNote(sender=ChatPerson.of(self.user), text=text).model_dump_json(),
                 )
             ):
                 return
@@ -1860,20 +1888,34 @@ class AgentSession:
         # each with the words its author's own tab is waiting to see delivered.
         from_room: dict[str, str] = {}
 
-        async def steered(text: str) -> None:
+        async def steered(text: str, by: ChatPerson | None) -> None:
+            sender = by or ChatPerson.of(self.user)
+            said = None if by is None else from_room.get(text)
             # Where it reached the model is where the transcript shows it.
-            timeline.add_steer(text)
-            said = {"said": from_room[text]} if text in from_room else {}
-            await self._emit("steer_applied", {"text": text, **said})
+            timeline.add_steer(
+                said or text, author=sender.user_id, name=_one_line(sender.name) if said else None
+            )
+            await self._emit(
+                "steer_applied",
+                {
+                    "text": text,
+                    **({"said": said} if said else {}),
+                    "sender": sender.model_dump(mode="json"),
+                },
+            )
 
         steering = SteeringInbox(on_applied=steered)
         self._steering = steering
 
         def room_note(note: str) -> None:
-            name, _, said = note.partition("\n")
-            labelled = f"{name} (also in this room): {said}"
-            from_room[labelled] = said
-            steering.add(labelled)
+            try:
+                added = _RoomNote.model_validate_json(note)
+            except ValidationError:
+                # Left by an API process of another version. Its author's tab still holds it.
+                return
+            labelled = from_the_room(_one_line(added.sender.name), added.text)
+            from_room[labelled] = added.text
+            steering.add(labelled, by=added.sender)
 
         visual_reports = VisualReports(send_images=self._visual_images)
         self._visual_reports = visual_reports
@@ -2101,6 +2143,7 @@ class AgentSession:
                     question_tool_call_ids=turn.questions,
                     mcp_origins=turn.mcp_origins,
                     draft_tools=turn.draft_tools,
+                    impersonated=turn.impersonated,
                     reply_to_message_id=thread,
                 )
                 # The save was attempted, so `finally` must not retry an uncertain
@@ -2136,6 +2179,9 @@ class AgentSession:
             if turn.parked:
                 async with get_db_context() as db:
                     decider = await self._chat_context(db)
+                    own_accounts = any(
+                        parked.own_account for parked in turn.parked
+                    ) and await ApprovalService(db).own_accounts_answerable(decider.organization_id)
                 approval = {
                     "run_id": str(turn.run_id),
                     "action_requests": [
@@ -2162,6 +2208,7 @@ class AgentSession:
                                 decider,
                                 always_asks=parked.always_asks,
                                 platform_call=parked.platform_call,
+                                person_may_answer=parked.own_account and own_accounts,
                                 person_id=self.user.id,
                             ),
                             "may_approve": may_approve(
@@ -2169,6 +2216,7 @@ class AgentSession:
                                 tool_id=parked.tool_name,
                                 always_asks=parked.always_asks,
                                 platform_call=parked.platform_call,
+                                person_may_answer=parked.own_account and own_accounts,
                                 person_id=self.user.id,
                                 content_hidden=False,
                             ),
@@ -2394,6 +2442,7 @@ class AgentSession:
             run_id=run.run_id,
             mcp_origins=run.mcp_origins,
             draft_tools=run.draft_tools,
+            impersonated=run.impersonated,
             reply_to_message_id=thread,
         )
         if assistant_msg_id is None:
@@ -3086,8 +3135,9 @@ class AgentSession:
     async def _signal_call(self, data: dict[str, Any]) -> None:
         """Pass this browser's connection details to one other in the same call."""
         to, signal = data.get("to"), data.get("signal")
+        call = self._call
         if (
-            self._call is None
+            call is None
             or not isinstance(to, str)
             or not isinstance(signal, dict)
             or len(json.dumps(signal)) > CALL_SIGNAL_MAX_CHARS
@@ -3099,7 +3149,16 @@ class AgentSession:
         if self._signals_left <= 0:
             return
         self._signals_left -= 1
-        await chat_room.call_signal(self._call, sender=self._socket, to=to, signal=signal)
+        allowed = await self._still_reads(call)
+        if self._call != call:
+            return
+        if not allowed:
+            listener = self._room_task
+            await self._lose_room_access(call)
+            await _cancelled(listener)
+            await chat_room.leave(call, self.user.id, self._socket)
+            return
+        await chat_room.call_signal(call, sender=self._socket, to=to, signal=signal)
 
     async def _hear_call(self, conversation_id: str, event: dict[str, Any]) -> None:
         """Pass on what the call says to this browser: who came, who went, a peer's details."""
@@ -3212,12 +3271,13 @@ class AgentSession:
             in_call = event["type"] in (chat_room.CALL_PEER, chat_room.CALL_SIGNAL)
             if in_call and not self._concerns_call(event):
                 continue
-            # Only typing, reading, heartbeat and call notices can reuse a recent check.
+            # Typing, reading, presence and peer rosters can reuse a recent check.
+            # Connection details always require current access.
             # A departure also interrupts the active turn follower immediately.
             check = (
                 self._reads_lately
-                if in_call
-                or event["type"] in (chat_room.PRESENCE, chat_room.TYPING, chat_room.READ)
+                if event["type"]
+                in (chat_room.CALL_PEER, chat_room.PRESENCE, chat_room.TYPING, chat_room.READ)
                 else self._still_reads
             )
             if not await check(conversation_id):

@@ -7,6 +7,7 @@ commit or a rollback of the caller's transaction.
 
 import logging
 import uuid
+from dataclasses import replace
 from typing import Any
 from unittest.mock import AsyncMock, MagicMock, patch
 
@@ -76,6 +77,21 @@ async def test_a_success_is_counted_in_seconds_rounded_up_with_its_attribution(
     db.rollback.assert_not_awaited()
 
 
+async def test_a_self_hosted_server_is_recorded_in_place_of_a_key(recorded: Any) -> None:
+    server = uuid.uuid4()
+    call = TranscriptionCall(
+        organization_id=_ORG,
+        surface="api",
+        provider="openai_compatible",
+        model="whisper-large-v3",
+        service_id=server,
+    )
+    await transcription_usage.record(_db(), call, input_bytes=1, audio_seconds=1, duration_ms=1)
+
+    written = recorded.await_args.kwargs
+    assert (written["service_connection_id"], written["secret_id"]) == (server, None)
+
+
 async def test_a_success_with_no_length_is_zero_seconds_and_a_null_length(recorded: Any) -> None:
     await transcription_usage.record(
         _db(), _CALL, input_bytes=1024, audio_seconds=None, duration_ms=800
@@ -138,3 +154,50 @@ async def test_a_row_the_database_refuses_is_logged_and_not_raised(
     assert "Could not record a channel transcription" in caplog.text
     db.commit.assert_not_awaited()
     db.rollback.assert_not_awaited()
+
+
+class _Refusal(Exception):
+    """A driver error naming the constraint it broke, as asyncpg's does."""
+
+    def __init__(self, constraint_name: str) -> None:
+        super().__init__(constraint_name)
+        self.constraint_name = constraint_name
+
+
+async def test_a_server_deleted_during_the_call_is_left_off_and_the_row_written_again() -> None:
+    db = _db()
+    server_gone = IntegrityError(
+        "INSERT", {}, _Refusal("ml_service_calls_service_connection_id_fkey")
+    )
+    with patch(_REPO, new=AsyncMock(side_effect=[server_gone, MagicMock()])) as written:
+        row = await transcription_usage.record(
+            db,
+            replace(_CALL, service_id=uuid.uuid4()),
+            input_bytes=1,
+            audio_seconds=1.0,
+            duration_ms=1,
+        )
+
+    assert row is not None
+    first, second = written.await_args_list
+    assert first.kwargs["service_connection_id"] is not None
+    assert second.kwargs["service_connection_id"] is None
+    assert db.begin_nested.call_count == 2
+
+
+async def test_only_a_deleted_server_is_left_off_and_written_again() -> None:
+    """Another broken reference is no reason to drop the server: the row is
+    refused as it is, once."""
+    db = _db()
+    agent_gone = IntegrityError("INSERT", {}, _Refusal("ml_service_calls_agent_id_fkey"))
+    with patch(_REPO, new=AsyncMock(side_effect=agent_gone)) as written:
+        row = await transcription_usage.record(
+            db,
+            replace(_CALL, service_id=uuid.uuid4()),
+            input_bytes=1,
+            audio_seconds=None,
+            duration_ms=1,
+        )
+
+    assert row is None
+    written.assert_awaited_once()

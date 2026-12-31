@@ -1,5 +1,5 @@
 ---
-source_sha: "25aac99d52b0"
+source_sha: "0d57f6b1f539"
 ---
 
 # Modele i providery { #models-and-providers }
@@ -318,8 +318,8 @@ i korzystają bezpośrednio z domyślnego `thinking` w profilu.
 
 ### Responses czy Chat Completions { #responses-or-chat-completions }
 
-OpenAI publikuje dwa API dla tych samych modeli, a profil na `openai`, `azure`
-lub `stav` zapisuje, do którego z nich idą jego żądania: `responses` albo `chat`. Profil
+OpenAI publikuje dwa API dla tych samych modeli, a profil na `openai`, `azure`,
+`stav` lub `xindu` zapisuje, do którego z nich idą jego żądania: `responses` albo `chat`. Profil
 `google` wybiera między standardowym generowaniem a
 [Interactions API](#googles-interactions-api). Każdy inny provider obsługuje jedno
 API i nic tu nie zapisuje.
@@ -334,6 +334,7 @@ a formularz startuje od wartości domyślnej:
 |---|---|
 | `openai` bez endpointu (własne API OpenAI) | `responses` |
 | `openai` z endpointem | `chat` |
+| `xindu` | `responses` domyślnie, `chat` z własnym endpointem |
 | `azure` | `chat`, bo Responses API wymaga nowej `api_version`, a sekret może przypinać starszą |
 | `stav` | z modelu: `chat`, gdzie jest obsługiwany, w przeciwnym razie `responses` |
 
@@ -463,6 +464,11 @@ Standardowe providery korzystają z wnioskowania modeli i providerów w Pydantic
 | WorldRouter | `worldrouter` | klucz API | ✓ |
 | Cheaper Inference | `cheaper_inference` | klucz API | ✓ |
 | Hopscotch | `hopscotch` | klucz API | ✓ |
+| Voight | `voight` | klucz API | ✓ |
+| Nodecode | `nodecode` | klucz API | ✓ |
+| TrustedRouter | `trustedrouter` | klucz API | ✓ |
+| Xindu | `xindu` | klucz API | ✓ |
+| AI API (aiapi.network) | `aiapi_network` | klucz API | ✓ |
 | Mistral | `mistral` | klucz API | |
 | MiniMax | `minimax` | klucz API | ✓ |
 | Kimi Code (plan) | `kimi_code` | klucz API | ✓ |
@@ -508,7 +514,7 @@ Klucz planu nie jest zamienny z kluczem zwykłego API rozliczanego według użyc
 
 OpenCode Go jest przeznaczone do typowego ruchu agentów programistycznych. Nagłówki routingu nie zmieniają dozwolonego użycia subskrypcji; konfiguracja profilu Go nie daje nieograniczonego API ogólnego przeznaczenia.
 
-**Kolejne konta zgodne z OpenAI.** Nous Portal, Inception, Cline, MartLLM, Requesty, Atlara, Straitly, bf16.ai, Cheaper Inference, Hopscotch, Chutes i Synthetic przyjmują klucz z konsoli danej usługi. Puste pole Endpoint używa domyślnego adresu poniżej, a lista modeli pochodzi z katalogu klucza. Subskrypcje Nous Portal, Chutes i Synthetic są niewyceniane. AgenticOS wycenia kredyty Cline i użycie Inception tam, gdzie zna cenę modelu.
+**Kolejne konta zgodne z OpenAI.** Nous Portal, Inception, Cline, MartLLM, Requesty, Atlara, Straitly, bf16.ai, Cheaper Inference, Hopscotch, Voight, Nodecode, TrustedRouter, Xindu, AI API (aiapi.network), Chutes i Synthetic przyjmują klucz z konsoli danej usługi. Puste pole Endpoint używa domyślnego adresu poniżej. Subskrypcje Nous Portal, Chutes i Synthetic są niewyceniane. AgenticOS wycenia kredyty Cline i użycie Inception tam, gdzie zna cenę modelu.
 
 | Provider | Domyślny endpoint |
 |---|---|
@@ -523,6 +529,11 @@ OpenCode Go jest przeznaczone do typowego ruchu agentów programistycznych. Nag�
 | WorldRouter | `https://inference-api.worldrouter.ai/v1` |
 | Cheaper Inference | `https://api.cheaperinference.com/v1` |
 | Hopscotch | `https://api.hopscotchlabs.ai/v1` |
+| Voight | `https://gateway.voight.xyz/v1` |
+| Nodecode | `https://api.nodecode.ai/v1` |
+| TrustedRouter | `https://api.trustedrouter.com/v1` |
+| Xindu | `https://xindu.xyz/v1` |
+| AI API (aiapi.network) | `https://api.aiapi.network/v1` |
 | Chutes | `https://llm.chutes.ai/v1` |
 | Synthetic | `https://api.synthetic.new/openai/v1` |
 
@@ -545,6 +556,19 @@ bez nich uruchomienia bez limitu pozostają dostępne, a koszty pozostają niewy
 **Ceny Cheaper Inference.** Na liście znajdziesz modele obsługujące Chat Completions. [Stawki](https://api.cheaperinference.com/public/models) mogą zależeć od trasy. Aby użyć limitu wydatków, ustaw w profilu ceny tokenów wejściowych i wyjściowych. Bez tych cen nadal możesz korzystać z modeli bez limitu wydatków, ale nie zobaczysz szacunkowego kosztu.
 
 **Ceny Hopscotch.** Na liście znajdziesz modele Hopscotch obsługujące Chat Completions; modeli embeddingów na niej nie ma. Ten sam filtr dotyczy własnego Endpointu: każdy model na jego liście musi mieć `chat_completions` w `uniblock.endpoint_families`, więc proxy zwracające identyfikatory modeli bez tego pola pokaże pustą listę, nawet jeśli zapytania czatu działają. Identyfikatory modeli mają postać `provider/model`, na przykład `z-ai/glm-5.3`. Ustaw własne ceny tokenów w profilu, by korzystać z limitu kosztu. Bez tych cen można uruchamiać modele bez limitu kosztu, a ich użycie w Hopscotch pozostaje niewycenione. Zobacz [dokumentację Hopscotch](https://docs.hopscotchlabs.ai/integrations/overview).
+
+**Ceny Voight.** Voight nalicza własne stawki za tokeny, które mogą różnić się od stawek dostawcy modelu. Identyfikatory modeli mają postać `vendor/model`, na przykład `qwen/qwen3.8-27b`. Ustaw własne ceny tokenów w profilu, by korzystać z limitu kosztu. Bez tych cen można uruchamiać modele bez limitu kosztu, a ich użycie w Voight pozostaje niewycenione. Zobacz [modele i ceny Voight](https://voight.xyz/models) oraz [dokumentację Voight](https://docs.voight.xyz/gateway/quickstart).
+
+**Nodecode.** Zapisz klucz API [Nodecode](https://nodecode.ai/docs/cyber) w sejfie i wybierz
+`nodecode-cyber-v1`. Selektor pobiera publiczny katalog bez klucza i pokazuje
+wyłącznie Cyber v1, bez klasyfikatora i modelu obrazów. Przed uruchomieniem
+z budżetem w dolarach ustaw własne ceny tokenów w profilu.
+
+**TrustedRouter.** [TrustedRouter](https://trustedrouter.com) kieruje żądania do modeli wielu dostawców. Zapisz klucz z jego [konsoli](https://trustedrouter.com/console/api-keys). Picker czyta publiczną listę modeli, więc wypełnia się, zanim zapiszesz klucz, a własny Endpoint jest pytany o tę listę bez klucza. Żądania niosą nagłówek `X-Title: AgenticOS`, dzięki któremu TrustedRouter widzi, skąd pochodzi użycie; `X-Title` w `extra_headers` profilu go zastępuje. Stawki zależą od modelu i trasy. Ustaw własne ceny tokenów w profilu, by korzystać z limitu kosztu. Bez tych cen można uruchamiać modele bez limitu kosztu, a ich użycie w TrustedRouter pozostaje niewycenione. Zobacz [dokumentację TrustedRouter](https://trustedrouter.com/docs).
+
+**Xindu.** [Pobierz klucz API](https://xindu.xyz). Zapisz go w vault pod nazwą **Xindu** i wybierz, aby zobaczyć dostępne modele. Zostaw pole **Endpoint** puste, aby używać Responses, lub wybierz Chat Completions w polu **API**. Aby ustawić limit w dolarach, podaj w profilu ceny tokenów. Bez cen nadal możesz uruchamiać runy bez limitu, ale ich koszt pozostaje niewyceniony.
+
+**AI API (aiapi.network).** Utwórz klucz na stronie [aiapi.network/keys](https://aiapi.network/keys) i zapisz go w vault pod nazwą **AI API (aiapi.network)**. Na liście znajdziesz modele tekstowe dostępne dla tego klucza; modeli obrazu, wideo, dźwięku i embeddingów na niej nie ma. Ten sam filtr dotyczy własnego Endpointu: każdy model na jego liście musi mieć `"type": "text"`, więc proxy zwracające identyfikatory modeli bez tego pola pokaże pustą listę, nawet jeśli zapytania czatu działają. AI API nalicza własne stawki za tokeny, które mogą różnić się od stawek dostawcy modelu. Ustaw własne ceny tokenów w profilu, by korzystać z limitu kosztu. Bez tych cen można uruchamiać modele bez limitu kosztu, a ich użycie w AI API pozostaje niewycenione. Zobacz [dokumentację AI API](https://docs.aiapi.network).
 
 **Ceny MartLLM.** Stawki marketplace’u zależą od trasy. AgenticOS nie wylicza rachunku z cennika producenta modelu ani ze średniej w katalogu. Dla uruchomień z limitem kosztu ustaw własne ceny tokenów w profilu; bez nich dostępne są uruchomienia bez limitu, a koszt pozostaje niewyceniony. Własne stawki są Twoją polityką rozliczeń, a nie potwierdzonym rachunkiem marketplace’u. Zobacz [rozliczenia i limity cen MartLLM](https://martllm.com/docs/pricing).
 
@@ -705,6 +729,168 @@ embedować: zarejestruj go w Knowledge → Integrations jako **połączenie usł
 używa wtedy providera embeddingów **Custom (OpenAI-compatible)** z modelem, który wpisujesz, po Teście
 na jej zapisanych chunkach. Zobacz [Przetwarzanie plików](file-processing.md#a-custom-openai-compatible-endpoint-and-the-test).
 
+### Jak powiedzieć bramce, dla kogo jest każde żądanie { #member-assertions }
+
+Profil `openai_compatible` wysyła każde żądanie z tym samym kluczem, więc bramka
+za nim widzi jednego wywołującego, niezależnie od tego, ile osób uruchamia przez
+nią agentów. Nie może liczyć, ograniczać ani rejestrować użycia per osoba.
+Profil, który poświadcza swoich członków, dodaje do każdego żądania nagłówek:
+krótkotrwały JWT, podpisany kluczem, który organizacja dzieli ze swoją bramką,
+wskazujący członka, dla którego jest run. Dziesięć osób uruchamiających
+jednocześnie agentów na jednym profilu wysyła dziesięć różnych poświadczeń,
+każde ze swoją osobą.
+
+Jest wyłączone, dopóki profil go nie włączy, i potrafi to tylko profil
+`openai_compatible`: publiczne API dostawcy nigdy nie dowiaduje się, kim są
+członkowie.
+
+**Konfiguracja.**
+
+1. Wygeneruj klucz o długości co najmniej 32 znaków, na przykład
+   `openssl rand -base64 48`, i przekaż go swojej bramce.
+2. W vaulcie dodaj go z przeznaczeniem **Model gateway member assertions**
+   (`model_member_assertion`, rodzaj `member_assertion_key`), zapisany dla
+   endpointu profilu, tak jak zapisujesz własny klucz bramki.
+3. Ustaw `member_assertion` na profilu przez API
+   (`POST /api/v1/providers/model-profiles` lub
+   `PATCH /api/v1/providers/model-profiles/{id}`):
+
+```json
+{
+  "member_assertion": {
+    "secret_id": "<the key's vault id>",
+    "header": "X-AgenticOS-Member-Assertion",
+    "issuer": "agenticos",
+    "audience": null,
+    "subject": "user_id",
+    "include_email": false,
+    "lifetime_seconds": 120,
+    "when_no_member": "omit"
+  }
+}
+```
+
+Każde pole oprócz `secret_id` ma pokazaną wartość domyślną. `null` wyłącza
+poświadczanie. `audience`, jeśli jest ustawione, wskazuje bramkę, dla której są
+tokeny (zob. niżej). Klucz jest sprawdzany tak jak własny klucz profilu: musi należeć
+do tej organizacji, być dla Ciebie widoczny i zapisany dla endpointu.
+Przeniesienie profilu na inny endpoint sprawdza go ponownie. Klucz nigdy nie
+jest zwracany, a profil, którego klucz usunięto albo który nie jest już zapisany
+dla jego endpointu, odmawia swoich runów zamiast wysyłać je bez podpisu.
+
+`include_email` dodaje do każdego tokenu zweryfikowany adres członka. Zostaw je
+wyłączone, chyba że bramka potrzebuje adresu: `sub` wystarcza do liczenia i
+limitowania, token jest podpisany, ale nie zaszyfrowany, a bramki często
+zapisują w logach nagłówki żądań.
+
+**Co mówi poświadczenie.** Kompaktowy JWT z nagłówkiem `{"alg": "HS256", "typ":
+"JWT"}`, podpisywany na nowo dla każdego żądania, strumieniowanego lub nie:
+
+| Claim | Wartość |
+|---|---|
+| `iss` | `issuer` profilu |
+| `aud` | Tylko gdy profil ustawia `audience`: ta wartość |
+| `sub` | Przy `subject: user_id` id członka na tej platformie. Przy `subject: oidc_subject` `sub`, który nadał mu `OIDC_ISSUER` wdrożenia |
+| `idp` | Tylko przy `oidc_subject`: `OIDC_ISSUER` bez końcowego ukośnika, wystawca, do którego należy ten `sub` |
+| `email` | Tylko gdy profil ustawia `include_email`: adres członka, jeśli jest zweryfikowany |
+| `org` | Id organizacji |
+| `run` | Id runa |
+| `iat`, `exp` | Liczby całkowite; `exp` to `iat` plus `lifetime_seconds`, od 10 do 300 |
+
+Przy `oidc_subject` członek, który nie zalogował się przez tego wystawcę, na
+przykład przez Google, nie jest poświadczany w żadnym żądaniu. Profil, którego
+własne `extra_headers` już wysyłają nagłówek poświadczenia, w dowolnej
+wielkości liter, jest odrzucany przy zapisie: poświadczenie zastąpiłoby tę
+wartość, na przykład własny `x-api-key` proxy, w każdym żądaniu.
+
+**W czyim imieniu idzie żądanie.** Osoby runa: członka w czacie, powiązanego
+konta kanału, twórcy harmonogramu, principala runa workflow. Fallbacki agenta,
+jego recenzenci i sędziowie, kontrola zakończenia, model kroków przeglądarki,
+każdy delegat i tekstowy bliźniak rozmowy podpisują dla tej samej osoby, każdy
+kluczem i nagłówkiem własnego profilu.
+
+W [pokoju](console.md#rooms) jest to członek, który zapytał. Odpowiedź czytają
+wszyscy w pokoju, ale historia runa wskazuje pytającego, a żądanie dla nikogo
+pozwoliłoby członkowi obejść limit na osobę, pytając tam. Run uruchomiony
+[kluczem API](api.md#organization-api-keys) jest dla członka, który wystawił
+klucz, niezależnie od tego, kto go trzyma: bramka zalicza cały ruch klucza
+współdzielonego przez integrację tej jednej osobie i stosuje do niego jej
+limity.
+
+Różni się to od [tożsamości członka](mcp.md#verify-member-identity), którą
+serwer MCP dostaje w `X-AgenticOS-Identity`: ta w pokoju nie wskazuje nikogo,
+a wystawcę klucza tylko wtedy, gdy klucz ma `mcp:personal:use`.
+
+Niektóre runy nie są dla nikogo: konto kanału, którego nikt nie powiązał,
+publiczny trigger lub formularz, gość widżetu. `when_no_member` decyduje, co
+niosą ich żądania. `omit` nie wysyła
+nagłówka i zostawia bramce decyzję, czy je odrzucić, czy przepuścić.
+`agent_owner` poświadcza właściciela agenta runa, jeśli go ma.
+
+Run, który administrator uruchamia, podszywając się pod kogoś, nie poświadcza
+nikogo, cokolwiek mówi `when_no_member`: ani osoby, która o nic nie prosiła, ani
+właściciela. Osoba, która nie jest już aktywnym członkiem organizacji, również
+nie jest poświadczana. Członek jest odczytywany raz, przy pierwszym żądaniu
+runa. Następne kroki proponowane po odpowiedzi podlegają tym samym zasadom co jej
+run.
+
+**Osobiste klucze modeli.** Run na własnym kluczu modelu osoby (osobiste dane
+uwierzytelniające modelu) niesie poświadczenie jak każdy inny run: klucz płaci,
+poświadczenie wskazuje jego właściciela, a profil, którego klucz podpisu
+zniknął, odmawia runu zamiast wysłać go bez podpisu.
+
+**Praca w tle.** Nocne sugestie, obserwacje i utrzymanie pamięci tworzą każde
+własny run, zapisany dla jednego członka: ich żądania wskazują tego członka, na
+tych samych zasadach. Run ewaluacji i wypełnianie kolumny tabeli są zapisywane
+dla członka, jako który je uruchomiono: uruchomione podczas podszywania się pod
+kogoś wskazują tę osobę.
+
+**Kopiowanie profilu.** Profil skopiowany razem z
+[wyeksportowanym agentem](concepts.md#export-and-import) zachowuje ustawienia
+poświadczenia. Jego klucz podpisu przenosi się jako odwołanie do vaulta, nigdy
+jako wartość, tak samo jak klucz dostawcy. Przy imporcie wybierz klucz
+organizacji docelowej z przeznaczeniem **Model gateway member assertions**,
+zapisany dla tego samego endpointu: kopia jest sprawdzana tak jak nowy
+profil. Pominięcie tego klucza odrzuca kopię zamiast tworzyć taką, która nikogo
+nie wskazuje.
+
+**Czego to nie obejmuje.** Czytanie obrazów i skanów podczas wczytywania
+dokumentu nie jest runem i nie odbywa się dla nikogo, więc jego żądania nie
+niosą poświadczenia, cokolwiek mówi `when_no_member`. Bramka, która odrzuca
+żądania bez poświadczenia, odrzuca również te: daj sekcji **Czytane przez
+model** (Read by a model) profil, który nie poświadcza, albo pozwól bramce przyjmować żądania
+tego profilu bez podpisu. Krok decyzji workflow nigdy nie trafia na taki
+profil: używa profilu decyzyjnego, a żaden provider, który może poświadczać,
+nie obsługuje decyzji.
+
+**Sprawdź je w bramce.** Najpierw sprawdź własny klucz bramki, potem
+poświadczenie. Przypnij HS256, wystawcę i claimy, na których polegasz:
+
+```python
+# fmt: off
+import jwt
+KEY, ISSUER, ORG = "<the shared key>", "agenticos", "<your organization id>"
+def member_of(headers):
+    token = headers.get("X-AgenticOS-Member-Assertion")
+    if token is None:
+        return None  # A run for nobody: refuse it, or count it as shared.
+    claims = jwt.decode(token, KEY, algorithms=["HS256"], issuer=ISSUER, leeway=30,
+                        options={"require": ["iss", "sub", "org", "iat", "exp"]})
+    if claims["org"] != ORG or claims["exp"] - claims["iat"] > 300:
+        raise jwt.InvalidTokenError("Not one of this organization's members")
+    return claims["sub"]  # With oidc_subject, also check claims["idp"].
+```
+
+Poświadczenie żyje najwyżej pięć minut i podróżuje obok własnego klucza bramki;
+nie akceptuj go samego. Klient może ponowić żądanie z tym samym poświadczeniem,
+dlatego nie niesie ono `jti`, którym dałoby się odrzucić powtórzenie.
+
+Daj każdej bramce własny klucz podpisu. Klucz zapisany dla dwóch endpointów
+podpisuje tokeny, które obie bramki akceptują, dopóki nie wygasną. Tam, gdzie
+klucz musi być współdzielony, ustaw `audience` w każdym profilu i niech każda
+bramka przekazuje swoją wartość do `jwt.decode(..., audience=...)`; ustaw oba
+naraz, bo PyJWT odrzuca token, którego `aud` nie kazano mu oczekiwać.
+
 ### Kiedy poświadczeniem nie jest klucz API { #when-the-credential-is-not-an-api-key }
 
 | Provider | id | Poświadczenie |
@@ -851,15 +1037,15 @@ Endpointy katalogów udostępniają aktualne listy modeli tych providerów:
 `cohere`, `deepseek`, `xai`, `sambanova`, `vercel`, `ovhcloud`, `huggingface`,
 `cerebras`, `fireworks`, `nebius`, `moonshotai`, `zai`, `alibaba`,
 `kimi_code`, `alibaba_coding_plan`, `opencode_go`, `ollama_cloud`, `cliproxyapi`, `nous_portal`,
-`inception`, `cline`, `martllm`, `requesty`, `atlara`, `straitly`, `bf16`, `cheaper_inference`, `hopscotch`, `chutes`, `synthetic`, `llmtr`, `otari`, `stav`.
+`inception`, `cline`, `martllm`, `requesty`, `atlara`, `straitly`, `bf16`, `cheaper_inference`, `hopscotch`, `voight`, `nodecode`, `trustedrouter`, `xindu`, `aiapi_network`, `chutes`, `synthetic`, `llmtr`, `otari`, `stav`.
 
 Kształty odpowiedzi się różnią — tablica siedzi w `data`, w `models` albo w
 korzeniu dokumentu; id to `id`, `name` albo `model`; Gemini poprzedza je
 `models/` — więc każdy opisany jest danymi, a nie gałęzią kodu. Cache'owane w
 procesie przez godzinę; te listy ruszają się w skali tygodni.
 
-**Pięć z nich nie potrzebuje żadnego poświadczenia** — `openrouter`, `sambanova`,
-`vercel`, `ovhcloud` i `huggingface` — i to właśnie czyni je wartymi posiadania:
+**Siedem z nich nie potrzebuje żadnego poświadczenia**: `openrouter`, `nodecode`, `trustedrouter`,
+`sambanova`, `vercel`, `ovhcloud` i `huggingface` — i to właśnie czyni je wartymi posiadania:
 picker wypełnia się, zanim ktokolwiek zapisał klucz dla tego providera. Pozostali providerzy są pytani własnym kluczem organizacji, kiedy taki jest.
 
 Pięciu providerów wciąż nie publikuje niczego, co da się tu odczytać: `github`

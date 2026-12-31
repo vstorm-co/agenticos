@@ -1,5 +1,5 @@
 ---
-source_sha: "25aac99d52b0"
+source_sha: "0d57f6b1f539"
 ---
 
 # Modelos y providers { #models-and-providers }
@@ -329,7 +329,7 @@ segundo plano no tienen spec de agent y usan directamente el `thinking` del perf
 ### Responses o Chat Completions { #responses-or-chat-completions }
 
 OpenAI publica dos APIs para los mismos modelos, y un perfil en `openai`,
-`azure` o `stav` guarda a cuál de ellas van sus peticiones: `responses` o `chat`. Un
+`azure`, `stav` o `xindu` guarda a cuál de ellas van sus peticiones: `responses` o `chat`. Un
 perfil `google` elige entre la generación estándar y
 [la Interactions API](#googles-interactions-api). Cualquier otro provider sirve una
 sola API y aquí no guarda nada.
@@ -345,6 +345,7 @@ por defecto:
 |---|---|
 | `openai`, sin endpoint (la API propia de OpenAI) | `responses` |
 | `openai` con endpoint | `chat` |
+| `xindu` | `responses` por defecto, `chat` con un Endpoint personalizado |
 | `azure` | `chat`, porque la Responses API necesita una `api_version` reciente y el secreto puede fijar una anterior |
 | `stav` | del modelo: `chat` donde se sirve, si no `responses` |
 
@@ -473,6 +474,11 @@ Los providers estándar usan la inferencia de modelos y providers de Pydantic AI
 | WorldRouter | `worldrouter` | clave de API | ✓ |
 | Cheaper Inference | `cheaper_inference` | clave de API | ✓ |
 | Hopscotch | `hopscotch` | clave de API | ✓ |
+| Voight | `voight` | clave de API | ✓ |
+| Nodecode | `nodecode` | clave de API | ✓ |
+| TrustedRouter | `trustedrouter` | clave de API | ✓ |
+| Xindu | `xindu` | clave de API | ✓ |
+| AI API (aiapi.network) | `aiapi_network` | clave de API | ✓ |
 | Mistral | `mistral` | clave de API | |
 | MiniMax | `minimax` | clave de API | ✓ |
 | Kimi Code (plan) | `kimi_code` | clave de API | ✓ |
@@ -518,7 +524,7 @@ Una clave de plan no es intercambiable con la clave de API facturada por uso del
 
 OpenCode Go está destinado al tráfico típico de agentes de programación. Estos encabezados de enrutamiento no cambian el uso permitido de la suscripción; un perfil Go no ofrece inferencia de uso general sin restricciones.
 
-**Más cuentas compatibles con OpenAI.** Nous Portal, Inception, Cline, MartLLM, Requesty, Atlara, Straitly, bf16.ai, Cheaper Inference, Hopscotch, Chutes y Synthetic usan la clave de la consola de cada servicio. Un Endpoint vacío usa el predeterminado de abajo, y la lista de modelos procede del catálogo de la clave. Las suscripciones de Nous Portal, Chutes y Synthetic se tratan sin precio. AgenticOS calcula el coste de los créditos de Cline y del uso de Inception cuando conoce el precio del modelo.
+**Más cuentas compatibles con OpenAI.** Nous Portal, Inception, Cline, MartLLM, Requesty, Atlara, Straitly, bf16.ai, Cheaper Inference, Hopscotch, Voight, Nodecode, TrustedRouter, Xindu, AI API (aiapi.network), Chutes y Synthetic usan la clave de la consola de cada servicio. Un Endpoint vacío usa el predeterminado de abajo. Las suscripciones de Nous Portal, Chutes y Synthetic se tratan sin precio. AgenticOS calcula el coste de los créditos de Cline y del uso de Inception cuando conoce el precio del modelo.
 
 | Provider | Endpoint predeterminado |
 |---|---|
@@ -533,6 +539,11 @@ OpenCode Go está destinado al tráfico típico de agentes de programación. Est
 | WorldRouter | `https://inference-api.worldrouter.ai/v1` |
 | Cheaper Inference | `https://api.cheaperinference.com/v1` |
 | Hopscotch | `https://api.hopscotchlabs.ai/v1` |
+| Voight | `https://gateway.voight.xyz/v1` |
+| Nodecode | `https://api.nodecode.ai/v1` |
+| TrustedRouter | `https://api.trustedrouter.com/v1` |
+| Xindu | `https://xindu.xyz/v1` |
+| AI API (aiapi.network) | `https://api.aiapi.network/v1` |
 | Chutes | `https://llm.chutes.ai/v1` |
 | Synthetic | `https://api.synthetic.new/openai/v1` |
 
@@ -556,6 +567,19 @@ ejecuciones sin límite siguen disponibles y sus costes quedan sin calcular.
 **Precios de Cheaper Inference.** El selector muestra modelos compatibles con Chat Completions. Las [tarifas](https://api.cheaperinference.com/public/models) pueden variar según la ruta. Para usar un límite de gasto, configura los precios de los tokens de entrada y salida en el perfil. Sin esos precios, puedes seguir usando los modelos sin límite de gasto, pero no verás una estimación del coste.
 
 **Precios de Hopscotch.** El selector muestra los modelos de Hopscotch compatibles con Chat Completions; los modelos de embeddings no aparecen en él. El mismo filtro se aplica a un Endpoint personalizado: cada modelo que liste necesita `chat_completions` en `uniblock.endpoint_families`, así que un proxy que devuelve ids de modelo sin ese campo muestra un selector vacío aunque las peticiones de chat funcionen. Los ids de modelo se indican como `provider/model`, por ejemplo `z-ai/glm-5.3`. Configura tus propios precios por token en el perfil para utilizar un límite de gasto. Sin esos precios se permiten las ejecuciones sin límite, y sus costes en Hopscotch quedan sin calcular. Consulta la [documentación de Hopscotch](https://docs.hopscotchlabs.ai/integrations/overview).
+
+**Precios de Voight.** Voight cobra sus propias tarifas por token, que pueden ser distintas de las del proveedor del modelo. Los ids de modelo se indican como `vendor/model`, por ejemplo `qwen/qwen3.8-27b`. Configura tus propios precios por token en el perfil para utilizar un límite de gasto. Sin esos precios se permiten las ejecuciones sin límite, y sus costes en Voight quedan sin calcular. Consulta los [modelos y precios de Voight](https://voight.xyz/models) y la [documentación de Voight](https://docs.voight.xyz/gateway/quickstart).
+
+**Nodecode.** Guarda una clave de API de [Nodecode](https://nodecode.ai/docs/cyber) en la bóveda y elige
+`nodecode-cyber-v1`. El selector consulta el catálogo público sin la clave y solo muestra
+Cyber v1, no el clasificador ni el modelo de imágenes. Si aplicas un presupuesto en
+dólares, configura antes los precios personalizados de los tokens en el perfil.
+
+**TrustedRouter.** [TrustedRouter](https://trustedrouter.com) dirige las solicitudes a modelos de muchos proveedores. Guarda una clave de su [consola](https://trustedrouter.com/console/api-keys). El selector lee su lista pública de modelos, así que se rellena antes de guardar una clave, y a un Endpoint propio se le pide esa lista sin la clave. Las solicitudes llevan `X-Title: AgenticOS`, para que TrustedRouter vea de dónde procede el uso; un `X-Title` en los `extra_headers` del perfil lo sustituye. Las tarifas dependen del modelo y de la ruta. Configura tus propios precios por token en el perfil para utilizar un límite de gasto. Sin esos precios se permiten las ejecuciones sin límite, y sus costes en TrustedRouter quedan sin calcular. Consulta la [documentación de TrustedRouter](https://trustedrouter.com/docs).
+
+**Xindu.** [Obtener clave de API](https://xindu.xyz). Guarda la clave en el vault bajo **Xindu** y selecciónala para ver los modelos disponibles. Deja **Endpoint** vacío para usar Responses o elige Chat Completions en el campo **API**. Para limitar el gasto en dólares, fija los precios por token en el perfil. Sin precios, los runs sin límite siguen disponibles y su coste queda sin valorar.
+
+**AI API (aiapi.network).** Crea una clave en [aiapi.network/keys](https://aiapi.network/keys) y guárdala en el vault bajo **AI API (aiapi.network)**. El selector muestra los modelos de texto que esa clave puede usar; los modelos de imagen, vídeo, audio y embeddings no aparecen en él. El mismo filtro se aplica a un Endpoint personalizado: cada modelo que liste necesita `"type": "text"`, así que un proxy que devuelve ids de modelo sin ese campo muestra un selector vacío aunque las peticiones de chat funcionen. AI API cobra sus propias tarifas por token, que pueden ser distintas de las del proveedor del modelo. Configura tus propios precios por token en el perfil para utilizar un límite de gasto. Sin esos precios se permiten las ejecuciones sin límite, y sus costes en AI API quedan sin calcular. Consulta la [documentación de AI API](https://docs.aiapi.network).
 
 **Precios de MartLLM.** Las tarifas del mercado dependen de la ruta. AgenticOS no calcula una factura a partir del precio del fabricante ni del promedio móvil del catálogo. Configura precios de tokens propios en el perfil para ejecuciones con un límite en dólares; sin ellos se permiten ejecuciones sin límite y su coste queda sin precio. Estos precios son tu política contable, no una factura confirmada del mercado. Consulta [la facturación y los límites de precio de MartLLM](https://martllm.com/docs/pricing).
 
@@ -722,6 +746,170 @@ API *OpenAI-compatible* y elige la misma clave del vault (su propósito es `open
 usa entonces el provider de embeddings **Custom (OpenAI-compatible)** con un modelo que escribes, tras un Test
 contra sus chunks almacenados. Consulta [Procesamiento de archivos](file-processing.md#a-custom-openai-compatible-endpoint-and-the-test).
 
+### Decirle a una pasarela para quién es cada petición { #member-assertions }
+
+Un perfil `openai_compatible` envía todas las peticiones con la misma clave, así
+que la pasarela que hay detrás ve un único llamante, por muchas personas que
+ejecuten agents a través de ella. No puede contar, limitar ni registrar el uso
+por persona. Un perfil que acredita a sus miembros añade una cabecera a cada
+petición: un JWT de vida corta, firmado con una clave que la organización
+comparte con su pasarela, que nombra al miembro para el que es el run. Diez
+personas que ejecutan agents a la vez sobre un perfil envían diez aserciones
+distintas, cada una con su propia persona.
+
+Está desactivado hasta que un perfil lo activa, y solo un perfil
+`openai_compatible` puede hacerlo: a la API pública de un proveedor nunca se le
+dice quiénes son los miembros.
+
+**Configúralo.**
+
+1. Genera una clave de al menos 32 caracteres, por ejemplo con
+   `openssl rand -base64 48`, y dásela a tu pasarela.
+2. En el vault, añádela con el propósito **Model gateway member assertions**
+   (`model_member_assertion`, kind `member_assertion_key`), guardada para el
+   endpoint del perfil, igual que guardas la clave propia de la pasarela.
+3. Define `member_assertion` en el perfil a través de la API
+   (`POST /api/v1/providers/model-profiles` o
+   `PATCH /api/v1/providers/model-profiles/{id}`):
+
+```json
+{
+  "member_assertion": {
+    "secret_id": "<the key's vault id>",
+    "header": "X-AgenticOS-Member-Assertion",
+    "issuer": "agenticos",
+    "audience": null,
+    "subject": "user_id",
+    "include_email": false,
+    "lifetime_seconds": 120,
+    "when_no_member": "omit"
+  }
+}
+```
+
+Todos los campos salvo `secret_id` tienen el valor por defecto que se muestra.
+`null` deja de acreditar. `audience`, si se define, nombra la pasarela para la
+que son los tokens (ver más abajo). La clave se comprueba igual que la clave propia del
+perfil: tiene que ser de esta organización, visible para ti y guardada para el
+endpoint. Mover el perfil a otro endpoint la comprueba de nuevo. La clave nunca
+se devuelve, y un perfil cuya clave se borró, o ya no está guardada para su
+endpoint, rechaza sus runs en lugar de enviarlos sin firmar.
+
+`include_email` añade a cada token la dirección verificada del miembro. Déjalo
+desactivado salvo que la pasarela necesite la dirección: `sub` basta para contar
+y limitar, un token está firmado pero no cifrado, y las pasarelas suelen
+registrar las cabeceras de las peticiones.
+
+**Qué dice la aserción.** Un JWT compacto, con la cabecera `{"alg": "HS256",
+"typ": "JWT"}`, firmado de nuevo para cada petición, en streaming o no:
+
+| Claim | Valor |
+|---|---|
+| `iss` | El `issuer` del perfil |
+| `aud` | Solo cuando el perfil define `audience`: ese valor |
+| `sub` | Con `subject: user_id`, el id del miembro en esta plataforma. Con `subject: oidc_subject`, el `sub` que le dio el `OIDC_ISSUER` del despliegue |
+| `idp` | Solo con `oidc_subject`: `OIDC_ISSUER` sin la barra final, el emisor al que pertenece ese `sub` |
+| `email` | Solo cuando el perfil define `include_email`: la dirección del miembro, cuando está verificada |
+| `org` | El id de la organización |
+| `run` | El id del run |
+| `iat`, `exp` | Enteros; `exp` es `iat` más `lifetime_seconds`, de 10 a 300 |
+
+Con `oidc_subject`, un miembro que no inició sesión a través de ese emisor, por
+ejemplo con Google, no queda acreditado en ninguna petición. Un perfil cuyos
+`extra_headers` propios ya envían la cabecera de la aserción, en cualquier
+combinación de mayúsculas, se rechaza al guardarlo: la aserción sustituiría ese
+valor, por ejemplo el `x-api-key` propio de un proxy, en todas las peticiones.
+
+**En nombre de quién va una petición.** La persona del run: el miembro del chat,
+una cuenta de canal vinculada, el creador de una programación, el principal de
+un run de workflow. Los fallbacks del agent, sus revisores y jueces, la
+comprobación de cierre, el modelo de pasos del navegador, cada delegado y el
+gemelo de texto de una llamada firman para la misma persona, cada uno con la
+clave y la cabecera de su propio perfil.
+
+En una [sala](console.md#rooms), es el miembro que preguntó. Todos en la sala
+leen la respuesta, pero el historial del run nombra a quien preguntó, y una
+petición para nadie permitiría a un miembro saltarse un límite por persona
+preguntando allí. Un run iniciado con una
+[clave de API](api.md#organization-api-keys) es para el miembro que emitió la
+clave, la tenga quien la tenga: la pasarela atribuye todo el tráfico de una
+clave que comparte una integración a esa única persona, y le aplica sus límites.
+
+Esto difiere de la [identidad del miembro](mcp.md#verify-member-identity) que un
+servidor MCP recibe en `X-AgenticOS-Identity`, que no nombra a nadie en una
+sala, y nombra al emisor de una clave solo cuando la clave tiene
+`mcp:personal:use`.
+
+Algunos runs no son para nadie: una cuenta de canal que nadie vinculó, un
+trigger o un formulario públicos, un visitante de un widget. `when_no_member`
+decide qué llevan sus peticiones.
+`omit` no envía cabecera y deja que la pasarela las rechace o las admita.
+`agent_owner` acredita al propietario del agent del run, cuando lo tiene.
+
+Un run que un administrador inicia mientras suplanta a alguien no acredita a
+nadie, diga lo que diga `when_no_member`: ni a la persona, que no lo pidió, ni al
+propietario. Una persona que ya no es miembro activo de la organización tampoco
+queda acreditada. El miembro se lee una vez, en la primera petición del run.
+Los próximos pasos que se sugieren tras una respuesta siguen las mismas reglas que su run.
+
+**Claves de modelo personales.** Un run con la clave de modelo propia de una
+persona (credenciales de modelo personales) lleva la aserción como cualquier
+otro run: la clave paga, la aserción nombra a su titular, y un perfil cuya clave
+de firma ya no existe rechaza el run en lugar de enviarlo sin firmar.
+
+**Trabajo en segundo plano.** Las sugerencias nocturnas, los seguimientos y el
+mantenimiento de la memoria crean cada uno un run propio, registrado para un
+miembro: sus peticiones nombran a ese miembro, con las mismas reglas. Un run de
+evaluación y el relleno de una columna de tabla se registran para el miembro como
+el que se iniciaron: si se inician mientras se suplanta a alguien, nombran a esa
+persona.
+
+**Copiar el perfil.** Un perfil copiado con un
+[agente exportado](concepts.md#export-and-import) conserva la configuración de
+su aserción. Su clave de firma viaja como una referencia al vault, nunca como su
+valor, igual que la clave del proveedor. Al importar, elige una clave de la
+organización de destino con el propósito **Model gateway member assertions**,
+guardada para el mismo endpoint: la copia se comprueba como un perfil nuevo. Omitir esa clave rechaza la
+copia en lugar de crear una que no nombra a nadie.
+
+**Lo que no cubre.** La lectura de imágenes y escaneos al ingerir un documento
+no es un run y no se hace para nadie, así que sus peticiones no llevan
+aserción, diga lo que diga `when_no_member`. Una pasarela que rechaza las
+peticiones sin aserción rechaza también estas: da a **Read by a model** un
+perfil que no acredite, o deja que la pasarela admita sin firmar las peticiones
+de ese perfil. El paso de decisión de un workflow nunca llega a un perfil así:
+usa un perfil de decisión, y ningún proveedor que pueda acreditar sirve
+decisiones.
+
+**Compruébala en la pasarela.** Comprueba primero la clave propia de la
+pasarela y luego la aserción. Fija HS256, el emisor y los claims en los que
+confías:
+
+```python
+# fmt: off
+import jwt
+KEY, ISSUER, ORG = "<the shared key>", "agenticos", "<your organization id>"
+def member_of(headers):
+    token = headers.get("X-AgenticOS-Member-Assertion")
+    if token is None:
+        return None  # A run for nobody: refuse it, or count it as shared.
+    claims = jwt.decode(token, KEY, algorithms=["HS256"], issuer=ISSUER, leeway=30,
+                        options={"require": ["iss", "sub", "org", "iat", "exp"]})
+    if claims["org"] != ORG or claims["exp"] - claims["iat"] > 300:
+        raise jwt.InvalidTokenError("Not one of this organization's members")
+    return claims["sub"]  # With oidc_subject, also check claims["idp"].
+```
+
+Una aserción vive como mucho cinco minutos y viaja junto a la clave propia de la
+pasarela; no la aceptes sola. El cliente puede reintentar una petición con la
+misma aserción, así que no lleva `jti` con el que rechazar una repetición.
+
+Da a cada pasarela una clave de firma propia. Una clave guardada para dos
+endpoints firma tokens que ambas pasarelas aceptan hasta que caducan. Donde una
+clave tenga que compartirse, define `audience` en cada perfil y haz que cada
+pasarela pase el suyo a `jwt.decode(..., audience=...)`; define ambos a la vez,
+porque PyJWT rechaza un token cuyo `aud` no se le ha indicado esperar.
+
 ### Cuando la credencial no es una clave de API { #when-the-credential-is-not-an-api-key }
 
 | Provider | id | Credencial |
@@ -869,15 +1057,15 @@ Los endpoints de catálogo ofrecen las listas actuales de modelos de estos provi
 `cohere`, `deepseek`, `xai`, `sambanova`, `vercel`, `ovhcloud`, `huggingface`,
 `cerebras`, `fireworks`, `nebius`, `moonshotai`, `zai`, `alibaba`,
 `kimi_code`, `alibaba_coding_plan`, `opencode_go`, `ollama_cloud`, `cliproxyapi`, `nous_portal`,
-`inception`, `cline`, `martllm`, `requesty`, `atlara`, `straitly`, `bf16`, `cheaper_inference`, `hopscotch`, `chutes`, `synthetic`, `llmtr`, `otari`, `stav`.
+`inception`, `cline`, `martllm`, `requesty`, `atlara`, `straitly`, `bf16`, `cheaper_inference`, `hopscotch`, `voight`, `nodecode`, `trustedrouter`, `xindu`, `aiapi_network`, `chutes`, `synthetic`, `llmtr`, `otari`, `stav`.
 
 Las formas de la respuesta no coinciden — el array está en `data`, en `models` o
 en la raíz del documento; el id es `id`, `name` o `model`; Gemini lo prefija con
 `models/` — así que cada uno se describe con datos y no con una rama. Se cachean
 en el proceso durante una hora; estas listas se mueven en el orden de semanas.
 
-**Cinco de ellos no necesitan credencial alguna** — `openrouter`, `sambanova`,
-`vercel`, `ovhcloud` y `huggingface` — que es lo que los hace valiosos: el
+**Siete de ellos no necesitan credencial alguna**: `openrouter`, `nodecode`, `trustedrouter`,
+`sambanova`, `vercel`, `ovhcloud` y `huggingface` — que es lo que los hace valiosos: el
 selector se rellena antes de que nadie haya guardado una clave para ese provider.
 A los demás providers se les pregunta con la clave propia de la organización cuando
 la hay.

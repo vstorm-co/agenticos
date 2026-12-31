@@ -122,7 +122,7 @@ from app.core.tool_identity import GENERIC_TOOL, ToolIdentity
 from app.db.models.agent import AgentKind
 from app.db.models.agent_run import RunStatus
 from app.repositories import conversation as conversation_repo
-from app.schemas.conversation import MessageFileRead, MessagePart, MessageReplyRef
+from app.schemas.conversation import ChatPerson, MessageFileRead, MessagePart, MessageReplyRef
 from app.schemas.mention import Mentionable
 from app.services import agent_session as agent_session_module
 from app.services import live_turn
@@ -678,13 +678,19 @@ class TestReauthorizingEachFrame:
     async def test_a_room_members_words_reach_the_agent_as_theirs(self):
         """What another member added is shown to them delivered, in their own words."""
         session = _session()
+        ada = ChatPerson(user_id=uuid4(), name="Ada\nLovelace")
 
         async def answering(**kwargs: Any) -> Any:
             turn = session._live_turn
             assert turn is not None and turn.hear is not None
-            turn.hear("Ada\nUse euros")
+            turn.hear("Ada\nFrom another version of the API")
+            turn.hear(
+                agent_session_module._RoomNote(sender=ada, text="Use euros").model_dump_json()
+            )
             for steer in kwargs["steering"].take():
-                await kwargs["steering"].on_applied(steer.text)
+                await kwargs["steering"].on_applied(steer.text, steer.by)
+                # An input guardrail changed the words, so the label stays in them.
+                await kwargs["steering"].on_applied("Ada (also in this room): [REDACTED]", steer.by)
             assert kwargs["room_poll"] is not None
             await kwargs["room_poll"]._start("Which?", ["A", "B"])
             return _finished_turn()
@@ -692,7 +698,7 @@ class TestReauthorizingEachFrame:
         attach = AsyncMock()
         begun = live_turn.Turn(_CONVERSATION, "a" * 32)
         with (
-            _chat(AsyncMock(side_effect=answering), message_id=str(uuid4())),
+            _chat(AsyncMock(side_effect=answering), message_id=str(uuid4())) as chat,
             patch.object(AgentSession, "_turn_in_room", AsyncMock(return_value=True)),
             patch.object(session, "_enter_room", AsyncMock()),
             patch("app.services.agent_session.live_turn.begin", AsyncMock(return_value=begun)),
@@ -702,8 +708,25 @@ class TestReauthorizingEachFrame:
             await session.process_message(
                 _message(mentions=[{"kind": "participant", "id": str(uuid4())}])
             )
-        said = "Ada (also in this room): Use euros"
-        assert ("steer_applied", {"text": said, "said": "Use euros"}) in _sent_events(session)
+        redacted = "Ada (also in this room): [REDACTED]"
+        sender = ada.model_dump(mode="json")
+        assert [data for kind, data in _sent_events(session) if kind == "steer_applied"] == [
+            {
+                "text": "Ada Lovelace (also in this room): Use euros",
+                "said": "Use euros",
+                "sender": sender,
+            },
+            {"text": redacted, "sender": sender},
+        ]
+        assert chat.answer.await_args.kwargs["parts"] == [
+            MessagePart(
+                type="steer",
+                text="Use euros",
+                author_user_id=ada.user_id,
+                author_name="Ada Lovelace",
+            ),
+            MessagePart(type="steer", text=redacted, author_user_id=ada.user_id),
+        ]
         attach.assert_awaited_once()
 
     async def test_a_revoked_session_does_not_steer(self):
@@ -1242,6 +1265,51 @@ class TestATurnThatFinished:
             True,
             True,
         )
+
+    @pytest.mark.security
+    @pytest.mark.parametrize("allowed", [True, False])
+    async def test_the_person_answers_a_call_through_their_own_account_where_allowed(
+        self, allowed: bool
+    ):
+        session = _session()
+        parked = (
+            ParkedApproval(
+                approval_id=uuid4(),
+                tool_call_id="call-1",
+                tool_name="jira_create_issue",
+                tool_args={"summary": "Printer"},
+                own_account=True,
+            ),
+        )
+
+        with (
+            _chat(AsyncMock(return_value=_finished_turn(parked=parked))),
+            patch(
+                "app.services.agent_session.ApprovalService.own_accounts_answerable",
+                AsyncMock(return_value=allowed),
+            ),
+            patch.object(
+                AgentSession,
+                "_chat_context",
+                AsyncMock(
+                    return_value=Principal(
+                        user_id=session.user.id,
+                        organization_id=session.organization_id,
+                        active_member_role="member",
+                        account_is_app_admin=False,
+                        execution=Execution.REQUEST,
+                        credential=Credential.SESSION,
+                        impersonator_id=None,
+                        key_scopes=None,
+                        deployment_admin_granted=False,
+                    )
+                ),
+            ),
+        ):
+            await session.process_message(_message())
+
+        [request] = _sent_events(session)[2][1]["action_requests"]
+        assert (request["may_decide"], request["may_approve"]) == (allowed, allowed)
 
     async def test_a_parked_turn_stores_which_calls_are_waiting(self):
         """The panel above is live state; the stored turn is what a reload gets.
@@ -3955,7 +4023,7 @@ class TestAddingToARunningTurn:
             await release.wait()
             steering = kwargs["steering"]
             for steer in steering.take():
-                await steering.on_applied(steer.text)
+                await steering.on_applied(steer.text, steer.by)
             return _finished_turn()
 
         with _chat(AsyncMock(side_effect=runs_until_released)) as chat:
@@ -3966,9 +4034,16 @@ class TestAddingToARunningTurn:
             await session.handle_frame({"type": "steer", "text": "  use the EU numbers  "})
             release.set()
             await turn
-        assert ("steer_applied", {"text": "use the EU numbers"}) in _sent_events(session)
+        sender = ChatPerson.of(session.user)
+        assert (
+            "steer_applied",
+            {"text": "use the EU numbers", "sender": sender.model_dump(mode="json")},
+        ) in _sent_events(session)
         parts = chat.answer.await_args.kwargs["parts"]
-        assert MessagePart(type="steer", text="use the EU numbers") in parts
+        assert (
+            MessagePart(type="steer", text="use the EU numbers", author_user_id=session.user.id)
+            in parts
+        )
         assert session._steering is None
 
     async def test_a_correction_a_real_run_enqueues_is_shown_once_where_it_landed(self):
@@ -4009,9 +4084,11 @@ class TestAddingToARunningTurn:
             await turn
 
         frames = [event for event in _sent_events(session) if event[0].startswith("steer")]
-        assert frames == [("steer_applied", {"text": "use the EU numbers"})]
+        assert [(kind, data["text"]) for kind, data in frames] == [
+            ("steer_applied", "use the EU numbers")
+        ]
         parts = chat.answer.await_args.kwargs["parts"]
-        assert parts.count(MessagePart(type="steer", text="use the EU numbers")) == 1
+        assert [part.text for part in parts if part.type == "steer"] == ["use the EU numbers"]
         assert len(seen) == 1
 
     async def test_one_that_arrived_after_the_last_request_is_handed_back(self):
@@ -5009,6 +5086,8 @@ class TestStarterSetupReply:
             ("vi", "Chào bạn"),
             ("zh-hans", "你好"),
             ("zh-hant", "你好"),
+            ("it", "Ciao"),
+            ("ro", "Salut"),
             ("es", "Hi"),
         ],
     )

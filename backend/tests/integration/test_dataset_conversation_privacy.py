@@ -360,6 +360,9 @@ async def test_cases_from_one_conversation_are_masked_together_and_once_it_is_go
 
     shown = (await service.list_cases(as_viewer, dataset.id)).items
     hidden = await service.case_reads(replace(owner, user_id=None), await _held(db, dataset.id))
+    # The messages first: in one of the orders Postgres may clear a deleted chat's links, it
+    # checks a case of this same transaction against a message that is already gone.
+    await db.execute(delete(Message).where(Message.conversation_id == answer.conversation_id))
     await db.execute(delete(Conversation).where(Conversation.id == answer.conversation_id))
     gone = {
         read.case_id: read

@@ -528,9 +528,13 @@ export const qk = {
         partial?: boolean;
         surface?: string;
         source?: string;
+        platformWorkKind?: string;
+        includeBackground?: boolean;
+        includeDelegated?: boolean;
         modality?: string;
         modelLabel?: string;
         userId?: string;
+        groupId?: string;
         conversationId?: string;
         triggerId?: string;
         agentVersionId?: string;
@@ -550,6 +554,7 @@ export const qk = {
         opts.statuses?.join(",") ?? "any-status",
         opts.partial ?? "any-answer",
         opts.surface ?? "any-surface",
+        opts.source ?? "any-source",
         opts.modality ?? "any-modality",
         opts.modelLabel ?? "any-model",
         opts.userId ?? "anyone",
@@ -557,7 +562,11 @@ export const qk = {
         opts.agentVersionId ?? "any-version",
         opts.isTest ?? "tests-included",
         opts.skip ?? 0,
+        ...(opts.groupId ? ["group", opts.groupId] : []),
         ...(opts.triggerId ? ["trigger", opts.triggerId] : []),
+        ...(opts.platformWorkKind ? ["platform-work", opts.platformWorkKind] : []),
+        ...(opts.includeBackground === false ? ["without-background"] : []),
+        ...(opts.includeDelegated === false ? ["without-delegated"] : []),
       ] as const,
     detail: (id: string) => ["runs", id] as const,
     // One run's transcript, where the run-detail surface reads the answers
@@ -591,9 +600,11 @@ export const qk = {
       ["runs", "approvals", "history", from, to] as const,
     // A rolling day count and an explicit range are different answers, so the
     // window descriptor is the key, whichever shape it takes.
-    spend: (range: number | { from: string; to: string }) => ["runs", "spend", range] as const,
-    /** Failed or out-of-budget runs, for the dashboard's recent-failures card. */
-    failures: (limit: number) => ["runs", "failures", limit] as const,
+    spend: (range: number | { from: string; to: string }, groupId?: string) =>
+      ["runs", "spend", range, groupId] as const,
+    /** Failed or out-of-budget runs of a window, for the dashboard's recent-failures card. */
+    failures: (from: string, to: string, limit: number) =>
+      ["runs", "failures", from, to, limit] as const,
   },
   stats: {
     all: () => ["stats"] as const,
@@ -605,8 +616,8 @@ export const qk = {
     // and each would show the other's.
     usage: (scope: string, from: string, to: string, filter?: unknown) =>
       ["stats", "usage", scope, from, to, filter ?? null] as const,
-    usageByVersion: (agentId: string, from: string, to: string) =>
-      ["stats", "usage", "version", agentId, from, to] as const,
+    usageByVersion: (agentId: string, from: string, to: string, delegated: boolean) =>
+      ["stats", "usage", "version", agentId, from, to, delegated] as const,
     usageByUser: (scope: string, from: string, to: string, limit: number, filter?: unknown) =>
       ["stats", "usage", "user", scope, from, to, limit, filter ?? null] as const,
     usageByHour: (scope: string, from: string, to: string, filter?: unknown) =>
@@ -884,6 +895,7 @@ export const qk = {
     list: (orgId: string) => ["invitations", orgId] as const,
   },
   conversations: {
+    searches: () => ["conversations", "search"] as const,
     search: (term: string) => ["conversations", "search", term] as const,
     waitingQuestions: () => ["conversations", "waiting-questions"] as const,
     unreadCount: (org: string | null) => ["conversations", "unread-count", org] as const,
@@ -1053,6 +1065,7 @@ export const qk = {
   watches: {
     connections: () => ["watches", "connections"] as const,
     mine: () => ["watches"] as const,
+    others: () => ["watches", "others"] as const,
     presets: () => ["watches", "presets"] as const,
   },
   suggestions: {

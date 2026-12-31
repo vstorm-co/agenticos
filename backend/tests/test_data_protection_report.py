@@ -23,6 +23,7 @@ from sqlalchemy import inspect
 from app.agents.capabilities import _registry as capability_registry
 from app.commands import data_protection as report
 from app.commands.data_protection import (
+    _CONNECTION_RECEIVES,
     CAPABILITIES_STAYING_INSIDE,
     MEDIA_PATH_COLUMNS,
     OUTBOUND_CAPABILITIES,
@@ -48,6 +49,7 @@ from app.core.config import settings
 from app.core.retention import RETENTION_CLASSES
 from app.db.base import Base
 from app.db.models.organization_secret import OrganizationSecret
+from app.db.models.service_connection import ServiceConnectionKind
 
 pytestmark = pytest.mark.anyio
 
@@ -86,9 +88,9 @@ class TestWhatItReports:
     async def test_model_destinations_flag_plain_http_and_default_endpoints(self) -> None:
         db = _db(
             [
-                ("City", "gateway", "openai", "gpt-5", "http://llm.internal"),
-                ("City", "hosted", "anthropic", "claude-opus-5", None),
-                ("City", "eu", "openai", "gpt-5", "https://eu.example/v1"),
+                ("City", "gateway", "openai", "gpt-5", "http://llm.internal", None),
+                ("City", "hosted", "anthropic", "claude-opus-5", None, None),
+                ("City", "eu", "openai", "gpt-5", "https://eu.example/v1", None),
             ]
         )
 
@@ -96,6 +98,38 @@ class TestWhatItReports:
 
         assert [row[5] for row in section.rows] == ["plain HTTP", "", ""]
         assert section.rows[1][4] == "provider default"
+
+    async def test_model_destinations_say_which_gateways_are_told_who_each_member_is(
+        self,
+    ) -> None:
+        """A profile that asserts its members sends who each one is with every request,
+        which the review has to see beside where the prompts go."""
+        key = str(uuid.uuid4())
+        gateway, plain = "https://gateway.example/v1", "http://gateway.internal/v1"
+        db = _db(
+            [
+                ("City", "opaque", "openai_compatible", "m", gateway, {"secret_id": key}),
+                (
+                    "City",
+                    "named",
+                    "openai_compatible",
+                    "m",
+                    plain,
+                    {"secret_id": key, "subject": "oidc_subject", "include_email": True},
+                ),
+                ("City", "silent", "openai_compatible", "m", gateway, None),
+            ]
+        )
+
+        section = await _model_destinations(db)
+
+        assert [row[5] for row in section.rows] == [
+            "told who each member is: platform id",
+            "plain HTTP; told who each member is: OIDC subject and email",
+            "",
+        ]
+        # The signing key's vault id is not the report's to print.
+        assert key not in _cells(section)
 
     async def test_credentials_name_the_third_party_and_never_the_value(self) -> None:
         db = _db([("City", "llm", "api_key", "OpenAI production")], counts=[0] * SEALED_IN_PLACE)
@@ -172,7 +206,39 @@ class TestWhatItReports:
         section = await _service_connections(db)
 
         assert [row[0] for row in section.rows] == ["deployment-wide", "City"]
-        assert [row[5] for row in section.rows] == ["yes", "no"]
+        assert [row[6] for row in section.rows] == ["yes", "no"]
+
+    async def test_a_transcription_server_is_reported_as_receiving_voices(self) -> None:
+        """A DPO reads this table to learn where recordings go: a `speech` row has to
+        say it is sent voices, and the note that the organization's default names it -
+        or an ML API call does, without the organization choosing it."""
+        db = _db(
+            [
+                (
+                    "City",
+                    "speech",
+                    "openai_compatible",
+                    "whisper",
+                    "http://whisper:8000/v1",
+                    True,
+                    False,
+                    None,
+                )
+            ]
+        )
+
+        section = await _service_connections(db)
+
+        receives = section.rows[0][section.headers.index("Receives")]
+        assert receives.startswith("voice recordings")
+        assert receives.endswith("audio sent to the ML API")
+        assert "speech connection receives the voice recordings" in section.note
+        # The ML API sends to a connection nobody chose as a default.
+        assert "ML API transcription that names it with `service_id`" in section.note
+        assert "chosen or not" in section.note
+
+    def test_every_kind_of_connection_says_what_it_receives(self) -> None:
+        assert set(_CONNECTION_RECEIVES) == {kind.value for kind in ServiceConnectionKind}
 
     async def test_a_keyed_connection_says_it_holds_a_vault_key_and_never_which(self) -> None:
         db = _db(
@@ -205,7 +271,7 @@ class TestWhatItReports:
         assert section.headers[-1] == "Vault key"
         assert section.rows[0][-1] == "yes"
         assert section.rows[1][-1] == "missing"
-        assert section.rows[0][2] == "openai_compatible"
+        assert section.rows[0][section.headers.index("API style")] == "openai_compatible"
         assert len(section.rows[0]) == len(section.headers)
 
     async def test_external_connections_cover_mcp_sync_and_channels(self) -> None:

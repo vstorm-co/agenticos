@@ -34,6 +34,7 @@ function mockVersions(over: Partial<ReturnType<typeof useVersionUsage>> = {}) {
   vi.mocked(useVersionUsage).mockReturnValue({
     byVersion: [],
     isLoading: false,
+    isStale: false,
     error: null,
     refetch,
     ...over,
@@ -69,6 +70,15 @@ describe("VersionStrip", () => {
     expect(screen.getByText("The per-version summary could not be read")).toBeInTheDocument();
     await userEvent.click(screen.getByRole("button", { name: "Try again" }));
     expect(refetch).toHaveBeenCalledOnce();
+  });
+
+  it("marks the last window's cards while the next ones load", () => {
+    mockVersions({ byVersion: [row()], isStale: true });
+    render(<VersionStrip agentId="a1" period={PERIOD} />);
+
+    const old = screen.getByText("v1").closest("[aria-busy='true']");
+    expect(old).not.toBeNull();
+    expect(old).not.toContainElement(screen.getByText("By version"));
   });
 
   it("renders nothing when no version ran in the window", () => {
@@ -117,6 +127,15 @@ describe("VersionStrip", () => {
     const current = screen.getByText("Current");
     expect(within(screen.getByText("v3").parentElement!).getByText("Current")).toBe(current);
     expect(within(screen.getByText("v2").parentElement!).queryByText("Current")).toBeNull();
+  });
+
+  it("says whether its runs hold what the agent did as a delegate", () => {
+    mockVersions({ byVersion: [row()] });
+    const { rerender } = render(<VersionStrip agentId="a1" period={PERIOD} />);
+    expect(screen.getByText(/Runs include what this version did as a delegate\./)).toBeVisible();
+
+    rerender(<VersionStrip agentId="a1" period={PERIOD} delegatedShown={false} />);
+    expect(screen.getByText(/Runs leave out what this version did as a delegate\./)).toBeVisible();
   });
 
   it("marks nothing when the current version is unknown", () => {

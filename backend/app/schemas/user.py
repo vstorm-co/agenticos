@@ -10,7 +10,9 @@ from pydantic import ConfigDict, EmailStr, Field, field_validator, model_validat
 from app.schemas.base import BaseSchema, TimestampSchema
 from app.schemas.mfa import Code, MfaPassword
 
-ConsoleLocale = Literal["en", "pl", "de", "tr", "fr", "nl", "pt", "uk", "vi", "zh-hans", "zh-hant"]
+ConsoleLocale = Literal[
+    "en", "pl", "de", "tr", "fr", "nl", "pt", "uk", "vi", "zh-hans", "zh-hant", "bg", "it", "ro"
+]
 """The languages the console is translated into - `frontend/src/lib/locales.ts`."""
 
 ConsoleTheme = Literal["light", "dark", "system"]
@@ -151,8 +153,8 @@ class UserUpdate(BaseSchema):
     proactive_opt_out: bool | None = Field(
         default=None,
         description=(
-            "Leave me out of the organization's nightly look at my week, whatever the "
-            "organization has turned on."
+            "Leave me out of nightly suggestions and of the daily briefing about my work, "
+            "whatever the organization has turned on."
         ),
     )
 

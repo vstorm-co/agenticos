@@ -409,6 +409,7 @@ class WorkspaceOverview:
     agent_has_avatar: bool
     """Whether the agent has a face to draw - resolved here because the reader
     of this listing may not hold `agents:view` to ask the agent list."""
+    agent_avatar_color: int | None
     conversation_title: str | None
     conversation_is_callers: bool
     """Whether the linked conversation belongs to the caller. The chat page
@@ -2425,6 +2426,7 @@ class SandboxWorkspaceService:
                     ),
                     agent_slug=agent.slug if agent is not None else "",
                     agent_has_avatar=agent.has_avatar if agent is not None else False,
+                    agent_avatar_color=agent.avatar_color if agent is not None else None,
                     conversation_title=head.title if head is not None else None,
                     conversation_is_callers=(
                         head is not None

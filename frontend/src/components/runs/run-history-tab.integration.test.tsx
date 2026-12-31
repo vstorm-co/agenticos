@@ -8,6 +8,7 @@ import { DEFAULT_RUN_FILTERS } from "@/lib/runs/filter-params";
 import { RunHistoryTab } from "./run-history-tab";
 import { apiClient } from "@/lib/api-client";
 import type { Period } from "@/lib/dashboard/period";
+import type { AgentRun } from "@/types/runs";
 
 /**
  * The "rated down" filter on run history, and who is offered it.
@@ -23,7 +24,10 @@ import type { Period } from "@/lib/dashboard/period";
 vi.mock("@/lib/api-client", () => ({
   apiClient: { get: vi.fn(), raw: vi.fn() },
 }));
-vi.mock("@/lib/file-access", () => ({ saveBlob: vi.fn() }));
+vi.mock("@/lib/file-access", async (original) => ({
+  ...(await original<typeof import("@/lib/file-access")>()),
+  saveBlob: vi.fn(),
+}));
 
 const perm = vi.hoisted(() => ({ canView: true }));
 vi.mock("@/hooks/use-permissions", () => ({
@@ -71,6 +75,10 @@ function ControlledTab({ agentId = null }: { agentId?: string | null }) {
       filters={filters}
       onFiltersChange={setFilters}
       onAgentChange={vi.fn()}
+      platformWorkShown={false}
+      onPlatformWorkChange={vi.fn()}
+      delegatedShown
+      onShowDelegated={vi.fn()}
       onFocusRun={vi.fn()}
     />
   );
@@ -125,6 +133,67 @@ describe("the rated-down filter", () => {
   });
 });
 
+function aRun(id: string, modelLabel: string): AgentRun {
+  return {
+    id,
+    agent_id: "agent-1",
+    agent_version_id: "version-1",
+    user_id: "user-1",
+    surface: "web",
+    surface_name: "web",
+    status: "completed",
+    model_label: modelLabel,
+    input_tokens: 1000,
+    output_tokens: 100,
+    cost_usd: "1.000000",
+    cost_is_partial: false,
+    logfire_trace_id: null,
+    error: null,
+    started_at: "2026-08-04T09:00:00Z",
+    ended_at: "2026-08-04T09:00:30Z",
+    parent_run_id: null,
+    subagent_task_id: null,
+    modality: "text",
+    voice_chain: null,
+    down_rated: false,
+    conversation_id: null,
+    provider: null,
+  };
+}
+
+describe("the source filter", () => {
+  it("loads the chosen source's rows and count, and all of them again without one", async () => {
+    const conversation = aRun("run-1", "chat-model");
+    const evaluation = aRun("run-2", "eval-model");
+    vi.mocked(apiClient.get).mockImplementation(async (path, options) => {
+      if (path !== "/runs") return { items: [], total: 0 };
+      return new URLSearchParams(options?.params).get("source") === "evaluation"
+        ? { items: [evaluation], total: 60 }
+        : { items: [conversation, evaluation], total: 120 };
+    });
+    render(<ControlledTab />, { wrapper });
+    const filters = screen.queryByRole("button", { name: /^Filters/ });
+    if (filters) fireEvent.click(filters);
+    expect(await screen.findByText("chat-model")).toBeVisible();
+    expect(screen.getByText("1–50 of 120")).toBeVisible();
+
+    await userEvent.click(screen.getByRole("combobox", { name: "Filter by source" }));
+    await userEvent.click(await screen.findByRole("option", { name: "Improve and evals" }));
+
+    expect(await screen.findByText("1–50 of 60")).toBeVisible();
+    expect(screen.queryByText("chat-model")).toBeNull();
+    expect(runsCalls().at(-1)?.[1]).toMatchObject({
+      params: expect.objectContaining({ source: "evaluation" }),
+    });
+
+    await userEvent.click(screen.getByRole("combobox", { name: "Filter by source" }));
+    await userEvent.click(await screen.findByRole("option", { name: "Any source" }));
+
+    expect(await screen.findByText("chat-model")).toBeVisible();
+    expect(screen.getByText("1–50 of 120")).toBeVisible();
+  });
+});
+
 describe("the export beside the filters", () => {
   it("carries exactly the filters on screen, so the file is the table (#763)", async () => {
     render(<ControlledTab />, { wrapper });
@@ -145,6 +214,7 @@ describe("the export beside the filters", () => {
     expect(params.surface).toBe("slack");
     expect(params.started_from).toBe("2026-07-16T00:00:00.000Z");
     expect(params.started_to).toBe("2026-08-14T23:59:59.999Z");
+    expect(params.include_background).toBe("false");
   });
 
   it("sends the problems narrowing as the statuses it stands for", async () => {

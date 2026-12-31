@@ -121,6 +121,11 @@ permission to do so. Anybody else holding `approvals:decide` may reject it, and 
 API key or an impersonated session may not approve it. The queue marks such a call
 with who may approve it.
 
+A call through the person's own MCP account is theirs to approve or reject too, without
+the permission, while the organization's `members_approve_own_accounts` is on, as it is
+by default. There anybody holding `approvals:decide` may also approve it. See
+[governance](governance.md#approvals).
+
 Without `approvals:decide`, the queue lists only the person's own such calls, which their Inbox shows too, so a routine's call reaches
 them though it was asked in no conversation.
 
@@ -793,3 +798,5 @@ Configuration routes recheck authority in the service, including exports, versio
 Existing grants keep their meaning. Change an existing agent `use` share to `use_only` when the recipient should only chat. Existing API keys do not acquire `agents:configuration` automatically; configuration clients need that scope within the issuer's current authority, while discovery clients use the card endpoint. Migration `0393_agent_use_only_grants.py` adds the new level without rewriting rows. Its downgrade refuses while `use_only` grants exist: an operator must explicitly replace or revoke them, because older levels cannot preserve chat-only authority.
 
 Run manifests retain request timings, usage and called tool names. Readers without configuration access do not receive prompts, tool schemas or raw model context.
+
+The same line runs through other people's [watches](console.md#routines-and-watches). `GET /watches` asks for `runs:view`, as **Activity** does, and returns the owner, the agent, how often the watch checks, whether it is on and when a check last finished. The title and the instructions are the owner's words, so they come only to a reader with configuration access to the watch's agent, and never for an agent that belongs to a workflow. The route never returns findings, the connection, exclusions, delivery settings or the reason a check failed.

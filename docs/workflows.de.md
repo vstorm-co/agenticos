@@ -1,5 +1,5 @@
 ---
-source_sha: "f4436d9115c8"
+source_sha: "05dacfb995cc"
 ---
 
 # Workflows { #workflows }
@@ -581,6 +581,13 @@ Lauf nicht starten kann - zu viel Arbeit in Bearbeitung, das Monatsbudget aufgeb
 Änderung von Prompt, Modell oder Anweisungen aus. Ein Schritt hält bis zu 50 Fälle,
 und sie auszuführen braucht `workflows:edit`, wie das Testen des Drafts.
 
+Diese Läufe messen den Schritt, sie sind also niemandes Nutzung eines Agents. Das
+Dashboard rechnet ihre Kosten zu den Evals, und die Aktivität führt sie unter **Improve
+und Evals** (Improve and evals) und als Test-Runs. Niemand bekommt für jeden Lauf, der
+endet oder fehlschlägt, eine eigene Meldung, aber eine Bitte um Freigabe oder Antwort
+kommt weiterhin an. Ein so ausgeführter Agent kann niemanden anrufen. **Schritt testen**
+(Test step) bleibt die Nutzung der Person, die darauf geklickt hat.
+
 ### Katalogagenten { #an-agent-configured-in-the-step }
 
 **Agent ausführen** (Run an agent) wählt einen veröffentlichten Katalogagenten und fixiert dessen aktuelle Version. Eine ältere Version kann gewählt werden, oder **Immer die Live-Version**. Eine fixierte Version ist unveränderlich: Ein veröffentlichter Workflow führt sie weiter aus. **Immer die Live-Version** führt die Version aus, die beim Ausführen des Schritts live ist, also die, die die Standardumgebung des Agents bedient. Kann diese Version nicht laufen, schlägt der Schritt mit dem Grund fehl und greift nie auf eine ältere zurück. Die Run-Karte zeigt „live (v4)“, die Version, die geantwortet hat. **Veröffentlichte Version verwenden** ergänzt eine fehlende Version vor dem Test. Agenten werden im Agent Builder erstellt und bearbeitet.
@@ -1079,6 +1086,24 @@ Andere Schritte, die noch nicht begonnen haben, erscheinen nur auf der Canvas;
 Schleifenschritts zeigt seine Eingabe und Ausgabe in dieser Iteration.
 
 Ein laufender Run aktualisiert sich alle paar Sekunden. **Run abbrechen** verhindert den Start weiterer Schritte und entfernt vorgemerkte Arbeit wie Timer aus der Warteschlange. Bereits gestartete externe Arbeit kann weiterlaufen, auch Aufträge in der Sandbox. Die Details des abgebrochenen Runs zeigen Schritte mit ausstehenden Ergebnissen an und werden aktualisiert, solange ein Versuch läuft. Schritte mit ungewissem Ergebnis bleiben sichtbar.
+
+Das Abbrechen stoppt auch einen Agent, der gerade arbeitet. Innerhalb weniger Sekunden
+bricht sein Worker den Agent und dessen laufende MCP-Anfrage ab, und es beginnt keine
+weitere Modellanfrage und kein weiterer Tool-Aufruf. Nach höchstens 30 Sekunden zum
+Aufräumen werden der Schritt und der Run des Agents mit ihren Kosten abgeschlossen.
+
+Um nur
+den Agent eines Schritts zu stoppen und den Run weiterlaufen zu lassen, wählen Sie bei
+diesem Schritt **Agent stoppen** oder rufen Sie
+`POST /api/v1/workflow-runs/{id}/steps/{node_run_id}/stop` auf. Dafür gilt derselbe Zugriff wie für
+**Run abbrechen**. Der Schritt schlägt mit `AGENT_STOPPED` fehl und wird nicht wiederholt:
+Seine Fehlerroute läuft, oder der Run schlägt fehl. Ein Agent, der fertig war, bevor der
+Stopp ihn erreichte, behält sein Ergebnis.
+
+Hat der Stopp einen Aufruf unterbrochen, der etwas geändert haben könnte, kann niemand
+dessen Wirkung bestätigen. Der Schritt endet dann ungewiss statt fehlgeschlagen: Er braucht
+Aufmerksamkeit oder bleibt in einem abgebrochenen Run aufgeführt. AgenticOS wiederholt den
+Aufruf nicht von selbst. Prüfen Sie seine Wirkung, bevor Sie den Run wiederholen.
 
 Unter **Dateien** laden Sie herunter, was der Run gespeichert hat, etwa eine gerenderte Seite oder die Ausgabe eines Skripts.
 
@@ -1603,8 +1628,9 @@ Bei begrenztem Budget muss das Warten auf den Abschluss aktiviert bleiben.
 Bricht der Aufrufer ab oder ist sein Budget erschöpft, wird jedes noch offene Kind, das
 er aufgerufen hat, und jedes von diesem aufgerufene abgebrochen, samt Freigabeanfragen
 und Fragen. Ein Kind, dessen Schritt gerade ausgeführt wird, stoppt vor dem nächsten
-Schritt, ebenso eines, dessen Aufrufer seine Berechtigungen verloren hat; eine laufende
-externe Anfrage kann noch enden.
+Schritt, ebenso eines, dessen Aufrufer seine Berechtigungen verloren hat. Ein Agent, den
+dieser Schritt ausführt, wird ebenfalls gestoppt; eine andere laufende externe Anfrage kann
+noch enden.
 
 Ein erneuter Aufruf verwendet die erfolgreichen Schritte des ursprünglichen,
 eingefrorenen Kindes. Ein noch laufendes Kind muss zuerst enden oder gestoppt werden.

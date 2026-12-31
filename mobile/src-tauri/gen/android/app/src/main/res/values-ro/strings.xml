@@ -1,0 +1,56 @@
+<resources>
+    <string name="shortcut_call">Apel vocal</string>
+    <string name="shortcut_call_long">Sună agentul tău</string>
+    <string name="shortcut_dictate">Dictează</string>
+    <string name="shortcut_dictate_long">Dictează un mesaj</string>
+    <string name="shortcut_chat">Chat</string>
+    <string name="shortcut_chat_long">Deschide chatul</string>
+    <string name="shortcut_approvals">Aprobări</string>
+    <string name="shortcut_approvals_long">Aprobări care te așteaptă</string>
+    <string name="tile_ask">Întreabă AgenticOS</string>
+    <string name="widget_description">Ce te așteaptă și ce este în curs</string>
+    <string name="widget_never">Deschide AgenticOS</string>
+    <!-- What the widget picker shows before any count. -->
+    <string name="widget_approvals_preview">te așteaptă</string>
+    <string name="widget_running_preview">în curs</string>
+    <plurals name="widget_approvals">
+        <item quantity="one">te așteaptă</item>
+        <item quantity="few">te așteaptă</item>
+        <item quantity="other">te așteaptă</item>
+    </plurals>
+    <plurals name="widget_running">
+        <item quantity="one">în curs</item>
+        <item quantity="few">în curs</item>
+        <item quantity="other">în curs</item>
+    </plurals>
+    <!-- What device management may set (app_restrictions.xml). -->
+    <string name="managed_server_url">Adresa serverului</string>
+    <string name="managed_server_url_hint">Serverul AgenticOS la care se conectează aplicația.</string>
+    <string name="managed_server_locked">Doar acest server</string>
+    <string name="managed_biometric_lock">Blocare biometrică</string>
+    <string-array name="managed_lock_entries">
+        <item>La alegerea utilizatorului</item>
+        <item>Mereu activă</item>
+        <item>Mereu dezactivată</item>
+    </string-array>
+    <!-- The composer's attach sheet and the offer of a photo just taken. -->
+    <string name="attach_title">Adaugă la mesaj</string>
+    <string name="attach_camera">Cameră</string>
+    <string name="attach_photos">Fotografii</string>
+    <string name="attach_files">Fișiere</string>
+    <string name="attach_add">Adaugă</string>
+    <string name="attach_photo">Fotografie</string>
+    <string name="attach_allow_recent">Afișează aici fotografiile recente</string>
+
+
+    <plurals name="attach_add_n">
+        <item quantity="one">Adaugă %d fotografie</item>
+        <item quantity="few">Adaugă %d fotografii</item>
+        <item quantity="other">Adaugă %d de fotografii</item>
+    </plurals>
+    <string name="push_channel">Notificări</string>
+    <string name="widget_budget_left">budget rămas</string>
+    <string name="widget_pinned_name">Agenți fixați</string>
+    <string name="widget_pinned_description">Pornește un chat cu un agent fixat</string>
+    <string name="widget_pinned_empty">Fixează un agent în AgenticOS ca să apară aici</string>
+</resources>

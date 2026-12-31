@@ -113,25 +113,25 @@ class OrganizationUpdate(MonetaryInputSchema):
         decimal_places=6,
         description=(
             "Dollars the platform may spend per person per month on work it does on its "
-            "own initiative - noticing repeated requests, writing first messages. Zero "
-            "switches that work off. Omit to leave it alone; changing it needs "
+            "own initiative: nightly suggestions, first messages and the person's watches. "
+            "Zero switches that work off. Omit to leave it alone; changing it needs "
             "'budgets:manage'."
         ),
     )
     proactive_enabled: bool | None = Field(
         default=None,
         description=(
-            "Whether the platform looks at each person's week on its own initiative and "
-            "proposes what would save them time. Suggestions wait for a "
-            "`proactive_model_profile_id`; until one is chosen the morning briefing says "
-            "so to whoever may choose it. Needs 'budgets:manage'."
+            "Whether people get a daily briefing, and whether the platform reads their "
+            "conversations and memory at night to propose what would save them time. "
+            "Suggestions wait for a `proactive_model_profile_id`; until one is chosen the "
+            "morning briefing says so to whoever may choose it. Needs 'budgets:manage'."
         ),
     )
     proactive_model_profile_id: UUID | None = Field(
         default=None,
         description=(
-            "The model profile that work runs on, one of this organization's. Send null "
-            "to clear it, which only an organization with the work off may do."
+            "The model profile nightly suggestions run on, one of this organization's. "
+            "Send null to clear it; suggestions then wait until one is chosen."
         ),
     )
     proactive_days: list[int] | None = Field(
@@ -210,9 +210,24 @@ class OrganizationUpdate(MonetaryInputSchema):
             "Changing it needs 'approvals:decide'."
         ),
     )
+    members_approve_own_accounts: bool | None = Field(
+        default=None,
+        description=(
+            "Whether a member may approve or reject a call that acts through their own "
+            "MCP account. Omit to leave it alone. Changing it needs 'approvals:decide'. "
+            "Turning it off leaves calls already waiting to 'approvals:decide' too."
+        ),
+    )
     public_agenticos_attribution: bool | None = Field(
         default=None,
         description="Show the AgenticOS GitHub footer on public pages and shared chats. Needs org:settings.",
+    )
+    rooms_enabled: bool | None = Field(
+        default=None,
+        description=(
+            "Enable Rooms, Global and direct messages. Omit or pass null to keep the "
+            "current setting. Requires 'org:settings'."
+        ),
     )
     public_live_data: bool | None = Field(
         default=None,
@@ -238,6 +253,15 @@ class OrganizationUpdate(MonetaryInputSchema):
         description=(
             "The vault key the pair is sent with: an organization-visible API key "
             "whose purpose is the provider. Required with a pair; null clears it."
+        ),
+    )
+    speech_to_text_service_id: UUID | None = Field(
+        default=None,
+        description=(
+            "The `speech` service connection the pair is sent to, in place of a key, "
+            "when the provider is `openai_compatible`: a transcription server the "
+            "organization or the deployment runs. Required with such a pair, refused "
+            "with any other; null clears it."
         ),
     )
     speech_to_text_language: str | None = Field(
@@ -316,9 +340,19 @@ class OrganizationRead(BaseSchema, TimestampSchema):
             "choose it is `approvals:decide`, and only for a schedule."
         ),
     )
+    members_approve_own_accounts: bool = Field(
+        default=True,
+        description=(
+            "Whether a member may approve or reject a call that acts through their own "
+            "MCP account, without `approvals:decide`."
+        ),
+    )
     public_agenticos_attribution: bool = Field(
         default=True,
         description="Show the AgenticOS GitHub footer on public pages and shared chats",
+    )
+    rooms_enabled: bool = Field(
+        default=True, description="Whether Rooms, Global and direct messages are available"
     )
     public_live_data: bool = Field(
         default=False,
@@ -335,6 +369,14 @@ class OrganizationRead(BaseSchema, TimestampSchema):
         description=(
             "The vault key the pair is sent with, by id. Null with a pair means the "
             "key was deleted, and dictation waits for another to be chosen."
+        ),
+    )
+    speech_to_text_service_id: UUID | None = Field(
+        default=None,
+        description=(
+            "The transcription server the pair is sent to, by id, for an "
+            "`openai_compatible` pair. Null with such a pair means the server was "
+            "deleted or moved, and dictation waits for another to be chosen."
         ),
     )
     speech_to_text_language: str | None = None

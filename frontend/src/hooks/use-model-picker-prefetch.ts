@@ -5,6 +5,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 
 import {
   modelProfilesQuery,
+  profileListingEndpoint,
   providerCatalogQuery,
   providerModelsQuery,
 } from "@/hooks/use-model-providers";
@@ -29,6 +30,7 @@ export function useModelPickerPrefetch(): void {
   const { can, isLoading: permissionsLoading } = usePermissions();
   const mayList = !permissionsLoading && can(Perm.agentsView);
   const maySeeKeys = !permissionsLoading && can(Perm.secretsView);
+  const mayManageModels = !permissionsLoading && can(Perm.modelsManage);
   const selectedAgentId = useAgentSelectionStore((state) => state.selectedAgentId);
   const { agents } = useAgents({ enabled: mayList });
   const { modelProfileId } = useSavedChatControls();
@@ -51,15 +53,17 @@ export function useModelPickerPrefetch(): void {
     // A model with no key of its own, or one behind an endpoint the form sets,
     // is listed only once the picker knows what to ask with.
     if (!maySeeKeys || !profile?.secret_id || !provider || provider.requires_base_url) return;
+    const endpoint = profileListingEndpoint(profile.provider, profile.base_url);
+    if (endpoint && !mayManageModels) return;
     const regions = provider.regions ?? [];
     void queryClient.prefetchQuery(
       providerModelsQuery(
         profile.provider,
-        profile.provider === "openrouter" ? (profile.base_url ?? undefined) : undefined,
+        endpoint,
         profile.secret_id,
         false,
         regions.length > 0 ? (profile.region ?? regions[0]) : null,
       ),
     );
-  }, [maySeeKeys, profile, provider, queryClient]);
+  }, [mayManageModels, maySeeKeys, profile, provider, queryClient]);
 }

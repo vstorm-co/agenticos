@@ -44,12 +44,37 @@ def test_mint_uses_the_hosted_oauth_server_and_says_generation_is_paid() -> None
     assert "paid" in entry.description and not entry.token_hint
 
 
+def test_figma_states_that_only_listed_mcp_clients_can_sign_in() -> None:
+    """Figma's remote server refuses every client that is not in its MCP catalog.
+
+    The catalog card shows `description`; the OAuth dialog shows `token_hint`.
+    Both have to name the limit, or Connect is a dead end (#4506).
+    """
+    entry = BY_KEY["figma"]
+    assert entry.auth == "oauth" and entry.url == "https://mcp.figma.com/mcp"
+    assert entry.description.startswith("AgenticOS cannot connect.")
+    assert "MCP catalog" in entry.description
+    assert "MCP catalog" in entry.token_hint
+    assert "AgenticOS" in entry.token_hint
+    assert "mcp:connect" in entry.token_hint
+
+
 def test_questionpunk_uses_the_hosted_oauth_server() -> None:
     entry = BY_KEY["questionpunk"]
     assert entry.category == "productivity"
     assert entry.auth == "oauth" and entry.url == "https://app.questionpunk.com/api/v1"
     assert entry.docs_url == "https://www.questionpunk.com/features/mcp-server"
     assert entry.icon == "questionpunk" and catalog.custom_icon(entry.icon) is not None
+    assert not entry.token_hint
+
+
+def test_supabird_uses_the_hosted_oauth_server_and_says_it_is_paid() -> None:
+    entry = BY_KEY["supabird"]
+    assert entry.category == "marketing"
+    assert entry.auth == "oauth" and entry.url == "https://api.supabird.io/mcp"
+    assert entry.docs_url == "https://github.com/Farid18baku/supabird-mcp"
+    assert entry.icon == "supabird" and catalog.custom_icon(entry.icon) is not None
+    assert "paid" in entry.description and "published for real" in entry.description
     assert not entry.token_hint
 
 

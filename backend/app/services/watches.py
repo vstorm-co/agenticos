@@ -29,11 +29,18 @@ from app.repositories import (
     watch_repo,
 )
 from app.schemas.routine_notifications import read_channels, read_report_mode
-from app.schemas.watch import WatchConnectionRead, WatchCreate, WatchRead, WatchStopped, WatchUpdate
+from app.schemas.watch import (
+    OthersWatchRead,
+    WatchConnectionRead,
+    WatchCreate,
+    WatchRead,
+    WatchStopped,
+    WatchUpdate,
+)
 from app.schemas.watch_sources import WatchSources
 from app.services import watch_presets
 from app.services.agent_registry import AgentRegistryService
-from app.services.authz import Principal
+from app.services.authz import Action, AuthorizationService, Principal
 from app.services.conversation import ConversationService
 from app.services.mcp_connection import account_source_organization
 from app.services.outcome import OutcomeService
@@ -268,6 +275,46 @@ class WatchService:
                     )
                 )
         return reads
+
+    async def list_of_others(
+        self, ctx: Principal, *, skip: int = 0, limit: int = 50
+    ) -> tuple[list[OthersWatchRead], int]:
+        """Everybody else's watches here, for a reader of the organization's run history.
+
+        Who set one up, which agent runs it, how often it looks and when it last did
+        are what its checks in that history show. Its title and instructions are the
+        owner's own words, so only a reader who may view the agent's configuration
+        gets them, as with those checks.
+        """
+        rows, total = await watch_repo.list_of_others(
+            self.db,
+            organization_id=ctx.organization_id,
+            reader_id=ctx.user_id,
+            skip=skip,
+            limit=limit,
+        )
+        # A workflow's own agent answers to the workflow, which this check does not ask.
+        readable = await AuthorizationService(self.db).accessible_ids(
+            ctx,
+            Action.AGENTS_CONFIGURATION,
+            {row.agent for row in rows if row.agent is not None and row.agent.workflow_id is None},
+        )
+        return [
+            OthersWatchRead(
+                id=watch.id,
+                owner_user_id=owner.id,
+                owner_name=owner.full_name or owner.email,
+                agent_id=watch.agent_id,
+                agent_name=agent.name if agent is not None else None,
+                title=watch.title if watch.agent_id in readable else None,
+                instructions=watch.instructions if watch.agent_id in readable else None,
+                interval_minutes=watch.interval_minutes,
+                is_active=watch.is_active,
+                last_run_at=watch.last_run_at,
+                created_at=watch.created_at,
+            )
+            for watch, owner, agent in rows
+        ], total
 
     async def _validate_feed_selection(
         self, ctx: Principal, connection: McpConnection, sources: WatchSources

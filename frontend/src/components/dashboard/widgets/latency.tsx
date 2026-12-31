@@ -5,7 +5,7 @@ import { useLocale, useTranslations } from "next-intl";
 
 import { Figure } from "@/components/ui";
 
-import { runsHref } from "@/lib/runs/filter-params";
+import { cardRunsHref } from "@/lib/runs/filter-params";
 import { formatMs } from "../format";
 import { WidgetFrame } from "../widget-frame";
 import type { DashboardWidgetProps } from "./types";
@@ -22,6 +22,7 @@ export function LatencyWidget({ title, hint, period, seeAll, options }: Dashboar
         {(usage) => {
           const p50 = usage.latency_ms?.p50 ?? null;
           const p95 = usage.latency_ms?.p95 ?? null;
+          const slowest = cardRunsHref({ period, card: options, sort: "duration" });
           return (
             <div className="flex flex-1 flex-col gap-5">
               <div className="grid grid-cols-2 gap-4">
@@ -34,10 +35,10 @@ export function LatencyWidget({ title, hint, period, seeAll, options }: Dashboar
                   label={t("p95")}
                   value={
                     p95 === null ? (
-                      formatMs(null, locale)
+                      formatMs(p95, locale)
                     ) : (
                       <Link
-                        href={runsHref({ period, sort: "duration" })}
+                        href={slowest}
                         aria-label={t("viewSlowest")}
                         className="hover:text-primary underline-offset-4 hover:underline"
                       >

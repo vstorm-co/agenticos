@@ -110,6 +110,7 @@ vi.mock("@/hooks/use-mcp-connections", () => ({
 }));
 vi.mock("@/hooks/use-organizations", () => ({
   useOrganizationList: () => ({ data: rig.orgs, isLoading: false, isFetching: false }),
+  useRoomsEnabled: () => true,
 }));
 vi.mock("@/hooks/use-groups", () => ({
   // Records which organization it was asked about, the way the real hook keys on it.

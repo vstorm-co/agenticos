@@ -61,7 +61,8 @@ test.describe("Dashboard", () => {
     for (const width of [1440, 390]) {
       await page.setViewportSize({ width, height: 1000 });
       await page.goto("/dashboard?view=me");
-      await expect(page.getByText(/Your agents ran/)).toBeVisible();
+      // What waits on the reader arrives after the runs, and takes a second line on a phone.
+      await expect(page.getByText(/in this period\. \S/)).toBeVisible();
       const switcher = page.getByRole("group", { name: "Dashboard view" });
       const before = await switcher.boundingBox();
       expect(before).not.toBeNull();
@@ -92,7 +93,7 @@ test.describe("Dashboard", () => {
   test("keeps the greeting summary below its title at wide and narrow widths", async ({ page }) => {
     await page.goto("/dashboard?view=me");
     const title = pageHeading(page, DASHBOARD_GREETING);
-    const summary = page.getByText(/Your agents ran/);
+    const summary = page.getByText(/You ran /);
     await expect(title).toBeVisible();
     await expect(summary).toBeVisible();
     for (const width of [2560, 1440, 390]) {
@@ -167,12 +168,14 @@ test.describe("Dashboard", () => {
       by_agent: agents
         .slice(0, 5)
         .map((agent, index) => ({ agent_id: agent.id, name: agent.name, runs: 104 - index * 15 })),
+      agents_on_duty: null,
       cost: {
         period_usd: "71.93",
         previous_period_usd: "138.32",
         model_usd: "71.93",
         ingestion_usd: "0",
         eval_usd: "0",
+        background_usd: "0",
         by_provider: [
           { provider: "anthropic", cost_usd: "51.14" },
           { provider: "openrouter", cost_usd: "17.11" },
@@ -190,6 +193,7 @@ test.describe("Dashboard", () => {
       agent_id: null,
       by_version: null,
       by_user: null,
+      people_without_use: null,
       by_hour: null,
     };
     await page.route(/\/api\/agents(?:\?|$)/, (route) =>
@@ -257,6 +261,89 @@ test.describe("Dashboard", () => {
     }
   });
 
+  for (const [labels, step, shape] of [
+    ["dates", 86_400, /^\d+-\d+$/],
+    ["dates with an hour", 10_800, /^\d+\/\d+, \d+:\d+ [AP]M$/],
+  ] as const) {
+    test(`shows the first and the last label under a chart in full, for ${labels}`, async ({
+      page,
+    }) => {
+      const end = Date.parse("2026-12-29T00:00:00Z");
+      const buckets = Array.from({ length: 30 }, (_, index) => ({
+        start: new Date(end - (29 - index) * step * 1000).toISOString(),
+        runs: index % 7,
+        completed: index % 7,
+        cost_usd: "0",
+      }));
+      await page.route(/\/api\/stats\/usage(?:\?|$)/, async (route) => {
+        const usage = (await (await route.fetch()).json()) as UsageStats;
+        await route.fulfill({
+          json: { ...usage, total_runs: 90, timeline: { step_seconds: step, buckets } },
+        });
+      });
+      await page.route("**/api/me/dashboard-layout", (route) =>
+        route.fulfill({ json: { entries: [{ widget: "runs", span: "s6", rows: "r3" }] } }),
+      );
+      for (const width of [1440, 390]) {
+        await page.setViewportSize({ width, height: 1000 });
+        await page.goto("/dashboard?view=org");
+        const chart = page.locator(".dash-widget .recharts-surface").first();
+        const ticks = chart.locator("text").filter({ hasText: shape });
+        await expect(ticks.first()).toBeVisible();
+        const room = async () => {
+          const [drawn, first, last] = [
+            await chart.boundingBox(),
+            await ticks.first().boundingBox(),
+            await ticks.last().boundingBox(),
+          ];
+          if (!drawn || !first || !last) return -1;
+          return Math.min(first.x - drawn.x, drawn.x + drawn.width - last.x - last.width);
+        };
+        await expect.poll(room).toBeGreaterThanOrEqual(0);
+      }
+    });
+  }
+
+  test("shows the whole Outcomes card without a scroll, also where its warning wraps", async ({
+    page,
+  }) => {
+    await page.route(/\/api\/stats\/usage(?:\?|$)/, async (route) => {
+      const usage: UsageStats = await (await route.fetch()).json();
+      await route.fulfill({
+        json: {
+          ...usage,
+          total_runs: 30,
+          partial_runs: 1,
+          by_status: [
+            { status: "completed", runs: 29 },
+            { status: "failed", runs: 1 },
+          ],
+        },
+      });
+    });
+    await page.route("**/api/me/dashboard-layout", (route) =>
+      route.fulfill({ json: { entries: [{ widget: "outcomes", span: "s4", rows: "r4" }] } }),
+    );
+    await page.setViewportSize({ width: 1440, height: 900 });
+    for (const [locale, warning] of [
+      ["en", "2 of 30 runs needed attention this period"],
+      ["de", "2 von 30 Runs brauchten in diesem Zeitraum Aufmerksamkeit"],
+    ]) {
+      await page.goto(`/${locale}/dashboard?view=org`);
+      const line = page.locator(".dash-widget").getByText(warning!, { exact: true });
+      await expect(line).toBeVisible();
+      await expect
+        .poll(() =>
+          line.evaluate((element) => {
+            const body = element.closest(".overflow-y-auto");
+            if (!(body instanceof HTMLElement)) throw new Error("The card has no scroll body");
+            return body.scrollHeight - body.clientHeight;
+          }),
+        )
+        .toBe(0);
+    }
+  });
+
   test("waits for the complete opening while preserving the dashboard header", async ({ page }) => {
     for (const width of [1440, 390]) {
       let release: (() => void) | undefined;
@@ -295,7 +382,7 @@ test.describe("Dashboard", () => {
       await expect(opening).toBeVisible();
       await expect(startPanel).toHaveCount(0);
       await expect(page.getByRole("heading", { name: "Briefing", exact: true })).toHaveCount(0);
-      await expect(page.getByText(/Your agents ran/)).toBeVisible();
+      await expect(page.getByText(/You ran /)).toBeVisible();
       const briefing = page
         .locator(".dash-widget")
         .filter({ has: page.getByRole("heading", { name: "Briefing", exact: true }) });

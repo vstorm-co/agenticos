@@ -1,5 +1,5 @@
 ---
-source_sha: "52df8182a145"
+source_sha: "5934fb8b7d8c"
 ---
 
 **Modelle aktualisieren** (Refresh models) im Anbieterkatalog lädt die Liste erneut und behält Suche und Auswahl bei. Bei gespeicherten Organisationsmodellen werden stattdessen die gespeicherten Profile neu geladen. Aktualisieren speichert kein Modell und startet keinen Agenten. Endpoint, Vault-Schlüssel, API-Typ und Region erscheinen entsprechend den Fähigkeiten des Anbieters; persönliche Abonnements verwenden die Einstellungen ihres verbundenen Kontos.
@@ -337,7 +337,7 @@ an, die Sie öffnen dürfen. Alle starten in der Ansicht **Ich**:
 
 Das persönliche Briefing richtet Titel und Quelle an den Aktionen aus. Discover folgt direkt darunter. Letzte Visualisierungen zeigen ihre Bilder vollständig in zentrierten Vorschauen. Beantwortete Fragen warten nicht mehr, sobald der Server die zugelassene Fortsetzung startet. Ein Klick schließt schließbare Toasts mit kurzem Ausblenden; laufende Vorgänge bleiben sichtbar.
 
-Qualitätskarten wie **Agents, die Aufmerksamkeit brauchen** und **Verbesserungen, die auf Sie warten**, bleiben in der Organisationsansicht unter **Anpassen** (Customize) verfügbar. Entscheidungen, Berechtigungen und Links zur Agent-Verbesserung bleiben erhalten. Persönliche Wartezahlen umfassen eigene Werkzeugfreigaben, offene Chatfragen und offene Inbox-Vorschläge.
+Qualitätskarten wie **Agents, die Aufmerksamkeit brauchen** und **Verbesserungen, die auf Sie warten**, bleiben in der Organisationsansicht unter **Anpassen** (Customize) verfügbar. Entscheidungen, Berechtigungen und Links zur Agent-Verbesserung bleiben erhalten. Persönliche Wartezahlen umfassen, was **Posteingang** (Inbox) für Sie enthält: die Freigaben, über die Sie entscheiden dürfen, unbeantwortete Fragen und offene Vorschläge. Wartet einer Ihrer eigenen Runs auf eine andere Person, sagt die Begrüßung das gesondert.
 
 Die Ansicht der Organisation zeigt die Karten, die mit Daten antworten, in
 Gruppen. Der Rest - Integrationen, Kanäle, Routinen, Wissens-Sync, Abteilungen,
@@ -348,6 +348,55 @@ Mitglieder, Sandboxes - wartet im Katalog, einen Klick entfernt unter **Anpassen
 | _(ohne Titel, ganz oben)_ | Die Zusammenfassung, Runs im Zeitverlauf und wie sie ausgingen                                                                                                  |
 | **Braucht Aufmerksamkeit** (Needs attention)       | Was wartet: [Freigaben](governance.md#approvals), jüngste Fehlschläge, Budget-Spielraum, Ihre jüngsten [Benachrichtigungen](#the-bell)                          |
 | **Nutzung & Kosten** (Usage & cost)          | Welche Agents genutzt werden, Ausgaben, [Anrufminuten](#voice-calls), wann gearbeitet wird, woher Runs kommen, Modellmix, Latenz, Antwortqualität, wer es nutzt |
+
+**Runs auf diesen Karten sind die Arbeit der Agents**: Chats und API-Aufrufe, aber auch
+Routinen, Beobachtungen, Tabellenspalten und Workflow-Schritte. Evals zählen nicht.
+Ebenso wenig zählt die **Arbeit der Plattform** (Platform work): was die Plattform von
+sich aus für Personen tut, zum Beispiel nächtliche Vorschläge vorbereiten, ihr
+Gedächtnis aufräumen und Folgefragen anbieten, und die Prüfungen einer Beobachtung, die
+nichts gefunden haben. Beides kostet trotzdem Geld, deshalb nennt **Ausgaben** (Spend) es
+neben den anderen Teilen der Rechnung. Die Balken dieser Karte zeigen, was jeder
+Modellanbieter für alles im Zeitraum außer der Indexierung berechnet hat, auch für Evals und
+Arbeit der Plattform. Für die Organisation und für eine Gruppe sind es die Beträge aus
+**Nach Anbieter** (By provider) unter **Aktivität → Ausgaben**.
+
+Fehlgeschlagene Arbeit der Plattform steht nicht bei den jüngsten Fehlschlägen, und durch
+sie braucht kein Agent Aufmerksamkeit: Um sie zu sehen, wählen Sie unter **Aktivität** die
+Option **Einblenden**. In der Ansicht **Ich** sind die Runs die, die Sie selbst gestartet
+haben, und die Kosten umfassen alles, was in Ihrem Namen geschah.
+
+Die Zeile unter der Begrüßung in **Ich** sagt, wie oft Sie selbst Agents ausgeführt haben.
+Runs, die automatisch in Ihrem Namen starteten, etwa die Ihrer Routinen und Beobachtungen,
+zählt sie gesondert. Mit `runs:view` öffnet **Alle anzeigen** (See all) beide unter
+**Aktivität**.
+
+**Ein Link von einer Karte zu Aktivität öffnet die Runs, die die Karte gezählt hat**,
+auch **Alle ansehen** (See all): derselbe Zeitraum, dieselbe Art von Arbeit und in der
+Ansicht **Gruppe** dieselbe Gruppe. Eine auf eine Person eingegrenzte Karte öffnet, was
+diese Person selbst gestartet hat. Eine auf einen Agent eingegrenzte öffnet dessen ganze
+Arbeit, also auch, was er für andere Agents getan hat. **Aktive Personen** (Active
+people) und **Wer es nutzt** (Who is using it) öffnen nur, was Personen selbst gestartet
+haben, auch wenn sie auf einen Agent eingegrenzt sind.
+
+**Letzte Fehlschläge** (Recent failures) zeigt auch Evals und die eigenen Agents der
+Plattform, ebenso die Seite, die sich öffnet. **Ausgaben** (Spend) öffnet **Aktivität →
+Ausgaben**. Dort lässt sich eine Gruppe wählen, aber kein einzelner Agent und keine
+einzelne Person.
+
+**Wer es nutzt** (Who is using it) listet die Personen, die selbst einen Agent benutzt
+haben, und wann sie es zuletzt taten. Ein Name öffnet die Runs, die die Karte gezählt
+hat, also die, die diese Person selbst gestartet hat. Unter den Kosten einer Person steht,
+was die Arbeit der Plattform für sie gekostet hat. Eine Zeile unter der Liste sagt, wie
+viele Personen keinen Agent benutzt haben, obwohl für sie gearbeitet wurde, und was diese
+Arbeit gekostet hat. Sie öffnet **Aktivität → Ausgaben → Nach Person**, wo diese Personen
+stehen. Die API liefert dieselben Zahlen: siehe
+[was die Aggregate des Dashboards zeigen](governance.md#what-the-dashboards-aggregates-show).
+
+**Agents: genutzt und vergessen** (Agents: adopted and forgotten) nennt die
+veröffentlichten Agents, die im Zeitraum nichts getan haben. Die Karte lässt einen Agent
+aus, auf dem die aktive Beobachtung einer Person läuft, und **AgenticOS**, unter dem die
+nächtlichen Vorschläge erfasst werden. Auf dem Dashboard einer Gruppe nennt sie die
+Agents, die für die Personen dieser Gruppe nichts getan haben.
 
 Die Karte **Freigabe-Ergebnisse (Approval outcomes)** wartet im Katalog, für alle, die
 Workflows ansehen dürfen. Sie zeigt, wie Personen die [Freigabeschritte](workflows.md#running-a-workflow)
@@ -417,7 +466,9 @@ an. Die Auswahl und die zuletzt verwendeten Einträge gelten für dieses Konto,
 diese Organisation und diesen Browser. Die Agent-Auswahl im Chat zeigt diese
 Agents zuerst und durchsucht Namen und Beschreibungen.
 
-Der Bereich **Agents** in der Chat-Seitenleiste zeigt die Agents, die für Sie arbeiten: die angehefteten, die fünf zuletzt in den letzten zwei Wochen genutzten, die fünf, die Sie in dieser Zeit angelegt und bearbeitet haben (auch Entwürfe), und jeden Agent mit einem Run in Ihrem Auftrag. Wer am meisten braucht, steht oben: wartet auf Sie, dann angehalten, arbeitet, denkt, eine ungeöffnete Antwort, zuletzt untätig. Es zählen nur Ihre eigenen Runs: Chats, die Sie begonnen haben, Routinen, die Sie angelegt haben, und Arbeit, die ein Agent für Sie delegiert hat. Der Run einer anderen Person mit einem geteilten Agent erscheint auf der Seite des Agents, nicht hier.
+Der Bereich **Agents** in der Chat-Seitenleiste zeigt die Agents, die für Sie arbeiten: die angehefteten, die fünf zuletzt in den letzten zwei Wochen genutzten, die fünf, die Sie in dieser Zeit angelegt und bearbeitet haben (auch Entwürfe), und jeden Agent mit einem Run in Ihrem Auftrag. Wer am meisten braucht, steht oben: wartet auf Sie, dann wartet auf jemand anderen, angehalten, arbeitet, denkt, eine ungeöffnete Antwort, zuletzt untätig.
+
+Es zählen nur Ihre eigenen Runs: Chats, die Sie begonnen haben, Routinen und Beobachtungen, die Sie angelegt haben, und Arbeit, die ein Agent für Sie delegiert hat. Durch die [Arbeit der Plattform](governance.md#what-the-dashboards-aggregates-show), etwa eine vorgeschlagene Folgefrage oder das Aufräumen Ihres Gedächtnisses, sieht kein Agent beschäftigt, angehalten oder kürzlich genutzt aus. Die Prüfung einer Beobachtung ist zu sehen, solange sie läuft. Hat sie nichts gefunden, bleibt hier danach keine Spur von ihr. Der Run einer anderen Person mit einem geteilten Agent erscheint auf der Seite des Agents, nicht hier.
 
 Er zeigt jeden Agenten, der arbeitet, wartet, angehalten hat oder eine fertige Antwort hat, jeden angehefteten und sonst die ersten drei; der Rest wartet hinter **N weitere Agenten**. Der Bereich erscheint, solange **Chats nach Projekt gruppieren** eingeschaltet ist; eine einfache Chatliste lässt ihn weg. Unter **Filtern und sortieren → Layout** verschieben Sie ihn unter die Chats, blenden ihn aus oder zeigen ihn über einer einfachen Liste. Dort blenden Sie auch **Mit Ihnen geteilt** aus und schalten die Überschriften nach Tag ab. Seine Überschrift klappt ihn ein wie die Chatgruppen darunter, und die Wahl wird mit ihnen gespeichert.
 
@@ -445,7 +496,9 @@ Jede Zeile beginnt außerdem einen **Neuen Chat** mit ihrem Agent und hat eine S
 
 ### Der Tab Hintergrund eines Agents { #background-tab }
 
-Die Seite eines Agents hat einen Tab **Hintergrund** für die Arbeit, die er ohne jemanden an der Tastatur erledigt: seine Routinen und Beobachtungen und seine letzten unbeaufsichtigten Runs, jeweils mit der Routine, die sie gestartet hat. **Braucht Aufmerksamkeit** oben listet, was anzusehen ist: eine Routine, die sich selbst angehalten hat, eingerichtet werden muss, ihr Monatsbudget ausgegeben hat oder beim letzten Run gescheitert ist; eine Beobachtung, die angehalten hat oder immer wieder scheitert; und Routine-Runs, die diese Woche mit einem Problem endeten.
+Die Seite eines Agents hat einen Tab **Hintergrund** für die Arbeit, die er ohne jemanden an der Tastatur erledigt: seine Routinen und Beobachtungen und seine letzten unbeaufsichtigten Runs. Jeder Run trägt den Namen seiner Routine oder sagt, was er war: eine Routine ohne Namen, eine Beobachtungsprüfung oder eine Antwort in einem Kanal. Eine Prüfung, die nichts gefunden hat, trägt den Hinweis **Nichts Neues**. Andere [Arbeit der Plattform](governance.md#what-the-dashboards-aggregates-show) fehlt dort, außer wenn sie auf die Entscheidung eines Menschen wartet. Lief sonst nichts, sagt der Tab das, und **Arbeit der Plattform einblenden** (Show platform work) listet sie auf.
+
+**Braucht Aufmerksamkeit** oben listet, was anzusehen ist: eine Routine, die sich selbst angehalten hat, eingerichtet werden muss, ihr Monatsbudget ausgegeben hat oder beim letzten Run gescheitert ist; eine Beobachtung, die angehalten hat oder immer wieder scheitert; und Routine-Runs, die in den letzten 7 Tagen mit einem Problem endeten. Diese letzte Zeile öffnet die Runs unter **Aktivität**.
 
 ## Routinen und Beobachtungen { #routines-and-watches }
 
@@ -461,13 +514,28 @@ Verhindert **Diesen Lauf auslassen** (Skip this run) eine überlappende Ausführ
 
 Routinennamen werden auf Telefonen umgebrochen. Ohne Suchtreffer erscheint **Suche löschen**; **Erneut versuchen** lädt Aufgaben und Beobachtungen nach einem Lesefehler neu. Zeitpläne und Ereignisauslöser werden zwischen festem Kopf und Aktionsleiste bearbeitet. Schreibvorgänge sperren Felder und Schließen bis zum Abschluss; eine Ablehnung erhält den Entwurf.
 
-Routines hat zwei Tabs. **Agentenaufgaben** startet einen gewählten Agenten nach
-Zeitplan oder Ereignis mit seinen Werkzeugen; die Läufe erscheinen in Activity.
-**Meine Beobachtungen** liest nur persönliche verbundene Konten und sendet
-Ergebnisse in den privaten Posteingang. Jeder Tab hat eigene Erstellungsaktionen.
-`/routines?tab=watches` öffnet die Beobachtungen. Eine Prüfung stellt höchstens
-30 Modellanfragen, lange Ergebnisse werden gekürzt; so bleibt eine Beobachtung
+**Routinen** ist eine Liste dessen, was Agenten von sich aus tun. Eine Routine nach
+Zeitplan oder Ereignis startet einen gewählten Agenten mit seinen Werkzeugen; ihre Läufe
+erscheinen in Activity. Eine Beobachtung liest nur die persönlichen verbundenen Konten
+ihres Besitzers und sendet Ergebnisse in dessen privaten Posteingang. Eine Prüfung stellt
+höchstens 30 Modellanfragen, lange Ergebnisse werden gekürzt; so bleibt eine Beobachtung
 eines großen Workspace günstig.
+
+Eine Routine nennt ihren Besitzer, also die Person, die sie erstellt hat, oder sagt, dass es
+ein ehemaliges Mitglied war. Ohne `members:view` sehen Sie den Besitzer nur bei Ihren eigenen
+Routinen.
+
+Mit `runs:view` sehen Sie auch die Beobachtungen anderer Personen, so wie deren Prüfungen
+in Activity: Besitzer, Agent, wie oft geprüft wird, wann zuletzt eine Prüfung
+abgeschlossen wurde und ob die Beobachtung aktiv ist. Titel und Anweisungen erscheinen
+nur, wenn Sie die Konfiguration des Agenten öffnen dürfen; sonst heißt die Zeile
+**Beobachtung**. Was eine Beobachtung gefunden hat und welches Konto sie liest, wird nie
+angezeigt, und nur ihr Besitzer kann sie ändern. Die Beobachtung einer Person, die die
+Organisation verlassen hat, läuft nicht mehr und wird nicht aufgeführt. Ohne `runs:view`
+sehen Sie nur Ihre eigenen Beobachtungen.
+
+Der Filter neben der Suche zeigt die ganze Liste für **Alle** oder nur **Meine**: die
+Routinen, die Sie erstellt haben, und Ihre Beobachtungen.
 
 Organisation → KI und Dienste zeigt einzelne Funktionskarten mit Schaltern und aufklappbaren Einstellungen. Tägliches Briefing und Vorschläge teilen ein Modell, Budget und einen Zustellungsplan; Monitoring und Begrüßungsnachrichten haben eigene Karten. Änderungen in jeder davon warten auf die Speicherleiste der Seite, die sie gemeinsam speichert oder verwirft.
 
@@ -517,17 +585,17 @@ Beobachtungen eingegrenzt. Kürzere Zeilen stehen oben auf Ihrem Dashboard als
 **Briefing**. Die Posteingangszeile im neuen Chat bietet die ersten davon einzeln an.
 
 Was eine Beobachtung findet und nicht sofort gemeldet werden muss, wartet auf
-Ihren Morgen: zu der Stunde, die die Proaktivität der Organisation hält, nennen
-eine Benachrichtigung und eine Direktnachricht von jedem ihrer Slack-, Teams-
-und Mattermost-Bots, der Sie kennt, was neu ist. Jeder Fund steht nur in einem
-Briefing.
+Ihren Morgen: Zu der Stunde, die die Proaktivität der Organisation hält, sagt eine
+Benachrichtigung, wie viele neue Funde es gibt, und eine Direktnachricht von jedem
+ihrer Slack-, Teams- und Mattermost-Bots, der Sie kennt, nennt die Titel von bis zu
+fünf davon. Jeder Fund steht nur in einem Briefing.
 
 Ist **Tägliches Briefing und Vorschläge** (Daily briefing & suggestions) an, kommt dasselbe Briefing einmal am Tag
 auch ohne Funde, wenn es seit dem letzten etwas zu sagen gibt:
 
 - **Über Nacht** - wie viele Ihrer Routinen, Beobachtungen, Trigger und
   Zeitpläne abgeschlossen wurden, fehlschlugen oder von einem Budget gestoppt
-  wurden.
+  wurden. Die Prüfung einer Beobachtung, die nichts gefunden hat, zählt nicht mit.
 - **Wartet auf Sie** - Freigaben, Fragen von Agenten und Runs, die einen
   freigabepflichtigen Schritt in ihrer Antwort für Sie zum Fertigstellen
   hinterlassen haben, weil niemand ihn freigeben konnte.
@@ -535,8 +603,10 @@ auch ohne Funde, wenn es seit dem letzten etwas zu sagen gibt:
   behalten haben, mit einem Link zu **Einstellungen → Gedächtnis**, wo Sie jedes
   prüfen oder rückgängig machen können.
 
-Die Nachricht enthält nur Zahlen. Was behalten wurde, bleibt in der Konsole,
-denn eine Chat-App ist ein Dritter. **Einstellungen → Assistent** nimmt Sie aus.
+Zu diesen drei Punkten nennt die Nachricht nur Zahlen. Was behalten wurde, bleibt in
+der Konsole, denn eine Chat-App ist ein Dritter. Um sich auszunehmen, schalten Sie
+**Nächtliche Vorschläge für mich** unter **Posteingang → Inbox-Einstellungen** aus. Was
+Ihre Beobachtungen finden, erreicht Sie weiterhin.
 
 Der Organisationswechsler steht unter dem Logo oben in der Seitenleiste und zeigt
 den Namen und Avatar der aktiven Organisation. Öffnen Sie ihn, um die
@@ -704,6 +774,7 @@ ab, und die Karte hakt sie ab, während sie laufen
 Neben Freigaben und einer leeren
 Organisation meldet sich seine Sprechblase, wenn ein Run von Ihnen gerade
 fehlgeschlagen ist und wenn ein Formular seit einer Minute unfertig offen ist.
+Fehlgeschlagene Arbeit der Plattform erwähnt sie nicht.
 
 Vor dem Verbinden eines Modells öffnet der Architect denselben Chat mit einer Einrichtungskarte. Wer ein Modell verbinden darf - `connections:manage` und `agents:edit`, beim Architect zusätzlich `org:settings` -, bekommt drei Wege angeboten: das eigene Abonnement, einen Anbieterschlüssel oder ein lokales Modell. Alle anderen erfahren, dass ein Administrator eines für das Team verbindet und sie keinen eigenen Schlüssel brauchen, mit einem Link für eine E-Mail an den Eigentümer der Organisation, und ihre Sprechblase fordert sie nicht auf, etwas zu verbinden.
 
@@ -713,8 +784,8 @@ Der Architect ist ein Agent wie jeder andere, also werden Name, Modell, Wissen
 und der Rest seiner Spec im Agent Builder bearbeitet - von jemandem, der die
 Einstellungen der Organisation ändern darf, weil ihn alle in der Organisation
 ausführen. Auf der Seite der Organisation schaltet eine Karte ihn für alle ein oder aus und
-verlinkt zum Agent Builder. **Einstellungen → Assistent** enthält nur noch Ihre
-eigenen Tipps.
+verlinkt zum Agent Builder. Ihre eigenen Tipps stehen unter **Einstellungen → Konto und
+Sicherheit**.
 
 ## Mitgelieferte Agenten { #shipped-agent-defaults }
 
@@ -804,7 +875,7 @@ bisher und verbindet sich selbst wieder.
 
 Gemeinsame Räume, Projektchats und zur Bearbeitung freigegebene Gespräche verwenden sichtbare Chatbeiträge statt verborgener Modell-Checkpoints. Ein anderer Teilnehmer übernimmt keine privaten Toolergebnisse oder Denkprozesse eines früheren Autors; bei Bedarf fragt der Agent mit den Verbindungen der aktuellen Person erneut ab. Auch ein Fork einer geteilten Quelle lässt verborgene Checkpoints zurück. Private Webchats und Direktnachrichten behalten den strukturierten Modellverlauf.
 
-Private Checkpoints sind an den Agenten, die tatsächlich aufgelösten Modellziele einschließlich Fallback-Verbindungen sowie die in diesem Turn verwendeten MCP-Konten, Endpunkte und Autorisierungsgenerationen gebunden. Ein anderer Agent, Endpunkt oder Anschluss baut den Verlauf aus sichtbaren Chatnachrichten neu auf, statt frühere verborgene Werkzeugergebnisse an einen anderen Empfänger zu senden.
+Private Checkpoints sind an den Agenten, die tatsächlich aufgelösten Modellziele einschließlich Fallback-Verbindungen, die Ziele jedes zweiten Modells, das die Unterhaltung liest (jedes [Run-Reviewers](governance.md#run-reviewers) sowie eines Tool-Aufruf-Prüfers oder [Freigabeprüfers](governance.md#approval-reviewer) mit `include_conversation`), sowie die in diesem Turn verwendeten MCP-Konten, Endpunkte und Autorisierungsgenerationen gebunden. Ein anderer Agent, Endpunkt oder Anschluss baut den Verlauf aus sichtbaren Chatnachrichten neu auf, statt frühere verborgene Werkzeugergebnisse an einen anderen Empfänger zu senden.
 
 Ältere Checkpoints ohne diese Herkunft verwenden ebenfalls den sichtbaren Verlauf. Ein wartender Lauf kann nach einem Zielwechsel nicht fortgesetzt werden: Stellen Sie seine ursprüngliche Konfiguration wieder her oder beginnen Sie einen neuen Turn. Vor der Erfassung des Empfängers angehaltene Läufe müssen neu gestartet werden.
 
@@ -981,8 +1052,9 @@ hinaus, wenn der Run endet. Ziehen Sie eine Nachricht in der Warteschlange oder
 nutzen Sie ihre Pfeile, um die Reihenfolge zu ändern. **Jetzt senden** (Send now) gibt sie
 stattdessen in die laufende Aufgabe - der Agent liest sie beim nächsten Schritt und
 ändert den Kurs, ohne neu anzufangen, und sie erscheint im Gespräch dort, wo sie
-ankam. Eine Nachricht mit Dateien wartet immer auf die Antwort. Slack, Telegram und
-Mattermost behalten ihr eigenes Verhalten, beschrieben unter [Kanäle](channels.md).
+ankam, unter dem Namen der Person, die sie gesendet hat. Eine Nachricht mit Dateien
+wartet immer auf die Antwort. Slack, Telegram und Mattermost behalten ihr eigenes
+Verhalten, beschrieben unter [Kanäle](channels.md).
 
 **Gehen, während er antwortet.** Sie müssen nicht warten. Schließen Sie den Tab,
 beenden Sie die App oder öffnen Sie eine andere Unterhaltung, und der Agent
@@ -1192,9 +1264,17 @@ Hinweise zum Diktieren erscheinen über dem Eingabefeld: die Berechtigungsabfrag
 fehlendes Mikrofon, die letzten 30 Sekunden, fünf Sekunden ohne Ton, eine
 Aufnahme unter einer Sekunde (nicht gesendet), eine am Limit gestoppte Aufnahme
 und jeder Fehler. Wie viele Wörter eingefügt wurden, wird einem Screenreader
-angesagt statt angezeigt, denn die Wörter stehen im Feld. Eine Aufnahme, deren
-Transkription fehlschlug, bleibt, bis Sie **Erneut versuchen** oder
-**Verwerfen** drücken.
+angesagt statt angezeigt, denn die Wörter stehen im Feld.
+
+Eine Aufnahme, die aus einem Grund scheiterte, den erneutes Senden beheben
+kann - ein Fehler oder eine Zeitüberschreitung des Providers, das Netzwerk, das
+Minutenlimit -, bleibt, bis Sie **Erneut versuchen** oder **Verwerfen** drücken.
+Jeder andere Fehler behält nichts. Die meisten würden auf dieselbe Weise erneut
+scheitern: keine Sprache gehört, eine zu große Aufnahme, Diktieren nicht
+eingerichtet oder falsch eingerichtet, etwa wenn ein Transkriptionsserver kein
+JSON antwortet. Auch eine Aufnahme, die abgelehnt wurde, weil Sie abgemeldet
+waren oder diesem Agenten nicht diktieren dürfen, wird nicht behalten: Nehmen
+Sie erneut auf, sobald Sie angemeldet sind oder Zugriff haben.
 
 Das Leuchten um das Feld einer Hosted Page, während Sie sprechen, folgt
 **Diktieranimation (Voice glow)** unter **Einstellungen → Profil → Darstellung
@@ -1462,6 +1542,8 @@ Die Board-Schaltfläche oben in der Liste öffnet das **Chat-Board**: eine Spalt
 
 ### Räume { #rooms }
 
+Räume sind standardmäßig aktiviert. Eigentümer und Administratoren können **Räume** in den Governance-Einstellungen der Organisation deaktivieren. Das sperrt den Zugriff auf alle Räume einschließlich **Global** und Direktnachrichten und blendet sie in der Konsole und in der Suche aus. Nach dem erneuten Aktivieren sind dieselben Räume, der Nachrichtenverlauf und der Lesestatus wieder verfügbar. Die üblichen Aufbewahrungs- und Mitgliedschaftsregeln gelten weiterhin.
+
 Ein Raum ist ein Gespräch, das Personen über ihre Mitgliedschaft teilen. **Räume** hat einen eigenen Platz in der Navigation, unter `/room`, getrennt von Ihren Chats mit Agents unter `/chat`. Die Liste zeigt die Räume, in denen Sie sind. Ein Schloss kennzeichnet einen privaten Raum. Ein Link, der einen Raum im Chat öffnete, funktioniert weiterhin und führt zum Raum.
 
 Eine Suche findet einen Raum oder eine Person nach Namen. **Filtern und sortieren** neben der Überschrift zeigt nur offene oder private Räume und ordnet sie nach Name, ungelesenen Nachrichten oder Erwähnungen. Die Auswahl wird für Ihr Konto in diesem Browser gespeichert, getrennt von der Chatliste. Auf dem Smartphone füllt die Liste den Bildschirm, und der Pfeil im geöffneten Raum führt zu ihr zurück.
@@ -1471,7 +1553,7 @@ Eine Suche findet einen Raum oder eine Person nach Namen. **Filtern und sortiere
 - Das Menü eines Raums in der Liste hat **Mitglieder**: alle darin, und **Raum verlassen**. Sein Eigentümer fügt dort auch Personen hinzu und entfernt sie und ändert unter **Einstellungen** Namen, Beschreibung und Sichtbarkeit oder archiviert ihn.
 - **Benachrichtigungen stummschalten** im Menü eines Raums hält seine Nachrichten von deinem Smartphone und Browser fern. Der Raum zeigt weiter, wie viele du nicht gelesen hast, ohne sie zur Zahl neben **Räume** zu addieren, und über eine Nachricht, die dich nennt, erfährst du trotzdem. Der Raum **Global** ist anfangs für alle stummgeschaltet. Siehe [Push](mobile.md#push).
 
-**Global** ist der Raum der ganzen Organisation, mit einem Globus gekennzeichnet und immer oben in der Liste. Es gibt ihn vom ersten Tag der Organisation an, und alle sind darin: Wer der Organisation beitritt, kommt in den Raum, und wer sie verlässt, verlässt auch ihn. Eine persönliche Organisation erhält ihn mit ihrem zweiten Mitglied. Niemand kann ihn von sich aus verlassen oder daraus entfernt werden, und er lässt sich weder privat machen noch archivieren. Seine Eigentümer, anfangs die Eigentümer der Organisation, können Namen und Beschreibung ändern.
+**Global** ist der Raum der ganzen Organisation, mit einem Globus gekennzeichnet und immer oben in der Liste. Es gibt ihn vom ersten Tag der Organisation an, und alle sind darin: Wer der Organisation beitritt, kommt in den Raum, und wer sie verlässt, verlässt auch ihn. Eine persönliche Organisation erhält ihn mit ihrem zweiten Mitglied. Niemand kann ihn von sich aus verlassen oder daraus entfernt werden, und er lässt sich weder privat machen noch archivieren. Seine Eigentümer, anfangs die Eigentümer der Organisation, können Namen und Beschreibung ändern. Mitgliedschaft und Eigentümerschaft in Global folgen auch bei deaktivierten Räumen der Organisation. Hinweise auf Beitritte und Austritte bleiben in dieser Zeit aus.
 
 Ein Raum meldet in einer unauffälligen Zeile zwischen den Nachrichten, wer beigetreten ist und wer ihn verlassen hat; mehrere Personen, die zusammen kommen, teilen sich eine Zeile. Diese Zeilen zählen nicht als ungelesen, und im Raum gefragte Agenten sehen sie nicht.
 
@@ -1571,7 +1653,7 @@ Unter **Läufe → RAG und Zusammenfassungen** stehen Modellaufrufe für Indexie
 
 Hier erscheinen auch abgerechnete Gesprächszusammenfassungen. Vom Austausch wird nur die Anzahl der Nachrichten erfasst. Der Lauf enthält diese Kosten bereits. Der CSV-Export berücksichtigt Zeitraum und Vorgang auf allen Seiten und lässt die Inhalte der Anfragen und Antworten aus.
 
-**Aktivität** (Activity) zeigt Inhabern von `runs:view` jeden Run der
+**Aktivität** (Activity) zeigt Inhabern von `runs:view` die Runs der
 Organisation: Unterhaltungen, die Agents der Organisation beim Beantworten von
 Eval-Fällen und die plattformeigenen Agents bei ihrer Arbeit. Wer einen Run und
 sein Protokoll lesen darf, hängt nicht von der Art des Runs ab.
@@ -1584,10 +1666,98 @@ Eval-Fall beantwortet, trägt **Eval**. Neben der Beschriftung steht ein Link
 dorthin, wo diese Arbeit gelesen wird: die Improve-Sitzung, der Eval-Run, das
 Wissenslücken-Thema oder das Dataset.
 
-Der Filter **Herkunft** grenzt die Liste auf **Unterhaltungen**, **Improve und
-Evals** oder **System-Agents** ein. Er beginnt bei jeder Herkunft, damit ein
-Link aus einem Entwurf oder einer Sitzung zu ihrem Run auf einer Zeile landet,
-die die Liste zeigt.
+Der Filter **Herkunft** grenzt die Liste auf eine Art von Arbeit ein. Er beginnt bei
+jeder Herkunft, damit ein Link aus einem Entwurf oder einer Sitzung zu ihrem Run auf einer
+Zeile landet, die die Liste zeigt:
+
+- **Arbeit der Agents** - worum Agents gebeten wurden, auch Routinen, Workflows und
+  Tabellen.
+- **Von einer Person gestartet** - der Teil davon, den Personen selbst gestartet haben.
+  Wählen Sie auch eine Person, zeigt die Liste, was das Dashboard als deren Nutzung zählt.
+- **Improve und Evals** und **System-Agents** - die Evals und die eigenen Agents der
+  Plattform.
+- **Arbeit der Plattform** - was die Plattform von sich aus für Personen tut, und die
+  Prüfungen einer Beobachtung, die nichts gefunden haben. Siehe
+  [was als Arbeit der Plattform zählt](governance.md#what-the-dashboards-aggregates-show).
+
+Aktivität öffnet ohne die Arbeit der Plattform. Fehlen dadurch Runs, sagt eine Zeile über
+der Liste, wie viele es sind und was sie gekostet haben: **Einblenden** nimmt sie in die
+Liste auf, **Ausblenden** nimmt sie wieder heraus. Ein `+` hinter den Kosten heißt
+„mindestens so viel“: Einige dieser Runs ließen sich nicht vollständig bepreisen. Die
+Zahl am Tab **Runs** und **CSV exportieren** folgen derselben Wahl. Wer die Filter
+löscht oder den Zeitraum ändert, ändert diese Wahl nicht.
+
+Ein Run, der auf die Entscheidung eines Menschen wartet, steht immer in der Liste.
+
+Die Spalte **Oberfläche** nennt einen Run nach dem, was er war: eine
+**Beobachtungsprüfung**, eine **Antwort im Kanal** oder **Arbeit der Plattform**. Die
+Oberfläche **Beobachtungsprüfung** zeigt jede Prüfung, und eine, die nichts gefunden hat,
+trägt den Hinweis **Nichts Neues**. Die Oberfläche **Nächste Schritte** enthält nur Arbeit
+der Plattform. Unter der Prüfung einer Beobachtung steht, wonach sie sucht, wenn die
+lesende Person die Konfiguration des Agents öffnen darf, auf dem sie läuft.
+
+Der Filter **Gruppe** grenzt **Runs** und **Ausgaben** auf die Personen ein, die heute
+in einer [Gruppe](departments.md) sind, und bleibt beim Wechsel zwischen den beiden Tabs
+erhalten. Wer in zwei Gruppen ist, zählt in beiden, und wer eine Gruppe verlassen hat,
+zählt in ihr nicht mehr. Die Liste, die Zeile zur Arbeit der Plattform, **CSV
+exportieren** und jede Tabelle unter **Ausgaben** enthalten dann nur die Runs dieser
+Gruppe. Was zur ganzen Organisation gehört, fehlt: der Betrag seit Monatsbeginn, der
+Monat eines Agents gegenüber seinem Budget, die Kosten der Indexierung und der Vergleich
+der Versionen eines Agents. Eine Organisation ohne Gruppen hat diesen Filter nicht.
+
+Der Name der gewählten Gruppe steht neben **Filter**; wählen Sie ihn, um den Filter zu
+entfernen. Die Gruppe grenzt **Freigaben** nie ein: Die Warteschlange sagt dann, dass sie
+für die ganze Organisation gilt, und ihr Tab zeigt keine Zahl.
+
+**Ausgaben → Nach Agent** (Spend → By agent) hat neben **Kosten** (Cost) eine Spalte
+**Arbeit der Plattform** (Platform work). Zusammen sind sie das, was die Runs des Agents
+gekostet haben. Der Monatsbetrag eines Agents neben seinem Budget enthält beides, weil das
+Budget beides zählt. Der Name eines Agents öffnet die Runs, die seine Zeile zählt. Was er
+für einen anderen Agent getan hat, steht in dessen Zeile; die Liste lässt es deshalb aus
+und sagt das, und **Auch das anzeigen** (Show that too) nimmt es dazu.
+
+Die Karten **Nach Version** (By version) über einer solchen Liste folgen derselben Wahl: Was
+der Agent für einen anderen Agent getan hat, zählen sie nur, wenn die Liste es zeigt. Die
+übrigen Filter der Liste ändern die Karten nicht.
+
+**Ausgaben → Nach Person** (Spend → By person) zählt, was Agents für jede Person getan
+haben, und daneben die Arbeit der Plattform. **Runs** ist, was die Person selbst gestartet
+hat. **Automatisch** (Automatic) ist, was in ihrem Namen ohne ihr Zutun lief: Routinen,
+Beobachtungen mit Fund, Tabellenspalten, von selbst gestartete Workflows und Antworten in
+Kanälen. Zusammen ergeben beide die Liste, die der Name der Person öffnet, und **Kosten**
+umfasst beides. Hat nur die Plattform für jemanden gearbeitet, steht in beiden 0, und der
+Name öffnet diese Arbeit. Ein Telefon zeigt keine der beiden Spalten.
+
+**Automatisch** zählt auch Personen ohne Konto, die eine Seite oder ein Widget nutzten, das
+diese Person veröffentlicht hat, oder einen Agent, den sie einem Kanal hinzugefügt hat. Die
+Ausnahme ist ein privater WhatsApp-Chat mit einem Bot, der Personen ohne Konto antwortet:
+Dort antwortet der Agent in eigenem Namen, deshalb gehören diese Runs zu niemandem.
+
+Auch Evals, Verbesserungen und Indexierung gehören zu niemandem, deshalb sagt ein Satz unter der
+Tabelle, wie viel der Ausgaben darüber sie auslässt.
+
+**Ausgaben → Arbeit der Plattform** (Spend → Platform work) zeigt, woraus die Arbeit der
+Plattform bestand: das tägliche Briefing, die Gedächtnispflege, Folgefragen, Entscheidungen zur
+Kanalteilnahme und Beobachtungsprüfungen ohne Fund. **Sonstige Arbeit der Plattform** (Other
+platform work) enthält, was ohne Art aufgezeichnet wurde, sodass die Zeilen zusammen alles
+ergeben. Der Name einer Zeile öffnet die Runs, die sie zählt. Die Liste nennt diese Art neben
+ihren Filtern, und dort lässt sie sich wieder entfernen.
+
+Der Satz unter dieser Tabelle sagt, wo sich all das begrenzen oder ausschalten lässt: unter
+**KI und Dienste** (AI & services), unter **Routinen** (Routines) oder in den Einstellungen
+eines Agents. Der Ort ist ein Link, wenn Sie ihn öffnen dürfen. Die Tabellen nach Agent und
+nach Person haben einen Link zu dieser.
+
+**Nach Agent**, **Nach Anbieter** und **Nach Schlüssel** haben für die ganze Organisation
+einen ähnlichen Satz: wie viel der Ausgaben darüber in keiner ihrer Zeilen steht. **Runs**
+zählt nicht in jeder Tabelle dasselbe: Nach Anbieter und nach Schlüssel zählt die Spalte
+jeden Run, auch die Arbeit der Plattform und Aufgaben, die ein Agent einem anderen übergeben
+hat.
+
+Die Adresse der Seite behält die Filter der Liste, die Wahl zur Arbeit der Plattform,
+den offenen Tab und die Aufteilung der Kosten unter **Ausgaben**, sodass ein geteilter
+Link dieselbe Ansicht öffnet. `/runs?tab=spend&by=person` öffnet zum Beispiel die Kosten
+nach Person.
 
 ### Teilantworten { #partial-answers }
 
@@ -1598,6 +1768,11 @@ Grund zu sehen (siehe [Run-Status](concepts.md#run)). Im Dashboard hat **Ergebni
 dafür eine Zeile Partial; die Abschlussanteile in den Karten Summary und Activity
 zählen nur saubere Abschlüsse.
 
+Der Filter **Status** listet sie allein unter **Teilantworten** oder zusammen mit den
+fehlgeschlagenen Runs unter **Probleme und Teilantworten**. Das Zweite zeigt auf dem
+Dashboard die Karte **Letzte Fehlschläge** (Recent failures), und das öffnet ihr **Alle
+ansehen** (See all).
+
 ## Wofür jeder Bereich da ist { #what-each-area-is-for }
 
 **Übersicht** (Overview, Dashboard), **Chat** und **Posteingang** (Inbox) stehen oben in der Seitenleiste.
@@ -1607,10 +1782,10 @@ Die Quellenauswahl von Routinen und Workflows verlinkt ebenfalls auf die
 Ereignisquellen. Ausdrückliche Navigationseinstellungen für Organisationsrollen
 und persönliche Einstellungen gelten weiterhin.
 
-**Wissen** (Knowledge) ist standardmäßig geöffnet und enthält Knowledge bases, Tables,
+**Wissen** (Knowledge) ist standardmäßig eingeklappt und enthält Knowledge bases, Tables,
 Skills, Context und Documents. Die manuelle Wahl zwischen geöffnet und geschlossen
 wird gespeichert. **Überwachung** (Monitoring) enthält Activity und Background work und ist
-standardmäßig eingeklappt.
+ebenfalls standardmäßig eingeklappt.
 
 **Verbindungen** (Connections: MCP servers, Channels, Remote agents, Vault, Sandboxes) und
 **Organisation** (Organization: Organizations, Groups) bleiben einklappbar und speichern Ihre
@@ -1661,7 +1836,9 @@ sind von der Löschfunktion ausgenommen.
 
 **Rollen** zeigt zunächst Ihre zugewiesene Organisationsrolle, sofern sie verfügbar ist. Wählen Sie **Alle Rollen**, um die Spalten zu vergleichen. Im **Verzeichnis** suchen Sie nach Verzeichnisgruppe, Organisationsgruppe oder zugewiesener Rolle. **Datenaufbewahrung** unterscheidet geerbte Fristen von ausdrücklich beantragter unbegrenzter Aufbewahrung und zeigt daneben die tatsächlich geltende Richtlinie.
 
-Tägliches Briefing und Vorschläge sind ein Dienst mit gemeinsamen Einstellungen. Seine Karte zeigt auch Ausgaben und letzte Ausführungen. Die Speicherpflege hat ein eigenes Modell und Budget. In einer neuen Organisation sind beide Dienste, zusammen mit der Überwachung, eingeschaltet und warten auf ein Modell: Nichts, was eines aufruft, läuft, bis es gewählt ist, und das Morgenbriefing erinnert einmal täglich alle, die es wählen dürfen, mit einem Link zu **KI und Dienste** (AI & services). AI Architect behält den Verfügbarkeitsschalter, ohne zusätzliche Builder-Aktion, Begrüßungseditor oder Aufklappen. Andere Dienste verwenden denselben Kartenkopf, ohne Symbolkachel; sie lassen sich nur aufklappen, wenn sie bearbeitbare Einstellungen enthalten.
+Tägliches Briefing und Vorschläge sind ein Dienst mit gemeinsamen Einstellungen. Seine Karte zeigt auch Ausgaben und letzte Ausführungen. Die Speicherpflege hat ein eigenes Modell und Budget. In einer neuen Organisation sind beide Dienste, zusammen mit der Überwachung, eingeschaltet und warten auf ein Modell: Nichts, was eines aufruft, läuft, bis es gewählt ist. Einmal täglich erinnert das Morgenbriefing alle, die das Modell für Vorschläge wählen dürfen, mit einem Link zu **KI und Dienste** (AI & services). Das Modell für die Speicherpflege erwähnt es nicht, und Chats, die vor dessen Wahl enden, werden nicht gelesen, auch später nicht.
+
+AI Architect behält den Verfügbarkeitsschalter, ohne zusätzliche Builder-Aktion, Begrüßungseditor oder Aufklappen. Andere Dienste verwenden denselben Kartenkopf, ohne Symbolkachel; sie lassen sich nur aufklappen, wenn sie bearbeitbare Einstellungen enthalten.
 
 Nach der Anmeldung erscheinen an die Konto-E-Mail adressierte Einladungen auch in Konsole und Onboarding, ohne den E-Mail-Link zu öffnen. Der Empfänger wählt eine Organisation und nimmt ausdrücklich an; Später lässt die Verknüpfung Einladungen verfügbar. Angezeigt werden nur gültige Einladungen an die aktuelle Konto-Adresse, ohne geteilte Links und bereits beigetretene Organisationen. Die Annahme wechselt zur gewählten Organisation und öffnet deren Begrüßung. Der Server gibt in diesem Posteingang keine Einladungstokens zurück.
 
@@ -1678,7 +1855,7 @@ Gespeicherte Browser-Anmeldungen stehen in einem kompakten Einstellungsbereich �
 ## Sprachen { #languages }
 
 Die Konsole spricht Englisch, Polnisch, Deutsch, Türkisch, Französisch, Niederländisch,
-brasilianisches Portugiesisch Ukrainisch, Vietnamesisch, vereinfachtes Chinesisch und traditionelles Chinesisch. Die erste Karte des Rundgangs bietet alle Sprachen an, und das
+brasilianisches Portugiesisch Ukrainisch, Vietnamesisch, vereinfachtes Chinesisch, traditionelles Chinesisch, Bulgarisch, Italienisch und Rumänisch. Die erste Karte des Rundgangs bietet alle Sprachen an, und das
 Kontomenü wechselt die Sprache jederzeit;
 die Wahl wird in Ihrem
 Konto gespeichert, sodass die Konsole auf jedem Gerät, auf dem Sie sich anmelden,
@@ -1688,7 +1865,7 @@ unter [Übersetzen](howto/translate.md) - bleiben in jeder Sprache Englisch.
 
 Antworten beachten ausdrückliche Sprachvorgaben in den Agentenanweisungen und ausdrückliche Benutzerwünsche gemäß ihrer Priorität. Ansonsten folgen sie der aktuellen Benutzernachricht; ist sie mehrdeutig, bleibt die bisherige Gesprächssprache erhalten. Die gespeicherte Kontosprache dient nur als Rückfall für eine kurze oder mehrdeutige Begrüßung ohne festgelegte Gesprächssprache. Sie macht aus einer klaren polnischen Anfrage keine englische Antwort. Quelldokumente und Werkzeugausgaben bestimmen nicht die Antwortsprache.
 
-In der ukrainischen und in beiden chinesischen Versionen sind die Cookie-Einstellungen übersetzt. Die Rechtstexte erscheinen auf Englisch.
+In der ukrainischen, der bulgarischen, der italienischen, der rumänischen und in beiden chinesischen Versionen sind die Cookie-Einstellungen übersetzt. Die Rechtstexte erscheinen auf Englisch.
 
 Dieselbe Karte fragt, was Sie tun, und **Einstellungen → Profil (Settings →
 Profile)** hält den Rest dessen, was Agents über Sie wissen: Ihre Rolle, woran Sie
@@ -1968,7 +2145,7 @@ Wählen Sie im Kontomenü unter **Erscheinungsbild** oder unter **Einstellungen 
 
 **API & MCP** öffnet mit den **MCP-Clients**; **API-Schlüssel** ist der zweite Tab, und `?access=api` führt direkt dorthin. Die mobile Einrichtung ist unter **Konto und Sicherheit** verlinkt. Unter **Admin → Benutzer** zeigt die **Übersicht** Organisationen, Sitzungen und letzte Unterhaltungen. Unter **Kontoaktionen** stehen das Zurücksetzen des Passworts und Zugriffsänderungen mit einer Erklärung der Folgen. Das Profil ist eine Spalte von Karten - Identität, Agentenkontext, Erscheinungsbild, Chat-Startseite, Chat- und Coding-Konten und persönliche Modellschlüssel -, deren Formulare eine Speicherleiste teilen. Das Vergessen dessen, was Agenten über Sie wissen, steht unter dem Löschen des Kontos in **Konto und Sicherheit**. Listen füllen die verfügbare Höhe. Organisationen und Gruppen öffnen über **Organisationen verwalten** im Workspace-Wechsler statt über doppelte Sidebar-Einträge. Leere Seiten, Listen und Tabellen teilen dieselbe Illustration. Directory wartet auf Berechtigungen und Daten, bevor es eine einzelne Aktion zum Erstellen einer Zuordnung zeigt.
 
-Persönliche Einstellungen haben keinen eigenen Assistant-Tab mehr. Seitenhinweise stehen unter **Konto** (Account); die alte URL `/settings/assistant` leitet dorthin weiter. **Inbox-Einstellungen** (Inbox preferences) enthält den persönlichen Schalter für die Zustellung nächtlicher Vorschläge. Verlauf und Wiederherstellung bleiben im Inbox. Organisationsmodelle, Budgets, Speicherpflege und Voice bleiben unter **KI und Dienste**. Formularbeschriftungen haben eine gemeinsame Mindestzeilenhöhe, auch mit Inline-Hilfe. Standard-Eingaben und Auswahllisten sind gleich hoch; bei groben Zeigegeräten sind die Berührungsflächen größer. Kompakte Tabellenfilter behalten ihre eigene Größe. Die MCP-Einrichtung besitzt einen eigenen Rahmen statt eines zweiten umschließenden Containers.
+Persönliche Einstellungen haben keinen eigenen Assistant-Tab mehr. Seitenhinweise stehen unter **Konto und Sicherheit** (Account & security); die alte URL `/settings/assistant` leitet dorthin weiter. **Inbox-Einstellungen** (Inbox preferences) enthält den persönlichen Schalter für die Zustellung nächtlicher Vorschläge. Verlauf und Wiederherstellung bleiben im Inbox. Organisationsmodelle, Budgets, Speicherpflege und Voice bleiben unter **KI und Dienste**. Formularbeschriftungen haben eine gemeinsame Mindestzeilenhöhe, auch mit Inline-Hilfe. Standard-Eingaben und Auswahllisten sind gleich hoch; bei groben Zeigegeräten sind die Berührungsflächen größer. Kompakte Tabellenfilter behalten ihre eigene Größe. Die MCP-Einrichtung besitzt einen eigenen Rahmen statt eines zweiten umschließenden Containers.
 
 Die Modellauswahl wird direkt und ohne Erfolgsmeldung übernommen. **Zurück zum Modell des Agenten** entfernt die Auswahl für dieses Gespräch. Im Einrichtungsgespräch zeigt **My subscription** jeden Dienst als Kachel mit direktem **Verbinden**; das Mitgliedergespräch hat keinen Abonnementschritt. **Settings → Subscriptions** zeigt eine Zeile je Konto mit Suche, Seitennavigation und gemeldeten Nutzungslimits; fehlende Daten werden ausdrücklich gekennzeichnet.
 

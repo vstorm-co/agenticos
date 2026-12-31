@@ -569,6 +569,7 @@ async def test_handoff_moves_attention_without_leaking_the_previous_owners_priva
     assert (await db.get(Outcome, old_case)).status == "resolved"
     new_case = await db.get(Outcome, link.outcome_id)
     assert new_case.user_id == data.users[0].id and new_case.source_conversation_id == chat.id
+    assert new_case.context_url == f"/chat?id={chat.id}"
 
 
 async def test_restoring_a_muted_task_case_reopens_the_task_without_replaying_notifications(

@@ -118,6 +118,7 @@ from app.services.workflow_execution.exceptions import (
     WorkflowRunNotRetryableError,
     WorkflowStepNotFoundError,
     WorkflowStepNotResolvableError,
+    WorkflowStepNotStoppableError,
     WorkflowTriggerMismatchError,
 )
 from app.services.workflow_execution.run_status import refresh_run_status
@@ -888,8 +889,9 @@ class WorkflowExecutionService:
         Closes everything the run had under way (`cleanup.stop_run_work`): every
         dispatch row and queued job, every pending approval request, the agent
         run each parked step waits on, and every live step, which becomes
-        `cancelled`. A step whose attempt is executing at that moment finishes
-        on its own; its result is recorded and nothing follows from it. Every
+        `cancelled`. A step whose attempt is executing at that moment settles
+        on its own, and nothing follows from its result; one that is running an
+        agent has that agent stopped by its worker (`agent_stop`). Every
         unfinished run it called, and every run those called, is cancelled the
         same way (`cleanup.stop_called_runs`).
 
@@ -1114,6 +1116,75 @@ class WorkflowExecutionService:
             },
         )
         return await self._read_detail(ctx, run, can_cancel=True)
+
+    async def stop_step_agent(
+        self, ctx: Principal, run_id: UUID, node_run_id: UUID
+    ) -> WorkflowRunRead:
+        """Ask the worker running this step's agent to stop it. The run itself goes on.
+
+        Who may: as for cancelling the run. Only the request is recorded here; the
+        worker acts on it within seconds and settles the step (`agent_stop`): failed
+        with `AGENT_STOPPED`, or needing attention when a call that may have acted was
+        cut off. Also accepted on a run that has ended, whose step may still have an
+        agent under way. Asking twice changes nothing.
+
+        Raises:
+            WorkflowRunNotFoundError: No such run, or this caller may not see it.
+            AuthorizationError: The caller may see the run but not cancel it.
+            WorkflowStepNotFoundError: The step is not one of this run's.
+            WorkflowStepNotStoppableError: The step has no agent running.
+        """
+        run, workflow = await self._load_with_workflow(ctx, run_id, Perm.WORKFLOWS_VIEW)
+        if not await self._may_cancel(ctx, run, workflow):
+            raise AuthorizationError(
+                message="Only the person who started this run, or an editor of its "
+                "workflow, may stop its agents",
+                details={"run_id": run.id},
+            )
+        # Run, then step: the order a settle takes, so one is never waited for in reverse.
+        locked = await workflow_run_repo.get_run_for_update(
+            self.db, run_id, organization_id=ctx.organization_id
+        )
+        if locked is None:
+            raise WorkflowRunNotFoundError(run_id=run_id)
+        step = await workflow_run_repo.get_node_run_by_id_for_update(self.db, node_run_id)
+        if step is None or step.workflow_run_id != locked.id:
+            raise WorkflowStepNotFoundError(node_run_id=node_run_id)
+        latest = await workflow_run_repo.get_latest_attempt(self.db, node_run_id=step.id)
+        if (
+            latest is None
+            or latest.status != NodeAttemptStatus.IN_FLIGHT.value
+            or latest.agent_run_id is None
+        ):
+            raise WorkflowStepNotStoppableError(run_id=locked.id, node_run_id=step.id)
+        if latest.stop_requested_at is None:
+            await workflow_run_repo.request_attempt_stop(
+                self.db, attempt=latest, at=datetime.now(UTC)
+            )
+            await events.append(
+                self.db,
+                run=locked,
+                kind=events.EventKind.NODE_STOP_REQUESTED,
+                node_run_id=step.id,
+                payload={"attempt_no": latest.attempt_no},
+            )
+            # Last, after every row lock: the audit chain's own lock is taken after them.
+            await record_audit(
+                self.db,
+                actor_user_id=ctx.subject_id,
+                organization_id=locked.organization_id,
+                action="workflow_run.agent_stop_requested",
+                target_type="workflow_run",
+                target_id=str(locked.id),
+                details={
+                    "node_run_id": str(step.id),
+                    "attempt_no": latest.attempt_no,
+                    "agent_run_id": str(latest.agent_run_id),
+                },
+            )
+        return await self._read_detail(
+            ctx, locked, can_cancel=await self._may_resolve(ctx, locked, workflow)
+        )
 
     async def notify_when_done(self, ctx: Principal, run_id: UUID) -> bool:
         """Tell the caller when their run `run_id` ends; `False` once it has ended.
@@ -1972,6 +2043,9 @@ def node_run_read(row: NodeRun, attempts: list[NodeAttempt]) -> WorkflowNodeRunR
         error=latest_error,
         output=output if isinstance(output, dict) else None,
         last_attempt_status=last_status,
+        stop_requested=last is not None
+        and last_status is NodeAttemptStatus.IN_FLIGHT
+        and last.stop_requested_at is not None,
         late_output=late_output if isinstance(late_output, dict) else None,
         started_at=row.started_at,
         ended_at=row.ended_at,

@@ -2,7 +2,8 @@
 
 Roles and grants alone cannot express these rules: a person-only platform call
 that always asks may be approved only by that person in a personal session, while
-operators with `approvals:decide` may still reject it.
+operators with `approvals:decide` may still reject it, and a call through the
+person's own MCP account may be answered by them as well as by those operators.
 """
 
 from uuid import UUID
@@ -34,6 +35,20 @@ def runs_as_its_person(*, always_asks: bool, platform_call: bool) -> bool:
     return always_asks and platform_call
 
 
+def answerable_by_person(
+    *, always_asks: bool, platform_call: bool, person_may_answer: bool
+) -> bool:
+    """Whether the run's own person may answer this call without `approvals:decide`.
+
+    Their own platform call that always asks, or a call through their own account on
+    an MCP server (`ToolApproval.person_may_answer`). The first is theirs alone to
+    approve; the second an approver may still approve as well.
+    """
+    return person_may_answer or runs_as_its_person(
+        always_asks=always_asks, platform_call=platform_call
+    )
+
+
 def answers_as_person(
     *,
     user_id: UUID | None,
@@ -59,11 +74,16 @@ def may_decide_call(
     holds_approvals_decide: bool,
     always_asks: bool,
     platform_call: bool,
+    person_may_answer: bool,
     answers_as_person: bool,
 ) -> bool:
     """Whether the principal may answer this parked call at all (approve or reject)."""
     return holds_approvals_decide or (
-        runs_as_its_person(always_asks=always_asks, platform_call=platform_call)
+        answerable_by_person(
+            always_asks=always_asks,
+            platform_call=platform_call,
+            person_may_answer=person_may_answer,
+        )
         and answers_as_person
     )
 
@@ -75,6 +95,7 @@ def may_approve_call(
     tool_id: str,
     always_asks: bool,
     platform_call: bool,
+    person_may_answer: bool,
     answers_as_person: bool,
     content_hidden: bool,
 ) -> bool:
@@ -85,7 +106,7 @@ def may_approve_call(
         return False
     if runs_as_its_person(always_asks=always_asks, platform_call=platform_call):
         return answers_as_person
-    return holds_approvals_decide
+    return holds_approvals_decide or (person_may_answer and answers_as_person)
 
 
 def described_for_call(
@@ -150,18 +171,20 @@ def may_decide(
     *,
     always_asks: bool,
     platform_call: bool,
+    person_may_answer: bool,
     person_id: UUID | None,
     impersonator_id: UUID | None = None,
 ) -> bool:
     """Whether `ctx` may answer this parked call at all.
 
-    `approvals:decide`, or the call's own person answering their own platform call
-    that always asks, which needs no permission beyond being that person.
+    `approvals:decide`, or the call's own person answering a call that is theirs to
+    answer (`answerable_by_person`), which needs no permission beyond being that person.
     """
     return may_decide_call(
         holds_approvals_decide=PrincipalService.holds(ctx, Perm.APPROVALS_DECIDE),
         always_asks=always_asks,
         platform_call=platform_call,
+        person_may_answer=person_may_answer,
         answers_as_person=answers_for(ctx, person_id, impersonator_id=impersonator_id),
     )
 
@@ -172,6 +195,7 @@ def may_approve(
     tool_id: str,
     always_asks: bool,
     platform_call: bool,
+    person_may_answer: bool,
     person_id: UUID | None,
     content_hidden: bool,
     impersonator_id: UUID | None = None,
@@ -183,6 +207,7 @@ def may_approve(
         tool_id=tool_id,
         always_asks=always_asks,
         platform_call=platform_call,
+        person_may_answer=person_may_answer,
         answers_as_person=answers_for(ctx, person_id, impersonator_id=impersonator_id),
         content_hidden=content_hidden,
     )
@@ -237,9 +262,9 @@ def may_decide_workflow_step(
     )
 
 
-def may_resume_parked(*, holds_approvals_decide: bool, past_own_platform_call: bool) -> bool:
+def may_resume_parked(*, holds_approvals_decide: bool, past_own_call: bool) -> bool:
     """Whether the caller may continue a parked run past its decided calls."""
-    return holds_approvals_decide or past_own_platform_call
+    return holds_approvals_decide or past_own_call
 
 
 def can_remember_run(

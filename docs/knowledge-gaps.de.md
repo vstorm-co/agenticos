@@ -1,5 +1,5 @@
 ---
-source_sha: "633f04ab94f4"
+source_sha: "d17afa178b73"
 title: "Wissenslücken"
 description: "Wissenslücken zeigen die Fragen, zu denen ein Agent in seiner Wissensbasis nichts Passendes gefunden oder ohne Wissen geantwortet hat, nach Thema gruppiert, damit klar ist, welches Dokument fehlt."
 ---
@@ -96,8 +96,8 @@ erneut gelesen, wenn die andere geprüft wird.
 Eine Prüfung liest bis zu 100 Antworten, 20 je Run des Klassifizierers. Jeder
 Run wird gegen das Budget des Klassifizierers und der Organisation geprüft,
 bevor das Modell aufgerufen wird, und steht in der Aktivität unter der Person,
-die gefragt hat: Wählen Sie **Jede Oberfläche, Evals eingeschlossen**, um ihn zu
-sehen. Jede gelesene Antwort wird gemerkt, egal mit welchem Urteil, also wird
+die gefragt hat. Er ist dort ohne Filter zu sehen, und die Herkunft
+**System-Agents** grenzt die Liste auf solche Runs ein. Jede gelesene Antwort wird gemerkt, egal mit welchem Urteil, also wird
 für keine zweimal bezahlt. Eine als „keine Lücke“ gelesene Antwort wird erst
 nach einer neuen negativen Bewertung mit Kommentar erneut gelesen. Eine Prüfung
 hält bei einem Run an, der ohne Antwort endet, etwa einem, den ein

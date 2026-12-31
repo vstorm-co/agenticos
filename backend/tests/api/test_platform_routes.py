@@ -40,7 +40,12 @@ from app.core.permissions import ROLE_PERMS, OrgRoleName, Perm, Scope
 from app.db.models.ml_service_call import MLServiceCall
 from app.db.models.resource_grant import Visibility
 from app.main import app
-from app.repositories.agent_run import ApprovalRow, WindowAggregates, WindowBreakdown
+from app.repositories.agent_run import (
+    ApprovalRow,
+    PeopleUsage,
+    WindowAggregates,
+    WindowBreakdown,
+)
 from app.schemas.agent import AgentRunResult, ParkedCall, ParkedQuestion
 from app.services.agent_runner import RunSegment
 from app.services.authz import Principal
@@ -415,6 +420,7 @@ CALLS: tuple[Call, ...] = (
     # named in the query - a role gate refused the Viewer whose one run grant is
     # exactly what lets them create the trigger there.
     Call("GET", "/runs", Perm.RUNS_VIEW),
+    Call("GET", "/watches", Perm.RUNS_VIEW),
     Call("GET", "/runs/rag", Perm.RUNS_VIEW),
     Call(
         "GET",
@@ -1292,6 +1298,8 @@ _PLATFORM_PREFIXES = (
     # over `GET /triggers` and its "gated or resource-aware" claim would not
     # actually cover it. (Per-agent triggers live under `/agents`.)
     "/triggers",
+    # Everybody else's watches, read with the run history.
+    "/watches",
     # The trigger-portals catalog, gated on `agents:view` like `/mcp-catalog` -
     # a distinct path, not a `/triggers` prefix, so it needs its own entry.
     "/trigger-portals",
@@ -2025,7 +2033,7 @@ class TestStatsScopeIsDecidedInTheService:
             ("sum_cost_window", Decimal(0)),
             ("count_distinct_users", 0),
             ("count_pending_approval_runs", 0),
-            ("usage_by_user", []),
+            ("usage_by_user", PeopleUsage(rows=[])),
             (
                 "window_aggregates",
                 WindowAggregates(
@@ -2037,13 +2045,12 @@ class TestStatsScopeIsDecidedInTheService:
                     eval_cost_usd=Decimal(0),
                 ),
             ),
-            ("window_totals", (0, Decimal(0), Decimal(0), Decimal(0))),
+            ("window_totals", (0, Decimal(0), Decimal(0), Decimal(0), Decimal(0))),
             ("runs_by_bin", []),
+            ("window_spend_by_provider", []),
             (
                 "window_breakdown",
-                WindowBreakdown(
-                    by_day=[], by_surface=[], by_status=[], by_model=[], by_provider=[]
-                ),
+                WindowBreakdown(by_day=[], by_surface=[], by_status=[], by_model=[]),
             ),
         ):
             monkeypatch.setattr(
@@ -2051,6 +2058,12 @@ class TestStatsScopeIsDecidedInTheService:
             )
         monkeypatch.setattr(
             "app.services.stats.member_repo.count_for_org", AsyncMock(return_value=0)
+        )
+        monkeypatch.setattr(
+            "app.services.stats.watch_repo.agents_watching", AsyncMock(return_value=set())
+        )
+        monkeypatch.setattr(
+            "app.services.stats.agent_repo.get_by_slug", AsyncMock(return_value=None)
         )
         # The window's cost is runs plus ingestion, so the second ledger is
         # stubbed alongside the first - otherwise a 500 from an unmocked query
@@ -2575,6 +2588,9 @@ UNAUTHENTICATED_ROUTES: frozenset[tuple[str, str]] = frozenset(
         # against Google's published keys with this bot's own endpoint as audience
         # and Chat's service account as subject before anything in the body is read.
         ("POST", f"{V1}/google-chat/{{bot_id}}/events"),
+        # Zalo: `X-Bot-Api-Secret-Token` is compared with this bot's own sealed
+        # secret before anything in the body is read.
+        ("POST", f"{V1}/zalo/{{bot_id}}/webhook"),
         # An event trigger's inbound webhook. Same arrangement as Slack: GitHub
         # and the email relay sign the body with the trigger's own secret, and the
         # service verifies that HMAC against the trigger named in the path. A

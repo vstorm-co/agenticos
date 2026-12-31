@@ -4,17 +4,22 @@ import { parse, TYPE, type MessageFormatElement } from "@formatjs/icu-messagefor
 
 import { CHAT_NOTIFICATION_CHANNELS } from "../src/lib/notification-preferences-api";
 
-import de from "./de.json";
 import en from "./en.json";
-import pl from "./pl.json";
-import tr from "./tr.json";
-import fr from "./fr.json";
-import nl from "./nl.json";
-import pt from "./pt.json";
-import uk from "./uk.json";
-import vi from "./vi.json";
-import zhHans from "./zh-hans.json";
-import zhHant from "./zh-hant.json";
+import { loadCatalog, translator } from "../src/test-utils/catalogs";
+
+const de = await loadCatalog("de");
+const pl = await loadCatalog("pl");
+const tr = await loadCatalog("tr");
+const fr = await loadCatalog("fr");
+const nl = await loadCatalog("nl");
+const pt = await loadCatalog("pt");
+const uk = await loadCatalog("uk");
+const bg = await loadCatalog("bg");
+const vi = await loadCatalog("vi");
+const zhHans = await loadCatalog("zh-hans");
+const zhHant = await loadCatalog("zh-hant");
+const itCatalog = await loadCatalog("it");
+const ro = await loadCatalog("ro");
 
 /**
  * That the catalog holds copy, and only copy.
@@ -132,6 +137,9 @@ const DOM_KEY = /^(?:Enter|Escape|Tab|Arrow(?:Up|Down|Left|Right))$/;
  */
 const TAIL = /^[.,:;](?!\w)/;
 
+/** Messages whose amounts arrive with their currency, so a sign in the text is a second one. */
+const FORMATTED_AMOUNTS = new Set(["pages.runs.monthAgainstCap"]);
+
 function entries(catalog: unknown, prefix = ""): [string, string][] {
   if (typeof catalog === "string") return [[prefix.replace(/\.$/, ""), catalog]];
   return Object.entries(catalog as Record<string, unknown>).flatMap(([key, value]) =>
@@ -172,6 +180,9 @@ describe.each([
   ["vi.json", vi],
   ["zh-hans.json", zhHans],
   ["zh-hant.json", zhHant],
+  ["bg.json", bg],
+  ["it.json", itCatalog],
+  ["ro.json", ro],
 ])("%s", (_name, catalog) => {
   const all = entries(catalog);
 
@@ -233,6 +244,14 @@ describe.each([
       })
       .map(([key]) => key);
     expect(offences).toEqual([]);
+  });
+
+  it("adds no currency sign to an amount that brings its own", () => {
+    const offenders = all
+      .filter(([key, value]) => FORMATTED_AMOUNTS.has(key) && value.includes("$"))
+      .map(([key]) => key);
+
+    expect(offenders).toEqual([]);
   });
 
   it("holds no value that opens on punctuation", () => {
@@ -374,6 +393,11 @@ it("French covers the visual workspace, preview tool and onboarding messages", (
   expect(missing).toEqual([]);
 });
 
+it("French leaves the currency symbol to the formatted chat cost", () => {
+  expect(fr.chat.usage.threadTotal).toBe("{cost}");
+  expect(fr.chat.usage.threadTotalPartial).toBe("≥ {cost}");
+});
+
 it("French preserves the arguments, rich-text links and selector values supplied by callers", () => {
   const translated = new Map(entries(fr));
   const mismatches = entries(en).flatMap(([key, message]) => {
@@ -479,6 +503,24 @@ describe.each([
   });
 });
 
+it.each([
+  ["en", en],
+  ["pl", pl],
+  ["de", de],
+  ["fr", fr],
+  ["nl", nl],
+  ["pt", pt],
+  ["uk", uk],
+  ["vi", vi],
+  ["zh-hans", zhHans],
+  ["zh-hant", zhHant],
+  ["bg", bg],
+  ["it", itCatalog],
+  ["ro", ro],
+])("%s names a choice Activity has when a knowledge-gap check starts", (_locale, catalog) => {
+  expect(catalog.knowledgeGaps.checkStarted).toContain(catalog.pages.runs.sourceSystem);
+});
+
 describe("Turkish ICU contracts", () => {
   it("preserves the arguments, rich-text links and selector values supplied by callers", () => {
     const translated = new Map(entries(tr));
@@ -568,8 +610,30 @@ describe.each([
   });
 });
 
+it.each([
+  ["en", en],
+  ["pl", pl],
+  ["de", de],
+  ["tr", tr],
+  ["fr", fr],
+  ["nl", nl],
+  ["pt", pt],
+  ["uk", uk],
+  ["vi", vi],
+  ["zh-hans", zhHans],
+  ["zh-hant", zhHant],
+  ["bg", bg],
+  ["it", itCatalog],
+  ["ro", ro],
+])("%s reads out a conversation's cost in the currency it arrives in", (locale, catalog) => {
+  const t = createTranslator({ locale, messages: catalog.chat.usage });
+
+  expect(t("threadTotal", { cost: "€0.42" })).toBe("€0.42");
+  expect(t("threadTotalPartial", { cost: "€0.42" })).toBe("≥ €0.42");
+});
+
 it("names Ukrainian breadcrumb navigation accessibly", () => {
-  const t = createTranslator({ locale: "uk", messages: uk });
+  const t = translator("uk", uk);
   expect(t("dashboard.breadcrumb")).toBe("Навігаційний шлях");
   expect(t("layout.breadcrumb")).toBe("Навігаційний шлях");
   expect(t("workflows.scopeBreadcrumbLabel")).toBe("Область робочого процесу");
@@ -587,6 +651,57 @@ it("keeps Ukrainian setup reminder copy meaningful at one and twenty-one days", 
   expect(t("snoozeDays", { days: 21 })).toBe("Нагадати через 21 день");
   expect(t("snoozeDays", { days: 22 })).toBe("Нагадати через 22 дні");
   expect(t("snoozeDays", { days: 25 })).toBe("Нагадати через 25 днів");
+});
+
+it.each([
+  ["pl", pl],
+  ["de", de],
+  ["tr", tr],
+  ["fr", fr],
+  ["nl", nl],
+  ["pt", pt],
+  ["uk", uk],
+  ["vi", vi],
+  ["zh-hans", zhHans],
+  ["zh-hant", zhHant],
+  ["bg", bg],
+  ["it", itCatalog],
+  ["ro", ro],
+])("%s names a row's part of the spend, not the act of sharing", (_locale, catalog) => {
+  expect([catalog.chat.share, catalog.artifacts.share]).not.toContain(catalog.pages.runs.share);
+});
+
+describe("Bulgarian catalogue", () => {
+  it("covers the current English catalogue without missing or removed keys", () => {
+    expect(
+      entries(bg)
+        .map(([key]) => key)
+        .sort(),
+    ).toEqual(
+      entries(en)
+        .map(([key]) => key)
+        .sort(),
+    );
+  });
+
+  it("preserves every caller argument, rich-text tag and selector", () => {
+    const translated = new Map(entries(bg));
+    const mismatches = entries(en).flatMap(([key, message]) => {
+      const value = translated.get(key);
+      return value !== undefined &&
+        JSON.stringify(icuContract(message)) === JSON.stringify(icuContract(value))
+        ? []
+        : [key];
+    });
+    expect(mismatches).toEqual([]);
+  });
+
+  it("formats counts with the two Bulgarian plural forms", () => {
+    const t = createTranslator({ locale: "bg", messages: { inboxCount: bg.nav.inboxCount } });
+
+    expect(t("inboxCount", { count: 1 })).toBe("1 чака");
+    expect(t("inboxCount", { count: 2 })).toBe("2 чакат");
+  });
 });
 
 describe("Vietnamese catalogue", () => {
@@ -747,5 +862,148 @@ describe("Traditional Chinese catalogue", () => {
 
   it("agrees with the Simplified catalogue on which messages exist", () => {
     expect(entries(zhHant).map(([key]) => key)).toEqual(entries(zhHans).map(([key]) => key));
+  });
+});
+
+describe("Italian catalogue", () => {
+  it("covers the current English catalogue, except the legal documents, without removed keys", () => {
+    const sourceKeys = new Set(entries(en).map(([key]) => key));
+    const translatedKeys = new Set(entries(itCatalog).map(([key]) => key));
+    expect([...translatedKeys].filter((key) => !sourceKeys.has(key))).toEqual([]);
+    expect(
+      [...sourceKeys].filter((key) => !key.startsWith("legal.") && !translatedKeys.has(key)),
+    ).toEqual([]);
+    expect([...translatedKeys].filter((key) => key.startsWith("legal.")).sort()).toEqual(
+      entries(uk)
+        .map(([key]) => key)
+        .filter((key) => key.startsWith("legal."))
+        .sort(),
+    );
+  });
+
+  it("preserves every caller argument, rich-text tag, selector and exact count", () => {
+    const translated = new Map(entries(itCatalog));
+    const mismatches = entries(en).flatMap(([key, message]) => {
+      const value = translated.get(key);
+      if (value === undefined) return [];
+      return JSON.stringify(icuContract(message)) === JSON.stringify(icuContract(value))
+        ? []
+        : [key];
+    });
+    expect(mismatches).toEqual([]);
+  });
+
+  it("translates readable labels while keeping the product's own nouns in English", () => {
+    expect(itCatalog.agents.signingSecret).toBe("Segreto di firma");
+    expect(itCatalog.pages.runs.systemPrompt).toBe("Prompt di sistema");
+    expect(itCatalog.tables.cells.true).toBe("Vero");
+    expect(itCatalog.tables.cells.false).toBe("Falso"); // codespell:ignore falso
+    expect(itCatalog.desktop.blobby.lines.byte["1"]).toBe("Codice di uscita 0.");
+    expect(itCatalog.artifacts.embedSnippet).toBe("Codice embed");
+    expect(itCatalog.notifications.kind.routineBudgetPaused).toContain("budget");
+  });
+
+  it("formats counts with the actual number", () => {
+    const t = createTranslator({
+      locale: "it",
+      messages: { inboxCount: itCatalog.nav.inboxCount },
+    });
+    expect(t("inboxCount", { count: 1 })).toBe("1 in attesa");
+    expect(t("inboxCount", { count: 12 })).toBe("12 in attesa");
+  });
+
+  it("holds the legal consent controls in Italian", () => {
+    const t = createTranslator({ locale: "it", messages: itCatalog.legal });
+    expect(t("acceptAll")).toBe("Accetta tutto");
+    expect(t("savePreferences")).toBeTruthy();
+  });
+});
+
+describe("Romanian catalogue", () => {
+  it("covers the current English catalogue, except the legal documents, without removed keys", () => {
+    const sourceKeys = new Set(entries(en).map(([key]) => key));
+    const translatedKeys = new Set(entries(ro).map(([key]) => key));
+    expect([...translatedKeys].filter((key) => !sourceKeys.has(key))).toEqual([]);
+    expect(
+      [...sourceKeys].filter((key) => !key.startsWith("legal.") && !translatedKeys.has(key)),
+    ).toEqual([]);
+    expect([...translatedKeys].filter((key) => key.startsWith("legal.")).sort()).toEqual(
+      entries(uk)
+        .map(([key]) => key)
+        .filter((key) => key.startsWith("legal."))
+        .sort(),
+    );
+  });
+
+  it("preserves every caller argument, rich-text tag, selector and exact count", () => {
+    const translated = new Map(entries(ro));
+    const mismatches = entries(en).flatMap(([key, message]) => {
+      const value = translated.get(key);
+      if (value === undefined) return [];
+      return JSON.stringify(icuContract(message)) === JSON.stringify(icuContract(value))
+        ? []
+        : [key];
+    });
+    expect(mismatches).toEqual([]);
+  });
+
+  it("uses standard comma-below Romanian diacritics and no foreign plural categories", () => {
+    const cedillas = entries(ro)
+      .filter(([, value]) => /[şŞţŢ]/.test(value))
+      .map(([key]) => key);
+    expect(cedillas).toEqual([]);
+
+    const foreignCategories = (nodes: MessageFormatElement[]): string[] =>
+      nodes.flatMap((node) => {
+        if (node.type === TYPE.tag) return foreignCategories(node.children);
+        if (node.type !== TYPE.plural && node.type !== TYPE.select) return [];
+        const own =
+          node.type === TYPE.plural
+            ? Object.keys(node.options).filter(
+                (key) => !key.startsWith("=") && key !== "one" && key !== "few" && key !== "other",
+              )
+            : [];
+        return [...own, ...Object.values(node.options).flatMap((o) => foreignCategories(o.value))];
+      });
+    const offenders = entries(ro)
+      .filter(([, value]) => foreignCategories(parse(value)).length > 0)
+      .map(([key]) => key);
+    expect(offenders).toEqual([]);
+  });
+
+  it("translates readable labels while keeping the product's own nouns in English", () => {
+    expect(ro.agents.signingSecret).toBe("Secret de semnare");
+    expect(ro.pages.runs.systemPrompt).toBe("Prompt de sistem"); // codespell:ignore sistem
+    expect(ro.tables.cells.true).toBe("Adevărat");
+    expect(ro.tables.cells.false).toBe("Fals"); // codespell:ignore fals
+    expect(ro.desktop.blobby.lines.byte["1"]).toBe("Cod de ieșire 0.");
+    expect(ro.artifacts.embedSnippet).toBe("Cod embed");
+    expect(ro.notifications.kind.routineBudgetPaused.toLowerCase()).toContain("budget");
+  });
+
+  it("renders Romanian counts across one, few and de-plural boundaries", () => {
+    const t = createTranslator({
+      locale: "ro",
+      messages: {
+        inboxCount: ro.nav.inboxCount,
+        skillCount: ro.agents.skillCount,
+        snoozeDays: ro.start.sidebarReminder.snoozeDays,
+      },
+    });
+    expect(t("inboxCount", { count: 1 })).toBe("1 în așteptare");
+    expect(t("inboxCount", { count: 12 })).toBe("12 în așteptare");
+    expect(t("skillCount", { count: 1 })).toBe("1 skill");
+    expect(t("skillCount", { count: 2 })).toBe("2 skill-uri");
+    expect(t("skillCount", { count: 19 })).toBe("19 skill-uri");
+    expect(t("skillCount", { count: 20 })).toBe("20 de skill-uri");
+    expect(t("skillCount", { count: 102 })).toBe("102 skill-uri");
+    expect(t("snoozeDays", { days: 2 })).toBe("Amintește-mi peste 2 zile");
+    expect(t("snoozeDays", { days: 25 })).toBe("Amintește-mi peste 25 de zile");
+  });
+
+  it("holds the legal consent controls in Romanian", () => {
+    const t = createTranslator({ locale: "ro", messages: ro.legal });
+    expect(t("acceptAll")).toBe("Acceptă tot");
+    expect(t("savePreferences")).toBeTruthy();
   });
 });

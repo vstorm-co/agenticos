@@ -63,7 +63,9 @@ def _uuid_of(render_context: dict[str, object] | None, key: str) -> UUID | None:
 
 
 def routine_failure_cause(
-    kind: Literal["trigger", "watch"], origin: UUID, reason: Literal["run", "check", "delivery"]
+    kind: Literal["trigger", "watch"],
+    origin: UUID,
+    reason: Literal["run", "check", "delivery", "finding"],
 ) -> str:
     # Retain the existing watch-failure case identity.
     return (
@@ -538,7 +540,7 @@ class OutcomeService:
         user_id: UUID | None,
         routine_id: UUID,
         routine_kind: Literal["trigger", "watch"],
-        reason: Literal["run", "check", "delivery"],
+        reason: Literal["run", "check", "delivery", "finding"],
         recovered_at: datetime | None = None,
     ) -> None:
         if user_id is None:
@@ -578,8 +580,8 @@ class OutcomeService:
             routine_id=routine_id,
             routine_kind=routine_kind,
         )
-        reasons: tuple[Literal["run", "check", "delivery"], ...] = (
-            ("run", "delivery") if routine_kind == "trigger" else ("check", "delivery")
+        reasons: tuple[Literal["run", "check", "delivery", "finding"], ...] = (
+            ("run", "delivery") if routine_kind == "trigger" else ("check", "delivery", "finding")
         )
         for reason in reasons:
             await self.resolve_routine_failure(

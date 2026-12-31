@@ -920,6 +920,7 @@ class PortabilityService:
                     region=content.region,
                     params=content.params,
                     fallback_profile_ids=content.fallback_profile_ids,
+                    member_assertion=content.member_assertion,
                 )
                 return row.id
             if kind == BundleResourceKind.MCP_CONNECTION:

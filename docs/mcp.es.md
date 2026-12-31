@@ -1,5 +1,5 @@
 ---
-source_sha: "6f1c1db1925f"
+source_sha: "ea1b5e1875b4"
 ---
 
 # MCP — las herramientas que aquí nadie tiene que escribir { #mcp-the-tools-nobody-here-has-to-write }
@@ -241,6 +241,11 @@ El servidor propio de AgenticOS marca con `destructiveHint: true` cada llamada q
 AgenticOS siempre pregunta a una persona, cada escritura de tareas o registros de
 tabla que puede iniciar trabajo de un agente, y cada delete, discard, end o publish, y sus
 instrucciones piden al cliente confirmarlas antes con su persona.
+
+La llamada espera a alguien con `approvals:decide`. Cuando la vinculación usa la cuenta
+propia de cada persona, también puede responderla la persona para la que actúa el run,
+salvo que la organización lo haya desactivado; consulta
+[gobernanza](governance.md#approvals).
 
 Una vinculación que no indica `approval` pregunta antes de las escrituras. El
 Builder escribe `writes` para un servidor que vincula, y un spec de la versión 16
@@ -1053,10 +1058,10 @@ lista restrictiva.
 
 **Figma:** la entrada existente del catálogo usa `https://mcp.figma.com/mcp` con OAuth.
 Sigue la [configuración del servidor remoto de Figma](https://developers.figma.com/docs/figma-mcp-server/remote-server-installation/):
-Figma exige un cliente MCP aprobado y una cuenta Figma. La entrada del catálogo
-no registra ni aprueba AgenticOS ante Figma. Para credenciales de cliente emitidas
-por el proveedor, usa los campos de cliente OAuth del diálogo de conexión y
-registra la URL de retorno exacta que muestra ese diálogo.
+solo pueden conectarse los clientes del catálogo MCP de Figma. AgenticOS no está
+en esa lista, así que fallan el registro automático, una app OAuth propia (no se
+puede activar el alcance `mcp:connect`) y un token de acceso personal. La entrada
+del catálogo indica ese límite en la tarjeta y en el diálogo de conexión.
 
 Figma se documenta sin afirmar compatibilidad autenticada: una solicitud anónima
 responde `401`, lo que no verifica herramientas ni páginas Apps. Activa páginas
@@ -2075,7 +2080,7 @@ El MCP de la plataforma devuelve primero resúmenes, no todos los contratos. `li
 
 `list_capabilities(q, limit, skip)` devuelve resúmenes; consulte `get_capability(capability_id)` antes de configurar para obtener esquema, valores predeterminados y contratos. `list_skills` devuelve 20 elementos por defecto, pasa `q` a la API y omite extractos del contenido. `get_skill` lee el contenido; `include_usage=true` añade los agentes que usan la habilidad. Estas respuestas tienen un presupuesto de 64 KiB y rechazan explícitamente el exceso, indicando que hay que acotar la solicitud. No recortan campos obligatorios del esquema de forma silenciosa. Los clientes MCP existentes deben usar las herramientas de detalle para leer configuraciones y seguir la paginación. Las respuestas REST de la consola no cambian.
 
-`list_runs` permite filtrar por estado, canal, versión congelada y fechas con zona horaria. Los errores históricos no prueban un fallo de la versión actual. `read_conversation` sigue limitado a chats propios. `read_run_transcript` lee ejecuciones autorizadas, incluidas las de colegas o canales, según la política existente de `runs:view`. Omite los turnos rechazados por guardrails antes de paginar y excluye citas de respuestas.
+`list_runs` permite filtrar por estado, canal, versión congelada y fechas con zona horaria. `include_background=false` deja fuera el [trabajo de la plataforma](governance.md#what-the-dashboards-aggregates-show), como las sugerencias de preguntas de seguimiento, y `background_left_out` indica entonces cuántos runs fueron y cuánto costaron. Los errores históricos no prueban un fallo de la versión actual. `read_conversation` sigue limitado a chats propios. `read_run_transcript` lee ejecuciones autorizadas, incluidas las de colegas o canales, según la política existente de `runs:view`. Omite los turnos rechazados por guardrails antes de paginar y excluye citas de respuestas.
 
 Los índices corresponden a esa transcripción filtrada. Devuelve ventanas acotadas de texto y metadatos de herramientas, sin todos los argumentos y resultados. Siga `next_skip`, `next_offset` y `next_tool_skip`; use `limit=1` para continuar un mensaje largo. `read_run_tool_call` lee una ventana de `args` o `result` de una llamada, verifica que el identificador del mensaje coincide con la página y no ejecuta nada. Un resultado no disponible es null. No concede acceso adicional a conversaciones privadas.
 

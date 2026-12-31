@@ -576,7 +576,7 @@ async def extract(
     )
     binding = _memory_binding(version.spec) if version is not None else None
     personal = audience is None or audience.room_key is None
-    if binding is None or (personal and not _allows_personal(binding)):
+    if version is None or binding is None or (personal and not _allows_personal(binding)):
         return 0
     principal = await PrincipalService(db).for_member(
         organization_id=organization_id, user_id=run.user_id
@@ -593,17 +593,20 @@ async def extract(
     calls = await conversation_repo.native_question_answers(
         db, organization_id=organization_id, run_id=run.id
     )
+    from app.services.proactive._nightly import as_a_model_read_it
+
+    read = (
+        as_a_model_read_it(message, version.spec) if message.role == "user" else message.content
+        for message in messages
+    )
     events = [
         (
             message.created_at,
             index,
-            [
-                ExtractionTurn(
-                    message.role, message.content, f"message:{message.id}", message.created_at
-                )
-            ],
+            [ExtractionTurn(message.role, text, f"message:{message.id}", message.created_at)],
         )
-        for index, message in enumerate(messages)
+        for index, (message, text) in enumerate(zip(messages, read, strict=True))
+        if text is not None
     ]
     events.extend(
         (

@@ -16,6 +16,7 @@ import type { ReactNode } from "react";
 
 import type { RawMessage } from "@/lib/conversation-to-chat";
 import { announceChange } from "@/lib/live-updates";
+import type { Agent } from "@/types/agents";
 import type { ChangeEvent } from "@/types/change-events";
 import type { Conversation, ConversationMessage } from "@/types/conversation";
 import { messageOf } from "./composer-editor";
@@ -402,18 +403,43 @@ beforeEach(() => {
   voiceCall.call = initialCall;
 });
 
-function chooseAgent(id = "a-1") {
+function chooseAgent(id = "a-1", fields: Partial<Agent> = {}) {
   const base = get.getMockImplementation()!;
   get.mockImplementation((url: string) =>
     url === "/agents"
       ? Promise.resolve({
-          items: [{ id, name: "AgenticOS", status: "published", slug: "agenticos" }],
+          items: [{ id, name: "AgenticOS", status: "published", slug: "agenticos", ...fields }],
           total: 1,
         })
       : base(url),
   );
   useAgentSelectionStore.setState({ selectedAgentId: id });
 }
+
+it("draws an agent on the rail of messages in the colour chosen for it", async () => {
+  chooseAgent("a-1", { avatar_color: 4 });
+  mount();
+  await screen.findByRole("textbox", undefined, SETTLE);
+  act(() => {
+    for (let index = 0; index < 4; index++)
+      useChatStore.getState().addMessage({
+        id: `m-${index}`,
+        role: index % 2 ? "assistant" : "user",
+        content: `message ${index}`,
+        timestamp: new Date(),
+        agentId: index % 2 ? "a-1" : undefined,
+      });
+  });
+
+  const ticks = await screen.findAllByRole("button", { name: /Jump to the message/ }, SETTLE);
+  fireEvent.mouseEnter(ticks[1]!);
+
+  await waitFor(() =>
+    expect(
+      ticks[1]!.closest("li")?.querySelector('[data-agent-avatar="a-1"] g.mo-root path'),
+    ).toHaveStyle({ fill: "var(--avatar-4)" }),
+  );
+});
 
 it.each([null, "removed-agent"])(
   "keeps a draft without a valid agent (%s)",
@@ -961,6 +987,41 @@ describe("the chat container - server dictation", () => {
     const alert = await screen.findByRole("alert");
     expect(alert).toHaveTextContent("Transcription didn't finish.");
     expect(document.querySelector('[data-tour="chat-composer"]')).toHaveClass("rounded-t-none");
+  });
+
+  it.each([
+    [
+      "a Builder, who may fix the connection, what to check",
+      "builder",
+      "connections:manage",
+      "Make sure its connection asks for json (set through the API), and check the connection's address.",
+    ],
+    [
+      "an org:settings holder, who may not, to ask an admin",
+      "custom",
+      "org:settings",
+      "Ask an organization admin to check the transcription server.",
+    ],
+  ])("tells %s on a server that answered no JSON", async (_label, role, permission, advice) => {
+    // The fix is on the server's connection: `connections:manage`, not the
+    // Voice settings `org:settings` opens.
+    const fallback = get.getMockImplementation()!;
+    get.mockImplementation((url: string) =>
+      url === "/me/permissions"
+        ? Promise.resolve({
+            organization_id: "org-1",
+            role,
+            is_app_admin: false,
+            permissions: [{ permission, scope: "all" }],
+          })
+        : fallback(url),
+    );
+    dictation.phase = "failed";
+    dictation.reason = "not_json";
+    mount();
+
+    const alert = await screen.findByRole("alert");
+    await waitFor(() => expect(alert).toHaveTextContent(advice));
   });
 
   it("tells the recorder the format the agent's readiness names", async () => {
@@ -1889,7 +1950,7 @@ describe("the chat container - an answer still being written after its person le
 });
 
 describe("the chat container - @-mentions (#2189)", () => {
-  it.each(["own", "other-text", "other-file"])(
+  it.each(["own", "other-text", "other-file", "channel-text", "channel-file"])(
     "retries the failed participant respecting prompt ownership (%s)",
     async (source) => {
       useAgentSelectionStore.setState({ selectedAgentId: "a-first" });
@@ -1901,12 +1962,16 @@ describe("the chat container - @-mentions (#2189)", () => {
           id: "question",
           role: "user",
           content: "Review @First",
-          sender: {
-            user_id: source === "own" ? SIGNED_IN.id : "other",
-            name: "Sender",
-            has_avatar: false,
-            avatar_color: null,
-          },
+          ...(source.startsWith("channel")
+            ? { author: { platform: "slack", display_name: "ada" } }
+            : {
+                sender: {
+                  user_id: source === "own" ? SIGNED_IN.id : "other",
+                  name: "Sender",
+                  has_avatar: false,
+                  avatar_color: null,
+                },
+              }),
           parts: [
             {
               type: "mention",
@@ -1915,17 +1980,16 @@ describe("the chat container - @-mentions (#2189)", () => {
               text: "First",
             },
           ],
-          files:
-            source === "other-text"
-              ? []
-              : [
-                  {
-                    id: "file-1",
-                    filename: "paste.txt",
-                    mime_type: "text/plain",
-                    file_type: "text",
-                  },
-                ],
+          files: source.endsWith("-text")
+            ? []
+            : [
+                {
+                  id: "file-1",
+                  filename: "paste.txt",
+                  mime_type: "text/plain",
+                  file_type: "text",
+                },
+              ],
         },
         {
           ...common,
@@ -1946,8 +2010,10 @@ describe("the chat container - @-mentions (#2189)", () => {
       ] satisfies RawMessage[];
       useConversationStore.getState().setCurrentMessages(history);
       mount();
-      if (source === "other-file") {
-        await screen.findByText("Model not found");
+      if (source.endsWith("-file")) {
+        // The controls come with the right to write, and Retry would come with them.
+        await screen.findByRole("button", { name: "Chat controls" });
+        expect(screen.getByText("Model not found")).toBeVisible();
         expect(screen.queryByRole("button", { name: "Retry" })).not.toBeInTheDocument();
         return;
       }
@@ -1966,7 +2032,7 @@ describe("the chat container - @-mentions (#2189)", () => {
       const sent = socket.send.mock.calls
         .map(([frame]) => frame as Record<string, unknown>)
         .find((frame) => frame.message === "Review @First");
-      if (source === "other-text") {
+      if (source.endsWith("-text")) {
         expect(sent).not.toHaveProperty("retry_of");
         return;
       }
@@ -2495,6 +2561,31 @@ describe("the chat container - a conversation shared with the reader", () => {
     expect(await screen.findByText(text)).toBeVisible();
     expect(container.querySelector("[data-room-transcript]")).not.toHaveAttribute("aria-busy");
     expect(screen.getByRole("textbox")).not.toHaveAttribute("aria-disabled", "true");
+  });
+
+  it("closes an open chat that quotes a room when the organization disables Rooms", async () => {
+    openShared({
+      share_permission: "view",
+      is_archived: false,
+      kind: "chat",
+      requires_rooms: true,
+    });
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    client.setQueryDefaults(qk.organizations.list(), { staleTime: Infinity });
+    client.setQueryData(qk.organizations.list(), [{ id: "org-1", rooms_enabled: true }]);
+    render(
+      <QueryClientProvider client={client}>
+        <ChatContainer requestedConversationId="c-theirs" />
+      </QueryClientProvider>,
+    );
+    expect(await screen.findByText("Here is the plan.", undefined, SETTLE)).toBeVisible();
+
+    act(() => {
+      client.setQueryData(qk.organizations.list(), [{ id: "org-1", rooms_enabled: false }]);
+    });
+
+    expect(await screen.findByText("Rooms are disabled for this organization.")).toBeVisible();
+    expect(screen.queryByText("Here is the plan.")).toBeNull();
   });
 
   it("sends an old chat link to a room on to the room, answer and language kept", async () => {

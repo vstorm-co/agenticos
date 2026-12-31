@@ -46,6 +46,15 @@ claude plugin marketplace add vstorm-co/agenticos
 claude plugin install agenticos@agenticos
 ```
 
+To update it later, run both commands and restart Claude Code:
+
+```bash
+claude plugin marketplace update agenticos
+claude plugin update agenticos@agenticos
+```
+
+The plugin has no version number on purpose. Claude Code would compare only that number, and a change without a new one would never reach people who installed the plugin earlier.
+
 To try it without installing, start Claude Code with `claude --plugin-dir plugins/agenticos`.
 
 ## Layout

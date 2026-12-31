@@ -2304,3 +2304,49 @@ async def test_detail_keeps_the_listing_counts_and_usage(
     assert detail.shared_groups == ["Research"]
     assert detail.model_dump(exclude={"can_edit"}) == listing.items[0].model_dump()
     assert detail.can_edit is True
+
+
+@pytest.mark.anyio
+@pytest.mark.parametrize(
+    ("organization_id", "expected"),
+    [(uuid.uuid4(), ["connection", "organization", "insert"]), (None, ["connection", "insert"])],
+    ids=["organization", "deployment"],
+)
+async def test_a_base_naming_an_endpoint_holds_it_before_its_organization(
+    organization_id: UUID | None, expected: list[str]
+) -> None:
+    """The order an organization's deletion takes them in, not the order the
+    insert's foreign keys are checked in, which differs between schemas."""
+    from app.repositories import knowledge_base as knowledge_base_repo
+
+    order: list[str] = []
+    endpoint_id = uuid.uuid4()
+
+    def step(name: str) -> AsyncMock:
+        return AsyncMock(side_effect=lambda *_, **__: order.append(name))
+
+    db = MagicMock()
+    db.add.side_effect = lambda _: order.append("insert")
+    db.flush = AsyncMock()
+    db.refresh = AsyncMock()
+    with (
+        patch.object(
+            knowledge_base_repo.service_connection_repo, "hold_key_share", step("connection")
+        ) as held,
+        patch.object(knowledge_base_repo.organization_repo, "hold_key_share", step("organization")),
+    ):
+        await knowledge_base_repo.create(
+            db,
+            name="Docs",
+            collection_name="docs",
+            scope=KBScope.ORG.value,
+            organization_id=organization_id,
+            ingestion_config={},
+            embedding_model="text-embedding-3-small",
+            embedding_dim=1536,
+            embedding_provider="openai_compatible",
+            embedding_endpoint_id=endpoint_id,
+        )
+
+    assert order == expected
+    held.assert_awaited_once_with(db, endpoint_id)

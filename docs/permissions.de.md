@@ -1,5 +1,5 @@
 ---
-source_sha: "d8acb122d4db"
+source_sha: "9c5f32b69c3a"
 ---
 
 # Berechtigungen { #permissions }
@@ -131,6 +131,11 @@ angemeldet als sie selbst, und sie braucht dafür keine Berechtigung. Alle ander
 mit `approvals:decide` können ihn ablehnen, und ein API-Schlüssel oder eine Sitzung
 per Impersonierung kann ihn nicht freigeben. Die Warteschlange zeigt bei so einem
 Aufruf, wer ihn freigeben kann.
+
+Auch einen Aufruf über das eigene MCP-Konto gibt die Person selbst frei oder lehnt ihn
+ab, ohne diese Berechtigung, solange `members_approve_own_accounts` in der Organisation
+aktiv ist, wie es standardmäßig der Fall ist. Einen solchen Aufruf kann auch jeder mit
+`approvals:decide` freigeben. Siehe [Governance](governance.md#approvals).
 
 Ohne `approvals:decide` listet die Warteschlange nur die eigenen solchen Aufrufe der Person, die auch ihr Posteingang zeigt, sodass der Aufruf einer
 Routine sie erreicht, obwohl er in keiner Unterhaltung gestellt wurde.
@@ -895,3 +900,5 @@ Die Services prüfen Konfigurationszugriff auch bei Exporten, Versionen, Wissens
 Bestehende Grants behalten ihre Bedeutung. Ändere `use` in `use_only`, wenn der Empfänger nur chatten soll. API-Schlüssel erhalten `agents:configuration` nicht automatisch; Konfigurationsclients benötigen diesen Scope innerhalb der aktuellen Befugnisse des Ausstellers, Suchclients verwenden den Karten-Endpunkt. Migration `0393_agent_use_only_grants.py` ergänzt die Stufe ohne bestehende Zeilen umzuschreiben. Ein Downgrade wird verweigert, solange `use_only`-Grants bestehen: Ein Operator muss sie ausdrücklich ersetzen oder widerrufen, da ältere Stufen reine Chat-Berechtigung nicht erhalten können.
 
 Ausführungsmanifeste behalten Anfragezeiten, Verbrauch und die Namen aufgerufener Tools bei. Leser ohne Konfigurationszugriff erhalten keine Prompts, Tool-Schemata oder rohen Modellkontext.
+
+Dieselbe Grenze gilt für die [Beobachtungen](console.md#routines-and-watches) anderer Personen. `GET /watches` verlangt `runs:view`, wie **Activity**, und liefert Besitzer, Agent, wie oft die Beobachtung prüft, ob sie aktiv ist und wann zuletzt eine Prüfung abgeschlossen wurde. Titel und Anweisungen sind die Worte des Besitzers; sie erhält nur, wer die Konfiguration des Agents dieser Beobachtung lesen darf, und bei einem Agent, der zu einem Workflow gehört, niemand. Die Route liefert nie Ergebnisse, die Verbindung, Ausschlüsse, Zustellungseinstellungen oder den Grund einer fehlgeschlagenen Prüfung.

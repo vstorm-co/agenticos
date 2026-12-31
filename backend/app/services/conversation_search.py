@@ -51,6 +51,7 @@ class FoundConversation:
     snippet: str
     speaker_role: str
     speaker_name: str | None
+    requires_rooms: bool = False
 
 
 @dataclass(frozen=True)
@@ -137,6 +138,7 @@ async def search(
                 snippet=hit.snippet,
                 speaker_role=hit.speaker_role,
                 speaker_name=hit.speaker_name,
+                requires_rooms=hit.requires_rooms,
             )
             for hit in hits
         ]

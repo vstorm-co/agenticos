@@ -605,6 +605,36 @@ async def payload_job_active(
     return not statuses.isdisjoint(ACTIVE_STATUSES)
 
 
+async def ingest_jobs_for_documents(
+    db: AsyncSession, attempts: dict[str, int]
+) -> dict[UUID, list[tuple[str, datetime | None]]]:
+    """Status and start time of the active `ingest-document` jobs of each document's attempt.
+
+    `attempts` maps a document id to the dispatch attempt to look at. Only
+    `queued` and `running` jobs are read, so finished jobs kept for retention
+    are not scanned and the status index can be used.
+    """
+    if not attempts:
+        return {}
+    result = await db.execute(
+        select(
+            BackgroundJob.payload["rag_document_id"].astext,
+            BackgroundJob.payload["attempt"].astext,
+            BackgroundJob.status,
+            BackgroundJob.started_at,
+        ).where(
+            BackgroundJob.kind == "ingest-document",
+            BackgroundJob.status.in_(ACTIVE_STATUSES),
+            BackgroundJob.payload["rag_document_id"].astext.in_(list(attempts)),
+        )
+    )
+    found: dict[UUID, list[tuple[str, datetime | None]]] = {}
+    for doc_id, attempt, status, started_at in result.all():
+        if doc_id in attempts and attempt == str(attempts[doc_id]):
+            found.setdefault(UUID(doc_id), []).append((status, started_at))
+    return found
+
+
 async def get(db: AsyncSession, job_id: UUID) -> BackgroundJob | None:
     return await db.get(BackgroundJob, job_id)
 
@@ -1027,7 +1057,7 @@ async def api_steering_target(
     statement = select(BackgroundJob.id, BackgroundJob.started_at).where(
         _api_run_identity(job),
         BackgroundJob.status == "running",
-        BackgroundJob.lease_until > func.now(),
+        BackgroundJob.lease_until > func.clock_timestamp(),
     )
     if for_update:
         statement = statement.with_for_update()
@@ -1111,7 +1141,7 @@ async def channel_message_is_running(db: AsyncSession, *, receipt_id: UUID) -> b
                 BackgroundJob.kind == "process-channel-message",
                 BackgroundJob.status == "running",
                 BackgroundJob.payload["receipt_id"].astext == str(receipt_id),
-                BackgroundJob.lease_until > func.now(),
+                BackgroundJob.lease_until > func.clock_timestamp(),
             )
         )
     )
@@ -1126,7 +1156,7 @@ async def lock_channel_message_lease(db: AsyncSession, *, receipt_id: UUID) -> b
             BackgroundJob.kind == "process-channel-message",
             BackgroundJob.status == "running",
             BackgroundJob.payload["receipt_id"].astext == str(receipt_id),
-            BackgroundJob.lease_until > func.now(),
+            BackgroundJob.lease_until > func.clock_timestamp(),
         )
         .with_for_update()
     )

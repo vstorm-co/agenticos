@@ -4587,6 +4587,7 @@ class TestBrowsingEveryWorkspace:
         agent = MagicMock()
         agent.name = "Support agent"
         agent.has_avatar = True
+        agent.avatar_color = 4
         monkeypatch.setattr(
             workspace_repo, "list_for_reader", AsyncMock(return_value=[with_face, orphaned])
         )
@@ -4598,6 +4599,7 @@ class TestBrowsingEveryWorkspace:
         [first, second] = await SandboxWorkspaceService(mock_db_session).visible_to(_ctx())
         assert first.agent_has_avatar is True
         assert second.agent_has_avatar is False
+        assert (first.agent_avatar_color, second.agent_avatar_color) == (4, None)
         assert second.agent_name == "a deleted agent"
 
     async def test_a_shared_workspace_says_how_many_chats_reach_it(

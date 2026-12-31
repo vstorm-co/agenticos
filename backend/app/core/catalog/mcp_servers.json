@@ -1388,12 +1388,12 @@
   {
     "key": "figma",
     "name": "Figma",
-    "description": "Generate diagrams and code from Figma context.",
+    "description": "AgenticOS cannot connect. Figma requires a client listed in its MCP catalog. Generate diagrams and code from Figma context.",
     "category": "design",
     "auth": "oauth",
     "url": "https://mcp.figma.com/mcp",
     "docs_url": "https://developers.figma.com/docs/figma-mcp-server/remote-server-installation/",
-    "token_hint": "",
+    "token_hint": "Figma only allows clients listed in its MCP catalog. AgenticOS is not listed, so sign-in fails. A self-made OAuth app cannot use the mcp:connect scope, and a personal access token is refused.",
     "icon": "figma"
   },
   {
@@ -1945,6 +1945,17 @@
     "docs_url": "https://developers.klaviyo.com/en/docs/klaviyo_mcp_server",
     "token_hint": "",
     "icon": ""
+  },
+  {
+    "key": "supabird",
+    "name": "SupaBird",
+    "description": "Write, schedule and cross-post to X, LinkedIn, Threads, Bluesky, Instagram, TikTok and Facebook Pages, and report post performance. Needs a paid SupaBird account (free trial available). Posts can be published for real.",
+    "category": "marketing",
+    "auth": "oauth",
+    "url": "https://api.supabird.io/mcp",
+    "docs_url": "https://github.com/Farid18baku/supabird-mcp",
+    "token_hint": "",
+    "icon": "supabird"
   },
   {
     "key": "calcom",

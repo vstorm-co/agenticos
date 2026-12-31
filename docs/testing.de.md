@@ -1,5 +1,5 @@
 ---
-source_sha: "c4eb6f6f1e15"
+source_sha: "6cdeb95c4828"
 ---
 
 # Tests { #testing }
@@ -729,9 +729,12 @@ Die Backend-Suite läuft in vier isolierten Jobs, jeweils mit eigenem PostgreSQL
 Redis und Objektspeicher. Jede vollständige Testdatei wird genau einmal zugeteilt.
 Die Verteilung gleicht die Shards anhand der Laufzeiten je Datei aus den
 JUnit-Berichten aus. Jeder Shard nutzt bis zu vier pytest-Worker und sammelt
-Coverage ohne Schwelle für eine Teilsuite. Der
-erforderliche Check `test` verweigert erfolglose Shards und fehlende, zusätzliche,
-leere oder beschädigte Daten, kombiniert alle vier Berichte und wendet die
+Coverage ohne Schwelle für eine Teilsuite. Seine Worker nehmen jeweils einen Test
+(`--maxschedchunk 1`), sodass sich eine Datei mit langsamen Tests auf alle vier
+verteilt.
+
+Der erforderliche Check `test` verweigert erfolglose Shards und fehlende,
+zusätzliche, leere oder beschädigte Daten, kombiniert alle vier Berichte und wendet die
 unveränderte **100%-Coverage-Schwelle der Plattform** an. Relative Pfade erlauben
 das Kombinieren von Daten aus unterschiedlichen Checkouts.
 

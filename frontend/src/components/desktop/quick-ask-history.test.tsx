@@ -120,6 +120,7 @@ it("polls the account's active runs rather than a deployment-wide list", () => {
     undefined,
     expect.objectContaining({
       statuses: ["running", "awaiting_answer", "awaiting_approval"],
+      includeBackground: false,
       refetchInBackground: true,
       refetchIntervalMs: 5000,
     }),

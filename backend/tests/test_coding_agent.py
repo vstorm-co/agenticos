@@ -13,6 +13,7 @@ import json
 import re
 import shlex
 from collections.abc import Mapping
+from decimal import Decimal
 from types import SimpleNamespace
 from typing import Any
 from unittest.mock import MagicMock
@@ -40,7 +41,15 @@ from sqlalchemy.exc import OperationalError, SQLAlchemyError
 from app.agents.audience import RunAudience
 from app.agents.capabilities import get
 from app.agents.capabilities._registry import CapabilityBinding, CapabilityBuildContext
-from app.agents.capabilities.budget import SpendLedger, metered_by
+from app.agents.capabilities.budget import (
+    BudgetGuard,
+    BudgetScope,
+    SpendEntry,
+    SpendLedger,
+    SpendLimit,
+    guarded_by,
+    metered_by,
+)
 from app.agents.capabilities.coding_agent import (
     CodingAgent,
     CodingAgentConfig,
@@ -70,6 +79,7 @@ from app.agents.capabilities.coding_agent._toolset import (
     CODEX_HOMES,
     DISCARD_ENV,
     HOME_ENV,
+    NEAR_THE_CAP,
     READ_AUTH,
     SESSIONS_ENV,
     UNREPORTED,
@@ -750,6 +760,43 @@ class TestSpendOfATaskThatDidNotFinish:
             answer = await _call(shell)
         assert answer == "Claude Code could not run in this sandbox (WorkspaceUnavailableError)."
         assert ledger.input_tokens == 105
+
+
+class TestNearABudgetCap:
+    @staticmethod
+    def _guard() -> BudgetGuard:
+        request = SpendEntry(
+            model_name="m", input_tokens=0, output_tokens=0, cost_usd=Decimal("2.00"), priced=True
+        )
+        return BudgetGuard(
+            ledger=SpendLedger(entries=[request]),
+            limits=[SpendLimit(scope=BudgetScope.RUN, limit_usd=Decimal("3.00"))],
+        )
+
+    @pytest.mark.security
+    async def test_a_session_is_not_started_while_other_calls_hold_the_room_left(self) -> None:
+        """A session's cost is unknown and runs for minutes: it is refused, not queued."""
+        guard = self._guard()
+        shell = _Shell(events=_lines(_claude_stream(result=_CLAUDE_DONE)))
+        with guarded_by(guard):
+            async with guard.ambient_admission(wait_seconds=0) as holding:
+                assert holding
+                answer = await _call(shell)
+
+        assert answer == NEAR_THE_CAP.format(label="Claude Code")
+        assert shell.started == []
+        assert guard.run_state.in_flight == 0
+
+    async def test_a_session_alone_under_the_cap_runs_and_gives_its_place_back(self) -> None:
+        guard = self._guard()
+        shell = _Shell(events=_lines(_claude_stream(result=_CLAUDE_DONE)))
+        with guarded_by(guard), metered_by(guard.ledger):
+            raw = await _call(shell)
+
+        assert CodingReport.model_validate_json(raw).outcome == "completed"
+        assert len(shell.started) == 1
+        assert guard.run_state.in_flight == 0
+        assert guard.run_state.reserved == 0
 
 
 class TestRunningATask:
