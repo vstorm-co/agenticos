@@ -374,21 +374,21 @@ project reads the tab.
 
 ## Graph view
 
-In the file explorer, choose **Graph view** to browse linked Markdown notes.
-The same view works for shared project files, sandbox workspaces and an approved
-Desktop folder. Each location keeps its own graph; local notes are not uploaded.
+In the file explorer, switch from **List** to **Graph** to see how the files hang
+together. The same view works for shared project files, sandbox workspaces and an
+approved Desktop folder. Each location keeps its own graph; local notes are not uploaded.
 
-The graph opens full screen with coloured points, thin links and labels that appear
-when zooming in or selecting a note. Direction arrows and persistent labels are
-optional. Floating controls provide search, file browsing, note details and zoom.
-Groups colour notes by folder by default, or by their first tag. Hide individual
-groups or filter a folder and its descendants; reset filters to show all notes.
+Every folder is an area with its files inside, and a curved line joins two files when
+one links to the other. The more links a file has, the larger its dot. Point at a file
+to bring its own links forward. Files keep their places when the graph is read again.
 
-The file browser uses the same folder tree and file icons as other workspaces.
-Only indexed Markdown notes become graph nodes; other files open in the shared
-viewer. Dragging points arranges this view without changing files or links.
-Use the expand/collapse control or Escape for an inline canvas, or the back arrow
-for the file explorer.
+Choose a file to put it in the middle: on the left the files that mention it, on the
+right the files it uses, each with the line that explains the link. Choose one of them
+to follow it, or the arrow to return to all files. **Open file** reads the file, and
+shared project files keep their **Edit file** control and permissions.
+
+Markdown files are read for links. A PDF, a spreadsheet or any other file joins the
+graph once a Markdown file links to it; the rest stay in the list.
 
 Use `[[notes/topic|label]]`, inline Markdown links such as
 `[Topic](topic.md)`, or frontmatter relationships to connect notes:
@@ -408,13 +408,11 @@ URLs remain citations rather than nodes. Wiki links resolve by exact path or a
 unique filename, title or alias; duplicate names remain unresolved. Markdown
 links are relative to their note. Examples in code and HTML comments are ignored.
 
-Search titles, paths, aliases or tags. Select a node to see its links, backlinks
-and unresolved references, then **Open note** to read it. Shared project files
-retain their existing **Edit file** control and permissions. Use the zoom controls
-and drag empty canvas space to move around; the note list also works by keyboard.
+Find a file by its title, path, alias or tag; the others fade, and Enter opens the first
+match. Links that lead nowhere are listed under the file that holds them. Zoom from the
+bar at the bottom and drag the empty canvas to move around.
 
-The view rereads files every 30 seconds while open, on window focus or when you
-choose **Refresh**. Agents only update notes and their links; they do not regenerate
+The view rereads files every 30 seconds while open and on window focus. Agents only update notes and their links; they do not regenerate
 HTML. Apps can already refresh table and workflow-log bindings, but have no
 workspace-file binding; this graph reads the notes directly. A graph refresh does
 not schedule an agent to verify facts or refresh sources.

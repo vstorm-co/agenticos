@@ -138,6 +138,10 @@ Two things are versioned separately from this file and worth knowing about:
 
 ### Changed
 
+- The file graph shows folders as areas with their files inside. Choosing a file puts it
+  in the middle, with the files that mention it on the left and the ones it uses on the
+  right, each with the line that explains the link. A PDF or a spreadsheet a note links to
+  is on the graph too. Grouping by tag, hiding groups and moving dots by hand are gone.
 - Editing an HTML app happens on the page. Pressing an element puts its size, colour
   and text beside it, the panel edits a whole card at once with plain names, and the
   agent that made the app can be asked for a change to that one element. Comments open

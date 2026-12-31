@@ -1,5 +1,6 @@
 "use client";
 
+import { SEGMENTED_CLASS, segment } from "@/components/dashboard/segmented";
 import { Spinner } from "@/components/ui/spinner";
 import {
   Fragment,
@@ -16,7 +17,6 @@ import { createPortal } from "react-dom";
 import {
   AlertTriangle,
   ArrowLeft,
-  Network,
   ChevronRight,
   Download,
   Folder,
@@ -416,18 +416,25 @@ export function FileExplorer({
 
   const kind = chosen === null ? null : resolveFileKind(chosen.path);
   const graphSwitch = (
-    <Button
-      size={actionsSlot === null ? "sm" : "default"}
-      variant="outline"
+    <div
+      role="group"
+      aria-label={tg("views")}
+      className={SEGMENTED_CLASS}
       data-tour="workspace-graph"
-      className="max-md:size-11 max-md:rounded-full max-md:p-0"
-      aria-pressed={graphView}
-      data-view-switch="toggle"
-      onClick={() => setGraphView(!graphView)}
+      data-view-switch
     >
-      {graphView ? <ArrowLeft aria-hidden /> : <Network aria-hidden />}
-      <span className="max-md:sr-only">{graphView ? tg("files") : tg("title")}</span>
-    </Button>
+      {([false, true] as const).map((graph) => (
+        <button
+          key={String(graph)}
+          type="button"
+          aria-pressed={graphView === graph}
+          className={segment(graphView === graph)}
+          onClick={() => setGraphView(graph)}
+        >
+          {tg(graph ? "graphView" : "listView")}
+        </button>
+      ))}
+    </div>
   );
 
   return (
@@ -457,7 +464,7 @@ export function FileExplorer({
                 {tm("moving", { count: moving.size })}
               </span>
             )}
-            {actionsSlot === null && graphSwitch}
+            {(actionsSlot === null || phone) && graphSwitch}
             {source.kind !== "project" && (
               <>
                 <Badge variant="outline">
@@ -477,7 +484,7 @@ export function FileExplorer({
         files !== null &&
         createPortal(
           <>
-            {graphSwitch}
+            {!phone && graphSwitch}
             {toolbar}
           </>,
           actionsSlot,
@@ -506,12 +513,7 @@ export function FileExplorer({
       {/* `min-h-0` on both the grid and its children, or a flex child's default
           minimum is its content and the panes grow the page instead of scrolling. */}
       {graphView ? (
-        <WorkspaceGraph
-          key={JSON.stringify(source)}
-          source={source}
-          renderEditor={renderEditor}
-          onClose={() => setGraphView(false)}
-        />
+        <WorkspaceGraph key={JSON.stringify(source)} source={source} renderEditor={renderEditor} />
       ) : (
         <div
           role="presentation"

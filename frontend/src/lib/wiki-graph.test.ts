@@ -1,6 +1,5 @@
 import { describe, expect, it } from "vitest";
 import { buildWikiGraph, parseWikiPage, wikiPath, WIKI_RELATION_LIMITS } from "./wiki-graph";
-import { layoutWiki } from "./wiki-layout";
 
 describe("wiki document relationships", () => {
   it("reads metadata and real links, excluding code, comments, URLs and same-page anchors", () => {
@@ -74,7 +73,7 @@ links: notes/d.md
       parseWikiPage("y/d.md", "# Duplicate"),
       parseWikiPage("root.md", "# Root"),
     ]);
-    expect(graph.edges).toEqual([
+    expect(graph.edges).toMatchObject([
       { source: "notes/a.md", target: "notes/b.md" },
       { source: "notes/a.md", target: "root.md" },
       { source: "notes/b.md", target: "notes/a.md" },
@@ -94,7 +93,7 @@ links: notes/d.md
       ),
       parseWikiPage("notes/b.md", "---\naliases: Alias\n---\n"),
     ]);
-    expect(graph.edges).toEqual([{ source: "a.md", target: "notes/b.md" }]);
+    expect(graph.edges).toMatchObject([{ source: "a.md", target: "notes/b.md" }]);
     expect(graph.unresolved.map((link) => link.target)).toEqual(["NOTES/b", "/b", "Alias"]);
   });
 
@@ -112,32 +111,6 @@ links: notes/d.md
     expect(wikiPath("../a.md")).toBeNull();
     const graph = buildWikiGraph([parseWikiPage("../a.md", "[[b]]"), parseWikiPage("b.md", "")]);
     expect(graph.pages).toHaveLength(2);
-  });
-
-  it("lays out connected and isolated notes deterministically inside the canvas", () => {
-    expect(layoutWiki(buildWikiGraph([])).size).toBe(0);
-    const graph = buildWikiGraph([
-      parseWikiPage("a.md", "[[b]]"),
-      parseWikiPage("b.md", ""),
-      parseWikiPage("c.md", ""),
-    ]);
-    const first = layoutWiki(graph);
-    expect(first).toEqual(layoutWiki(graph));
-    expect(new Set([...first.values()].map(({ x, y }) => `${x},${y}`)).size).toBe(3);
-    for (const { x, y } of first.values()) {
-      expect(Number.isFinite(x)).toBe(true);
-      expect(Number.isFinite(y)).toBe(true);
-    }
-    expect(
-      layoutWiki({
-        ...graph,
-        edges: [
-          ...graph.edges,
-          { source: "deleted", target: "a.md" },
-          { source: "a.md", target: "deleted" },
-        ],
-      }),
-    ).toEqual(first);
   });
 });
 
@@ -247,4 +220,50 @@ it("handles destination whitespace, escaped punctuation and optional titles", ()
   ]) {
     expect(parseWikiPage("a.md", body).links).toHaveLength(0);
   }
+});
+
+describe("why a link is there", () => {
+  const quote = (line: string) => parseWikiPage("a.md", line).links[0]?.quote;
+
+  it("keeps the line around it as plain words", () => {
+    expect(quote("- **Price** from [[offers/lumena|the Lumena offer]], page 4")).toBe(
+      "Price from the Lumena offer, page 4",
+    );
+    expect(quote("Before\nSee [the contract](2026.md) for the dates\nAfter")).toBe(
+      "See the contract for the dates",
+    );
+    expect(quote("| Offer | [[lumena]] | 128 |")).toBe("Offer lumena 128");
+    expect(quote(`${"long ".repeat(40)}[[b]]`)).toMatch(/^…/);
+  });
+
+  it("says nothing when the line is only the link, or it came from the frontmatter", () => {
+    expect(quote("- [[b]]")).toBe("");
+    expect(quote("- [[b]], [c](c.md)")).toBe("");
+    expect(quote("---\nrelated: b\n---\n")).toBe("");
+  });
+
+  it("prefers the first line that explains a link made twice", () => {
+    const [edge] = buildWikiGraph([
+      parseWikiPage("a.md", "- [[b]]\n\nPrices from [[b]]\n\nAlso [[b]]"),
+      parseWikiPage("b.md", ""),
+    ]).edges;
+    expect(edge?.quote).toBe("Prices from b");
+  });
+});
+
+describe("files that are not Markdown", () => {
+  it("joins the graph when a page links to one, and stays out otherwise", () => {
+    const graph = buildWikiGraph(
+      [parseWikiPage("notes/a.md", "[pdf](../contracts/2026.pdf) [[prices.csv]]")],
+      ["notes/a.md", "contracts/2026.pdf", "data/prices.csv", "photo.png"],
+    );
+    expect(graph.pages.map((page) => page.path)).toEqual([
+      "notes/a.md",
+      "contracts/2026.pdf",
+      "data/prices.csv",
+    ]);
+    expect(graph.pages[1]).toMatchObject({ title: "2026.pdf", excerpt: "" });
+    expect(graph.edges).toHaveLength(2);
+    expect(graph.unresolved).toEqual([]);
+  });
 });
