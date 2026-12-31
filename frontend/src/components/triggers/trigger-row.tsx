@@ -162,7 +162,7 @@ export function TriggerRow({
           onClick={openRuns}
           aria-label={t("viewRuns")}
           aria-describedby={marksId}
-          className="flex w-full min-w-0 flex-1 basis-full items-center gap-3 rounded-lg text-left @min-[48rem]/routine:basis-0"
+          className="flex w-full min-w-0 flex-1 basis-full items-center gap-3 rounded-lg text-left @min-[25rem]/routine:basis-0"
         >
           {/* The kind of routine in a tile, with the agent that runs it tucked into
             its corner - one mark to scan down the list rather than two loose icons. */}
@@ -240,49 +240,53 @@ export function TriggerRow({
           </div>
         </button>
         <RecentDots outcomes={trigger.recent_outcomes ?? []} />
-        <div className="flex min-w-0 basis-full flex-wrap items-center gap-2 empty:hidden @min-[48rem]/routine:max-w-[50%] @min-[48rem]/routine:basis-auto">
+        <div className="flex min-w-0 basis-full flex-wrap items-center gap-2 empty:hidden @min-[25rem]/routine:basis-auto @min-[48rem]/routine:max-w-[50%]">
           {trigger.can_manage && (
             <TooltipProvider>
-              <div className="ml-auto flex shrink-0 flex-wrap items-center gap-0.5">
-                {isOwner && (
-                  <ActionTooltip label={t("access.label")}>
+              <div className="relative ml-auto flex shrink-0 flex-wrap items-center gap-0.5">
+                {/* Beside an open panel the row is too narrow for these to keep a
+                    place of their own, so under the pointer they lie over its text. */}
+                <div className="hover-reveal [@media(hover:hover)]:@min-[25rem]/routine:@max-[48rem]/routine:bg-popover flex items-center gap-0.5 rounded-lg [@media(hover:hover)]:@min-[25rem]/routine:@max-[48rem]/routine:absolute [@media(hover:hover)]:@min-[25rem]/routine:@max-[48rem]/routine:end-full [@media(hover:hover)]:@min-[25rem]/routine:@max-[48rem]/routine:border">
+                  {isOwner && (
+                    <ActionTooltip label={t("access.label")}>
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        className="h-8 w-8"
+                        data-tour="routine-access"
+                        aria-label={t("access.label")}
+                        onClick={() => setReviewing("tools")}
+                      >
+                        <ShieldCheck className="h-4 w-4" />
+                      </Button>
+                    </ActionTooltip>
+                  )}
+                  <ActionTooltip label={t("edit")}>
                     <Button
                       variant="ghost"
                       size="icon"
-                      className="hover-reveal h-8 w-8"
-                      data-tour="routine-access"
-                      aria-label={t("access.label")}
-                      onClick={() => setReviewing("tools")}
+                      className="h-8 w-8"
+                      aria-label={t("edit")}
+                      onClick={() => setEditing(true)}
                     >
-                      <ShieldCheck className="h-4 w-4" />
+                      <Pencil className="h-4 w-4" />
                     </Button>
                   </ActionTooltip>
-                )}
-                <ActionTooltip label={t("edit")}>
-                  <Button
-                    variant="ghost"
-                    size="icon"
-                    className="hover-reveal h-8 w-8"
-                    aria-label={t("edit")}
-                    onClick={() => setEditing(true)}
-                  >
-                    <Pencil className="h-4 w-4" />
-                  </Button>
-                </ActionTooltip>
-                <ActionTooltip label={t("delete")}>
-                  <Button
-                    variant="ghost"
-                    size="icon"
-                    className="hover-reveal h-8 w-8"
-                    aria-label={t("delete")}
-                    disabled={remove.isPending}
-                    onClick={() =>
-                      undoable(`routine:${trigger.id}`, () => remove.mutateAsync(trigger.id))
-                    }
-                  >
-                    <Trash2 className="h-4 w-4" />
-                  </Button>
-                </ActionTooltip>
+                  <ActionTooltip label={t("delete")}>
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      className="h-8 w-8"
+                      aria-label={t("delete")}
+                      disabled={remove.isPending}
+                      onClick={() =>
+                        undoable(`routine:${trigger.id}`, () => remove.mutateAsync(trigger.id))
+                      }
+                    >
+                      <Trash2 className="h-4 w-4" />
+                    </Button>
+                  </ActionTooltip>
+                </div>
                 <ActionTooltip label={t("runNow")} disabled={runDisabled}>
                   <Button
                     variant="ghost"

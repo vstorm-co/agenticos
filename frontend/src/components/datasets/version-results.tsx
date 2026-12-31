@@ -87,8 +87,8 @@ export function VersionResults({
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-3 md:overflow-y-auto">
       <DataTable columns={columns} rows={cases} getRowKey={(item) => item.id} onRowClick={onOpen} />
-      <dl className="flex flex-wrap items-center gap-y-2 px-1 text-sm font-medium md:pe-9">
-        <dt className="min-w-48 flex-1">{t("versions.right")}</dt>
+      <dl className="flex flex-wrap items-center gap-y-2 ps-1 pe-9 text-sm font-medium">
+        <dt className="min-w-28 flex-1 md:min-w-48">{t("versions.right")}</dt>
         {steps.map(({ run, rate }, index) => (
           <dd
             key={run.id}
