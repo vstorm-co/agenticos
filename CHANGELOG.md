@@ -19,6 +19,17 @@ Two things are versioned separately from this file and worth knowing about:
 
 ## [Unreleased]
 
+### Fixed
+
+- Read the headers, footers and text boxes of a Word document attached to a chat, and
+  text inserted with Track Changes. They were left out without a word. Deleted text
+  and rows stay out.
+- Read a table inside a table cell, content controls, text boxes and tracked
+  insertions when a Word document is added to a knowledge base with the built-in
+  reader. A cell merged across columns is written once instead of repeated, and one
+  merged down still names every row. Documents already indexed keep their text until
+  they are ingested again.
+
 ## [1.136.0] - 2026-12-31
 
 ### Added

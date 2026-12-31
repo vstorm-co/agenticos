@@ -16,7 +16,7 @@ from typing import TYPE_CHECKING
 import pytest
 
 from app.services import file_upload as fu
-from app.services import office_archive
+from app.services import office_archive, office_word
 from app.services.file_upload import FileUploadService
 
 if TYPE_CHECKING:
@@ -596,18 +596,18 @@ class TestDocxTables:
         text = self._text(document)
 
         assert text is not None
-        assert text.splitlines()[0].count("|") == fu._DOCX_MAX_COLUMNS + 1
+        assert text.splitlines()[0].count("|") == office_word._MAX_COLUMNS + 1
 
     def test_a_row_of_wide_cells_is_padded_once_not_per_cell(self):
         document = self._document()
         table = self._table(document, [["x"] * 40])
         for cell in table.rows[0].cells:
-            cell._tc.grid_span = fu._DOCX_MAX_COLUMNS
+            cell._tc.grid_span = office_word._MAX_COLUMNS
 
         text = self._text(document)
 
         assert text is not None
-        assert text.splitlines()[0].count("|") <= fu._DOCX_MAX_COLUMNS + 40
+        assert text.splitlines()[0].count("|") <= office_word._MAX_COLUMNS + 40
         assert text.count("x") == 40
 
     @pytest.mark.parametrize("level", ["run", "paragraph", "cell", "row", "table"])
@@ -657,7 +657,7 @@ class TestDocxTables:
         text = self._text(document)
 
         assert text is not None
-        assert text.splitlines()[0].count("|") <= fu._DOCX_MAX_COLUMNS + 2
+        assert text.splitlines()[0].count("|") <= office_word._MAX_COLUMNS + 2
 
     @pytest.mark.parametrize("value", [None, "", "2.0", "-1", "many"])
     def test_a_malformed_span_costs_no_text(self, value: str | None):

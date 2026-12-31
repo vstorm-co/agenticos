@@ -1,5 +1,5 @@
 ---
-source_sha: "e286d4094da8"
+source_sha: "4e5a03be237c"
 ---
 
 # Dateiverarbeitung { #file-processing }
@@ -110,7 +110,7 @@ Text in seinem Prompt.
 | **Bilder** | image/jpeg, image/png, image/webp, image/gif | .jpg, .png, .webp, .gif | Unverändert gespeichert. Als `BinaryContent` an das LLM zur Bildanalyse gesendet. |
 | **TIFF** | image/tiff | .tiff, .tif | Unverändert gespeichert; erst beim Anzeigen für das Modell in PNG-Seite(n) umgewandelt, begrenzt durch `CHAT_TIFF_MAX_INLINE_PAGES`. Im Browser nicht inline dargestellt — als Download ausgeliefert. |
 | **PDF** | application/pdf | .pdf | Text über den konfigurierten PDF-Parser extrahiert. Als Kontext an den Prompt angehängt. |
-| **DOCX** | …wordprocessingml.document | .docx | Absätze und Tabellen, in Dokumentreihenfolge, über `python-docx`; jede Tabelle wird zu einer Markdown-Tabelle. Als Kontext an den Prompt angehängt. |
+| **DOCX** | …wordprocessingml.document | .docx | Kopfzeilen, dann Absätze und Tabellen in Dokumentreihenfolge, dann Fußzeilen, über `python-docx`; jede Tabelle wird zu einer Markdown-Tabelle, ein Textfeld folgt auf seinen Absatz, und nachverfolgte Änderungen werden als angenommen gelesen. Als Kontext an den Prompt angehängt. |
 | **DOC** | application/msword | .doc | Über einen verwalteten LibreOffice-Subprozess (`soffice`) in Text umgewandelt. Benötigt LibreOffice im Image; fehlt es, wird der Text als nicht verfügbar gemeldet. |
 | **Tabelle** | …spreadsheetml.sheet, …ms-excel.sheet.macroEnabled.12, application/vnd.ms-excel, …opendocument.spreadsheet | .xlsx, .xlsm, .xls, .ods | Jedes Blatt gelesen, benannt, Zeilen tabulatorgetrennt — `openpyxl` für OOXML, `xlrd` für das alte `.xls`, `odfpy` für `.ods`. Als Kontext an den Prompt angehängt. |
 | **Präsentation** | …presentationml.presentation, …opendocument.presentation | .pptx, .odp | Text aus Formen, Tabellenzellen und Foliennotizen über `python-pptx` (`.pptx`) oder `odfpy` (`.odp`). Als Kontext an den Prompt angehängt. |

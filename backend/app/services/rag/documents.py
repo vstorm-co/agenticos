@@ -20,6 +20,7 @@ from app.core.office_convert import (
     soffice_command,
 )
 from app.services.office_archive import safe_unzip
+from app.services.office_word import WordReader, markdown_row
 from app.services.rag import (
     _figures,
     _picture_regions,
@@ -254,25 +255,21 @@ class TextDocumentParser(BaseDocumentParser):
         return self._parse_text_file(filepath)
 
 
-def _markdown_cell(text: str) -> str:
-    """One table cell's text, safe inside a markdown row."""
-    return " ".join(text.split()).replace("|", "\\|")
-
-
-def _markdown_table(table: Any) -> str:
-    """A Word table as a markdown table, its first row as the header.
-
-    Merged cells repeat their text in every grid position they span - that is
-    how python-docx reports them, and it keeps every row the same width.
-    """
-    rows = [[_markdown_cell(cell.text) for cell in row.cells] for row in table.rows]
+def _markdown_table(rows: list[list[str]]) -> str:
+    """A Word table as a markdown table, its first row as the header, all rows one width."""
     if not rows:
         return ""
     width = max(len(row) for row in rows)
-    rows = [row + [""] * (width - len(row)) for row in rows]
-    lines = ["| " + " | ".join(rows[0]) + " |", "|" + "---|" * width]
-    lines += ["| " + " | ".join(row) + " |" for row in rows[1:]]
-    return "\n".join(lines)
+    header, *body = (markdown_row(row + [""] * (width - len(row))) for row in rows)
+    return "\n".join([header, "|" + "---|" * width, *body])
+
+
+def _hyperlink_url(link: Any) -> str | None:
+    """The web address a Word hyperlink opens, or `None` when it has none that is safe."""
+    try:
+        return safe_url(link.url) if link.address else None
+    except KeyError:  # It names a relationship the file does not have.
+        return None
 
 
 def _linked_text(paragraph: Any) -> str:
@@ -287,7 +284,7 @@ def _linked_text(paragraph: Any) -> str:
     for inner in paragraph.iter_inner_content():
         text = inner.text
         if isinstance(inner, Hyperlink) and text.strip():
-            url = safe_url(inner.url) if inner.address else None
+            url = _hyperlink_url(inner)
             if url is not None and text.count("[") == text.count("]"):
                 lead, core, trail = _around(text)
                 parts.append(f"{lead}[{core}]({url}){trail}")
@@ -327,7 +324,8 @@ class DocxDocumentParser(BaseDocumentParser):
     Office layout faithfully. So a `.docx` under PyMuPDF comes here instead, and
     the body is read in document order: headings as markdown headings, tables
     as markdown tables, every other paragraph as text with its web links as
-    markdown links. One page: Word has no
+    markdown links. A running header or footer is left out, as it is from a PDF:
+    it says the same on every page. One page: Word has no
     pages until something lays it out, and citations treat `.docx` as unpaged.
     """
 
@@ -355,9 +353,12 @@ class DocxDocumentParser(BaseDocumentParser):
         # and a few megabytes can inflate to gigabytes (#2248). Over a bound is a
         # `ValueError`, the document's own failure.
         word: Any = WordDocument(safe_unzip(filepath.read_bytes()))
+        reader = WordReader(word, repeat_down=True)
         blocks = [
-            _markdown_table(block) if isinstance(block, Table) else _markdown_heading(block)
-            for block in word.iter_inner_content()
+            _markdown_table(list(reader.rows(block)))
+            if isinstance(block, Table)
+            else _markdown_heading(block)
+            for block in reader.blocks()
         ]
         content = "\n\n".join(block for block in blocks if block)
         return Document(
