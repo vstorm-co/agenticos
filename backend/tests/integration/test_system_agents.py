@@ -1010,6 +1010,35 @@ async def test_memory_extraction_keeps_the_end_of_a_turn_that_fills_the_budget(
     assert "An older turn" not in prompt
 
 
+async def test_memory_holds_what_the_agents_guardrail_let_a_model_read(
+    db: AsyncSession, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A claim quotes its person, so words no model was shown could end up in memory."""
+    guardrails = {"redact_pii_in": True, "blocked_keywords_in": "project falcon"}
+    capabilities = [*SPEC["capabilities"], {"id": "guardrails", "config": guardrails}]
+    user, org, agent, version, _, _ = await _world(db, spec={**SPEC, "capabilities": capabilities})
+    run, conversation = await _chat_run(db, org, agent, version, user)
+    typed, refused = "Always copy sales@acme.test on offers", "I lead project falcon"
+    read = "Always copy [redacted:email] on offers"
+    await _transcript(db, conversation, run, [("user", typed), ("user", refused)])
+    think = _think(
+        monkeypatch,
+        [
+            extraction._Extracted(statement=text, evidence=text, subject=text)
+            for text in (typed, refused, read)
+        ],
+    )
+
+    assert await extraction.extract(db, org.id, run.id) == 1
+
+    material = json.loads(think.await_args.kwargs["prompt"])
+    assert [turn["text"] for turn in material["conversation"]] == [read]
+    remembered = await db.scalars(
+        select(MemoryClaim.statement).where(MemoryClaim.organization_id == org.id)
+    )
+    assert remembered.all() == [read]
+
+
 async def test_removing_a_maintenance_model_disables_its_role(db: AsyncSession) -> None:
     from app.services.model_profile import ModelProfileService
 

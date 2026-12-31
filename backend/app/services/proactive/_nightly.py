@@ -322,7 +322,7 @@ def _spec_of(run: AgentRun, versions: Mapping[UUID, AgentVersion]) -> Mapping[st
     return None if version is None else version.spec
 
 
-def _as_a_model_read_it(message: Message, stored_spec: Mapping[str, object] | None) -> str | None:
+def as_a_model_read_it(message: Message, stored_spec: Mapping[str, object] | None) -> str | None:
     """What a person wrote, as the input edge of the agent they wrote to left it.
 
     `Message.model_content` also holds the attached files' text and the notes the
@@ -606,7 +606,7 @@ class NightlyLook:
             stored = None if run is None else _spec_of(run, versions)
             if run is not None and stored is None and not _reached_a_model(run):
                 continue
-            text = _as_a_model_read_it(message, stored)
+            text = as_a_model_read_it(message, stored)
             if text is not None:
                 read[message.id] = text
         return read

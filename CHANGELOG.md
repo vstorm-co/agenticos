@@ -35,10 +35,14 @@ Two things are versioned separately from this file and worth knowing about:
 - Nightly suggestions read a chat message, a routine's prompt or a task given to
   an agent the way the input guardrail of that agent leaves it. What the guardrail
   redacts, such as an email address or a key, went to the suggestions model as
-  typed and could be quoted in a saved suggestion. The title of a chat that waits for an answer is no longer
-  sent either, because it is the first words typed there. Each person's next look
-  reads the affected chats again and replaces their open suggestions. The ones
-  they already accepted or dismissed keep their quotes. (#4499)
+  typed and could be quoted in a saved suggestion. The title of a chat that waits
+  for an answer is no longer sent either, because it is the first words typed
+  there. Each person's next look reads the affected chats again and replaces their
+  open suggestions. The ones they already accepted or dismissed keep their quotes.
+  (#4499)
+- Memory maintenance reads a person's message the way the input guardrail of that
+  agent left it, too. What an agent remembered earlier stays as it is: the person
+  can read it under **Settings → Memory** and delete it. (#4499)
 
 ### Fixed
 
