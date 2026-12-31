@@ -1,5 +1,5 @@
 ---
-source_sha: "6221a3da335f"
+source_sha: "97d3ce381816"
 ---
 
 # Governance { #governance }
@@ -3257,6 +3257,8 @@ responsabilidad, sin duplicar una observación y una tarea programada para el mi
 Los hallazgos llegan a Inbox únicamente mediante la herramienta MCP de AgenticOS `publish_inbox_finding`. Cada rutina y monitor la recibe automáticamente, incluso sin vinculación de plataforma. La credencial implícita no tiene permisos generales de plataforma: está vinculada a una ejecución activa y publica solo para el propietario de la rutina. No puede elegir otro destinatario, leer el Inbox privado ni administrar la organización. Cada publicación comprueba membresía, consentimiento de fuentes, pausa y vencimiento. Los monitores deben leer correctamente su fuente antes de publicar; los errores de lectura pendientes lo impiden. La urgencia respeta la configuración del propietario.
 
 El agente aporta identificadores estables de elemento y revisión, contexto y el borrador completo solicitado. Una revisión sin cambios permanece silenciosa; una nueva actualiza la misma conversación de trabajo y reabre el caso, mientras los elementos silenciados siguen así. Cada ejecución publica hasta ocho hallazgos. La respuesta final permanece en el registro o chat elegido explícitamente y nunca se analiza para crear tarjetas. El campo antiguo `result_mode` sigue siendo legible, pero ya no selecciona entrega estructurada automática. Sin cambios no se publica nada, salvo que un monitor deba informar de cada comprobación.
+
+Si archivas la conversación de trabajo de un hallazgo, su siguiente revisión abre una nueva. Cuando un hallazgo no se puede guardar, un monitor de una cuenta integrada vuelve a leer los mismos mensajes una vez más en su siguiente comprobación. Si el hallazgo se rechaza de nuevo, el monitor sigue adelante para no retener los mensajes más nuevos y pide a su propietario que revise la fuente. Un monitor de una conexión MCP no guarda un punto al que volver y avisa a su propietario de inmediato.
 
 Los hallazgos se guardan en la llamada MCP. Un fallo posterior no elimina lo publicado; el intento fallido permanece visible y los reintentos deduplican las revisiones.
 

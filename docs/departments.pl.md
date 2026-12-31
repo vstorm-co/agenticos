@@ -1,5 +1,5 @@
 ---
-source_sha: "40686d1bdf6b"
+source_sha: "450148545321"
 ---
 
 # Działy i grupy { #departments-and-groups }
@@ -142,6 +142,11 @@ Strona grupy pokazuje miesiąc na tle limitu i eksportuje go do CSV, wiersz na
 członka i agenta. Karta **Wydatki działów** na dashboardzie pokazuje miesiąc
 każdego działu. Obie wymagają `runs:view`; lider działu może też pobrać jego CSV
 z `GET /orgs/{org_id}/groups/{group_id}/spend.csv`.
+
+Liczba runów, na stronie i w pliku, nie obejmuje
+[pracy platformy](governance.md#what-the-dashboards-aggregates-show). Jej koszt jest
+w kwocie, bo budżet go liczy. Rutyn i obserwacji nie ma ani w liczbie, ani w kwocie, bo
+budżet ich nie ogranicza.
 
 ## Jak dział jest obsługiwany { #how-well-its-people-are-answered }
 

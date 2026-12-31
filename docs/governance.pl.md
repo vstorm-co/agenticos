@@ -1,5 +1,5 @@
 ---
-source_sha: "6221a3da335f"
+source_sha: "97d3ce381816"
 ---
 
 # Governance { #governance }
@@ -3240,6 +3240,8 @@ mieć jedną rutynę, bez dublowania obserwacji i zadania czasowego dla tej same
 Ustalenia trafiają do Inboxu wyłącznie przez narzędzie MCP AgenticOS `publish_inbox_finding`. Każda rutyna i monitor dostają je automatycznie, również bez powiązania platformy. Niejawny klucz raportowania nie ma ogólnych uprawnień platformy: jest przypisany do jednego aktywnego przebiegu i publikuje tylko dla właściciela rutyny. Nie może wskazać innego odbiorcy, czytać prywatnego Inboxu ani administrować organizacją. Każdy zapis sprawdza członkostwo, zgodę na źródła, wstrzymanie i wygaśnięcie. Monitor musi najpierw poprawnie odczytać źródło; nierozwiązany błąd odczytu blokuje publikację. Pilność respektuje ustawienie właściciela monitora.
 
 Agent podaje stałe identyfikatory elementu i rewizji, kontekst oraz pełny zamówiony szkic. Niezmieniona rewizja nie tworzy kolejnej karty; nowa aktualizuje tę samą rozmowę roboczą i otwiera sprawę ponownie, a wyciszenie nadal obowiązuje. Przebieg publikuje najwyżej osiem ustaleń. Odpowiedź końcowa zostaje w logu lub jawnie wybranym czacie; nie jest parsowana na karty Inboxu. Stare pole `result_mode` pozostaje odczytywalne, lecz nie wybiera już automatycznego dostarczania strukturalnego. Gdy nie ma zmian, nie publikuj karty, chyba że monitor ma raportować każde sprawdzenie.
+
+Jeśli zarchiwizujesz rozmowę roboczą ustalenia, jego następna rewizja otworzy nową. Gdy ustalenia nie da się zapisać, monitor wbudowanego konta przy następnym sprawdzeniu czyta te same wiadomości jeszcze raz. Jeśli zapis znów zostanie odrzucony, monitor idzie dalej, żeby nie wstrzymywać nowszych wiadomości, i prosi właściciela o sprawdzenie źródła. Monitor połączenia MCP nie pamięta miejsca, do którego mógłby wrócić, więc powiadamia właściciela od razu.
 
 Ustalenie jest zatwierdzane w bazie przy wywołaniu MCP. Późniejszy błąd przebiegu nie usuwa już opublikowanej karty; nieudana próba pozostaje widoczna, a ponowienia deduplikują rewizje źródeł.
 

@@ -104,6 +104,15 @@ describe("wordedSummary", () => {
     expect(say({ wording: "routine_blocked", routine_detail: "chat_unavailable" })).toBe(
       "Your routine needs attention: Its answer is in Activity, but its chosen chat is unavailable.",
     );
+    expect(
+      say({
+        wording: "routine_blocked",
+        routine_name: "Invoices",
+        routine_detail: "finding_not_saved",
+      }),
+    ).toBe(
+      "Invoices needs attention: It found something but could not save it. Check its source yourself.",
+    );
     expect(say({ wording: "routine_blocked", routine_detail: "brand_new" })).toBeNull();
   });
 

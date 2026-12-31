@@ -165,7 +165,7 @@ async def test_a_lead_sees_the_split_the_busiest_agents_and_the_worst_answers(
 async def test_the_agents_people_use_most_are_ones_they_started_themselves(
     db: AsyncSession,
 ) -> None:
-    """The department's month holds the rest too: it all ran in a member's name."""
+    """The department's month holds more: a table, a workflow and an eval in a member's name."""
     org = await _Org(db).build()
     anna = await org.member()
     finance = await org.department("Finance", anna)
@@ -182,7 +182,7 @@ async def test_the_agents_people_use_most_are_ones_they_started_themselves(
     month = await GroupSpendService(db).month(org.owner_ctx)
 
     assert [(use.name, use.run_count) for use in quality.top_agents] == [("Asked", 2)]
-    assert [(group.name, group.run_count) for group in month.items] == [("Finance", 6)]
+    assert [(group.name, group.run_count) for group in month.items] == [("Finance", 5)]
 
 
 async def test_what_a_member_ran_in_another_organization_stays_there(db: AsyncSession) -> None:

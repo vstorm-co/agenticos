@@ -139,6 +139,11 @@ per member and agent. The dashboard's **Spend by department** card lists every
 department's month. Both need `runs:view`; a department's lead can also download
 its CSV from `GET /orgs/{org_id}/groups/{group_id}/spend.csv`.
 
+The number of runs, on the page and in the file, leaves out
+[platform work](governance.md#what-the-dashboards-aggregates-show). Its cost is in the
+amount, because the budget counts it. Routines and watches are in neither, because the
+budget does not limit them.
+
 ## How well its people are answered
 
 Beside the budget, the group's page shows how the department's people rated

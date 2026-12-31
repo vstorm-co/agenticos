@@ -136,14 +136,6 @@ export function RunHistoryTab({
     onFiltersChange({ ...filters, versionId: "all" });
     onAgentChange(next);
   };
-  // The same reset for an `?agent=` that changes without `changeAgent` - a
-  // navigation rewrites the prop directly (the useUrlState navigation-wins
-  // path), so the narrowing is keyed on the prop like the paging below.
-  const [seenAgentId, setSeenAgentId] = useState(agentId);
-  if (seenAgentId !== agentId) {
-    setSeenAgentId(agentId);
-    if (filters.versionId !== "all") onFiltersChange({ ...filters, versionId: "all" });
-  }
 
   // The `?sort=` in the URL is the dashboard's hand-off, not state this tab
   // mirrors: left standing after the reader re-sorts, a copied link reasserts
@@ -234,7 +226,7 @@ export function RunHistoryTab({
                   <DropdownMenuContent align="end">
                     {(
                       [
-                        ["user", "askedByColumn"],
+                        ["user", "personColumn"],
                         ["surface", "surface"],
                         ["model", "model"],
                         ["tokens", "tokens"],

@@ -153,7 +153,8 @@ class RoutineFindingService:
 
         The caller checks the live routine authority before publishing. The source
         identity, scoped to its routine and owner, survives decisions and worker retries.
-        A changed revision reopens the same case and appends to the same owned chat.
+        A changed revision reopens the same case and appends to the same owned chat, or
+        starts a new one when the owner has archived it.
         """
         identity = (
             "finding:" + hashlib.sha256(f"{origin_id}\x1f{item.key}".encode()).hexdigest()[:48]
@@ -207,9 +208,10 @@ class RoutineFindingService:
                 conversation is None
                 or conversation.organization_id != run.organization_id
                 or conversation.user_id != user_id
-                or conversation.is_archived
             ):
                 raise ConflictError(message="The finding's working conversation is unavailable")
+            if conversation.is_archived:
+                conversation = None
         if conversation is None:
             conversation = await conversation_repo.create_conversation(
                 self.db, organization_id=run.organization_id, user_id=user_id, title=item.title
