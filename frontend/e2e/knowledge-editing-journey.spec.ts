@@ -51,6 +51,8 @@ test("context editing keeps changes through close, failed save and reopen", asyn
   await cancel.click();
   await guard.getByRole("button", { name: "Save", exact: true }).click();
   await expect(content).toBeHidden();
+  // The page hides the file before Back drops it from the address.
+  await expect(page).not.toHaveURL(/[?&]file=/);
   await page.reload();
   await page
     .getByRole("button", { name: new RegExp(name) })
