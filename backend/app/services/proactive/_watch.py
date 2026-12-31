@@ -307,8 +307,9 @@ class WatchLook:
                 return recorded
             except ConflictError:
                 delivery_blocked = True
-        reports = sum(call.tool_name == REPORTING_TOOL for call in calls)
-        lost_report = reports > receipt.answered_reports
+        lost_report = receipt.lost_report(
+            (call.tool_call_id, call.args) for call in calls if call.tool_name == REPORTING_TOOL
+        )
         # A finding that was not stored is read again at the next check.
         if receipt.integration_cursor is not None and (recorded or not lost_report):
             await watch_repo.update_fields(

@@ -505,10 +505,18 @@ class TestOneLook:
             assert isinstance(receipt, WatchReadReceipt)
             receipt.completed_calls = source_reads
             receipt.failed_requests = set(failed_requests)
-            receipt.answered_reports = reports.count("answered")
+            receipt.answered_reports = {
+                (str(index), key)
+                for index, (key, result) in enumerate(reports)
+                if result == "answered"
+            }
             kwargs["tool_calls"].extend(
-                RecordedToolCall(tool_call_id=str(index), tool_name=REPORTING_TOOL, args={})
-                for index, _ in enumerate(reports)
+                RecordedToolCall(
+                    tool_call_id=str(index),
+                    tool_name=REPORTING_TOOL,
+                    args={"finding": {"key": key}},
+                )
+                for index, (key, _) in enumerate(reports)
             )
             receipt.integration_cursor = integration_cursor
             receipt.check = (check or AsyncMock()) if retain_check else None
@@ -702,8 +710,15 @@ class TestOneLook:
             pytest.param({}, {"partial_reason": "request_limit"}, False, id="part of an answer"),
             pytest.param({}, {"source_reads": 0}, False, id="source not read"),
             pytest.param({}, {"failed_requests": {"page 2"}}, False, id="source read in part"),
-            pytest.param({}, {"reports": ["answered"]}, True, id="a finding reported before"),
-            pytest.param({}, {"reports": ["answered", "refused"]}, False, id="a report refused"),
+            pytest.param(
+                {}, {"reports": [("a", "answered")]}, True, id="a finding reported before"
+            ),
+            pytest.param(
+                {}, {"reports": [("a", "answered"), ("b", "refused")]}, False, id="a report refused"
+            ),
+            pytest.param(
+                {}, {"reports": [("a", "refused"), ("a", "answered")]}, True, id="a report retried"
+            ),
             pytest.param({}, {"held_back_calls": 1}, False, id="a step left to the person"),
             pytest.param({}, {"status": RunStatus.FAILED}, False, id="failed"),
             pytest.param({}, {"status": RunStatus.CANCELLED}, False, id="stopped"),
@@ -1329,7 +1344,15 @@ async def test_a_changes_only_watch_delivers_its_finding_summary_without_a_compl
 
 
 @pytest.mark.parametrize(
-    "outcome", ["quiet", "record_failed", "revoked", "report_refused", "one_report_stored"]
+    "outcome",
+    [
+        "quiet",
+        "record_failed",
+        "revoked",
+        "report_refused",
+        "report_retried",
+        "one_report_stored",
+    ],
 )
 async def test_integration_cursor_is_persisted_only_after_an_authorized_consumed_check(outcome):
     cursor = {"history_id": "consumed"}
@@ -1341,7 +1364,11 @@ async def test_integration_cursor_is_persisted_only_after_an_authorized_consumed
         _watch(),
         integration_cursor=cursor,
         check=check,
-        reports=("refused",) if outcome in {"report_refused", "one_report_stored"} else (),
+        reports={
+            "report_refused": [("a", "refused")],
+            "report_retried": [("a", "refused"), ("a", "answered")],
+            "one_report_stored": [("a", "refused")],
+        }.get(outcome, ()),
     )
     update = AsyncMock()
     with ExitStack() as stack:
@@ -1364,7 +1391,7 @@ async def test_integration_cursor_is_persisted_only_after_an_authorized_consumed
                 await WatchLook(MagicMock()).look(uuid.uuid4())
         else:
             assert await WatchLook(MagicMock()).look(uuid.uuid4()) == stored
-    if outcome in {"quiet", "one_report_stored"}:
+    if outcome in {"quiet", "report_retried", "one_report_stored"}:
         assert update.await_args.kwargs["changes"] == {"integration_cursor": cursor}
     else:
         update.assert_not_awaited()
