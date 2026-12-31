@@ -23,7 +23,7 @@ describe("PlatformWorkHint", () => {
       render(<PlatformWorkHint />);
 
       expect(screen.getByText(/^Platform work is counted apart from the cost\./)).toHaveTextContent(
-        /You can limit it in AI & services\.$/,
+        /You can limit it in AI & services\. Follow-up questions are switched on in each agent, with the capability Follow-ups\.$/,
       );
       expect(screen.getByRole("link", { name: "AI & services" })).toHaveAttribute(
         "href",
@@ -38,5 +38,6 @@ describe("PlatformWorkHint", () => {
 
     expect(screen.getByText(/^Platform work is counted apart from the cost\./)).toBeVisible();
     expect(screen.queryByRole("link")).toBeNull();
+    expect(screen.queryByText(/with the capability Follow-ups/)).toBeNull();
   });
 });

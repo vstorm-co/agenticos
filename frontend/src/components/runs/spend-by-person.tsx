@@ -6,21 +6,18 @@ import Link from "next/link";
 import { useLocale, useTranslations } from "next-intl";
 
 import { PlatformWorkHint } from "@/components/runs/platform-work-hint";
+import { SpendInNoRow } from "@/components/runs/spend-in-no-row";
 import { LoadingState } from "@/components/states";
 import { Button, DataTable, EntityAvatar, type Column } from "@/components/ui";
 import { usePeopleUsage, usePermissions, useSpend, useUsageStats } from "@/hooks";
 import { customPeriod, periodEnd, periodStart } from "@/lib/dashboard/period";
 import { heldFigures } from "@/lib/query-freshness";
 import { runsHref } from "@/lib/runs/filter-params";
-import { hasPartialMonthSpend } from "@/lib/spend-series";
 import { Perm } from "@/types/permissions";
 import type { PersonUsageRow } from "@/types/stats";
 
 /** As many people as the endpoint names in one answer. */
 const MOST_PEOPLE = 100;
-
-/** Below this a difference is the arithmetic's, not money. */
-const LEAST_USD = 0.000001;
 
 /** The work behind a row: an agent's for the person, or only the platform's own. */
 function runsOf(person: PersonUsageRow, from: string, to: string, groupId?: string): string {
@@ -97,7 +94,6 @@ export function SpendByPerson({
     (sum, person) => sum + Number(person.cost_usd) + Number(person.background_usd),
     0,
   );
-  const missing = Number(spend?.window_cost_usd ?? 0) - listed;
 
   if (!maySee) return null;
   if (isLoading) return <LoadingState variant="pending" className="m-5" />;
@@ -179,13 +175,16 @@ export function SpendByPerson({
         </p>
       ) : null}
       {/* Two answers held over from before can be of two different windows. */}
-      {spend && !isStale && !billIsStale && missing >= LEAST_USD ? (
-        <p className="text-muted-foreground px-5 text-xs">
-          {t(groupId === undefined ? "spentOnNobodyListed" : "spentOnNobodyListedInGroup", {
-            amount: `${hasPartialMonthSpend(spend) ? "≈ " : ""}${formatMoney(missing, locale)}`,
-          })}
-        </p>
+      {spend && !isStale && !billIsStale ? (
+        <SpendInNoRow
+          spend={spend}
+          listed={listed}
+          sentence={groupId === undefined ? "spentOnNobodyListed" : "spentOnNobodyListedInGroup"}
+        />
       ) : null}
+      {byUser.length > 0 && (
+        <p className="text-muted-foreground px-5 text-xs">{t("runsOfPersonHint")}</p>
+      )}
       <PlatformWorkHint />
       <p className="text-muted-foreground px-5 text-xs">{t("perPersonDisclosure")}</p>
     </div>
