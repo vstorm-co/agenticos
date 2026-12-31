@@ -1,5 +1,5 @@
 ---
-source_sha: "cfa9dcb1d5a6"
+source_sha: "817da0fa0790"
 ---
 
 # Nodos de workflow { #workflow-nodes }
@@ -949,6 +949,7 @@ intento.
 | Esperando respuesta | Espera a la persona y reanuda la misma conversación |
 | Presupuesto superado | `AGENT_BUDGET_EXCEEDED` |
 | Bloqueado por un guardrail | `AGENT_GUARDRAIL_BLOCKED` |
+| Detenido desde el workflow | `AGENT_STOPPED`, o incierto si se interrumpió una llamada que pudo haber actuado |
 | En otro caso | `AGENT_RUN_FAILED`, con el motivo que guardó el run |
 
 Los `attachments` vinculados son imágenes de los archivos del run - una descarga,

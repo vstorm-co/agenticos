@@ -1,5 +1,5 @@
 ---
-source_sha: "7133a5a5b5f2"
+source_sha: "0315762a78cf"
 ---
 
 # MCP — die Tools, die hier niemand schreiben muss { #mcp-the-tools-nobody-here-has-to-write }
@@ -243,6 +243,10 @@ Der eigene Server von AgenticOS markiert jeden Aufruf, der in AgenticOS immer ei
 Person fragt, jeden Schreibvorgang an Aufgaben oder Tabellendatensätzen, der Agentenarbeit
 starten kann, und jedes delete, discard, end und publish mit `destructiveHint: true`,
 und seine Anweisungen sagen dem Client, diese zuerst mit seiner Person zu bestätigen.
+
+Der Aufruf wartet auf jemanden mit `approvals:decide`. Nutzt das Binding das eigene
+Konto jeder Person, darf auch die Person antworten, für die der Run handelt, sofern die
+Organisation das nicht abgeschaltet hat; siehe [Governance](governance.md#approvals).
 
 Ein Binding, das kein `approval` angibt, fragt vor Schreibzugriffen. Der Builder
 schreibt `writes` für einen Server, den er bindet, und ein Spec der Version 16, der

@@ -116,6 +116,10 @@ class ApprovalRequest:
     """Whether the tool is one of the platform's own, as the platform binding marked
     its definition - see `app.agents.mcp.PLATFORM_TOOL`. Never read off the name."""
 
+    own_account: bool = False
+    """Whether the call acts through the MCP account of the person the run acts for -
+    see `app.agents.mcp.OWN_ACCOUNT`."""
+
     approved_in_run: tuple[str, ...] | None = None
     """Set when pydantic-ai runs this call again as approved within the run: the run's
     capabilities that can approve a deferred call, by class name. `None` otherwise.

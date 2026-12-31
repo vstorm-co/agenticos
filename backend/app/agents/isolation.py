@@ -152,7 +152,7 @@ the run's isolation and no capability of its own, and nothing of it is stored -
 no agent row, no version, no binding - so nothing is left once the run ends.
 """
 
-_DELEGATION = "capability:subagents.task"
+DELEGATION = "capability:subagents.task"
 """The delegation tool whose `subagent_type` may name a remote agent."""
 
 
@@ -463,7 +463,7 @@ class IsolationGuard(AbstractCapability[AgentDeps]):
         """Run, replay or hold one call, by what the tool is and what the run allows."""
         tool = classify(tool_def, self.tools)
         if (
-            tool.tool_id == _DELEGATION
+            tool.tool_id == DELEGATION
             and call.args_as_dict().get("subagent_type") in self.remote_delegates
         ):
             tool = replace(tool, live=False)

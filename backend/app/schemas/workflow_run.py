@@ -288,6 +288,11 @@ class WorkflowNodeRunRead(BaseSchema):
         description="How the step's latest try ended: `uncertain` is a try nobody could "
         "confirm. Null before any try",
     )
+    stop_requested: bool = Field(
+        default=False,
+        description="Someone asked the agent this step is running to stop, and its worker has "
+        "not settled the step yet",
+    )
     late_output: dict[str, Any] | None = Field(
         default=None,
         description="The output the step reported after its try was given up on, which a "
