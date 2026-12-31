@@ -1,5 +1,5 @@
 ---
-source_sha: "0d57f6b1f539"
+source_sha: "f1107670bd38"
 ---
 
 # Modelle und Provider { #models-and-providers }
@@ -501,6 +501,7 @@ Standard-Provider verwenden die Modell- und Provider-Ableitung von Pydantic AI. 
 | TrustedRouter | `trustedrouter` | API-Key | ✓ |
 | Xindu | `xindu` | API-Key | ✓ |
 | AI API (aiapi.network) | `aiapi_network` | API-Key | ✓ |
+| QuickSilver Pro | `quicksilverpro` | API-Key | ✓ |
 | Mistral | `mistral` | API-Key | |
 | MiniMax | `minimax` | API-Key | ✓ |
 | Kimi Code (plan) | `kimi_code` | API-Key | ✓ |
@@ -546,7 +547,7 @@ Ein Planschlüssel ist nicht mit dem nutzungsabhängigen API-Schlüssel des Anbi
 
 OpenCode Go ist für typische Coding-Agent-Anfragen vorgesehen. Diese Routing-Header ändern die erlaubte Nutzung des Abonnements nicht; ein Go-Profil ist keine uneingeschränkte Inferenz-API für allgemeine Zwecke.
 
-**Weitere OpenAI-kompatible Konten.** Nous Portal, Inception, Cline, MartLLM, Requesty, Atlara, Straitly, bf16.ai, Cheaper Inference, Hopscotch, Voight, Nodecode, TrustedRouter, Xindu, AI API (aiapi.network), Chutes und Synthetic nehmen den Schlüssel aus der Konsole des jeweiligen Dienstes. Ein leerer Endpoint verwendet die Standardadresse unten. Abos von Nous Portal, Chutes und Synthetic gelten als unbepreist. AgenticOS bepreist Cline-Guthaben und Inception-Nutzung, wenn der Modellpreis bekannt ist.
+**Weitere OpenAI-kompatible Konten.** Nous Portal, Inception, Cline, MartLLM, Requesty, Atlara, Straitly, bf16.ai, Cheaper Inference, Hopscotch, Voight, Nodecode, TrustedRouter, Xindu, AI API (aiapi.network), QuickSilver Pro, Chutes und Synthetic nehmen den Schlüssel aus der Konsole des jeweiligen Dienstes. Ein leerer Endpoint verwendet die Standardadresse unten. Abos von Nous Portal, Chutes und Synthetic gelten als unbepreist. AgenticOS bepreist Cline-Guthaben und Inception-Nutzung, wenn der Modellpreis bekannt ist.
 
 | Provider | Standard-Endpunkt |
 |---|---|
@@ -566,6 +567,7 @@ OpenCode Go ist für typische Coding-Agent-Anfragen vorgesehen. Diese Routing-He
 | TrustedRouter | `https://api.trustedrouter.com/v1` |
 | Xindu | `https://xindu.xyz/v1` |
 | AI API (aiapi.network) | `https://api.aiapi.network/v1` |
+| QuickSilver Pro | `https://api.quicksilverpro.io/v1` |
 | Chutes | `https://llm.chutes.ai/v1` |
 | Synthetic | `https://api.synthetic.new/openai/v1` |
 
@@ -602,6 +604,8 @@ mit einem Dollarbudget vorher eigene Tokenpreise im Profil fest.
 **Xindu.** [API-Key abrufen](https://xindu.xyz). Speichere den Schlüssel im Vault unter **Xindu** und wähle ihn aus, um die verfügbaren Modelle zu sehen. Lass **Endpoint** für Responses leer oder wähle im Feld **API** Chat Completions. Für ein Dollarlimit legst du im Profile Token-Preise fest. Ohne Preise sind Runs ohne Limit weiterhin möglich und ihre Kosten bleiben unbeziffert.
 
 **AI API (aiapi.network).** Erstelle einen Schlüssel unter [aiapi.network/keys](https://aiapi.network/keys) und speichere ihn im Vault unter **AI API (aiapi.network)**. Die Liste enthält die Textmodelle, die dieser Schlüssel nutzen kann; Bild-, Video-, Audio- und Embedding-Modelle erscheinen dort nicht. Derselbe Filter gilt für einen eigenen Endpoint: Jedes dort gelistete Modell braucht `"type": "text"`. Ein Proxy, der Modell-IDs ohne dieses Feld liefert, zeigt deshalb eine leere Liste, auch wenn Chat-Anfragen funktionieren. AI API berechnet eigene Tokenpreise, die vom Tarif des Modellanbieters abweichen können. Lege für Läufe mit einem Kostenlimit eigene Tokenpreise im Profil fest. Ohne diese Preise bleiben Läufe ohne Kostenlimit verfügbar, und ihre AI-API-Kosten gelten als unbepreist. Siehe die [Dokumentation von AI API](https://docs.aiapi.network).
+
+**QuickSilver Pro.** Erstelle einen Schlüssel unter [quicksilverpro.io/dashboard](https://quicksilverpro.io/dashboard/?utm_source=agenticos) und speichere ihn im Vault unter **QuickSilver Pro**. Die Liste enthält die Chatmodelle, die dieser Schlüssel nutzen kann: Es bleiben nur Einträge, deren `supported_apis` den Wert `chat.completions` enthält. Derselbe Filter gilt für einen eigenen Endpoint. Ein Proxy, der Modell-IDs ohne dieses Feld liefert, zeigt deshalb eine leere Liste, auch wenn Chat-Anfragen funktionieren. QuickSilver Pro berechnet eigene Tokenpreise, die vom Tarif des Modellanbieters abweichen können. Lege für Läufe mit einem Kostenlimit eigene Tokenpreise im Profil fest. Ohne diese Preise bleiben Läufe ohne Kostenlimit verfügbar, und ihre QuickSilver-Pro-Kosten gelten als unbepreist. Siehe die [Dokumentation von QuickSilver Pro](https://quicksilverpro.io/docs/?utm_source=agenticos).
 
 **MartLLM-Preise.** Die Marktplatzpreise hängen von der Route ab. AgenticOS berechnet keine Rechnung aus der Preisliste des Modellherstellers oder dem gleitenden Katalogdurchschnitt. Lege für Runs mit einem Dollar-Limit eigene Tokenpreise im Profil fest; ohne diese bleiben Runs ohne Kostenlimit verfügbar und ihre Kosten unbepreist. Eigene Preise sind deine Abrechnungsregel, keine bestätigte Marktplatzrechnung. Siehe [MartLLM-Abrechnung und Preislimits](https://martllm.com/docs/pricing).
 
@@ -1092,7 +1096,7 @@ Live-Katalog-Endpunkte liefern aktuelle Modelllisten für diese Provider:
 `cohere`, `deepseek`, `xai`, `sambanova`, `vercel`, `ovhcloud`, `huggingface`,
 `cerebras`, `fireworks`, `nebius`, `moonshotai`, `zai`, `alibaba`,
 `kimi_code`, `alibaba_coding_plan`, `opencode_go`, `ollama_cloud`, `cliproxyapi`, `nous_portal`,
-`inception`, `cline`, `martllm`, `requesty`, `atlara`, `straitly`, `bf16`, `cheaper_inference`, `hopscotch`, `voight`, `nodecode`, `trustedrouter`, `xindu`, `aiapi_network`, `chutes`, `synthetic`, `llmtr`, `otari`, `stav`.
+`inception`, `cline`, `martllm`, `requesty`, `atlara`, `straitly`, `bf16`, `cheaper_inference`, `hopscotch`, `voight`, `nodecode`, `trustedrouter`, `xindu`, `aiapi_network`, `quicksilverpro`, `chutes`, `synthetic`, `llmtr`, `otari`, `stav`.
 
 Die Antwortformen sind uneinheitlich — das Array liegt bei `data`, bei `models`
 oder in der Dokumentwurzel; die Id ist `id`, `name` oder `model`; Gemini stellt

@@ -453,6 +453,7 @@ class TestProviderCatalog:
             ("trustedrouter", "https://api.trustedrouter.com/v1/"),
             ("xindu", "https://xindu.xyz/v1/"),
             ("aiapi_network", "https://api.aiapi.network/v1/"),
+            ("quicksilverpro", "https://api.quicksilverpro.io/v1/"),
             ("chutes", "https://llm.chutes.ai/v1/"),
             ("synthetic", "https://api.synthetic.new/openai/v1/"),
         ],
@@ -479,6 +480,7 @@ class TestProviderCatalog:
             "trustedrouter",
             "xindu",
             "aiapi_network",
+            "quicksilverpro",
         }
         model = build_model(
             ResolvedCredential(provider=provider, secret=ApiKeySecret(api_key="plan-key")), "m"

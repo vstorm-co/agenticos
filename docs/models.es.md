@@ -1,5 +1,5 @@
 ---
-source_sha: "0d57f6b1f539"
+source_sha: "f1107670bd38"
 ---
 
 # Modelos y providers { #models-and-providers }
@@ -479,6 +479,7 @@ Los providers estándar usan la inferencia de modelos y providers de Pydantic AI
 | TrustedRouter | `trustedrouter` | clave de API | ✓ |
 | Xindu | `xindu` | clave de API | ✓ |
 | AI API (aiapi.network) | `aiapi_network` | clave de API | ✓ |
+| QuickSilver Pro | `quicksilverpro` | clave de API | ✓ |
 | Mistral | `mistral` | clave de API | |
 | MiniMax | `minimax` | clave de API | ✓ |
 | Kimi Code (plan) | `kimi_code` | clave de API | ✓ |
@@ -524,7 +525,7 @@ Una clave de plan no es intercambiable con la clave de API facturada por uso del
 
 OpenCode Go está destinado al tráfico típico de agentes de programación. Estos encabezados de enrutamiento no cambian el uso permitido de la suscripción; un perfil Go no ofrece inferencia de uso general sin restricciones.
 
-**Más cuentas compatibles con OpenAI.** Nous Portal, Inception, Cline, MartLLM, Requesty, Atlara, Straitly, bf16.ai, Cheaper Inference, Hopscotch, Voight, Nodecode, TrustedRouter, Xindu, AI API (aiapi.network), Chutes y Synthetic usan la clave de la consola de cada servicio. Un Endpoint vacío usa el predeterminado de abajo. Las suscripciones de Nous Portal, Chutes y Synthetic se tratan sin precio. AgenticOS calcula el coste de los créditos de Cline y del uso de Inception cuando conoce el precio del modelo.
+**Más cuentas compatibles con OpenAI.** Nous Portal, Inception, Cline, MartLLM, Requesty, Atlara, Straitly, bf16.ai, Cheaper Inference, Hopscotch, Voight, Nodecode, TrustedRouter, Xindu, AI API (aiapi.network), QuickSilver Pro, Chutes y Synthetic usan la clave de la consola de cada servicio. Un Endpoint vacío usa el predeterminado de abajo. Las suscripciones de Nous Portal, Chutes y Synthetic se tratan sin precio. AgenticOS calcula el coste de los créditos de Cline y del uso de Inception cuando conoce el precio del modelo.
 
 | Provider | Endpoint predeterminado |
 |---|---|
@@ -544,6 +545,7 @@ OpenCode Go está destinado al tráfico típico de agentes de programación. Est
 | TrustedRouter | `https://api.trustedrouter.com/v1` |
 | Xindu | `https://xindu.xyz/v1` |
 | AI API (aiapi.network) | `https://api.aiapi.network/v1` |
+| QuickSilver Pro | `https://api.quicksilverpro.io/v1` |
 | Chutes | `https://llm.chutes.ai/v1` |
 | Synthetic | `https://api.synthetic.new/openai/v1` |
 
@@ -580,6 +582,8 @@ dólares, configura antes los precios personalizados de los tokens en el perfil.
 **Xindu.** [Obtener clave de API](https://xindu.xyz). Guarda la clave en el vault bajo **Xindu** y selecciónala para ver los modelos disponibles. Deja **Endpoint** vacío para usar Responses o elige Chat Completions en el campo **API**. Para limitar el gasto en dólares, fija los precios por token en el perfil. Sin precios, los runs sin límite siguen disponibles y su coste queda sin valorar.
 
 **AI API (aiapi.network).** Crea una clave en [aiapi.network/keys](https://aiapi.network/keys) y guárdala en el vault bajo **AI API (aiapi.network)**. El selector muestra los modelos de texto que esa clave puede usar; los modelos de imagen, vídeo, audio y embeddings no aparecen en él. El mismo filtro se aplica a un Endpoint personalizado: cada modelo que liste necesita `"type": "text"`, así que un proxy que devuelve ids de modelo sin ese campo muestra un selector vacío aunque las peticiones de chat funcionen. AI API cobra sus propias tarifas por token, que pueden ser distintas de las del proveedor del modelo. Configura tus propios precios por token en el perfil para utilizar un límite de gasto. Sin esos precios se permiten las ejecuciones sin límite, y sus costes en AI API quedan sin calcular. Consulta la [documentación de AI API](https://docs.aiapi.network).
+
+**QuickSilver Pro.** Crea una clave en [quicksilverpro.io/dashboard](https://quicksilverpro.io/dashboard/?utm_source=agenticos) y guárdala en el vault bajo **QuickSilver Pro**. El selector muestra los modelos de chat que esa clave puede usar: solo conserva las entradas cuyo campo `supported_apis` incluye `chat.completions`. El mismo filtro se aplica a un Endpoint personalizado, así que un proxy que devuelve ids de modelo sin ese campo muestra un selector vacío aunque las peticiones de chat funcionen. QuickSilver Pro cobra sus propias tarifas por token, que pueden ser distintas de las del proveedor del modelo. Configura tus propios precios por token en el perfil para utilizar un límite de gasto. Sin esos precios se permiten las ejecuciones sin límite, y sus costes en QuickSilver Pro quedan sin calcular. Consulta la [documentación de QuickSilver Pro](https://quicksilverpro.io/docs/?utm_source=agenticos).
 
 **Precios de MartLLM.** Las tarifas del mercado dependen de la ruta. AgenticOS no calcula una factura a partir del precio del fabricante ni del promedio móvil del catálogo. Configura precios de tokens propios en el perfil para ejecuciones con un límite en dólares; sin ellos se permiten ejecuciones sin límite y su coste queda sin precio. Estos precios son tu política contable, no una factura confirmada del mercado. Consulta [la facturación y los límites de precio de MartLLM](https://martllm.com/docs/pricing).
 
@@ -1057,7 +1061,7 @@ Los endpoints de catálogo ofrecen las listas actuales de modelos de estos provi
 `cohere`, `deepseek`, `xai`, `sambanova`, `vercel`, `ovhcloud`, `huggingface`,
 `cerebras`, `fireworks`, `nebius`, `moonshotai`, `zai`, `alibaba`,
 `kimi_code`, `alibaba_coding_plan`, `opencode_go`, `ollama_cloud`, `cliproxyapi`, `nous_portal`,
-`inception`, `cline`, `martllm`, `requesty`, `atlara`, `straitly`, `bf16`, `cheaper_inference`, `hopscotch`, `voight`, `nodecode`, `trustedrouter`, `xindu`, `aiapi_network`, `chutes`, `synthetic`, `llmtr`, `otari`, `stav`.
+`inception`, `cline`, `martllm`, `requesty`, `atlara`, `straitly`, `bf16`, `cheaper_inference`, `hopscotch`, `voight`, `nodecode`, `trustedrouter`, `xindu`, `aiapi_network`, `quicksilverpro`, `chutes`, `synthetic`, `llmtr`, `otari`, `stav`.
 
 Las formas de la respuesta no coinciden — el array está en `data`, en `models` o
 en la raíz del documento; el id es `id`, `name` o `model`; Gemini lo prefija con

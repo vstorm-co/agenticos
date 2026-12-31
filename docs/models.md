@@ -454,6 +454,7 @@ Standard providers use Pydantic AI's model and provider inference. The platform 
 | TrustedRouter | `trustedrouter` | API key | ✓ |
 | Xindu | `xindu` | API key | ✓ |
 | AI API (aiapi.network) | `aiapi_network` | API key | ✓ |
+| QuickSilver Pro | `quicksilverpro` | API key | ✓ |
 | Mistral | `mistral` | API key | |
 | MiniMax | `minimax` | API key | ✓ |
 | Kimi Code (plan) | `kimi_code` | API key | ✓ |
@@ -499,7 +500,7 @@ A plan key is not interchangeable with the vendor's metered API key. Some vendor
 
 OpenCode Go is intended for typical coding-agent traffic. These routing headers do not change the subscription's permitted use; configuring a Go profile does not make it unrestricted general-purpose inference.
 
-**More OpenAI-compatible accounts.** Nous Portal, Inception, Cline, MartLLM, Requesty, Atlara, Straitly, bf16.ai, Cheaper Inference, Hopscotch, Voight, Nodecode, TrustedRouter, Xindu, AI API (aiapi.network), Chutes and Synthetic take the key from that service's own console. An empty Endpoint uses its default below. Nous Portal, Chutes and Synthetic subscriptions are unpriced. AgenticOS prices Cline credits and Inception usage where it knows the model's price.
+**More OpenAI-compatible accounts.** Nous Portal, Inception, Cline, MartLLM, Requesty, Atlara, Straitly, bf16.ai, Cheaper Inference, Hopscotch, Voight, Nodecode, TrustedRouter, Xindu, AI API (aiapi.network), QuickSilver Pro, Chutes and Synthetic take the key from that service's own console. An empty Endpoint uses its default below. Nous Portal, Chutes and Synthetic subscriptions are unpriced. AgenticOS prices Cline credits and Inception usage where it knows the model's price.
 
 | Provider | Default endpoint |
 |---|---|
@@ -519,6 +520,7 @@ OpenCode Go is intended for typical coding-agent traffic. These routing headers 
 | TrustedRouter | `https://api.trustedrouter.com/v1` |
 | Xindu | `https://xindu.xyz/v1` |
 | AI API (aiapi.network) | `https://api.aiapi.network/v1` |
+| QuickSilver Pro | `https://api.quicksilverpro.io/v1` |
 | Chutes | `https://llm.chutes.ai/v1` |
 | Synthetic | `https://api.synthetic.new/openai/v1` |
 
@@ -554,6 +556,8 @@ on the profile before running with a dollar budget.
 **Xindu.** [Get API Key](https://xindu.xyz) and save the key in the vault under **Xindu**. Select it to list the models available to that key. Leave **Endpoint** empty for Responses or choose Chat Completions in the **API** field. Set token prices on the profile to use a dollar limit. Without prices, uncapped runs remain available and their cost is unpriced.
 
 **AI API (aiapi.network).** Create a key at [aiapi.network/keys](https://aiapi.network/keys) and save it in the vault under **AI API (aiapi.network)**. The picker lists the text models that key can use; image, video, audio and embedding models are left out of it. The same filter applies to a custom endpoint: each model it lists needs `"type": "text"`, so a proxy that returns model ids without that field shows an empty picker even when chat requests work. AI API bills its own per-token rates, which can differ from the model maker's. Set custom token prices on the profile to use it with a dollar limit. Without those prices, uncapped runs remain available and their AI API costs are unpriced. See the [AI API documentation](https://docs.aiapi.network).
+
+**QuickSilver Pro.** Create a key at [quicksilverpro.io/dashboard](https://quicksilverpro.io/dashboard/?utm_source=agenticos) and save it in the vault under **QuickSilver Pro**. The picker lists the chat models that key can use: it keeps only entries whose `supported_apis` include `chat.completions`. The same filter applies to a custom endpoint, so a proxy that returns model ids without that field shows an empty picker even when chat requests work. QuickSilver Pro bills its own per-token rates, which can differ from the model maker's. Set custom token prices on the profile to use it with a dollar limit. Without those prices, uncapped runs remain available and their QuickSilver Pro costs are unpriced. See the [QuickSilver Pro documentation](https://quicksilverpro.io/docs/?utm_source=agenticos).
 
 **MartLLM pricing.** Marketplace rates vary by route. AgenticOS does not infer a bill from a model maker’s snapshot or the catalog’s rolling average. Set custom token prices on the profile for runs with a dollar ceiling; without them, uncapped runs remain available and costs stay unpriced. Custom rates are your accounting policy, not a verified marketplace charge. See [MartLLM billing and price limits](https://martllm.com/docs/pricing).
 
@@ -1005,7 +1009,7 @@ Live catalog endpoints provide the current model lists for these providers:
 `cohere`, `deepseek`, `xai`, `sambanova`, `vercel`, `ovhcloud`, `huggingface`,
 `cerebras`, `fireworks`, `nebius`, `moonshotai`, `zai`, `alibaba`,
 `kimi_code`, `alibaba_coding_plan`, `opencode_go`, `ollama_cloud`, `cliproxyapi`, `nous_portal`,
-`inception`, `cline`, `martllm`, `requesty`, `atlara`, `straitly`, `bf16`, `cheaper_inference`, `hopscotch`, `voight`, `nodecode`, `trustedrouter`, `xindu`, `aiapi_network`, `chutes`, `synthetic`, `llmtr`, `otari`, `stav`.
+`inception`, `cline`, `martllm`, `requesty`, `atlara`, `straitly`, `bf16`, `cheaper_inference`, `hopscotch`, `voight`, `nodecode`, `trustedrouter`, `xindu`, `aiapi_network`, `quicksilverpro`, `chutes`, `synthetic`, `llmtr`, `otari`, `stav`.
 
 The response shapes disagree — the array sits at `data`, at `models` or at the
 document root; the id is `id`, `name` or `model`; Gemini prefixes it with

@@ -471,6 +471,7 @@ CUSTOM_LISTINGS: dict[str, bool] = {
     "voight": True,
     "xindu": True,
     "aiapi_network": True,
+    "quicksilverpro": True,
     "chutes": True,
     "synthetic": True,
     "cliproxyapi": True,

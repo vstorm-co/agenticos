@@ -508,6 +508,7 @@ COMPATIBLE_ENDPOINTS: dict[str, str] = {
     "trustedrouter": "https://api.trustedrouter.com/v1",
     "xindu": "https://xindu.xyz/v1",
     "aiapi_network": "https://api.aiapi.network/v1",
+    "quicksilverpro": "https://api.quicksilverpro.io/v1",
     "chutes": "https://llm.chutes.ai/v1",
     "synthetic": "https://api.synthetic.new/openai/v1",
     # Required in the profile. Loopback is never reachable from the server, so the
@@ -535,6 +536,7 @@ PROFILE_PRICED_GATEWAYS = frozenset(
         "trustedrouter",
         "xindu",
         "aiapi_network",
+        "quicksilverpro",
     }
 )
 """Gateways that need profile rates because their bill can differ from the model maker's."""
@@ -641,6 +643,12 @@ PROVIDERS: dict[str, ProviderSpec] = {
         _api_key(
             "aiapi_network",
             "AI API (aiapi.network)",
+            base_url_param="base_url",
+            model_prefix="openai-chat",
+        ),
+        _api_key(
+            "quicksilverpro",
+            "QuickSilver Pro",
             base_url_param="base_url",
             model_prefix="openai-chat",
         ),

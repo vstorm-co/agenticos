@@ -362,6 +362,16 @@
     "auth_header": "Authorization",
     "auth_template": "Bearer {key}"
   },
+  "quicksilverpro": {
+    "url": "https://api.quicksilverpro.io/v1/models",
+    "array_path": "data",
+    "id_field": "id",
+    "context_field": "context_length",
+    "operations_path": "supported_apis",
+    "required_operation": "chat.completions",
+    "auth_header": "Authorization",
+    "auth_template": "Bearer {key}"
+  },
   "chutes": {
     "url": "https://llm.chutes.ai/v1/models",
     "array_path": "data",
