@@ -1,5 +1,5 @@
 ---
-source_sha: "6af00546fd1f"
+source_sha: "5235b9fbf7a5"
 ---
 
 # Governance { #governance }
@@ -736,11 +736,10 @@ bo model proaktywności nie ma własnych guardraili:
 - Prompt, którego nie przyjął żaden run, jest pomijany: wysłany do
   zarchiwizowanego agenta, odrzucony przed otwarciem runu i prompt z czatu
   przekazany do workflow.
-- Prompt, którego run jeszcze trwa, czeka. Zadanie czyta go kolejnej nocy, gdy
-  run już się skończy.
-- Gdy run zatrzymał się przed pierwszym żądaniem do modelu, na przykład na
-  budżecie, zadanie uruchamia na prompcie wejściowy guardrail tego runu i pomija
-  to, co guardrail blokuje. Gdy wersji agenta już nie ma, prompt jest pomijany.
+- Prompt, którego run jeszcze trwa, czeka. Czyta go pierwszy przegląd po
+  zakończeniu runu.
+- Prompt, którego run zatrzymał się przed pierwszym żądaniem do modelu, na
+  przykład na budżecie, jest pomijany.
 - Gdy retencja usunęła run, zadanie czyta prompt tylko wtedy, gdy pod nim jest
   odpowiedź modelu. Prompt sprzed wersji 1.36.0 jest czytany tak samo, więc
   odmowa wejściowego guardraila, która nie zostawiła odpowiedzi, pozostaje poza
@@ -783,8 +782,12 @@ Ponadto runy z własnej inicjatywy każdej osoby w miesiącu kalendarzowym ogran
 samej karcie (`proactive_limit_usd`). Wliczają się do niego nocny przegląd i własne
 obserwacje tej osoby. Nie wliczają się
 [automatyczne odpowiedzi agenta na kanale](channels.md#automatic-channel-participation):
-ograniczają je budżet tego agenta i budżet organizacji. Osoba, u której nic nowego się nie
-wydarzyło, nic nie kosztuje: zadanie woła model tylko wtedy, gdy jest co czytać.
+ograniczają je budżet tego agenta i budżet organizacji.
+
+Gdy od poprzedniego przeglądu nie zmieniło się nic z tego, co przegląd czyta, nie woła on
+modelu. Liczy się też to, co zrobili inni: zmianą jest uruchomienie cudzej rutyny, którą
+dana osoba widzi, i nowy rekord we wspólnej tabeli. Przegląd może więc coś kosztować także
+w dniu, w którym ta osoba nic nie zrobiła.
 
 **Obserwacje** wykonuje wybrany przez osobę opublikowany agent, tym samym
 silnikiem co czat i rutyny, z własnymi instrukcjami i modelem. Włącza się je

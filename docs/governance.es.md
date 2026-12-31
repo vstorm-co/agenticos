@@ -1,5 +1,5 @@
 ---
-source_sha: "6af00546fd1f"
+source_sha: "5235b9fbf7a5"
 ---
 
 # Governance { #governance }
@@ -744,12 +744,10 @@ envió, porque el modelo de proactividad no tiene guardrails propios:
 - Un prompt que ningún run tomó queda fuera: uno enviado a un agent archivado,
   uno rechazado antes de abrirse su run y un prompt del chat que pasa a un
   workflow.
-- Un prompt cuyo run sigue en marcha espera. La tarea lo lee una noche posterior,
-  cuando el run ya ha terminado.
-- Si un run se detuvo antes de su primera petición al modelo, por ejemplo por un
-  budget, la tarea pasa el guardrail de entrada de ese run por el prompt y
-  deja fuera lo que bloquea. Si la versión del agent ya no existe, el prompt queda
-  fuera.
+- Un prompt cuyo run sigue en marcha espera. Lo lee la primera mirada después de que el
+  run termine.
+- Un prompt cuyo run se detuvo antes de su primera petición al modelo, por ejemplo por
+  un budget, queda fuera.
 - Si la retención borró el run, la tarea lee el prompt solo cuando le sigue una
   respuesta de un modelo. Un prompt anterior a la versión 1.36.0 se lee igual, así
   que el rechazo de un guardrail de entrada, que no dejó respuesta, queda fuera.
@@ -792,9 +790,12 @@ limita el **límite de trabajo por iniciativa propia** de la organización - 1 $
 defecto, que se fija en la misma tarjeta (`proactive_limit_usd`). Cuentan para él la
 mirada nocturna y las vigilancias propias de la persona. No cuentan las
 [respuestas automáticas de un agent en un canal](channels.md#automatic-channel-participation):
-las limitan el budget de ese agent y el de la organización. Una persona a la
-que no le pasó nada nuevo no cuesta nada: la tarea solo llama al modelo cuando hay
-algo que leer.
+las limitan el budget de ese agent y el de la organización.
+
+Si desde la mirada anterior no cambió nada de lo que lee, la mirada no llama al modelo.
+También cuenta lo que hicieron otros: la ejecución de una rutina ajena que la persona puede
+ver, o un registro nuevo en una tabla compartida, es un cambio. Así que una mirada puede
+costar algo también un día en que la persona no hizo nada.
 
 **Las vigilancias** ejecutan el agente publicado que elige la persona,
 con el mismo motor que el chat y las rutinas, sus propias instrucciones y modelo.

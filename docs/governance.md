@@ -692,11 +692,10 @@ because the proactivity model has no guardrails of its own:
 - A prompt a guardrail refused is left out.
 - A prompt no run took is left out: one sent to an archived agent, one refused
   before its run opened, and a chat prompt passed to a workflow.
-- A prompt whose run is still going waits. The job reads it on a later night,
-  once the run has ended.
-- If a run stopped before its first model request, for example on a budget, the
-  job runs that run's input guardrail on the prompt and leaves out what it blocks.
-  If the agent version is gone, the prompt is left out.
+- A prompt whose run is still going waits. The first look after the run has ended
+  reads it.
+- A prompt whose run stopped before its first model request, for example on a
+  budget, is left out.
 - If run retention deleted the run, the job reads the prompt only when a model's
   answer follows it. A prompt from before version 1.36.0 is read the same way, so
   an input guardrail's refusal, which left no answer, stays out. A spoken turn
@@ -734,8 +733,12 @@ On top of that, each person's proactive runs in a calendar month are capped by
 the organization's **proactive limit** - $1 by default, set on the same card
 (`proactive_limit_usd`). The nightly look and the person's own watches count toward
 it. An agent's [automatic replies in a channel](channels.md#automatic-channel-participation)
-do not: that agent's budget and the organization's limit them. A person nothing new
-happened to costs nothing: the job only calls the model when there is something to read.
+do not: that agent's budget and the organization's limit them.
+
+When nothing a look reads has changed since the last one, it makes no model call. What
+others did counts too: a colleague's routine that the person can see and that ran, or a
+new record in a shared table, is a change. So a look can cost something on a day the
+person did nothing.
 
 **Watches** run through the published agent the person selects, using the same
 runner as chat and routines and the agent's own instructions and model. Enable

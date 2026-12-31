@@ -298,6 +298,10 @@ Two things are versioned separately from this file and worth knowing about:
   message or the last time the memory was erased. They spoke of the last week. The
   hints also name the places where suggestions are set up and switched off today.
   (#4500)
+- The documentation says that the morning briefing which a Slack, Teams or
+  Mattermost bot sends names up to five findings of a person's watches. The guide
+  said that it holds counts only. [Data protection](docs/data-protection.md) lists
+  this too, so check your privacy notice if it follows that page. (#4500)
 - The **Memory maintenance** card in **AI & services** no longer shows the text
   about suggestions while it waits for a model. It says that chats which finish
   before one is chosen are not read, not even later. (#4550)

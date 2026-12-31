@@ -548,10 +548,11 @@ a workflow agent needs your answer. Each entry names the workflow and the step.
 Choose **Answer** to open that step's form on the run page. The item stays in
 Inbox and in the waiting counts until you answer, the question expires or the run ends.
 
-What a watch finds that need not be heard at once waits for your morning: at
-the hour your organization's proactivity keeps, one notification and one direct
-message from each of its Slack, Teams and Mattermost bots that knows you list
-what is new. Each finding is in one briefing only.
+What a watch finds that need not be heard at once waits for your morning. At the
+hour your organization's proactivity keeps, one notification says how many new
+findings there are. A direct message from each of its Slack, Teams and Mattermost
+bots that knows you gives the titles of up to five of them. Each finding is in one
+briefing only.
 
 With **Daily briefing & suggestions** on, the same briefing comes once a day
 even without findings, when there is something to say since the last one:
@@ -564,9 +565,10 @@ even without findings, when there is something to say since the last one:
 - **New in your memory** - how many things your agents newly remembered about
   you, with a link to **Settings → Memory**, where you can review or undo each.
 
-The message carries counts only. What was remembered stays in the console,
-because a chat app is a third party. To be left out, turn off **Nightly suggestions
-for me** under **Inbox → Inbox preferences**. What your watches find still reaches you.
+About these three the message gives counts only. What was remembered stays in the
+console, because a chat app is a third party. To be left out, turn off **Nightly
+suggestions for me** under **Inbox → Inbox preferences**. What your watches find
+still reaches you.
 
 The organization switcher sits below the brand at the top of the sidebar and shows
 the active organization's name and avatar. Open it to switch organizations or

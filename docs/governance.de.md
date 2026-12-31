@@ -1,5 +1,5 @@
 ---
-source_sha: "6af00546fd1f"
+source_sha: "5235b9fbf7a5"
 ---
 
 # Governance { #governance }
@@ -788,11 +788,10 @@ passiert hat, an den er ging, denn das Proaktivitätsmodell hat keine eigenen
 - Ein Prompt, den kein Run angenommen hat, bleibt draußen: einer an einen
   archivierten Agent, einer, der abgelehnt wurde, bevor sein Run begann, und ein
   Chat-Prompt, der an einen Workflow geht.
-- Ein Prompt, dessen Run noch läuft, wartet. Der Job liest ihn in einer späteren
-  Nacht, wenn der Run beendet ist.
-- Stoppt ein Run vor seiner ersten Model-Anfrage, zum Beispiel am Budget, lässt
-  der Job den Eingabe-Guardrail dieses Runs über den Prompt laufen und lässt aus,
-  was er blockiert. Gibt es die Agent-Version nicht mehr, bleibt der Prompt draußen.
+- Ein Prompt, dessen Run noch läuft, wartet. Der erste Durchgang nach dem Ende des
+  Runs liest ihn.
+- Ein Prompt, dessen Run vor seiner ersten Model-Anfrage stoppte, zum Beispiel am
+  Budget, bleibt draußen.
 - Hat die Aufbewahrung den Run gelöscht, liest der Job den Prompt nur, wenn eine
   Antwort eines Models auf ihn folgt. Ein Prompt von vor Version 1.36.0 wird
   genauso gelesen, also bleibt die Ablehnung eines Eingabe-Guardrails draußen,
@@ -838,9 +837,12 @@ Organisation die Runs jeder Person in einem Kalendermonat - standardmäßig 1 $,
 auf derselben Karte eingestellt (`proactive_limit_usd`). Dazu zählen der nächtliche
 Blick und die eigenen Beobachtungen der Person. Nicht dazu zählen die
 [automatischen Antworten eines Agenten in einem Kanal](channels.md#automatic-channel-participation):
-Für sie gelten das Budget dieses Agenten und das der Organisation. Eine Person, bei der
-nichts Neues passiert ist, kostet nichts: Der Job ruft das Modell nur, wenn es
-etwas zu lesen gibt.
+Für sie gelten das Budget dieses Agenten und das der Organisation.
+
+Hat sich seit dem letzten Durchgang nichts von dem geändert, was er liest, ruft er kein
+Modell auf. Auch was andere getan haben, zählt: Der Lauf einer fremden Routine, die die
+Person sehen kann, oder ein neuer Datensatz in einer gemeinsamen Tabelle ist eine Änderung.
+Ein Durchgang kann also auch an einem Tag etwas kosten, an dem die Person nichts getan hat.
 
 **Beobachtungen** laufen durch den ausgewählten veröffentlichten Agenten,
 mit demselben Runner wie Chat und Routinen sowie seinen eigenen Anweisungen und

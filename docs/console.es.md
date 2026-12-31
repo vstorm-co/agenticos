@@ -1,5 +1,5 @@
 ---
-source_sha: "e6394529a2c9"
+source_sha: "5934fb8b7d8c"
 ---
 
 **Refresh models** en el catálogo del proveedor vuelve a obtener la lista y conserva la búsqueda y la selección. Junto a los modelos guardados de la organización, vuelve a cargar los perfiles guardados. Actualizar no guarda un modelo ni inicia un agente. Endpoint, clave de Vault, tipo de API y región aparecen según las capacidades del proveedor; las suscripciones personales utilizan los ajustes de su cuenta conectada.
@@ -586,9 +586,9 @@ encabezan tu dashboard como **Briefing**. La línea de la bandeja en un chat nue
 
 Lo que una vigilancia encuentra y no hace falta avisar al momento espera a tu
 mañana: a la hora que mantiene la proactividad de la organización, una
-notificación y un mensaje directo de cada uno de sus bots de Slack, Teams y
-Mattermost que te conoce enumeran lo nuevo. Cada hallazgo entra en un solo
-briefing.
+notificación dice cuántos hallazgos nuevos hay, y un mensaje directo de cada uno
+de sus bots de Slack, Teams y Mattermost que te conoce da los títulos de hasta
+cinco de ellos. Cada hallazgo entra en un solo briefing.
 
 Con **Daily briefing & suggestions** activo, el mismo briefing llega una vez al
 día aunque no haya hallazgos, si desde el anterior hay algo que contar:
@@ -602,9 +602,10 @@ día aunque no haya hallazgos, si desde el anterior hay algo que contar:
 - **Nuevo en tu memoria** - cuántas cosas recordaron tus agentes sobre ti, con
   un enlace a **Ajustes → Memoria**, donde puedes revisar o deshacer cada una.
 
-El mensaje solo lleva cifras. Lo recordado se queda en la consola, porque una
-app de chat es un tercero. Para quedarte fuera, desactiva **Nightly suggestions for me** en
-**Inbox → Inbox preferences**. Lo que encuentran tus vigilancias te sigue llegando.
+Sobre estos tres puntos el mensaje solo da cifras. Lo recordado se queda en la consola,
+porque una app de chat es un tercero. Para quedarte fuera, desactiva **Nightly
+suggestions for me** en **Inbox → Inbox preferences**. Lo que encuentran tus vigilancias
+te sigue llegando.
 
 El selector de organización está debajo del logotipo, en la parte superior de la
 barra lateral, y muestra el nombre y el avatar de la organización activa. Ábrelo

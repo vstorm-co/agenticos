@@ -1,5 +1,5 @@
 ---
-source_sha: "e6394529a2c9"
+source_sha: "5934fb8b7d8c"
 ---
 
 Selektor modeli utrzymuje nagłówek, karty dostawcy i wyszukiwarkę na miejscu, a listy modeli i dostawców przewijają się niezależnie. Zmiana karty dashboardu zachowuje krótkie przejście; wejście na dashboard ani przywrócenie historii przeglądarki nie animuje całego panelu. Karuzela avatarów pozostaje dostępna także obok wgranego zdjęcia, z wyjaśnieniem, że wybór koloru dotyczy avatara pokazywanego, gdy zdjęcie jest niedostępne.
@@ -560,10 +560,10 @@ formularz tego kroku na stronie runu. Wpis pozostaje w Inbox i w licznikach do
 czasu udzielenia odpowiedzi, wygaśnięcia pytania lub zakończenia runu.
 
 To, co obserwacja znajdzie, a co nie musi trafić do ciebie od razu, czeka na
-twój poranek: o godzinie, którą trzyma proaktywność organizacji, jedno
-powiadomienie i jedna wiadomość prywatna od każdego jej bota w Slacku, Teams i
-Mattermost, który cię zna, wymieniają to, co nowe. Każde znalezisko trafia tylko
-do jednego briefingu.
+twój poranek. O godzinie, którą trzyma proaktywność organizacji, jedno
+powiadomienie mówi, ile jest nowych znalezisk, a jedna wiadomość prywatna od
+każdego jej bota w Slacku, Teams i Mattermost, który cię zna, podaje tytuły
+najwyżej pięciu z nich. Każde znalezisko trafia tylko do jednego briefingu.
 
 Gdy **Codzienny briefing i sugestie** (Daily briefing & suggestions) jest włączony, ten sam briefing przychodzi
 raz dziennie także bez znalezisk, jeśli od poprzedniego jest coś do
@@ -578,9 +578,10 @@ powiedzenia:
 - **Nowe w twojej pamięci** - ile rzeczy agenci nowo o tobie zapamiętali, z
   linkiem do **Ustawienia → Pamięć**, gdzie każdą możesz przejrzeć lub cofnąć.
 
-Wiadomość zawiera tylko liczby. To, co zapamiętano, zostaje w konsoli, bo
-komunikator to strona trzecia. Żeby się wypisać, wyłącz **Nocne propozycje dla mnie** w
-**Inbox → Ustawienia Inbox**. To, co znajdą twoje obserwacje, nadal będzie przychodzić.
+O tych trzech rzeczach wiadomość podaje tylko liczby. To, co zapamiętano, zostaje w
+konsoli, bo komunikator to strona trzecia. Żeby się wypisać, wyłącz **Nocne propozycje
+dla mnie** w **Inbox → Ustawienia Inbox**. To, co znajdą twoje obserwacje, nadal będzie
+przychodzić.
 
 Przełącznik organizacji znajduje się pod logo u góry paska bocznego i pokazuje
 nazwę oraz awatar aktywnej organizacji. Otwórz go, aby zmienić organizację,

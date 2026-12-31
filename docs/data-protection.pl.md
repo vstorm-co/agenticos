@@ -1,5 +1,5 @@
 ---
-source_sha: "3832b72b75f7"
+source_sha: "943b94711777"
 ---
 
 # Ochrona danych { #data-protection }
@@ -276,7 +276,7 @@ pytają: obejmują je własne warunki wdrożenia uzgodnione z jego członkami.
 | Provider głosu realtime | W trakcie [rozmowy głosowej](voice.md): dźwięk rozmówcy, instrukcje agenta i definicje narzędzi, wyniki narzędzi oraz wcześniejsze tury rozmowy jako tekst, gdy rozmowa się zaczyna albo łączy ponownie | Sekcja Głos agenta: `provider`, `model` (albo wdrożenie Azure) i klucz z vaultu `secret_id`, opublikowana; bez sekcji Głos agent nie odbiera rozmów. Przez WebRTC (OpenAI) dźwięk płynie bezpośrednio między przeglądarką a providerem; przez relay (Azure, Gemini, xAI) przechodzi przez to wdrożenie, nie będąc przechowywanym. Dźwięk nie jest tu zatrzymywany, a sesja zachowuje tylko transkrypcje | Providera |
 | Zamiana tekstu na mowę | Tekst do wypowiedzenia i ewentualna wskazówka, jak go wypowiedzieć | `provider` capability `text_to_speech`: `openai`, `elevenlabs` albo `google`, z kluczem bindingu | Providera |
 | Generowanie wideo | Prompt i ewentualny obraz początkowy | `provider` capability `video_generation`: `google`, `byteplus`, `xai`, `alibaba` albo `giky`, z kluczem bindingu. `google` zapisuje interakcję (`store: true`), bo Gemini dostarcza klip pod adresem tylko z zapisanej; pozostałych czterech nikt o to nie prosi. `giky` wysyła obraz początkowy do tymczasowego magazynu Giky, który domyślnie trzyma go 24 godziny, bo zadanie przyjmuje obraz tylko pod adresem | Providera |
-| Slack, Teams, Telegram, Mattermost, Discord, WhatsApp (`graph.facebook.com`; multimedia są pobierane z `lookaside.fbsbx.com`), Zalo (`bot-api.zaloplatforms.com`), Feishu / Lark (`open.feishu.cn` albo `open.larksuite.com`, zależnie od wersji bota) | Odpowiedzi agenta i pliki; adres e-mail nowego członka, żeby znaleźć go na [powitanie](channels.md#a-welcome-for-a-new-member) w Slacku, Mattermost albo Teams | Wiersz `channel_bots` z tokenem w vaulcie | Dostawca komunikatora i tak ma już ten czat |
+| Slack, Teams, Telegram, Mattermost, Discord, WhatsApp (`graph.facebook.com`; multimedia są pobierane z `lookaside.fbsbx.com`), Zalo (`bot-api.zaloplatforms.com`), Feishu / Lark (`open.feishu.cn` albo `open.larksuite.com`, zależnie od wersji bota) | Odpowiedzi agenta i pliki; adres e-mail danej osoby, żeby znaleźć ją w Slacku, Mattermost albo Teams na [powitanie](channels.md#a-welcome-for-a-new-member) albo na [poranny briefing](console.md#the-inbox); sam ten briefing, w którym są liczby i tytuły najwyżej pięciu znalezisk jej obserwacji | Wiersz `channel_bots` z tokenem w vaulcie | Dostawca komunikatora i tak ma już ten czat |
 | Logowanie Google | Nic wychodzącego; Google zwraca e-mail, imię, zdjęcie i id konta | `GOOGLE_CLIENT_ID` | Google |
 | Twój relay SMTP | Poczta wymieniona wyżej oraz tekst kroku [`email.send`](reference/workflow-nodes.md#email-send) workflow, na adresy wybrane przez jego autora | `SMTP_HOST`, `SMTP_TLS` | Twoja, potem każdego odbiorcy |
 

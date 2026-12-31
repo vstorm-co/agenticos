@@ -1,5 +1,5 @@
 ---
-source_sha: "e6394529a2c9"
+source_sha: "5934fb8b7d8c"
 ---
 
 **Modelle aktualisieren** (Refresh models) im Anbieterkatalog lädt die Liste erneut und behält Suche und Auswahl bei. Bei gespeicherten Organisationsmodellen werden stattdessen die gespeicherten Profile neu geladen. Aktualisieren speichert kein Modell und startet keinen Agenten. Endpoint, Vault-Schlüssel, API-Typ und Region erscheinen entsprechend den Fähigkeiten des Anbieters; persönliche Abonnements verwenden die Einstellungen ihres verbundenen Kontos.
@@ -585,10 +585,10 @@ Beobachtungen eingegrenzt. Kürzere Zeilen stehen oben auf Ihrem Dashboard als
 **Briefing**. Die Posteingangszeile im neuen Chat bietet die ersten davon einzeln an.
 
 Was eine Beobachtung findet und nicht sofort gemeldet werden muss, wartet auf
-Ihren Morgen: zu der Stunde, die die Proaktivität der Organisation hält, nennen
-eine Benachrichtigung und eine Direktnachricht von jedem ihrer Slack-, Teams-
-und Mattermost-Bots, der Sie kennt, was neu ist. Jeder Fund steht nur in einem
-Briefing.
+Ihren Morgen: Zu der Stunde, die die Proaktivität der Organisation hält, sagt eine
+Benachrichtigung, wie viele neue Funde es gibt, und eine Direktnachricht von jedem
+ihrer Slack-, Teams- und Mattermost-Bots, der Sie kennt, nennt die Titel von bis zu
+fünf davon. Jeder Fund steht nur in einem Briefing.
 
 Ist **Tägliches Briefing und Vorschläge** (Daily briefing & suggestions) an, kommt dasselbe Briefing einmal am Tag
 auch ohne Funde, wenn es seit dem letzten etwas zu sagen gibt:
@@ -603,10 +603,10 @@ auch ohne Funde, wenn es seit dem letzten etwas zu sagen gibt:
   behalten haben, mit einem Link zu **Einstellungen → Gedächtnis**, wo Sie jedes
   prüfen oder rückgängig machen können.
 
-Die Nachricht enthält nur Zahlen. Was behalten wurde, bleibt in der Konsole,
-denn eine Chat-App ist ein Dritter. Um sich auszunehmen, schalten Sie **Nächtliche
-Vorschläge für mich** unter **Posteingang → Inbox-Einstellungen** aus. Was Ihre
-Beobachtungen finden, erreicht Sie weiterhin.
+Zu diesen drei Punkten nennt die Nachricht nur Zahlen. Was behalten wurde, bleibt in
+der Konsole, denn eine Chat-App ist ein Dritter. Um sich auszunehmen, schalten Sie
+**Nächtliche Vorschläge für mich** unter **Posteingang → Inbox-Einstellungen** aus. Was
+Ihre Beobachtungen finden, erreicht Sie weiterhin.
 
 Der Organisationswechsler steht unter dem Logo oben in der Seitenleiste und zeigt
 den Namen und Avatar der aktiven Organisation. Öffnen Sie ihn, um die
