@@ -25,7 +25,6 @@ import {
   SettingsRow,
 } from "@/components/settings/settings-section";
 import { BrandingImageField } from "@/components/admin/branding-image-field";
-import { SignInPreview } from "@/components/admin/sign-in-preview";
 import { DictationAudioCard } from "@/components/admin/dictation-audio-card";
 import { DomainListField } from "@/components/admin/domain-list-field";
 import { EmailConfirmationSetting } from "@/components/admin/email-confirmation-setting";
@@ -51,12 +50,7 @@ import {
   type DeploymentSettingsPatch,
 } from "@/hooks/use-deployment-settings";
 import { fieldProblems, getErrorMessage } from "@/lib/api-error";
-import {
-  BUILT_IN_BRANDING,
-  brandingImageUrl,
-  type NoticeLevel,
-  type SignupMode,
-} from "@/lib/branding";
+import { BUILT_IN_BRANDING, type NoticeLevel, type SignupMode } from "@/lib/branding";
 
 const CONFIGURABLE_NAVIGATION_KEYS = CONFIGURABLE_NAVIGATION_GROUPS.flatMap((group) =>
   group.items.map((item) => item.labelKey),
@@ -394,7 +388,7 @@ export function DeploymentSettingsForm({ onContinue }: { onContinue?: () => void
         }
         identity={
           <>
-            <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_24rem]">
+            <div className="grid items-start gap-4">
               <div className="grid gap-4 [&>*]:min-w-0">
                 <SectionCard
                   framed
@@ -494,12 +488,6 @@ export function DeploymentSettingsForm({ onContinue }: { onContinue?: () => void
                   </FormField>
                 </SectionCard>
               </div>
-              <SignInPreview
-                name={draft.app_name}
-                tagline={draft.tagline}
-                footer={draft.footer_text}
-                logo={brandingImageUrl("logo", settings?.logo_version ?? null)}
-              />
             </div>
             <SettingsFold
               tour="deployment-console-expand"

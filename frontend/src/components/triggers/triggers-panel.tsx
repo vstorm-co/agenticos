@@ -84,10 +84,14 @@ export function TriggersPanel({ agentId, canCreate, reachesPersonal = false }: T
                 {t("personalReachHint")}
               </p>
             )}
-            <ul className="divide-border divide-y">
+            <ul className="list-rows p-1.5">
               {triggers.map((trigger) => (
-                <li key={trigger.id} className="px-(--card-pad) py-3">
-                  <TriggerRow trigger={trigger} blockers={readiness(trigger)} />
+                <li key={trigger.id}>
+                  <TriggerRow
+                    trigger={trigger}
+                    blockers={readiness(trigger)}
+                    className="list-row py-3"
+                  />
                 </li>
               ))}
             </ul>

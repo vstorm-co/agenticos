@@ -156,7 +156,7 @@ describe("a capability card", () => {
   it("marks a capability the starter agent has as recommended", () => {
     renderCard({ entry: { ...CHARTS, recommended: { ...BINDING, id: "charts" } } });
 
-    expect(screen.getByText("Recommended")).toBeInTheDocument();
+    expect(screen.getByText(/^Recommended/)).toBeInTheDocument();
   });
 
   it("recommends nothing the starter agent leaves out", () => {

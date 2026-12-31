@@ -280,8 +280,13 @@ export function DocumentsTable({
     ) : (
       label
     );
-  // Named only where some file here says what read it: a column of "Not recorded" says nothing.
-  const parsersKnown = !!query.parser || documents.some((doc) => doc.parser !== null);
+  // Named only where files here were read by different ones: a column that says one thing says nothing.
+  // A page of a longer list cannot tell what read the rest.
+  const parsers = new Set(documents.flatMap((doc) => doc.parser ?? []));
+  const parsersKnown =
+    !!query.parser ||
+    query.sort_by === "parser" ||
+    parsers.size > (documentsTotal > documents.length ? 0 : 1);
   const parserColumn: Column<KBDocument> = {
     key: "parser",
     header: header("parser", t("parsedWith")),
@@ -300,10 +305,15 @@ export function DocumentsTable({
       cell: (doc) => (
         <div className="flex min-w-0 items-center gap-2 py-1.5">
           <DocumentFill doc={doc} />
-          {checkable.length > 0 &&
-            (checkable.includes(doc) ? (
+          {/* With a mouse the box stands where the icon is, once the row is pointed at or one is picked. */}
+          <span className="relative flex shrink-0 items-center gap-2">
+            {checkable.includes(doc) && (
               <Checkbox
-                className="@max-md/table:mx-0.5"
+                className={cn(
+                  "@max-md/table:mx-0.5 pointer-fine:absolute pointer-fine:inset-0 pointer-fine:z-10 pointer-fine:m-auto",
+                  checked.size === 0 &&
+                    "pointer-fine:opacity-0 pointer-fine:group-hover/row:opacity-100 pointer-fine:focus-visible:opacity-100",
+                )}
                 checked={checked.has(doc.id)}
                 aria-label={tf("selectNamed", { name: doc.filename })}
                 disabled={parsing || retryingId !== null}
@@ -316,14 +326,18 @@ export function DocumentsTable({
                   })
                 }
               />
-            ) : (
-              <span className="size-4 shrink-0 @max-md/table:hidden" />
-            ))}
-          <FileIcon
-            name={doc.filename}
-            mimeType={doc.filetype}
-            className={cn("size-5 shrink-0", checkable.includes(doc) && "@max-md/table:hidden")}
-          />
+            )}
+            <FileIcon
+              name={doc.filename}
+              mimeType={doc.filetype}
+              className={cn(
+                "size-5 shrink-0",
+                checkable.includes(doc) &&
+                  "pointer-coarse:@max-md/table:hidden pointer-fine:group-hover/row:opacity-0 pointer-fine:group-has-[button[role=checkbox]:focus-visible]/row:opacity-0",
+                checkable.includes(doc) && checked.size > 0 && "pointer-fine:opacity-0",
+              )}
+            />
+          </span>
           <div className="flex min-w-0 flex-1 flex-col items-start gap-0.5">
             <DocumentName doc={doc} onPreview={onPreview} />
             <ReadingPages progress={doc.status === "processing" ? doc.ingestion_progress : null} />

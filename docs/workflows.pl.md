@@ -1,5 +1,5 @@
 ---
-source_sha: "c73c33328f48"
+source_sha: "57b600f3e980"
 ---
 
 # Workflows { #workflows }
@@ -24,7 +24,7 @@ znajduje się w sekcji **Workflow** (Workflows) w konsoli. Strona **listy** Work
 
 Aby zmienić dostęp do istniejącego workflow, otwórz go i wybierz **More → Settings → Access**. W sekcji **Dostęp ogólny** (General access) wybierz **Tylko osoby z dostępem** (Only people with access) lub **Wszyscy w organizacji** (Everyone in the organization). Jeśli możesz edytować workflow, możesz tu też nadawać i odbierać dostęp osobom i grupom. Zmiana na prywatny zachowuje jawne granty. Osoby z rolą obejmującą tylko współdzielone workflowy mogą utracić dostęp; role obejmujące wszystkie workflowy zachowują go. Udostępnianie dotyczy też wcześniejszych runów; nie wstrzymuje harmonogramów ani nie wyłącza webhooków.
 
-Katalog trzyma karty i wyszukiwanie we wspólnym panelu. **Filtry** (Filters) odsłania status, tagi i sortowanie oraz pokazuje liczbę aktywnych filtrów. Nieudane pobranie danych daje **Ponów** (Retry) zamiast pustego katalogu. Import zaczyna się od wyboru pliku; **Albo wklej tutaj JSON pliku** (Or paste the file's JSON here) odsłania pole tekstowe z etykietą.
+Katalog trzyma karty i wyszukiwanie we wspólnym panelu. **Filtry** (Filters) odsłania status, tagi i sortowanie oraz pokazuje liczbę aktywnych filtrów. Nieudane pobranie danych daje **Ponów** (Retry) zamiast pustego katalogu. Import przyjmuje plik wybrany z dysku albo upuszczony na okno.
 
 Lista pokazuje każdy workflow, który widzisz, jako kartę: jego status, kto może do
 niego dotrzeć, czy ma żywą wersję i kiedy ostatnio go edytowano. **Filtruj według statusu** (Filter by status) zawęża ją do **Robocze** (Drafts), które wciąż budujesz, **Published**, które działają,
@@ -65,7 +65,7 @@ dopasowania, pauzy, korekty, anulowania i terminu.
 
 Historia uruchomień domyślnie wypełnia dostępną przestrzeń strony, bez przycisku rozszerzania. Katalog wypełnia dostępną wysokość strony. Paginacja pojawia się dopiero przy kolejnej stronie. Import ma opisany obszar wyboru pliku, który przyjmuje też upuszczony plik JSON.
 
-Paginacja historii uruchomień jest na dole panelu. Szczegóły runu mają zwarty pasek podsumowania, canvas wypełniającą obszar pracy oraz jeden panel boczny z krokami, wynikiem i dostępnymi plikami. Kliknięcie kroku otwiera jego zapisane dane. Import pliku i wklejanie JSON mają osobne zakładki; JSON ma pole kodu i formatowanie, które zgłasza błąd bez usuwania treści.
+Paginacja historii uruchomień jest na dole panelu. Szczegóły runu mają zwarty pasek podsumowania, canvas wypełniającą obszar pracy oraz jeden panel boczny z krokami, wynikiem i dostępnymi plikami. Kliknięcie kroku otwiera jego zapisane dane.
 
 W obu widokach historii wybierz **Anuluj run** w wierszu aktywnego runu. Edytor workflow może anulować każdy jego run. Osoba, która uruchomiła run, może go anulować, dopóki ma uprawnienie do uruchamiania workflow. W edytorze otwórz **Aktywne runy**, aby sprawdzić identyfikator i źródło każdego runu, który możesz anulować, przed wybraniem **Anuluj run**. Działa to także dla runów rozpoczętych poza edytorem i po zamknięciu nakładki na canvasie.
 

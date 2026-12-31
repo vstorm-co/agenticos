@@ -14,7 +14,6 @@ import { ROUTES } from "@/lib/constants";
 import { ListFilters } from "@/components/ui/list-filters";
 import { AddToAgent } from "@/components/agents/add-to-agent";
 import { useUrlOverlay } from "@/hooks/use-url-state";
-import { usePhoneLayout } from "@/hooks/use-phone-layout";
 import { PageHeader } from "@/components/dashboard/page-header";
 import { ContextCard } from "@/components/context/context-card";
 import { ContextEditor } from "@/components/context/context-editor";
@@ -31,11 +30,6 @@ import { CatalogLoading } from "@/components/states/catalog-loading";
 import { EmptyState, ErrorState } from "@/components/states";
 import {
   Button,
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
   ListCard,
   ListCardEmpty,
   PAGE_SIZE,
@@ -57,11 +51,10 @@ import type { ContextEdit, ContextSort } from "@/hooks/use-context";
 import { getErrorMessage } from "@/lib/api-error";
 import { readsAsText, resolveFileKind } from "@/lib/file-kinds";
 import { clientId } from "@/lib/ids";
-import { cn, formatBytes } from "@/lib/utils";
+import { formatBytes } from "@/lib/utils";
 import { Perm } from "@/types/permissions";
 import type { ContextFileSummary } from "@/types/providers";
 import { useTranslations } from "next-intl";
-import { DIALOG_BROAD, DIALOG_FILL } from "@/lib/dialog-sizes";
 
 /**
  * A dropped file bigger than this is not a context file.
@@ -94,18 +87,15 @@ export default function ContextPage() {
   });
   const { can, isLoading: isLoadingPermissions } = usePermissions();
 
-  const phone = usePhoneLayout();
-  const [dialogFile, setDialogFile] = useState<ContextFileSummary | null>(null);
   const [fileId, detail] = useUrlOverlay("file");
   // Only a listed file supplies its access flag. Never infer edit access from a URL.
-  const selected = dialogFile ?? files.find((entry) => entry.id === fileId) ?? null;
+  const selected = files.find((entry) => entry.id === fileId) ?? null;
   const access = useAudienceAccess(selected?.visibility, selected?.shared_groups);
-  const dismiss = () => (dialogFile ? setDialogFile(null) : detail.close());
   const undoable = useRemovalStore((state) => state.remove);
   // The row it was opened from is where it can be taken back.
   const removeFile = ({ id }: ContextFileSummary) => {
     undoable(`context:${id}`, () => remove.mutateAsync(id));
-    dismiss();
+    detail.close();
   };
   const {
     file,
@@ -128,12 +118,12 @@ export default function ContextPage() {
   const closeEditor = () => {
     useUnsavedChangesStore
       .getState()
-      .leave(dismiss, selected ? [`context-editor:${selected.id}`] : []);
+      .leave(detail.close, selected ? [`context-editor:${selected.id}`] : []);
   };
 
   async function handleSave(edit: ContextEdit) {
     await save.mutateAsync(edit);
-    dismiss();
+    detail.close();
   }
 
   /**
@@ -266,63 +256,57 @@ export default function ContextPage() {
     );
   }
 
-  const renderHeading =
-    selected && !dialogFile
-      ? (commands: ReactNode) => (
-          <PageHeader
-            breadcrumbs={[
-              { label: t("contextFiles"), href: ROUTES.CONTEXT },
-              { label: selected.name },
-            ]}
-            title={selected.name}
-            phoneIcon={<FileText />}
-            access={access}
-            onPhoneBack={closeEditor}
-            secondaryActions={
-              <>
-                <AddToAgent resource={{ kind: "context", id: selected.id }} name={selected.name} />
-                {commands}
-              </>
-            }
-            menu={[
-              selected.can_edit === true && {
-                kind: "item",
-                icon: Trash2,
-                label: tc("deleteNamed", { name: selected.name }),
-                destructive: true,
-                disabled: save.isPending,
-                onSelect: () => removeFile(selected),
-              },
-            ]}
-          />
-        )
-      : undefined;
-  const editor =
-    selected &&
-    (fileError ? (
-      <ErrorState
-        description={getErrorMessage(fileError, tErrors)}
-        cta={{ label: tc("retry"), onClick: () => void refetchFile() }}
+  if (selected) {
+    const renderHeading = (commands: ReactNode) => (
+      <PageHeader
+        breadcrumbs={[{ label: t("contextFiles"), href: ROUTES.CONTEXT }, { label: selected.name }]}
+        title={selected.name}
+        phoneIcon={<FileText />}
+        access={access}
+        onPhoneBack={closeEditor}
+        secondaryActions={
+          <>
+            <AddToAgent resource={{ kind: "context", id: selected.id }} name={selected.name} />
+            {commands}
+          </>
+        }
+        menu={[
+          selected.can_edit === true && {
+            kind: "item",
+            icon: Trash2,
+            label: tc("deleteNamed", { name: selected.name }),
+            destructive: true,
+            disabled: save.isPending,
+            onSelect: () => removeFile(selected),
+          },
+        ]}
       />
-    ) : file === undefined ? (
-      <EditorLoading kind="context" canEdit={selected.can_edit === true} />
-    ) : (
-      <ContextEditor
-        key={file.id}
-        file={file}
-        canEdit={selected.can_edit === true}
-        isSaving={save.isPending}
-        onSave={handleSave}
-        onCancel={closeEditor}
-        renderHeading={renderHeading}
-        onDelete={() => removeFile(selected)}
-      />
-    ));
-  if (selected && !dialogFile) {
+    );
     return (
       <section className="flex min-h-0 flex-1 flex-col gap-3">
-        {(fileError || file === undefined) && renderHeading?.(null)}
-        {editor}
+        {file === undefined || fileError ? (
+          <>
+            {renderHeading(null)}
+            {fileError ? (
+              <ErrorState
+                description={getErrorMessage(fileError, tErrors)}
+                cta={{ label: tc("retry"), onClick: () => void refetchFile() }}
+              />
+            ) : (
+              <EditorLoading kind="context" canEdit={selected.can_edit === true} />
+            )}
+          </>
+        ) : (
+          <ContextEditor
+            key={file.id}
+            file={file}
+            canEdit={selected.can_edit === true}
+            isSaving={save.isPending}
+            onSave={handleSave}
+            onCancel={closeEditor}
+            renderHeading={renderHeading}
+          />
+        )}
       </section>
     );
   }
@@ -390,10 +374,7 @@ export default function ContextPage() {
               <div className="phone-catalog rise-in grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3">
                 {files.map((entry) => (
                   <UndoRow key={entry.id} removalKey={`context:${entry.id}`} name={entry.name}>
-                    <ContextCard
-                      file={entry}
-                      onOpen={() => (phone ? detail.open(entry.id) : setDialogFile(entry))}
-                    />
+                    <ContextCard file={entry} onOpen={() => detail.open(entry.id)} />
                   </UndoRow>
                 ))}
               </div>
@@ -409,25 +390,6 @@ export default function ContextPage() {
           )}
         </div>
       </ListCard>
-
-      <Dialog
-        open={selected !== null}
-        onOpenChange={(open) => {
-          if (!open) closeEditor();
-        }}
-      >
-        {selected !== null && (
-          <DialogContent className={cn(DIALOG_FILL, DIALOG_BROAD)}>
-            <DialogHeader>
-              <DialogTitle className="font-mono">{selected.name}</DialogTitle>
-              <DialogDescription className="max-md:sr-only">
-                {t("nameHowItIsReferred")}
-              </DialogDescription>
-            </DialogHeader>
-            {editor}
-          </DialogContent>
-        )}
-      </Dialog>
 
       {/* Keyed on the draft, so a queued file seeds the fields on mount rather
           than being written into a form somebody may already be editing. */}

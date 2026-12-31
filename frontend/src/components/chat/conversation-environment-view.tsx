@@ -278,14 +278,13 @@ function EnvironmentView({
       hidden={!visible}
       inert={!visible}
       className={
-        visible ? "flex h-full min-h-0 min-w-0 flex-col" : "hidden h-full min-h-0 min-w-0 flex-col"
+        visible
+          ? "flex min-h-0 min-w-0 flex-1 flex-col p-2 pt-0"
+          : "hidden h-full min-h-0 min-w-0 flex-col"
       }
     >
       {!hasView && (
-        <div className="flex min-w-0 shrink-0 items-start gap-1 py-3 pr-2 pl-4">
-          <p className="text-muted-foreground min-w-0 flex-1 self-center truncate text-xs">
-            {lifetime}
-          </p>
+        <div className="absolute top-3 right-12 z-10 flex items-center gap-1 max-md:right-14">
           {refreshButton}
           <DropdownMenu open={visible && optionsOpen} onOpenChange={setOptionsOpen}>
             <DropdownMenuTrigger asChild>
@@ -302,12 +301,15 @@ function EnvironmentView({
         </div>
       )}
       {checked && (
-        <p role="status" className="text-muted-foreground border-b px-3 py-1.5 text-xs">
+        <p role="status" className="text-muted-foreground px-3 py-1.5 text-sm">
           {t("checked", { status: hasView ? t("ready") : t(`phase.${phase}.title`) })}
         </p>
       )}
       {failure !== null && (failure !== "end" || !confirmEnd) && (
-        <p role="alert" className="text-destructive border-b px-3 py-2 text-sm">
+        <p
+          role="alert"
+          className="text-destructive-ink bg-destructive/10 mb-2 rounded-xl px-3 py-2 text-sm"
+        >
           {failure === "start" && startRefusal !== null ? startRefusal : t(`failure.${failure}`)}
         </p>
       )}
@@ -318,7 +320,11 @@ function EnvironmentView({
           <div
             hidden={!hasView}
             inert={!hasView}
-            className={hasView ? "min-h-0 min-w-0 flex-1" : "hidden min-h-0 min-w-0 flex-1"}
+            className={
+              hasView
+                ? "min-h-0 min-w-0 flex-1 overflow-hidden rounded-2xl"
+                : "hidden min-h-0 min-w-0 flex-1"
+            }
           >
             <BrowserWindow
               surface={environment.kind}
@@ -341,10 +347,12 @@ function EnvironmentView({
         )}
       {!hasView && (
         <div
-          className="flex min-h-0 flex-1 flex-col items-center justify-center gap-3 overflow-y-auto p-6 text-center sm:p-8"
+          className="bg-muted/40 flex min-h-0 flex-1 flex-col items-center justify-center gap-4 overflow-y-auto rounded-2xl p-6 text-center sm:p-8"
           aria-busy={phase === "starting" || (phase === "connecting" && !blocked)}
         >
-          <Icon className="text-muted-foreground size-8 shrink-0" aria-hidden />
+          <span className="bg-background grid size-16 shrink-0 place-items-center rounded-2xl border">
+            <Icon className="text-muted-foreground size-7" aria-hidden />
+          </span>
           <div className="max-w-sm space-y-2">
             <h2 className="text-base font-medium">{t(`phase.${phase}.title`)}</h2>
             <p className="text-muted-foreground text-sm leading-relaxed">

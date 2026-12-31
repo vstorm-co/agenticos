@@ -7,7 +7,7 @@ import { useTranslations } from "next-intl";
 
 import { EmptyState, ErrorState } from "@/components/states";
 import { ContextHelp } from "@/components/ui/context-help";
-import { Button, Card, CardContent, CardHeader, CardTitle, Pager } from "@/components/ui";
+import { Button, Pager } from "@/components/ui";
 import { useDatasets } from "@/hooks/use-datasets";
 import { useEvalRuns } from "@/hooks/use-eval-runs";
 import { getErrorMessage } from "@/lib/api-error";
@@ -45,13 +45,15 @@ export function EvalsPanel({
   const failed = error ?? (runs.length === 0 ? anyDataset.error : null);
 
   return (
-    <Card data-tour="agent-evals" className="flex min-h-0 flex-1 flex-col">
-      <CardHeader className="flex flex-row flex-wrap items-start justify-between gap-4 space-y-0">
-        <div className="flex min-w-0 items-center gap-1">
-          <CardTitle>{t("title")}</CardTitle>
+    <section
+      data-tour="agent-evals"
+      aria-label={t("title")}
+      className="flex min-h-0 flex-1 flex-col gap-6"
+    >
+      <div className="flex flex-wrap items-end justify-between gap-4">
+        <VersionSteps runs={runs} name={(run) => run.dataset_name} className="min-w-0 flex-1" />
+        <div className="ms-auto flex shrink-0 flex-wrap items-center justify-end gap-2 self-start">
           <ContextHelp>{t("description")}</ContextHelp>
-        </div>
-        <div className="flex shrink-0 flex-wrap justify-end gap-2">
           {actions}
           {start && runs.length > 0 && (
             <Button size="sm" onClick={start.onClick}>
@@ -60,54 +62,51 @@ export function EvalsPanel({
             </Button>
           )}
         </div>
-      </CardHeader>
-      <CardContent className="flex min-h-0 flex-1 flex-col gap-6">
-        {waiting ? (
-          <EvalCardsLoading cards={2} />
-        ) : failed ? (
-          <ErrorState
-            description={getErrorMessage(failed, tErrors)}
-            cta={{
-              label: tc("retry"),
-              onClick: () => void (error ? refetch() : anyDataset.refetch()),
-            }}
+      </div>
+      {waiting ? (
+        <EvalCardsLoading cards={2} />
+      ) : failed ? (
+        <ErrorState
+          description={getErrorMessage(failed, tErrors)}
+          cta={{
+            label: tc("retry"),
+            onClick: () => void (error ? refetch() : anyDataset.refetch()),
+          }}
+        />
+      ) : runs.length === 0 ? (
+        anyDataset.datasets.length === 0 ? (
+          <EmptyState
+            className="flex-1 border-0 bg-transparent"
+            icon={FlaskConical}
+            title={t("empty.noDatasetTitle")}
+            description={t("empty.noDatasetBody")}
+            cta={{ label: t("empty.createDataset"), href: ROUTES.DATASETS }}
           />
-        ) : runs.length === 0 ? (
-          anyDataset.datasets.length === 0 ? (
-            <EmptyState
-              className="flex-1 border-0 bg-transparent"
-              icon={FlaskConical}
-              title={t("empty.noDatasetTitle")}
-              description={t("empty.noDatasetBody")}
-              cta={{ label: t("empty.createDataset"), href: ROUTES.DATASETS }}
-            />
-          ) : (
-            <EmptyState
-              className="flex-1 border-0 bg-transparent"
-              icon={FlaskConical}
-              title={t("empty.title")}
-              description={t("empty.body")}
-              cta={start}
-            />
-          )
         ) : (
-          <>
-            <VersionSteps runs={runs} name={(run) => run.dataset_name} />
-            <div className="min-h-0 flex-1 overflow-auto">
-              <RunsTable runs={runs} />
-            </div>
-            <Pager
-              page={page}
-              pageCount={Math.ceil(total / TREND_RUNS)}
-              matched={total}
-              total={total}
-              onPage={setPage}
-              counted={t("runCount", { count: total })}
-            />
-          </>
-        )}
-      </CardContent>
+          <EmptyState
+            className="flex-1 border-0 bg-transparent"
+            icon={FlaskConical}
+            title={t("empty.title")}
+            description={t("empty.body")}
+            cta={start}
+          />
+        )
+      ) : (
+        <>
+          <div className="min-h-0 flex-1 overflow-auto">
+            <RunsTable runs={runs} />
+          </div>
+          <Pager
+            page={page}
+            pageCount={Math.ceil(total / TREND_RUNS)}
+            matched={total}
+            total={total}
+            onPage={setPage}
+            counted={t("runCount", { count: total })}
+          />
+        </>
+      )}
       {starting && <StartEvalDialog agentId={agentId} onOpenChange={setStarting} />}
-    </Card>
+    </section>
   );
 }

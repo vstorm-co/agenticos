@@ -23,7 +23,7 @@ import { WatchDialog } from "@/components/watches/watch-dialog";
 import { UsedBy } from "@/components/agents/used-by";
 import { SharingPanel } from "@/components/sharing/sharing-panel";
 import { McpCallLog } from "./mcp-call-log";
-import { McpServerIcon } from "./mcp-server-icon";
+import { ServerMark } from "@/components/mcp/mcp-server-mark";
 
 import {
   Button,
@@ -312,26 +312,6 @@ function Owners({
         </ul>
       )}
     </section>
-  );
-}
-
-/** The server's mark on a white tile, as its card draws it. */
-function ServerMark({ row, className }: { row: McpServerRow; className?: string }) {
-  return (
-    <span
-      className={cn(
-        "border-foreground/10 grid shrink-0 place-items-center rounded-xl border bg-white",
-        className,
-      )}
-    >
-      <McpServerIcon
-        icon={row.entry?.icon ?? null}
-        category={row.category}
-        name={row.name}
-        url={row.url}
-        className="size-[60%] text-neutral-900"
-      />
-    </span>
   );
 }
 

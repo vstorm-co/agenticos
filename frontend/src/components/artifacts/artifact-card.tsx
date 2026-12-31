@@ -190,7 +190,7 @@ function PageStack({ earlier, children }: { earlier: number; children: ReactNode
             className={cn("bg-card absolute bottom-0 rounded-t-lg", place)}
           />
         ))}
-      <div className="bg-card ring-foreground/6 relative h-full overflow-hidden rounded-t-lg ring-1">
+      <div className="bg-card ring-foreground/6 relative h-full overflow-hidden rounded-t-lg ring-1 transition-[scale,translate] duration-300 ease-out group-hover/resource:-translate-y-2 group-hover/resource:scale-[1.04] motion-reduce:transition-none">
         {children}
       </div>
     </div>

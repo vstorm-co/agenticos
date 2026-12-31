@@ -44,6 +44,7 @@ export function KBDocumentPanel({
         </span>
       }
       onClose={onClose}
+      className="h-[calc(100dvh-13.5rem)] w-[45%] min-w-[26rem] xl:w-[45%] 2xl:w-1/2"
       footer={
         <>
           <Button size="sm" variant="outline" onClick={onOpenFull}>

@@ -155,14 +155,14 @@ describe("the chat's file dialog", () => {
   });
 });
 
-it("lets the shared workspace own attachment previews without opening a second dialog", () => {
+it("opens a sent file over a conversation that has a Files panel too", async () => {
+  serve("plain text");
   useFilePreviewStore.getState().open(file());
-  const view = render(
+  render(
     <ChatWorkspaceProvider shared>
       <FilePreviewDialog />
     </ChatWorkspaceProvider>,
     { wrapper: Wrapper },
   );
-  expect(view.container).toBeEmptyDOMElement();
-  expect(screen.queryByRole("dialog")).toBeNull();
+  expect(await screen.findByRole("dialog")).toBeVisible();
 });

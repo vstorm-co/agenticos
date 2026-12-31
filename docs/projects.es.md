@@ -2,7 +2,7 @@
 title: Proyectos
 seo_title: Proyectos - archivos e instrucciones compartidos
 description: Un proyecto da al trabajo en curso un contenedor de archivos y unas instrucciones que comparte cada chat iniciado en él, responda el agent que responda.
-source_sha: "878180cab699"
+source_sha: "13f8b8a5bcf9"
 ---
 
 # Proyectos { #projects }
@@ -249,10 +249,12 @@ La pestaña **Archivos** del proyecto es el contenedor para explorar: un árbol
 junto a un lector que abre Markdown, PDF, imágenes, hojas de cálculo y código en
 el sitio.
 
-- **Subir archivos** y **Subir carpeta** ponen los archivos en la raíz del
+- **Add files**, junto a las pestañas, reúne **Subir archivos**, **Subir carpeta**
+  y **Nueva carpeta**. Las subidas ponen los archivos en la raíz del
   proyecto; una carpeta conserva su árbol. Cada archivo está sujeto al límite de
   subida del despliegue.
 - **Nueva carpeta** crea una carpeta vacía para que un agent la llene.
+- Marca varios archivos para moverlos o eliminarlos juntos.
 - El menú **…** de un archivo o carpeta permite cambiar el nombre, mover o
   eliminar. Arrastra un elemento a una carpeta o a **Archivos del proyecto** para
   moverlo a la raíz. Nunca se sobrescribe un destino existente.
@@ -557,7 +559,7 @@ Eliminar un proyecto también borra sus entradas de memoria y copias compartidas
 
 ## Recursos vinculados { #linked-resources }
 
-La pestaña **Recursos** agrupa agentes, workflows, aplicaciones y tablas existentes sin copiarlos. Elige **Añadir recursos existentes**, selecciona uno o varios elementos y, si quieres, marca un workflow vinculado como principal. Un recurso puede pertenecer a varios proyectos. Busca en la lista por nombre o descripción; los catálogos de agentes y workflows también ofrecen un filtro de proyecto. Los nombres de proyectos se encuentran en la paleta de comandos.
+La pestaña **Recursos** agrupa agentes, workflows, aplicaciones y tablas existentes sin copiarlos. Una pestaña vacía sugiere por su nombre lo que puedes vincular: pulsa **Add** junto a un elemento o **Browse everything** para seleccionar varios y, si quieres, marca un workflow vinculado como principal. Un recurso puede pertenecer a varios proyectos. Busca en la lista por nombre o descripción; los catálogos de agentes y workflows también ofrecen un filtro de proyecto. Los nombres de proyectos se encuentran en la paleta de comandos.
 
 Los vínculos no conceden acceso: cada recurso conserva sus propios permisos, versiones y horarios. Quitar un vínculo o eliminar un proyecto mantiene intacto el recurso original. Eliminar un recurso elimina sus vínculos. Marcar un workflow principal no lo ejecuta.
 

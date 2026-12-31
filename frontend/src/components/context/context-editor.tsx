@@ -16,8 +16,6 @@ import { ArtifactFindings } from "@/components/shared/artifact-findings";
 import type { ContextEdit } from "@/hooks/use-context";
 import type { ContextFile } from "@/types/providers";
 import { useTranslations } from "next-intl";
-import { RowActions } from "@/components/ui/row-actions";
-import { Trash2 } from "lucide-react";
 
 interface ContextEditorProps {
   file: ContextFile;
@@ -26,9 +24,8 @@ interface ContextEditorProps {
   isSaving: boolean;
   onSave: (edit: ContextEdit) => Promise<void>;
   onCancel: () => void;
-  onDelete?: () => void;
-  /** On the dedicated file page, move commands into the heading above the editor. */
-  renderHeading?: (commands: ReactNode) => ReactNode;
+  /** The page's heading, holding this file's commands. */
+  renderHeading: (commands: ReactNode) => ReactNode;
 }
 
 /**
@@ -55,11 +52,9 @@ export function ContextEditor({
   isSaving,
   onSave,
   onCancel,
-  onDelete,
   renderHeading,
 }: ContextEditorProps) {
   const t = useTranslations("context");
-  const tCommon = useTranslations("common");
   const [description, setDescription] = useState(file.description ?? "");
   const [content, setContent] = useState(file.content);
   const [metadataOpen, setMetadataOpen] = useState(false);
@@ -89,7 +84,6 @@ export function ContextEditor({
   const commands = (
     <>
       <ShareResourceButton
-        compact={!renderHeading}
         resourceType="context"
         resourceId={file.id}
         name={file.name}
@@ -101,7 +95,7 @@ export function ContextEditor({
 
   return (
     <div data-file-editor className="flex min-h-0 flex-1 flex-col gap-3">
-      {renderHeading?.(commands)}
+      {renderHeading(commands)}
       {/* Above the pane rather than inside it: these are facts about the file,
           not about the body being read. Every column is label / control / helper
           from the top, so the controls share one line.
@@ -166,26 +160,6 @@ export function ContextEditor({
       )}
 
       <DialogFooter className="shrink-0 flex-row items-center max-md:pt-2">
-        {!renderHeading && (
-          <div className="mr-auto flex items-center gap-2">
-            {commands}
-            {canEdit && onDelete && (
-              <RowActions
-                name={file.name}
-                disabled={isSaving}
-                actions={[
-                  {
-                    key: "delete",
-                    label: tCommon("delete"),
-                    icon: Trash2,
-                    destructive: true,
-                    onSelect: onDelete,
-                  },
-                ]}
-              />
-            )}
-          </div>
-        )}
         <Button variant="outline" onClick={onCancel}>
           {canEdit ? t("cancel") : t("close")}
         </Button>

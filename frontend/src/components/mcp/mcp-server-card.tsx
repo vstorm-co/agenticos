@@ -10,8 +10,8 @@ import { StatusRing, type RingTone } from "@/components/ui/status-ring";
 import { cn } from "@/lib/utils";
 
 interface McpServerCardProps {
-  /** `catalog` is a server in use, `tile` one on the shelf: its logo, its name and its verbs. */
-  presentation?: "card" | "onboarding" | "catalog" | "tile";
+  /** `catalog` is the servers page's card, a row on a phone. */
+  presentation?: "card" | "onboarding" | "catalog";
   name: string;
   icon: string | null;
   category?: string;
@@ -121,7 +121,7 @@ export function McpServerCard({
       </span>
     </Ringed>
   );
-  if (phone && (presentation === "catalog" || presentation === "tile")) {
+  if (phone && presentation === "catalog") {
     return (
       <PhoneResourceDetails name={name} avatar={logo} subtitle={ring?.label} data-tour={dataTour}>
         <div className="flex items-center gap-3">
@@ -136,30 +136,6 @@ export function McpServerCard({
       </PhoneResourceDetails>
     );
   }
-  if (presentation === "tile")
-    return (
-      <div
-        role="group"
-        aria-label={name}
-        title={description}
-        data-tour={dataTour}
-        className="group/tile hover:bg-accent/60 relative flex min-h-14 items-center gap-3 overflow-hidden rounded-xl p-2 transition-colors"
-      >
-        {logo}
-        {/* The whole tile opens the server; its own buttons lie above that. */}
-        <button
-          type="button"
-          onClick={onOpen}
-          className="focus-visible:after:ring-ring min-w-0 flex-1 truncate text-start text-sm font-medium outline-none after:absolute after:inset-0 after:rounded-xl focus-visible:after:ring-2 focus-visible:after:ring-inset"
-        >
-          {name}
-        </button>
-        {badge}
-        <span className="touch:static touch:opacity-100 absolute inset-y-0 end-2 z-10 flex items-center gap-1 opacity-0 transition-opacity group-focus-within/tile:opacity-100 group-hover/tile:opacity-100">
-          {actions}
-        </span>
-      </div>
-    );
   // The card's own controls act for themselves; only the rest of it opens.
   const open =
     onOpen &&

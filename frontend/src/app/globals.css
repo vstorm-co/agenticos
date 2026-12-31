@@ -93,7 +93,7 @@
 [data-list-frame="page"] [data-slot="data-table"],
 [data-list-frame="page"] [data-slot="data-table"] :is(thead, tfoot),
 #main
-  [data-slot="data-table"].border-0:not(:is([data-ui-card], [data-slot="settings-card"]) *)
+  [data-slot="data-table"]:not(.border):not(:is([data-ui-card], [data-slot="settings-card"]) *)
   :is(thead, tfoot) {
   background-color: var(--color-background);
 }
@@ -107,7 +107,7 @@
   /* Lighter than a control's fill, so a button in the row still stands out. */
   --row-hover: color-mix(in oklab, var(--color-foreground) 4%, transparent);
 }
-#main [data-rows="list"].border-0:not(:is([data-ui-card], [data-slot="settings-card"]) *) {
+#main [data-rows="list"]:not(.border):not(:is([data-ui-card], [data-slot="settings-card"]) *) {
   margin-inline: calc(-1 * var(--row-reach));
 }
 .list-rows > li {
@@ -206,7 +206,7 @@
   /* Inside a card, or in a frame of its own. */
   :is(
       :is([data-ui-card], [data-slot="settings-card"]) [data-rows="list"],
-      [data-rows="list"]:not(.border-0)
+      [data-rows="list"].border
     )
     > div {
     padding-inline: 0.375rem;
@@ -5117,4 +5117,9 @@ button[data-press-feedback="surface"]:active {
     opacity: 0;
     transform: translateY(1.75rem);
   }
+}
+
+/* One value asked for in the middle of the page: the page steps back behind it. */
+[data-dialog-veil]:has(+ [data-blur-behind]) {
+  backdrop-filter: blur(8px);
 }

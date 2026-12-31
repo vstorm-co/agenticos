@@ -1,5 +1,5 @@
 ---
-source_sha: "c73c33328f48"
+source_sha: "57b600f3e980"
 ---
 
 # Workflows { #workflows }
@@ -24,7 +24,7 @@ sí no tiene recorrido.
 
 Para cambiar el acceso a un workflow existente, ábrelo y elige **More → Settings → Access**. En **General access**, selecciona **Only people with access** o **Everyone in the organization**. Si puedes editar el workflow, también puedes conceder o revocar el acceso a personas y grupos desde aquí. Al cambiarlo a privado, se mantienen los permisos explícitos. Los roles limitados a workflows compartidos pueden perder el acceso; los que abarcan todos los workflows lo conservan. El acceso también se aplica a los runs anteriores; no pausa las programaciones ni desactiva los webhooks.
 
-El catálogo reúne las tarjetas y la búsqueda en un panel. **Filters** muestra estado, etiquetas y orden, junto al número de filtros activos. Un fallo de carga ofrece **Retry** en lugar de un catálogo vacío. La importación empieza eligiendo un archivo; **Or paste the file's JSON here** abre un campo de texto con etiqueta.
+El catálogo reúne las tarjetas y la búsqueda en un panel. **Filters** muestra estado, etiquetas y orden, junto al número de filtros activos. Un fallo de carga ofrece **Retry** en lugar de un catálogo vacío. La importación acepta un archivo elegido o soltado en el diálogo.
 
 La lista muestra cada workflow que puedes ver como una tarjeta: su estado, quién
 puede alcanzarlo, si tiene una versión en vivo y cuándo se editó por última vez.
@@ -68,7 +68,7 @@ de coincidencia, pausa, corrección, cancelación y plazo.
 
 El historial ocupa automáticamente el espacio disponible de la página, sin un control para ampliarlo. El catálogo ocupa el espacio disponible. Solo muestra paginación si hay más páginas. La importación ofrece una zona etiquetada para seleccionar o soltar un archivo JSON.
 
-La paginación del historial está al pie del panel. Los detalles de un run tienen un resumen compacto, una canvas que ocupa el espacio de trabajo y un panel lateral con Steps, Output y archivos disponibles. Pulsa un paso para consultar sus datos guardados. Importar un archivo y pegar JSON tienen pestañas separadas; el campo de código JSON ofrece formato y conserva el contenido si no es válido.
+La paginación del historial está al pie del panel. Los detalles de un run tienen un resumen compacto, una canvas que ocupa el espacio de trabajo y un panel lateral con Steps, Output y archivos disponibles. Pulsa un paso para consultar sus datos guardados.
 
 En ambos historiales, elige **Cancelar run** en la fila de un run activo. Quien puede editar el workflow puede cancelar cualquiera de sus runs. Quien inició el run puede cancelarlo mientras conserve el permiso para ejecutar el workflow. En el editor, abre **Runs activos** para ver el ID y el origen de cada run que puedes cancelar antes de seleccionar **Cancelar run**. Esto también funciona con runs iniciados fuera del editor y después de cerrar la vista superpuesta en la canvas.
 

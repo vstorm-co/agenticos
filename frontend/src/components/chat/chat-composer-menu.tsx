@@ -302,7 +302,7 @@ export function ChatComposerMenu({
         align="start"
         sideOffset={8}
         collisionPadding={12}
-        className="max-h-[min(480px,var(--radix-popover-content-available-height))] w-72 max-w-[calc(100vw-1.5rem)] overflow-y-auto rounded-2xl p-2"
+        className="max-h-[min(480px,var(--radix-popover-content-available-height))] w-72 max-w-[calc(100vw-1.5rem)] overflow-y-auto rounded-2xl p-2 [&:hover>[data-composer-action]:not(:hover)]:bg-transparent!"
         onInteractOutside={(event) => {
           if (
             document.querySelector(".driver-popover") ||

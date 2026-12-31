@@ -366,7 +366,7 @@ export function BrowserWindow({
   return (
     <section
       aria-label={heading}
-      className="bg-background @container/browser-window flex h-full min-h-0 min-w-0 flex-col"
+      className="bg-background @container/browser-window flex h-full min-h-0 min-w-0 flex-col overflow-hidden rounded-2xl border"
     >
       {tabs && tabs.tabs.length > 0 && onActivateTab && (
         <BrowserPageTabs
@@ -377,7 +377,7 @@ export function BrowserWindow({
           panelId={`${tabId}-page`}
         />
       )}
-      <div className="bg-muted/25 border-border flex shrink-0 flex-wrap items-center gap-2 border-b p-1.5 @min-[640px]/browser-window:flex-nowrap">
+      <div className="bg-muted/40 flex shrink-0 flex-wrap items-center gap-2 p-2 @min-[640px]/browser-window:flex-nowrap">
         <div className="flex min-w-0 flex-1 items-center">
           {showNavigation ? (
             <BrowserNavigation

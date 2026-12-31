@@ -370,8 +370,11 @@ describe("discarding an agent draft", () => {
     await mount();
     expect(screen.getByText("Draft differs from agent v7")).toBeInTheDocument();
     await user.click(screen.getByRole("tab", { name: "Limits" }));
-    const monthly = screen.getByRole("textbox", { name: "Monthly (USD)" });
-    fireEvent.change(monthly, { target: { value: "42" } });
+    await user.click(screen.getByRole("button", { name: "Set a limit" }));
+    fireEvent.change(screen.getByRole("textbox", { name: "Monthly (USD)" }), {
+      target: { value: "42" },
+    });
+    await user.click(screen.getByRole("button", { name: "Done" }));
 
     await user.click(screen.getByRole("button", { name: "More actions" }));
     await user.click(screen.getByRole("menuitem", { name: /Discard draft/ }));
@@ -387,7 +390,7 @@ describe("discarding an agent draft", () => {
       expected_version_id: "latest",
     });
     expect(await screen.findByText("Up to date with agent v7")).toBeInTheDocument();
-    expect(monthly).toHaveValue("");
+    expect(screen.getByRole("button", { name: "Set a limit" })).toBeVisible();
     expect(screen.queryByRole("dialog", { name: "Discard unpublished changes?" })).toBeNull();
     expect(saveDraft).not.toHaveBeenCalled();
   });
@@ -415,6 +418,7 @@ describe("discarding an agent draft", () => {
       store.set({ ...INITIAL });
     });
     await user.click(screen.getByRole("tab", { name: "Limits" }));
+    await user.click(screen.getByRole("button", { name: "Set a limit" }));
     const monthly = screen.getByRole("textbox", { name: "Monthly (USD)" });
     fireEvent.change(monthly, { target: { value: "25" } });
     await waitFor(() =>
@@ -454,7 +458,7 @@ describe("discarding an agent draft", () => {
     await user.click(within(confirm).getByRole("button", { name: "Discard draft" }));
 
     expect(await screen.findByRole("alert")).toHaveTextContent("saving is paused");
-    expect(screen.getByRole("textbox", { name: "Monthly (USD)" })).toHaveValue("25");
+    expect(screen.getByText("$25.00")).toBeInTheDocument();
     expect(store.get()?.description).toBe("Unpublished edits");
     expect(screen.queryByRole("dialog", { name: "Discard unpublished changes?" })).toBeNull();
     expect(saveDraft).not.toHaveBeenCalled();
@@ -521,6 +525,7 @@ describe("canonical draft acknowledgements", () => {
       });
       await mount();
       await userEvent.click(screen.getByRole("tab", { name: "Limits" }));
+      await userEvent.click(screen.getByRole("button", { name: "Set a limit" }));
       const monthly = screen.getByRole("textbox", { name: "Monthly (USD)" });
 
       fireEvent.change(monthly, { target: { value: "25" } });

@@ -533,9 +533,9 @@ for (const platform of ["ios", "android"] as const) {
       await page.getByRole("tab", { name: "Resources", exact: true }).tap();
       // The empty state replaces the toolbar action as soon as the list loads.
       const resources = page.locator('[data-tour="project-resources"]');
-      await expect(resources.locator('[data-empty="none"], ul').first()).toBeVisible();
-      await resources.getByRole("button", { name: "Add existing resources" }).tap();
-      const sheet = page.getByRole("dialog", { name: "Add existing resources" });
+      await expect(resources.locator("ul").first()).toBeVisible();
+      await resources.getByRole("button", { name: /^(Add resources|Browse everything)$/ }).tap();
+      const sheet = page.getByRole("dialog", { name: "Add resources" });
       await expect(sheet.locator("[data-resource-candidates]")).toBeInViewport({ ratio: 1 });
       await expect(sheet.getByRole("button", { name: /^Add selected/ })).toBeInViewport({
         ratio: 1,

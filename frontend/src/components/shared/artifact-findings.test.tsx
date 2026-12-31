@@ -1,4 +1,5 @@
 import { render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 import { ArtifactFindings } from "./artifact-findings";
 import type { ArtifactFinding } from "@/types/artifact-scan";
@@ -16,7 +17,7 @@ describe("ArtifactFindings", () => {
     expect(container).toBeEmptyDOMElement();
   });
 
-  it("names each finding's kind, where it is and the matched text", () => {
+  it("names each finding's kind, where it is and the matched text", async () => {
     render(
       <ArtifactFindings
         scan={{
@@ -25,7 +26,9 @@ describe("ArtifactFindings", () => {
         }}
       />,
     );
-    expect(screen.getByText("2 passages match attack patterns")).toBeVisible();
+    // Folded until somebody wants it: the page is about the text, not the scan.
+    expect(screen.getByText("HTML comment hidden when rendered")).not.toBeVisible();
+    await userEvent.click(screen.getByText("2 passages match attack patterns"));
     expect(screen.getByText("HTML comment hidden when rendered")).toBeVisible();
     expect(screen.getByText("Invisible characters")).toBeVisible();
     expect(screen.getAllByText("references/guide.md")).toHaveLength(2);
@@ -39,8 +42,9 @@ describe("ArtifactFindings", () => {
     expect(screen.queryByText(/attack pattern/)).not.toBeInTheDocument();
   });
 
-  it("says when the scan did not read or list everything", () => {
+  it("says when the scan did not read or list everything", async () => {
     render(<ArtifactFindings scan={{ findings: [comment], complete: false }} />);
+    await userEvent.click(screen.getByText("One passage matches an attack pattern"));
     expect(screen.getByText(/Only part of the text was checked/)).toBeVisible();
   });
 });

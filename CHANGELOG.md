@@ -134,6 +134,28 @@ Two things are versioned separately from this file and worth knowing about:
 
 ### Changed
 
+- An agent's Evals tab is one readable list: a ring says how many answers were right
+  and the model carries its maker's mark. A knowledge base opens a document in a wider
+  panel, names the parser only where files differ, and shows its checkboxes on hover.
+- The dialogs that connect a service carry its logo and keep the instructions behind
+  the "?", and the browser beside a chat stands on one rounded surface.
+- An empty project shows the same parts as a full one, each with the way to its first
+  item. Its **Files** actions stand beside the tabs behind **Add files**, ticked files
+  can be deleted together, and an empty **Resources** tab suggests by name the agents,
+  workflows, apps and tables that can be linked.
+- **Datasets** is a grid of cards, each with a ring of its last result or a note that it
+  still needs grading.
+- An agent's **Limits** opens on the month: what is spent, what is left, where the pace
+  leads and what a run costs. The limit itself is changed in a dialog.
+- A file sent in a chat or a room opens in a window over the conversation, whatever its
+  kind, instead of in the side panel.
+- Importing takes a chosen or dropped file; pasting the configuration as text is gone.
+- Built-in integrations use the same cards as the servers on an agent's **MCP** tab,
+  whose search and **Connect server** now stand on one line above them.
+- A context file opens as a page, like a skill. Proposed updates to skills and context
+  files wait folded in one line, and so do passages that match attack patterns.
+- Rows of every list start at the page's edge, in line with its title and tabs.
+- **Deployment → Identity** no longer draws a preview of the sign-in page.
 - An agent's face says what is going on: it reads, writes and works as it does, and
   looks different when a run failed, is tried again, was stopped, lost its connection,
   waits for an approval, spent its budget or has just finished. The "page not found"

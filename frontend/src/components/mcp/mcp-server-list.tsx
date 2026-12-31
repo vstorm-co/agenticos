@@ -24,7 +24,7 @@ import {
 import { LoadingState, ErrorState } from "@/components/states";
 import { ListFilters } from "@/components/ui/list-filters";
 import { UsedBy } from "@/components/chat/result-cards/used-by";
-import { McpServerCard } from "@/components/mcp/mcp-server-card";
+import { CardStatus, McpServerCard } from "@/components/mcp/mcp-server-card";
 import {
   BUILT_IN_CATEGORIES,
   BuiltInIntegrationCards,
@@ -833,11 +833,11 @@ export function McpServerList({
   const restBuiltIn = visibleBuiltIn.filter((entry) => entry.connections.length === 0);
   const hasRest = restRows.length > 0 || restBuiltIn.length > 0;
 
-  /** One server's card: large where somebody connected it, a tile in the rest of the catalog. */
+  /** One server's card, the same one the agent's own servers tab draws. */
   const rowCard = (row: McpServerRow, anchor: boolean) => (
     <McpServerCard
       key={row.key}
-      presentation={featured ? "onboarding" : connectionCount(row) > 0 ? "catalog" : "tile"}
+      presentation={featured ? "onboarding" : "catalog"}
       name={row.name}
       icon={row.entry?.icon ?? null}
       category={row.category}
@@ -856,7 +856,14 @@ export function McpServerList({
       dataTour={anchor ? "mcp-connect" : undefined}
       ring={rowRing(row, t)}
       plugged={justConnected([...row.organizations, ...row.personals])}
-      status={!featured && connectionCount(row) > 0 && <RowUsers row={row} />}
+      status={
+        !featured &&
+        (connectionCount(row) > 0 ? (
+          <RowUsers row={row} />
+        ) : (
+          <CardStatus tone="off">{t("notConnected")}</CardStatus>
+        ))
+      }
       // A server somebody holds an account on opens its accounts, any other its form.
       onOpen={
         featured
@@ -1142,7 +1149,7 @@ export function McpServerList({
                     {(ownRows.length > 0 || ownBuiltIn.length > 0) && (
                       <h2 className="mb-3 text-sm font-semibold">{t("more")}</h2>
                     )}
-                    <div className="grid grid-cols-1 gap-2 md:grid-cols-3 lg:grid-cols-4 2xl:grid-cols-5">
+                    <div className="grid auto-rows-fr gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
                       {showBuiltIn && (
                         <BuiltInIntegrationCards catalog={{ ...builtIn, entries: restBuiltIn }} />
                       )}

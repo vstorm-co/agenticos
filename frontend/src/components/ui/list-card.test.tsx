@@ -196,12 +196,12 @@ describe("ListCardEmpty", () => {
     expect(onClick).toHaveBeenCalledTimes(1);
   });
 
-  it("keeps filtered results near the toolbar with a shared clear action", async () => {
+  it("centres filtered results like an empty list, with a shared clear action", async () => {
     const clear = vi.fn();
     const { container } = render(
       <ListCardEmpty icon={BookOpen} title="No matches" onClearFilters={clear} />,
     );
-    expect(container.firstElementChild).not.toHaveClass("flex-1");
+    expect(container.firstElementChild).toHaveClass("flex-1");
     expect(container.querySelector(".lucide-search")).toBeInTheDocument();
     await userEvent.click(screen.getByRole("button", { name: "Clear filters" }));
     expect(clear).toHaveBeenCalledOnce();

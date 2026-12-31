@@ -4,7 +4,7 @@ import { RESOURCE_CARD_TRIGGER } from "@/components/ui/resource-card";
 import { Settings2, ShieldAlert } from "lucide-react";
 import { useTranslations } from "next-intl";
 
-import { Badge, Switch } from "@/components/ui";
+import { Switch } from "@/components/ui";
 import { cn } from "@/lib/utils";
 import type { CapabilityCatalogEntry } from "@/types/agents";
 
@@ -30,16 +30,7 @@ export function CapabilityArtDefs() {
  * What a capability does, as one drawn object, with the logo of the product it
  * works in - or its initial, for a capability nothing was drawn for.
  */
-export function CapabilityArt({
-  id,
-  name,
-  badged = false,
-}: {
-  id: string;
-  name: string;
-  /** A badge lies over the top left corner, so the object stands clear of it. */
-  badged?: boolean;
-}) {
+export function CapabilityArt({ id, name }: { id: string; name: string }) {
   const art = CAPABILITY_ART[id];
   const brands = CAPABILITY_BRAND[id];
   return (
@@ -55,24 +46,11 @@ export function CapabilityArt({
         <svg viewBox="0 0 245 110" className="block size-full" aria-hidden="true">
           {/* Static markup generated from our own design canvas - no input of
               anybody's reaches it. */}
-          <g
-            transform={badged ? "translate(16 0)" : undefined}
-            dangerouslySetInnerHTML={{ __html: art }}
-          />
+          <g dangerouslySetInnerHTML={{ __html: art }} />
           {brands && <BrandTiles brands={brands} />}
         </svg>
       )}
     </div>
-  );
-}
-
-/** Marks a capability the starter agent has, which a new agent starts with. */
-export function RecommendedBadge({ className }: { className?: string }) {
-  const t = useTranslations("agents");
-  return (
-    <Badge variant="success" className={cn("px-1.5 py-0 text-[11px] leading-4", className)}>
-      {t("capabilityRecommended")}
-    </Badge>
   );
 }
 
@@ -110,10 +88,7 @@ export function CapabilityCard({
         className={RESOURCE_CARD_TRIGGER}
       >
         <div className="relative w-full overflow-hidden border-b">
-          <CapabilityArt id={entry.id} name={entry.name} badged={entry.recommended !== null} />
-          {entry.recommended && (
-            <RecommendedBadge className="bg-background/90 absolute top-2 left-2 shadow-sm backdrop-blur" />
-          )}
+          <CapabilityArt id={entry.id} name={entry.name} />
         </div>
         <div className="w-full space-y-1 px-3 pt-3 pb-1">
           <span className="flex items-center gap-2">
@@ -144,7 +119,13 @@ export function CapabilityCard({
             aria-hidden
             className={cn("size-1.5 rounded-full", enabled ? "bg-success" : "bg-foreground/25")}
           />
-          {t("capabilityToolCount", { count: entry.tools.length })}
+          <span>
+            {/* What the starter agent has, and a new agent starts with. */}
+            {entry.recommended && (
+              <span className="text-foreground font-medium">{t("capabilityRecommended")} · </span>
+            )}
+            {t("capabilityToolCount", { count: entry.tools.length })}
+          </span>
         </span>
         <Switch
           checked={enabled}

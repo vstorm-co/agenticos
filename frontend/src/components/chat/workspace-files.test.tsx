@@ -1674,7 +1674,7 @@ describe("files produced in the transcript", () => {
     expect(screen.getByRole("complementary", { name: "Files" })).toBeVisible();
   });
 
-  it("switches between a project file and an attachment with the same name", async () => {
+  it("keeps the project file open while an attachment with the same name is read", async () => {
     const attachment = {
       id: "first",
       filename: "plan.md",
@@ -1723,12 +1723,10 @@ describe("files produced in the transcript", () => {
     expect(vi.mocked(apiClient.raw).mock.calls[0]?.[0]).toBe(
       "/projects/p-1/files/raw?path=Quotes%2Fplan.md",
     );
+    // A sent file opens in its own window and leaves the panel's file alone.
     act(() => useFilePreviewStore.getState().open(attachment));
-    expect(await within(panel).findByText("# Attached")).toBeVisible();
-    expect(card).toHaveAttribute("aria-expanded", "false");
-    await userEvent.click(card);
-    expect(await within(panel).findByText("# Project")).toBeVisible();
-    expect(useFilePreviewStore.getState().openId).toBeNull();
+    expect(within(panel).getByText("# Project")).toBeVisible();
+    expect(card).toHaveAttribute("aria-expanded", "true");
     act(() => useAuthStore.setState({ sessionOwnerId: "another-reader" }));
     expect(screen.queryByRole("heading", { name: "plan.md" })).toBeNull();
   });
@@ -1775,73 +1773,11 @@ describe("files produced in the transcript", () => {
   });
 });
 
-it("opens transcript attachments in Files, retains the reader across tabs and supports paging", async () => {
-  const first = {
-    id: "first",
-    filename: "first.md",
-    mime_type: "text/markdown",
-    file_type: "text",
-  };
-  const second = { ...first, id: "second", filename: "second.md" };
-  useFilePreviewStore.getState().setAvailable([first, second]);
-  vi.stubGlobal(
-    "fetch",
-    vi.fn().mockResolvedValue({ ok: true, text: async () => "# Attached file" }),
-  );
-  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-  function Files({ conversationId }: { conversationId: string | null }) {
-    return (
-      <QueryClientProvider client={client}>
-        <ChatWorkspaceProvider shared conversationId={conversationId}>
-          <WorkspaceFiles
-            buttonSlot={document.body}
-            conversationId={conversationId}
-            attachments={[first, second]}
-            revision={0}
-          />
-        </ChatWorkspaceProvider>
-      </QueryClientProvider>
-    );
-  }
-  const view = render(<Files conversationId={null} />);
-  act(() => useFilePreviewStore.getState().open(first));
-  expect(await screen.findByRole("heading", { name: "first.md" })).toBeVisible();
-  view.rerender(<Files conversationId="created" />);
-  expect(screen.getByRole("heading", { name: "first.md" })).toBeVisible();
-  await userEvent.click(screen.getByRole("button", { name: "Source" }));
-  const source = await screen.findByText(
-    (_, element) => element?.tagName === "PRE" && element.textContent === "# Attached file",
-  );
-  await userEvent.click(screen.getByRole("button", { name: "Close workspace" }));
-  await openPanel();
-  expect(
-    screen.getByText(
-      (_, element) => element?.tagName === "PRE" && element.textContent === "# Attached file",
-    ),
-  ).toBe(source);
-  expect(source).toHaveTextContent("# Attached file");
-  await userEvent.click(screen.getByRole("button", { name: "Next file" }));
-  expect(await screen.findByRole("heading", { name: "second.md" })).toBeVisible();
-  await userEvent.click(screen.getByRole("button", { name: "Back to all files" }));
-  expect(await screen.findByRole("button", { name: /first.md/ })).toBeVisible();
-  // Its message is taken back while it is read; opened again, it is another conversation's end.
-  act(() => useFilePreviewStore.getState().open(first));
-  expect(await screen.findByRole("heading", { name: "first.md" })).toBeVisible();
-  act(() => useFilePreviewStore.getState().setAvailable([second]));
-  expect(screen.queryByRole("heading", { name: "first.md" })).toBeNull();
-  act(() => useFilePreviewStore.getState().open(first));
-  expect(await screen.findByRole("heading", { name: "first.md" })).toBeVisible();
-  view.rerender(<Files conversationId="other" />);
-  expect(screen.queryByRole("heading", { name: "first.md" })).toBeNull();
-  expect(screen.queryByRole("complementary", { name: "Files" })).toBeNull();
-  vi.unstubAllGlobals();
-});
-
 it("ignores a stale attachment request and lets Escape close Files after nested dialogs", async () => {
   draw(
     <WorkspaceFiles buttonSlot={document.body} conversationId="c1" attachments={[]} revision={0} />,
   );
-  act(() => useFilePreviewStore.setState({ openId: "not-in-this-conversation", openRequest: 99 }));
+  act(() => useFilePreviewStore.setState({ openId: "not-in-this-conversation" }));
   expect(screen.queryByRole("complementary", { name: "Files" })).toBeNull();
   await openPanel();
   const dialog = document.createElement("div");
@@ -2100,59 +2036,3 @@ it("selects a newly created workspace after a terminal turn instead of reporting
   ).not.toBeInTheDocument();
   expect(apiClient.get).toHaveBeenCalledWith("/sandbox-workspaces/created-space/files");
 });
-
-it.each(["environment", "tool call"] as const)(
-  "does not reopen an old attachment when a browser %s opens",
-  async (source) => {
-    const file = {
-      id: "first",
-      filename: "first.md",
-      mime_type: "text/markdown",
-      file_type: "text",
-    };
-    vi.stubGlobal(
-      "fetch",
-      vi.fn().mockResolvedValue({ ok: true, text: async () => "Attached file" }),
-    );
-    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-    function BrowserActivity() {
-      const workspace = useRequiredChatWorkspace();
-      return (
-        <>
-          <button
-            onClick={() => {
-              if (source === "environment") workspace.openEnvironment("browser");
-              else useBrowserPanelStore.getState().open("new-browser-call");
-            }}
-          >
-            Open browser activity
-          </button>
-          <output data-testid="active-workspace-panel">{workspace.activePanel}</output>
-        </>
-      );
-    }
-    render(
-      <QueryClientProvider client={client}>
-        <ChatWorkspaceProvider shared conversationId="c1" environmentPanels={["browser"]}>
-          <BrowserActivity />
-          <WorkspaceFiles
-            buttonSlot={document.body}
-            conversationId="c1"
-            attachments={[file]}
-            revision={0}
-          />
-        </ChatWorkspaceProvider>
-      </QueryClientProvider>,
-    );
-    act(() => useFilePreviewStore.getState().open(file));
-    expect(await screen.findByRole("heading", { name: "first.md" })).toBeVisible();
-    await userEvent.click(screen.getByRole("button", { name: "Open browser activity" }));
-    expect(screen.getByTestId("active-workspace-panel")).toHaveTextContent("browser");
-    expect(screen.queryByRole("complementary", { name: "Files" })).toBeNull();
-    // A new explicit attachment request still opens the retained reader.
-    act(() => useFilePreviewStore.getState().open(file));
-    expect(await screen.findByRole("heading", { name: "first.md" })).toBeVisible();
-    expect(screen.getByTestId("active-workspace-panel")).toHaveTextContent("files");
-    vi.unstubAllGlobals();
-  },
-);

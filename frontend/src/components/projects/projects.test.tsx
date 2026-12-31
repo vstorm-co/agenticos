@@ -589,24 +589,28 @@ describe("ProjectChats", () => {
 });
 
 describe("ProjectFiles", () => {
-  it("keeps folder creation available through the phone's More menu", async () => {
+  /** Everything that adds to a project stands behind one button. */
+  const add = async (item: string) => {
+    await userEvent.click(screen.getByRole("button", { name: "Add files" }));
+    await userEvent.click(screen.getByRole("menuitem", { name: item }));
+  };
+
+  it("makes a folder from the Add files menu", async () => {
     files.addFolder.mutateAsync.mockResolvedValue({ path: "phone" });
     wrap(<ProjectFiles project={aProject()} />);
-    await userEvent.click(screen.getByRole("button", { name: "More" }));
-    await userEvent.click(screen.getByRole("menuitem", { name: "New folder" }));
+    await add("New folder");
     await userEvent.type(screen.getByLabelText("Folder name"), "phone");
     await userEvent.click(screen.getByRole("button", { name: "Create" }));
     expect(files.addFolder.mutateAsync).toHaveBeenCalledWith("phone");
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
   });
 
-  it("opens the folder picker from the phone's More menu", async () => {
+  it("opens the folder picker from the Add files menu", async () => {
     const { container } = wrap(<ProjectFiles project={aProject()} />);
     const picker = container.querySelector<HTMLInputElement>("input[webkitdirectory]");
     if (!picker) throw new Error("Expected the folder picker");
     const click = vi.spyOn(picker, "click");
-    await userEvent.click(screen.getByRole("button", { name: "More" }));
-    await userEvent.click(screen.getByRole("menuitem", { name: "Upload folder" }));
+    await add("Upload folder");
     expect(click).toHaveBeenCalledOnce();
   });
 
@@ -622,8 +626,7 @@ describe("ProjectFiles", () => {
     fireEvent.drop(screen.getByRole("tree"), { dataTransfer: { types: ["Files"], files: [file] } });
     expect(files.upload.mutate).toHaveBeenCalledTimes(3);
 
-    await userEvent.click(screen.getByRole("button", { name: "Upload files" }));
-    await userEvent.click(screen.getByRole("button", { name: "Upload folder" }));
+    await add("Upload files");
   });
 
   it("ignores a picker closed with nothing chosen", async () => {
@@ -637,7 +640,7 @@ describe("ProjectFiles", () => {
   it("makes a folder by name", async () => {
     files.addFolder.mutateAsync.mockResolvedValue({ path: "docs" });
     wrap(<ProjectFiles project={aProject()} />);
-    await userEvent.click(screen.getByRole("button", { name: "New folder" }));
+    await add("New folder");
     await userEvent.type(screen.getByLabelText("Folder name"), " docs ");
     await userEvent.click(screen.getByRole("button", { name: "Create" }));
     expect(files.addFolder.mutateAsync).toHaveBeenCalledWith("docs");
@@ -646,7 +649,7 @@ describe("ProjectFiles", () => {
 
   it("closes the folder dialog on cancel", async () => {
     wrap(<ProjectFiles project={aProject()} />);
-    await userEvent.click(screen.getByRole("button", { name: "New folder" }));
+    await add("New folder");
     await userEvent.click(screen.getByRole("button", { name: "Cancel" }));
     expect(files.addFolder.mutateAsync).not.toHaveBeenCalled();
   });
@@ -756,9 +759,33 @@ describe("ProjectFiles", () => {
     expect(screen.queryByRole("button", { name: "Upload files" })).not.toBeInTheDocument();
   });
 
+  it("puts its actions in the page's heading, and removes everything ticked at once", async () => {
+    files.remove.mutateAsync.mockClear().mockResolvedValue(undefined);
+    const listing = files.listing();
+    files.listing.mockReturnValue({
+      ...listing,
+      items: [...listing.items, { ...listing.items[0], path: "plan.md" }],
+      total: 2,
+    });
+    const heading = document.createElement("div");
+    document.body.append(heading);
+    wrap(<ProjectFiles project={aProject()} actionsSlot={heading} />);
+    expect(within(heading).getByRole("button", { name: "Add files" })).toBeVisible();
+    expect(within(heading).getByRole("button", { name: "Graph view" })).toBeVisible();
+    const boxes = screen.getAllByRole("checkbox");
+    await userEvent.click(boxes[1] as HTMLElement);
+    await userEvent.click(boxes[2] as HTMLElement);
+    await userEvent.click(screen.getByRole("button", { name: "Delete" }));
+    expect(files.remove.mutateAsync).not.toHaveBeenCalled();
+    expect(screen.getByText("Remove the selected items (2)?")).toBeVisible();
+    await userEvent.click(screen.getByRole("button", { name: "Remove" }));
+    await waitFor(() => expect(files.remove.mutateAsync).toHaveBeenCalledTimes(2));
+    heading.remove();
+  });
+
   it("offers no writes to a reader who cannot work in it", () => {
     wrap(<ProjectFiles project={aProject({ can_use: false })} />);
-    expect(screen.queryByRole("button", { name: "Upload files" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Add files" })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Remove brief.md" })).not.toBeInTheDocument();
   });
 });
@@ -1086,7 +1113,7 @@ it("keeps files readable and explains why changes pause during a workspace trans
   expect(screen.getByRole("status")).toHaveTextContent(
     "New runs and file changes resume when the transfer finishes",
   );
-  expect(screen.queryByRole("button", { name: "Upload files" })).not.toBeInTheDocument();
+  expect(screen.queryByRole("button", { name: "Add files" })).not.toBeInTheDocument();
   expect(screen.getByRole("button", { name: "brief.md" })).toBeInTheDocument();
 });
 
@@ -1099,10 +1126,10 @@ it("keeps shared files clear of native setup until Computer is selected", async 
     "true",
   );
   expect(screen.queryByRole("button", { name: "Approve folder" })).not.toBeInTheDocument();
-  expect(screen.getByRole("button", { name: "Upload files" })).toBeVisible();
+  expect(screen.getByRole("button", { name: "Add files" })).toBeVisible();
   await userEvent.click(screen.getByRole("button", { name: "This computer" }));
   expect(screen.getByRole("button", { name: "Approve folder" })).toBeVisible();
-  expect(screen.queryByRole("button", { name: "Upload files" })).not.toBeInTheDocument();
+  expect(screen.queryByRole("button", { name: "Add files" })).not.toBeInTheDocument();
   expect(screen.getByText(/To share a file, choose Shared project files/)).toBeVisible();
   expect(files.upload.mutate).not.toHaveBeenCalled();
 });

@@ -171,8 +171,8 @@ describe("EvalsPanel", () => {
         .some((link) => link.getAttribute("href") === "/agents/agent-1/evals/run-0"),
     ).toBe(true);
     const live = screen.getByRole("link", { name: /Draft vs v7/ });
-    expect(within(live).getByText("Pending")).toBeInTheDocument();
     expect(within(live).getByText("Running")).toBeInTheDocument();
+    expect(within(live).queryByText("Pending")).not.toBeInTheDocument();
 
     await userEvent.click(screen.getByRole("button", { name: "Run evals" }));
     await userEvent.click(screen.getByText("start-dialog"));

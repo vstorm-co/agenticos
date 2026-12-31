@@ -2,15 +2,8 @@
 
 import { EmptyIllustration } from "@/components/illustrations/empty-illustration";
 import { useMemo, useRef, useState } from "react";
-import {
-  FolderPlus,
-  FolderUp,
-  MoreHorizontal,
-  Upload,
-  Laptop,
-  Users,
-  Settings2,
-} from "lucide-react";
+import { FolderPlus, FolderUp, Plus, Upload, Laptop, Users, Settings2 } from "lucide-react";
+import { createPortal } from "react-dom";
 import { useTranslations } from "next-intl";
 
 import { toast } from "sonner";
@@ -47,22 +40,31 @@ import { ProjectFolderExplorer } from "./project-folder-explorer";
 interface ProjectFilesProps {
   project: Project;
   folders?: FolderState;
+  /** Where the page keeps its actions; without one they stand over the files. */
+  actionsSlot?: HTMLElement | null;
 }
 
 /**
  * The project's container, browsable - and, for whoever may work in it, the
  * place to put files and folders every agent in the project then finds.
  */
-export function ProjectFiles({ project, folders }: ProjectFilesProps) {
+export function ProjectFiles({ project, folders, actionsSlot = null }: ProjectFilesProps) {
   const shell = useShell();
   const local = useProjectFolder(project.id);
   if (!project.can_use || !isDesktopShell(shell) || !local.available) {
-    return <SharedProjectFiles project={project} folders={folders} />;
+    return <SharedProjectFiles project={project} folders={folders} actionsSlot={actionsSlot} />;
   }
-  return <DesktopProjectFiles key={project.id} project={project} folders={folders} />;
+  return (
+    <DesktopProjectFiles
+      key={project.id}
+      project={project}
+      folders={folders}
+      actionsSlot={actionsSlot}
+    />
+  );
 }
 
-function DesktopProjectFiles({ project, folders }: ProjectFilesProps) {
+function DesktopProjectFiles({ project, folders, actionsSlot = null }: ProjectFilesProps) {
   const t = useTranslations("projects.localFolder");
   const local = useProjectFolder(project.id);
   const [choice, setView] = useState<"local" | "shared" | null>(null);
@@ -109,7 +111,7 @@ function DesktopProjectFiles({ project, folders }: ProjectFilesProps) {
         {view === "shared" ? t("sharedHint") : t("privateHint")}
       </p>
       {view === "shared" ? (
-        <SharedProjectFiles project={project} folders={folders} />
+        <SharedProjectFiles project={project} folders={folders} actionsSlot={actionsSlot} />
       ) : local.target ? (
         <>
           <div className="text-muted-foreground flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 text-xs">
@@ -141,9 +143,8 @@ function DesktopProjectFiles({ project, folders }: ProjectFilesProps) {
   );
 }
 
-function SharedProjectFiles({ project, folders }: ProjectFilesProps) {
+function SharedProjectFiles({ project, folders, actionsSlot = null }: ProjectFilesProps) {
   const t = useTranslations("projects");
-  const tc = useTranslations("common");
   const { files, isLoading, error, upload, uploads, addFolder, move, remove } = useProjectFiles(
     project.id,
   );
@@ -152,7 +153,7 @@ function SharedProjectFiles({ project, folders }: ProjectFilesProps) {
   const folderInput = useRef<HTMLInputElement>(null);
   const [folderOpen, setFolderOpen] = useState(false);
   const [folderName, setFolderName] = useState("");
-  const [pendingRemove, setPendingRemove] = useState<string | null>(null);
+  const [pendingRemove, setPendingRemove] = useState<string[] | null>(null);
 
   function picked(list: FileList | null) {
     const chosen = Array.from(list ?? []);
@@ -162,63 +163,31 @@ function SharedProjectFiles({ project, folders }: ProjectFilesProps) {
   const writable =
     project.can_use && !["queued", "running"].includes(project.workspace_move?.status ?? "");
   const toolbar = writable ? (
-    <span
-      className="mr-auto flex min-w-0 flex-nowrap items-center gap-2 max-md:flex-1 md:flex-wrap"
-      data-tour="project-files-add"
-    >
-      <Button
-        size="sm"
-        className="max-md:h-11 max-md:min-w-0 max-md:rounded-full"
-        onClick={() => filesInput.current?.click()}
-        disabled={upload.isPending}
-      >
-        <Upload className="h-4 w-4" />
-        <span className="truncate">{t("uploadFiles")}</span>
-      </Button>
-      <Button
-        size="sm"
-        variant="outline"
-        className="hidden md:inline-flex"
-        onClick={() => folderInput.current?.click()}
-        disabled={upload.isPending}
-      >
-        <FolderUp className="h-4 w-4" />
-        {t("uploadFolder")}
-      </Button>
-      <Button
-        size="sm"
-        variant="outline"
-        className="hidden md:inline-flex"
-        onClick={() => setFolderOpen(true)}
-      >
-        <FolderPlus className="h-4 w-4" />
-        {t("newFolder")}
-      </Button>
-      <DropdownMenu>
-        <DropdownMenuTrigger asChild>
-          <Button
-            size="sm"
-            variant="outline"
-            className="ms-auto size-11 rounded-full p-0 md:hidden"
-            aria-label={tc("showMore")}
-          >
-            <MoreHorizontal className="h-4 w-4" />
-          </Button>
-        </DropdownMenuTrigger>
-        <DropdownMenuContent align="end">
-          <DropdownMenuItem
-            disabled={upload.isPending}
-            onSelect={() => folderInput.current?.click()}
-          >
-            <FolderUp className="h-4 w-4" />
-            {t("uploadFolder")}
-          </DropdownMenuItem>
-          <DropdownMenuItem onSelect={() => setFolderOpen(true)}>
-            <FolderPlus className="h-4 w-4" />
-            {t("newFolder")}
-          </DropdownMenuItem>
-        </DropdownMenuContent>
-      </DropdownMenu>
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <Button data-phone-create data-tour="project-files-add" disabled={upload.isPending}>
+          <Plus aria-hidden />
+          <span className="max-md:sr-only">{t("addFiles")}</span>
+        </Button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end" data-phone-actions>
+        <DropdownMenuItem onSelect={() => filesInput.current?.click()}>
+          <Upload aria-hidden />
+          {t("uploadFiles")}
+        </DropdownMenuItem>
+        <DropdownMenuItem onSelect={() => folderInput.current?.click()}>
+          <FolderUp aria-hidden />
+          {t("uploadFolder")}
+        </DropdownMenuItem>
+        <DropdownMenuItem onSelect={() => setFolderOpen(true)}>
+          <FolderPlus aria-hidden />
+          {t("newFolder")}
+        </DropdownMenuItem>
+      </DropdownMenuContent>
+    </DropdownMenu>
+  ) : undefined;
+  const pickers = writable && (
+    <>
       <input
         ref={filesInput}
         type="file"
@@ -242,8 +211,8 @@ function SharedProjectFiles({ project, folders }: ProjectFilesProps) {
           event.target.value = "";
         }}
       />
-    </span>
-  ) : undefined;
+    </>
+  );
 
   // A project with nothing in it is a place to put the first files, not two
   // empty panes - a folder tree saying it is empty beside a viewer with nothing
@@ -266,11 +235,23 @@ function SharedProjectFiles({ project, folders }: ProjectFilesProps) {
           )}
         </p>
       </div>
-      {toolbar && (
-        <div className="flex w-full max-w-sm justify-center sm:w-auto sm:max-w-none [&>span]:mr-0">
-          {toolbar}
+      {writable && (
+        <div className="flex flex-wrap justify-center gap-2">
+          <Button onClick={() => filesInput.current?.click()} disabled={upload.isPending}>
+            <Upload aria-hidden />
+            {t("uploadFiles")}
+          </Button>
+          <Button
+            variant="outline"
+            onClick={() => folderInput.current?.click()}
+            disabled={upload.isPending}
+          >
+            <FolderUp aria-hidden />
+            {t("uploadFolder")}
+          </Button>
         </div>
       )}
+      {toolbar && actionsSlot && createPortal(toolbar, actionsSlot)}
     </div>
   ) : (
     <div className="flex min-h-0 flex-1 flex-col">
@@ -282,7 +263,9 @@ function SharedProjectFiles({ project, folders }: ProjectFilesProps) {
         isLoading={isLoading}
         error={error}
         toolbar={toolbar}
-        onRemove={writable ? setPendingRemove : undefined}
+        actionsSlot={actionsSlot}
+        onRemove={writable ? (path) => setPendingRemove([path]) : undefined}
+        onRemoveMany={writable ? setPendingRemove : undefined}
         onUpload={writable ? (files, folder) => upload.mutate({ files, folder }) : undefined}
         onMove={
           writable
@@ -300,6 +283,7 @@ function SharedProjectFiles({ project, folders }: ProjectFilesProps) {
 
   const content = (
     <>
+      {pickers}
       <UploadProgressList uploads={uploads} limit={1} />
       {explorer}
     </>
@@ -375,13 +359,17 @@ function SharedProjectFiles({ project, folders }: ProjectFilesProps) {
         <ConfirmDialog
           open
           onOpenChange={(open) => !open && setPendingRemove(null)}
-          title={t("removeTitle", { path: pendingRemove })}
+          title={
+            pendingRemove.length === 1
+              ? t("removeTitle", { path: pendingRemove[0] ?? "" })
+              : t("removeManyTitle", { count: pendingRemove.length })
+          }
           description={t("removeBody")}
           confirmLabel={t("remove")}
           destructive
           loading={remove.isPending}
           onConfirm={async () => {
-            await remove.mutateAsync(pendingRemove);
+            for (const path of pendingRemove) await remove.mutateAsync(path);
             setPendingRemove(null);
           }}
         />

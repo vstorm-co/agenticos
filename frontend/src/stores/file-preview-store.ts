@@ -21,7 +21,6 @@ export interface FilePreviewState {
   available: ChatMessageFile[];
   /** The file being read, or `null` when the dialog is closed. */
   openId: string | null;
-  openRequest: number;
   setAvailable: (files: ChatMessageFile[]) => void;
   /**
    * Open one file.
@@ -47,7 +46,6 @@ export const left = (file: ChatMessageFile, before: ChatMessageFile[], now: Chat
 const filePreviewState: StateCreator<FilePreviewState> = (set) => ({
   available: [],
   openId: null,
-  openRequest: 0,
   setAvailable: (files) =>
     set(({ available, picture }) => ({
       available: files,
@@ -57,13 +55,13 @@ const filePreviewState: StateCreator<FilePreviewState> = (set) => ({
   open: (file) =>
     set((state) =>
       state.available.some((one) => one.id === file.id)
-        ? { openId: file.id, openRequest: state.openRequest + 1 }
-        : { available: [file], openId: file.id, openRequest: state.openRequest + 1 },
+        ? { openId: file.id }
+        : { available: [file], openId: file.id },
     ),
   select: (index) =>
     set((state) => {
       const file = state.available[index];
-      return file === undefined ? {} : { openId: file.id, openRequest: state.openRequest + 1 };
+      return file === undefined ? {} : { openId: file.id };
     }),
   close: () => set({ openId: null }),
   reset: () => set({ available: [], openId: null, picture: null }),

@@ -8,18 +8,13 @@ import { ContextHelp } from "@/components/ui/context-help";
 import { ActivityLog } from "@/components/sandboxes/activity-log";
 import {
   Button,
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
   DataTable,
   Dialog,
   DialogContent,
   DialogDescription,
   DialogHeader,
   DialogTitle,
-  ListCardControlsRow,
+  ListCard,
   ListCardEmpty,
   SearchInput,
   Select,
@@ -160,7 +155,6 @@ export function SessionsPanel({ connections, loadingConnections = false }: Sessi
         key: "session",
         kind: "text",
         value: (session) => nameOf(session) ?? session.session_id,
-        className: "pl-6",
         header: t("session"),
 
         // The agent, with the key underneath. A column of
@@ -169,9 +163,7 @@ export function SessionsPanel({ connections, loadingConnections = false }: Sessi
         // I close it. The id stays because it is what the service is asked with.
         cell: (session) => (
           <span className="flex min-w-0 flex-col">
-            <span className="text-foreground text-xs font-medium">
-              {nameOf(session) ?? t("anAgent")}
-            </span>
+            <span className="text-foreground font-medium">{nameOf(session) ?? t("anAgent")}</span>
             <span className="text-muted-foreground truncate font-mono text-xs">
               {session.session_id}
             </span>
@@ -183,7 +175,7 @@ export function SessionsPanel({ connections, loadingConnections = false }: Sessi
         kind: "choice",
         value: (session) => session.runtime,
         header: t("runtime"),
-        cell: (session) => <span className="text-muted-foreground text-xs">{session.runtime}</span>,
+        cell: (session) => <span className="text-muted-foreground">{session.runtime}</span>,
       },
       {
         key: "sharedBy",
@@ -199,11 +191,11 @@ export function SessionsPanel({ connections, loadingConnections = false }: Sessi
         // that most of the column. The same test the workspace table applies.
         cell: (session) =>
           session.conversation_id === null || !session.conversation_is_callers ? (
-            <span className="text-muted-foreground text-xs">{belongsTo(session, t)}</span>
+            <span className="text-muted-foreground">{belongsTo(session, t)}</span>
           ) : (
             <Link
               href={`/chat?id=${session.conversation_id}`}
-              className="text-muted-foreground hover:text-foreground text-xs underline decoration-dotted"
+              className="text-muted-foreground hover:text-foreground underline decoration-dotted"
             >
               {belongsTo(session, t)}
             </Link>
@@ -236,7 +228,7 @@ export function SessionsPanel({ connections, loadingConnections = false }: Sessi
           const left = reapsIn(session, policy?.idle_timeout ?? null);
           return (
             <span className="flex flex-col">
-              <span className="text-muted-foreground text-xs">{idle(session.idle_seconds)}</span>
+              <span className="text-muted-foreground">{idle(session.idle_seconds)}</span>
               {left !== null && (
                 <span
                   className={cn(
@@ -256,11 +248,11 @@ export function SessionsPanel({ connections, loadingConnections = false }: Sessi
         kind: "number",
         value: (session) => session.usage?.memory_bytes,
         header: t("memory"),
-        cell: (session) => <span className="text-muted-foreground text-xs">{memory(session)}</span>,
+        cell: (session) => <span className="text-muted-foreground">{memory(session)}</span>,
       },
       {
         key: "activity",
-        className: "pr-6 @max-md/table:text-left",
+        className: "@max-md/table:text-left",
         header: t("activity"),
         align: "right",
         cell: (session) => (
@@ -285,167 +277,138 @@ export function SessionsPanel({ connections, loadingConnections = false }: Sessi
 
   if (connection === null && !loadingConnections)
     return (
-      <Card className="flex min-h-0 min-w-0 flex-1 flex-col overflow-auto">
-        <CardContent className="flex min-h-0 flex-1 flex-col p-0">
-          <ListCardEmpty
-            icon={Activity}
-            title={t("noContainerConnection")}
-            description={t("noContainerConnectionHint")}
-          />
-        </CardContent>
-      </Card>
+      <ListCard namedByPage fill title={t("session")} contentClassName="p-0">
+        <ListCardEmpty
+          icon={Activity}
+          title={t("noContainerConnection")}
+          description={t("noContainerConnectionHint")}
+        />
+      </ListCard>
     );
 
   const sessions = listing?.sessions ?? [];
 
   return (
-    <Card
-      className="@container/sessions flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden"
-      role={loadingConnections ? "status" : undefined}
-      aria-label={loadingConnections ? states("loading") : undefined}
-      aria-busy={loadingConnections || undefined}
-    >
-      <CardHeader className="shrink-0 flex-col gap-3 space-y-0 border-b px-(--card-pad) py-4 @3xl/sessions:flex-row @3xl/sessions:items-center @3xl/sessions:justify-between">
-        {loadingConnections ? (
-          <div
-            className="flex w-full flex-col gap-3 @3xl/sessions:flex-row @3xl/sessions:items-center @3xl/sessions:justify-between"
-            aria-hidden="true"
-          >
-            <div className="space-y-2">
-              <Skeleton className="h-5 w-40" />
-              <Skeleton className="h-3 w-48 max-w-full" />
-            </div>
-            <Skeleton className="h-8 w-32 max-w-full" />
-          </div>
-        ) : (
-          <>
-            <div className="min-w-0 space-y-1">
-              <CardTitle className="flex min-w-0 items-center gap-2 text-sm">
-                <Activity className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />
-                <span className="min-w-0 break-words">
-                  {t("runningOn", { name: connection?.name ?? "" })}
-                </span>
-                <ContextHelp>{t("whatSessionsAre")}</ContextHelp>
-              </CardTitle>
-              <CardDescription className="text-xs">
-                {listing === null ? (
-                  <Skeleton className="h-4 w-48 max-w-full" />
-                ) : listing.tenant_limit ? (
-                  t("sessionsOfLimit", { count: sessions.length, limit: listing.tenant_limit })
-                ) : (
-                  t("sessionsCount", { count: sessions.length })
-                )}
-              </CardDescription>
-            </div>
-            <div className="flex min-w-0 flex-wrap items-center gap-3 @3xl/sessions:shrink-0">
-              {connections.length > 1 && (
-                <Select
-                  value={connection?.id}
-                  // A session id names a sandbox on one host, so an activity log
-                  // left open would ask the new host for the old host's session.
-                  onValueChange={(id) => {
-                    setChosenId(id);
-                    setWatching(null);
-                  }}
-                >
-                  <SelectTrigger
-                    className="h-auto min-h-9 w-full max-w-full min-w-0 @sm/sessions:w-fit @sm/sessions:min-w-44 [&>span:first-of-type]:[overflow-wrap:anywhere] [&>span:first-of-type]:whitespace-normal"
-                    aria-label={t("host")}
-                  >
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {connections.map((entry) => (
-                      <SelectItem key={entry.id} value={entry.id}>
-                        {entry.name}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              )}
-              <label className="flex items-center gap-2 text-xs">
-                <span className="text-muted-foreground">{t("sampleMemory")}</span>
-                <Switch
-                  checked={usage}
-                  onCheckedChange={setUsage}
-                  aria-label={t("sampleMemoryAndCpu")}
-                />
-              </label>
-            </div>
-          </>
-        )}
-      </CardHeader>
-      <CardContent className="flex min-h-0 flex-1 flex-col p-0">
-        <ListCardControlsRow>
-          {loadingConnections ? (
-            <Skeleton aria-hidden="true" className="h-9 w-64 max-w-full" />
-          ) : (
-            <SearchInput value={query} onChange={setQuery} placeholder={t("searchSessions")} />
+    <ListCard
+      namedByPage
+      fill
+      title={t("runningOn", { name: connection?.name ?? "" })}
+      contentClassName="flex min-h-0 flex-1 flex-col p-0"
+      controls={
+        <>
+          <SearchInput value={query} onChange={setQuery} placeholder={t("searchSessions")} />
+          {connections.length > 1 && (
+            <Select
+              value={connection?.id}
+              // A session id names a sandbox on one host, so an activity log
+              // left open would ask the new host for the old host's session.
+              onValueChange={(id) => {
+                setChosenId(id);
+                setWatching(null);
+              }}
+            >
+              <SelectTrigger className="w-fit max-w-full min-w-44" aria-label={t("host")}>
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {connections.map((entry) => (
+                  <SelectItem key={entry.id} value={entry.id}>
+                    {entry.name}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
           )}
-        </ListCardControlsRow>
-        <DataTable<SandboxSession>
-          // Paged only past one page: a "1-3 of 3 · 1/1" bar repeated the count.
-          clientPagination
-          fillHeight
-          columns={columns}
-          rows={visible}
-          query={query}
-          stackOnNarrow
-          getRowKey={(session) => session.session_id}
-          loading={isLoading}
-          error={
-            error === null ? undefined : (
-              <span className="inline-flex items-start gap-2 text-left">
-                <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />
-                {error}
-              </span>
-            )
-          }
-          empty={
-            <ListCardEmpty
-              icon={Activity}
-              title={
-                sessions.length === 0 ? t("nothingRunningSandboxOpens") : t("noSessionMatches")
-              }
-              onClearFilters={sessions.length > 0 ? () => setQuery("") : undefined}
+        </>
+      }
+      action={
+        <>
+          {loadingConnections && (
+            <span role="status" className="sr-only">
+              {states("loading")}
+            </span>
+          )}
+          <span className="text-muted-foreground text-sm">
+            {error !== null ? null : listing === null ? (
+              <Skeleton className="h-4 w-24" />
+            ) : listing.tenant_limit ? (
+              t("sessionsOfLimit", { count: sessions.length, limit: listing.tenant_limit })
+            ) : (
+              t("sessionsCount", { count: sessions.length })
+            )}
+          </span>
+          <ContextHelp>{t("whatSessionsAre")}</ContextHelp>
+          <label className="flex items-center gap-2 text-sm">
+            {t("sampleMemory")}
+            <Switch
+              checked={usage}
+              onCheckedChange={setUsage}
+              aria-label={t("sampleMemoryAndCpu")}
             />
-          }
-        />
+          </label>
+        </>
+      }
+    >
+      <DataTable<SandboxSession>
+        // Paged only past one page: a "1-3 of 3 · 1/1" bar repeated the count.
+        clientPagination
+        fillHeight
+        columns={columns}
+        rows={visible}
+        query={query}
+        stackOnNarrow
+        getRowKey={(session) => session.session_id}
+        loading={isLoading}
+        error={
+          error === null ? undefined : (
+            <span className="inline-flex items-start gap-2 text-left">
+              <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />
+              {error}
+            </span>
+          )
+        }
+        empty={
+          <ListCardEmpty
+            icon={Activity}
+            title={sessions.length === 0 ? t("nothingRunningSandboxOpens") : t("noSessionMatches")}
+            onClearFilters={sessions.length > 0 ? () => setQuery("") : undefined}
+          />
+        }
+      />
 
-        {/* A dialog rather than a panel under the table. Expanded in place, the log
+      {/* A dialog rather than a panel under the table. Expanded in place, the log
             was a table inside a table - its columns lining up with none of the
             ones above them, its scroll box competing with the page's, and the row
             it belonged to pushed out of sight by it. It is also the one thing on
             this page somebody reads rather than scans, which is what a dialog is
             for. */}
-        <Dialog open={watching !== null} onOpenChange={(open) => !open && setWatching(null)}>
-          {/* The same shape as the file viewer, for the same reason: this is a log
+      <Dialog open={watching !== null} onOpenChange={(open) => !open && setWatching(null)}>
+        {/* The same shape as the file viewer, for the same reason: this is a log
               with five columns and three hundred rows, read rather than glanced at,
               and a `max-w-3xl` box turned every target into an ellipsis. */}
-          <DialogContent className={DIALOG_WINDOW}>
-            <DialogHeader className="gap-1 pr-8">
-              <DialogTitle className="text-base">
-                {watched === null
-                  ? t("activity")
-                  : watched.scope === "project"
-                    ? t("projectSandbox")
-                    : t("activityOfAgent", { name: nameOf(watched) ?? t("anAgent") })}
-              </DialogTitle>
-              {/* What the service records, and what it does not. The distinction is
+        <DialogContent className={DIALOG_WINDOW}>
+          <DialogHeader className="gap-1 pr-8">
+            <DialogTitle className="text-base">
+              {watched === null
+                ? t("activity")
+                : watched.scope === "project"
+                  ? t("projectSandbox")
+                  : t("activityOfAgent", { name: nameOf(watched) ?? t("anAgent") })}
+            </DialogTitle>
+            {/* What the service records, and what it does not. The distinction is
                   the reason this log can be shown to anybody who can see the page:
                   it audits what was done, and is not a way to read the work. */}
-              <DialogDescription className="text-xs">{t("whatIsRecorded")}</DialogDescription>
-              {watching !== null && (
-                <p className="text-muted-foreground truncate font-mono text-xs">{watching}</p>
-              )}
-            </DialogHeader>
-            <div className="min-h-0 flex-1 overflow-auto">
-              {watching !== null && <ActivityLog sessionId={watching} />}
-            </div>
-          </DialogContent>
-        </Dialog>
-      </CardContent>
-    </Card>
+            <DialogDescription className="text-xs">{t("whatIsRecorded")}</DialogDescription>
+            {watching !== null && (
+              <p className="text-muted-foreground truncate font-mono text-xs">{watching}</p>
+            )}
+          </DialogHeader>
+          <div className="min-h-0 flex-1 overflow-auto">
+            {watching !== null && <ActivityLog sessionId={watching} />}
+          </div>
+        </DialogContent>
+      </Dialog>
+    </ListCard>
   );
 }
 

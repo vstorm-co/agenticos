@@ -19,7 +19,7 @@ no walkthrough.
 
 To change who can access an existing workflow, open it and choose **More → Settings → Access**. Under **General access**, choose **Only people with access** or **Everyone in the organization**. If you can edit the workflow, you can also add or remove grants for people and groups here. Switching to private keeps explicit grants. People whose role only reaches shared workflows can lose access; roles that reach all workflows retain it. Sharing also controls access to past runs; it does not pause schedules or disable webhooks.
 
-The catalog keeps its cards and search inside one panel. **Filters** reveals status, tags and sorting, with a count of active filters. Failed loading offers **Retry** instead of an empty catalog. Importing starts with a file picker; **Or paste the file's JSON here** reveals a labelled text field.
+The catalog keeps its cards and search inside one panel. **Filters** reveals status, tags and sorting, with a count of active filters. Failed loading offers **Retry** instead of an empty catalog. Importing takes a file you choose or drop on the dialog.
 
 The list shows every workflow you can see as a card: its status, who can reach
 it, whether a version is live, and when it was last edited. **Filter by status**
@@ -63,7 +63,7 @@ keeps matching, pause/correction, cancellation and deadline semantics.
 
 Run history fills the available page area by default, without an expansion control. The catalog fills the available page area. Pagination appears only when there is another page. File import has a labelled upload area that accepts a file picker or a dropped JSON file.
 
-Run history keeps pagination at the bottom of its panel. A run detail uses a compact summary, a canvas that fills the workspace and one side panel with Steps, Output and available files. Click a step to inspect its recorded data. File and pasted-JSON imports have separate tabs; pasted JSON has a code field and a format action that reports invalid JSON without discarding it.
+Run history keeps pagination at the bottom of its panel. A run detail uses a compact summary, a canvas that fills the workspace and one side panel with Steps, Output and available files. Click a step to inspect its recorded data.
 
 Use **Cancel run** on an active row in either run history. A workflow editor can cancel any of its runs. The person who started the run can cancel it while they still have permission to run the workflow. In the editor, open **Active runs** to see each eligible run’s ID and source before choosing **Cancel run**. This works for runs started outside the editor and after you close the canvas overlay.
 

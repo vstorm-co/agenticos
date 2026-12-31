@@ -397,7 +397,7 @@ describe("a regular agent's Toolbox", () => {
 
 describe("a regular agent's Limits tab", () => {
   const OUT = ["Max steps per run", "Stop tool-call loops", "Code mode"];
-  const KEPT = ["Monthly (USD)", "Budget alerts", "Usage reports", "Tracing"];
+  const KEPT = ["Set a limit", "Budget alerts", "Usage reports", "Tracing"];
 
   it("leaves an ordinary agent's limits as they are", async () => {
     viewing("agent");

@@ -4,7 +4,7 @@ import { describe, expect, it, vi } from "vitest";
 
 import { DEFAULT_SCORING } from "@/lib/scoring";
 import type { Dataset } from "@/types/datasets";
-import { DatasetRow } from "./dataset-row";
+import { DatasetCard } from "./dataset-card";
 
 vi.mock("@/components/evals/start-eval-dialog", () => ({
   StartEvalDialog: ({ datasetId }: { datasetId: string }) => (
@@ -44,10 +44,10 @@ const DATASET: Dataset = {
 const openMenu = () =>
   userEvent.click(screen.getByRole("button", { name: "More actions for refunds" }));
 
-describe("DatasetRow", () => {
+describe("DatasetCard", () => {
   it("opens the dataset, says its size, and keeps the rest in its menu", async () => {
     const onDelete = vi.fn();
-    render(<DatasetRow dataset={{ ...DATASET, skill_id: "k1" }} onDelete={onDelete} />);
+    render(<DatasetCard dataset={{ ...DATASET, skill_id: "k1" }} onDelete={onDelete} />);
     const row = screen.getByRole("link", { name: "Open refunds" });
     expect(row).toHaveAttribute("href", "/datasets/d1");
     expect(row).toHaveAttribute("data-tour", "dataset-card-open");
@@ -64,7 +64,7 @@ describe("DatasetRow", () => {
   it("says what is missing before a first result, and offers a reader nothing to change", () => {
     const reader = { ...DATASET, can_edit: false, can_run: false };
     const { rerender } = render(
-      <DatasetRow dataset={{ ...reader, case_count: 0 }} onDelete={vi.fn()} />,
+      <DatasetCard dataset={{ ...reader, case_count: 0 }} onDelete={vi.fn()} />,
     );
     expect(screen.getByText("No cases yet")).toBeInTheDocument();
     expect(screen.queryByRole("button")).toBeNull();
@@ -73,14 +73,14 @@ describe("DatasetRow", () => {
       checks: { ...DEFAULT_SCORING.checks, enabled: false },
       trajectory: { ...DEFAULT_SCORING.trajectory, enabled: false },
     };
-    rerender(<DatasetRow dataset={{ ...reader, scoring }} onDelete={vi.fn()} />);
+    rerender(<DatasetCard dataset={{ ...reader, scoring }} onDelete={vi.fn()} />);
     expect(screen.getByText("Needs grading")).toBeVisible();
-    rerender(<DatasetRow dataset={reader} onDelete={vi.fn()} />);
+    rerender(<DatasetCard dataset={reader} onDelete={vi.fn()} />);
     expect(screen.queryByText("Needs grading")).toBeNull();
   });
 
   it("starts an eval run on a dataset that is ready for one", async () => {
-    render(<DatasetRow dataset={DATASET} onDelete={vi.fn()} />);
+    render(<DatasetCard dataset={DATASET} onDelete={vi.fn()} />);
     await openMenu();
     await userEvent.click(await screen.findByRole("menuitem", { name: "Run evals" }));
     expect(screen.getByText("Start an eval of d1")).toBeVisible();
@@ -89,12 +89,12 @@ describe("DatasetRow", () => {
   it("ends on the last result, and says when it got worse", () => {
     const result = { agentId: "a1", rate: 0.9, trend: [0.9], worse: false, at: "2026-12-01" };
     const { rerender } = render(
-      <DatasetRow dataset={DATASET} result={result} onDelete={vi.fn()} />,
+      <DatasetCard dataset={DATASET} result={result} onDelete={vi.fn()} />,
     );
     expect(screen.getByText("90%")).toBeInTheDocument();
     expect(screen.queryByText("Worse")).toBeNull();
     rerender(
-      <DatasetRow dataset={DATASET} result={{ ...result, worse: true }} onDelete={vi.fn()} />,
+      <DatasetCard dataset={DATASET} result={{ ...result, worse: true }} onDelete={vi.fn()} />,
     );
     expect(screen.getByText("Worse")).toBeInTheDocument();
   });

@@ -2,7 +2,7 @@
 title: Projekty
 seo_title: Projekty - wspólne pliki i instrukcje czatów
 description: Projekt daje bieżącej pracy jeden kontener plików i jeden zestaw instrukcji, wspólne dla każdego czatu w nim, niezależnie od tego, który agent odpowiada.
-source_sha: "878180cab699"
+source_sha: "13f8b8a5bcf9"
 ---
 
 # Projekty { #projects }
@@ -236,9 +236,11 @@ pracy wybierz trwały zakres. Stare runy bez odniesień nie dostają zmyślonych
 Zakładka **Pliki** projektu to przeglądarka kontenera: drzewo obok podglądu,
 który otwiera Markdown, PDF-y, obrazy, arkusze i kod na miejscu.
 
-- **Prześlij pliki** i **Prześlij folder** wkładają pliki na górę projektu;
+- **Dodaj pliki** obok kart zawiera **Prześlij pliki**, **Prześlij folder**
+  i **Nowy folder**. Przesłane pliki trafiają na górę projektu;
   folder zachowuje swoje drzewo. Każdy plik podlega limitowi wgrywania wdrożenia.
 - **Nowy folder** tworzy pusty folder do wypełnienia przez agenta.
+- Zaznacz kilka plików, żeby przenieść lub usunąć je razem.
 - Menu **…** pliku lub folderu pozwala zmienić nazwę, przenieść lub usunąć.
   Przeciągnij element na folder albo na **Pliki projektu**, aby przenieść go do
   katalogu głównego. Istniejący element docelowy nie zostanie nadpisany.
@@ -528,7 +530,7 @@ Usunięcie projektu usuwa również jego wpisy pamięci i pochodne udostępnione
 
 ## Powiązane zasoby { #linked-resources }
 
-Karta **Zasoby** grupuje istniejących agentów, workflowy, aplikacje i tabele bez ich kopiowania. Wybierz **Dodaj istniejące zasoby**, zaznacz jeden lub kilka elementów i opcjonalnie oznacz powiązany workflow jako główny. Zasób może należeć do kilku projektów. Listę można przeszukiwać po nazwie lub opisie; katalogi agentów i workflowów mają też filtr projektu. Nazwy projektów są dostępne w wyszukiwaniu palety poleceń.
+Karta **Zasoby** grupuje istniejących agentów, workflowy, aplikacje i tabele bez ich kopiowania. Pusta karta podpowiada z nazwy, co można podłączyć: naciśnij **Dodaj** przy elemencie albo **Pokaż wszystko**, żeby zaznaczyć kilka, i opcjonalnie oznacz powiązany workflow jako główny. Zasób może należeć do kilku projektów. Listę można przeszukiwać po nazwie lub opisie; katalogi agentów i workflowów mają też filtr projektu. Nazwy projektów są dostępne w wyszukiwaniu palety poleceń.
 
 Powiązania nie nadają dostępu: każdy zasób zachowuje własne uprawnienia, wersje i harmonogramy. Usunięcie powiązania lub projektu pozostawia oryginalny zasób. Usunięcie zasobu usuwa jego powiązania. Oznaczenie głównego workflow nie uruchamia go.
 

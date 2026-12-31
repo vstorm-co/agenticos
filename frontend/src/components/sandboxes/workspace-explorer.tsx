@@ -12,6 +12,7 @@ import {
   type DragEvent,
   type ReactNode,
 } from "react";
+import { createPortal } from "react-dom";
 import {
   AlertTriangle,
   ArrowLeft,
@@ -82,8 +83,12 @@ interface FileExplorerProps {
   error: string | null;
   /** Controls above the panes - a project's upload and new-folder buttons. */
   toolbar?: ReactNode;
+  /** The page's heading, when the controls stand there instead of over the panes. */
+  actionsSlot?: HTMLElement | null;
   /** Offered on every file and folder when given; a workspace an agent keeps has none. */
   onRemove?: (path: string) => void;
+  /** Everything ticked at once. */
+  onRemoveMany?: (paths: string[]) => void;
   onMove?: (source: string, destination: string) => Promise<void>;
   onUpload?: (files: ProjectUpload[], folder: string) => void;
   renderEditor?: (path: string) => ReactNode;
@@ -177,7 +182,9 @@ export function FileExplorer({
   isLoading,
   error,
   toolbar,
+  actionsSlot = null,
   onRemove,
+  onRemoveMany,
   onMove,
   onUpload,
   renderEditor,
@@ -408,6 +415,20 @@ export function FileExplorer({
     );
 
   const kind = chosen === null ? null : resolveFileKind(chosen.path);
+  const graphSwitch = (
+    <Button
+      size={actionsSlot === null ? "sm" : "default"}
+      variant="outline"
+      data-tour="workspace-graph"
+      className="max-md:size-11 max-md:rounded-full max-md:p-0"
+      aria-pressed={graphView}
+      data-view-switch="toggle"
+      onClick={() => setGraphView(!graphView)}
+    >
+      {graphView ? <ArrowLeft aria-hidden /> : <Network aria-hidden />}
+      <span className="max-md:sr-only">{graphView ? tg("files") : tg("title")}</span>
+    </Button>
+  );
 
   return (
     // A column that fills what the page gives it: the two panes were 300 px tall
@@ -428,30 +449,15 @@ export function FileExplorer({
         <Skeleton className="h-8 w-64 max-w-full" />
       ) : (
         files !== null && (
-          <div className="text-muted-foreground flex flex-wrap items-center gap-2 text-xs">
-            {toolbar}
+          <div className="text-muted-foreground flex flex-wrap items-center gap-2 text-xs empty:hidden">
+            {actionsSlot === null && toolbar}
             {moving.size > 0 && (
               <span role="status" className="inline-flex items-center gap-1">
                 <Spinner className="size-3" aria-hidden />
                 {tm("moving", { count: moving.size })}
               </span>
             )}
-            <Button
-              size="sm"
-              variant="outline"
-              data-tour="workspace-graph"
-              className="max-md:size-11 max-md:rounded-full max-md:p-0"
-              aria-pressed={graphView}
-              data-view-switch="toggle"
-              onClick={() => setGraphView(!graphView)}
-            >
-              {graphView ? (
-                <ArrowLeft className="md:hidden" aria-hidden />
-              ) : (
-                <Network className="md:hidden" aria-hidden />
-              )}
-              <span className="max-md:sr-only">{graphView ? tg("files") : tg("title")}</span>
-            </Button>
+            {actionsSlot === null && graphSwitch}
             {source.kind !== "project" && (
               <>
                 <Badge variant="outline">
@@ -466,6 +472,16 @@ export function FileExplorer({
           </div>
         )
       )}
+
+      {actionsSlot !== null &&
+        files !== null &&
+        createPortal(
+          <>
+            {graphSwitch}
+            {toolbar}
+          </>,
+          actionsSlot,
+        )}
 
       {files?.unreadable_reason != null && (
         <div className="text-muted-foreground flex items-start gap-2 text-xs">
@@ -606,6 +622,17 @@ export function FileExplorer({
                           ))}
                         </DropdownMenuContent>
                       </DropdownMenu>
+                      {onRemoveMany && (
+                        <Button
+                          size="icon-sm"
+                          variant="ghost"
+                          aria-label={tc("delete")}
+                          title={tc("delete")}
+                          onClick={() => onRemoveMany(selection)}
+                        >
+                          <Trash2 aria-hidden />
+                        </Button>
+                      )}
                     </>
                   )}
                 </div>

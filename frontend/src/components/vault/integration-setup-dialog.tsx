@@ -29,6 +29,8 @@ import { useSecrets } from "@/hooks/use-secrets";
 import { usePermissions } from "@/hooks/use-permissions";
 import { Perm } from "@/types/permissions";
 import { getErrorMessage } from "@/lib/api-error";
+import { ProviderIcon } from "@/components/vault/provider-icon";
+import { NativeDisclosure } from "@/components/ui/native-disclosure";
 import { ConnectedAccountDialog } from "./connected-account-dialog";
 
 export function IntegrationSetupDialog({
@@ -152,6 +154,7 @@ export function IntegrationSetupDialog({
       <ConnectedAccountDialog
         title={t("title", { provider: t(`provider.${provider}`) })}
         description={t("description")}
+        icon={<ProviderIcon provider={provider} brand={provider} className="size-6" />}
         onClose={onClose}
         primaryAction={primaryAction}
       >
@@ -266,7 +269,7 @@ export function IntegrationSetupDialog({
                   />
                   {t("write")}
                 </Label>
-                <details className="text-xs">
+                <NativeDisclosure className="text-sm">
                   <summary>{t("scopes")}</summary>
                   <pre className="mt-2 break-all whitespace-pre-wrap">
                     {[
@@ -276,8 +279,8 @@ export function IntegrationSetupDialog({
                       ]),
                     ].join("\n")}
                   </pre>
-                </details>
-                <details className="space-y-2 text-xs">
+                </NativeDisclosure>
+                <NativeDisclosure className="space-y-2 text-sm">
                   <summary>{t("accountOptions")}</summary>
                   <Label htmlFor="integration-account-label">{t("accountLabel")}</Label>
                   <Input
@@ -286,13 +289,13 @@ export function IntegrationSetupDialog({
                     value={label}
                     onChange={(event) => setLabel(event.target.value)}
                   />
-                </details>
+                </NativeDisclosure>
               </>
             )}
             {provider === "slack" &&
               (!reconnectAccount || reconnectAccount.auth_type === "bearer") && (
-                <details
-                  className="grid gap-2 text-sm"
+                <NativeDisclosure
+                  className="text-sm"
                   open={reconnectAccount?.auth_type === "bearer"}
                 >
                   <summary>{t("tokenPath")}</summary>
@@ -328,7 +331,7 @@ export function IntegrationSetupDialog({
                       {t("saveToken")}
                     </Button>
                   </div>
-                </details>
+                </NativeDisclosure>
               )}
           </div>
         )}

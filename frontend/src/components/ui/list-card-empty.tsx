@@ -97,8 +97,7 @@ export function ListCardEmpty(props: ListCardEmptyProps) {
   return (
     <Frame
       state={filtered ? "filtered" : "none"}
-      // A filtered list stays near the toolbar that filtered it.
-      className={cn(!filtered && "flex-1", props.className)}
+      className={cn("flex-1", props.className)}
       icon={filtered ? Search : props.icon}
       title={props.title}
       description={props.description}

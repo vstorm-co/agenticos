@@ -71,10 +71,13 @@ export function PreviewChip({ tone, children }: { tone?: RingTone; children: Rea
   );
 }
 
+/* Under the pointer the papers spread: what is inside, without opening it. */
+const SPREAD = "transition-[translate,rotate] duration-300 ease-out motion-reduce:transition-none"; // i18n-exempt: class names, not copy
+
 const SHEETS = [
-  "-translate-x-28 top-10 -rotate-7",
-  "translate-x-6 top-10 rotate-7",
-  "-translate-x-11 top-6",
+  "-translate-x-28 top-10 -rotate-7 group-hover/resource:-translate-x-36 group-hover/resource:-translate-y-2 group-hover/resource:-rotate-12",
+  "translate-x-6 top-10 rotate-7 group-hover/resource:translate-x-14 group-hover/resource:-translate-y-2 group-hover/resource:rotate-12",
+  "-translate-x-11 top-6 group-hover/resource:-translate-y-2",
 ];
 
 /** Three sheets of paper, each naming a kind of file the collection holds. */
@@ -86,6 +89,7 @@ export function FilePreview({ types }: { types: readonly string[] }) {
       key={place}
       className={cn(
         "bg-card ring-foreground/6 absolute left-1/2 flex h-28 w-22 flex-col gap-2 rounded-t-xl px-3 py-3 ring-1",
+        SPREAD,
         place,
       )}
     >
@@ -133,11 +137,15 @@ export function FolderPreview({ mark }: { mark: ReactNode }) {
     <span className="absolute top-7 left-1/2 h-26 w-36 -translate-x-1/2">
       <span className="bg-card/70 absolute top-0 left-0 h-8 w-16 rounded-t-xl" />
       <span className="bg-card/70 absolute inset-x-0 top-3 bottom-0 rounded-tr-xl" />
-      {["left-4 -rotate-3", "right-4 rotate-3"].map((place) => (
+      {[
+        "left-4 -rotate-3 group-hover/resource:-translate-x-7 group-hover/resource:-translate-y-3 group-hover/resource:-rotate-12",
+        "right-4 rotate-3 group-hover/resource:translate-x-7 group-hover/resource:-translate-y-3 group-hover/resource:rotate-12",
+      ].map((place) => (
         <span
           key={place}
           className={cn(
             "bg-card ring-foreground/6 absolute top-1 flex h-14 w-14 flex-col gap-2 rounded-lg p-2 ring-1",
+            SPREAD,
             place,
           )}
         >

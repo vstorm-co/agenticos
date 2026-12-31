@@ -32,6 +32,7 @@ export function ProviderAccountsDialog({
       <ConnectedAccountDialog
         title={t(`setup.provider.${provider}`)}
         description={t("personalTitle")}
+        icon={<ProviderIcon provider={provider} brand={provider} className="size-6" />}
         onClose={onClose}
         // With nothing connected the empty state carries the one action instead.
         primaryAction={
@@ -45,9 +46,6 @@ export function ProviderAccountsDialog({
       >
         {accounts.length === 0 ? (
           <div className="flex flex-col items-center gap-3 px-4 py-8 text-center">
-            <span className="bg-muted grid size-12 place-items-center rounded-xl">
-              <ProviderIcon provider={provider} brand={provider} className="size-6" />
-            </span>
             <div className="space-y-1">
               <p className="text-sm font-medium">{t("noPersonalAccounts")}</p>
               <p className="text-muted-foreground max-w-sm text-sm">

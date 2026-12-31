@@ -130,7 +130,7 @@ function log(items: SandboxOperation[], total = items.length, operations: string
 describe("SessionsPanel", () => {
   it("reserves the actual session columns before the host list is available", () => {
     render(<SessionsPanelLoading />);
-    expect(screen.getByRole("status")).toHaveAttribute("aria-busy", "true");
+    expect(screen.getByRole("status")).toHaveTextContent("Loading");
     expect(screen.getAllByRole("columnheader")).toHaveLength(7);
     expect(screen.getAllByRole("row")).toHaveLength(7);
     expect(screen.queryByText(/no container connection/i)).not.toBeInTheDocument();
@@ -138,8 +138,7 @@ describe("SessionsPanel", () => {
 
   it("explains that nothing can be listed without a container connection", () => {
     const { container } = render(<SessionsPanel connections={[]} />);
-    expect(container.firstElementChild).toHaveClass("flex", "flex-1", "flex-col", "min-h-0");
-
+    expect(container.firstElementChild).toHaveClass("md:flex-1");
     expect(screen.getByText("No container connection registered")).toBeVisible();
     // A tab that opens onto nothing is worse than silence, so the empty state
     // says where to register one.

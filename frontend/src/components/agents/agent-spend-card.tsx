@@ -1,11 +1,23 @@
 "use client";
 
 import { useState, type ReactNode } from "react";
+import { SlidersHorizontal } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 
 import { useMoney } from "@/components/providers/currency-provider";
 import { CapMeter } from "@/components/runs/cap-meter";
-import { Skeleton, StepBars } from "@/components/ui";
+import {
+  Button,
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+  Skeleton,
+  StepBars,
+} from "@/components/ui";
+import { DIALOG_CONFIRM } from "@/lib/dialog-sizes";
 import { usePermissions } from "@/hooks/use-permissions";
 import { useUsageStats } from "@/hooks/use-usage-stats";
 import { bucketLabeller, timelineOf } from "@/lib/dashboard/timeline";
@@ -18,17 +30,29 @@ function thisMonth(): { from: string; to: string } {
 }
 
 /**
- * What an agent has spent this month against the limit it may spend, a bar a day,
- * with the limit itself (`children`) edited where its effect shows. Someone who
- * may not read runs sees the limit alone.
+ * What a month costs if the rest of it goes like the days so far, today included.
+ * `to` is the server's UTC day, so the reader's own clock plays no part.
+ */
+function atThisPace(spent: number, to: string): number {
+  const today = new Date(`${to}T00:00:00Z`);
+  const days = new Date(Date.UTC(today.getUTCFullYear(), today.getUTCMonth() + 1, 0)).getUTCDate();
+  return (spent / today.getUTCDate()) * days;
+}
+
+/**
+ * What an agent has spent this month against the limit it may spend, a bar a day.
+ * The limit is changed now and then and read every time, so its field (`children`)
+ * waits behind a button. Someone who may not read runs sees the limit alone.
  */
 export function AgentSpendCard({
   agentId,
   cap,
+  canEdit,
   children,
 }: {
   agentId: string;
   cap: number | null;
+  canEdit: boolean;
   children: ReactNode;
 }) {
   const t = useTranslations("pages.agents");
@@ -37,6 +61,7 @@ export function AgentSpendCard({
   const { can } = usePermissions();
   const mayRead = can(Perm.runsView);
   const [month] = useState(thisMonth);
+  const [editing, setEditing] = useState(false);
   const { usage, isLoading, error } = useUsageStats(month, {
     enabled: mayRead,
     filter: { agentId },
@@ -47,6 +72,28 @@ export function AgentSpendCard({
     cap === null
       ? t("spentThisMonth")
       : t("spentOfThisMonth", { cap: format(String(cap), locale) });
+  const limit = cap === null ? t("noLimit") : format(String(cap), locale);
+  const facts =
+    spent === null
+      ? []
+      : [
+          cap !== null && {
+            label: t("spendLeft"),
+            value: format(String(Math.max(0, cap - Number(spent))), locale),
+          },
+          {
+            label: t("spendPace"),
+            value: format(String(atThisPace(Number(spent), month.to)), locale),
+          },
+          usage?.total_runs != null && {
+            label: t("spendRuns"),
+            value: new Intl.NumberFormat(locale).format(usage.total_runs),
+          },
+          !!usage?.total_runs && {
+            label: t("spendPerRun"),
+            value: format(String(Number(spent) / usage.total_runs), locale),
+          },
+        ].filter((fact) => fact !== false);
   return (
     <section
       aria-label={t("monthlySpend")}
@@ -54,7 +101,12 @@ export function AgentSpendCard({
       className="bg-card rounded-2xl border p-5"
     >
       <div className="flex flex-wrap items-start justify-between gap-4">
-        {mayRead && (
+        {!mayRead ? (
+          <div>
+            <p className="text-3xl font-semibold tracking-tight tabular-nums">{limit}</p>
+            <p className="text-muted-foreground mt-1 text-sm">{t("monthlyLimit")}</p>
+          </div>
+        ) : (
           <div>
             <p className="text-3xl font-semibold tracking-tight tabular-nums">
               {isLoading ? (
@@ -68,12 +120,27 @@ export function AgentSpendCard({
             <p className="text-muted-foreground mt-1 text-sm">{against}</p>
           </div>
         )}
-        <div className="w-full sm:w-56">{children}</div>
+        {canEdit && (
+          <Button variant="outline" onClick={() => setEditing(true)}>
+            <SlidersHorizontal aria-hidden />
+            {t(cap === null ? "setLimit" : "changeLimit")}
+          </Button>
+        )}
       </div>
       {spent !== null && cap !== null && (
         <div className="mt-4">
           <CapMeter spent={Number(spent)} cap={cap} label={`${format(spent, locale)} ${against}`} />
         </div>
+      )}
+      {facts.length > 0 && (
+        <dl className="mt-5 grid grid-cols-2 gap-x-6 gap-y-4 sm:flex sm:gap-x-12">
+          {facts.map((fact) => (
+            <div key={fact.label} className="min-w-0">
+              <dt className="text-muted-foreground text-xs">{fact.label}</dt>
+              <dd className="mt-1 text-base font-medium tabular-nums">{fact.value}</dd>
+            </div>
+          ))}
+        </dl>
       )}
       <StepBars
         className="mt-5"
@@ -84,6 +151,28 @@ export function AgentSpendCard({
           said: `${label(bucket)}: ${format(bucket.cost_usd, locale)}`,
         }))}
       />
+      <Dialog open={editing} onOpenChange={setEditing}>
+        <DialogContent data-blur-behind className={DIALOG_CONFIRM}>
+          <DialogHeader>
+            <DialogTitle>{t("monthlyLimit")}</DialogTitle>
+            <DialogDescription>{t("monthlyUsdHint")}</DialogDescription>
+          </DialogHeader>
+          <form
+            id="monthly-limit"
+            onSubmit={(event) => {
+              event.preventDefault();
+              setEditing(false);
+            }}
+          >
+            {children}
+          </form>
+          <DialogFooter>
+            <Button type="submit" form="monthly-limit">
+              {t("limitDone")}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </section>
   );
 }

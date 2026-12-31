@@ -656,9 +656,8 @@ export const TOUR_STEPS: readonly TourStep[] = [
   {
     id: "agent-mcp",
     page: AGENT_BUILDER,
-    // The card's header, not the card: the picker under it holds the whole server
-    // catalog, so the card is taller than the screen and spotlighting it lit
-    // everything — see the anchor's comment in the builder page.
+    // The picker's search line, not its card: the card holds the whole server
+    // catalog, taller than the screen, and spotlighting it lit everything.
     target: "agent-mcp-intro",
     activate: "agent-tab-mcp",
     permission: Perm.agentsView,

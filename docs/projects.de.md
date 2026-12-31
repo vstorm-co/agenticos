@@ -2,7 +2,7 @@
 title: Projekte
 seo_title: Projekte - gemeinsame Dateien und Anweisungen
 description: Ein Projekt gibt laufender Arbeit einen Container mit Dateien und eine Reihe von Anweisungen, die jeder Chat darin teilt, egal welcher Agent antwortet.
-source_sha: "878180cab699"
+source_sha: "13f8b8a5bcf9"
 ---
 
 # Projekte { #projects }
@@ -249,10 +249,12 @@ keine erfundenen Herkünfte.
 Der Reiter **Dateien** des Projekts ist der Container zum Durchsuchen: ein Baum
 neben einer Ansicht, die Markdown, PDFs, Bilder, Tabellen und Code direkt öffnet.
 
-- **Dateien hochladen** und **Ordner hochladen** legen Dateien oben im Projekt
+- **Dateien hinzufügen** neben den Tabs enthält **Dateien hochladen**,
+  **Ordner hochladen** und **Neuer Ordner**. Uploads legen Dateien oben im Projekt
   ab, ein Ordner behält seinen Baum. Jede Datei unterliegt dem Upload-Limit der
   Installation.
 - **Neuer Ordner** legt einen leeren Ordner an, den ein Agent füllen kann.
+- Markiere mehrere Dateien, um sie zusammen zu verschieben oder zu löschen.
 - Im Menü **…** einer Datei oder eines Ordners kannst du umbenennen,
   verschieben oder löschen. Ziehe einen Eintrag auf einen Ordner oder auf
   **Projektdateien**, um ihn ins Stammverzeichnis zu verschieben. Ein bestehendes
@@ -562,7 +564,7 @@ Beim Löschen eines Projekts werden auch seine Gedächtniseinträge und abgeleit
 
 ## Verknüpfte Ressourcen { #linked-resources }
 
-Der Tab **Ressourcen** gruppiert vorhandene Agenten, Workflows, Apps und Tabellen, ohne sie zu kopieren. Wähle **Vorhandene Ressourcen hinzufügen**, markiere ein oder mehrere Elemente und lege bei Bedarf einen verknüpften Workflow als Hauptworkflow fest. Eine Ressource kann mehreren Projekten angehören. Die Liste lässt sich nach Name oder Beschreibung durchsuchen; die Agenten- und Workflow-Kataloge bieten ebenfalls einen Projektfilter. Projektnamen sind über die Befehlspalette auffindbar.
+Der Tab **Ressourcen** gruppiert vorhandene Agenten, Workflows, Apps und Tabellen, ohne sie zu kopieren. Ein leerer Tab schlägt namentlich vor, was sich verknüpfen lässt: Wähle **Hinzufügen** neben einem Element oder **Alles durchsuchen**, um mehrere zu markieren, und lege bei Bedarf einen verknüpften Workflow als Hauptworkflow fest. Eine Ressource kann mehreren Projekten angehören. Die Liste lässt sich nach Name oder Beschreibung durchsuchen; die Agenten- und Workflow-Kataloge bieten ebenfalls einen Projektfilter. Projektnamen sind über die Befehlspalette auffindbar.
 
 Verknüpfungen gewähren keinen Zugriff: Jede Ressource behält ihre Berechtigungen, Versionen und Zeitpläne. Das Entfernen einer Verknüpfung oder Löschen eines Projekts lässt die ursprüngliche Ressource bestehen. Das Löschen einer Ressource entfernt ihre Verknüpfungen. Das Festlegen eines Hauptworkflows führt ihn nicht aus.
 

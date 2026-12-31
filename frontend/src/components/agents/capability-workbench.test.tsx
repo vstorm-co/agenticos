@@ -1061,7 +1061,7 @@ describe("the workbench as illustrated cards", () => {
       ],
     });
 
-    expect(screen.getAllByText("Recommended")).toHaveLength(1);
+    expect(screen.getAllByText(/^Recommended/)).toHaveLength(1);
   });
 });
 
@@ -1231,7 +1231,7 @@ describe("the workbench as illustrated cards", () => {
       ],
     });
 
-    expect(screen.getAllByText("Recommended")).toHaveLength(1);
+    expect(screen.getAllByText(/^Recommended/)).toHaveLength(1);
   });
 });
 

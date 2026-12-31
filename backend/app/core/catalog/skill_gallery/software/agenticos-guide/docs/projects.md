@@ -234,9 +234,11 @@ references do not gain invented origins.
 The project's **Files** tab is the container, browsable: a tree beside a reader
 that opens Markdown, PDFs, images, spreadsheets and code in place.
 
-- **Upload files** and **Upload folder** put files at the top of the project, a
+- **Add files**, beside the tabs, holds **Upload files**, **Upload folder** and
+  **New folder**. Uploads land at the top of the project, a
   folder keeping its tree. Each file is held to the deployment's upload limit.
 - **New folder** makes an empty folder for an agent to fill.
+- Tick several files to move or delete them together.
 - Use the **…** menu on a file or folder to rename, move or delete it. Drag an
   entry onto a folder to move it, or onto **Project files** to move it to the root.
   An existing destination is never overwritten.
@@ -518,7 +520,7 @@ Deleting a project also erases its memory claims and derived shared copies, and 
 
 ## Linked resources
 
-The **Resources** tab groups existing agents, workflows, apps and tables without copying them. Choose **Add existing resources**, select one or several items, and optionally mark a linked workflow as the main workflow. A resource can belong to several projects. Search this list by name or description; the agent and workflow catalogs also offer a project filter. Project names are searchable from the command palette.
+The **Resources** tab groups existing agents, workflows, apps and tables without copying them. An empty tab suggests what you can link, by name: press **Add** beside an item, or **Browse everything** to select several, and optionally mark a linked workflow as the main workflow. A resource can belong to several projects. Search this list by name or description; the agent and workflow catalogs also offer a project filter. Project names are searchable from the command palette.
 
 Links do not grant access: each resource keeps its own permissions, versions and schedules. Removing a link or deleting a project leaves the original resource intact. Deleting a resource removes its links. Marking a main workflow does not run it.
 

@@ -358,13 +358,20 @@ describe("paging", () => {
   });
 });
 
+describe("the parser column", () => {
+  it("is left out while every file was read by the same one", () => {
+    show({});
+    expect(screen.queryByRole("columnheader", { name: /Parsed with/ })).toBeNull();
+  });
+});
+
 describe("document column menus", () => {
   const open = (name: RegExp) =>
     userEvent.click(within(screen.getByRole("columnheader", { name })).getByRole("button"));
   it("combines a name, parser and status with the existing sort", async () => {
     const onQuery = vi.fn();
     const query = { sort_by: "filename", direction: "asc", status: "processing" } as const;
-    show({ onQuery, query });
+    show({ onQuery, query, documentsTotal: 45 });
     await open(/Name/);
     await userEvent.type(screen.getByRole("searchbox"), "  A_&% B{Enter}");
     expect(onQuery).toHaveBeenLastCalledWith({ ...query, name_contains: "A_&% B" });

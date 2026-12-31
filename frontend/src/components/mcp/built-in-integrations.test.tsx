@@ -61,11 +61,10 @@ beforeEach(() => {
   state.loading = false;
 });
 
-it("lists compact built-in cards and opens provider setup from Connect", async () => {
+it("lists built-in cards and opens provider setup from Connect", async () => {
   render(<NativeCards />);
-  // On the shelf a service is its logo and name; what it covers is its description.
   expect(screen.getAllByRole("group")).toHaveLength(5);
-  expect(screen.getByRole("group", { name: "Google" })).toHaveAccessibleDescription(/Gmail/);
+  expect(screen.getByRole("group", { name: "Google" })).toHaveTextContent(/Gmail/);
   expect(screen.queryByText("Continue with AgenticOS")).not.toBeInTheDocument();
   await userEvent.click(googleCard().getByRole("button", { name: /^Connect$/ }));
   expect(screen.getByRole("dialog", { name: "Connect account" })).toHaveTextContent(

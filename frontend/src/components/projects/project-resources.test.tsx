@@ -78,12 +78,12 @@ it("uses the existing workflow route and lets editors remove only its link", asy
 });
 it("does not offer writes to a read-only project viewer", () => {
   render(<ProjectResources project={{ ...project, can_edit: false }} />);
-  expect(screen.queryByRole("button", { name: "Add existing resources" })).not.toBeInTheDocument();
+  expect(screen.queryByRole("button", { name: "Add resources" })).not.toBeInTheDocument();
   expect(screen.queryByRole("button", { name: /Remove Main/ })).not.toBeInTheDocument();
 });
 it("submits selected existing resources as links without creating copies", async () => {
   render(<ProjectResources project={project} />);
-  await userEvent.click(screen.getByRole("button", { name: "Add existing resources" }));
+  await userEvent.click(screen.getByRole("button", { name: "Add resources" }));
   const checkbox = screen.getByRole("checkbox", { name: "Another flow" });
   await userEvent.click(checkbox);
   await userEvent.click(screen.getByRole("button", { name: "Add selected (1)" }));
@@ -98,11 +98,27 @@ it("shows loading, empty results and explicit failures", () => {
   const { rerender } = render(<ProjectResources project={project} />);
   state.isLoading = false;
   state.data = { items: [], total: 0 };
-  rerender(<ProjectResources project={project} />);
+  rerender(<ProjectResources project={{ ...project, can_edit: false }} />);
   expect(screen.getByText("No linked resources")).toBeVisible();
   state.error = new Error("Unavailable");
   rerender(<ProjectResources project={project} />);
   expect(screen.getByRole("alert")).toBeVisible();
+});
+it("suggests by name what an empty project can link, and links it in one press", async () => {
+  state.data = { items: [], total: 0 };
+  render(<ProjectResources project={project} />);
+  const agents = within(screen.getByRole("region", { name: "Agents" }));
+  await userEvent.click(agents.getByRole("button", { name: "Add Another flow" }));
+  expect(state.add.mutate).toHaveBeenCalledWith([{ kind: "agent", resource_id: "w2" }]);
+  await userEvent.click(screen.getByRole("button", { name: "Browse everything" }));
+  expect(screen.getByRole("dialog", { name: "Add resources" })).toBeVisible();
+});
+it("leaves out of the suggestions a kind with nothing to link", () => {
+  state.data = { items: [], total: 0 };
+  candidates.data = [];
+  render(<ProjectResources project={project} />);
+  expect(screen.queryByRole("region", { name: "Agents" })).toBeNull();
+  expect(screen.getByRole("button", { name: "Browse everything" })).toBeVisible();
 });
 it("marks a workflow as main and searches the linked list", async () => {
   state.data.items.forEach((item) => {
@@ -116,7 +132,7 @@ it("marks a workflow as main and searches the linked list", async () => {
 });
 it("switches resource type, preserves existing links and can cancel or dismiss", async () => {
   render(<ProjectResources project={project} />);
-  await userEvent.click(screen.getByRole("button", { name: "Add existing resources" }));
+  await userEvent.click(screen.getByRole("button", { name: "Add resources" }));
   const list = document.querySelector("[data-resource-candidates]")!;
   const height = list.className.match(/(?:^| )h-\[[^\] ]+\]/)?.[0];
   await userEvent.click(screen.getByRole("tab", { name: "Workflows" }));
@@ -137,14 +153,14 @@ it("switches resource type, preserves existing links and can cancel or dismiss",
   expect(screen.queryByRole("checkbox")).not.toBeInTheDocument();
   await userEvent.click(screen.getByRole("button", { name: "Cancel" }));
   expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
-  await userEvent.click(screen.getByRole("button", { name: "Add existing resources" }));
+  await userEvent.click(screen.getByRole("button", { name: "Add resources" }));
   await userEvent.keyboard("{Escape}");
   expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
 });
 it("renders candidate loading and errors inside the dialog", async () => {
   candidates.isLoading = true;
   const { rerender } = render(<ProjectResources project={project} />);
-  await userEvent.click(screen.getByRole("button", { name: "Add existing resources" }));
+  await userEvent.click(screen.getByRole("button", { name: "Add resources" }));
   expect(screen.queryByRole("checkbox")).not.toBeInTheDocument();
   candidates.isLoading = false;
   candidates.error = new Error("Unavailable");
@@ -177,7 +193,7 @@ it("uses one resource selector layout and preserves selection while searching de
     { id: "a", name: "Research", description: "Quarterly evidence", slug: "research" },
   ];
   render(<ProjectResources project={project} />);
-  await userEvent.click(screen.getByRole("button", { name: "Add existing resources" }));
+  await userEvent.click(screen.getByRole("button", { name: "Add resources" }));
   const dialog = screen.getByRole("dialog");
   await userEvent.click(screen.getByRole("checkbox", { name: "Research" }));
   expect(within(dialog).queryByRole("button", { name: "Full screen" })).toBeNull();
@@ -194,7 +210,7 @@ it("does not load an unauthorized catalog or enable linking while candidate data
   access.allowed = false;
   candidates.data = undefined;
   render(<ProjectResources project={project} />);
-  await userEvent.click(screen.getByRole("button", { name: "Add existing resources" }));
+  await userEvent.click(screen.getByRole("button", { name: "Add resources" }));
   expect(access.requested).toHaveBeenLastCalledWith("agent", false);
   expect(screen.getByText("No matching resources.")).toBeVisible();
   expect(screen.getByRole("button", { name: "Add selected (0)" })).toBeDisabled();
@@ -207,7 +223,7 @@ it("keeps long picker descriptions to one line without losing their accessible t
     .trim();
   candidates.data = [{ id: "long-description", name: "Research", description, slug: "research" }];
   render(<ProjectResources project={project} />);
-  await userEvent.click(screen.getByRole("button", { name: "Add existing resources" }));
+  await userEvent.click(screen.getByRole("button", { name: "Add resources" }));
   const checkbox = screen.getByRole("checkbox", { name: "Research" });
   expect(checkbox).toHaveAccessibleDescription(description);
   const text = screen.getByText(description);

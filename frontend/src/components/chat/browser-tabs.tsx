@@ -32,7 +32,7 @@ export function BrowserTabs({
       tab.left < bounds.left ? tab.left - bounds.left : Math.max(0, tab.right - bounds.right);
   }, [selected]);
   return (
-    <div className="bg-muted/25 border-border/60 flex shrink-0 items-center gap-1 border-b p-1">
+    <div className="flex shrink-0 items-center gap-1 px-2 py-1.5">
       <div
         ref={strip}
         role="tablist"

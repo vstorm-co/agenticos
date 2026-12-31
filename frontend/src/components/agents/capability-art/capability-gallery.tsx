@@ -4,7 +4,7 @@ import { glideOrJump } from "@/lib/motion";
 
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { useRef, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 
 import { Sheet, SheetClose, SheetContent, SheetTitle } from "@/components/ui";
 import { SCROLL_FADE, useScrollFade } from "@/components/ui/scroll-fade";
@@ -101,6 +101,16 @@ function Shelf({
   const t = useTranslations("agents");
   const strip = useRef<HTMLDivElement>(null);
   useScrollFade(strip);
+  const [scrolls, setScrolls] = useState(false);
+  useEffect(() => {
+    const row = strip.current;
+    if (!row) return;
+    const measure = () => setScrolls(row.scrollWidth > row.clientWidth + 1);
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(row);
+    return () => observer.disconnect();
+  }, [shelf.entries.length]);
   const page = (direction: 1 | -1) =>
     strip.current?.scrollBy({
       left: direction * strip.current.clientWidth * 0.85,
@@ -109,12 +119,12 @@ function Shelf({
   const on = shelf.entries.filter((entry) => enabled.has(entry.id)).length;
   return (
     <section aria-label={shelf.label} className="space-y-2">
-      <div className="flex items-center gap-2">
+      <div className="flex min-h-9 items-center gap-2">
         <h3 className="text-sm font-medium">{shelf.label}</h3>
         <span className="text-muted-foreground text-xs">
           {t("capabilityShelfEnabled", { enabled: on, total: shelf.entries.length })}
         </span>
-        <div className="ml-auto hidden gap-1 sm:flex">
+        <div className={cn("ml-auto hidden gap-1", scrolls && "sm:flex")}>
           <button
             type="button"
             onClick={() => page(-1)}

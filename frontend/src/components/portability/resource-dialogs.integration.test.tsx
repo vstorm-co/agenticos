@@ -229,9 +229,11 @@ it("reviews omitted bindings and manually maps a delegate's published version to
   render(<ImportResourceDialog rootKind="workflow" open onOpenChange={vi.fn()} />, {
     wrapper: Wrapper,
   });
-  fireEvent.change(screen.getByRole("textbox", { name: "Or paste the configuration" }), {
-    target: { value: "workflow bundle" },
-  });
+  fireEvent.change(
+    screen.getByLabelText("Choose a ZIP, YAML or JSON file", { selector: "input" }),
+    { target: { files: [new File(["workflow bundle"], "bundle.yaml")] } },
+  );
+  await screen.findByRole("button", { name: /bundle\.yaml/ });
   await userEvent.click(screen.getByRole("button", { name: "Review dependencies" }));
   const group = await screen.findByRole("group", { name: "Support published version" });
   expect(screen.getByText("Bindings to remove: 3.")).toBeVisible();
@@ -307,9 +309,11 @@ it("switches an interrupted ZIP upload to a fresh inline import without applying
     wrapper: Wrapper,
   });
   await screen.findByText(/The upload was interrupted/);
-  fireEvent.change(screen.getByRole("textbox", { name: "Or paste the configuration" }), {
-    target: { value: "inline workflow" },
-  });
+  fireEvent.change(
+    screen.getByLabelText("Choose a ZIP, YAML or JSON file", { selector: "input" }),
+    { target: { files: [new File(["inline workflow"], "bundle.yaml")] } },
+  );
+  await screen.findByRole("button", { name: /bundle\.yaml/ });
   await userEvent.click(screen.getByRole("button", { name: "Review dependencies" }));
   await screen.findByRole("group", { name: "Sales review" });
   await userEvent.click(screen.getByRole("button", { name: "Import private drafts" }));
@@ -361,7 +365,7 @@ it("refuses to apply a reviewed ZIP after access is revoked and resets its stale
   expect(await screen.findByRole("alert")).toHaveTextContent("No reviewed transfer selected");
   expect(api.applyBundleTransfer).not.toHaveBeenCalled();
   await userEvent.click(screen.getByRole("button", { name: "Start a new transfer" }));
-  expect(screen.getByRole("button", { name: "Choose a ZIP, YAML or JSON file" })).toBeVisible();
+  expect(screen.getByRole("button", { name: /Choose a ZIP, YAML or JSON file/ })).toBeVisible();
   expect(screen.queryByRole("alert")).not.toBeInTheDocument();
   expect(
     sessionStorage.getItem(transferSessionKey("org", "owner", "import:workflow") ?? ""),
@@ -572,7 +576,7 @@ it("waits for server cancellation before closing a review and keeps it open on r
   expect(onOpenChange).not.toHaveBeenCalled();
   vi.mocked(api.cancelBundleTransfer).mockResolvedValue();
   await userEvent.click(screen.getByRole("button", { name: "Back" }));
-  await screen.findByRole("button", { name: "Choose a ZIP, YAML or JSON file" });
+  await screen.findByRole("button", { name: /Choose a ZIP, YAML or JSON file/ });
   expect(sessionStorage.getItem(key ?? "")).toBeNull();
 });
 
@@ -642,7 +646,7 @@ it.each(["format", "include", "layers", "published"] as const)(
   },
 );
 
-it.each(["close", "file", "text", "restart", "openDraft", "legacy"] as const)(
+it.each(["close", "file", "restart", "openDraft", "legacy"] as const)(
   "retains the import journal after refused %s cancellation",
   async (action) => {
     const { transferSessionKey, writeTransferSession } = await import("@/lib/transfer-session");
@@ -684,11 +688,7 @@ it.each(["close", "file", "text", "restart", "openDraft", "legacy"] as const)(
     if (action === "restart") await screen.findByRole("button", { name: "Start a new transfer" });
     else if (action === "openDraft") await screen.findByRole("button", { name: "Open draft" });
     else await screen.findByText(/The upload was interrupted/);
-    if (action === "text")
-      fireEvent.change(screen.getByRole("textbox", { name: "Or paste the configuration" }), {
-        target: { value: "replacement" },
-      });
-    else if (action === "file")
+    if (action === "file")
       fireEvent.change(
         screen.getByLabelText("Choose a ZIP, YAML or JSON file", { selector: "input" }),
         { target: { files: [new File(["replacement"], "different.zip")] } },
@@ -714,10 +714,8 @@ it.each(["close", "file", "text", "restart", "openDraft", "legacy"] as const)(
     expect(close).not.toHaveBeenCalled();
     expect(legacy).not.toHaveBeenCalled();
     expect(push).not.toHaveBeenCalled();
-    if (action === "text")
-      expect(screen.getByRole("textbox", { name: "Or paste the configuration" })).toHaveValue("");
     if (action === "file")
-      expect(screen.getByRole("button", { name: "Choose a ZIP, YAML or JSON file" })).toBeVisible();
+      expect(screen.getByRole("button", { name: /Choose a ZIP, YAML or JSON file/ })).toBeVisible();
   },
 );
 

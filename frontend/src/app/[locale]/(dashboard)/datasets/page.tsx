@@ -8,7 +8,7 @@ import { useTranslations } from "next-intl";
 
 import { PageHeader } from "@/components/dashboard/page-header";
 import { CreateDatasetDialog } from "@/components/datasets/create-dataset-dialog";
-import { DatasetRow } from "@/components/datasets/dataset-row";
+import { DatasetCard } from "@/components/datasets/dataset-card";
 import { ReviewFirst } from "@/components/datasets/review-first";
 import { EmptyState, ErrorState, LoadingState } from "@/components/states";
 import {
@@ -104,7 +104,7 @@ export default function DatasetsPage() {
         }
       >
         {isLoading || isLoadingPermissions ? (
-          <LoadingState variant="skeleton-list" rows={6} />
+          <LoadingState variant="skeleton-cards" />
         ) : error ? (
           <ErrorState
             description={getErrorMessage(error, tErrors)}
@@ -137,10 +137,10 @@ export default function DatasetsPage() {
           />
         ) : (
           <div className="flex flex-1 flex-col gap-4">
-            <div className="rise-in flex flex-col gap-1">
+            <div className="rise-in grid gap-4 md:grid-cols-2 xl:grid-cols-3">
               {datasets.map((dataset) => (
                 <UndoRow key={dataset.id} removalKey={`dataset:${dataset.id}`} name={dataset.name}>
-                  <DatasetRow
+                  <DatasetCard
                     dataset={dataset}
                     result={results.get(dataset.id)}
                     onDelete={() =>

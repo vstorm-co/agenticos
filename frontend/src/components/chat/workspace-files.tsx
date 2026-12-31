@@ -1,7 +1,7 @@
 "use client";
 
 import { FilterChip } from "@/components/ui/filter-chip";
-import { useEffect, useEffectEvent, useMemo, useRef, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { useLocale, useTranslations } from "next-intl";
 import { AppIcon } from "@/components/icons/product-icons";
@@ -26,8 +26,7 @@ import { useShell } from "@/hooks/use-shell";
 import { isDesktopShell } from "@/lib/desktop/shell";
 import { useLocalWorkspace } from "@/hooks/use-desktop";
 import { useFilePreviewStore } from "@/stores";
-import { left } from "@/stores/file-preview-store";
-import { attachmentAccess, getFileUrl } from "@/lib/file-api";
+import { getFileUrl } from "@/lib/file-api";
 import { cn, formatBytes } from "@/lib/utils";
 import { isRenderSafeImage } from "@/lib/file-kinds";
 import { treeOf, type WorkspaceTreeNode } from "@/lib/workspace-tree";
@@ -76,9 +75,10 @@ interface WorkspaceFilesProps {
   overview?: ReactNode;
 }
 
-type Selection =
-  | { kind: "workspace"; file: ConversationFile; source: FileSource }
-  | { kind: "attachment"; file: ChatMessageFile };
+interface Selection {
+  file: ConversationFile;
+  source: FileSource;
+}
 
 /** Conversation files and attachments in the shared workspace, with an inline reader.
  *
@@ -130,11 +130,6 @@ function Files({
   const { workspace, error, refresh } = localRoot === null ? cloud : local;
   const isLoading = localRoot === null && cloud.isLoading;
   const openAttachment = useFilePreviewStore((state) => state.open);
-  const attachmentId = useFilePreviewStore((state) => state.openId);
-  const attachmentRequest = useFilePreviewStore((state) => state.openRequest);
-  const availableAttachments = useFilePreviewStore((state) => state.available);
-  const closeAttachment = useFilePreviewStore((state) => state.close);
-  const selectAttachment = useFilePreviewStore((state) => state.select);
   const [opened, setOpened] = useState(visible);
   if (visible && !opened) setOpened(true);
   const panelId = `${host.id}-panel-files`;
@@ -160,30 +155,8 @@ function Files({
   const sourceIdentity = JSON.stringify(
     localRoot === null ? cloud.contentKey : ["local", localRoot],
   );
-  if (useChanged(sourceIdentity) && reading?.kind === "workspace") setReading(null);
+  if (useChanged(sourceIdentity) && reading) setReading(null);
   if (useChanged(output) && output && reading) setReading(null);
-  const [consumedAttachment, setConsumedAttachment] = useState(-1);
-  if (consumedAttachment !== attachmentRequest && attachmentId !== null) {
-    const file = availableAttachments.find((one) => one.id === attachmentId);
-    if (file) {
-      setConsumedAttachment(attachmentRequest);
-      setReading({ kind: "attachment", file });
-    }
-  }
-  const [listed, setListed] = useState(availableAttachments);
-  if (listed !== availableAttachments) {
-    setListed(availableAttachments);
-    // Taken back with its message while it was being read.
-    if (reading?.kind === "attachment" && left(reading.file, listed, availableAttachments))
-      setReading(null);
-  }
-  const showRequestedAttachment = useEffectEvent(() => {
-    host.filePanel?.back();
-    host.openPanel("files");
-  });
-  useEffect(() => {
-    if (consumedAttachment !== -1) showRequestedAttachment();
-  }, [consumedAttachment]);
   useEffect(() => {
     if (!visible) return;
     const dismiss = (event: KeyboardEvent) => {
@@ -200,12 +173,6 @@ function Files({
   const selected = useMemo(() => {
     if (output) return { ...output, key: JSON.stringify(output.access.textKey) };
     if (reading === null) return null;
-    if (reading.kind === "attachment")
-      return {
-        key: reading.file.id,
-        file: { name: reading.file.filename, mimeType: reading.file.mime_type },
-        access: attachmentAccess(reading.file),
-      };
     const file = reading.file;
     const access = workspaceFileAccess(reading.source, file.path);
     return {
@@ -403,26 +370,8 @@ function Files({
                 key={selected.key}
                 file={selected.file}
                 access={selected.access}
-                navigation={
-                  output
-                    ? host.filePanel?.navigation
-                    : reading?.kind === "attachment"
-                      ? {
-                          names: availableAttachments.map((file) => file.filename),
-                          index: availableAttachments.findIndex(
-                            (file) => file.id === reading.file.id,
-                          ),
-                          onSelect: selectAttachment,
-                        }
-                      : undefined
-                }
-                location={
-                  output || !reading
-                    ? undefined
-                    : reading.kind === "workspace"
-                      ? workspace?.owner_label
-                      : sentNote(reading.file)
-                }
+                navigation={output ? host.filePanel?.navigation : undefined}
+                location={output || !reading ? undefined : workspace?.owner_label}
                 onClose={() => {
                   host.close();
                   toggle.current?.focus();
@@ -430,7 +379,6 @@ function Files({
                 onBack={() => {
                   host.filePanel?.back();
                   setReading(null);
-                  closeAttachment();
                 }}
               />
             )}
@@ -588,8 +536,7 @@ function Files({
                       key={sourceIdentity}
                       files={workspace?.items ?? []}
                       onOpen={(file) => {
-                        closeAttachment();
-                        if (source) setReading({ kind: "workspace", file, source });
+                        if (source) setReading({ file, source });
                       }}
                     />
                   )}
@@ -598,8 +545,7 @@ function Files({
                       key={sourceIdentity}
                       files={workspace?.items ?? []}
                       onOpen={(file) => {
-                        closeAttachment();
-                        if (source) setReading({ kind: "workspace", file, source });
+                        if (source) setReading({ file, source });
                       }}
                       onZipFolder={zipFolder}
                     />
@@ -611,7 +557,7 @@ function Files({
           own heading, because where a file came from changes what it means: the agent
           wrote the ones above and can read them back, while these are only in the
           chat - so an agent with no workspace can be *shown* one and cannot open it.
-          Opened through the shared preview panel, which is what the attachment chips
+          Opened in the file's own window, which is what the attachment chips
           on the messages already use, rather than the workspace viewer that would
           have nothing to read. */}
               {unstored.length > 0 && (

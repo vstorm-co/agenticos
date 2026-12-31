@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { Plus, Settings2 } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
-import { McpServerCard } from "@/components/mcp/mcp-server-card";
+import { CardStatus, McpServerCard } from "@/components/mcp/mcp-server-card";
 import { Button } from "@/components/ui";
 import {
   ConnectedAccountSetup,
@@ -105,7 +105,7 @@ export function BuiltInIntegrationCards({
     <>
       {catalog.entries.map(({ provider, name, description, connections }, index) => (
         <McpServerCard
-          presentation={connections.length > 0 ? "catalog" : "tile"}
+          presentation="catalog"
           plugged={connections.some(
             (account) => Date.now() - Date.parse(account.created_at) < JUST_CONNECTED_MS,
           )}
@@ -126,7 +126,13 @@ export function BuiltInIntegrationCards({
               <span className="text-muted-foreground shrink-0 text-xs">{t("builtIn")}</span>
             )
           }
-          status={connections.length > 0 && mcp("onlyYou")}
+          status={
+            connections.length > 0 ? (
+              mcp("onlyYou")
+            ) : (
+              <CardStatus tone="off">{mcp("notConnected")}</CardStatus>
+            )
+          }
           description={description}
           dataTour={index === 0 ? "personal-integration-accounts" : undefined}
           ring={

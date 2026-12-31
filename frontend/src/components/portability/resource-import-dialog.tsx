@@ -1,7 +1,7 @@
 "use client";
 
-import { useEffect, useId, useRef, useState } from "react";
-import { ArrowLeft, ArrowRight, CheckCircle2, Upload } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { ArrowLeft, ArrowRight, CheckCircle2 } from "lucide-react";
 import { useAuthStore, useOrgStore } from "@/stores";
 import { useTranslations } from "next-intl";
 import {
@@ -12,14 +12,13 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
-  Label,
 } from "@/components/ui";
 import { ImportResourceChoice } from "./import-resource-choice";
 import { ImportedDraftRestore } from "./imported-draft-restore";
 import { ImportedProjectSandbox } from "./imported-project-sandbox";
 import { OmissionNotice } from "./omission-notice";
 import { plannedOmissions, updateImportChoice } from "@/lib/bundle-review";
-import { CodeArea } from "@/components/ui/code-area";
+import { FilePickArea } from "@/components/ui/file-pick-area";
 import { useBundleTransfer } from "@/hooks/use-bundle-transfer";
 import { useResourceImport } from "@/hooks/use-portability";
 import { useConsoleRouter } from "@/hooks/use-console-router";
@@ -63,8 +62,6 @@ function ImportResourceContent({
 }) {
   const t = useTranslations("portability");
   const tErrors = useTranslations("errors");
-  const id = useId();
-  const fileInput = useRef<HTMLInputElement>(null);
   const router = useConsoleRouter();
   const { preview, apply } = useResourceImport(rootKind);
   const [text, setText] = useState("");
@@ -271,27 +268,12 @@ function ImportResourceContent({
             </div>
           ) : (
             <>
-              <Button
-                type="button"
-                variant="outline"
-                className="min-h-24 w-full gap-3 whitespace-normal"
-                disabled={busy}
-                onClick={() => fileInput.current?.click()}
-              >
-                <Upload className="size-5 shrink-0" />
-                <span className="break-words">{fileName ?? t("chooseFile")}</span>
-              </Button>
-              <input
-                ref={fileInput}
-                type="file"
-                disabled={busy}
+              <FilePickArea
+                label={t("chooseFile")}
                 accept=".yaml,.yml,.json,.zip,application/json,application/yaml,application/zip"
-                className="sr-only"
-                aria-label={t("chooseFile")}
-                onChange={(event) => {
-                  const file = event.target.files?.[0];
-                  if (file) void readFile(file);
-                }}
+                fileName={fileName}
+                disabled={busy}
+                onFile={(file) => void readFile(file)}
               />
               {onLegacy && (
                 <Button
@@ -304,25 +286,6 @@ function ImportResourceContent({
                   {t("importLegacy")}
                 </Button>
               )}
-              <Label htmlFor={`${id}-text`}>{t("pasteConfiguration")}</Label>
-              <CodeArea
-                id={`${id}-text`}
-                value={text}
-                disabled={busy}
-                onChange={async (value) => {
-                  if (!(await zip.reset())) return;
-                  preview.reset();
-                  apply.reset();
-                  reviewedZip.current = null;
-                  setText(value);
-                  setZipFile(null);
-                  setFileName(null);
-                }}
-                name={`${rootKind}.yaml`}
-                aria-label={t("pasteConfiguration")}
-                className="border-input bg-field min-h-48 rounded-xl border"
-                maxLength={4 * 1024 * 1024}
-              />
             </>
           )}
           {zip.transfer.data?.status === "awaiting_upload" && !zipFile && (

@@ -68,7 +68,7 @@ export default function ProjectPage({ params }: { params: Promise<{ id: string }
   // The Files tab unmounts while another tab is open.
   const folders = useState<Set<string> | null>(null);
   // The Tasks tab puts its board's New task here, in place of New chat.
-  const [taskActions, setTaskActions] = useState<HTMLElement | null>(null);
+  const [tabActions, setTabActions] = useState<HTMLElement | null>(null);
 
   const show = (value: string) =>
     useUnsavedChangesStore
@@ -146,8 +146,8 @@ export default function ProjectPage({ params }: { params: Promise<{ id: string }
         ]}
         actions={
           project ? (
-            tab === "tasks" ? (
-              <span ref={setTaskActions} className="contents" />
+            tab === "tasks" || tab === "files" ? (
+              <span ref={setTabActions} className="contents" />
             ) : (
               <>
                 {project.can_use &&
@@ -237,7 +237,7 @@ export default function ProjectPage({ params }: { params: Promise<{ id: string }
         </TabsContent>
         <TabsContent value="tasks" className="flex min-h-0 flex-1 flex-col overflow-hidden">
           {project ? (
-            <ProjectTasks project={project} actionsSlot={taskActions} />
+            <ProjectTasks project={project} actionsSlot={tabActions} />
           ) : (
             <LoadingState variant="skeleton-board" />
           )}
@@ -247,7 +247,7 @@ export default function ProjectPage({ params }: { params: Promise<{ id: string }
         </TabsContent>
         <TabsContent value="files" className="flex min-h-0 flex-1 flex-col overflow-hidden">
           {project ? (
-            <ProjectFiles project={project} folders={folders} />
+            <ProjectFiles project={project} folders={folders} actionsSlot={tabActions} />
           ) : (
             <FileExplorer source={{ kind: "project", id }} files={null} isLoading error={null} />
           )}

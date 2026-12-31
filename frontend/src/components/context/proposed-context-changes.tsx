@@ -1,25 +1,18 @@
 "use client";
 
 import { useState } from "react";
-import { Check, ChevronDown, GitPullRequest, X } from "lucide-react";
+import { Check, ChevronDown, X } from "lucide-react";
 
 import { usePermissions } from "@/hooks/use-permissions";
 import { Perm } from "@/types/permissions";
 import { useTranslations } from "next-intl";
 
-import {
-  Badge,
-  Button,
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui";
+import { Badge, Button } from "@/components/ui";
 import { EvidenceList } from "@/components/authoring/evidence-list";
 import { ArtifactFindings } from "@/components/shared/artifact-findings";
 import { GoesLive } from "@/components/authoring/goes-live";
 import { ContextCheckButton } from "@/components/authoring/skill-check-button";
+import { UpdatesToReview } from "@/components/authoring/updates-to-review";
 import { DiffView } from "@/components/authoring/diff-view";
 import { RationaleText } from "@/components/authoring/evidence-list";
 import { useContextAuthoringWatch } from "@/hooks/use-authoring";
@@ -47,28 +40,17 @@ export function ProposedContextChanges({ canEdit }: { canEdit: boolean }) {
   if (changes.length === 0) return null;
 
   return (
-    <Card>
-      <CardHeader className="space-y-1 border-b px-6 py-4">
-        <CardTitle className="flex items-center gap-2 text-sm">
-          <GitPullRequest className="h-4 w-4" aria-hidden />
-          {t("title")}
-        </CardTitle>
-        <CardDescription className="text-xs">
-          {t("waiting", { count: changes.length })}
-        </CardDescription>
-      </CardHeader>
-      <CardContent className="divide-border divide-y p-0">
-        {changes.map((change) => (
-          <ChangeRow
-            key={change.id}
-            change={change}
-            disabled={isDeciding}
-            onApply={() => apply(change)}
-            onDiscard={() => discard(change)}
-          />
-        ))}
-      </CardContent>
-    </Card>
+    <UpdatesToReview title={t("title")} summary={t("waiting", { count: changes.length })}>
+      {changes.map((change) => (
+        <ChangeRow
+          key={change.id}
+          change={change}
+          disabled={isDeciding}
+          onApply={() => apply(change)}
+          onDiscard={() => discard(change)}
+        />
+      ))}
+    </UpdatesToReview>
   );
 }
 
@@ -87,11 +69,11 @@ function ChangeRow({
   const [open, setOpen] = useState(false);
 
   return (
-    <div className="space-y-3 px-6 py-4">
+    <div className="space-y-3 px-(--card-pad) py-4">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0 space-y-1">
           <div className="flex items-center gap-2">
-            <span className="font-mono text-sm">{change.context_name}</span>
+            <span className="text-sm font-medium">{change.context_name}</span>
             {change.stale && <Badge variant="warning">{t("stale")}</Badge>}
           </div>
           <p className="text-muted-foreground text-xs">

@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useRef, useState, type ReactNode } from "react";
 
 import { McpBindingDialog } from "@/components/agents/mcp-binding-dialog";
 import { useBranding } from "@/components/branding/branding-provider";
@@ -48,6 +48,8 @@ interface McpServerPickerProps {
    * spec would each start from the copy the previous one replaced.
    */
   onChange: (next: McpServerRef[]) => void;
+  /** What the page offers beside the filters: help, and connecting another server. */
+  action?: ReactNode;
   /**
    * Choose which of a server's tools this agent may call.
    *
@@ -108,6 +110,7 @@ interface McpServerPickerProps {
  * quietly vanishes from the spec.
  */
 export function McpServerPicker({
+  action,
   connections,
   catalog,
   value,
@@ -272,7 +275,9 @@ export function McpServerPicker({
 
   return (
     <div className="space-y-3">
-      <div className="flex flex-wrap items-center gap-2">
+      {/* The tour points at this line rather than at the card, which runs past the
+          screen: a spotlight on all of it would highlight nothing (#624). */}
+      <div data-tour="agent-mcp-intro" className="flex flex-wrap items-center gap-2">
         <SearchInput value={list.query} onChange={list.setQuery} placeholder={t("searchServers")} />
         {/* The catalog is mostly servers nobody has connected. Hiding them is
             the filter this picker needs when the organization's account is what
@@ -289,6 +294,7 @@ export function McpServerPicker({
           <Checkbox checked={boundOnly} onCheckedChange={(next) => setBoundOnly(next === true)} />
           {t("boundToAgentOnly")}
         </label>
+        {action && <span className="ms-auto flex items-center gap-1">{action}</span>}
       </div>
 
       <div className="grid auto-rows-fr gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">

@@ -18,7 +18,7 @@ export const ResourceCard = forwardRef<HTMLDivElement, HTMLAttributes<HTMLDivEle
       ref={ref}
       data-slot="resource-card"
       className={cn(
-        "hover:border-foreground/25 relative flex h-full min-h-56 flex-col rounded-2xl p-5 transition-[border-color,scale] duration-150 ease-out motion-safe:has-[.resource-card-trigger:active]:scale-[0.99] motion-safe:has-[>a.absolute:active]:scale-[0.99]",
+        "group/resource hover:border-foreground/25 relative flex h-full min-h-56 flex-col rounded-2xl p-5 transition-[border-color,scale] duration-150 ease-out motion-safe:has-[.resource-card-trigger:active]:scale-[0.99] motion-safe:has-[>a.absolute:active]:scale-[0.99]",
         className,
       )}
       {...props}

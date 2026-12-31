@@ -1,3 +1,4 @@
+import type { ReactElement } from "react";
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -81,6 +82,13 @@ function change(overrides: Partial<SkillChangeRecord> = {}): SkillChangeRecord {
   };
 }
 
+/** The panel is one line until somebody opens it; these read what it holds. */
+const renderOpen = (ui: ReactElement) => {
+  const view = render(ui);
+  for (const panel of view.container.querySelectorAll("details")) panel.open = true;
+  return view;
+};
+
 beforeEach(() => {
   vi.clearAllMocks();
   state.runsView = true;
@@ -112,7 +120,7 @@ describe("ProposedChanges", () => {
     // An empty list and a failed request are otherwise the same pixels.
     state.changes = [];
     state.error = "403 Forbidden";
-    render(<ProposedChanges />);
+    renderOpen(<ProposedChanges />);
 
     expect(screen.getByText("403 Forbidden")).toBeVisible();
   });
@@ -121,7 +129,7 @@ describe("ProposedChanges", () => {
     // The difference decides what accepting does, and it is not recoverable
     // from the body.
     state.changes = [change(), change({ id: "p-2", skill_id: null, name: "escalation" })];
-    render(<ProposedChanges />);
+    renderOpen(<ProposedChanges />);
 
     expect(screen.getByText("refunds")).toBeVisible();
     expect(screen.getByText("Edit")).toBeVisible();
@@ -143,7 +151,7 @@ describe("ProposedChanges", () => {
       change({ reaches: [reached] }),
       change({ id: "p-2", skill_id: null, name: "new-one" }),
     ];
-    render(<ProposedChanges />);
+    renderOpen(<ProposedChanges />);
 
     expect(screen.getByText("1 affected agent")).toBeVisible();
     await userEvent.click(screen.getAllByRole("button", { name: /Show what changed/ })[0]!);
@@ -155,14 +163,14 @@ describe("ProposedChanges", () => {
   });
 
   it("counts one change in the singular", () => {
-    render(<ProposedChanges />);
+    renderOpen(<ProposedChanges />);
 
     expect(screen.getByText(/1 update ready to review/)).toBeVisible();
   });
 
   it("keeps the body behind a click, and shows it on one", async () => {
     // Six waiting need to be six rows; the body is what the decision is about.
-    render(<ProposedChanges />);
+    renderOpen(<ProposedChanges />);
 
     expect(screen.queryByText(/Ask for the receipt/)).toBeNull();
 
@@ -174,7 +182,7 @@ describe("ProposedChanges", () => {
   it("lists the files a change brings with it", async () => {
     // A skill whose script did not come with it is a skill that stopped working.
     state.changes = [change({ resources: { "reconcile.py": "print(1)" } })];
-    render(<ProposedChanges />);
+    renderOpen(<ProposedChanges />);
 
     await userEvent.click(screen.getByRole("button", { name: /Show what changed in refunds/ }));
 
@@ -182,7 +190,7 @@ describe("ProposedChanges", () => {
   });
 
   it("hides the body again on a second click", async () => {
-    render(<ProposedChanges />);
+    renderOpen(<ProposedChanges />);
     const toggle = screen.getByRole("button", { name: /Show what changed in refunds/ });
 
     await userEvent.click(toggle);
@@ -194,7 +202,7 @@ describe("ProposedChanges", () => {
   it("points at the conversation the change came from", () => {
     // Most of what makes the decision possible: the same edit means different
     // things asked by a lead and inferred from one complaint.
-    render(<ProposedChanges />);
+    renderOpen(<ProposedChanges />);
 
     expect(screen.getByRole("link", { name: /Read the conversation/ })).toHaveAttribute(
       "href",
@@ -204,7 +212,7 @@ describe("ProposedChanges", () => {
 
   it("offers no conversation link for a change that has none", () => {
     state.changes = [change({ conversation_id: null })];
-    render(<ProposedChanges />);
+    renderOpen(<ProposedChanges />);
 
     expect(screen.queryByRole("link", { name: /Read the conversation/ })).toBeNull();
   });
@@ -212,7 +220,7 @@ describe("ProposedChanges", () => {
   it("prompts for a description the agent left empty", () => {
     // It is what every other agent reads before loading the skill at all.
     state.changes = [change({ description: "" })];
-    render(<ProposedChanges />);
+    renderOpen(<ProposedChanges />);
 
     expect(screen.getByText(/worth adding one before accepting/)).toBeVisible();
   });
@@ -228,7 +236,7 @@ describe("ProposedChanges", () => {
         evidence_dropped: 1,
       }),
     ];
-    render(<ProposedChanges />);
+    renderOpen(<ProposedChanges />);
     await userEvent.click(screen.getByRole("button", { name: /Show what changed in refunds/ }));
     expect(screen.getByText("Readers corrected the window.")).toBeInTheDocument();
     expect(screen.getByText("Answers say 30 days.")).toBeInTheDocument();
@@ -237,21 +245,21 @@ describe("ProposedChanges", () => {
 
   it("shows a rationale that came without evidence", async () => {
     state.changes = [change({ rationale: "Shorter is clearer." })];
-    render(<ProposedChanges />);
+    renderOpen(<ProposedChanges />);
     await userEvent.click(screen.getByRole("button", { name: /Show what changed in refunds/ }));
     expect(screen.getByText("Shorter is clearer.")).toBeInTheDocument();
   });
 
   it("says an assistant's change cited nothing it could check", async () => {
     state.changes = [change({ base_version: 2, authoring_request_id: "request-1" })];
-    render(<ProposedChanges />);
+    renderOpen(<ProposedChanges />);
     await userEvent.click(screen.getByRole("button", { name: /Show what changed in refunds/ }));
     expect(screen.getByText("No evidence that could be checked.")).toBeInTheDocument();
   });
 
   it("shows no evidence for a change an agent's workspace wrote", async () => {
     state.changes = [change({ base_version: 4, authoring_request_id: null })];
-    render(<ProposedChanges />);
+    renderOpen(<ProposedChanges />);
     await userEvent.click(screen.getByRole("button", { name: /Show what changed in refunds/ }));
     expect(screen.queryByText("No evidence that could be checked.")).toBeNull();
   });
@@ -260,7 +268,7 @@ describe("ProposedChanges", () => {
     "applies a reviewed proposal for skill %s without evaluations",
     async (skillId) => {
       state.changes = [change({ skill_id: skillId })];
-      render(<ProposedChanges />);
+      renderOpen(<ProposedChanges />);
       await userEvent.click(screen.getByRole("button", { name: /Show what changed/ }));
       await userEvent.click(screen.getByRole("button", { name: "Apply update" }));
       expect(state.apply).toHaveBeenCalledWith(expect.objectContaining({ id: "p-1", revision: 1 }));
@@ -270,7 +278,7 @@ describe("ProposedChanges", () => {
 
   it("keeps testing available as an optional action on the proposal's line", async () => {
     state.changes = [change({ fork_id: "fork-1" })];
-    render(<ProposedChanges />);
+    renderOpen(<ProposedChanges />);
     await userEvent.click(screen.getByRole("button", { name: /Show what changed/ }));
     await userEvent.click(screen.getByRole("button", { name: "Test before applying (optional)" }));
     expect(screen.getByText("checking p-1 on fork-1")).toBeInTheDocument();
@@ -279,7 +287,7 @@ describe("ProposedChanges", () => {
 
   it("will neither apply nor test a change quoting a credential, and says why", async () => {
     state.changes = [change({ skill_id: "s-1", contains_credential: true })];
-    render(<ProposedChanges />);
+    renderOpen(<ProposedChanges />);
     expect(screen.getByText(/quotes a credential, so it can't be applied or tested/)).toBeVisible();
     expect(screen.getByRole("button", { name: /Discard the change/ })).toBeEnabled();
     await userEvent.click(screen.getByRole("button", { name: /Show what changed/ }));
@@ -303,10 +311,11 @@ describe("ProposedChanges", () => {
       ],
       complete: false,
     };
-    render(<ProposedChanges />);
+    renderOpen(<ProposedChanges />);
     expect(state.scanOpened).not.toContain(true);
     await userEvent.click(screen.getByRole("button", { name: /Show what changed/ }));
     const dialog = screen.getByRole("dialog");
+    await userEvent.click(within(dialog).getByText("One passage matches an attack pattern"));
     expect(within(dialog).getByText("Gives the model a new role")).toBeVisible();
     expect(within(dialog).getByText(/Only part of the text was checked/)).toBeVisible();
     expect(within(dialog).getByRole("button", { name: "Apply update" })).toBeEnabled();
@@ -314,14 +323,14 @@ describe("ProposedChanges", () => {
 
   it("keeps the review open when applying fails", async () => {
     state.apply.mockRejectedValueOnce(new Error("Version changed"));
-    render(<ProposedChanges />);
+    renderOpen(<ProposedChanges />);
     await userEvent.click(screen.getByRole("button", { name: /Show what changed/ }));
     await userEvent.click(screen.getByRole("button", { name: "Apply update" }));
     expect(screen.getByRole("dialog")).toBeInTheDocument();
   });
 
   it("discards a proposal through its own action", async () => {
-    render(<ProposedChanges />);
+    renderOpen(<ProposedChanges />);
     await userEvent.click(screen.getByRole("button", { name: /Discard the change/ }));
     expect(state.discard).toHaveBeenCalledWith(expect.objectContaining({ id: "p-1", revision: 1 }));
   });
@@ -338,7 +347,7 @@ it("identifies library updates and keeps long audience lists in the review dialo
   state.changes = [
     change({ source: "library", resources: { "examples/report.html": "<h1>Report</h1>" } }),
   ];
-  render(<ProposedChanges />);
+  renderOpen(<ProposedChanges />);
   expect(screen.getByText("Library update")).toBeVisible();
   expect(screen.getByText("1 reference file")).toBeVisible();
   expect(screen.queryByRole("dialog")).toBeNull();
@@ -350,7 +359,7 @@ it("identifies library updates and keeps long audience lists in the review dialo
 });
 
 it("offers the current instruction comparison without mixing it with the proposed preview", async () => {
-  render(<ProposedChanges />);
+  renderOpen(<ProposedChanges />);
   await userEvent.click(screen.getByRole("button", { name: /Show what changed/ }));
   await userEvent.click(screen.getByRole("tab", { name: "Compare with current skill" }));
   expect(screen.getByRole("tabpanel")).toHaveTextContent("Original instructions.");
@@ -358,7 +367,7 @@ it("offers the current instruction comparison without mixing it with the propose
 
 it("keeps baseline files navigable and returns to instructions from desktop and mobile controls", async () => {
   state.baselineResources = [{ name: "reference.md" }];
-  render(<ProposedChanges />);
+  renderOpen(<ProposedChanges />);
   await userEvent.click(screen.getByRole("button", { name: /Show what changed/ }));
   await userEvent.click(screen.getByText("reference.md", { exact: true }));
   expect(screen.getByRole("tabpanel")).not.toHaveTextContent("Original instructions.");

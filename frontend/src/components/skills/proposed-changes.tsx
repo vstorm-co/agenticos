@@ -3,16 +3,11 @@
 import { NativeDisclosure } from "@/components/ui/native-disclosure";
 
 import { useMemo, useState } from "react";
-import { Check, ArrowRight, BookOpen, GitPullRequest, Users, X } from "lucide-react";
+import { Check, ArrowRight, BookOpen, Users, X } from "lucide-react";
 
 import {
   Badge,
   Button,
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
   Tabs,
   TabsList,
   TabsTrigger,
@@ -41,6 +36,7 @@ import { useSkillProposalBaseline, useSkillVersionFile } from "@/hooks/use-skill
 import { FileTree } from "./skill-files";
 import { buildTree } from "@/lib/file-tree";
 import { UsedBy } from "@/components/agents/used-by";
+import { UpdatesToReview } from "@/components/authoring/updates-to-review";
 import { DiffView } from "@/components/authoring/diff-view";
 import { ArtifactFindings } from "@/components/shared/artifact-findings";
 import { MarkdownContent } from "@/components/chat/markdown-content";
@@ -70,30 +66,20 @@ export function ProposedChanges() {
   if (changes.length === 0) return null;
 
   return (
-    <Card>
-      <CardHeader className="flex-row items-start justify-between space-y-0 border-b px-6 py-4">
-        <div className="space-y-1">
-          <CardTitle className="flex items-center gap-2 text-sm">
-            <GitPullRequest className="h-4 w-4" aria-hidden />
-            {t("reviewUpdates.title")}
-          </CardTitle>
-          <CardDescription className="text-xs">
-            {t("reviewUpdates.summary", { count: changes.length })}
-          </CardDescription>
-        </div>
-      </CardHeader>
-      <CardContent className="divide-border @container divide-y p-0">
-        {changes.map((change) => (
-          <ChangeRow
-            key={change.id}
-            change={change}
-            disabled={isDeciding}
-            onApply={() => apply(change)}
-            onDiscard={() => void discard(change)}
-          />
-        ))}
-      </CardContent>
-    </Card>
+    <UpdatesToReview
+      title={t("reviewUpdates.title")}
+      summary={t("reviewUpdates.summary", { count: changes.length })}
+    >
+      {changes.map((change) => (
+        <ChangeRow
+          key={change.id}
+          change={change}
+          disabled={isDeciding}
+          onApply={() => apply(change)}
+          onDiscard={() => void discard(change)}
+        />
+      ))}
+    </UpdatesToReview>
   );
 }
 
@@ -150,11 +136,11 @@ function ChangeRow({ change, disabled, onApply, onDiscard }: ChangeRowProps) {
   const quotesCredential = Boolean(change.contains_credential);
 
   return (
-    <div className="grid gap-3 px-6 py-4 @3xl:grid-cols-[minmax(0,1fr)_auto] @3xl:items-center">
+    <div className="grid gap-3 px-(--card-pad) py-4 @3xl:grid-cols-[minmax(0,1fr)_auto] @3xl:items-center">
       <div className="min-w-0 space-y-2">
         <div className="min-w-0 space-y-1">
           <div className="flex items-center gap-2">
-            <span className="font-mono text-sm">{change.name}</span>
+            <span className="text-sm font-medium">{change.name}</span>
             {change.skill_id === null ? (
               <Badge variant="secondary">{t("newSkill2")}</Badge>
             ) : (

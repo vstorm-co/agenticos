@@ -1,5 +1,5 @@
 ---
-source_sha: "c73c33328f48"
+source_sha: "57b600f3e980"
 ---
 
 # Workflows { #workflows }
@@ -24,7 +24,7 @@ abspielt; der Editor selbst hat keine Führung.
 
 Um den Zugriff auf einen bestehenden Workflow zu ändern, öffnen Sie ihn und wählen Sie **More → Settings → Access**. Wählen Sie unter **Allgemeiner Zugriff** (General access) entweder **Nur Personen mit Zugriff** (Only people with access) oder **Alle in der Organisation** (Everyone in the organization). Wenn Sie den Workflow bearbeiten dürfen, können Sie hier auch Personen und Gruppen Zugriff gewähren oder entziehen. Beim Wechsel zu privat bleiben explizite Freigaben erhalten. Rollen, die nur geteilte Workflows erreichen, können den Zugriff verlieren; Rollen mit Zugriff auf alle Workflows behalten ihn. Die Freigabe gilt auch für bisherige Runs; sie pausiert keine Zeitpläne und deaktiviert keine Webhooks.
 
-Der Katalog zeigt Karten und Suche in einem gemeinsamen Panel. **Filter** (Filters) öffnet Status, Tags und Sortierung und zählt aktive Filter. Bei Ladefehlern erscheint **Erneut versuchen** (Retry) statt eines leeren Katalogs. Der Import beginnt mit der Dateiauswahl; **Oder füge hier das JSON der Datei ein** (Or paste the file's JSON here) öffnet ein beschriftetes Textfeld.
+Der Katalog zeigt Karten und Suche in einem gemeinsamen Panel. **Filter** (Filters) öffnet Status, Tags und Sortierung und zählt aktive Filter. Bei Ladefehlern erscheint **Erneut versuchen** (Retry) statt eines leeren Katalogs. Der Import nimmt eine ausgewählte oder auf den Dialog gezogene Datei an.
 
 Die Liste zeigt jeden Workflow, den Sie sehen können, als Karte: seinen Status,
 wer ihn erreichen kann, ob eine Version live ist und wann er zuletzt bearbeitet
@@ -71,7 +71,7 @@ Pause, Korrektur, Abbruch und Fristregeln bei.
 
 Die Run-Historie füllt den verfügbaren Seitenbereich automatisch, ohne zusätzlichen Vergrößerungsknopf. Der Katalog füllt den verfügbaren Seitenbereich. Seitennavigation erscheint nur bei weiteren Seiten. Der Dateiimport bietet einen beschrifteten Bereich zum Auswählen oder Ablegen einer JSON-Datei.
 
-Die Seitennavigation der Run-Historie steht am unteren Panelrand. Run-Details bieten eine kompakte Zusammenfassung, eine Canvas über den Arbeitsbereich und ein Seitenpanel für Steps, Output und verfügbare Dateien. Ein Klick auf einen Schritt öffnet seine gespeicherten Daten. Dateiimport und eingefügtes JSON haben eigene Tabs; das JSON-Codefeld bietet Formatierung und behält ungültige Eingaben bei einer Fehlermeldung.
+Die Seitennavigation der Run-Historie steht am unteren Panelrand. Run-Details bieten eine kompakte Zusammenfassung, eine Canvas über den Arbeitsbereich und ein Seitenpanel für Steps, Output und verfügbare Dateien. Ein Klick auf einen Schritt öffnet seine gespeicherten Daten.
 
 Wählen Sie in beiden Verlaufsansichten **Run abbrechen** in der Zeile eines aktiven Runs. Wer den Workflow bearbeiten darf, kann jeden seiner Runs abbrechen. Wer den Run gestartet hat, kann ihn abbrechen, solange die Berechtigung zum Ausführen des Workflows besteht. Öffnen Sie im Editor **Aktive Runs**, um vor dem Klick auf **Run abbrechen** die ID und Quelle jedes abbrechbaren Runs zu sehen. Das gilt auch für extern gestartete Runs und nach dem Schließen der Einblendung auf der Canvas.
 

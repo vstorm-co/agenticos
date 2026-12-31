@@ -2204,10 +2204,7 @@ function AgentBuilderPage({ params }: PageProps) {
 
           <TabsContent value="toolbox" className="mt-4 space-y-4">
             <Card data-tour="agent-capabilities">
-              <CardHeader data-tour="agent-capabilities-header">
-                <CardTitle>{t("capabilities")}</CardTitle>
-              </CardHeader>
-              <CardContent>
+              <CardContent className="pt-(--card-pad)">
                 <CapabilityWorkbench
                   agentId={id}
                   catalog={grantable}
@@ -2244,53 +2241,7 @@ function AgentBuilderPage({ params }: PageProps) {
             screen on any organization with more than a handful of servers. */}
           <TabsContent value="mcp" className="mt-4 space-y-4">
             <Card data-tour="agent-mcp">
-              {/* The passive tour points here rather than at the card: the picker
-                below embeds the whole server catalog, so the card runs well past
-                the bottom of the screen and a spotlight on it lit the entire
-                viewport — a highlight that highlights nothing, with the caption
-                stranded in the one dim strip left (#624). The card keeps its own
-                anchor for the guided flow, which needs the list itself reachable
-                so the reader can tick a server. */}
-              <CardHeader data-tour="agent-mcp-intro">
-                <div className="flex flex-wrap items-start justify-between gap-3">
-                  <div className="flex min-w-0 items-center gap-1">
-                    <CardTitle>{t("mcpServers")}</CardTitle>
-                    <ContextHelp>
-                      <span className="block space-y-2">
-                        <span className="block">
-                          {t.rich("mcpServersDescription", {
-                            servers: (chunks) => (
-                              <Link href={ROUTES.MCP_SERVERS} className="underline">
-                                {chunks}
-                              </Link>
-                            ),
-                          })}
-                        </span>
-                        <span className="block">{t("twoLimitsWorthKnowing")}</span>
-                      </span>
-                    </ContextHelp>
-                  </div>
-                  {/* Connecting a server was a different page, and the trip was
-                    the problem: the moment you need one is while binding tools
-                    to an agent, and leaving the Builder to get it meant leaving
-                    an unsaved draft. The dialog holds the real catalog rather
-                    than a second copy of the connect form - one flow, one set
-                    of refusals, and the connection it creates lands in the same
-                    cache this picker reads. */}
-                  {can(Perm.mcpManage) && (
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      data-tour="agent-mcp-connect"
-                      onClick={() => setConnectingMcp(true)}
-                    >
-                      <Plug className="h-3.5 w-3.5" />
-                      {t("connectServer")}
-                    </Button>
-                  )}
-                </div>
-              </CardHeader>
-              <CardContent>
+              <CardContent className="pt-(--card-pad)">
                 <McpToolLoadNotice
                   className="mb-4"
                   spec={spec}
@@ -2302,6 +2253,41 @@ function AgentBuilderPage({ params }: PageProps) {
                   disabled={!canEdit}
                 />
                 <McpServerPicker
+                  /* Connecting a server was a different page, and the trip was
+                    the problem: the moment you need one is while binding tools
+                    to an agent, and leaving the Builder to get it meant leaving
+                    an unsaved draft. The dialog holds the real catalog rather
+                    than a second copy of the connect form - one flow, one set
+                    of refusals, and the connection it creates lands in the same
+                    cache this picker reads. */
+                  action={
+                    <>
+                      <ContextHelp>
+                        <span className="block space-y-2">
+                          <span className="block">
+                            {t.rich("mcpServersDescription", {
+                              servers: (chunks) => (
+                                <Link href={ROUTES.MCP_SERVERS} className="underline">
+                                  {chunks}
+                                </Link>
+                              ),
+                            })}
+                          </span>
+                          <span className="block">{t("twoLimitsWorthKnowing")}</span>
+                        </span>
+                      </ContextHelp>
+                      {can(Perm.mcpManage) && (
+                        <Button
+                          variant="outline"
+                          data-tour="agent-mcp-connect"
+                          onClick={() => setConnectingMcp(true)}
+                        >
+                          <Plug className="h-3.5 w-3.5" />
+                          {t("connectServer")}
+                        </Button>
+                      )}
+                    </>
+                  }
                   connections={mcpConnections}
                   catalog={mcpCatalog}
                   value={spec.mcp_servers}
@@ -2343,14 +2329,11 @@ function AgentBuilderPage({ params }: PageProps) {
           </TabsContent>
 
           <TabsContent value="limits" className="mt-4 space-y-4">
-            <AgentSpendCard agentId={id} cap={spec.budget?.monthly_usd ?? null}>
+            <AgentSpendCard agentId={id} cap={spec.budget?.monthly_usd ?? null} canEdit={canEdit}>
               <div className="space-y-2">
-                <div className="flex items-center gap-1">
-                  <Label htmlFor="monthly">
-                    {t("monthlyUsd", { currency: money.currency ?? "—" })}
-                  </Label>
-                  <ContextHelp>{t("monthlyUsdHint")}</ContextHelp>
-                </div>
+                <Label htmlFor="monthly">
+                  {t("monthlyUsd", { currency: money.currency ?? "—" })}
+                </Label>
                 <MonetaryInput
                   id="monthly"
                   monetary={monetary}
@@ -2386,6 +2369,8 @@ function AgentBuilderPage({ params }: PageProps) {
                   step="1"
                   min="1"
                   max="200"
+                  // What the server uses when nothing is set (`DEFAULT_MAX_STEPS`).
+                  placeholder="100"
                   value={spec.max_steps ?? ""}
                   disabled={!canEdit}
                   onChange={(event) =>

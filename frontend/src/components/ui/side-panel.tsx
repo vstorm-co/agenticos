@@ -111,7 +111,7 @@ export function SidePanel({
       ref={panel}
       aria-label={title}
       className={cn(
-        "bg-card fade-in animate-in sticky top-0 flex max-h-[calc(100dvh-8rem)] w-[26rem] shrink-0 flex-col self-start overflow-hidden rounded-2xl border duration-200 xl:w-[30rem]",
+        "bg-card fade-in animate-in sticky top-0 flex max-h-[calc(100dvh-8rem)] w-[26rem] shrink-0 flex-col self-start overflow-hidden rounded-2xl border duration-200 xl:w-[32rem] 2xl:w-[40rem]",
         className,
       )}
     >

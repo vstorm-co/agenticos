@@ -18,6 +18,7 @@ import {
   Switch,
   Textarea,
 } from "@/components/ui";
+import { ServerMark } from "@/components/mcp/mcp-server-mark";
 import { ContextHelp } from "@/components/ui/context-help";
 import { cn } from "@/lib/utils";
 import { needsGoogleOAuthClient } from "@/lib/mcp-oauth";
@@ -351,7 +352,8 @@ function ConnectionForm({
 
   return (
     <>
-      <DialogHeader>
+      <DialogHeader className="flex-row items-center gap-3 space-y-0">
+        <ServerMark row={draft.row} className="size-11" />
         <DialogTitle>
           {draft.existing
             ? t("editNamed", { name: draft.existing.name })

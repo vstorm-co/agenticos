@@ -368,20 +368,24 @@ export function CapabilityWorkbench({
   // A shelf of illustrated cards per category; a card's settings open in a
   // panel beside the page rather than below a list.
   return (
-    <div className="space-y-4">
-      <div className="flex flex-wrap items-center gap-2">
+    <div className="relative max-sm:space-y-4 sm:[&_section:first-of-type>div:first-child]:pe-76">
+      {/* On the first shelf's own line: a heading and a row of their own pushed the cards down. */}
+      <div
+        data-tour="agent-capabilities-header"
+        className="flex items-center gap-1 sm:absolute sm:end-0 sm:top-0 sm:z-10"
+      >
         <SearchInput
           value={query}
           onChange={setQuery}
           placeholder={t("searchCapabilities")}
-          className="min-w-0 flex-1 sm:w-72 sm:flex-none"
+          className="min-w-0 flex-1 sm:w-64 sm:flex-none"
         />
         <ContextHelp>
           {tPage("whatAgentCanDo")} {t("workflowTablesViaMcp")}
         </ContextHelp>
       </div>
       {categories.length === 0 ? (
-        <p className="text-muted-foreground px-1 py-6 text-sm">
+        <p className="text-muted-foreground px-1 py-6 text-sm sm:pt-14">
           {t("noCapabilityOrToolMatches", { query })}
         </p>
       ) : (
