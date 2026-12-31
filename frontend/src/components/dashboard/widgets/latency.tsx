@@ -34,7 +34,7 @@ export function LatencyWidget({ title, hint, period, seeAll, options }: Dashboar
                 <Figure
                   label={t("p95")}
                   value={
-                    p95 === null || !slowest ? (
+                    p95 === null ? (
                       formatMs(p95, locale)
                     ) : (
                       <Link

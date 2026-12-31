@@ -117,9 +117,9 @@ export interface Organization {
   monthly_budget_usd: string | null;
   /** What background work may spend per person per month, as a decimal string; "0" is off. */
   proactive_limit_usd?: string;
-  /** Whether the platform looks at each person's week on its own (#2301). Off by default. */
+  /** Whether people get a daily briefing and nightly suggestions. On by default. */
   proactive_enabled?: boolean;
-  /** The model profile that look runs on; required to turn it on. */
+  /** The model profile suggestions run on; without one none are made. */
   proactive_model_profile_id?: string | null;
   /** ISO weekdays it runs on, 1 = Monday, in each person's time zone. */
   proactive_days?: number[];
@@ -127,7 +127,7 @@ export interface Organization {
   proactive_hour?: number;
   /** `before_work`: an hour before a person's working hours, else at `proactive_hour`. */
   proactive_timing?: ProactiveTiming;
-  /** Whether people may have their own connections watched (#2301). Off by default. */
+  /** Whether people may have their own connections watched. On by default. */
   proactive_watches_enabled?: boolean;
   /** The catalog servers a watch may read, by key; `null` for every one. */
   /** The most often any watch here may run, in minutes. */

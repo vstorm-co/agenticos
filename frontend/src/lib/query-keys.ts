@@ -532,6 +532,7 @@ export const qk = {
         modality?: string;
         modelLabel?: string;
         userId?: string;
+        groupId?: string;
         conversationId?: string;
         triggerId?: string;
         agentVersionId?: string;
@@ -559,6 +560,7 @@ export const qk = {
         opts.agentVersionId ?? "any-version",
         opts.isTest ?? "tests-included",
         opts.skip ?? 0,
+        ...(opts.groupId ? ["group", opts.groupId] : []),
         ...(opts.triggerId ? ["trigger", opts.triggerId] : []),
         ...(opts.includeBackground === false ? ["without-background"] : []),
       ] as const,
@@ -594,7 +596,8 @@ export const qk = {
       ["runs", "approvals", "history", from, to] as const,
     // A rolling day count and an explicit range are different answers, so the
     // window descriptor is the key, whichever shape it takes.
-    spend: (range: number | { from: string; to: string }) => ["runs", "spend", range] as const,
+    spend: (range: number | { from: string; to: string }, groupId?: string) =>
+      ["runs", "spend", range, groupId] as const,
     /** Failed or out-of-budget runs of a window, for the dashboard's recent-failures card. */
     failures: (from: string, to: string, limit: number) =>
       ["runs", "failures", from, to, limit] as const,

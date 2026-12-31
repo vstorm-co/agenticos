@@ -36,6 +36,8 @@ export interface RunFilters {
   source: RunSource | "all";
   rated: "all" | "up" | "down";
   userId: string;
+  /** The runs of the people who are in this group today, on Runs and on Spend alike. */
+  groupId: string;
   versionId: string;
   /** The model as a run recorded it - the label the dashboard's bars count. */
   model: string;
@@ -51,11 +53,17 @@ export const DEFAULT_RUN_FILTERS: RunFilters = {
   source: "all",
   rated: "all",
   userId: "all",
+  groupId: "all",
   versionId: "all",
   model: "all",
   modality: "all",
   test: "all",
 };
+
+/** The group both Runs and Spend are narrowed to, if any. */
+export function chosenGroup({ groupId }: Pick<RunFilters, "groupId">): string | undefined {
+  return groupId === DEFAULT_RUN_FILTERS.groupId ? undefined : groupId;
+}
 
 /** How many filters are narrowing the list - what a phone's Filters button counts. */
 export function activeFilterCount(filters: RunFilters): number {
@@ -71,6 +79,7 @@ const PARAM: Record<keyof RunFilters, string> = {
   source: "source",
   rated: "rated",
   userId: "person",
+  groupId: "group",
   versionId: "version",
   model: "model",
   modality: "modality",
@@ -136,6 +145,7 @@ export function parseRunFilters(params: URLSearchParams): RunFilters {
     source: SOURCES.has(source) ? (source as RunSource) : "all",
     rated: RATINGS.has(rated) ? (rated as RunFilters["rated"]) : "all",
     userId: read("userId"),
+    groupId: read("groupId"),
     versionId: read("versionId"),
     model: read("model"),
     modality: MODALITIES.has(modality) ? (modality as RunFilters["modality"]) : "all",
@@ -172,20 +182,14 @@ export function isNarrowed(filters: RunFilters): boolean {
 /**
  * A link to Activity, narrowed to one slice of one window.
  *
- * This is what a dashboard card hands over with: the same window it counted
- * over, plus the one facet its row names. The window travels as the preset id
- * where there is one (`period=30d` means "the last 30 days on the day it is
- * clicked", not the dates this card happened to resolve this morning) - the form
- * `parsePeriodParam` reads back.
+ * The window travels as the preset id where there is one (`period=30d` means "the
+ * last 30 days on the day it is clicked", not the dates a card happened to resolve
+ * this morning) - the form `parsePeriodParam` reads back. A dashboard card builds
+ * its links with {@link cardRunsHref}.
  */
 export function runsHref(options: {
   period?: Period;
   filters?: Partial<RunFilters>;
-  /**
-   * What the card that links here is narrowed to. One about a person counts only the runs
-   * they started themselves, so its link asks for those.
-   */
-  card?: Pick<WidgetOptions, "agentId" | "userId">;
   /** `duration` is the p95 figure's hand-off: the slow runs, slowest first. */
   sort?: "duration";
   agentId?: string;
@@ -193,30 +197,50 @@ export function runsHref(options: {
   tab?: RunsTab;
   /** Which slice the Spend tab opens on. `agent` is the default and is never written. */
   by?: SpendFacet;
-  /** Platform work in the list or out of it, where the caller counted it otherwise than the page. */
-  background?: "show" | "hide";
 }): string {
-  const { agentId = options.card?.agentId, card } = options;
-  const own: Partial<RunFilters> = card?.userId ? { userId: card.userId, source: "person" } : {};
-  const params = new URLSearchParams(runFilterParams({ ...options.filters, ...own }));
+  const params = new URLSearchParams(runFilterParams(options.filters ?? {}));
   if (options.tab && options.tab !== "runs") params.set("tab", options.tab);
   if (options.by && options.by !== "agent") params.set("by", options.by);
-  if (agentId) params.set("agent", agentId);
+  if (options.agentId) params.set("agent", options.agentId);
   if (options.sort) params.set("sort", options.sort);
-  if (options.background) params.set("background", options.background);
   if (options.period) params.set("period", formatPeriodParam(options.period));
   const query = params.toString();
   return query ? `${ROUTES.RUNS}?${query}` : ROUTES.RUNS;
 }
 
 /**
- * The runs behind a figure on a dashboard card, or nothing on a card about a group:
- * Activity cannot be narrowed to a group, so it would list the whole organization's.
+ * The runs behind a figure on a dashboard card, or its See all.
+ *
+ * Every link from a card to Activity is built here, so that it opens the runs the card
+ * counted: in its period, of the agent, person or group it is narrowed to, and of the same
+ * kind. That is the agents' work, and on a card about a person only what they started
+ * themselves; a card that counts something else names its own `source`, or `all`.
+ *
+ * Spend can be narrowed to a group but not to one agent or person. A card about either
+ * opens the slice that has a row for them.
  */
-export function cardRunsHref(
-  options: Parameters<typeof runsHref>[0] & { card: WidgetOptions | undefined },
-): string | undefined {
-  return options.card?.groupId ? undefined : runsHref(options);
+export function cardRunsHref({
+  card,
+  filters,
+  ...link
+}: Omit<Parameters<typeof runsHref>[0], "period"> & {
+  period: Period;
+  /** What the card is narrowed to. */
+  card: WidgetOptions | undefined;
+}): string {
+  const groupId = card?.groupId;
+  if (link.tab === "spend") {
+    const by = link.by ?? (card?.userId ? "person" : "agent");
+    return runsHref({ ...link, by, filters: { groupId } });
+  }
+  const about: Partial<RunFilters> = card?.userId
+    ? { userId: card.userId, source: "person" }
+    : { source: filters?.source ?? "conversation" };
+  return runsHref({
+    ...link,
+    agentId: link.agentId ?? card?.agentId,
+    filters: { ...filters, ...about, groupId },
+  });
 }
 
 /**

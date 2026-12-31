@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { fireEvent, render, screen, within } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { NextIntlClientProvider } from "next-intl";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -24,6 +24,7 @@ vi.mock("@/hooks/use-agent-card", () => ({
 }));
 
 const useRunsMock = vi.fn();
+const useVersionUsageMock = vi.fn();
 // The tab gates its filters on runs:view and the filter bar gates its agent
 // and version selects on agents:view; these tests exercise the sort and
 // filter controls, so the holder is given everything - except the no-access
@@ -64,9 +65,16 @@ vi.mock("@/hooks", () => ({
   useMembers: () => ({
     members: [{ user_id: "user-7", email: "kim@example.com", full_name: "Kim" }],
   }),
+  useGroups: () => ({
+    groups: [{ id: "group-1", name: "Sales", icon: null }],
+    isLoading: false,
+  }),
   // Mounted by the version strip when the tab is narrowed to an agent; an
   // empty window collapses the strip, which is all these tests need of it.
-  useVersionUsage: () => ({ byVersion: [], isLoading: false, error: null, refetch: vi.fn() }),
+  useVersionUsage: (...args: unknown[]) => {
+    useVersionUsageMock(...args);
+    return { byVersion: [], isLoading: false, error: null, refetch: vi.fn() };
+  },
 }));
 vi.mock("@/stores", () => ({
   useOrgStore: (selector: (state: { activeOrgId: string | null }) => unknown) =>
@@ -156,6 +164,81 @@ beforeEach(() => {
     isLoading: false,
     error: null,
     refetch: vi.fn(),
+  });
+});
+
+it("dims the last question's runs, not the filters, until the new answer is there", () => {
+  useRunsMock.mockReturnValue({
+    runs: [aRun()],
+    total: 1,
+    isStale: true,
+    isLoading: false,
+    error: null,
+    refetch: vi.fn(),
+  });
+  renderTab();
+
+  expect(screen.getByRole("table").closest("[aria-busy='true']")).toHaveClass("opacity-50");
+  const filters = screen.getByRole("button", { name: /^Filters/ });
+  expect(filters.closest("[aria-busy='true']")).toBeNull();
+});
+
+describe("a count held over from the last question", () => {
+  const LEFT_OUT = { run_count: 37, cost_usd: "1.30", partial_run_count: 0 };
+  const held = (selector: string) =>
+    screen.getByText(selector, { exact: false }).closest("[aria-busy='true']");
+
+  it("is dimmed with the pager and what was left out, until the new answer is there", () => {
+    useRunsMock.mockReturnValue({
+      runs: [aRun()],
+      total: 120,
+      backgroundLeftOut: LEFT_OUT,
+      isStale: true,
+      isLoading: false,
+      error: null,
+      refetch: vi.fn(),
+    });
+    renderTab();
+
+    expect(held("1–50 of 120")).toHaveClass("opacity-50");
+    expect(held("are left out: 37 runs")).toHaveClass("opacity-50");
+  });
+
+  it("is that of every page, so turning one dims only the rows", async () => {
+    const answer = {
+      runs: [aRun()],
+      total: 120,
+      backgroundLeftOut: LEFT_OUT,
+      isLoading: false,
+      error: null,
+      refetch: vi.fn(),
+    };
+    useRunsMock.mockImplementation((_agent, options: { skip: number }) => ({
+      ...answer,
+      isStale: options.skip > 0,
+    }));
+    renderTab();
+
+    await userEvent.click(screen.getByRole("button", { name: "Next page" }));
+
+    expect(screen.getByRole("table").closest("[aria-busy='true']")).not.toBeNull();
+    expect(held("51–100 of 120")).toBeNull();
+    expect(held("are left out: 37 runs")).toBeNull();
+  });
+
+  it("says nothing of its empty list, which was the answer to something else", () => {
+    useRunsMock.mockReturnValue({
+      runs: [],
+      total: 0,
+      isStale: true,
+      isLoading: false,
+      error: null,
+      refetch: vi.fn(),
+    });
+    renderTab();
+
+    expect(screen.queryByText("No runs in this window")).toBeNull();
+    expect(screen.getByRole("status")).toBeVisible();
   });
 });
 
@@ -365,6 +448,25 @@ describe("run history controls", () => {
     expect(lastOptions()).toMatchObject({ userId: "user-7" });
   });
 
+  it("narrows to one group's people", async () => {
+    renderTab();
+
+    await userEvent.click(screen.getByRole("combobox", { name: "Filter by group" }));
+    await userEvent.click(screen.getByRole("option", { name: "Sales" }));
+
+    expect(lastOptions()).toMatchObject({ groupId: "group-1" });
+  });
+
+  it("compares an agent's versions over everybody's runs, never over one group's", () => {
+    renderTab({ agentId: "agent-1" });
+    expect(useVersionUsageMock).toHaveBeenCalled();
+
+    cleanup();
+    useVersionUsageMock.mockClear();
+    renderTab({ agentId: "agent-1", filters: { ...DEFAULT_RUN_FILTERS, groupId: "group-1" } });
+    expect(useVersionUsageMock).not.toHaveBeenCalled();
+  });
+
   it("hands a picked agent to the page, which owns that narrowing", async () => {
     const onAgentChange = vi.fn();
     renderTab({ onAgentChange });
@@ -404,6 +506,31 @@ describe("run history controls", () => {
     expect(screen.getByText("51–100 of 120")).toBeInTheDocument();
   });
 
+  it("goes to the last page there is when the list got shorter than the page being read", async () => {
+    let total = 120;
+    useRunsMock.mockImplementation((_agent, options: { skip: number }) => ({
+      runs: options.skip < total ? [aRun()] : [],
+      total,
+      isLoading: false,
+      error: null,
+      refetch: vi.fn(),
+    }));
+    const { rerender } = renderTab();
+    await userEvent.click(screen.getByRole("button", { name: "Next page" }));
+    await userEvent.click(screen.getByRole("button", { name: "Next page" }));
+    expect(screen.getByText("101–120 of 120")).toBeInTheDocument();
+
+    total = 60;
+    rerender(
+      <NextIntlClientProvider locale="en" messages={messages}>
+        <ControlledTab />
+      </NextIntlClientProvider>,
+    );
+
+    expect(screen.getByText("51–60 of 60")).toBeInTheDocument();
+    expect(lastOptions()).toMatchObject({ skip: 50 });
+  });
+
   it("snaps back to the first page when a filter redefines the set", async () => {
     // Page three of the failed runs is not page three of everything: a filter
     // change that kept the offset would show an arbitrary slice.
@@ -429,7 +556,7 @@ describe("run history controls", () => {
     const onFocusRun = vi.fn();
     renderTab({ onFocusRun });
 
-    expect(screen.getByRole("columnheader", { name: "Asked by" })).toBeVisible();
+    expect(screen.getByRole("columnheader", { name: "Person" })).toBeVisible();
     expect(screen.getByRole("columnheader", { name: "Model" })).toBeVisible();
     expect(screen.getByText("gpt-5")).toBeVisible();
     await userEvent.click(screen.getByText("gpt-5"));
@@ -473,27 +600,6 @@ describe("run history controls", () => {
     renderTab();
 
     expect(screen.getByRole("button", { name: "Export CSV" })).toBeInTheDocument();
-  });
-
-  it("drops the version narrowing when navigation rewrites ?agent= under it", async () => {
-    // `changeAgent` is not the only way the agent changes: a link with its own
-    // `?agent=` lands as a new prop through useUrlState's navigation-wins path,
-    // and v2 of the first agent is not a version of the second.
-    const view = renderTab({ agentId: "agent-1" });
-
-    await userEvent.click(screen.getByRole("combobox", { name: "Filter by version" }));
-    await userEvent.click(screen.getByRole("option", { name: "v2" }));
-    expect(lastOptions()).toMatchObject({ agentVersionId: "ver-2" });
-
-    // The harness keeps the filters the way the page does, so the tab's own
-    // reset - announced through `onFiltersChange` - is applied and observable.
-    view.rerender(
-      <NextIntlClientProvider locale="en" messages={messages}>
-        <ControlledTab agentId="agent-2" />
-      </NextIntlClientProvider>,
-    );
-
-    expect(lastOptions()).toMatchObject({ agentVersionId: undefined });
   });
 
   it("clears the dashboard's ?sort hand-off the moment the reader re-sorts", async () => {

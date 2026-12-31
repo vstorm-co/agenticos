@@ -1,5 +1,5 @@
 ---
-source_sha: "6221a3da335f"
+source_sha: "9c2116256f45"
 ---
 
 # Governance { #governance }
@@ -665,12 +665,11 @@ wydatki umierają razem z jego procesem.
 
 ### Praca z własnej inicjatywy { #proactive-work }
 
-Nocne sugestie i briefingi są zapisywane pod opublikowanym agentem startowym
-**AgenticOS** organizacji (slug `agenticos`), żeby każde miało wiersz, koszt i
-ślad, ale agent startowy się nie wykonuje i nie wybiera modelu: każde takie
-uruchomienie niesie [rolę systemową](#system-agents), która wykonała pracę.
-Osobny model proaktywności i limity wybierasz w **Organizacje → Członkowie →
-Proaktywność**.
+Runy, które przygotowują nocne sugestie, są zapisywane pod opublikowanym agentem
+startowym **AgenticOS** organizacji (slug `agenticos`), żeby każdy miał wiersz, koszt i
+ślad. Agent startowy się nie wykonuje i nie wybiera modelu: każdy taki run niesie
+[rolę systemową](#system-agents), która wykonała pracę. Model i limity wybierasz w
+**Organizacja → AI i usługi**, na karcie **Sugestie asystenta i monitorowanie**.
 
 Aktywność pomija te runy, dopóki nie wybierzesz **Pokaż je** nad jej listą albo **Praca
 platformy** w filtrze **Pochodzenie**. Każdy z nich pokazuje swoje żądania do modelu i ich koszty
@@ -686,19 +685,34 @@ modelu; bez niego wybiera się istniejący profil. Nowy profil jest zapisywany
 od razu. **Zapisz** stosuje wybór do nocnych sugestii. Briefing wylicza istniejące znaleziska bez wywołania modelu. Obserwacje wybranego
 agenta współdzielą limit na osobę.
 
-Platforma może zrobić trochę z własnej inicjatywy, ale nie robi nic takiego,
-dopóki organizacja tego nie włączy: karta **Proaktywność** na stronie jej
-członków (`budgets:manage`). Po włączeniu zadanie w tle przegląda ostatnie
-prośby każdej osoby w dni i o godzinie, które wybrała organizacja - w strefie
-czasowej każdej osoby albo godzinę przed godzinami pracy podanymi w jej profilu -
-i proponuje rutynę dla prośby, którą powtarza, profil albo pierwsze wiadomości,
-które oferuje jej pusty czat ([Konsola](console.md#chat)).
+Platforma robi też trochę z własnej inicjatywy. W nowej organizacji jest to włączone:
+codzienny briefing działa od razu, a sugestie czekają, aż ktoś wybierze dla nich model.
+Przełącznik **Codzienny briefing i sugestie** na tej samej karcie wyłącza jedno i drugie
+(`budgets:manage`).
 
-Każde to jedno
-wywołanie modelu, na modelu wybranym przez organizację przy włączaniu (nie ma
-domyślnego: `proactive_model_profile_id` jest wymagany), zapisane w historii
-runów jako **Praca platformy** i liczone do budżetu organizacji jak każdy inny run.
-Osoba może wyłączyć to dla siebie w **Ustawienia → Asystent**.
+W nocy, w dni i o godzinie, które wybrała organizacja - w strefie czasowej każdej osoby
+albo godzinę przed godzinami pracy podanymi w jej profilu - zadanie w tle przegląda, nad
+czym osoba pracuje. Przegląda to znowu około 30 sekund po zmianie, na przykład po
+zakończonej turze czatu. Proponuje rutynę, agenta, zadanie, otwartą sprawę albo funkcję
+wartą wypróbowania oraz pierwsze wiadomości, które oferuje jej pusty czat
+([Konsola](console.md#chat)). Jeden przegląd czyta:
+
+- Własne czaty osoby, czaty z każdego projektu, który widzi, i wątki na kanałach, w
+  których bierze udział, także zarchiwizowane, wstecz do pierwszej wiadomości albo do
+  ostatniego wymazania jej pamięci. Czyta to, co napisali tam wszyscy, i to, co
+  odpowiedzieli agenci. Czat, który ktoś jej tylko udostępnił, nie jest czytany.
+- Jej profil, notatki, zapamiętane o niej fakty, zadania, otwarte pozycje w Inbox i to,
+  co zdecydowała o wcześniejszych propozycjach.
+- Nazwy i opisy projektów, agentów i tabel, które widzi, rutyny, które widzi, razem z ich
+  promptami, i nazwy podłączonych usług.
+- Których narzędzi używała i przez ile dni była aktywna.
+
+Jeden przegląd to kilka wywołań modelu: po jednym na każdą nową część czatu, najwyżej
+osiem naraz, jedno na propozycje, jedno na sprawdzenie każdej propozycji i jedno na
+pierwsze wiadomości. Używają modelu wybranego przez organizację (nie ma domyślnego:
+`proactive_model_profile_id` jest wymagany), są zapisywane w historii runów jako **Praca
+platformy** i liczą się do budżetu organizacji jak każdy inny run. Osoba może się z tego
+wypisać przełącznikiem **Nocne propozycje dla mnie** w **Inbox → Ustawienia Inbox**.
 
 Każde żądanie do modelu w takim runie - pierwsze i każda ponowna próba - jest
 sprawdzane względem limitu wydatków na proaktywność danej osoby, miesięcznego
@@ -710,17 +724,10 @@ Nocny przegląd staje się należny 20 godzin po własnej ostatniej próbie.
 Obserwacje i konserwacja pamięci nie przesuwają tego terminu. Obserwacje nadal
 wliczają się do limitu wydatków na proaktywność danej osoby.
 
-Udany przegląd zapisuje identyfikator osoby i skrót każdego przeczytanego
-promptu, bez kopiowania tekstu. Zakończenie wcześniej przeczytanego oczekiwania
-na zatwierdzenie lub odpowiedź nie powoduje więc kolejnego płatnego wywołania
-modelu. Odroczony prompt pozostaje nieprzeczytany, aż uwzględni go późniejszy
-przegląd; zmieniony tekst znów jest nowy. Nieudane wywołanie modelu nie oznacza
-promptów jako przeczytanych.
-
-Po aktualizacji stare runy tła bez przypisanej roli nie opóźniają kolejnego
-przeglądu. Istniejące wiadomości nie mają znacznika odczytu, więc kwalifikujące
-się ostatnie prompty mogą trafić do jednego przeglądu uzupełniającego, zgodnie
-ze zwykłymi przełącznikami i budżetami.
+Przegląd zachowuje podsumowanie każdego czatu, razem z cytatami, na których się ono
+opiera, i odpowiedziami osoby na pytania agentów. Następny czyta tylko czaty, które się od
+tego czasu zmieniły, a zakończone oczekiwanie na zatwierdzenie albo odpowiedź jest taką
+zmianą. Przegląd przerwany w połowie idzie dalej od ostatniej przeczytanej części.
 
 Nocne zadanie czyta tylko prompt, który przeszedł wejściowy
 [guardrail](reference/capabilities.md#guardrails) agenta, do którego go wysłano,
@@ -1074,10 +1081,10 @@ miesiącu i ostatnimi wykonaniami.
 
 | Rola | Co robi | Konfiguracja |
 | --- | --- | --- |
-| `daily_briefing` | Nocne spojrzenie na tydzień każdej osoby i zbudowany z niego briefing | W zakładce Proaktywność: ten sam model i limit, tutaj tylko do odczytu |
+| `daily_briefing` | Nocny przegląd rozmów i pamięci każdej osoby, który przygotowuje jej sugestie | Na karcie **Sugestie asystenta i monitorowanie**: model i limit |
 | `memory_maintenance` | Czyta zakończoną dopuszczoną turę raz i zapisuje trwałe fakty, preferencje i decyzje jako [claimy](reference/capabilities.md#memory-claims) | Tutaj: przełącznik, model i własny budżet miesięczny |
 
-Daily briefing czyta aktualną pamięć profilu i pamięć danej osoby z domyślnym agentem oraz starsze notatki. Propozycje rutyn i agentów wymagają dowodów z osobnych wątków lub dni i są porównywane z wcześniejszymi sugestiami oraz istniejącymi rutynami. Memory maintenance porównuje aktualne wpisy w zakresie rozmowy i wymaga cytatu z wypowiedzi użytkownika przed zapisem.
+Nocny przegląd czyta pamięć profilu osoby, jej pamięć z agentem startowym i starsze notatki. Żeby zaproponować rutynę, wystarczy jedna wyraźna prośba o automatyzację albo ta sama prośba w dwóch różnych tygodniach. Każda propozycja cytuje swoje źródło i jest porównywana z wcześniejszymi propozycjami oraz istniejącymi rutynami. Memory maintenance porównuje aktualne wpisy w zakresie rozmowy i wymaga cytatu z wypowiedzi użytkownika przed zapisem.
 
 Utrzymanie pamięci nie wymaga startowego agenta AgenticOS. Przebieg zachowuje agenta źródłowego jako referencję zapisu i jest rozliczany jako `memory_maintenance`; wykonują się wyłącznie platformowe instrukcje ekstrakcji na modelu wybranym dla roli. Usunięcie lub wycofanie publikacji agenta startowego nie wyłącza ekstrakcji innych opublikowanych agentów.
 
@@ -1159,7 +1166,7 @@ Pokazywany komentarz pochodzi z oceny **negatywnej**, nigdy z pozytywnej, i jest
 najnowszy, gdy tura ściągnęła więcej niż jeden sprzeciw.
 
 **Każde pytanie ma podpis osoby, która je zadała**, z tych samych danych co
-**Asked by** na liście runów: członka organizacji, konto z kanału z dopiskiem, że
+kolumna **Osoba** na liście runów: członka organizacji, konto z kanału z dopiskiem, że
 nikt go nie zweryfikował, albo anonimowego uczestnika. „You” stoi tylko nad własnymi
 pytaniami czytającego. Odczyt z `for_model=true` pomija te nazwy, bo na koncie w
 kanale każdy może wpisać dowolną nazwę. Kto nie ma `members:view`, nie widzi nazw
@@ -1279,6 +1286,14 @@ limit per agent mierzony względem niej. Miesięczny pułap porównany z kroczą
 siedmioma dniami czyta się jako wykorzystany w 20% w dniu, w którym limit został
 faktycznie osiągnięty.
 
+**`group_id` zawęża to wszystko do jednej [grupy](departments.md)**: do runów osób,
+które są w niej dzisiaj. `window_cost_usd` to wtedy koszt tych runów, ta sama liczba co
+`cost.period_usd` w `GET /stats/usage` dla tej grupy, a `by_agent`, `by_provider`,
+`by_key` i `by_day`, każde z osobna, sumują się do niej. To, co należy do całej organizacji, jest
+pominięte. Kwota od początku miesiąca oraz miesiąc i limit każdego agenta są równe null,
+a suma nie zawiera indeksowania, bezpośrednich kosztów workflow ani kosztów zachowanych
+po usunięciu runów.
+
 Każdy wiersz per agent niesie **trzy liczby kosztu pod trzema różnymi nazwami**,
 co jest regułą tej strony na całej jej długości:
 
@@ -1384,6 +1399,7 @@ początku.
 | `surface` | Skąd przyszedł run. Powierzchnia `proactive` zapisuje trzy rodzaje pracy i o każdy można zapytać osobno: `watch_check`, `channel_reply` albo `platform_work`. Pole `surface_name` mówi, którym z nich jest run, a w każdym innym runie jest to jego powierzchnia |
 | `source` | `conversation`: to, o co proszono agentów, także rutyny, workflow i tabele, ale bez ewaluacji i bez [pracy platformy](#what-the-dashboards-aggregates-show). `person`: tylko ta część, którą ludzie uruchomili sami, więc bez rutyn, obserwacji, runów zdelegowanych i gości widgetu. `evaluation`: agenci organizacji odpowiadający w ewaluacjach oraz krok workflow [uruchomiony na swoich przypadkach](workflows.md#evals-for-a-model-step). `system`: własni agenci platformy, na przykład sędzia. `platform_work`: to, co pomija `include_background=false`, oraz taka praca, która czeka na decyzję człowieka |
 | `user_id` | Jako **kto** run działał, co nie zawsze jest tym, kto zapytał — runy widgetu niosą tożsamość właściciela widgetu, bo odwiedzający jest anonimowy |
+| `group_id` | Runy osób, które są w danej [grupie](departments.md) **dzisiaj**, więc kto z niej odszedł, już się nie liczy. Widok **Grupa** na dashboardzie obejmuje te same osoby, a `source=conversation` daje dokładnie te runy, które on liczy. Grupa innej organizacji nie zostaje znaleziona |
 | `model_label` | Model **tak, jak zapisał go run**, dopasowywany dokładnie. Nierozstrzygany przez katalog modeli: kolumna jest tym, co odpowiedziało, a profil, z którego pochodziła, mógł od tego czasu zostać przemianowany albo usunięty. Karta modeli na dashboardzie liczy te same ciągi znaków, więc „runy stojące za tym słupkiem” to jeden zbiór na obu ekranach |
 | `started_from`, `started_to` | Włącznie z obiema granicami, bo wybierak zakresu podaje całe dni |
 | `environment_id` | Runy na wersji, którą przypina to środowisko. **Nigdy zdelegowany run:** wersja delegata pochodzi z przypięcia, więc kolumna celowo nigdy nie jest na nim zapisywana, a zawężenie do `production` odrzuca każdą delegację. Powierzchnia, która włącza delegacje, musi to powiedzieć |
@@ -1418,12 +1434,13 @@ więc liczba p95 była jedyną liczbą na dashboardzie, która potrafiła dosię
 stojących za nią runów, a trzy karty nie niosły żadnego linku — nie było niczego
 uczciwego, na co można by je skierować.
 
-Karta o jednej osobie odsyła z `person=<id>&source=person`, bo liczy tylko to, co ta osoba
-uruchomiła sama. Karta o agencie odsyła z `agent=<id>`. To otwiera całą historię agenta,
-więc na liście są też runy, które zlecili mu inni agenci, choć karta ich nie liczy.
-`status=attention` to lista z karty **Ostatnie niepowodzenia** (Recent failures): runy,
-które się nie udały albo zostały zatrzymane, i odpowiedzi częściowe. To wybór strony, więc
-API pytaj przez `status` i `partial=true`.
+Karta o ludziach odsyła z `source=person`, bo liczy tylko to, co uruchomili sami, a
+karta o jednej osobie dodaje `person=<id>`. Każda inna karta zawężona do agenta odsyła z
+`agent=<id>&source=conversation`. To otwiera całą pracę agenta, więc na liście są też
+runy, które zlecili mu inni agenci, choć karta ich nie liczy. W widoku **Grupa** te
+linki dodają `group=<id>`. `status=attention` to lista z karty **Ostatnie
+niepowodzenia** (Recent failures): runy, które się nie udały albo zostały zatrzymane, i
+odpowiedzi częściowe. To wybór strony, więc API pytaj przez `status` i `partial=true`.
 
 **W tym również tego, która zakładka jest otwarta.** `?tab=approvals` i
 `?tab=spend` otwierają kolejkę i ekran kosztów; historia runów jest domyślna i
@@ -1520,8 +1537,8 @@ komentarze zostają za szczegółami runa, powyżej.
 
 Liczba na zakładce **Runy** w Aktywności mówi, ile runów jest na liście, z tymi samymi
 filtrami i tym samym wyborem dotyczącym pracy platformy. Po zawężeniu do jednego agenta
-obejmuje też to, co zrobił jako delegat. Liczby na zakładkach **Zatwierdzenia** i
-**Wydatki** pozostają liczbami organizacji.
+obejmuje też to, co zrobił jako delegat. Liczba na zakładce **Wydatki** zależy tylko od
+okresu i grupy. Liczba na zakładce **Zatwierdzenia** pozostaje liczbą całej organizacji.
 
 **Osierocona delegacja jest raportowana bez swojego uchwytu.** `parent_run_id` ma
 `ON DELETE SET NULL`, więc usunięcie rodzica zostawia wiersz, który poprawnie
@@ -1542,7 +1559,7 @@ nim, odsyła ludzi do bazy danych.
 | --- | --- |
 | `GET /runs/export` | Historia runów, te same filtry co `GET /runs` (także `partial`) i to samo domyślne ograniczenie do najwyższego poziomu. `runs:view` |
 | `GET /approvals/export` | Zapis zatwierdzeń, te same filtry co `GET /approvals`. `approvals:decide` |
-| `GET /spend/export` | Rozbicie wydatków per agent, to samo okno co `GET /spend`. `runs:view` |
+| `GET /spend/export` | Rozbicie wydatków per agent, to samo okno i `group_id` co `GET /spend`. `runs:view` |
 | `GET /audit/export` | Ślad audytowy w oknie czasu, CSV albo JSONL (`?fmt=`). `audit:read` |
 
 Eksport audytu jako jedyny oferuje też **JSONL** (`?fmt=jsonl`), po jednym
@@ -1564,7 +1581,8 @@ Nie dodawaj ich do trzech pierwszych, bo tamte już je obejmują. **Koszt** na e
 one miesiąc kalendarzowy, podczas gdy `cost_usd` czyta okno eksportu, a dwie kolumny
 dolarowe na dwóch podstawach czasowych w jednym pobranym pliku zostają zsumowane w
 poprzek przez czytelnika, który nie widzi różnicy. Pobrany plik niesie jedną podstawę
-czasową — to okno, o które poproszono.
+czasową — to okno, o które poproszono. Agent, który nic w nim nie zrobił, nie ma w pliku
+wiersza.
 
 Eksport jest odczytem masowym, a nie przyciskiem, i odpowiada na pytania, na
 które route'y listujące odpowiadać nie muszą:
@@ -3241,6 +3259,8 @@ Ustalenia trafiają do Inboxu wyłącznie przez narzędzie MCP AgenticOS `publis
 
 Agent podaje stałe identyfikatory elementu i rewizji, kontekst oraz pełny zamówiony szkic. Niezmieniona rewizja nie tworzy kolejnej karty; nowa aktualizuje tę samą rozmowę roboczą i otwiera sprawę ponownie, a wyciszenie nadal obowiązuje. Przebieg publikuje najwyżej osiem ustaleń. Odpowiedź końcowa zostaje w logu lub jawnie wybranym czacie; nie jest parsowana na karty Inboxu. Stare pole `result_mode` pozostaje odczytywalne, lecz nie wybiera już automatycznego dostarczania strukturalnego. Gdy nie ma zmian, nie publikuj karty, chyba że monitor ma raportować każde sprawdzenie.
 
+Jeśli zarchiwizujesz rozmowę roboczą ustalenia, jego następna rewizja otworzy nową. Gdy ustalenia nie da się zapisać, monitor wbudowanego konta przy następnym sprawdzeniu czyta te same wiadomości jeszcze raz. Jeśli zapis znów zostanie odrzucony, monitor idzie dalej, żeby nie wstrzymywać nowszych wiadomości, i prosi właściciela o sprawdzenie źródła. Monitor połączenia MCP nie pamięta miejsca, do którego mógłby wrócić, więc powiadamia właściciela od razu.
+
 Ustalenie jest zatwierdzane w bazie przy wywołaniu MCP. Późniejszy błąd przebiegu nie usuwa już opublikowanej karty; nieudana próba pozostaje widoczna, a ponowienia deduplikują rewizje źródeł.
 
 Nowe rutyny domyślnie mają **jedną wspólną historię tylko do odczytu** (`chat_mode=shared`). Opcja **nowego prywatnego chatu dla każdego uruchomienia** (`chat_mode=per_run`) zachowuje cały przebieg i narzędzia w osobnej edytowalnej rozmowie. Kolejne wiadomości nie edytują rutyny ani nie stają się historią następnego wykonania; skonfigurowana pamięć nadal obowiązuje. Chat pojawia się w panelu bocznym rozmów.
@@ -3262,8 +3282,8 @@ współdzielą stan; zamknięcie anuluje oczekujące powiadomienia. Monitorowani
 trybie odczytu może przygotować tekst draftu w rozmowie, ale nie zapisze go ani
 nie wyśle przez usługę źródłową.
 
-Nocne sugestie pozostają opcjonalną, niezależną analizą ostatnich próśb i pamięci,
-a nie kolejnym skanowaniem poczty. Monitorowanie używa modelu wybranego agenta i
+Nocne sugestie są osobne i opcjonalne: proponują usprawnienia na podstawie rozmów i
+pamięci osoby i nie skanują poczty. Monitorowanie używa modelu wybranego agenta i
 nie wymaga skonfigurowania modelu sugestii. Organizacja nadal kontroluje jego
 dostępność, częstotliwość i współdzielony budżet pracy w tle na osobę. Zwykłe
 rutyny zachowują limity agenta, organizacji i opcjonalny własny limit. Dni i

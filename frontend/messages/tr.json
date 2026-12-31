@@ -774,6 +774,7 @@
         "not_completed": "Kontrolü başarıyla tamamlanmadı; Etkinlik'i inceleyin.",
         "budget_paused": "Kontrolü bir run sınırına ulaştı; Etkinlik'i ve budget'ını inceleyin.",
         "delivery_unavailable": "Kaynak sohbeti kullanılamıyor. Teslim hedefini inceleyin.",
+        "finding_not_saved": "Bir şey buldu ama kaydedilemedi. Kaynağını kendiniz kontrol edin.",
         "watch_auto_stopped": "{failures, plural, one {# başarısız kontrolden} other {# başarısız kontrolden}} sonra otomatik olarak duraklatıldı. Etkinlik'i inceleyin ve hazır olduğunda sürdürün."
       },
       "capabilityRequested": "{requester}, {agent} için {capability} istedi: {reason}",
@@ -5296,7 +5297,7 @@
         "noTimeZone": "Ayarlanmadı"
       },
       "prefSuggestion": "Size yönelik öneriler",
-      "prefSuggestionTrigger": "AgenticOS tekrar ettiğiniz bir isteği, rol paketini veya profilinizi yapılandırmanın faydalı olabileceğini fark etti. Günde en fazla bir kez, yalnızca size gönderilir.",
+      "prefSuggestionTrigger": "AgenticOS ayarlamaya değer bir şey fark etti, örneğin tekrar ettiğiniz bir istek için bir rutin. Günde en fazla bir kez, yalnızca size gönderilir.",
       "prefCapabilityRequested": "Capability talebi",
       "prefCapabilityRequestedTrigger": "Birisi agentlarınızdan birinde eksik olan bir capability istedi. Agentın sahibine kişi ve capability başına bir kez bildirilir.",
       "prefFinding": "İzleme rutinlerinizin bulguları",
@@ -6400,6 +6401,7 @@
       "sourcePerson": "Bir kişinin başlattıkları",
       "platformWorkHint": "Platform işleri maliyetten ayrı sayılır. Bunlar platformun kişiler için kendiliğinden yaptığı işlerdir: örneğin gece önerilerini hazırlar, belleklerini düzenler ve sonraki soruları önerir. Yeni bir şey bulmayan izleme kontrolleri de bunlara dahildir.",
       "platformWorkInMonth": "Agent adının altındaki aylık tutar platform işlerini de içerir, çünkü aylık bütçesi bunları da sayar.",
+      "platformWorkLimits": "Bunları <link>{tab}</link> bölümünde sınırlayabilirsiniz.",
       "platformWorkLeftOutCount": "Platform işleri ve yeni bir şey bulmayan izleme kontrolleri gizli: {count, plural, =1 {1 run} other {# run}}, {amount}. <toggle>Göster</toggle>",
       "platformWorkLeftOut": "Platform işleri ve yeni bir şey bulmayan izleme kontrolleri gizli. <toggle>Göster</toggle>",
       "platformWorkIncluded": "Platform işleri ve yeni bir şey bulmayan izleme kontrolleri dahil. <toggle>Gizle</toggle>",
@@ -6413,7 +6415,6 @@
       "perVersionCostPerRun": "run başına",
       "perVersionLatency": "p95",
       "personColumn": "Kişi",
-      "askedByColumn": "İsteyen",
       "personFilter": "Kişiye göre filtrele",
       "previousRun": "Önceki run",
       "problemsOnly": "Sorunlar",
@@ -6472,6 +6473,9 @@
       "organizationSpendIncludes": "Platform işleri, dizin oluşturma ve iş akışı ücretleri dahildir.",
       "retainedMonthlySpend": "Silinen çalıştırmaların tam aylara ait {amount} tutarındaki maliyeti dahildir. Seçilen dönemin maliyeti daha düşük olabilir.",
       "spendWindow": "Harcama",
+      "spentOnNobodyListed": "Yukarıdaki harcamanın {amount} tutarındaki kısmı bu tablodaki hiç kimseye ait değildir: örneğin değerlendirmeler, iyileştirmeler, dizinleme ve hesabı olmayan kişilerin run’ları.",
+      "spentOnNobodyListedInGroup": "Yukarıdaki harcamanın {amount} tutarındaki kısmı bu tablodaki hiç kimseye ait değildir: örneğin değerlendirmeler ve iyileştirmeler.",
+      "nobodyInGroupUsedAnAgent": "Bu gruptan kimse bu zaman aralığında agent kullanmadı",
       "started": "Başlangıç",
       "status": "Durum",
       "statusFilter": "Duruma göre filtrele",
@@ -6645,7 +6649,8 @@
         "context_summary": "Konuşma özeti",
         "accounting": "Özet maliyeti çalıştırmaya dahildir. Çizgi, kullanım veya fiyatın bilinmediğini gösterir."
       },
-      "surfaceZalo": "Zalo"
+      "surfaceZalo": "Zalo",
+      "surfaceImessage": "iMessage"
     },
     "adminSettingsLayout": {
       "title": "Dağıtım ayarları",
@@ -11593,7 +11598,7 @@
       },
       "assistant-widget": {
         "title": "Architect’ınız",
-        "body": "Platform hakkında istediğinizi sorun: sizinle birlikte agent oluşturur, hataları açıklar ve ayarları bulur. Konuşma balonları her sayfada ne yapabileceğinizi önerir; Ayarlar → Assistant’tan kapatabilirsiniz."
+        "body": "Platform hakkında istediğinizi sorun: sizinle birlikte agent oluşturur, hataları açıklar ve ayarları bulur. Konuşma balonları her sayfada ne yapabileceğinizi önerir; Ayarlar → Hesap ve güvenlik’ten kapatabilirsiniz."
       },
       "groups-new": {
         "title": "Grup ekleyin",
@@ -11845,7 +11850,7 @@
       },
       "org-proactivity-model": {
         "title": "Proactivity modelini seçin",
-        "body": "Bir provider, model ve vault key’i seçip model profilini ekleyin. Profil oluşturulunca hemen kaydedilir; Kaydet, bunu gece önerilerine ve MCP watch’larına uygular. Bu kontroller, AgenticOS başlangıç agent’ından bağımsız olarak bu modeli kullanır."
+        "body": "Bir provider, model ve vault key’i seçip model profilini ekleyin. Profil oluşturulunca hemen kaydedilir; Kaydet, bunu gece önerilerine uygular. Öneriler bu modeli AgenticOS başlangıç agent’ından bağımsız olarak kullanır. İzleme seçilen ajanın modelini kullanır."
       },
       "org-proactivity": {
         "title": "Proactivity",
@@ -11885,7 +11890,7 @@
       },
       "org-system-agents": {
         "title": "Arka plan hizmetleri",
-        "body": "Platform hizmetlerinin modellerini ve bütçelerini seçin, kullanımı inceleyin. Günlük özet ayarları Proaktiflik sekmesindedir."
+        "body": "Platform hizmetlerinin modellerini ve bütçelerini seçin, kullanımı inceleyin. Günlük özet Asistan önerileri ve izleme kartında ayarlanır."
       },
       "personal-coding-accounts": {
         "title": "Kodlama hesapları",
@@ -15251,7 +15256,7 @@
       "roles": {
         "daily_briefing": {
           "name": "Günlük özet",
-          "what": "Her kişinin haftasını gece inceleyerek özet hazırlar."
+          "what": "Her kişinin sohbetlerini ve belleğini gece inceleyerek önerilerini hazırlar."
         },
         "memory_maintenance": {
           "name": "Bellek bakımı",
@@ -15268,7 +15273,7 @@
       "title": "Asistan önerileri ve izleme",
       "description": "Sohbet tabanlı öneriler ve salt okunur izleme bağımsızdır. Zamanlanmış ve olay rutinleri önerilerin etkin olmasını gerektirmez.",
       "nightly": "Günlük özet ve öneriler",
-      "nightlyHint": "Son sohbetlerden ve bellekten rutin, ajan ve profil güncellemeleri önerir. Posta kutularını taramaz. Önerilen rutini oluşturmak kullanıcı onayı gerektirir.",
+      "nightlyHint": "Sohbetlerden ve bellekten rutin, ajan ve görev önerir. Posta kutularını taramaz. Önerilen rutini oluşturmak kullanıcı onayı gerektirir.",
       "model": "Model",
       "modelHint": "Yalnızca sohbetlerden iyileştirme önermek içindir. İzleme seçilen ajanın modelini kullanır.",
       "label": "Kişi başına sınır (aylık {currency})",
@@ -15450,6 +15455,7 @@
     "exportCsv": "CSV dışa aktar",
     "noCapSpent": "bu ay harcandı - aylık sınır yok",
     "ofCap": "aylık {cap} sınırından {left} kaldı",
+    "spendLeavesOut": "Bu tutar rutinleri, izlemeleri ve platform işlerinin çoğunu içermez, çünkü aylık bütçe bunları sınırlamaz.",
     "quality": {
       "title": "Yanıt kalitesi",
       "ratingCount": "{count, plural, =0 {Değerlendirme yok} =1 {1 değerlendirme} other {# değerlendirme}} · 30 gün",
@@ -17719,8 +17725,8 @@
     "title": "Yapılandırma mevcut",
     "voiceModel": "Ses için varsayılan sağlayıcı veya model yok. Sağlayıcı üzerinden transkripsiyon için Yapay zekâ ve hizmetler → Ses bölümünde seçin.",
     "voiceKey": "Ses sağlayıcısı ve modeli var ancak anahtar yok. Yapay zekâ ve hizmetler → Ses bölümünde kuruluş anahtarı seçin.",
-    "proactivityOff": "Gece önerileri kapalı. Asistanın ekibiniz için öneriler hazırlamasını istiyorsanız Yapay zekâ ve hizmetler → Öneriler ve izleme bölümünde açın.",
-    "proactivityModel": "Gece önerileri açık ancak model seçilmedi. Proaktiflik bölümünde bir model seçin.",
+    "proactivityOff": "Gece önerileri kapalı. Asistanın ekibiniz için öneriler hazırlamasını istiyorsanız Yapay zekâ ve hizmetler → Asistan önerileri ve izleme bölümünde açın.",
+    "proactivityModel": "Gece önerileri açık ancak model seçilmedi. Asistan önerileri ve izleme kartında bir model seçin.",
     "memoryModel": "Bellek bakımı için model seçilmedi. Otomatik bellek bakımı için Yapay zekâ ve hizmetler → Arka plan hizmetleri bölümünde model seçin.",
     "architectModel": "Architect bir model gerektiriyor. Yapay zekâ ve hizmetler üzerinden Agent Builder’da açın ve bir model seçin.",
     "mobilePush": "iPhone anlık bildirimleri için Apple anahtarı yapılandırılmadı. Kendi iOS uygulama derlemenizi kullanıyorsanız buraya APNs anahtarınızı ekleyin."
@@ -29876,7 +29882,7 @@
       "routineFailing": "{name} son çalıştırmasında başarısız oldu",
       "watchStopped": "{name} izlemesi durdu",
       "watchFailing": "{name} izlemesi son kontrolünde başarısız oldu",
-      "runsFailed": "Bu hafta {count, plural, other {# rutin çalıştırması}} bir sorunla bitti"
+      "runsFailed": "Son 7 günde {count, plural, other {# rutin çalıştırması}} bir sorunla bitti"
     }
   },
   "moderation": {

@@ -74,7 +74,6 @@ from app.services.exporting import (
 from app.services.exporting import (
     csv_document as _write,
 )
-from app.services.spend import month_start
 
 if TYPE_CHECKING:
     from sqlalchemy.ext.asyncio import AsyncSession
@@ -279,6 +278,7 @@ class RunExportService:
         *,
         since: datetime | None,
         until: datetime | None,
+        group_id: UUID | None = None,
     ) -> ExportResult:
         """The per-agent spend breakdown as CSV, over the window the tab shows.
 
@@ -287,8 +287,9 @@ class RunExportService:
         could not be priced, and how much of each was platform work - which is inside
         them, not beside them. The tab's month-to-date and cap columns are left off,
         so every dollar column in the file shares one time base - the window it was
-        asked for. The `Scope.OWN` floor pins the sums to the caller's own runs when
-        it binds.
+        asked for - and an agent that did nothing in it has no row. `group_id` narrows
+        it to one group's people, as it does the tab. The `Scope.OWN` floor pins the
+        sums to the caller's own runs when it binds.
         """
         since, until = require_range(since, until)
         floor = self._own_floor(ctx)
@@ -298,8 +299,9 @@ class RunExportService:
             organization_id=ctx.organization_id,
             since=since,
             until=until,
-            month_since=month_start(),
+            month_since=None,
             user_id=floor,
+            group_id=group_id,
         )
         guard_cap(
             len(rows),
@@ -319,6 +321,7 @@ class RunExportService:
                 "started_to": _cell(until),
                 "row_count": len(rows),
                 "scope": "own" if floor is not None else "organization",
+                "filters": [] if group_id is None else ["group_id"],
             },
         )
         return ExportResult(

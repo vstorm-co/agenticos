@@ -11,6 +11,7 @@ import { Activity, KeyRound } from "lucide-react";
 
 import { getErrorMessage } from "@/lib/api-error";
 import { AgentAvatar } from "@/components/agents/agent-avatar";
+import { GroupFilter } from "@/components/groups/group-filter";
 import { ErrorState } from "@/components/states";
 import {
   Card,
@@ -34,6 +35,7 @@ import {
 import { CacheBustsCard } from "@/components/runs/cache-busts-card";
 import { ExportMenu } from "@/components/runs/export-menu";
 import { SpendSkeleton } from "@/components/runs/spend-skeleton";
+import { PlatformWorkHint } from "@/components/runs/platform-work-hint";
 import { SpendByPerson } from "@/components/runs/spend-by-person";
 import { UnpricedMark } from "@/components/runs/unpriced-mark";
 import { ProviderIcon } from "@/components/vault/provider-icon";
@@ -165,6 +167,8 @@ function shareColumn<T>(
 export function SpendTab({
   period,
   periodControl,
+  groupId,
+  onGroupChange,
   facet,
   onFacetChange,
 }: {
@@ -174,6 +178,9 @@ export function SpendTab({
    * the same table they do, so it sits with them rather than in a band above.
    */
   periodControl?: ReactNode;
+  /** Whose spend this is, when it is one group's. The page's too: Runs follows it as well. */
+  groupId?: string;
+  onGroupChange: (groupId: string | null) => void;
   /** The slice on screen. The page's, because its address says which one. */
   facet: SpendFacet;
   onFacetChange: (facet: SpendFacet) => void;
@@ -189,7 +196,10 @@ export function SpendTab({
   const canView = can(Perm.runsView);
   const facetLabelId = useId();
   const range = { from: periodStart(period), to: periodEnd(period) };
-  const { spend, isLoading, isStale, error, refetch } = useSpend(range, { enabled: canView });
+  const { spend, isLoading, isStale, error, refetch } = useSpend(range, {
+    enabled: canView,
+    groupId,
+  });
 
   if (!canView) {
     return (
@@ -202,17 +212,28 @@ export function SpendTab({
       </ListCard>
     );
   }
-  if (isLoading) return <SpendSkeleton facet={facet} />;
+  if (isLoading) return <SpendSkeleton facet={facet} oneGroup={groupId !== undefined} />;
+  const controls = (
+    <ListCardControlsRow>
+      {periodControl}
+      <GroupFilter value={groupId ?? null} onChange={onGroupChange} />
+    </ListCardControlsRow>
+  );
   // One guard for both absences: a failed request, and the body react-query
   // itself refuses (`undefined` data is an error there, so past this line the
   // answer exists - which is also what narrows the type for everything below).
   if (error || spend === undefined)
     return (
-      <ErrorState
-        title={t("spendCouldNotBeRead")}
-        description={getErrorMessage(error, tErrors, t("theMoneyWasStill"))}
-        cta={{ label: t("tryAgain"), onClick: () => void refetch() }}
-      />
+      <Card>
+        {/* A link may name a group that has been deleted, and only this takes it off. */}
+        {controls}
+        <ErrorState
+          title={t("spendCouldNotBeRead")}
+          description={getErrorMessage(error, tErrors, t("theMoneyWasStill"))}
+          cta={{ label: t("tryAgain"), onClick: () => void refetch() }}
+          className="m-5"
+        />
+      </Card>
     );
 
   const agents = agentSpend(spend.by_agent);
@@ -356,6 +377,10 @@ export function SpendTab({
     },
   ];
 
+  // "Yet" is about everybody and all time, which one group's quiet window is not.
+  const nothingSpent = t(groupId === undefined ? "nothingSpentYet" : "noRunsInWindow");
+  // Only the whole organization's answer has a month, so one group's draws none.
+  const { month_to_date_usd: month } = spend;
   const approximate = hasPartialMonthSpend(spend);
   const agentTotal = agents.reduce((sum, row) => sum + Number(row.cost_usd), 0);
   const ownTotal = agents.reduce((sum, row) => sum + Number(row.ownCost), 0);
@@ -372,8 +397,13 @@ export function SpendTab({
           dashboard draws its summary, and the window that drives the whole tab
           in its toolbar - where Runs keeps it - rather than in the third card. */}
       <Card>
-        {periodControl ? <ListCardControlsRow>{periodControl}</ListCardControlsRow> : null}
-        <CardContent {...heldFigures(isStale, "grid grid-cols-2 gap-5 p-5 lg:grid-cols-4")}>
+        {controls}
+        <CardContent
+          {...heldFigures(
+            isStale,
+            cn("grid grid-cols-2 gap-5 p-5", month === null ? "lg:grid-cols-3" : "lg:grid-cols-4"),
+          )}
+        >
           <Figure
             label={t("spendWindow")}
             value={`${approximate ? "≈ " : ""}${formatMoney(spend.window_cost_usd ?? agentTotal, locale)}`}
@@ -382,12 +412,12 @@ export function SpendTab({
                 ? t("retainedMonthlySpend", {
                     amount: formatMoney(spend.window_retained_usd, locale),
                   })
-                : spend.window_cost_usd !== undefined
+                : spend.window_cost_usd !== undefined && month !== null
                   ? t("organizationSpendIncludes")
                   : undefined
             }
           />
-          <Figure label={t("monthToDate")} value={formatMoney(spend.month_to_date_usd, locale)} />
+          {month !== null && <Figure label={t("monthToDate")} value={formatMoney(month, locale)} />}
           <Figure
             label={t("perRun")}
             caption={platformWorkUnknown ? undefined : t("overRunsInWindow", { count: runCount })}
@@ -400,7 +430,9 @@ export function SpendTab({
                 ? formatMoney(dearest.ownCost, locale)
                 : agents.some((row) => Number(row.platformCost) > 0)
                   ? t("onlyPlatformWorkHasSpent")
-                  : t("noAgentHasSpent")
+                  : groupId === undefined
+                    ? t("noAgentHasSpent")
+                    : undefined
             }
             value={dearest?.agent_name ?? "\u2014"}
           />
@@ -456,6 +488,7 @@ export function SpendTab({
             permission={Perm.runsView}
             endpoint="/spend/export"
             kind="spend"
+            params={groupId === undefined ? undefined : { group_id: groupId }}
             rangeParams={{ from: "from", to: "to" }}
             range={range}
           />
@@ -505,12 +538,10 @@ export function SpendTab({
                 columns={agentColumns}
                 rows={agents}
                 getRowKey={(row) => row.agent_id}
-                empty={t("nothingSpentYet")}
+                empty={nothingSpent}
                 className="rounded-none border-0 bg-transparent"
               />
-              {agents.some((row) => row.platformCost !== null) && (
-                <p className="text-muted-foreground px-5 text-xs">{t("platformWorkHint")}</p>
-              )}
+              {agents.some((row) => row.platformCost !== null) && <PlatformWorkHint />}
               {agents.some((row) => row.monthly_cap_usd !== null) && (
                 <p className="text-muted-foreground px-5 text-xs">{t("platformWorkInMonth")}</p>
               )}
@@ -522,7 +553,7 @@ export function SpendTab({
                 columns={providerColumns}
                 rows={spend.by_provider}
                 getRowKey={(row) => row.provider ?? "unrecorded"}
-                empty={t("nothingSpentYet")}
+                empty={nothingSpent}
                 className="rounded-none border-0 bg-transparent"
               />
             </div>
@@ -533,12 +564,14 @@ export function SpendTab({
                 columns={keyColumns}
                 rows={spend.by_key}
                 getRowKey={(row) => row.secret_id ?? "deleted"}
-                empty={t("nothingSpentYet")}
+                empty={nothingSpent}
                 className="rounded-none border-0 bg-transparent"
               />
             </div>
           )}
-          {facet === "person" && <SpendByPerson from={period.from} to={period.to} />}
+          {facet === "person" && (
+            <SpendByPerson from={period.from} to={period.to} groupId={groupId} />
+          )}
         </CardContent>
       </Card>
 

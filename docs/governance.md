@@ -622,11 +622,11 @@ heartbeat recorded, unlike a text run, whose spend dies with its process.
 
 ### Proactive work { #proactive-work }
 
-Nightly suggestion and briefing runs are recorded under the organization's published **AgenticOS**
-starter agent (`agenticos` slug) so each has a row, a cost and a trace, but the
+The runs that prepare nightly suggestions are recorded under the organization's published
+**AgenticOS** starter agent (`agenticos` slug), so each has a row, a cost and a trace. The
 starter does not run and does not choose the model: every such run carries the
-[system role](#system-agents) that did the work. Choose the separate proactivity
-model and limits on **Organizations → Members → Proactivity**.
+[system role](#system-agents) that did the work. Choose the model and the limits in
+**Organization → AI & services**, on the card **Assistant suggestions and monitoring**.
 
 Activity leaves these runs out until you choose **Show them** above its list, or
 **Platform work** under **Source**. Each one shows its model requests and their costs, and the
@@ -642,19 +642,34 @@ without it, they choose an existing profile. Creating a profile stores it
 immediately. **Save** applies the selection to the organization's nightly
 suggestions. The briefing lists existing findings without a model call. Selected-agent watches share the per-person limit.
 
-The platform can do a little on its own initiative, and does nothing of the kind
-until an organization turns it on: the **Proactivity** card on its members page
-(`budgets:manage`). Turned on, a background job looks at each person's recent
-requests on the days and at the hour the organization chose - in each person's
-time zone, or an hour before the working hours their profile states - and
-proposes a routine for a request they keep repeating, a profile, or the first
-messages their empty chat offers ([Console](console.md#chat)).
+The platform also does a little on its own initiative. In a new organization this is on:
+the daily briefing starts at once, and suggestions wait until somebody chooses a model for
+them. The switch **Daily briefing & suggestions** on the same card turns both off
+(`budgets:manage`).
 
-Each is one model
-call, on the model the organization chose when it turned this on (there is no
-default: `proactive_model_profile_id` is required), recorded in run history as
-**Platform work** and counted against the organization's budget like any other run.
-A person can leave themselves out under **Settings → Assistant**.
+At night, on the days and at the hour the organization chose - in each person's time
+zone, or an hour before the working hours their profile states - a background job looks
+at what a person works on. It looks again about 30 seconds after a change, such as a
+finished chat turn. It proposes a routine, an agent, a task, an open matter or a feature
+worth trying, and the first messages their empty chat offers
+([Console](console.md#chat)). One look reads:
+
+- The person's own chats, those of every project they can see and the channel threads
+  they take part in, archived ones too, back to the first message or to the last time
+  their memory was erased. It reads what everybody wrote there and what the agents
+  answered. A chat that somebody only shared with them is not read.
+- Their profile, their notes, the facts remembered about them, their tasks, the open
+  items in their Inbox and what they decided about earlier proposals.
+- The names and descriptions of the projects, agents and tables they can see, the
+  routines they can see, with their prompts, and the names of connected services.
+- Which tools they used and on how many days they were active.
+
+One look makes several model calls: one for each new part of a chat, at most eight at a
+time, one for the proposals, one to check each proposal and one for the first messages.
+They use the model the organization chose (there is no default:
+`proactive_model_profile_id` is required), are recorded in run history as **Platform
+work** and count against the organization's budget like any other run. A person can leave
+themselves out with **Nightly suggestions for me** under **Inbox → Inbox preferences**.
 
 Every model request such a run makes - the first and any retry - is checked
 against the person's proactivity spending limit, the attributed agent's monthly
@@ -666,15 +681,10 @@ The nightly look becomes due 20 hours after its own last attempt. Watches and
 memory maintenance do not move that clock. Watches still count toward the
 person's proactivity spending limit.
 
-A successful look records the person and a digest of each prompt it read,
-without copying the text. Finishing a previously read approval or question wait
-therefore does not buy another model call. A deferred prompt remains unread
-until a later look includes it; changed text is unread again. Failed model
-calls do not mark prompts as read.
-
-After upgrading, unclassified legacy background runs do not postpone the next
-look. Existing messages have no read receipt, so eligible recent prompts may
-be included in one catch-up look under the usual switches and budgets.
+A look keeps a summary of each chat, with the quotes the summary rests on and the
+person's answers to agents' questions. The next one reads only the chats that changed
+since, and a finished wait for an approval or an answer is such a change. A look that
+stopped halfway goes on from the last part it read.
 
 The nightly job reads only a prompt that passed the input
 [guardrail](reference/capabilities.md#guardrails) of the agent it was sent to,
@@ -1006,10 +1016,10 @@ spend and its recent executions.
 
 | Role                 | What it does                                                                                                                                             | Configured                                                             |
 | -------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------- |
-| `daily_briefing`     | The nightly look at each person's week and the briefing built from it                                                                                    | In the Proactivity tab: the same model and limit, shown here read-only |
+| `daily_briefing`     | The nightly look at each person's conversations and memory, which prepares their suggestions                                                             | On the card **Assistant suggestions and monitoring**: model and limit  |
 | `memory_maintenance` | Reads a completed admitted turn once and records the durable facts, preferences and decisions in it as [claims](reference/capabilities.md#memory-claims) | Here: a switch, a model and a monthly budget of its own                |
 
-Daily briefing reads current personal profile memory and the person's memory with the starter agent, alongside legacy notes. Routine and agent proposals need evidence from separate threads or dates and are checked against prior proposals and existing routines. Memory maintenance compares against current claims in the source scope and requires a quote from a user turn before recording a claim.
+The nightly look reads the person's profile memory, their memory with the starter agent and older notes. One explicit request for automation, or the same request in two separate weeks, is enough to propose a routine. Every proposal quotes its source and is checked against earlier proposals and existing routines. Memory maintenance compares against current claims in the source scope and requires a quote from a user turn before recording a claim.
 
 Memory maintenance does not require the AgenticOS starter. Its run retains the originating agent as a storage reference and is accounted as `memory_maintenance`; only platform extraction instructions and the role-selected model execute. Removing or unpublishing the starter does not disable extraction for other published agents.
 
@@ -1087,8 +1097,8 @@ export.
 The comment shown is a **down** rating's, never an up rating's, and the most recent
 when a turn drew more than one objection.
 
-**Each question names who asked it**, from the same data as **Asked by** in the run
-list: the member, the channel account with the note that nobody verified it, or an
+**Each question names who asked it**, from the same data as the column **Person** in the
+run list: the member, the channel account with the note that nobody verified it, or an
 anonymous participant. "You" stands only above the reader's own questions. A read
 with `for_model=true` leaves these names out, because anybody can type any name into
 a channel account. A reader without `members:view` sees no other member's name: that
@@ -1203,6 +1213,14 @@ runs. That is the same defect #198 names one panel further up.
 measured against it. A monthly ceiling compared with a rolling seven days reads as
 20% used on the day the cap was actually reached.
 
+**`group_id` narrows all of it to one [group](departments.md)**: to the runs of the
+people who are in it today. `window_cost_usd` is then what those runs cost, the same
+figure as `cost.period_usd` in `GET /stats/usage` for that group, and `by_agent`,
+`by_provider`, `by_key` and `by_day` each add up to it. What belongs to the whole
+organization is left out. The month to date and each agent's month and cap are null, and
+the total holds no indexing, no direct workflow charges and no costs retained after run
+deletion.
+
 Each per-agent row carries **three cost figures under three different names**, which
 is this page's rule throughout:
 
@@ -1301,6 +1319,7 @@ being deleted and a widget's visitor is anonymous to begin with.
 | `surface`                    | Where the run came from. The `proactive` surface records three kinds of work, and each can be asked for on its own: `watch_check`, `channel_reply` or `platform_work`. A run's `surface_name` says which one it is, and for every other run it is the surface |
 | `source` | `conversation`: what agents were asked for, including routines, workflows and tables, but neither evals nor [platform work](#what-the-dashboards-aggregates-show). `person`: only the part that people started themselves, so no routines, watches, delegated runs or visitors of a widget. `evaluation`: the organization's agents answering evals, and a workflow step [tried on its cases](workflows.md#evals-for-a-model-step). `system`: the platform's own agents, such as the judge. `platform_work`: what `include_background=false` leaves out, and any of it that waits for a person's decision |
 | `user_id`                    | Who the run ran **as**, which is not always who asked — a widget's runs carry the widget owner's identity, because the visitor is anonymous                                                                                                                                                                   |
+| `group_id` | Runs of the people who are in one [group](departments.md) **today**, so somebody who left it no longer counts. The dashboard's **Group** view covers the same people, and `source=conversation` lists exactly the runs it counts. A group of another organization is not found |
 | `model_label`                | The model **as the run recorded it**, matched exactly. Not resolved through the model catalog: the column is what answered, and a profile it came from may since have been renamed or deleted. The dashboard's model card counts these same strings, so "the runs behind this bar" is one set on both screens |
 | `started_from`, `started_to` | Inclusive both ends, because a range picker hands over whole days                                                                                                                                                                                                                                             |
 | `environment_id`             | Runs on the version that environment pins. **Never a delegated run:** a delegate's version comes from a pin, so the column is deliberately never written on one, and narrowing to `production` drops every delegation. A surface that includes delegations has to say so                                      |
@@ -1333,12 +1352,14 @@ it. They were local state until #768, so the p95 figure was the only number on
 the dashboard that could reach the runs behind it and three cards carried no link
 at all — there was nothing honest to point them at.
 
-A card about one person hands over with `person=<id>&source=person`, because it counts
-only what they started themselves. One about an agent hands over with `agent=<id>`. That
-opens the agent's whole history, so the runs other agents delegated to it are listed too,
-though the card does not count them. `status=attention` is what **Recent failures** lists:
-the runs that failed or were stopped, and the partial answers. It is a choice of the page,
-so ask the API with `status` and `partial=true`.
+A card about people hands over with `source=person`, because it counts only what they
+started themselves, and a card about one person adds `person=<id>`. Any other card
+narrowed to an agent hands over with `agent=<id>&source=conversation`. That opens all of
+the agent's work, so the runs other agents delegated to it are listed too, though the
+card does not count them. On the **Group** view these links add `group=<id>`.
+`status=attention` is what **Recent failures** lists: the runs that failed or were
+stopped, and the partial answers. It is a choice of the page, so ask the API with
+`status` and `partial=true`.
 
 **Including which tab is open.** `?tab=approvals` and `?tab=spend` open the queue
 and the cost screen; the run history is the default and is never written. Beside
@@ -1427,8 +1448,8 @@ run detail above.
 
 The number on Activity's **Runs** tab counts what the list holds, with the same filters
 and the same choice about platform work. Narrowed to one agent, that includes what the
-agent did as a delegate. The numbers on **Approvals** and **Spend** stay the
-organization's.
+agent did as a delegate. The number on **Spend** follows only the period and the group.
+The one on **Approvals** stays the organization's.
 
 **An orphaned delegation is reported without its handle.** `parent_run_id` is
 `ON DELETE SET NULL`, so deleting the parent leaves a row that correctly starts
@@ -1448,7 +1469,7 @@ the database.
 | ----------------------- | --------------------------------------------------------------------------------------------- |
 | `GET /runs/export`      | Run history, the same filters as `GET /runs` (including `partial`) and the same top-level-only default. `runs:view` |
 | `GET /approvals/export` | The approvals record, the same filters as `GET /approvals`. `approvals:decide`                |
-| `GET /spend/export`     | The per-agent spend breakdown, the same window as `GET /spend`. `runs:view`                   |
+| `GET /spend/export`     | The per-agent spend breakdown, the same window and `group_id` as `GET /spend`. `runs:view`    |
 | `GET /audit/export`     | The audit trail over a window, CSV or JSONL (`?fmt=`). `audit:read`                           |
 
 The audit export is the one that also offers **JSONL** (`?fmt=jsonl`), one JSON
@@ -1470,7 +1491,7 @@ The Spend tab's `month_to_date_usd` and `monthly_cap_usd` are left off the file:
 read the calendar month while `cost_usd` reads the export's window, and two dollar
 columns on two time bases in one downloaded file get summed across by a reader who
 cannot see the difference. A downloaded file carries one time base, the window it was
-asked for.
+asked for. An agent that did nothing in that window has no row.
 
 An export is a bulk read, not a button, and it answers questions the list routes
 do not have to:
@@ -3083,6 +3104,8 @@ Inbox findings are published only through the AgenticOS MCP tool `publish_inbox_
 
 The agent supplies stable item and revision IDs, useful context and any requested complete draft. An unchanged revision stays quiet; a new revision updates the same working conversation and reopens the case, while muted items remain muted. A run can publish up to eight findings. Final answers are retained in the log or explicitly selected chat destination; they are never parsed into Inbox cards. The legacy `result_mode` field remains readable, but no longer selects automatic structured delivery. For no-change checks, publish nothing unless an every-check monitor was requested.
 
+If you archive a finding's working conversation, its next revision opens a new one. When a finding cannot be saved, a monitor of a built-in account reads the same messages once more at its next check. If the finding is refused again, the monitor moves on, so that newer messages are not held back, and tells its owner to check the source. A monitor of an MCP connection keeps no place to return to and tells its owner at once.
+
 Published findings are committed at the MCP call. A later run failure does not erase an already reported finding; the failed attempt remains visible and retries deduplicate source revisions.
 
 New routines default to **one shared read-only history** (`chat_mode=shared`). Choose **a new private chat for each run** (`chat_mode=per_run`) to retain each full execution transcript, including tool calls, in its own editable chat. Follow-up messages do not edit the routine or become the next execution’s transcript; configured memory still applies. The chat appears in your chat sidebar.
@@ -3104,8 +3127,8 @@ chat share its state and cancel pending notifications on settlement. Read-only
 monitoring can prepare draft text in a working conversation but cannot save or
 send a draft through the connected service.
 
-Conversation-based nightly suggestions remain optional and independent: they
-propose improvements from recent requests and memory, not another mailbox scan.
+Nightly suggestions are separate and optional: they propose improvements from a
+person's conversations and memory, and do not scan a mailbox.
 Monitoring uses its selected agent's model and does not require a suggestions
 model to be configured. The organization still controls monitoring availability,
 cadence and its shared per-person background budget. Ordinary routines retain

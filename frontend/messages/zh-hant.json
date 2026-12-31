@@ -6562,7 +6562,7 @@
       },
       "assistant-widget": {
         "title": "你的 Architect",
-        "body": "可以問它任何關於平臺的問題：它會與你一起建置 agent、解釋錯誤並查詢設定。它的對話氣泡會針對每個頁面建議下一步該做什麼；可在“設定 → 助理”中關閉。"
+        "body": "可以問它任何關於平臺的問題：它會與你一起建置 agent、解釋錯誤並查詢設定。它的對話氣泡會針對每個頁面建議下一步該做什麼；可在“設定 → 帳戶與安全”中關閉。"
       },
       "groups-new": {
         "title": "新增群組",
@@ -6902,7 +6902,7 @@
       },
       "org-proactivity-model": {
         "title": "選擇主動式模型",
-        "body": "選擇 provider、模型和 vault 金鑰，然後新增模型設定。建立設定會立即儲存；“儲存”會將其應用於夜間建議和 MCP 監視。這些檢查獨立使用此模型，與 AgenticOS 起始項無關。"
+        "body": "選擇 provider、模型和 vault 金鑰，然後新增模型設定。建立設定會立即儲存；“儲存”會將其應用於夜間建議。夜間建議獨立使用此模型，與 AgenticOS 起始 agent 無關。監控使用每個所選 agent 的模型。"
       },
       "org-proactivity": {
         "title": "主動式",
@@ -7062,7 +7062,7 @@
       },
       "org-system-agents": {
         "title": "背景服務",
-        "body": "為平臺服務選擇模型和 budget，並檢視它們的用量。每日簡報設定在“主動式”中。"
+        "body": "為平臺服務選擇模型和 budget，並檢視它們的用量。每日簡報在“助理建議與監控”卡片中設定。"
       },
       "personal-coding-accounts": {
         "title": "編碼帳戶",
@@ -9509,6 +9509,7 @@
       "platformWork": "平台工作",
       "platformWorkHint": "平台工作與成本分開計算。它是平台主動為人們做的事，例如準備夜間建議、整理他們的記憶和推薦後續問題。沒有新發現的監視檢查也算作平台工作。",
       "platformWorkInMonth": "agent 名稱下方的本月金額包含平台工作，因為它的每月 budget 也計入這部分。",
+      "platformWorkLimits": "可在 <link>{tab}</link> 中限制它。",
       "platformWorkLeftOutCount": "已隱藏平台工作和沒有新發現的監視檢查：{count, plural, =1 {1 個 run} other {# 個 run}}，{amount}。<toggle>顯示</toggle>",
       "platformWorkLeftOut": "已隱藏平台工作和沒有新發現的監視檢查。<toggle>顯示</toggle>",
       "platformWorkIncluded": "已顯示平台工作和沒有新發現的監視檢查。<toggle>隱藏</toggle>",
@@ -9523,7 +9524,6 @@
       "perVersionLatency": "p95",
       "personColumn": "人員",
       "visibleColumns": "欄",
-      "askedByColumn": "提問者",
       "personFilter": "按人員篩選",
       "previousRun": "上一個 run",
       "problemsOnly": "有問題",
@@ -9582,6 +9582,9 @@
       "organizationSpendIncludes": "包含平台工作、索引和工作流的費用。",
       "retainedMonthlySpend": "包含已刪除 run 在整月範圍內的 {amount}。所選時間段的實際費用可能更低。",
       "spendWindow": "支出",
+      "spentOnNobodyListed": "上方支出中有 {amount} 不屬於此表中的任何人，例如評估、改進、索引和沒有帳戶的人發起的 run。",
+      "spentOnNobodyListedInGroup": "上方支出中有 {amount} 不屬於此表中的任何人，例如評估和改進。",
+      "nobodyInGroupUsedAnAgent": "此時間視窗內，該群組中沒有人使用 agent",
       "started": "開始時間",
       "status": "狀態",
       "statusFilter": "按狀態篩選",
@@ -9807,7 +9810,8 @@
         "context_summary": "對話摘要",
         "accounting": "摘要的費用已計入 run 總額。破折號表示用量或價格未知。"
       },
-      "surfaceZalo": "Zalo"
+      "surfaceZalo": "Zalo",
+      "surfaceImessage": "iMessage"
     },
     "sandboxes": {
       "noAccess": "無權存取 sandbox 連線",
@@ -9966,7 +9970,7 @@
         "noTimeZone": "未設定"
       },
       "prefSuggestion": "為你推薦",
-      "prefSuggestionTrigger": "AgenticOS 發現了值得設定的事項——你反覆提出的請求、角色包、你的個人資料。每天最多一次，僅發給你。",
+      "prefSuggestionTrigger": "AgenticOS 發現了值得設定的事項，例如為你反覆提出的請求設定例行任務。每天最多一次，僅發給你。",
       "prefCapabilityRequested": "有人請求某項 capability",
       "prefCapabilityRequestedTrigger": "有人請求了你的某個 agent 所缺少的 capability。傳送給該 agent 的擁有者，每人每項 capability 僅一次。",
       "prefFinding": "來自你的監視項的發現",
@@ -11990,7 +11994,7 @@
       "title": "助理建議與監控",
       "description": "基於對話的建議和只讀監控相互獨立。計畫型和事件型例行任務無需啟用建議。",
       "nightly": "每日簡報與建議",
-      "nightlyHint": "根據近期對話和記憶，建議例行任務、agent 和個人資料更新。不會掃描信箱。建立建議的例行任務仍需本人確認。",
+      "nightlyHint": "根據對話和記憶，建議例行任務、agent 和一次性任務。不會掃描信箱。建立建議的例行任務仍需本人確認。",
       "model": "模型",
       "modelHint": "僅用於根據對話提出改進建議。監控使用每個所選 agent 的模型。",
       "label": "每人限額（每月 {currency}）",
@@ -12041,7 +12045,7 @@
       "roles": {
         "daily_briefing": {
           "name": "每日簡報",
-          "what": "每晚檢視每個人的一週，並據此產生簡報。"
+          "what": "每晚檢視每個人的對話和記憶，為其準備建議。"
         },
         "memory_maintenance": {
           "name": "記憶維護",
@@ -13658,6 +13662,7 @@
         "not_completed": "檢查未成功完成；請檢視“活動”。",
         "budget_paused": "檢查已達到 run 上限；請檢視“活動”及其 budget。",
         "delivery_unavailable": "其來源聊天不可用。請檢查其投遞目標。",
+        "finding_not_saved": "它發現了內容，但未能儲存。請自行檢視其來源。",
         "watch_auto_stopped": "已因 {failures, plural, other {# 次檢查未成功}}自動暫停。請檢視“活動”，準備好後再恢復。"
       },
       "capabilityRequested": "{requester} 在 {agent} 中申請了 {capability}：{reason}",
@@ -16114,6 +16119,7 @@
     "exportCsv": "匯出 CSV",
     "noCapSpent": "本月已支出，無月度上限",
     "ofCap": "月度上限 {cap}，剩餘 {left}",
+    "spendLeavesOut": "此金額不包含例行任務、監視和大部分平台工作，因為每月 budget 不限制它們。",
     "quality": {
       "title": "回答品質",
       "ratingCount": "{count, plural, =0 {沒有評分} =1 {1 個評分} other {# 個評分}} · 30 天",
@@ -21859,7 +21865,7 @@
     "voiceModel": "語音沒有預設 provider 或模型。請在“AI 與服務 → 語音”中選擇，以使用基於 provider 的轉錄。",
     "voiceKey": "語音已有 provider 和模型，但沒有金鑰。請在“AI 與服務 → 語音”中選擇組織金鑰。",
     "proactivityOff": "夜間建議已關閉。如果希望助理為你的團隊準備建議，請在“AI 與服務 → 助理建議與監控”中啟用。",
-    "proactivityModel": "夜間建議已開啟，但未選擇模型。請在“主動協助”中選擇模型。",
+    "proactivityModel": "夜間建議已開啟，但未選擇模型。請在“助理建議與監控”卡片中選擇模型。",
     "memoryModel": "記憶維護未選擇模型。請在“AI 與服務 → 背景服務”中選擇一個，以使用自動記憶維護。",
     "architectModel": "Architect 需要一個模型。請從“AI 與服務”開啟 Agent Builder 並選擇一個。",
     "mobilePush": "iPhone 推送通知尚未設定 Apple 金鑰。如果你使用自己建置的 iOS 應用，請在此新增 APNs 金鑰。"
@@ -32681,7 +32687,7 @@
       "routineFailing": "{name} 上次執行失敗",
       "watchStopped": "監視 {name} 已停止",
       "watchFailing": "監視 {name} 上次檢查失敗",
-      "runsFailed": "本週有 {count, plural, other {# 個例行任務 run}} 因問題而結束"
+      "runsFailed": "最近 7 天有 {count, plural, other {# 個例行任務 run}} 因問題而結束"
     }
   },
   "moderation": {

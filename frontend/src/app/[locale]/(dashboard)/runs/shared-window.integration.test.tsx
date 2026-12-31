@@ -159,6 +159,28 @@ describe("the Runs figure and the Spend figure", () => {
     await waitFor(() => expect(screen.getByText("8,412")).toBeInTheDocument());
   });
 
+  it("moves on to the new day when Today is picked again after midnight", async () => {
+    vi.useFakeTimers({ now: new Date("2026-07-08T23:58:00Z"), toFake: ["Date"] });
+    try {
+      params.set("period", "1d");
+      renderPage();
+      const askedFor = () =>
+        vi
+          .mocked(apiClient.get)
+          .mock.calls.filter(([path]) => path === "/spend")
+          .map(([, options]) => (options?.params as Record<string, string> | undefined)?.from);
+      await waitFor(() => expect(askedFor()).toContain("2026-07-08T00:00:00.000Z"));
+
+      vi.setSystemTime(new Date("2026-07-09T00:02:00Z"));
+      await userEvent.click(screen.getByRole("button", { name: "Period" }));
+      await userEvent.click(await screen.findByRole("button", { name: "Today" }));
+
+      await waitFor(() => expect(askedFor()).toContain("2026-07-09T00:00:00.000Z"));
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it("opens on the window the URL names, and writes a new pick back to it", async () => {
     // A narrowed view survives a reload and travels in a pasted link (#760):
     // `?period=` in, `?period=` out - the same round-trip the dashboard makes.

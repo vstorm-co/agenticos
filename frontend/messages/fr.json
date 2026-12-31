@@ -6865,7 +6865,7 @@
       },
       "assistant-widget": {
         "title": "Votre Architecte",
-        "body": "Demandez-lui n’importe quoi sur la plateforme - il crée des agents avec vous, explique les erreurs et retrouve les paramètres. Ses bulles suggèrent quoi faire sur chaque page ; désactivez-les dans Paramètres → Assistant."
+        "body": "Demandez-lui n’importe quoi sur la plateforme - il crée des agents avec vous, explique les erreurs et retrouve les paramètres. Ses bulles suggèrent quoi faire sur chaque page ; désactivez-les dans Paramètres → Compte et sécurité."
       },
       "groups-new": {
         "title": "Ajouter un groupe",
@@ -7197,7 +7197,7 @@
       },
       "org-proactivity-model": {
         "title": "Choisir le modèle de proactivité",
-        "body": "Choisissez un provider, un modèle et une clé du vault, puis ajoutez le profil de modèle. Créer un profil l’enregistre immédiatement ; Enregistrer l’applique aux suggestions nocturnes et aux veilles MCP. Ces vérifications utilisent ce modèle indépendamment du starter AgenticOS."
+        "body": "Choisissez un provider, un modèle et une clé du vault, puis ajoutez le profil de modèle. Créer un profil l’enregistre immédiatement ; Enregistrer l’applique aux suggestions nocturnes. Elles utilisent ce modèle indépendamment du starter AgenticOS. La veille utilise le modèle de chaque agent sélectionné."
       },
       "org-proactivity": {
         "title": "Proactivité",
@@ -7349,7 +7349,7 @@
       },
       "org-system-agents": {
         "title": "Services en arrière-plan",
-        "body": "Choisissez les modèles et budgets des services de la plateforme et examinez leur usage. Les paramètres du briefing quotidien sont dans Proactivité."
+        "body": "Choisissez les modèles et budgets des services de la plateforme et examinez leur usage. Le briefing quotidien se règle sur la carte Suggestions de l’assistant et veille."
       },
       "personal-coding-accounts": {
         "title": "Comptes de code",
@@ -9809,6 +9809,7 @@
       "platformWork": "Travail de la plateforme",
       "platformWorkHint": "Le travail de la plateforme est compté à part du coût. C’est ce que la plateforme fait d’elle-même pour les personnes : par exemple préparer des suggestions nocturnes, mettre de l’ordre dans leur mémoire et proposer des questions de suivi. Les vérifications de veille sans résultat en font aussi partie.",
       "platformWorkInMonth": "Le montant du mois sous le nom d’un agent comprend le travail de la plateforme, car son budget mensuel le compte aussi.",
+      "platformWorkLimits": "Vous pouvez le limiter dans <link>{tab}</link>.",
       "platformWorkLeftOutCount": "Le travail de la plateforme et les vérifications de veille sans résultat sont masqués : {count, plural, =1 {1 run} other {# runs}}, {amount}. <toggle>Les afficher</toggle>",
       "platformWorkLeftOut": "Le travail de la plateforme et les vérifications de veille sans résultat sont masqués. <toggle>Les afficher</toggle>",
       "platformWorkIncluded": "Le travail de la plateforme et les vérifications de veille sans résultat sont inclus. <toggle>Les masquer</toggle>",
@@ -9823,7 +9824,6 @@
       "perVersionLatency": "p95",
       "personColumn": "Personne",
       "visibleColumns": "Colonnes",
-      "askedByColumn": "Demandé par",
       "personFilter": "Filtrer par personne",
       "previousRun": "Run précédent",
       "problemsOnly": "Problèmes",
@@ -9882,6 +9882,9 @@
       "organizationSpendIncludes": "Inclut le travail de la plateforme ainsi que les frais d’indexation et des workflows.",
       "retainedMonthlySpend": "Inclut {amount} pour les exécutions supprimées sur des mois entiers. Le coût de la période peut être inférieur.",
       "spendWindow": "Dépense",
+      "spentOnNobodyListed": "{amount} de la dépense ci-dessus ne concernent personne dans ce tableau : par exemple les évals, les améliorations, l’indexation et les runs de personnes sans compte.",
+      "spentOnNobodyListedInGroup": "{amount} de la dépense ci-dessus ne concernent personne dans ce tableau : par exemple les évals et les améliorations.",
+      "nobodyInGroupUsedAnAgent": "Personne dans ce groupe n’a utilisé d’agent sur cette période",
       "started": "Démarré",
       "status": "Statut",
       "statusFilter": "Filtrer par statut",
@@ -10106,7 +10109,8 @@
         "context_summary": "Résumé de conversation",
         "accounting": "Le coût du résumé est inclus dans celui de l’exécution. Un tiret indique un prix ou une consommation inconnus."
       },
-      "surfaceZalo": "Zalo"
+      "surfaceZalo": "Zalo",
+      "surfaceImessage": "iMessage"
     },
     "sandboxes": {
       "noAccess": "Aucun accès aux connexions sandbox",
@@ -10265,7 +10269,7 @@
         "noTimeZone": "Non défini"
       },
       "prefSuggestion": "Suggestions pour vous",
-      "prefSuggestionTrigger": "AgenticOS a remarqué quelque chose qui mérite d’être configuré - une demande que vous répétez, un pack de rôle, votre profil. Au plus une fois par jour, pour vous.",
+      "prefSuggestionTrigger": "AgenticOS a remarqué quelque chose qui mérite d’être configuré, par exemple une routine pour une demande que vous répétez. Au plus une fois par jour, pour vous.",
       "prefCapabilityRequested": "Une capability demandée",
       "prefCapabilityRequestedTrigger": "Quelqu’un a demandé une capability qui manque à l’un de vos agents. Envoyé au propriétaire de l’agent, une fois par personne et par capability.",
       "prefFinding": "Constats de vos veilles",
@@ -12289,7 +12293,7 @@
       "title": "Suggestions de l’assistant et veille",
       "description": "Les suggestions issues des conversations et la veille en lecture seule sont indépendantes. Les routines planifiées et sur événement n’exigent pas que les suggestions soient activées.",
       "nightly": "Briefing quotidien et suggestions",
-      "nightlyHint": "Suggérer des routines, des agents et des mises à jour de profil à partir des conversations récentes et de la mémoire. N’analyse pas les boîtes mail. La création d’une routine suggérée requiert toujours la confirmation de la personne.",
+      "nightlyHint": "Suggérer des routines, des agents et des tâches à partir des conversations et de la mémoire. N’analyse pas les boîtes mail. La création d’une routine suggérée requiert toujours la confirmation de la personne.",
       "model": "Modèle",
       "modelHint": "Utilisé uniquement pour suggérer des améliorations à partir des conversations. La veille utilise le modèle de chaque agent sélectionné.",
       "label": "Limite par personne ({currency} par mois)",
@@ -12340,7 +12344,7 @@
       "roles": {
         "daily_briefing": {
           "name": "Briefing quotidien",
-          "what": "Le survol nocturne de la semaine de chaque personne et le briefing qui en est tiré."
+          "what": "Le survol nocturne des conversations et de la mémoire de chaque personne, qui prépare ses suggestions."
         },
         "memory_maintenance": {
           "name": "Maintenance de la mémoire",
@@ -13957,6 +13961,7 @@
         "not_completed": "Sa vérification ne s’est pas terminée avec succès ; consultez Activité.",
         "budget_paused": "Sa vérification a atteint une limite de run ; consultez Activité et son budget.",
         "delivery_unavailable": "Son chat source est indisponible. Examinez sa destination de livraison.",
+        "finding_not_saved": "Elle a trouvé quelque chose, mais n’a pas pu l’enregistrer. Vérifiez vous-même sa source.",
         "watch_auto_stopped": "Mise en pause automatique après {failures, plural, one {# vérification échouée} other {# vérifications échouées}}. Consultez Activité et reprenez quand vous êtes prêt."
       },
       "capabilityRequested": "{requester} a demandé {capability} dans {agent} : {reason}",
@@ -16413,6 +16418,7 @@
     "exportCsv": "Exporter en CSV",
     "noCapSpent": "dépensés ce mois-ci - aucun plafond mensuel",
     "ofCap": "sur le plafond mensuel de {cap} - {left} restants",
+    "spendLeavesOut": "Ce montant ne comprend ni les routines, ni les veilles, ni l’essentiel du travail de la plateforme, car le budget mensuel ne les limite pas.",
     "quality": {
       "title": "Qualité des réponses",
       "ratingCount": "{count, plural, =0 {Aucune note} =1 {1 note} other {# notes}} · 30 jours",
@@ -22157,8 +22163,8 @@
     "title": "Configuration disponible",
     "voiceModel": "La voix n’a ni provider ni modèle par défaut. Choisissez-les dans IA et services → Voix pour utiliser la transcription par provider.",
     "voiceKey": "La voix a un provider et un modèle, mais aucune clé. Sélectionnez une clé d’organisation dans IA et services → Voix.",
-    "proactivityOff": "Les suggestions nocturnes sont désactivées. Activez-les dans IA et services → Suggestions et surveillance de l’assistant si vous voulez que l’assistant prépare des suggestions pour votre équipe.",
-    "proactivityModel": "Les suggestions nocturnes sont activées, mais aucun modèle n’est sélectionné. Choisissez un modèle dans Proactivité.",
+    "proactivityOff": "Les suggestions nocturnes sont désactivées. Activez-les dans IA et services → Suggestions de l’assistant et veille si vous voulez que l’assistant prépare des suggestions pour votre équipe.",
+    "proactivityModel": "Les suggestions nocturnes sont activées, mais aucun modèle n’est sélectionné. Choisissez-en un sur la carte Suggestions de l’assistant et veille.",
     "memoryModel": "Aucun modèle n’est sélectionné pour la maintenance de la mémoire. Choisissez-en un dans IA et services → Services d’arrière-plan pour utiliser la maintenance automatique de la mémoire.",
     "architectModel": "L’Architect a besoin d’un modèle. Ouvrez-le dans Agent Builder depuis IA et services et sélectionnez-en un.",
     "mobilePush": "Aucune clé Apple n’est configurée pour les notifications push iPhone. Ajoutez ici votre clé APNs si vous utilisez votre propre build de l’application iOS."
@@ -32980,7 +32986,7 @@
       "routineFailing": "{name} a échoué à sa dernière exécution",
       "watchStopped": "La veille {name} est arrêtée",
       "watchFailing": "La veille {name} a échoué à sa dernière vérification",
-      "runsFailed": "{count, plural, one {# exécution de routine s'est terminée} other {# exécutions de routine se sont terminées}} sur un problème cette semaine"
+      "runsFailed": "{count, plural, one {# exécution de routine s'est terminée} other {# exécutions de routine se sont terminées}} sur un problème au cours des 7 derniers jours"
     }
   },
   "moderation": {

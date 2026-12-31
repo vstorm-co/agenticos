@@ -149,6 +149,8 @@ function serve(rows: AgentRun[], permissions: Permission[] = ["runs:view"]) {
       });
     if (path === "/spend")
       return Promise.resolve({
+        from_date: "2026-07-01T00:00:00Z",
+        to_date: "2026-07-31T23:59:59Z",
         month_to_date_usd: "0.00",
         by_agent: [],
         by_provider: [],
@@ -526,6 +528,46 @@ describe("platform work on Activity", () => {
     expect(vi.mocked(apiClient.get).mock.calls.map(([path]) => path)).toContain(
       "/runs/Nightly look",
     );
+  });
+
+  it("follows a person's name in Spend, a link from this page to itself", async () => {
+    arriveAt("tab=spend&by=person&period=7d");
+    const view = render(<RunsPage />, { wrapper });
+    expect(await screen.findByRole("tab", { name: /^Spend/, selected: true })).toBeVisible();
+
+    arriveAt("person=u1&background=show&period=2026-07-01..2026-07-31");
+    view.rerender(<RunsPage />);
+
+    await waitFor(() =>
+      expect(asked()).toMatchObject({
+        user_id: "u1",
+        started_from: "2026-07-01T00:00:00.000Z",
+        started_to: "2026-07-31T23:59:59.999Z",
+      }),
+    );
+    expect(asked()).not.toHaveProperty("include_background");
+    expect(screen.getByRole("tab", { name: /^Runs/, selected: true })).toBeVisible();
+  });
+
+  it("takes an agent and its version from the address together", async () => {
+    arriveAt("agent=a1&version=v1");
+    const view = render(<RunsPage />, { wrapper });
+    await waitFor(() => expect(asked()).toMatchObject({ agent_version_id: "v1" }));
+
+    arriveAt("");
+    view.rerender(<RunsPage />);
+    await waitFor(() => expect(asked()).not.toHaveProperty("agent_id"));
+    expect(asked()).not.toHaveProperty("agent_version_id");
+
+    arriveAt("agent=a2&version=v2");
+    view.rerender(<RunsPage />);
+    await waitFor(() => expect(asked()).toMatchObject({ agent_id: "a2", agent_version_id: "v2" }));
+    expect(address()).toEqual({ agent: "a2", version: "v2" });
+
+    arriveAt("agent=a3");
+    view.rerender(<RunsPage />);
+    await waitFor(() => expect(asked()).toMatchObject({ agent_id: "a3" }));
+    expect(asked()).not.toHaveProperty("agent_version_id");
   });
 
   it("asks nothing and offers nothing to a reader who may not see runs", async () => {

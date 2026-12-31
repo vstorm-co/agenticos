@@ -1,5 +1,5 @@
 ---
-source_sha: "7358482ba646"
+source_sha: "bab112161486"
 ---
 
 Selektor modeli utrzymuje nagłówek, karty dostawcy i wyszukiwarkę na miejscu, a listy modeli i dostawców przewijają się niezależnie. Zmiana karty dashboardu zachowuje krótkie przejście; wejście na dashboard ani przywrócenie historii przeglądarki nie animuje całego panelu. Karuzela avatarów pozostaje dostępna także obok wgranego zdjęcia, z wyjaśnieniem, że wybór koloru dotyczy avatara pokazywanego, gdy zdjęcie jest niedostępne.
@@ -353,6 +353,18 @@ wymagającego uwagi: aby ją zobaczyć, wybierz **Pokaż je** w **Aktywności**.
 **Ja** runy to te uruchomione przez ciebie, a koszt obejmuje wszystko, co powstało w twoim
 imieniu.
 
+**Link z karty do Aktywności otwiera runy, które karta policzyła**, także **Zobacz
+wszystko** (See all): ten sam okres, ten sam rodzaj pracy, a w widoku **Grupa** ta sama
+grupa. Karta zawężona do osoby otwiera to, co ta osoba uruchomiła sama. Karta zawężona
+do agenta otwiera całą jego pracę, więc na liście jest też to, co zrobił dla innych
+agentów. **Aktywne osoby** (Active people) i **Kto z tego korzysta** (Who is using it)
+otwierają tylko to, co ludzie uruchomili sami, także po zawężeniu do agenta.
+
+**Ostatnie niepowodzenia** (Recent failures) pokazują też ewaluacje i własnych agentów
+platformy, tak samo jak strona, którą otwierają. **Wydatki** (Spend) otwierają
+**Aktywność → Wydatki**, gdzie można wybrać grupę, ale nie jednego agenta ani jedną
+osobę.
+
 **Kto z tego korzysta** (Who is using it) wymienia osoby, które same użyły agenta, i mówi,
 kiedy zrobiły to ostatnio. Nazwisko otwiera runy, które karta policzyła, czyli te, które
 ta osoba uruchomiła sama. Pod kosztem osoby widać, ile kosztowała praca platformy dla
@@ -457,9 +469,9 @@ Każdy wiersz zaczyna też **Nowy czat** ze swoim agentem i ma pinezkę. Przypi�
 
 ### Zakładka W tle agenta { #background-tab }
 
-Strona agenta ma zakładkę **W tle** z pracą, którą wykonuje bez nikogo przy klawiaturze: jego rutyny i obserwacje oraz ostatnie runy bez nadzoru. Każdy run ma nazwę swojej rutyny albo mówi, czym był: rutyną bez nazwy, sprawdzeniem obserwacji lub odpowiedzią na kanale. Sprawdzenie, które nic nie znalazło, ma oznaczenie **Nic nowego**. Inna [praca platformy](governance.md#what-the-dashboards-aggregates-show) jest tam tylko wtedy, gdy czeka na decyzję człowieka.
+Strona agenta ma zakładkę **W tle** z pracą, którą wykonuje bez nikogo przy klawiaturze: jego rutyny i obserwacje oraz ostatnie runy bez nadzoru. Każdy run ma nazwę swojej rutyny albo mówi, czym był: rutyną bez nazwy, sprawdzeniem obserwacji lub odpowiedzią na kanale. Sprawdzenie, które nic nie znalazło, ma oznaczenie **Nic nowego**. Inna [praca platformy](governance.md#what-the-dashboards-aggregates-show) jest tam pomijana, chyba że czeka na decyzję człowieka. Gdy nie działało nic innego, zakładka o tym mówi, a **Pokaż pracę platformy** (Show platform work) ją wyświetla.
 
-**Wymaga uwagi** na górze pokazuje, czemu się przyjrzeć: rutynę, która sama się zatrzymała, wymaga konfiguracji, wydała miesięczny budżet lub przy ostatnim runie zawiodła; obserwację, która się zatrzymała lub stale zawodzi; oraz runy rutyn zakończone problemem w tym tygodniu.
+**Wymaga uwagi** na górze pokazuje, czemu się przyjrzeć: rutynę, która sama się zatrzymała, wymaga konfiguracji, wydała miesięczny budżet lub przy ostatnim runie zawiodła; obserwację, która się zatrzymała lub stale zawodzi; oraz runy rutyn zakończone problemem w ostatnich 7 dniach. Ten ostatni wiersz otwiera te runy w **Aktywności**.
 
 ## Rutyny i obserwacje { #routines-and-watches }
 
@@ -546,7 +558,8 @@ powiedzenia:
   linkiem do **Ustawienia → Pamięć**, gdzie każdą możesz przejrzeć lub cofnąć.
 
 Wiadomość zawiera tylko liczby. To, co zapamiętano, zostaje w konsoli, bo
-komunikator to strona trzecia. **Ustawienia → Asystent** pozwala się wypisać.
+komunikator to strona trzecia. Żeby się wypisać, wyłącz **Nocne propozycje dla mnie** w
+**Inbox → Ustawienia Inbox**. To, co znajdą twoje obserwacje, nadal będzie przychodzić.
 
 Przełącznik organizacji znajduje się pod logo u góry paska bocznego i pokazuje
 nazwę oraz awatar aktywnej organizacji. Otwórz go, aby zmienić organizację,
@@ -707,8 +720,8 @@ Możesz napisać wiadomość w widżecie lub wybrać szkic Architecta w czacie: 
 Architekt jest agentem jak każdy inny, więc jego nazwę, model, wiedzę i resztę
 spec edytuje się w Agent Builderze - może to zrobić ktoś, kto zmienia ustawienia
 organizacji, bo uruchamia go każdy w organizacji. Na stronie organizacji jest
-karta, która włącza lub wyłącza go dla wszystkich i prowadzi do Agent Buildera. **Ustawienia →
-Asystent** to już tylko twoje własne wskazówki.
+karta, która włącza lub wyłącza go dla wszystkich i prowadzi do Agent Buildera. Twoje
+własne wskazówki są w **Ustawienia → Konto i bezpieczeństwo**.
 
 ## Domyślne agenty platformy { #shipped-agent-defaults }
 
@@ -1561,9 +1574,24 @@ platformy**. Wybór powierzchni **Sprawdzenie obserwacji** pokazuje każde spraw
 to, które nic nie znalazło, ma oznaczenie **Nic nowego**. Powierzchnia **Następne kroki**
 zawiera samą pracę platformy.
 
+Filtr **grupy** zawęża **Runy** i **Wydatki** do osób, które są dziś w danej
+[grupie](departments.md), i zostaje, gdy przechodzisz między tymi zakładkami. Osoba w
+dwóch grupach liczy się w obu, a kto odszedł z grupy, już się w niej nie liczy. Lista,
+wiersz o pracy platformy, **Eksportuj CSV** i każda tabela w **Wydatkach** obejmują
+wtedy tylko runy tej grupy. Nie widać tego, co dotyczy całej organizacji: kwoty od
+początku miesiąca, miesiąca agenta na tle budżetu, kosztu indeksowania ani porównania
+wersji agenta. Organizacja bez grup nie ma tego filtra.
+
 **Wydatki → Według agenta** (Spend → By agent) ma kolumnę **Praca platformy** (Platform
 work) obok kolumny **Koszt** (Cost). Razem to pełny koszt runów agenta. Kwota za miesiąc
 przy budżecie agenta obejmuje obie części, bo budżet liczy obie.
+
+**Wydatki → Według osoby** (Spend → By person) liczy to, co agenci zrobili dla każdej
+osoby, a obok pracę platformy. Ewaluacje, ulepszenia i indeksowanie nie należą do nikogo,
+więc zdanie pod tabelą mówi, jaką część wydatków powyżej tabela pomija. Nazwa osoby
+otwiera runy z jej wiersza. Kto może otworzyć **AI i usługi** (AI & services) w
+ustawieniach organizacji, dostaje też link do tej zakładki, bo tam ogranicza się pracę
+platformy.
 
 Adres strony zapamiętuje filtry listy, wybór dotyczący pracy platformy, otwartą zakładkę
 i podział kosztów w **Wydatkach**, więc udostępniony link otwiera ten sam widok.
@@ -1932,7 +1960,7 @@ W menu konta wybierz **Wygląd → Czcionka odpowiedzi**. Tę samą opcję znajd
 
 Profil to jedna kolumna kart - dane osobowe, kontekst agentów, wygląd, strona startowa czatu, konta czatu i kodowania, osobiste klucze modeli oraz zapominanie twojej pamięci - których formularze mają wspólny pasek zapisu. Kontenery list wypełniają dostępną wysokość. Organizacje i grupy otwiera się przez **Zarządzaj organizacjami** (Manage organizations) w przełączniku workspace, bez powielania ich w sidebarze. Puste strony, listy i tabele korzystają ze wspólnej ilustracji. Directory czeka na uprawnienia i dane, zanim pokaże pojedynczą akcję utworzenia mapowania.
 
-Ustawienia osobiste nie mają osobnej zakładki Assistant. Wskazówki stron znajdują się w **Konto** (Account), a stary adres `/settings/assistant` przekierowuje do tej zakładki. **Ustawienia Inbox** (Inbox preferences) zawiera osobisty przełącznik dostarczania nocnych sugestii; historia sugestii i ich przywracanie pozostają w Inbox. Modele organizacji, budżety, utrzymanie pamięci i Voice pozostają w **AI i usługi**. Etykiety formularzy mają wspólną minimalną wysokość, również przy przycisku pomocy. Standardowe pola tekstowe i selecty mają jednakową wysokość oraz większe obszary dotykowe przy niedokładnym wskaźniku. Kompaktowe filtry tabel zachowują własny rozmiar. Konfiguracja MCP ma jedną własną ramkę zamiast dodatkowego obramowanego kontenera.
+Ustawienia osobiste nie mają osobnej zakładki Assistant. Wskazówki stron znajdują się w **Konto i bezpieczeństwo** (Account & security), a stary adres `/settings/assistant` przekierowuje do tej zakładki. **Ustawienia Inbox** (Inbox preferences) zawiera osobisty przełącznik dostarczania nocnych sugestii; historia sugestii i ich przywracanie pozostają w Inbox. Modele organizacji, budżety, utrzymanie pamięci i Voice pozostają w **AI i usługi**. Etykiety formularzy mają wspólną minimalną wysokość, również przy przycisku pomocy. Standardowe pola tekstowe i selecty mają jednakową wysokość oraz większe obszary dotykowe przy niedokładnym wskaźniku. Kompaktowe filtry tabel zachowują własny rozmiar. Konfiguracja MCP ma jedną własną ramkę zamiast dodatkowego obramowanego kontenera.
 
 Selektor stosuje wybór modelu bez powiadomienia o sukcesie. Przycisk **Powrót do modelu agenta** usuwa model wybrany dla rozmowy. W rozmowie konfiguracyjnej **Moja subskrypcja** (My subscription) pokazuje każdą usługę jako kafelek z bezpośrednim przyciskiem **Połącz**; rozmowa członka nie ma kroku subskrypcji. **Settings → Subscriptions** pokazuje osobny wiersz dla każdego konta, wyszukiwanie, paginację i okna limitów zgłoszone przez usługę; brak danych jest jawnie oznaczony.
 

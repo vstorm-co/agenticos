@@ -59,7 +59,7 @@ export function useRuns(
   },
 ) {
   const { enabled, refetchIntervalMs, refetchInBackground, ...query } = options ?? {};
-  const { data, isLoading, error, refetch } = useQuery({
+  const { data, isLoading, isPlaceholderData, error, refetch } = useQuery({
     queryKey: qk.runs.list({ agentId, ...query }),
     queryFn: () => {
       const params = runListParams(agentId, query);
@@ -82,6 +82,8 @@ export function useRuns(
     total: data?.total ?? 0,
     /** Undefined until an answer says; null on a list that holds platform work. */
     backgroundLeftOut: data?.background_left_out,
+    /** True while these are still the last question's runs. */
+    isStale: isPlaceholderData,
     isLoading,
     error,
     refetch,
@@ -599,18 +601,22 @@ export function useApprovalHistory(
  */
 export function useSpend(
   range: number | { from: string; to: string } = 30,
-  options?: { enabled?: boolean },
+  options?: {
+    enabled?: boolean;
+    /** What one group's people spent, without the figures only the organization has. */
+    groupId?: string;
+  },
 ) {
+  const groupId = options?.groupId;
+  const params: Record<string, string> =
+    typeof range === "number" ? { days: String(range) } : { from: range.from, to: range.to };
+  if (groupId) params.group_id = groupId;
   const { data, isLoading, isPlaceholderData, error, refetch } = useQuery({
-    queryKey: qk.runs.spend(range),
+    queryKey: qk.runs.spend(range, groupId),
     queryFn: () =>
-      readThrough(`spend:${typeof range === "number" ? range : `${range.from}..${range.to}`}`, () =>
-        apiClient.get<CostSummary>("/spend", {
-          params:
-            typeof range === "number"
-              ? { days: String(range) }
-              : { from: range.from, to: range.to },
-        }),
+      readThrough(
+        `spend:${typeof range === "number" ? range : `${range.from}..${range.to}`}${groupId ? `:${groupId}` : ""}`,
+        () => apiClient.get<CostSummary>("/spend", { params }),
       ),
     enabled: options?.enabled ?? true,
     ...DASHBOARD_FRESHNESS,

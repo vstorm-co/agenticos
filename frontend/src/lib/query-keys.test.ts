@@ -1,6 +1,8 @@
 import { QueryClient } from "@tanstack/react-query";
 import { describe, expect, it } from "vitest";
 
+import type { RunListQuery } from "@/lib/runs/run-query";
+
 import { qk } from "./query-keys";
 
 /**
@@ -20,10 +22,10 @@ import { qk } from "./query-keys";
 type RunListOptions = NonNullable<Parameters<typeof qk.runs.list>[0]>;
 
 /**
- * Every run list option, at a value other than its default. `Required` is what
- * covers a future option: one missing here does not type-check.
+ * Everything a run list can be asked by, at a value other than its default. `Required`
+ * is what covers a future option: one missing here does not type-check.
  */
-const RUN_LIST_OPTIONS: Required<RunListOptions> = {
+const RUN_LIST_OPTIONS: Required<RunListOptions & RunListQuery> = {
   agentId: "a1",
   startedFrom: "2026-08-01T00:00:00.000Z",
   startedTo: "2026-08-31T23:59:59.999Z",
@@ -38,6 +40,7 @@ const RUN_LIST_OPTIONS: Required<RunListOptions> = {
   modality: "voice",
   modelLabel: "gpt-5",
   userId: "u1",
+  groupId: "g1",
   conversationId: "c1",
   triggerId: "t1",
   agentVersionId: "v1",

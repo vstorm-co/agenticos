@@ -7,7 +7,7 @@
  */
 
 import { periodEnd, periodStart, type Period } from "@/lib/dashboard/period";
-import { runStatusQuery, type RunFilters } from "@/lib/runs/filter-params";
+import { chosenGroup, runStatusQuery, type RunFilters } from "@/lib/runs/filter-params";
 import type { RunSource, RunStatus } from "@/types/runs";
 
 /** One question to `GET /runs`: only what is set narrows it. */
@@ -39,6 +39,8 @@ export interface RunListQuery {
   modelLabel?: string;
   /** Who the run ran as. */
   userId?: string;
+  /** Runs of the people who are in this group today. */
+  groupId?: string;
   /** Narrow to one conversation, or to a routine across its execution chats. */
   conversationId?: string;
   triggerId?: string;
@@ -66,6 +68,7 @@ export function activityQuery(
     modality: filters.modality === "all" ? undefined : filters.modality,
     modelLabel: filters.model === "all" ? undefined : filters.model,
     userId: filters.userId === "all" ? undefined : filters.userId,
+    groupId: chosenGroup(filters),
     agentVersionId: filters.versionId === "all" ? undefined : filters.versionId,
     isTest: filters.test === "all" ? undefined : filters.test === "only",
     includeBackground: platformWorkShown ? undefined : false,
@@ -101,6 +104,7 @@ export function runListParams(
   if (query.modality) params.modality = query.modality;
   if (query.modelLabel) params.model_label = query.modelLabel;
   if (query.userId) params.user_id = query.userId;
+  if (query.groupId) params.group_id = query.groupId;
   if (query.conversationId) params.conversation_id = query.conversationId;
   if (query.triggerId) params.trigger_id = query.triggerId;
   if (query.agentVersionId) params.agent_version_id = query.agentVersionId;

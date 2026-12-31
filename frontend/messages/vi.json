@@ -6934,7 +6934,7 @@
       },
       "assistant-widget": {
         "title": "Architect của bạn",
-        "body": "Hỏi nó bất cứ điều gì về nền tảng - nó cùng bạn xây dựng agent, giải thích lỗi và tìm cài đặt. Các bong bóng thoại của nó gợi ý việc nên làm trên mỗi trang; tắt trong Cài đặt → Trợ lý."
+        "body": "Hỏi nó bất cứ điều gì về nền tảng - nó cùng bạn xây dựng agent, giải thích lỗi và tìm cài đặt. Các bong bóng thoại của nó gợi ý việc nên làm trên mỗi trang; tắt trong Cài đặt → Tài khoản và bảo mật."
       },
       "groups-new": {
         "title": "Thêm nhóm",
@@ -7262,7 +7262,7 @@
       },
       "org-proactivity-model": {
         "title": "Chọn mô hình chủ động",
-        "body": "Chọn provider, mô hình và khoá vault, rồi thêm hồ sơ mô hình. Tạo hồ sơ sẽ lưu ngay; Lưu áp dụng nó cho các gợi ý hằng đêm và các trình theo dõi MCP. Các kiểm tra này dùng mô hình này, độc lập với bộ khởi tạo AgenticOS."
+        "body": "Chọn provider, mô hình và khoá vault, rồi thêm hồ sơ mô hình. Tạo hồ sơ sẽ lưu ngay; Lưu áp dụng nó cho các gợi ý hằng đêm. Các gợi ý này dùng mô hình đó, độc lập với bộ khởi tạo AgenticOS. Giám sát dùng mô hình của từng agent được chọn."
       },
       "org-proactivity": {
         "title": "Chủ động",
@@ -7414,7 +7414,7 @@
       },
       "org-system-agents": {
         "title": "Dịch vụ nền",
-        "body": "Chọn mô hình và budget cho các dịch vụ nền tảng và xem mức sử dụng của chúng. Cài đặt bản tin hằng ngày nằm trong Chủ động."
+        "body": "Chọn mô hình và budget cho các dịch vụ nền tảng và xem mức sử dụng của chúng. Bản tin hằng ngày được cài đặt trên thẻ Gợi ý và giám sát của trợ lý."
       },
       "personal-coding-accounts": {
         "title": "Tài khoản lập trình",
@@ -9883,6 +9883,7 @@
       "platformWork": "Công việc của nền tảng",
       "platformWorkHint": "Công việc của nền tảng có cột riêng, không nằm trong cột Chi phí. Đó là những việc nền tảng tự làm cho mọi người, chẳng hạn chuẩn bị gợi ý hằng đêm, sắp xếp bộ nhớ của họ và đề xuất câu hỏi tiếp theo. Các lượt kiểm tra theo dõi không có gì mới cũng thuộc loại này.",
       "platformWorkInMonth": "Số tiền trong tháng dưới tên agent bao gồm cả công việc của nền tảng, vì budget hằng tháng của agent cũng tính phần này.",
+      "platformWorkLimits": "Bạn có thể giới hạn phần này trong <link>{tab}</link>.",
       "platformWorkLeftOutCount": "Đã ẩn công việc của nền tảng và các lượt kiểm tra theo dõi không có gì mới: {count, plural, =1 {1 run} other {# run}}, {amount}. <toggle>Hiện</toggle>",
       "platformWorkLeftOut": "Đã ẩn công việc của nền tảng và các lượt kiểm tra theo dõi không có gì mới. <toggle>Hiện</toggle>",
       "platformWorkIncluded": "Đang hiện công việc của nền tảng và các lượt kiểm tra theo dõi không có gì mới. <toggle>Ẩn</toggle>",
@@ -9897,7 +9898,6 @@
       "perVersionLatency": "p95",
       "personColumn": "Người",
       "visibleColumns": "Cột",
-      "askedByColumn": "Người hỏi",
       "personFilter": "Lọc theo người",
       "previousRun": "Run trước",
       "problemsOnly": "Có vấn đề",
@@ -9955,6 +9955,9 @@
       "organizationSpendIncludes": "Bao gồm công việc của nền tảng, chi phí lập chỉ mục và quy trình làm việc.",
       "retainedMonthlySpend": "Bao gồm {amount} cho các lượt chạy đã xóa tính theo tháng trọn vẹn. Chi phí trong khoảng đã chọn có thể thấp hơn.",
       "spendWindow": "Chi phí",
+      "spentOnNobodyListed": "{amount} trong chi phí ở trên không thuộc về ai trong bảng này, ví dụ đánh giá, cải tiến, lập chỉ mục và run của người không có tài khoản.",
+      "spentOnNobodyListedInGroup": "{amount} trong chi phí ở trên không thuộc về ai trong bảng này, ví dụ đánh giá và cải tiến.",
+      "nobodyInGroupUsedAnAgent": "Không ai trong nhóm này dùng agent trong khoảng này",
       "started": "Bắt đầu lúc",
       "status": "Trạng thái",
       "statusFilter": "Lọc theo trạng thái",
@@ -10183,7 +10186,8 @@
         "context_summary": "Tóm tắt cuộc trò chuyện",
         "accounting": "Chi phí tóm tắt đã nằm trong tổng chi phí lượt chạy. Dấu gạch ngang cho biết mức dùng hoặc giá chưa rõ."
       },
-      "surfaceZalo": "Zalo"
+      "surfaceZalo": "Zalo",
+      "surfaceImessage": "iMessage"
     },
     "sandboxes": {
       "noAccess": "Không có quyền truy cập kết nối sandbox",
@@ -10342,7 +10346,7 @@
         "noTimeZone": "Chưa đặt"
       },
       "prefSuggestion": "Gợi ý cho bạn",
-      "prefSuggestionTrigger": "AgenticOS nhận thấy có điều đáng thiết lập - một yêu cầu bạn cứ lặp lại, một role pack, hồ sơ của bạn. Tối đa một lần mỗi ngày, gửi cho bạn.",
+      "prefSuggestionTrigger": "AgenticOS nhận thấy có điều đáng thiết lập, chẳng hạn một tác vụ định kỳ cho yêu cầu bạn cứ lặp lại. Tối đa một lần mỗi ngày, gửi cho bạn.",
       "prefCapabilityRequested": "Một capability được yêu cầu",
       "prefCapabilityRequestedTrigger": "Có người yêu cầu một capability mà một agent của bạn chưa có. Gửi cho chủ sở hữu agent, một lần cho mỗi người và capability.",
       "prefFinding": "Phát hiện từ các watch của bạn",
@@ -12366,7 +12370,7 @@
       "title": "Gợi ý và giám sát của trợ lý",
       "description": "Gợi ý dựa trên hội thoại và giám sát chỉ đọc hoạt động độc lập. Các tác vụ định kỳ theo lịch và theo sự kiện không yêu cầu bật gợi ý.",
       "nightly": "Bản tóm tắt hằng ngày & gợi ý",
-      "nightlyHint": "Gợi ý các tác vụ định kỳ, agent và cập nhật hồ sơ từ các hội thoại gần đây và bộ nhớ. Không quét hộp thư. Tạo tác vụ định kỳ được gợi ý vẫn cần người dùng xác nhận.",
+      "nightlyHint": "Gợi ý tác vụ định kỳ, agent và công việc từ các hội thoại và bộ nhớ. Không quét hộp thư. Tạo tác vụ định kỳ được gợi ý vẫn cần người dùng xác nhận.",
       "model": "Mô hình",
       "modelHint": "Chỉ dùng để gợi ý cải thiện từ các hội thoại. Giám sát dùng mô hình của từng agent được chọn.",
       "label": "Giới hạn mỗi người ({currency} mỗi tháng)",
@@ -12417,7 +12421,7 @@
       "roles": {
         "daily_briefing": {
           "name": "Bản tin hằng ngày",
-          "what": "Lượt xem hằng đêm về tuần của mỗi người và bản tóm tắt được tạo từ đó."
+          "what": "Lượt xem hằng đêm các hội thoại và bộ nhớ của mỗi người để chuẩn bị gợi ý cho họ."
         },
         "memory_maintenance": {
           "name": "Bảo trì bộ nhớ",
@@ -14035,6 +14039,7 @@
         "not_completed": "Lần kiểm tra của nó không hoàn tất thành công; hãy xem Hoạt động.",
         "budget_paused": "Lần kiểm tra của nó chạm giới hạn run; hãy xem Hoạt động và budget.",
         "delivery_unavailable": "Hội thoại nguồn của nó không khả dụng. Hãy xem lại đích gửi.",
+        "finding_not_saved": "Nó đã tìm thấy một điều nhưng không lưu được. Hãy tự kiểm tra nguồn của nó.",
         "watch_auto_stopped": "Đã tự động tạm dừng sau {failures, plural, other {# lần kiểm tra không thành công}}. Hãy xem Hoạt động và tiếp tục khi sẵn sàng."
       },
       "capabilityRequested": "{requester} đã yêu cầu {capability} trong {agent}: {reason}",
@@ -16491,6 +16496,7 @@
     "exportCsv": "Xuất CSV",
     "noCapSpent": "đã chi trong tháng này - không giới hạn hằng tháng",
     "ofCap": "trên giới hạn {cap} hằng tháng - còn {left}",
+    "spendLeavesOut": "Số tiền này không gồm tác vụ định kỳ, mục theo dõi và phần lớn công việc của nền tảng, vì budget hằng tháng không giới hạn chúng.",
     "quality": {
       "title": "Chất lượng câu trả lời",
       "ratingCount": "{count, plural, =0 {Chưa có đánh giá} =1 {1 đánh giá} other {# đánh giá}} · 30 ngày",
@@ -22236,7 +22242,7 @@
     "voiceModel": "Giọng nói chưa có provider hoặc mô hình mặc định. Hãy chọn trong AI & dịch vụ → Giọng nói để dùng tính năng chuyển giọng nói thành văn bản qua provider.",
     "voiceKey": "Giọng nói đã có provider và mô hình nhưng chưa có key. Hãy chọn một key của tổ chức trong AI & dịch vụ → Giọng nói.",
     "proactivityOff": "Gợi ý hằng đêm đang tắt. Hãy bật trong AI & dịch vụ → Gợi ý và giám sát của trợ lý nếu bạn muốn trợ lý chuẩn bị gợi ý cho nhóm.",
-    "proactivityModel": "Gợi ý hằng đêm đang bật nhưng chưa chọn mô hình. Hãy chọn mô hình trong Chủ động.",
+    "proactivityModel": "Gợi ý hằng đêm đang bật nhưng chưa chọn mô hình. Hãy chọn một mô hình trên thẻ Gợi ý và giám sát của trợ lý.",
     "memoryModel": "Bảo trì bộ nhớ chưa chọn mô hình. Hãy chọn một mô hình trong AI & dịch vụ → Dịch vụ nền để dùng tính năng bảo trì bộ nhớ tự động.",
     "architectModel": "Architect cần một mô hình. Hãy mở nó trong Agent Builder từ AI & dịch vụ và chọn một mô hình.",
     "mobilePush": "Thông báo đẩy trên iPhone chưa cấu hình key Apple. Hãy thêm key APNs của bạn tại đây nếu bạn dùng bản dựng ứng dụng iOS riêng."
@@ -33097,7 +33103,7 @@
       "routineFailing": "{name} thất bại ở lượt chạy gần nhất",
       "watchStopped": "Mục theo dõi {name} đã dừng",
       "watchFailing": "Mục theo dõi {name} thất bại ở lần kiểm tra gần nhất",
-      "runsFailed": "{count, plural, other {# lượt chạy quy trình}} kết thúc với sự cố trong tuần này"
+      "runsFailed": "{count, plural, other {# lượt chạy quy trình}} kết thúc với sự cố trong 7 ngày qua"
     }
   },
   "moderation": {

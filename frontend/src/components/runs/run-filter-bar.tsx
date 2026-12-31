@@ -4,6 +4,7 @@ import { useLocale, useTranslations } from "next-intl";
 
 import { AgentAvatar } from "@/components/agents/agent-avatar";
 import { RUN_LABEL } from "@/components/agents/status-badge";
+import { GroupFilter } from "@/components/groups/group-filter";
 import { displayName } from "@/components/orgs/member-identity";
 import { SurfaceIcon, surfaceLabel } from "@/components/runs/surface-icon";
 import {
@@ -17,7 +18,7 @@ import {
 import { useAgents, useAllAgentVersions, useMembers, usePermissions, useUsageStats } from "@/hooks";
 import { useAgentCard } from "@/hooks/use-agent-card";
 import type { Period } from "@/lib/dashboard/period";
-import { DEFAULT_RUN_FILTERS, type RunFilters } from "@/lib/runs/filter-params";
+import { chosenGroup, DEFAULT_RUN_FILTERS, type RunFilters } from "@/lib/runs/filter-params";
 import { useOrgStore } from "@/stores";
 import { Perm } from "@/types/permissions";
 import type { RunStatus } from "@/types/runs";
@@ -37,6 +38,7 @@ export const SURFACES = [
   "teams",
   "sms",
   "email",
+  "imessage",
 
   "discord",
   "matrix",
@@ -97,6 +99,7 @@ export function RunFilterBar({
   const { can } = usePermissions();
   const activeOrgId = useOrgStore((state) => state.activeOrgId);
   const set = (patch: Partial<RunFilters>) => onChange({ ...filters, ...patch });
+  const groupId = chosenGroup(filters);
 
   return (
     <>
@@ -205,6 +208,7 @@ export function RunFilterBar({
       </Select>
       <ModelSelect
         period={period}
+        groupId={groupId}
         model={filters.model}
         onModelChange={(model) => set({ model })}
       />
@@ -216,6 +220,10 @@ export function RunFilterBar({
           onUserChange={(userId) => set({ userId })}
         />
       )}
+      <GroupFilter
+        value={groupId ?? null}
+        onChange={(next) => set({ groupId: next ?? DEFAULT_RUN_FILTERS.groupId })}
+      />
       {agentId !== null && can(Perm.agentsView) && (
         <VersionSelect
           agentId={agentId}
@@ -238,18 +246,22 @@ export function RunFilterBar({
  */
 function ModelSelect({
   period,
+  groupId,
   model,
   onModelChange,
 }: {
   period: Period;
+  groupId: string | undefined;
   model: string;
   onModelChange: (model: string) => void;
 }) {
   const t = useTranslations("pages.runs");
-  const { usage } = useUsageStats({ from: period.from, to: period.to });
-  const labels = (usage?.by_model ?? [])
+  const { usage } = useUsageStats({ from: period.from, to: period.to }, { filter: { groupId } });
+  const recorded = (usage?.by_model ?? [])
     .map((row) => row.model_label)
     .filter((label): label is string => label !== null);
+  // One model reached through two providers is two rows of one name.
+  const labels = [...new Set(recorded)];
   // Whatever a link narrowed to, even if the window holds no runs of it - the
   // control has to be able to say what it is showing, and to clear it.
   const options = labels.includes(model) || model === "all" ? labels : [...labels, model];

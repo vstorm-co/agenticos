@@ -200,6 +200,18 @@ describe("the per-person spend breakdown", () => {
     expect(params.to).toBe("2026-08-07");
   });
 
+  it("asks for one group's people, and counts the unlisted ones in that group alone", async () => {
+    serve(FULL_LIST, { active: 101 });
+
+    render(<SpendByPerson from="2026-07-08" to="2026-08-07" groupId="group-1" />, { wrapper });
+
+    expect(await screen.findByText("pages.runs.peopleNotListed")).toBeVisible();
+    const groups = usageCalls().map(
+      ([, options]) => (options as { params: Record<string, string> }).params.group_id,
+    );
+    expect(groups).toEqual(["group-1", "group-1"]);
+  });
+
   it("marks the people of the last window while the next one is on its way", async () => {
     serve(PEOPLE);
     const view = render(<SpendByPerson from="2026-07-08" to="2026-08-07" />, { wrapper });
@@ -302,5 +314,14 @@ describe("the per-person spend breakdown", () => {
 
     expect(await screen.findByText("pages.runs.nobodyHasRunAnything")).toBeVisible();
     expect(screen.queryByText("pages.runs.whoIsSpendingCouldNotBeRead")).toBeNull();
+  });
+
+  it("speaks only of the window when it is a group that ran nothing", async () => {
+    serve([]);
+
+    render(<SpendByPerson from="2026-07-08" to="2026-08-07" groupId="group-1" />, { wrapper });
+
+    expect(await screen.findByText("pages.runs.nobodyInGroupUsedAnAgent")).toBeVisible();
+    expect(screen.queryByText("pages.runs.nobodyHasRunAnything")).toBeNull();
   });
 });

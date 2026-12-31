@@ -334,6 +334,17 @@ Failed platform work is not under recent failures, and it does not mark an agent
 needing attention: to see it, choose **Show them** in **Activity**. On **Me**, the runs
 are the ones you started yourself, and the cost is everything done in your name.
 
+**A link from a card to Activity opens the runs the card counted**, **See all**
+included: the same period, the same kind of work and, on the **Group** view, the same
+group. A card narrowed to one person opens what that person started. One narrowed to an
+agent opens all of that agent's work, so the list also holds what it did for other
+agents. **Active people** and **Who is using it** open only what people started
+themselves, also when they are narrowed to an agent.
+
+**Recent failures** also lists evals and the platform's own agents, and so does the page
+it opens. **Spend** opens **Activity → Spend**, which can be narrowed to a group but not
+to one agent or person.
+
 **Who is using it** lists the people who used an agent themselves, and when each of them
 last did. A name opens the runs it counts: the ones that person started. Under a person's
 cost it shows what platform work cost for them. A line below
@@ -437,9 +448,9 @@ Every row also starts a **New chat** with its agent and has a pin. Pins are per 
 
 ### An agent's Background tab { #background-tab }
 
-An agent's page has a **Background** tab for the work it does with nobody at the keyboard: its routines and watches, and its latest unattended runs. Each run carries the name of its routine, or says what it was: a routine with no name, a watch check or a reply in a channel. A watch check that found nothing says **Nothing new**. Other [platform work](governance.md#what-the-dashboards-aggregates-show) is listed there only while it waits for a person's decision.
+An agent's page has a **Background** tab for the work it does with nobody at the keyboard: its routines and watches, and its latest unattended runs. Each run carries the name of its routine, or says what it was: a routine with no name, a watch check or a reply in a channel. A watch check that found nothing says **Nothing new**. Other [platform work](governance.md#what-the-dashboards-aggregates-show) is left out unless it waits for a person's decision. When nothing else ran, the tab says so and **Show platform work** lists it.
 
-**Needs attention** at the top lists what to look at: a routine that stopped itself, needs setting up, spent its monthly budget or failed its last run; a watch that stopped or keeps failing; and routine runs that ended on a problem this week.
+**Needs attention** at the top lists what to look at: a routine that stopped itself, needs setting up, spent its monthly budget or failed its last run; a watch that stopped or keeps failing; and routine runs that ended on a problem in the last 7 days. That last line opens those runs in **Activity**.
 
 ## Routines and watches
 
@@ -533,7 +544,8 @@ even without findings, when there is something to say since the last one:
   you, with a link to **Settings → Memory**, where you can review or undo each.
 
 The message carries counts only. What was remembered stays in the console,
-because a chat app is a third party. **Settings → Assistant** leaves you out.
+because a chat app is a third party. To be left out, turn off **Nightly suggestions
+for me** under **Inbox → Inbox preferences**. What your watches find still reaches you.
 
 The organization switcher sits below the brand at the top of the sidebar and shows
 the active organization's name and avatar. Open it to switch organizations or
@@ -689,7 +701,7 @@ The Architect is an agent like any other, so its name, model, knowledge and the
 rest of its spec are edited in the Agent Builder - by somebody who may change
 the organization's settings, because everyone in the organization runs it. The
 organization's page has a card that switches it on or off for everyone and links
-to the Agent Builder. **Settings → Assistant** holds only your own tips.
+to the Agent Builder. Your own tips are under **Settings → Account & security**.
 
 ## Shipped agent defaults
 
@@ -1525,9 +1537,23 @@ run by what it was: a **Watch check**, a **Channel reply**, or **Platform work**
 the surface **Watch check** shows every check, and one that found nothing says **Nothing
 new**. The surface **Follow-ups** holds platform work alone.
 
+The **group** filter narrows **Runs** and **Spend** to the people who are in one
+[group](departments.md) today, and it stays when you move between the two tabs. Somebody
+in two groups counts in both, and somebody who left a group no longer counts in it. The
+list, the line about platform work, **Export CSV** and every table in **Spend** then
+hold only that group's runs. What belongs to the whole organization is not shown: the
+month to date, an agent's month against its budget, the cost of indexing and the
+comparison of an agent's versions. An organization without groups has no such filter.
+
 **Spend → By agent** has a **Platform work** column beside **Cost**. Together they are
 what the agent's runs cost. An agent's month against its budget includes both, because
 the budget counts both.
+
+**Spend → By person** counts what agents did for each person, and platform work beside it.
+Evals, improvements and indexing belong to nobody, so a line under the table says how much
+of the spend above it leaves out. A person's name opens the runs behind the row. A reader
+who may open **AI & services** in the organization's settings also gets a link to it,
+because platform work is limited there.
 
 The page's address keeps the list's filters, the choice about platform work, the open
 tab and how **Spend** splits the cost, so a link you share opens the same view.
@@ -1872,7 +1898,7 @@ Member managers can check whether an existing teammate and they can run a common
 
 Completed chat turns keep the text delivered before an agent asks a question visible beside the final answer, including after the question is declined or the run resumes. Tool results and reasoning stay in the expandable work history. This applies to stored conversations and shared chat views; it does not infer answers from text length.
 
-Run history distinguishes the person asking from the publisher whose authority admits an external request. An unlinked channel sender appears as their chat account, explicitly unverified, on desktop and phones; an anonymous request has no invented member identity. **Asked by** is visible by default. The run API retains `user_id` for its authority context and exposes `initiated_by_publisher_fallback` and `asked_in_chat` for truthful attribution. This presentation does not link accounts or grant access to a publisher’s personal connections.
+Run history distinguishes the person asking from the publisher whose authority admits an external request. An unlinked channel sender appears as their chat account, explicitly unverified, on desktop and phones; an anonymous request has no invented member identity. The column **Person** is visible by default. The run API retains `user_id` for its authority context and exposes `initiated_by_publisher_fallback` and `asked_in_chat` for truthful attribution. This presentation does not link accounts or grant access to a publisher’s personal connections.
 
 The period selector sits beside the dashboard view tabs. Recent visuals prefer saved thumbnails; when a thumbnail is unavailable, a drawing is rebuilt for its owner and rendered in the isolated visual frame as its tile approaches the viewport. This fallback does not require a server browser.
 
@@ -1892,7 +1918,7 @@ Choose **Reply font** in the account menu under **Appearance** or in **Settings 
 
 **API & MCP** opens on **MCP clients**; **API keys** is its second tab, and `?access=api` links straight to it. Mobile setup is linked from **Account & security**. Under **Admin → Users**, open a user to review organizations, sessions and recent conversations in **Overview**. **Account actions** contains password reset and access changes, with their consequences beside each action. Profile is one column of cards - identity, agent context, appearance, chat home, chat and coding accounts and personal model keys - whose forms share one save bar. Forgetting what agents remember about you sits under account deletion in **Account & security**. List workspaces stretch to the available height. Organizations and Groups are reached through **Manage organizations** in the workspace switcher rather than duplicated in the sidebar. Page, list and table empty states share the same decorative illustration. Directory waits for permissions and list data before presenting its single empty-state creation action.
 
-Personal settings have no separate Assistant tab. Page tips live in **Account**; the old `/settings/assistant` URL redirects there. **Inbox preferences** contains the personal nightly-suggestion delivery switch, while suggestion history and restoration remain in Inbox. Organization models, budgets, memory maintenance and Voice stay in **AI & services**. Form labels share a minimum row height, including inline help; standard inputs and selects use the same height, with larger touch targets on coarse pointers. Compact table filters retain their own size. MCP setup owns its frame rather than being wrapped in a second bordered container.
+Personal settings have no separate Assistant tab. Page tips live in **Account & security**; the old `/settings/assistant` URL redirects there. **Inbox preferences** contains the personal nightly-suggestion delivery switch, while suggestion history and restoration remain in Inbox. Organization models, budgets, memory maintenance and Voice stay in **AI & services**. Form labels share a minimum row height, including inline help; standard inputs and selects use the same height, with larger touch targets on coarse pointers. Compact table filters retain their own size. MCP setup owns its frame rather than being wrapped in a second bordered container.
 
 The model picker applies selections directly without a success notification. Use **Back to the agent's own model** to clear the conversation override. In the setup conversation, **My subscription** lists each service as a tile with a direct **Connect** action; the member conversation has no subscription step. **Settings → Subscriptions** lists one row per account, with search, pagination and provider-reported usage windows; unknown limits remain explicitly unavailable.
 

@@ -2,7 +2,7 @@
 
 import { Activity, ShieldCheck, Wallet } from "lucide-react";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useEffectEvent, useRef } from "react";
 import { useSearchParams } from "next/navigation";
 
 import { PageHeader } from "@/components/dashboard/page-header";
@@ -24,15 +24,19 @@ import {
   useRuns,
   useSpend,
   useUrlState,
+  useUrlValue,
   useWorkflowApprovalHistory,
   useWorkflowApprovals,
 } from "@/hooks";
+import { organizationInQuery } from "@/hooks/use-active-organization";
 import { useUrlOverlay } from "@/hooks/use-url-state";
 import { periodEnd, periodStart } from "@/lib/dashboard/period";
 import { formatPeriodParam, parsePeriodParam, type Period } from "@/lib/dashboard/period";
 import { getErrorMessage } from "@/lib/api-error";
 import { PAGE_CLEARANCE } from "@/lib/page-clearance";
 import {
+  chosenGroup,
+  DEFAULT_RUN_FILTERS,
   parseRunFilters,
   parseRunsTab,
   parseSpendFacet,
@@ -43,6 +47,7 @@ import {
 } from "@/lib/runs/filter-params";
 import { activityQuery } from "@/lib/runs/run-query";
 import { cn, setUrlParam } from "@/lib/utils";
+import { useOrgStore } from "@/stores";
 import { Perm } from "@/types/permissions";
 import { useLocale, useTranslations } from "next-intl";
 import { useMoney } from "@/components/providers/currency-provider";
@@ -81,6 +86,9 @@ function TabCount({ isStale = false, children }: { isStale?: boolean; children: 
   );
 }
 
+const readPeriod = (params: URLSearchParams) => parsePeriodParam(params.get("period"));
+const writePeriod = (period: Period) => setUrlParam("period", formatPeriodParam(period));
+
 export default function RunsPage() {
   const t = useTranslations("pages.runs");
   const common = useTranslations("common");
@@ -109,33 +117,21 @@ export default function RunsPage() {
   // The page's one window, shared by the figures, all tabs and the
   // exports - the same `?period=` vocabulary the dashboard round-trips, so a
   // narrowed view survives a reload and travels in a pasted link.
-  const [period, setPeriod] = useState<Period>(() => parsePeriodParam(searchParams.get("period")));
-  const changePeriod = (next: Period) => {
-    setPeriod(next);
-    setUrlParam("period", formatPeriodParam(next));
-  };
+  const [period, changePeriod] = useUrlValue<Period>(readPeriod, writePeriod);
   // Every narrowing the run history offers, mirrored into the URL like the
   // window above it. It is the page's rather than the tab's for the reason
   // `agent` and `run` are: a component that reaches for the URL itself can only
   // be used on the page whose URL it knows. And it is in the URL at all so that
   // a card counting one slice can link to *those runs* - the dashboard says
   // Mattermost 31 and used to be able to offer only all 58 (#768).
-  const [filters, setFilters] = useState<RunFilters>(() =>
-    parseRunFilters(new URLSearchParams(searchParams.toString())),
-  );
-  const changeFilters = (next: RunFilters) => {
-    setFilters(next);
-    writeRunFilters(next);
-  };
+  // It follows the address too: a person's name in Spend opens their runs on this
+  // very page.
+  const [filters, changeFilters] = useUrlValue<RunFilters>(parseRunFilters, writeRunFilters);
   // Not one of the filters: those count on the phone's button and take the blame for an
   // empty list.
-  const [background, setBackground] = useState(() => searchParams.get("background"));
+  const [background, changeBackground] = useUrlState("background");
   const platformWorkShown = showsPlatformWork(background, filters);
-  const showPlatformWork = (shown: boolean) => {
-    const next = platformWorkParam(shown, filters);
-    setBackground(next);
-    setUrlParam("background", next);
-  };
+  const showPlatformWork = (shown: boolean) => changeBackground(platformWorkParam(shown, filters));
   // Which tab is open, mirrored into `?tab=` like everything else the page
   // narrows itself with. Addressable at all for the first time here: the alert
   // that says a run is parked has to send somebody to the decision, and until
@@ -208,11 +204,26 @@ export default function RunsPage() {
   // every tab, so each carries it where its other filters are.
   const periodControl = <PeriodControl period={period} onChange={changePeriod} variant="menu" />;
   // Of the rows under the tab, so narrowed by everything that narrows them.
-  const { total: runCount } = useRuns(agentId ?? undefined, {
+  const { total: runCount, isStale: runCountIsStale } = useRuns(agentId ?? undefined, {
     ...activityQuery(filters, period, platformWorkShown),
     enabled: canView,
   });
-  const { spend, isStale: spendIsStale } = useSpend(range, { enabled: canView });
+  const groupId = chosenGroup(filters);
+  const { spend, isStale: spendIsStale } = useSpend(range, { enabled: canView, groupId });
+  // A group is one organization's, so a reader who goes to another leaves it behind.
+  // Before the first one is known, nobody has gone anywhere.
+  const organizationId = useOrgStore((state) => state.activeOrgId);
+  const cameFrom = useRef(organizationId);
+  const leaveGroup = useEffectEvent(() => {
+    // An address that names the organization the reader arrives in names its group too.
+    if (groupId === undefined || organizationInQuery(searchParams) === organizationId) return;
+    changeFilters({ ...filters, groupId: DEFAULT_RUN_FILTERS.groupId });
+  });
+  useEffect(() => {
+    const left = cameFrom.current;
+    cameFrom.current = organizationId;
+    if (left !== null && left !== organizationId) leaveGroup();
+  }, [organizationId]);
   const listColumn = useRef<HTMLDivElement>(null);
   // The list scrolls inside its own column while a run is open, so the row
   // that opened it is brought into that column's view rather than left where
@@ -288,7 +299,9 @@ export default function RunsPage() {
               <TabsTrigger value="runs" data-tour="activity-tab-runs">
                 <Activity className="size-4 shrink-0" aria-hidden />
                 {t("runs2")}
-                {runCount > 0 && <TabCount>{runCount.toLocaleString(locale)}</TabCount>}
+                {runCount > 0 && (
+                  <TabCount isStale={runCountIsStale}>{runCount.toLocaleString(locale)}</TabCount>
+                )}
               </TabsTrigger>
               {canOpenApprovals && (
                 <TabsTrigger value="approvals" data-tour="activity-tab-approvals">
@@ -388,6 +401,10 @@ export default function RunsPage() {
                   <SpendTab
                     period={period}
                     periodControl={periodControl}
+                    groupId={groupId}
+                    onGroupChange={(next) =>
+                      changeFilters({ ...filters, groupId: next ?? DEFAULT_RUN_FILTERS.groupId })
+                    }
                     facet={parseSpendFacet(spendFacet)}
                     // The default writes nothing, like every other choice in this address.
                     onFacetChange={(next) => changeSpendFacet(next === "agent" ? null : next)}

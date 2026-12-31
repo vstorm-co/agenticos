@@ -7,7 +7,7 @@ import { useLocale, useTranslations } from "next-intl";
 import { useAgents, useRecentFailures } from "@/hooks";
 import { ROUTES } from "@/lib/constants";
 import { heldFigures } from "@/lib/query-freshness";
-import { runsHref } from "@/lib/runs/filter-params";
+import { cardRunsHref } from "@/lib/runs/filter-params";
 import { timeAgo } from "@/lib/utils";
 import { AgentFace } from "../agent-face";
 import { WidgetFrame } from "../widget-frame";
@@ -138,7 +138,12 @@ export function RecentFailuresWidget({ title, hint, period, options }: Dashboard
     <WidgetFrame
       title={title}
       hint={hint}
-      seeAll={runsHref({ period, filters: { status: "attention" } })}
+      seeAll={cardRunsHref({
+        period,
+        card: options,
+        // It lists what `/runs` answered: an eval or a judge that failed is there too.
+        filters: { status: "attention", source: "all" },
+      })}
       options={options}
     >
       {isLoading ? (

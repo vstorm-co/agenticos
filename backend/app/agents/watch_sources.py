@@ -37,10 +37,13 @@ class WatchReadReceipt:
         arguments, including those refused before they reached the platform. The
         last attempt at each finding decides, so a retry that got through settles
         the failures before it, and one that failed is not hidden by an earlier
-        success. An attempt that names no finding cannot be matched to its retry
-        and counts as lost: the source is then read once more.
+        success. An attempt that names no finding cannot be matched to its retry.
+        It counts as lost only when the platform took no report at all, because the
+        run has usually corrected it since.
         """
         last = {_finding_key(args): call_id for call_id, args in attempts}
+        if self.answered_reports:
+            last.pop(None, None)
         return any((call_id, key) not in self.answered_reports for key, call_id in last.items())
 
 

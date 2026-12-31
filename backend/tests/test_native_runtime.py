@@ -117,6 +117,22 @@ async def test_watch_has_one_argument_free_tool_and_never_commits_before_consump
     assert receipt.check.await_count == 2
 
 
+async def test_a_second_read_of_one_place_asks_the_feed_for_the_place_alone(native_watch):
+    _, saved, _, receipt, read, tool = native_watch
+    saved.integration_cursor = watch.keep_for_another_read({"old": "position"})
+    assert saved.integration_cursor != {"old": "position"}
+    await tool()()
+    assert read.await_args.kwargs["cursor"] == {"old": "position"}
+    assert receipt.integration_cursor == {"new": "position"}
+
+
+def test_a_place_is_kept_for_one_more_read_only():
+    kept = watch.keep_for_another_read({"old": "position"})
+    assert kept is not None
+    assert watch.keep_for_another_read(kept) is None
+    assert watch.keep_for_another_read(None) is None
+
+
 @pytest.mark.parametrize(
     "field,value",
     [

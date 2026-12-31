@@ -6750,7 +6750,7 @@
       },
       "assistant-widget": {
         "title": "Arhitectul tău",
-        "body": "Întreabă-l orice despre platformă — construiește agenți alături de tine, explică erorile și găsește setările. Bulele sale de dialog îți sugerează ce să faci pe fiecare pagină; le poți dezactiva din Setări → Asistent."
+        "body": "Întreabă-l orice despre platformă — construiește agenți alături de tine, explică erorile și găsește setările. Bulele sale de dialog îți sugerează ce să faci pe fiecare pagină; le poți dezactiva din Setări → Cont și securitate."
       },
       "groups-new": {
         "title": "Adaugă un grup",
@@ -7094,7 +7094,7 @@
       },
       "org-proactivity-model": {
         "title": "Alege modelul de proactivitate",
-        "body": "Alege un provider, un model și o cheie din vault, apoi adaugă profilul de model. Crearea unui profil îl salvează imediat; Salvează îl aplică sugestiilor de peste noapte și monitorizărilor MCP. Aceste verificări folosesc acest model independent de agentul de pornire AgenticOS."
+        "body": "Alege un provider, un model și o cheie din vault, apoi adaugă profilul de model. Crearea unui profil îl salvează imediat; Salvează îl aplică sugestiilor de peste noapte. Acestea folosesc modelul independent de agentul de pornire AgenticOS. Monitorizarea folosește modelul fiecărui agent selectat."
       },
       "org-proactivity": {
         "title": "Proactivitate",
@@ -7254,7 +7254,7 @@
       },
       "org-system-agents": {
         "title": "Servicii de fundal",
-        "body": "Alege modele și budget-uri pentru serviciile platformei și verifică utilizarea lor. Setările pentru rezumatul zilnic sunt în Proactivitate."
+        "body": "Alege modele și budget-uri pentru serviciile platformei și verifică utilizarea lor. Rezumatul zilnic se setează pe cardul Sugestii ale asistentului și monitorizare."
       },
       "personal-coding-accounts": {
         "title": "Conturi de programare",
@@ -9693,6 +9693,7 @@
       "platformWork": "Munca platformei",
       "platformWorkHint": "Munca platformei se calculează separat de cost. Este ceea ce face platforma din proprie inițiativă pentru oameni: de exemplu, le pregătește sugestii nocturne, le face ordine în memorie și le propune ce să întrebe mai departe. Din ea fac parte și verificările de monitorizare fără noutăți.",
       "platformWorkInMonth": "Suma lunară de sub numele unui agent include munca platformei, deoarece și aceasta se scade din budget-ul lunar al agentului.",
+      "platformWorkLimits": "O poți limita în <link>{tab}</link>.",
       "platformWorkLeftOutCount": "Munca platformei și verificările de monitorizare fără noutăți sunt ascunse: {count, plural, =1 {1 run} few {# run-uri} other {# de run-uri}}, {amount}. <toggle>Afișează-le</toggle>",
       "platformWorkLeftOut": "Munca platformei și verificările de monitorizare fără noutăți sunt ascunse. <toggle>Afișează-le</toggle>",
       "platformWorkIncluded": "Munca platformei și verificările de monitorizare fără noutăți sunt incluse. <toggle>Ascunde-le</toggle>",
@@ -9707,7 +9708,6 @@
       "perVersionLatency": "p95",
       "personColumn": "Persoană",
       "visibleColumns": "Coloane",
-      "askedByColumn": "Solicitat de",
       "personFilter": "Filtrează după persoană",
       "previousRun": "Run-ul anterior",
       "problemsOnly": "Probleme",
@@ -9766,6 +9766,9 @@
       "organizationSpendIncludes": "Include munca platformei, precum și costurile de indexare și de workflow-uri.",
       "retainedMonthlySpend": "Include {amount} pentru run-uri șterse pe luni întregi. Perioada selectată poate costa mai puțin.",
       "spendWindow": "Cheltuieli",
+      "spentOnNobodyListed": "{amount} din cheltuielile de mai sus nu revin nimănui din acest tabel: de exemplu evaluări, îmbunătățiri, indexare și run-uri ale persoanelor fără cont.",
+      "spentOnNobodyListedInGroup": "{amount} din cheltuielile de mai sus nu revin nimănui din acest tabel: de exemplu evaluări și îmbunătățiri.",
+      "nobodyInGroupUsedAnAgent": "Nimeni din acest grup nu a folosit un agent în acest interval",
       "started": "Început",
       "status": "Stare",
       "statusFilter": "Filtrează după stare",
@@ -9991,7 +9994,8 @@
         "context_summary": "Rezumat conversație",
         "accounting": "Costurile rezumatelor sunt incluse în totalurile run-ului. O liniuță înseamnă că utilizarea sau prețul este necunoscut."
       },
-      "surfaceZalo": "Zalo"
+      "surfaceZalo": "Zalo",
+      "surfaceImessage": "iMessage"
     },
     "sandboxes": {
       "noAccess": "Fără acces la conexiunile de sandbox",
@@ -10150,7 +10154,7 @@
         "noTimeZone": "Nesetat"
       },
       "prefSuggestion": "Sugestii pentru tine",
-      "prefSuggestionTrigger": "AgenticOS a observat ceva ce merită configurat – o cerere pe care o tot repeți, un pachet de rol, profilul tău. Cel mult o dată pe zi, către tine.",
+      "prefSuggestionTrigger": "AgenticOS a observat ceva ce merită configurat, de exemplu o rutină pentru o cerere pe care o tot repeți. Cel mult o dată pe zi, către tine.",
       "prefCapabilityRequested": "O capability solicitată",
       "prefCapabilityRequestedTrigger": "Cineva a solicitat o capability care îi lipsește unuia dintre agenții tăi. Trimis proprietarului agentului, o dată per persoană și capability.",
       "prefFinding": "Constatări din monitorizările tale",
@@ -12174,7 +12178,7 @@
       "title": "Sugestii ale asistentului și monitorizare",
       "description": "Sugestiile bazate pe conversații și monitorizarea doar-citire sunt independente. Rutinele programate și cele pe bază de evenimente nu necesită activarea sugestiilor.",
       "nightly": "Briefing zilnic și sugestii",
-      "nightlyHint": "Sugerează rutine, agenți și actualizări de profil din conversațiile recente și din memorie. Nu scanează căsuțele poștale. Crearea unei rutine sugerate necesită în continuare confirmarea persoanei.",
+      "nightlyHint": "Sugerează rutine, agenți și sarcini din conversații și din memorie. Nu scanează căsuțele poștale. Crearea unei rutine sugerate necesită în continuare confirmarea persoanei.",
       "model": "Model",
       "modelHint": "Folosit doar pentru a sugera îmbunătățiri din conversații. Monitorizarea folosește modelul fiecărui agent selectat.",
       "label": "Limită per persoană ({currency} pe lună)",
@@ -12225,7 +12229,7 @@
       "roles": {
         "daily_briefing": {
           "name": "Briefing zilnic",
-          "what": "Analiza nocturnă a săptămânii fiecărei persoane și briefingul construit pe baza ei."
+          "what": "Analiza nocturnă a conversațiilor și a memoriei fiecărei persoane, care îi pregătește sugestiile."
         },
         "memory_maintenance": {
           "name": "Întreținere memorie",
@@ -13842,6 +13846,7 @@
         "not_completed": "Verificarea sa nu s-a finalizat cu succes; verifică Activitatea.",
         "budget_paused": "Verificarea sa a atins o limită de run; verifică Activitatea și budget-ul.",
         "delivery_unavailable": "Conversația sa sursă este indisponibilă. Verifică destinația de livrare.",
+        "finding_not_saved": "A găsit ceva, dar nu s-a putut salva. Verifică personal sursa sa.",
         "watch_auto_stopped": "Pusă în pauză automat după {failures, plural, one {# verificare nereușită} few {# verificări nereușite} other {# de verificări nereușite}}. Verifică Activitatea și reia când ești pregătit."
       },
       "capabilityRequested": "{requester} a solicitat capability {capability} în {agent}: {reason}",
@@ -16298,6 +16303,7 @@
     "exportCsv": "Exportă CSV",
     "noCapSpent": "cheltuit luna aceasta — fără plafon lunar",
     "ofCap": "din plafonul lunar de {cap} — {left} disponibil",
+    "spendLeavesOut": "Suma nu include rutinele, monitorizările și cea mai mare parte din munca platformei, deoarece budget-ul lunar nu le limitează.",
     "quality": {
       "title": "Calitatea răspunsurilor",
       "ratingCount": "{count, plural, =0 {Nicio evaluare} =1 {1 evaluare} one {# evaluare} few {# evaluări} other {# de evaluări}} · 30 de zile",
@@ -22043,7 +22049,7 @@
     "voiceModel": "Vocea nu are un provider sau un model implicit. Alege-le în AI și servicii → Voce pentru a folosi transcrierea bazată pe provider.",
     "voiceKey": "Vocea are un provider și un model, dar nu are cheie. Selectează o cheie a organizației în AI și servicii → Voce.",
     "proactivityOff": "Sugestiile de noapte sunt dezactivate. Activează-le în AI și servicii → Sugestii ale asistentului și monitorizare dacă vrei ca asistentul să pregătească sugestii pentru echipa ta.",
-    "proactivityModel": "Sugestiile de noapte sunt activate, dar nu este selectat niciun model. Alege un model în Proactivitate.",
+    "proactivityModel": "Sugestiile de noapte sunt activate, dar nu este selectat niciun model. Alege unul pe cardul Sugestii ale asistentului și monitorizare.",
     "memoryModel": "Întreținerea memoriei nu are niciun model selectat. Alege unul în AI și servicii → Servicii în fundal pentru a folosi întreținerea automată a memoriei.",
     "architectModel": "Arhitectul are nevoie de un model. Deschide-l în Agent Builder din AI și servicii și selectează unul.",
     "mobilePush": "Notificările push pentru iPhone nu au nicio cheie Apple configurată. Adaugă cheia ta APNs aici dacă folosești propriul build al aplicației iOS."
@@ -32865,7 +32871,7 @@
       "routineFailing": "{name} a eșuat la ultimul run",
       "watchStopped": "Monitorizarea {name} s-a oprit",
       "watchFailing": "Monitorizarea {name} a eșuat la ultima verificare",
-      "runsFailed": "{count, plural, one {# run de rutină s-a încheiat} few {# run-uri de rutină s-au încheiat} other {# de run-uri de rutină s-au încheiat}} cu o problemă săptămâna aceasta"
+      "runsFailed": "{count, plural, one {# run de rutină s-a încheiat} few {# run-uri de rutină s-au încheiat} other {# de run-uri de rutină s-au încheiat}} cu o problemă în ultimele 7 zile"
     }
   },
   "moderation": {

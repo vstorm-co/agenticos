@@ -8,7 +8,7 @@ import { AnimatedAmount, DeltaChip, Figure } from "@/components/ui";
 
 import { useProviderCatalog, useSpend } from "@/hooks";
 import { ProviderIcon } from "@/components/vault/provider-icon";
-import { runsHref } from "@/lib/runs/filter-params";
+import { cardRunsHref } from "@/lib/runs/filter-params";
 import type { UsageStats } from "@/types/stats";
 import { deltaPercent } from "../format";
 import { BarList } from "../primitives/bar-list";
@@ -51,7 +51,7 @@ export function SpendWidget({ title, hint, period, options }: DashboardWidgetPro
     <WidgetFrame
       title={title}
       hint={hint}
-      seeAll={options?.groupId ? undefined : runsHref({ tab: "spend", period })}
+      seeAll={cardRunsHref({ period, card: options, tab: "spend" })}
       options={options}
     >
       <UsageBody period={period} emptyKey="spend" isEmpty={costNothing} options={options}>

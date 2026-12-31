@@ -1,7 +1,11 @@
 import { render, screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { BackgroundWork, backgroundIssues, RECENT_BACKGROUND_RUNS } from "./background-work";
+import { parsePeriodParam } from "@/lib/dashboard/period";
+import { parseRunFilters } from "@/lib/runs/filter-params";
+import { activityQuery } from "@/lib/runs/run-query";
 import type { Watch } from "@/lib/watches-api";
 import type { Trigger } from "@/types/triggers";
 import type { AgentRun } from "@/types/runs";
@@ -10,15 +14,33 @@ const triggers = vi.fn<() => Trigger[]>(() => []);
 const watches = vi.fn<() => Watch[]>(() => []);
 const runsBy = vi.fn<(options: { surface?: string; statuses?: string[] }) => AgentRun[]>(() => []);
 const runQueries = vi.fn();
+/** Platform work of the agent's, which a list leaves out unless it is asked not to. */
+const platformWork = vi.fn<() => AgentRun[]>(() => []);
 const stillLoading = vi.fn<(options: { surface?: string }) => boolean>(() => false);
 
 vi.mock("@/hooks/use-triggers", () => ({ useTriggers: () => ({ triggers: triggers() }) }));
 vi.mock("@/hooks/use-watches", () => ({ useWatches: () => ({ watches: watches() }) }));
 vi.mock("@/hooks/use-runs", () => ({
-  useRuns: (agentId: string, options: { surface?: string; statuses?: string[] }) => {
+  useRuns: (
+    agentId: string,
+    options: {
+      enabled?: boolean;
+      surface?: string;
+      statuses?: string[];
+      includeBackground?: boolean;
+    },
+  ) => {
     runQueries(agentId, options);
-    const runs = runsBy(options);
-    return { runs, total: runs.length, isLoading: stillLoading(options) };
+    if (options.enabled === false) return { runs: [], total: 0, isLoading: false };
+    const platform = platformWork().filter((run) => run.surface === options.surface);
+    const leavesOut = options.includeBackground === false;
+    const runs = [...runsBy(options), ...(leavesOut ? [] : platform)];
+    return {
+      runs,
+      total: runs.length,
+      backgroundLeftOut: leavesOut ? { run_count: platform.length } : null,
+      isLoading: stillLoading(options),
+    };
   },
 }));
 
@@ -85,6 +107,7 @@ describe("BackgroundWork", () => {
     triggers.mockReset().mockReturnValue([]);
     watches.mockReset().mockReturnValue([]);
     runsBy.mockReset().mockReturnValue([]);
+    platformWork.mockReset().mockReturnValue([]);
     runQueries.mockReset();
     stillLoading.mockReset().mockReturnValue(false);
   });
@@ -114,7 +137,7 @@ describe("BackgroundWork", () => {
         .map((item) => item.textContent),
     ).toEqual([
       "Morning briefing needs setting up before it can run",
-      "1 routine run ended on a problem this week",
+      "1 routine run ended on a problem in the last 7 days",
     ]);
     const order = Array.from(
       document.querySelectorAll("[data-agent-background] > *"),
@@ -133,6 +156,28 @@ describe("BackgroundWork", () => {
       "a1",
       expect.objectContaining({ surface: "proactive", includeBackground: false }),
     );
+  });
+
+  it("opens the failed routine runs it counted", () => {
+    vi.setSystemTime(new Date("2026-12-31T10:00:00Z"));
+    runsBy.mockImplementation(({ statuses }) => (statuses ? [run("f1"), run("f2")] : []));
+    render(<BackgroundWork agentId="a1" canViewRuns />);
+
+    const link = screen.getByRole("link", {
+      name: "2 routine runs ended on a problem in the last 7 days",
+    });
+    expect(link).toHaveAttribute(
+      "href",
+      "/runs?surface=schedule&status=problems&agent=a1&period=7d",
+    );
+    const opened = new URL(link.getAttribute("href")!, "https://console.test").searchParams;
+    const listed = activityQuery(
+      parseRunFilters(opened),
+      parsePeriodParam(opened.get("period")),
+      false,
+    );
+    expect(runQueries).toHaveBeenCalledWith("a1", { enabled: true, ...listed });
+    vi.useRealTimers();
   });
 
   it("names each run as the run list does, and a routine's run as what it is", () => {
@@ -211,6 +256,47 @@ describe("BackgroundWork", () => {
     const asked = runQueries.mock.calls.map(([, options]) => options.enabled);
     expect(new Set(asked)).toEqual(new Set([false]));
     expect(screen.queryByText("Recent background runs")).toBeNull();
+  });
+
+  it.each([
+    [
+      "nightly suggestions",
+      { surface: "proactive", surface_name: "platform_work", system_role: "daily_briefing" },
+      "Daily briefing",
+    ],
+    [
+      "memory upkeep",
+      { surface: "proactive", surface_name: "platform_work", system_role: "memory_maintenance" },
+      "Memory maint",
+    ],
+    ["follow-up questions", { surface: "follow_ups", surface_name: "follow_ups" }, "Follow-ups"],
+  ])("says when only platform work ran, and lists it on request: %s", async (_what, work, name) => {
+    platformWork.mockReturnValue([run("p1", work)]);
+    render(<BackgroundWork agentId="a1" canViewRuns />);
+
+    expect(screen.getByText("Only platform work ran here")).toBeVisible();
+    expect(screen.queryByText("Nothing has run on its own yet")).toBeNull();
+
+    await userEvent.click(screen.getByRole("button", { name: "Show platform work" }));
+
+    const row = document.querySelector('[data-background-run="p1"]');
+    expect(row).toHaveTextContent(name);
+    expect(document.body).not.toHaveFocus();
+    expect(document.activeElement).toContainElement(row as HTMLElement);
+  });
+
+  it.each([
+    ["a routine's run", "schedule", {}],
+    ["a watch's check that found nothing", "watch_check", { found_nothing: true }],
+  ])("keeps to the agent's own runs when it has any: %s", (_what, asked, work) => {
+    runsBy.mockImplementation(({ surface }) => (surface === asked ? [run("r1", work)] : []));
+    platformWork.mockReturnValue([run("p1", { surface: "follow_ups" })]);
+    render(<BackgroundWork agentId="a1" canViewRuns />);
+
+    expect(document.querySelectorAll("[data-background-run]")).toHaveLength(1);
+    expect(screen.queryByText("Only platform work ran here")).toBeNull();
+    const followUps = runQueries.mock.calls.filter(([, query]) => query.surface === "follow_ups");
+    expect(followUps.map(([, query]) => query.enabled)).not.toContain(true);
   });
 
   it("says nothing has run when nothing has", () => {

@@ -598,7 +598,13 @@ async def test_a_report_the_platform_refused_is_not_an_answered_one():
         pytest.param([("1", "a", False), ("2", "b", True)], True, id="another finding was taken"),
         pytest.param([("1", "a", False), ("1", "b", True)], True, id="a reused call id"),
         pytest.param([("1", "a", True), ("1", "a", False)], True, id="a reused id that failed"),
-        pytest.param([("1", None, False), ("2", "a", True)], True, id="an attempt with no key"),
+        pytest.param([("1", None, False)], True, id="an attempt with no key"),
+        pytest.param([("1", None, False), ("2", "a", True)], False, id="a key put in later"),
+        pytest.param(
+            [("1", None, False), ("2", "a", False), ("3", "b", True)],
+            True,
+            id="no key and another refused",
+        ),
     ],
 )
 async def test_the_last_attempt_at_each_finding_decides_whether_it_was_lost(attempts, lost) -> None:

@@ -1,5 +1,5 @@
 ---
-source_sha: "6221a3da335f"
+source_sha: "9c2116256f45"
 ---
 
 # Governance { #governance }
@@ -667,12 +667,12 @@ con su proceso.
 
 ### Trabajo por iniciativa propia { #proactive-work }
 
-Los runs nocturnos de sugerencias y briefing se registran bajo el agent inicial **AgenticOS** publicado de
-la organización (slug `agenticos`) para que cada uno tenga una fila, un coste y un
-rastro, pero el agent inicial no se ejecuta ni elige el modelo: cada uno de esos
-runs lleva el [rol de sistema](#system-agents) que hizo el trabajo. El modelo de
-proactividad aparte y los límites se eligen en **Organizaciones → Miembros →
-Proactividad**.
+Los runs que preparan las sugerencias nocturnas se registran bajo el agent inicial
+**AgenticOS** publicado de la organización (slug `agenticos`), para que cada uno tenga una
+fila, un coste y un rastro. El agent inicial no se ejecuta ni elige el modelo: cada uno de
+esos runs lleva el [rol de sistema](#system-agents) que hizo el trabajo. El modelo y los
+límites se eligen en **Organization → AI & services**, en la tarjeta **Assistant
+suggestions and monitoring**.
 
 Activity deja fuera estos runs hasta que eliges **Show them** sobre su lista, o
 **Platform work** en **Source**. Cada uno muestra sus peticiones al modelo y sus costes, y el
@@ -690,20 +690,35 @@ El perfil nuevo se guarda inmediatamente. **Guardar** aplica la selección a las
 sugerencias nocturnas. El briefing enumera hallazgos existentes sin llamar al modelo. Las vigilancias del agente elegido comparten
 el límite por persona.
 
-La plataforma puede hacer un poco por iniciativa propia, y no hace nada de eso
-hasta que una organización lo activa: la tarjeta **Proactividad** en su página de
-miembros (`budgets:manage`). Activada, una tarea en segundo plano lee las
-peticiones recientes de cada persona los días y a la hora que eligió la
-organización - en la zona horaria de cada persona, o una hora antes del horario
-laboral que indica su perfil - y propone una rutina para una petición que repite,
-un perfil o los primeros mensajes que ofrece su chat vacío
-([Consola](console.md#chat)).
+La plataforma también hace un poco por iniciativa propia. En una organización nueva está
+activado: el briefing diario empieza enseguida, y las sugerencias esperan a que alguien
+elija un modelo para ellas. El interruptor **Daily briefing & suggestions** de esa misma
+tarjeta apaga las dos cosas (`budgets:manage`).
 
-Cada uno es una llamada al modelo, con el modelo
-que la organización eligió al activarla (no hay uno por defecto:
-`proactive_model_profile_id` es obligatorio), registrada en el historial de runs
-como **Platform work** y contada contra el budget de la organización como cualquier
-otro run. Una persona puede excluirse en **Ajustes → Asistente**.
+Por la noche, los días y a la hora que eligió la organización - en la zona horaria de cada
+persona, o una hora antes del horario laboral que indica su perfil - una tarea en segundo
+plano mira en qué trabaja una persona. Vuelve a mirar unos 30 segundos después de un
+cambio, como un turno de chat terminado. Propone una rutina, un agent, una tarea, un
+asunto pendiente o una función que vale la pena probar, y los primeros mensajes que ofrece
+su chat vacío ([Consola](console.md#chat)). Una mirada lee:
+
+- Los chats propios de la persona, los de cada proyecto que puede ver y los hilos de canal
+  en los que participa, también los archivados, hasta el primer mensaje o hasta la última
+  vez que se borró su memoria. Lee lo que escribió allí todo el mundo y lo que
+  respondieron los agents. No lee un chat que alguien solo compartió con ella.
+- Su perfil, sus notas, los hechos recordados sobre ella, sus tareas, los elementos
+  abiertos de su bandeja de entrada y lo que decidió sobre propuestas anteriores.
+- Los nombres y descripciones de los proyectos, agents y tablas que puede ver, las rutinas
+  que puede ver, con sus prompts, y los nombres de los servicios conectados.
+- Qué herramientas usó y cuántos días estuvo activa.
+
+Una mirada hace varias llamadas al modelo: una por cada parte nueva de un chat, como mucho
+ocho de una vez, una para las propuestas, una para comprobar cada propuesta y una para los
+primeros mensajes. Usan el modelo que eligió la organización (no hay uno por defecto:
+`proactive_model_profile_id` es obligatorio), quedan en el historial de runs como
+**Platform work** y cuentan contra el budget de la organización como cualquier otro run.
+Una persona puede excluirse con **Nightly suggestions for me** en **Inbox → Inbox
+preferences**.
 
 Cada petición al modelo de un run así - la primera y cada reintento - se comprueba
 contra el límite de gasto en proactividad de la persona, el budget mensual del
@@ -715,16 +730,11 @@ La mirada nocturna vence 20 horas después de su propio último intento. Las
 vigilancias y el mantenimiento de memoria no cambian ese momento. Las
 vigilancias siguen contando para el límite personal de gasto en proactividad.
 
-Una mirada completada guarda la persona y un hash de cada prompt leído, sin
-copiar el texto. Finalizar una pausa de aprobación o pregunta ya leída no
-provoca otra llamada de pago al modelo. Un prompt aplazado sigue sin leer
-hasta que una mirada posterior lo incluya; el texto modificado vuelve a ser
-nuevo. Las llamadas fallidas al modelo no marcan prompts como leídos.
-
-Tras actualizar, los runs antiguos de fondo sin rol no aplazan la siguiente
-mirada. Los mensajes existentes no tienen comprobante de lectura, por lo que
-los prompts recientes elegibles pueden incluirse una vez para ponerse al día,
-con los interruptores y presupuestos habituales.
+Una mirada guarda un resumen de cada chat, con las citas en las que se apoya y las
+respuestas de la persona a las preguntas de los agents. La siguiente solo lee los chats
+que cambiaron desde entonces, y una espera terminada de una aprobación o una respuesta es
+un cambio de ese tipo. Una mirada que se detuvo a medias sigue desde la última parte que
+leyó.
 
 La tarea nocturna solo lee un prompt que pasó el
 [guardrail](reference/capabilities.md#guardrails) de entrada del agent al que se
@@ -1084,10 +1094,10 @@ y sus últimas ejecuciones.
 
 | Rol | Qué hace | Configuración |
 | --- | --- | --- |
-| `daily_briefing` | La mirada nocturna a la semana de cada persona y el briefing que se construye con ella | En la pestaña Proactivity: el mismo modelo y límite, aquí solo de lectura |
+| `daily_briefing` | La mirada nocturna a las conversaciones y la memoria de cada persona, que prepara sus sugerencias | En la tarjeta **Assistant suggestions and monitoring**: modelo y límite |
 | `memory_maintenance` | Lee una vez un turno admitido terminado y registra los hechos, preferencias y decisiones duraderos que contiene como [claims](reference/capabilities.md#memory-claims) | Aquí: un interruptor, un modelo y un presupuesto mensual propio |
 
-Daily briefing lee la memoria vigente del perfil personal y la que la persona comparte con el agente inicial, además de las notas anteriores. Las propuestas de rutinas y agentes requieren evidencia de distintos hilos o días y se contrastan con las propuestas previas y las rutinas existentes. Memory maintenance compara las entradas vigentes del ámbito de origen y exige una cita del usuario antes de guardar una afirmación.
+La mirada nocturna lee la memoria del perfil de la persona, su memoria con el agente inicial y las notas anteriores. Para proponer una rutina basta una petición explícita de automatización o la misma petición en dos semanas distintas. Cada propuesta cita su fuente y se contrasta con las propuestas previas y las rutinas existentes. Memory maintenance compara las entradas vigentes del ámbito de origen y exige una cita del usuario antes de guardar una afirmación.
 
 El mantenimiento de memoria no necesita al agente inicial AgenticOS. Su run conserva el agente de origen como referencia de almacenamiento y se contabiliza como `memory_maintenance`; solo ejecuta las instrucciones de extracción de la plataforma con el modelo elegido para el rol. Eliminar o retirar la publicación del agente inicial no desactiva la extracción de otros agentes publicados.
 
@@ -1165,7 +1175,7 @@ solo en la exportación de valoraciones del app admin.
 El comentario que se muestra es el de una valoración **negativa**, nunca el de una
 positiva, y el más reciente cuando un turno recibió más de una objeción.
 
-**Cada pregunta dice quién la hizo**, con los mismos datos que **Asked by** en la
+**Cada pregunta dice quién la hizo**, con los mismos datos que la columna **Person** en la
 lista de runs: el miembro, la cuenta del canal con la nota de que nadie la verificó, o
 un participante anónimo. «You» aparece solo sobre las preguntas propias de quien lee.
 Una lectura con `for_model=true` omite estos nombres, porque en una cuenta de canal
@@ -1286,6 +1296,14 @@ mismo defecto que la #198 nombra un panel más arriba.
 agent medido contra él. Un techo mensual comparado con siete días móviles se lee como
 un 20% usado el día en que el tope se alcanzó de verdad.
 
+**`group_id` lo limita todo a un [grupo](departments.md)**: a los runs de las personas
+que están hoy en él. `window_cost_usd` es entonces lo que costaron esos runs, la misma
+cifra que `cost.period_usd` en `GET /stats/usage` para ese grupo, y `by_agent`,
+`by_provider`, `by_key` y `by_day` suman cada uno ese total. Lo que pertenece a toda la
+organización queda fuera. El mes en curso y el mes y el tope de cada agent son nulos, y
+el total no incluye la indexación, los costes directos de los workflows ni los costes
+conservados tras eliminar runs.
+
 Cada fila por agent lleva **tres cifras de coste bajo tres nombres distintos**, que es
 la regla de esta página de principio a fin:
 
@@ -1388,6 +1406,7 @@ anónimo de entrada.
 | `surface` | De dónde vino el run. La superficie `proactive` registra tres tipos de trabajo, y cada uno se puede pedir por separado: `watch_check`, `channel_reply` o `platform_work`. `surface_name` dice cuál de ellos es un run, y en cualquier otro run es su superficie |
 | `source` | `conversation`: lo que se pidió a los agents, también rutinas, workflows y tablas, pero ni evals ni [trabajo de la plataforma](#what-the-dashboards-aggregates-show). `person`: solo la parte que las personas iniciaron ellas mismas, es decir, sin rutinas, vigilancias, runs delegados ni visitas de un widget. `evaluation`: los agents de la organización que responden evals, y un paso de workflow [probado con sus casos](workflows.md#evals-for-a-model-step). `system`: los agents propios de la plataforma, como el juez. `platform_work`: lo que `include_background=false` deja fuera, y también el que espera la decisión de una persona |
 | `user_id` | Como quién corrió el run, que no siempre es quien preguntó — los runs de un widget llevan la identidad de su propietario, porque la visita es anónima |
+| `group_id` | Runs de las personas que están **hoy** en un [grupo](departments.md), así que quien salió de él ya no cuenta. La vista **Group** del dashboard abarca a las mismas personas, y `source=conversation` devuelve exactamente los runs que cuenta. Un grupo de otra organización no se encuentra |
 | `model_label` | El modelo **tal como lo registró el run**, con coincidencia exacta. No resuelto por el catálogo de modelos: la columna es lo que respondió, y el perfil del que salió puede haberse renombrado o borrado desde entonces. La tarjeta de modelos del dashboard cuenta esas mismas cadenas, así que "los runs detrás de esta barra" son un mismo conjunto en las dos pantallas |
 | `started_from`, `started_to` | Inclusive por ambos extremos, porque un selector de rango entrega días enteros |
 | `environment_id` | Runs sobre la versión que fija ese entorno. **Nunca un run delegado:** la versión de un delegado viene de un pin, así que la columna deliberadamente no se escribe nunca en uno, y acotar a `production` descarta cada delegación. Una superficie que incluya delegaciones tiene que decirlo |
@@ -1422,12 +1441,14 @@ estado local hasta la #768, así que la cifra p95 era el único número del dash
 que podía alcanzar los runs detrás de él y tres tarjetas no llevaban enlace alguno —
 no había nada honesto a lo que apuntarlas.
 
-Una tarjeta sobre una persona cede el paso con `person=<id>&source=person`, porque solo
-cuenta lo que esa persona inició ella misma. Una sobre un agent lo cede con `agent=<id>`.
-Eso abre todo el historial del agent, así que también aparecen los runs que otros agents
-le delegaron, aunque la tarjeta no los cuenta. `status=attention` es la lista de **Recent
-failures**: los runs que fallaron o se detuvieron, y las respuestas parciales. Es una
-opción de la página, así que a la API pídeselo con `status` y `partial=true`.
+Una tarjeta sobre personas cede el paso con `source=person`, porque solo cuenta lo que
+ellas mismas iniciaron, y una sobre una sola persona añade `person=<id>`. Cualquier otra
+tarjeta limitada a un agent lo cede con `agent=<id>&source=conversation`. Eso abre todo
+el trabajo del agent, así que también aparecen los runs que otros agents le delegaron,
+aunque la tarjeta no los cuenta. En la vista **Group** estos enlaces añaden
+`group=<id>`. `status=attention` es la lista de **Recent failures**: los runs que
+fallaron o se detuvieron, y las respuestas parciales. Es una opción de la página, así
+que a la API pídeselo con `status` y `partial=true`.
 
 **Incluida la pestaña que está abierta.** `?tab=approvals` y `?tab=spend` abren la
 cola y la pantalla de coste; el historial de runs es el valor por defecto y nunca se
@@ -1517,9 +1538,9 @@ de ventana que `GET /stats/usage` (mira [Permisos](permissions.md)). Solo recuen
 los comentarios se quedan detrás del detalle del run de arriba.
 
 El número de la pestaña **Runs** de Activity cuenta lo que contiene la lista, con los
-mismos filtros y la misma elección sobre el trabajo de la plataforma. Acotado a un agent,
-eso incluye lo que este hizo como delegado. Los números de **Approvals** y **Spend**
-siguen siendo los de la organización.
+mismos filtros y la misma elección sobre el trabajo de la plataforma. Acotado a un
+agent, eso incluye lo que este hizo como delegado. El número de **Spend** sigue solo el
+periodo y el grupo. El de **Approvals** sigue siendo el de la organización.
 
 **Una delegación huérfana se informa sin su manejador.** `parent_run_id` es
 `ON DELETE SET NULL`, así que borrar al padre deja una fila que correctamente empieza
@@ -1539,7 +1560,7 @@ fuera de ella manda a la gente a la base de datos.
 | --- | --- |
 | `GET /runs/export` | El historial de runs, los mismos filtros que `GET /runs` (también `partial`) y el mismo valor por defecto de solo nivel superior. `runs:view` |
 | `GET /approvals/export` | El registro de aprobaciones, los mismos filtros que `GET /approvals`. `approvals:decide` |
-| `GET /spend/export` | El desglose de gasto por agent, la misma ventana que `GET /spend`. `runs:view` |
+| `GET /spend/export` | El desglose de gasto por agent, la misma ventana y `group_id` que `GET /spend`. `runs:view` |
 | `GET /audit/export` | El rastro de auditoría sobre una ventana, CSV o JSONL (`?fmt=`). `audit:read` |
 
 La exportación de auditoría es la única que ofrece además **JSONL**
@@ -1563,7 +1584,7 @@ El `month_to_date_usd` y el `monthly_cap_usd` de la pestaña Spend se quedan fue
 archivo: leen el mes natural mientras `cost_usd` lee la ventana de la exportación, y dos
 columnas de dólares sobre dos bases de tiempo en un mismo archivo descargado acaban
 sumadas por quien no ve la diferencia. Un archivo descargado lleva una base de tiempo, la
-ventana que se pidió.
+ventana que se pidió. Un agente que no hizo nada en esa ventana no tiene fila.
 
 Una exportación es una lectura masiva, no un botón, y responde a preguntas que
 las rutas de listado no tienen por qué responder:
@@ -3258,6 +3279,8 @@ Los hallazgos llegan a Inbox únicamente mediante la herramienta MCP de AgenticO
 
 El agente aporta identificadores estables de elemento y revisión, contexto y el borrador completo solicitado. Una revisión sin cambios permanece silenciosa; una nueva actualiza la misma conversación de trabajo y reabre el caso, mientras los elementos silenciados siguen así. Cada ejecución publica hasta ocho hallazgos. La respuesta final permanece en el registro o chat elegido explícitamente y nunca se analiza para crear tarjetas. El campo antiguo `result_mode` sigue siendo legible, pero ya no selecciona entrega estructurada automática. Sin cambios no se publica nada, salvo que un monitor deba informar de cada comprobación.
 
+Si archivas la conversación de trabajo de un hallazgo, su siguiente revisión abre una nueva. Cuando un hallazgo no se puede guardar, un monitor de una cuenta integrada vuelve a leer los mismos mensajes una vez más en su siguiente comprobación. Si el hallazgo se rechaza de nuevo, el monitor sigue adelante para no retener los mensajes más nuevos y pide a su propietario que revise la fuente. Un monitor de una conexión MCP no guarda un punto al que volver y avisa a su propietario de inmediato.
+
 Los hallazgos se guardan en la llamada MCP. Un fallo posterior no elimina lo publicado; el intento fallido permanece visible y los reintentos deduplican las revisiones.
 
 Las rutinas nuevas usan por defecto **un historial compartido de solo lectura** (`chat_mode=shared`). Elige **un chat privado nuevo por ejecución** (`chat_mode=per_run`) para conservar cada transcripción completa con sus herramientas en un chat editable propio. Los mensajes posteriores no editan la rutina ni pasan a ser la transcripción de la siguiente ejecución; la memoria configurada sigue aplicándose. El chat aparece en la barra lateral.
@@ -3279,8 +3302,8 @@ explícita. Inbox y chat comparten estado; al resolver se cancelan notificacione
 pendientes. La supervisión de solo lectura puede preparar texto en la conversación,
 pero no guardar ni enviar borradores mediante el servicio de origen.
 
-Las sugerencias nocturnas siguen siendo un análisis opcional e independiente de
-solicitudes recientes y memoria, no otro escaneo del buzón. La supervisión usa el
+Las sugerencias nocturnas son independientes y opcionales: proponen mejoras a partir de
+las conversaciones y la memoria de una persona y no escanean el buzón. La supervisión usa el
 modelo de su agente seleccionado y no requiere un modelo de sugerencias. La
 organización controla disponibilidad, frecuencia y presupuesto compartido por
 persona para trabajo en segundo plano. Las rutinas ordinarias conservan los límites

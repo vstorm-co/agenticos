@@ -110,10 +110,13 @@ describe("what the period cost", () => {
     );
   });
 
-  it("offers no See all on a group's card, because that tab counts the whole organization", () => {
+  it("opens the group's bill from a card about a group", () => {
     renderWidget(12, { period_usd: "5.00" }, { groupId: "g-1" });
 
-    expect(screen.queryByRole("link", { name: "See all" })).toBeNull();
+    expect(screen.getByRole("link", { name: "See all" })).toHaveAttribute(
+      "href",
+      "/runs?group=g-1&tab=spend&period=30d",
+    );
   });
 });
 

@@ -16,6 +16,7 @@ import {
   useSpend,
 } from "./use-runs";
 import { ApiError, apiClient } from "@/lib/api-client";
+import { readThrough } from "@/lib/offline/device-cache";
 import { DASHBOARD_STALE_MS } from "@/lib/query-freshness";
 
 // `ApiError` stays real: the auto-resume path decides what to swallow by
@@ -25,6 +26,7 @@ vi.mock("@/lib/api-client", async () => {
   return { ...actual, apiClient: { get: vi.fn(), post: vi.fn() } };
 });
 vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn(), info: vi.fn() } }));
+vi.mock("@/lib/offline/device-cache", { spy: true });
 
 function wrapper({ children }: { children: ReactNode }) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
@@ -39,6 +41,22 @@ describe("useRuns", () => {
     const { result } = renderHook(() => useRuns(), { wrapper });
     await waitFor(() => expect(result.current.isLoading).toBe(false));
     expect(apiClient.get).toHaveBeenCalledWith("/runs", undefined);
+  });
+
+  it("says when the runs it holds answer the last question", async () => {
+    vi.mocked(apiClient.get).mockResolvedValue({ items: [], total: 58 });
+    const { result, rerender } = renderHook(
+      ({ groupId }: { groupId?: string }) => useRuns(undefined, { groupId }),
+      { wrapper, initialProps: {} },
+    );
+    await waitFor(() => expect(result.current.total).toBe(58));
+    expect(result.current.isStale).toBe(false);
+
+    vi.mocked(apiClient.get).mockResolvedValue({ items: [], total: 3 });
+    rerender({ groupId: "group-1" });
+    expect(result.current).toMatchObject({ total: 58, isStale: true });
+
+    await waitFor(() => expect(result.current).toMatchObject({ total: 3, isStale: false }));
   });
 
   it("reads a routine across all of its execution chats", async () => {
@@ -776,6 +794,40 @@ describe("useSpend", () => {
     await waitFor(() => expect(result.current.isLoading).toBe(false));
     expect(apiClient.get).toHaveBeenCalledWith("/spend", { params: { days: "7" } });
     expect(result.current.spend?.month_to_date_usd).toBe("1.23");
+  });
+
+  it("asks for one group's spend, and holds the last answer until it is there", async () => {
+    vi.mocked(apiClient.get).mockResolvedValue({ month_to_date_usd: null, by_agent: [] });
+    const range = { from: "2026-12-01T00:00:00Z", to: "2026-12-30T23:59:59Z" };
+    const { result, rerender } = renderHook(({ groupId }) => useSpend(range, { groupId }), {
+      wrapper,
+      initialProps: { groupId: undefined as string | undefined },
+    });
+    await waitFor(() => expect(result.current.spend).toBeDefined());
+
+    rerender({ groupId: "group-1" });
+    expect(result.current.isStale).toBe(true);
+
+    await waitFor(() => expect(result.current.isStale).toBe(false));
+    expect(vi.mocked(apiClient.get).mock.calls).toEqual([
+      ["/spend", { params: range }],
+      ["/spend", { params: { ...range, group_id: "group-1" } }],
+    ]);
+  });
+
+  it("keeps a group's bill on the device apart from the organization's", async () => {
+    vi.mocked(apiClient.get).mockResolvedValue({ month_to_date_usd: null, by_agent: [] });
+    const range = { from: "2026-12-01T00:00:00Z", to: "2026-12-30T23:59:59Z" };
+    const bills = renderHook(
+      () => [undefined, "group-1", "group-2"].map((groupId) => useSpend(range, { groupId })),
+      { wrapper },
+    );
+    await waitFor(() =>
+      expect(bills.result.current.every(({ spend }) => spend !== undefined)).toBe(true),
+    );
+
+    const names = vi.mocked(readThrough).mock.calls.map(([name]) => name);
+    expect(new Set(names).size).toBe(3);
   });
 
   it("says when the answer it holds is the last window's", async () => {

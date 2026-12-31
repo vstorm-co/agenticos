@@ -1,5 +1,5 @@
 ---
-source_sha: "7358482ba646"
+source_sha: "bab112161486"
 ---
 
 **Modelle aktualisieren** (Refresh models) im Anbieterkatalog lädt die Liste erneut und behält Suche und Auswahl bei. Bei gespeicherten Organisationsmodellen werden stattdessen die gespeicherten Profile neu geladen. Aktualisieren speichert kein Modell und startet keinen Agenten. Endpoint, Vault-Schlüssel, API-Typ und Region erscheinen entsprechend den Fähigkeiten des Anbieters; persönliche Abonnements verwenden die Einstellungen ihres verbundenen Kontos.
@@ -362,6 +362,19 @@ sie braucht kein Agent Aufmerksamkeit: Um sie zu sehen, wählen Sie unter **Akti
 Option **Einblenden**. In der Ansicht **Ich** sind die Runs die, die Sie selbst gestartet
 haben, und die Kosten umfassen alles, was in Ihrem Namen geschah.
 
+**Ein Link von einer Karte zu Aktivität öffnet die Runs, die die Karte gezählt hat**,
+auch **Alle ansehen** (See all): derselbe Zeitraum, dieselbe Art von Arbeit und in der
+Ansicht **Gruppe** dieselbe Gruppe. Eine auf eine Person eingegrenzte Karte öffnet, was
+diese Person selbst gestartet hat. Eine auf einen Agent eingegrenzte öffnet dessen ganze
+Arbeit, also auch, was er für andere Agents getan hat. **Aktive Personen** (Active
+people) und **Wer es nutzt** (Who is using it) öffnen nur, was Personen selbst gestartet
+haben, auch wenn sie auf einen Agent eingegrenzt sind.
+
+**Letzte Fehlschläge** (Recent failures) zeigt auch Evals und die eigenen Agents der
+Plattform, ebenso die Seite, die sich öffnet. **Ausgaben** (Spend) öffnet **Aktivität →
+Ausgaben**. Dort lässt sich eine Gruppe wählen, aber kein einzelner Agent und keine
+einzelne Person.
+
 **Wer es nutzt** (Who is using it) listet die Personen, die selbst einen Agent benutzt
 haben, und wann sie es zuletzt taten. Ein Name öffnet die Runs, die die Karte gezählt
 hat, also die, die diese Person selbst gestartet hat. Unter den Kosten einer Person steht,
@@ -474,9 +487,9 @@ Jede Zeile beginnt außerdem einen **Neuen Chat** mit ihrem Agent und hat eine S
 
 ### Der Tab Hintergrund eines Agents { #background-tab }
 
-Die Seite eines Agents hat einen Tab **Hintergrund** für die Arbeit, die er ohne jemanden an der Tastatur erledigt: seine Routinen und Beobachtungen und seine letzten unbeaufsichtigten Runs. Jeder Run trägt den Namen seiner Routine oder sagt, was er war: eine Routine ohne Namen, eine Beobachtungsprüfung oder eine Antwort in einem Kanal. Eine Prüfung, die nichts gefunden hat, trägt den Hinweis **Nichts Neues**. Andere [Arbeit der Plattform](governance.md#what-the-dashboards-aggregates-show) steht dort nur, solange sie auf die Entscheidung eines Menschen wartet.
+Die Seite eines Agents hat einen Tab **Hintergrund** für die Arbeit, die er ohne jemanden an der Tastatur erledigt: seine Routinen und Beobachtungen und seine letzten unbeaufsichtigten Runs. Jeder Run trägt den Namen seiner Routine oder sagt, was er war: eine Routine ohne Namen, eine Beobachtungsprüfung oder eine Antwort in einem Kanal. Eine Prüfung, die nichts gefunden hat, trägt den Hinweis **Nichts Neues**. Andere [Arbeit der Plattform](governance.md#what-the-dashboards-aggregates-show) fehlt dort, außer wenn sie auf die Entscheidung eines Menschen wartet. Lief sonst nichts, sagt der Tab das, und **Arbeit der Plattform einblenden** (Show platform work) listet sie auf.
 
-**Braucht Aufmerksamkeit** oben listet, was anzusehen ist: eine Routine, die sich selbst angehalten hat, eingerichtet werden muss, ihr Monatsbudget ausgegeben hat oder beim letzten Run gescheitert ist; eine Beobachtung, die angehalten hat oder immer wieder scheitert; und Routine-Runs, die diese Woche mit einem Problem endeten.
+**Braucht Aufmerksamkeit** oben listet, was anzusehen ist: eine Routine, die sich selbst angehalten hat, eingerichtet werden muss, ihr Monatsbudget ausgegeben hat oder beim letzten Run gescheitert ist; eine Beobachtung, die angehalten hat oder immer wieder scheitert; und Routine-Runs, die in den letzten 7 Tagen mit einem Problem endeten. Diese letzte Zeile öffnet die Runs unter **Aktivität**.
 
 ## Routinen und Beobachtungen { #routines-and-watches }
 
@@ -567,7 +580,9 @@ auch ohne Funde, wenn es seit dem letzten etwas zu sagen gibt:
   prüfen oder rückgängig machen können.
 
 Die Nachricht enthält nur Zahlen. Was behalten wurde, bleibt in der Konsole,
-denn eine Chat-App ist ein Dritter. **Einstellungen → Assistent** nimmt Sie aus.
+denn eine Chat-App ist ein Dritter. Um sich auszunehmen, schalten Sie **Nächtliche
+Vorschläge für mich** unter **Posteingang → Inbox-Einstellungen** aus. Was Ihre
+Beobachtungen finden, erreicht Sie weiterhin.
 
 Der Organisationswechsler steht unter dem Logo oben in der Seitenleiste und zeigt
 den Namen und Avatar der aktiven Organisation. Öffnen Sie ihn, um die
@@ -745,8 +760,8 @@ Der Architect ist ein Agent wie jeder andere, also werden Name, Modell, Wissen
 und der Rest seiner Spec im Agent Builder bearbeitet - von jemandem, der die
 Einstellungen der Organisation ändern darf, weil ihn alle in der Organisation
 ausführen. Auf der Seite der Organisation schaltet eine Karte ihn für alle ein oder aus und
-verlinkt zum Agent Builder. **Einstellungen → Assistent** enthält nur noch Ihre
-eigenen Tipps.
+verlinkt zum Agent Builder. Ihre eigenen Tipps stehen unter **Einstellungen → Konto und
+Sicherheit**.
 
 ## Mitgelieferte Agenten { #shipped-agent-defaults }
 
@@ -1655,10 +1670,26 @@ eine **Antwort im Kanal** oder **Arbeit der Plattform**. Die Oberfläche
 Hinweis **Nichts Neues**. Die Oberfläche **Nächste Schritte** enthält nur Arbeit der
 Plattform.
 
+Der Filter **Gruppe** grenzt **Runs** und **Ausgaben** auf die Personen ein, die heute
+in einer [Gruppe](departments.md) sind, und bleibt beim Wechsel zwischen den beiden Tabs
+erhalten. Wer in zwei Gruppen ist, zählt in beiden, und wer eine Gruppe verlassen hat,
+zählt in ihr nicht mehr. Die Liste, die Zeile zur Arbeit der Plattform, **CSV
+exportieren** und jede Tabelle unter **Ausgaben** enthalten dann nur die Runs dieser
+Gruppe. Was zur ganzen Organisation gehört, fehlt: der Betrag seit Monatsbeginn, der
+Monat eines Agents gegenüber seinem Budget, die Kosten der Indexierung und der Vergleich
+der Versionen eines Agents. Eine Organisation ohne Gruppen hat diesen Filter nicht.
+
 **Ausgaben → Nach Agent** (Spend → By agent) hat neben **Kosten** (Cost) eine Spalte
 **Arbeit der Plattform** (Platform work). Zusammen sind sie das, was die Runs des Agents
 gekostet haben. Der Monatsbetrag eines Agents neben seinem Budget enthält beides, weil das
 Budget beides zählt.
+
+**Ausgaben → Nach Person** (Spend → By person) zählt, was Agents für jede Person getan
+haben, und daneben die Arbeit der Plattform. Evals, Verbesserungen und Indexierung gehören
+zu niemandem, deshalb sagt ein Satz unter der Tabelle, wie viel der Ausgaben darüber sie
+auslässt. Der Name einer Person öffnet die Runs hinter der Zeile. Wer in den
+Organisationseinstellungen **KI und Dienste** (AI & services) öffnen darf, bekommt auch
+einen Link dorthin, denn dort wird die Arbeit der Plattform begrenzt.
 
 Die Adresse der Seite behält die Filter der Liste, die Wahl zur Arbeit der Plattform,
 den offenen Tab und die Aufteilung der Kosten unter **Ausgaben**, sodass ein geteilter
@@ -2049,7 +2080,7 @@ Wählen Sie im Kontomenü unter **Erscheinungsbild** oder unter **Einstellungen 
 
 **API & MCP** öffnet mit den **MCP-Clients**; **API-Schlüssel** ist der zweite Tab, und `?access=api` führt direkt dorthin. Die mobile Einrichtung ist unter **Konto und Sicherheit** verlinkt. Unter **Admin → Benutzer** zeigt die **Übersicht** Organisationen, Sitzungen und letzte Unterhaltungen. Unter **Kontoaktionen** stehen das Zurücksetzen des Passworts und Zugriffsänderungen mit einer Erklärung der Folgen. Das Profil ist eine Spalte von Karten - Identität, Agentenkontext, Erscheinungsbild, Chat-Startseite, Chat- und Coding-Konten und persönliche Modellschlüssel -, deren Formulare eine Speicherleiste teilen. Das Vergessen dessen, was Agenten über Sie wissen, steht unter dem Löschen des Kontos in **Konto und Sicherheit**. Listen füllen die verfügbare Höhe. Organisationen und Gruppen öffnen über **Organisationen verwalten** im Workspace-Wechsler statt über doppelte Sidebar-Einträge. Leere Seiten, Listen und Tabellen teilen dieselbe Illustration. Directory wartet auf Berechtigungen und Daten, bevor es eine einzelne Aktion zum Erstellen einer Zuordnung zeigt.
 
-Persönliche Einstellungen haben keinen eigenen Assistant-Tab mehr. Seitenhinweise stehen unter **Konto** (Account); die alte URL `/settings/assistant` leitet dorthin weiter. **Inbox-Einstellungen** (Inbox preferences) enthält den persönlichen Schalter für die Zustellung nächtlicher Vorschläge. Verlauf und Wiederherstellung bleiben im Inbox. Organisationsmodelle, Budgets, Speicherpflege und Voice bleiben unter **KI und Dienste**. Formularbeschriftungen haben eine gemeinsame Mindestzeilenhöhe, auch mit Inline-Hilfe. Standard-Eingaben und Auswahllisten sind gleich hoch; bei groben Zeigegeräten sind die Berührungsflächen größer. Kompakte Tabellenfilter behalten ihre eigene Größe. Die MCP-Einrichtung besitzt einen eigenen Rahmen statt eines zweiten umschließenden Containers.
+Persönliche Einstellungen haben keinen eigenen Assistant-Tab mehr. Seitenhinweise stehen unter **Konto und Sicherheit** (Account & security); die alte URL `/settings/assistant` leitet dorthin weiter. **Inbox-Einstellungen** (Inbox preferences) enthält den persönlichen Schalter für die Zustellung nächtlicher Vorschläge. Verlauf und Wiederherstellung bleiben im Inbox. Organisationsmodelle, Budgets, Speicherpflege und Voice bleiben unter **KI und Dienste**. Formularbeschriftungen haben eine gemeinsame Mindestzeilenhöhe, auch mit Inline-Hilfe. Standard-Eingaben und Auswahllisten sind gleich hoch; bei groben Zeigegeräten sind die Berührungsflächen größer. Kompakte Tabellenfilter behalten ihre eigene Größe. Die MCP-Einrichtung besitzt einen eigenen Rahmen statt eines zweiten umschließenden Containers.
 
 Die Modellauswahl wird direkt und ohne Erfolgsmeldung übernommen. **Zurück zum Modell des Agenten** entfernt die Auswahl für dieses Gespräch. Im Einrichtungsgespräch zeigt **My subscription** jeden Dienst als Kachel mit direktem **Verbinden**; das Mitgliedergespräch hat keinen Abonnementschritt. **Settings → Subscriptions** zeigt eine Zeile je Konto mit Suche, Seitennavigation und gemeldeten Nutzungslimits; fehlende Daten werden ausdrücklich gekennzeichnet.
 

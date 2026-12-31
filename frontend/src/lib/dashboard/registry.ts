@@ -217,7 +217,7 @@ export interface WidgetDef {
   category: WidgetCategory;
   /**
    * Where "see all" points - a page that already exists. Absent = no link. A card about
-   * runs links Activity itself, for the period and the agent or person it is narrowed to.
+   * runs links Activity itself, with `cardRunsHref`, for the runs it counted.
    */
   seeAll?: string;
   /** What a person may change about this card. Absent = nothing. */
@@ -497,7 +497,6 @@ export const WIDGETS: Record<WidgetId, WidgetDef> = {
     defaultRows: "r3",
     category: "usage",
     options: { period: true },
-    seeAll: runsHref({ filters: { modality: "voice" } }),
   },
   "model-mix": {
     id: "model-mix",

@@ -2,17 +2,38 @@
 
 import { useMoney } from "@/components/providers/currency-provider";
 
+import Link from "next/link";
 import { useLocale, useTranslations } from "next-intl";
 
+import { PlatformWorkHint } from "@/components/runs/platform-work-hint";
 import { LoadingState } from "@/components/states";
 import { Button, DataTable, EntityAvatar, type Column } from "@/components/ui";
-import { usePeopleUsage, usePermissions, useUsageStats } from "@/hooks";
+import { usePeopleUsage, usePermissions, useSpend, useUsageStats } from "@/hooks";
+import { customPeriod, periodEnd, periodStart } from "@/lib/dashboard/period";
 import { heldFigures } from "@/lib/query-freshness";
+import { runsHref } from "@/lib/runs/filter-params";
+import { hasPartialMonthSpend } from "@/lib/spend-series";
 import { Perm } from "@/types/permissions";
 import type { PersonUsageRow } from "@/types/stats";
 
 /** As many people as the endpoint names in one answer. */
 const MOST_PEOPLE = 100;
+
+/** Below this a difference is the arithmetic's, not money. */
+const LEAST_USD = 0.000001;
+
+/** The work behind a row: an agent's for the person, or only the platform's own. */
+function runsOf(person: PersonUsageRow, from: string, to: string, groupId?: string): string {
+  const agentsWorked = person.runs > 0 || Number(person.cost_usd) > 0;
+  return runsHref({
+    period: customPeriod(from, to),
+    filters: {
+      userId: person.user_id,
+      groupId,
+      source: agentsWorked ? "conversation" : "platform_work",
+    },
+  });
+}
 
 /**
  * Who spent the money - the Spend table's person facet.
@@ -30,8 +51,20 @@ const MOST_PEOPLE = 100;
  * a delegate's cost is counted once inside the run that started it. What the
  * platform spent on its own for a person has a column of its own, and somebody
  * with a cost and no use is listed too: the dashboard's card only counts them.
+ *
+ * Evals, improvements and indexing are nobody's own use, so the rows add up to less
+ * than the bill above them. The line under them says how much is missing.
  */
-export function SpendByPerson({ from, to }: { from: string; to: string }) {
+export function SpendByPerson({
+  from,
+  to,
+  groupId,
+}: {
+  from: string;
+  to: string;
+  /** Only the people of this group. */
+  groupId?: string;
+}) {
   const t = useTranslations("pages.runs");
   const locale = useLocale();
   const { format: formatMoney } = useMoney();
@@ -39,20 +72,32 @@ export function SpendByPerson({ from, to }: { from: string; to: string }) {
   const maySee = can(Perm.runsView);
   const { byUser, withoutUse, isLoading, isStale, error, refetch } = usePeopleUsage(
     { from, to },
-    { scope: "org", limit: MOST_PEOPLE, enabled: maySee },
+    { scope: "org", limit: MOST_PEOPLE, enabled: maySee, filter: { groupId } },
   );
   // Only a full answer can have left somebody out, so only then is the headcount
   // of the same window asked for.
   const listIsFull = byUser.length >= MOST_PEOPLE;
   const { usage, isStale: countIsStale } = useUsageStats(
     { from, to },
-    { scope: "org", enabled: maySee && listIsFull },
+    { scope: "org", enabled: maySee && listIsFull, filter: { groupId } },
   );
   // A question that is not asked keeps the last window's answer for good.
   const unlisted =
     listIsFull && usage
       ? Math.max((usage.active_users?.active ?? 0) + (withoutUse?.people ?? 0) - byUser.length, 0)
       : 0;
+
+  // The same question as the figures above, so it is answered from their cache.
+  const range = customPeriod(from, to);
+  const { spend, isStale: billIsStale } = useSpend(
+    { from: periodStart(range), to: periodEnd(range) },
+    { enabled: maySee, groupId },
+  );
+  const listed = byUser.reduce(
+    (sum, person) => sum + Number(person.cost_usd) + Number(person.background_usd),
+    0,
+  );
+  const missing = Number(spend?.window_cost_usd ?? 0) - listed;
 
   if (!maySee) return null;
   if (isLoading) return <LoadingState variant="pending" className="m-5" />;
@@ -82,7 +127,9 @@ export function SpendByPerson({ from, to }: { from: string; to: string }) {
             className="h-5 w-5 shrink-0 text-[9px]"
             ariaHidden
           />
-          {person.full_name ?? person.email}
+          <Link href={runsOf(person, from, to, groupId)} className="rounded-sm hover:underline">
+            {person.full_name ?? person.email}
+          </Link>
         </span>
       ),
     },
@@ -118,12 +165,12 @@ export function SpendByPerson({ from, to }: { from: string; to: string }) {
   ];
 
   return (
-    <div {...heldFigures(isStale || (listIsFull && countIsStale), "space-y-2 pb-4")}>
+    <div {...heldFigures(isStale || billIsStale || (listIsFull && countIsStale), "space-y-2 pb-4")}>
       <DataTable<PersonUsageRow>
         columns={columns}
         rows={byUser}
         getRowKey={(person) => person.user_id}
-        empty={t("nobodyHasRunAnything")}
+        empty={t(groupId === undefined ? "nobodyHasRunAnything" : "nobodyInGroupUsedAnAgent")}
         className="rounded-none border-0 bg-transparent"
       />
       {unlisted > 0 ? (
@@ -131,7 +178,15 @@ export function SpendByPerson({ from, to }: { from: string; to: string }) {
           {t("peopleNotListed", { count: unlisted })}
         </p>
       ) : null}
-      <p className="text-muted-foreground px-5 text-xs">{t("platformWorkHint")}</p>
+      {/* Two answers held over from before can be of two different windows. */}
+      {spend && !isStale && !billIsStale && missing >= LEAST_USD ? (
+        <p className="text-muted-foreground px-5 text-xs">
+          {t(groupId === undefined ? "spentOnNobodyListed" : "spentOnNobodyListedInGroup", {
+            amount: `${hasPartialMonthSpend(spend) ? "≈ " : ""}${formatMoney(missing, locale)}`,
+          })}
+        </p>
+      ) : null}
+      <PlatformWorkHint />
       <p className="text-muted-foreground px-5 text-xs">{t("perPersonDisclosure")}</p>
     </div>
   );

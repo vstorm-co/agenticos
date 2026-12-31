@@ -6865,7 +6865,7 @@
       },
       "assistant-widget": {
         "title": "Seu Architect",
-        "body": "Pergunte qualquer coisa sobre a plataforma - ele cria agentes com você, explica erros e encontra configurações. Os balões de fala sugerem o que fazer em cada página; desative-os em Configurações → Assistente."
+        "body": "Pergunte qualquer coisa sobre a plataforma - ele cria agentes com você, explica erros e encontra configurações. Os balões de fala sugerem o que fazer em cada página; desative-os em Configurações → Conta e segurança."
       },
       "groups-new": {
         "title": "Adicione um grupo",
@@ -7197,7 +7197,7 @@
       },
       "org-proactivity-model": {
         "title": "Escolha o modelo de proatividade",
-        "body": "Escolha um provedor, um modelo e uma chave do vault e, em seguida, adicione o perfil do modelo. Criar um perfil o armazena imediatamente; Salvar o aplica às sugestões noturnas e aos monitoramentos MCP. Essas verificações usam este modelo de forma independente do agente inicial do AgenticOS."
+        "body": "Escolha um provedor, um modelo e uma chave do vault e, em seguida, adicione o perfil do modelo. Criar um perfil o armazena imediatamente; Salvar o aplica às sugestões noturnas. Elas usam este modelo de forma independente do agente inicial do AgenticOS. O monitoramento usa o modelo de cada agente selecionado."
       },
       "org-proactivity": {
         "title": "Proatividade",
@@ -7349,7 +7349,7 @@
       },
       "org-system-agents": {
         "title": "Serviços em segundo plano",
-        "body": "Escolha modelos e orçamentos para os serviços da plataforma e revise o uso deles. As configurações do briefing diário ficam em Proatividade."
+        "body": "Escolha modelos e orçamentos para os serviços da plataforma e revise o uso deles. O briefing diário é configurado no cartão Sugestões do assistente e monitoramento."
       },
       "personal-coding-accounts": {
         "title": "Contas de código",
@@ -9809,6 +9809,7 @@
       "platformWork": "Trabalho da plataforma",
       "platformWorkHint": "O trabalho da plataforma é contado à parte do custo. É o que a plataforma faz pelas pessoas por conta própria, como preparar sugestões noturnas, organizar a memória delas e propor próximas perguntas. As verificações de monitoramento sem novidades também fazem parte dele.",
       "platformWorkInMonth": "O valor do mês abaixo do nome de um agente inclui o trabalho da plataforma, porque o orçamento mensal dele também o conta.",
+      "platformWorkLimits": "Você pode limitá-lo em <link>{tab}</link>.",
       "platformWorkLeftOutCount": "O trabalho da plataforma e as verificações de monitoramento sem novidades estão ocultos: {count, plural, =1 {1 execução} other {# execuções}}, {amount}. <toggle>Mostrar</toggle>",
       "platformWorkLeftOut": "O trabalho da plataforma e as verificações de monitoramento sem novidades estão ocultos. <toggle>Mostrar</toggle>",
       "platformWorkIncluded": "O trabalho da plataforma e as verificações de monitoramento sem novidades estão incluídos. <toggle>Ocultar</toggle>",
@@ -9823,7 +9824,6 @@
       "perVersionLatency": "p95",
       "personColumn": "Pessoa",
       "visibleColumns": "Colunas",
-      "askedByColumn": "Solicitado por",
       "personFilter": "Filtrar por pessoa",
       "previousRun": "Execução anterior",
       "problemsOnly": "Problemas",
@@ -9882,6 +9882,9 @@
       "organizationSpendIncludes": "Inclui o trabalho da plataforma e os custos de indexação e workflows.",
       "retainedMonthlySpend": "Inclui {amount} de execuções excluídas em meses inteiros. O período escolhido pode custar menos.",
       "spendWindow": "Gastos",
+      "spentOnNobodyListed": "{amount} dos gastos acima não pertencem a ninguém desta tabela: por exemplo, avaliações, melhorias, indexação e execuções de pessoas sem conta.",
+      "spentOnNobodyListedInGroup": "{amount} dos gastos acima não pertencem a ninguém desta tabela: por exemplo, avaliações e melhorias.",
+      "nobodyInGroupUsedAnAgent": "Ninguém deste grupo usou um agente neste período",
       "started": "Iniciada",
       "status": "Status",
       "statusFilter": "Filtrar por status",
@@ -10106,7 +10109,8 @@
         "context_summary": "Resumo da conversa",
         "accounting": "Os resumos já estão incluídos no custo da execução. Um traço indica uso ou preço desconhecido."
       },
-      "surfaceZalo": "Zalo"
+      "surfaceZalo": "Zalo",
+      "surfaceImessage": "iMessage"
     },
     "sandboxes": {
       "noAccess": "Sem acesso às conexões de sandbox",
@@ -10265,7 +10269,7 @@
         "noTimeZone": "Não definido"
       },
       "prefSuggestion": "Sugestões para você",
-      "prefSuggestionTrigger": "O AgenticOS percebeu algo que vale a pena configurar: um pedido que você repete, um pacote de função, seu perfil. No máximo uma vez por dia, para você.",
+      "prefSuggestionTrigger": "O AgenticOS percebeu algo que vale a pena configurar, como uma rotina para um pedido que você repete. No máximo uma vez por dia, para você.",
       "prefCapabilityRequested": "Uma capacidade foi solicitada",
       "prefCapabilityRequestedTrigger": "Alguém pediu uma capacidade que um dos seus agentes não tem. Enviado ao responsável pelo agente, uma vez por pessoa e capacidade.",
       "prefFinding": "Descobertas dos seus monitoramentos",
@@ -12289,7 +12293,7 @@
       "title": "Sugestões do assistente e monitoramento",
       "description": "As sugestões baseadas em conversas e o monitoramento somente leitura são independentes. Rotinas agendadas e baseadas em eventos não exigem que as sugestões estejam ativadas.",
       "nightly": "Resumo diário e sugestões",
-      "nightlyHint": "Sugere rotinas, agentes e atualizações de perfil com base em conversas e memória recentes. Não analisa caixas de e-mail. Criar uma rotina sugerida ainda exige a confirmação da pessoa.",
+      "nightlyHint": "Sugere rotinas, agentes e tarefas com base em conversas e memória. Não analisa caixas de e-mail. Criar uma rotina sugerida ainda exige a confirmação da pessoa.",
       "model": "Modelo",
       "modelHint": "Usado apenas para sugerir melhorias a partir de conversas. O monitoramento usa o modelo de cada agente selecionado.",
       "label": "Limite por pessoa ({currency} por mês)",
@@ -12340,7 +12344,7 @@
       "roles": {
         "daily_briefing": {
           "name": "Resumo diário",
-          "what": "A análise noturna da semana de cada pessoa e o resumo gerado a partir dela."
+          "what": "A análise noturna das conversas e da memória de cada pessoa, que prepara as sugestões dela."
         },
         "memory_maintenance": {
           "name": "Manutenção de memória",
@@ -13958,6 +13962,7 @@
         "not_completed": "A verificação não foi concluída com sucesso; revise a Atividade.",
         "budget_paused": "A verificação atingiu um limite de execuções; revise a Atividade e o orçamento dela.",
         "delivery_unavailable": "O chat de origem está indisponível. Revise o destino de entrega dela.",
+        "finding_not_saved": "Ela encontrou algo, mas não foi possível salvar. Verifique você mesmo a fonte dela.",
         "watch_auto_stopped": "Pausado automaticamente após {failures, plural, one {# verificação sem sucesso} other {# verificações sem sucesso}}. Revise a Atividade e retome quando estiver pronto."
       },
       "capabilityRequested": "{requester} pediu {capability} em {agent}: {reason}",
@@ -16414,6 +16419,7 @@
     "exportCsv": "Exportar CSV",
     "noCapSpent": "gastos neste mês - sem limite mensal",
     "ofCap": "de {cap} de limite mensal - restam {left}",
+    "spendLeavesOut": "Este valor não inclui rotinas, monitoramentos nem a maior parte do trabalho da plataforma, porque o orçamento mensal não os limita.",
     "quality": {
       "title": "Qualidade das respostas",
       "ratingCount": "{count, plural, =0 {Nenhuma avaliação} =1 {1 avaliação} other {# avaliações}} · últimos 30 dias",
@@ -22158,8 +22164,8 @@
     "title": "Configuração disponível",
     "voiceModel": "A voz não tem provedor nem modelo padrão. Escolha-os em IA e serviços → Voz para usar a transcrição baseada em provedor.",
     "voiceKey": "A voz tem provedor e modelo, mas não tem chave. Selecione uma chave da organização em IA e serviços → Voz.",
-    "proactivityOff": "As sugestões noturnas estão desativadas. Ative-as em IA e serviços → Sugestões e monitoramento do assistente se quiser que o assistente prepare sugestões para sua equipe.",
-    "proactivityModel": "As sugestões noturnas estão ativadas, mas nenhum modelo está selecionado. Escolha um modelo em Proatividade.",
+    "proactivityOff": "As sugestões noturnas estão desativadas. Ative-as em IA e serviços → Sugestões do assistente e monitoramento se quiser que o assistente prepare sugestões para sua equipe.",
+    "proactivityModel": "As sugestões noturnas estão ativadas, mas nenhum modelo está selecionado. Escolha um no cartão Sugestões do assistente e monitoramento.",
     "memoryModel": "A manutenção da memória não tem modelo selecionado. Escolha um em IA e serviços → Serviços em segundo plano para usar a manutenção automática da memória.",
     "architectModel": "O Architect precisa de um modelo. Abra-o no Agent Builder em IA e serviços e selecione um.",
     "mobilePush": "As notificações push do iPhone não têm uma chave da Apple configurada. Adicione sua chave APNs aqui se você usa a sua própria versão do app para iOS."
@@ -32981,7 +32987,7 @@
       "routineFailing": "{name} falhou na última execução",
       "watchStopped": "O monitoramento {name} está parado",
       "watchFailing": "O monitoramento {name} falhou na última verificação",
-      "runsFailed": "{count, plural, one {# execução de rotina terminou} other {# execuções de rotina terminaram}} com um problema nesta semana"
+      "runsFailed": "{count, plural, one {# execução de rotina terminou} other {# execuções de rotina terminaram}} com um problema nos últimos 7 dias"
     }
   },
   "moderation": {

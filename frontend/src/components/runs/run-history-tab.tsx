@@ -35,7 +35,13 @@ import { useAgents, useMembers, usePermissions, useRuns } from "@/hooks";
 import { useJudges } from "@/hooks/use-agents";
 import { useOrgStore } from "@/stores";
 import { formatPeriodParam, periodEnd, periodStart, type Period } from "@/lib/dashboard/period";
-import { isNarrowed, offersPlatformWork, type RunFilters } from "@/lib/runs/filter-params";
+import {
+  chosenGroup,
+  isNarrowed,
+  offersPlatformWork,
+  type RunFilters,
+} from "@/lib/runs/filter-params";
+import { heldFigures } from "@/lib/query-freshness";
 import { activityQuery, runListParams } from "@/lib/runs/run-query";
 import { setUrlParam } from "@/lib/utils";
 import { Perm } from "@/types/permissions";
@@ -136,14 +142,6 @@ export function RunHistoryTab({
     onFiltersChange({ ...filters, versionId: "all" });
     onAgentChange(next);
   };
-  // The same reset for an `?agent=` that changes without `changeAgent` - a
-  // navigation rewrites the prop directly (the useUrlState navigation-wins
-  // path), so the narrowing is keyed on the prop like the paging below.
-  const [seenAgentId, setSeenAgentId] = useState(agentId);
-  if (seenAgentId !== agentId) {
-    setSeenAgentId(agentId);
-    if (filters.versionId !== "all") onFiltersChange({ ...filters, versionId: "all" });
-  }
 
   // The `?sort=` in the URL is the dashboard's hand-off, not state this tab
   // mirrors: left standing after the reader re-sorts, a copied link reasserts
@@ -172,7 +170,7 @@ export function RunHistoryTab({
   const page = paging.key === narrowingKey ? paging.page : 0;
 
   const query = activityQuery(filters, period, platformWorkShown);
-  const { runs, total, backgroundLeftOut, isLoading, error, refetch } = useRuns(
+  const { runs, total, backgroundLeftOut, isStale, isLoading, error, refetch } = useRuns(
     agentId ?? undefined,
     {
       ...query,
@@ -186,10 +184,14 @@ export function RunHistoryTab({
   );
   const narrowed = isNarrowed(filters);
   const platformWorkToggle = useRef<HTMLButtonElement>(null);
-  // An answer that counts what it left out was not asked for platform work. Until the one
-  // that was arrives, its empty list says nothing about what this question will find.
-  const awaitingPlatformWork =
-    platformWorkShown && runs.length === 0 && (backgroundLeftOut?.run_count ?? 0) > 0;
+  // An empty list held over from the last question says nothing about what this one will find.
+  const awaitingRows = isStale && runs.length === 0;
+  // The pages of one question share its count, and another question starts from its first page.
+  const countIsStale = isStale && page === 0;
+  // A list that got shorter can end before the page being read.
+  const lastPage = Math.max(0, Math.ceil(total / PAGE_SIZE) - 1);
+  if (page > lastPage && !isLoading && !isStale && !error)
+    setPaging({ key: narrowingKey, page: lastPage });
 
   return (
     // A column that fills the height its caller gives it: the filters and the
@@ -200,8 +202,11 @@ export function RunHistoryTab({
       {/* Narrowed to an agent, a per-version summary sits above the table - the
           builder's "did v4 behave better than v3" answered where the evidence
           is. Its completed share is the shared `completedShare`, so it reads as
-          the same figure the dashboard's Outcomes donut shows (§8a.4). */}
-      {agentId !== null && canView && <VersionStrip agentId={agentId} period={period} />}
+          the same figure the dashboard's Outcomes donut shows (§8a.4). A version is
+          measured over everybody's runs, so one group's page has no such summary. */}
+      {agentId !== null && canView && chosenGroup(filters) === undefined && (
+        <VersionStrip agentId={agentId} period={period} />
+      )}
       <Card className="flex min-h-0 flex-1 flex-col">
         <CardHeader className="shrink-0 gap-3 space-y-0 border-b px-4 py-3 sm:px-5">
           <CardTitle className="sr-only">{t("runHistory2")}</CardTitle>
@@ -234,7 +239,7 @@ export function RunHistoryTab({
                   <DropdownMenuContent align="end">
                     {(
                       [
-                        ["user", "askedByColumn"],
+                        ["user", "personColumn"],
                         ["surface", "surface"],
                         ["model", "model"],
                         ["tokens", "tokens"],
@@ -293,6 +298,7 @@ export function RunHistoryTab({
               shown={platformWorkShown}
               leftOut={backgroundLeftOut}
               loading={isLoading}
+              isStale={countIsStale}
               onShownChange={onPlatformWorkChange}
             />
           )}
@@ -309,7 +315,7 @@ export function RunHistoryTab({
                   title={t("noAccessToRuns")}
                   description={t("runsViewIsMissing")}
                 />
-              ) : isLoading || awaitingPlatformWork ? (
+              ) : isLoading || awaitingRows ? (
                 <LoadingState variant="skeleton-table" columns={7} rows={6} className="m-5" />
               ) : error ? (
                 <ErrorState
@@ -360,21 +366,23 @@ export function RunHistoryTab({
                 )
               ) : (
                 <>
-                  <RunTable
-                    detailColumns={detailColumns}
-                    fillHeight
-                    runs={runs}
-                    sort={sort}
-                    onSort={changeSort}
-                    // The open row closes rather than reopening itself: a row
-                    // that is already the panel's subject is the one somebody
-                    // clicks to put the panel away.
-                    onOpen={(run) => onFocusRun(run.id === focusedRunId ? null : run.id)}
-                    openRunId={focusedRunId}
-                    agentsById={canAgents ? agentsById : undefined}
-                    membersById={membersById}
-                  />
-                  <ListCardFootRow className="shrink-0">
+                  <div {...heldFigures(isStale, "flex min-h-0 flex-1 flex-col")}>
+                    <RunTable
+                      detailColumns={detailColumns}
+                      fillHeight
+                      runs={runs}
+                      sort={sort}
+                      onSort={changeSort}
+                      // The open row closes rather than reopening itself: a row
+                      // that is already the panel's subject is the one somebody
+                      // clicks to put the panel away.
+                      onOpen={(run) => onFocusRun(run.id === focusedRunId ? null : run.id)}
+                      openRunId={focusedRunId}
+                      agentsById={canAgents ? agentsById : undefined}
+                      membersById={membersById}
+                    />
+                  </div>
+                  <ListCardFootRow {...heldFigures(countIsStale, "shrink-0")}>
                     <PaginationBar
                       page={page}
                       pageSize={PAGE_SIZE}
