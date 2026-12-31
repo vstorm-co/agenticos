@@ -1827,6 +1827,24 @@ async def test_nightly_screens_routines_with_the_version_they_fire(db, target):
 
 
 @pytest.mark.security
+async def test_nightly_reads_a_routine_prompt_as_its_agent_redacts_it(db):
+    person = await _person(db)
+    org = await _organization(db, person)
+    agent = await _agent(db, org, spec=_REDACTING)
+    db.add(_weekly(org, agent, person, name="Summary", prompt="Send it to sales@acme.test"))
+    await db.flush()
+    look = NightlyLook(db)
+    look.thinker = thinker = MagicMock(
+        starter_agent=AsyncMock(return_value=agent), think=AsyncMock(return_value=None)
+    )
+
+    await look.look(org.id, person.id)
+
+    material = json.loads(thinker.think.await_args.kwargs["prompt"])
+    assert material["their_routines"] == ["Send it to [redacted:email]"]
+
+
+@pytest.mark.security
 async def test_marking_a_workflow_refusal_is_confined_to_its_source_turn(db):
     person = await _person(db)
     org = await _organization(db, person)
@@ -2210,6 +2228,29 @@ async def test_the_personal_look_gets_a_task_without_a_text_its_agent_would_refu
 
 
 @pytest.mark.security
+async def test_the_personal_look_does_not_get_a_task_refused_for_the_words_around_it(
+    db, monkeypatch
+):
+    """The agent gets the text and the platform's instructions as one prompt."""
+    person = await _person(db)
+    org = await _organization(db, person)
+    await _turned_on(db, org)
+    await _agent(db, org)
+    capabilities = [{"id": "guardrails", "config": {"blocked_keywords_in": "publish"}}]
+    agent = await _agent(db, org, slug="reporter", spec={**_GUARDED, "capabilities": capabilities})
+    _, _, routine = await _given_to(
+        db, org, agent, person, title="Budget", description="Add up the spend"
+    )
+    assert "publish" in routine.prompt
+
+    sent, state = await _read_by_the_personal_look(db, monkeypatch, org, person)
+
+    assert "Add up the spend" not in sent
+    (read,) = state["tasks"]
+    assert read["text_withheld"] is True
+
+
+@pytest.mark.security
 async def test_the_personal_look_does_not_get_the_title_of_a_deleted_task_its_agent_refused(
     db, monkeypatch
 ):
@@ -2314,13 +2355,14 @@ async def test_only_a_routine_made_for_a_task_speaks_for_it(db):
     agent, foreign = await _agent(db, org), await _agent(db, elsewhere)
     task_id, unknown = uuid.uuid4(), uuid.uuid4()
     prompt = f"{task_repo.WORK_ON_TASK}{task_id}: Budget"
-    made = _weekly(org, agent, person, prompt=prompt, one_shot=True)
+    later = _NOW + timedelta(minutes=1)
+    made = _weekly(org, agent, person, prompt=prompt, one_shot=True, created_at=_NOW)
     db.add_all(
         [
             made,
-            _weekly(org, agent, person, prompt=prompt),
-            _weekly(org, agent, person, prompt=f"See {prompt}", one_shot=True),
-            _weekly(elsewhere, foreign, person, prompt=prompt, one_shot=True),
+            _weekly(org, agent, person, prompt=prompt, created_at=later),
+            _weekly(org, agent, person, prompt=f"See {prompt}", one_shot=True, created_at=later),
+            _weekly(elsewhere, foreign, person, prompt=prompt, one_shot=True, created_at=later),
         ]
     )
     await db.flush()
