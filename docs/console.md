@@ -1546,11 +1546,14 @@ again. A `+` after the cost means at least that much: some of those runs could n
 priced. The number on the **Runs** tab and **Export CSV** follow the same choice. Clearing
 the filters or changing the period does not change it.
 
-A run that waits for a person's decision is always listed. The **Surface** column calls a
-run by what it was: a **Watch check**, a **Channel reply**, or **Platform work**. Choosing
-the surface **Watch check** shows every check, and one that found nothing says **Nothing
-new**. The surface **Follow-ups** holds platform work alone. Under a watch's check stands
-what the watch looks for, for a reader who may open the agent it runs on.
+A run that waits for a person's decision is always listed. When platform work waits for
+approval on the page you see, the line above the list says why it is there.
+
+The **Surface** column calls a run by what it was: a **Watch check**, a **Channel reply**,
+or **Platform work**. Choosing the surface **Watch check** shows every check, and one that
+found nothing says **Nothing new**. The surface **Follow-ups** holds platform work alone.
+Under a watch's check stands what the watch looks for, for a reader who may open the agent
+it runs on.
 
 The **group** filter narrows **Runs** and **Spend** to the people who are in one
 [group](departments.md) today, and it stays when you move between the two tabs. Somebody

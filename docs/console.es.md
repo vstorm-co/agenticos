@@ -1,5 +1,5 @@
 ---
-source_sha: "e1ed398ce42e"
+source_sha: "984f48fccf26"
 ---
 
 **Refresh models** en el catálogo del proveedor vuelve a obtener la lista y conserva la búsqueda y la selección. Junto a los modelos guardados de la organización, vuelve a cargar los perfiles guardados. Actualizar no guarda un modelo ni inicia un agente. Endpoint, clave de Vault, tipo de API y región aparecen según las capacidades del proveedor; las suscripciones personales utilizan los ajustes de su cuenta conectada.
@@ -1638,9 +1638,12 @@ los vuelve a ocultar. Un `+` tras el coste significa «al menos esa cantidad»: 
 esos runs no se pudieron tarifar por completo. El número de la pestaña **Runs** y **Export
 CSV** siguen la misma elección. Borrar los filtros o cambiar el periodo no la cambia.
 
-Un run que espera la decisión de una persona siempre aparece en la lista. La columna
-**Surface** llama a cada run por lo que fue: **Watch check**, **Channel reply** o
-**Platform work**. La superficie **Watch check** muestra cada revisión, y una que no
+Un run que espera la decisión de una persona siempre aparece en la lista. Si en la página
+visible hay trabajo de la plataforma que espera aprobación, la línea sobre la lista dice
+por qué está ahí.
+
+La columna **Surface** llama a cada run por lo que fue: **Watch check**, **Channel reply**
+o **Platform work**. La superficie **Watch check** muestra cada revisión, y una que no
 encontró nada lleva la marca **Nothing new**. La superficie **Follow-ups** contiene solo
 trabajo de la plataforma. Bajo la revisión de una vigilancia está lo que esta busca, para
 quien pueda abrir el agent sobre el que corre.

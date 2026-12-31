@@ -1,5 +1,5 @@
 ---
-source_sha: "e1ed398ce42e"
+source_sha: "984f48fccf26"
 ---
 
 Selektor modeli utrzymuje nagłówek, karty dostawcy i wyszukiwarkę na miejscu, a listy modeli i dostawców przewijają się niezależnie. Zmiana karty dashboardu zachowuje krótkie przejście; wejście na dashboard ani przywrócenie historii przeglądarki nie animuje całego panelu. Karuzela avatarów pozostaje dostępna także obok wgranego zdjęcia, z wyjaśnieniem, że wybór koloru dotyczy avatara pokazywanego, gdy zdjęcie jest niedostępne.
@@ -1581,12 +1581,14 @@ wiersz nad nią mówi, ile ich jest i ile kosztowały: **Pokaż je** dodaje je d
 tych runów nie dało się w pełni wycenić. Liczba na zakładce **Runy** i **Eksportuj CSV**
 trzymają się tego samego wyboru. Wyczyszczenie filtrów ani zmiana okresu go nie zmienia.
 
-Run, który czeka na decyzję człowieka, jest na liście zawsze. Kolumna **Powierzchnia**
-nazywa run tym, czym był: **Sprawdzenie obserwacji**, **Odpowiedź na kanale** albo **Praca
-platformy**. Wybór powierzchni **Sprawdzenie obserwacji** pokazuje każde sprawdzenie, a
-to, które nic nie znalazło, ma oznaczenie **Nic nowego**. Powierzchnia **Następne kroki**
-zawiera samą pracę platformy. Pod sprawdzeniem obserwacji stoi to, czego ona szuka, jeśli
-czytelnik może otworzyć agenta, na którym działa.
+Run, który czeka na decyzję człowieka, jest na liście zawsze. Gdy na widocznej stronie na
+zatwierdzenie czeka praca platformy, linijka nad listą mówi, czemu tu jest.
+
+Kolumna **Powierzchnia** nazywa run tym, czym był: **Sprawdzenie obserwacji**, **Odpowiedź
+na kanale** albo **Praca platformy**. Wybór powierzchni **Sprawdzenie obserwacji**
+pokazuje każde sprawdzenie, a to, które nic nie znalazło, ma oznaczenie **Nic nowego**.
+Powierzchnia **Następne kroki** zawiera samą pracę platformy. Pod sprawdzeniem obserwacji
+stoi to, czego ona szuka, jeśli czytelnik może otworzyć agenta, na którym działa.
 
 Filtr **grupy** zawęża **Runy** i **Wydatki** do osób, które są dziś w danej
 [grupie](departments.md), i zostaje, gdy przechodzisz między tymi zakładkami. Osoba w

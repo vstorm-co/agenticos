@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { render, screen, waitFor, within } from "@testing-library/react";
+import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useSyncExternalStore, type ReactNode } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -92,6 +92,11 @@ const FOLLOW_UP = run("Follow-up", {
   surface: "follow_ups",
   surface_name: "follow_ups",
   cost_usd: "0.120000",
+});
+const PARKED = run("Memory change", {
+  surface: "proactive",
+  surface_name: "platform_work",
+  status: "awaiting_approval",
 });
 const PLATFORM_WORK = new Set([EMPTY_CHECK.id, LOOK.id, FOLLOW_UP.id]);
 /** What each source holds of these runs. */
@@ -269,6 +274,24 @@ describe("platform work on Activity", () => {
     await open();
 
     await waitFor(() => expect(line()).toBe(`${LEFT_OUT}: 2 runs, $0.42+. Show them`));
+  });
+
+  it("says why a piece of it is listed all the same while that waits for approval", async () => {
+    const WHY = "Platform work that waits for approval stays in the list.";
+    const waitsInChat = { ...CHAT, status: "awaiting_approval" as const };
+    serve([waitsInChat, LOOK]);
+    await open();
+    await waitFor(() => expect(line()).toBe(`${LEFT_OUT}: 1 run, $0.30. Show them`));
+    cleanup();
+
+    serve([CHAT, LOOK, PARKED]);
+    await open();
+    await waitFor(() => expect(line()).toBe(`${LEFT_OUT}: 1 run, $0.30. Show them ${WHY}`));
+    expect(screen.getAllByTitle(PARKED.id)).not.toHaveLength(0);
+
+    await userEvent.click(screen.getByRole("button", { name: "Show them" }));
+    await waitFor(() => expect(rowNames()).toContain("Nightly look"));
+    expect(line()).toBe(INCLUDED);
   });
 
   it("is shown and left out again in place, in the address, and without losing the focus", async () => {

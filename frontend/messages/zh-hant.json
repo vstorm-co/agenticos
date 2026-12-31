@@ -9516,6 +9516,7 @@
       "followUpsPerAgent": "後續問題需在每個 agent 中單獨開啟，對應能力為「{name}」。",
       "platformWorkLeftOutCount": "已隱藏平台工作和沒有新發現的監視檢查：{count, plural, =1 {1 個 run} other {# 個 run}}，{amount}。<toggle>顯示</toggle>",
       "platformWorkLeftOut": "已隱藏平台工作和沒有新發現的監視檢查。<toggle>顯示</toggle>",
+      "platformWorkWaiting": "等待核准的平台工作會保留在清單中。",
       "platformWorkIncluded": "已顯示平台工作和沒有新發現的監視檢查。<toggle>隱藏</toggle>",
       "onlyPlatformWork": "這裡只有平台工作",
       "onlyPlatformWorkHint": "此清單不顯示平台主動為人們做的事，也不顯示沒有新發現的監視檢查。沒有其他符合條件的 run。",

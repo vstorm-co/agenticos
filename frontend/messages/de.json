@@ -9098,6 +9098,7 @@
       "followUpsPerAgent": "Folgefragen werden in jedem Agent einzeln eingeschaltet, mit der Fähigkeit {name}.",
       "platformWorkLeftOutCount": "Die Arbeit der Plattform und Beobachtungsprüfungen ohne Fund sind ausgeblendet: {count, plural, =1 {1 Run} other {# Runs}}, {amount}. <toggle>Einblenden</toggle>",
       "platformWorkLeftOut": "Die Arbeit der Plattform und Beobachtungsprüfungen ohne Fund sind ausgeblendet. <toggle>Einblenden</toggle>",
+      "platformWorkWaiting": "Arbeit der Plattform, die auf Freigabe wartet, bleibt in der Liste.",
       "platformWorkIncluded": "Die Arbeit der Plattform und Beobachtungsprüfungen ohne Fund sind enthalten. <toggle>Ausblenden</toggle>",
       "onlyPlatformWork": "Hier gibt es nur Arbeit der Plattform",
       "onlyPlatformWorkHint": "Diese Liste blendet Beobachtungsprüfungen ohne Fund aus und das, was die Plattform von sich aus für Personen tut. Andere passende Runs gibt es nicht.",

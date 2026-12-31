@@ -9816,6 +9816,7 @@
       "followUpsPerAgent": "Vervolgvragen zet je per agent aan, met de mogelijkheid {name}.",
       "platformWorkLeftOutCount": "Werk van het platform en watchcontroles zonder resultaat zijn weggelaten: {count, plural, =1 {1 run} other {# runs}}, {amount}. <toggle>Tonen</toggle>",
       "platformWorkLeftOut": "Werk van het platform en watchcontroles zonder resultaat zijn weggelaten. <toggle>Tonen</toggle>",
+      "platformWorkWaiting": "Werk van het platform dat op goedkeuring wacht, blijft in de lijst.",
       "platformWorkIncluded": "Werk van het platform en watchcontroles zonder resultaat zijn inbegrepen. <toggle>Weglaten</toggle>",
       "onlyPlatformWork": "Hier is alleen werk van het platform",
       "onlyPlatformWorkHint": "Deze lijst laat watchcontroles zonder resultaat weg en wat het platform uit zichzelf voor mensen doet. Er zijn geen andere passende runs.",
