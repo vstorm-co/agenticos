@@ -348,6 +348,42 @@ class TestNumbers:
 
         assert _chat(document) == "whole\n\n| 1. one |  | kept |\n|---|---|---|\n\n2. two"
 
+    def test_an_empty_deleted_item_before_a_table_leaves_no_number(self):
+        gone = _item("").split("<w:r>")[0].replace("</w:pPr>", "<w:rPr><w:del/></w:rPr></w:pPr>")
+        cell = f"<w:tc><w:p>{_run('x')}</w:p></w:tc>"
+        document = docx.Document()
+        _add(
+            document.element.body,
+            f"<w:p>{gone}</w:p><w:tbl><w:tr>{cell}</w:tr></w:tbl><w:p>{_item('one')}</w:p>",
+        )
+        _lists(document, CLAUSES + _num(1, 0))
+
+        assert _chat(document) == "| x |\n|---|\n\n1. one"
+
+    @pytest.mark.parametrize(("vanish", "expected"), [("", "1. a"), ("<w:vanish/>", "a")])
+    def test_the_default_style_can_number_every_paragraph(self, vanish: str, expected: str):
+        document = _new(_run("a"))
+        _lists(document, CLAUSES + _num(1, 0))
+        style = document.styles["Normal"].element
+        for child in style.findall(qn("w:pPr")) + style.findall(qn("w:rPr")):
+            style.remove(child)
+        for xml in (
+            f'<w:pPr {NAMESPACES}><w:numPr><w:numId w:val="1"/></w:numPr></w:pPr>',
+            f"<w:rPr {NAMESPACES}>{vanish}</w:rPr>",
+        ):
+            style.append(parse_xml(xml))
+
+        assert _chat(document) == expected
+
+    def test_a_document_that_defines_no_lists(self):
+        document = _new(_item("a"))
+        part = document.part
+        for name, relationship in list(part.rels.items()):
+            if relationship.reltype == RELATIONSHIPS + "numbering":
+                del part.rels[name]
+
+        assert _chat(document) == "a"
+
     def test_a_number_under_a_merged_cell_is_not_counted(self):
         document = docx.Document()
         table = document.add_table(3, 2)
@@ -537,6 +573,15 @@ class TestNotes:
 
         assert _chat(document) == "Price[^*][^**]\n[^*]: n1\n[^**]: n2"
 
+    def test_a_mark_too_long_for_one_is_text(self):
+        words = "a whole sentence"
+        document = _new(
+            f'<w:r><w:footnoteReference w:customMarkFollows="1" w:id="1"/><w:t>{words}</w:t></w:r>'
+        )
+        _notes(document, "footnotes", {1: f"<w:p>{_run('n')}</w:p>"})
+
+        assert _chat(document) == f"[^*]{words}\n[^*]: n"
+
     def test_a_note_of_a_deleted_row_is_gone(self):
         rows = "".join(
             f"<w:tr>{mark}<w:tc><w:p>{_run(f'c{n}')}"
@@ -627,6 +672,20 @@ class TestForms:
         field += (_run(result) if result else "") + mark.format("end", "")
 
         assert _chat(_new(_run("In ") + field + _run("."))) == expected
+
+    def test_a_field_with_no_run_of_its_own_and_words_before_its_result(self):
+        entry = '<w:ddList><w:listEntry w:val="Ruse"/></w:ddList>'
+        begin = f'<w:fldChar w:fldCharType="begin"><w:ffData>{entry}</w:ffData></w:fldChar>'
+        end = '<w:r><w:fldChar w:fldCharType="end"/></w:r>'
+
+        assert _chat(_new(begin)) == "Ruse"
+        assert _chat(_new(f"<w:r>{begin}</w:r>{_run(' or')}{end}")) == "Ruse or"
+
+    def test_a_symbol_outside_every_paragraph_is_passed_over(self):
+        document = _new(_run("a"))
+        _add(document.element.body, '<w:sym w:font="Arial" w:char="2264"/>')
+
+        assert _chat(document) == "a"
 
     def test_a_text_field_is_not_said_twice(self):
         field = "<w:ffData><w:textInput/></w:ffData>"
@@ -811,13 +870,13 @@ class TestCharts:
             f"<c:lvl>{points}</c:lvl>"
             for points in (
                 "".join(f"<c:pt idx='{n}'><c:v>Q{n % 2 + 1}</c:v></c:pt>" for n in range(4)),
-                "<c:pt idx='0'><c:v>2025</c:v></c:pt><c:pt idx='2'><c:v>2026</c:v></c:pt>",
+                "<c:pt idx='1'><c:v>2025</c:v></c:pt><c:pt idx='x'><c:v>no</c:v></c:pt><c:pt idx='2'><c:v>2026</c:v></c:pt>",
             )
         )
         nested = f"<c:cat><c:multiLvlStrCache>{levels}</c:multiLvlStrCache></c:cat>"
         text = _chat(_with_chart(_series("", nested, values)))
         assert [line.split(" | ")[0] for line in text.splitlines()[4:]] == [
-            "| 2025 / Q1",
+            "| Q1",
             "| 2025 / Q2",
             "| 2026 / Q1",
             "| 2026 / Q2",
@@ -1028,6 +1087,12 @@ class TestEquations:
         text = _chat(_new(_run("Take 2") + half + half + _run("3 cups of ") + half + _run(".")))
 
         assert text.split() == ["Take", "2", "1/2", "1/2", "3", "cups", "of", "1/2."]
+
+    def test_an_equation_in_a_link_stays_apart_from_the_words_around_the_link(self):
+        half = f"<m:oMath>{_part('f', f'num={_t(1)}', f'den={_t(2)}')}</m:oMath>"
+
+        text = _chat(_new(f"{_run('Take 2')}<w:hyperlink>{half}</w:hyperlink>"))
+        assert text == "Take 2 1/2"
 
     def test_an_equation_alone_before_a_table_survives_its_deleted_mark(self):
         mark = "<w:pPr><w:rPr><w:del/></w:rPr></w:pPr>"

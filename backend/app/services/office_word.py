@@ -123,8 +123,8 @@ def _join_paragraphs(paragraphs: list[Any]) -> None:
                 continue
             if after is not None:
                 paragraph.getparent().remove(paragraph)
-            elif (properties := paragraph.find(qn("w:pPr"))) is not None:
-                paragraph.remove(properties)
+            else:
+                paragraph.remove(paragraph.find(qn("w:pPr")))
             continue
         content = [child for child in paragraph if child.tag != qn("w:pPr")]
         # The first child alone: `find` would go through all the text joined so far.
