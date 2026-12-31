@@ -96,7 +96,7 @@ a file it can open, and one without gets the text in its prompt.
 | **Images** | image/jpeg, image/png, image/webp, image/gif | .jpg, .png, .webp, .gif | Stored as-is. Sent to LLM as `BinaryContent` for vision analysis. |
 | **TIFF** | image/tiff | .tiff, .tif | Stored as-is; converted to PNG page(s) at the point it is shown to the model, capped at `CHAT_TIFF_MAX_INLINE_PAGES`. Not shown inline in the browser — served as a download. |
 | **PDF** | application/pdf | .pdf | Text extracted via configured PDF parser. Appended to prompt as context. |
-| **DOCX** | …wordprocessingml.document | .docx | Paragraphs and tables, in document order, via `python-docx`; each table becomes a markdown table. Appended to prompt as context. |
+| **DOCX** | …wordprocessingml.document | .docx | Headers, then paragraphs and tables in document order, then footers, via `python-docx`; each table becomes a markdown table, a text box follows its paragraph, tracked changes are read as accepted, and list numbers, footnotes, form ticks, equations, the figures of a chart and the place of a picture are written where they stand. Reviewers' comments are read here only, never for a knowledge base or a workflow. Appended to prompt as context. |
 | **DOC** | application/msword | .doc | Converted to text through a managed LibreOffice (`soffice`) subprocess. Needs LibreOffice in the image; absent, the text is reported as unavailable. |
 | **Spreadsheet** | …spreadsheetml.sheet, …ms-excel.sheet.macroEnabled.12, application/vnd.ms-excel, …opendocument.spreadsheet | .xlsx, .xlsm, .xls, .ods | Every sheet read, named, rows tab-separated — `openpyxl` for OOXML, `xlrd` for legacy `.xls`, `odfpy` for `.ods`. Appended to prompt as context. |
 | **Presentation** | …presentationml.presentation, …opendocument.presentation | .pptx, .odp | Shape text, table cells and slide notes via `python-pptx` (`.pptx`) or `odfpy` (`.odp`). Appended to prompt as context. |
@@ -665,8 +665,9 @@ so the chunks an index stores can be cut in other places.
 `.txt` and `.md` are read by the built-in text reader whatever the collection's
 parser is. Every other format goes to the collection's parser, and the set
 follows it. A `.docx` goes to the parser when it reads Word, and to the built-in
-Word reader otherwise, which keeps headings, tables (as markdown tables) and
-hyperlinks to web addresses (as markdown links) in document order:
+Word reader otherwise, which keeps headings, tables (as markdown tables), list
+numbers, footnotes, chart figures, described pictures and hyperlinks to web addresses
+(as markdown links) in document order, and leaves out headers, footers and comments:
 
 | Parser | Also reads | Needs |
 |--------|-----------|-------|

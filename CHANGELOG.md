@@ -755,6 +755,21 @@ Two things are versioned separately from this file and worth knowing about:
 - The **Memory maintenance** card in **AI & services** no longer shows the text
   about suggestions while it waits for a model. It says that chats which finish
   before one is chosen are not read, not even later. (#4550)
+- Read the headers, footers and text boxes of a Word document attached to a chat, and
+  text inserted with Track Changes. They were left out without a word. Deleted text
+  and rows stay out.
+- Read the tables, headers, footers and text boxes of a Word document in the
+  `text.extract` workflow step, which returned its loose paragraphs alone.
+- Write what a Word document draws rather than writes, in a chat, a knowledge base and
+  a workflow: the numbers of its lists and headings, footnotes and endnotes, ticks and
+  lists of older forms, symbols, equations, the figures of a chart, the text of a
+  SmartArt drawing, a watermark, and where a picture stands. A chat also reads the
+  comments of its reviewers.
+- Read a table inside a table cell, content controls, text boxes and tracked
+  insertions when a Word document is added to a knowledge base with the built-in
+  reader. A cell merged across columns is written once instead of repeated, and one
+  merged down still names every row. Documents already indexed keep their text until
+  they are ingested again.
 
 ### Upgrading
 
