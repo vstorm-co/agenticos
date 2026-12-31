@@ -29,10 +29,12 @@ from app.db.models.agent_run import AgentRun
 from app.db.models.chat_file import ChatFile
 from app.db.models.conversation import Conversation, Message
 from app.db.models.conversation_member import ConversationMember
+from app.db.models.mcp_connection import McpConnection
 from app.db.models.organization import Organization
 from app.db.models.project import Project
 from app.db.models.run_manifest import RunManifest
 from app.db.models.user import User
+from app.db.models.watch import Watch
 from app.schemas.agent_run import RunTranscriptMessage
 from app.schemas.run_outcome import RunOutcomeCreate
 from app.services.agent_runner import AgentRunnerService
@@ -347,6 +349,75 @@ async def test_a_listing_previews_what_each_run_was_asked(db) -> None:
     }
     assert len(previews[asked.id]) == 80
     assert await AgentRunnerService(db).previews(ctx, [], questions={}) == {}
+
+
+async def _check(db, watch: Watch, agent: Agent) -> AgentRun:
+    run = AgentRun(
+        organization_id=watch.organization_id,
+        agent_id=agent.id,
+        user_id=watch.user_id,
+        status="completed",
+        started_at=_START,
+        ended_at=_START + timedelta(minutes=1),
+        routine_kind="watch",
+        routine_origin_id=watch.id,
+        routine_policy={},
+    )
+    db.add(run)
+    await db.flush()
+    return run
+
+
+@pytest.mark.security
+async def test_a_check_says_what_it_looks_for_only_to_whoever_may_read_its_agent(db) -> None:
+    """A check keeps no conversation, and its record needs the agent's configuration."""
+    organization, owner = await _org(db)
+    neighbour, _ = await _org(db)
+    agent, successor = await _agent(db, organization), await _agent(db, organization)
+    connection = McpConnection(
+        user_id=owner.id,
+        scope="user",
+        purpose="mcp",
+        name="GitHub",
+        catalog_key="github",
+        url="https://github.example/mcp",
+    )
+    db.add(connection)
+    await db.flush()
+    watch = Watch(
+        organization_id=organization.id,
+        user_id=owner.id,
+        agent_id=agent.id,
+        connection_id=connection.id,
+        approved_sources={},
+        title="Reviews",
+        instructions="Look for reviews\nwaiting on me",
+        interval_minutes=60,
+        next_run_at=_START,
+    )
+    db.add(watch)
+    await db.flush()
+    check = await _check(db, watch, agent)
+    in_room = await _check(db, watch, agent)
+    in_room.was_in_room = True
+    from_room = await _check(db, watch, agent)
+    from_room.source_room_ids = [uuid.uuid4()]
+    before = await _check(db, watch, successor)
+    await db.flush()
+    service = AgentRunnerService(db)
+    ids = [check.id, in_room.id, from_room.id, before.id]
+    builder = AuthContext(
+        user_id=owner.id, organization_id=organization.id, role=OrgRoleName.BUILDER.value
+    )
+
+    assert await service.previews(builder, ids, questions={}) == {
+        check.id: "Look for reviews waiting on me"
+    }
+    assert await service.previews(_operator(organization, owner.id), ids, questions={}) == {}
+    abroad = AuthContext(
+        user_id=owner.id, organization_id=neighbour.id, role=OrgRoleName.OWNER.value
+    )
+    assert await service.previews(abroad, ids, questions={}) == {}
 
 
 class TestWhoAskedEachQuestion:

@@ -407,6 +407,7 @@ from app.repositories import (
     skill_usage_repo,
     user_repo,
     voice_call_repo,
+    watch_repo,
 )
 from app.repositories import task as task_repo
 from app.repositories.agent_run import AgentSpendRow, RunFilters, RunsLeftOut
@@ -424,7 +425,7 @@ from app.schemas.project_context import ProjectExecutionTarget
 from app.schemas.run_manifest import ManifestRequest
 from app.schemas.user import WorkingHours
 from app.services import change_feed
-from app.services.access import SKILL, accessible_ids
+from app.services.access import AGENT, SKILL, accessible_ids
 from app.services.agent_registry import (
     DEFAULT_GRANTED_SCOPES,
     DELEGATION_CAPABILITY_ID,
@@ -12157,18 +12158,38 @@ class AgentRunnerService:
         `questions` holds what is already known for some of them - an eval case's
         question, for a run that answered or graded one. The rest show the first
         user turn they recorded - the transcript's own text, read under the
-        `runs:view` the transcript is. A run that kept no conversation has none.
+        `runs:view` the transcript is. A run that kept no conversation has none,
+        except a watch's check: it shows what the watch looks for, to a reader who
+        may view its agent's configuration, as the check's own record does.
         The listing is scoped to the organization. A preview of a room message
         also requires current membership, just like its transcript.
         """
+        unknown = [run_id for run_id in run_ids if run_id not in questions]
         turns = await conversation_repo.first_user_turns(
             self.db,
-            [run_id for run_id in run_ids if run_id not in questions],
+            unknown,
             chars=_PREVIEW_CHARS * 4,
             organization_id=ctx.organization_id,
             reader_id=ctx.user_id,
         )
-        return {run_id: _preview(text) for run_id, text in {**turns, **questions}.items()}
+        checks = await watch_repo.checked_for(
+            self.db, unknown, organization_id=ctx.organization_id, reader_id=ctx.user_id
+        )
+        # A workflow's own agent answers to the workflow, which the shared check below
+        # does not ask, so its checks stay without words.
+        readable = await accessible_ids(
+            self.db,
+            ctx,
+            {check.agent for check in checks if check.agent.workflow_id is None},
+            Perm.AGENTS_CONFIGURATION,
+            resource_type=AGENT,
+        )
+        looked_for = {
+            check.run_id: check.instructions for check in checks if check.agent.id in readable
+        }
+        return {
+            run_id: _preview(text) for run_id, text in {**looked_for, **turns, **questions}.items()
+        }
 
     async def voice_chains(
         self, ctx: AuthContext, run_ids: Sequence[UUID]
