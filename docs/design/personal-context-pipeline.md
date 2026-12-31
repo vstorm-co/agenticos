@@ -80,9 +80,13 @@ preserves the existing Inbox instead of reporting successful silence.
 Before delivery, shared row locks hold existing database source and access records
 through the transaction. Fresh membership, visibility, source revisions and current
 state checks run before replacing the captured open personal proposals. Source
-edits or state changes cause a follow-up rather than stale delivery. External
-channel membership retains the platform's existing confirmation/cache semantics;
-a database transaction cannot lock an external service's membership.
+edits or state changes cause a follow-up rather than stale delivery, three times
+in a row at most: each one pays for the final reading again. Activity is not a
+state change: a routine that fired, a table that got a record or a project that
+became the most recent one does not stop a delivery. Nor does an answer a routine
+wrote in a chat, because the look does not read what an unattended run wrote.
+External channel membership retains the platform's existing confirmation/cache
+semantics; a database transaction cannot lock an external service's membership.
 
 Personal proposals have their own `personal` kind. Accepting or dismissing one
 records that decision; it does not create or settle a watch Outcome. Generated

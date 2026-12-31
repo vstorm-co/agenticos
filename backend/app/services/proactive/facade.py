@@ -126,15 +126,27 @@ class ProactiveService:
         return queued
 
     async def think_for(
-        self, organization_id: UUID, user_id: UUID, *, refresh_open: bool = False
+        self,
+        organization_id: UUID,
+        user_id: UUID,
+        *,
+        refresh_open: bool = False,
+        restarts: int = 0,
     ) -> int:
         """The nightly look at one person. Returns how many proposals are new."""
         from app.services.proactive._personal import PersonalLook
 
-        return await PersonalLook(self.db).look(organization_id, user_id, refresh_open=refresh_open)
+        return await PersonalLook(self.db).look(
+            organization_id, user_id, refresh_open=refresh_open, restarts=restarts
+        )
 
-    async def queue_context_change(self, organization_id: UUID, user_id: UUID) -> UUID | None:
-        """Keep one queued refresh per person, including a follow-up to an active read."""
+    async def queue_context_change(
+        self, organization_id: UUID, user_id: UUID, *, restarts: int = 0
+    ) -> UUID | None:
+        """Keep one queued refresh per person, including a follow-up to an active read.
+
+        `restarts` is how many times in a row the look had to start over.
+        """
         from app.repositories import organization_repo, user_repo
 
         organization = await organization_repo.get_by_id(self.db, organization_id)
@@ -155,7 +167,7 @@ class ProactiveService:
         return await enqueue(
             self.db,
             THINK_FOR_PERSON,
-            ThinkForPerson(organization_id=organization_id, user_id=user_id),
+            ThinkForPerson(organization_id=organization_id, user_id=user_id, restarts=restarts),
             organization_id=organization_id,
             run_after=datetime.now(UTC) + timedelta(seconds=30),
             dedupe_key=f"personal-change:{organization_id}:{user_id}",

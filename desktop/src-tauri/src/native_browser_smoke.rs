@@ -1,6 +1,8 @@
 //! Isolated native-engine check: no device connection, model, personal browser or saved app state.
 use crate::native_browser;
 const WINDOW: &str = "main";
+/// The mark the backend puts on a document to see that a navigation has ended.
+const DOCUMENT: &str = "document[Symbol.for('agenticos.document')] ??= String(Math.random())";
 
 #[tauri::command]
 fn device_status() -> String {
@@ -44,10 +46,7 @@ async fn verify(app: &tauri::AppHandle, address: &str) -> Result<(), String> {
     let original = native_browser::run(
         app,
         "browser.command",
-        &call(
-            "Runtime.evaluate",
-            json!({"expression":"String(performance.timeOrigin)"}),
-        ),
+        &call("Runtime.evaluate", json!({ "expression": DOCUMENT })),
     )
     .await?;
     eprintln!("native smoke: navigate");
@@ -59,7 +58,7 @@ async fn verify(app: &tauri::AppHandle, address: &str) -> Result<(), String> {
             "browser.command",
             &call(
                 "Runtime.evaluate",
-                json!({"expression":"({document:String(performance.timeOrigin),title:document.readyState === 'complete' ? document.title : ''})"}),
+                json!({"expression":format!("({{document:{DOCUMENT},title:document.readyState === 'complete' ? document.title : ''}})")}),
             ),
         )
         .await
@@ -104,6 +103,25 @@ async fn verify(app: &tauri::AppHandle, address: &str) -> Result<(), String> {
     let answer = native_browser::run(app,"browser.command",&call("Runtime.evaluate",json!({"expression":"new Promise(resolve=>setTimeout(()=>resolve(document.querySelector('button').textContent),80))"}))).await?;
     if answer["result"]["value"] != "Open" {
         return Err(format!("Native promise failed: {answer:?}"));
+    }
+    eprintln!("native smoke: moving clock");
+    let marked = native_browser::run(
+        app,
+        "browser.command",
+        &call("Runtime.evaluate", json!({ "expression": DOCUMENT })),
+    )
+    .await?;
+    let answer = native_browser::run(
+        app,
+        "browser.command",
+        &call(
+            "Runtime.evaluate",
+            json!({"expression":format!("new Promise(resolve=>{{let read=0;Object.defineProperty(performance,'timeOrigin',{{configurable:true,get:()=>++read}});setTimeout(()=>resolve({DOCUMENT}),300)}})")}),
+        ),
+    )
+    .await?;
+    if answer["result"]["value"] != marked["result"]["value"] {
+        return Err(format!("A moving clock looked like a new page: {answer:?}"));
     }
     eprintln!("native smoke: click");
     native_browser::run(

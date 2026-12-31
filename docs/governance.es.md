@@ -1,5 +1,5 @@
 ---
-source_sha: "0b4303171887"
+source_sha: "6af00546fd1f"
 ---
 
 # Governance { #governance }
@@ -755,15 +755,37 @@ envió, porque el modelo de proactividad no tiene guardrails propios:
   que el rechazo de un guardrail de entrada, que no dejó respuesta, queda fuera.
   Un turno hablado no registra el modelo, así que queda fuera cuando ya no existe
   su run.
+- Lo que una rutina escribió en su historial compartido no es una petición de la
+  persona, así que queda fuera allí y en un chat bifurcado de él. Lo que la persona
+  añade en ese chat sí se lee. Tres tipos de chat siguen pasando por propios de la
+  persona ([#4537](https://github.com/vstorm-co/agenticos/issues/4537)): un chat que una
+  rutina abrió para una ejecución, o que se abrió con una clave de API, cuando su run ya
+  se borró; un chat bifurcado de ese, desde el primer momento; y un chat bifurcado de un
+  historial compartido, cuando ese historial ya se borró.
 
-Los prompts de rutinas se comprueban con la versión fijada del agent, la versión
+La tarea también lee las rutinas que una persona puede ver: las suyas y las de
+otras personas. Comprueba cada prompt con la versión fijada del agent, la versión
 del entorno indicado o la versión actual del agent, como al ejecutar la rutina.
-Se omiten los destinos ausentes y las specs ilegibles, así como una rutina cuya
-última ejecución fue rechazada. También se omite una rutina ya ejecutada cuyo
-último run eliminó la retención: un resultado desconocido no puede anular un rechazo.
 
-Un prompt que un guardrail redactó pasa, y la tarea lo lee tal como está guardado,
-sin redactar ([#2655](https://github.com/vstorm-co/agenticos/issues/2655)).
+Si un prompt no pasa, la tarea recibe la rutina sin él. El nombre y el horario o el
+evento se conservan, para que no vuelva a proponer la misma rutina. El prompt
+también se omite si falta el destino, si el spec es ilegible o si la última
+ejecución de la rutina fue rechazada, y también si la retención eliminó el último
+run de una rutina ya ejecutada: un resultado desconocido no puede anular un rechazo.
+
+Una [tarea](virtual-tables.md#durable-tasks) que nombra un agent se comprueba igual: con
+la versión del agent que la recibió por última vez o, si no queda constancia de eso, con
+la versión actual del agent. Si su texto no pasa, la tarea nocturna recibe solo el estado
+y las fechas, sin el título ni la descripción, y el hallazgo correspondiente de la bandeja
+de entrada sin el título. Lo mismo ocurre si el agent se borró o nunca se publicó. El
+hallazgo sobre una tarea borrada conserva su título solo mientras quede constancia de que
+un agent la aceptó.
+
+Lo que un guardrail redacta en un mensaje del chat, en el prompt de una rutina o en una
+de esas tareas queda redactado también para la tarea nocturna, y por tanto en las citas
+que guarda con una sugerencia. Un mensaje anterior a la versión 1.74.0 no tiene copia
+redactada: en un chat bifurcado, y si la retención borró su run, la tarea nocturna lo
+lee tal como está guardado.
 
 Además, los runs por iniciativa propia de cada persona en un mes natural los
 limita el **límite de trabajo por iniciativa propia** de la organización - 1 $ por
@@ -1097,7 +1119,7 @@ y sus últimas ejecuciones.
 | `daily_briefing` | La mirada nocturna a las conversaciones y la memoria de cada persona, que prepara sus sugerencias | En la tarjeta **Daily briefing & suggestions**: modelo y límite |
 | `memory_maintenance` | Lee una vez un turno admitido terminado y registra los hechos, preferencias y decisiones duraderos que contiene como [claims](reference/capabilities.md#memory-claims) | Aquí: un interruptor, un modelo y un presupuesto mensual propio |
 
-La mirada nocturna lee la memoria del perfil de la persona, su memoria con el agente inicial y las notas anteriores. Para proponer una rutina basta una petición explícita de automatización o la misma petición en dos semanas distintas. Cada propuesta cita su fuente y se contrasta con las propuestas previas y las rutinas existentes. Memory maintenance compara las entradas vigentes del ámbito de origen y exige una cita del usuario antes de guardar una afirmación.
+La mirada nocturna lee la memoria del perfil de la persona, su memoria con el agente inicial y las notas anteriores. Para proponer una rutina basta una petición explícita de automatización o la misma petición en dos semanas distintas. Cada propuesta cita su fuente y se contrasta con las propuestas previas y las rutinas existentes. Memory maintenance compara las entradas vigentes del ámbito de origen y exige una cita del usuario antes de guardar una afirmación. Lee cada mensaje de la persona tal como lo dejó el [guardrail](reference/capabilities.md#guardrails) de entrada del agent al que se envió, y omite el que ese guardrail rechazó.
 
 El mantenimiento de memoria no necesita al agente inicial AgenticOS. Su run conserva el agente de origen como referencia de almacenamiento y se contabiliza como `memory_maintenance`; solo ejecuta las instrucciones de extracción de la plataforma con el modelo elegido para el rol. Eliminar o retirar la publicación del agente inicial no desactiva la extracción de otros agentes publicados.
 

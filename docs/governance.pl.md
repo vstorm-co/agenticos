@@ -1,5 +1,5 @@
 ---
-source_sha: "0b4303171887"
+source_sha: "6af00546fd1f"
 ---
 
 # Governance { #governance }
@@ -746,17 +746,37 @@ bo model proaktywności nie ma własnych guardraili:
   odmowa wejściowego guardraila, która nie zostawiła odpowiedzi, pozostaje poza
   odczytem. Tura mówiona nie zapisuje modelu, więc jest pomijana, gdy nie ma już
   jej runu.
+- To, co rutyna napisała we wspólnej historii, nie jest prośbą danej osoby, więc
+  jest pomijane i tam, i w czacie, który powstał jako fork tej historii. To, co
+  osoba sama dopisze w takim czacie, jest czytane. Trzy rodzaje czatów nadal
+  uchodzą za własne czaty osoby
+  ([#4537](https://github.com/vstorm-co/agenticos/issues/4537)): czat, który
+  rutyna otworzyła dla jednego uruchomienia albo który otwarto kluczem API, po
+  usunięciu jego runu; fork takiego czatu od razu; oraz fork wspólnej historii po
+  jej usunięciu.
 
-Prompty rutyn przechodzą sprawdzenie według przypiętej wersji agenta, wersji
-nazwanego środowiska lub bieżącej wersji agenta, zgodnie z konfiguracją rutyny.
-Brak celu lub nieczytelna specyfikacja oznacza pominięcie rutyny. Pomijana jest
-też rutyna, której ostatnie uruchomienie zostało odrzucone. Rutyna uruchomiona
-wcześniej, której ostatni run usunęła retencja, również jest pomijana: nieznany
-wynik nie może wycofać odmowy.
+Zadanie czyta też rutyny, które dana osoba widzi: własne i cudze. Każdy prompt
+sprawdza według przypiętej wersji agenta, wersji nazwanego środowiska lub
+bieżącej wersji agenta, zgodnie z konfiguracją rutyny.
 
-Prompt zredagowany przez guardrail przechodzi, a zadanie czyta go tak, jak jest
-zapisany, bez redakcji
-([#2655](https://github.com/vstorm-co/agenticos/issues/2655)).
+Gdy prompt nie przejdzie, zadanie dostaje rutynę bez niego. Nazwa i harmonogram
+albo zdarzenie zostają, żeby zadanie nie proponowało tej samej rutyny drugi raz.
+Prompt jest też pomijany, gdy brakuje celu, gdy spec jest nieczytelny albo gdy
+ostatnie uruchomienie rutyny zostało odrzucone, a także gdy ostatni run uruchomionej
+już rutyny usunęła retencja: nieznany wynik nie może wycofać odmowy.
+
+Tak samo sprawdzane jest [zadanie](virtual-tables.md#durable-tasks), w którym wskazano
+agenta: według tej wersji agenta, która ostatnio je dostała, a gdy nie ma po tym śladu,
+według bieżącej. Gdy treść nie przejdzie, nocny przegląd dostaje stan i terminy bez
+tytułu i opisu, a znalezisko o zadaniu w Inboxie bez tytułu. Tak samo jest, gdy agent
+został usunięty albo nigdy nie był opublikowany. Znalezisko o usuniętym zadaniu
+zachowuje tytuł tylko wtedy, gdy został ślad, że agent to zadanie przyjął.
+
+To, co guardrail redaguje w wiadomości z czatu, w prompcie rutyny albo w takim
+zadaniu, jest zredagowane także dla nocnego przeglądu, a więc i w cytatach, które
+zapisuje on przy propozycji. Wiadomość sprzed wersji 1.74.0 nie ma zredagowanej
+kopii: w czacie, który powstał jako fork, i wtedy, gdy retencja usunęła jej run,
+przegląd czyta ją tak, jak jest zapisana.
 
 Ponadto runy z własnej inicjatywy każdej osoby w miesiącu kalendarzowym ogranicza
 **limit pracy z własnej inicjatywy** organizacji - domyślnie 1 $, ustawiany na tej
@@ -1083,7 +1103,7 @@ miesiącu i ostatnimi wykonaniami.
 | `daily_briefing` | Nocny przegląd rozmów i pamięci każdej osoby, który przygotowuje jej sugestie | Na karcie **Codzienny briefing i sugestie**: model i limit |
 | `memory_maintenance` | Czyta zakończoną dopuszczoną turę raz i zapisuje trwałe fakty, preferencje i decyzje jako [claimy](reference/capabilities.md#memory-claims) | Tutaj: przełącznik, model i własny budżet miesięczny |
 
-Nocny przegląd czyta pamięć profilu osoby, jej pamięć z agentem startowym i starsze notatki. Żeby zaproponować rutynę, wystarczy jedna wyraźna prośba o automatyzację albo ta sama prośba w dwóch różnych tygodniach. Każda propozycja cytuje swoje źródło i jest porównywana z wcześniejszymi propozycjami oraz istniejącymi rutynami. Memory maintenance porównuje aktualne wpisy w zakresie rozmowy i wymaga cytatu z wypowiedzi użytkownika przed zapisem.
+Nocny przegląd czyta pamięć profilu osoby, jej pamięć z agentem startowym i starsze notatki. Żeby zaproponować rutynę, wystarczy jedna wyraźna prośba o automatyzację albo ta sama prośba w dwóch różnych tygodniach. Każda propozycja cytuje swoje źródło i jest porównywana z wcześniejszymi propozycjami oraz istniejącymi rutynami. Memory maintenance porównuje aktualne wpisy w zakresie rozmowy i wymaga cytatu z wypowiedzi użytkownika przed zapisem. Wiadomość danej osoby czyta tak, jak zostawił ją wejściowy [guardrail](reference/capabilities.md#guardrails) agenta, do którego ją wysłano, a pomija tę, którą guardrail odrzucił.
 
 Utrzymanie pamięci nie wymaga startowego agenta AgenticOS. Przebieg zachowuje agenta źródłowego jako referencję zapisu i jest rozliczany jako `memory_maintenance`; wykonują się wyłącznie platformowe instrukcje ekstrakcji na modelu wybranym dla roli. Usunięcie lub wycofanie publikacji agenta startowego nie wyłącza ekstrakcji innych opublikowanych agentów.
 

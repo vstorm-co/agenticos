@@ -1,5 +1,5 @@
 ---
-source_sha: "0b4303171887"
+source_sha: "6af00546fd1f"
 ---
 
 # Governance { #governance }
@@ -798,17 +798,40 @@ passiert hat, an den er ging, denn das Proaktivitätsmodell hat keine eigenen
   genauso gelesen, also bleibt die Ablehnung eines Eingabe-Guardrails draußen,
   denn sie hat keine Antwort hinterlassen. Ein gesprochener Turn zeichnet kein
   Model auf, also bleibt er draußen, sobald sein Run weg ist.
+- Was eine Routine in ihren gemeinsamen Verlauf geschrieben hat, ist keine Bitte
+  der Person. Es wird dort und in einem davon verzweigten Chat ausgelassen. Was die
+  Person in diesem Chat ergänzt, wird gelesen. Drei Arten von Chats gelten weiterhin
+  als eigene Chats der Person
+  ([#4537](https://github.com/vstorm-co/agenticos/issues/4537)): ein Chat, den
+  eine Routine für eine Ausführung oder ein API-Schlüssel geöffnet hat, sobald sein
+  Run gelöscht ist; ein davon verzweigter Chat sofort; und ein vom gemeinsamen Verlauf
+  verzweigter Chat, sobald dieser Verlauf gelöscht ist.
 
-Routinen-Prompts werden mit der festgelegten Agent-Version, der Version der
-benannten Umgebung oder der aktuellen Agent-Version geprüft, wie beim Start
-der Routine. Ein fehlendes Ziel oder eine unlesbare Spec wird ausgelassen, ebenso
-eine Routine, deren letzter Lauf abgelehnt wurde. Eine bereits gestartete Routine,
-deren letzter Run durch die Aufbewahrung gelöscht wurde, wird ebenfalls ausgelassen:
-Ein unbekanntes Ergebnis kann eine Ablehnung nicht aufheben.
+Der Job liest auch die Routinen, die eine Person sehen kann: ihre eigenen und die
+anderer Personen. Er prüft jeden Prompt mit der festgelegten Agent-Version, der
+Version der benannten Umgebung oder der aktuellen Agent-Version, wie beim Start
+der Routine.
 
-Ein Prompt, den ein Guardrail geschwärzt hat, passiert, und der Job liest ihn so,
-wie er gespeichert ist, also ungeschwärzt
-([#2655](https://github.com/vstorm-co/agenticos/issues/2655)).
+Besteht ein Prompt die Prüfung nicht, bekommt der Job die Routine ohne ihn. Name
+und Zeitplan oder Ereignis bleiben, damit er dieselbe Routine nicht noch einmal
+vorschlägt. Der Prompt wird auch ausgelassen, wenn das Ziel fehlt, der Spec
+unlesbar ist oder der letzte Lauf der Routine abgelehnt wurde, und wenn der letzte
+Run einer bereits gestarteten Routine durch die Aufbewahrung gelöscht wurde: Ein
+unbekanntes Ergebnis kann eine Ablehnung nicht aufheben.
+
+Eine [Aufgabe](virtual-tables.md#durable-tasks), die einen Agent nennt, wird genauso
+geprüft: mit der Agent-Version, die sie zuletzt bekommen hat, oder, wenn das nirgends
+festgehalten ist, mit der aktuellen Version des Agents. Besteht ihr Text die Prüfung
+nicht, bekommt der Job ihren Status und ihre Termine ohne Titel und Beschreibung und
+den Fund dazu im Posteingang ohne Titel. Dasselbe gilt, wenn der Agent gelöscht oder
+nie veröffentlicht wurde. Ein Fund zu einer gelöschten Aufgabe behält seinen Titel nur,
+solange festgehalten ist, dass ein Agent die Aufgabe angenommen hat.
+
+Was ein Guardrail in einer Chat-Nachricht, im Prompt einer Routine oder in einer
+solchen Aufgabe schwärzt, ist auch für den Job geschwärzt und damit auch in den
+Zitaten, die er zu einem Vorschlag speichert. Eine Nachricht von vor Version 1.74.0
+hat keine geschwärzte Kopie: In einem verzweigten Chat und wenn die Aufbewahrung
+ihren Run gelöscht hat, liest der Job sie so, wie sie gespeichert ist.
 
 Darüber hinaus begrenzt das **Limit für Arbeit aus eigener Initiative** der
 Organisation die Runs jeder Person in einem Kalendermonat - standardmäßig 1 $,
@@ -1152,7 +1175,7 @@ Ausführungen.
 | `daily_briefing` | Der nächtliche Blick auf die Unterhaltungen und das Gedächtnis jeder Person, der ihre Vorschläge vorbereitet | Auf der Karte **Tägliches Briefing und Vorschläge**: Modell und Limit |
 | `memory_maintenance` | Liest eine abgeschlossene zugelassene Runde einmal und hält die dauerhaften Fakten, Vorlieben und Entscheidungen darin als [Claims](reference/capabilities.md#memory-claims) fest | Hier: ein Schalter, ein Modell und ein eigenes Monatsbudget |
 
-Der nächtliche Blick liest das Profilgedächtnis der Person, ihr Gedächtnis mit dem Starter-Agenten und ältere Notizen. Für den Vorschlag einer Routine genügt eine ausdrückliche Bitte um Automatisierung oder dieselbe Bitte in zwei verschiedenen Wochen. Jeder Vorschlag zitiert seine Quelle und wird mit früheren Vorschlägen und vorhandenen Routinen verglichen. Memory maintenance gleicht aktuelle Einträge im Bereich der Quellunterhaltung ab und verlangt vor dem Speichern ein Zitat aus einer Nutzernachricht.
+Der nächtliche Blick liest das Profilgedächtnis der Person, ihr Gedächtnis mit dem Starter-Agenten und ältere Notizen. Für den Vorschlag einer Routine genügt eine ausdrückliche Bitte um Automatisierung oder dieselbe Bitte in zwei verschiedenen Wochen. Jeder Vorschlag zitiert seine Quelle und wird mit früheren Vorschlägen und vorhandenen Routinen verglichen. Memory maintenance gleicht aktuelle Einträge im Bereich der Quellunterhaltung ab und verlangt vor dem Speichern ein Zitat aus einer Nutzernachricht. Eine Nachricht der Person liest sie so, wie der Eingabe-[Guardrail](reference/capabilities.md#guardrails) des Agents, an den sie ging, sie gelassen hat, und überspringt eine, die er abgelehnt hat.
 
 Die Gedächtnispflege benötigt den AgenticOS-Starter nicht. Ihr Run behält den Ursprungsagenten als Speicherreferenz und wird als `memory_maintenance` abgerechnet; ausgeführt werden nur die Extraktionsanweisungen der Plattform auf dem für die Rolle gewählten Modell. Entfernen oder Zurückziehen des Starters deaktiviert die Extraktion anderer veröffentlichter Agenten nicht.
 
