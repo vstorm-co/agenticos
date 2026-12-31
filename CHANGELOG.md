@@ -51,7 +51,8 @@ Two things are versioned separately from this file and worth knowing about:
   spend belongs to nobody in it, for example evals, improvements and indexing.
   The table and that line add up to the bill. A person's name opens the runs
   behind the row. **By agent**, **By provider** and **By key** have such a line
-  too, and the tables say which runs their **Runs** column counts. (#4523, #4538)
+  too. **By person**, **By provider** and **By key** also say which runs their
+  **Runs** column counts. (#4523, #4538)
 - **By person** in **Activity → Spend** has a new column, **Automatic**: what ran
   in a person's name without them, such as routines, watches and workflows. It
   and **Runs** add up to the list the person's name opens. The API returns it
@@ -59,42 +60,45 @@ Two things are versioned separately from this file and worth knowing about:
   the table say which runs of people without an account count for a person and
   which belong to nobody. (#4547, #4550)
 - The provider bars on the **Spend** card of the dashboard now show the same
-  amounts as **By provider** in **Activity → Spend**. They left out evals,
-  improvements and platform work, and counted a delegated run under the provider
-  of the agent that delegated it. The line under the total says "on agent work"
-  instead of "on models". (#4547)
+  amounts as **By provider** in **Activity → Spend**. They left out evals and
+  improvements, and counted a delegated run under the provider of the agent that
+  delegated it. The line under the total says "on agent work" instead of "on
+  models". (#4547)
 - An agent's name in **Activity → Spend → By agent** opens the runs its row
   counts, in the same period and group. The list leaves out what the agent did
   for another agent, and **Show that too** adds it. (#4546)
 - The **By version** cards above an agent's runs count what the agent did for
-  another agent only when the list below shows it, so the two show the same
-  runs. `GET /stats/usage?group_by=version` takes `include_delegations=false`
+  another agent only when the list below shows it, so that work is in both or in
+  neither. `GET /stats/usage?group_by=version` takes `include_delegations=false`
   for that. (#4550)
 - **Routines** also lists other people's watches, read-only, to those who see
   their checks in **Activity**: whose it is, which agent runs it, how often and
   when it last checked. The title and the instructions need access to the
   agent's configuration, and findings and connections are never shown. The row
   says that only its owner can change or stop it. A new filter shows the whole
-  list for **Everyone** or only what is **Mine**. (#4539, #4550)
+  list for **Everyone** or only what is **Mine**. In the API, `GET /watches`
+  returns other people's watches. (#4539, #4550)
 - A routine in **Routines** and on its agent's page says who created it, or that
   it was a former member. Without `members:view` you see this only on your own
   routines. The lists of routines in the API return it as `created_by_name` and
   `created_by_left`. (#4550)
 - The list in **Activity** shows under a **Watch check** what the watch looks
-  for, to people who may open its agent. (#4538)
+  for, to people with access to its agent's configuration. (#4538)
 - The page of a group links from its month to the group's dashboard, which
   holds the full spend. (#4538)
 - In **AI & services**, the cards that turn platform work on are marked
   **Platform work**. (#4538)
 - When only platform work ran for an agent, its **Background** tab says so, and
-  **Show platform work** lists it. Before, the tab said that nothing had run on
-  its own. (#4524)
+  **Show platform work** lists it. Before, the tab called most of that work a
+  **Watch check**, and for follow-ups alone it said that nothing had run on its
+  own. (#4524)
 - **Activity → Spend** shows what platform work was made of. **Platform work**,
   beside **By agent** and **By person**, has a row for each kind: watch checks
   that found nothing, the daily briefing, memory maintenance, follow-ups and
-  decisions about joining a channel. A name opens the runs its row counts. The
-  line under the table says where each kind is limited or switched off, with
-  links for people who may open those pages. In the API, `GET /spend` returns
+  decisions about joining a channel. **Other platform work** holds older runs
+  that do not say what they were. A name opens the runs its row counts. The line
+  under the table says where each kind is limited or switched off, with links
+  for people who may open those pages. In the API, `GET /spend` returns
   `by_platform_work`, and `GET /runs` and `GET /runs/export` take
   `platform_work_kind`. (#4524, #4560)
 - `GET /runs`, `GET /runs/export` and the MCP tool `list_runs` take
@@ -144,9 +148,9 @@ Two things are versioned separately from this file and worth knowing about:
   included. (#4384)
 - The line under the greeting on the **Me** view counts the runs you started
   yourself and, apart from them, those that started automatically in your name.
-  It no longer says that your agents ran nothing when your routines did. With
-  access to **Activity**, a link opens both. For one person, `GET /stats/usage`
-  returns the second number as `automatic_runs`. (#4550)
+  Before, one number held both, and platform work too. With access to
+  **Activity**, a link opens both. For one person, `GET /stats/usage` returns
+  the second number as `automatic_runs`. (#4550)
 - **Agents its people use most** on a group's page counts only runs that people
   started themselves. (#4384)
 - The number of runs on a group's page and in its exported file leaves out
@@ -262,9 +266,10 @@ Two things are versioned separately from this file and worth knowing about:
 - When you choose another period, the old figures are dimmed until the new ones
   arrive in **Activity**, on **Runs** and on **Spend**, and on more of the
   dashboard: on cards such as **Who is using it** and **When the work
-  happens**, on your own cards under **Me** and in the greeting there. After a
-  change of group, the card of a group that ran nothing no longer shows what the
-  last group cost. (#4409, #4437, #4495)
+  happens**, on your own cards under **Me** and in the greeting there. When you
+  go from a group that ran nothing to another one, the dashboard no longer says
+  the same of the new group while its figures are on their way. (#4409, #4437,
+  #4495)
 - After a change of a filter on **Runs**, an empty list no longer says that no
   runs match while the new ones are on their way, and the count of the last list
   is dimmed. A page of the list that no longer exists gives way to the last one.
@@ -274,7 +279,9 @@ Two things are versioned separately from this file and worth knowing about:
 - More places show an agent's own picture or the colour chosen for it:
   **Activity → Spend**, an open run, the dashboard, a group's page,
   **Documents**, the pages of channels and chat accounts, and in a chat the bar
-  beside the messages, the captions of a call and the panel of an app. (#4432,
+  beside the messages, the captions of a call and the panel of an app. In the
+  API, `agent_avatar_color` is new on sandbox workspaces and their files, and
+  `avatar_color` on the agents of channel bots and linked chat accounts. (#4432,
   #4496)
 - The column **Share** in **Activity → Spend**, a row's part of the cost, was
   translated in eleven languages as if it were about sharing something. That is
@@ -329,22 +336,26 @@ Two things are versioned separately from this file and worth knowing about:
   The limit never stopped the replies themselves. As before, only the budgets
   of the agent and of the organization do. (#4383)
 - In `GET /stats/usage`, `cost` has the new part `background_usd` for platform
-  work. Its `model_usd` and `by_provider`, and the cost in `by_day` and
-  `timeline`, no longer hold it. A client that adds up the parts of `period_usd`
-  has to add this one. (#4384)
+  work. Its `model_usd`, and the cost in `by_day` and `timeline`, no longer hold
+  it. A client that adds up the parts of `period_usd` has to add this one.
+  `by_provider` now splits everything but `ingestion_usd`: evals and
+  improvements are in it too, and a delegated run is under the provider it used
+  itself. (#4384, #4547)
 - `GET /stats/usage` with `scope=own` or `user_id` counts only the runs the
   person started themselves. Its cost still holds everything agents did in their
   name, so a day can have a cost and no runs. (#4384)
 - In `GET /stats/usage?group_by=user`, `runs` and `last_run_at` also hold only
-  what the person started. People who cost money without starting a run come
-  last, with `runs` 0 and `last_run_at` null. Platform work moved out of
-  `cost_usd` into the new `background_usd`; add the two for the old figure. The
-  new `people_without_use` says how many people used no agent although work for
-  them cost something, and how much it cost. (#4384)
-- `GET /stats/usage?group_by=version` leaves out platform work and an agent's
-  automatic replies in channels. Before, follow-up suggestions counted for the
-  version whose answer they followed, and the rest stood in the row without a
-  version. (#4384)
+  what the person started. The new `automatic_runs` says how many runs started
+  in their name without them. People with automatic runs or a cost who started
+  nothing come last, with `runs` 0 and `last_run_at` null. Platform work moved
+  out of `cost_usd` into the new `background_usd`; add the two for the old
+  figure. The new `people_without_use` says how many people used no agent
+  although work for them cost something, and how much it cost. (#4384, #4547)
+- `GET /stats/usage?group_by=version` leaves out platform work, an agent's
+  automatic replies in channels and tests of a draft. Before, follow-up
+  suggestions counted for the version whose answer they followed, and watch
+  checks that found nothing for the version they ran on. The rest stood in the
+  row without a version. (#4384, #4493, #4514)
 - `run_count` in `GET /orgs/{org_id}/groups/spend` leaves out platform work.
   `spent_usd` is the same as before: of that work, it holds only the cost of
   proposing follow-up questions. (#4523)
