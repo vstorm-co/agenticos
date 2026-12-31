@@ -12884,6 +12884,11 @@
     "activityTitle": "Routines",
     "activityEmptyTitle": "Nog geen agentroutines",
     "searchRoutines": "Routines zoeken",
+    "whose": {
+      "label": "Wiens routines",
+      "everyone": "Iedereen",
+      "mine": "Van mij"
+    },
     "noRoutineMatches": "Geen routines gevonden.",
     "routineCount": "{count, plural, =1 {1 routine} other {# routines}}",
     "schedulePreview": "Schema: {cadence}",
@@ -19258,6 +19263,9 @@
     "emptyDescription": "Kies een van je accounts en zeg waarnaar moet worden gekeken. Wat een bewaking vindt, komt in je inbox terecht; dringende dingen bereiken je meteen.",
     "rowLooked": "{cadence} · gekeken {when}",
     "rowFirst": "{cadence} · eerste blik binnen een minuut",
+    "rowNeverLooked": "{cadence} · nog geen voltooide controle",
+    "ownedBy": "Eigenaar: {name}",
+    "active": "Actief",
     "waiting": "{count, plural, =1 {1 in je inbox} other {# in je inbox}}",
     "accountNamed": "{server} ({account})",
     "createdWhere": "Hij staat onder Routines, en wat hij vindt, komt in je inbox terecht.",

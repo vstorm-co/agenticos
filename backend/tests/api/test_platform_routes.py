@@ -408,6 +408,7 @@ CALLS: tuple[Call, ...] = (
     # named in the query - a role gate refused the Viewer whose one run grant is
     # exactly what lets them create the trigger there.
     Call("GET", "/runs", Perm.RUNS_VIEW),
+    Call("GET", "/watches", Perm.RUNS_VIEW),
     Call("GET", "/runs/rag", Perm.RUNS_VIEW),
     Call(
         "GET",
@@ -1285,6 +1286,8 @@ _PLATFORM_PREFIXES = (
     # over `GET /triggers` and its "gated or resource-aware" claim would not
     # actually cover it. (Per-agent triggers live under `/agents`.)
     "/triggers",
+    # Everybody else's watches, read with the run history.
+    "/watches",
     # The trigger-portals catalog, gated on `agents:view` like `/mcp-catalog` -
     # a distinct path, not a `/triggers` prefix, so it needs its own entry.
     "/trigger-portals",

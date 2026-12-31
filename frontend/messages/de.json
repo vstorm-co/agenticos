@@ -12784,6 +12784,11 @@
     "activityTitle": "Routinen",
     "activityEmptyTitle": "Noch keine Agentenroutinen",
     "searchRoutines": "Routinen suchen",
+    "whose": {
+      "label": "Wessen Routinen",
+      "everyone": "Alle",
+      "mine": "Meine"
+    },
     "noRoutineMatches": "Keine Routine passt dazu.",
     "routineCount": "{count, plural, one {# Routine} other {# Routinen}}",
     "schedulePreview": "Zeitplan: {cadence}",
@@ -18968,6 +18973,9 @@
     "emptyDescription": "Wählen Sie eines Ihrer Konten und sagen Sie, wonach gesucht werden soll. Was eine Beobachtung findet, landet in Ihrem Posteingang; Dringendes erreicht Sie sofort.",
     "rowLooked": "{cadence} · geprüft {when}",
     "rowFirst": "{cadence} · erste Prüfung innerhalb einer Minute",
+    "rowNeverLooked": "{cadence} · noch keine abgeschlossene Prüfung",
+    "ownedBy": "Besitzer: {name}",
+    "active": "Aktiv",
     "waiting": "{count, plural, =1 {1 im Posteingang} other {# im Posteingang}}",
     "accountNamed": "{server} ({account})",
     "createdWhere": "Sie steht unter Routinen, und was sie findet, landet in Ihrem Posteingang.",

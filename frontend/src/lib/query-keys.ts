@@ -1063,6 +1063,7 @@ export const qk = {
   watches: {
     connections: () => ["watches", "connections"] as const,
     mine: () => ["watches"] as const,
+    others: () => ["watches", "others"] as const,
     presets: () => ["watches", "presets"] as const,
   },
   suggestions: {

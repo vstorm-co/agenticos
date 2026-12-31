@@ -55,6 +55,11 @@ Two things are versioned separately from this file and worth knowing about:
 - An agent's name in **Activity → Spend → By agent** opens the runs its row
   counts, in the same period and group. The list leaves out what the agent did
   for another agent, and **Show that too** adds it. (#4546)
+- **Routines** also lists other people's watches, read-only, to those who see
+  their checks in **Activity**: whose it is, which agent runs it, how often and
+  when it last checked. The title and the instructions need access to the
+  agent's configuration, and findings and connections are never shown. A new
+  filter shows the whole list for **Everyone** or only what is **Mine**. (#4539)
 - The list in **Activity** shows under a **Watch check** what the watch looks
   for, to people who may open its agent. (#4538)
 - The page of a group links from its month to the group's dashboard, which

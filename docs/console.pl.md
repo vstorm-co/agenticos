@@ -1,5 +1,5 @@
 ---
-source_sha: "83ac9a4f6a65"
+source_sha: "1a8855055d35"
 ---
 
 Selektor modeli utrzymuje nagłówek, karty dostawcy i wyszukiwarkę na miejscu, a listy modeli i dostawców przewijają się niezależnie. Zmiana karty dashboardu zachowuje krótkie przejście; wejście na dashboard ani przywrócenie historii przeglądarki nie animuje całego panelu. Karuzela avatarów pozostaje dostępna także obok wgranego zdjęcia, z wyjaśnieniem, że wybór koloru dotyczy avatara pokazywanego, gdy zdjęcie jest niedostępne.
@@ -488,13 +488,22 @@ Gdy **Pomiń ten run** (Skip this run) pomija termin z powodu trwającego urucho
 
 Nazwy rutyn zawijają się na telefonach. Brak wyników daje przycisk **Wyczyść wyszukiwanie**, a **Ponów** odświeża zadania i obserwacje po błędzie odczytu. Edycja harmonogramu i wyzwalacza zdarzeniowego przewija się między stałym nagłówkiem i stopką z przyciskami. Zapis blokuje pola oraz zamykanie do zakończenia żądania; odmowa zachowuje wpisane dane.
 
-Routines ma dwie zakładki. **Zadania agentów** uruchamiają wybranego agenta według
-harmonogramu lub zdarzenia, z jego narzędziami; runy widać w Activity.
-**Moje obserwacje** tylko odczytują osobiste połączenia i przekazują znaleziska do
-prywatnego Inbox. Każda zakładka ma własne przyciski tworzenia.
-`/routines?tab=watches` otwiera obserwacje. Jedno sprawdzenie wykonuje najwyżej
-30 zapytań do modelu, a długie wyniki są przycinane, więc obserwacja dużego
-workspace pozostaje tania.
+**Rutyny** to jedna lista tego, co agenci robią z własnej inicjatywy. Rutyna według
+harmonogramu lub zdarzenia uruchamia wybranego agenta z jego narzędziami, a jej runy
+widać w Activity. Obserwacja tylko odczytuje osobiste połączenia właściciela i przekazuje
+znaleziska do jego prywatnego Inbox. Jedno sprawdzenie wykonuje najwyżej 30 zapytań do
+modelu, a długie wyniki są przycinane, więc obserwacja dużego workspace pozostaje tania.
+
+Mając `runs:view`, widzisz też obserwacje innych osób, tak jak ich sprawdzenia w
+Activity: właściciela, agenta, jak często sprawdza, kiedy ostatnio ukończono sprawdzenie
+i czy jest włączona. Tytuł i polecenie widać tylko wtedy, gdy możesz otworzyć
+konfigurację agenta; w innym razie wiersz nazywa się **Obserwacja**. Tego, co obserwacja
+znalazła i które konto czyta, nie widać nigdy, a zmienić ją może tylko właściciel.
+Obserwacja osoby, która odeszła z organizacji, już nie działa i nie ma jej na liście. Bez
+`runs:view` widzisz tylko własne obserwacje.
+
+Filtr obok wyszukiwania pokazuje całą listę dla **Wszyscy** albo tylko **Moje**: rutyny,
+które utworzyłeś, i twoje obserwacje.
 
 Organizacja → AI i usługi pokazuje osobne karty funkcji z przełącznikami i rozwijanymi ustawieniami. Codzienny briefing i sugestie mają jeden model, budżet i harmonogram; monitoring oraz wiadomość powitalna mają własne karty. Zmiany w każdej z nich czekają na pasek zapisu strony, który zapisuje lub odrzuca je razem.
 

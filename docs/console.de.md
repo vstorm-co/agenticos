@@ -1,5 +1,5 @@
 ---
-source_sha: "83ac9a4f6a65"
+source_sha: "1a8855055d35"
 ---
 
 **Modelle aktualisieren** (Refresh models) im Anbieterkatalog lädt die Liste erneut und behält Suche und Auswahl bei. Bei gespeicherten Organisationsmodellen werden stattdessen die gespeicherten Profile neu geladen. Aktualisieren speichert kein Modell und startet keinen Agenten. Endpoint, Vault-Schlüssel, API-Typ und Region erscheinen entsprechend den Fähigkeiten des Anbieters; persönliche Abonnements verwenden die Einstellungen ihres verbundenen Kontos.
@@ -506,13 +506,24 @@ Verhindert **Diesen Lauf auslassen** (Skip this run) eine überlappende Ausführ
 
 Routinennamen werden auf Telefonen umgebrochen. Ohne Suchtreffer erscheint **Suche löschen**; **Erneut versuchen** lädt Aufgaben und Beobachtungen nach einem Lesefehler neu. Zeitpläne und Ereignisauslöser werden zwischen festem Kopf und Aktionsleiste bearbeitet. Schreibvorgänge sperren Felder und Schließen bis zum Abschluss; eine Ablehnung erhält den Entwurf.
 
-Routines hat zwei Tabs. **Agentenaufgaben** startet einen gewählten Agenten nach
-Zeitplan oder Ereignis mit seinen Werkzeugen; die Läufe erscheinen in Activity.
-**Meine Beobachtungen** liest nur persönliche verbundene Konten und sendet
-Ergebnisse in den privaten Posteingang. Jeder Tab hat eigene Erstellungsaktionen.
-`/routines?tab=watches` öffnet die Beobachtungen. Eine Prüfung stellt höchstens
-30 Modellanfragen, lange Ergebnisse werden gekürzt; so bleibt eine Beobachtung
+**Routinen** ist eine Liste dessen, was Agenten von sich aus tun. Eine Routine nach
+Zeitplan oder Ereignis startet einen gewählten Agenten mit seinen Werkzeugen; ihre Läufe
+erscheinen in Activity. Eine Beobachtung liest nur die persönlichen verbundenen Konten
+ihres Besitzers und sendet Ergebnisse in dessen privaten Posteingang. Eine Prüfung stellt
+höchstens 30 Modellanfragen, lange Ergebnisse werden gekürzt; so bleibt eine Beobachtung
 eines großen Workspace günstig.
+
+Mit `runs:view` sehen Sie auch die Beobachtungen anderer Personen, so wie deren Prüfungen
+in Activity: Besitzer, Agent, wie oft geprüft wird, wann zuletzt eine Prüfung
+abgeschlossen wurde und ob die Beobachtung aktiv ist. Titel und Anweisungen erscheinen
+nur, wenn Sie die Konfiguration des Agenten öffnen dürfen; sonst heißt die Zeile
+**Beobachtung**. Was eine Beobachtung gefunden hat und welches Konto sie liest, wird nie
+angezeigt, und nur ihr Besitzer kann sie ändern. Die Beobachtung einer Person, die die
+Organisation verlassen hat, läuft nicht mehr und wird nicht aufgeführt. Ohne `runs:view`
+sehen Sie nur Ihre eigenen Beobachtungen.
+
+Der Filter neben der Suche zeigt die ganze Liste für **Alle** oder nur **Meine**: die
+Routinen, die Sie erstellt haben, und Ihre Beobachtungen.
 
 Organisation → KI und Dienste zeigt einzelne Funktionskarten mit Schaltern und aufklappbaren Einstellungen. Tägliches Briefing und Vorschläge teilen ein Modell, Budget und einen Zustellungsplan; Monitoring und Begrüßungsnachrichten haben eigene Karten. Änderungen in jeder davon warten auf die Speicherleiste der Seite, die sie gemeinsam speichert oder verwirft.
 

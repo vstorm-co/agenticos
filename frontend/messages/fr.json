@@ -12884,6 +12884,11 @@
     "activityTitle": "Routines",
     "activityEmptyTitle": "Aucune routine d’agent pour l’instant",
     "searchRoutines": "Rechercher des routines",
+    "whose": {
+      "label": "Routines de qui",
+      "everyone": "Tout le monde",
+      "mine": "Les miennes"
+    },
     "noRoutineMatches": "Aucune routine ne correspond.",
     "routineCount": "{count, plural, =1 {1 routine} other {# routines}}",
     "schedulePreview": "Planification : {cadence}",
@@ -19257,6 +19262,9 @@
     "emptyDescription": "Choisissez l’un de vos comptes et dites ce qu’il faut chercher. Ce qu’une veille trouve arrive dans votre boîte de réception ; l’urgent vous parvient tout de suite.",
     "rowLooked": "{cadence} · examinée {when}",
     "rowFirst": "{cadence} · premier examen d’ici une minute",
+    "rowNeverLooked": "{cadence} · aucun examen terminé pour l’instant",
+    "ownedBy": "Propriétaire : {name}",
+    "active": "Active",
     "waiting": "{count, plural, =1 {1 dans votre boîte de réception} other {# dans votre boîte de réception}}",
     "accountNamed": "{server} ({account})",
     "createdWhere": "Elle se trouve sous Routines, et ce qu’elle trouve arrive dans votre boîte de réception.",

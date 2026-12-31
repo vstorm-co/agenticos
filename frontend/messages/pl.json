@@ -11561,6 +11561,11 @@
     "activityTitle": "Rutyny",
     "activityEmptyTitle": "Nie ma jeszcze rutyn agentów",
     "searchRoutines": "Szukaj rutyn",
+    "whose": {
+      "label": "Czyje rutyny",
+      "everyone": "Wszyscy",
+      "mine": "Moje"
+    },
     "noRoutineMatches": "Żadna rutyna nie pasuje.",
     "routineCount": "{count, plural, one {# rutyna} few {# rutyny} many {# rutyn} other {# rutyny}}",
     "schedulePreview": "Harmonogram: {cadence}",
@@ -18496,6 +18501,9 @@
     "emptyDescription": "Wybierz jedno ze swoich kont i powiedz, czego szukać. To, co obserwacja znajdzie, trafia do twojego inboksu; pilne rzeczy dostajesz od razu.",
     "rowLooked": "{cadence} · sprawdzono {when}",
     "rowFirst": "{cadence} · pierwsze sprawdzenie w ciągu minuty",
+    "rowNeverLooked": "{cadence} · jeszcze bez ukończonego sprawdzenia",
+    "ownedBy": "Właściciel: {name}",
+    "active": "Aktywna",
     "waiting": "{count, plural, =1 {1 w inboksie} other {# w inboksie}}",
     "accountNamed": "{server} ({account})",
     "createdWhere": "Znajdziesz ją w Rutynach, a to, co znajdzie, trafi do twojego inboksu.",

@@ -12884,6 +12884,11 @@
     "activityTitle": "Rotinas",
     "activityEmptyTitle": "Nenhuma rotina de agente ainda",
     "searchRoutines": "Buscar rotinas",
+    "whose": {
+      "label": "De quem são as rotinas",
+      "everyone": "Todos",
+      "mine": "Minhas"
+    },
     "noRoutineMatches": "Nenhuma rotina corresponde à busca.",
     "routineCount": "{count, plural, =1 {1 rotina} other {# rotinas}}",
     "schedulePreview": "Horário: {cadence}",
@@ -19258,6 +19263,9 @@
     "emptyDescription": "Escolha uma das suas contas e diga o que procurar. O que um monitoramento encontrar chega à sua caixa de entrada; as coisas urgentes chegam até você imediatamente.",
     "rowLooked": "{cadence} · verificado {when}",
     "rowFirst": "{cadence} · primeira verificação em até um minuto",
+    "rowNeverLooked": "{cadence} · nenhuma verificação concluída ainda",
+    "ownedBy": "Proprietário: {name}",
+    "active": "Ativo",
     "waiting": "{count, plural, =1 {1 na sua caixa de entrada} other {# na sua caixa de entrada}}",
     "accountNamed": "{server} ({account})",
     "createdWhere": "Ele fica em Rotinas, e o que encontrar chega à sua caixa de entrada.",

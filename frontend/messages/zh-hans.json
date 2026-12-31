@@ -12586,6 +12586,11 @@
     "activityTitle": "例行任务",
     "activityEmptyTitle": "还没有 agent 例行任务",
     "searchRoutines": "搜索例行任务",
+    "whose": {
+      "label": "谁的例行任务",
+      "everyone": "所有人",
+      "mine": "我的"
+    },
     "noRoutineMatches": "没有匹配的例行任务。",
     "routineCount": "{count, plural, =1 {1 个例行任务} other {# 个例行任务}}",
     "schedulePreview": "计划：{cadence}",
@@ -18958,6 +18963,9 @@
     "emptyDescription": "选择一个账户，并说明要查看什么。监视的发现会进入你的收件箱，紧急事项会立即通知你。",
     "rowLooked": "{cadence} · 上次查看：{when}",
     "rowFirst": "{cadence} · 一分钟内首次查看",
+    "rowNeverLooked": "{cadence} · 尚无已完成的查看",
+    "ownedBy": "所有者：{name}",
+    "active": "已启用",
     "waiting": "{count, plural, =1 {收件箱中有 1 项} other {收件箱中有 # 项}}",
     "accountNamed": "{server}（{account}）",
     "createdWhere": "它位于“例行任务”下，其发现会进入你的收件箱。",

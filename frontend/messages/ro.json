@@ -12770,6 +12770,11 @@
     "activityTitle": "Rutine",
     "activityEmptyTitle": "Încă nu există rutine de agent",
     "searchRoutines": "Caută rutine",
+    "whose": {
+      "label": "Ale cui rutine",
+      "everyone": "Toată lumea",
+      "mine": "Ale mele"
+    },
     "noRoutineMatches": "Nicio rutină nu corespunde căutării.",
     "routineCount": "{count, plural, =1 {1 rutină} few {# rutine} other {# de rutine}}",
     "schedulePreview": "Programare: {cadence}",
@@ -19142,6 +19147,9 @@
     "emptyDescription": "Alege unul dintre conturile tale și spune ce să urmărească. Ce găsește o monitorizare ajunge în Inbox-ul tău; lucrurile urgente ajung la tine imediat.",
     "rowLooked": "{cadence} · verificat {when}",
     "rowFirst": "{cadence} · prima verificare într-un minut",
+    "rowNeverLooked": "{cadence} · nicio verificare finalizată încă",
+    "ownedBy": "Proprietar: {name}",
+    "active": "Activă",
     "waiting": "{count, plural, =1 {1 în Inbox-ul tău} other {# în Inbox-ul tău}}",
     "accountNamed": "{server} ({account})",
     "createdWhere": "Se află în Rutine, iar ce găsește ajunge în Inbox-ul tău.",

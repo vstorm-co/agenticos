@@ -13001,6 +13001,11 @@
     "activityTitle": "Routines",
     "activityEmptyTitle": "No agent routines yet",
     "searchRoutines": "Search routines",
+    "whose": {
+      "label": "Whose routines",
+      "everyone": "Everyone",
+      "mine": "Mine"
+    },
     "noRoutineMatches": "No routine matches that.",
     "routineCount": "{count, plural, =1 {1 routine} other {# routines}}",
     "schedulePreview": "Schedule: {cadence}",
@@ -19374,6 +19379,9 @@
     "emptyDescription": "Pick one of your accounts and say what to look for. What a watch finds lands in your inbox; the urgent things reach you at once.",
     "rowLooked": "{cadence} · looked {when}",
     "rowFirst": "{cadence} · first look within a minute",
+    "rowNeverLooked": "{cadence} · no completed check yet",
+    "ownedBy": "Owner: {name}",
+    "active": "Active",
     "waiting": "{count, plural, =1 {1 in your inbox} other {# in your inbox}}",
     "accountNamed": "{server} ({account})",
     "createdWhere": "It is under Routines, and what it finds lands in your inbox.",

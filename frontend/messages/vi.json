@@ -12962,6 +12962,11 @@
     "activityTitle": "Tác vụ định kỳ",
     "activityEmptyTitle": "Chưa có tác vụ định kỳ nào của agent",
     "searchRoutines": "Tìm tác vụ định kỳ",
+    "whose": {
+      "label": "Tác vụ định kỳ của ai",
+      "everyone": "Mọi người",
+      "mine": "Của tôi"
+    },
     "noRoutineMatches": "Không có tác vụ định kỳ nào khớp.",
     "routineCount": "{count, plural, =1 {1 tác vụ định kỳ} other {# tác vụ định kỳ}}",
     "schedulePreview": "Lịch chạy: {cadence}",
@@ -19335,6 +19340,9 @@
     "emptyDescription": "Chọn một tài khoản của bạn và nói cần tìm gì. Những gì một mục theo dõi tìm được sẽ vào hộp thư của bạn; những việc khẩn cấp đến với bạn ngay.",
     "rowLooked": "{cadence} · đã xem {when}",
     "rowFirst": "{cadence} · lần xem đầu trong vòng một phút",
+    "rowNeverLooked": "{cadence} · chưa có lần xem nào hoàn tất",
+    "ownedBy": "Chủ sở hữu: {name}",
+    "active": "Đang bật",
     "waiting": "{count, plural, =1 {1 trong hộp thư của bạn} other {# trong hộp thư của bạn}}",
     "accountNamed": "{server} ({account})",
     "createdWhere": "Nó nằm trong Tác vụ định kỳ, và những gì nó tìm được sẽ vào hộp thư của bạn.",

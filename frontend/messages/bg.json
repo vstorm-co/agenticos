@@ -13001,6 +13001,11 @@
     "activityTitle": "Рутини",
     "activityEmptyTitle": "Все още няма рутини на agent-и",
     "searchRoutines": "Търсене на рутини",
+    "whose": {
+      "label": "Чии рутини",
+      "everyone": "Всички",
+      "mine": "Мои"
+    },
     "noRoutineMatches": "Няма рутина, която да съвпада.",
     "routineCount": "{count, plural, =1 {1 рутина} other {# рутини}}",
     "schedulePreview": "График: {cadence}",
@@ -19374,6 +19379,9 @@
     "emptyDescription": "Изберете някой от акаунтите си и кажете какво да се търси. Намереното от наблюдението пристига във \"Входящи\"; спешните неща стигат до вас веднага.",
     "rowLooked": "{cadence} · проверено {when}",
     "rowFirst": "{cadence} · първа проверка до минута",
+    "rowNeverLooked": "{cadence} · все още няма завършена проверка",
+    "ownedBy": "Собственик: {name}",
+    "active": "Активно",
     "waiting": "{count, plural, =1 {1 във \"Входящи\"} other {# във \"Входящи\"}}",
     "accountNamed": "{server} ({account})",
     "createdWhere": "Намира се в \"Рутини\", а намереното пристига във \"Входящи\".",

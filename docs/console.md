@@ -467,11 +467,22 @@ If **Skip this run** prevents an overlapping occurrence, history records the rea
 
 Routine names wrap on phones. A search with no matches offers **Clear search**; **Retry** reloads both tasks and watches after a read failure. Schedule and event editing scrolls between a fixed header and action footer. Routine writes freeze fields and dismissal until they settle; a refusal preserves the draft.
 
-Routines has two tabs. **Agent routines** runs a chosen agent on a schedule or
-event, with its configured tools; runs appear in Activity. **My watches** only
-reads your personal connected accounts and sends findings to your private Inbox.
-Each check makes at most 30 model requests, with long results trimmed, so a watch
-on a large workspace stays cheap. Each tab has its own creation controls. `/routines?tab=watches` opens watches.
+**Routines** is one list of what agents do on their own. A scheduled or event routine
+runs a chosen agent with its configured tools, and its runs appear in Activity. A watch
+only reads its owner's personal connected accounts and sends findings to that person's
+private Inbox. Each check makes at most 30 model requests, with long results trimmed, so
+a watch on a large workspace stays cheap.
+
+With `runs:view` you also see other people's watches, as you see their checks in
+Activity: the owner, the agent, how often it checks, when a check last finished and
+whether it is on. The title and the instructions show only if you may open the agent's
+configuration; otherwise the row is called **Watch**. What a watch found and which
+account it reads are never shown, and only its owner can change it. A watch of somebody
+who left the organization no longer runs and is not listed. Without `runs:view` you see
+only your own watches.
+
+The filter beside the search shows the whole list for **Everyone** or only what is
+**Mine**: the routines you created and your watches.
 
 Organization → AI & services shows individual cards with switches and expandable settings. Daily briefing & suggestions uses one model, budget and delivery schedule; monitoring and welcome messages have their own cards. Changes in any of them wait for the page's save bar, which saves or discards them together.
 

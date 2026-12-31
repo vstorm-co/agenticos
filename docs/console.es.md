@@ -1,5 +1,5 @@
 ---
-source_sha: "83ac9a4f6a65"
+source_sha: "1a8855055d35"
 ---
 
 **Refresh models** en el catálogo del proveedor vuelve a obtener la lista y conserva la búsqueda y la selección. Junto a los modelos guardados de la organización, vuelve a cargar los perfiles guardados. Actualizar no guarda un modelo ni inicia un agente. Endpoint, clave de Vault, tipo de API y región aparecen según las capacidades del proveedor; las suscripciones personales utilizan los ajustes de su cuenta conectada.
@@ -511,13 +511,23 @@ Si **Skip this run** evita una ejecución simultánea, el historial registra el 
 
 Los nombres de las rutinas se ajustan en teléfonos. Sin resultados aparece **Clear search**; **Retry** vuelve a cargar tareas y observaciones tras un error de lectura. Los horarios y disparadores se editan entre cabecera y pie de acciones fijos. La escritura bloquea campos y cierre; un rechazo conserva el borrador.
 
-Routines tiene dos pestañas. **Tareas de agentes** ejecuta un agente elegido por
-horario o evento con sus herramientas; las ejecuciones aparecen en Activity.
-**Mis seguimientos** solo consulta cuentas personales conectadas y envía hallazgos
-a la bandeja privada. Cada pestaña tiene sus acciones de creación.
-`/routines?tab=watches` abre los seguimientos. Cada comprobación hace como máximo
-30 solicitudes al modelo y recorta los resultados largos, así que seguir un
+**Routines** es una sola lista de lo que los agentes hacen por su cuenta. Una rutina por
+horario o evento ejecuta un agente elegido con sus herramientas, y sus ejecuciones
+aparecen en Activity. Un seguimiento solo consulta las cuentas personales conectadas de
+su propietario y envía los hallazgos a su bandeja privada. Cada comprobación hace como
+máximo 30 solicitudes al modelo y recorta los resultados largos, así que seguir un
 workspace grande sigue siendo barato.
+
+Con `runs:view` ves también los seguimientos de otras personas, igual que sus
+comprobaciones en Activity: el propietario, el agente, cada cuánto comprueba, cuándo
+terminó la última comprobación y si está activo. El título y las instrucciones solo
+aparecen si puedes abrir la configuración del agente; si no, la fila se llama **Watch**.
+Lo que encontró un seguimiento y qué cuenta lee no se muestran nunca, y solo su
+propietario puede cambiarlo. El seguimiento de alguien que dejó la organización ya no se
+ejecuta y no aparece en la lista. Sin `runs:view` solo ves tus propios seguimientos.
+
+El filtro junto a la búsqueda muestra la lista entera para **Everyone** o solo lo que es
+tuyo (**Mine**): las rutinas que creaste y tus seguimientos.
 
 Organización → IA y servicios muestra tarjetas individuales con interruptores y ajustes desplegables. El informe diario y las sugerencias comparten modelo, presupuesto y horario; la monitorización y los mensajes de bienvenida tienen sus propias tarjetas. Los cambios en cualquiera de ellas esperan a la barra de guardado de la página, que los guarda o descarta juntos.
 

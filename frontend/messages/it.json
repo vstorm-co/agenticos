@@ -12770,6 +12770,11 @@
     "activityTitle": "Routine",
     "activityEmptyTitle": "Ancora nessuna routine degli agent",
     "searchRoutines": "Cerca routine",
+    "whose": {
+      "label": "Routine per proprietario",
+      "everyone": "Tutti",
+      "mine": "Le mie"
+    },
     "noRoutineMatches": "Nessuna routine corrisponde alla ricerca.",
     "routineCount": "{count, plural, =1 {1 routine} other {# routine}}",
     "schedulePreview": "Pianificazione: {cadence}",
@@ -19142,6 +19147,9 @@
     "emptyDescription": "Scegli uno dei tuoi account e indica cosa cercare. Ciò che il monitoraggio trova arriva nella sezione In arrivo; le urgenze ti raggiungono subito.",
     "rowLooked": "{cadence}, controllato {when}",
     "rowFirst": "{cadence}, primo controllo entro un minuto",
+    "rowNeverLooked": "{cadence}, nessun controllo completato finora",
+    "ownedBy": "Proprietario: {name}",
+    "active": "Attivo",
     "waiting": "{count, plural, =1 {1 nella sezione In arrivo} other {# nella sezione In arrivo}}",
     "accountNamed": "{server} ({account})",
     "createdWhere": "La trovi in Routine e ciò che trova arriva nella sezione In arrivo.",
