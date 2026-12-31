@@ -8048,16 +8048,21 @@ describe("human decisions inside delegated tasks", () => {
     expect(get).toHaveBeenCalledWith("/runs/r-1/parked");
   });
 
-  it.each([true, false])(
-    "offers a non-decider their own platform call only when they may decide it (%s)",
-    async (mayDecide) => {
+  it.each([
+    ["agenticos_accept_improvement", true],
+    ["agenticos_accept_improvement", false],
+    ["jira_create_issue", true],
+    ["jira_create_issue", false],
+  ])(
+    "offers a non-decider their waiting %s only when they may decide it (%s)",
+    async (toolName, mayDecide) => {
       get.mockImplementation(async (url: string) =>
         url.endsWith("/parked")
           ? [
               {
                 id: "ar-1",
                 tool_call_id: "tc-1",
-                tool_name: "agenticos_accept_improvement",
+                tool_name: toolName,
                 tool_args: { publish: true },
                 always_asks: true,
                 may_decide: mayDecide,
@@ -8072,7 +8077,7 @@ describe("human decisions inside delegated tasks", () => {
         toolCalls: [
           {
             id: "tc-1",
-            name: "agenticos_accept_improvement",
+            name: toolName,
             args: {},
             status: "awaiting_approval" as const,
           },

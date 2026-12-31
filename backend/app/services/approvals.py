@@ -625,6 +625,11 @@ class ApprovalService:
         content_hidden = bool(
             approved and approval.always_asks and await self.hidden_fields(ctx, approval)
         )
+        # Read again here: a call parked while the organization was turning this off can
+        # commit after the switch cleared the waiting ones.
+        person_may_answer = approval.person_may_answer and await self.own_accounts_answerable(
+            ctx.organization_id
+        )
         await self._enforce_parked_decision(
             ctx,
             approved=approved,
@@ -632,7 +637,7 @@ class ApprovalService:
             tool_id=approval.tool_id,
             always_asks=approval.always_asks,
             platform_call=approval.platform_call,
-            person_may_answer=approval.person_may_answer,
+            person_may_answer=person_may_answer,
             person_id=person_id,
             content_hidden=content_hidden,
         )

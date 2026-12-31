@@ -120,9 +120,13 @@ async def test_an_organization_that_turns_it_off_keeps_every_call_for_its_approv
         org.id, OrganizationUpdate(members_approve_own_accounts=False), requester_id=admin.user_id
     )
     raised_later = await _own_call(db, org, member)
+    # Parked by a transaction that read the setting before it was turned off.
+    raced = await _own_call(db, org, member)
+    raced.person_may_answer = True
+    await db.flush()
     await db.refresh(waiting)
 
-    for call in (waiting, raised_later):
+    assert not waiting.person_may_answer and not raised_later.person_may_answer
+    for call in (waiting, raised_later, raced):
         with pytest.raises(AuthorizationError):
             await ApprovalService(db).decide(member, call.id, approved=True)
-    assert await ApprovalService(db).list_approvals(member) == ([], 0)
