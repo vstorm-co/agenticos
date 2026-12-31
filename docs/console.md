@@ -336,6 +336,10 @@ Failed platform work is not under recent failures, and it does not mark an agent
 needing attention: to see it, choose **Show them** in **Activity**. On **Me**, the runs
 are the ones you started yourself, and the cost is everything done in your name.
 
+The line under the greeting on **Me** says how many times you ran agents yourself. Runs that
+started automatically in your name, such as those of your routines and watches, are counted
+apart. With `runs:view`, **See all** opens both in **Activity**.
+
 **A link from a card to Activity opens the runs the card counted**, **See all**
 included: the same period, the same kind of work and, on the **Group** view, the same
 group. A card narrowed to one person opens what that person started. One narrowed to an
@@ -474,6 +478,9 @@ runs a chosen agent with its configured tools, and its runs appear in Activity. 
 only reads its owner's personal connected accounts and sends findings to that person's
 private Inbox. Each check makes at most 30 model requests, with long results trimmed, so
 a watch on a large workspace stays cheap.
+
+A routine names its owner, the person who created it, or says that it was a former member.
+Without `members:view` you see the owner only on your own routines.
 
 With `runs:view` you also see other people's watches, as you see their checks in
 Activity: the owner, the agent, how often it checks, when a check last finished and
@@ -1572,6 +1579,10 @@ what the agent's runs cost. An agent's month against its budget includes both, b
 the budget counts both. An agent's name opens the runs its row counts. What it did for
 another agent is in that agent's row, so the list leaves it out and says so; **Show that
 too** adds it.
+
+The **By version** cards above such a list follow the same choice: they count what the agent
+did for another agent only when the list shows it. The list's other filters do not change
+the cards.
 
 **Spend → By person** counts what agents did for each person, and platform work beside it.
 **Runs** is what the person started themselves. **Automatic** is what ran in their name

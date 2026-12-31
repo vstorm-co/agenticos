@@ -138,6 +138,22 @@ describe("useVersionUsage", () => {
     expect(result.current.byVersion).toEqual([{ version: 3, runs: 10 }]);
   });
 
+  it("asks to leave out what the agent did for another agent", async () => {
+    vi.mocked(apiClient.get).mockResolvedValue({ by_version: [] });
+    renderHook(() => useVersionUsage("agent-1", PERIOD, { delegated: false }), { wrapper });
+
+    await waitFor(() => expect(apiClient.get).toHaveBeenCalledOnce());
+    expect(vi.mocked(apiClient.get).mock.calls[0]?.[1]).toEqual({
+      params: {
+        from: PERIOD.from,
+        to: PERIOD.to,
+        group_by: "version",
+        agent_id: "agent-1",
+        include_delegations: "false",
+      },
+    });
+  });
+
   it("asks nothing while no agent qualifies", () => {
     renderHook(() => useVersionUsage(null, PERIOD), { wrapper });
 

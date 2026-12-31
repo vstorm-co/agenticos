@@ -1,5 +1,5 @@
 ---
-source_sha: "2adb6c5af88e"
+source_sha: "8a72901f10a7"
 ---
 
 # Governance { #governance }
@@ -1256,7 +1256,7 @@ Dos agregados toman la otra cara, y ambos se preguntan sobre un agent:
 | Pregunta | Filas hijas |
 | --- | --- |
 | `by_agent` — la tarjeta de adopción | **incluidas**, salvo en una tarjeta sobre una persona, que no las inició. Excluidas, un agent que corre cuatrocientas veces al día como delegado de alguien no tiene fila, y la tarjeta señala como inactivo a un agent publicado sin una. Sus barras pueden por tanto superar el total de runs a su lado; nada las suma |
-| `?group_by=version` — la tarjeta de comparación de versiones | **incluidas.** Un especialista que solo se ejecuta como delegado no tendría si no nada que comparar entre sus versiones |
+| `?group_by=version` — la tarjeta de comparación de versiones | **incluidas.** Un especialista que solo se ejecuta como delegado no tendría si no nada que comparar entre sus versiones. `include_delegations=false` las deja fuera, para las tarjetas sobre una lista que también lo hace |
 
 Esa tarjeta nunca señala como inactivo a un agent de `agents_on_duty`: sobre él corre la
 vigilancia activa de alguien, o es **AgenticOS**, bajo el que la plataforma registra su

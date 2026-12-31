@@ -70,10 +70,15 @@ export function useUsageStats(
 export function useVersionUsage(
   agentId: string | null,
   period: UsagePeriod,
-  options?: { enabled?: boolean },
+  options?: {
+    enabled?: boolean;
+    /** Whether to count what the agent did for another agent. It is unless this says no. */
+    delegated?: boolean;
+  },
 ) {
+  const delegated = options?.delegated ?? true;
   const { data, isLoading, isPlaceholderData, error, refetch } = useQuery({
-    queryKey: qk.stats.usageByVersion(agentId ?? "none", period.from, period.to),
+    queryKey: qk.stats.usageByVersion(agentId ?? "none", period.from, period.to, delegated),
     queryFn: () =>
       apiClient.get<UsageStats>("/stats/usage", {
         params: {
@@ -81,6 +86,7 @@ export function useVersionUsage(
           to: period.to,
           group_by: "version",
           agent_id: agentId ?? "",
+          ...(delegated ? {} : { include_delegations: "false" }),
         },
       }),
     // No agent picked yet (the composed answer has not arrived, or no agent

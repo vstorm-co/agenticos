@@ -1,5 +1,5 @@
 ---
-source_sha: "2adb6c5af88e"
+source_sha: "8a72901f10a7"
 ---
 
 # Governance { #governance }
@@ -1322,7 +1322,7 @@ gefragt:
 | Frage | Child-Zeilen |
 | --- | --- |
 | `by_agent` — die Adoption-Karte | **eingeschlossen**, außer auf einer Karte zu einer Person, denn sie hat diese Runs nicht gestartet. Ausgeschlossen hat ein Agent, der vierhundertmal am Tag als jemandes Delegate läuft, keine Zeile, und die Karte nennt einen veröffentlichten Agent ohne Zeile ungenutzt. Ihre Balken können daher die Run-Summe daneben übersteigen; nichts summiert sie |
-| `?group_by=version` — die Karte zum Versionsvergleich | **eingeschlossen.** Ein Spezialist, der nur je als Delegate ausgeführt wird, hätte sonst nichts, was sich über seine Versionen vergleichen ließe |
+| `?group_by=version` — die Karte zum Versionsvergleich | **eingeschlossen.** Ein Spezialist, der nur je als Delegate ausgeführt wird, hätte sonst nichts, was sich über seine Versionen vergleichen ließe. `include_delegations=false` lässt sie weg, für die Karten über einer Liste, die das auch tut |
 
 Einen Agent aus `agents_on_duty` nennt diese Karte nie ungenutzt: Auf ihm läuft die aktive
 Beobachtung einer Person, oder es ist **AgenticOS**, unter dem die Plattform ihre eigene

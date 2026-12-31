@@ -1,5 +1,5 @@
 ---
-source_sha: "984f48fccf26"
+source_sha: "046de6774872"
 ---
 
 Selektor modeli utrzymuje nagłówek, karty dostawcy i wyszukiwarkę na miejscu, a listy modeli i dostawców przewijają się niezależnie. Zmiana karty dashboardu zachowuje krótkie przejście; wejście na dashboard ani przywrócenie historii przeglądarki nie animuje całego panelu. Karuzela avatarów pozostaje dostępna także obok wgranego zdjęcia, z wyjaśnieniem, że wybór koloru dotyczy avatara pokazywanego, gdy zdjęcie jest niedostępne.
@@ -356,6 +356,11 @@ wymagającego uwagi: aby ją zobaczyć, wybierz **Pokaż je** w **Aktywności**.
 **Ja** runy to te uruchomione przez ciebie, a koszt obejmuje wszystko, co powstało w twoim
 imieniu.
 
+Linia pod powitaniem w widoku **Ja** mówi, ile razy agenty zostały uruchomione przez ciebie.
+Runy, które wystartowały automatycznie w twoim imieniu, na przykład rutyn i obserwacji, są
+policzone osobno. Mając `runs:view`, otworzysz jedne i drugie w **Aktywności** linkiem
+**Pokaż wszystkie** (See all).
+
 **Link z karty do Aktywności otwiera runy, które karta policzyła**, także **Zobacz
 wszystko** (See all): ten sam okres, ten sam rodzaj pracy, a w widoku **Grupa** ta sama
 grupa. Karta zawężona do osoby otwiera to, co ta osoba uruchomiła sama. Karta zawężona
@@ -496,6 +501,9 @@ harmonogramu lub zdarzenia uruchamia wybranego agenta z jego narzędziami, a jej
 widać w Activity. Obserwacja tylko odczytuje osobiste połączenia właściciela i przekazuje
 znaleziska do jego prywatnego Inbox. Jedno sprawdzenie wykonuje najwyżej 30 zapytań do
 modelu, a długie wyniki są przycinane, więc obserwacja dużego workspace pozostaje tania.
+
+Przy rutynie widać właściciela, czyli osobę, która ją utworzyła, albo informację, że był to
+były członek. Bez `members:view` widzisz właściciela tylko przy własnych rutynach.
 
 Mając `runs:view`, widzisz też obserwacje innych osób, tak jak ich sprawdzenia w
 Activity: właściciela, agenta, jak często sprawdza, kiedy ostatnio ukończono sprawdzenie
@@ -1607,6 +1615,10 @@ work) obok kolumny **Koszt** (Cost). Razem to pełny koszt runów agenta. Kwota 
 przy budżecie agenta obejmuje obie części, bo budżet liczy obie. Nazwa agenta otwiera
 runy, które liczy jego wiersz. To, co zrobił dla innego agenta, jest w wierszu tamtego
 agenta, więc lista to pomija i o tym mówi, a **Pokaż także to** (Show that too) to dodaje.
+
+Karty **Według wersji** (By version) nad taką listą trzymają się tego samego wyboru: to, co
+agent zrobił dla innego agenta, liczą tylko wtedy, gdy lista to pokazuje. Pozostałe filtry
+listy nie zmieniają kart.
 
 **Wydatki → Według osoby** (Spend → By person) liczy to, co agenci zrobili dla każdej
 osoby, a obok pracę platformy. **Runy** to to, co osoba uruchomiła sama.

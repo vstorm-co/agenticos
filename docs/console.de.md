@@ -1,5 +1,5 @@
 ---
-source_sha: "984f48fccf26"
+source_sha: "046de6774872"
 ---
 
 **Modelle aktualisieren** (Refresh models) im Anbieterkatalog lädt die Liste erneut und behält Suche und Auswahl bei. Bei gespeicherten Organisationsmodellen werden stattdessen die gespeicherten Profile neu geladen. Aktualisieren speichert kein Modell und startet keinen Agenten. Endpoint, Vault-Schlüssel, API-Typ und Region erscheinen entsprechend den Fähigkeiten des Anbieters; persönliche Abonnements verwenden die Einstellungen ihres verbundenen Kontos.
@@ -365,6 +365,11 @@ sie braucht kein Agent Aufmerksamkeit: Um sie zu sehen, wählen Sie unter **Akti
 Option **Einblenden**. In der Ansicht **Ich** sind die Runs die, die Sie selbst gestartet
 haben, und die Kosten umfassen alles, was in Ihrem Namen geschah.
 
+Die Zeile unter der Begrüßung in **Ich** sagt, wie oft Sie selbst Agents ausgeführt haben.
+Runs, die automatisch in Ihrem Namen starteten, etwa die Ihrer Routinen und Beobachtungen,
+zählt sie gesondert. Mit `runs:view` öffnet **Alle anzeigen** (See all) beide unter
+**Aktivität**.
+
 **Ein Link von einer Karte zu Aktivität öffnet die Runs, die die Karte gezählt hat**,
 auch **Alle ansehen** (See all): derselbe Zeitraum, dieselbe Art von Arbeit und in der
 Ansicht **Gruppe** dieselbe Gruppe. Eine auf eine Person eingegrenzte Karte öffnet, was
@@ -515,6 +520,10 @@ erscheinen in Activity. Eine Beobachtung liest nur die persönlichen verbundenen
 ihres Besitzers und sendet Ergebnisse in dessen privaten Posteingang. Eine Prüfung stellt
 höchstens 30 Modellanfragen, lange Ergebnisse werden gekürzt; so bleibt eine Beobachtung
 eines großen Workspace günstig.
+
+Eine Routine nennt ihren Besitzer, also die Person, die sie erstellt hat, oder sagt, dass es
+ein ehemaliges Mitglied war. Ohne `members:view` sehen Sie den Besitzer nur bei Ihren eigenen
+Routinen.
 
 Mit `runs:view` sehen Sie auch die Beobachtungen anderer Personen, so wie deren Prüfungen
 in Activity: Besitzer, Agent, wie oft geprüft wird, wann zuletzt eine Prüfung
@@ -1708,6 +1717,10 @@ gekostet haben. Der Monatsbetrag eines Agents neben seinem Budget enthält beide
 Budget beides zählt. Der Name eines Agents öffnet die Runs, die seine Zeile zählt. Was er
 für einen anderen Agent getan hat, steht in dessen Zeile; die Liste lässt es deshalb aus
 und sagt das, und **Auch das anzeigen** (Show that too) nimmt es dazu.
+
+Die Karten **Nach Version** (By version) über einer solchen Liste folgen derselben Wahl: Was
+der Agent für einen anderen Agent getan hat, zählen sie nur, wenn die Liste es zeigt. Die
+übrigen Filter der Liste ändern die Karten nicht.
 
 **Ausgaben → Nach Person** (Spend → By person) zählt, was Agents für jede Person getan
 haben, und daneben die Arbeit der Plattform. **Runs** ist, was die Person selbst gestartet

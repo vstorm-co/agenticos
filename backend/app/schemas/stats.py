@@ -354,6 +354,13 @@ class UsageStats(BaseSchema):
     cost: CostBlock | None = None
     active_users: ActiveUsers | None = None
     pending_approvals: int | None = None
+    automatic_runs: int | None = Field(
+        default=None,
+        description=(
+            "Only in one person's window: what agents did in their name without them "
+            "starting it, such as routines and watches. `total_runs` leaves it out"
+        ),
+    )
     agent_id: UUID | None = None
     by_version: list[VersionUsageRow] | None = None
     by_user: list[PersonUsageRow] | None = None

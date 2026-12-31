@@ -29,6 +29,7 @@ import { WatchRow } from "@/components/watches/watches-card";
 import { WatchDialog } from "@/components/watches/watch-dialog";
 import { useMcpConnections, useOrganizations, usePermissions } from "@/hooks";
 import { useOrgTriggers } from "@/hooks/use-org-triggers";
+import { useRoutineOwner } from "@/hooks/use-routine-owner";
 import { useRoutinesReadiness } from "@/hooks/use-routine-readiness";
 import { useTriggers } from "@/hooks/use-triggers";
 import { useUrlState } from "@/hooks/use-url-state";
@@ -50,7 +51,12 @@ type Routine =
 function searchable(item: Routine): (string | null)[] {
   switch (item.kind) {
     case "task":
-      return [item.row.name, item.row.agent_name, item.row.prompt];
+      return [
+        item.row.name,
+        item.row.agent_name,
+        item.row.prompt,
+        item.row.created_by_name ?? null,
+      ];
     case "monitor":
       return [item.row.title, item.row.instructions, item.row.connection_name];
     case "others":
@@ -85,6 +91,7 @@ function RoutineResults({
   const phone = usePhoneLayout();
   const t = useTranslations("triggers");
   const tw = useTranslations("watches");
+  const ownerOf = useRoutineOwner();
   const tErrors = useTranslations("errors");
   const tc = useTranslations("common");
   const ui = useTranslations("ui");
@@ -335,21 +342,21 @@ function RoutineResults({
                     />
                   );
                   const issue = blockers.find((b) => b.severity === "blocked") ?? blockers[0];
+                  const standing = !trigger.is_active
+                    ? t("paused")
+                    : issue
+                      ? t(`blockers.${issue.code}`, {
+                          count: issue.count ?? 0,
+                          held: issue.severity === "blocked" ? "yes" : "no",
+                        })
+                      : cadenceText(trigger, t);
+                  const owner = ownerOf(trigger);
                   return (
                     <li key={`task:${trigger.id}`} className="list-none">
                       {phone ? (
                         <PhoneResourceDetails
                           name={trigger.name || trigger.agent_name || trigger.prompt}
-                          subtitle={
-                            !trigger.is_active
-                              ? t("paused")
-                              : issue
-                                ? t(`blockers.${issue.code}`, {
-                                    count: issue.count ?? 0,
-                                    held: issue.severity === "blocked" ? "yes" : "no",
-                                  })
-                                : cadenceText(trigger, t)
-                          }
+                          subtitle={owner ? `${standing} · ${owner}` : standing}
                           avatar={
                             <PhoneResourceIcon>
                               {issue && issue.severity !== "unknown" ? (

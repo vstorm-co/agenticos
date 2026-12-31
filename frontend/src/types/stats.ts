@@ -173,6 +173,8 @@ export interface UsageStats {
   active_users: ActiveUsers | null;
   /** scope=own only: the caller's runs parked on somebody's decision. */
   pending_approvals: number | null;
+  /** One person's window only: agent work in their name that they did not start themselves. */
+  automatic_runs?: number | null;
   /** group_by=version only. */
   agent_id: string | null;
   by_version: VersionUsageRow[] | null;

@@ -239,6 +239,12 @@ async def test_the_two_run_counts_of_a_person_add_up_to_the_list_their_name_open
             started_to=LAST_INSTANT.isoformat(),
         )
         assert opened["total"] == row["runs"] + row["automatic_runs"]
+        if group is None:
+            theirs = await _get(http, "/stats/usage", user_id=row["user_id"], **window)
+            assert (theirs["total_runs"], theirs["automatic_runs"]) == (
+                row["runs"],
+                row["automatic_runs"],
+            )
         if row["user_id"] != str(office.cy.id):
             assert (row["runs"], row["automatic_runs"]) == (
                 kinds.count(OWN) + 1 + earlier[0],

@@ -614,8 +614,8 @@ export const qk = {
     // and each would show the other's.
     usage: (scope: string, from: string, to: string, filter?: unknown) =>
       ["stats", "usage", scope, from, to, filter ?? null] as const,
-    usageByVersion: (agentId: string, from: string, to: string) =>
-      ["stats", "usage", "version", agentId, from, to] as const,
+    usageByVersion: (agentId: string, from: string, to: string, delegated: boolean) =>
+      ["stats", "usage", "version", agentId, from, to, delegated] as const,
     usageByUser: (scope: string, from: string, to: string, limit: number, filter?: unknown) =>
       ["stats", "usage", "user", scope, from, to, limit, filter ?? null] as const,
     usageByHour: (scope: string, from: string, to: string, filter?: unknown) =>

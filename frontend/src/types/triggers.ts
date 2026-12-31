@@ -67,6 +67,10 @@ export interface Trigger {
   /** A human title for this trigger; null lists it by the agent's name instead. */
   name: string | null;
   created_by_user_id: string | null;
+  /** Whose routine it is, on a list and only for a reader who may know. */
+  created_by_name?: string | null;
+  /** On a list: whoever created it is no longer in the organization. */
+  created_by_left?: boolean;
   setup_required?: boolean;
   setup_issues?: string[];
   is_active: boolean;

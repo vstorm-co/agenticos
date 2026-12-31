@@ -64,11 +64,19 @@ Two things are versioned separately from this file and worth knowing about:
 - An agent's name in **Activity → Spend → By agent** opens the runs its row
   counts, in the same period and group. The list leaves out what the agent did
   for another agent, and **Show that too** adds it. (#4546)
+- The **By version** cards above an agent's runs count what the agent did for
+  another agent only when the list below shows it, so the two show the same
+  runs. `GET /stats/usage?group_by=version` takes `include_delegations=false`
+  for that. (#4550)
 - **Routines** also lists other people's watches, read-only, to those who see
   their checks in **Activity**: whose it is, which agent runs it, how often and
   when it last checked. The title and the instructions need access to the
   agent's configuration, and findings and connections are never shown. A new
   filter shows the whole list for **Everyone** or only what is **Mine**. (#4539)
+- A routine in **Routines** and on its agent's page says who created it, or that
+  it was a former member. Without `members:view` you see this only on your own
+  routines. The lists of routines in the API return it as `created_by_name` and
+  `created_by_left`. (#4550)
 - The list in **Activity** shows under a **Watch check** what the watch looks
   for, to people who may open its agent. (#4538)
 - The page of a group links from its month to the group's dashboard, which
@@ -126,6 +134,11 @@ Two things are versioned separately from this file and worth knowing about:
   runs you started yourself, not those of your routines, watches or table
   columns. **Spent** is still everything done in your name, platform work
   included. (#4384)
+- The line under the greeting on the **Me** view counts the runs you started
+  yourself and, apart from them, those that started automatically in your name.
+  It no longer says that your agents ran nothing when your routines did. With
+  access to **Activity**, a link opens both. For one person, `GET /stats/usage`
+  returns the second number as `automatic_runs`. (#4550)
 - **Agents its people use most** on a group's page counts only runs that people
   started themselves. (#4384)
 - The number of runs on a group's page and in its exported file leaves out
@@ -149,8 +162,9 @@ Two things are versioned separately from this file and worth knowing about:
   runs that leaves out and what they cost, and **Show them** adds them. A run
   that waits for a person stays in the list, and the line says so when platform
   work waits for approval. The number on the **Runs** tab and **Export CSV**
-  follow the list, so the costs in that file add up to less than the bill. In an open run, the arrows to the previous and next run step over
-  platform work, unless it waits for a person. (#4386)
+  follow the list, so the costs in that file add up to less than the bill. In an
+  open run, the arrows to the previous and next run step over platform work,
+  unless it waits for a person. (#4386)
 - In the **Source** filter of **Activity**, "Conversations" is now called
   **Agent work**, because it also lists routines, watches, workflows and tables.
   It no longer lists platform work. (#4386, #4399)

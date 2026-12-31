@@ -459,6 +459,15 @@ describe("run history controls", () => {
     expect(lastOptions()).toMatchObject({ groupId: "group-1" });
   });
 
+  it("compares versions over the delegated runs the list shows, or without them", () => {
+    renderTab({ agentId: "agent-1" });
+    expect(useVersionUsageMock.mock.lastCall?.[2]).toEqual({ delegated: true });
+
+    cleanup();
+    renderTab({ agentId: "agent-1", delegatedShown: false });
+    expect(useVersionUsageMock.mock.lastCall?.[2]).toEqual({ delegated: false });
+  });
+
   it("compares an agent's versions over everybody's runs, never over one group's", () => {
     renderTab({ agentId: "agent-1" });
     expect(useVersionUsageMock).toHaveBeenCalled();

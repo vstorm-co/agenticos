@@ -215,7 +215,7 @@ export function RunHistoryTab({
           the same figure the dashboard's Outcomes donut shows (§8a.4). A version is
           measured over everybody's runs, so one group's page has no such summary. */}
       {agentId !== null && canView && groupId === undefined && (
-        <VersionStrip agentId={agentId} period={period} />
+        <VersionStrip agentId={agentId} period={period} delegatedShown={delegatedShown} />
       )}
       <Card className="flex min-h-0 flex-1 flex-col">
         <CardHeader className="shrink-0 gap-3 space-y-0 border-b px-4 py-3 sm:px-5">

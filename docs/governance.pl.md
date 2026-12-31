@@ -1,5 +1,5 @@
 ---
-source_sha: "2adb6c5af88e"
+source_sha: "8a72901f10a7"
 ---
 
 # Governance { #governance }
@@ -1245,7 +1245,7 @@ Dwa agregaty biorą drugą stronę i oba są pytaniami o jednego agenta:
 | Pytanie | Wiersze dzieci |
 | --- | --- |
 | `by_agent` — karta adopcji | **włączone**, poza kartą o jednej osobie, bo to nie ona je uruchomiła. Bez nich agent, który działa czterysta razy dziennie jako czyjś delegat, nie ma żadnego wiersza, a karta wymienia opublikowanego agenta bez wiersza wśród bezczynnych. Jej słupki mogą więc przekraczać sumę runów obok nich; nic ich nie sumuje |
-| `?group_by=version` — karta porównania wersji | **włączone.** Specjalista, który wykonuje się wyłącznie jako delegat, inaczej nie miałby czego porównywać między swoimi wersjami |
+| `?group_by=version` — karta porównania wersji | **włączone.** Specjalista, który wykonuje się wyłącznie jako delegat, inaczej nie miałby czego porównywać między swoimi wersjami. `include_delegations=false` je pomija, na potrzeby kart nad listą, która też je pomija |
 
 Agenta z `agents_on_duty` karta nigdy nie wymienia wśród bezczynnych: działa na nim czyjaś
 włączona obserwacja albo jest to **AgenticOS**, pod którym platforma zapisuje własną pracę.

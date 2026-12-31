@@ -1498,6 +1498,22 @@ class TestDelegationsAndDoubleCounting:
 
         assert [(row[1], row[2]) for row in rows] == [(1, 1)]
 
+        asked = await _run(
+            db, organization=organization, agent=delegate, started_at=START, cost=Decimal("0.10")
+        )
+        asked.agent_version_id = version.id
+        await db.flush()
+        for include, runs, cost in ((True, 2, "0.25"), (False, 1, "0.10")):
+            ((_, number, counted, _, _, _, average),) = await agent_run_repo.usage_by_version(
+                db,
+                organization_id=organization.id,
+                agent_id=delegate.id,
+                start=START,
+                end=END,
+                include_delegations=include,
+            )
+            assert (number, counted, average) == (1, runs, Decimal(cost))
+
     async def test_a_deleted_parent_makes_its_child_count(self, db) -> None:
         """`ondelete=SET NULL`: the cost is no longer inside anything."""
         organization, owner = await _org_with_owner(db, "Orphaned")

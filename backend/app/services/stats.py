@@ -401,6 +401,7 @@ class StatsService:
             cost=cost,
             active_users=active_users,
             pending_approvals=pending_approvals,
+            automatic_runs=current.automatic_runs if where.user_id is not None else None,
         )
 
     async def _agents_on_duty(self, org: UUID) -> list[UUID]:
@@ -495,6 +496,7 @@ class StatsService:
         scope: UsageScope = "org",
         from_date: date | None = None,
         to_date: date | None = None,
+        include_delegations: bool = True,
     ) -> UsageStats:
         """Per-version rows for one agent - the version-compare card's answer.
 
@@ -516,6 +518,7 @@ class StatsService:
             start=window.start,
             end=window.end,
             where=where,
+            include_delegations=include_delegations,
         )
         version_ids = [version_id for version_id, *_ in rows if version_id is not None]
         ratings: dict[UUID, tuple[int, int]] = {}

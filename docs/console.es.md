@@ -1,5 +1,5 @@
 ---
-source_sha: "984f48fccf26"
+source_sha: "046de6774872"
 ---
 
 **Refresh models** en el catálogo del proveedor vuelve a obtener la lista y conserva la búsqueda y la selección. Junto a los modelos guardados de la organización, vuelve a cargar los perfiles guardados. Actualizar no guarda un modelo ni inicia un agente. Endpoint, clave de Vault, tipo de API y región aparecen según las capacidades del proveedor; las suscripciones personales utilizan los ajustes de su cuenta conectada.
@@ -374,6 +374,10 @@ El trabajo de la plataforma que falla no aparece entre los fallos recientes y no
 un agent necesite atención: para verlo, elige **Show them** en **Activity**. En **Me**, los
 runs son los que iniciaste tú, y el coste es todo lo que se hizo en tu nombre.
 
+La línea bajo el saludo de **Me** dice cuántas veces iniciaste agents tú. Los runs que
+empezaron automáticamente en tu nombre, como los de tus rutinas y seguimientos, se cuentan
+aparte. Con `runs:view`, **See all** abre unos y otros en **Activity**.
+
 **Un enlace de una tarjeta a Activity abre los runs que la tarjeta contó**, incluido
 **See all**: el mismo periodo, el mismo tipo de trabajo y, en la vista **Group**, el
 mismo grupo. Una tarjeta limitada a una persona abre lo que esa persona inició. Una
@@ -520,6 +524,9 @@ aparecen en Activity. Un seguimiento solo consulta las cuentas personales conect
 su propietario y envía los hallazgos a su bandeja privada. Cada comprobación hace como
 máximo 30 solicitudes al modelo y recorta los resultados largos, así que seguir un
 workspace grande sigue siendo barato.
+
+Una rutina nombra a su propietario, la persona que la creó, o dice que era un antiguo
+miembro. Sin `members:view` solo ves el propietario en tus propias rutinas.
 
 Con `runs:view` ves también los seguimientos de otras personas, igual que sus
 comprobaciones en Activity: el propietario, el agente, cada cuánto comprueba, cuándo
@@ -1666,6 +1673,10 @@ que costaron los runs del agent. El mes de un agent frente a su budget incluye l
 porque el budget cuenta las dos. El nombre de un agent abre los runs que cuenta su fila.
 Lo que hizo para otro agent está en la fila de ese otro, así que la lista lo deja fuera y
 lo dice, y **Show that too** lo añade.
+
+Las tarjetas **By version** sobre esa lista siguen la misma elección: cuentan lo que el agent
+hizo para otro agent solo cuando la lista lo muestra. Los demás filtros de la lista no
+cambian las tarjetas.
 
 **Spend → By person** cuenta lo que los agents hicieron para cada persona y, al lado, el
 trabajo de la plataforma. **Runs** es lo que la persona inició ella misma. **Automatic** es

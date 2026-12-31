@@ -2589,6 +2589,8 @@ class WindowAggregates:
     background_cost_usd: Decimal = Decimal(0)
     first_started_at: datetime | None = None
     """When the window's first run started - where its timeline begins."""
+    automatic_runs: int = 0
+    """The agent work nobody started themselves: a person's `usage_by_user` figure."""
 
 
 async def window_aggregates(
@@ -2634,6 +2636,7 @@ async def window_aggregates(
             func.coalesce(func.sum(AgentRun.cost_usd).filter(_EVAL, _AUTHORING), 0),
             func.coalesce(func.sum(AgentRun.cost_usd).filter(platform_work()), 0),
             func.min(AgentRun.started_at).filter(work),
+            func.count(AgentRun.id).filter(work, ~own_use()),
         ).where(*conditions)
     )
     (
@@ -2646,6 +2649,7 @@ async def window_aggregates(
         authoring_cost,
         background_cost,
         first_started_at,
+        automatic_runs,
     ) = result.one()
     return WindowAggregates(
         total=int(total or 0),
@@ -2657,6 +2661,7 @@ async def window_aggregates(
         authoring_cost_usd=Decimal(authoring_cost or 0),
         background_cost_usd=Decimal(background_cost or 0),
         first_started_at=first_started_at,
+        automatic_runs=int(automatic_runs or 0),
     )
 
 
@@ -2973,6 +2978,7 @@ async def usage_by_version(
     start: datetime,
     end: datetime,
     where: RunFilter | None = None,
+    include_delegations: bool = True,
 ) -> list[tuple[UUID | None, int | None, int, int, int, float | None, Decimal | None]]:
     """Per-version aggregates for one agent's runs in the window.
 
@@ -2985,7 +2991,8 @@ async def usage_by_version(
     Counts delegations, for the reason `list_runs` gives when narrowed to one
     agent: these are that agent's own runs, and a specialist that only ever
     executes as somebody's delegate would otherwise have nothing to compare
-    across versions. Asked of one person, it counts only the runs they started.
+    across versions. `include_delegations=False` leaves them out, for a strip above a
+    list that does. Asked of one person, it counts only the runs they started.
     Leaves eval runs out: an eval of a draft is attributed to no version and would
     read as "version deleted", and an eval of a version is a test of it, not the use
     of it this strip reports. A test of a draft in the Builder is left out for the
@@ -3003,7 +3010,7 @@ async def usage_by_version(
         start=start,
         end=end,
         where=where,
-        include_delegations=True,
+        include_delegations=include_delegations,
     )
     result = await db.execute(
         select(

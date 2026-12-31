@@ -33,13 +33,24 @@ import type { VersionUsageRow } from "@/types/stats";
  * `by_status` must not drift apart under one word.
  *
  * Runs count what the agent did as somebody's delegate too, so a specialist
- * used only as a delegate is not left with an empty strip; cost per run is an
- * average of the agent's own rows, so it never counts a delegation twice the
- * way a sum across a parent and its child would (activity-plan.md §2a, §6).
+ * used only as a delegate is not left with an empty strip, unless the list below
+ * leaves those out; cost per run is an average of the agent's own rows, so it never
+ * counts a delegation twice the way a sum across a parent and its child would
+ * (activity-plan.md §2a, §6).
  */
-export function VersionStrip({ agentId, period }: { agentId: string; period: Period }) {
+export function VersionStrip({
+  agentId,
+  period,
+  delegatedShown = true,
+}: {
+  agentId: string;
+  period: Period;
+  delegatedShown?: boolean;
+}) {
   const t = useTranslations("pages.runs");
-  const { byVersion, isLoading, isStale, error, refetch } = useVersionUsage(agentId, period);
+  const { byVersion, isLoading, isStale, error, refetch } = useVersionUsage(agentId, period, {
+    delegated: delegatedShown,
+  });
   const { data: agent } = useAgentCard(agentId);
   const currentVersionId = agent?.current_version_id ?? null;
 
@@ -55,7 +66,9 @@ export function VersionStrip({ agentId, period }: { agentId: string; period: Per
     <Card>
       <CardHeader>
         <CardTitle>{t("versionsTitle")}</CardTitle>
-        <CardDescription>{t("versionsCaption")}</CardDescription>
+        <CardDescription>
+          {t("versionsCaption", { delegated: delegatedShown ? "yes" : "no" })}
+        </CardDescription>
       </CardHeader>
       <CardContent>
         {isLoading ? (

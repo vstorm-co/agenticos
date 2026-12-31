@@ -93,6 +93,7 @@ def repos(monkeypatch: pytest.MonkeyPatch) -> dict[str, AsyncMock]:
             authoring_cost_usd=await mocks["authoring_cost_window"](db, **kwargs),
             background_cost_usd=await mocks["background_cost_window"](db, **kwargs),
             first_started_at=await mocks["first_started_at"](db, **kwargs),
+            automatic_runs=await mocks["count_automatic_runs"](db, **kwargs),
         )
 
     window_aggregates = AsyncMock(side_effect=_window_aggregates)
@@ -106,6 +107,7 @@ def repos(monkeypatch: pytest.MonkeyPatch) -> dict[str, AsyncMock]:
     mocks["eval_cost_window"] = AsyncMock(return_value=Decimal(0))
     mocks["authoring_cost_window"] = AsyncMock(return_value=Decimal(0))
     mocks["background_cost_window"] = AsyncMock(return_value=Decimal(0))
+    mocks["count_automatic_runs"] = AsyncMock(return_value=0)
 
     async def _window_totals(
         db: object = None, **kwargs: object
@@ -373,6 +375,7 @@ class TestTheComposedAnswer:
         assert result.active_users is not None
         assert (result.active_users.active, result.active_users.total_members) == (14, 23)
         assert result.pending_approvals is None
+        assert result.automatic_runs is None
         repos["count_pending_approval_runs"].assert_not_called()
 
     async def test_an_agent_in_use_is_named_whatever_ran_in_the_window(self, repos) -> None:
@@ -399,12 +402,14 @@ class TestTheComposedAnswer:
 
     async def test_own_scope_carries_the_approvals_count_and_no_member_table(self, repos) -> None:
         repos["count_pending_approval_runs"].return_value = 2
+        repos["count_automatic_runs"].return_value = 15
 
         result = await StatsService(MagicMock()).usage(
             _ctx(role=OrgRoleName.MEMBER.value), scope="own"
         )
 
         assert result.pending_approvals == 2
+        assert result.automatic_runs == 15
         # The distinct-user count rides in the one window query now, so it is
         # computed either way; what a `user_id` scope drops is reporting it.
         assert result.active_users is None

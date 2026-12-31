@@ -37,6 +37,10 @@ vi.mock("@/hooks/use-org-triggers", () => ({
               name: "Weekly report",
               prompt: "Summarize invoices",
               created_by_user_id: "ana",
+              created_by_name: "Ana Reyes",
+              is_active: true,
+              trigger_type: "event",
+              event_source: "webhook",
             },
           ],
       refetch: state.refetchTasks,
@@ -147,6 +151,19 @@ it("lists scheduled tasks and monitoring in the same searchable list", async () 
   expect(screen.queryByText("Weekly report")).toBeNull();
 });
 
+it("finds a routine by whose it is", async () => {
+  render(<RoutinesList />);
+  await userEvent.type(screen.getByRole("textbox"), "reyes");
+  expect(screen.getByText("Weekly report")).toBeVisible();
+  expect(screen.queryByText("Client mail")).toBeNull();
+});
+it("says on a phone whose routine it is, after when it runs", () => {
+  state.phone = true;
+  render(<RoutinesList />);
+  expect(screen.getByRole("button", { name: /Weekly report/ })).toHaveTextContent(
+    /.+ · Owner: Ana Reyes$/,
+  );
+});
 it("shows only the linked routine and can clear its URL filter", async () => {
   window.history.replaceState(null, "", "/routines?routine=task");
   const { rerender } = render(<RoutinesList />);
