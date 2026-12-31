@@ -28,6 +28,10 @@ Two things are versioned separately from this file and worth knowing about:
 - An agent's step in the desktop app's browser no longer fails at random on macOS
   with "Execution context was destroyed" while the page stays the same. The app
   told a new page by a clock that can move, and now looks at the page itself.
+- Two open tabs no longer ask who is signed in over and over. After a sign-in in
+  one tab, the other could keep them both checking, dozens of times a second, and
+  a new tab stayed on **Checking authentication...** until the old one was
+  closed. (#4540)
 
 ## [1.135.0] - 2026-12-29
 
