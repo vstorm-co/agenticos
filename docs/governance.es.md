@@ -1,5 +1,5 @@
 ---
-source_sha: "a6ee29db21be"
+source_sha: "0b4303171887"
 ---
 
 # Governance { #governance }
@@ -671,8 +671,8 @@ Los runs que preparan las sugerencias nocturnas se registran bajo el agent inici
 **AgenticOS** publicado de la organización (slug `agenticos`), para que cada uno tenga una
 fila, un coste y un rastro. El agent inicial no se ejecuta ni elige el modelo: cada uno de
 esos runs lleva el [rol de sistema](#system-agents) que hizo el trabajo. El modelo y los
-límites se eligen en **Organization → AI & services**, en la tarjeta **Assistant
-suggestions and monitoring**.
+límites se eligen en **Organization → AI & services**, en la tarjeta **Daily briefing &
+suggestions**.
 
 Activity deja fuera estos runs hasta que eliges **Show them** sobre su lista, o
 **Platform work** en **Source**. Cada uno muestra sus peticiones al modelo y sus costes, y el
@@ -692,8 +692,8 @@ el límite por persona.
 
 La plataforma también hace un poco por iniciativa propia. En una organización nueva está
 activado: el briefing diario empieza enseguida, y las sugerencias esperan a que alguien
-elija un modelo para ellas. El interruptor **Daily briefing & suggestions** de esa misma
-tarjeta apaga las dos cosas (`budgets:manage`).
+elija un modelo para ellas. El interruptor de esa misma tarjeta apaga las dos cosas
+(`budgets:manage`).
 
 Por la noche, los días y a la hora que eligió la organización - en la zona horaria de cada
 persona, o una hora antes del horario laboral que indica su perfil - una tarea en segundo
@@ -1094,7 +1094,7 @@ y sus últimas ejecuciones.
 
 | Rol | Qué hace | Configuración |
 | --- | --- | --- |
-| `daily_briefing` | La mirada nocturna a las conversaciones y la memoria de cada persona, que prepara sus sugerencias | En la tarjeta **Assistant suggestions and monitoring**: modelo y límite |
+| `daily_briefing` | La mirada nocturna a las conversaciones y la memoria de cada persona, que prepara sus sugerencias | En la tarjeta **Daily briefing & suggestions**: modelo y límite |
 | `memory_maintenance` | Lee una vez un turno admitido terminado y registra los hechos, preferencias y decisiones duraderos que contiene como [claims](reference/capabilities.md#memory-claims) | Aquí: un interruptor, un modelo y un presupuesto mensual propio |
 
 La mirada nocturna lee la memoria del perfil de la persona, su memoria con el agente inicial y las notas anteriores. Para proponer una rutina basta una petición explícita de automatización o la misma petición en dos semanas distintas. Cada propuesta cita su fuente y se contrasta con las propuestas previas y las rutinas existentes. Memory maintenance compara las entradas vigentes del ámbito de origen y exige una cita del usuario antes de guardar una afirmación.

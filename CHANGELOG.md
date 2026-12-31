@@ -478,10 +478,10 @@ Two things are versioned separately from this file and worth knowing about:
   reason, open it under **Suites** on the agent's **Evals** tab and raise **Skip
   a run whose full estimate is above**, under **Efficiency and spend**. (#4385)
 - Automatic channel replies no longer count toward **Limit per person** under
-  **Assistant suggestions and monitoring**, in the current month too. If they
-  had used up a member's limit, that member's watches and nightly suggestions
-  run again. The limit never stopped the replies themselves. As before, only the
-  budgets of the agent and of the organization do. (#4383)
+  **Daily briefing & suggestions**, in the current month too. If they had used
+  up a member's limit, that member's watches and nightly suggestions run again.
+  The limit never stopped the replies themselves. As before, only the budgets
+  of the agent and of the organization do. (#4383)
 - In `GET /stats/usage`, `cost` has the new part `background_usd` for platform
   work. Its `model_usd` and `by_provider`, and the cost in `by_day` and
   `timeline`, no longer hold it. A client that adds up the parts of `period_usd`

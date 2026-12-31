@@ -626,7 +626,7 @@ The runs that prepare nightly suggestions are recorded under the organization's 
 **AgenticOS** starter agent (`agenticos` slug), so each has a row, a cost and a trace. The
 starter does not run and does not choose the model: every such run carries the
 [system role](#system-agents) that did the work. Choose the model and the limits in
-**Organization → AI & services**, on the card **Assistant suggestions and monitoring**.
+**Organization → AI & services**, on the card **Daily briefing & suggestions**.
 
 Activity leaves these runs out until you choose **Show them** above its list, or
 **Platform work** under **Source**. Each one shows its model requests and their costs, and the
@@ -644,8 +644,7 @@ suggestions. The briefing lists existing findings without a model call. Selected
 
 The platform also does a little on its own initiative. In a new organization this is on:
 the daily briefing starts at once, and suggestions wait until somebody chooses a model for
-them. The switch **Daily briefing & suggestions** on the same card turns both off
-(`budgets:manage`).
+them. The switch on the same card turns both off (`budgets:manage`).
 
 At night, on the days and at the hour the organization chose - in each person's time
 zone, or an hour before the working hours their profile states - a background job looks
@@ -1016,7 +1015,7 @@ spend and its recent executions.
 
 | Role                 | What it does                                                                                                                                             | Configured                                                             |
 | -------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------- |
-| `daily_briefing`     | The nightly look at each person's conversations and memory, which prepares their suggestions                                                             | On the card **Assistant suggestions and monitoring**: model and limit  |
+| `daily_briefing`     | The nightly look at each person's conversations and memory, which prepares their suggestions                                                             | On the card **Daily briefing & suggestions**: model and limit          |
 | `memory_maintenance` | Reads a completed admitted turn once and records the durable facts, preferences and decisions in it as [claims](reference/capabilities.md#memory-claims) | Here: a switch, a model and a monthly budget of its own                |
 
 The nightly look reads the person's profile memory, their memory with the starter agent and older notes. One explicit request for automation, or the same request in two separate weeks, is enough to propose a routine. Every proposal quotes its source and is checked against earlier proposals and existing routines. Memory maintenance compares against current claims in the source scope and requires a quote from a user turn before recording a claim.

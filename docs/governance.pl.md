@@ -1,5 +1,5 @@
 ---
-source_sha: "a6ee29db21be"
+source_sha: "0b4303171887"
 ---
 
 # Governance { #governance }
@@ -669,7 +669,7 @@ Runy, które przygotowują nocne sugestie, są zapisywane pod opublikowanym agen
 startowym **AgenticOS** organizacji (slug `agenticos`), żeby każdy miał wiersz, koszt i
 ślad. Agent startowy się nie wykonuje i nie wybiera modelu: każdy taki run niesie
 [rolę systemową](#system-agents), która wykonała pracę. Model i limity wybierasz w
-**Organizacja → AI i usługi**, na karcie **Sugestie asystenta i monitorowanie**.
+**Organizacja → AI i usługi**, na karcie **Codzienny briefing i sugestie**.
 
 Aktywność pomija te runy, dopóki nie wybierzesz **Pokaż je** nad jej listą albo **Praca
 platformy** w filtrze **Pochodzenie**. Każdy z nich pokazuje swoje żądania do modelu i ich koszty
@@ -687,8 +687,7 @@ agenta współdzielą limit na osobę.
 
 Platforma robi też trochę z własnej inicjatywy. W nowej organizacji jest to włączone:
 codzienny briefing działa od razu, a sugestie czekają, aż ktoś wybierze dla nich model.
-Przełącznik **Codzienny briefing i sugestie** na tej samej karcie wyłącza jedno i drugie
-(`budgets:manage`).
+Przełącznik na tej samej karcie wyłącza jedno i drugie (`budgets:manage`).
 
 W nocy, w dni i o godzinie, które wybrała organizacja - w strefie czasowej każdej osoby
 albo godzinę przed godzinami pracy podanymi w jej profilu - zadanie w tle przegląda, nad
@@ -1081,7 +1080,7 @@ miesiącu i ostatnimi wykonaniami.
 
 | Rola | Co robi | Konfiguracja |
 | --- | --- | --- |
-| `daily_briefing` | Nocny przegląd rozmów i pamięci każdej osoby, który przygotowuje jej sugestie | Na karcie **Sugestie asystenta i monitorowanie**: model i limit |
+| `daily_briefing` | Nocny przegląd rozmów i pamięci każdej osoby, który przygotowuje jej sugestie | Na karcie **Codzienny briefing i sugestie**: model i limit |
 | `memory_maintenance` | Czyta zakończoną dopuszczoną turę raz i zapisuje trwałe fakty, preferencje i decyzje jako [claimy](reference/capabilities.md#memory-claims) | Tutaj: przełącznik, model i własny budżet miesięczny |
 
 Nocny przegląd czyta pamięć profilu osoby, jej pamięć z agentem startowym i starsze notatki. Żeby zaproponować rutynę, wystarczy jedna wyraźna prośba o automatyzację albo ta sama prośba w dwóch różnych tygodniach. Każda propozycja cytuje swoje źródło i jest porównywana z wcześniejszymi propozycjami oraz istniejącymi rutynami. Memory maintenance porównuje aktualne wpisy w zakresie rozmowy i wymaga cytatu z wypowiedzi użytkownika przed zapisem.

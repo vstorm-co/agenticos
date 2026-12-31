@@ -1,5 +1,5 @@
 ---
-source_sha: "a6ee29db21be"
+source_sha: "0b4303171887"
 ---
 
 # Governance { #governance }
@@ -714,7 +714,7 @@ Starter-Agent **AgenticOS** der Organisation (Slug `agenticos`) aufgezeichnet, d
 eine Zeile, Kosten und eine Spur hat. Der Starter läuft nicht und wählt das Modell nicht:
 Jeder solche Run trägt die [Systemrolle](#system-agents), die die Arbeit erledigt hat.
 Modell und Limits wählen Sie unter **Organisation → KI und Dienste** auf der Karte
-**Assistentenvorschläge und Überwachung**.
+**Tägliches Briefing und Vorschläge**.
 
 Aktivität lässt diese Runs aus, bis Sie über der Liste **Einblenden** oder unter
 **Herkunft** die **Arbeit der Plattform** wählen. Jeder von ihnen zeigt seine Modellanfragen und ihre
@@ -734,8 +734,8 @@ Agenten teilen das Limit pro Person.
 
 Die Plattform tut auch ein wenig aus eigener Initiative. In einer neuen Organisation ist
 das eingeschaltet: Das tägliche Briefing startet sofort, und die Vorschläge warten, bis
-jemand ein Modell für sie auswählt. Der Schalter **Tägliches Briefing und Vorschläge** auf
-derselben Karte schaltet beides aus (`budgets:manage`).
+jemand ein Modell für sie auswählt. Der Schalter auf derselben Karte schaltet beides aus
+(`budgets:manage`).
 
 Nachts, an den Tagen und zu der Stunde, die die Organisation gewählt hat - in der
 Zeitzone jeder Person oder eine Stunde vor der Arbeitszeit, die ihr Profil angibt -, sieht
@@ -1149,7 +1149,7 @@ Ausführungen.
 
 | Rolle | Was sie tut | Konfiguriert |
 | --- | --- | --- |
-| `daily_briefing` | Der nächtliche Blick auf die Unterhaltungen und das Gedächtnis jeder Person, der ihre Vorschläge vorbereitet | Auf der Karte **Assistentenvorschläge und Überwachung**: Modell und Limit |
+| `daily_briefing` | Der nächtliche Blick auf die Unterhaltungen und das Gedächtnis jeder Person, der ihre Vorschläge vorbereitet | Auf der Karte **Tägliches Briefing und Vorschläge**: Modell und Limit |
 | `memory_maintenance` | Liest eine abgeschlossene zugelassene Runde einmal und hält die dauerhaften Fakten, Vorlieben und Entscheidungen darin als [Claims](reference/capabilities.md#memory-claims) fest | Hier: ein Schalter, ein Modell und ein eigenes Monatsbudget |
 
 Der nächtliche Blick liest das Profilgedächtnis der Person, ihr Gedächtnis mit dem Starter-Agenten und ältere Notizen. Für den Vorschlag einer Routine genügt eine ausdrückliche Bitte um Automatisierung oder dieselbe Bitte in zwei verschiedenen Wochen. Jeder Vorschlag zitiert seine Quelle und wird mit früheren Vorschlägen und vorhandenen Routinen verglichen. Memory maintenance gleicht aktuelle Einträge im Bereich der Quellunterhaltung ab und verlangt vor dem Speichern ein Zitat aus einer Nutzernachricht.
