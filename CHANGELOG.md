@@ -50,6 +50,10 @@ Two things are versioned separately from this file and worth knowing about:
   /api/v1/workflow-runs/{id}/steps/{node_run_id}/stop`. The step fails with
   `AGENT_STOPPED` and is not retried. See [Running a
   workflow](docs/workflows.md#running-a-workflow). (#4519)
+- Use [AI API (aiapi.network)](docs/models.md#hosted) as an OpenAI-compatible
+  provider with a vault key and the default endpoint or your own URL. The model
+  picker lists the text models available to that key. Set token prices on the
+  profile to use a spending limit.
 
 ### Changed
 
