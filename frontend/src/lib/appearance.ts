@@ -72,9 +72,10 @@ export function isDesktopSetupPath(path: string | null): boolean {
 }
 
 /**
- * Sets the look, and the shell's attributes, on `<html>` before the first paint.
+ * Sets the theme, the look and the shell's attributes on `<html>` before the first paint.
  *
- * Both decide the first frame. A glass console paints its background
+ * They decide the first frame. A dark console under a light system flashes white
+ * until React has loaded, and the phone app shows that on every start. A glass console paints its background
  * transparent over the window's material, and a page inside the shell leaves
  * room for the traffic lights and is dragged by its own header; set a frame
  * late, the window flashes opaque or the sidebar jumps sideways. It reads the
@@ -89,7 +90,10 @@ export const APPEARANCE_BOOTSTRAP_SCRIPT =
   `var p=${JSON.stringify(DEFAULT_PALETTE)},l=${JSON.stringify(DESKTOP_PLATFORMS)}.indexOf(h&&h.platform)>=0?"glass":"standard";try{` +
   `var s=JSON.parse(localStorage.getItem(${JSON.stringify(THEME_STORAGE_KEY)})||"{}").state;` +
   `if(s&&${JSON.stringify(LOOKS)}.indexOf(s.look)>=0)l=s.look;` +
-  `if(s&&${JSON.stringify(PALETTES)}.indexOf(s.shade)>=0)p=s.shade` +
+  `if(s&&${JSON.stringify(PALETTES)}.indexOf(s.shade)>=0)p=s.shade;` +
+  // A chosen theme that differs from the system's. "system" is left to the
+  // stylesheet, which answers `prefers-color-scheme` without a class.
+  'if(s&&(s.theme==="light"||s.theme==="dark")){d.classList.add(s.theme);d.style.colorScheme=s.theme}' +
   `}catch(e){}if(p!=="classic")d.setAttribute(${JSON.stringify(PALETTE_ATTRIBUTE)},p);` +
   `if(l!=="standard")d.setAttribute(${JSON.stringify(LOOK_ATTRIBUTE)},l);` +
   'if(h&&typeof h.platform==="string"){' +

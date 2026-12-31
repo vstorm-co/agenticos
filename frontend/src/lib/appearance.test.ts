@@ -30,6 +30,8 @@ afterEach(() => {
   localStorage.clear();
   window.history.replaceState(null, "", "/");
   root().removeAttribute(DESKTOP_SETUP_ATTRIBUTE);
+  root().classList.remove("light", "dark");
+  root().style.removeProperty("color-scheme");
   delete window.__AGENTICOS_SHELL__;
   delete window.AgenticOSInsets;
   root().style.removeProperty("--shell-inset-top");
@@ -82,6 +84,21 @@ describe("the appearance bootstrap", () => {
       expect(root()).toHaveAttribute(LOOK_ATTRIBUTE, "paper");
     },
   );
+
+  it.each(["light", "dark"])("paints the chosen %s theme from the first frame", (theme) => {
+    localStorage.setItem(THEME_STORAGE_KEY, JSON.stringify({ state: { theme } }));
+    boot();
+    expect(root()).toHaveClass(theme);
+    expect(root().style.colorScheme).toBe(theme);
+  });
+
+  it.each(["system", "dark evil", null])("leaves %s to the stylesheet", (theme) => {
+    localStorage.setItem(THEME_STORAGE_KEY, JSON.stringify({ state: { theme } }));
+    boot();
+    expect(root()).not.toHaveClass("light");
+    expect(root()).not.toHaveClass("dark");
+    expect(root().style.colorScheme).toBe("");
+  });
 
   it("paints Soft on the first visit without writing a preference", () => {
     boot();

@@ -2,11 +2,24 @@
 
 import { useEffect } from "react";
 
+import { prefersReducedMotion } from "@/lib/motion";
+
 /** The CSS variable the console's shell takes its height from. */
 export const APP_HEIGHT = "--app-height";
 /** The visual viewport may pan without scrolling the layout viewport. */
 export const APP_TOP = "--app-top";
 const KEYBOARD_TRANSITION_MS = 1000;
+/**
+ * How the iOS keyboard leaves, from its own frames. The delay covers the long frame
+ * that lays the chat out: without it the composer is first seen partway down, ahead
+ * of the keyboard and hidden behind it.
+ */
+const KEYBOARD_LEAVES: KeyframeAnimationOptions = {
+  delay: 40,
+  duration: 500,
+  easing: "cubic-bezier(0.38, 0.7, 0.125, 1)",
+  fill: "backwards",
+};
 // Below this, a form's fixed title and actions can consume all the space
 // for its fields. Safari's layout viewport stays tall behind the keyboard.
 const SHORT_VIEWPORT_HEIGHT = 540;
@@ -56,6 +69,27 @@ function revealWithinShell(field: HTMLElement, viewportTop: number, height: numb
 }
 
 /**
+ * Lay the chat out once, as `arrange` leaves it, and slide what moved from where it
+ * was. An animated `translate` runs outside the page's own thread, so the slide
+ * holds its pace while the page is still busy laying itself out. Measured at the
+ * foot: the composer also grows at the top, by the Inbox row that comes back.
+ */
+function slide(moving: (Element | null | undefined)[], arrange: () => void): Animation[] {
+  const elements = moving.filter((element) => element instanceof HTMLElement);
+  const before = elements.map((element) => element.getBoundingClientRect().bottom);
+  arrange();
+  if (prefersReducedMotion()) return [];
+  const travel = elements.map(
+    (element, index) => before[index]! - element.getBoundingClientRect().bottom,
+  );
+  return elements.flatMap((element, index) =>
+    Math.abs(travel[index]!) < 1
+      ? []
+      : [element.animate({ translate: [`0 ${travel[index]}px`, "0 0"] }, KEYBOARD_LEAVES)],
+  );
+}
+
+/**
  * Make room for a phone's on-screen keyboard the way a messaging app does (#2066).
  *
  * **The shell is as tall as what can be seen.** Chrome on Android shrinks the
@@ -84,6 +118,9 @@ export function useOnScreenKeyboard(): void {
     let restHeight = 0;
     let atRest = false;
     let underlay: HTMLElement | null = null;
+    // The iOS chat takes its final height as soon as the keyboard starts to leave.
+    let landing = false;
+    let slides: Animation[] = [];
     const releaseUnderlay = () => {
       if (!underlay) return;
       underlay.removeAttribute("data-keyboard-underlay");
@@ -93,6 +130,7 @@ export function useOnScreenKeyboard(): void {
     };
     const resetRest = () => {
       releaseUnderlay();
+      landing = false;
       restHeight = 0;
       root.style.removeProperty("--keyboard-rest-height");
       root.style.removeProperty("--keyboard-fade");
@@ -110,7 +148,8 @@ export function useOnScreenKeyboard(): void {
       // NativeKeyboardResize animates WKWebView's frame. During a lift dvh
       // can trail that frame, so the floating editor uses the window edge.
       const visibleHeight = nativeResize ? window.innerHeight : viewport.height;
-      const layoutHeight = underlay ? visibleHeight : visibleHeight * viewport.scale;
+      const openHeight = underlay ? visibleHeight : visibleHeight * viewport.scale;
+      const layoutHeight = landing ? Math.max(openHeight, restHeight) : openHeight;
       const height = nativeResize && !underlay ? "100dvh" : `${Math.round(layoutHeight)}px`;
       if (root.style.getPropertyValue(APP_HEIGHT) !== height)
         root.style.setProperty(APP_HEIGHT, height);
@@ -136,7 +175,7 @@ export function useOnScreenKeyboard(): void {
       const active = document.activeElement;
       // UIKit can report the destination for one frame mid-dismissal.
       const restored =
-        restHeight > 0 && !root.hasAttribute(TYPING) && Math.round(layoutHeight) >= restHeight;
+        restHeight > 0 && !root.hasAttribute(TYPING) && Math.round(openHeight) >= restHeight;
       if (restored && (!underlay || atRest)) resetRest();
       atRest = restored;
       if (
@@ -185,6 +224,9 @@ export function useOnScreenKeyboard(): void {
     const focused = (event: FocusEvent) => {
       if (touch && opensAKeyboard(event.target)) {
         clearTimeout(restTimer);
+        landing = false;
+        slides.forEach((animation) => animation.cancel());
+        slides = [];
         // The floating editor follows the native keyboard edge. Keep its
         // backdrop in place through dismissal, including a quick refocus.
         const dock =
@@ -236,12 +278,25 @@ export function useOnScreenKeyboard(): void {
     };
     const leave = () => {
       if (!root.hasAttribute(TYPING)) return;
-      root.removeAttribute(TYPING);
-      if (restHeight) {
-        root.setAttribute("data-keyboard-returning", "");
-        restTimer = setTimeout(resetRest, KEYBOARD_TRANSITION_MS);
+      const rest = () => {
+        root.removeAttribute(TYPING);
+        if (restHeight) {
+          root.setAttribute("data-keyboard-returning", "");
+          restTimer = setTimeout(resetRest, KEYBOARD_TRANSITION_MS);
+        }
+        settle();
+      };
+      if (!underlay || !restHeight) {
+        rest();
+        return;
       }
-      settle();
+      // Following the web view up frame by frame laid the whole chat out each
+      // time: the composer stood still and then jumped.
+      landing = true;
+      const region = underlay.parentElement?.querySelector(
+        ":scope > [data-chat-dock] [data-chat-composer-region]",
+      );
+      slides = slide([region, underlay.firstElementChild], rest);
     };
 
     fit();

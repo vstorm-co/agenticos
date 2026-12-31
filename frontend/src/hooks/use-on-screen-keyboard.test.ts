@@ -1,6 +1,9 @@
 import { cleanup, renderHook } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { DEFAULT_MOTION_PREFERENCE } from "@/lib/motion-preference";
+import { useMotionStore } from "@/stores/motion-store";
+
 import { APP_HEIGHT, APP_TOP, TYPING, useOnScreenKeyboard } from "./use-on-screen-keyboard";
 
 class FakeViewport extends EventTarget {
@@ -173,13 +176,16 @@ describe("useOnScreenKeyboard", () => {
       vi.stubGlobal("innerHeight", 420);
       editor.blur();
       vi.advanceTimersByTime(32);
-      expect(root.style.getPropertyValue(APP_HEIGHT)).toBe("420px");
+      // Laid out once for the whole way down, not for every frame of it.
+      expect(root.style.getPropertyValue(APP_HEIGHT)).toBe("800px");
       vi.stubGlobal("innerHeight", 800);
       vi.advanceTimersByTime(16);
       vi.stubGlobal("innerHeight", 660);
       vi.advanceTimersByTime(16);
       expect(scroller).toHaveAttribute("data-keyboard-underlay");
       editor.focus();
+      vi.advanceTimersByTime(16);
+      expect(root.style.getPropertyValue(APP_HEIGHT)).toBe("660px");
       expect(measure).toHaveBeenCalledTimes(1);
       editor.blur();
       vi.stubGlobal("innerHeight", 800);
@@ -194,6 +200,51 @@ describe("useOnScreenKeyboard", () => {
       delete root.dataset.shell;
     }
   });
+
+  it.each([true, false])(
+    "slides the iOS composer down with the keyboard (motion: %s)",
+    (motion) => {
+      root.dataset.shell = "ios";
+      useMotionStore.setState({ motion: motion ? "full" : "reduce" });
+      const cancel = vi.fn();
+      const animate = vi.fn(() => ({ cancel }));
+      HTMLElement.prototype.animate = animate as unknown as HTMLElement["animate"];
+      try {
+        vi.stubGlobal("innerHeight", 800);
+        renderHook(() => useOnScreenKeyboard());
+        document.body.innerHTML = `
+        <div>
+          <div data-chat-scroller><p>Good afternoon</p></div>
+          <div data-chat-dock>
+            <div data-chat-composer-region data-floating-editor><textarea></textarea></div>
+          </div>
+        </div>`;
+        const region = document.querySelector<HTMLElement>("[data-chat-composer-region]")!;
+        vi.spyOn(region, "getBoundingClientRect").mockImplementation(
+          () => new DOMRect(0, root.style.getPropertyValue(APP_HEIGHT) === "800px" ? 700 : 360),
+        );
+        const editor = document.querySelector("textarea")!;
+        editor.focus();
+        vi.stubGlobal("innerHeight", 420);
+        vi.advanceTimersByTime(16);
+        editor.blur();
+        // The greeting did not move, so only the composer is animated.
+        expect(animate).toHaveBeenCalledTimes(motion ? 1 : 0);
+        if (motion)
+          expect(animate).toHaveBeenCalledWith(
+            { translate: ["0 -340px", "0 0"] },
+            expect.objectContaining({ duration: 500 }),
+          );
+        // Focus that comes straight back leaves the composer where the keyboard is.
+        editor.focus();
+        expect(cancel).toHaveBeenCalledTimes(motion ? 1 : 0);
+      } finally {
+        delete root.dataset.shell;
+        Reflect.deleteProperty(HTMLElement.prototype, "animate");
+        useMotionStore.setState({ motion: DEFAULT_MOTION_PREFERENCE });
+      }
+    },
+  );
 
   it("restores native sizing when the conversation unmounts while the keyboard is open", () => {
     root.dataset.shell = "ios";

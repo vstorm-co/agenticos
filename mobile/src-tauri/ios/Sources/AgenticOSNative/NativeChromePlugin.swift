@@ -26,7 +26,7 @@ class NativeChromePlugin: Plugin, UIScrollViewDelegate {
     }
   }
 
-  private var interfaceStyle: UIUserInterfaceStyle = .unspecified
+  private var interfaceStyle = StartupAppearance.interfaceStyle
   private var windowObserver: NSObjectProtocol?
   /// The status bar's scroll-to-top goes to the one scroll view in the window
   /// that asks for it. The console scrolls `#main`, never the document, so the
@@ -70,6 +70,7 @@ class NativeChromePlugin: Plugin, UIScrollViewDelegate {
     }
     DispatchQueue.main.async {
       self.interfaceStyle = style
+      StartupAppearance.interfaceStyle = style
       self.applyInterfaceStyle()
       invoke.resolve()
     }

@@ -415,6 +415,10 @@ Two things are versioned separately from this file and worth knowing about:
 
 ### Fixed
 
+- A console set to dark no longer flashes white before it loads on a light computer or
+  phone, and the iPhone app opens on the colour it was last left in.
+- When the iPhone keyboard closes, the message field goes down with it instead of
+  staying in place and then jumping.
 - A voice call started from the **+** menu keeps the keyboard's focus in its bar.
 - An unread chat on a project's Home no longer washes the whole page blue: the
   halo of its small dot spread over everything around it.

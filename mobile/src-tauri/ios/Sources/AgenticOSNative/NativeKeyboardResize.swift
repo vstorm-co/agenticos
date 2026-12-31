@@ -13,6 +13,7 @@ final class NativeKeyboardResize: NSObject {
   private var displayLink: CADisplayLink?
   private var backdropObservation: NSKeyValueObservation?
   private var offsetObservation: NSKeyValueObservation?
+  private var loadObservation: NSKeyValueObservation?
 
   init(webview: WKWebView) {
     self.webview = webview
@@ -23,14 +24,7 @@ final class NativeKeyboardResize: NSObject {
       bottom: bounds.maxY - webview.frame.maxY,
       right: bounds.maxX - webview.frame.maxX)
     super.init()
-    // Wry makes the web view transparent. In that mode WebKit reports the
-    // system background instead of the console's opaque CSS canvas, leaving
-    // black or white corners below the resized page. Follow the live theme.
-    webview.isOpaque = true
-    backdropObservation = webview.observe(\.underPageBackgroundColor, options: [.initial, .new]) {
-      page, _ in
-      page.superview?.backgroundColor = page.underPageBackgroundColor
-    }
+    showStartupCanvas(webview)
     let center = NotificationCenter.default
     for name in [UIResponder.keyboardWillShowNotification, UIResponder.keyboardWillHideNotification,
       UIResponder.keyboardWillChangeFrameNotification, UIResponder.keyboardDidChangeFrameNotification]
@@ -49,6 +43,37 @@ final class NativeKeyboardResize: NSObject {
     center.addObserver(
       self, selector: #selector(rotated),
       name: UIDevice.orientationDidChangeNotification, object: nil)
+  }
+
+  /// Until the first page has loaded there is nothing to draw but the canvas, and
+  /// an opaque web view draws it white. Stay transparent over the canvas the
+  /// console last had, which may differ from the system's when a theme is chosen.
+  private func showStartupCanvas(_ webview: WKWebView) {
+    if let canvas = StartupAppearance.canvas {
+      webview.backgroundColor = canvas
+      webview.scrollView.backgroundColor = canvas
+      webview.superview?.backgroundColor = canvas
+    }
+    loadObservation = webview.observe(\.isLoading, options: [.new]) { [weak self] page, change in
+      guard change.newValue == false else { return }
+      self?.loadObservation = nil
+      self?.followPageCanvas(page)
+    }
+  }
+
+  /// Wry makes the web view transparent. In that mode WebKit reports the
+  /// system background instead of the console's opaque CSS canvas, leaving
+  /// black or white corners below the resized page. Follow the live theme.
+  private func followPageCanvas(_ webview: WKWebView) {
+    webview.isOpaque = true
+    backdropObservation = webview.observe(\.underPageBackgroundColor, options: [.initial, .new]) {
+      page, _ in
+      page.superview?.backgroundColor = page.underPageBackgroundColor
+      // The app's own setup page follows the system and is not worth keeping.
+      if page.url?.scheme == "https" || page.url?.scheme == "http" {
+        StartupAppearance.canvas = page.underPageBackgroundColor
+      }
+    }
   }
 
   @objc private func keyboardChanged(_ notification: Notification) {
@@ -81,7 +106,7 @@ final class NativeKeyboardResize: NSObject {
   private func resize(_ notification: Notification?) {
     guard let webview, let host = webview.superview, let window = webview.window else { return }
     // The plugin can load before the webview is attached to its host.
-    host.backgroundColor = webview.underPageBackgroundColor
+    if backdropObservation != nil { host.backgroundColor = webview.underPageBackgroundColor }
     let base = host.bounds.inset(by: margins)
     let keyboard = keyboardInScreen.isNull
       ? CGRect.null : host.convert(keyboardInScreen, from: window.screen.coordinateSpace)
