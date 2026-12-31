@@ -37,6 +37,6 @@ it("hides the line once there is an option, by the list's own content", () => {
   // jsdom applies no stylesheet, so the rule is checked where it is written:
   // the line goes once the list holds an option, however the caller built it.
   expect(within(list).getByText("Nothing to choose from yet")).toHaveClass(
-    "group-has-[[role=option]]/options:hidden",
+    "in-[[class~='group/options']:has([role=option])]:hidden",
   );
 });

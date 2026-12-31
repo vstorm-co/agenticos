@@ -333,7 +333,7 @@ export function DocumentsTable({
               className={cn(
                 "size-5 shrink-0",
                 checkable.includes(doc) &&
-                  "pointer-coarse:@max-md/table:hidden pointer-fine:group-hover/row:opacity-0 pointer-fine:group-has-[button[role=checkbox]:focus-visible]/row:opacity-0",
+                  "pointer-coarse:@max-md/table:hidden pointer-fine:group-hover/row:opacity-0 pointer-fine:in-[[class~='group/row']:has(button[role=checkbox]:focus-visible)]:opacity-0",
                 checkable.includes(doc) && checked.size > 0 && "pointer-fine:opacity-0",
               )}
             />

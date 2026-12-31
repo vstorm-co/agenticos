@@ -2829,7 +2829,7 @@ body .tour-spotlight {
   }
 }
 .rise-in > * {
-  animation: rise-in 180ms var(--ease-out) both;
+  animation: var(--rise-in-name, rise-in) 180ms var(--ease-out) both;
 }
 .rise-in > :nth-child(2) {
   animation-delay: 12ms;
@@ -4496,8 +4496,8 @@ button[data-press-feedback="surface"]:active {
     -webkit-touch-callout: none;
   }
   /* The list is already in place on return. Only the visited item lights up. */
-  .rise-in:has(.phone-resource-row[data-resumed]) > * {
-    animation: none;
+  .rise-in:has(.phone-resource-row[data-resumed]) {
+    --rise-in-name: none;
   }
   :root:not([data-motion="reduce"]) .phone-resource-row[data-resumed] {
     animation: phone-row-return 780ms var(--ease-out);

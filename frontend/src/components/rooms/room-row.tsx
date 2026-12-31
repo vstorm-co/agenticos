@@ -84,7 +84,7 @@ export function RoomRow({
           room.unread_count > 0 && !current && "font-semibold",
           // The menu takes the count's place, so the count stands at the edge until then.
           !room.direct &&
-            "touch:pr-9 group-focus-within:pr-9 group-hover:pr-9 group-has-[[data-state=open]]:pr-9",
+            "touch:pr-9 group-focus-within:pr-9 group-hover:pr-9 in-[.group:has([data-state=open])]:pr-9",
         )}
       >
         <RoomIcon room={room} className="text-muted-foreground size-4 max-md:size-5" />

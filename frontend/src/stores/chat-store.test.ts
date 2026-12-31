@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { messageMark, useChatStore } from "./chat-store";
 import type { ChatMessage, ToolCall } from "@/types";
@@ -816,5 +816,71 @@ describe("taking back a replaced model response", () => {
 
     expect(timeline()).toEqual([]);
     expect(store().messages[1]?.content).toBe("Another turn.");
+  });
+});
+
+describe("streamed deltas", () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+    store().clearMessages();
+    store().addMessage(message({ id: "m-1", content: "" }));
+  });
+  afterEach(() => vi.useRealTimers());
+
+  const stream = (text: string, type: "text" | "thinking" = "text", fresh = false) =>
+    store().streamDelta({ messageId: "m-1", type, text, fresh });
+
+  it("writes the first at once and those behind it together", () => {
+    const writes = vi.fn();
+    const stop = useChatStore.subscribe(writes);
+
+    stream("Refunds ");
+    expect(store().messages[0]?.content).toBe("Refunds ");
+    for (const word of ["run ", "to ", "thirty ", "days."]) stream(word);
+    expect(writes).toHaveBeenCalledTimes(1);
+    vi.advanceTimersByTime(80);
+
+    expect(store().messages[0]?.content).toBe("Refunds run to thirty days.");
+    expect(store().messages[0]?.parts).toHaveLength(1);
+    expect(writes).toHaveBeenCalledTimes(2);
+    stop();
+  });
+
+  it("keeps the order of thinking, text and a new response", () => {
+    stream("Hm. ", "thinking");
+    stream("Yes.", "thinking");
+    stream("One.");
+    stream("Two.", "text", true);
+    store().flushDeltas();
+
+    expect(store().messages[0]?.parts?.map((part) => [part.type, part.content])).toEqual([
+      ["thinking", "Hm. Yes."],
+      ["text", "One."],
+      ["text", "Two."],
+    ]);
+  });
+
+  it("writes what waits before any other change", () => {
+    stream("Let me ");
+    stream("check.");
+    store().addToolCallPart("m-1", { id: "c-1", name: "search", args: {}, status: "running" });
+    stream("Done.");
+
+    store().flushDeltas();
+    expect(store().messages[0]?.parts?.map((part) => part.content ?? part.type)).toEqual([
+      "Let me check.",
+      "tool",
+      "Done.",
+    ]);
+  });
+
+  it("does not carry text into the conversation opened next", () => {
+    stream("One ");
+    stream("two");
+    store().clearMessages();
+    store().addMessage(message({ id: "m-1", content: "" }));
+    vi.advanceTimersByTime(200);
+
+    expect(store().messages[0]?.content).toBe("");
   });
 });

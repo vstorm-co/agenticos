@@ -388,7 +388,7 @@ function ConversationItem({
           "pointer-events-none relative min-w-0 flex-1",
           inSheet
             ? "pr-11"
-            : "touch:row-actions-fade group-focus-within:row-actions-fade group-hover:row-actions-fade group-has-data-[state=open]:row-actions-fade",
+            : "touch:row-actions-fade group-focus-within:row-actions-fade group-hover:row-actions-fade in-[.group:has([data-state=open])]:row-actions-fade",
         )}
       >
         <div className="flex min-w-0 items-center gap-2">
@@ -465,7 +465,7 @@ function ConversationItem({
                   "ms-auto shrink-0 tabular-nums",
                   // Gone, not cut in half, while the row's actions stand over it.
                   !inSheet &&
-                    "touch:hidden group-focus-within:invisible group-hover:invisible group-has-data-[state=open]:invisible",
+                    "touch:hidden group-focus-within:invisible group-hover:invisible in-[.group:has([data-state=open])]:invisible",
                 )}
               >
                 {timeAgo(conversation.updated_at || conversation.created_at, tTime, locale)}

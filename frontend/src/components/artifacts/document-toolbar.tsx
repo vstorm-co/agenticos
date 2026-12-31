@@ -44,7 +44,7 @@ export function DocumentToolbar({
     <div
       role="group"
       aria-label={t("format")}
-      className="bg-background md:group-has-[.ProseMirror:focus]/document:border-foreground/25 flex min-w-0 shrink-0 items-center border-t max-md:order-last md:mx-auto md:mt-4 md:max-w-[calc(100%-2rem)] md:rounded-2xl md:border md:shadow-sm"
+      className="bg-background md:in-[[class~='group/document']:has(.ProseMirror:focus)]:border-foreground/25 flex min-w-0 shrink-0 items-center border-t max-md:order-last md:mx-auto md:mt-4 md:max-w-[calc(100%-2rem)] md:rounded-2xl md:border md:shadow-sm"
     >
       <div
         className="flex min-w-0 flex-1 [scrollbar-width:none] items-center gap-0.5 overflow-x-auto overscroll-x-contain px-2 py-1.5 max-md:[&_button]:min-h-10 max-md:[&_button]:min-w-10 [&>*]:shrink-0"
@@ -90,7 +90,7 @@ export function DocumentToolbar({
         type="button"
         variant="ghost"
         size="icon"
-        className="me-1 hidden size-11 shrink-0 rounded-full max-md:group-has-[.ProseMirror:focus]/document:inline-flex"
+        className="me-1 hidden size-11 shrink-0 rounded-full max-md:in-[[class~='group/document']:has(.ProseMirror:focus)]:inline-flex"
         aria-label={t("hideKeyboard")}
         onMouseDown={(event) => event.preventDefault()}
         onClick={dismissKeyboard}

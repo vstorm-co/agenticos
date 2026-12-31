@@ -434,8 +434,8 @@ export function useChat(options: UseChatOptions = {}) {
     messages,
     addMessage,
     updateMessage,
-    appendTextDelta,
-    appendThinkingDelta,
+    streamDelta,
+    flushDeltas,
     addToolCallPart,
     updateToolCallPart,
     rewindMessage,
@@ -1058,6 +1058,9 @@ export function useChat(options: UseChatOptions = {}) {
         unlistedConversationRef.current = null;
         onConversationListable?.(unlisted);
       }
+
+      // Every other frame reads or changes the message the waiting text belongs to.
+      if (wsEvent.type !== "text_delta" && wsEvent.type !== "thinking_delta") flushDeltas();
 
       switch (wsEvent.type) {
         case "user_prompt": {
@@ -1785,7 +1788,12 @@ export function useChat(options: UseChatOptions = {}) {
           // text part or starts a new one after a thinking/tool part).
           if (currentMessageIdRef.current) {
             const content = (wsEvent.data as { index: number; content: string }).content;
-            appendTextDelta(currentMessageIdRef.current, content, newResponseRef.current);
+            streamDelta({
+              messageId: currentMessageIdRef.current,
+              type: "text",
+              text: content,
+              fresh: newResponseRef.current,
+            });
             newResponseRef.current = false;
           }
           break;
@@ -1799,7 +1807,11 @@ export function useChat(options: UseChatOptions = {}) {
           }
           if (currentMessageIdRef.current) {
             const content = (wsEvent.data as { index: number; content: string }).content;
-            appendThinkingDelta(currentMessageIdRef.current, content);
+            streamDelta({
+              messageId: currentMessageIdRef.current,
+              type: "thinking",
+              text: content,
+            });
           }
           break;
         }
@@ -2705,8 +2717,8 @@ export function useChat(options: UseChatOptions = {}) {
       // so we deliberately omit it here - that's the whole point of the ref.
       addMessage,
       updateMessage,
-      appendTextDelta,
-      appendThinkingDelta,
+      streamDelta,
+      flushDeltas,
       addToolCallPart,
       updateToolCallPart,
       rewindMessage,

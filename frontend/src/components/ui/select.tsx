@@ -162,7 +162,7 @@ SelectContent.displayName = SelectPrimitive.Content.displayName;
 function SelectEmpty({ children }: { children?: React.ReactNode }) {
   const t = useTranslations("ui");
   return (
-    <p className="text-muted-foreground px-3 py-2 text-sm group-has-[[role=option]]/options:hidden">
+    <p className="text-muted-foreground px-3 py-2 text-sm in-[[class~='group/options']:has([role=option])]:hidden">
       {children ?? t("selectEmpty")}
     </p>
   );

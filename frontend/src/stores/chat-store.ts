@@ -133,6 +133,42 @@ export function messageMark(message: ChatMessage): MessageMark {
   };
 }
 
+export interface StreamDelta {
+  messageId: string;
+  type: "text" | "thinking";
+  text: string;
+  /** Opens a new model response, so it never joins the part before it. */
+  fresh?: boolean;
+}
+
+/**
+ * How long deltas gather before one write. A write renders the whole chat, and a
+ * provider sends up to a hundred deltas a second; `useSmoothText` paces the words.
+ */
+const DELTA_WINDOW_MS = 80;
+
+function withDelta(message: ChatMessage, { type, text, fresh }: StreamDelta): ChatMessage {
+  const parts: MessagePart[] = message.parts ? [...message.parts] : [];
+  const last = parts[parts.length - 1];
+  if (last && last.type === type && !fresh) {
+    parts[parts.length - 1] = { ...last, content: (last.content ?? "") + text };
+  } else {
+    parts.push({ id: clientId(), type, content: text });
+  }
+  return type === "text"
+    ? { ...message, parts, content: message.content + text }
+    : { ...message, parts, thinking: (message.thinking ?? "") + text };
+}
+
+function withDeltas(messages: ChatMessage[], deltas: StreamDelta[]): ChatMessage[] {
+  return messages.map((message) =>
+    deltas.reduce(
+      (current, delta) => (delta.messageId === message.id ? withDelta(current, delta) : current),
+      message,
+    ),
+  );
+}
+
 export interface ChatState {
   messages: ChatMessage[];
   isStreaming: boolean;
@@ -153,6 +189,11 @@ export interface ChatState {
   appendTextDelta: (messageId: string, text: string, fresh?: boolean) => void;
   /** Append a streamed reasoning delta - same logic for "thinking" parts. */
   appendThinkingDelta: (messageId: string, text: string) => void;
+  /** A delta off the socket: the first is written at once, those close behind it
+   *  together. Every other action writes what waits before its own change. */
+  streamDelta: (delta: StreamDelta) => void;
+  /** Write what `streamDelta` still holds, before reading `messages`. */
+  flushDeltas: () => void;
   /** Add a tool call as an ordered part (and to the flat `toolCalls`). */
   addToolCallPart: (messageId: string, toolCall: ToolCall) => void;
   /** Update a tool call inside its part and the flat `toolCalls`. */
@@ -168,7 +209,47 @@ export interface ChatState {
   setReplyTo: (reply: MessageReply | null) => void;
 }
 
-const chatState: StateCreator<ChatState> = (set) => ({
+type Write = (change: Partial<ChatState> | ((state: ChatState) => Partial<ChatState>)) => void;
+
+/** Gathers streamed deltas, and a `set` that never lets a later change overtake them. */
+function deltaBuffer(write: Write): {
+  set: Write;
+  deltas: Pick<ChatState, "streamDelta" | "flushDeltas">;
+} {
+  let waiting: StreamDelta[] = [];
+  let timer: ReturnType<typeof setTimeout> | null = null;
+  const writeWaiting = () => {
+    if (waiting.length === 0) return;
+    const arrived = waiting;
+    waiting = [];
+    write(({ messages }) => ({ messages: withDeltas(messages, arrived) }));
+  };
+  // Whatever comes next opens something new, so its first words do not wait.
+  const flushDeltas = () => {
+    if (timer !== null) clearTimeout(timer);
+    timer = null;
+    writeWaiting();
+  };
+  return {
+    set: (change) => {
+      flushDeltas();
+      write(change);
+    },
+    deltas: {
+      flushDeltas,
+      streamDelta: (delta) => {
+        waiting.push(delta);
+        if (timer !== null) return;
+        writeWaiting();
+        timer = setTimeout(flushDeltas, DELTA_WINDOW_MS);
+      },
+    },
+  };
+}
+
+const chatState: StateCreator<ChatState> = (write) => chatActions(deltaBuffer(write));
+
+const chatActions = ({ set, deltas }: ReturnType<typeof deltaBuffer>): ChatState => ({
   messages: [],
   isStreaming: false,
   replyTo: null,
@@ -230,34 +311,16 @@ const chatState: StateCreator<ChatState> = (set) => ({
     })),
 
   appendTextDelta: (messageId, text, fresh = false) =>
-    set((state) => ({
-      messages: state.messages.map((msg) => {
-        if (msg.id !== messageId) return msg;
-        const parts: MessagePart[] = msg.parts ? [...msg.parts] : [];
-        const last = parts[parts.length - 1];
-        if (last && last.type === "text" && !fresh) {
-          parts[parts.length - 1] = { ...last, content: (last.content ?? "") + text };
-        } else {
-          parts.push({ id: clientId(), type: "text", content: text });
-        }
-        return { ...msg, parts, content: msg.content + text };
-      }),
+    set(({ messages }) => ({
+      messages: withDeltas(messages, [{ messageId, type: "text", text, fresh }]),
     })),
 
   appendThinkingDelta: (messageId, text) =>
-    set((state) => ({
-      messages: state.messages.map((msg) => {
-        if (msg.id !== messageId) return msg;
-        const parts: MessagePart[] = msg.parts ? [...msg.parts] : [];
-        const last = parts[parts.length - 1];
-        if (last && last.type === "thinking") {
-          parts[parts.length - 1] = { ...last, content: (last.content ?? "") + text };
-        } else {
-          parts.push({ id: clientId(), type: "thinking", content: text });
-        }
-        return { ...msg, parts, thinking: (msg.thinking ?? "") + text };
-      }),
+    set(({ messages }) => ({
+      messages: withDeltas(messages, [{ messageId, type: "thinking", text }]),
     })),
+
+  ...deltas,
 
   addToolCallPart: (messageId, toolCall) =>
     set((state) => ({

@@ -8,6 +8,7 @@ import {
   useLayoutEffect,
   useMemo,
   useRef,
+  useState,
 } from "react";
 import type { Components, Options } from "react-markdown";
 import ReactMarkdown, { defaultUrlTransform } from "react-markdown";
@@ -32,6 +33,7 @@ import {
   offsiteUrl,
   publishedAppPath,
 } from "@/lib/link-brands";
+import { createBlockSplitter, rehypeBlockOffset } from "@/lib/markdown-blocks";
 import { remarkBreakTags } from "@/lib/markdown-breaks";
 import { rehypePromptVariables } from "@/lib/prompt-variables";
 import { rehypeStreamWords } from "@/lib/stream-words";
@@ -72,9 +74,12 @@ const REMARK_PLUGINS: Options["remarkPlugins"] = [
   [remarkMath, { singleDollarTextMath: false }],
   remarkBreakTags,
 ];
-const REHYPE_PLUGINS = [rehypeKatex, rehypeHighlight];
-const PROMPT_PLUGINS = [rehypeHighlight, rehypePromptVariables];
-const STREAM_PLUGINS = [rehypeKatex, rehypeHighlight, rehypeStreamWords];
+/** Attaching `rehypeHighlight` registers every language again, on each render of a block. */
+const highlightCode = rehypeHighlight();
+const rehypeCode = () => highlightCode;
+const REHYPE_PLUGINS = [rehypeKatex, rehypeCode];
+const PROMPT_PLUGINS = [rehypeCode, rehypePromptVariables];
+const STREAM_PLUGINS = [rehypeKatex, rehypeCode, rehypeStreamWords];
 
 /** Parse `language-xyz` from a `<code>` className that rehype-highlight emits. */
 function languageLabel(className: string | undefined): string | null {
@@ -236,6 +241,36 @@ function InertReference({ label, address }: { label: React.ReactNode; address?: 
   );
 }
 
+type RehypePlugins = NonNullable<Options["rehypePlugins"]>;
+
+/** One finished or growing block. A finished one is never parsed or drawn again. */
+const MarkdownBlock = memo(function MarkdownBlock({
+  text,
+  start,
+  plugins,
+  components,
+}: {
+  text: string;
+  start: number;
+  plugins: RehypePlugins;
+  components: Components;
+}) {
+  const rehypePlugins = useMemo<RehypePlugins>(
+    () => [[rehypeBlockOffset, start], ...plugins],
+    [plugins, start],
+  );
+  return (
+    <ReactMarkdown
+      remarkPlugins={REMARK_PLUGINS}
+      rehypePlugins={rehypePlugins}
+      components={components}
+      urlTransform={urlTransform}
+    >
+      {text}
+    </ReactMarkdown>
+  );
+});
+
 export const MarkdownContent = memo(function MarkdownContent({
   content,
   onCiteClick,
@@ -261,6 +296,8 @@ export const MarkdownContent = memo(function MarkdownContent({
     surface.kind !== "hosted",
   );
   const processed = onCiteClick ? preprocessCitations(content) : content;
+  const [splitBlocks] = useState(createBlockSplitter);
+  const blocks = splitBlocks(processed);
   const citable = onCiteClick !== undefined;
   // Read through a ref so a caller passing a fresh handler each render does not
   // hand ReactMarkdown a new `a` component every time.
@@ -629,23 +666,25 @@ export const MarkdownContent = memo(function MarkdownContent({
     ],
   );
 
+  const plugins =
+    streaming === "replay" || (streaming && rich)
+      ? STREAM_PLUGINS
+      : highlightVariables
+        ? PROMPT_PLUGINS
+        : REHYPE_PLUGINS;
+
   return (
     <MarkdownStreaming value={Boolean(streaming)}>
       <PreviewSource value={rich ? processed : null}>
-        <ReactMarkdown
-          remarkPlugins={REMARK_PLUGINS}
-          rehypePlugins={
-            streaming === "replay" || (streaming && rich)
-              ? STREAM_PLUGINS
-              : highlightVariables
-                ? PROMPT_PLUGINS
-                : REHYPE_PLUGINS
-          }
-          components={components}
-          urlTransform={urlTransform}
-        >
-          {processed}
-        </ReactMarkdown>
+        {blocks.map((block) => (
+          <MarkdownBlock
+            key={block.start}
+            text={block.text}
+            start={block.start}
+            plugins={plugins}
+            components={components}
+          />
+        ))}
       </PreviewSource>
     </MarkdownStreaming>
   );

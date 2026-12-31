@@ -138,6 +138,8 @@ Two things are versioned separately from this file and worth knowing about:
 
 ### Changed
 
+- A long answer stays smooth to its end. Finished paragraphs are no longer read again
+  for every new word, and a new word no longer restyles the whole page.
 - An agent's Evals tab is one readable list: a ring says how many answers were right
   and the model carries its maker's mark. A knowledge base opens a document in a wider
   panel, names the parser only where files differ, and shows its checkboxes on hover.

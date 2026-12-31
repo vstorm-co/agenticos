@@ -157,6 +157,8 @@ function frame(nth = 0): Record<string, unknown> {
 
 /** The assistant message being streamed. */
 function streaming() {
+  // Deltas close behind one another are written together, a moment later.
+  useChatStore.getState().flushDeltas();
   return useChatStore.getState().messages.find((message) => message.role === "assistant");
 }
 
