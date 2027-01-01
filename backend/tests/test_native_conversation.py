@@ -1,6 +1,8 @@
 """Primary native conversations own their model request, receipt and process lifetime."""
 
+import asyncio
 import json
+from contextlib import nullcontext
 from typing import Literal
 from unittest.mock import AsyncMock, MagicMock
 from uuid import uuid4
@@ -265,6 +267,47 @@ async def test_explicit_stream_stop_waits_for_owned_cleanup_and_never_creates_a_
         _ = [event async for event in stream]
         response = stream.get()
         assert response.state == "interrupted" and response.provider_details is None
+
+
+async def test_task_cancellation_during_stream_teardown_waits_for_desktop_cleanup(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    import anyio
+
+    context = await _private_context()
+    closing, release, closed = anyio.Event(), anyio.Event(), anyio.Event()
+
+    class Pipe(_fake_pipe()):
+        async def close(self) -> None:
+            closing.set()
+            await release.wait()
+            closed.set()
+
+    async def run(pipe, **options) -> CodingReport:
+        await options["shown"]([Said("partial")])
+        await anyio.sleep_forever()
+        raise AssertionError("the runtime should be cancelled")
+
+    monkeypatch.setattr(native, "DevicePipe", Pipe)
+    monkeypatch.setattr(native, "run_task", run)
+    model = NativeConversationModel(harness="codex", epoch=str(uuid4()), access="edit")
+
+    async def consume() -> None:
+        async with model.request_stream(
+            [ModelRequest.user_text_prompt("hi")], None, ModelRequestParameters(), context
+        ) as stream:
+            async for _ in stream:
+                break
+
+    with anyio.fail_after(5):
+        consumer = asyncio.create_task(consume())
+        await closing.wait()
+        consumer.cancel()
+        await anyio.wait_all_tasks_blocked()
+        release.set()
+        with pytest.raises(asyncio.CancelledError):
+            await consumer
+        assert closed.is_set()
 
 
 def test_inactive_native_selection_preserves_existing_local_consent_fingerprints() -> None:
@@ -659,8 +702,10 @@ async def test_an_agent_stream_delivers_native_text_through_the_continuation_pul
     assert streamed.result.output == "Hello world"
 
 
-async def test_cancelling_an_agent_stream_stops_the_native_runtime_without_raising(
+@pytest.mark.parametrize("close_fails", [False, True])
+async def test_cancelling_an_agent_stream_reports_desktop_cleanup_failures(
     monkeypatch: pytest.MonkeyPatch,
+    close_fails: bool,
 ) -> None:
     """The wrapping continuation stream stops a native run with `close_stream` only."""
     import anyio
@@ -674,17 +719,20 @@ async def test_cancelling_an_agent_stream_stops_the_native_runtime_without_raisi
             await anyio.sleep_forever()
         finally:
             stopped.set()
+            if close_fails:
+                raise OSError("Desktop close failed")
         return ModelResponse([TextPart("Hello ")], usage=RequestUsage(), finish_reason="stop")
 
     monkeypatch.setattr(NativeConversationModel, "_run", run)
     agent = Agent(NativeConversationModel(harness="claude_code", epoch=str(uuid4()), access="edit"))
-    async with agent.iter("hi") as streamed:
-        async for node in streamed:
-            if Agent.is_model_request_node(node):
-                async with node.stream(streamed.ctx) as stream:
-                    async for _ in stream:
-                        await started.wait()
-                        await stream.cancel()
+    with pytest.raises(OSError, match="Desktop close failed") if close_fails else nullcontext():
+        async with agent.iter("hi") as streamed:
+            async for node in streamed:
+                if Agent.is_model_request_node(node):
+                    async with node.stream(streamed.ctx) as stream:
+                        async for _ in stream:
+                            await started.wait()
+                            await stream.cancel()
     assert stopped.is_set()
 
 

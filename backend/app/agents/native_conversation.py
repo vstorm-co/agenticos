@@ -201,12 +201,11 @@ class NativeConversationModel(Model):
             try:
                 with scope:
                     entered.set()
-                    try:
-                        stream.response = await self._run(
-                            ctx, messages, model_request_parameters, sender.send
-                        )
-                    except BaseException as error:
-                        stream.error = error
+                    stream.response = await self._run(
+                        ctx, messages, model_request_parameters, sender.send
+                    )
+            except BaseException as error:
+                stream.error = error
             finally:
                 entered.set()
                 with anyio.CancelScope(shield=True):
@@ -222,8 +221,17 @@ class NativeConversationModel(Model):
         finally:
             scope.cancel()
             await receiver.aclose()
+            cancelled: asyncio.CancelledError | None = None
             with anyio.CancelScope(shield=True):
-                await producer
+                while not producer.done():
+                    try:
+                        # A WebSocket Stop can cancel this task directly during Desktop cleanup.
+                        await asyncio.wait((producer,))
+                    except asyncio.CancelledError as error:
+                        cancelled = error
+            producer.result()
+            if cancelled is not None:
+                raise cancelled
 
     async def _run(
         self,
@@ -471,11 +479,11 @@ class NativeStream(StreamedResponse):
                 vendor_part_id="native-answer", content=text
             ):
                 yield event
+        if self.error is not None:
+            raise self.error
         # A stop from the wrapping stream calls only `close_stream`, leaving `cancelled` unset.
         if self.cancelled or (self.cancel_scope is not None and self.cancel_scope.cancel_called):
             return
-        if self.error is not None:
-            raise self.error
         if self.response is None:
             raise AcpError("The native conversation stream ended without settlement")
         self._usage = self.response.usage
@@ -485,6 +493,8 @@ class NativeStream(StreamedResponse):
             self.cancel_scope.cancel()
             with anyio.CancelScope(shield=True), anyio.fail_after(20):
                 await self.closed.wait()
+            if self.error is not None:
+                raise self.error
 
     def get(self) -> ModelResponse:
         response = super().get()
