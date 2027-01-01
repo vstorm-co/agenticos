@@ -1105,11 +1105,12 @@ class TestTheTools:
 
         monkeypatch.setattr(desktop, "capture", capture)
         tools = _tools(desktop)
-        async with anyio.create_task_group() as tasks:
-            tasks.start_soon(tools["computer_screenshot"], _ctx(frames))
-            await started.wait()
-            assert frames.kinds() == ["browser_opened"]
-            release.set()
+        with anyio.fail_after(5):
+            async with anyio.create_task_group() as tasks:
+                tasks.start_soon(tools["computer_screenshot"], _ctx(frames))
+                await started.wait()
+                assert frames.kinds() == ["browser_opened"]
+                release.set()
         assert frames.kinds() == ["browser_opened", "browser_frame"]
 
     async def test_a_failed_first_local_capture_still_opens_the_desktop_view(

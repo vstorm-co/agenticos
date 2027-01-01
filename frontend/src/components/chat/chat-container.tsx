@@ -81,7 +81,7 @@ import { AttachmentLightbox } from "./attachment-lightbox";
 import { WorkspaceFiles } from "./workspace-files";
 import { FilePreviewDialog } from "./file-preview-dialog";
 import type { WorkspaceActivity } from "@/lib/workspace-activity";
-import type { Browse } from "@/lib/browse";
+import { localDesktopDisconnect, type Browse } from "@/lib/browse";
 import { BrowserPanelAutoOpen, LiveBrowsesProvider } from "./browser-card";
 import { CurrentBrowserAdmissionProvider } from "./current-browser-admission";
 import { ConversationVisualsProvider } from "./visual-panel";
@@ -3020,6 +3020,9 @@ function ChatUIContent({
             activity={workspaceActivity}
             target={environmentControls.target}
             localDesktop={environmentControls.localDesktop}
+            localUnavailable={
+              messages.at(-1)?.runFailed ? localDesktopDisconnect(messages.at(-1)?.runError) : null
+            }
             buttonSlot={filesSlot}
           />
         )}

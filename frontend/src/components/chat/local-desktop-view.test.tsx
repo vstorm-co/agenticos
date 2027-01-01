@@ -3,6 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { beforeEach, expect, it, vi } from "vitest";
 
 import type { Browse } from "@/lib/browse";
+import { useAuthStore } from "@/stores";
 import { LocalDesktopView } from "./local-desktop-view";
 
 const live = vi.hoisted(() => ({
@@ -47,6 +48,9 @@ beforeEach(() => {
     status: "live",
     send: vi.fn(),
   };
+  useAuthStore.setState({
+    user: { id: "u1", email: "ada@acme.test", is_active: true, created_at: "2026-11-20" },
+  });
 });
 
 it("shows the local desktop beside the chat and keeps Take over available", async () => {
@@ -115,6 +119,67 @@ it("says when this person cannot watch the local desktop", () => {
   render(<LocalDesktopView browse={desktop()} visible />);
   expect(screen.getByText("Access unavailable")).toBeInTheDocument();
 });
+
+it("keeps Give back after a capture failure while this person holds the desktop", async () => {
+  const held = desktop({ heldBy: "Ada", heldById: "u1" });
+  live.value = { ...live.value, browse: held };
+  const view = render(<LocalDesktopView browse={held} visible />);
+  expect(screen.getByRole("button", { name: "Hand it back" })).toBeEnabled();
+
+  const failed = desktop({
+    image: null,
+    captureError: "Your computer is not connected.",
+    heldBy: "Ada",
+    heldById: "u1",
+  });
+  live.value = {
+    ...live.value,
+    browse: desktop({ image: null, captureError: "Your computer is not connected." }),
+    status: "live",
+    canControl: true,
+  };
+  view.rerender(<LocalDesktopView browse={failed} visible />);
+  expect(screen.getByText("Your computer is not connected.")).toBeInTheDocument();
+  expect(screen.getByRole("button", { name: "Hand it back" })).toBeEnabled();
+  await userEvent.click(screen.getByRole("button", { name: "Hand it back" }));
+  expect(live.value.send).toHaveBeenCalledWith({ type: "give_back", remember: false });
+});
+
+it("reports a capture failure that only the preview socket received", () => {
+  const chat = desktop();
+  live.value = {
+    ...live.value,
+    browse: desktop({ image: null, captureError: "Your computer is not connected." }),
+    status: "live",
+  };
+  render(<LocalDesktopView browse={chat} visible />);
+  expect(screen.getByText("Your computer is not connected.")).toBeInTheDocument();
+  expect(screen.queryByText("Preparing environment")).not.toBeInTheDocument();
+  expect(screen.queryByText("Live", { exact: true })).not.toBeInTheDocument();
+  expect(screen.queryByRole("button", { name: "Take over" })).not.toBeInTheDocument();
+});
+
+it.each([
+  [null, "Environment not started"],
+  [desktop({ outcome: "done", title: "This computer" }), "This computer"],
+] as const)(
+  "reports a disconnect when admission fails with previous browse %s",
+  (browse, stale) => {
+    live.value = { ...live.value, browse: null, status: "connecting" };
+    render(
+      <LocalDesktopView
+        browse={browse}
+        visible
+        unavailable="Your computer is not connected: open the AgenticOS app on it"
+      />,
+    );
+    expect(
+      screen.getByText("Your computer is not connected: open the AgenticOS app on it"),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(stale)).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Take over" })).not.toBeInTheDocument();
+  },
+);
 
 it("renders nothing while the desktop pane is hidden", () => {
   const { container } = render(<LocalDesktopView browse={desktop()} visible={false} />);

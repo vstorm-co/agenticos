@@ -28,6 +28,7 @@ interface Props {
   target: EnvironmentExecutionTarget;
   buttonSlot: HTMLElement | null;
   localDesktop?: boolean;
+  localUnavailable?: string | null;
 }
 
 /** One click restores the last available workspace pane; viewing never provisions a provider. */
@@ -41,6 +42,7 @@ export function ConversationEnvironments({
   target,
   buttonSlot,
   localDesktop = false,
+  localUnavailable = null,
 }: Props) {
   const t = useTranslations("chat.workspace");
   const status = useTranslations("chat.environmentView");
@@ -77,6 +79,8 @@ export function ConversationEnvironments({
       !browse.navigable && !browse.nativeId && (browse.localDesktop || browse.environmentId),
   );
   const localBrowse = latestDesktop?.localDesktop ? latestDesktop : null;
+  const localDesktopRunId = localBrowse?.runId ?? null;
+  const localDesktopCallId = localBrowse?.callId ?? null;
   // The selected workspace can route an auto backend to this screen without the toggle.
   const showLocalPane = localDesktop || localBrowse !== null;
   const showActivity = useEffectEvent((panel: WorkspaceEnvironment) => {
@@ -95,7 +99,7 @@ export function ConversationEnvironments({
     const key = JSON.stringify([activity.scope, activity.id]);
     // tool_call frames usually carry run_id; fall back to the desktop window so a
     // missing id cannot treat the next call in the same run as a new open.
-    const desktopRunId = activity.runId ?? localBrowse?.runId ?? localBrowse?.callId ?? null;
+    const desktopRunId = activity.runId ?? localDesktopRunId ?? localDesktopCallId;
     const desktopRun =
       activity.panel === "desktop" && desktopRunId
         ? JSON.stringify([activity.scope, desktopRunId])
@@ -117,7 +121,7 @@ export function ConversationEnvironments({
       routeLegacyActivity(key, activity.legacyBrowserCallId, openingNow);
     // The first read can precede tool admission. A result refreshes readiness without reopening.
     void refresh();
-  }, [activity, activityScope, localBrowse, panels, refresh]);
+  }, [activity, activityScope, localDesktopRunId, localDesktopCallId, panels, refresh]);
   const activityEnvironmentId = browses.find(
     (browse) => browse.callId === workspace.browserId,
   )?.environmentId;
@@ -303,12 +307,17 @@ export function ConversationEnvironments({
         const needsPairedDevice =
           kind === "desktop" &&
           localBrowse === null &&
+          !localUnavailable &&
           environment?.refusal?.code === "local_device_required";
         const localPane = kind === "desktop" && showLocalPane && !needsPairedDevice;
         return (
           <ChatWorkspaceFrame key={kind} panel={kind} environment>
             {localPane ? (
-              <LocalDesktopView browse={localBrowse} visible={active} />
+              <LocalDesktopView
+                browse={localBrowse}
+                visible={active}
+                unavailable={localUnavailable}
+              />
             ) : failed || environments.error ? (
               <div role="alert" className="space-y-3 p-4 text-sm">
                 <p>{status("loadFailed")}</p>

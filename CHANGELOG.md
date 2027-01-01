@@ -19,6 +19,12 @@ Two things are versioned separately from this file and worth knowing about:
 
 ## [Unreleased]
 
+### Added
+
+- Keep a local computer desktop visible in the chat workspace sidebar, with pin,
+  resize, collapse, Take over and Give back, and a clear starting, disconnected
+  or unavailable state. (#4488)
+
 ## [1.138.0] - 2026-12-31
 
 ### Added
@@ -496,9 +502,6 @@ Two things are versioned separately from this file and worth knowing about:
 
 ### Added
 
-- Keep a local computer desktop visible in the chat workspace sidebar, with pin,
-  resize, collapse, Take over and Give back, and a clear starting, disconnected
-  or unavailable state. (#4488)
 - An `openai_compatible` model profile can tell your own gateway which member
   each request is for, so it can count, limit and log usage per person
   (`member_assertion` on the profile). Every request carries a fresh HS256 JWT

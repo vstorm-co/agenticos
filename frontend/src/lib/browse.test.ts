@@ -7,6 +7,8 @@ import {
   applyBrowserFrame,
   browseById,
   isRunning,
+  liveDesktopPreview,
+  localDesktopDisconnect,
   withLivePreview,
   type Browse,
 } from "./browse";
@@ -330,6 +332,26 @@ it("keeps navigation capability and control errors separate from painted frames"
     step: 0,
   });
   expect(cleared[0]?.controlError).toBeNull();
+});
+
+it("keeps a preview capture failure even when the chat still has a screenshot", () => {
+  const streamed = fold(
+    frame({ kind: "browser_opened", local_desktop: true }),
+    frame({ kind: "browser_frame", image: "data:image/jpeg;base64,AAA" }),
+  )[0]!;
+  const live = { ...streamed, image: null, captureError: "Screen disconnected" };
+  expect(liveDesktopPreview(streamed, live)).toBe(live);
+  expect(
+    liveDesktopPreview(
+      { ...streamed, heldBy: "Ada", heldById: "u1" },
+      { ...live, heldBy: null, heldById: null },
+    ),
+  ).toMatchObject({ captureError: "Screen disconnected", heldById: "u1" });
+  expect(liveDesktopPreview(streamed, { ...streamed, image: null, captureError: null })).toBeNull();
+  expect(
+    localDesktopDisconnect("Your computer is not connected: open the AgenticOS app on it"),
+  ).toBe("Your computer is not connected: open the AgenticOS app on it");
+  expect(localDesktopDisconnect("The model is unavailable")).toBeNull();
 });
 
 it("keeps completion authoritative while retaining the cached final picture", () => {

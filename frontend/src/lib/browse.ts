@@ -233,6 +233,40 @@ export function withLivePreview(streamed: Browse, live: Browse | null): Browse {
   };
 }
 
+/**
+ * Live preview to fold into the chat's desktop, or `null` to keep the chat copy.
+ *
+ * An empty snapshot can miss a picture published before the socket subscribed.
+ * A capture failure on that socket is not empty: the chat may never have seen
+ * the frame, and dropping it leaves stale pixels or Preparing.
+ */
+export function liveDesktopPreview(streamed: Browse, live: Browse | null): Browse | null {
+  if (live?.captureError) {
+    // A failure snapshot can omit the hold the chat already recorded. Keep it,
+    // or Give back disappears while the control socket is still healthy.
+    if (live.heldById || !streamed.heldById) return live;
+    return { ...live, heldBy: streamed.heldBy ?? null, heldById: streamed.heldById };
+  }
+  if (streamed.image != null && live?.image == null) return null;
+  return live;
+}
+
+/**
+ * The paired computer could not be reached, from a capture or from admission
+ * before any desktop frame existed.
+ */
+export function localDesktopDisconnect(detail: string | null | undefined): string | null {
+  if (detail == null || detail === "") return null;
+  if (
+    // i18n-exempt: backend admission sentence, matched and shown as received
+    detail.includes("Your computer is not connected") ||
+    // i18n-exempt: backend capture timeout sentence, matched and shown as received
+    detail.includes("Your computer did not answer in time")
+  )
+    return detail;
+  return null;
+}
+
 /** Latest view for each actual tab, bounded independently of the number of actions. */
 export function latestBrowserTabs(browses: Browse[]): Browse[] {
   const tabs = new Map<string, Browse>();

@@ -120,6 +120,7 @@ function Harness({
   browses = [],
   liveActivity,
   localDesktop = false,
+  localUnavailable = null,
 }: {
   conversation?: string | null;
   hasMessages?: boolean;
@@ -127,6 +128,7 @@ function Harness({
   browses?: Browse[];
   liveActivity?: WorkspaceActivity;
   localDesktop?: boolean;
+  localUnavailable?: string | null;
 }) {
   const [slot, setSlot] = useState<HTMLElement | null>(null);
   return (
@@ -144,6 +146,7 @@ function Harness({
         target="agent"
         buttonSlot={slot}
         localDesktop={localDesktop}
+        localUnavailable={localUnavailable}
       />
     </ChatWorkspaceProvider>
   );
@@ -834,6 +837,92 @@ it("shows managed Desktop when a later managed run follows a local run", async (
   expect(screen.getByRole("button", { name: "Prepare test environment" })).toBeInTheDocument();
   expect(screen.queryByRole("button", { name: "Take over" })).not.toBeInTheDocument();
   expect(screen.queryByRole("heading", { name: "Desktop" })).not.toBeInTheDocument();
+});
+
+it("does not refetch readiness for every local desktop frame", async () => {
+  const first = localScreen("desktop-call", "run-1");
+  const cue = liveActivity("desktop", "desktop-call", "run-1");
+  const desktopPanels = ["desktop"] as const;
+  const view = render(
+    <Harness availablePanels={desktopPanels} localDesktop browses={first} liveActivity={cue} />,
+  );
+  await waitFor(() => expect(api.refresh).toHaveBeenCalledOnce());
+  vi.mocked(api.refresh).mockClear();
+  const next = applyBrowserFrame(first, {
+    kind: "browser_frame",
+    call_id: "desktop-call",
+    step: 2,
+    image: "data:image/jpeg;base64,BB==",
+  });
+  view.rerender(
+    <Harness availablePanels={desktopPanels} localDesktop browses={next} liveActivity={cue} />,
+  );
+  expect(api.refresh).not.toHaveBeenCalled();
+  await userEvent.click(screen.getAllByRole("button", { name: "Close workspace" })[0]!);
+  const later = applyBrowserFrame(next, {
+    kind: "browser_frame",
+    call_id: "desktop-call",
+    step: 3,
+    image: "data:image/jpeg;base64,CC==",
+  });
+  view.rerender(
+    <Harness availablePanels={desktopPanels} localDesktop browses={later} liveActivity={cue} />,
+  );
+  expect(api.refresh).not.toHaveBeenCalled();
+});
+
+it.each([
+  [[], "Environment not started"],
+  [
+    localScreen("previous", "run-0").map((browse) => ({ ...browse, outcome: "done" as const })),
+    "This computer",
+  ],
+] as const)(
+  "reports a paired-computer disconnect when admission fails before a desktop frame",
+  async (browses, stale) => {
+    render(
+      <Harness
+        availablePanels={["desktop"]}
+        localDesktop
+        browses={[...browses]}
+        localUnavailable="Your computer is not connected: open the AgenticOS app on it"
+      />,
+    );
+    await userEvent.click(screen.getByRole("button", { name: "Open workspace" }));
+    expect(
+      screen.getByText("Your computer is not connected: open the AgenticOS app on it"),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(stale)).not.toBeInTheDocument();
+  },
+);
+
+it("reports a disconnect even when readiness still asks for a paired device", async () => {
+  api.items = [
+    environment,
+    {
+      ...environment,
+      kind: "desktop",
+      refusal: {
+        code: "local_device_required",
+        message: "Open this computer through your paired desktop app.",
+      },
+    },
+  ];
+  render(
+    <Harness
+      availablePanels={["desktop"]}
+      localDesktop
+      localUnavailable="Your computer is not connected: open the AgenticOS app on it"
+    />,
+  );
+  await userEvent.click(screen.getByRole("button", { name: "Open workspace" }));
+  expect(
+    screen.getByText("Your computer is not connected: open the AgenticOS app on it"),
+  ).toBeInTheDocument();
+  expect(
+    screen.queryByText("Open this computer through your paired desktop app."),
+  ).not.toBeInTheDocument();
+  expect(screen.queryByText("Environment not started")).not.toBeInTheDocument();
 });
 
 it("opens the local desktop pane from Workspace without starting an environment", async () => {
