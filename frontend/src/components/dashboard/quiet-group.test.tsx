@@ -6,10 +6,13 @@ import type { Group } from "@/types/groups";
 
 import { QuietGroup } from "./quiet-group";
 
-const data = vi.hoisted(() => ({ usage: null as { total_runs: number } | null }));
+const data = vi.hoisted(() => ({
+  usage: null as { total_runs: number; cost?: { period_usd: string } } | null,
+  isStale: false,
+}));
 
 vi.mock("@/hooks", () => ({
-  useUsageStats: () => ({ usage: data.usage }),
+  useUsageStats: () => ({ usage: data.usage, isStale: data.isStale }),
 }));
 
 const GROUP: Group = {
@@ -26,10 +29,11 @@ const PERIOD = { preset: "30d" as const, from: "2026-09-15", to: "2026-10-14" };
 
 beforeEach(() => {
   data.usage = null;
+  data.isStale = false;
 });
 
 function renderQuiet(props: Partial<Parameters<typeof QuietGroup>[0]> = {}) {
-  render(
+  return render(
     <QuietGroup group={GROUP} period={PERIOD} {...props}>
       <p>the cards</p>
     </QuietGroup>,
@@ -62,6 +66,36 @@ describe("a group's dashboard", () => {
     );
     await userEvent.click(screen.getByRole("button", { name: "Show the last 90 days" }));
     expect(onWiden).toHaveBeenCalled();
+  });
+
+  it("says what a group that ran nothing still cost, and only when it did", () => {
+    data.usage = { total_runs: 0, cost: { period_usd: "0" } };
+    const { unmount } = renderQuiet();
+    expect(screen.queryByText(/still cost/)).toBeNull();
+    unmount();
+
+    data.usage = { total_runs: 0, cost: { period_usd: "1.20" } };
+    renderQuiet();
+    expect(
+      screen.getByText("Work for the group still cost $1.20 in this period."),
+    ).toBeInTheDocument();
+  });
+
+  it("marks the last period's words, and not the buttons, while the next one loads", () => {
+    const card = (period: typeof PERIOD) => (
+      <QuietGroup group={GROUP} period={period} onWiden={vi.fn()}>
+        <p>the cards</p>
+      </QuietGroup>
+    );
+    data.usage = { total_runs: 0 };
+    const { rerender } = render(card(PERIOD));
+    expect(screen.getByRole("heading").closest("[aria-busy='true']")).toBeNull();
+
+    data.isStale = true;
+    rerender(card({ ...PERIOD, from: "2026-10-01" }));
+    expect(screen.getByRole("heading").closest("[aria-busy='true']")).not.toBeNull();
+    const widen = screen.getByRole("button", { name: "Show the last 90 days" });
+    expect(widen.closest("[aria-busy='true']")).toBeNull();
   });
 
   it("offers no wider window when it already shows the widest", () => {

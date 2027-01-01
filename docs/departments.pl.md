@@ -1,5 +1,5 @@
 ---
-source_sha: "d315648a5edf"
+source_sha: "9d1f1fd46d6d"
 ---
 
 # Działy i grupy { #departments-and-groups }
@@ -143,6 +143,19 @@ członka i agenta. Karta **Wydatki działów** na dashboardzie pokazuje miesiąc
 każdego działu. Obie wymagają `runs:view`; lider działu może też pobrać jego CSV
 z `GET /orgs/{org_id}/groups/{group_id}/spend.csv`.
 
+Liczba runów, na stronie i w pliku, nie obejmuje [pracy
+platformy](governance.md#what-the-dashboards-aggregates-show). Kwota zawiera koszt
+proponowania kolejnych pytań, bo budżet go liczy. Reszty pracy platformy, rutyn i
+obserwacji nie ma ani w liczbie, ani w kwocie, bo budżet ich nie ogranicza. Link pod
+kwotą otwiera dashboard grupy, który liczy to wszystko.
+
+Ile osoby z działu wydały w innym okresie, według agenta, dostawcy, klucza, osoby albo
+dnia, zobaczysz w [**Aktywność → Wydatki**](console.md#activity), gdy wybierzesz ten
+dział w filtrze grupy. Ten sam filtr w zakładce **Runy** pokazuje, co te osoby
+uruchomiły. Ta suma obejmuje wszystko, co działało w ich imieniu, także rutyny,
+obserwacje, całą pracę platformy i gości ich widgetów, więc za ten sam miesiąc może być
+wyższa niż kwota tutaj.
+
 ## Jak dział jest obsługiwany { #how-well-its-people-are-answered }
 
 Obok budżetu strona grupy pokazuje, jak osoby z działu oceniały odpowiedzi w
@@ -152,6 +165,10 @@ komentarzem i linkiem do jej runa. Ocena liczy się dla działu osoby, która j�
 wystawiła, i dla każdego działu, w którym ta osoba jest. Karta **Jakość
 odpowiedzi według działów** na dashboardzie układa działy od najmniej
 pomocnych, w okresie wybranym na dashboardzie.
+
+Lista agentów liczy tylko runy, które ludzie
+[uruchomili sami](governance.md#what-the-dashboards-aggregates-show). Budżet
+obejmuje też pracę wykonaną w ich imieniu, na przykład wypełnianie kolumny tabeli.
 
 Karta na stronie jest dla każdego z `runs:view` i dla lidera działu; zwykły
 członek ani członek innego działu nie widzi z niej nic. Karta na dashboardzie

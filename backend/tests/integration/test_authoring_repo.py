@@ -3,7 +3,8 @@
 What only a database shows:
 
 - the evidence the assistant may read never includes an eval run, a Builder
-  test or a delegate's run, and comes rated-down-with-a-comment first;
+  test, a delegate's run or the platform's own work, and comes
+  rated-down-with-a-comment first;
 - the runs that used a skill are found by its recorded use, a delegate's too;
 - an agent holds at most one open batch, whatever two writers attempt;
 - a hunk decision is a compare-and-set: only one of two decisions lands;
@@ -187,13 +188,17 @@ async def _use(
 
 
 class TestEvidence:
-    async def test_eval_runs_tests_and_delegates_are_never_evidence(self, db: AsyncSession):
+    async def test_eval_runs_tests_delegates_and_platform_work_are_never_evidence(
+        self, db: AsyncSession
+    ):
         org, user = await _org(db)
         agent = await _agent(db, org, user)
         kept = await _run(db, org, agent, user, rating=-1)
         await _run(db, org, agent, user, rating=-1, surface=RunSurface.EVAL)
         await _run(db, org, agent, user, rating=-1, is_test=True)
         await _run(db, org, agent, user, rating=-1, parent=kept)
+        for surface in (RunSurface.FOLLOW_UPS, RunSurface.PROACTIVE):
+            await _run(db, org, agent, user, status="failed", surface=surface)
 
         rows = await authoring_repo.evidence_runs(
             db, organization_id=org.id, agent_id=agent.id, since=_LONG_AGO, limit=10

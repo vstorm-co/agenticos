@@ -18,6 +18,7 @@ import {
 } from "@/components/triggers/routine-access-dialog";
 import { RoutineBlockers } from "@/components/triggers/routine-blockers";
 import { useAuthStore } from "@/stores";
+import { useRoutineOwner } from "@/hooks/use-routine-owner";
 import { useTriggers } from "@/hooks/use-triggers";
 import { listedBlockers, stopsRunNow, type RoutineBlocker } from "@/lib/routine-readiness-api";
 import { cn } from "@/lib/utils";
@@ -72,6 +73,7 @@ interface TriggerRowProps {
  */
 export function TriggerRow({ trigger, showAgent = false, blockers: read }: TriggerRowProps) {
   const t = useTranslations("triggers");
+  const owner = useRoutineOwner()(trigger);
   const me = useAuthStore((state) => state.user?.id);
   const [reviewing, setReviewing] = useState<RoutineAccessTab | null>(null);
   const { setActive, runNow, remove } = useTriggers(trigger.agent_id);
@@ -183,6 +185,12 @@ export function TriggerRow({ trigger, showAgent = false, blockers: read }: Trigg
               </>
             )}
             <TriggerSummary trigger={trigger} />
+            {owner && (
+              <>
+                <span aria-hidden> · </span>
+                <span className="text-foreground/80">{owner}</span>
+              </>
+            )}
           </p>
           <p className="text-muted-foreground/80 line-clamp-2 text-xs [overflow-wrap:anywhere]">
             {trigger.prompt}

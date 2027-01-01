@@ -1,5 +1,6 @@
 """Real source revision fences and membership-scoped checkpoint persistence."""
 
+from datetime import UTC, datetime, timedelta
 from uuid import UUID, uuid4
 
 import pytest
@@ -7,11 +8,20 @@ from sqlalchemy import delete, select, text
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.db.models.conversation import Message
+from app.db.models.conversation import Conversation, Message
+from app.repositories import conversation_repo
 from app.repositories import personal_context as cache
 from tests.integration.test_system_agents import _chat_run, _transcript, _world
 
 pytestmark = pytest.mark.anyio
+
+_REDACTING = {
+    "name": "Careful",
+    "description": "Hides personal data",
+    "instructions": "Answer briefly.",
+    "model_profile_id": str(uuid4()),
+    "capabilities": [{"id": "guardrails", "config": {"redact_pii_in": True}}],
+}
 
 
 async def test_revisions_notice_edits_refusals_and_native_answer_changes(db: AsyncSession) -> None:
@@ -53,6 +63,55 @@ async def test_revisions_notice_edits_refusals_and_native_answer_changes(db: Asy
         db, organization_id=org.id, conversation_id=conversation.id, after=-1, since=run.started_at
     )
     assert all(row.role != "user" for row, _ in page)
+
+
+@pytest.mark.security
+@pytest.mark.parametrize("then", ["nothing", "refused", "run_pruned"])
+async def test_what_a_routine_adds_to_a_chat_counts_only_once_a_look_would_read_it(
+    db: AsyncSession, then: str
+) -> None:
+    from datetime import UTC, datetime
+
+    from app.db.models.agent_run import AgentRun, RunSurface
+    from app.db.models.conversation import ToolCall
+    from app.repositories import conversation_repo
+
+    user, org, agent, version, *_ = await _world(db)
+    run, conversation = await _chat_run(db, org, agent, version, user)
+    await _transcript(db, conversation, run, [("user", "Watch the budget"), ("assistant", "Yes")])
+    fire, _ = await _chat_run(db, org, agent, version, user, surface=RunSurface.SCHEDULE.value)
+    before = await cache.conversation_revision(
+        db, organization_id=org.id, conversation_id=conversation.id
+    )
+
+    answer = await conversation_repo.create_message(
+        db,
+        conversation_id=conversation.id,
+        role="assistant",
+        content="Nothing new",
+        model_name="m",
+        run_id=fire.id,
+    )
+    db.add(
+        ToolCall(
+            message_id=answer.id,
+            tool_call_id="read",
+            tool_name="read_table",
+            args={},
+            status="completed",
+            started_at=datetime.now(UTC),
+        )
+    )
+    await db.flush()
+    if then == "refused":
+        await conversation_repo.mark_run_messages_refused(db, run_id=fire.id)
+    elif then == "run_pruned":
+        await db.execute(delete(AgentRun).where(AgentRun.id == fire.id))
+
+    after = await cache.conversation_revision(
+        db, organization_id=org.id, conversation_id=conversation.id
+    )
+    assert (after == before) == (then == "nothing")
 
 
 @pytest.mark.security
@@ -211,6 +270,7 @@ async def test_large_source_resumes_from_committed_segments(
 ) -> None:
     from pydantic import BaseModel
 
+    from app.db.models.background_job import BackgroundJob
     from app.schemas.personal_context import ContextDigest, PersonalReading
     from app.services.proactive._context_pipeline import CHUNK_CHARS
     from app.services.proactive._personal import MAX_NEW_CHUNKS, PersonalLook
@@ -232,8 +292,12 @@ async def test_large_source_resumes_from_committed_segments(
         return output()
 
     monkeypatch.setattr(ProactiveThinker, "think", think)
-    assert await PersonalLook(db).look(org.id, user.id) == 0
+    assert await PersonalLook(db).look(org.id, user.id, restarts=2) == 0
     await db.commit()
+    (queued,) = await db.scalars(
+        select(BackgroundJob.payload).where(BackgroundJob.organization_id == org.id)
+    )
+    assert queued["restarts"] == 2
     stored = await cache.load(db, organization_id=org.id, user_id=user.id)
     assert len(stored) == MAX_NEW_CHUNKS
     assert stages == [ContextDigest] * MAX_NEW_CHUNKS
@@ -594,7 +658,7 @@ async def test_empty_refused_and_failed_text_does_not_enter_the_index(
     await _transcript(
         db, conversation, run, [("user", "Refused input"), ("assistant", "No model output")]
     )
-    monkeypatch.setattr(PersonalLook, "_past_the_input_edge", AsyncMock(return_value=[]))
+    monkeypatch.setattr(PersonalLook, "_past_the_input_edge", AsyncMock(return_value={}))
     assert await look._turns(ctx, conversation, datetime.min.replace(tzinfo=UTC)) == ([], [])
 
 
@@ -708,6 +772,270 @@ async def test_retained_model_output_remains_indexable_without_a_run_row(db: Asy
     await db.execute(delete(AgentRun).where(AgentRun.id == run.id))
     turns, _ = await PersonalLook(db)._turns(ctx, conversation, datetime.min.replace(tzinfo=UTC))
     assert any(turn.text == "A retained model answer" for turn in turns)
+
+
+async def _fired(
+    db: AsyncSession, *, origin: str | None = "routine"
+) -> tuple[Conversation, Message]:
+    """A chat with one exchange from yesterday whose run is gone, and the answer in it."""
+    user, org, *_ = await _world(db)
+    history = Conversation(organization_id=org.id, user_id=user.id, title="Orders", origin=origin)
+    db.add(history)
+    await db.flush()
+    yesterday = datetime.now(UTC) - timedelta(days=1)
+    exchange = [
+        Message(
+            conversation_id=history.id,
+            ordinal=ordinal,
+            role=role,
+            content=content,
+            model_name=model_name,
+            created_at=yesterday,
+        )
+        for ordinal, (role, content, model_name) in enumerate(
+            [("user", "Summarise the orders.", None), ("assistant", "Six orders.", "gpt-4.1")]
+        )
+    ]
+    db.add_all(exchange)
+    await db.flush()
+    return history, exchange[-1]
+
+
+async def _copy(db: AsyncSession, source: Conversation, through: Message) -> Conversation:
+    copy = await conversation_repo.fork_conversation(
+        db, source=source, through=through, copy_bytes=0
+    )
+    await _exchange(db, copy, "What about last month?", "Nine orders.")
+    return copy
+
+
+async def _exchange(db: AsyncSession, chat: Conversation, asked: str, answer: str) -> Message:
+    await conversation_repo.create_message(db, conversation_id=chat.id, role="user", content=asked)
+    return await conversation_repo.create_message(
+        db, conversation_id=chat.id, role="assistant", content=answer, model_name="gpt-4.1"
+    )
+
+
+async def _read(db: AsyncSession, chat: Conversation) -> list[str]:
+    page = await cache.transcript_page(
+        db,
+        organization_id=chat.organization_id,
+        conversation_id=chat.id,
+        after=-1,
+        since=datetime.min.replace(tzinfo=UTC),
+    )
+    return [message.content for message, _ in page]
+
+
+async def test_a_routines_history_is_nobodys_request_after_its_runs_are_gone(
+    db: AsyncSession,
+) -> None:
+    history, _ = await _fired(db)
+    assert await _read(db, history) == []
+
+
+async def test_a_copy_of_a_routines_history_holds_only_what_the_person_asked_in_it(
+    db: AsyncSession,
+) -> None:
+    history, fired = await _fired(db)
+    copy = await _copy(db, history, fired)
+    assert await _read(db, copy) == ["What about last month?", "Nine orders."]
+
+
+async def test_a_copy_of_that_copy_still_leaves_out_what_the_routine_wrote(
+    db: AsyncSession,
+) -> None:
+    history, fired = await _fired(db)
+    copy = await _copy(db, history, fired)
+    last = (await db.scalars(select(Message).where(Message.conversation_id == copy.id))).all()[-1]
+    again = await conversation_repo.fork_conversation(db, source=copy, through=last, copy_bytes=0)
+    assert await _read(db, again) == ["What about last month?", "Nine orders."]
+
+
+async def test_a_copy_of_a_persons_own_chat_is_read_whole(db: AsyncSession) -> None:
+    chat, answered = await _fired(db, origin=None)
+    copy = await _copy(db, chat, answered)
+    assert await _read(db, copy) == [
+        "Summarise the orders.",
+        "Six orders.",
+        "What about last month?",
+        "Nine orders.",
+    ]
+
+
+async def _asked(db: AsyncSession, conversation_id: UUID) -> Message:
+    message = await db.scalar(
+        select(Message).where(Message.conversation_id == conversation_id, Message.role == "user")
+    )
+    assert message is not None
+    return message
+
+
+@pytest.mark.security
+@pytest.mark.parametrize("copy", ["kept", "never_kept"])
+async def test_a_look_reads_and_quotes_a_message_as_its_agents_guardrail_left_it(
+    db: AsyncSession, monkeypatch: pytest.MonkeyPatch, copy: str
+) -> None:
+    import json
+
+    from pydantic import BaseModel
+
+    from app.repositories import suggestion_repo
+    from app.schemas.personal_context import (
+        ContextDigest,
+        PersonalAdvice,
+        PersonalReading,
+        SourceEvidence,
+        VerifiedReading,
+        WorkTopic,
+    )
+    from app.services.proactive._personal import PersonalLook
+    from app.services.proactive._thinker import ProactiveThinker
+
+    user, org, agent, version, model, _ = await _world(db, spec=_REDACTING)
+    agent.slug = "agenticos"
+    org.proactive_enabled = True
+    org.proactive_model_profile_id = model.id
+    run, conversation = await _chat_run(db, org, agent, version, user, input_tokens=10)
+    await _transcript(
+        db,
+        conversation,
+        run,
+        [("user", "Every Monday, write to ann@acme.test"), ("assistant", "Understood")],
+    )
+    message = await _asked(db, conversation.id)
+    hidden = "[redacted:email]"
+    if copy == "kept":
+        hidden = "[hidden]"
+        message.model_content = "Every Monday, write to [hidden]"
+    await db.commit()
+    quote = SourceEvidence(source_id="message:s0", quote=f"write to {hidden}")
+    offer = PersonalAdvice(
+        identity="monday-mail",
+        kind="routine",
+        title="A mail every Monday",
+        detail="You write one every Monday.",
+        chat_prompt="Set up my Monday mail.",
+        evidence=[quote.model_copy(update={"source_id": f"message:{message.id}"})],
+    )
+    sent: list[str] = []
+
+    async def think(self: ProactiveThinker, ctx: object, **kwargs: object) -> BaseModel:
+        sent.append(str(kwargs["prompt"]))
+        if kwargs["output_type"] is ContextDigest:
+            topic = WorkTopic(
+                identity="monday-mail",
+                summary="A mail every Monday",
+                state="open",
+                subject_owned=True,
+                intent="explicit_automation",
+                evidence=[quote],
+            )
+            return ContextDigest(topics=[topic])
+        if kwargs["output_type"] is PersonalReading:
+            return PersonalReading(opportunities=[offer])
+        return VerifiedReading(approved_identities=[offer.identity])
+
+    monkeypatch.setattr(ProactiveThinker, "think", think)
+    assert await PersonalLook(db).look(org.id, user.id) == 1
+    await db.commit()
+
+    (row,) = await suggestion_repo.list_open(db, organization_id=org.id, user_id=user.id)
+    kept = json.dumps(await cache.load(db, organization_id=org.id, user_id=user.id))
+    everything = [*sent, json.dumps(row.payload), kept]
+    assert not any("ann@acme.test" in text for text in everything)
+    assert all(hidden in text for text in everything)
+
+
+@pytest.mark.security
+@pytest.mark.parametrize("retained", ["run", "message_only"])
+@pytest.mark.parametrize(
+    ("typed", "read"),
+    [
+        ("Reply to ann@acme.test", "Reply to [redacted:email]"),
+        ("Notes\n---\nReply to ann@acme.test", "Notes\n---\nReply to [redacted:email]"),
+        ("Who is on this list?", "Who is on this list?"),
+    ],
+)
+async def test_a_look_never_reads_the_files_kept_with_a_redacted_message(
+    db: AsyncSession, typed: str, read: str, retained: str
+) -> None:
+    from datetime import UTC, datetime
+
+    from app.agents.spec import AgentSpec
+    from app.db.models.agent_run import AgentRun
+    from app.db.models.chat_file import ChatFile
+    from app.services.agent_runner import input_screen_for
+    from app.services.attachments import AttachmentRouter
+    from app.services.proactive._personal import PersonalLook
+    from app.services.screened_replay import screened_copy
+
+    user, org, agent, version, _, ctx = await _world(db, spec=_REDACTING)
+    run, conversation = await _chat_run(db, org, agent, version, user, input_tokens=10)
+    await _transcript(db, conversation, run, [("user", typed), ("assistant", "Sent")])
+    message = await _asked(db, conversation.id)
+    router = AttachmentRouter()
+    pay = ChatFile(
+        filename="pay.md",
+        mime_type="text/markdown",
+        size=40,
+        file_type="text",
+        parsed_content="Bob\n---\n5000, bob@acme.test",
+        read_status="ready",
+    )
+    await router.build_prompt(typed, [pay])
+    message.attachment_context = router.context
+    message.model_content = screened_copy(
+        typed, router.context, input_screen_for(AgentSpec.model_validate(_REDACTING))
+    )
+    assert message.model_content is not None and "5000" in message.model_content
+    if retained == "message_only":
+        await db.execute(
+            text(
+                "UPDATE messages SET model_name = 'm' WHERE conversation_id = :id AND role != 'user'"
+            ),
+            {"id": conversation.id},
+        )
+        await db.execute(delete(AgentRun).where(AgentRun.id == run.id))
+        await db.refresh(message)
+    turns, _ = await PersonalLook(db)._turns(ctx, conversation, datetime.min.replace(tzinfo=UTC))
+    assert [turn.text for turn in turns] == [read, "Sent"]
+
+
+@pytest.mark.security
+@pytest.mark.parametrize("spec", ["refusing", "unreadable"])
+async def test_a_look_leaves_out_a_message_the_guardrail_of_its_agent_would_not_pass(
+    db: AsyncSession, spec: str
+) -> None:
+    from datetime import UTC, datetime
+
+    from app.services.proactive._personal import PersonalLook
+
+    guardrail = {"id": "guardrails", "config": {"blocked_keywords_in": "falcon"}}
+    specs = {"refusing": {**_REDACTING, "capabilities": [guardrail]}, "unreadable": {}}
+    user, org, agent, version, _, ctx = await _world(db, spec=specs[spec])
+    run, conversation = await _chat_run(db, org, agent, version, user, input_tokens=10)
+    await _transcript(db, conversation, run, [("user", "Plan falcon"), ("assistant", "Planned")])
+    turns, _ = await PersonalLook(db)._turns(ctx, conversation, datetime.min.replace(tzinfo=UTC))
+    assert [turn.text for turn in turns] == ["Planned"]
+
+
+@pytest.mark.security
+async def test_a_copy_a_guardrail_redacted_changes_the_revision_of_its_chat(
+    db: AsyncSession,
+) -> None:
+    """An index made from the text as typed must not outlive it."""
+    user, org, agent, version, *_ = await _world(db)
+    run, conversation = await _chat_run(db, org, agent, version, user)
+    await _transcript(db, conversation, run, [("user", "Write to ann@acme.test")])
+    before = await cache.conversation_revision(
+        db, organization_id=org.id, conversation_id=conversation.id
+    )
+    (await _asked(db, conversation.id)).model_content = "Write to [redacted:email]"
+    await db.flush()
+    assert before != await cache.conversation_revision(
+        db, organization_id=org.id, conversation_id=conversation.id
+    )
 
 
 async def test_task_inventory_marks_a_bounded_page_incomplete(

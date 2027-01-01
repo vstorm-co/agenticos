@@ -1,16 +1,19 @@
 """The Spend tab's per-agent rows, against Postgres.
 
-Two cost figures per agent, deliberately, and the whole point of the test is that
+Three cost figures per agent, deliberately, and the whole point of the test is that
 they are *different numbers under different names*: the window's share, top-level
-only, so the column sums to the total printed above it; and the agent's own
-calendar month, delegated rows included, because that is what its cap is a cap
-on. The same word over two different sums is the defect this shape exists to avoid.
+only, so no run is billed twice; the part of that share that was platform work; and
+the agent's own calendar month, delegated rows included, because that is what its cap
+is a cap on. The same word over two different sums is the defect this shape exists to
+avoid.
 
 Only a real database can answer any of it: the row is one query with two filtered
 aggregates, a join for the name and a JSONB path for the cap, and a mocked session
 will report all four as whatever it was told to.
 """
 
+import csv
+import io
 import uuid
 from datetime import UTC, datetime, timedelta
 from decimal import Decimal
@@ -23,6 +26,7 @@ from app.db.models.agent_run import AgentRun, RunStatus, RunSurface
 from app.db.models.organization import Organization, OrganizationMember
 from app.db.models.user import User
 from app.services.agent_runner import AgentRunnerService
+from app.services.run_export import RunExportService
 
 pytestmark = pytest.mark.anyio
 
@@ -124,6 +128,27 @@ class TestWhatARowSays:
         assert rows["Billing clerk"].cost_usd == Decimal("1.50")
         assert rows["Billing clerk"].run_count == 2
 
+    async def test_the_agents_own_picture_and_colour_come_with_it(self, db) -> None:
+        org, owner = await _org(db)
+        pictured = await _agent(db, org, name="Pictured")
+        pictured.avatar_url = "avatars/pictured.png"
+        coloured = await _agent(db, org, name="Coloured")
+        coloured.avatar_color = 4
+        plain = await _agent(db, org, name="Plain")
+        for agent in (pictured, coloured, plain):
+            await _run(db, org, agent, cost="1.00", cache_busts=1)
+        faces = {"Pictured": (True, None), "Coloured": (False, 4), "Plain": (False, None)}
+
+        rows = await _rows(db, org, owner)
+        collapses = await AgentRunnerService(db).cache_collapses(
+            _ctx(org, owner), since=datetime.now(UTC) - timedelta(days=30)
+        )
+
+        assert {
+            name: (row.agent_has_avatar, row.agent_avatar_color) for name, row in rows.items()
+        } == faces
+        assert {row[1]: row[8:] for row in collapses} == faces
+
     async def test_the_cap_comes_off_the_published_spec(self, db) -> None:
         org, owner = await _org(db)
         capped = await _agent(db, org, name="Capped", cap=50.0)
@@ -172,6 +197,21 @@ class TestTheTwoFiguresAreDifferentQuestions:
         assert rows["Researcher"].cost_usd == Decimal("0.00")
         assert sum(row.cost_usd for row in rows.values()) == Decimal("1.00")
 
+    async def test_platform_work_handed_on_stays_with_the_agent_that_handed_it_on(self, db) -> None:
+        """On the delegate's row as well, it would be more than that row's whole cost."""
+        org, owner = await _org(db)
+        orchestrator = await _agent(db, org, name="Orchestrator")
+        researcher = await _agent(db, org, name="Researcher")
+        platform = RunSurface.FOLLOW_UPS.value
+        parent = await _run(db, org, orchestrator, cost="1.00", surface=platform)
+        await _run(db, org, researcher, cost="0.40", surface=platform, parent_run_id=parent.id)
+
+        rows = await _rows(db, org, owner)
+
+        assert rows["Orchestrator"].background_usd == Decimal("1.00")
+        delegate = rows["Researcher"]
+        assert (delegate.background_usd, delegate.background_run_count) == (0, 0)
+
     async def test_the_month_column_includes_them_because_a_cap_is_a_cap_on_them(self, db) -> None:
         """A delegate's rows are the only record of what it itself did, and its own
         cap is a cap on exactly that. Excluded, an agent used only as somebody's
@@ -187,6 +227,19 @@ class TestTheTwoFiguresAreDifferentQuestions:
         assert rows["Researcher"].month_to_date_usd == Decimal("0.40")
         assert rows["Researcher"].monthly_cap_usd == Decimal("10.0")
 
+    async def test_the_month_column_keeps_platform_work_because_the_cap_counts_it(self, db) -> None:
+        """Without it the row would show room under a cap that already stops the agent."""
+        org, owner = await _org(db)
+        agent = await _agent(db, org, name="Clerk", cap=10.0)
+        await _run(db, org, agent, cost="1.00")
+        await _run(db, org, agent, cost="0.30", surface=RunSurface.FOLLOW_UPS.value)
+
+        rows = await _rows(db, org, owner)
+
+        held_to = await AgentRunnerService(db).monthly_spend(_ctx(org, owner), agent_id=agent.id)
+        assert rows["Clerk"].background_usd == Decimal("0.30")
+        assert rows["Clerk"].month_to_date_usd == held_to == Decimal("1.30")
+
     async def test_the_month_column_ignores_the_window_it_was_asked_for(self, db) -> None:
         """A cap is monthly. Measured against a rolling seven days it would read as
         20% used on the day the cap was actually reached."""
@@ -200,6 +253,21 @@ class TestTheTwoFiguresAreDifferentQuestions:
         # month column still sees it, because the month is not the window.
         assert rows["Clerk"].cost_usd == Decimal("0.00")
         assert rows["Clerk"].month_to_date_usd == Decimal("2.00")
+
+    async def test_platform_work_outside_the_window_is_in_the_month_alone(self, db) -> None:
+        org, owner = await _org(db)
+        agent = await _agent(db, org, name="Clerk", cap=10.0)
+        await _run(db, org, agent, cost="0.30", surface=RunSurface.FOLLOW_UPS.value)
+        now = datetime.now(UTC)
+
+        later = await _rows(db, org, owner, since=now + timedelta(days=1))
+        earlier = await _rows(
+            db, org, owner, since=now - timedelta(days=7), until=now - timedelta(days=1)
+        )
+
+        for rows in (later, earlier):
+            assert (rows["Clerk"].background_usd, rows["Clerk"].background_run_count) == (0, 0)
+            assert rows["Clerk"].month_to_date_usd == Decimal("0.30")
 
 
 class TestTheWindowAndTheTenant:
@@ -250,6 +318,23 @@ class TestTheWindowAndTheTenant:
         )
 
         assert "Ancient" not in rows
+
+    async def test_the_file_has_no_row_for_an_agent_with_nothing_in_the_window(self, db) -> None:
+        """The screen keeps that agent for its month and its cap, which the file leaves off."""
+        org, owner = await _org(db)
+        busy = await _agent(db, org, name="Busy", cap=10.0)
+        idle = await _agent(db, org, name="Idle", cap=10.0)
+        now = datetime.now(UTC)
+        await _run(db, org, busy, cost="2.00", started_at=now - timedelta(days=3))
+        await _run(db, org, idle, cost="1.00", started_at=now)
+        window = {"since": now - timedelta(days=7), "until": now - timedelta(days=1)}
+
+        file = await RunExportService(db).export_spend(_ctx(org, owner), **window)
+
+        on_screen = (await _rows(db, org, owner, **window))["Idle"]
+        assert (on_screen.cost_usd, on_screen.month_to_date_usd) == (0, Decimal("1.00"))
+        exported = list(csv.DictReader(io.StringIO(file.content)))
+        assert [(row["agent_name"], row["cost_usd"]) for row in exported] == [("Busy", "2.000000")]
 
     @pytest.mark.security
     async def test_another_tenants_agent_is_absent_entirely(self, db) -> None:

@@ -136,6 +136,7 @@ import * as desktopDismissal from "./users/me/sidebar-promotions/desktop-dismiss
 import * as mySuggestions from "./me/suggestions/[[...path]]/route";
 import * as myOnboarding from "./me/onboarding/[[...path]]/route";
 import * as myWatches from "./me/watches/[[...path]]/route";
+import * as watchesOfOthers from "./watches/[[...path]]/route";
 import * as voice from "./voice/[[...path]]/route";
 
 /**
@@ -292,6 +293,12 @@ describe("the proxied route mounts", () => {
         method: "PUT",
       }),
     );
+    expect(response.status).toBe(401);
+  });
+  it("reads everybody else's watches and never writes them", async () => {
+    const { NextRequest } = await import("next/server");
+    expect(Object.keys(watchesOfOthers)).toEqual(["GET"]);
+    const response = await watchesOfOthers.GET(new NextRequest("http://localhost/api/watches"));
     expect(response.status).toBe(401);
   });
   it("limits an attachment's state to session-authenticated reads", async () => {

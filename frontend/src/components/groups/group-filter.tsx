@@ -7,6 +7,7 @@ import { useTranslations } from "next-intl";
 
 import { GroupIcon } from "@/components/groups/group-icon";
 import {
+  ChosenFilter,
   ListCardEmpty,
   Select,
   SelectContent,
@@ -64,6 +65,25 @@ export function GroupFilter({
         ))}
       </SelectContent>
     </Select>
+  );
+}
+
+/** The one group a list is narrowed to, and the way back to every group. */
+export function ChosenGroup({ groupId, onRemove }: { groupId: string; onRemove: () => void }) {
+  const t = useTranslations("groups.filter");
+  const orgId = useOrgStore((state) => state.activeOrgId) ?? "";
+  const { groups, isLoading } = useGroups(orgId);
+  if (isLoading) return <Skeleton aria-hidden className="h-9 w-28" />;
+  const group = groups.find((entry) => entry.id === groupId);
+  return (
+    <ChosenFilter
+      name={group?.name ?? t("unknown")}
+      icon={
+        <GroupIcon icon={group?.icon ?? null} className="text-muted-foreground size-4 shrink-0" />
+      }
+      onRemove={onRemove}
+      className="max-w-48"
+    />
   );
 }
 

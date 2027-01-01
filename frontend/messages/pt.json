@@ -1437,7 +1437,7 @@
     "observationMentioned": "Threads em que o agente já foi mencionado",
     "observationTimingHint": "Uma menção com @ dispara resposta imediata, independentemente destes intervalos. As verificações programadas analisam apenas novas mensagens; intervalos vazios não fazem requisições ao modelo.",
     "observationAllChannels": "Todos os canais que este bot pode acessar",
-    "observationAuthorityHint": "O modelo de decisão não tem ferramentas. As respostas automáticas usam o modelo principal do agente publicado e as contas MCP da organização vinculadas, com suas regras normais de aprovação. Contas pessoais e outras ferramentas de ação exigem que alguém mencione o bot na thread. Chamadas que precisam de aprovação não são executadas automaticamente. Os custos dos dois modelos aparecem em Atividade.",
+    "observationAuthorityHint": "O modelo de decisão não tem ferramentas. As respostas automáticas usam o modelo principal do agente publicado e as contas MCP da organização vinculadas, com suas regras normais de aprovação. Contas pessoais e outras ferramentas de ação exigem que alguém mencione o bot na thread. Chamadas que precisam de aprovação não são executadas automaticamente. Os custos dos dois modelos aparecem em Atividade, os do modelo de decisão como trabalho da plataforma.",
     "observationRequired": "Selecione o modelo que decide se o agente deve participar.",
     "observationSaveFailed": "Não foi possível salvar. Suas alterações permanecem neste formulário; tente novamente.",
     "observationSave": "Salvar configurações de participação",
@@ -3732,6 +3732,7 @@
           "title": "Nenhum agente publicado"
         },
         "idle": "Publicados, mas sem uso neste período:",
+        "idleInGroup": "Publicados, mas sem uso neste grupo neste período:",
         "title": "Agentes: adotados e esquecidos",
         "description": "Quais agentes são adotados e quais são esquecidos."
       },
@@ -3971,7 +3972,7 @@
         },
         "failed": "falhou",
         "partial": "resposta parcial",
-        "open": "Abrir execuções",
+        "open": "Abrir execução",
         "title": "Falhas recentes",
         "unknownAgent": "Agente desconhecido",
         "description": "Execuções que falharam ou excederam o orçamento, da mais recente para a mais antiga.",
@@ -4076,8 +4077,8 @@
         "notRecorded": "não registrado",
         "title": "Gastos",
         "unit": "neste período",
-        "description": "Quanto o período custou e o acumulado deste mês civil até hoje. O valor do mês confere com a fatura, por isso ignora deliberadamente o filtro de período.",
-        "split": "{models} em modelos{evals, select, none {} other { · {evals} em avaliações}}{improving, select, none {} other { · {improving} em melhorias}}{ingestion, select, none {} other { · {ingestion} em indexação}}",
+        "description": "Quanto o período custou. Para toda a organização, também o acumulado deste mês civil até hoje; esse valor confere com a fatura e por isso ignora o filtro de período.",
+        "split": "{agents} em trabalho dos agentes{evals, select, none {} other { · {evals} em avaliações}}{improving, select, none {} other { · {improving} em melhorias}}{platform, select, none {} other { · {platform} em trabalho da plataforma}}{ingestion, select, none {} other { · {ingestion} em indexação}}",
         "spentLabel": "{amount} gastos"
       },
       "surfaces": {
@@ -4097,7 +4098,6 @@
           "telegram": "Telegram",
           "web": "Chat web",
           "workflow": "Workflow",
-          "proactive": "Proativo",
           "table": "Tabela",
           "whatsapp": "WhatsApp",
           "zalo": "Zalo"
@@ -4122,7 +4122,7 @@
       "top-people": {
         "columns": {
           "cost": "Custo",
-          "lastRun": "Última execução",
+          "lastUsed": "Último uso",
           "person": "Pessoa",
           "runs": "Execuções"
         },
@@ -4131,6 +4131,8 @@
           "title": "Ninguém executou nada"
         },
         "others": "{count, plural, =1 {1 pessoa a mais executou pelo menos um agente} other {# pessoas a mais executaram pelo menos um agente}}",
+        "platformWork": "+{amount} trabalho da plataforma",
+        "withoutUse": "{count, plural, =1 {1 pessoa não usou nenhum agente, mas o trabalho feito para ela custou {amount}} other {# pessoas não usaram nenhum agente, mas o trabalho feito para elas custou {amount}}}",
         "title": "Quem está usando",
         "description": "As pessoas que mais usam, por execuções, com o custo ao lado. Criadores e operadores também veem esta lista, não só proprietários e administradores."
       },
@@ -4736,7 +4738,9 @@
       "morningNamed": "Bom dia, {name}",
       "afternoonNamed": "Boa tarde, {name}",
       "eveningNamed": "Boa noite, {name}",
-      "ran": "Seus agentes foram executados <b>{runs, plural, =0 {nenhuma vez} =1 {uma vez} other {# vezes}}</b> neste período.",
+      "ran": "{runs, plural, =0 {Você não executou <b>nenhum agente</b> pessoalmente neste período.} =1 {Você executou um agente <b>uma vez</b> neste período.} other {Você executou agentes <b># vezes</b> neste período.}}",
+      "automatic": "{count, plural, =1 {1 execução foi iniciada automaticamente em seu nome.} other {# execuções foram iniciadas automaticamente em seu nome.}}",
+      "automaticList": "{total, plural, =1 {<link>Ver</link>.} other {<link>Ver todas (#)</link>.}}",
       "nothingWaiting": "Nada está esperando por você.",
       "runsWaiting": "{count, plural, one {# das suas execuções aguarda} other {# das suas execuções aguardam}} a decisão de alguém.",
       "waitingOn": "Você tem <b>{items}</b>.",
@@ -4843,6 +4847,7 @@
     "quietGroup": {
       "title": "{name} não executou nada neste período",
       "body": "{count, plural, =0 {Ninguém faz parte dele ainda. Adicione pessoas e compartilhe um agente com o grupo.} =1 {Seu único membro não executou nenhum agente. Compartilhe um agente com o grupo e ele aparecerá no chat dele.} other {Nenhum dos seus # membros executou um agente. Compartilhe um agente com o grupo e ele aparecerá no chat deles.}}",
+      "cost": "Mesmo assim, o trabalho feito para o grupo custou {amount} neste período.",
       "openGroup": "Abrir o grupo",
       "widen": "Mostrar os últimos 90 dias"
     },
@@ -6186,11 +6191,11 @@
       },
       "activity-overview": {
         "title": "Acompanhe a atividade",
-        "body": "Cada execução é registrada com seu custo e resultado, para você ver o que seus agentes fizeram e intervir quando um deles aguardar uma decisão. Estes números resumem tudo."
+        "body": "Cada execução é registrada com seu custo e resultado, para você ver o que seus agentes fizeram e intervir quando um deles aguardar uma decisão. O número em cada aba resume o que ela contém."
       },
       "activity-runs": {
-        "title": "Todas as execuções",
-        "body": "O histórico completo: quem executou qual agente, quanto custou e como terminou. Filtre, ou abra uma execução para ver a conversa inteira e as ferramentas chamadas."
+        "title": "Histórico de execuções",
+        "body": "Quem executou qual agente, quanto custou e como terminou. O que a plataforma faz pelas pessoas por conta própria fica oculto até você mostrar, assim como as verificações de monitoramento sem novidades. Filtre a lista, ou abra uma execução para ver a conversa inteira e as ferramentas chamadas."
       },
       "activity-spend": {
         "title": "Para onde foi o dinheiro",
@@ -6863,7 +6868,7 @@
       },
       "assistant-widget": {
         "title": "Seu Architect",
-        "body": "Pergunte qualquer coisa sobre a plataforma - ele cria agentes com você, explica erros e encontra configurações. Os balões de fala sugerem o que fazer em cada página; desative-os em Configurações → Assistente."
+        "body": "Pergunte qualquer coisa sobre a plataforma - ele cria agentes com você, explica erros e encontra configurações. Os balões de fala sugerem o que fazer em cada página; desative-os em Configurações → Conta e segurança."
       },
       "groups-new": {
         "title": "Adicione um grupo",
@@ -7195,10 +7200,10 @@
       },
       "org-proactivity-model": {
         "title": "Escolha o modelo de proatividade",
-        "body": "Escolha um provedor, um modelo e uma chave do vault e, em seguida, adicione o perfil do modelo. Criar um perfil o armazena imediatamente; Salvar o aplica às sugestões noturnas e aos monitoramentos MCP. Essas verificações usam este modelo de forma independente do agente inicial do AgenticOS mostrado em Atividade."
+        "body": "Escolha um provedor, um modelo e uma chave do vault e, em seguida, adicione o perfil do modelo. Criar um perfil o armazena imediatamente; Salvar o aplica às sugestões noturnas. Elas usam este modelo de forma independente do agente inicial do AgenticOS. O monitoramento usa o modelo de cada agente selecionado."
       },
       "org-proactivity": {
-        "title": "Proatividade",
+        "title": "Sugestões do assistente e monitoramento",
         "body": "Configure sugestões noturnas, monitoramentos de conexão e saudações proativas no chat. Escolha aqui o modelo, a programação e o orçamento por pessoa."
       },
       "project-file-location": {
@@ -7347,7 +7352,7 @@
       },
       "org-system-agents": {
         "title": "Serviços em segundo plano",
-        "body": "Escolha modelos e orçamentos para os serviços da plataforma e revise o uso deles. As configurações do briefing diário ficam em Proatividade."
+        "body": "Escolha modelos e orçamentos para os serviços da plataforma e revise o uso deles. O briefing diário é configurado no cartão Resumo diário e sugestões."
       },
       "personal-coding-accounts": {
         "title": "Contas de código",
@@ -9781,9 +9786,11 @@
       "modelSettings": "Configurações do modelo",
       "monthToDate": "Mês até a data",
       "narrowedToOneAgent": "Filtrado para um agente, incluindo o que ele fez como delegado de outro.",
+      "narrowedToDirectRuns": "Filtrado para um agente, sem o que ele fez como delegado de outro.",
       "nextRun": "Próxima execução",
       "noAccessToRuns": "Sem acesso à atividade de execuções",
       "noAgentHasSpent": "Nenhum agente gastou nada ainda.",
+      "onlyPlatformWorkHasSpent": "Nenhum agente gastou nada além do trabalho da plataforma.",
       "noInstructionsSent": "Nenhuma instrução foi enviada com esta execução.",
       "noRequestsRecorded": "Esta execução não fez nenhuma requisição ao modelo.",
       "noRunsInWindow": "Nenhuma execução neste período",
@@ -9799,12 +9806,29 @@
       "nothingRecordedForThisRun": "Nada foi registrado para esta execução",
       "nothingSpentYet": "Nada gasto ainda.",
       "nothingWaiting": "Nenhuma aprovação pendente",
+      "approvalsOfEveryGroup": "Esta fila é de toda a organização. O grupo escolhido não a restringe.",
       "openTheAgent": "Abrir o agente",
       "openTheChatBehind": "Abrir o chat em que esta execução aconteceu",
       "openTheRunItCame": "Abrir a execução de origem",
       "openTheTraceInLogfire": "Abrir o trace no Logfire",
-      "othersRanAgents": "{count, plural, =1 {Mais 1 pessoa executou pelo menos um agente} other {Mais # pessoas executaram pelo menos um agente}}",
-      "overRunsInWindow": "Mais de {count, plural, =0 {nenhuma execução} =1 {1 execução} other {# execuções}} neste período.",
+      "peopleNotListed": "{count, plural, =1 {Mais 1 pessoa não aparece na lista} other {Mais # pessoas não aparecem na lista}}",
+      "nothingNew": "Sem novidades",
+      "platformWork": "Trabalho da plataforma",
+      "platformWorkHint": "O trabalho da plataforma é contado à parte do custo. É o que a plataforma faz pelas pessoas por conta própria, como preparar sugestões noturnas, organizar a memória delas e propor próximas perguntas. As verificações de monitoramento sem novidades também fazem parte dele.",
+      "platformWorkInMonth": "O valor do mês abaixo do nome de um agente inclui o trabalho da plataforma, porque o orçamento mensal dele também o conta.",
+      "platformWorkLimits": "O resumo diário, a manutenção de memória e todos os monitoramentos podem ser limitados ou desativados em <services>{tab}</services>, um monitoramento específico em <routines>{page}</routines>, e as próximas perguntas e as decisões de participação no canal nas configurações de cada <agents>agente</agents>.",
+      "platformWorkByKind": "<link>Ver o trabalho da plataforma por tipo</link>.",
+      "platformWorkKind": "Tipo de trabalho",
+      "platformWorkWatchChecks": "Verificações de monitoramento sem novidades",
+      "platformWorkOther": "Outros trabalhos da plataforma",
+      "noPlatformWorkInWindow": "Nenhum trabalho da plataforma neste período",
+      "platformWorkLeftOutCount": "O trabalho da plataforma e as verificações de monitoramento sem novidades estão ocultos: {count, plural, =1 {1 execução} other {# execuções}}, {amount}. <toggle>Mostrar</toggle>.",
+      "platformWorkLeftOut": "O trabalho da plataforma e as verificações de monitoramento sem novidades estão ocultos. <toggle>Mostrar</toggle>.",
+      "platformWorkIncluded": "O trabalho da plataforma e as verificações de monitoramento sem novidades estão incluídos. <toggle>Ocultar</toggle>.",
+      "onlyPlatformWork": "Aqui só há trabalho da plataforma",
+      "onlyPlatformWorkHint": "Esta lista oculta as verificações de monitoramento sem novidades e o que a plataforma faz pelas pessoas por conta própria. Nada mais corresponde.",
+      "showPlatformWork": "Mostrar trabalho da plataforma",
+      "overRunsInWindow": "Com base em {count, plural, =0 {nenhuma execução} =1 {1 execução} other {# execuções}} neste período, sem o trabalho da plataforma.",
       "perPersonDisclosure": "Criadores e operadores também veem esta lista, não só proprietários e administradores.",
       "perRun": "Custo por execução",
       "perVersionCompleted": "concluídas",
@@ -9812,10 +9836,10 @@
       "perVersionLatency": "p95",
       "personColumn": "Pessoa",
       "visibleColumns": "Colunas",
-      "askedByColumn": "Solicitado por",
       "personFilter": "Filtrar por pessoa",
       "previousRun": "Execução anterior",
       "problemsOnly": "Problemas",
+      "problemsAndPartial": "Problemas e respostas parciais",
       "partialOnly": "Respostas parciais",
       "wholeOnly": "Concluídas por completo",
       "providerColumn": "Provedor",
@@ -9860,6 +9884,7 @@
       "runs2": "Execuções",
       "runsViewIsMissing": "Ler o histórico de execuções e gastos exige a permissão runs:view, que esta conta não possui. Nada falhou - a página não solicitou.",
       "settingPair": "{key} {value}",
+      "showDelegatedRuns": "Mostrar isso também",
       "showEveryAgent": "Mostrar todos os agentes",
       "showingTheNewestOf": "{shown, plural, =1 {Mostrando a mais recente de {total} decidida neste período} other {Mostrando as # mais recentes de {total} decididas neste período}}. Exporte o CSV para o registro completo.",
       "someRunsCouldNotBePriced": "{count, plural, =1 {1 execução neste período não pôde ser precificada, então os valores reais podem ser maiores que os mostrados abaixo} other {# execuções neste período não puderam ser precificadas, então os valores reais podem ser maiores que os mostrados abaixo}}",
@@ -9867,9 +9892,16 @@
       "spend": "Gastos",
       "spendCouldNotBeRead": "Não foi possível ler os gastos",
       "spendFacet": "Filtrar gastos por",
-      "organizationSpendIncludes": "Inclui custos de indexação e workflows.",
+      "organizationSpendIncludes": "Inclui o trabalho da plataforma e os custos de indexação e workflows.",
       "retainedMonthlySpend": "Inclui {amount} de execuções excluídas em meses inteiros. O período escolhido pode custar menos.",
       "spendWindow": "Gastos",
+      "spentOnNobodyListed": "{amount} dos gastos acima não pertencem a ninguém desta tabela: por exemplo, avaliações, melhorias, indexação e conversas privadas no WhatsApp com pessoas sem conta.",
+      "spentOnNobodyListedInGroup": "{amount} dos gastos acima não pertencem a ninguém desta tabela: por exemplo, avaliações e melhorias.",
+      "spentInNoRow": "{amount} dos gastos acima não estão em nenhuma linha desta tabela: por exemplo, indexação, custos de workflows e execuções excluídas.",
+      "automaticRuns": "Automáticas",
+      "runsOfPersonHint": "Execuções conta o que a própria pessoa iniciou. Automáticas conta o que rodou em nome dela sem ela, como rotinas, monitoramentos, workflows e respostas em canais. Também conta as execuções de pessoas sem conta que usaram uma página ou um widget publicado por essa pessoa, ou um agente que ela adicionou a um canal. O custo inclui as duas.",
+      "runsOfRowHint": "Execuções conta todas as execuções, inclusive o trabalho da plataforma e as tarefas que um agente passou a outro.",
+      "nobodyInGroupUsedAnAgent": "Ninguém deste grupo usou um agente neste período",
       "started": "Iniciada",
       "status": "Status",
       "statusFilter": "Filtrar por status",
@@ -9912,7 +9944,7 @@
       "version": "versão",
       "versionFilter": "Filtrar por versão",
       "versionStripCouldNot": "Não foi possível ler o resumo por versão",
-      "versionsCaption": "Os últimos 30 dias, por isso uma versão pode mostrar menos execuções do que todo o histórico na tabela abaixo. Concluídas conta todos os status, sem exclusões, então coincide com o gráfico de Resultados do painel. As execuções incluem o que esta versão fez como delegada.",
+      "versionsCaption": "O período escolhido, sem avaliações, trabalho da plataforma e respostas automáticas em canais, por isso uma versão pode mostrar menos execuções do que a tabela abaixo. Concluídas conta todos os status, sem exclusões, então coincide com o gráfico de Resultados do painel. {delegated, select, no {As execuções não incluem o que esta versão fez como delegada.} other {As execuções incluem o que esta versão fez como delegada.}} Os outros filtros da tabela não se aplicam aqui.",
       "versionsTitle": "Por versão",
       "whatWentIn": "O que foi enviado",
       "whatYourAgentsDid2": "O que seus agentes fizeram, quanto custou e o que está aguardando uma pessoa.",
@@ -9936,7 +9968,7 @@
       "anAgent": "Um agente",
       "decidedSection": "Decidido",
       "waitingSection": "Aguardando você",
-      "share": "Compartilhar",
+      "share": "Parte",
       "monthAgainstCap": "{spent} de {cap} neste mês",
       "spendOverTime": "Gasto ao longo do tempo",
       "actionInService": "{action} em {service}",
@@ -9976,7 +10008,8 @@
       "stepApprovalLength": "{count, number} de {max, number} caracteres",
       "stepApprovalNotYours": "Somente as pessoas nomeadas nesta etapa podem decidir.",
       "stepApprovalEdited": "Editado",
-      "surfaceProactive": "Proativo",
+      "surfaceWatchCheck": "Verificação de monitoramento",
+      "surfaceChannelReply": "Resposta no canal",
       "surfaceTable": "Tabela",
       "standaloneRequest": "Requisição ao modelo",
       "standaloneResponse": "Resposta do modelo",
@@ -9992,7 +10025,8 @@
       "grading": "Avaliando: {input}",
       "sourceFilter": "Filtrar por origem",
       "anySource": "Qualquer origem",
-      "sourceConversations": "Conversas",
+      "sourceConversations": "Trabalho dos agentes",
+      "sourcePerson": "Iniciadas por uma pessoa",
       "sourceEvaluation": "Melhoria e avaliações",
       "sourceSystem": "Agentes do sistema",
       "source": {
@@ -10092,7 +10126,8 @@
         "context_summary": "Resumo da conversa",
         "accounting": "Os resumos já estão incluídos no custo da execução. Um traço indica uso ou preço desconhecido."
       },
-      "surfaceZalo": "Zalo"
+      "surfaceZalo": "Zalo",
+      "surfaceImessage": "iMessage"
     },
     "sandboxes": {
       "noAccess": "Sem acesso às conexões de sandbox",
@@ -10251,7 +10286,7 @@
         "noTimeZone": "Não definido"
       },
       "prefSuggestion": "Sugestões para você",
-      "prefSuggestionTrigger": "O AgenticOS percebeu algo que vale a pena configurar: um pedido que você repete, um pacote de função, seu perfil. No máximo uma vez por dia, para você.",
+      "prefSuggestionTrigger": "O AgenticOS percebeu algo que vale a pena configurar, como uma rotina para um pedido que você repete. No máximo uma vez por dia, para você.",
       "prefCapabilityRequested": "Uma capacidade foi solicitada",
       "prefCapabilityRequestedTrigger": "Alguém pediu uma capacidade que um dos seus agentes não tem. Enviado ao responsável pelo agente, uma vez por pessoa e capacidade.",
       "prefFinding": "Descobertas dos seus monitoramentos",
@@ -10337,7 +10372,7 @@
       "prefContentReported": "Mensagens denunciadas",
       "prefContentReportedTrigger": "Um membro denuncia uma mensagem como imprópria. Enviado a quem gere os membros.",
       "prefTableCellsReview": "Células para revisar",
-      "prefTableCellsReviewTrigger": "Um agente preenchendo uma coluna de tabela não teve certeza de algumas células. Enviado no máximo uma vez por dia por coluna, ao membro cuja alteração ou Iniciar começou o preenchimento.",
+      "prefTableCellsReviewTrigger": "Um agente preenchendo uma coluna de tabela não teve certeza de algumas células ou não conseguiu preenchê-las. Enviado no máximo uma vez por dia por coluna, ao membro cuja alteração ou Iniciar começou o preenchimento.",
       "prefMemoryDeadlineChange": "Alterações de prazos na memória",
       "prefMemoryDeadlineChangeTrigger": "Um compromisso partilhado a que tem acesso muda de prazo, é cancelado ou precisa de revisão."
     },
@@ -12275,7 +12310,7 @@
       "title": "Sugestões do assistente e monitoramento",
       "description": "As sugestões baseadas em conversas e o monitoramento somente leitura são independentes. Rotinas agendadas e baseadas em eventos não exigem que as sugestões estejam ativadas.",
       "nightly": "Resumo diário e sugestões",
-      "nightlyHint": "Sugere rotinas, agentes e atualizações de perfil com base em conversas e memória recentes. Não analisa caixas de e-mail. Criar uma rotina sugerida ainda exige a confirmação da pessoa.",
+      "nightlyHint": "Sugere rotinas, agentes e tarefas com base em conversas e memória. Não analisa caixas de e-mail. Criar uma rotina sugerida ainda exige a confirmação da pessoa.",
       "model": "Modelo",
       "modelHint": "Usado apenas para sugerir melhorias a partir de conversas. O monitoramento usa o modelo de cada agente selecionado.",
       "label": "Limite por pessoa ({currency} por mês)",
@@ -12313,6 +12348,7 @@
       "enabled": "Executar este papel",
       "model": "Modelo",
       "modelHint": "Escolhido manualmente, nunca padrão: o papel gasta dinheiro que ninguém pediu naquele momento.",
+      "waitingForModel": "A manutenção de memória está ativa, mas aguarda um modelo. Os chats finalizados antes da escolha não são lidos, nem mesmo depois.",
       "budget": "Orçamento mensal ({currency})",
       "noBudget": "Sem limite próprio",
       "invalid": "Digite um número igual ou maior que zero.",
@@ -12326,7 +12362,7 @@
       "roles": {
         "daily_briefing": {
           "name": "Resumo diário",
-          "what": "A análise noturna da semana de cada pessoa e o resumo gerado a partir dela."
+          "what": "A análise noturna das conversas e da memória de cada pessoa, que prepara as sugestões dela."
         },
         "memory_maintenance": {
           "name": "Manutenção de memória",
@@ -12864,6 +12900,11 @@
     "activityTitle": "Rotinas",
     "activityEmptyTitle": "Nenhuma rotina de agente ainda",
     "searchRoutines": "Buscar rotinas",
+    "whose": {
+      "label": "De quem são as rotinas",
+      "everyone": "Todos",
+      "mine": "Minhas"
+    },
     "noRoutineMatches": "Nenhuma rotina corresponde à busca.",
     "routineCount": "{count, plural, =1 {1 rotina} other {# rotinas}}",
     "schedulePreview": "Horário: {cadence}",
@@ -13950,6 +13991,7 @@
         "not_completed": "A verificação não foi concluída com sucesso; revise a Atividade.",
         "budget_paused": "A verificação atingiu um limite de execuções; revise a Atividade e o orçamento dela.",
         "delivery_unavailable": "O chat de origem está indisponível. Revise o destino de entrega dela.",
+        "finding_not_saved": "Ela encontrou algo, mas não foi possível salvar. Verifique você mesmo a fonte dela.",
         "watch_auto_stopped": "Pausado automaticamente após {failures, plural, one {# verificação sem sucesso} other {# verificações sem sucesso}}. Revise a Atividade e retome quando estiver pronto."
       },
       "capabilityRequested": "{requester} pediu {capability} em {agent}: {reason}",
@@ -16406,6 +16448,9 @@
     "exportCsv": "Exportar CSV",
     "noCapSpent": "gastos neste mês - sem limite mensal",
     "ofCap": "de {cap} de limite mensal - restam {left}",
+    "spendLeavesOut": "Este valor não inclui rotinas, monitoramentos nem a maior parte do trabalho da plataforma, porque o orçamento mensal não os limita.",
+    "spendLeavesOutNoCap": "Este valor não inclui rotinas, monitoramentos nem a maior parte do trabalho da plataforma.",
+    "fullSpend": "Ver todos os gastos no painel do grupo",
     "quality": {
       "title": "Qualidade das respostas",
       "ratingCount": "{count, plural, =0 {Nenhuma avaliação} =1 {1 avaliação} other {# avaliações}} · últimos 30 dias",
@@ -16425,6 +16470,8 @@
     "filter": {
       "label": "Filtrar por grupo",
       "every": "Todos os grupos",
+      "remove": "Remover o filtro {name}",
+      "unknown": "Grupo desconhecido",
       "nothingShared": "Nada aqui foi compartilhado com {name} ainda",
       "nothingSharedHint": "Compartilhe algo com o grupo pelo painel de Compartilhamento, ou adicione vários de uma vez na página do grupo."
     },
@@ -19090,7 +19137,7 @@
   "watches": {
     "title": "Monitoramento somente leitura",
     "description": "O assistente verifica as suas próprias contas conectadas em uma programação e informa o que há de novo. Ele apenas lê, e somente você vê o que encontra.",
-    "orgOff": "Sua organização ainda não ativou os monitoramentos. Um administrador pode fazer isso na página da organização, em Proatividade.",
+    "orgOff": "Sua organização ainda não ativou os monitoramentos. Um administrador pode fazer isso na página da organização, em IA e serviços, com a opção “Permitir rotinas de monitoramento somente leitura”.",
     "noConnections": "Primeiro conecte uma das suas contas na página de servidores MCP - GitHub, Linear, seu e-mail.",
     "add": "Monitorar e informar",
     "resumed": "Monitorando novamente",
@@ -19232,6 +19279,10 @@
     "emptyDescription": "Escolha uma das suas contas e diga o que procurar. O que um monitoramento encontrar chega à sua caixa de entrada; as coisas urgentes chegam até você imediatamente.",
     "rowLooked": "{cadence} · verificado {when}",
     "rowFirst": "{cadence} · primeira verificação em até um minuto",
+    "rowNeverLooked": "{cadence} · nenhuma verificação concluída ainda",
+    "ownedBy": "Proprietário: {name}",
+    "onlyOwnerChanges": "Só o proprietário pode alterá-lo ou interrompê-lo.",
+    "active": "Ativo",
     "waiting": "{count, plural, =1 {1 na sua caixa de entrada} other {# na sua caixa de entrada}}",
     "accountNamed": "{server} ({account})",
     "createdWhere": "Ele fica em Rotinas, e o que encontrar chega à sua caixa de entrada.",
@@ -22150,8 +22201,8 @@
     "title": "Configuração disponível",
     "voiceModel": "A voz não tem provedor nem modelo padrão. Escolha-os em IA e serviços → Voz para usar a transcrição baseada em provedor.",
     "voiceKey": "A voz tem provedor e modelo, mas não tem chave. Selecione uma chave da organização em IA e serviços → Voz.",
-    "proactivityOff": "As sugestões noturnas estão desativadas. Ative-as em IA e serviços → Sugestões e monitoramento do assistente se quiser que o assistente prepare sugestões para sua equipe.",
-    "proactivityModel": "As sugestões noturnas estão ativadas, mas nenhum modelo está selecionado. Escolha um modelo em Proatividade.",
+    "proactivityOff": "As sugestões noturnas estão desativadas. Ative-as em IA e serviços → Resumo diário e sugestões se quiser que o assistente prepare sugestões para sua equipe.",
+    "proactivityModel": "As sugestões noturnas estão ativadas, mas nenhum modelo está selecionado. Escolha um no cartão Resumo diário e sugestões.",
     "memoryModel": "A manutenção da memória não tem modelo selecionado. Escolha um em IA e serviços → Serviços em segundo plano para usar a manutenção automática da memória.",
     "architectModel": "O Architect precisa de um modelo. Abra-o no Agent Builder em IA e serviços e selecione um.",
     "mobilePush": "As notificações push do iPhone não têm uma chave da Apple configurada. Adicione sua chave APNs aqui se você usa a sua própria versão do app para iOS."
@@ -32966,7 +33017,6 @@
     "recentEmpty": "Nada foi executado sozinho ainda",
     "recentEmptyHint": "As execuções das rotinas e dos monitoramentos deste agente aparecem aqui.",
     "routineRun": "Execução de rotina",
-    "watchRun": "Verificação de monitoramento",
     "issue": {
       "routineStopped": "{name} parou sozinha após falhas repetidas",
       "routineSetup": "{name} precisa ser configurada antes de executar",
@@ -32974,7 +33024,7 @@
       "routineFailing": "{name} falhou na última execução",
       "watchStopped": "O monitoramento {name} está parado",
       "watchFailing": "O monitoramento {name} falhou na última verificação",
-      "runsFailed": "{count, plural, one {# execução de rotina terminou} other {# execuções de rotina terminaram}} com um problema nesta semana"
+      "runsFailed": "{count, plural, one {# execução de rotina terminou} other {# execuções de rotina terminaram}} com um problema nos últimos 7 dias"
     }
   },
   "moderation": {

@@ -11,6 +11,7 @@ import type { UsageStats } from "@/types/stats";
 const useUsageStatsMock = vi.fn();
 vi.mock("@/hooks", () => ({
   useUsageStats: (...args: unknown[]) => useUsageStatsMock(...args),
+  useProviderCatalog: () => ({ data: { items: [{ id: "openrouter", name: "OpenRouter" }] } }),
 }));
 
 const PERIOD: Period = { preset: "30d", from: "2026-09-16", to: "2026-10-16" };
@@ -41,6 +42,28 @@ describe("ModelMixWidget", () => {
 
     expect(screen.getByText("qwen3:32b · 4 repaired")).toBeInTheDocument();
     expect(screen.getByText("claude-sonnet-5-5")).toBeInTheDocument();
+  });
+
+  it("names the providers of one model, and links no row that would open the other's runs", () => {
+    renderWidget([
+      { model_label: "Claude", provider: "openrouter", runs: 7, tool_args_repaired: 2 },
+      { model_label: "Claude", provider: "a-new-one", runs: 3, tool_args_repaired: 0 },
+      { model_label: "Claude", provider: null, runs: 2, tool_args_repaired: 0 },
+      { model_label: "GPT", provider: "openrouter", runs: 1, tool_args_repaired: 0 },
+      { model_label: null, provider: null, runs: 1, tool_args_repaired: 0 },
+    ]);
+
+    for (const name of [
+      "Claude · OpenRouter · 2 repaired",
+      "Claude · a-new-one",
+      "Claude",
+      "not recorded",
+    ])
+      expect(screen.getByText(name).closest("a")).toBeNull();
+    expect(screen.getByRole("link", { name: "GPT" })).toHaveAttribute(
+      "href",
+      "/runs?model=GPT&source=conversation&period=30d",
+    );
   });
 });
 

@@ -26,7 +26,7 @@ const SAMPLE = 3;
 /** One workspace's files: what sits at its top, and the folders under it. */
 export interface WorkspaceGroup {
   workspaceId: string;
-  agent: { id: string; slug: string; name: string; hasAvatar: boolean };
+  agent: { id: string; slug: string; name: string; hasAvatar: boolean; colorSlot?: number | null };
   accessLabel: string;
   /** The conversation it belongs to, which tells two of one agent's workspaces apart. */
   conversationTitle: string | null;
@@ -93,6 +93,7 @@ export function groupByWorkspace(files: readonly FlatFile[]): WorkspaceGroup[] {
           slug: first.agent_slug,
           name: first.agent_name,
           hasAvatar: first.agent_has_avatar,
+          colorSlot: first.agent_avatar_color,
         },
         accessLabel: first.access_label,
         conversationTitle: first.conversation_title ?? null,
@@ -139,6 +140,7 @@ export function WorkspaceGroups({
                 agentId={group.agent.id}
                 slug={group.agent.slug}
                 hasAvatar={group.agent.hasAvatar}
+                colorSlot={group.agent.colorSlot}
                 size="lg"
                 className="size-10"
               />
@@ -199,6 +201,7 @@ function GroupCard({
             agentId={group.agent.id}
             slug={group.agent.slug}
             hasAvatar={group.agent.hasAvatar}
+            colorSlot={group.agent.colorSlot}
             size="sm"
             className="h-8 w-8"
           />

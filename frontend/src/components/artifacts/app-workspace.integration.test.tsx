@@ -44,6 +44,7 @@ vi.mock("@/hooks/use-agents", () => ({
         id: "editor",
         name: "Proofreader",
         slug: "proofreader",
+        avatar_color: 4,
         status: "published",
         can_run: true,
       },
@@ -370,6 +371,18 @@ describe("Review", () => {
     expect(times.map((time) => time.dateTime)).toEqual([note.created_at, reply.created_at]);
     expect(times[0]?.textContent).toMatch(/2026.*:08/);
     expect(times[1]?.textContent).toMatch(/2026.*:13/);
+  });
+  it("draws an agent's comment in the colour chosen for the agent", async () => {
+    vi.spyOn(apiClient, "get").mockResolvedValue({
+      access: "view",
+      comments: [{ ...note, agent_id: "editor" }],
+    });
+    const { container } = render(<AppReview {...props} />, { wrapper: wrapper() });
+    await screen.findByText("Suggest green");
+
+    expect(container.querySelector('[data-agent-avatar="editor"] g.mo-root path')).toHaveStyle({
+      fill: "var(--avatar-4)",
+    });
   });
   it("keeps read-only discussions read-only", async () => {
     vi.spyOn(apiClient, "get").mockResolvedValue({ access: "view", comments: [note] });

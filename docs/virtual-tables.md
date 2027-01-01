@@ -600,7 +600,8 @@ queues nothing: the record waits until someone who can presses **Start**. If the
 may no longer run the agent, that cell is skipped and the rest go on.
 
 The dialog estimates a fill before it starts: how many cells, and what they would cost from
-what this column has cost so far, or from the agent's recent runs when it has never run.
+what this column has cost so far, or, when it has never run, from the agent's recent runs
+without [platform work](governance.md#what-the-dashboards-aggregates-show).
 **Start** fills the empty cells; **Fill every cell again** also writes over cells people
 edited. The fill can also run by itself when a record is added, when a column it reads
 changes, or both. A strip above the table shows its progress, what it has cost, and
@@ -617,12 +618,16 @@ column asks for review, or failed. Opening it shows the agent's note, its source
 link to the run. A person's edit always wins: it clears the mark, and only a refill writes
 over it.
 
-When cells need review, the member whose change or **Start** began the fill gets
-one **Cells to review** notification a day for the column. It opens the column's review,
-which **Review** on the strip opens too: each unsure answer with its note and sources,
-then each cell the agent could not fill. **Keep** accepts an answer as it is, changing
-only its mark; **Open to correct** opens the record; **Fill the empty cells again**
-starts a fill of the failed ones. A fill that ends with failed cells keeps its strip, with
+When a fill ends with cells to review or cells the agent could not fill, the member whose
+change or **Start** began it gets one **Cells to review** notification a day for the
+column. A fill that stops early, at the day's limit, at a spent budget, after a failed batch
+or by **Stop**, reports the same way; the cells it never reached are not counted. A single
+cell sends nothing of its own when it is filled or fails.
+
+The notification opens the column's review, which **Review** on the strip opens too: each
+unsure answer with its note and sources, then each cell the agent could not fill. **Keep**
+accepts an answer as it is, changing only its mark; **Open to correct** opens the record;
+**Fill the empty cells again** starts a fill of the failed ones. A fill that ends with failed cells keeps its strip, with
 what it cost, for a day.
 
 An answer is not written when what the agent read changed while it answered: a cell it was worked out from, a value a lookup or rollup took from a linked record, a formula's definition, or the name of a column or a select's option it read. The record is asked again from what it holds now. Changing the column's fill stops the fill that is running, so nothing is written under the old instruction.

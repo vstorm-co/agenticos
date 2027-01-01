@@ -6,13 +6,19 @@ eight half-loaded answers drifting apart. Every block is a slice of the same
 set of runs, which is what keeps the numbers mutually consistent - the status
 counts sum to `total_runs` because they are the same rows counted twice.
 
+The set is the work agents did: evals measure an agent and platform work is what
+nobody uses, so neither is a run here and each has its own part of `cost`. Narrowed
+to one person, the counts hold the runs they made and the cost everything agents did
+in their name, their routines and watches included.
+
 That set is **top-level runs only**: a delegated run's tokens are already
 inside its parent's row, so counting both would bill one run twice, and a
 delegated row copies its parent's `user_id` and `surface`, so counting both
 would also invent a second person and a second arrival. `by_agent` is the one
 block that departs from this and says why on
 :func:`app.repositories.agent_run.runs_by_agent`; its bars can therefore
-exceed `total_runs`, and nothing sums them.
+exceed `total_runs`, and nothing sums them. Narrowed to one person it keeps to
+top-level runs too, because an agent and not they started a delegated one.
 """
 
 from datetime import date, datetime
@@ -76,6 +82,13 @@ class SurfaceCount(BaseSchema):
     """
 
     surface: str
+    surface_name: str = Field(
+        description=(
+            "What the console calls these runs, as a run's own `surface_name`. The "
+            "`proactive` surface has one row for each name. `GET /runs?surface=` takes the "
+            "name, and with `source=conversation` it lists the runs behind a row"
+        )
+    )
     runs: int
 
 
@@ -131,11 +144,12 @@ class LatencyMs(BaseSchema):
 
 
 class ActiveUsers(BaseSchema):
-    """How many members ran anything, against how many there are.
+    """How many members used an agent themselves, against how many there are.
 
     A count, deliberately not a table of names: adoption is answerable without
-    shipping a surveillance table. Anonymous runs (an embedded widget's
-    visitors) carry no user and are not counted as people.
+    shipping a surveillance table. A routine, a watch or a triggered workflow
+    working in a member's name while they are away does not make them active, and
+    an embedded widget's visitors are not its publisher.
     """
 
     active: int
@@ -150,7 +164,7 @@ class ProviderCost(BaseSchema):
 
 
 class CostBlock(BaseSchema):
-    """The window's whole bill, and the two halves it is made of.
+    """The window's whole bill, and the parts it is made of.
 
     `period_usd` is models **plus ingestion**, which is the same arithmetic
     `spend.organization_spend_since` measures a monthly cap on. It used to be
@@ -158,20 +172,29 @@ class CostBlock(BaseSchema):
     it were two different definitions of cost sitting on one card with nothing
     saying so - on a deployment that indexes documents they simply disagreed.
 
-    `model_usd`, `eval_usd`, `authoring_usd` and `ingestion_usd` sum to it. They are separate fields rather
-    than a computed split because the two are answered by different tables and
-    a reader deciding where the money went should not have to subtract.
+    `model_usd`, `eval_usd`, `authoring_usd`, `background_usd` and `ingestion_usd`
+    sum to it. They are separate fields rather than a computed split because
+    ingestion is answered by a table of its own and a reader deciding where the
+    money went should not have to subtract.
 
     `previous_period_usd` is the whole bill too, so the change against the last
     window compares like with like.
 
-    `eval_usd` is what eval runs and their judge cost - inside `period_usd`,
-    because it is money spent, but outside `model_usd`, which is production
-    traffic as every other figure on the dashboard is. `authoring_usd` is what
+    `by_provider` splits everything but `ingestion_usd`, by the provider each run used
+    itself. For the organization and for a group its rows are those of `GET /spend`.
+
+    `eval_usd` is what eval runs, their judge and trying a workflow step on its cases
+    cost - inside `period_usd`, because it is money spent, but outside `model_usd`,
+    which is the agents' work as every other figure on the dashboard is.
+    `authoring_usd` is what
     the platform's improvers cost - the authoring assistant proposing changes to
     agents, and the knowledge-gap classifier and drafter finding and filling what
     a knowledge base lacks: they run on the eval surface too, but are not
-    measurement, so they are named apart from `eval_usd`.
+    measurement, so they are named apart from `eval_usd`. `background_usd` is what
+    platform work cost: what the platform does on its own to look after people, such
+    as preparing nightly suggestions, keeping their memory tidy, proposing follow-up
+    questions and deciding whether a watched channel wants an answer, and a watch's
+    checks that found nothing.
 
     The calendar month-to-date figure still lives on `GET /spend`: it
     reconciles against an invoice and must not move with a period filter.
@@ -182,6 +205,7 @@ class CostBlock(BaseSchema):
     model_usd: Decimal
     eval_usd: Decimal
     authoring_usd: Decimal = Decimal(0)
+    background_usd: Decimal = Decimal(0)
     ingestion_usd: Decimal
     by_provider: list[ProviderCost]
 
@@ -233,6 +257,15 @@ class PersonUsageRow(BaseSchema):
     what keeps the card consistent with the `active_users` count it sits
     under, which counts distinct non-null users over the same rows.
 
+    `runs` and `last_run_at` are what the person did themselves. `automatic_runs` is
+    the rest of the agent work in their name: routines, watches, table columns,
+    workflows that started on their own and channel replies. The two add up to the
+    person's runs with `source=conversation` in `GET /runs`. `cost_usd` is the cost
+    of both; `background_usd` is what platform work for them cost, on top of
+    `cost_usd`.
+    Somebody with no use of their own, but with automatic runs or a cost, has a row
+    last, with no runs and no date.
+
     Ordered by `runs`, deliberately not by cost - the same rows sorted by
     spend read as a league table, and the question the card answers is
     adoption. Cost rides along as a column because the alternative is the
@@ -243,8 +276,20 @@ class PersonUsageRow(BaseSchema):
     email: str
     full_name: str | None
     runs: int
+    automatic_runs: int = 0
     cost_usd: Decimal
-    last_run_at: datetime
+    background_usd: Decimal = Decimal(0)
+    last_run_at: datetime | None = None
+
+
+class PeopleWithoutUse(BaseSchema):
+    """People a window cost money who used no agent in it, all of them together.
+
+    Over the whole window, however few rows `by_user` was asked for.
+    """
+
+    people: int
+    cost_usd: Decimal
 
 
 class HourCount(BaseSchema):
@@ -287,6 +332,14 @@ class UsageStats(BaseSchema):
     timeline: Timeline | None = None
     by_surface: list[SurfaceCount] | None = None
     by_agent: list[AgentCount] | None = None
+    agents_on_duty: list[UUID] | None = Field(
+        default=None,
+        description=(
+            "`scope=org` only: agents that are in use whether or not `by_agent` holds a run "
+            "of theirs. Somebody's active watch runs on them, or the platform records its own "
+            "work under them, as it does under AgenticOS"
+        ),
+    )
     by_status: list[StatusCount] | None = None
     partial_runs: int | None = Field(
         default=None,
@@ -301,9 +354,23 @@ class UsageStats(BaseSchema):
     cost: CostBlock | None = None
     active_users: ActiveUsers | None = None
     pending_approvals: int | None = None
+    automatic_runs: int | None = Field(
+        default=None,
+        description=(
+            "Only in one person's window: what agents did in their name without them "
+            "starting it, such as routines and watches. `total_runs` leaves it out"
+        ),
+    )
     agent_id: UUID | None = None
     by_version: list[VersionUsageRow] | None = None
     by_user: list[PersonUsageRow] | None = None
+    people_without_use: PeopleWithoutUse | None = Field(
+        default=None,
+        description=(
+            "With `group_by=user`: how many people agents or the platform worked for in "
+            "the window without them using an agent themselves, and what that cost"
+        ),
+    )
     by_hour: list[HourCount] | None = None
 
 

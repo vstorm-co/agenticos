@@ -17,7 +17,12 @@ import pytest
 
 from app.core.exceptions import AuthorizationError, ValidationError
 from app.core.permissions import AuthContext, OrgRoleName, Perm
-from app.repositories.agent_run import WindowAggregates, WindowBreakdown
+from app.repositories.agent_run import (
+    PeopleUsage,
+    PersonUsage,
+    WindowAggregates,
+    WindowBreakdown,
+)
 from app.services.stats import StatsService, plan_timeline, resolve_window
 
 pytestmark = pytest.mark.anyio
@@ -42,24 +47,29 @@ def repos(monkeypatch: pytest.MonkeyPatch) -> dict[str, AsyncMock]:
         ("count_distinct_users", 0),
         ("count_pending_approval_runs", 0),
         ("usage_by_version", []),
-        ("usage_by_user", []),
+        ("usage_by_user", PeopleUsage(rows=[])),
         ("runs_by_hour", []),
         ("runs_by_bin", []),
+        ("window_spend_by_provider", []),
     ):
         mock = AsyncMock(return_value=value)
         monkeypatch.setattr(f"app.services.stats.agent_run_repo.{name}", mock)
         mocks[name] = mock
 
+    mocks["agents_watching"] = AsyncMock(return_value=set())
+    monkeypatch.setattr("app.services.stats.watch_repo.agents_watching", mocks["agents_watching"])
+    mocks["get_by_slug"] = AsyncMock(return_value=None)
+    monkeypatch.setattr("app.services.stats.agent_repo.get_by_slug", mocks["get_by_slug"])
+
     # The per-slice doubles the `window_breakdown` wrapper below composes from.
     # They are the interface a test still sets - a day list, a dimension
-    # side-effect, a provider list - now that one query returns all five slices,
+    # side-effect - now that one query returns all four slices,
     # so they are recorded and asserted like the others but drive no module call
     # of their own.
     for name, value in (
         ("first_started_at", None),
         ("runs_by_day", []),
         ("runs_by_dimension", []),
-        ("cost_by_provider_window", []),
     ):
         mocks[name] = AsyncMock(return_value=value)
 
@@ -81,7 +91,9 @@ def repos(monkeypatch: pytest.MonkeyPatch) -> dict[str, AsyncMock]:
             p95_ms=p95,
             eval_cost_usd=await mocks["eval_cost_window"](db, **kwargs),
             authoring_cost_usd=await mocks["authoring_cost_window"](db, **kwargs),
+            background_cost_usd=await mocks["background_cost_window"](db, **kwargs),
             first_started_at=await mocks["first_started_at"](db, **kwargs),
+            automatic_runs=await mocks["count_automatic_runs"](db, **kwargs),
         )
 
     window_aggregates = AsyncMock(side_effect=_window_aggregates)
@@ -94,15 +106,18 @@ def repos(monkeypatch: pytest.MonkeyPatch) -> dict[str, AsyncMock]:
     # the production figures above stay what a test set.
     mocks["eval_cost_window"] = AsyncMock(return_value=Decimal(0))
     mocks["authoring_cost_window"] = AsyncMock(return_value=Decimal(0))
+    mocks["background_cost_window"] = AsyncMock(return_value=Decimal(0))
+    mocks["count_automatic_runs"] = AsyncMock(return_value=0)
 
     async def _window_totals(
         db: object = None, **kwargs: object
-    ) -> tuple[int, Decimal, Decimal, Decimal]:
+    ) -> tuple[int, Decimal, Decimal, Decimal, Decimal]:
         return (
             await mocks["count_runs"](db, **kwargs),
             await mocks["sum_cost_window"](db, **kwargs),
             await mocks["eval_cost_window"](db, **kwargs),
             await mocks["authoring_cost_window"](db, **kwargs),
+            await mocks["background_cost_window"](db, **kwargs),
         )
 
     window_totals = AsyncMock(side_effect=_window_totals)
@@ -111,15 +126,14 @@ def repos(monkeypatch: pytest.MonkeyPatch) -> dict[str, AsyncMock]:
 
     # `usage` reads its keyed slices from one `window_breakdown` query now; this
     # stub composes the answer from the per-slice mocks above, so a test still
-    # drives `runs_by_day`, `runs_by_dimension` (per dimension) and
-    # `cost_by_provider_window` and each still records the window it was asked.
+    # drives `runs_by_day` and `runs_by_dimension` (per dimension) and each still
+    # records the window it was asked.
     async def _window_breakdown(db: object = None, **kwargs: object) -> WindowBreakdown:
         return WindowBreakdown(
             by_day=await mocks["runs_by_day"](db, **kwargs),
             by_surface=await mocks["runs_by_dimension"](db, dimension="surface", **kwargs),
             by_status=await mocks["runs_by_dimension"](db, dimension="status", **kwargs),
             by_model=await mocks["runs_by_dimension"](db, dimension="model", **kwargs),
-            by_provider=await mocks["cost_by_provider_window"](db, **kwargs),
         )
 
     window_breakdown = AsyncMock(side_effect=_window_breakdown)
@@ -295,6 +309,19 @@ class TestTheComposedAnswer:
         assert result.cost.period_usd == Decimal("2.35")
         assert result.cost.previous_period_usd == Decimal("1.12")
 
+    async def test_the_platforms_own_work_is_billed_apart_and_adds_up(self, repos) -> None:
+        repos["sum_cost_window"].side_effect = [Decimal("2.00"), Decimal("1.00")]
+        repos["background_cost_window"].side_effect = [Decimal("0.70"), Decimal("0.40")]
+        repos["ingestion_sum_cost_window"].side_effect = [Decimal(0), Decimal(0)]
+
+        result = await StatsService(MagicMock()).usage(_ctx())
+
+        assert result.cost is not None
+        assert result.cost.model_usd == Decimal("2.00")
+        assert result.cost.background_usd == Decimal("0.70")
+        assert result.cost.period_usd == Decimal("2.70")
+        assert result.cost.previous_period_usd == Decimal("1.40")
+
     async def test_own_scope_is_not_billed_for_the_organizations_indexing(self, repos) -> None:
         # `ingestion_spend` records no user - a document is indexed by a worker -
         # so charging a member's own window for a collection somebody else
@@ -348,16 +375,41 @@ class TestTheComposedAnswer:
         assert result.active_users is not None
         assert (result.active_users.active, result.active_users.total_members) == (14, 23)
         assert result.pending_approvals is None
+        assert result.automatic_runs is None
         repos["count_pending_approval_runs"].assert_not_called()
+
+    async def test_an_agent_in_use_is_named_whatever_ran_in_the_window(self, repos) -> None:
+        watching, starter = sorted([uuid4(), uuid4()])
+        repos["agents_watching"].return_value = {watching}
+        ctx, service = _ctx(), StatsService(MagicMock())
+
+        without = await service.usage(ctx, scope="org")
+        repos["get_by_slug"].return_value = MagicMock(id=starter)
+        everybody = await service.usage(ctx, scope="org", agent_id=uuid4())
+        mine = await service.usage(ctx, scope="own")
+
+        assert without.agents_on_duty == [watching]
+        assert everybody.agents_on_duty == [watching, starter]
+        assert mine.agents_on_duty is None
+        assert repos["agents_watching"].await_count == 2
+        assert all(
+            call.kwargs["organization_id"] == ctx.organization_id
+            for call in (
+                *repos["agents_watching"].await_args_list,
+                *repos["get_by_slug"].await_args_list,
+            )
+        )
 
     async def test_own_scope_carries_the_approvals_count_and_no_member_table(self, repos) -> None:
         repos["count_pending_approval_runs"].return_value = 2
+        repos["count_automatic_runs"].return_value = 15
 
         result = await StatsService(MagicMock()).usage(
             _ctx(role=OrgRoleName.MEMBER.value), scope="own"
         )
 
         assert result.pending_approvals == 2
+        assert result.automatic_runs == 15
         # The distinct-user count rides in the one window query now, so it is
         # computed either way; what a `user_id` scope drops is reporting it.
         assert result.active_users is None
@@ -367,18 +419,23 @@ class TestTheComposedAnswer:
 
         def by_dimension(db, *, dimension, **kwargs):
             return {
-                "surface": [("web", 8), ("embed", 2)],
+                "surface": [("web", "web", 8), ("proactive", "watch_check", 2)],
                 "status": [("completed", 9), ("failed", 1)],
                 "model": [("claude-sonnet-5", "anthropic", 7, 0), (None, None, 3, 2)],
             }[dimension]
 
         repos["runs_by_dimension"].side_effect = by_dimension
         repos["runs_by_agent"].return_value = [(agent_id, "Support triage", 10)]
-        repos["cost_by_provider_window"].return_value = [("anthropic", Decimal("1.5"))]
+        repos["window_spend_by_provider"].return_value = [("anthropic", Decimal("1.5"))]
 
         result = await StatsService(MagicMock()).usage(_ctx())
 
-        assert result.by_surface is not None and result.by_surface[1].surface == "embed"
+        assert result.by_surface is not None
+        assert result.by_surface[1].model_dump() == {
+            "surface": "proactive",
+            "surface_name": "watch_check",
+            "runs": 2,
+        }
         assert result.by_status is not None and result.by_status[1].runs == 1
         assert result.by_model is not None and result.by_model[1].model_label is None
         assert result.by_model[0].provider == "anthropic"
@@ -490,10 +547,32 @@ class TestHourGrouping:
 class TestPersonGrouping:
     async def test_rows_carry_the_person_and_what_they_cost(self, repos) -> None:
         first, second = uuid4(), uuid4()
-        repos["usage_by_user"].return_value = [
-            (first, "k.nowak@example.com", "Katarzyna Nowak", 381, Decimal("15.60"), _AT),
-            (second, "j.wisniewski@example.com", None, 300, Decimal("12.32"), _AT),
-        ]
+        repos["usage_by_user"].return_value = PeopleUsage(
+            rows=[
+                PersonUsage(
+                    user_id=first,
+                    email="k.nowak@example.com",
+                    full_name="Katarzyna Nowak",
+                    runs=381,
+                    automatic_runs=12,
+                    cost_usd=Decimal("15.60"),
+                    background_usd=Decimal("0.40"),
+                    last_run_at=_AT,
+                ),
+                PersonUsage(
+                    user_id=second,
+                    email="j.wisniewski@example.com",
+                    full_name=None,
+                    runs=0,
+                    automatic_runs=15,
+                    cost_usd=Decimal("12.32"),
+                    background_usd=Decimal(0),
+                    last_run_at=None,
+                ),
+            ],
+            idle_people=3,
+            idle_cost_usd=Decimal("14.10"),
+        )
 
         result = await StatsService(MagicMock()).usage_by_user(_ctx(), limit=10)
 
@@ -501,9 +580,14 @@ class TestPersonGrouping:
         busiest, next_one = result.by_user
         assert (busiest.user_id, busiest.email) == (first, "k.nowak@example.com")
         assert (busiest.runs, busiest.cost_usd) == (381, Decimal("15.60"))
+        assert (busiest.background_usd, busiest.last_run_at) == (Decimal("0.40"), _AT)
         assert busiest.full_name == "Katarzyna Nowak"
         assert next_one.full_name is None
-        assert next_one.last_run_at == _AT
+        assert (next_one.runs, next_one.last_run_at) == (0, None)
+        assert (busiest.automatic_runs, next_one.automatic_runs) == (12, 15)
+        assert result.people_without_use is not None
+        assert result.people_without_use.people == 3
+        assert result.people_without_use.cost_usd == Decimal("14.10")
 
     async def test_the_envelope_skips_the_composed_blocks(self, repos) -> None:
         result = await StatsService(MagicMock()).usage_by_user(_ctx(), limit=10)
@@ -593,7 +677,7 @@ class TestNarrowingOneCard:
             "runs_by_agent",
             "latency_percentiles_ms",
             "sum_cost_window",
-            "cost_by_provider_window",
+            "window_spend_by_provider",
             "count_distinct_users",
         ):
             assert repos[name].call_args_list, name
@@ -817,7 +901,6 @@ class TestPartialRuns:
             by_surface=[],
             by_status=[("completed", 9)],
             by_model=[],
-            by_provider=[],
             partial_runs=4,
         )
 

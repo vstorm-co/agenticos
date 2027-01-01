@@ -82,6 +82,11 @@ def from_cells(board: TaskBoard, values: dict[str, object]) -> TaskFields:
     )
 
 
+def work_on(task_id: UUID, fields: TaskFields) -> str:
+    """What an agent is told when a task is given to it."""
+    return f"{task_repo.WORK_ON_TASK}{task_id}: {fields.title}\n\n{fields.description}\n\nKeep drafts in the working conversation. Do not send or publish a draft without the user's authorization. Report what needs review; only claim success after the relevant tool succeeds. Do not close, cancel, reschedule or resolve this task yourself. The platform publishes your final answer and places the task in waiting-for-review state."
+
+
 async def normalize_task_cells(
     db: AsyncSession, organization_id: UUID, table_id: UUID, values: dict[str, CellValue]
 ) -> dict[str, CellValue]:

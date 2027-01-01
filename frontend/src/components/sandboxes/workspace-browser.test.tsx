@@ -143,6 +143,7 @@ describe("WorkspaceBrowser", () => {
           agent_name: "Analyst",
           agent_slug: "analyst",
           agent_has_avatar: false,
+          agent_avatar_color: 4,
           access_label: "Everybody who talks to this agent",
           from_upload: false,
         },
@@ -161,6 +162,14 @@ describe("WorkspaceBrowser", () => {
 
     expect(state.flatAsked.at(-1)).toBe(true);
     expect(screen.queryByRole("button", { name: "By workspace" })).toBeNull();
+  });
+
+  it("draws a file's agent in the colour chosen for it", () => {
+    renderAsTiles();
+
+    expect(document.querySelector('[data-agent-avatar="a-1"] g.mo-root path')).toHaveStyle({
+      fill: "var(--avatar-4)",
+    });
   });
 
   it("keeps the folder and download independent of opening a compact phone result", async () => {

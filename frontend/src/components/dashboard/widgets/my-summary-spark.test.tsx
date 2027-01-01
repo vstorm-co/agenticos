@@ -21,6 +21,7 @@ vi.mock("@/hooks/use-waiting-on-me", async (original) => ({
   useWaitingOnMe: () => ({ approvals: 0, questions: 0, suggestions: 0, settled: true }),
 }));
 vi.mock("@/hooks", () => ({
+  usePermissions: () => ({ can: () => true }),
   useUsageStats: () => ({
     usage: (usageHolder.value ?? {
       total_runs: 0,

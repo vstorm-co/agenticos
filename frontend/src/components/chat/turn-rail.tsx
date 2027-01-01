@@ -25,6 +25,8 @@ export interface RailEntry {
   agentSlug?: string;
   /** Whether that agent has an uploaded picture, so the row can skip a 404. */
   hasAvatar?: boolean;
+  /** The colour chosen for its face, if one was. */
+  colorSlot?: number | null;
   /** What the person's initials take their colour from. */
   seed: string;
 }
@@ -218,6 +220,7 @@ export function TurnRail({ entries, className }: TurnRailProps) {
                     agentId={entry.agentId}
                     slug={entry.agentSlug ?? ""}
                     hasAvatar={entry.hasAvatar}
+                    colorSlot={entry.colorSlot}
                     size="sm"
                   />
                 ) : (

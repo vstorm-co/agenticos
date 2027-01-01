@@ -1441,7 +1441,7 @@
     "observationMentioned": "Threads where the agent has already been mentioned",
     "observationTimingHint": "An @mention triggers an immediate answer, regardless of these intervals. Scheduled checks analyze only new messages; empty intervals make no model requests.",
     "observationAllChannels": "All channels this bot can access",
-    "observationAuthorityHint": "The decision model has no tools. Automatic replies use the published agent’s main model and bound organization MCP accounts, with their normal approval rules. Personal accounts and other action tools require someone to mention the bot in the thread. Calls needing approval are not executed automatically. Both model costs appear in Activity.",
+    "observationAuthorityHint": "The decision model has no tools. Automatic replies use the published agent’s main model and bound organization MCP accounts, with their normal approval rules. Personal accounts and other action tools require someone to mention the bot in the thread. Calls needing approval are not executed automatically. Both model costs appear in Activity, the decision model's as platform work.",
     "observationRequired": "Select the model that decides whether the agent should join.",
     "observationSaveFailed": "Could not save. Your edits remain in this form; try again.",
     "observationSave": "Save participation settings",
@@ -3734,6 +3734,7 @@
           "title": "No published agents"
         },
         "idle": "Published but idle this period:",
+        "idleInGroup": "Published but idle in this group this period:",
         "title": "Agents: adopted and forgotten",
         "description": "Which agents are adopted, and which are forgotten."
       },
@@ -3973,7 +3974,7 @@
         },
         "failed": "failed",
         "partial": "partial answer",
-        "open": "Open runs",
+        "open": "Open run",
         "title": "Recent failures",
         "unknownAgent": "Unknown agent",
         "description": "Runs that failed or ran out of budget, most recent first.",
@@ -4078,8 +4079,8 @@
         "notRecorded": "not recorded",
         "title": "Spend",
         "unit": "in this period",
-        "description": "What the period cost, and this calendar month to date. The month figure reconciles with the invoice, so it deliberately ignores the period filter.",
-        "split": "{models} on models{evals, select, none {} other { · {evals} on evals}}{improving, select, none {} other { · {improving} on improvements}}{ingestion, select, none {} other { · {ingestion} on indexing}}",
+        "description": "What the period cost. For the whole organization, also this calendar month to date, which reconciles with the invoice and so ignores the period filter.",
+        "split": "{agents} on agent work{evals, select, none {} other { · {evals} on evals}}{improving, select, none {} other { · {improving} on improvements}}{platform, select, none {} other { · {platform} on platform work}}{ingestion, select, none {} other { · {ingestion} on indexing}}",
         "spentLabel": "{amount} spent"
       },
       "surfaces": {
@@ -4099,7 +4100,6 @@
           "telegram": "Telegram",
           "web": "Web chat",
           "workflow": "Workflow",
-          "proactive": "Proactive",
           "table": "Table",
           "whatsapp": "WhatsApp",
           "zalo": "Zalo"
@@ -4124,7 +4124,7 @@
       "top-people": {
         "columns": {
           "cost": "Cost",
-          "lastRun": "Last run",
+          "lastUsed": "Last used",
           "person": "Person",
           "runs": "Runs"
         },
@@ -4133,6 +4133,8 @@
           "title": "Nobody has run anything"
         },
         "others": "{count, plural, =1 {1 more person ran at least one agent} other {# more people ran at least one agent}}",
+        "platformWork": "+{amount} platform work",
+        "withoutUse": "{count, plural, =1 {1 person did not use an agent, but work for them cost {amount}} other {# people did not use an agent, but work for them cost {amount}}}",
         "title": "Who is using it",
         "description": "The people using it most, by runs, with cost alongside. Builders and operators see this list too, not only owners and admins."
       },
@@ -4738,7 +4740,9 @@
       "morningNamed": "Good morning, {name}",
       "afternoonNamed": "Good afternoon, {name}",
       "eveningNamed": "Good evening, {name}",
-      "ran": "Your agents ran <b>{runs, plural, =0 {nothing} =1 {once} other {# times}}</b> in this period.",
+      "ran": "{runs, plural, =0 {You ran <b>no agents</b> yourself in this period.} =1 {You ran an agent <b>once</b> in this period.} other {You ran agents <b># times</b> in this period.}}",
+      "automatic": "{count, plural, =1 {1 run started automatically in your name.} other {# runs started automatically in your name.}}",
+      "automaticList": "{total, plural, =1 {<link>See it</link>.} other {<link>See all #</link>.}}",
       "nothingWaiting": "Nothing is waiting on you.",
       "runsWaiting": "{count, plural, one {# of your runs is} other {# of your runs are}} waiting on someone's decision.",
       "waitingOn": "You have <b>{items}</b>.",
@@ -4845,6 +4849,7 @@
     "quietGroup": {
       "title": "{name} ran nothing in this period",
       "body": "{count, plural, =0 {Nobody is in it yet - add people and share an agent with it.} =1 {Its one member has not run an agent. Share an agent with the group and it shows up in their chat.} other {None of its # members ran an agent. Share an agent with the group and it shows up in their chat.}}",
+      "cost": "Work for the group still cost {amount} in this period.",
       "openGroup": "Open the group",
       "widen": "Show the last 90 days"
     },
@@ -6304,11 +6309,11 @@
       },
       "activity-overview": {
         "title": "Watch activity",
-        "body": "Every run is recorded with its cost and outcome, so you can see what your agents did and step in when one is waiting on a decision. These figures summarise the lot."
+        "body": "Every run is recorded with its cost and outcome, so you can see what your agents did and step in when one is waiting on a decision. The number on each tab sums up what is on it."
       },
       "activity-runs": {
-        "title": "Every run",
-        "body": "The full history: who ran which agent, what it cost and how it ended. Filter it, or open a run to see the whole conversation and the tools it called."
+        "title": "Run history",
+        "body": "Who ran which agent, what it cost and how it ended. What the platform does for people on its own is left out until you show it, and so are watch checks that found nothing. Filter the list, or open a run to see the whole conversation and the tools it called."
       },
       "activity-spend": {
         "title": "Where the money went",
@@ -6981,7 +6986,7 @@
       },
       "assistant-widget": {
         "title": "Your Architect",
-        "body": "Ask it anything about the platform - it builds agents with you, explains errors and finds settings. Its speech bubbles suggest what to do on each page; turn them off in Settings → Assistant."
+        "body": "Ask it anything about the platform - it builds agents with you, explains errors and finds settings. Its speech bubbles suggest what to do on each page; turn them off in Settings → Account & security."
       },
       "groups-new": {
         "title": "Add a group",
@@ -7325,10 +7330,10 @@
       },
       "org-proactivity-model": {
         "title": "Choose the proactivity model",
-        "body": "Choose a provider, model and vault key, then add the model profile. Creating a profile stores it immediately; Save applies it to nightly suggestions and MCP watches. These checks use this model independently of the AgenticOS starter shown in Activity."
+        "body": "Choose a provider, model and vault key, then add the model profile. Creating a profile stores it immediately; Save applies it to nightly suggestions. They use this model independently of the AgenticOS starter agent. Monitoring uses each selected agent’s model."
       },
       "org-proactivity": {
-        "title": "Proactivity",
+        "title": "Assistant suggestions and monitoring",
         "body": "Configure nightly suggestions, connection watches and proactive chat greetings. Choose the model, schedule and per-person budget here."
       },
       "project-file-location": {
@@ -7485,7 +7490,7 @@
       },
       "org-system-agents": {
         "title": "Background services",
-        "body": "Choose models and budgets for platform services and review their usage. Daily briefing settings are in Proactivity."
+        "body": "Choose models and budgets for platform services and review their usage. The daily briefing is set on the card Daily briefing & suggestions."
       },
       "personal-coding-accounts": {
         "title": "Coding accounts",
@@ -9898,9 +9903,11 @@
       "modelSettings": "Model settings",
       "monthToDate": "Month to date",
       "narrowedToOneAgent": "Narrowed to one agent, including what it did as somebody's delegate.",
+      "narrowedToDirectRuns": "Narrowed to one agent, without what it did as somebody's delegate.",
       "nextRun": "Next run",
       "noAccessToRuns": "No access to run activity",
       "noAgentHasSpent": "No agent has cost anything yet.",
+      "onlyPlatformWorkHasSpent": "No agent has cost anything beyond platform work.",
       "noInstructionsSent": "No instructions were sent with this run.",
       "noRequestsRecorded": "This run made no model request.",
       "noRunsInWindow": "No runs in this window",
@@ -9916,12 +9923,29 @@
       "nothingRecordedForThisRun": "Nothing was recorded for this run",
       "nothingSpentYet": "Nothing spent yet.",
       "nothingWaiting": "No approvals pending",
+      "approvalsOfEveryGroup": "This queue is the whole organization's. The group you chose does not narrow it.",
       "openTheAgent": "Open the agent",
       "openTheChatBehind": "Open the chat this run happened in",
       "openTheRunItCame": "Open the run it came from",
       "openTheTraceInLogfire": "Open the trace in Logfire",
-      "othersRanAgents": "{count, plural, =1 {1 more person ran at least one agent} other {# more people ran at least one agent}}",
-      "overRunsInWindow": "Over {count, plural, =0 {no runs} =1 {1 run} other {# runs}} in this window.",
+      "peopleNotListed": "{count, plural, =1 {1 more person is not listed} other {# more people are not listed}}",
+      "nothingNew": "Nothing new",
+      "platformWork": "Platform work",
+      "platformWorkHint": "Platform work is counted apart from the cost. It is what the platform does for people on its own, such as preparing nightly suggestions, tidying their memory and proposing follow-up questions. Watch checks that found nothing count as platform work too.",
+      "platformWorkInMonth": "The month under an agent's name includes platform work, because its monthly budget counts that too.",
+      "platformWorkLimits": "The daily briefing, memory maintenance and all watches can be limited or switched off in <services>{tab}</services>, a single watch on <routines>{page}</routines>, and follow-ups and channel decisions in the settings of each <agents>agent</agents>.",
+      "platformWorkByKind": "<link>See platform work by kind</link>.",
+      "platformWorkKind": "Kind of work",
+      "platformWorkWatchChecks": "Watch checks that found nothing",
+      "platformWorkOther": "Other platform work",
+      "noPlatformWorkInWindow": "No platform work in this window",
+      "platformWorkLeftOutCount": "Platform work and watch checks that found nothing are left out: {count, plural, =1 {1 run} other {# runs}}, {amount}. <toggle>Show them</toggle>.",
+      "platformWorkLeftOut": "Platform work and watch checks that found nothing are left out. <toggle>Show them</toggle>.",
+      "platformWorkIncluded": "Platform work and watch checks that found nothing are included. <toggle>Leave them out</toggle>.",
+      "onlyPlatformWork": "Only platform work ran here",
+      "onlyPlatformWorkHint": "This list leaves out what the platform does for people on its own and watch checks that found nothing. Nothing else matches.",
+      "showPlatformWork": "Show platform work",
+      "overRunsInWindow": "Over {count, plural, =0 {no runs} =1 {1 run} other {# runs}} in this window, without platform work.",
       "perPersonDisclosure": "Builders and operators see this list too, not only owners and admins.",
       "perRun": "Cost per run",
       "perVersionCompleted": "completed",
@@ -9929,10 +9953,10 @@
       "perVersionLatency": "p95",
       "personColumn": "Person",
       "visibleColumns": "Columns",
-      "askedByColumn": "Asked by",
       "personFilter": "Filter by person",
       "previousRun": "Previous run",
       "problemsOnly": "Problems",
+      "problemsAndPartial": "Problems and partial answers",
       "partialOnly": "Partial answers",
       "wholeOnly": "Completed in full",
       "providerColumn": "Provider",
@@ -9977,6 +10001,7 @@
       "runs2": "Runs",
       "runsViewIsMissing": "Reading run history and spend takes the runs:view permission, which this account does not hold. Nothing failed - the page did not ask.",
       "settingPair": "{key} {value}",
+      "showDelegatedRuns": "Show that too",
       "showEveryAgent": "Show every agent",
       "showingTheNewestOf": "{shown, plural, =1 {Showing the newest of {total} decided in this window} other {Showing the newest # of {total} decided in this window}}. Export the CSV for the whole record.",
       "someRunsCouldNotBePriced": "{count, plural, =1 {1 run in this window could not be priced, so the real amounts may be higher than the figures below} other {# runs in this window could not be priced, so the real amounts may be higher than the figures below}}",
@@ -9984,9 +10009,16 @@
       "spend": "Spend",
       "spendCouldNotBeRead": "Spend could not be read",
       "spendFacet": "Slice spend by",
-      "organizationSpendIncludes": "Includes indexing and workflow charges.",
+      "organizationSpendIncludes": "Includes platform work, indexing and workflow charges.",
       "retainedMonthlySpend": "Includes {amount} for deleted runs across whole months. The selected period may cost less.",
       "spendWindow": "Spend",
+      "spentOnNobodyListed": "{amount} of the spend above belongs to nobody in this table, for example evals, improvements, indexing and private WhatsApp chats with people without an account.",
+      "spentOnNobodyListedInGroup": "{amount} of the spend above belongs to nobody in this table, for example evals and improvements.",
+      "spentInNoRow": "{amount} of the spend above is in no row of this table, for example indexing, workflow charges and deleted runs.",
+      "automaticRuns": "Automatic",
+      "runsOfPersonHint": "Runs counts what a person started themselves. Automatic counts what ran in their name without them, such as routines, watches, workflows and replies in channels. It also counts the runs of people without an account who used a page or widget the person published, or an agent the person added to a channel. Cost covers both.",
+      "runsOfRowHint": "Runs counts every run, also platform work and tasks one agent gave to another.",
+      "nobodyInGroupUsedAnAgent": "Nobody in this group used an agent in this window",
       "started": "Started",
       "status": "Status",
       "statusFilter": "Filter by status",
@@ -10029,7 +10061,7 @@
       "version": "version",
       "versionFilter": "Filter by version",
       "versionStripCouldNot": "The per-version summary could not be read",
-      "versionsCaption": "The last 30 days, so a version can show fewer runs than the whole history in the table below. Completed counts every status - nothing excluded, so it reads the same as the dashboard's Outcomes donut. Runs include what this version did as a delegate.",
+      "versionsCaption": "The chosen period, without evals, platform work and automatic channel replies, so a version can show fewer runs than the table below. Completed counts every status - nothing excluded, so it reads the same as the dashboard's Outcomes donut. {delegated, select, no {Runs leave out what this version did as a delegate.} other {Runs include what this version did as a delegate.}} The table's other filters do not apply here.",
       "versionsTitle": "By version",
       "whatWentIn": "What went in",
       "whatYourAgentsDid2": "What your agents did, what it cost, and what is waiting on a person.",
@@ -10093,7 +10125,8 @@
       "stepApprovalLength": "{count, number} of {max, number} characters",
       "stepApprovalNotYours": "Only the people this step names can decide it.",
       "stepApprovalEdited": "Edited",
-      "surfaceProactive": "Proactive",
+      "surfaceWatchCheck": "Watch check",
+      "surfaceChannelReply": "Channel reply",
       "surfaceTable": "Table",
       "standaloneRequest": "Model request",
       "standaloneResponse": "Model response",
@@ -10109,7 +10142,8 @@
       "grading": "Grading: {input}",
       "sourceFilter": "Filter by source",
       "anySource": "Any source",
-      "sourceConversations": "Conversations",
+      "sourceConversations": "Agent work",
+      "sourcePerson": "Started by a person",
       "sourceEvaluation": "Improve and evals",
       "sourceSystem": "System agents",
       "source": {
@@ -10210,7 +10244,8 @@
         "context_summary": "Conversation summary",
         "accounting": "Summary costs are included in run totals. A dash means usage or price is unknown."
       },
-      "surfaceZalo": "Zalo"
+      "surfaceZalo": "Zalo",
+      "surfaceImessage": "iMessage"
     },
     "sandboxes": {
       "noAccess": "No access to sandbox connections",
@@ -10369,7 +10404,7 @@
         "noTimeZone": "Not set"
       },
       "prefSuggestion": "Suggestions for you",
-      "prefSuggestionTrigger": "AgenticOS noticed something worth setting up - a request you keep repeating, a role pack, your profile. At most once a day, to you.",
+      "prefSuggestionTrigger": "AgenticOS noticed something worth setting up, such as a routine for a request you keep repeating. At most once a day, to you.",
       "prefCapabilityRequested": "A capability asked for",
       "prefCapabilityRequestedTrigger": "Somebody asked for a capability one of your agents lacks. Sent to the agent's owner, once per person and capability.",
       "prefFinding": "Findings from your watches",
@@ -10455,7 +10490,7 @@
       "prefContentReported": "Reported messages",
       "prefContentReportedTrigger": "A member reports a message as objectionable. Sent to people who manage members.",
       "prefTableCellsReview": "Cells to review",
-      "prefTableCellsReviewTrigger": "An agent filling a table column was unsure of some cells. Sent at most once a day per column, to the member whose change or Start began the fill.",
+      "prefTableCellsReviewTrigger": "An agent filling a table column was unsure of some cells or could not fill them. Sent at most once a day per column, to the member whose change or Start began the fill.",
       "prefMemoryDeadlineChange": "Memory deadline changes",
       "prefMemoryDeadlineChangeTrigger": "A shared commitment you can read changes deadline, is cancelled or needs review."
     },
@@ -12393,7 +12428,7 @@
       "title": "Assistant suggestions and monitoring",
       "description": "Conversation-based suggestions and read-only monitoring are independent. Scheduled and event routines do not require suggestions to be enabled.",
       "nightly": "Daily briefing & suggestions",
-      "nightlyHint": "Suggest routines, agents and profile updates from recent conversations and memory. Does not scan mailboxes. Creating a suggested routine still needs the person’s confirmation.",
+      "nightlyHint": "Suggest routines, agents and tasks from conversations and memory. Does not scan mailboxes. Creating a suggested routine still needs the person’s confirmation.",
       "model": "Model",
       "modelHint": "Used only to suggest improvements from conversations. Monitoring uses each selected agent’s model.",
       "label": "Limit per person ({currency} a month)",
@@ -12431,6 +12466,7 @@
       "enabled": "Run this role",
       "model": "Model",
       "modelHint": "Chosen, never defaulted: the role spends money nobody asked for in the moment.",
+      "waitingForModel": "Memory maintenance is on, but it waits for a model. Chats that finish before one is chosen are not read, not even later.",
       "budget": "Monthly budget ({currency})",
       "noBudget": "No cap of its own",
       "invalid": "Enter a number of zero or more.",
@@ -12444,7 +12480,7 @@
       "roles": {
         "daily_briefing": {
           "name": "Daily briefing",
-          "what": "The nightly look at each person's week and the briefing built from it."
+          "what": "The nightly look at each person's conversations and memory, which prepares their suggestions."
         },
         "memory_maintenance": {
           "name": "Memory maintenance",
@@ -12983,6 +13019,11 @@
     "activityTitle": "Routines",
     "activityEmptyTitle": "No agent routines yet",
     "searchRoutines": "Search routines",
+    "whose": {
+      "label": "Whose routines",
+      "everyone": "Everyone",
+      "mine": "Mine"
+    },
     "noRoutineMatches": "No routine matches that.",
     "routineCount": "{count, plural, =1 {1 routine} other {# routines}}",
     "schedulePreview": "Schedule: {cadence}",
@@ -14068,6 +14109,7 @@
         "not_completed": "Its check did not complete successfully; review Activity.",
         "budget_paused": "Its check reached a run limit; review Activity and its budget.",
         "delivery_unavailable": "Its source chat is unavailable. Review its delivery destination.",
+        "finding_not_saved": "It found something but could not save it. Check its source yourself.",
         "watch_auto_stopped": "Paused automatically after {failures, plural, one {# unsuccessful check} other {# unsuccessful checks}}. Review Activity and resume when ready."
       },
       "capabilityRequested": "{requester} asked for {capability} in {agent}: {reason}",
@@ -16524,6 +16566,9 @@
     "exportCsv": "Export CSV",
     "noCapSpent": "spent this month - no monthly cap",
     "ofCap": "of the {cap} monthly cap - {left} left",
+    "spendLeavesOut": "This figure leaves out routines, watches and most platform work, because the monthly budget does not limit them.",
+    "spendLeavesOutNoCap": "This figure leaves out routines, watches and most platform work.",
+    "fullSpend": "See the full spend on the group's dashboard",
     "quality": {
       "title": "Answer quality",
       "ratingCount": "{count, plural, =0 {No ratings} =1 {1 rating} other {# ratings}} · 30 days",
@@ -16543,6 +16588,8 @@
     "filter": {
       "label": "Filter by group",
       "every": "Every group",
+      "remove": "Remove the filter {name}",
+      "unknown": "Unknown group",
       "nothingShared": "Nothing here is shared with {name} yet",
       "nothingSharedHint": "Share something with the group from its Sharing panel, or add several at once from the group's page."
     },
@@ -19208,7 +19255,7 @@
   "watches": {
     "title": "Read-only monitoring",
     "description": "The assistant checks your own connected accounts on a schedule and tells you what is new. It only reads, and only you see what it finds.",
-    "orgOff": "Your organization has not turned watches on. An admin can do it on the organization's page, under Proactivity.",
+    "orgOff": "Your organization has not turned watches on. An admin can do it on the organization's page, in AI & services, with the switch “Allow read-only monitoring routines”.",
     "noConnections": "Connect one of your own accounts on the MCP servers page first - GitHub, Linear, your mailbox.",
     "add": "Monitor and inform",
     "resumed": "Watching again",
@@ -19350,6 +19397,10 @@
     "emptyDescription": "Pick one of your accounts and say what to look for. What a watch finds lands in your inbox; the urgent things reach you at once.",
     "rowLooked": "{cadence} · looked {when}",
     "rowFirst": "{cadence} · first look within a minute",
+    "rowNeverLooked": "{cadence} · no completed check yet",
+    "ownedBy": "Owner: {name}",
+    "onlyOwnerChanges": "Only its owner can change or stop it.",
+    "active": "Active",
     "waiting": "{count, plural, =1 {1 in your inbox} other {# in your inbox}}",
     "accountNamed": "{server} ({account})",
     "createdWhere": "It is under Routines, and what it finds lands in your inbox.",
@@ -22268,8 +22319,8 @@
     "title": "Setup available",
     "voiceModel": "Voice has no default provider or model. Choose them in AI & services → Voice to use provider-based transcription.",
     "voiceKey": "Voice has a provider and model, but no key. Select an organization key in AI & services → Voice.",
-    "proactivityOff": "Nightly suggestions are off. Enable them in AI & services → Assistant suggestions and monitoring if you want the assistant to prepare suggestions for your team.",
-    "proactivityModel": "Nightly suggestions are on, but no model is selected. Choose a model in Proactivity.",
+    "proactivityOff": "Nightly suggestions are off. Enable them in AI & services → Daily briefing & suggestions if you want the assistant to prepare suggestions for your team.",
+    "proactivityModel": "Nightly suggestions are on, but no model is selected. Choose one on the card Daily briefing & suggestions.",
     "memoryModel": "Memory maintenance has no model selected. Choose one in AI & services → Background services to use automatic memory maintenance.",
     "architectModel": "The Architect needs a model. Open it in Agent Builder from AI & services and select one.",
     "mobilePush": "iPhone push notifications have no Apple key configured. Add your APNs key here if you use your own iOS app build."
@@ -33084,7 +33135,6 @@
     "recentEmpty": "Nothing has run on its own yet",
     "recentEmptyHint": "Runs from this agent's routines and watches show here.",
     "routineRun": "Routine run",
-    "watchRun": "Watch check",
     "issue": {
       "routineStopped": "{name} stopped itself after repeated failures",
       "routineSetup": "{name} needs setting up before it can run",
@@ -33092,7 +33142,7 @@
       "routineFailing": "{name} failed on its last run",
       "watchStopped": "Watch {name} has stopped",
       "watchFailing": "Watch {name} failed on its last check",
-      "runsFailed": "{count, plural, one {# routine run} other {# routine runs}} ended on a problem this week"
+      "runsFailed": "{count, plural, one {# routine run} other {# routine runs}} ended on a problem in the last 7 days"
     }
   },
   "moderation": {

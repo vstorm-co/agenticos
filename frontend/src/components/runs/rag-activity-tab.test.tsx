@@ -5,12 +5,16 @@ import { NextIntlClientProvider } from "next-intl";
 import { afterEach, expect, it, vi } from "vitest";
 import messages from "../../../messages/en.json";
 import { apiClient } from "@/lib/api-client";
+import { saveBlob } from "@/lib/file-access";
 import { parseRunsTab } from "@/lib/runs/filter-params";
 import type { RagCall } from "@/types/rag-activity";
 import { RagActivityTab } from "./rag-activity-tab";
 
 vi.mock("@/hooks", () => ({ usePermissions: () => ({ can: () => true }) }));
-vi.mock("@/lib/file-access", () => ({ saveBlob: vi.fn() }));
+vi.mock("@/lib/file-access", async (original) => ({
+  ...(await original<typeof import("@/lib/file-access")>()),
+  saveBlob: vi.fn(),
+}));
 vi.mock("@/stores", () => ({
   useAuthStore: (select: (state: { user: { id: string } }) => unknown) =>
     select({ user: { id: "member" } }),
@@ -109,6 +113,9 @@ it("filters by operation and resets the page", async () => {
       started_to: to,
     },
   });
+  await waitFor(() =>
+    expect(saveBlob).toHaveBeenCalledWith(expect.any(Blob), "model_calls_export.csv"),
+  );
 });
 
 it("keeps vectors folded and distinguishes a truncated recording from a failure", async () => {

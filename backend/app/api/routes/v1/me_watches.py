@@ -1,18 +1,21 @@
 """What the signed-in person watches in their own connections (#2301).
 
-Under `/me`, like suggestions: a watch reads one person's own account and what
-it finds is theirs alone, so there is no view of anybody else's.
+Under `/me`, like suggestions: a watch reads one person's own account, what it
+finds is theirs alone, and only they change it. The one view of anybody else's is
+`GET /watches` on `org_router`: whose it is, which agent runs it and how often it
+looks, for a reader of the organization's run history.
 """
 
 from typing import Any
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, status
+from fastapi import APIRouter, Depends, Query, status
 
-from app.api.deps import Auth, WatchSvc, key_needs
+from app.api.deps import Auth, WatchSvc, key_needs, require
 from app.api.public_api import PUBLIC
 from app.core.permissions import Perm
 from app.schemas.watch import (
+    OthersWatchList,
     WatchConnectionRead,
     WatchCreate,
     WatchList,
@@ -23,6 +26,24 @@ from app.schemas.watch import (
 )
 
 router = APIRouter(dependencies=[PUBLIC, Depends(key_needs(Perm.AGENTS_RUN))])
+
+org_router = APIRouter()
+
+
+@org_router.get(
+    "/watches",
+    response_model=OthersWatchList,
+    dependencies=[Depends(require(Perm.RUNS_VIEW))],
+)
+async def list_watches_of_others(
+    service: WatchSvc,
+    ctx: Auth,
+    skip: int = Query(0, ge=0, description="Items to skip"),
+    limit: int = Query(50, ge=1, le=100, description="Max items to return"),
+) -> Any:
+    """Everybody else's watches in the organization; the caller's own are `GET /me/watches`."""
+    items, total = await service.list_of_others(ctx, skip=skip, limit=limit)
+    return OthersWatchList(items=items, total=total)
 
 
 @router.get("/connections", response_model=list[WatchConnectionRead])

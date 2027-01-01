@@ -13,7 +13,9 @@ const hooks = vi.hoisted(() => ({
 vi.mock("@/hooks", () => ({
   useGroupQuality: () => hooks,
   useAgents: () => ({
-    agents: [{ id: "a-pay", slug: "payables", has_avatar: false, name: "Payables" }],
+    agents: [
+      { id: "a-pay", slug: "payables", has_avatar: false, avatar_color: 4, name: "Payables" },
+    ],
   }),
   usePermissions: () => ({ can: () => hooks.seesRuns }),
 }));
@@ -67,8 +69,11 @@ beforeEach(() => {
 describe("a department's answer quality (#2101)", () => {
   it("shows the helpful share, the busiest agents and the answers rated not helpful", () => {
     hooks.quality = detail();
-    render(<DepartmentQuality orgId="o-1" group={GROUP} />);
+    const { container } = render(<DepartmentQuality orgId="o-1" group={GROUP} />);
 
+    expect(container.querySelector('[data-agent-avatar="a-pay"] g.mo-root path')).toHaveStyle({
+      fill: "var(--avatar-4)",
+    });
     expect(screen.getByText("75%")).toBeInTheDocument();
     expect(screen.getByText("helpful - 3 of 4 ratings")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: /Payables/ })).toHaveAttribute("href", "/agents/a-pay");

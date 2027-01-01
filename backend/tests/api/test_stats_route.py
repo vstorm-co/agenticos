@@ -71,7 +71,25 @@ async def test_group_by_version_asks_the_version_question_for_that_agent():
     call = service.usage_by_version.call_args
     assert call.kwargs["agent_id"] == agent_id
     assert call.kwargs["scope"] == "own"
+    assert call.kwargs["include_delegations"] is True
     service.usage.assert_not_called()
+
+
+async def test_a_version_comparison_can_leave_delegated_runs_out():
+    service = _service()
+
+    async with _client(service) as client:
+        resp = await client.get(
+            "/api/v1/stats/usage",
+            params={
+                "group_by": "version",
+                "agent_id": str(uuid4()),
+                "include_delegations": "false",
+            },
+        )
+
+    assert resp.status_code == 200
+    assert service.usage_by_version.call_args.kwargs["include_delegations"] is False
 
 
 async def test_group_by_version_without_an_agent_is_refused():

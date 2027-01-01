@@ -1,7 +1,7 @@
 "use client";
 
 import { create } from "zustand";
-import { persist } from "zustand/middleware";
+import { createJSONStorage, persist, type StateStorage } from "zustand/middleware";
 import { withAuthLock } from "@/lib/auth-lock";
 import { accessTokenIdentity } from "@/lib/access-token-identity";
 import type { User } from "@/types";
@@ -12,6 +12,31 @@ import { useStepUpStore } from "./step-up-store";
 
 function clearNativeIdentity(): void {
   void clearNativeAccount().catch((error: unknown) => reportShellFailure("session loss", error));
+}
+
+/**
+ * `localStorage`, written only when what this tab keeps has changed.
+ *
+ * The store saves after every change, also one of a field it does not keep, such as
+ * `isLoading`. Another tab may have signed in or out in the meantime. Saving this tab's
+ * unchanged view over that is a change of session to every other tab, which then checks
+ * its session and saves in turn.
+ */
+function savedOnChange(): StateStorage {
+  const storage = window.localStorage;
+  let kept: string | null = null;
+  return {
+    getItem: (name) => (kept = storage.getItem(name)),
+    setItem: (name, value) => {
+      if (value === kept) return;
+      storage.setItem(name, value);
+      kept = value;
+    },
+    removeItem: (name) => {
+      storage.removeItem(name);
+      kept = null;
+    },
+  };
 }
 
 interface AuthState {
@@ -195,6 +220,7 @@ export const useAuthStore = create<AuthState>()(
     }),
     {
       name: "auth-storage",
+      storage: createJSONStorage(savedOnChange),
       partialize: (state) => ({
         user: state.user,
         isAuthenticated: state.isAuthenticated,

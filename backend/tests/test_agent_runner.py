@@ -4863,6 +4863,8 @@ class TestStoppingANonStreamingRun:
             ended_at=moment,
         )
         prepared = _prepared()
+        prepared.run.workflow_started_by_person = True
+        prepared.run.is_test = True
         prepared.delegations = [delegation]
         prepared.built.agent.run = AsyncMock(side_effect=asyncio.CancelledError)
 
@@ -4907,6 +4909,9 @@ class TestStoppingANonStreamingRun:
         )
         assert written["channel_identity_id"] is prepared.run.channel_identity_id
         assert written["runs_as_agent"] is prepared.run.runs_as_agent
+        assert written["workflow_started_by_person"] is True
+        # A specialist asked in a test is part of the test.
+        assert written["is_test"] is True
         # And whose rooms its task quotes, so nobody outside them reads it.
         assert written["was_in_room"] is prepared.run.was_in_room
         assert written["source_room_ids"] is prepared.run.source_room_ids
@@ -4923,6 +4928,8 @@ class TestStoppingANonStreamingRun:
             organization_id=uuid.uuid4(),
             user_id=None,
             initiated_by_publisher_fallback=True,
+            workflow_started_by_person=False,
+            is_test=True,
             runs_as_agent=runs_as_agent,
         )
         frame = DelegationFrame(
@@ -4946,6 +4953,8 @@ class TestStoppingANonStreamingRun:
             await service._cancel_delegations(run, [frame], at=datetime.now(UTC))
 
         assert write.await_args.kwargs["runs_as_agent"] is runs_as_agent
+        assert write.await_args.kwargs["workflow_started_by_person"] is False
+        assert write.await_args.kwargs["is_test"] is True
 
 
 class TestMarkRunning:
@@ -13616,6 +13625,7 @@ async def test_watch_preparation_uses_the_selected_agent_with_approved_sources_a
         tools_off=MagicMock(return_value=()),
     )
     receipt = WatchReadReceipt(activation_at=datetime.now(UTC))
+    resolved = [] if change == "no_tools" else [MagicMock()]
     with (
         patch(
             "app.services.agent_runner.mint_for_run", new=AsyncMock(return_value="watch-test-key")
@@ -13643,11 +13653,7 @@ async def test_watch_preparation_uses_the_selected_agent_with_approved_sources_a
         ) as create,
         patch(
             "app.services.agent_runner.build_toolsets_for_agent",
-            new=AsyncMock(
-                return_value=ResolvedMcpToolsets(
-                    toolsets=[] if change == "no_tools" else [MagicMock()], unavailable=[]
-                )
-            ),
+            new=AsyncMock(return_value=ResolvedMcpToolsets(toolsets=[*resolved], unavailable=[])),
         ) as mcp,
         patch("app.services.agent_runner.build_agent", return_value=MagicMock()) as build,
     ):
@@ -13672,9 +13678,15 @@ async def test_watch_preparation_uses_the_selected_agent_with_approved_sources_a
     assert create.await_args.kwargs["routine_activation_at"] == receipt.activation_at
     assert mcp.await_args.kwargs["personal_sources"] == {source.id: source_identity(approved)}
     assert receipt.check == authority.check
-    assert any(
-        isinstance(item, WatchSourceTools) for item in build.call_args.kwargs["extra_toolsets"]
-    )
+    offered = [
+        item.wrapped
+        for item in build.call_args.kwargs["extra_toolsets"]
+        if isinstance(item, WatchSourceTools)
+    ]
+    # The reporting tool comes with the resolved servers, a built-in account's reads do not.
+    assert mcp.await_args.kwargs["refs"][-1].allowed_tools == ["publish_inbox_finding"]
+    assert offered[: len(resolved)] == resolved
+    assert len(offered) == len(resolved) + native
 
 
 @pytest.mark.anyio

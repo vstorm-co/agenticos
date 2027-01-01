@@ -13,6 +13,7 @@ import {
   deleteWatch,
   listWatchPresets,
   listWatches,
+  listWatchesOfOthers,
   updateWatch,
 } from "./watches-api";
 
@@ -44,5 +45,25 @@ describe("the watches API", () => {
     expect(client.post).toHaveBeenCalledWith("/me/watches", draft);
     expect(client.patch).toHaveBeenCalledWith("/me/watches/w2", { is_active: false });
     expect(client.delete).toHaveBeenCalledWith("/me/watches/w2");
+  });
+
+  it("gathers every page of other people's watches", async () => {
+    const all = Array.from({ length: 101 }, (_, index) => ({ id: `w${index}` }));
+    client.get.mockImplementation(async (path: string) => {
+      const skip = Number(new URLSearchParams(path.split("?")[1]).get("skip"));
+      return { items: all.slice(skip, skip + 100), total: all.length };
+    });
+    client.get.mockClear();
+
+    expect(await listWatchesOfOthers()).toEqual(all);
+    expect(client.get.mock.calls).toEqual([
+      ["/watches?skip=0&limit=100"],
+      ["/watches?skip=100&limit=100"],
+    ]);
+
+    all.length = 100;
+    client.get.mockClear();
+    expect(await listWatchesOfOthers()).toHaveLength(100);
+    expect(client.get).toHaveBeenCalledOnce();
   });
 });

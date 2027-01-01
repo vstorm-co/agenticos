@@ -1398,7 +1398,7 @@
     "observationMentioned": "Các luồng mà agent đã được nhắc đến",
     "observationTimingHint": "Khi được @mention sẽ trả lời ngay, bất kể các khoảng thời gian này. Các lần kiểm tra theo lịch chỉ phân tích tin nhắn mới; khoảng trống thì không gửi yêu cầu nào tới mô hình.",
     "observationAllChannels": "Mọi kênh mà bot này truy cập được",
-    "observationAuthorityHint": "Mô hình quyết định không có công cụ. Các phản hồi tự động dùng mô hình chính của agent đã xuất bản và các tài khoản MCP của tổ chức được gắn, theo quy tắc phê duyệt thông thường. Tài khoản cá nhân và các công cụ hành động khác cần có người nhắc đến bot trong luồng. Các lệnh gọi cần phê duyệt không được thực thi tự động. Chi phí của cả hai mô hình hiển thị trong Hoạt động.",
+    "observationAuthorityHint": "Mô hình quyết định không có công cụ. Các phản hồi tự động dùng mô hình chính của agent đã xuất bản và các tài khoản MCP của tổ chức được gắn, theo quy tắc phê duyệt thông thường. Tài khoản cá nhân và các công cụ hành động khác cần có người nhắc đến bot trong luồng. Các lệnh gọi cần phê duyệt không được thực thi tự động. Chi phí của cả hai mô hình hiển thị trong Hoạt động, trong đó chi phí của mô hình quyết định thuộc công việc của nền tảng.",
     "observationRequired": "Hãy chọn mô hình quyết định agent có nên tham gia hay không.",
     "observationSaveFailed": "Không thể lưu. Các chỉnh sửa của bạn vẫn còn trong biểu mẫu này; hãy thử lại.",
     "observationSave": "Lưu cài đặt tham gia",
@@ -3693,6 +3693,7 @@
           "title": "Chưa có agent nào được xuất bản"
         },
         "idle": "Đã xuất bản nhưng không hoạt động trong kỳ này:",
+        "idleInGroup": "Đã xuất bản nhưng không hoạt động trong nhóm này trong kỳ này:",
         "title": "Agent: được dùng và bị bỏ quên",
         "description": "Những agent nào được dùng, những agent nào bị bỏ quên."
       },
@@ -3932,7 +3933,7 @@
         },
         "failed": "thất bại",
         "partial": "câu trả lời một phần",
-        "open": "Mở các run",
+        "open": "Mở run",
         "title": "Các lỗi gần đây",
         "unknownAgent": "Agent không xác định",
         "description": "Các run thất bại hoặc hết budget, mới nhất trước.",
@@ -4037,8 +4038,8 @@
         "notRecorded": "chưa ghi nhận",
         "title": "Chi phí",
         "unit": "trong kỳ này",
-        "description": "Chi phí của kỳ này và của tháng dương lịch này tính đến nay. Số liệu của tháng khớp với hoá đơn nên cố ý bỏ qua bộ lọc kỳ.",
-        "split": "{models} cho mô hình{evals, select, none {} other { · {evals} cho đánh giá}}{improving, select, none {} other { · {improving} cho cải tiến}}{ingestion, select, none {} other { · {ingestion} cho lập chỉ mục}}",
+        "description": "Chi phí của kỳ này. Với toàn bộ tổ chức còn có chi phí của tháng dương lịch này tính đến nay; số này khớp với hoá đơn nên bỏ qua bộ lọc kỳ.",
+        "split": "{agents} cho công việc của agent{evals, select, none {} other { · {evals} cho đánh giá}}{improving, select, none {} other { · {improving} cho cải tiến}}{platform, select, none {} other { · {platform} cho công việc của nền tảng}}{ingestion, select, none {} other { · {ingestion} cho lập chỉ mục}}",
         "spentLabel": "Đã chi {amount}"
       },
       "surfaces": {
@@ -4058,7 +4059,6 @@
           "telegram": "Telegram",
           "web": "Trò chuyện web",
           "workflow": "Quy trình",
-          "proactive": "Chủ động",
           "table": "Bảng",
           "whatsapp": "Áp dụng những gì",
           "zalo": "Zalo"
@@ -4083,7 +4083,7 @@
       "top-people": {
         "columns": {
           "cost": "Chi phí",
-          "lastRun": "Run gần nhất",
+          "lastUsed": "Lần dùng gần nhất",
           "person": "Người",
           "runs": "Run"
         },
@@ -4092,6 +4092,8 @@
           "title": "Chưa ai chạy gì cả"
         },
         "others": "{count, plural, =1 {1 người nữa đã chạy ít nhất một agent} other {# người nữa đã chạy ít nhất một agent}}",
+        "platformWork": "+{amount} công việc của nền tảng",
+        "withoutUse": "{count, plural, =1 {1 người không dùng agent, nhưng công việc làm cho họ tốn {amount}} other {# người không dùng agent, nhưng công việc làm cho họ tốn {amount}}}",
         "title": "Ai đang dùng",
         "description": "Những người dùng nhiều nhất, theo số run, kèm chi phí. Người xây dựng và người vận hành cũng thấy danh sách này, không chỉ chủ sở hữu và quản trị viên."
       },
@@ -4697,7 +4699,9 @@
       "morningNamed": "Chào buổi sáng, {name}",
       "afternoonNamed": "Chào buổi chiều, {name}",
       "eveningNamed": "Chào buổi tối, {name}",
-      "ran": "Các agent của bạn đã chạy <b>{runs, plural, =0 {0 lần} =1 {1 lần} other {# lần}}</b> trong kỳ này.",
+      "ran": "{runs, plural, =0 {Bạn <b>chưa tự chạy agent nào</b> trong kỳ này.} =1 {Bạn đã chạy agent <b>1 lần</b> trong kỳ này.} other {Bạn đã chạy agent <b># lần</b> trong kỳ này.}}",
+      "automatic": "{count, plural, =1 {1 run đã tự động bắt đầu thay mặt bạn.} other {# run đã tự động bắt đầu thay mặt bạn.}}",
+      "automaticList": "{total, plural, =1 {<link>Xem</link>.} other {<link>Xem tất cả (#)</link>.}}",
       "nothingWaiting": "Không có gì đang chờ bạn.",
       "runsWaiting": "{count, plural, other {# run của bạn}} đang chờ quyết định của ai đó.",
       "waitingOn": "Đang chờ bạn: <b>{items}</b>.",
@@ -4804,6 +4808,7 @@
     "quietGroup": {
       "title": "{name} không chạy gì trong kỳ này",
       "body": "{count, plural, =0 {Chưa có ai trong nhóm - hãy thêm người và chia sẻ một agent với nhóm.} =1 {Thành viên duy nhất của nhóm chưa chạy agent nào. Hãy chia sẻ một agent với nhóm và nó sẽ hiện trong hội thoại của họ.} other {Không thành viên nào trong # thành viên của nhóm đã chạy agent. Hãy chia sẻ một agent với nhóm và nó sẽ hiện trong hội thoại của họ.}}",
+      "cost": "Tuy vậy, công việc làm cho nhóm đã tốn {amount} trong kỳ này.",
       "openGroup": "Mở nhóm",
       "widen": "Hiện 90 ngày gần nhất"
     },
@@ -6263,11 +6268,11 @@
       },
       "activity-overview": {
         "title": "Theo dõi hoạt động",
-        "body": "Mỗi run đều được ghi lại cùng chi phí và kết quả, để bạn thấy agent đã làm gì và can thiệp khi có run đang chờ quyết định. Các con số này tóm tắt toàn bộ."
+        "body": "Mỗi run đều được ghi lại cùng chi phí và kết quả, để bạn thấy agent đã làm gì và can thiệp khi có run đang chờ quyết định. Con số trên mỗi tab tóm tắt nội dung của tab đó."
       },
       "activity-runs": {
-        "title": "Mọi run",
-        "body": "Toàn bộ lịch sử: ai đã chạy agent nào, chi phí bao nhiêu và kết thúc ra sao. Hãy lọc nó, hoặc mở một run để xem toàn bộ hội thoại và các công cụ nó đã gọi."
+        "title": "Lịch sử run",
+        "body": "Ai đã chạy agent nào, chi phí bao nhiêu và kết thúc ra sao. Những việc nền tảng tự làm cho mọi người và các lượt kiểm tra theo dõi không có gì mới được ẩn cho đến khi bạn chọn hiện. Hãy lọc danh sách, hoặc mở một run để xem toàn bộ hội thoại và các công cụ nó đã gọi."
       },
       "activity-spend": {
         "title": "Tiền đã đi đâu",
@@ -6932,7 +6937,7 @@
       },
       "assistant-widget": {
         "title": "Architect của bạn",
-        "body": "Hỏi nó bất cứ điều gì về nền tảng - nó cùng bạn xây dựng agent, giải thích lỗi và tìm cài đặt. Các bong bóng thoại của nó gợi ý việc nên làm trên mỗi trang; tắt trong Cài đặt → Trợ lý."
+        "body": "Hỏi nó bất cứ điều gì về nền tảng - nó cùng bạn xây dựng agent, giải thích lỗi và tìm cài đặt. Các bong bóng thoại của nó gợi ý việc nên làm trên mỗi trang; tắt trong Cài đặt → Tài khoản và bảo mật."
       },
       "groups-new": {
         "title": "Thêm nhóm",
@@ -7260,10 +7265,10 @@
       },
       "org-proactivity-model": {
         "title": "Chọn mô hình chủ động",
-        "body": "Chọn provider, mô hình và khoá vault, rồi thêm hồ sơ mô hình. Tạo hồ sơ sẽ lưu ngay; Lưu áp dụng nó cho các gợi ý hằng đêm và các trình theo dõi MCP. Các kiểm tra này dùng mô hình này, độc lập với bộ khởi tạo AgenticOS hiển thị trong Hoạt động."
+        "body": "Chọn provider, mô hình và khoá vault, rồi thêm hồ sơ mô hình. Tạo hồ sơ sẽ lưu ngay; Lưu áp dụng nó cho các gợi ý hằng đêm. Các gợi ý này dùng mô hình đó, độc lập với bộ khởi tạo AgenticOS. Giám sát dùng mô hình của từng agent được chọn."
       },
       "org-proactivity": {
-        "title": "Chủ động",
+        "title": "Gợi ý và giám sát của trợ lý",
         "body": "Cấu hình gợi ý hằng đêm, trình theo dõi kết nối và lời chào chủ động trong chat. Chọn mô hình, lịch và budget cho mỗi người tại đây."
       },
       "project-file-location": {
@@ -7412,7 +7417,7 @@
       },
       "org-system-agents": {
         "title": "Dịch vụ nền",
-        "body": "Chọn mô hình và budget cho các dịch vụ nền tảng và xem mức sử dụng của chúng. Cài đặt bản tin hằng ngày nằm trong Chủ động."
+        "body": "Chọn mô hình và budget cho các dịch vụ nền tảng và xem mức sử dụng của chúng. Bản tin hằng ngày được cài đặt trên thẻ Bản tóm tắt hằng ngày & gợi ý."
       },
       "personal-coding-accounts": {
         "title": "Tài khoản lập trình",
@@ -9855,9 +9860,11 @@
       "modelSettings": "Cài đặt mô hình",
       "monthToDate": "Từ đầu tháng đến nay",
       "narrowedToOneAgent": "Thu hẹp về một agent, gồm cả những gì nó làm với tư cách người được uỷ quyền của ai đó.",
+      "narrowedToDirectRuns": "Thu hẹp về một agent, không gồm những gì nó làm với tư cách người được uỷ quyền của ai đó.",
       "nextRun": "Run tiếp theo",
       "noAccessToRuns": "Không có quyền truy cập hoạt động run",
       "noAgentHasSpent": "Chưa có agent nào phát sinh chi phí.",
+      "onlyPlatformWorkHasSpent": "Ngoài công việc của nền tảng, chưa có agent nào phát sinh chi phí.",
       "noInstructionsSent": "Không có chỉ dẫn nào được gửi cùng run này.",
       "noRequestsRecorded": "Run này không gửi yêu cầu nào đến mô hình.",
       "noRunsInWindow": "Không có run nào trong khoảng này",
@@ -9873,12 +9880,29 @@
       "nothingRecordedForThisRun": "Không có gì được ghi lại cho run này",
       "nothingSpentYet": "Chưa chi tiêu gì.",
       "nothingWaiting": "Không có phê duyệt nào đang chờ",
+      "approvalsOfEveryGroup": "Hàng chờ này là của toàn tổ chức. Nhóm bạn chọn không thu hẹp nó.",
       "openTheAgent": "Mở agent",
       "openTheChatBehind": "Mở cuộc trò chuyện mà run này diễn ra",
       "openTheRunItCame": "Mở run mà nó bắt nguồn",
       "openTheTraceInLogfire": "Mở trace trong Logfire",
-      "othersRanAgents": "{count, plural, =1 {1 người nữa đã chạy ít nhất một agent} other {# người nữa đã chạy ít nhất một agent}}",
-      "overRunsInWindow": "Trên {count, plural, =0 {0 run} =1 {1 run} other {# run}} trong khoảng này.",
+      "peopleNotListed": "{count, plural, =1 {Còn 1 người nữa không có trong danh sách} other {Còn # người nữa không có trong danh sách}}",
+      "nothingNew": "Không có gì mới",
+      "platformWork": "Công việc của nền tảng",
+      "platformWorkHint": "Công việc của nền tảng có cột riêng, không nằm trong cột Chi phí. Đó là những việc nền tảng tự làm cho mọi người, chẳng hạn chuẩn bị gợi ý hằng đêm, sắp xếp bộ nhớ của họ và đề xuất câu hỏi tiếp theo. Các lượt kiểm tra theo dõi không có gì mới cũng thuộc loại này.",
+      "platformWorkInMonth": "Số tiền trong tháng dưới tên agent bao gồm cả công việc của nền tảng, vì budget hằng tháng của agent cũng tính phần này.",
+      "platformWorkLimits": "Bản tin hằng ngày, bảo trì bộ nhớ và mọi mục theo dõi được giới hạn hoặc tắt trong <services>{tab}</services>, từng mục theo dõi trong <routines>{page}</routines>, còn câu hỏi tiếp theo và quyết định tham gia kênh thì trong phần cài đặt của từng <agents>agent</agents>.",
+      "platformWorkByKind": "<link>Xem công việc của nền tảng theo loại</link>.",
+      "platformWorkKind": "Loại công việc",
+      "platformWorkWatchChecks": "Lượt kiểm tra theo dõi không có gì mới",
+      "platformWorkOther": "Công việc khác của nền tảng",
+      "noPlatformWorkInWindow": "Không có công việc nào của nền tảng trong khoảng này",
+      "platformWorkLeftOutCount": "Đã ẩn công việc của nền tảng và các lượt kiểm tra theo dõi không có gì mới: {count, plural, =1 {1 run} other {# run}}, {amount}. <toggle>Hiện</toggle>.",
+      "platformWorkLeftOut": "Đã ẩn công việc của nền tảng và các lượt kiểm tra theo dõi không có gì mới. <toggle>Hiện</toggle>.",
+      "platformWorkIncluded": "Đang hiện công việc của nền tảng và các lượt kiểm tra theo dõi không có gì mới. <toggle>Ẩn</toggle>.",
+      "onlyPlatformWork": "Ở đây chỉ có công việc của nền tảng",
+      "onlyPlatformWorkHint": "Danh sách này ẩn các lượt kiểm tra theo dõi không có gì mới và những việc nền tảng tự làm cho mọi người. Không còn run nào khác phù hợp.",
+      "showPlatformWork": "Hiện công việc của nền tảng",
+      "overRunsInWindow": "Trên {count, plural, =0 {0 run} =1 {1 run} other {# run}} trong khoảng này, không tính công việc của nền tảng.",
       "perPersonDisclosure": "Người xây dựng và người vận hành cũng thấy danh sách này, không chỉ chủ sở hữu và quản trị viên.",
       "perRun": "Chi phí mỗi run",
       "perVersionCompleted": "đã hoàn tất",
@@ -9886,10 +9910,10 @@
       "perVersionLatency": "p95",
       "personColumn": "Người",
       "visibleColumns": "Cột",
-      "askedByColumn": "Người hỏi",
       "personFilter": "Lọc theo người",
       "previousRun": "Run trước",
       "problemsOnly": "Có vấn đề",
+      "problemsAndPartial": "Có vấn đề hoặc trả lời một phần",
       "partialOnly": "Câu trả lời một phần",
       "wholeOnly": "Hoàn tất đầy đủ",
       "providerColumn": "Provider",
@@ -9933,6 +9957,7 @@
       "runs2": "Run",
       "runsViewIsMissing": "Đọc lịch sử run và chi phí cần quyền runs:view, mà tài khoản này không có. Không có gì bị lỗi - trang đã không yêu cầu.",
       "settingPair": "{key} {value}",
+      "showDelegatedRuns": "Hiện cả phần đó",
       "showEveryAgent": "Hiện mọi agent",
       "showingTheNewestOf": "{shown, plural, =1 {Đang hiển thị mục mới nhất trong {total} mục đã quyết định trong khoảng này} other {Đang hiển thị # mục mới nhất trong {total} mục đã quyết định trong khoảng này}}. Xuất CSV để có toàn bộ bản ghi.",
       "someRunsCouldNotBePriced": "{count, plural, =1 {1 run trong khoảng này không thể tính giá, nên số tiền thực tế có thể cao hơn các con số bên dưới} other {# run trong khoảng này không thể tính giá, nên số tiền thực tế có thể cao hơn các con số bên dưới}}",
@@ -9940,9 +9965,16 @@
       "spend": "Chi phí",
       "spendCouldNotBeRead": "Không thể đọc chi phí",
       "spendFacet": "Chia chi phí theo",
-      "organizationSpendIncludes": "Bao gồm chi phí lập chỉ mục và quy trình làm việc.",
+      "organizationSpendIncludes": "Bao gồm công việc của nền tảng, chi phí lập chỉ mục và quy trình làm việc.",
       "retainedMonthlySpend": "Bao gồm {amount} cho các lượt chạy đã xóa tính theo tháng trọn vẹn. Chi phí trong khoảng đã chọn có thể thấp hơn.",
       "spendWindow": "Chi phí",
+      "spentOnNobodyListed": "{amount} trong chi phí ở trên không thuộc về ai trong bảng này, ví dụ đánh giá, cải tiến, lập chỉ mục và cuộc trò chuyện WhatsApp riêng với người không có tài khoản.",
+      "spentOnNobodyListedInGroup": "{amount} trong chi phí ở trên không thuộc về ai trong bảng này, ví dụ đánh giá và cải tiến.",
+      "spentInNoRow": "{amount} trong chi phí ở trên không nằm ở hàng nào của bảng này, ví dụ lập chỉ mục, chi phí quy trình làm việc và các run đã xóa.",
+      "automaticRuns": "Tự động",
+      "runsOfPersonHint": "Run đếm những gì một người tự khởi chạy. Tự động đếm những gì chạy thay họ mà họ không khởi chạy, chẳng hạn tác vụ định kỳ, mục theo dõi, quy trình và câu trả lời trong kênh. Số này cũng gồm run của những người không có tài khoản đã dùng trang hoặc widget do người đó xuất bản, hoặc agent mà người đó thêm vào kênh. Chi phí gồm cả hai.",
+      "runsOfRowHint": "Run đếm mọi run, kể cả công việc của nền tảng và nhiệm vụ mà agent này giao cho agent khác.",
+      "nobodyInGroupUsedAnAgent": "Không ai trong nhóm này dùng agent trong khoảng này",
       "started": "Bắt đầu lúc",
       "status": "Trạng thái",
       "statusFilter": "Lọc theo trạng thái",
@@ -9985,7 +10017,7 @@
       "version": "phiên bản",
       "versionFilter": "Lọc theo phiên bản",
       "versionStripCouldNot": "Không thể đọc bản tóm tắt theo phiên bản",
-      "versionsCaption": "30 ngày qua, nên một phiên bản có thể hiện ít run hơn toàn bộ lịch sử trong bảng bên dưới. Hoàn tất tính mọi trạng thái - không loại trừ gì, nên con số khớp với biểu đồ donut Kết quả của bảng điều khiển. Run bao gồm cả những gì phiên bản này làm với tư cách người được uỷ quyền.",
+      "versionsCaption": "Khoảng thời gian đã chọn, không gồm đánh giá, công việc của nền tảng và phản hồi tự động trong kênh, nên một phiên bản có thể hiện ít run hơn bảng bên dưới. Hoàn tất tính mọi trạng thái - không loại trừ gì, nên con số khớp với biểu đồ donut Kết quả của bảng điều khiển. {delegated, select, no {Run không bao gồm những gì phiên bản này làm với tư cách người được uỷ quyền.} other {Run bao gồm cả những gì phiên bản này làm với tư cách người được uỷ quyền.}} Các bộ lọc khác của bảng không áp dụng ở đây.",
       "versionsTitle": "Theo phiên bản",
       "whatWentIn": "Những gì đã đưa vào",
       "whatYourAgentsDid2": "Agent của bạn đã làm gì, tốn bao nhiêu, và điều gì đang chờ một người.",
@@ -10008,7 +10040,7 @@
       "anAgent": "Một agent",
       "decidedSection": "Đã quyết định",
       "waitingSection": "Đang chờ bạn",
-      "share": "Chia sẻ",
+      "share": "Tỷ lệ",
       "monthAgainstCap": "{spent} trên {cap} trong tháng này",
       "spendOverTime": "Chi phí theo thời gian",
       "actionInService": "{action} trong {service}",
@@ -10045,7 +10077,8 @@
       "stepApprovalLength": "{count, number} trên {max, number} ký tự",
       "stepApprovalNotYours": "Chỉ những người được bước này nêu tên mới có thể quyết định.",
       "stepApprovalEdited": "Đã chỉnh sửa",
-      "surfaceProactive": "Chủ động",
+      "surfaceWatchCheck": "Lượt kiểm tra theo dõi",
+      "surfaceChannelReply": "Trả lời trong kênh",
       "surfaceTable": "Bảng",
       "standaloneRequest": "Yêu cầu tới mô hình",
       "standaloneResponse": "Phản hồi của mô hình",
@@ -10061,7 +10094,8 @@
       "grading": "Chấm điểm: {input}",
       "sourceFilter": "Lọc theo nguồn",
       "anySource": "Mọi nguồn",
-      "sourceConversations": "Hội thoại",
+      "sourceConversations": "Công việc của agent",
+      "sourcePerson": "Do một người bắt đầu",
       "sourceEvaluation": "Cải thiện và đánh giá",
       "sourceSystem": "Agent hệ thống",
       "source": {
@@ -10169,7 +10203,8 @@
         "context_summary": "Tóm tắt cuộc trò chuyện",
         "accounting": "Chi phí tóm tắt đã nằm trong tổng chi phí lượt chạy. Dấu gạch ngang cho biết mức dùng hoặc giá chưa rõ."
       },
-      "surfaceZalo": "Zalo"
+      "surfaceZalo": "Zalo",
+      "surfaceImessage": "iMessage"
     },
     "sandboxes": {
       "noAccess": "Không có quyền truy cập kết nối sandbox",
@@ -10328,7 +10363,7 @@
         "noTimeZone": "Chưa đặt"
       },
       "prefSuggestion": "Gợi ý cho bạn",
-      "prefSuggestionTrigger": "AgenticOS nhận thấy có điều đáng thiết lập - một yêu cầu bạn cứ lặp lại, một role pack, hồ sơ của bạn. Tối đa một lần mỗi ngày, gửi cho bạn.",
+      "prefSuggestionTrigger": "AgenticOS nhận thấy có điều đáng thiết lập, chẳng hạn một tác vụ định kỳ cho yêu cầu bạn cứ lặp lại. Tối đa một lần mỗi ngày, gửi cho bạn.",
       "prefCapabilityRequested": "Một capability được yêu cầu",
       "prefCapabilityRequestedTrigger": "Có người yêu cầu một capability mà một agent của bạn chưa có. Gửi cho chủ sở hữu agent, một lần cho mỗi người và capability.",
       "prefFinding": "Phát hiện từ các watch của bạn",
@@ -10414,7 +10449,7 @@
       "prefContentReported": "Tin nhắn bị báo cáo",
       "prefContentReportedTrigger": "Một thành viên báo cáo tin nhắn là không phù hợp. Gửi tới những người quản lý thành viên.",
       "prefTableCellsReview": "Ô cần xem lại",
-      "prefTableCellsReviewTrigger": "Một tác tử đang điền cột bảng không chắc về một số ô. Gửi tối đa một lần mỗi ngày cho mỗi cột, tới thành viên có thay đổi hoặc lần Bắt đầu đã khởi động việc điền.",
+      "prefTableCellsReviewTrigger": "Một tác tử đang điền cột bảng không chắc về một số ô hoặc không thể điền chúng. Gửi tối đa một lần mỗi ngày cho mỗi cột, tới thành viên có thay đổi hoặc lần Bắt đầu đã khởi động việc điền.",
       "prefMemoryDeadlineChange": "Thay đổi hạn chót trong bộ nhớ",
       "prefMemoryDeadlineChangeTrigger": "Một cam kết được chia sẻ mà bạn có quyền xem đã đổi hạn chót, bị huỷ hoặc cần xem xét."
     },
@@ -12352,7 +12387,7 @@
       "title": "Gợi ý và giám sát của trợ lý",
       "description": "Gợi ý dựa trên hội thoại và giám sát chỉ đọc hoạt động độc lập. Các tác vụ định kỳ theo lịch và theo sự kiện không yêu cầu bật gợi ý.",
       "nightly": "Bản tóm tắt hằng ngày & gợi ý",
-      "nightlyHint": "Gợi ý các tác vụ định kỳ, agent và cập nhật hồ sơ từ các hội thoại gần đây và bộ nhớ. Không quét hộp thư. Tạo tác vụ định kỳ được gợi ý vẫn cần người dùng xác nhận.",
+      "nightlyHint": "Gợi ý tác vụ định kỳ, agent và công việc từ các hội thoại và bộ nhớ. Không quét hộp thư. Tạo tác vụ định kỳ được gợi ý vẫn cần người dùng xác nhận.",
       "model": "Mô hình",
       "modelHint": "Chỉ dùng để gợi ý cải thiện từ các hội thoại. Giám sát dùng mô hình của từng agent được chọn.",
       "label": "Giới hạn mỗi người ({currency} mỗi tháng)",
@@ -12390,6 +12425,7 @@
       "enabled": "Chạy vai trò này",
       "model": "Mô hình",
       "modelHint": "Phải chọn, không có mặc định: vai trò này tiêu tiền mà không ai yêu cầu vào lúc đó.",
+      "waitingForModel": "Bảo trì bộ nhớ đã bật nhưng đang chờ mô hình. Các cuộc trò chuyện kết thúc trước khi chọn mô hình sẽ không được đọc, kể cả sau này.",
       "budget": "Budget hằng tháng ({currency})",
       "noBudget": "Không có giới hạn riêng",
       "invalid": "Hãy nhập một số từ 0 trở lên.",
@@ -12403,7 +12439,7 @@
       "roles": {
         "daily_briefing": {
           "name": "Bản tin hằng ngày",
-          "what": "Lượt xem hằng đêm về tuần của mỗi người và bản tóm tắt được tạo từ đó."
+          "what": "Lượt xem hằng đêm các hội thoại và bộ nhớ của mỗi người để chuẩn bị gợi ý cho họ."
         },
         "memory_maintenance": {
           "name": "Bảo trì bộ nhớ",
@@ -12942,6 +12978,11 @@
     "activityTitle": "Tác vụ định kỳ",
     "activityEmptyTitle": "Chưa có tác vụ định kỳ nào của agent",
     "searchRoutines": "Tìm tác vụ định kỳ",
+    "whose": {
+      "label": "Tác vụ định kỳ của ai",
+      "everyone": "Mọi người",
+      "mine": "Của tôi"
+    },
     "noRoutineMatches": "Không có tác vụ định kỳ nào khớp.",
     "routineCount": "{count, plural, =1 {1 tác vụ định kỳ} other {# tác vụ định kỳ}}",
     "schedulePreview": "Lịch chạy: {cadence}",
@@ -14027,6 +14068,7 @@
         "not_completed": "Lần kiểm tra của nó không hoàn tất thành công; hãy xem Hoạt động.",
         "budget_paused": "Lần kiểm tra của nó chạm giới hạn run; hãy xem Hoạt động và budget.",
         "delivery_unavailable": "Hội thoại nguồn của nó không khả dụng. Hãy xem lại đích gửi.",
+        "finding_not_saved": "Nó đã tìm thấy một điều nhưng không lưu được. Hãy tự kiểm tra nguồn của nó.",
         "watch_auto_stopped": "Đã tự động tạm dừng sau {failures, plural, other {# lần kiểm tra không thành công}}. Hãy xem Hoạt động và tiếp tục khi sẵn sàng."
       },
       "capabilityRequested": "{requester} đã yêu cầu {capability} trong {agent}: {reason}",
@@ -16483,6 +16525,9 @@
     "exportCsv": "Xuất CSV",
     "noCapSpent": "đã chi trong tháng này - không giới hạn hằng tháng",
     "ofCap": "trên giới hạn {cap} hằng tháng - còn {left}",
+    "spendLeavesOut": "Số tiền này không gồm tác vụ định kỳ, mục theo dõi và phần lớn công việc của nền tảng, vì budget hằng tháng không giới hạn chúng.",
+    "spendLeavesOutNoCap": "Số tiền này không gồm tác vụ định kỳ, mục theo dõi và phần lớn công việc của nền tảng.",
+    "fullSpend": "Xem toàn bộ chi phí trên bảng điều khiển của nhóm",
     "quality": {
       "title": "Chất lượng câu trả lời",
       "ratingCount": "{count, plural, =0 {Chưa có đánh giá} =1 {1 đánh giá} other {# đánh giá}} · 30 ngày",
@@ -16502,6 +16547,8 @@
     "filter": {
       "label": "Lọc theo nhóm",
       "every": "Tất cả nhóm",
+      "remove": "Bỏ bộ lọc {name}",
+      "unknown": "Nhóm không xác định",
       "nothingShared": "Chưa có gì được chia sẻ với {name}",
       "nothingSharedHint": "Hãy chia sẻ nội dung với nhóm từ bảng Chia sẻ của nó, hoặc thêm nhiều mục cùng lúc từ trang của nhóm."
     },
@@ -19167,7 +19214,7 @@
   "watches": {
     "title": "Giám sát chỉ đọc",
     "description": "Trợ lý kiểm tra các tài khoản đã kết nối của chính bạn theo lịch và cho bạn biết điều gì mới. Nó chỉ đọc, và chỉ bạn thấy những gì nó tìm được.",
-    "orgOff": "Tổ chức của bạn chưa bật các mục theo dõi. Quản trị viên có thể bật ở trang của tổ chức, mục Chủ động.",
+    "orgOff": "Tổ chức của bạn chưa bật các mục theo dõi. Quản trị viên có thể bật ở trang của tổ chức, trong AI & dịch vụ, bằng công tắc “Cho phép các tác vụ định kỳ giám sát chỉ đọc”.",
     "noConnections": "Trước tiên hãy kết nối một tài khoản của chính bạn ở trang máy chủ MCP - GitHub, Linear, hộp thư của bạn.",
     "add": "Theo dõi và thông báo",
     "resumed": "Đã theo dõi lại",
@@ -19309,6 +19356,10 @@
     "emptyDescription": "Chọn một tài khoản của bạn và nói cần tìm gì. Những gì một mục theo dõi tìm được sẽ vào hộp thư của bạn; những việc khẩn cấp đến với bạn ngay.",
     "rowLooked": "{cadence} · đã xem {when}",
     "rowFirst": "{cadence} · lần xem đầu trong vòng một phút",
+    "rowNeverLooked": "{cadence} · chưa có lần xem nào hoàn tất",
+    "ownedBy": "Chủ sở hữu: {name}",
+    "onlyOwnerChanges": "Chỉ chủ sở hữu mới có thể thay đổi hoặc dừng mục này.",
+    "active": "Đang bật",
     "waiting": "{count, plural, =1 {1 trong hộp thư của bạn} other {# trong hộp thư của bạn}}",
     "accountNamed": "{server} ({account})",
     "createdWhere": "Nó nằm trong Tác vụ định kỳ, và những gì nó tìm được sẽ vào hộp thư của bạn.",
@@ -22227,8 +22278,8 @@
     "title": "Có thể thiết lập",
     "voiceModel": "Giọng nói chưa có provider hoặc mô hình mặc định. Hãy chọn trong AI & dịch vụ → Giọng nói để dùng tính năng chuyển giọng nói thành văn bản qua provider.",
     "voiceKey": "Giọng nói đã có provider và mô hình nhưng chưa có key. Hãy chọn một key của tổ chức trong AI & dịch vụ → Giọng nói.",
-    "proactivityOff": "Gợi ý hằng đêm đang tắt. Hãy bật trong AI & dịch vụ → Gợi ý và giám sát của trợ lý nếu bạn muốn trợ lý chuẩn bị gợi ý cho nhóm.",
-    "proactivityModel": "Gợi ý hằng đêm đang bật nhưng chưa chọn mô hình. Hãy chọn mô hình trong Chủ động.",
+    "proactivityOff": "Gợi ý hằng đêm đang tắt. Hãy bật trong AI & dịch vụ → Bản tóm tắt hằng ngày & gợi ý nếu bạn muốn trợ lý chuẩn bị gợi ý cho nhóm.",
+    "proactivityModel": "Gợi ý hằng đêm đang bật nhưng chưa chọn mô hình. Hãy chọn một mô hình trên thẻ Bản tóm tắt hằng ngày & gợi ý.",
     "memoryModel": "Bảo trì bộ nhớ chưa chọn mô hình. Hãy chọn một mô hình trong AI & dịch vụ → Dịch vụ nền để dùng tính năng bảo trì bộ nhớ tự động.",
     "architectModel": "Architect cần một mô hình. Hãy mở nó trong Agent Builder từ AI & dịch vụ và chọn một mô hình.",
     "mobilePush": "Thông báo đẩy trên iPhone chưa cấu hình key Apple. Hãy thêm key APNs của bạn tại đây nếu bạn dùng bản dựng ứng dụng iOS riêng."
@@ -33082,7 +33133,6 @@
     "recentEmpty": "Chưa có gì tự chạy",
     "recentEmptyHint": "Các lượt chạy từ quy trình và mục theo dõi của tác tử này hiển thị ở đây.",
     "routineRun": "Lượt chạy quy trình",
-    "watchRun": "Lượt kiểm tra theo dõi",
     "issue": {
       "routineStopped": "{name} đã tự dừng sau nhiều lần lỗi",
       "routineSetup": "{name} cần được thiết lập trước khi chạy",
@@ -33090,7 +33140,7 @@
       "routineFailing": "{name} thất bại ở lượt chạy gần nhất",
       "watchStopped": "Mục theo dõi {name} đã dừng",
       "watchFailing": "Mục theo dõi {name} thất bại ở lần kiểm tra gần nhất",
-      "runsFailed": "{count, plural, other {# lượt chạy quy trình}} kết thúc với sự cố trong tuần này"
+      "runsFailed": "{count, plural, other {# lượt chạy quy trình}} kết thúc với sự cố trong 7 ngày qua"
     }
   },
   "moderation": {

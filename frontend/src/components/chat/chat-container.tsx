@@ -1999,7 +1999,12 @@ function ChatUIContent({
               // Without it the rail's card fell back to an empty seed, so every
               // agent wore the same generated face there - and a different one
               // from the avatar beside its own answer in the transcript.
-              { name: agent.name, slug: agent.slug, hasAvatar: agent.has_avatar },
+              {
+                name: agent.name,
+                slug: agent.slug,
+                hasAvatar: agent.has_avatar,
+                colorSlot: agent.avatar_color,
+              },
             ] as const,
         ),
       ),
@@ -2026,6 +2031,7 @@ function ChatUIContent({
             agentSlug:
               message.role === "user" ? undefined : agentNames.get(message.agentId ?? "")?.slug,
             hasAvatar: message.agentId ? agentNames.get(message.agentId)?.hasAvatar : false,
+            colorSlot: agentNames.get(message.agentId ?? "")?.colorSlot,
             // A person's face is drawn from their id, an agent's from its own; the
             // rail never has to know which, it just hands over the seed.
             seed:

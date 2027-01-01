@@ -255,11 +255,14 @@ describe("work remaining after cancellation", () => {
     "updates the warning when an in-flight attempt becomes %s",
     async (status) => {
       seed({ status: "cancelled" }, "cancelled");
+      const inFlight = {
+        items: [{ ...step("cancelled"), last_attempt_status: "in_flight" as const }],
+        total: 1,
+      };
+      // Still in flight for the first read and the one the run's end asks for; a poll settles it.
       vi.mocked(runsApi.listWorkflowRunNodes)
-        .mockResolvedValueOnce({
-          items: [{ ...step("cancelled"), last_attempt_status: "in_flight" }],
-          total: 1,
-        })
+        .mockResolvedValueOnce(inFlight)
+        .mockResolvedValueOnce(inFlight)
         .mockResolvedValue({
           items: [{ ...step("cancelled"), last_attempt_status: status }],
           total: 1,
