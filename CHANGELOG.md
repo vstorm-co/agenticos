@@ -19,6 +19,12 @@ Two things are versioned separately from this file and worth knowing about:
 
 ## [Unreleased]
 
+### Fixed
+
+- Claude Code as the conversation runtime no longer exits with code 1 when the
+  platform tool catalog is answered around `session/new`. The catalog answer is
+  kept, and the prompt waits until that answer has been written. (#4571)
+
 ## [1.138.0] - 2026-12-31
 
 ### Added

@@ -56,6 +56,8 @@ POLL_WAIT_MS = 20_000
 POLL_TIMEOUT_SECONDS = 40.0
 CALL_TIMEOUT_SECONDS = 30.0
 LAUNCH_TIMEOUT_SECONDS = 300.0
+CATALOG_TIMEOUT_SECONDS = 30.0
+"""How long a prompt waits for the bridge to list its scoped platform tools."""
 MAX_SESSION_EVENTS = 16_384
 MAX_SESSION_BYTES = 8 << 20
 """Cumulative inbound ASCII JSON budget, including replay and permission requests."""
@@ -504,6 +506,7 @@ class Conversation:
         self._collector = collector
         self._shown = shown
         self._platform_tools = platform_tools
+        self._tools_listed = anyio.Event()
         self._runtime_questions = runtime_questions
         self._human_scopes: dict[str | int, anyio.CancelScope] = {}
         self._ids = itertools.count(1)
@@ -516,6 +519,7 @@ class Conversation:
         """Send a request and read until its answer, handling everything between."""
         if method == "session/prompt":
             await check_model_context()
+            await self._await_platform_catalog()
         identifier = next(self._ids)
         await self._pipe.send(
             {"jsonrpc": "2.0", "id": identifier, "method": method, "params": params}
@@ -526,10 +530,17 @@ class Conversation:
             return await self._receive_result(identifier)
         try:
             async with anyio.create_task_group() as group:
+                answered = False
                 try:
-                    return await self._receive_result(identifier, group)
+                    result = await self._receive_result(identifier, group)
+                    answered = True
+                    return result
                 finally:
-                    group.cancel_scope.cancel()
+                    # A tools/list still being answered must outlive session/new:
+                    # cancelling it leaves the bridge waiting for a catalog that
+                    # never arrives. The prompt still cancels leftover questions.
+                    if not answered or method == "session/prompt":
+                        group.cancel_scope.cancel()
         except BaseExceptionGroup as errors:
             if len(errors.exceptions) == 1:
                 raise errors.exceptions[0] from None
@@ -613,6 +624,24 @@ class Conversation:
         message = await self._pipe.receive()
         self._consume(message)
         await self._handle(message)
+
+    async def _await_platform_catalog(self) -> None:
+        """Write the catalog answer before the prompt.
+
+        The bridge stops reading stdin while a prompt waits for that catalog, so
+        an answer queued behind `session/prompt` is never seen and the process
+        exits. The list can arrive after `session/new` has already returned.
+        """
+        if self._platform_tools is None or self._tools_listed.is_set():
+            return
+        try:
+            with anyio.fail_after(CATALOG_TIMEOUT_SECONDS):
+                while not self._tools_listed.is_set():
+                    await self.receive_update()
+        except TimeoutError:
+            raise AcpError(
+                "The runtime did not list its scoped platform tools. No prompt was sent."
+            ) from None
 
     def _consume(self, message: dict[str, object]) -> None:
         # ASCII JSON counts escaped Unicode too, without allocating a second byte copy.
@@ -709,6 +738,8 @@ class Conversation:
                 raise AcpError("This run has not enabled platform tools for the native runtime")
             result = await self._platform_tools.dispatch(method, params)
             await self._pipe.send({"jsonrpc": "2.0", "id": message["id"], "result": result})
+            if method == "_agenticos/tools/list":
+                self._tools_listed.set()
             return
         human_permission = (
             method == "session/request_permission"
