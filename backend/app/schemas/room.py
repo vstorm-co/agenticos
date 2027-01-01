@@ -7,7 +7,7 @@ from uuid import UUID
 from pydantic import Field, model_validator
 
 from app.schemas.base import BaseSchema
-from app.schemas.conversation import ChatPerson
+from app.schemas.conversation import ChatPerson, QuotedExcerpt
 
 RoomVisibility = Literal["open", "private"]
 RoomRole = Literal["owner", "member"]
@@ -66,9 +66,8 @@ class RoomMessagePost(BaseSchema):
             " here"
         ),
     )
-    quoted_excerpt: str | None = Field(
+    quoted_excerpt: QuotedExcerpt | None = Field(
         default=None,
-        max_length=8000,
         description=(
             "The passage of the answered message this reply quotes, where the person "
             "selected one. Null quotes the start of that message, as before."

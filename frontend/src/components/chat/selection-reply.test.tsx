@@ -9,6 +9,7 @@ function Host({ onReply }: { onReply: (passage: string) => void }) {
   const host = useRef<HTMLDivElement>(null);
   return (
     <div ref={host}>
+      <p data-message-text>Working on the plan</p>
       <p data-message-text>Plan: step one, then step two about dates</p>
       <SelectionReply host={host} enabled onReply={onReply} />
     </div>
@@ -16,7 +17,7 @@ function Host({ onReply }: { onReply: (passage: string) => void }) {
 }
 
 function select(passage: string) {
-  const body = document.querySelector("[data-message-text]")!;
+  const body = screen.getByText(/step two about dates/);
   const node = body.firstChild!;
   const at = node.textContent!.indexOf(passage);
   const range = document.createRange();
@@ -79,20 +80,35 @@ describe("SelectionReply", () => {
     render(<Host onReply={vi.fn()} />);
     select("step two about dates");
     expect(screen.getByRole("button", { name: "Reply to selected text" })).toBeInTheDocument();
-    fireEvent.keyUp(document.querySelector("[data-message-text]")!.parentElement!, {
+    fireEvent.keyDown(document.querySelector("[data-message-text]")!.parentElement!, {
       key: "Escape",
     });
     expect(screen.queryByRole("button", { name: "Reply to selected text" })).toBeNull();
   });
 
-  it("updates the offer when Shift extends the selection", () => {
-    render(<Host onReply={vi.fn()} />);
-    select("step two");
-    fireEvent.keyUp(document.querySelector("[data-message-text]")!.parentElement!, {
-      key: "Shift",
-      shiftKey: true,
+  it("starts a selection from a focused answer with Shift+ArrowRight", async () => {
+    const onReply = vi.fn();
+    render(<Host onReply={onReply} />);
+    const body = screen.getByText(/step two about dates/);
+    const selected = window.getSelection()!;
+    await userEvent.tab();
+    await userEvent.tab();
+    expect(body).toHaveFocus();
+    selected.removeAllRanges();
+    expect(selected.isCollapsed).toBe(true);
+
+    // jsdom has no native text-navigation implementation.
+    const modify = vi.fn(() => {
+      expect(selected.anchorNode).toBe(body);
+      expect(selected.isCollapsed).toBe(true);
+      selected.extend(body.firstChild!, 1);
     });
+    Object.defineProperty(selected, "modify", { value: modify, configurable: true });
+    fireEvent.keyDown(body, { key: "ArrowRight", shiftKey: true });
+    expect(modify).toHaveBeenCalledWith("extend", "forward", "character");
     expect(screen.getByRole("button", { name: "Reply to selected text" })).toBeInTheDocument();
+    await userEvent.keyboard("{Enter}");
+    expect(onReply).toHaveBeenCalledWith("P");
   });
 
   it("offers nothing when Reply is not available", () => {

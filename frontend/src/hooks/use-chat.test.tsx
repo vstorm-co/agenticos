@@ -9772,6 +9772,33 @@ describe("useChat - people writing in a room (#3902)", () => {
     expect(sent).toHaveBeenCalledWith({ type: "attach", conversation_id: "r-1" });
   });
 
+  it.each([undefined, "agent-a"])("sends the nested passage in a room thread (%s)", (agentId) => {
+    const { result } = room();
+    act(() =>
+      result.current.sendMessage("Change the dates", undefined, undefined, undefined, undefined, {
+        root: {
+          messageId: "m-root",
+          role: "user",
+          excerpt: "The plan",
+          quoted: {
+            messageId: "m-reply",
+            role: "assistant",
+            excerpt: "step two about dates",
+            passage: true,
+          },
+        },
+        agentId,
+      }),
+    );
+
+    const frame = agentId ? sent.mock.lastCall?.[0] : roomFrames()[0];
+    expect(frame).toMatchObject({
+      message: "Change the dates",
+      reply_to: "m-reply",
+      quoted_excerpt: "step two about dates",
+    });
+  });
+
   it("sends a person's words to the room, with no agent, and no turn to wait for", () => {
     const { result } = room();
     useChatStore.getState().setReplyTo({ messageId: "m-0", role: "user", excerpt: "Launch?" });

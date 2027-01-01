@@ -2566,7 +2566,8 @@
       "inReplyTo": "回覆 {name}",
       "inReplyToYou": "回覆你",
       "replyingTo": "正在回覆 <strong>{name}</strong>",
-      "replyingToYourself": "正在回覆自己"
+      "replyingToYourself": "正在回覆自己",
+      "replyToSelection": "回覆選取的文字"
     },
     "room": {
       "here": "{count, plural, =1 {{name} 也在這裡} other {# 人和你在一起}}",

@@ -35,10 +35,14 @@ export function SelectionReply({
     if (!enabled) return;
     const root = host.current;
     if (!root) return;
-    const body = () => root.querySelector("[data-message-text]");
+    const blocks = root.querySelectorAll<HTMLElement>("[data-message-text]");
+    for (const block of blocks) {
+      block.tabIndex = 0;
+      block.setAttribute("aria-keyshortcuts", "Shift+ArrowLeft Shift+ArrowRight Enter");
+    }
     const clear = () => setSelection(null);
     const update = () => {
-      const passage = selectedPassage(body());
+      const passage = selectedPassage(root);
       const selected = window.getSelection();
       if (!passage || !selected || selected.rangeCount === 0) {
         clear();
@@ -56,22 +60,55 @@ export function SelectionReply({
       });
     };
     const key = (event: KeyboardEvent) => {
-      if (event.key === "Escape") clear();
-      else if (event.shiftKey || event.key === "Shift") update();
+      if (event.key === "Escape") {
+        window.getSelection()?.removeAllRanges();
+        clear();
+        return;
+      }
+      const block = event.target;
+      if (!(block instanceof HTMLElement) || !block.matches("[data-message-text]")) return;
+      if (event.key === "Enter") {
+        const passage = selectedPassage(block);
+        if (passage) {
+          event.preventDefault();
+          onReply(passage);
+          window.getSelection()?.removeAllRanges();
+          clear();
+        }
+        return;
+      }
+      if (!event.shiftKey || (event.key !== "ArrowLeft" && event.key !== "ArrowRight")) return;
+      const selected = window.getSelection();
+      if (!selected) return;
+      event.preventDefault();
+      const forward = event.key === "ArrowRight";
+      if (!block.contains(selected.anchorNode)) {
+        const range = document.createRange();
+        range.selectNodeContents(block);
+        range.collapse(forward);
+        selected.removeAllRanges();
+        selected.addRange(range);
+      }
+      selected.modify("extend", forward ? "forward" : "backward", "character");
+      update();
     };
     root.addEventListener("pointerup", update);
-    root.addEventListener("keyup", key);
+    root.addEventListener("keydown", key);
     root.addEventListener("scroll", clear, true);
     window.addEventListener("resize", clear);
     document.addEventListener("selectionchange", update);
     return () => {
+      for (const block of blocks) {
+        block.removeAttribute("tabindex");
+        block.removeAttribute("aria-keyshortcuts");
+      }
       root.removeEventListener("pointerup", update);
-      root.removeEventListener("keyup", key);
+      root.removeEventListener("keydown", key);
       root.removeEventListener("scroll", clear, true);
       window.removeEventListener("resize", clear);
       document.removeEventListener("selectionchange", update);
     };
-  }, [enabled, host]);
+  }, [enabled, host, onReply]);
 
   if (!enabled || !selection) return null;
   const above = selection.at.top >= 50;

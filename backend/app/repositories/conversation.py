@@ -1368,6 +1368,7 @@ async def fork_payload_bytes(db: AsyncSession, *, source_id: UUID, ordinal: int)
             func.coalesce(
                 func.sum(
                     func.octet_length(func.coalesce(Message.content, ""))
+                    + func.octet_length(func.coalesce(Message.quoted_excerpt, ""))
                     + func.octet_length(func.coalesce(Message.thinking, ""))
                     + func.octet_length(func.coalesce(Message.attachment_context, ""))
                     + func.octet_length(func.coalesce(Message.model_content, ""))
@@ -3437,7 +3438,22 @@ async def withdraw_room_messages(db: AsyncSession, messages: list[Message]) -> l
     # A pin quotes the message and a poll asks it: neither outlives its words.
     await db.execute(sql_delete(RoomMark).where(RoomMark.message_id.in_(ids)))
     await db.execute(sql_delete(RoomPoll).where(RoomPoll.message_id.in_(ids)))
+    # Replies can hold both the excerpt and a screened prompt containing it.
+    # Do not fall back to replaying raw content in place of a screened prompt.
+    await db.execute(
+        sql_update(Message)
+        .where(
+            Message.conversation_id == messages[0].conversation_id,
+            func.coalesce(Message.quoted_message_id, Message.reply_to_message_id).in_(ids),
+            Message.quoted_excerpt.is_not(None),
+        )
+        .values(
+            quoted_excerpt=None,
+            model_content=case((Message.model_content.is_not(None), ""), else_=None),
+        )
+    )
     for row in messages:
+        row.quoted_excerpt = None
         row.room_removed = True
         row.content = ""
         row.model_content = row.thinking = row.attachment_context = row.parts = None

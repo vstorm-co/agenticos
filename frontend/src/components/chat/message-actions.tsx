@@ -478,6 +478,9 @@ export function MessageToolbar({
       {reply && (
         <button
           type="button"
+          onPointerDown={(event) => {
+            if (window.getSelection()?.isCollapsed === false) event.preventDefault();
+          }}
           onClick={reply}
           title={t("reply.reply")}
           aria-label={t("reply.reply")}

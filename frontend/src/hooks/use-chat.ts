@@ -210,7 +210,12 @@ export function askedAgent(
 }
 
 /** The message a reply names to the server, which finds the thread it is in. */
-const answeredId = (reply: MessageReply): string => reply.quoted?.messageId ?? reply.messageId;
+const answeredId = (reply: MessageReply): string => (reply.quoted ?? reply).messageId;
+
+const quotedExcerpt = (reply: MessageReply | null): string | undefined => {
+  const answered = reply?.quoted ?? reply;
+  return answered?.passage ? answered.excerpt : undefined;
+};
 
 /** An answer's place under the question `messageId` asked in a room. */
 const questionReply = (messageId: string): MessageReply => ({
@@ -2886,6 +2891,7 @@ export function useChat(options: UseChatOptions = {}) {
       files?: ChatMessageFile[],
     ): string => {
       const replyTo = thread?.root ?? chatApi.getState().replyTo;
+      const excerpt = quotedExcerpt(replyTo);
       const delivered = sendMessage({
         type: "room_message",
         ...(fileIds?.length ? { file_ids: fileIds } : {}),
@@ -2893,7 +2899,7 @@ export function useChat(options: UseChatOptions = {}) {
         message: content,
         client_message_id: id,
         ...(replyTo ? { reply_to: answeredId(replyTo) } : {}),
-        ...(replyTo?.passage ? { quoted_excerpt: replyTo.excerpt } : {}),
+        ...(excerpt === undefined ? {} : { quoted_excerpt: excerpt }),
         // A room is reached by joining it: naming somebody never shares it.
         ...(mentions?.length
           ? { mentions: mentions.map((mention) => ({ kind: mention.kind, id: mention.id })) }
@@ -3057,7 +3063,8 @@ export function useChat(options: UseChatOptions = {}) {
       };
       if (fileIds?.length) payload.file_ids = fileIds;
       if (replyTo) payload.reply_to = answeredId(replyTo);
-      if (replyTo?.passage) payload.quoted_excerpt = replyTo.excerpt;
+      const excerpt = quotedExcerpt(replyTo);
+      if (excerpt !== undefined) payload.quoted_excerpt = excerpt;
       // Only on the turn that starts the conversation: the server files a new
       // chat into the project and ignores the field on every turn after.
       const projectId = conversationApi.getState().pendingProjectId;

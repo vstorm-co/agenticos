@@ -17,6 +17,7 @@ from itertools import groupby
 from typing import Any, Literal
 from uuid import UUID
 
+from markdown_it import MarkdownIt
 from pydantic import JsonValue, TypeAdapter, ValidationError
 from pydantic_ai.messages import (
     CapabilityLoadDeltaPart,
@@ -73,6 +74,7 @@ from app.repositories import (
 )
 from app.repositories import organization as organization_repo
 from app.schemas.conversation import (
+    QUOTED_EXCERPT_MAX_CHARS,
     ChatPerson,
     ChatReader,
     ConversationAgent,
@@ -984,7 +986,14 @@ class ConversationService:
             row.id: target
             for row in rows
             if row.role == "user"
-            and (target := row.quoted_message_id if in_room else row.reply_to_message_id)
+            and (
+                target := (
+                    row.quoted_message_id
+                    or (row.reply_to_message_id if row.quoted_excerpt else None)
+                    if in_room
+                    else row.reply_to_message_id
+                )
+            )
             is not None
         }
         label_authors = getattr(conversation, "project_id", None) is not None or any(
@@ -1022,10 +1031,18 @@ class ConversationService:
             text = _said(row)
             answered = quoted.get(answers[row.id]) if row.id in answers else None
             if answered is not None:
-                text = (
-                    f'(In reply to {_whose(answered, people)}: "{_quoted_for_model(row, answered)}")'
-                    f"\n\n{text}"
-                )
+                if answered.room_removed:
+                    # Older screened copies may already contain the withdrawn quote.
+                    if row.model_content is not None:
+                        text = REFUSED_TURN
+                else:
+                    excerpt = _quoted_for_model(row, answered)
+                    stored = _stored_passage(row, answered.id)
+                    if row.model_content is not None and stored and excerpt != stored:
+                        # The reply's own projection can also carry the older quote.
+                        text = REFUSED_TURN
+                    quote = as_data(f"In reply to {_whose(answered, people)}", excerpt)
+                    text = f"{quote}\n\n{text}"
             author = (
                 people.get(row.author_user_id) if label_authors and row.author_user_id else None
             )
@@ -3206,6 +3223,9 @@ class ConversationService:
         quoted: UUID | None = None
         passage: str | None = None
         if data.reply_to_message_id is not None:
+            if data.quoted_excerpt and getattr(conversation, "kind", "chat") == "room":
+                # Serialize passage validation and insertion with room withdrawal.
+                await room_repo.lock(self.db, conversation.id, organization_id=organization_id)
             answered = await conversation_repo.get_message_by_id(self.db, data.reply_to_message_id)
             if answered is None or answered.conversation_id != conversation.id:
                 raise refused_field(
@@ -3493,15 +3513,17 @@ def _account_as_author(account: ChannelIdentity, linked: Collection[UUID]) -> Me
 _EXCERPT_CHARS = 280
 """How much of a replied-to message is quoted to the model and above the reply."""
 
-_PASSAGE_CHARS = 8000
-"""How much of a selected passage a reply may keep. Longer selections are cut here."""
+_REPLY_MARKDOWN = MarkdownIt("commonmark").enable(["strikethrough", "table"])
 
 
 def _quote(answered: Message, author: User | None, excerpt: str | None = None) -> MessageReplyRef:
+    if answered.room_removed:
+        excerpt = None
     return MessageReplyRef(
         message_id=answered.id,
         role=answered.role,
-        excerpt=excerpt if excerpt else _excerpt(answered.content),
+        excerpt="" if answered.room_removed else excerpt or _excerpt(answered.content),
+        passage=excerpt is not None,
         sender=ChatPerson.of(author) if author is not None else getattr(answered, "sender", None),
         author=getattr(answered, "author", None),
         agent_id=answered.agent_id,
@@ -3514,38 +3536,38 @@ def _excerpt(text: str) -> str:
     return flat if len(flat) <= _EXCERPT_CHARS else f"{flat[:_EXCERPT_CHARS]}…"
 
 
-def _passage(text: str) -> str:
-    """A selected passage as one line, kept past the whole-message excerpt."""
-    flat = " ".join(text.split())
-    return flat if len(flat) <= _PASSAGE_CHARS else f"{flat[:_PASSAGE_CHARS]}…"
-
-
-def _plain(text: str) -> str:
-    """The words a reader sees, with the Markdown marks taken off."""
-    stripped = re.sub(r"```[^\n]*\n?", "", text)
-    stripped = re.sub(r"!\[([^\]]*)\]\([^)]*\)", r"\1", stripped)
-    stripped = re.sub(r"\[([^\]]+)\]\([^)]*\)", r"\1", stripped)
-    stripped = re.sub(r"^\s{0,3}(#{1,6}|>|[-*+]|\d+\.)\s+", "", stripped, flags=re.MULTILINE)
-    return re.sub(r"(\*\*|__|~~|`)", "", stripped)
-
-
 def _holds(source: str, passage: str) -> bool:
-    needle = passage.removesuffix("…")
-    folded = " ".join(source.split())
-    plain = " ".join(_plain(source).split())
-    return bool(needle) and (needle in folded or needle in plain)
+    needle = " ".join(passage.split())
+    if len(passage) == QUOTED_EXCERPT_MAX_CHARS and needle.endswith("…"):
+        needle = needle[:-1]
+    if not needle:
+        return False
+    if needle in " ".join(source.split()):
+        return True
+    rendered = " ".join(
+        "".join(
+            " " if child.type in {"softbreak", "hardbreak"} else child.content
+            for child in token.children or []
+            if child.type in {"text", "code_inline", "softbreak", "hardbreak"}
+        )
+        if token.type == "inline"
+        else token.content
+        for token in _REPLY_MARKDOWN.parse(source)
+        if token.type in {"inline", "fence", "code_block"}
+    )
+    return needle in " ".join(rendered.split())
 
 
 def accepted_passage(answered: Message, excerpt: str | None) -> str | None:
     """The passage to keep on the reply, or `None` when the whole message is quoted."""
     if excerpt is None or not excerpt.strip():
         return None
-    if answered.role == "user" and answered.guardrail_refused:
-        raise refused_field("quoted_excerpt", "A refused message cannot be quoted")
-    passage = _passage(excerpt)
-    if not _holds(_said(answered), passage) and not _holds(answered.content, passage):
+    said = _said(answered)
+    if said == REFUSED_TURN or answered.room_removed:
+        raise refused_field("quoted_excerpt", "A refused or removed message cannot be quoted")
+    if not _holds(said, excerpt):
         raise refused_field("quoted_excerpt", "Quote a passage from the answered message")
-    return passage
+    return excerpt
 
 
 def _stored_passage(message: Message, target: UUID) -> str | None:
@@ -3561,8 +3583,8 @@ def _stored_passage(message: Message, target: UUID) -> str | None:
 def _quoted_for_model(reply: Message, answered: Message) -> str:
     """What the model is told was quoted: the stored passage, or the start."""
     said = _said(answered)
-    stored = getattr(reply, "quoted_excerpt", None)
-    if isinstance(stored, str) and stored and said != REFUSED_TURN:
+    stored = _stored_passage(reply, answered.id)
+    if stored and said != REFUSED_TURN and (answered.model_content is None or _holds(said, stored)):
         return stored
     return _excerpt(said)
 

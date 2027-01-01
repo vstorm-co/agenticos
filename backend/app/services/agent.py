@@ -426,6 +426,7 @@ async def persist_user_turn(
                     organization_id,
                     UUID(current_conversation_id),
                     content=content,
+                    quoted_excerpt=user_msg.quoted_excerpt,
                     files=uploads,
                     client_id=client_message_id,
                     mentions=mentions,

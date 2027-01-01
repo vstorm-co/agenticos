@@ -508,7 +508,9 @@ async def test_removal_preserves_threads_and_never_grants_moderation_to_a_member
     post = RoomMessagePost(content=text, file_ids=[upload.id], client_message_id="draft")
     root, _ = await service.post_message(author, room.id, post)
     answer, _ = await service.post_message(
-        member, room.id, RoomMessagePost(content="reply", reply_to_message_id=root.id)
+        member,
+        room.id,
+        RoomMessagePost(content="reply", reply_to_message_id=root.id, quoted_excerpt="draft"),
     )
     reactions = MessageReactionService(db)
 
@@ -554,7 +556,17 @@ async def test_removal_preserves_threads_and_never_grants_moderation_to_a_member
     assert reply.reply_to and reply.reply_to.message_id == root.id and not reply.reply_to.excerpt
     visible, reply = await read(owner)
     assert visible.content == text and visible.files and visible.reactions[0].mine
-    assert reply.reply_to and reply.reply_to.excerpt == text
+    assert reply.reply_to and reply.reply_to.passage and reply.reply_to.excerpt == "draft"
+    row = await db.get(Message, answer.id)
+    room_row = await db.get(Conversation, room.id)
+    assert row is not None and room_row is not None
+    assert "draft" in await ConversationService(db).model_text(row, room_row)
+    assert room_row.room_post_bytes == 3 * 1024 + upload.size + len("draft") + len(
+        text.encode()
+    ) + len("replydraft")
+    # The replacement is allowed to include the original quote.
+    row.model_content = "Screened reply about draft"
+    await db.flush()
     await service.remove_message(author, room.id, root.id, everyone=True)
     await service.remove_message(author, room.id, root.id, everyone=True)
     removed, reply = await read(owner)
@@ -562,6 +574,9 @@ async def test_removal_preserves_threads_and_never_grants_moderation_to_a_member
         removed.room_removed and not removed.content and not removed.files and not removed.reactions
     )
     assert reply.content == "reply" and reply.reply_to and not reply.reply_to.excerpt
+    await db.refresh(row)
+    assert row.quoted_excerpt is None
+    assert "draft" not in await ConversationService(db).model_text(row, room_row)
     with pytest.raises(NotFoundError):
         await react()
     with pytest.raises(NotFoundError):
@@ -639,14 +654,26 @@ async def test_a_question_to_an_agent_counts_towards_the_rooms_storage(
     async def session() -> AsyncIterator[AsyncSession]:
         yield db
 
+    quoted = "Żółw"
+    source, _ = await RoomService(db).post_message(
+        speaker, room.id, RoomMessagePost(content=quoted)
+    )
+
     async def ask() -> None:
         with patch("app.services.agent.get_db_context", session):
             await persist_user_turn(
-                org.people["ada"], "@Support go", [], str(room.id), None, speaker.organization_id
+                org.people["ada"],
+                "@Support go",
+                [],
+                str(room.id),
+                None,
+                speaker.organization_id,
+                reply_to=str(source.id),
+                quoted_excerpt=quoted,
             )
 
     await ask()
-    assert row.room_post_bytes == 1024 + len("@Support go")
+    assert row.room_post_bytes == 2 * (1024 + len(quoted.encode())) + len("@Support go")
     monkeypatch.setattr(settings, "ROOM_MAX_STORAGE_BYTES_PER_ORGANIZATION", row.room_post_bytes)
     with pytest.raises(BadRequestError, match="storage limit"):
         await ask()

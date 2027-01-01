@@ -2750,7 +2750,8 @@
       "inReplyTo": "En réponse à {name}",
       "inReplyToYou": "En réponse à vous",
       "replyingTo": "Réponse à <strong>{name}</strong>",
-      "replyingToYourself": "Réponse à vous-même"
+      "replyingToYourself": "Réponse à vous-même",
+      "replyToSelection": "Répondre au texte sélectionné"
     },
     "room": {
       "here": "{count, plural, =1 {{name} est là aussi} other {# personnes sont là avec vous}}",

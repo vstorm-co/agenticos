@@ -1273,46 +1273,55 @@ describe("what a person attached", () => {
     });
   });
 
-  it("quotes the selection when Reply on the message is used", async () => {
-    useAuthStore.setState({ user: { id: "u-1", email: "k@example.com" } as never });
-    item({
-      id: "m-2",
-      role: "assistant",
-      content: "Plan: step one, then step two about dates, then step three",
-      conversationId: "c-1",
-    });
-    Range.prototype.getBoundingClientRect = () =>
-      ({
-        x: 8,
-        y: 8,
-        top: 8,
-        left: 8,
-        bottom: 24,
-        right: 80,
-        width: 72,
-        height: 16,
-        toJSON() {
-          return {};
-        },
-      }) as DOMRect;
-    const body = document.querySelector("[data-message-text]");
-    const walker = document.createTreeWalker(body!, NodeFilter.SHOW_TEXT);
-    const node = walker.nextNode()!;
-    const at = node.textContent!.indexOf("step two about dates");
-    const range = document.createRange();
-    range.setStart(node, at);
-    range.setEnd(node, at + "step two about dates".length);
-    window.getSelection()?.removeAllRanges();
-    window.getSelection()?.addRange(range);
-    fireEvent(document, new Event("selectionchange"));
+  it.each([false, true])(
+    "ignores the previous passage after the selection collapses (%s)",
+    async (collapse) => {
+      useAuthStore.setState({ user: { id: "u-1", email: "k@example.com" } as never });
+      item({
+        id: "m-2",
+        role: "assistant",
+        content: "Plan: step one, then step two about dates, then step three",
+        conversationId: "c-1",
+      });
+      Range.prototype.getBoundingClientRect = () =>
+        ({
+          x: 8,
+          y: 8,
+          top: 8,
+          left: 8,
+          bottom: 24,
+          right: 80,
+          width: 72,
+          height: 16,
+          toJSON() {
+            return {};
+          },
+        }) as DOMRect;
+      const body = document.querySelector("[data-message-text]");
+      const walker = document.createTreeWalker(body!, NodeFilter.SHOW_TEXT);
+      const node = walker.nextNode()!;
+      const at = node.textContent!.indexOf("step two about dates");
+      const range = document.createRange();
+      range.setStart(node, at);
+      range.setEnd(node, at + "step two about dates".length);
+      window.getSelection()?.removeAllRanges();
+      window.getSelection()?.addRange(range);
+      fireEvent(document, new Event("selectionchange"));
 
-    await userEvent.click(screen.getByRole("button", { name: "Reply" }));
-    expect(useChatStore.getState().replyTo).toMatchObject({
-      messageId: "m-2",
-      excerpt: "step two about dates",
-      passage: true,
-    });
-  });
+      if (collapse) {
+        window.getSelection()?.collapse(node, at);
+        fireEvent(document, new Event("selectionchange"));
+      }
+      await userEvent.click(screen.getByRole("button", { name: "Reply" }));
+      expect(useChatStore.getState().replyTo).toMatchObject({
+        messageId: "m-2",
+        excerpt: collapse
+          ? "Plan: step one, then step two about dates, then step three"
+          : "step two about dates",
+        passage: collapse ? undefined : true,
+      });
+    },
+  );
 
   it("in a room opens a message's thread on Reply, and quotes nothing it answers", async () => {
     const open = vi.fn();

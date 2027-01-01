@@ -2750,7 +2750,8 @@
       "inReplyTo": "Antwoord op {name}",
       "inReplyToYou": "Antwoord op jou",
       "replyingTo": "Antwoord op <strong>{name}</strong>",
-      "replyingToYourself": "Antwoord op jezelf"
+      "replyingToYourself": "Antwoord op jezelf",
+      "replyToSelection": "Beantwoorden met geselecteerde tekst"
     },
     "room": {
       "here": "{count, plural, =1 {{name} is hier ook} other {# personen zijn hier met jou}}",

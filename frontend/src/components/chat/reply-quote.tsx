@@ -27,17 +27,23 @@ export function replyExcerpt(text: string): string {
 
 /** A selected passage, kept past the whole-message excerpt. */
 export function replyPassage(text: string): string {
-  const flat = text.split(/\s+/).filter(Boolean).join(" ");
-  return flat.length <= PASSAGE_CHARS ? flat : `${flat.slice(0, PASSAGE_CHARS)}…`;
+  if (text.length <= PASSAGE_CHARS) return text;
+  const characters = Array.from(text);
+  return characters.length <= PASSAGE_CHARS
+    ? text
+    : `${characters.slice(0, PASSAGE_CHARS - 1).join("")}…`;
 }
 
 /** The passage selected inside `root`, or nothing when the selection is elsewhere. */
 export function selectedPassage(root: Element | null): string | null {
   const selected = window.getSelection();
   if (!root || !selected || selected.isCollapsed || selected.rangeCount === 0) return null;
-  if (!root.contains(selected.anchorNode) || !root.contains(selected.focusNode)) return null;
-  const text = selected.toString().trim();
-  return text ? replyPassage(text) : null;
+  const anchor = selected.anchorNode;
+  const origin = anchor instanceof Element ? anchor : anchor?.parentElement;
+  const body = origin?.closest("[data-message-text]");
+  if (!body || !root.contains(body) || !body.contains(selected.focusNode)) return null;
+  const text = selected.toString();
+  return text.trim() ? replyPassage(text) : null;
 }
 
 /** Who wrote the quoted message: the reader, a teammate, a chat account, or an agent by its name. */
@@ -99,8 +105,13 @@ export function ReplyQuote({
             {author.mine ? t("inReplyToYou") : t("inReplyTo", { name: author.name })}
           </span>
         </span>
-        <span className="text-muted-foreground line-clamp-2 text-xs leading-relaxed break-words">
-          {markdownAsText(reply.excerpt)}
+        <span
+          className={cn(
+            "text-muted-foreground line-clamp-2 text-xs leading-relaxed break-words",
+            reply.passage && "whitespace-pre-wrap",
+          )}
+        >
+          {reply.passage ? reply.excerpt : markdownAsText(reply.excerpt)}
         </span>
       </button>
     </div>
@@ -131,10 +142,10 @@ export function ReplyingTo({ reply, onCancel }: { reply: MessageReply; onCancel:
         <p
           className={cn(
             "text-muted-foreground text-xs leading-relaxed break-words",
-            reply.passage ? "max-h-40 overflow-y-auto" : "line-clamp-2",
+            reply.passage ? "max-h-40 overflow-y-auto whitespace-pre-wrap" : "line-clamp-2",
           )}
         >
-          {markdownAsText(reply.excerpt)}
+          {reply.passage ? reply.excerpt : markdownAsText(reply.excerpt)}
         </p>
       </div>
       <button

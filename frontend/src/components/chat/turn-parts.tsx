@@ -542,7 +542,10 @@ export function TextBubble({
   // message there is in Slack, with no bubble to say whose they are (#3902).
   if (isUser && voice?.kind === "room")
     return (
-      <p className="chat-answer-copy text-[0.9375rem] break-words whitespace-pre-wrap">
+      <p
+        data-message-text
+        className="chat-answer-copy text-[0.9375rem] break-words whitespace-pre-wrap"
+      >
         <RichText text={text} mentions={mentions ?? []} />
       </p>
     );

@@ -757,6 +757,7 @@ class RoomService:
         await self._charge(
             room,
             content=data.content,
+            quoted_excerpt=passage,
             files=attachments,
             client_id=data.client_message_id,
             mentions=mentions or (),
@@ -815,6 +816,7 @@ class RoomService:
         files: Sequence[ChatFile],
         client_id: str | None,
         mentions: Sequence[Mentionable],
+        quoted_excerpt: str | None = None,
     ) -> None:
         """Count a question asked of an agent in a room as the message it is.
 
@@ -829,7 +831,12 @@ class RoomService:
         if room is None:
             raise _missing(room_id)
         await self._charge(
-            room, content=content, files=files, client_id=client_id, mentions=mentions
+            room,
+            content=content,
+            files=files,
+            client_id=client_id,
+            mentions=mentions,
+            quoted_excerpt=quoted_excerpt,
         )
 
     async def _charge(
@@ -840,10 +847,12 @@ class RoomService:
         files: Sequence[ChatFile],
         client_id: str | None,
         mentions: Sequence[Mentionable],
+        quoted_excerpt: str | None,
     ) -> None:
         size = (
             _POST_ROW_BYTES
             + len(content.encode())
+            + len((quoted_excerpt or "").encode())
             + sum(file.size + _POST_ROW_BYTES for file in files)
             + len((client_id or "").encode())
             + sum(_POST_ROW_BYTES + len(named.name.encode()) for named in mentions)

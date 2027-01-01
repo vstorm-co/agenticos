@@ -90,13 +90,16 @@ describe("ReplyQuote", () => {
   });
 
   it("keeps a selected passage past the whole-message excerpt", () => {
-    expect(replyPassage("step two\n about dates")).toBe("step two about dates");
+    expect(replyPassage("  step two\n\n about dates  ")).toBe("  step two\n\n about dates  ");
     expect(replyPassage("x".repeat(300))).toBe("x".repeat(300));
-    expect(replyPassage("y".repeat(8001))).toBe(`${"y".repeat(8000)}…`);
+    expect(replyPassage("y".repeat(8000))).toBe("y".repeat(8000));
+    expect(replyPassage("y".repeat(8001))).toBe(`${"y".repeat(7999)}…`);
+    expect(replyPassage("🙂".repeat(8000))).toBe("🙂".repeat(8000));
   });
 
   it("reads a selection only when it sits inside the message", () => {
     const root = document.createElement("p");
+    root.setAttribute("data-message-text", "");
     root.textContent = "Plan: step two about dates";
     document.body.append(root);
     expect(selectedPassage(null)).toBeNull();
@@ -151,12 +154,14 @@ describe("ReplyingTo", () => {
         reply={{
           messageId: "m",
           role: "assistant",
-          excerpt: "step two about dates",
+          excerpt: "a__b  = 1\n\nprint(a__b)",
           passage: true,
         }}
         onCancel={cancel}
       />,
     );
-    expect(screen.getByText("step two about dates")).toBeInTheDocument();
+    expect(
+      screen.getByText("a__b  = 1\n\nprint(a__b)", { normalizer: (text) => text }),
+    ).toHaveClass("whitespace-pre-wrap");
   });
 });
