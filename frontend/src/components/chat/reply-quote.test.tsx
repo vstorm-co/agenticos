@@ -2,7 +2,7 @@ import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { ReplyQuote, ReplyingTo, replyExcerpt } from "./reply-quote";
+import { ReplyQuote, ReplyingTo, replyExcerpt, replyPassage, selectedPassage } from "./reply-quote";
 import { useAuthStore } from "@/stores";
 
 const anna = { user_id: "u-2", name: "Anna", has_avatar: false, avatar_color: null };
@@ -88,6 +88,44 @@ describe("ReplyQuote", () => {
     expect(replyExcerpt("a\n\n  b")).toBe("a b");
     expect(replyExcerpt("x".repeat(300))).toBe(`${"x".repeat(280)}…`);
   });
+
+  it("keeps a selected passage past the whole-message excerpt", () => {
+    expect(replyPassage("step two\n about dates")).toBe("step two about dates");
+    expect(replyPassage("x".repeat(300))).toBe("x".repeat(300));
+    expect(replyPassage("y".repeat(8001))).toBe(`${"y".repeat(8000)}…`);
+  });
+
+  it("reads a selection only when it sits inside the message", () => {
+    const root = document.createElement("p");
+    root.textContent = "Plan: step two about dates";
+    document.body.append(root);
+    expect(selectedPassage(null)).toBeNull();
+    expect(selectedPassage(root)).toBeNull();
+
+    const range = document.createRange();
+    range.selectNodeContents(root);
+    window.getSelection()?.removeAllRanges();
+    window.getSelection()?.addRange(range);
+    expect(selectedPassage(root)).toBe("Plan: step two about dates");
+
+    const outside = document.createElement("p");
+    outside.textContent = "elsewhere";
+    document.body.append(outside);
+    const other = document.createRange();
+    other.selectNodeContents(outside);
+    window.getSelection()?.removeAllRanges();
+    window.getSelection()?.addRange(other);
+    expect(selectedPassage(root)).toBeNull();
+
+    root.textContent = "   ";
+    const blank = document.createRange();
+    blank.selectNodeContents(root);
+    window.getSelection()?.removeAllRanges();
+    window.getSelection()?.addRange(blank);
+    expect(selectedPassage(root)).toBeNull();
+    root.remove();
+    outside.remove();
+  });
 });
 
 describe("ReplyingTo", () => {
@@ -107,5 +145,18 @@ describe("ReplyingTo", () => {
       <ReplyingTo reply={{ messageId: "m", role: "user", excerpt: "x" }} onCancel={cancel} />,
     );
     expect(screen.getByText("Replying to yourself")).toBeInTheDocument();
+
+    rerender(
+      <ReplyingTo
+        reply={{
+          messageId: "m",
+          role: "assistant",
+          excerpt: "step two about dates",
+          passage: true,
+        }}
+        onCancel={cancel}
+      />,
+    );
+    expect(screen.getByText("step two about dates")).toBeInTheDocument();
   });
 });

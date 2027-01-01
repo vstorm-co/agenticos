@@ -19,6 +19,15 @@ Two things are versioned separately from this file and worth knowing about:
 
 ## [Unreleased]
 
+### Added
+
+- Select a passage in an answer and choose **Reply** to quote that passage,
+  instead of the start of the message. The quote is kept with your message, so
+  it stays readable if the answer is regenerated, and the model is told the
+  passage as quoted content. **Reply** with nothing selected still quotes the
+  start of the message. See [Reactions and message actions](docs/console.md#reactions).
+  (#4568)
+
 ## [1.138.0] - 2026-12-31
 
 ### Added

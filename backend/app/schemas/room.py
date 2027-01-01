@@ -66,6 +66,14 @@ class RoomMessagePost(BaseSchema):
             " here"
         ),
     )
+    quoted_excerpt: str | None = Field(
+        default=None,
+        max_length=8000,
+        description=(
+            "The passage of the answered message this reply quotes, where the person "
+            "selected one. Null quotes the start of that message, as before."
+        ),
+    )
 
     @model_validator(mode="after")
     def check_payload(self) -> Self:

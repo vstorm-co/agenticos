@@ -1023,7 +1023,7 @@ class ConversationService:
             answered = quoted.get(answers[row.id]) if row.id in answers else None
             if answered is not None:
                 text = (
-                    f'(In reply to {_whose(answered, people)}: "{_excerpt(_said(answered))}")'
+                    f'(In reply to {_whose(answered, people)}: "{_quoted_for_model(row, answered)}")'
                     f"\n\n{text}"
                 )
             author = (
@@ -1987,7 +1987,7 @@ class ConversationService:
             if answered is None:
                 continue
             author = people.get(answered.author_user_id) if answered.author_user_id else None
-            quote = _quote(answered, author)
+            quote = _quote(answered, author, excerpt=_stored_passage(msg, target))
             thread = getattr(msg, "reply_to", None)
             if target == getattr(msg, "quoted_message_id", None):
                 if isinstance(thread, MessageReplyRef):
@@ -3204,15 +3204,21 @@ class ConversationService:
         ):
             raise refused_field("parts.author_user_id", "The server records who wrote an addition")
         quoted: UUID | None = None
+        passage: str | None = None
         if data.reply_to_message_id is not None:
             answered = await conversation_repo.get_message_by_id(self.db, data.reply_to_message_id)
             if answered is None or answered.conversation_id != conversation.id:
                 raise refused_field(
                     "reply_to_message_id", "Reply to a message in this conversation"
                 )
+            passage = accepted_passage(answered, data.quoted_excerpt)
             if getattr(conversation, "kind", "chat") == "room":
                 quoted = quoted_reply(answered)
                 data = data.model_copy(update={"reply_to_message_id": thread_root(answered)})
+        elif data.quoted_excerpt:
+            raise refused_field(
+                "quoted_excerpt", "Quote a passage of the message this turn answers"
+            )
         message = await conversation_repo.create_message(
             self.db,
             conversation_id=conversation_id,
@@ -3254,6 +3260,7 @@ class ConversationService:
             author_user_id=user_id if data.role == "user" else None,
             reply_to_message_id=data.reply_to_message_id,
             quoted_message_id=quoted,
+            quoted_excerpt=passage,
         )
 
         from app.services.change_feed import announce_conversation
@@ -3486,12 +3493,15 @@ def _account_as_author(account: ChannelIdentity, linked: Collection[UUID]) -> Me
 _EXCERPT_CHARS = 280
 """How much of a replied-to message is quoted to the model and above the reply."""
 
+_PASSAGE_CHARS = 8000
+"""How much of a selected passage a reply may keep. Longer selections are cut here."""
 
-def _quote(answered: Message, author: User | None) -> MessageReplyRef:
+
+def _quote(answered: Message, author: User | None, excerpt: str | None = None) -> MessageReplyRef:
     return MessageReplyRef(
         message_id=answered.id,
         role=answered.role,
-        excerpt=_excerpt(answered.content),
+        excerpt=excerpt if excerpt else _excerpt(answered.content),
         sender=ChatPerson.of(author) if author is not None else getattr(answered, "sender", None),
         author=getattr(answered, "author", None),
         agent_id=answered.agent_id,
@@ -3502,6 +3512,59 @@ def _excerpt(text: str) -> str:
     """A message as one short line: its whitespace folded, its tail cut."""
     flat = " ".join(text.split())
     return flat if len(flat) <= _EXCERPT_CHARS else f"{flat[:_EXCERPT_CHARS]}…"
+
+
+def _passage(text: str) -> str:
+    """A selected passage as one line, kept past the whole-message excerpt."""
+    flat = " ".join(text.split())
+    return flat if len(flat) <= _PASSAGE_CHARS else f"{flat[:_PASSAGE_CHARS]}…"
+
+
+def _plain(text: str) -> str:
+    """The words a reader sees, with the Markdown marks taken off."""
+    stripped = re.sub(r"```[^\n]*\n?", "", text)
+    stripped = re.sub(r"!\[([^\]]*)\]\([^)]*\)", r"\1", stripped)
+    stripped = re.sub(r"\[([^\]]+)\]\([^)]*\)", r"\1", stripped)
+    stripped = re.sub(r"^\s{0,3}(#{1,6}|>|[-*+]|\d+\.)\s+", "", stripped, flags=re.MULTILINE)
+    return re.sub(r"(\*\*|__|~~|`)", "", stripped)
+
+
+def _holds(source: str, passage: str) -> bool:
+    needle = passage.removesuffix("…")
+    folded = " ".join(source.split())
+    plain = " ".join(_plain(source).split())
+    return bool(needle) and (needle in folded or needle in plain)
+
+
+def accepted_passage(answered: Message, excerpt: str | None) -> str | None:
+    """The passage to keep on the reply, or `None` when the whole message is quoted."""
+    if excerpt is None or not excerpt.strip():
+        return None
+    if answered.role == "user" and answered.guardrail_refused:
+        raise refused_field("quoted_excerpt", "A refused message cannot be quoted")
+    passage = _passage(excerpt)
+    if not _holds(_said(answered), passage) and not _holds(answered.content, passage):
+        raise refused_field("quoted_excerpt", "Quote a passage from the answered message")
+    return passage
+
+
+def _stored_passage(message: Message, target: UUID) -> str | None:
+    """The passage this reply stored, when `target` is the message it quoted."""
+    stored = getattr(message, "quoted_excerpt", None)
+    if not isinstance(stored, str) or not stored:
+        return None
+    quoted = getattr(message, "quoted_message_id", None)
+    answered = quoted if quoted is not None else getattr(message, "reply_to_message_id", None)
+    return stored if answered == target else None
+
+
+def _quoted_for_model(reply: Message, answered: Message) -> str:
+    """What the model is told was quoted: the stored passage, or the start."""
+    said = _said(answered)
+    stored = getattr(reply, "quoted_excerpt", None)
+    if isinstance(stored, str) and stored and said != REFUSED_TURN:
+        return stored
+    return _excerpt(said)
 
 
 def _said(message: Message) -> str:

@@ -457,6 +457,44 @@ class TestReplyingInAProjectChat:
         # Not a project chat: no name in front, but the quote, cut short.
         assert text.startswith('(In reply to Kacper: "' + "x" * 280 + "…")
 
+    async def test_a_reply_keeps_the_selected_passage_after_the_answer_changes(self, db) -> None:
+        kacper = await _user(db, "Kacper")
+        org = await _org(db, (kacper, "owner"))
+        chat = await conversation_repo.create_conversation(
+            db, organization_id=org.id, user_id=kacper.id, title="Solo"
+        )
+        service = ConversationService(db)
+        answer = await service.add_message(
+            chat.id,
+            MessageCreate(
+                role="assistant",
+                content="Plan: step one, then step two about dates, then step three",
+            ),
+            organization_id=org.id,
+        )
+        reply = await service.add_message(
+            chat.id,
+            MessageCreate(
+                role="user",
+                content="Change the dates",
+                reply_to_message_id=answer.id,
+                quoted_excerpt="step two about dates",
+            ),
+            organization_id=org.id,
+            user_id=kacper.id,
+        )
+        answer.content = "A rewritten plan."
+        await db.flush()
+        shown = await service.reply_quoted(reply)
+        assert shown is not None
+        assert shown.excerpt == "step two about dates"
+        conversation = await conversation_repo.get_conversation_by_id(db, chat.id)
+        assert conversation is not None
+        text = await service.model_text(reply, conversation)
+        assert text == (
+            '(In reply to your earlier answer: "step two about dates")\n\nChange the dates'
+        )
+
     async def test_a_reply_to_another_conversations_message_is_refused(self, db) -> None:
         kacper = await _user(db)
         org = await _org(db, (kacper, "owner"))

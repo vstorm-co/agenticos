@@ -252,6 +252,25 @@ describe("useChat - replying to a message", () => {
     // Spent: the next turn answers nothing in particular.
     expect(useChatStore.getState().replyTo).toBeNull();
   });
+
+  it("sends the selected passage with the message it answers", () => {
+    const reply = {
+      messageId: "m-2",
+      role: "assistant" as const,
+      excerpt: "step two about dates",
+      passage: true,
+    };
+    act(() => useChatStore.getState().setReplyTo(reply));
+    const { result } = renderHook(() => useChat(), { wrapper });
+
+    act(() => result.current.sendMessage("change the dates"));
+
+    expect(lastFrame()).toMatchObject({
+      message: "change the dates",
+      reply_to: "m-2",
+      quoted_excerpt: "step two about dates",
+    });
+  });
 });
 
 describe("useChat - attributing the answer", () => {

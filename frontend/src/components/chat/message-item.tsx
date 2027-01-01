@@ -2,7 +2,7 @@
 
 import type { Delegation } from "@/types";
 
-import { memo, useEffect, useMemo, useState } from "react";
+import { memo, useEffect, useMemo, useRef, useState } from "react";
 
 import { ModelSetupReply } from "./model-setup-reply";
 import { isMe, MentionChip } from "./mention-chip";
@@ -62,6 +62,8 @@ import { TurnExtras } from "./turn-extras";
 import { BubbleVoiceProvider, personBubble, type BubbleVoice } from "./chat-bubble";
 import { StartingLine, useTurnElapsed } from "./work-fold";
 import { MessageMeta, MessageSheet, MessageToolbar, useMessageActions } from "./message-actions";
+import { selectedPassage } from "./reply-quote";
+import { SelectionReply } from "./selection-reply";
 import { ReactionChips } from "./reaction-chips";
 import { useToggleReaction } from "@/hooks/use-message-reactions";
 import { useMessageTouch } from "@/hooks/use-message-touch";
@@ -311,7 +313,23 @@ export const MessageItem = memo(function MessageItem({
   const right = isUser && !flat;
   const faceSize = compact ? "h-6 w-6" : right ? "h-7 w-7" : "h-9 w-9";
   const react = useToggleReaction(message);
-  const { actions, dialogs, reply, copyInline } = useMessageActions({
+  const rowRef = useRef<HTMLDivElement>(null);
+  // Clicking Reply can collapse the selection before the handler runs, so the
+  // last passage selected in this message is kept until the quote is taken.
+  const passageRef = useRef<string | null>(null);
+  useEffect(() => {
+    const update = () => {
+      const passage = selectedPassage(rowRef.current?.querySelector("[data-message-text]") ?? null);
+      if (passage) passageRef.current = passage;
+      else if (window.getSelection()?.isCollapsed === false) passageRef.current = null;
+    };
+    document.addEventListener("selectionchange", update);
+    return () => document.removeEventListener("selectionchange", update);
+  }, []);
+  const passageInMessage = () =>
+    selectedPassage(rowRef.current?.querySelector("[data-message-text]") ?? null) ??
+    passageRef.current;
+  const { actions, dialogs, reply, copyInline, quotePassage } = useMessageActions({
     message: visibleText === message.content ? message : { ...message, content: visibleText },
     isUser,
     teammate,
@@ -324,6 +342,7 @@ export const MessageItem = memo(function MessageItem({
     request,
     asked,
     onRate: () => setRating(true),
+    selectedPassage: passageInMessage,
   });
   const reachable = canShowActions && (react !== null || actions.length > 0);
   // The reader's own messages sit on the right and are pulled the other way.
@@ -419,6 +438,7 @@ export const MessageItem = memo(function MessageItem({
   );
   const row = (
     <div
+      ref={rowRef}
       // The anchor the turn rail scrolls to. On the row rather than on a wrapper
       // of its own, so the rail lands on the top of the turn and not on a box
       // drawn around it.
@@ -924,6 +944,9 @@ export const MessageItem = memo(function MessageItem({
           meta={meta}
           end={own}
         />
+      )}
+      {quotePassage && (
+        <SelectionReply host={rowRef} enabled={canShowActions} onReply={quotePassage} />
       )}
     </div>
   );

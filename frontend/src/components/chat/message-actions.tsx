@@ -50,7 +50,7 @@ import type { MessageAction } from "./message-action";
 import { RoundedCost } from "./message-cost";
 import { ReactionPicker, ReactionStrip } from "./reaction-strip";
 import { useReportAction } from "./report-message";
-import { replyExcerpt } from "./reply-quote";
+import { replyExcerpt, replyPassage } from "./reply-quote";
 import { useRoomThreads } from "./room-threads";
 import { useSkillShortcut } from "./skill-shortcut";
 import { TURN_ACTION } from "./turn-action";
@@ -73,6 +73,8 @@ interface MessageActionsInput {
   asked?: AskedBefore;
   /** Ask the reader whether the answer helped, under it. */
   onRate: () => void;
+  /** The passage selected in this message, when Reply should quote that rather than the start. */
+  selectedPassage?: () => string | null;
 }
 
 /**
@@ -95,11 +97,13 @@ export function useMessageActions({
   request,
   asked,
   onRate,
+  selectedPassage,
 }: MessageActionsInput): {
   actions: MessageAction[];
   dialogs: ReactNode;
   copyInline: () => void;
   reply: (() => void) | null;
+  quotePassage: ((passage: string) => void) | null;
 } {
   const t = useTranslations("chat");
   const tCommon = useTranslations("common");
@@ -265,27 +269,33 @@ export function useMessageActions({
   const openThread = threads?.open;
   const replyable = saved && !message.isStreaming && (!!message.content || !!message.files?.length);
   let reply: (() => void) | null = null;
+  let quotePassage: ((passage: string) => void) | null = null;
   if (replyable && openThread) reply = () => openThread(message.replyTo?.messageId ?? message.id);
   else if (replyable) {
     // In a chat the message is quoted over the composer; in a room's open thread,
     // over the thread's.
     const quote = threads === null ? setReplyTo : threads.answer;
-    if (quote)
-      reply = () =>
+    if (quote) {
+      const answer = (passage: string | null) =>
         quote({
           messageId: message.id,
           role: message.role,
-          excerpt: replyExcerpt(message.content),
+          excerpt: passage ? replyPassage(passage) : replyExcerpt(message.content),
+          passage: passage ? true : undefined,
           sender: isUser ? message.sender : undefined,
           account: isUser ? message.account : undefined,
           agentId: isUser ? undefined : (agent?.id ?? message.agentId),
           agentName: isUser ? undefined : agent?.name,
         });
+      reply = () => answer(selectedPassage?.() ?? null);
+      quotePassage = (passage) => answer(passage);
+    }
   }
 
   return {
     actions,
     reply,
+    quotePassage,
     copyInline: () => void copyAnswer(window.matchMedia?.(PHONE_QUERY).matches === true),
     dialogs: (
       <>

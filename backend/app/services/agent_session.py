@@ -1424,6 +1424,7 @@ class AgentSession:
                     "file_ids": data.get("file_ids", []),
                     "client_message_id": client_message_id,
                     "reply_to_message_id": UUID(reply_to) if reply_to is not None else None,
+                    "quoted_excerpt": _wire_text(data.get("quoted_excerpt")),
                 }
             )
             refs = requested_mentions(data)
@@ -1738,6 +1739,7 @@ class AgentSession:
                 project_id=_wire_text(data.get("project_id")),
                 # The message this turn answers, where the person replied to one.
                 reply_to=_wire_text(data.get("reply_to")),
+                quoted_excerpt=_wire_text(data.get("quoted_excerpt")),
                 mentions=mentioned,
                 participant_agent_ids=participant_agent_ids,
                 retry_of=retry_of,

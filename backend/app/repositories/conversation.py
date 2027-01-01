@@ -1757,6 +1757,7 @@ async def fork_conversation(
             reply_to_message_id=copied.get(original.reply_to_message_id)
             if original.reply_to_message_id is not None
             else None,
+            quoted_excerpt=original.quoted_excerpt,
             interrupted=original.interrupted,
             guardrail_refused=original.guardrail_refused,
             model_content=original.model_content,
@@ -3072,6 +3073,7 @@ async def create_message(
     author_user_id: UUID | None = None,
     reply_to_message_id: UUID | None = None,
     quoted_message_id: UUID | None = None,
+    quoted_excerpt: str | None = None,
     attachment_context: str | None = None,
 ) -> Message:
     """Create a new message."""
@@ -3094,6 +3096,7 @@ async def create_message(
         author_user_id=author_user_id,
         reply_to_message_id=reply_to_message_id,
         quoted_message_id=quoted_message_id,
+        quoted_excerpt=quoted_excerpt,
         thinking=thinking,
         parts=parts,
         model_name=model_name,

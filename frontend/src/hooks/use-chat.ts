@@ -2893,6 +2893,7 @@ export function useChat(options: UseChatOptions = {}) {
         message: content,
         client_message_id: id,
         ...(replyTo ? { reply_to: answeredId(replyTo) } : {}),
+        ...(replyTo?.passage ? { quoted_excerpt: replyTo.excerpt } : {}),
         // A room is reached by joining it: naming somebody never shares it.
         ...(mentions?.length
           ? { mentions: mentions.map((mention) => ({ kind: mention.kind, id: mention.id })) }
@@ -3056,6 +3057,7 @@ export function useChat(options: UseChatOptions = {}) {
       };
       if (fileIds?.length) payload.file_ids = fileIds;
       if (replyTo) payload.reply_to = answeredId(replyTo);
+      if (replyTo?.passage) payload.quoted_excerpt = replyTo.excerpt;
       // Only on the turn that starts the conversation: the server files a new
       // chat into the project and ignores the field on every turn after.
       const projectId = conversationApi.getState().pendingProjectId;

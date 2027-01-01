@@ -330,6 +330,14 @@ class MessageCreate(MessageBase):
             "replied to one; refused when it is in another conversation."
         ),
     )
+    quoted_excerpt: str | None = Field(
+        default=None,
+        max_length=8000,
+        description=(
+            "The passage of the answered message this turn quotes, where the person "
+            "selected one. Null quotes the start of that message, as before."
+        ),
+    )
     parts: list[MessagePart] | None = Field(
         default=None,
         description=(

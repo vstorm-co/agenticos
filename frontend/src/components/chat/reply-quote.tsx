@@ -16,10 +16,28 @@ type NamedAgent = { id: string | null; name: string };
 /** How much of a message a reply quotes - the server cuts the same. */
 const EXCERPT_CHARS = 280;
 
+/** How much of a selected passage a reply keeps - the server cuts the same. */
+const PASSAGE_CHARS = 8000;
+
 /** A message as one short line, the way the server quotes it. */
 export function replyExcerpt(text: string): string {
   const flat = markdownAsText(text).split(/\s+/).filter(Boolean).join(" ");
   return flat.length <= EXCERPT_CHARS ? flat : `${flat.slice(0, EXCERPT_CHARS)}…`;
+}
+
+/** A selected passage, kept past the whole-message excerpt. */
+export function replyPassage(text: string): string {
+  const flat = text.split(/\s+/).filter(Boolean).join(" ");
+  return flat.length <= PASSAGE_CHARS ? flat : `${flat.slice(0, PASSAGE_CHARS)}…`;
+}
+
+/** The passage selected inside `root`, or nothing when the selection is elsewhere. */
+export function selectedPassage(root: Element | null): string | null {
+  const selected = window.getSelection();
+  if (!root || !selected || selected.isCollapsed || selected.rangeCount === 0) return null;
+  if (!root.contains(selected.anchorNode) || !root.contains(selected.focusNode)) return null;
+  const text = selected.toString().trim();
+  return text ? replyPassage(text) : null;
 }
 
 /** Who wrote the quoted message: the reader, a teammate, a chat account, or an agent by its name. */
@@ -110,7 +128,12 @@ export function ReplyingTo({ reply, onCancel }: { reply: MessageReply; onCancel:
                 strong: (chunks) => <span className="font-semibold">{chunks}</span>,
               })}
         </p>
-        <p className="text-muted-foreground line-clamp-2 text-xs leading-relaxed break-words">
+        <p
+          className={cn(
+            "text-muted-foreground text-xs leading-relaxed break-words",
+            reply.passage ? "max-h-40 overflow-y-auto" : "line-clamp-2",
+          )}
+        >
           {markdownAsText(reply.excerpt)}
         </p>
       </div>

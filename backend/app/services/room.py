@@ -708,18 +708,26 @@ class RoomService:
             raise BadRequestError(message="This room is archived", details={"room_id": room.id})
         thread: UUID | None = None
         quoted: UUID | None = None
+        passage: str | None = None
         if data.reply_to_message_id is not None:
             answered = await conversation_repo.get_message_by_id(self.db, data.reply_to_message_id)
             if answered is None or answered.conversation_id != room.id or answered.role == "system":
                 raise refused_field("reply_to_message_id", "Reply to a message in this room")
             thread = thread_root(answered)
             quoted = quoted_reply(answered)
+            from app.services.conversation import accepted_passage
+
+            passage = accepted_passage(answered, data.quoted_excerpt)
             if await self.thread_agent(ctx.organization_id, room.id, thread) is not None:
                 # Its agent answers every reply in it, so people's words there would
                 # be a question nobody is asked; the console sends them as one.
                 raise refused_field(
                     "reply_to_message_id", "A reply in an agent's thread is a question to it"
                 )
+        elif data.quoted_excerpt:
+            raise refused_field(
+                "quoted_excerpt", "Quote a passage of the message this turn answers"
+            )
         if data.client_message_id is not None:
             saved = await room_repo.post_by_client_id(
                 self.db, room_id=room.id, author_id=ctx.subject_id, client_id=data.client_message_id
@@ -730,6 +738,7 @@ class RoomService:
                     or saved.room_removed
                     or saved.reply_to_message_id != thread
                     or saved.quoted_message_id != quoted
+                    or saved.quoted_excerpt != passage
                     or {item.id for item in saved.files} != set(data.file_ids)
                 ):
                     raise refused_field("client_message_id", "This message id is already in use")
@@ -771,6 +780,7 @@ class RoomService:
             author_user_id=ctx.subject_id,
             reply_to_message_id=thread,
             quoted_message_id=quoted,
+            quoted_excerpt=passage,
         )
 
         if data.file_ids:

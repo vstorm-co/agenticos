@@ -77,6 +77,8 @@ export interface MessageReply {
   role: MessageRole;
   /** A short line of it: whitespace folded, the tail cut. */
   excerpt: string;
+  /** True when `excerpt` is a passage the person selected, not the start of the message. */
+  passage?: boolean;
   /** Who wrote it, for a person's message; absent for the agent's. */
   sender?: ChatPerson;
   /** The chat account that wrote it, for a message from a channel. */

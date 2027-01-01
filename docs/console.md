@@ -1317,6 +1317,8 @@ Every message is a bubble: an agent's in a light tint of its avatar colour with 
 
 Point at a message to react: the face opens six emoji (**+** offers more). From the same row you can **Reply** or open **⋯**: copy, regenerate, make a skill, fork, run the request on a schedule or make an agent of it, rate the answer, add it to a dataset, or report it. The foot of **⋯** shows when the message was written and what the answer cost.
 
+Select text in a message, then choose **Reply** on the selection, to quote that passage rather than the start of the message. The quote above the message box shows exactly what will be sent. A passage longer than 8,000 characters is cut there, and the box shows the cut text. With nothing selected, **Reply** still quotes the start of the message. The quoted passage is kept with your message, so it stays readable if the answer is regenerated.
+
 If an answer fails after a handover, **Retry** addresses the agent that failed. It reuses your saved question and its attachments. For a model error (HTTP 404), select an available model before retrying.
 
 The latest answer on a phone has shortcuts for copying, reacting and replying. Open **⋯** for more actions. On a desktop, long answers repeat the toolbar at the end with the time and cost.
