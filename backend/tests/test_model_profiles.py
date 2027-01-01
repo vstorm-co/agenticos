@@ -329,8 +329,9 @@ class TestProviderCatalog:
         assert json.loads(request.content)["model"] == model_id
 
     @pytest.mark.anyio
-    async def test_aiapi_network_does_not_send_the_deployments_openai_settings(
-        self, monkeypatch: pytest.MonkeyPatch
+    @pytest.mark.parametrize("provider", ["aiapi_network", "quicksilverpro"])
+    async def test_a_gateway_does_not_get_the_deployments_openai_settings(
+        self, monkeypatch: pytest.MonkeyPatch, provider: str
     ) -> None:
         from app.agents.profile_pricing import PriceRequiredModel
 
@@ -346,8 +347,8 @@ class TestProviderCatalog:
             return httpx2.Response(200, json={"object": "list", "data": []})
 
         model = build_model(
-            ResolvedCredential(provider="aiapi_network", secret=ApiKeySecret(api_key="test-only")),
-            "deepseek-v4.1-flash",
+            ResolvedCredential(provider=provider, secret=ApiKeySecret(api_key="test-only")),
+            "deepseek-v4.1-flash-1214" if provider == "quicksilverpro" else "deepseek-v4.1-flash",
         )
         assert isinstance(model, PriceRequiredModel)
         chat_model = model.wrapped

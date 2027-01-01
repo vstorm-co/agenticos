@@ -430,16 +430,16 @@ class _TrustedRouterProvider(OpenAICompatibleProvider):
         self._client = self._client.with_options(default_headers={"X-Title": "AgenticOS"})
 
 
-class _AIAPINetworkProvider(OpenAICompatibleProvider):
-    """AI API, without the deployment's own OpenAI account settings.
+class _IsolatedCompatibleProvider(OpenAICompatibleProvider):
+    """A compatible gateway, without the deployment's own OpenAI account settings.
 
     The SDK reads `OPENAI_ORG_ID`, `OPENAI_PROJECT_ID` and `OPENAI_CUSTOM_HEADERS`
     by itself. They belong to another account, and the headers can even replace
     the profile's key.
     """
 
-    def __init__(self, *, api_key: str, base_url: str) -> None:
-        super().__init__("aiapi_network", base_url=base_url, api_key=api_key)
+    def __init__(self, name: str, *, api_key: str, base_url: str) -> None:
+        super().__init__(name, base_url=base_url, api_key=api_key)
         self._client.organization = None
         self._client.project = None
         self._client._custom_headers = {}
@@ -995,8 +995,9 @@ def _build_provider(
                 api_key=secret.api_key.get_secret_value(),
                 base_url=credential.base_url or default,
             )
-        if spec.id == "aiapi_network":
-            return _AIAPINetworkProvider(
+        if spec.id in ("aiapi_network", "quicksilverpro"):
+            return _IsolatedCompatibleProvider(
+                spec.id,
                 api_key=secret.api_key.get_secret_value(),
                 base_url=credential.base_url or default,
             )
