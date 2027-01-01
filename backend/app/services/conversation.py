@@ -3517,6 +3517,9 @@ _EXCERPT_CHARS = 280
 """How much of a replied-to message is quoted to the model and above the reply."""
 
 _REPLY_MARKDOWN = MarkdownIt("commonmark").enable(["strikethrough", "table"]).use(tasklists_plugin)
+# The console draws a bare `[N]` as a citation badge showing N. A selection
+# across that badge therefore quotes N, not the Markdown marker.
+_SHOWN_CITATION = re.compile(r"\[(\d{1,3})\](?![\(:])")
 
 
 def _quote(answered: Message, author: User | None, excerpt: str | None = None) -> MessageReplyRef:
@@ -3545,7 +3548,10 @@ def _holds(source: str, passage: str) -> bool:
         needle = needle[:-1]
     if not needle:
         return False
-    if needle in " ".join(source.split()):
+    folded_source = " ".join(source.split())
+    if needle in folded_source:
+        return True
+    if needle in " ".join(_SHOWN_CITATION.sub(r"\1", folded_source).split()):
         return True
     rendered = " ".join(
         "".join(
@@ -3558,7 +3564,10 @@ def _holds(source: str, passage: str) -> bool:
         for token in _REPLY_MARKDOWN.parse(source)
         if token.type in {"inline", "fence", "code_block"}
     )
-    return needle in " ".join(rendered.split())
+    folded = " ".join(rendered.split())
+    if needle in folded:
+        return True
+    return needle in " ".join(_SHOWN_CITATION.sub(r"\1", folded).split())
 
 
 def accepted_passage(answered: Message, excerpt: str | None) -> str | None:

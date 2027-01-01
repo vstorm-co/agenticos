@@ -3466,6 +3466,22 @@ async def withdraw_room_messages(db: AsyncSession, messages: list[Message]) -> l
 async def remove_message_from_history(db: AsyncSession, message: Message) -> None:
     """Delete a message, and the checkpoint that would still replay it to the model."""
     await _invalidate_history_from(db, message.conversation_id, message.ordinal)
+    # The foreign key clears `quoted_message_id` and leaves `quoted_excerpt`. A
+    # surviving reply would then show the deleted words as a quote of the thread
+    # root, and replay them to the model. Clear the quote while the id still
+    # names the message being removed.
+    await db.execute(
+        sql_update(Message)
+        .where(
+            Message.conversation_id == message.conversation_id,
+            func.coalesce(Message.quoted_message_id, Message.reply_to_message_id) == message.id,
+            Message.quoted_excerpt.is_not(None),
+        )
+        .values(
+            quoted_excerpt=None,
+            model_content=case((Message.model_content.is_not(None), ""), else_=None),
+        )
+    )
     await db.delete(message)
     await db.flush()
 

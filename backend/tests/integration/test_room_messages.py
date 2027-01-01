@@ -765,6 +765,65 @@ async def test_a_message_taken_back_first_tells_nobody_they_were_named(db: Async
     assert await db.scalar(select(Notification.id)) is None
 
 
+async def test_deleting_a_quoted_reply_clears_the_surviving_quote(db: AsyncSession) -> None:
+    """A moderator delete SET NULLs `quoted_message_id` and would otherwise leave
+    the excerpt. The surviving reply would then show the removed words as a quote
+    of the thread root and replay them to the model."""
+    org = await _org(db, "ada", "grace")
+    service = RoomService(db)
+    room = await service.create(
+        org.ctx("ada"), RoomCreate(name="Release", member_ids=[org.id("grace")])
+    )
+    root, _ = await service.post_message(
+        org.ctx("ada"), room.id, RoomMessagePost(content="Ship it on Friday?")
+    )
+    quoted, _ = await service.post_message(
+        org.ctx("grace"),
+        room.id,
+        RoomMessagePost(
+            content="About Friday", reply_to_message_id=root.id, quoted_excerpt="Friday"
+        ),
+    )
+    surviving, _ = await service.post_message(
+        org.ctx("ada"),
+        room.id,
+        RoomMessagePost(
+            content="Please change it",
+            reply_to_message_id=quoted.id,
+            quoted_excerpt="About Friday",
+        ),
+    )
+    row = await db.get(Message, surviving.id)
+    quoted_row = await db.get(Message, quoted.id)
+    assert row is not None and quoted_row is not None
+    assert row.quoted_message_id == quoted.id and row.quoted_excerpt == "About Friday"
+    row.model_content = "In reply to grace:\nAbout Friday\n\nPlease change it"
+    await db.flush()
+
+    await conversation_repo.remove_message_from_history(db, quoted_row)
+
+    await db.refresh(row)
+    assert row.quoted_message_id is None
+    assert row.quoted_excerpt is None
+    assert row.model_content == ""
+    room_row = await db.get(Conversation, room.id)
+    assert room_row is not None
+    said = await ConversationService(db).model_text(row, room_row)
+    assert "About Friday" not in said
+    shown, _, _, _ = await ConversationService(db).transcript(
+        room.id,
+        organization_id=org.ctx("ada").organization_id,
+        user_id=org.id("ada"),
+        ctx=org.ctx("ada"),
+        include_tool_calls=True,
+    )
+    reply = next(item for item in shown if item.id == surviving.id)
+    quote = MessageRead.model_validate(reply).reply_to
+    nested = quote.quoted if quote is not None else None
+    assert nested is None or nested.excerpt != "About Friday"
+    assert quote is None or quote.excerpt != "About Friday"
+
+
 async def test_a_message_written_while_the_read_was_on_its_way_stays_unread(
     db: AsyncSession,
 ) -> None:

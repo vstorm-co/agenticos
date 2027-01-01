@@ -1700,6 +1700,8 @@ class TestConversationServiceAddMessage:
             ("Please *keep* this sentence.", "Please keep this sentence."),
             ("- [ ] Check stock\n- [x] *Book* delivery", "Check stock\nBook delivery"),
             ("```python\n  a__b  = 1\n\nprint(a__b)\n```", "  a__b  = 1\n\nprint(a__b)\n"),
+            ("Refunds run thirty days [1].", "thirty days 1"),
+            ("Refunds run thirty days [1].", "thirty days [1]"),
             ("a" * 8001, "a" * 7999 + "…"),
         ],
     )
