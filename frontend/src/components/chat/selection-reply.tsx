@@ -12,6 +12,22 @@ interface QuotePosition {
   bottom: number;
 }
 
+const BUTTON_ABOVE = 44;
+const BUTTON_BELOW = 6;
+const VIEW_PAD = 4;
+const BUTTON_RESERVE = 48;
+
+/** The pane the transcript scrolls in, or the window when the message is not in one. */
+function viewBox(root: HTMLElement): DOMRect {
+  const scroller = root.closest<HTMLElement>("[data-chat-scroller], [data-thread-scroller]");
+  if (scroller) {
+    const box = scroller.getBoundingClientRect();
+    // jsdom reports an unmeasured box as zeros; a real pane has a height.
+    if (box.bottom > box.top) return box;
+  }
+  return new DOMRect(0, 0, window.innerWidth, window.innerHeight);
+}
+
 /**
  * Reply to the passage selected in one message.
  *
@@ -53,12 +69,23 @@ export function SelectionReply({
       }
       const rect = selected.getRangeAt(0).getBoundingClientRect();
       const origin = root.getBoundingClientRect();
+      const view = viewBox(root);
+      // A long selection can start above the pane. Place Reply on the part
+      // still on screen, not on the full range, which may sit off the top.
+      const visibleTop = Math.max(rect.top, view.top);
+      const visibleBottom = Math.min(rect.bottom, view.bottom);
+      if (visibleBottom <= visibleTop) {
+        clear();
+        return;
+      }
+      const visibleLeft = Math.max(rect.left, view.left);
+      const visibleRight = Math.min(rect.right, view.right);
       setSelection({
         passage,
         at: {
-          x: rect.left + rect.width / 2 - origin.left,
-          top: rect.top - origin.top,
-          bottom: rect.bottom - origin.top,
+          x: (visibleLeft + visibleRight) / 2 - origin.left,
+          top: visibleTop - origin.top,
+          bottom: visibleBottom - origin.top,
         },
       });
     };
@@ -129,17 +156,23 @@ export function SelectionReply({
   }, [enabled, host, onReply]);
 
   if (!enabled || !selection) return null;
+  const root = host.current;
+  const origin = root?.getBoundingClientRect();
+  const view = root ? viewBox(root) : null;
   const above = selection.at.top >= 50;
+  let top = above ? selection.at.top - BUTTON_ABOVE : selection.at.bottom + BUTTON_BELOW;
+  if (origin && view) {
+    const minTop = view.top - origin.top + VIEW_PAD;
+    const maxTop = view.bottom - origin.top - BUTTON_RESERVE;
+    top = Math.min(Math.max(top, minTop), Math.max(minTop, maxTop));
+  }
   return (
     <button
       type="button"
       className="bg-primary text-primary-foreground motion-safe:animate-in motion-safe:fade-in absolute z-20 flex h-9 -translate-x-1/2 items-center gap-1.5 rounded-full px-3 text-xs shadow-md max-md:h-11"
       style={{
         left: "clamp(4rem, " + selection.at.x + "px, calc(100% - 4rem))",
-        top:
-          "clamp(4px, " +
-          (above ? selection.at.top - 44 : selection.at.bottom + 6) +
-          "px, calc(100% - 48px))",
+        top: top + "px",
       }}
       onPointerDown={(event) => event.preventDefault()}
       aria-label={t("replyToSelection")}

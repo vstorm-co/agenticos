@@ -5,17 +5,39 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { SelectionReply } from "./selection-reply";
 
+function box(partial: Partial<DOMRect>): DOMRect {
+  const top = partial.top ?? 0;
+  const left = partial.left ?? 0;
+  const bottom = partial.bottom ?? top;
+  const right = partial.right ?? left;
+  return {
+    x: left,
+    y: top,
+    top,
+    left,
+    bottom,
+    right,
+    width: right - left,
+    height: bottom - top,
+    toJSON() {
+      return {};
+    },
+  } as DOMRect;
+}
+
 function Host({ onReply }: { onReply: (passage: string) => void }) {
   const host = useRef<HTMLDivElement>(null);
   return (
-    <div ref={host}>
-      <p data-message-text>Working on the plan</p>
-      <div data-message-text>
-        <p>Plan: step one</p>
-        <p>Then step two about dates</p>
-        <p>Finally, step three</p>
+    <div data-chat-scroller="">
+      <div ref={host}>
+        <p data-message-text>Working on the plan</p>
+        <div data-message-text>
+          <p>Plan: step one</p>
+          <p>Then step two about dates</p>
+          <p>Finally, step three</p>
+        </div>
+        <SelectionReply host={host} enabled onReply={onReply} />
       </div>
-      <SelectionReply host={host} enabled onReply={onReply} />
     </div>
   );
 }
@@ -129,6 +151,23 @@ describe("SelectionReply", () => {
     } finally {
       Reflect.deleteProperty(selected, "modify");
     }
+  });
+
+  it("keeps Reply inside the visible pane when a long selection starts above it", () => {
+    Range.prototype.getBoundingClientRect = () =>
+      box({ top: -220, left: 24, bottom: 250, right: 200 });
+    render(<Host onReply={vi.fn()} />);
+    const scroller = document.querySelector("[data-chat-scroller]")!;
+    const host = scroller.firstElementChild as HTMLElement;
+    scroller.getBoundingClientRect = () => box({ top: 0, left: 0, bottom: 600, right: 360 });
+    host.getBoundingClientRect = () => box({ top: -300, left: 16, bottom: 900, right: 344 });
+
+    select("step two about dates");
+    const reply = screen.getByRole("button", { name: "Reply to selected text" });
+    const top = Number.parseFloat(reply.style.top);
+    const viewportTop = -300 + top;
+    expect(viewportTop).toBeGreaterThanOrEqual(0);
+    expect(viewportTop).toBeLessThan(600);
   });
 
   it("offers nothing when Reply is not available", () => {

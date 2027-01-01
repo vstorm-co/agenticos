@@ -256,6 +256,9 @@ export const MessageItem = memo(function MessageItem({
     (!isUser && ((message.parts?.length ?? 0) > 0 || message.runFailed === true));
   const sources = !isUser ? extractSources(message, t) : [];
   const canShowActions = !message.isStreaming && hasBody && endsTurn;
+  // Footer actions belong on the segment that ends the turn. A passage in an
+  // earlier saved segment is still selectable, and Reply quotes that segment.
+  const canQuotePassage = !message.isStreaming && hasBody;
   const hasSources = sources.length > 0 && !message.isStreaming;
   const appCards = useMemo(
     () => (isUser ? [] : appsOfTurn(toolCallsOf(message), message)),
@@ -931,7 +934,7 @@ export const MessageItem = memo(function MessageItem({
         />
       )}
       {quotePassage && (
-        <SelectionReply host={rowRef} enabled={canShowActions} onReply={quotePassage} />
+        <SelectionReply host={rowRef} enabled={canQuotePassage} onReply={quotePassage} />
       )}
     </div>
   );
