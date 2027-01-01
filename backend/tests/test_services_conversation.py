@@ -1698,6 +1698,7 @@ class TestConversationServiceAddMessage:
         [
             ("Plan: step one, then step two about dates", "step two about dates"),
             ("Please *keep* this sentence.", "Please keep this sentence."),
+            ("- [ ] Check stock\n- [x] *Book* delivery", "Check stock\nBook delivery"),
             ("```python\n  a__b  = 1\n\nprint(a__b)\n```", "  a__b  = 1\n\nprint(a__b)\n"),
             ("a" * 8001, "a" * 7999 + "…"),
         ],
@@ -3128,8 +3129,9 @@ class TestTheThreadAModelIsGivenBack:
     @pytest.mark.parametrize(
         ("refused_entirely", "screened"), [(True, REFUSED_TURN), (False, "[redacted]")]
     )
+    @pytest.mark.parametrize("saved_projection", [False, True])
     async def test_a_reply_cannot_replay_withheld_text(
-        self, monkeypatch, refused_entirely, screened
+        self, monkeypatch, refused_entirely, screened, saved_projection
     ):
         """Quoting is the second way a turn's words reach the model: a reply to
         the refused message would carry an excerpt of it, from inside the window
@@ -3145,7 +3147,8 @@ class TestTheThreadAModelIsGivenBack:
         reply.context_used_tokens = None
         reply.reply_to_message_id = refused.id
         reply.quoted_excerpt = "SECRETWORD"
-        reply.model_content = "A stored projection quoting SECRETWORD"
+        if saved_projection:
+            reply.model_content = "A stored projection quoting SECRETWORD"
         monkeypatch.setattr(
             conversation_repo, "get_conversation_by_id", AsyncMock(return_value=conversation)
         )
@@ -3161,7 +3164,38 @@ class TestTheThreadAModelIsGivenBack:
 
         [replayed] = [part.content for message in history for part in message.parts]
         assert "SECRETWORD" not in replayed
-        assert screened in replayed
+        assert (REFUSED_TURN if saved_projection else screened) in replayed
+
+    @pytest.mark.security
+    async def test_history_keeps_the_reply_projection_when_it_screened_the_passage(
+        self, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        conversation = MockConversation()
+        answer = MockMessage(role="assistant", content="Use SECRETWORD here.")
+        answer.context_used_tokens = None
+        reply = MockMessage(role="user", content="Why this word?")
+        reply.context_used_tokens = None
+        reply.reply_to_message_id = answer.id
+        reply.quoted_excerpt = "SECRETWORD"
+        reply.model_content = "In reply to your earlier answer:\n[redacted]\n\nWhy this word?"
+        monkeypatch.setattr(
+            conversation_repo, "get_conversation_by_id", AsyncMock(return_value=conversation)
+        )
+        monkeypatch.setattr(
+            conversation_repo,
+            "get_recent_messages",
+            AsyncMock(return_value=[reply]),
+        )
+        monkeypatch.setattr(
+            conversation_repo, "messages_by_id", AsyncMock(return_value={answer.id: answer})
+        )
+        monkeypatch.setattr(conversation_repo, "users_by_id", AsyncMock(return_value={}))
+
+        history = await ConversationService(AsyncMock()).model_history(conversation.id, limit=50)
+
+        assert [part.content for message in history for part in message.parts] == [
+            reply.model_content
+        ]
 
     async def test_a_reply_to_a_selected_passage_quotes_that_passage(self, monkeypatch):
         """The start of a long answer is the wrong quote when the person picked
@@ -3227,6 +3261,10 @@ class TestTheThreadAModelIsGivenBack:
         quote = await service.reply_quoted(reply)
         assert quote is not None and quote.excerpt == "" and not quote.passage
         assert await service.model_text(reply, room) == REFUSED_TURN
+
+        reply.quoted_excerpt = None
+        reply.model_content = ""
+        assert await service.model_text(reply, room) == ""
 
     async def test_a_conversation_that_is_gone_has_no_history(self, monkeypatch):
         monkeypatch.setattr(

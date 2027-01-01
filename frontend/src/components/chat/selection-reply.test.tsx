@@ -10,7 +10,11 @@ function Host({ onReply }: { onReply: (passage: string) => void }) {
   return (
     <div ref={host}>
       <p data-message-text>Working on the plan</p>
-      <p data-message-text>Plan: step one, then step two about dates</p>
+      <div data-message-text>
+        <p>Plan: step one</p>
+        <p>Then step two about dates</p>
+        <p>Finally, step three</p>
+      </div>
       <SelectionReply host={host} enabled onReply={onReply} />
     </div>
   );
@@ -86,10 +90,12 @@ describe("SelectionReply", () => {
     expect(screen.queryByRole("button", { name: "Reply to selected text" })).toBeNull();
   });
 
-  it("starts a selection from a focused answer with Shift+ArrowRight", async () => {
+  it("moves the caret to a middle paragraph and quotes only the selected words", async () => {
     const onReply = vi.fn();
     render(<Host onReply={onReply} />);
-    const body = screen.getByText(/step two about dates/);
+    const paragraph = screen.getByText(/step two about dates/);
+    const body = paragraph.parentElement!;
+    const node = paragraph.firstChild!;
     const selected = window.getSelection()!;
     await userEvent.tab();
     await userEvent.tab();
@@ -97,18 +103,32 @@ describe("SelectionReply", () => {
     selected.removeAllRanges();
     expect(selected.isCollapsed).toBe(true);
 
-    // jsdom has no native text-navigation implementation.
-    const modify = vi.fn(() => {
-      expect(selected.anchorNode).toBe(body);
-      expect(selected.isCollapsed).toBe(true);
-      selected.extend(body.firstChild!, 1);
+    // jsdom has no layout-based caret navigation. Apply the requested movement
+    // to the real DOM selection, which the Reply action reads.
+    const modify = vi.fn((action: string, direction: string, unit: string) => {
+      if (action === "move" && direction === "forward" && unit === "line") {
+        expect(selected.anchorNode).toBe(body);
+        selected.collapse(node, 0);
+      } else if (action === "move" && direction === "right" && unit === "character") {
+        selected.collapse(node, selected.focusOffset + 1);
+      } else if (action === "extend" && direction === "right" && unit === "character") {
+        selected.extend(node, selected.focusOffset + 1);
+      }
     });
     Object.defineProperty(selected, "modify", { value: modify, configurable: true });
-    fireEvent.keyDown(body, { key: "ArrowRight", shiftKey: true });
-    expect(modify).toHaveBeenCalledWith("extend", "forward", "character");
-    expect(screen.getByRole("button", { name: "Reply to selected text" })).toBeInTheDocument();
-    await userEvent.keyboard("{Enter}");
-    expect(onReply).toHaveBeenCalledWith("P");
+    try {
+      await userEvent.keyboard("{ArrowDown}{ArrowRight>5/}");
+      expect(selected.anchorNode).toBe(node);
+      expect(selected.anchorOffset).toBe(5);
+      expect(selected.isCollapsed).toBe(true);
+      await userEvent.keyboard("{Shift>}{ArrowRight>8/}{/Shift}");
+      expect(selected.toString()).toBe("step two");
+      expect(screen.getByRole("button", { name: "Reply to selected text" })).toBeInTheDocument();
+      await userEvent.keyboard("{Enter}");
+      expect(onReply).toHaveBeenCalledWith("step two");
+    } finally {
+      Reflect.deleteProperty(selected, "modify");
+    }
   });
 
   it("offers nothing when Reply is not available", () => {

@@ -38,7 +38,10 @@ export function SelectionReply({
     const blocks = root.querySelectorAll<HTMLElement>("[data-message-text]");
     for (const block of blocks) {
       block.tabIndex = 0;
-      block.setAttribute("aria-keyshortcuts", "Shift+ArrowLeft Shift+ArrowRight Enter");
+      block.setAttribute(
+        "aria-keyshortcuts",
+        "ArrowLeft ArrowRight ArrowUp ArrowDown Shift+ArrowLeft Shift+ArrowRight Shift+ArrowUp Shift+ArrowDown Enter",
+      );
     }
     const clear = () => setSelection(null);
     const update = () => {
@@ -77,19 +80,34 @@ export function SelectionReply({
         }
         return;
       }
-      if (!event.shiftKey || (event.key !== "ArrowLeft" && event.key !== "ArrowRight")) return;
+      const vertical = event.key === "ArrowUp" || event.key === "ArrowDown";
+      if (
+        event.altKey ||
+        event.ctrlKey ||
+        event.metaKey ||
+        (!vertical && event.key !== "ArrowLeft" && event.key !== "ArrowRight")
+      )
+        return;
       const selected = window.getSelection();
       if (!selected) return;
       event.preventDefault();
-      const forward = event.key === "ArrowRight";
-      if (!block.contains(selected.anchorNode)) {
+      const forward = event.key === "ArrowRight" || event.key === "ArrowDown";
+      if (!block.contains(selected.anchorNode) || !block.contains(selected.focusNode)) {
         const range = document.createRange();
         range.selectNodeContents(block);
         range.collapse(forward);
         selected.removeAllRanges();
         selected.addRange(range);
       }
-      selected.modify("extend", forward ? "forward" : "backward", "character");
+      const { anchorNode, anchorOffset, focusNode, focusOffset } = selected;
+      selected.modify(
+        event.shiftKey ? "extend" : "move",
+        vertical ? (forward ? "forward" : "backward") : forward ? "right" : "left",
+        vertical ? "line" : "character",
+      );
+      if (!block.contains(selected.focusNode) && anchorNode && focusNode) {
+        selected.setBaseAndExtent(anchorNode, anchorOffset, focusNode, focusOffset);
+      }
       update();
     };
     root.addEventListener("pointerup", update);

@@ -3,6 +3,7 @@
 import { markdownAsText } from "@/lib/markdown-text";
 import { CornerUpLeft, X } from "lucide-react";
 import { useTranslations } from "next-intl";
+import { useId, useState } from "react";
 
 import { accountName, namedAccount } from "@/lib/channel-account";
 import { jumpToMessage } from "@/lib/jump-to-message";
@@ -80,7 +81,10 @@ export function ReplyQuote({
   embedded?: boolean;
 }) {
   const t = useTranslations("chat.reply");
+  const tChat = useTranslations("chat");
   const author = useQuotedAuthor(reply, agents);
+  const [expanded, setExpanded] = useState(false);
+  const excerptId = useId();
 
   return (
     <div
@@ -106,14 +110,27 @@ export function ReplyQuote({
           </span>
         </span>
         <span
+          id={excerptId}
           className={cn(
-            "text-muted-foreground line-clamp-2 text-xs leading-relaxed break-words",
+            "text-muted-foreground block text-xs leading-relaxed break-words",
+            !expanded && "line-clamp-2",
             reply.passage && "whitespace-pre-wrap",
           )}
         >
           {reply.passage ? reply.excerpt : markdownAsText(reply.excerpt)}
         </span>
       </button>
+      {reply.passage && reply.excerpt && (
+        <button
+          type="button"
+          aria-controls={excerptId}
+          aria-expanded={expanded}
+          className="text-muted-foreground hover:text-foreground ml-3 text-xs underline"
+          onClick={() => setExpanded((open) => !open)}
+        >
+          {expanded ? tChat("showLess") : tChat("showMore")}
+        </button>
+      )}
     </div>
   );
 }

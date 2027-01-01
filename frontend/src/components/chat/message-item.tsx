@@ -963,9 +963,10 @@ function MessageBody({
   endsTurn: boolean;
   onCiteClick?: (index: number) => void;
 }) {
-  // A room's reply is read in its thread, so it quotes only another reply there.
+  // In a room the thread root is already visible, but a selected passage of it is a quote.
   const inRoom = useRoomThreads() !== null;
-  const quote = isUser ? (inRoom ? message.replyTo?.quoted : message.replyTo) : undefined;
+  const reply = message.replyTo;
+  const quote = isUser && reply ? (inRoom && !reply.passage ? reply.quoted : reply) : undefined;
   const workingSince = useWorkingStore((state) =>
     message.isStreaming && message.conversationId ? state.since[message.conversationId] : undefined,
   );

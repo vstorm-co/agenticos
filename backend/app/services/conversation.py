@@ -18,6 +18,7 @@ from typing import Any, Literal
 from uuid import UUID
 
 from markdown_it import MarkdownIt
+from mdit_py_plugins.tasklists import tasklists_plugin
 from pydantic import JsonValue, TypeAdapter, ValidationError
 from pydantic_ai.messages import (
     CapabilityLoadDeltaPart,
@@ -877,7 +878,7 @@ class ConversationService:
         Led by the reactions people put on the chat's last answer, so an agent
         hears that its answer drew a 😕 the way somebody in the room would see it.
         """
-        text = (await self._spoken([message], conversation)).get(message.id, message.content)
+        text = (await self._spoken([message], conversation)).get(message.id, _said(message))
         reacted = await self._reactions_heard(message, in_room=conversation.kind == "room")
         return f"{reacted}\n\n{text}" if reacted else text
 
@@ -976,9 +977,9 @@ class ConversationService:
         quotes it, so "yes, do that" reaches the model with what it says yes to.
         One query for the quoted messages outside the window, one for the names.
 
-        A room's reply does not quote its thread's first message, which stands
-        above it in the window the model is given (`get_recent_room_messages`);
-        one that answers another reply in the thread quotes that.
+        A room reply quotes another reply or a selected passage of the thread's
+        first message. The thread's first message already stands above the reply
+        in the window the model is given (`get_recent_room_messages`).
         """
         owner = conversation.user_id if conversation is not None else None
         in_room = getattr(conversation, "kind", "chat") == "room"
@@ -1038,11 +1039,13 @@ class ConversationService:
                 else:
                     excerpt = _quoted_for_model(row, answered)
                     stored = _stored_passage(row, answered.id)
-                    if row.model_content is not None and stored and excerpt != stored:
-                        # The reply's own projection can also carry the older quote.
-                        text = REFUSED_TURN
-                    quote = as_data(f"In reply to {_whose(answered, people)}", excerpt)
-                    text = f"{quote}\n\n{text}"
+                    if row.model_content is not None:
+                        # A saved projection already screened the complete prompt, quote included.
+                        if stored and excerpt != stored:
+                            text = REFUSED_TURN
+                    elif not row.guardrail_refused:
+                        quote = as_data(f"In reply to {_whose(answered, people)}", excerpt)
+                        text = f"{quote}\n\n{text}"
             author = (
                 people.get(row.author_user_id) if label_authors and row.author_user_id else None
             )
@@ -3513,7 +3516,7 @@ def _account_as_author(account: ChannelIdentity, linked: Collection[UUID]) -> Me
 _EXCERPT_CHARS = 280
 """How much of a replied-to message is quoted to the model and above the reply."""
 
-_REPLY_MARKDOWN = MarkdownIt("commonmark").enable(["strikethrough", "table"])
+_REPLY_MARKDOWN = MarkdownIt("commonmark").enable(["strikethrough", "table"]).use(tasklists_plugin)
 
 
 def _quote(answered: Message, author: User | None, excerpt: str | None = None) -> MessageReplyRef:

@@ -3006,6 +3006,25 @@ describe("a message in a room (#3902)", () => {
     expect(container.querySelector("[data-message-id]")).toHaveClass("gap-0.5");
   });
 
+  it.each([false, true])("renders the saved room passage (nested: %s)", (nested) => {
+    const passage = {
+      messageId: "source",
+      role: "assistant" as const,
+      excerpt: "The saved passage",
+      passage: true,
+    };
+    roomItem({
+      role: "user",
+      content: "Can you explain?",
+      replyTo: nested
+        ? { messageId: "root", role: "user", excerpt: "Thread root", quoted: passage }
+        : passage,
+    });
+
+    expect(screen.getByText("The saved passage")).toBeVisible();
+    expect(screen.queryByText("Thread root")).toBeNull();
+  });
+
   it("draws what its run waits on inside the answer, above the question whether it helped", () => {
     const approval = vi.fn((runId: string) => <p>waits on {runId}</p>);
     render(
