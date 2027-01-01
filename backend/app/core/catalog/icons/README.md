@@ -33,3 +33,5 @@ The contract:
 - `questionpunk.svg`: the official [QuestionPunk](https://www.questionpunk.com) logo mark, with its two original paths combined into a single monochrome path. The mark belongs to QuestionPunk, which contributed it for this catalog.
 
 - `supabird.svg`: the official [SupaBird](https://supabird.io) logo mark, a single path. The mark belongs to SupaBird, which contributed it for this catalog.
+
+- `automatio.svg`: the [Automatio](https://automatio.ai) logo mark, its two paths combined into a single monochrome path. The mark belongs to Automatio, which contributed it for this catalog.

@@ -78,6 +78,16 @@ def test_supabird_uses_the_hosted_oauth_server_and_says_it_is_paid() -> None:
     assert not entry.token_hint
 
 
+def test_automatio_uses_the_hosted_oauth_server_and_names_the_credits() -> None:
+    entry = BY_KEY["automatio"]
+    assert entry.category == "data"
+    assert entry.auth == "oauth" and entry.url == "https://automatio.ai/api/v1/mcp"
+    assert entry.docs_url == "https://github.com/automatio-co/automatio-mcp"
+    assert entry.icon == "automatio" and catalog.custom_icon(entry.icon) is not None
+    assert "credits" in entry.description
+    assert not entry.token_hint
+
+
 def test_the_self_hosted_mail_servers_are_offered() -> None:
     for key in ("google-workspace", "ms-365"):
         entry = BY_KEY[key]
