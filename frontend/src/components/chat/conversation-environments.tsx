@@ -72,6 +72,13 @@ export function ConversationEnvironments({
   const openedDesktopRun = useRef<string | null>(null);
   const routedLegacyActivity = useRef<string | null>(null);
   const browserPanel = useBrowserPanelStore.useApi();
+  const latestDesktop = browses.findLast(
+    (browse) =>
+      !browse.navigable && !browse.nativeId && (browse.localDesktop || browse.environmentId),
+  );
+  const localBrowse = latestDesktop?.localDesktop ? latestDesktop : null;
+  // The selected workspace can route an auto backend to this screen without the toggle.
+  const showLocalPane = localDesktop || localBrowse !== null;
   const showActivity = useEffectEvent((panel: WorkspaceEnvironment) => {
     if (workspace.activePanel === "desktop" && workspace.desktopPinned) return false;
     workspace.openEnvironment(panel);
@@ -86,16 +93,23 @@ export function ConversationEnvironments({
   useEffect(() => {
     if (!activity || activity.scope !== activityScope || !panels.includes(activity.panel)) return;
     const key = JSON.stringify([activity.scope, activity.id]);
+    // tool_call frames usually carry run_id; fall back to the desktop window so a
+    // missing id cannot treat the next call in the same run as a new open.
+    const desktopRunId = activity.runId ?? localBrowse?.runId ?? localBrowse?.callId ?? null;
     const desktopRun =
-      activity.panel === "desktop" && activity.runId
-        ? JSON.stringify([activity.scope, activity.runId])
-        : null;
+      activity.panel === "desktop" && desktopRunId
+        ? JSON.stringify([activity.scope, desktopRunId])
+        : activity.panel === "desktop"
+          ? openedDesktopRun.current
+          : null;
     let openingNow = false;
     if (openedActivity.current !== key) {
       openedActivity.current = key;
       // Open immediately, but give each desktop run only one chance to open the pane.
       if (desktopRun === null || openedDesktopRun.current !== desktopRun) {
-        if (desktopRun !== null) openedDesktopRun.current = desktopRun;
+        if (activity.panel === "desktop")
+          openedDesktopRun.current =
+            desktopRun ?? JSON.stringify([activity.scope, desktopRunId ?? activity.id]);
         openingNow = showActivity(activity.panel);
       }
     }
@@ -103,7 +117,7 @@ export function ConversationEnvironments({
       routeLegacyActivity(key, activity.legacyBrowserCallId, openingNow);
     // The first read can precede tool admission. A result refreshes readiness without reopening.
     void refresh();
-  }, [activity, activityScope, panels, refresh]);
+  }, [activity, activityScope, localBrowse, panels, refresh]);
   const activityEnvironmentId = browses.find(
     (browse) => browse.callId === workspace.browserId,
   )?.environmentId;
@@ -140,13 +154,6 @@ export function ConversationEnvironments({
     refresh,
   ]);
 
-  const latestDesktop = browses.findLast(
-    (browse) =>
-      !browse.navigable && !browse.nativeId && (browse.localDesktop || browse.environmentId),
-  );
-  const localBrowse = latestDesktop?.localDesktop ? latestDesktop : null;
-  // The selected workspace can route an auto backend to this screen without the toggle.
-  const showLocalPane = localDesktop || localBrowse !== null;
   const desktopActivity = browses.findLast(
     (browse) => browse.environmentId && !browse.navigable && !browse.nativeId && isRunning(browse),
   );

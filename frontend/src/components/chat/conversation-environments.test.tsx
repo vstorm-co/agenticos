@@ -813,6 +813,9 @@ it.each([true, false])(
     await waitFor(() => expect(screen.getByTestId("routing")).toHaveTextContent("desktop:desktop"));
     expect(screen.getByRole("heading", { name: "Desktop" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Take over" })).toBeEnabled();
+    expect(
+      screen.queryByRole("button", { name: "Prepare test environment" }),
+    ).not.toBeInTheDocument();
     expect(api.start).not.toHaveBeenCalled();
   },
 );
@@ -877,6 +880,73 @@ it("shows the paired-device instruction when readiness says a local device is re
   ).toBeInTheDocument();
   expect(screen.queryByText("Environment not started")).not.toBeInTheDocument();
   expect(api.start).not.toHaveBeenCalled();
+});
+
+it("keeps Desktop collapsed after the next computer call in the same run", async () => {
+  const first = localScreen("desktop-call", "run-1");
+  const view = render(
+    <Harness
+      availablePanels={["desktop"]}
+      localDesktop
+      browses={first}
+      liveActivity={liveActivity("desktop", "desktop-call", "run-1")}
+    />,
+  );
+  await waitFor(() => expect(screen.getByTestId("routing")).toHaveTextContent("desktop:desktop"));
+  await userEvent.click(screen.getAllByRole("button", { name: "Close workspace" })[0]!);
+  expect(screen.getByTestId("routing")).toHaveTextContent(":desktop");
+  const second = applyBrowserFrame(first, {
+    kind: "browser_frame",
+    call_id: "desktop-call",
+    step: 2,
+    image: "data:image/jpeg;base64,BB==",
+  });
+  view.rerender(
+    <Harness
+      availablePanels={["desktop"]}
+      localDesktop
+      browses={second}
+      liveActivity={liveActivity("desktop", "desktop-act", "run-1")}
+    />,
+  );
+  expect(screen.getByTestId("routing")).toHaveTextContent(":desktop");
+  expect(screen.getByRole("button", { name: "Open workspace" })).toHaveAttribute(
+    "aria-expanded",
+    "false",
+  );
+});
+
+it("keeps Desktop collapsed when the next computer call has no run id", async () => {
+  const first = localScreen("desktop-call", "run-1");
+  const view = render(
+    <Harness
+      availablePanels={["desktop"]}
+      localDesktop
+      browses={first}
+      liveActivity={liveActivity("desktop", "desktop-call")}
+    />,
+  );
+  await waitFor(() => expect(screen.getByTestId("routing")).toHaveTextContent("desktop:desktop"));
+  await userEvent.click(screen.getAllByRole("button", { name: "Close workspace" })[0]!);
+  const second = applyBrowserFrame(first, {
+    kind: "browser_frame",
+    call_id: "desktop-call",
+    step: 2,
+    image: "data:image/jpeg;base64,BB==",
+  });
+  view.rerender(
+    <Harness
+      availablePanels={["desktop"]}
+      localDesktop
+      browses={second}
+      liveActivity={liveActivity("desktop", "desktop-act")}
+    />,
+  );
+  expect(screen.getByTestId("routing")).toHaveTextContent(":desktop");
+  expect(screen.getByRole("button", { name: "Open workspace" })).toHaveAttribute(
+    "aria-expanded",
+    "false",
+  );
 });
 
 it("keeps a pinned Desktop selected and honors collapse during tool activity", async () => {
