@@ -7,8 +7,10 @@ from uuid import uuid4
 
 import pytest
 from pydantic import ValidationError
+from pydantic_ai import Agent
 from pydantic_ai.messages import ModelRequest, ModelResponse, TextPart
 from pydantic_ai.models import ModelRequestParameters
+from pydantic_ai.usage import RequestUsage
 
 from app.agents import native_conversation as native
 from app.agents.capabilities.coding_agent._harness import CodingReport, Said
@@ -629,28 +631,61 @@ async def test_the_non_streaming_signature_uses_the_bound_context_and_discards_d
     assert seen == [context] and response.parts == [TextPart("whole")]
 
 
-async def test_several_concurrent_stream_failures_are_not_reduced_to_one(
+async def test_an_agent_stream_delivers_native_text_through_the_continuation_pulls(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    class Group:
-        cancel_scope = MagicMock()
+    """Pydantic AI opens `request_stream` inside an event-pull cancel scope.
 
-        async def __aenter__(self):
-            return self
+    Direct `request_stream` tests never enter that path, so they missed the
+    cancel-scope error that stopped a native run at the first text chunk.
+    """
+    import anyio
 
-        async def start(self, _function) -> None:
-            return None
+    async def run(self, ctx, messages, parameters, text):
+        for chunk in ("Hello ", "world"):
+            await text(chunk)
+            await anyio.sleep(0.02)
+        return ModelResponse([TextPart("Hello world")], usage=RequestUsage(), finish_reason="stop")
 
-        async def __aexit__(self, *_exc) -> None:
-            raise BaseExceptionGroup("both", [ValueError("one"), KeyError("two")])
+    monkeypatch.setattr(NativeConversationModel, "_run", run)
+    agent = Agent(NativeConversationModel(harness="claude_code", epoch=str(uuid4()), access="edit"))
+    async with agent.iter("hi") as streamed:
+        async for node in streamed:
+            if Agent.is_model_request_node(node):
+                async with node.stream(streamed.ctx) as stream:
+                    async for _ in stream:
+                        pass
+    assert streamed.result is not None
+    assert streamed.result.output == "Hello world"
 
-    monkeypatch.setattr(native.anyio, "create_task_group", Group)
-    context = await _private_context()
-    model = NativeConversationModel(harness="codex", epoch=str(uuid4()), access="edit")
-    with pytest.raises(BaseExceptionGroup) as raised:
-        async with model.request_stream([], None, ModelRequestParameters(), context):
-            pass
-    assert len(raised.value.exceptions) == 2
+
+async def test_cancelling_an_agent_stream_stops_the_native_runtime_without_raising(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """The wrapping continuation stream stops a native run with `close_stream` only."""
+    import anyio
+
+    started, stopped = anyio.Event(), anyio.Event()
+
+    async def run(self, ctx, messages, parameters, text):
+        await text("Hello ")
+        started.set()
+        try:
+            await anyio.sleep_forever()
+        finally:
+            stopped.set()
+        return ModelResponse([TextPart("Hello ")], usage=RequestUsage(), finish_reason="stop")
+
+    monkeypatch.setattr(NativeConversationModel, "_run", run)
+    agent = Agent(NativeConversationModel(harness="claude_code", epoch=str(uuid4()), access="edit"))
+    async with agent.iter("hi") as streamed:
+        async for node in streamed:
+            if Agent.is_model_request_node(node):
+                async with node.stream(streamed.ctx) as stream:
+                    async for _ in stream:
+                        await started.wait()
+                        await stream.cancel()
+    assert stopped.is_set()
 
 
 async def test_structured_output_is_refused_before_any_native_process(
