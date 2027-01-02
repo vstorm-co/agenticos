@@ -2566,7 +2566,8 @@
       "inReplyTo": "回覆 {name}",
       "inReplyToYou": "回覆你",
       "replyingTo": "正在回覆 <strong>{name}</strong>",
-      "replyingToYourself": "正在回覆自己"
+      "replyingToYourself": "正在回覆自己",
+      "replyToSelection": "回覆選取的文字"
     },
     "room": {
       "here": "{count, plural, =1 {{name} 也在這裡} other {# 人和你在一起}}",
@@ -2622,6 +2623,7 @@
     "sendNowHint": "立即傳送到正在執行的任務，而不是等回答結束後",
     "sendNowNotWithFiles": "帶檔案的訊息需等回答結束後傳送",
     "sendNowNotWithMentions": "帶有指向內容的訊息需等回答結束後傳送",
+    "sendNowNotWithQuote": "引用片段的訊息需等回答結束後傳送",
     "queuedCount": "{count, plural, =1 {1 條訊息排隊中} other {# 條訊息排隊中}}",
     "sentIntoTask": "已傳送到任務中",
     "moveUp": "上移",
@@ -2697,7 +2699,9 @@
       "allFiles": "返回所有檔案",
       "close": "關閉 workspace",
       "desktop": "桌面",
-      "open": "開啟 workspace"
+      "open": "開啟 workspace",
+      "pinDesktop": "固定桌面",
+      "unpinDesktop": "取消固定桌面"
     },
     "visuals": {
       "drawing": "正在繪製…",
@@ -3774,7 +3778,7 @@
         "open": "開啟 run",
         "title": "最近的失敗",
         "unknownAgent": "未知 agent",
-        "description": "失敗或 budget 用盡的 run，最近的在前。",
+        "description": "失敗的、被 budget、guardrail 或迴圈上限停止的，以及只給出部分回答的 run，最近的在前。",
         "timesFailed": "{count, plural, other {# 次}}"
       },
       "runs": {
@@ -3885,22 +3889,6 @@
           "description": "Playground、網頁聊天、API、Slack、Telegram、Mattermost 和嵌入式 widget 的 run 會顯示在這裡。",
           "title": "本週期沒有 run"
         },
-        "names": {
-          "api": "HTTP API",
-          "follow_ups": "後續跟進",
-          "embed": "Widget",
-          "eval": "評估",
-          "mattermost": "Mattermost",
-          "playground": "Playground",
-          "schedule": "計畫",
-          "slack": "Slack",
-          "telegram": "Telegram",
-          "web": "網頁聊天",
-          "workflow": "工作流",
-          "table": "表",
-          "whatsapp": "WhatsApp",
-          "zalo": "Zalo"
-        },
         "title": "run 的來源",
         "description": "run 的來源：網頁聊天、API、頻道。",
         "unit": "個 run"
@@ -3962,7 +3950,7 @@
         "title": "例行任務",
         "description": "無人值守時執行的任務，按時間由近到遠排列，以及上一次的結果。",
         "unnamed": "未命名例行任務",
-        "cost": "${cost}",
+        "cost": "{cost}",
         "nextFire": "下次 {at}（{zone}）",
         "paused": "已暫停",
         "neverRun": "尚未執行",
@@ -8512,7 +8500,7 @@
       "defaultOrganizationCustomRole": "自訂角色"
     },
     "agentDetail": {
-      "perMonth": "每月 ${amount}"
+      "perMonth": "每月 {amount}"
     },
     "agents": {
       "shippedUpdate": {
@@ -8618,7 +8606,7 @@
       "nothingMatches": "沒有符合項",
       "openChat": "在聊天中開啟",
       "organizationDefault": "組織預設",
-      "perMonth": "每月 ${amount}",
+      "perMonth": "每月 {amount}",
       "publish": "發布",
       "removesAgentEveryVersion": "這會刪除該 agent、它的每個版本以及指向它的每個共享。它過去的 run 會保留作為記錄。如果只是想讓它停止工作，請改為封存。",
       "removesAgentEveryVersion2": "這會刪除該 agent、它的每個版本以及指向它的每個共享。它過去的 run 會保留作為記錄。如果只是想讓它停止工作，請改為封存。",
@@ -9606,8 +9594,8 @@
       "status": "狀態",
       "statusFilter": "按狀態篩選",
       "surface": "頻道",
-      "surfaceApi": "API",
-      "surfaceEmbed": "Embed",
+      "surfaceApi": "HTTP API",
+      "surfaceEmbed": "Widget",
       "surfaceFilter": "按頻道篩選",
       "surfaceMattermost": "Mattermost",
       "surfaceA2a": "A2A",
@@ -9615,13 +9603,13 @@
       "surfaceDiscord": "Discord",
       "surfaceMatrix": "Matrix",
       "surfaceGoogleChat": "Google Chat",
-      "surfaceFollowUps": "跟進",
+      "surfaceFollowUps": "後續跟進",
       "surfaceSchedule": "計畫",
       "surfaceWorkflow": "工作流",
       "surfaceSlack": "Slack",
       "surfaceTelegram": "Telegram",
       "surfaceTrigger": "觸發器",
-      "surfaceWeb": "網頁",
+      "surfaceWeb": "網頁聊天",
       "systemPrompt": "系統 prompt",
       "theCostIsAFloor": "這些 run 中有模型沒有價格，因此此 agent 的實際成本可能更高",
       "theMoneyWasStill": "支出依然發生了。這是報表出了問題，不是計量出了問題。",
@@ -9644,7 +9632,7 @@
       "version": "版本",
       "versionFilter": "按版本篩選",
       "versionStripCouldNot": "無法讀取各版本彙總",
-      "versionsCaption": "所選時間段，不含評估、平台工作和頻道中的自動回覆，因此某個版本顯示的 run 可能少於下表。“已完成”統計所有狀態，不排除任何項，因此與儀表板“結果”環形圖的讀數一致。{delegated, select, no {Run 不包含此版本作為被委派方所執行的部分。} other {Run 包含此版本作為被委派方所執行的部分。}}表格的其他篩選條件在此不適用。",
+      "versionsCaption": "所選時間段，不含評估、平台工作和頻道中的自動回覆，因此某個版本顯示的 run 可能少於下表。重新連線過的通話在表中是一列，而這裡每次連線都算作一個 run。“已完成”統計所有狀態，不排除任何項，因此與儀表板“結果”環形圖的讀數一致。{delegated, select, no {Run 不包含此版本作為被委派方所執行的部分。} other {Run 包含此版本作為被委派方所執行的部分。}}表格的其他篩選條件在此不適用。",
       "versionsTitle": "按版本",
       "whatWentIn": "輸入內容",
       "whatYourAgentsDid2": "agent 做了什麼、花了多少成本，以及哪些在等待人工處理。",
@@ -9842,7 +9830,16 @@
       "openTheRequest": "開啟請求",
       "waitsForResume": "所有請求均已決定。繼續 run 以往下執行。",
       "waitsForSomebodyElse": "正在等待有權決定核准的人核准。",
-      "waitsForUnread": "無法讀取此 run 在等待什麼。"
+      "waitsForUnread": "無法讀取此 run 在等待什麼。",
+      "spendParts": {
+        "mark": "這是什麼？",
+        "label": "支出的各部分分別是什麼",
+        "agents": "<b>Agent 工作</b>是人們與 agent 聊天，以及例行任務、工作流、表格或頻道啟動 agent 時的費用。<link>按 agent 檢視費用</link>。",
+        "evals": "<b>評估</b>讓 agent 或工作流步驟執行測試案例並為答案評分。由某個人啟動，或由套件按排程啟動。<link>檢視這些 run</link>。",
+        "improvements": "<b>改進</b>是平台自己的 agent，它們為你的 agent 和 skill 提出修改建議，並整理知識庫無法回答的問題。它們從「改進」和「知識缺口」啟動。<link>檢視這些 run</link>，或在<services>{tab}</services>中限制。",
+        "platform": "<link>按類型檢視以及在哪裡限制</link>。",
+        "indexing": "<b>索引</b>讓文件可以在知識庫中被搜尋。有人新增文件或已連接的來源同步時開始。<link>檢視這些呼叫</link>。"
+      }
     },
     "sandboxes": {
       "noAccess": "無權存取 sandbox 連線",
@@ -12595,7 +12592,7 @@
     "fireCount": "{count, plural, =0 {沒有 run} =1 {1 個 run} other {# 個 run}}",
     "fireStarting": "正在啟動…",
     "fireNotStarted": "此請求已結束，但歷史記錄中沒有可用的 run。",
-    "fireSummary": "{status} · ${cost}",
+    "fireSummary": "{status} · {cost}",
     "openRun": "開啟 run",
     "fireStatus": {
       "completed": "成功",

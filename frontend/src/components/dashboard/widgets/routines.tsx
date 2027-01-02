@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 
+import { useMoney } from "@/components/providers/currency-provider";
 import { StatusList, type StatusRow, type StatusTone } from "../primitives/status-list";
 import { WidgetFrame } from "../widget-frame";
 import { Repeat } from "lucide-react";
@@ -13,6 +14,7 @@ import { usePermissions, useRuns } from "@/hooks";
 import { useOrgTriggers } from "@/hooks/use-org-triggers";
 import { useRoutinesReadiness } from "@/hooks/use-routine-readiness";
 import type { RoutineBlocker } from "@/lib/routine-readiness-api";
+import { isProblem } from "@/lib/runs/filter-params";
 import { cadenceText } from "@/lib/trigger-format";
 import { Perm } from "@/types/permissions";
 import type { Translate } from "@/lib/agent-step-captions";
@@ -58,6 +60,7 @@ export function RoutinesWidget({ title, hint, seeAll, options }: DashboardWidget
   // minutes" across the product rather than a second copy under this card.
   const tt = useTranslations("triggers");
   const locale = useLocale();
+  const money = useMoney();
   const { can } = usePermissions();
   const mayReadRuns = can(Perm.runsView);
   const { triggers, isLoading, isError, refetch } = useOrgTriggers();
@@ -87,7 +90,9 @@ export function RoutinesWidget({ title, hint, seeAll, options }: DashboardWidget
     )
     .slice(0, SHOWN)
     .map((trigger) =>
-      row(trigger, reasons(trigger), lastRun.get(trigger.last_run_id ?? ""), t, tt, locale),
+      row(trigger, reasons(trigger), lastRun.get(trigger.last_run_id ?? ""), t, tt, locale, (usd) =>
+        money.format(usd, locale),
+      ),
     );
 
   return (
@@ -134,6 +139,7 @@ function row(
   t: Translate,
   tt: Translate,
   locale: string,
+  cost: (usd: string) => string,
 ): StatusRow {
   const [pill, tone] = verdict(trigger, reasons, run, t, tt);
   return {
@@ -142,7 +148,7 @@ function row(
     sub: [
       cadenceText(trigger, tt),
       nextFireText(trigger, t, locale),
-      run ? t("cost", { cost: run.cost_usd }) : null,
+      run ? t("cost", { cost: cost(run.cost_usd) }) : null,
     ]
       .filter((part) => part !== null)
       .join(" · "),
@@ -252,13 +258,7 @@ function outcome(
   // than the page reaches, or this reader may not read runs at all. Saying
   // "succeeded" would be a guess and saying "failed" a worse one.
   if (run === undefined) return [t("fired"), "neutral"];
-  if (
-    run.status === "failed" ||
-    run.status === "budget_exceeded" ||
-    run.status === "guardrail_blocked" ||
-    run.status === "loop_stopped"
-  )
-    return [t(`status.${run.status}`), "err"];
+  if (isProblem(run.status)) return [t(`status.${run.status}`), "err"];
   if (run.down_rated) return [t("ratedDown"), "warn"];
   // Completed is the run's status, not a verdict on its answer: one that wrapped up
   // short is something to look at, not "ok".

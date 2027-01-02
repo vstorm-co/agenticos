@@ -250,6 +250,14 @@ class TestKeeping:
         assert _key("trace") not in store.lists
         assert [channel for channel, _ in store.published] == [_key("pictures")] * 2
 
+        failure = _frame(2).model_copy(update={"image": None, "detail": "Screen disconnected"})
+        await live_browse.publish(RUN, CALL, failure)
+        assert BrowserEvent.model_validate_json(store.values[_key("frame")]) == failure
+        assert store.published[-1][0] == _key("pictures")
+
+        await live_browse.publish(RUN, CALL, _frame(2))
+        assert BrowserEvent.model_validate_json(store.values[_key("frame")]) == _frame(2)
+
     async def test_every_other_frame_is_appended_to_a_bounded_trace(
         self, store: _Store, monkeypatch: pytest.MonkeyPatch
     ) -> None:

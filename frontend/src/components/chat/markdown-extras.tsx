@@ -164,7 +164,7 @@ export function CitationMark({
       title={source ? undefined : title}
     >
       {children}
-      {domain && <span className="ml-1 max-w-36 truncate font-medium">{domain}</span>}
+      {domain && <span className="ml-1 max-w-36 truncate font-medium select-none">{domain}</span>}
     </button>
   );
   if (!source) return button;

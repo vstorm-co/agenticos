@@ -922,3 +922,16 @@ async def test_visual_image_references_are_detected_before_a_fork(
     assert await conversation_repo.has_fork_visual_images(
         db, source_id=source.id, ordinal=answer.ordinal
     )
+
+
+async def test_fork_payload_counts_selected_passage_bytes(db: AsyncSession) -> None:
+    source = await _source(db)
+    answer = await _turn(db, source, "assistant", "The result is Żółw")
+    reply = await _turn(db, source, "user", "Tell me more")
+    reply.reply_to_message_id = answer.id
+    await db.flush()
+    args = {"source_id": source.id, "ordinal": reply.ordinal}
+    before = await conversation_repo.fork_payload_bytes(db, **args)
+    reply.quoted_excerpt = "Żółw"
+    await db.flush()
+    assert await conversation_repo.fork_payload_bytes(db, **args) == before + len("Żółw".encode())

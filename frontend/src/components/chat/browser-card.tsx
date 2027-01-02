@@ -48,12 +48,13 @@ export function TurnBrowses({ calls }: { calls: ToolCall[] }) {
   const t = useTranslations("chat");
   const visits = turnBrowseVisits(calls, live);
   if (visits.length === 0) return null;
+  const desktopPane = workspace && workspace.environmentPanels.includes("desktop");
   const hasInline = visits.some(
     ({ browse }) =>
       browse &&
       !browse.navigable &&
       !browse.nativeId &&
-      !(browse.environmentId && workspace?.environmentPanels.includes("desktop")),
+      !(desktopPane && (browse.localDesktop || browse.environmentId)),
   );
   return (
     <div
@@ -67,10 +68,10 @@ export function TurnBrowses({ calls }: { calls: ToolCall[] }) {
     >
       {visits.map(({ id, call, browse }) =>
         browse ? (
-          browse.environmentId &&
           !browse.navigable &&
           !browse.nativeId &&
-          workspace?.environmentPanels.includes("desktop") ? (
+          desktopPane &&
+          (browse.localDesktop || browse.environmentId) ? (
             <button
               key={id}
               type="button"

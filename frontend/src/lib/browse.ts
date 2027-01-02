@@ -65,6 +65,8 @@ export interface Browse {
   nativeId?: string | null;
   resumable?: boolean;
   navigable?: boolean;
+  localDesktop?: boolean;
+  captureError?: string | null;
   controlError?: string | null;
   outcome: BrowseOutcome | null;
   detail: string | null;
@@ -99,7 +101,9 @@ function opened(frame: BrowserFrame): Browse {
     nativeId: frame.native_id ?? null,
     resumable: frame.resumable === true,
     navigable: frame.navigable === true,
+    localDesktop: frame.local_desktop === true,
     controlError: null,
+    captureError: null,
     outcome: null,
     detail: null,
   };
@@ -114,8 +118,9 @@ function applyTo(browse: Browse, frame: BrowserFrame): Browse {
       if (frame.step < browse.imageStep) return browse;
       return {
         ...browse,
-        image: frame.image ?? browse.image,
-        imageStep: frame.image ? frame.step : browse.imageStep,
+        image: frame.detail != null ? null : (frame.image ?? browse.image),
+        imageStep: frame.image || frame.detail != null ? frame.step : browse.imageStep,
+        captureError: frame.detail ?? (frame.image ? null : browse.captureError),
         url: frame.url ?? browse.url,
         title: frame.title ?? browse.title,
       };
@@ -228,6 +233,40 @@ export function withLivePreview(streamed: Browse, live: Browse | null): Browse {
   };
 }
 
+/**
+ * Live preview to fold into the chat's desktop, or `null` to keep the chat copy.
+ *
+ * An empty snapshot can miss a picture published before the socket subscribed.
+ * A capture failure on that socket is not empty: the chat may never have seen
+ * the frame, and dropping it leaves stale pixels or Preparing.
+ */
+export function liveDesktopPreview(streamed: Browse, live: Browse | null): Browse | null {
+  if (live?.captureError) {
+    // A failure snapshot can omit the hold the chat already recorded. Keep it,
+    // or Give back disappears while the control socket is still healthy.
+    if (live.heldById || !streamed.heldById) return live;
+    return { ...live, heldBy: streamed.heldBy ?? null, heldById: streamed.heldById };
+  }
+  if (streamed.image != null && live?.image == null) return null;
+  return live;
+}
+
+/**
+ * The paired computer could not be reached, from a capture or from admission
+ * before any desktop frame existed.
+ */
+export function localDesktopDisconnect(detail: string | null | undefined): string | null {
+  if (detail == null || detail === "") return null;
+  if (
+    // i18n-exempt: backend admission sentence, matched and shown as received
+    detail.includes("Your computer is not connected") ||
+    // i18n-exempt: backend capture timeout sentence, matched and shown as received
+    detail.includes("Your computer did not answer in time")
+  )
+    return detail;
+  return null;
+}
+
 /** Latest view for each actual tab, bounded independently of the number of actions. */
 export function latestBrowserTabs(browses: Browse[]): Browse[] {
   const tabs = new Map<string, Browse>();
@@ -238,6 +277,35 @@ export function latestBrowserTabs(browses: Browse[]): Browse[] {
     tabs.set(id, browse);
   }
   return Array.from(tabs.values()).slice(-8);
+}
+
+/**
+ * The newest desktop preview, local or managed.
+ *
+ * A later managed run replaces the local screen. Keeping only the local one
+ * would restore stale pixels on the next message.
+ */
+function latestDesktopPreview(browses: readonly Browse[]): Browse | null {
+  return (
+    browses.findLast(
+      (browse) =>
+        !browse.navigable &&
+        !browse.nativeId &&
+        (browse.localDesktop === true || Boolean(browse.environmentId)),
+    ) ?? null
+  );
+}
+
+/**
+ * Previews that should survive a follow-up message.
+ *
+ * Browser tabs already stayed. A desktop is run-scoped, so dropping it hid the
+ * screen the person was watching until the next screenshot arrived.
+ */
+export function retainedChatBrowses(browses: Browse[]): Browse[] {
+  const tabs = latestBrowserTabs(browses);
+  const desktop = latestDesktopPreview(browses);
+  return desktop ? [...tabs, desktop] : tabs;
 }
 
 /** Read page identity from the direct tools' stored report, accepting only web links. */

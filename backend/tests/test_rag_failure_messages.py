@@ -119,7 +119,7 @@ class TestWhatMayBeStored:
         )
 
         assert failure_summary(refusal, stage=IngestionStage.SYNC) == (
-            "Organization monthly budget exhausted: $40.1500 spent of $40.00 limit"
+            "Organization monthly budget exhausted: $40.15 spent of $40.00 limit"
         )
 
     def test_a_task_group_is_unwrapped_before_it_is_named(self):

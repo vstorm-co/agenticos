@@ -110,6 +110,9 @@ class BrowserEvent(BaseModel):
     navigable: bool = False
     """Whether this view is a browser tab rather than a computer screen."""
 
+    local_desktop: bool = False
+    """On opening a desktop view, whether it shows the user's paired computer."""
+
     max_steps: int | None = Field(
         default=None,
         description=(
@@ -196,7 +199,8 @@ class BrowserEvent(BaseModel):
         description=(
             "One sentence about the outcome - what was blocking, or what broke; "
             "what the browser needs a person for, on `browser_needs_person`; the "
-            "site whose sign-in was kept, on `browser_released`. Page-derived "
+            "site whose sign-in was kept, on `browser_released`; why a screen capture "
+            "failed, on `browser_frame`. Page-derived "
             "text, so a surface renders it as data and never as markup."
         ),
     )

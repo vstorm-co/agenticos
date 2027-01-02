@@ -2746,7 +2746,8 @@
       "inReplyTo": "Antwort an {name}",
       "inReplyToYou": "Antwort an dich",
       "replyingTo": "Antwort an <strong>{name}</strong>",
-      "replyingToYourself": "Antwort auf deine eigene Nachricht"
+      "replyingToYourself": "Antwort auf deine eigene Nachricht",
+      "replyToSelection": "Auf ausgewählten Text antworten"
     },
     "room": {
       "here": "{count, plural, =1 {{name} ist auch hier} other {# Personen sind mit dir hier}}",
@@ -2816,6 +2817,7 @@
     "sendNowHint": "Jetzt in die laufende Aufgabe senden, statt nach der Antwort",
     "sendNowNotWithFiles": "Eine Nachricht mit Dateien wartet auf die Antwort",
     "sendNowNotWithMentions": "Eine Nachricht mit Verweisen wartet auf die Antwort",
+    "sendNowNotWithQuote": "Eine Nachricht mit einem Zitat wartet auf die Antwort",
     "queuedCount": "{count, plural, =1 {1 Nachricht in der Warteschlange} other {# Nachrichten in der Warteschlange}}",
     "sentIntoTask": "in die Aufgabe gesendet",
     "moveUp": "Nach oben",
@@ -2891,7 +2893,9 @@
       "allFiles": "Zurück zu allen Dateien",
       "close": "Workspace schließen",
       "desktop": "Desktop",
-      "open": "Workspace öffnen"
+      "open": "Workspace öffnen",
+      "pinDesktop": "Desktop anheften",
+      "unpinDesktop": "Desktop lösen"
     },
     "visuals": {
       "drawing": "Zeichnet…",
@@ -3955,7 +3959,7 @@
         "open": "Run öffnen",
         "title": "Letzte Fehlschläge",
         "unknownAgent": "Unbekannter Agent",
-        "description": "Runs, die fehlgeschlagen sind oder kein Budget mehr hatten, neueste zuerst.",
+        "description": "Runs, die fehlgeschlagen sind, von einem Budget, einer Guardrail oder dem Schleifenlimit gestoppt wurden oder nur teilweise geantwortet haben, neueste zuerst.",
         "timesFailed": "{count, plural, other {#-mal}}"
       },
       "runs": {
@@ -4066,22 +4070,6 @@
           "description": "Playground, Web-Chat, API, Slack, Telegram, Mattermost und das eingebettete Widget landen hier.",
           "title": "Keine Runs in diesem Zeitraum"
         },
-        "names": {
-          "api": "HTTP-API",
-          "follow_ups": "Nächste Schritte",
-          "embed": "Widget",
-          "eval": "Evals",
-          "mattermost": "Mattermost",
-          "playground": "Playground",
-          "schedule": "Zeitplan",
-          "slack": "Slack",
-          "telegram": "Telegram",
-          "web": "Web-Chat",
-          "workflow": "Workflow",
-          "table": "Tabelle",
-          "whatsapp": "WhatsApp",
-          "zalo": "Zalo"
-        },
         "title": "Woher die Runs kommen",
         "description": "Woher Runs kommen - Web-Chat, API, Kanäle.",
         "unit": "Runs"
@@ -4143,7 +4131,7 @@
         "title": "Routinen",
         "description": "Was läuft, ohne dass jemand an der Tastatur sitzt, das Nächste zuerst, und wie das letzte Mal lief.",
         "unnamed": "Routine ohne Titel",
-        "cost": "${cost}",
+        "cost": "{cost}",
         "nextFire": "nächstes {at} ({zone})",
         "paused": "pausiert",
         "neverRun": "noch nicht gelaufen",
@@ -8093,7 +8081,7 @@
       "defaultOrganizationCustomRole": "Eine eigene Rolle"
     },
     "agentDetail": {
-      "perMonth": "${amount} pro Monat"
+      "perMonth": "{amount} pro Monat"
     },
     "agents": {
       "shippedUpdate": {
@@ -8199,7 +8187,7 @@
       "nothingMatches": "Nichts passt",
       "openChat": "Im Chat öffnen",
       "organizationDefault": "Standard der Organisation",
-      "perMonth": "${amount} pro Monat",
+      "perMonth": "{amount} pro Monat",
       "publish": "Veröffentlichen",
       "removesAgentEveryVersion": "Das entfernt den Agent, jede seiner Versionen und jede Freigabe, die auf ihn zeigt. Seine bisherigen Runs bleiben fürs Protokoll erhalten. Archivieren Sie ihn stattdessen, wenn er nur aufhören soll.",
       "removesAgentEveryVersion2": "Das entfernt den Agent, jede seiner Versionen und jede Freigabe, die auf ihn zeigt. Seine bisherigen Runs bleiben fürs Protokoll erhalten. Archivieren Sie ihn stattdessen, wenn er nur aufhören soll.",
@@ -9186,8 +9174,8 @@
       "status": "Status",
       "statusFilter": "Nach Status filtern",
       "surface": "Oberfläche",
-      "surfaceApi": "API",
-      "surfaceEmbed": "Embed",
+      "surfaceApi": "HTTP-API",
+      "surfaceEmbed": "Widget",
       "surfaceFilter": "Nach Oberfläche filtern",
       "surfaceMattermost": "Mattermost",
       "surfaceA2a": "A2A",
@@ -9201,7 +9189,7 @@
       "surfaceSlack": "Slack",
       "surfaceTelegram": "Telegram",
       "surfaceTrigger": "Trigger",
-      "surfaceWeb": "Web",
+      "surfaceWeb": "Web-Chat",
       "systemPrompt": "System-Prompt",
       "theCostIsAFloor": "Für ein Modell in diesen Runs gab es keinen Preis, die tatsächlichen Kosten dieses Agents können also höher sein",
       "theMoneyWasStill": "Das Geld wurde trotzdem ausgegeben. Hier scheitert der Bericht, nicht die Messung.",
@@ -9224,7 +9212,7 @@
       "version": "Version",
       "versionFilter": "Nach Version filtern",
       "versionStripCouldNot": "Die Zusammenfassung pro Version konnte nicht gelesen werden",
-      "versionsCaption": "Der gewählte Zeitraum ohne Evals, Arbeit der Plattform und automatische Antworten in Kanälen, eine Version kann hier also weniger Runs zeigen als die Tabelle darunter. „Abgeschlossen“ zählt jeden Status – nichts ausgenommen, es liest sich also wie der Ergebnis-Donut des Dashboards. {delegated, select, no {Die Runs lassen weg, was diese Version als Delegat getan hat.} other {Die Runs schließen ein, was diese Version als Delegat getan hat.}} Die übrigen Filter der Tabelle gelten hier nicht.",
+      "versionsCaption": "Der gewählte Zeitraum ohne Evals, Arbeit der Plattform und automatische Antworten in Kanälen, eine Version kann hier also weniger Runs zeigen als die Tabelle darunter. Ein Anruf, der neu verbunden wurde, ist dort eine Zeile, hier zählt jede seiner Verbindungen als Run. „Abgeschlossen“ zählt jeden Status – nichts ausgenommen, es liest sich also wie der Ergebnis-Donut des Dashboards. {delegated, select, no {Die Runs lassen weg, was diese Version als Delegat getan hat.} other {Die Runs schließen ein, was diese Version als Delegat getan hat.}} Die übrigen Filter der Tabelle gelten hier nicht.",
       "versionsTitle": "Nach Version",
       "whatWentIn": "Was hineinging",
       "whatYourAgentsDid2": "Was Ihre Agents getan haben, was es gekostet hat und was auf einen Menschen wartet.",
@@ -9293,7 +9281,7 @@
       "surfaceTable": "Tabelle",
       "standaloneRequest": "Modellanfrage",
       "standaloneResponse": "Modellantwort",
-      "surfaceEval": "Eval",
+      "surfaceEval": "Evals",
       "evalCase": "Eval-Fall: {dataset} · {input}",
       "evalCaseTitle": "Ein Fall aus einem Eval-Run",
       "evalCaseBody": "Dieser Run hat einen Fall eines Eval-Runs beantwortet, der kein Gespräch speichert. Die Antwort und ihre Bewertung stehen im Eval-Run.",
@@ -9421,7 +9409,16 @@
       "openTheRequest": "Anfrage öffnen",
       "waitsForResume": "Alle Anfragen sind entschieden. Setzen Sie den Run fort.",
       "waitsForSomebodyElse": "Wartet auf die Freigabe durch jemanden, der über Freigaben entscheiden darf.",
-      "waitsForUnread": "Worauf dieser Run wartet, konnte nicht gelesen werden."
+      "waitsForUnread": "Worauf dieser Run wartet, konnte nicht gelesen werden.",
+      "spendParts": {
+        "mark": "Was ist das?",
+        "label": "Was die einzelnen Teile der Ausgaben sind",
+        "agents": "<b>Arbeit der Agents</b> ist, was Agents kosten, wenn Menschen mit ihnen chatten und wenn Routinen, Workflows, Tabellen oder Kanäle sie starten. <link>Kosten nach Agent ansehen</link>.",
+        "evals": "<b>Evals</b> lassen einen Agent oder einen Workflow-Schritt Testfälle bearbeiten und bewerten die Antworten. Jemand startet sie oder eine Suite nach ihrem Zeitplan. <link>Diese Runs ansehen</link>.",
+        "improvements": "<b>Verbesserungen</b> sind die eigenen Agents der Plattform, die Änderungen an Ihren Agents und Skills vorschlagen und Fragen ordnen, die Ihre Wissensdatenbank nicht beantworten konnte. Sie starten über Verbessern und Wissenslücken. <link>Diese Runs ansehen</link> oder sie unter <services>{tab}</services> begrenzen.",
+        "platform": "<link>Nach Art ansehen und wo sie begrenzt wird</link>.",
+        "indexing": "<b>Indexierung</b> bereitet Dokumente für die Suche in einer Wissensdatenbank vor. Sie startet, wenn jemand ein Dokument hinzufügt oder eine verbundene Quelle synchronisiert. <link>Diese Aufrufe ansehen</link>."
+      }
     },
     "sandboxes": {
       "noAccess": "Kein Zugriff auf Sandbox-Verbindungen",
@@ -12793,7 +12790,7 @@
     "fireCount": "{count, plural, =0 {keine Runs} =1 {1 Run} other {# Runs}}",
     "fireStarting": "Startet …",
     "fireNotStarted": "Die Anfrage ist beendet. Im Verlauf ist kein Agentenlauf verfügbar.",
-    "fireSummary": "{status} · ${cost}",
+    "fireSummary": "{status} · {cost}",
     "openRun": "Run öffnen",
     "fireStatus": {
       "completed": "erfolgreich",
