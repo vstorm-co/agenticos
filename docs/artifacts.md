@@ -48,10 +48,15 @@ the visual editor, or edit the source. **Insert a visual** copies a recent
 [visual](#visuals) into the document. Everyone who can open the published
 document can see that copy. Updating the original leaves the copy unchanged.
 
-**DOCX** imports body text and tables at the selection and exports editable
-paragraphs and tables. Imports accept files up to 10 MiB. Check the formatting
-after conversion. Page layout and embedded media don't carry over, and Word
-gets a caption for each visual.
+**DOCX** imports everything a Word document shows as text at the selection:
+paragraphs, tables, list numbers, footnotes, form ticks, equations, the figures of
+charts, and each header and footer once. Headings, lists, bold, italics and links to
+web and e-mail addresses are kept. Reviewers' comments stay out.
+
+The export has editable paragraphs, lists, links and tables. Imports accept files up to 10 MiB.
+Check the formatting after conversion. Page layout and embedded media don't carry
+over: a picture leaves its description, or `[Image]`, in its place, and Word gets a
+caption for each visual.
 
 **Slides** opens a 16:9 canvas. Add, duplicate or reorder slides, then move
 and resize text boxes, PNG or JPEG images and single-series charts. A deck

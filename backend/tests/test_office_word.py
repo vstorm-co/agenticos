@@ -5,6 +5,7 @@ box, a tracked insertion - so each used to be missing without a word about it.
 """
 
 import io
+import time
 import zipfile
 from pathlib import Path
 from typing import Any
@@ -474,3 +475,35 @@ class TestKnowledgeBaseTables:
 
         assert text.count(long) == 1
         assert text.splitlines()[2].count("|") == office_word._MAX_COLUMNS + 1
+
+
+def test_the_text_of_a_paragraph_is_what_python_docx_reads() -> None:
+    document = docx.Document()
+    _add(
+        document,
+        "<w:p><w:pPr><w:jc w:val='left'/></w:pPr><w:r><w:rPr><w:b/></w:rPr><w:t>a</w:t><w:tab/>"
+        "<w:ptab/><w:noBreakHyphen/><w:cr/><w:br/><w:br w:type='page'/><w:t/><w:t>b</w:t>"
+        "<w:lastRenderedPageBreak/></w:r><w:bookmarkStart/><w:hyperlink><w:r><w:t>c</w:t></w:r>"
+        "<w:r><w:t>d</w:t></w:r></w:hyperlink><w:r><w:t>e</w:t></w:r></w:p>",
+    )
+    [paragraph] = document.paragraphs
+    assert office_word.paragraph_text(paragraph) == paragraph.text == "a\t\t-\n\nbcde"
+
+
+@pytest.mark.security
+async def test_mixed_content_is_read_in_time_that_grows_with_its_length(tmp_path: Path) -> None:
+    """python-docx compares every line break and every text of a run with each other."""
+    document = docx.Document()
+    count = 60_000
+    written = (
+        f"<w:p><w:r>{'<w:br/><w:t>a</w:t>' * count}</w:r></w:p>"
+        f"<w:p>{'<w:r><w:t>a</w:t></w:r><w:hyperlink/>' * count}</w:p>"
+        f"{'<w:p/><w:tbl/>' * count}"
+    )
+    document.element.replace(
+        document.element.body, parse_xml(f"<w:body {NAMESPACES}>{written}</w:body>")
+    )
+    started = time.process_time()
+    text = await _indexed(document, tmp_path)
+    assert text.count("a") == 2 * count
+    assert time.process_time() - started < 15
