@@ -288,7 +288,7 @@ class WatchLook:
         recorded = await outcome_repo.count_run_findings(
             self.db, organization_id=watch.organization_id, user_id=watch.user_id, run_id=run.id
         )
-        delivery_blocked = bool(receipt.failed_reports)
+        delivery_blocked = False
         if watch.report_mode == "every_check" or recorded:
             try:
                 async with self.db.begin_nested():
@@ -300,7 +300,7 @@ class WatchLook:
                         check=receipt.check,
                         scheduled_for=scheduled_for or now,
                     )
-                    delivery_blocked = delivery_blocked or not summary_delivered
+                    delivery_blocked = not summary_delivered
             except AuthorizationError:
                 await self._mark_attempt(
                     watch=watch, at=now, status=WatchAttemptStatus.ACCESS_REVOKED
