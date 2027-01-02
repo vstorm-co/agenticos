@@ -30,12 +30,19 @@ async def hide_for(db: AsyncSession, message_ids: list[UUID], user_id: UUID) -> 
 
 
 async def hidden_ids(db: AsyncSession, message_ids: Collection[UUID], user_id: UUID) -> set[UUID]:
-    """Include withdrawals that happened after a shared live frame was recorded."""
+    """Include withdrawals and permanent deletions after a shared live frame was recorded."""
+    wanted = set(message_ids)
+    if not wanted:
+        return set()
     personal = select(RoomMessageHide.message_id).where(
-        RoomMessageHide.user_id == user_id, RoomMessageHide.message_id.in_(message_ids)
+        RoomMessageHide.user_id == user_id, RoomMessageHide.message_id.in_(wanted)
     )
-    withdrawn = select(Message.id).where(Message.id.in_(message_ids), Message.room_removed)
-    return set(await db.scalars(personal.union_all(withdrawn)))
+    withdrawn = select(Message.id).where(Message.id.in_(wanted), Message.room_removed)
+    hidden = set(await db.scalars(personal.union_all(withdrawn)))
+    present = set(await db.scalars(select(Message.id).where(Message.id.in_(wanted))))
+    # A moderator's permanent delete removes the row. The live trace still names
+    # that id, so a missing row is treated as hidden rather than as still visible.
+    return hidden | (wanted - present)
 
 
 async def creation_counts(

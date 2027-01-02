@@ -8,7 +8,7 @@ from decimal import Decimal
 from typing import TYPE_CHECKING, Annotated, Any, Literal
 from uuid import UUID
 
-from pydantic import ConfigDict, Field, JsonValue, field_validator
+from pydantic import ConfigDict, Field, JsonValue, StringConstraints, field_validator
 
 from app.db.models.agent_run import PartialReason
 from app.schemas.base import BaseSchema, TimestampSchema
@@ -310,6 +310,12 @@ class MessageBase(BaseSchema):
     thinking: str | None = Field(default=None, description="Reasoning trace (assistant turns)")
 
 
+QUOTED_EXCERPT_MAX_CHARS = 8000
+QuotedExcerpt = Annotated[
+    str, StringConstraints(strip_whitespace=False, max_length=QUOTED_EXCERPT_MAX_CHARS)
+]
+
+
 class MessageCreate(MessageBase):
     """Schema for creating a message.
 
@@ -328,6 +334,13 @@ class MessageCreate(MessageBase):
         description=(
             "The earlier message in this conversation this turn answers, where somebody "
             "replied to one; refused when it is in another conversation."
+        ),
+    )
+    quoted_excerpt: QuotedExcerpt | None = Field(
+        default=None,
+        description=(
+            "The passage of the answered message this turn quotes, where the person "
+            "selected one. Null quotes the start of that message, as before."
         ),
     )
     parts: list[MessagePart] | None = Field(
@@ -463,7 +476,8 @@ class MessageReplyRef(BaseSchema):
 
     message_id: UUID
     role: str
-    excerpt: str
+    excerpt: Annotated[str, StringConstraints(strip_whitespace=False)]
+    passage: bool = False
     sender: ChatPerson | None = None
     author: MessageAuthor | None = Field(
         default=None, description="The chat account that wrote it, where it came from a channel"

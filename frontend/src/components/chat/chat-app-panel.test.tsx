@@ -76,6 +76,24 @@ function view(messages: ChatMessage[], autoOpen = true, id = "conversation") {
     </ChatWorkspaceProvider>
   );
 }
+function PinDesktop() {
+  const { openEnvironment, setDesktopPinned, activePanel, desktopPinned } =
+    useRequiredChatWorkspace();
+  return (
+    <>
+      <button
+        onClick={() => {
+          openEnvironment("desktop");
+          setDesktopPinned(true);
+        }}
+      >
+        Pin desktop
+      </button>
+      <span data-testid="workspace-panel">{activePanel ?? "none"}</span>
+      <span data-testid="desktop-pinned">{desktopPinned ? "yes" : "no"}</span>
+    </>
+  );
+}
 afterEach(() => {
   vi.unstubAllGlobals();
   useVisualStreamStore.setState({ args: {} });
@@ -262,6 +280,35 @@ describe("Apps in the conversation workspace", () => {
     expect(screen.queryByRole("tabpanel")).toBeNull();
     fireEvent.click(screen.getByText("Manual"));
     expect(screen.getByText("Published v1")).toBeVisible();
+  });
+  it("does not replace a pinned Desktop when a new App starts streaming", () => {
+    const ui = render(
+      <ChatWorkspaceProvider
+        shared
+        conversationId="conversation"
+        apps={conversationApps([])}
+        environmentPanels={["desktop"]}
+      >
+        <PinDesktop />
+        <ChatAppPanel autoOpen contained={false} agents={agent} />
+      </ChatWorkspaceProvider>,
+    );
+    fireEvent.click(screen.getByText("Pin desktop"));
+    expect(screen.getByTestId("workspace-panel")).toHaveTextContent("desktop");
+    ui.rerender(
+      <ChatWorkspaceProvider
+        shared
+        conversationId="conversation"
+        apps={conversationApps([message([call])])}
+        environmentPanels={["desktop"]}
+      >
+        <PinDesktop />
+        <ChatAppPanel autoOpen contained={false} agents={agent} />
+      </ChatWorkspaceProvider>,
+    );
+    expect(screen.getByTestId("desktop-pinned")).toHaveTextContent("yes");
+    expect(screen.getByTestId("workspace-panel")).toHaveTextContent("desktop");
+    expect(screen.queryByRole("tabpanel", { name: "Apps" })).toBeNull();
   });
   it("does not reopen the other parallel call when one ends", () => {
     const ui = render(view([message([call, { ...call, id: "later" }])]));

@@ -492,6 +492,57 @@ async def test_live_replies_respect_each_reader_even_when_the_root_is_on_an_olde
     assert socket.send_json.await_args.args[0]["data"]["room_removed"]
 
 
+async def test_live_replay_never_returns_a_passage_a_moderator_permanently_deleted(
+    db: AsyncSession,
+) -> None:
+    """A permanent delete removes the row. The saved live trace still names that
+    id, so a member who joins the running reply must not receive the passage."""
+    org = await _org(db, "ada", "grace")
+    owner, member = org.ctx("ada"), org.ctx("grace")
+    service = RoomService(db)
+    room = await service.create(owner, RoomCreate(name="Drafts", member_ids=[member.subject_id]))
+    quoted, _ = await service.post_message(
+        owner, room.id, RoomMessagePost(content="Ship the confidential Friday plan")
+    )
+    reply, _ = await service.post_message(
+        member,
+        room.id,
+        RoomMessagePost(
+            content="Change Friday",
+            reply_to_message_id=quoted.id,
+            quoted_excerpt="confidential Friday plan",
+        ),
+    )
+    prompt = {
+        "conversation_id": str(room.id),
+        "message_id": str(reply.id),
+        "in_room": True,
+        "content": reply.content,
+        "reply_to": {
+            "message_id": str(quoted.id),
+            "role": "user",
+            "excerpt": "confidential Friday plan",
+            "passage": True,
+        },
+    }
+
+    @asynccontextmanager
+    async def current_db() -> AsyncIterator[AsyncSession]:
+        yield db
+
+    quoted_row = await db.get(Message, quoted.id)
+    assert quoted_row is not None
+    await conversation_repo.remove_message_from_history(db, quoted_row)
+
+    socket = MagicMock(send_json=AsyncMock())
+    session = AgentSession(socket, org.people["grace"], org.organization)
+    with patch("app.services.agent_session.get_db_context", current_db):
+        await session._send_chat_frame("turn_prompt", prompt)
+    shown = socket.send_json.await_args.args[0]["data"]
+    assert shown["reply_to"]["excerpt"] == ""
+    assert "confidential Friday plan" not in str(shown)
+
+
 async def test_removal_preserves_threads_and_never_grants_moderation_to_a_member(
     db: AsyncSession,
 ) -> None:
@@ -508,7 +559,9 @@ async def test_removal_preserves_threads_and_never_grants_moderation_to_a_member
     post = RoomMessagePost(content=text, file_ids=[upload.id], client_message_id="draft")
     root, _ = await service.post_message(author, room.id, post)
     answer, _ = await service.post_message(
-        member, room.id, RoomMessagePost(content="reply", reply_to_message_id=root.id)
+        member,
+        room.id,
+        RoomMessagePost(content="reply", reply_to_message_id=root.id, quoted_excerpt="draft"),
     )
     reactions = MessageReactionService(db)
 
@@ -554,7 +607,17 @@ async def test_removal_preserves_threads_and_never_grants_moderation_to_a_member
     assert reply.reply_to and reply.reply_to.message_id == root.id and not reply.reply_to.excerpt
     visible, reply = await read(owner)
     assert visible.content == text and visible.files and visible.reactions[0].mine
-    assert reply.reply_to and reply.reply_to.excerpt == text
+    assert reply.reply_to and reply.reply_to.passage and reply.reply_to.excerpt == "draft"
+    row = await db.get(Message, answer.id)
+    room_row = await db.get(Conversation, room.id)
+    assert row is not None and room_row is not None
+    assert "draft" in await ConversationService(db).model_text(row, room_row)
+    assert room_row.room_post_bytes == 3 * 1024 + upload.size + len("draft") + len(
+        text.encode()
+    ) + len("replydraft")
+    # The replacement is allowed to include the original quote.
+    row.model_content = "Screened reply about draft"
+    await db.flush()
     await service.remove_message(author, room.id, root.id, everyone=True)
     await service.remove_message(author, room.id, root.id, everyone=True)
     removed, reply = await read(owner)
@@ -562,6 +625,9 @@ async def test_removal_preserves_threads_and_never_grants_moderation_to_a_member
         removed.room_removed and not removed.content and not removed.files and not removed.reactions
     )
     assert reply.content == "reply" and reply.reply_to and not reply.reply_to.excerpt
+    await db.refresh(row)
+    assert row.quoted_excerpt is None
+    assert "draft" not in await ConversationService(db).model_text(row, room_row)
     with pytest.raises(NotFoundError):
         await react()
     with pytest.raises(NotFoundError):
@@ -639,14 +705,26 @@ async def test_a_question_to_an_agent_counts_towards_the_rooms_storage(
     async def session() -> AsyncIterator[AsyncSession]:
         yield db
 
+    quoted = "Żółw"
+    source, _ = await RoomService(db).post_message(
+        speaker, room.id, RoomMessagePost(content=quoted)
+    )
+
     async def ask() -> None:
         with patch("app.services.agent.get_db_context", session):
             await persist_user_turn(
-                org.people["ada"], "@Support go", [], str(room.id), None, speaker.organization_id
+                org.people["ada"],
+                "@Support go",
+                [],
+                str(room.id),
+                None,
+                speaker.organization_id,
+                reply_to=str(source.id),
+                quoted_excerpt=quoted,
             )
 
     await ask()
-    assert row.room_post_bytes == 1024 + len("@Support go")
+    assert row.room_post_bytes == 2 * (1024 + len(quoted.encode())) + len("@Support go")
     monkeypatch.setattr(settings, "ROOM_MAX_STORAGE_BYTES_PER_ORGANIZATION", row.room_post_bytes)
     with pytest.raises(BadRequestError, match="storage limit"):
         await ask()
@@ -736,6 +814,65 @@ async def test_a_message_taken_back_first_tells_nobody_they_were_named(db: Async
     )
     assert told.told == []
     assert await db.scalar(select(Notification.id)) is None
+
+
+async def test_deleting_a_quoted_reply_clears_the_surviving_quote(db: AsyncSession) -> None:
+    """A moderator delete SET NULLs `quoted_message_id` and would otherwise leave
+    the excerpt. The surviving reply would then show the removed words as a quote
+    of the thread root and replay them to the model."""
+    org = await _org(db, "ada", "grace")
+    service = RoomService(db)
+    room = await service.create(
+        org.ctx("ada"), RoomCreate(name="Release", member_ids=[org.id("grace")])
+    )
+    root, _ = await service.post_message(
+        org.ctx("ada"), room.id, RoomMessagePost(content="Ship it on Friday?")
+    )
+    quoted, _ = await service.post_message(
+        org.ctx("grace"),
+        room.id,
+        RoomMessagePost(
+            content="About Friday", reply_to_message_id=root.id, quoted_excerpt="Friday"
+        ),
+    )
+    surviving, _ = await service.post_message(
+        org.ctx("ada"),
+        room.id,
+        RoomMessagePost(
+            content="Please change it",
+            reply_to_message_id=quoted.id,
+            quoted_excerpt="About Friday",
+        ),
+    )
+    row = await db.get(Message, surviving.id)
+    quoted_row = await db.get(Message, quoted.id)
+    assert row is not None and quoted_row is not None
+    assert row.quoted_message_id == quoted.id and row.quoted_excerpt == "About Friday"
+    row.model_content = "In reply to grace:\nAbout Friday\n\nPlease change it"
+    await db.flush()
+
+    await conversation_repo.remove_message_from_history(db, quoted_row)
+
+    await db.refresh(row)
+    assert row.quoted_message_id is None
+    assert row.quoted_excerpt is None
+    assert row.model_content == ""
+    room_row = await db.get(Conversation, room.id)
+    assert room_row is not None
+    said = await ConversationService(db).model_text(row, room_row)
+    assert "About Friday" not in said
+    shown, _, _, _ = await ConversationService(db).transcript(
+        room.id,
+        organization_id=org.ctx("ada").organization_id,
+        user_id=org.id("ada"),
+        ctx=org.ctx("ada"),
+        include_tool_calls=True,
+    )
+    reply = next(item for item in shown if item.id == surviving.id)
+    quote = MessageRead.model_validate(reply).reply_to
+    nested = quote.quoted if quote is not None else None
+    assert nested is None or nested.excerpt != "About Friday"
+    assert quote is None or quote.excerpt != "About Friday"
 
 
 async def test_a_message_written_while_the_read_was_on_its_way_stays_unread(

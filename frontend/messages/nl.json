@@ -2750,7 +2750,8 @@
       "inReplyTo": "Antwoord op {name}",
       "inReplyToYou": "Antwoord op jou",
       "replyingTo": "Antwoord op <strong>{name}</strong>",
-      "replyingToYourself": "Antwoord op jezelf"
+      "replyingToYourself": "Antwoord op jezelf",
+      "replyToSelection": "Beantwoorden met geselecteerde tekst"
     },
     "room": {
       "here": "{count, plural, =1 {{name} is hier ook} other {# personen zijn hier met jou}}",
@@ -2820,6 +2821,7 @@
     "sendNowHint": "Stuur het nu naar de lopende taak, in plaats van na het antwoord",
     "sendNowNotWithFiles": "Een bericht met bestanden wacht op het antwoord",
     "sendNowNotWithMentions": "Een bericht dat naar iets verwijst, wacht op het antwoord",
+    "sendNowNotWithQuote": "Een bericht dat een passage citeert, wacht op het antwoord",
     "queuedCount": "{count, plural, =1 {1 bericht in de wachtrij} other {# berichten in de wachtrij}}",
     "sentIntoTask": "in de taak gestuurd",
     "moveUp": "Omhoog",
@@ -3348,7 +3350,9 @@
       "allFiles": "Terug naar alle bestanden",
       "close": "Workspace sluiten",
       "desktop": "Bureaublad",
-      "open": "Workspace openen"
+      "open": "Workspace openen",
+      "pinDesktop": "Bureaublad vastzetten",
+      "unpinDesktop": "Bureaublad losmaken"
     },
     "environmentView": {
       "agentDriving": "De agent gebruikt deze omgeving. Wacht tot bediening beschikbaar is.",
@@ -3975,7 +3979,7 @@
         "open": "Run openen",
         "title": "Recente fouten",
         "unknownAgent": "Onbekende agent",
-        "description": "Runs die mislukten of waarvan het budget op was, meest recente eerst.",
+        "description": "Runs die mislukten, door een budget, een guardrail of de lus-limiet zijn gestopt of alleen een gedeeltelijk antwoord gaven, meest recente eerst.",
         "timesFailed": "{count, plural, other {# keer}}"
       },
       "runs": {
@@ -4085,22 +4089,6 @@
         "empty": {
           "description": "Playground, webchat, API, Slack, Telegram, Mattermost en de ingebedde widget verschijnen hier.",
           "title": "Geen runs in deze periode"
-        },
-        "names": {
-          "api": "HTTP-API",
-          "follow_ups": "Follow-ups",
-          "embed": "Widget",
-          "eval": "Evals",
-          "mattermost": "Mattermost",
-          "playground": "Playground",
-          "schedule": "Planning",
-          "slack": "Slack",
-          "telegram": "Telegram",
-          "web": "Webchat",
-          "workflow": "Workflow",
-          "table": "Tabel",
-          "whatsapp": "WhatsApp",
-          "zalo": "Zalo"
         },
         "title": "Waar runs vandaan komen",
         "description": "Waar runs vandaan komen - webchat, API, kanalen.",
@@ -9906,8 +9894,8 @@
       "status": "Status",
       "statusFilter": "Filteren op status",
       "surface": "Kanaal",
-      "surfaceApi": "API",
-      "surfaceEmbed": "Embed",
+      "surfaceApi": "HTTP-API",
+      "surfaceEmbed": "Widget",
       "surfaceFilter": "Filteren op kanaal",
       "surfaceMattermost": "Mattermost",
       "surfaceA2a": "A2A",
@@ -9921,7 +9909,7 @@
       "surfaceSlack": "Slack",
       "surfaceTelegram": "Telegram",
       "surfaceTrigger": "Trigger",
-      "surfaceWeb": "Web",
+      "surfaceWeb": "Webchat",
       "systemPrompt": "Systeemprompt",
       "theCostIsAFloor": "Voor een model in deze runs is geen prijs bekend, dus de werkelijke kosten van deze agent kunnen hoger zijn",
       "theMoneyWasStill": "Het geld is nog steeds uitgegeven. Het rapport faalt hier, niet de meter.",
@@ -9944,7 +9932,7 @@
       "version": "versie",
       "versionFilter": "Filteren op versie",
       "versionStripCouldNot": "De samenvatting per versie kon niet worden gelezen",
-      "versionsCaption": "De gekozen periode, zonder evals, werk van het platform en automatische antwoorden in kanalen, dus een versie kan minder runs tonen dan de tabel hieronder. Voltooid telt elke status - niets uitgesloten, zodat het overeenkomt met de donut Uitkomsten op het dashboard. {delegated, select, no {Runs laten weg wat deze versie deed als gedelegeerde.} other {Runs omvatten wat deze versie deed als gedelegeerde.}} De andere filters van de tabel gelden hier niet.",
+      "versionsCaption": "De gekozen periode, zonder evals, werk van het platform en automatische antwoorden in kanalen, dus een versie kan minder runs tonen dan de tabel hieronder. Een gesprek dat opnieuw is verbonden is daar één rij, en hier telt elke verbinding als een run. Voltooid telt elke status - niets uitgesloten, zodat het overeenkomt met de donut Uitkomsten op het dashboard. {delegated, select, no {Runs laten weg wat deze versie deed als gedelegeerde.} other {Runs omvatten wat deze versie deed als gedelegeerde.}} De andere filters van de tabel gelden hier niet.",
       "versionsTitle": "Per versie",
       "whatWentIn": "Wat erin ging",
       "whatYourAgentsDid2": "Wat je agents deden, wat het kostte, en wat op een persoon wacht.",
@@ -10013,7 +10001,7 @@
       "surfaceTable": "Tabel",
       "standaloneRequest": "Modelverzoek",
       "standaloneResponse": "Modelantwoord",
-      "surfaceEval": "Eval",
+      "surfaceEval": "Evals",
       "evalCase": "Eval-testgeval: {dataset} · {input}",
       "evalCaseTitle": "Een testgeval uit een eval-run",
       "evalCaseBody": "Deze run beantwoordde één testgeval van een eval-run, die geen gesprek bewaart. Het antwoord en hoe het werd beoordeeld, staan bij de eval-run.",

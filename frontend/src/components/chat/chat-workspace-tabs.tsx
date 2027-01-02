@@ -96,6 +96,22 @@ export function ChatWorkspaceTabs({ panel }: { panel: WorkspacePanel }) {
           </IconButton>
         </IconTooltip>
       )}
+      {workspace.environmentPanels.includes("desktop") && (
+        <IconTooltip label={t(workspace.desktopPinned ? "unpinDesktop" : "pinDesktop")}>
+          <IconButton
+            className="touch-hit size-10 shrink-0"
+            aria-label={t(workspace.desktopPinned ? "unpinDesktop" : "pinDesktop")}
+            aria-pressed={workspace.desktopPinned}
+            onClick={() => {
+              const next = !workspace.desktopPinned;
+              workspace.setDesktopPinned(next);
+              if (next) workspace.openEnvironment("desktop");
+            }}
+          >
+            <Pin className={workspace.desktopPinned ? "fill-current" : undefined} />
+          </IconButton>
+        </IconTooltip>
+      )}
       <div
         role="tablist"
         tabIndex={-1}

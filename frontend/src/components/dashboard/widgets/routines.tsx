@@ -14,6 +14,7 @@ import { usePermissions, useRuns } from "@/hooks";
 import { useOrgTriggers } from "@/hooks/use-org-triggers";
 import { useRoutinesReadiness } from "@/hooks/use-routine-readiness";
 import type { RoutineBlocker } from "@/lib/routine-readiness-api";
+import { isProblem } from "@/lib/runs/filter-params";
 import { cadenceText } from "@/lib/trigger-format";
 import { Perm } from "@/types/permissions";
 import type { Translate } from "@/lib/agent-step-captions";
@@ -257,13 +258,7 @@ function outcome(
   // than the page reaches, or this reader may not read runs at all. Saying
   // "succeeded" would be a guess and saying "failed" a worse one.
   if (run === undefined) return [t("fired"), "neutral"];
-  if (
-    run.status === "failed" ||
-    run.status === "budget_exceeded" ||
-    run.status === "guardrail_blocked" ||
-    run.status === "loop_stopped"
-  )
-    return [t(`status.${run.status}`), "err"];
+  if (isProblem(run.status)) return [t(`status.${run.status}`), "err"];
   if (run.down_rated) return [t("ratedDown"), "warn"];
   // Completed is the run's status, not a verdict on its answer: one that wrapped up
   // short is something to look at, not "ok".
