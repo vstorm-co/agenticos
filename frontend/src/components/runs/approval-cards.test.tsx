@@ -71,7 +71,7 @@ describe("PendingApproval - a request a person reads", () => {
     expect(screen.queryByRole("button", { name: "Details" })).not.toBeInTheDocument();
     const details = screen.getByRole("button", { name: /wants to/ });
     expect(details).toHaveAttribute("aria-expanded", "false");
-    expect(screen.queryByText(/Weekly report/)).not.toBeInTheDocument();
+    expect(screen.getByText("Weekly report", { selector: "strong" })).toBeVisible();
     expect(screen.queryByText(/channel-name/)).not.toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Approve" })).toBeVisible();
     expect(screen.getByRole("button", { name: "Reject" })).toBeVisible();
@@ -89,7 +89,7 @@ describe("PendingApproval - a request a person reads", () => {
     expect(screen.queryByRole("img")).not.toBeInTheDocument();
     await userEvent.click(details);
     expect(details).toHaveAttribute("aria-expanded", "false");
-    expect(screen.queryByText(/Weekly report/)).not.toBeInTheDocument();
+    expect(screen.getByText("Weekly report", { selector: "strong" })).toBeVisible();
     expect(screen.queryByText(/channel-name/)).not.toBeInTheDocument();
     await userEvent.click(screen.getByRole("button", { name: "Approve" }));
     expect(onDecide).toHaveBeenCalledWith(true);
@@ -111,7 +111,7 @@ describe("PendingApproval - a request a person reads", () => {
       />,
     );
 
-    expect(screen.queryByText(/Weekly report/)).not.toBeInTheDocument();
+    expect(screen.getAllByText("Weekly report")).toHaveLength(1);
     expect(screen.queryByText("channel-name")).not.toBeInTheDocument();
     expect(screen.queryByText("thread-1")).not.toBeInTheDocument();
     await userEvent.click(screen.getByRole("button", { name: /wants to/ }));
@@ -296,7 +296,7 @@ describe("PendingApproval - a call from an MCP server", () => {
         onOpenRun={vi.fn()}
       />,
     );
-    expect(screen.getByText("For ada@acme.test")).toBeInTheDocument();
+    expect(screen.getByText("On behalf of ada@acme.test")).toBeInTheDocument();
   });
 
   it("names the chat account, unverified, instead of the publisher's email", () => {
@@ -314,7 +314,7 @@ describe("PendingApproval - a call from an MCP server", () => {
     expect(
       screen.getByText("Asked in Slack by Ana (unverified), through Support"),
     ).toBeInTheDocument();
-    expect(screen.queryByText(/^For /)).toBeNull();
+    expect(screen.queryByText(/^On behalf of /)).toBeNull();
   });
 
   it("adds the masked number or username a customer is known by", () => {
@@ -564,7 +564,7 @@ describe("DecidedApproval - a line of the record", () => {
         onOpenRun={vi.fn()}
       />,
     );
-    expect(screen.getByText("For ada@acme.test")).toBeInTheDocument();
+    expect(screen.getByText("On behalf of ada@acme.test")).toBeInTheDocument();
     expect(screen.queryByText(/Asked in/)).toBeNull();
   });
 
@@ -743,4 +743,72 @@ it("explains the application administration requirement for deployment changes",
       "Only the person this run acts for, signed in as a deployment admin, can approve this. You can reject it.",
     ),
   ).toBeInTheDocument();
+});
+
+describe("PendingApproval - what somebody needs before they answer", () => {
+  const EMAIL = {
+    tool_id: "send_email",
+    tool_args: { to: "supplier@acme.test", subject: "Order 12", body: "We accept the new price." },
+  };
+
+  function card(overrides: Partial<ToolApproval> = {}) {
+    return inIntl(
+      <PendingApproval
+        approval={approval({ ...EMAIL, ...overrides })}
+        deciding={false}
+        onDecide={vi.fn()}
+      />,
+    );
+  }
+
+  it("shows the recipient, the subject and the text before the answers", () => {
+    card();
+
+    const body = screen.getByText("We accept the new price.");
+    expect(body).toBeVisible();
+    expect(screen.getByText("supplier@acme.test")).toBeVisible();
+    expect(screen.getByText("Order 12")).toBeVisible();
+    expect(
+      body.compareDocumentPosition(screen.getByRole("button", { name: "Approve" })) &
+        Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+    expect(screen.queryByRole("button", { name: /Show all text/ })).toBeNull();
+  });
+
+  it("does not say the text twice when it is all the call carries", () => {
+    card({ tool_id: "post_note", tool_args: { text: "Only this" } });
+
+    expect(screen.getAllByText("Only this")).toHaveLength(1);
+  });
+
+  it.each([
+    ["approvers", "Anyone who may decide approvals can approve this."],
+    ["person", "Only you can approve this."],
+    [
+      "person_or_approvers",
+      "The person it acts for, or anyone who may decide approvals, can approve this.",
+    ],
+  ] as const)("says who may approve a call for %s", (approvable_by, sentence) => {
+    card({ approvable_by, may_approve: true });
+
+    expect(screen.getByText(sentence)).toBeVisible();
+  });
+
+  it("leaves who may approve to the refusal when the reader may not", () => {
+    card({ approvable_by: "person", may_approve: false, platform_call: true });
+
+    expect(screen.queryByText("Only you can approve this.")).toBeNull();
+    expect(screen.getByText(/Only the person this run acts for/)).toBeVisible();
+  });
+
+  it("says what happens when nobody decides", () => {
+    const { unmount } = card({ expires_at: "2026-12-04T09:00:00Z" });
+    expect(
+      screen.getByText(/If nobody decides by .*2026.*, the call is not made and the run ends\./),
+    ).toBeVisible();
+    unmount();
+
+    card({ expires_at: "2026-12-04T09:00:00Z", mcp_app_tool_call_id: "call-1" });
+    expect(screen.getByText(/the action is not performed\./)).toBeVisible();
+  });
 });

@@ -157,7 +157,31 @@ describe("ApprovalDetails - where a call goes", () => {
 
     expect(screen.getByText("someone")).toBeVisible();
     expect(screen.getByText("leak")).toBeVisible();
-    expect(screen.queryByText("Notes")).toBeNull();
+    expect(screen.getByText("Notes")).toBeVisible();
+  });
+
+  it("cuts a long text and opens the rest on request, as it is", async () => {
+    const text = `${"A long sentence. ".repeat(50)}The end.`;
+    inIntl(<ApprovalDetails toolName="send_email" args={{ to: "a@acme.test", body: text }} />);
+
+    const more = screen.getByRole("button", { name: `Show all text (${text.length} characters)` });
+    expect(more).toHaveAttribute("aria-expanded", "false");
+    await userEvent.click(more);
+    expect(screen.getByRole("button", { name: "Show less" })).toHaveAttribute(
+      "aria-expanded",
+      "true",
+    );
+
+    // The whole call is open: its text with it, once, and no control to cut it again.
+    await userEvent.click(screen.getByRole("button", { name: "Details" }));
+    expect(screen.queryByRole("button", { name: /Show/ })).toBeNull();
+    expect(screen.getAllByText(/The end\./)).toHaveLength(1);
+  });
+
+  it("keeps a table write and a decided record without a text of their own", () => {
+    inIntl(<ApprovalDetails toolName="send_email" args={{ body: "Sent already" }} folded />);
+
+    expect(screen.queryByText("Sent already")).toBeNull();
   });
 
   it.each([

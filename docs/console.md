@@ -42,7 +42,7 @@ The /chat conversation list starts open, with its fold control, New chat and sea
 
 /chat also starts the application navigation as icons, at any window width, leaving the width to the conversation. Widening it there is remembered for the chat alone; other pages keep their own setting.
 
-The workspace becomes available after the first message. The folder button opens or closes the panel and remembers the last tab. Select the active tab to close the panel, or use the collapse icon above the desktop tabs. When Desktop is available, clicking a Computer use screenshot opens that panel.
+The workspace becomes available after the first message. The folder button opens or closes the panel and remembers the last tab. Select the active tab to close the panel, or use the collapse icon above the desktop tabs. When Desktop is available, clicking a Computer use screenshot opens that panel. Pin keeps the Desktop pane open beside the chat; you can still resize or collapse it. A local computer desktop stays in that pane between messages while its last screen is available.
 
 Select an App card in chat to open its preview. Select it again to close
 the panel. The card appears when the agent starts writing and keeps the
@@ -332,6 +332,10 @@ the other parts of the bill. Its bars show what each model provider charged for 
 in the period except indexing, evals and platform work included. For the organization and
 for a group they are the amounts under **Activity → Spend → By provider**.
 
+**What is this?**, on the card and under **Spend** in Activity, explains each part: what it is,
+what starts it, and where to see or limit it. Amounts have two decimals, and four only
+below one cent.
+
 Failed platform work is not under recent failures, and it does not mark an agent as
 needing attention: to see it, choose **Show them** in **Activity**. On **Me**, the runs
 are the ones you started yourself, and the cost is everything done in your name.
@@ -540,6 +544,13 @@ Filter by where they came from, or open
 **Done** for what you already took or declined, and bring a declined one back.
 **What they found** on the Watches card under Routines opens it narrowed to
 watches. Shorter rows head your dashboard as **Briefing**. The new-chat Inbox line offers the first few, one at a time.
+
+An approval request shows where the call goes and the text it would send or write
+before the buttons; a long text is cut, and **Show all text** opens the rest. Under
+it stand who may approve the call and when it lapses: a call nobody decides in time
+is not made, and its run ends. The same card is used in **Activity → Approvals**. In
+**Activity**, a run that waits for approval names the action it waits for and links
+to the request.
 
 **Questions waiting for you** appears under **All** and **Urgent** when a web-chat agent is waiting for your answer. The row shows the chat, agent and expiry time. Open it to answer in the original chat; opening it alone does not clear it. The item counts as waiting until the run continues, is cancelled or the question expires. Only the person the agent asked sees it in Inbox, independently of approval permissions.
 
@@ -1307,7 +1318,8 @@ above the composer, with **Try again**.
 
 In **Activity**, a call is one row with a microphone badge, and the kind filter
 (**Text** or **Voice calls**) narrows to calls; a call that reconnected is still
-one row, with every connection's time and cost summed. The **Voice minutes**
+one row, with every connection's time and cost summed. In **By version**, above the
+list of one agent's runs, each of its connections counts as a run. The **Voice minutes**
 dashboard card, in the Usage band for a holder of `runs:view`, shows the
 period's call minutes and calls and the top three agents.
 
@@ -1316,6 +1328,8 @@ period's call minutes and calls and the top three agents.
 Every message is a bubble: an agent's in a light tint of its avatar colour with a hairline of it around, a teammate's on white and your own in soft grey, on a plain background. The time appears above the first message, at each new day and after an hour without messages, instead of under every message.
 
 Point at a message to react: the face opens six emoji (**+** offers more). From the same row you can **Reply** or open **⋯**: copy, regenerate, make a skill, fork, run the request on a schedule or make an agent of it, rate the answer, add it to a dataset, or report it. The foot of **⋯** shows when the message was written and what the answer cost.
+
+Select text in a message, then choose **Reply** on the selection, to quote that passage rather than the start of the message. The quote above the message box shows exactly what will be sent. A passage longer than 8,000 characters is cut there, and the box shows the cut text. With nothing selected, **Reply** still quotes the start of the message. The quoted passage is kept with your message, so it stays readable if the answer is regenerated.
 
 If an answer fails after a handover, **Retry** addresses the agent that failed. It reuses your saved question and its attachments. For a model error (HTTP 404), select an available model before retrying.
 
@@ -1628,7 +1642,12 @@ chat answer. Hover it for the reason (see
 Partial row for these; the completed shares in the Summary and Activity cards
 count clean completions only.
 
-The **Status** filter lists them alone under **Partial answers**, or beside the runs that
+**Problems** in the **Status** filter lists every run that did not do its job: it failed, a
+budget or a [guardrail](reference/capabilities.md#guardrails) stopped it, or it was
+[stopped for repeating itself](governance.md#step-limits). A routine's history and the
+dashboard mark the same runs as failed.
+
+The **Status** filter lists partial answers alone under **Partial answers**, or beside the runs that
 failed under **Problems and partial answers**. The second is what **Recent failures** on
 the dashboard shows, and what its **See all** opens.
 
@@ -2010,7 +2029,7 @@ The Chats header offers **Most recent first (flat list)**. It combines project a
 
 The Browser toolbar uses one input-control icon with a tooltip and pressed state. Passive viewing has no visible status label. Compact visited-page links wrap together at the left edge, and the composer keeps Workspace beside the agent rather than spreading those controls across the row.
 
-In your own private chat, **Workspace** opens the last available pane with one click. Without an earlier selection it opens a live Browser or Desktop, otherwise Files. Browser and Desktop are available when the selected published agent enables that capability and you can run it. An empty project chat can first be created without sending a message or starting a model. Opening the panel never provisions an environment; **Open environment** explicitly starts one. Paired local-device flows keep their existing controls.
+In your own private chat, **Workspace** opens the last available pane with one click. Without an earlier selection it opens a live Browser or Desktop, otherwise Files. Browser and Desktop are available when the selected published agent enables that capability and you can run it. An empty project chat can first be created without sending a message or starting a model. Opening the panel never provisions an environment; **Open environment** explicitly starts one. A paired local computer uses the same Desktop pane: the live screen stays beside the chat, with **Take over** and **Give back**, and the pane reports when the screen is starting, disconnected or unavailable.
 
 Browser also has a row of actual open pages, separate from the Workspace views. Select a page to keep its existing form and JavaScript state. The list contains only live registered targets owned by this conversation, with at most eight entries; historical links and foreign browser contexts never become tabs. Page metadata updates on the existing stream, within five seconds. Switching an idle page does not require Take over; agent control or another person’s input lease prevents selection. The screen waits for a fresh frame from the selected page before showing pixels or accepting input.
 

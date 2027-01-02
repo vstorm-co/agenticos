@@ -242,6 +242,14 @@ class Numbering:
         """The resolved style of a paragraph with these properties."""
         return self.style(_value(properties, "w:pStyle") or self._default_style or "")
 
+    def level(self, properties: Any) -> int:
+        """How deep in its list a paragraph with these properties stands, 0 for the top."""
+        from docx.oxml.ns import qn
+
+        own = None if properties is None else properties.find(qn("w:numPr"))
+        level = _integer(_value(own, "w:ilvl"))
+        return (self.paragraph_style(properties).level or 0) if level is None else level
+
 
 class Count:
     """How far the lists have counted in one story: the body, a header, the text boxes."""
@@ -267,8 +275,7 @@ class Count:
         # Number 0 is how a paragraph leaves the list its style puts it in.
         if number is None or (current := self._numbering.lists.get(number)) is None:
             return ""
-        level = _integer(_value(own, "w:ilvl"))
-        level = (style.level or 0) if level is None else level
+        level = self._numbering.level(properties)
         if level >= _LEVELS or not self._is_drawn(paragraph, properties, style):
             return ""
         return self._advance(number, current, level)

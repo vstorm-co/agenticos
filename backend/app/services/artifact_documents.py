@@ -2,12 +2,10 @@
 
 import re
 import zlib
-from collections.abc import Iterator, Sequence
+from collections.abc import Sequence
 from html import escape
 from io import BytesIO
-from itertools import groupby
-from operator import itemgetter
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 from xml.etree.ElementTree import Element, ParseError
 from zipfile import BadZipFile, ZipFile
 
@@ -24,17 +22,21 @@ from app.core.exceptions import BadRequestError
 from app.schemas.artifact_documents import DocumentMarkdown
 from app.schemas.artifact_workspace import AppFileBlock
 from app.schemas.visual import VisualPreview
-from app.services.office_archive import safe_unzip
+from app.services.office_archive import has_too_many_xml_elements, safe_unzip
 
 if TYPE_CHECKING:
+    from docx.document import Document as WordDocument
     from docx.text.paragraph import Paragraph
 
 MAX_UPLOAD = 10 * 1024 * 1024
 _MAX_BODY = 5 * 1024 * 1024
 _MAX_CELLS = 5000
+_MAX_IMPORT_CELLS = 100_000
+_MAX_ELEMENTS = 500_000
+"""How many XML elements all parts of an imported file may have: each is an object in memory."""
 _MAX_TOKENS = 25000
 _WORD = "{http://schemas.openxmlformats.org/wordprocessingml/2006/main}"
-_ESCAPE = re.compile(r"([\\`*_[\]{}<>()#+.!|>&~-])")
+_WEB_LINK = re.compile(r"(?i)https?://|mailto:")
 _INVALID_XML = re.compile(r"[\x00-\x08\x0b\x0c\x0e-\x1f\ufffe\uffff]")
 
 
@@ -86,78 +88,46 @@ def _invalid() -> BadRequestError:
     return BadRequestError(message="This DOCX file is invalid or too complex.", details={})
 
 
-def _runs(element: Element) -> Iterator[tuple[str, str]]:
-    separators = {_WORD + "br": "\n", _WORD + "tab": " "}
-    for run in element.iter(_WORD + "r"):
-        text = "".join(
-            (child.text or "") if child.tag == _WORD + "t" else separators.get(child.tag, "")
-            for child in run
-        )
-        if not text:
-            continue
-        marker = ""
-        for name, delimiter in (("i", "*"), ("b", "**")):
-            flag = run.find(f"{_WORD}rPr/{_WORD}{name}")
-            if flag is not None and flag.get(_WORD + "val") not in {"0", "false", "off"}:
-                marker += delimiter
-        yield marker, text
+def _open_word(archive: BytesIO, body_xml: bytes) -> Any:
+    """Open a Word document, or only its body where python-docx refuses the package.
 
+    It refuses a template, a document with macros and one that names a picture it does
+    not have. The body then stands in an empty document, without lists, notes or headers.
+    """
+    from docx import Document
+    from docx.opc.constants import RELATIONSHIP_TYPE
+    from docx.oxml import parse_xml
+    from docx.oxml.ns import qn
 
-def _inline(marker: str, text: str) -> str:
-    if not text.strip():
-        return text
-    # Keep whitespace outside the delimiters. Uploaded text must not become
-    # a character reference or an executable Visual fence.
-    result = marker + _ESCAPE.sub(r"\\\1", text.strip()) + marker
-    return text[: len(text) - len(text.lstrip())] + result + text[len(text.rstrip()) :]
-
-
-def _paragraph(element: Element) -> str:
-    # Word can split a single word into runs. Adjacent Markdown delimiters
-    # would leave literal asterisks in the middle of the word.
-    groups = groupby(_runs(element), key=itemgetter(0))
-    result = "".join(
-        _inline(marker, "".join(text for _, text in group)) for marker, group in groups
-    ).strip()
-    if not result:
-        return ""
-    style = element.find(f"{_WORD}pPr/{_WORD}pStyle")
-    name = style.get(_WORD + "val", "") if style is not None else ""
-    if name == "Title":
-        return "# " + result
-    if match := re.fullmatch(r"Heading([1-6])", name):
-        return "#" * int(match[1]) + " " + result
-    if name.startswith("ListNumber"):
-        return "1. " + result
-    if name.startswith("ListBullet") or element.find(f"{_WORD}pPr/{_WORD}numPr") is not None:
-        return "- " + result
-    if name == "Quote":
-        return "> " + result
-    return result.replace("\n", "  \n")
-
-
-def _table(element: Element) -> str:
-    # Word's merge spans are untrusted numbers. Read physical cells without expansion.
-    rows = []
-    for row in element.findall(_WORD + "tr"):
-        cells = [
-            " ".join(_paragraph(p) for p in cell.findall(_WORD + "p")).replace("\n", " ")
-            for cell in row.findall(_WORD + "tc")
-        ]
-        rows.append(cells)
-    width = max((len(row) for row in rows), default=0)
-    if not width or width * len(rows) > _MAX_CELLS:
-        raise _invalid()
-    rows.insert(1, ["---"] * width)
-    return "\n".join("| " + " | ".join(row + [""] * (width - len(row))) + " |" for row in rows)
+    try:
+        document: Any = Document(archive)
+    except Exception:
+        # python-docx has no common error for a package it cannot open.
+        document = Document()
+        relationships = document.part.rels
+        for name in [
+            name
+            for name, found in relationships.items()
+            if found.reltype != RELATIONSHIP_TYPE.STYLES
+        ]:
+            del relationships[name]
+        body = parse_xml(body_xml).find(qn("w:body"))
+        document.element.replace(document.element.body, body)
+    return document
 
 
 def import_docx(data: bytes) -> DocumentMarkdown:
-    """Read only the body XML. Never follow relationships or embed uploaded HTML."""
+    """Everything a Word document shows, as Markdown. Never embeds uploaded HTML."""
+    # Imported where a document is read: every API worker loads this module (#2225).
+    from app.services.office_word_markdown import MarkdownReader
+
     if len(data) > MAX_UPLOAD:
         raise _invalid()
     try:
-        with ZipFile(safe_unzip(data)) as archive, archive.open("word/document.xml") as source:
+        archive = safe_unzip(data)
+        if has_too_many_xml_elements(archive, _MAX_ELEMENTS):
+            raise _invalid()
+        with ZipFile(archive) as parts, parts.open("word/document.xml") as source:
             body_xml = source.read(_MAX_BODY + 1)
         if len(body_xml) > _MAX_BODY:
             raise _invalid()
@@ -172,41 +142,119 @@ def import_docx(data: bytes) -> DocumentMarkdown:
         zlib.error,
     ):
         raise _invalid() from None
-    body = root.find(_WORD + "body")
-    if body is None:
+    if root.find(_WORD + "body") is None:
         raise _invalid()
-    parts = []
-    for child in body:
-        if child.tag == _WORD + "p":
-            parts.append(_paragraph(child))
-        elif child.tag == _WORD + "tbl":
-            parts.append(_table(child))
-    content = "\n\n".join(filter(None, parts))
-    if not content or len(content.encode()) > settings.ARTIFACT_MAX_BYTES:
+    size = 0
+    blocks: list[str] = []
+    try:
+        reader = MarkdownReader(
+            _open_word(archive, body_xml),
+            max_cells=_MAX_IMPORT_CELLS,
+            max_table_cells=_MAX_CELLS,
+            max_link_chars=settings.ARTIFACT_MAX_BYTES,
+        )
+        for block in filter(None, reader.lines()):
+            blocks.append(block)
+            size += len(block.encode()) + 2
+            if size > settings.ARTIFACT_MAX_BYTES + 2:
+                break
+    except Exception:
+        # python-docx and lxml have no common error for a part that is missing or wrong.
+        raise _invalid() from None
+    if not blocks or reader.capped or size > settings.ARTIFACT_MAX_BYTES + 2:
         raise _invalid()
-    return DocumentMarkdown(content=content)
+    return DocumentMarkdown(content="\n\n".join(blocks))
 
 
-def _write_text(paragraph: Paragraph, tokens: Sequence[Token]) -> None:
-    bold = italic = False
-    for token in tokens:
-        if token.type.startswith("strong_"):
-            bold = token.nesting == 1
-        elif token.type.startswith("em_"):
-            italic = token.nesting == 1
-        elif token.type in {"hardbreak", "softbreak"}:
-            paragraph.add_run("\n" if token.type == "hardbreak" else " ")
-        elif token.type in {"text", "code_inline", "image"} and token.content:
-            run = paragraph.add_run(token.content)
+class _WordWriter:
+    """Writes the text and the lists of one exported document."""
+
+    def __init__(self, document: WordDocument) -> None:
+        self._document = document
+        self._links: dict[str, str] = {}
+        self._definitions: dict[str, int] = {}
+        self._last_list: Any = None
+
+    def start_list(self, style: str, start: int) -> int:
+        """A list of its own that counts from `start`, as the page shows it.
+
+        Every paragraph of a numbered style is otherwise an item of one list, which goes
+        on counting through the whole document.
+        """
+        from docx.oxml.ns import qn
+        from docx.oxml.numbering import CT_Num
+
+        numbering = self._document.part.numbering_part.element
+        if self._last_list is None:
+            self._last_list = max(numbering.num_lst, key=lambda listed: listed.numId)
+        if style not in self._definitions:
+            named = self._document.styles[style].element.find(
+                f"{qn('w:pPr')}/{qn('w:numPr')}/{qn('w:numId')}"
+            )
+            definition = numbering.num_having_numId(named.val).abstractNumId.val
+            self._definitions[style] = definition
+        # Numbered here: python-docx would go through all the others for each new list.
+        number = CT_Num.new(self._last_list.numId + 1, self._definitions[style])
+        number.add_lvlOverride(ilvl=0).add_startOverride(start)
+        self._last_list.addnext(number)
+        self._last_list = number
+        return int(number.numId)
+
+    def _link(self, paragraph: Paragraph, address: str) -> Any:
+        """A link in `paragraph` for the runs of its text, which are put into it."""
+        from docx.opc.constants import RELATIONSHIP_TYPE
+        from docx.oxml import OxmlElement
+        from docx.oxml.ns import qn
+
+        if address not in self._links:
+            # Named here: python-docx would go through all the others for each new link.
+            name = self._links[address] = f"rIdLink{len(self._links) + 1}"
+            self._document.part.rels.add_relationship(
+                RELATIONSHIP_TYPE.HYPERLINK, address, name, is_external=True
+            )
+        link = OxmlElement("w:hyperlink")
+        link.set(qn("r:id"), self._links[address])
+        paragraph._p.append(link)
+        return link
+
+    def write(self, paragraph: Paragraph, tokens: Sequence[Token]) -> None:
+        from docx.shared import RGBColor
+
+        bold = italic = False
+        link: Any = None
+        for token in tokens:
+            text = ""
+            if token.type.startswith("strong_"):
+                bold = token.nesting == 1
+            elif token.type.startswith("em_"):
+                italic = token.nesting == 1
+            elif token.type == "link_open":
+                address = str(token.attrGet("href") or "")
+                link = self._link(paragraph, address) if _WEB_LINK.match(address) else None
+            elif token.type == "link_close":
+                link = None
+            elif token.type in {"hardbreak", "softbreak"}:
+                text = "\n" if token.type == "hardbreak" else " "
+            else:
+                # A character reference can name one that XML cannot hold.
+                text = _INVALID_XML.sub("", token.content)
+            if not text:
+                continue
+            run = paragraph.add_run(text)
             run.bold = bold
             run.italic = italic
             if token.type == "code_inline":
                 run.font.name = "Courier New"
+            if link is not None:
+                run.font.underline = True
+                run.font.color.rgb = RGBColor(0x05, 0x63, 0xC1)
+                link.append(run._r)
 
 
 def export_docx(content: str) -> bytes:
     """Create editable Word runs and cells. No script, external image or embedded file."""
     from docx import Document
+    from docx.enum.text import WD_ALIGN_PARAGRAPH
 
     if len(content.encode()) > settings.ARTIFACT_MAX_BYTES or _INVALID_XML.search(content):
         raise BadRequestError(message="This document cannot be exported to Word.", details={})
@@ -215,7 +263,11 @@ def export_docx(content: str) -> bytes:
         raise BadRequestError(message="Too many elements for Word export.", details={})
 
     document = Document()
-    lists: list[str] = []
+    writer = _WordWriter(document)
+    # The style of each open list and, for a numbered one, which list it is.
+    lists: list[tuple[str, int | None]] = []
+    # Whether each open item still has its number to give to its first paragraph.
+    numbers_due: list[bool] = []
     paragraph = None
     quote = False
     cells: list[Paragraph] = []
@@ -232,6 +284,9 @@ def export_docx(content: str) -> bytes:
             cells = [cell.paragraphs[0] for row in table.rows for cell in row.cells][::-1]
         elif token.type in {"td_open", "th_open"}:
             paragraph = cells.pop()
+            align = str(token.attrGet("style") or "").removeprefix("text-align:")
+            if align in {"center", "right"}:
+                paragraph.alignment = WD_ALIGN_PARAGRAPH[align.upper()]
         elif token.type == "heading_open":
             paragraph = document.add_heading(level=int(token.tag[1:]))
         elif token.type == "blockquote_open":
@@ -239,21 +294,43 @@ def export_docx(content: str) -> bytes:
         elif token.type == "blockquote_close":
             quote = False
         elif token.type in {"bullet_list_open", "ordered_list_open"}:
-            lists.append("List Bullet" if token.type == "bullet_list_open" else "List Number")
+            # Word has three styles for lists within lists.
+            depth = f" {min(len(lists) + 1, 3)}" if lists else ""
+            if token.type == "bullet_list_open":
+                lists.append((f"List Bullet{depth}", None))
+            else:
+                style = f"List Number{depth}"
+                first = token.attrGet("start")
+                lists.append((style, writer.start_list(style, 1 if first is None else int(first))))
         elif token.type in {"bullet_list_close", "ordered_list_close"}:
             lists.pop()
+        elif token.type == "list_item_open":
+            numbers_due.append(True)
+        elif token.type == "list_item_close":
+            numbers_due.pop()
         elif token.type == "paragraph_open":
-            paragraph = document.add_paragraph(
-                style=lists[-1] if lists else "Quote" if quote else None
-            )
+            if numbers_due and numbers_due[-1]:
+                numbers_due[-1] = False
+                style, number = lists[-1]
+                paragraph = document.add_paragraph(style=style)
+                if number is not None:
+                    listed = paragraph._p.get_or_add_pPr().get_or_add_numPr()
+                    listed.get_or_add_ilvl().val = 0
+                    listed.get_or_add_numId().val = number
+            elif lists:
+                # More text of the same item, which has no number of its own.
+                depth = f" {min(len(lists), 3)}" if len(lists) > 1 else ""
+                paragraph = document.add_paragraph(style=f"List Continue{depth}")
+            else:
+                paragraph = document.add_paragraph(style="Quote" if quote else None)
         elif token.type == "inline" and paragraph is not None:
-            _write_text(paragraph, token.children or [])
+            writer.write(paragraph, token.children or [])
         elif token.type in {"fence", "code_block"}:
             visual = _visual(token)
             if file := _file_block(token):
-                document.add_paragraph(file.name, style="Caption")
+                document.add_paragraph(_INVALID_XML.sub("", file.name), style="Caption")
             elif visual:
-                document.add_paragraph(visual.title, style="Caption")
+                document.add_paragraph(_INVALID_XML.sub("", visual.title), style="Caption")
             else:
                 document.add_paragraph().add_run(
                     token.content.rstrip("\n")

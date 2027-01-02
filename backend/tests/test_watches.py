@@ -8,7 +8,7 @@ the model call urgent; and a watch the organization stopped is not read.
 
 import hashlib
 import uuid
-from contextlib import ExitStack
+from contextlib import ExitStack, suppress
 from dataclasses import replace
 from datetime import UTC, datetime, timedelta
 from decimal import Decimal
@@ -17,9 +17,14 @@ from unittest.mock import AsyncMock, MagicMock, patch
 import pytest
 from httpx import AsyncClient
 from pydantic import ValidationError as PydanticValidationError
+from pydantic_ai import RunContext, Tool
+from pydantic_ai.models.test import TestModel
+from pydantic_ai.toolsets import FunctionToolset
+from pydantic_ai.usage import RunUsage
 
+from app.agents.mcp import PLATFORM_TOOL
 from app.agents.spec import AgentSpec, PersonalMcpServerRef
-from app.agents.watch_sources import REPORTING_TOOL, WatchReadReceipt
+from app.agents.watch_sources import REPORTING_TOOL, WatchReadReceipt, WatchSourceTools
 from app.api.deps import get_auth_context, get_watch_service
 from app.core.exceptions import (
     AuthenticationError,
@@ -1479,6 +1484,55 @@ async def test_a_watch_with_no_place_to_return_to_tells_of_a_refused_finding_at_
         )
         assert await WatchLook(MagicMock()).look(uuid.uuid4()) == 0
     lost.assert_awaited_once()
+
+
+@pytest.mark.parametrize(("key_of_the_first", "lost"), [("a", False), ("b", True)])
+async def test_a_report_that_ended_with_an_error_never_blames_the_chat(key_of_the_first, lost):
+    """Reported through the real tools: the first call fails, the next one is saved."""
+
+    async def publish(finding: dict[str, str]) -> str:
+        if finding["title"] == "First":
+            raise ConnectionError("database away")
+        return "published"
+
+    async def execute(ctx, agent_id, prompt, **kwargs):
+        receipt = kwargs["watch_receipt"]
+        receipt.completed_calls, receipt.check = 1, AsyncMock()
+        source = WatchSourceTools(
+            FunctionToolset[object](
+                tools=[Tool(publish, name=REPORTING_TOOL, metadata={PLATFORM_TOOL: True})]
+            ),
+            receipt=receipt,
+        )
+        for call_id, key, title in (("0", key_of_the_first, "First"), ("1", "a", "Put right")):
+            args = {"finding": {"key": key, "title": title}}
+            kwargs["tool_calls"].append(
+                RecordedToolCall(tool_call_id=call_id, tool_name=REPORTING_TOOL, args=args)
+            )
+            call = RunContext[object](
+                deps=object(), model=TestModel(), usage=RunUsage(), tool_call_id=call_id
+            )
+            tool = (await source.get_tools(call))[REPORTING_TOOL]
+            with suppress(ConnectionError):
+                await source.call_tool(REPORTING_TOOL, args, call, tool)
+        return "Checked.", AgentRun(
+            id=uuid.uuid4(), status=RunStatus.COMPLETED.value, agent_id=AGENT, held_back_calls=0
+        )
+
+    patches, run = TestOneLook._patches(_watch())
+    run.side_effect = execute
+    with ExitStack() as stack:
+        for each in patches:
+            stack.enter_context(each)
+        told = stack.enter_context(
+            patch(f"{LOOK}.NotificationService.watch_finding_lost", new=AsyncMock())
+        )
+        blocked = stack.enter_context(
+            patch(f"{LOOK}.NotificationService.watch_blocked", new=AsyncMock())
+        )
+        assert await WatchLook(MagicMock()).look(uuid.uuid4()) == 0
+    blocked.assert_not_awaited()
+    assert told.await_count == int(lost)
 
 
 async def test_native_slack_watch_checks_the_selected_history_before_it_is_saved():

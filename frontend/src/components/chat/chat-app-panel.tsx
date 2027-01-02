@@ -31,7 +31,7 @@ export function ChatAppPanel({
   contained: boolean;
   autoOpen: boolean;
 }) {
-  const { activePanel, apps, selectedApp, showApp } = useRequiredChatWorkspace();
+  const { activePanel, apps, selectedApp, showApp, desktopPinned } = useRequiredChatWorkspace();
   // Track only the calls still in flight. Closing or switching tabs must
   // stick even when two Apps are written in parallel and one completes.
   const seen = useRef(new Set<string>());
@@ -39,8 +39,9 @@ export function ChatAppPanel({
     const current = apps.filter((app) => !app.published);
     const latest = current.find((app) => !seen.current.has(app.id));
     seen.current = new Set(current.map((app) => app.id));
-    if (autoOpen && latest) showApp(latest.id);
-  }, [autoOpen, apps, showApp]);
+    // A pinned Desktop stays in front; the App still streams in the transcript.
+    if (autoOpen && latest && !desktopPinned) showApp(latest.id);
+  }, [autoOpen, apps, desktopPinned, showApp]);
   if (activePanel !== "apps" || !selectedApp) return null;
   return (
     <ChatWorkspaceFrame panel="apps" contained={contained}>

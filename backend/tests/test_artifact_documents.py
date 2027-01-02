@@ -2,15 +2,18 @@
 
 import asyncio
 import json
+import time
 from collections.abc import AsyncIterator
 from io import BytesIO
 from threading import Event
+from typing import Any
 from unittest.mock import AsyncMock, patch
 from uuid import uuid4
 from zipfile import ZIP_DEFLATED, ZipFile
 
 import pytest
 from docx import Document
+from docx.enum.text import WD_ALIGN_PARAGRAPH
 from httpx import AsyncClient
 
 from app.api import deps
@@ -22,6 +25,7 @@ from app.db.models.artifact import ArtifactMediaType, ArtifactVersion
 from app.main import app
 from app.services import artifact, artifact_documents, rate_limit
 from app.services.authz.types import Credential, Execution, Principal
+from app.services.office_word import WordReader
 
 _PATH = f"{settings.API_V1_STR}/apps/documents"
 _VISUAL = '~~~agenticos-visual\n{"kind":"html","title":"Calculator","content":"<button>Sum</button>"}\n~~~'
@@ -405,3 +409,97 @@ async def test_office_export_cancellation_holds_capacity_until_the_thread_exits(
             await pending
     with rate_limit.office_export_slot(org):
         pass
+
+
+def _exported(content: str) -> Any:
+    return Document(BytesIO(artifact_documents.export_docx(content)))
+
+
+def _lists(document: Any) -> list[tuple[str, str]]:
+    """Each paragraph with the number Word draws before it."""
+    return [
+        (line.partition(" ")[0], line.partition(" ")[2])
+        for line in WordReader(document).lines()
+        if line
+    ]
+
+
+def test_each_exported_list_counts_from_its_own_start() -> None:
+    document = _exported("1. a\n2. b\n\ntext x\n\n1. c\n\ntext y\n\n5. d\n6. e")
+    assert _lists(document) == [
+        ("1.", "a"),
+        ("2.", "b"),
+        ("text", "x"),
+        ("1.", "c"),
+        ("text", "y"),
+        ("5.", "d"),
+        ("6.", "e"),
+    ]
+
+
+def test_an_exported_item_keeps_its_depth_and_its_second_paragraph() -> None:
+    document = _exported(
+        "1. a\n\n   more a\n\n   - b\n\n     more b\n\n     1. c\n        - d\n2. e"
+    )
+    assert [(p.style.name, p.text) for p in document.paragraphs] == [
+        ("List Number", "a"),
+        ("List Continue", "more a"),
+        ("List Bullet 2", "b"),
+        ("List Continue 2", "more b"),
+        ("List Number 3", "c"),
+        ("List Bullet 3", "d"),
+        ("List Number", "e"),
+    ]
+    assert _lists(document)[-1] == ("2.", "e")
+
+
+def test_an_item_that_begins_with_a_list_still_has_its_number() -> None:
+    document = _exported("1. - child\n\n   parent\n2. next")
+    assert [(p.style.name, p.text) for p in document.paragraphs] == [
+        ("List Bullet 2", "child"),
+        ("List Number", "parent"),
+        ("List Number", "next"),
+    ]
+    assert _lists(document)[1:] == [("1.", "parent"), ("2.", "next")]
+
+
+@pytest.mark.security
+def test_only_web_and_mail_links_are_exported() -> None:
+    document = _exported(
+        "[**a** b](https://example.com/x) [c](https://example.com/x) [d](/apps/1) "
+        "[e](//server/share) [f](mailto:a@example.com)"
+    )
+    paragraph = document.paragraphs[0]
+    assert paragraph.text == "a b c d e f"
+    assert [(link.text, link.address) for link in paragraph.hyperlinks] == [
+        ("a b", "https://example.com/x"),
+        ("c", "https://example.com/x"),
+        ("f", "mailto:a@example.com"),
+    ]
+    assert paragraph.hyperlinks[0].runs[0].bold
+    assert paragraph.hyperlinks[0].runs[0].font.underline
+
+
+def test_table_columns_keep_their_alignment_in_word() -> None:
+    table = _exported("| a | b | c |\n| --- | :-: | --: |\n| 1 | 2 | 3 |").tables[0]
+    for row in table.rows:
+        assert [cell.paragraphs[0].alignment for cell in row.cells] == [
+            None,
+            WD_ALIGN_PARAGRAPH.CENTER,
+            WD_ALIGN_PARAGRAPH.RIGHT,
+        ]
+
+
+def test_a_character_word_cannot_store_is_left_out() -> None:
+    visual = json.dumps({"kind": "html", "title": "Ch\x0cart", "content": "x"})
+    document = _exported(f"a&#12;b\n\n~~~agenticos-visual\n{visual}\n~~~")
+    assert [paragraph.text for paragraph in document.paragraphs] == ["ab", "Chart"]
+
+
+@pytest.mark.security
+def test_many_lists_are_exported_in_time_that_grows_with_their_number() -> None:
+    started = time.process_time()
+    document = _exported("\n".join(f"{index}{'.)'[index % 2]} a" for index in range(2000)))
+    numbers = [p._p.pPr.numPr.numId.val for p in document.paragraphs]
+    assert len(set(numbers)) == len(numbers) == 2000
+    assert time.process_time() - started < 30

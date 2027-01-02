@@ -19,6 +19,7 @@ from typing import Any
 from unittest.mock import AsyncMock, MagicMock
 from uuid import UUID, uuid4
 
+import anyio
 import httpx
 import pytest
 from PIL import Image
@@ -71,6 +72,7 @@ from app.agents.capabilities.computer_use._backends import (
     Capture,
     ComputerError,
     DaemonComputer,
+    LocalComputer,
     SandboxComputer,
     open_sandbox_desktop,
     png_size,
@@ -1052,7 +1054,73 @@ class TestTheTools:
         assert "1280x800" in text
         assert frames.kinds() == ["browser_opened", "browser_frame"]
         assert frames.events[0].title == "Test desktop"
+        assert frames.events[0].local_desktop is False
         assert (frames.events[1].image or "").startswith("data:image/jpeg;base64,")
+
+    async def test_the_paired_screen_is_identified_on_the_opening_frame(
+        self, monkeypatch: pytest.MonkeyPatch
+    ):
+        frames = _Frames()
+        monkeypatch.setattr(LocalComputer, "capture", AsyncMock(side_effect=_Desktop().capture))
+        await _tools(LocalComputer(uuid4()))["computer_screenshot"](_ctx(frames))
+        assert frames.events[0].kind == "browser_opened"
+        assert frames.events[0].local_desktop is True
+
+    async def test_the_live_view_opens_before_the_first_capture(
+        self, monkeypatch: pytest.MonkeyPatch
+    ):
+        """The first local capture waits for the person to allow the screen.
+
+        The sidebar has to leave "Environment not started" during that wait, so
+        the window opens before the screenshot, not after it.
+        """
+        frames = _Frames()
+        started = anyio.Event()
+        release = anyio.Event()
+        desktop = _Desktop()
+
+        async def capture() -> Capture:
+            started.set()
+            await release.wait()
+            return await _Desktop.capture(desktop)
+
+        monkeypatch.setattr(desktop, "capture", capture)
+        tools = _tools(desktop)
+        with anyio.fail_after(5):
+            async with anyio.create_task_group() as tasks:
+                tasks.start_soon(tools["computer_screenshot"], _ctx(frames))
+                await started.wait()
+                assert frames.kinds() == ["browser_opened"]
+                release.set()
+        assert frames.kinds() == ["browser_opened", "browser_frame"]
+
+    async def test_a_failed_first_local_capture_still_opens_the_desktop_view(
+        self, monkeypatch: pytest.MonkeyPatch
+    ):
+        """A disconnected device never produces a screenshot, and the sidebar still opens."""
+        frames = _Frames()
+        monkeypatch.setattr(
+            LocalComputer,
+            "capture",
+            AsyncMock(
+                side_effect=ComputerError(
+                    "Your computer is not connected: open the AgenticOS app on it."
+                )
+            ),
+        )
+        toolset = _toolset(LocalComputer(uuid4()))
+        answer = await toolset.tools["computer_screenshot"].function(_ctx(frames))
+
+        assert answer == "Your computer is not connected: open the AgenticOS app on it."
+        assert frames.kinds() == ["browser_opened", "browser_frame"]
+        assert frames.events[0].local_desktop is True
+        assert frames.events[-1].detail == answer
+        assert frames.events[-1].image is None
+
+        await toolset.session.close_view()
+
+        assert frames.kinds() == ["browser_opened", "browser_frame", "browser_finished"]
+        assert frames.events[-1].outcome == "failed"
 
     async def test_one_window_is_named_after_the_first_look_and_closed_with_the_run(self):
         """The chat draws a window under the tool call whose id it carries.
@@ -1192,19 +1260,27 @@ class TestTheTools:
         have shown - after a batch, a screen that batch changed.
         """
         desktop = _Desktop()
+        frames = _Frames()
         tools = _tools(desktop)
-        ctx = _ctx(retries=1)
+        ctx = _ctx(frames, retries=1)
         await tools["computer_screenshot"](ctx)
         desktop.blind = True
         if failed == "looking":
             await tools["computer_screenshot"](ctx)
         else:
             await tools["computer_act"](ctx, [Click(x=10, y=10)])
+        assert frames.events[-1].kind == "browser_frame"
+        assert frames.events[-1].image is None
+        assert frames.events[-1].detail == "The desktop did not return a screenshot."
         desktop.blind = False
         performed = len(desktop.performed)
         with pytest.raises(ModelRetry, match="Take a screenshot with `computer_screenshot` first"):
             await tools["computer_act"](ctx, [Click(x=10, y=10)])
         assert len(desktop.performed) == performed
+
+        await tools["computer_screenshot"](ctx)
+        assert frames.events[-1].image is not None
+        assert frames.events[-1].detail is None
 
     @pytest.mark.security
     async def test_every_run_of_one_built_agent_has_a_session_of_its_own(self):

@@ -455,6 +455,7 @@ class TestQuotingWhatAReplyAnswers:
             author_user_id=None,
             agent_id=None,
             role_perms=None,
+            room_removed=False,
         )
         reply = SimpleNamespace(id=uuid4(), reply_to_message_id=answered.id)
         with (

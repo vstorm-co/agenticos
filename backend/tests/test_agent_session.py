@@ -1572,7 +1572,7 @@ class TestATurnThatDidNotFinish:
         assert _frame_types(session) == ["user_prompt", "error"]
         assert _sent_events(session)[-1] == (
             "error",
-            {"message": "Organization monthly budget exhausted: $20.0100 spent of $20.00 limit"},
+            {"message": "Organization monthly budget exhausted: $20.01 spent of $20.00 limit"},
         )
 
     async def test_a_guardrail_block_says_its_safe_reason_not_a_generic_failure(self, caplog):
@@ -5568,6 +5568,77 @@ class TestAnApprovalInARoom:
 
 class TestAnsweringInARoomsThread:
     """A reply under an agent's message asks it, and its answer stays there (#3902)."""
+
+    async def test_an_oversized_quoted_excerpt_is_rejected_on_the_socket(self) -> None:
+        session = _session()
+        run = AsyncMock()
+        with _chat(run) as chat:
+            await session.process_message(
+                _message("Explain this", reply_to=str(uuid4()), quoted_excerpt="x" * 8001)
+            )
+
+        chat.prompt.assert_not_awaited()
+        run.assert_not_awaited()
+        assert _sent_events(session) == [
+            ("error", {"message": "Quoted text must be at most 8000 characters"})
+        ]
+
+    @pytest.mark.security
+    @pytest.mark.parametrize("nested", [False, True])
+    async def test_admission_refreshes_a_passage_withdrawn_after_saving_the_question(
+        self, not_in_a_room: AsyncMock, nested: bool
+    ) -> None:
+        not_in_a_room.return_value = True
+        root, question = uuid4(), uuid4()
+        session = _session()
+        run = AsyncMock(return_value=_finished_turn())
+        passage = MessageReplyRef(
+            message_id=uuid4() if nested else root,
+            role="assistant",
+            excerpt="Withdrawn passage",
+            passage=True,
+        )
+        quote = (
+            MessageReplyRef(message_id=root, role="user", excerpt="Root", quoted=passage)
+            if nested
+            else passage
+        )
+        frame = _message(
+            "Explain this",
+            conversation_id=_CONVERSATION,
+            reply_to=str(passage.message_id),
+            quoted_excerpt=passage.excerpt,
+            mentions=[{"kind": "participant", "id": str(uuid4())} for _ in range(2)],
+        )
+        with (
+            _chat(run) as chat,
+            patch(
+                "app.services.agent_session.room_repo.hidden_ids",
+                AsyncMock(return_value={passage.message_id}),
+            ),
+        ):
+            chat.prompt.return_value = PersistedPrompt(
+                conversation_id=_CONVERSATION,
+                newly_created=False,
+                message_id=question,
+                for_model="Withdrawn passage\n\nAda: Explain this",
+                reply=quote,
+            )
+
+            async def read_question(message_id: UUID) -> SimpleNamespace:
+                assert message_id == question
+                assert chat.conversations.get_conversation.await_args.kwargs["for_write"]
+                assert chat.conversations.get_conversation.await_args.kwargs["turn"]
+                return SimpleNamespace(id=question, quoted_excerpt=None)
+
+            chat.conversations.get_message = AsyncMock(side_effect=read_question)
+            chat.conversations.model_text = AsyncMock(return_value="Ada: Explain this")
+            await session.process_message(frame)
+
+        first, second = run.await_args_list
+        assert first.kwargs["user_input"] == "Ada: Explain this"
+        assert second.kwargs["user_input"].endswith("Ada: Explain this")
+        assert "Withdrawn passage" not in second.kwargs["user_input"]
 
     async def test_a_reply_under_an_agents_message_asks_it_unnamed(
         self, not_in_a_room: AsyncMock, monkeypatch: pytest.MonkeyPatch

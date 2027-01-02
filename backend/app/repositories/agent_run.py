@@ -3624,6 +3624,12 @@ class ApprovalRow:
     """The run's own person may answer it without `approvals:decide`."""
     may_approve: bool = False
     """Set by the service: whether an approval from this reader would be accepted."""
+    approvable_by: str | None = None
+    """Set by the service: who may approve it, as `approval_audience` names them."""
+    in_voice_call: bool = False
+    """Parked by a voice run, whose call ends its own requests instead of the hourly sweep."""
+    expires_at: datetime | None = None
+    """Set by the service: when a call nobody decided is refused by the sweep."""
     acts_for_user_id: UUID | None = None
     """Whose authority the run carries: who started it, or the binding's publisher for
     a run a chat account asked. Decides who may approve; never shown."""
@@ -3768,6 +3774,7 @@ async def list_approvals(
             asked_by_stranger,
             chat_identity,
             chat_bot.name,
+            AgentRun.modality,
         )
         # Inner for the agent and the run, outer for the two people. Both those
         # foreign keys are `ON DELETE CASCADE`, so an approval cannot outlive
@@ -3822,6 +3829,7 @@ async def list_approvals(
             mcp_app_requester_id=approval.mcp_app_requester_id,
             mcp_app_consumed_at=approval.mcp_app_consumed_at,
             parked_in_chat=bool(parked_in_chat) and approval.mcp_app_tool_call_id is None,
+            in_voice_call=modality == "voice" and approval.mcp_app_tool_call_id is None,
             asked_in_chat=(
                 ChatAsker(
                     platform=identity.platform,
@@ -3843,6 +3851,7 @@ async def list_approvals(
             stranger,
             identity,
             bot_name,
+            modality,
         ) in rows.all()
     ]
     count_query = (

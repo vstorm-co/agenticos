@@ -227,10 +227,7 @@ class Mailbox:
                 )
                 try:
                     await self._report(run, uid, thread)
-                except ConflictError:
-                    continue
-                except ConnectionError:
-                    receipt.failed_reports.add(str(uid))
+                except ConflictError, ConnectionError:
                     continue
                 receipt.answered_reports.add((str(uid), thread))
             run.status, run.ended_at = RunStatus.COMPLETED.value, datetime.now(UTC)

@@ -14,7 +14,7 @@ import { surfaceLabel } from "@/components/runs/surface-icon";
 import { Button, SwipeToDecide } from "@/components/ui";
 import { visibleHandle } from "@/lib/asked-in-chat";
 import { approvalSummary } from "@/lib/agent-step-captions";
-import { callSummary } from "@/lib/approval-view";
+import { callSummary, outgoingText, startsOutgoing } from "@/lib/approval-view";
 import { OPERATOR_PLAN_TOOL, readOperatorPlan } from "@/lib/operator-plan";
 import { isTableTool } from "@/lib/table-tool-calls";
 import { cn, formatDateTime, timeAgo } from "@/lib/utils";
@@ -36,9 +36,36 @@ function useCallLine(approval: ToolApproval, withArguments: boolean): string | n
     withArguments && !isTableTool(approval.tool_id) ? callSummary(approval.tool_args) : null;
   return (
     approvalSummary(approval.capability_tool_id, approval.context, tTools, approval.tool_id) ??
-    argumentLine
+    // The card shows the whole text below, so a line that only starts it says nothing more.
+    (argumentLine !== null && startsOutgoing(argumentLine, outgoingText(approval.tool_args))
+      ? null
+      : argumentLine)
   );
 }
+
+/** Who may approve the call and what happens if nobody does, before anybody decides. */
+function ApprovalTerms({ approval, mayApprove }: { approval: ToolApproval; mayApprove: boolean }) {
+  const t = useTranslations("pages.runs");
+  const locale = useLocale();
+  // A reader who may not approve is told why beside Reject, which names who may.
+  const who = mayApprove && approval.approvable_by ? WHO_APPROVES[approval.approvable_by] : null;
+  if (who === null && !approval.expires_at) return null;
+  return (
+    <p className="text-muted-foreground text-xs">
+      {who !== null && <>{t(who)} </>}
+      {approval.expires_at &&
+        t(approval.mcp_app_tool_call_id ? "undecidedPageAction" : "undecidedCall", {
+          when: formatDateTime(approval.expires_at, locale),
+        })}
+    </p>
+  );
+}
+
+const WHO_APPROVES = {
+  approvers: "approvableByApprovers",
+  person: "approvableByYou",
+  person_or_approvers: "approvableByEither",
+} as const;
 
 /**
  * Who the call is for, as a line: the chat account, unverified, for a stranger's
@@ -76,7 +103,8 @@ function isChannelMessage(approval: ToolApproval): boolean {
  *
  * A sentence leads rather than a tool id: "Architect wants to Save to memory"
  * is a request somebody can weigh; `write_memory` in a table cell is one they
- * stamp. Channel messages keep their arguments under Details.
+ * stamp. The text it would send is in sight, and who may approve it and what
+ * happens if nobody does stand right above the answers.
  */
 export function PendingApproval({
   approval,
@@ -191,6 +219,7 @@ export function PendingApproval({
               />
             )}
           </div>
+          <ApprovalTerms approval={approval} mayApprove={mayApprove} />
           <div
             data-approval-actions
             className="touch:[&>button]:min-h-11 touch:[&>button]:min-w-11 flex flex-wrap items-center gap-2"

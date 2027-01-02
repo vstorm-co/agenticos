@@ -301,10 +301,14 @@ async def publish(run_id: str, call_id: str, event: BrowserEvent) -> None:
     if _redis is None:
         return
     body = event.model_dump_json()
+    # A failed capture replaces the picture for both connected and late viewers.
+    preview = event.kind == "browser_frame" and (
+        event.image is not None or event.detail is not None
+    )
     try:
         pipe = _redis.raw.pipeline()
         if event.kind == "browser_frame":
-            if event.image is not None:
+            if preview:
                 pipe.set(_key(run_id, call_id, "frame"), body, ex=TTL_SECONDS)
             if event.url is not None or event.title is not None:
                 location = event.model_copy(update={"image": None}).model_dump_json()
@@ -316,9 +320,7 @@ async def publish(run_id: str, call_id: str, event: BrowserEvent) -> None:
             pipe.ltrim(trace, -HISTORY_LIMIT, -1)
             pipe.expire(trace, TTL_SECONDS)
         pipe.expire(_key(run_id, call_id, "meta"), TTL_SECONDS)
-        channel = (
-            "pictures" if event.kind == "browser_frame" and event.image is not None else "events"
-        )
+        channel = "pictures" if preview else "events"
         pipe.publish(_key(run_id, call_id, channel), body)
         await pipe.execute()
     except Exception:

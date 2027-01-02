@@ -52,9 +52,10 @@ function write(orgId: string, value: Stored) {
 /**
  * What the quick setup left at its defaults, for whoever runs the organization.
  *
- * Two items know when they are done - a model connected, a second member - and
- * the rest are decisions with a working default, so opening one counts. Which
- * were opened, and closing the list, are kept in this browser.
+ * Four items know when they are done - a model connected, a second member,
+ * required two-step verification, a monthly limit. Each is also a decision with
+ * a working default, like the rest, so opening one counts. Which were opened,
+ * and closing the list, are kept in this browser.
  */
 export function FinishSetup({ orgId }: { orgId: string }) {
   const t = useTranslations("dashboard.finishSetup");
@@ -74,7 +75,11 @@ export function FinishSetup({ orgId }: { orgId: string }) {
       ? [{ id: "access" as const, href: `${ROUTES.ADMIN_SETTINGS}?section=access`, done: false }]
       : []),
     { id: "mfa", href: ROUTES.ORG_MEMBERS(orgId), done: activeOrg?.require_mfa === true },
-    { id: "budget", href: ROUTES.ORG_SETTINGS(orgId), done: false },
+    {
+      id: "budget",
+      href: ROUTES.ORG_SETTINGS(orgId),
+      done: activeOrg?.monthly_budget_usd != null,
+    },
     ...(appAdmin
       ? [
           {

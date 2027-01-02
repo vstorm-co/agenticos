@@ -2567,7 +2567,8 @@
       "inReplyTo": "回复 {name}",
       "inReplyToYou": "回复你",
       "replyingTo": "正在回复 <strong>{name}</strong>",
-      "replyingToYourself": "正在回复自己"
+      "replyingToYourself": "正在回复自己",
+      "replyToSelection": "回复选中的文本"
     },
     "room": {
       "here": "{count, plural, =1 {{name} 也在这里} other {# 人和你在一起}}",
@@ -2623,6 +2624,7 @@
     "sendNowHint": "立即发送到正在运行的任务，而不是等回答结束后",
     "sendNowNotWithFiles": "带文件的消息需等回答结束后发送",
     "sendNowNotWithMentions": "带有指向内容的消息需等回答结束后发送",
+    "sendNowNotWithQuote": "引用片段的消息需等回答结束后发送",
     "queuedCount": "{count, plural, =1 {1 条消息排队中} other {# 条消息排队中}}",
     "sentIntoTask": "已发送到任务中",
     "moveUp": "上移",
@@ -2698,7 +2700,9 @@
       "allFiles": "返回所有文件",
       "close": "关闭 workspace",
       "desktop": "桌面",
-      "open": "打开 workspace"
+      "open": "打开 workspace",
+      "pinDesktop": "固定桌面",
+      "unpinDesktop": "取消固定桌面"
     },
     "visuals": {
       "drawing": "正在绘制…",
@@ -3775,7 +3779,7 @@
         "open": "打开 run",
         "title": "最近的失败",
         "unknownAgent": "未知 agent",
-        "description": "失败或 budget 用尽的 run，最近的在前。",
+        "description": "失败的、被 budget、guardrail 或循环上限停止的，以及只给出部分回答的 run，最近的在前。",
         "timesFailed": "{count, plural, other {# 次}}"
       },
       "runs": {
@@ -3886,22 +3890,6 @@
           "description": "Playground、网页聊天、API、Slack、Telegram、Mattermost 和嵌入式 widget 的 run 会显示在这里。",
           "title": "本周期没有 run"
         },
-        "names": {
-          "api": "HTTP API",
-          "follow_ups": "后续跟进",
-          "embed": "Widget",
-          "eval": "评估",
-          "mattermost": "Mattermost",
-          "playground": "Playground",
-          "schedule": "计划",
-          "slack": "Slack",
-          "telegram": "Telegram",
-          "web": "网页聊天",
-          "workflow": "工作流",
-          "table": "表",
-          "whatsapp": "WhatsApp",
-          "zalo": "Zalo"
-        },
         "title": "run 的来源",
         "description": "run 的来源：网页聊天、API、渠道。",
         "unit": "个 run"
@@ -3963,7 +3951,7 @@
         "title": "例行任务",
         "description": "无人值守时运行的任务，按时间由近到远排列，以及上一次的结果。",
         "unnamed": "未命名例行任务",
-        "cost": "${cost}",
+        "cost": "{cost}",
         "nextFire": "下次 {at}（{zone}）",
         "paused": "已暂停",
         "neverRun": "尚未运行",
@@ -8513,7 +8501,7 @@
       "defaultOrganizationCustomRole": "自定义角色"
     },
     "agentDetail": {
-      "perMonth": "每月 ${amount}"
+      "perMonth": "每月 {amount}"
     },
     "agents": {
       "shippedUpdate": {
@@ -8619,7 +8607,7 @@
       "nothingMatches": "没有匹配项",
       "openChat": "在聊天中打开",
       "organizationDefault": "组织默认",
-      "perMonth": "每月 ${amount}",
+      "perMonth": "每月 {amount}",
       "publish": "发布",
       "removesAgentEveryVersion": "这会删除该 agent、它的每个版本以及指向它的每个共享。它过去的 run 会保留作为记录。如果只是想让它停止工作，请改为归档。",
       "removesAgentEveryVersion2": "这会删除该 agent、它的每个版本以及指向它的每个共享。它过去的 run 会保留作为记录。如果只是想让它停止工作，请改为归档。",
@@ -9607,8 +9595,8 @@
       "status": "状态",
       "statusFilter": "按状态筛选",
       "surface": "渠道",
-      "surfaceApi": "API",
-      "surfaceEmbed": "Embed",
+      "surfaceApi": "HTTP API",
+      "surfaceEmbed": "Widget",
       "surfaceFilter": "按渠道筛选",
       "surfaceMattermost": "Mattermost",
       "surfaceA2a": "A2A",
@@ -9616,13 +9604,13 @@
       "surfaceDiscord": "Discord",
       "surfaceMatrix": "Matrix",
       "surfaceGoogleChat": "Google Chat",
-      "surfaceFollowUps": "跟进",
+      "surfaceFollowUps": "后续跟进",
       "surfaceSchedule": "计划",
       "surfaceWorkflow": "工作流",
       "surfaceSlack": "Slack",
       "surfaceTelegram": "Telegram",
       "surfaceTrigger": "触发器",
-      "surfaceWeb": "网页",
+      "surfaceWeb": "网页聊天",
       "systemPrompt": "系统 prompt",
       "theCostIsAFloor": "这些 run 中有模型没有价格，因此此 agent 的实际成本可能更高",
       "theMoneyWasStill": "支出依然发生了。这是报表出了问题，不是计量出了问题。",
@@ -9645,7 +9633,7 @@
       "version": "版本",
       "versionFilter": "按版本筛选",
       "versionStripCouldNot": "无法读取各版本汇总",
-      "versionsCaption": "所选时间段，不含评估、平台工作和渠道中的自动回复，因此某个版本显示的 run 可能少于下表。“已完成”统计所有状态，不排除任何项，因此与仪表盘“结果”环形图的读数一致。{delegated, select, no {Run 不包含此版本作为被委派方所执行的部分。} other {Run 包含此版本作为被委派方所执行的部分。}}表格的其他筛选条件在此不适用。",
+      "versionsCaption": "所选时间段，不含评估、平台工作和渠道中的自动回复，因此某个版本显示的 run 可能少于下表。重新连接过的通话在表中是一行，而这里每次连接都算作一个 run。“已完成”统计所有状态，不排除任何项，因此与仪表盘“结果”环形图的读数一致。{delegated, select, no {Run 不包含此版本作为被委派方所执行的部分。} other {Run 包含此版本作为被委派方所执行的部分。}}表格的其他筛选条件在此不适用。",
       "versionsTitle": "按版本",
       "whatWentIn": "输入内容",
       "whatYourAgentsDid2": "agent 做了什么、花了多少成本，以及哪些在等待人工处理。",
@@ -9659,7 +9647,21 @@
       "testRunsOnly": "仅测试 run",
       "toolState": "{status, select, completed {已完成} error {失败} running {运行中} pending {运行中} unfinished {未完成} awaiting_approval {等待审批} awaiting_answer {等待回答} other {未知}}",
       "wantsTo": "<strong>{actor}</strong> 想要 <strong>{tool}</strong>",
-      "askedFor": "为 {email}",
+      "askedFor": "代表 {email}",
+      "approvalOutgoing": "将发送或写入的文本",
+      "approvalShowAll": "显示全部文本（{count} 个字符）",
+      "approvalShowLess": "收起",
+      "approvableByApprovers": "任何有权决定审批的人都可以批准。",
+      "approvableByYou": "只有你可以批准。",
+      "approvableByEither": "此操作所代表的人，或任何有权决定审批的人，都可以批准。",
+      "undecidedCall": "如果在 {when} 之前无人决定，则不会执行该调用，run 随即结束。",
+      "undecidedPageAction": "如果在 {when} 之前无人决定，则不会执行该操作。",
+      "waitsForTitle": "此 run 在等待什么",
+      "waitsForApproval": "等待审批：{action}",
+      "openTheRequest": "打开请求",
+      "waitsForResume": "所有请求均已决定。恢复 run 以继续。",
+      "waitsForSomebodyElse": "正在等待有权决定审批的人批准。",
+      "waitsForUnread": "无法读取此 run 在等待什么。",
       "contentHidden": "此调用从其 run 中引用的内容，只对能查看该 run 的人显示。",
       "approveNeedsTheRun": "只有能查看该 run 的人才能批准。你可以拒绝。",
       "approveNeedsItsPerson": "只有此 run 所代表的人才能批准。你可以拒绝。",
@@ -9829,7 +9831,16 @@
         "accounting": "摘要的费用已计入 run 总额。破折号表示用量或价格未知。"
       },
       "surfaceZalo": "Zalo",
-      "surfaceImessage": "iMessage"
+      "surfaceImessage": "iMessage",
+      "spendParts": {
+        "mark": "这是什么？",
+        "label": "支出的各部分分别是什么",
+        "agents": "<b>Agent 工作</b>是人们与 agent 聊天，以及例行任务、工作流、表格或渠道启动 agent 时的费用。<link>按 agent 查看费用</link>。",
+        "evals": "<b>评估</b>让 agent 或工作流步骤运行测试用例并给答案评分。由某个人启动，或由套件按计划启动。<link>查看这些 run</link>。",
+        "improvements": "<b>改进</b>是平台自己的 agent，它们为你的 agent 和 skill 提出修改建议，并整理知识库无法回答的问题。它们从“改进”和“知识缺口”启动。<link>查看这些 run</link>，或在<services>{tab}</services>中限制。",
+        "platform": "<link>按类型查看以及在哪里限制</link>。",
+        "indexing": "<b>索引</b>让文档可以在知识库中被搜索。有人添加文档或已连接的来源同步时开始。<link>查看这些调用</link>。"
+      }
     },
     "sandboxes": {
       "noAccess": "无权访问 sandbox 连接",
@@ -12582,7 +12593,7 @@
     "fireCount": "{count, plural, =0 {没有 run} =1 {1 个 run} other {# 个 run}}",
     "fireStarting": "正在启动…",
     "fireNotStarted": "此请求已结束，但历史记录中没有可用的 run。",
-    "fireSummary": "{status} · ${cost}",
+    "fireSummary": "{status} · {cost}",
     "openRun": "打开 run",
     "fireStatus": {
       "completed": "成功",
