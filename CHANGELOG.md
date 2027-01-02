@@ -21,9 +21,9 @@ Two things are versioned separately from this file and worth knowing about:
 
 ### Fixed
 
-- Claude Code as the conversation runtime no longer exits with code 1 when the
-  platform tool catalog is answered around `session/new`. The catalog answer is
-  kept, and the prompt waits until that answer has been written. (#4571)
+- A native conversation run no longer fails with a cancel-scope error when the
+  first text arrives. Stopping the stream now ends the run instead of raising
+  `CancelledError`. (#4572)
 
 ## [1.138.0] - 2026-12-31
 

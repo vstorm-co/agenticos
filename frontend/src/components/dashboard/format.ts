@@ -3,7 +3,8 @@
 /** Milliseconds as human latency: 850 ms below a second, seconds above. */
 export function formatMs(ms: number | null, locale: string): string {
   if (ms === null) return "—";
-  if (ms < 1000) return `${Math.round(ms)} ms`;
+  // Rounded before the unit is chosen: 999.6 rounds to a second, not to "1000 ms".
+  if (Math.round(ms) < 1000) return `${Math.round(ms)} ms`;
   return `${(ms / 1000).toLocaleString(locale, { maximumFractionDigits: 1 })} s`;
 }
 
