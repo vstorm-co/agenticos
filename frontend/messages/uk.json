@@ -3323,7 +3323,9 @@
       "allFiles": "Повернутися до всіх файлів",
       "close": "Закрити Workspace",
       "desktop": "Desktop",
-      "open": "Відкрити Workspace"
+      "open": "Відкрити Workspace",
+      "pinDesktop": "Закріпити Desktop",
+      "unpinDesktop": "Відкріпити Desktop"
     },
     "environmentView": {
       "agentDriving": "Агент використовує це середовище. Зачекайте, доки керування стане доступним.",

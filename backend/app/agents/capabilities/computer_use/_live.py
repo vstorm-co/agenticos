@@ -137,7 +137,17 @@ async def held(
             try:
                 image, screen = await look()
             except ComputerError as exc:
+                # The hold keeps retrying, but the sidebar must not keep stale
+                # pixels and active controls while the paired device is gone.
                 logger.warning("computer_use_held_frame_failed: %s", exc)
+                await emit(
+                    BrowserEvent(
+                        kind="browser_frame",
+                        call_id=call_id,
+                        step=step,
+                        detail=str(exc),
+                    )
+                )
                 continue
             await emit(
                 BrowserEvent(

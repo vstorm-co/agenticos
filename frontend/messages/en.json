@@ -2897,7 +2897,9 @@
       "allFiles": "Back to all files",
       "close": "Close workspace",
       "desktop": "Desktop",
-      "open": "Open workspace"
+      "open": "Open workspace",
+      "pinDesktop": "Pin desktop",
+      "unpinDesktop": "Unpin desktop"
     },
     "visuals": {
       "drawing": "Drawing…",
