@@ -19,12 +19,11 @@ Two things are versioned separately from this file and worth knowing about:
 
 ## [Unreleased]
 
-### Added
+### Fixed
 
-- **Undo** on the notice after archiving or deleting a chat. A deleted chat
-  leaves the lists and the screen at once, and the delete is sent only once
-  the notice's few seconds have passed, the way table records already work
-  (#1960). Undo on an archive restores the chat. (#4567)
+- A native conversation run no longer fails with a cancel-scope error when the
+  first text arrives. Stopping the stream now ends the run instead of raising
+  `CancelledError`. (#4572)
 
 ## [1.138.0] - 2026-12-31
 
