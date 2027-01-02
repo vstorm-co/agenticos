@@ -187,13 +187,25 @@ async def test_project_mutations_report_the_recovery_conflict(operation):
 async def test_project_recovery_downloads_require_both_project_permissions(
     monkeypatch, view, use, exists
 ):
+    from app.services.authz import workspace_policy
+    from app.services.authz.engine import AuthorizationService
+    from app.services.authz.types import Action, Decision, Reason
+
     row = _row(project_id=uuid4(), scope_key="recovery-copy", recovery_of_id=uuid4())
-    project = MagicMock()
+    project = MagicMock(id=row.project_id)
     monkeypatch.setattr(
-        service.project_repo, "get", AsyncMock(return_value=project if exists else None)
+        workspace_policy.project_repo, "get", AsyncMock(return_value=project if exists else None)
     )
-    access = AsyncMock(side_effect=[view, use])
-    monkeypatch.setattr(service, "_authorized", access)
+    authorize = AuthorizationService.authorize
+
+    async def project_access(self, principal, action, target):
+        if action is Action.PROJECTS_VIEW:
+            return Decision(Reason.ALLOWED if view else Reason.MISSING_PERMISSION)
+        if action is Action.PROJECTS_USE:
+            return Decision(Reason.ALLOWED if use else Reason.MISSING_PERMISSION)
+        return await authorize(self, principal, action, target)
+
+    monkeypatch.setattr(AuthorizationService, "authorize", project_access)
     assert await service.SandboxWorkspaceService(MagicMock())._may_read(_ctx(), row) is (
         view and use and exists
     )

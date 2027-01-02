@@ -43,7 +43,7 @@ from app.schemas.dataset import DatasetCaseCreate, DatasetCreate
 from app.schemas.resource_usage import ProposalDecision
 from app.services.authoring import AuthoringService
 from app.services.authoring_worker import AuthoringWorker
-from app.services.authz import PrincipalService
+from app.services.authz import leftover_policy
 from app.services.authz.types import Principal
 from app.services.context import ContextService
 from app.services.context_proposal import ContextProposalService
@@ -363,14 +363,14 @@ async def test_checking_a_context_change_needs_runs_view(db):
     )
     service = AuthoringService(db)
     body = ProposalCheck(dataset_id=dataset.id, agent_id=agent.id, proposal_id=proposal.id)
-    held = PrincipalService.holds
+    held = leftover_policy.holds_permission
 
-    def holds(caller: Principal, perm: Perm, **kwargs: object) -> bool:
-        return perm != Perm.RUNS_VIEW and held(caller, perm, **kwargs)
+    def holds(caller: Principal, perm: Perm) -> bool:
+        return perm != Perm.RUNS_VIEW and held(caller, perm)
 
     for start in (service.estimate_context_check, service.check_context):
         with (
-            patch.object(PrincipalService, "holds", holds),
+            patch.object(leftover_policy, "holds_permission", holds),
             pytest.raises(AuthorizationError) as refused,
         ):
             await start(ctx, file.id, body)

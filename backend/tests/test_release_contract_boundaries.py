@@ -138,18 +138,16 @@ async def test_managed_table_scope_overrides_broad_visibility_without_cross_tena
         "app.services.authz.list_reach.resource_grant_repo.list_shared_ids",
         AsyncMock(return_value=[resource.id]),
     )
-    lookup = AsyncMock(return_value=SimpleNamespace() if same_tenant else None)
-    monkeypatch.setattr(task_repo, "for_table", lookup)
+    lookup = AsyncMock(return_value={resource.id: SimpleNamespace()} if same_tenant else {})
+    monkeypatch.setattr(task_repo, "for_tables", lookup)
     check = AsyncMock(return_value=False)
     monkeypatch.setattr(task_access, "board_allows", check)
     assert (
         await AuthorizationService(AsyncMock()).accessible_ids(ctx, Action.TABLES_VIEW, [resource])
         == set()
     )
-    if same_tenant:
-        assert lookup.await_args.args[1] == resource.id
-    else:
-        lookup.assert_not_awaited()
+    assert lookup.await_args.args[1] == [resource.id]
+    assert lookup.await_args.args[2] == ctx.organization_id
     assert check.await_count == int(same_tenant)
 
 
