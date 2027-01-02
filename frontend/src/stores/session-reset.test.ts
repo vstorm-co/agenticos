@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { resetSessionState, resetTenantState } from "./session-reset";
 import { useOnboardingStore } from "./onboarding-store";
 import { useOrgStore } from "./org-store";
+import { useConversationPendingStore } from "./conversation-pending-store";
 import { useTableViewStore } from "./table-view-store";
 import { addVisualImages, useVisualImagesStore } from "./visual-stream-store";
 import { useUnsavedChangesStore } from "./unsaved-changes-store";
@@ -60,6 +61,14 @@ describe("resetTenantState", () => {
     resetTenantState();
 
     expect(useTableViewStore.getState().conflicts).toEqual({});
+  });
+
+  it("shows again a chat hidden for a delete the previous organization asked for", () => {
+    useConversationPendingStore.getState().hide("c-1");
+
+    resetTenantState();
+
+    expect(useConversationPendingStore.getState().deleting).toEqual({});
   });
 });
 

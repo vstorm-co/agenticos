@@ -16,6 +16,7 @@ export { useOnboardingStore } from "./onboarding-store";
 export { useSourcesPanelStore } from "./sources-panel-store";
 export { useBrowserPanelStore } from "./browser-panel-store";
 export { useTableViewStore } from "./table-view-store";
+export { useConversationPendingStore } from "./conversation-pending-store";
 export { useAddToAgentStore } from "./add-to-agent-store";
 export { useComposerIntentStore } from "./composer-intent-store";
 export { useWorkingStore } from "./working-store";

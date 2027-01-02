@@ -1914,6 +1914,7 @@
     },
     "conversationArchived": "Esta conversa está arquivada",
     "conversationDeleted": "Conversa excluída",
+    "undo": "Desfazer",
     "conversationRenamed": "Conversa renomeada",
     "conversationRestored": "Conversa restaurada",
     "conversationShared": "Conversa compartilhada",

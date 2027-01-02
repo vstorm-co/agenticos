@@ -1730,6 +1730,7 @@
     },
     "conversationArchived": "此對話已封存",
     "conversationDeleted": "對話已刪除",
+    "undo": "撤銷",
     "conversationRenamed": "對話已重新命名",
     "conversationRestored": "對話已恢復",
     "conversationShared": "對話已分享",

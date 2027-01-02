@@ -19,6 +19,13 @@ Two things are versioned separately from this file and worth knowing about:
 
 ## [Unreleased]
 
+### Added
+
+- **Undo** on the notice after archiving or deleting a chat. A deleted chat
+  leaves the lists and the screen at once, and the delete is sent only once
+  the notice's few seconds have passed, the way table records already work
+  (#1960). Undo on an archive restores the chat. (#4567)
+
 ## [1.138.0] - 2026-12-31
 
 ### Added
