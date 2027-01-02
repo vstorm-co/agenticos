@@ -1,5 +1,5 @@
 ---
-source_sha: "9efa00517f96"
+source_sha: "d0a11f9fc7d7"
 ---
 
 **Refresh models** en el catálogo del proveedor vuelve a obtener la lista y conserva la búsqueda y la selección. Junto a los modelos guardados de la organización, vuelve a cargar los perfiles guardados. Actualizar no guarda un modelo ni inicia un agente. Endpoint, clave de Vault, tipo de API y región aparecen según las capacidades del proveedor; las suscripciones personales utilizan los ajustes de su cuenta conectada.
@@ -370,6 +370,10 @@ modelos por todo lo del periodo salvo la indexación, también por los evals y e
 la plataforma. Para la organización y para un grupo son los importes de **Activity → Spend →
 By provider**.
 
+**What is this?**, en la tarjeta y en **Spend** de Activity, explica cada parte: qué es, qué la
+inicia y dónde verla o limitarla. Los importes tienen dos decimales, y cuatro solo por
+debajo de un centavo.
+
 El trabajo de la plataforma que falla no aparece entre los fallos recientes y no hace que
 un agent necesite atención: para verlo, elige **Show them** en **Activity**. En **Me**, los
 runs son los que iniciaste tú, y el coste es todo lo que se hizo en tu nombre.
@@ -570,6 +574,13 @@ como un buzón: una fila por elemento, lo urgente primero, de dónde vino y
 cuándo, y las respuestas en la fila. Una fila muestra una línea de descripción, y
 pulsarla despliega el resto; una solicitud de aprobación despliega los argumentos
 de la llamada desde la propia solicitud, con **Approve** y **Reject** a su altura.
+
+Una solicitud de aprobación muestra, antes de los botones, adónde va la llamada y el texto
+que enviaría o escribiría; un texto largo se recorta, y **Show all text** abre el resto.
+Debajo se indica quién puede aprobar la llamada y hasta cuándo: si nadie decide a tiempo,
+la llamada no se hace y el run termina. La misma tarjeta está en **Activity → Approvals**.
+En **Activity**, un run que espera aprobación nombra la acción que espera y enlaza con la
+solicitud.
 
 **Preguntas pendientes de tu respuesta** aparece en **Todo** y **Urgente** cuando un agente del chat web espera que respondas. Cada fila muestra la conversación, el agente y cuándo caduca la pregunta. Ábrela para responder en el chat original; abrirla no la elimina. La pregunta cuenta como pendiente hasta que la ejecución se reanuda, se cancela o la pregunta caduca. Solo la persona a quien el agente preguntó ve la fila en la bandeja, independientemente de sus permisos de aprobación.
 
@@ -1391,7 +1402,8 @@ again**.
 En **Activity**, una llamada es una fila con una insignia de micrófono, y el
 filtro de tipo (**Text** o **Voice calls**) se limita a las llamadas; una llamada
 que se reconectó sigue siendo una fila, con el tiempo y el coste de todas sus
-conexiones sumados. La tarjeta de panel **Voice minutes**, en la banda de Uso
+conexiones sumados. En **By version**, encima de la lista de runs de un agent, cada
+una de sus conexiones cuenta como un run. La tarjeta de panel **Voice minutes**, en la banda de Uso
 para quien tenga `runs:view`, muestra los minutos de llamada y las llamadas del
 periodo y los tres agents principales.
 
@@ -1725,7 +1737,12 @@ los [estados del run](concepts.md#run)). En el dashboard, **Outcomes** tiene una
 Partial para ellos; las cuotas de completados en las tarjetas Summary y Activity
 cuentan solo los completados limpios.
 
-El filtro **Status** los muestra solos en **Partial answers**, o junto a los runs que
+**Problems**, en el filtro **Status**, muestra todos los runs que no hicieron su trabajo:
+fallaron, los detuvo un presupuesto o un [guardrail](reference/capabilities.md#guardrails),
+o [se detuvieron por repetirse](governance.md#step-limits). El historial de una rutina y el
+dashboard marcan como fallidos los mismos runs.
+
+El filtro **Status** muestra las respuestas parciales solas en **Partial answers**, o junto a los runs que
 fallaron en **Problems and partial answers**. Lo segundo es lo que muestra **Recent
 failures** en el dashboard, y lo que abre su **See all**.
 

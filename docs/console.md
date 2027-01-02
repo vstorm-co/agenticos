@@ -332,6 +332,10 @@ the other parts of the bill. Its bars show what each model provider charged for 
 in the period except indexing, evals and platform work included. For the organization and
 for a group they are the amounts under **Activity → Spend → By provider**.
 
+**What is this?**, on the card and under **Spend** in Activity, explains each part: what it is,
+what starts it, and where to see or limit it. Amounts have two decimals, and four only
+below one cent.
+
 Failed platform work is not under recent failures, and it does not mark an agent as
 needing attention: to see it, choose **Show them** in **Activity**. On **Me**, the runs
 are the ones you started yourself, and the cost is everything done in your name.
@@ -540,6 +544,13 @@ Filter by where they came from, or open
 **Done** for what you already took or declined, and bring a declined one back.
 **What they found** on the Watches card under Routines opens it narrowed to
 watches. Shorter rows head your dashboard as **Briefing**. The new-chat Inbox line offers the first few, one at a time.
+
+An approval request shows where the call goes and the text it would send or write
+before the buttons; a long text is cut, and **Show all text** opens the rest. Under
+it stand who may approve the call and when it lapses: a call nobody decides in time
+is not made, and its run ends. The same card is used in **Activity → Approvals**. In
+**Activity**, a run that waits for approval names the action it waits for and links
+to the request.
 
 **Questions waiting for you** appears under **All** and **Urgent** when a web-chat agent is waiting for your answer. The row shows the chat, agent and expiry time. Open it to answer in the original chat; opening it alone does not clear it. The item counts as waiting until the run continues, is cancelled or the question expires. Only the person the agent asked sees it in Inbox, independently of approval permissions.
 
@@ -1307,7 +1318,8 @@ above the composer, with **Try again**.
 
 In **Activity**, a call is one row with a microphone badge, and the kind filter
 (**Text** or **Voice calls**) narrows to calls; a call that reconnected is still
-one row, with every connection's time and cost summed. The **Voice minutes**
+one row, with every connection's time and cost summed. In **By version**, above the
+list of one agent's runs, each of its connections counts as a run. The **Voice minutes**
 dashboard card, in the Usage band for a holder of `runs:view`, shows the
 period's call minutes and calls and the top three agents.
 
@@ -1630,7 +1642,12 @@ chat answer. Hover it for the reason (see
 Partial row for these; the completed shares in the Summary and Activity cards
 count clean completions only.
 
-The **Status** filter lists them alone under **Partial answers**, or beside the runs that
+**Problems** in the **Status** filter lists every run that did not do its job: it failed, a
+budget or a [guardrail](reference/capabilities.md#guardrails) stopped it, or it was
+[stopped for repeating itself](governance.md#step-limits). A routine's history and the
+dashboard mark the same runs as failed.
+
+The **Status** filter lists partial answers alone under **Partial answers**, or beside the runs that
 failed under **Problems and partial answers**. The second is what **Recent failures** on
 the dashboard shows, and what its **See all** opens.
 
