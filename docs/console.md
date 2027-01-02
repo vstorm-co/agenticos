@@ -332,6 +332,10 @@ the other parts of the bill. Its bars show what each model provider charged for 
 in the period except indexing, evals and platform work included. For the organization and
 for a group they are the amounts under **Activity → Spend → By provider**.
 
+**What is this?**, on the card and under **Spend** in Activity, explains each part: what it is,
+what starts it, and where to see or limit it. Amounts have two decimals, and four only
+below one cent.
+
 Failed platform work is not under recent failures, and it does not mark an agent as
 needing attention: to see it, choose **Show them** in **Activity**. On **Me**, the runs
 are the ones you started yourself, and the cost is everything done in your name.

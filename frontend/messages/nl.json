@@ -4156,7 +4156,7 @@
         "title": "Routines",
         "description": "Wat draait zonder dat iemand achter het toetsenbord zit, eerstvolgende eerst, en hoe de laatste afliep.",
         "unnamed": "Routine zonder titel",
-        "cost": "${cost}",
+        "cost": "{cost}",
         "nextFire": "volgende {at} ({zone})",
         "paused": "gepauzeerd",
         "neverRun": "nog niet uitgevoerd",
@@ -8811,7 +8811,7 @@
       "defaultOrganizationCustomRole": "Een eigen rol"
     },
     "agentDetail": {
-      "perMonth": "${amount} per maand"
+      "perMonth": "{amount} per maand"
     },
     "agents": {
       "shippedUpdate": {
@@ -8917,7 +8917,7 @@
       "nothingMatches": "Niets gevonden",
       "openChat": "Openen in chat",
       "organizationDefault": "Standaard van de organisatie",
-      "perMonth": "${amount} per maand",
+      "perMonth": "{amount} per maand",
       "publish": "Publiceren",
       "removesAgentEveryVersion": "Dit verwijdert de agent, elke versie ervan en elke deling die ernaar verwijst. Zijn eerdere runs blijven bewaard voor het verslag. Archiveer hem als je hem alleen wilt laten stoppen.",
       "removesAgentEveryVersion2": "Dit verwijdert de agent, elke versie ervan en elke deling die ernaar verwijst. Zijn eerdere runs blijven bewaard voor het verslag. Archiveer hem als je hem alleen wilt laten stoppen.",
@@ -10127,7 +10127,16 @@
         "accounting": "Samenvattingen zijn al in de kosten van de uitvoering opgenomen. Een streepje betekent dat gebruik of prijs onbekend is."
       },
       "surfaceZalo": "Zalo",
-      "surfaceImessage": "iMessage"
+      "surfaceImessage": "iMessage",
+      "spendParts": {
+        "mark": "Wat is dit?",
+        "label": "Wat elk deel van de uitgaven is",
+        "agents": "<b>Werk van agents</b> is wat agents kosten wanneer mensen met ze chatten en wanneer routines, workflows, tabellen of kanalen ze starten. <link>Bekijk de kosten per agent</link>.",
+        "evals": "<b>Evals</b> laten een agent of een workflowstap testgevallen uitvoeren en beoordelen de antwoorden. Iemand start ze, of een suite volgens het schema. <link>Bekijk deze runs</link>.",
+        "improvements": "<b>Verbeteringen</b> zijn de eigen agents van het platform die wijzigingen in je agents en skills voorstellen en de vragen ordenen die je kennisbank niet kon beantwoorden. Ze starten vanuit Verbeteren en Kennislacunes. <link>Bekijk deze runs</link>, of begrens ze in <services>{tab}</services>.",
+        "platform": "<link>Bekijk het per soort, en waar je het begrenst</link>.",
+        "indexing": "<b>Indexeren</b> maakt documenten doorzoekbaar in een kennisbank. Het start wanneer iemand een document toevoegt of een gekoppelde bron synchroniseert. <link>Bekijk deze aanroepen</link>."
+      }
     },
     "sandboxes": {
       "noAccess": "Geen toegang tot sandboxkoppelingen",
@@ -12879,7 +12888,7 @@
     "fireCount": "{count, plural, =0 {geen runs} =1 {1 run} other {# runs}}",
     "fireStarting": "Starten…",
     "fireNotStarted": "Dit verzoek eindigde zonder run in de geschiedenis.",
-    "fireSummary": "{status} · ${cost}",
+    "fireSummary": "{status} · {cost}",
     "openRun": "Run openen",
     "fireStatus": {
       "completed": "geslaagd",

@@ -4117,7 +4117,7 @@
         "title": "Tác vụ định kỳ",
         "description": "Những gì chạy khi không có ai thao tác, việc sớm nhất xếp trước, và run gần nhất diễn ra thế nào.",
         "unnamed": "Tác vụ định kỳ chưa đặt tên",
-        "cost": "${cost}",
+        "cost": "{cost}",
         "nextFire": "lần tới {at} ({zone})",
         "paused": "đã tạm dừng",
         "neverRun": "chưa chạy lần nào",
@@ -8888,7 +8888,7 @@
       "defaultOrganizationCustomRole": "Một vai trò tùy chỉnh"
     },
     "agentDetail": {
-      "perMonth": "${amount} mỗi tháng"
+      "perMonth": "{amount} mỗi tháng"
     },
     "agents": {
       "shippedUpdate": {
@@ -8994,7 +8994,7 @@
       "nothingMatches": "Không có kết quả phù hợp",
       "openChat": "Mở trong chat",
       "organizationDefault": "Mặc định của tổ chức",
-      "perMonth": "${amount} mỗi tháng",
+      "perMonth": "{amount} mỗi tháng",
       "publish": "Xuất bản",
       "removesAgentEveryVersion": "Thao tác này xoá agent, mọi phiên bản của nó và mọi chia sẻ trỏ tới nó. Các run trước đây của nó vẫn được giữ để lưu hồ sơ. Hãy lưu trữ nếu bạn chỉ muốn nó dừng lại.",
       "removesAgentEveryVersion2": "Thao tác này xoá agent, mọi phiên bản của nó và mọi chia sẻ trỏ tới nó. Các run trước đây của nó vẫn được giữ để lưu hồ sơ. Hãy lưu trữ nếu bạn chỉ muốn nó dừng lại.",
@@ -10204,7 +10204,16 @@
         "accounting": "Chi phí tóm tắt đã nằm trong tổng chi phí lượt chạy. Dấu gạch ngang cho biết mức dùng hoặc giá chưa rõ."
       },
       "surfaceZalo": "Zalo",
-      "surfaceImessage": "iMessage"
+      "surfaceImessage": "iMessage",
+      "spendParts": {
+        "mark": "Đây là gì?",
+        "label": "Mỗi phần chi tiêu là gì",
+        "agents": "<b>Công việc của agent</b> là chi phí của agent khi mọi người trò chuyện với chúng và khi routine, quy trình làm việc, bảng hoặc kênh khởi chạy chúng. <link>Xem chi phí theo agent</link>.",
+        "evals": "<b>Đánh giá</b> chạy một agent hoặc một bước quy trình trên các ca kiểm thử và chấm câu trả lời. Một người khởi chạy, hoặc một bộ đánh giá theo lịch. <link>Xem các run này</link>.",
+        "improvements": "<b>Cải tiến</b> là các agent của chính nền tảng, đề xuất thay đổi cho agent và skill của bạn và sắp xếp những câu hỏi mà cơ sở tri thức không trả lời được. Chúng bắt đầu từ Cải thiện và Khoảng trống tri thức. <link>Xem các run này</link> hoặc giới hạn chúng trong <services>{tab}</services>.",
+        "platform": "<link>Xem theo loại và nơi giới hạn</link>.",
+        "indexing": "<b>Lập chỉ mục</b> chuẩn bị tài liệu để tìm kiếm trong cơ sở tri thức. Bắt đầu khi có người thêm tài liệu hoặc một nguồn đã kết nối đồng bộ. <link>Xem các lệnh gọi này</link>."
+      }
     },
     "sandboxes": {
       "noAccess": "Không có quyền truy cập kết nối sandbox",
@@ -12957,7 +12966,7 @@
     "fireCount": "{count, plural, =0 {không có run} =1 {1 run} other {# run}}",
     "fireStarting": "Đang bắt đầu…",
     "fireNotStarted": "Yêu cầu này đã kết thúc mà không có run nào trong lịch sử.",
-    "fireSummary": "{status} · ${cost}",
+    "fireSummary": "{status} · {cost}",
     "openRun": "Mở run",
     "fireStatus": {
       "completed": "thành công",

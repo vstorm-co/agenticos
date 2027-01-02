@@ -4143,7 +4143,7 @@
         "title": "Routinen",
         "description": "Was läuft, ohne dass jemand an der Tastatur sitzt, das Nächste zuerst, und wie das letzte Mal lief.",
         "unnamed": "Routine ohne Titel",
-        "cost": "${cost}",
+        "cost": "{cost}",
         "nextFire": "nächstes {at} ({zone})",
         "paused": "pausiert",
         "neverRun": "noch nicht gelaufen",
@@ -8093,7 +8093,7 @@
       "defaultOrganizationCustomRole": "Eine eigene Rolle"
     },
     "agentDetail": {
-      "perMonth": "${amount} pro Monat"
+      "perMonth": "{amount} pro Monat"
     },
     "agents": {
       "shippedUpdate": {
@@ -8199,7 +8199,7 @@
       "nothingMatches": "Nichts passt",
       "openChat": "Im Chat öffnen",
       "organizationDefault": "Standard der Organisation",
-      "perMonth": "${amount} pro Monat",
+      "perMonth": "{amount} pro Monat",
       "publish": "Veröffentlichen",
       "removesAgentEveryVersion": "Das entfernt den Agent, jede seiner Versionen und jede Freigabe, die auf ihn zeigt. Seine bisherigen Runs bleiben fürs Protokoll erhalten. Archivieren Sie ihn stattdessen, wenn er nur aufhören soll.",
       "removesAgentEveryVersion2": "Das entfernt den Agent, jede seiner Versionen und jede Freigabe, die auf ihn zeigt. Seine bisherigen Runs bleiben fürs Protokoll erhalten. Archivieren Sie ihn stattdessen, wenn er nur aufhören soll.",
@@ -9407,7 +9407,16 @@
         "accounting": "Die Laufkosten enthalten die Zusammenfassungen. Ein Strich steht für fehlende Verbrauchs- oder Preisangaben."
       },
       "surfaceZalo": "Zalo",
-      "surfaceImessage": "iMessage"
+      "surfaceImessage": "iMessage",
+      "spendParts": {
+        "mark": "Was ist das?",
+        "label": "Was die einzelnen Teile der Ausgaben sind",
+        "agents": "<b>Arbeit der Agents</b> ist, was Agents kosten, wenn Menschen mit ihnen chatten und wenn Routinen, Workflows, Tabellen oder Kanäle sie starten. <link>Kosten nach Agent ansehen</link>.",
+        "evals": "<b>Evals</b> lassen einen Agent oder einen Workflow-Schritt Testfälle bearbeiten und bewerten die Antworten. Jemand startet sie oder eine Suite nach ihrem Zeitplan. <link>Diese Runs ansehen</link>.",
+        "improvements": "<b>Verbesserungen</b> sind die eigenen Agents der Plattform, die Änderungen an Ihren Agents und Skills vorschlagen und Fragen ordnen, die Ihre Wissensdatenbank nicht beantworten konnte. Sie starten über Verbessern und Wissenslücken. <link>Diese Runs ansehen</link> oder sie unter <services>{tab}</services> begrenzen.",
+        "platform": "<link>Nach Art ansehen und wo sie begrenzt wird</link>.",
+        "indexing": "<b>Indexierung</b> bereitet Dokumente für die Suche in einer Wissensdatenbank vor. Sie startet, wenn jemand ein Dokument hinzufügt oder eine verbundene Quelle synchronisiert. <link>Diese Aufrufe ansehen</link>."
+      }
     },
     "sandboxes": {
       "noAccess": "Kein Zugriff auf Sandbox-Verbindungen",
@@ -12779,7 +12788,7 @@
     "fireCount": "{count, plural, =0 {keine Runs} =1 {1 Run} other {# Runs}}",
     "fireStarting": "Startet …",
     "fireNotStarted": "Die Anfrage ist beendet. Im Verlauf ist kein Agentenlauf verfügbar.",
-    "fireSummary": "{status} · ${cost}",
+    "fireSummary": "{status} · {cost}",
     "openRun": "Run öffnen",
     "fireStatus": {
       "completed": "erfolgreich",

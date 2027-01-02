@@ -106,7 +106,7 @@ function run(overrides: Record<string, unknown> = {}) {
     provider: null,
     input_tokens: 0,
     output_tokens: 0,
-    cost_usd: "0.0042",
+    cost_usd: "0.300000",
     cost_is_partial: false,
     logfire_trace_id: null,
     error: null,
@@ -220,6 +220,7 @@ describe("TriggerRow run list", () => {
     expect(drawer.getAllByRole("time")).toHaveLength(2);
     expect(drawer.getByText(/succeeded/)).toBeVisible();
     expect(drawer.getByText(/failed/)).toBeVisible();
+    expect((await screen.findAllByText(/· \$0\.30$/))[0]).toBeVisible();
   });
 
   it("marks a fire the loop guard stopped as one that did not finish", async () => {

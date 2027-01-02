@@ -3962,7 +3962,7 @@
         "title": "例行任务",
         "description": "无人值守时运行的任务，按时间由近到远排列，以及上一次的结果。",
         "unnamed": "未命名例行任务",
-        "cost": "${cost}",
+        "cost": "{cost}",
         "nextFire": "下次 {at}（{zone}）",
         "paused": "已暂停",
         "neverRun": "尚未运行",
@@ -8512,7 +8512,7 @@
       "defaultOrganizationCustomRole": "自定义角色"
     },
     "agentDetail": {
-      "perMonth": "每月 ${amount}"
+      "perMonth": "每月 {amount}"
     },
     "agents": {
       "shippedUpdate": {
@@ -8618,7 +8618,7 @@
       "nothingMatches": "没有匹配项",
       "openChat": "在聊天中打开",
       "organizationDefault": "组织默认",
-      "perMonth": "每月 ${amount}",
+      "perMonth": "每月 {amount}",
       "publish": "发布",
       "removesAgentEveryVersion": "这会删除该 agent、它的每个版本以及指向它的每个共享。它过去的 run 会保留作为记录。如果只是想让它停止工作，请改为归档。",
       "removesAgentEveryVersion2": "这会删除该 agent、它的每个版本以及指向它的每个共享。它过去的 run 会保留作为记录。如果只是想让它停止工作，请改为归档。",
@@ -9828,7 +9828,16 @@
         "accounting": "摘要的费用已计入 run 总额。破折号表示用量或价格未知。"
       },
       "surfaceZalo": "Zalo",
-      "surfaceImessage": "iMessage"
+      "surfaceImessage": "iMessage",
+      "spendParts": {
+        "mark": "这是什么？",
+        "label": "支出的各部分分别是什么",
+        "agents": "<b>Agent 工作</b>是人们与 agent 聊天，以及例行任务、工作流、表格或渠道启动 agent 时的费用。<link>按 agent 查看费用</link>。",
+        "evals": "<b>评估</b>让 agent 或工作流步骤运行测试用例并给答案评分。由某个人启动，或由套件按计划启动。<link>查看这些 run</link>。",
+        "improvements": "<b>改进</b>是平台自己的 agent，它们为你的 agent 和 skill 提出修改建议，并整理知识库无法回答的问题。它们从“改进”和“知识缺口”启动。<link>查看这些 run</link>，或在<services>{tab}</services>中限制。",
+        "platform": "<link>按类型查看以及在哪里限制</link>。",
+        "indexing": "<b>索引</b>让文档可以在知识库中被搜索。有人添加文档或已连接的来源同步时开始。<link>查看这些调用</link>。"
+      }
     },
     "sandboxes": {
       "noAccess": "无权访问 sandbox 连接",
@@ -12581,7 +12590,7 @@
     "fireCount": "{count, plural, =0 {没有 run} =1 {1 个 run} other {# 个 run}}",
     "fireStarting": "正在启动…",
     "fireNotStarted": "此请求已结束，但历史记录中没有可用的 run。",
-    "fireSummary": "{status} · ${cost}",
+    "fireSummary": "{status} · {cost}",
     "openRun": "打开 run",
     "fireStatus": {
       "completed": "成功",

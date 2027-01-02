@@ -85,7 +85,7 @@ function run(overrides: Partial<AgentRun> = {}): AgentRun {
     provider: null,
     input_tokens: 0,
     output_tokens: 0,
-    cost_usd: "0.0042",
+    cost_usd: "0.300000",
     cost_is_partial: false,
     logfire_trace_id: null,
     error: null,
@@ -165,6 +165,7 @@ describe("the routines widget", () => {
 
     expect(screen.getByText("Morning digest")).toBeVisible();
     expect(screen.getByText("ok")).toBeVisible();
+    expect(screen.getByText(/· \$0\.30$/)).toBeVisible();
   });
 
   it("marks a failed routine, which is the row somebody opened this card for", () => {

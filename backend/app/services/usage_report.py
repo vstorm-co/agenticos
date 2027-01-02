@@ -26,6 +26,7 @@ from uuid import UUID
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.agents.capabilities.budget import usd
 from app.agents.capabilities.compaction import ContextGauge
 from app.core.permissions import AuthContext
 from app.db.models.agent_run import AgentRun, PartialReason
@@ -213,7 +214,7 @@ def format_footer(report: UsageReport) -> str:
     skip the part that later says "the budget is nearly gone".
     """
     parts = [
-        f"{report.input_tokens + report.output_tokens:,} tokens · ${report.cost_usd:.4f}",
+        f"{report.input_tokens + report.output_tokens:,} tokens · {usd(report.cost_usd)}",
     ]
     budget = report.budget_percent
     if budget is not None:

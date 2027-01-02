@@ -1,5 +1,5 @@
 ---
-source_sha: "5934fb8b7d8c"
+source_sha: "b3f2c312dece"
 ---
 
 Selektor modeli utrzymuje nagłówek, karty dostawcy i wyszukiwarkę na miejscu, a listy modeli i dostawców przewijają się niezależnie. Zmiana karty dashboardu zachowuje krótkie przejście; wejście na dashboard ani przywrócenie historii przeglądarki nie animuje całego panelu. Karuzela avatarów pozostaje dostępna także obok wgranego zdjęcia, z wyjaśnieniem, że wybór koloru dotyczy avatara pokazywanego, gdy zdjęcie jest niedostępne.
@@ -350,6 +350,10 @@ oraz sprawdzenia obserwacji, które nic nie znalazły. Jedno i drugie nadal kosz
 pokazują, ile policzył każdy dostawca modeli za wszystko w tym okresie poza indeksowaniem,
 także za ewaluacje i pracę platformy. Dla organizacji i dla grupy są to kwoty z tabeli
 **Według dostawcy** (By provider) w **Aktywność → Wydatki**.
+
+**Co to jest?** (What is this?), na tej karcie i w **Wydatkach** w Aktywności, objaśnia każdą
+część: czym jest, co ją uruchamia i gdzie ją zobaczyć albo ograniczyć. Kwoty mają dwa
+miejsca po przecinku, a cztery tylko poniżej jednego centa.
 
 Nieudana praca platformy nie trafia do ostatnich błędów i nie oznacza agenta jako
 wymagającego uwagi: aby ją zobaczyć, wybierz **Pokaż je** w **Aktywności**. W widoku

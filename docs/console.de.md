@@ -1,5 +1,5 @@
 ---
-source_sha: "5934fb8b7d8c"
+source_sha: "b3f2c312dece"
 ---
 
 **Modelle aktualisieren** (Refresh models) im Anbieterkatalog lädt die Liste erneut und behält Suche und Auswahl bei. Bei gespeicherten Organisationsmodellen werden stattdessen die gespeicherten Profile neu geladen. Aktualisieren speichert kein Modell und startet keinen Agenten. Endpoint, Vault-Schlüssel, API-Typ und Region erscheinen entsprechend den Fähigkeiten des Anbieters; persönliche Abonnements verwenden die Einstellungen ihres verbundenen Kontos.
@@ -359,6 +359,10 @@ neben den anderen Teilen der Rechnung. Die Balken dieser Karte zeigen, was jeder
 Modellanbieter für alles im Zeitraum außer der Indexierung berechnet hat, auch für Evals und
 Arbeit der Plattform. Für die Organisation und für eine Gruppe sind es die Beträge aus
 **Nach Anbieter** (By provider) unter **Aktivität → Ausgaben**.
+
+**Was ist das?** (What is this?), auf der Karte und unter **Ausgaben** in Aktivität, erklärt
+jeden Teil: was er ist, was ihn startet und wo man ihn ansieht oder begrenzt. Beträge haben
+zwei Nachkommastellen, vier nur unter einem Cent.
 
 Fehlgeschlagene Arbeit der Plattform steht nicht bei den jüngsten Fehlschlägen, und durch
 sie braucht kein Agent Aufmerksamkeit: Um sie zu sehen, wählen Sie unter **Aktivität** die
