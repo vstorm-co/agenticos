@@ -6,6 +6,7 @@ operators with `approvals:decide` may still reject it, and a call through the
 person's own MCP account may be answered by them as well as by those operators.
 """
 
+from typing import Literal
 from uuid import UUID
 
 from app.core.audit import current_impersonator
@@ -47,6 +48,20 @@ def answerable_by_person(
     return person_may_answer or runs_as_its_person(
         always_asks=always_asks, platform_call=platform_call
     )
+
+
+ApprovalAudience = Literal["approvers", "person", "person_or_approvers"]
+"""Who may approve a parked call: whoever holds `approvals:decide`, only the person the
+run acts for, or either of them."""
+
+
+def approval_audience(
+    *, always_asks: bool, platform_call: bool, person_may_answer: bool
+) -> ApprovalAudience:
+    """Who may approve this call, for a card that names them before anybody decides."""
+    if runs_as_its_person(always_asks=always_asks, platform_call=platform_call):
+        return "person"
+    return "person_or_approvers" if person_may_answer else "approvers"
 
 
 def answers_as_person(

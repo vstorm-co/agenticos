@@ -3,9 +3,12 @@ import { describe, expect, it } from "vitest";
 import {
   callSummary,
   destinationArgs,
+  outgoingText,
   quotedPrice,
   serviceAction,
   spokenArgs,
+  startsOutgoing,
+  withoutOutgoing,
 } from "./approval-view";
 
 describe("serviceAction", () => {
@@ -248,5 +251,36 @@ describe("destinationArgs", () => {
 describe("callSummary and the agent's reason", () => {
   it("never reads the reason the agent gives as what the call is about", () => {
     expect(callSummary({ reason: "So the order shows as shipped." })).toBeNull();
+  });
+});
+
+describe("outgoingText", () => {
+  it("finds the text at the top, then inside what wraps the call, plain before HTML", () => {
+    expect(outgoingText({ html: "<p>Hi</p>", body: "Hi" })).toEqual({ path: ["body"], text: "Hi" });
+    expect(outgoingText({ text: " ", payload: { to: "a", message: "Hello" } })).toEqual({
+      path: ["payload", "message"],
+      text: "Hello",
+    });
+    expect(outgoingText({ query: "news", body: { nested: true } })).toBeNull();
+  });
+
+  it("takes only that text out of the rest", () => {
+    const top = { to: "a", body: "Hi" };
+    expect(withoutOutgoing(top, outgoingText(top)!)).toEqual({ to: "a" });
+    const wrapped = { id: 1, payload: { to: "a", body: "Hi" } };
+    expect(withoutOutgoing(wrapped, outgoingText(wrapped)!)).toEqual({
+      id: 1,
+      payload: { to: "a" },
+    });
+    const only = { id: 1, payload: { body: "Hi" } };
+    expect(withoutOutgoing(only, outgoingText(only)!)).toEqual({ id: 1 });
+  });
+
+  it("knows a summary that is only the start of it", () => {
+    const text = { path: ["text"], text: "First line\nSecond" };
+    expect(startsOutgoing("First line", text)).toBe(true);
+    expect(startsOutgoing("First…", text)).toBe(true);
+    expect(startsOutgoing("A subject", text)).toBe(false);
+    expect(startsOutgoing("First line", null)).toBe(false);
   });
 });

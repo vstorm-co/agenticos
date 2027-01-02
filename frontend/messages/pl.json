@@ -4758,7 +4758,7 @@
       "testRunsOnly": "Tylko runy testowe",
       "toolState": "{status, select, completed {Gotowe} error {Błąd} running {W toku} pending {W toku} unfinished {Nie dokończone} awaiting_approval {Czeka na zatwierdzenie} awaiting_answer {Czeka na odpowiedź} other {Nieznany}}",
       "wantsTo": "<strong>{actor}</strong> chce: <strong>{tool}</strong>",
-      "askedFor": "Dla {email}",
+      "askedFor": "W imieniu: {email}",
       "contentHidden": "To, co to wywołanie cytuje ze swojego runu, widzą tylko osoby, które mogą zobaczyć ten run.",
       "approveNeedsTheRun": "Zatwierdzić to może tylko osoba, która widzi run. Możesz to odrzucić.",
       "approveNeedsItsPerson": "Zatwierdzić to może tylko osoba, w której imieniu działa ten run. Możesz to odrzucić.",
@@ -4927,7 +4927,21 @@
         "accounting": "Koszt podsumowania jest już wliczony w koszt uruchomienia. Kreska oznacza brak danych o zużyciu lub cenie."
       },
       "surfaceZalo": "Zalo",
-      "surfaceImessage": "iMessage"
+      "surfaceImessage": "iMessage",
+      "approvalOutgoing": "Tekst, który wyśle lub zapisze",
+      "approvalShowAll": "Pokaż cały tekst (znaków: {count})",
+      "approvalShowLess": "Pokaż mniej",
+      "approvableByApprovers": "Zatwierdzić może każdy, kto decyduje o zatwierdzeniach.",
+      "approvableByYou": "Tylko Ty możesz to zatwierdzić.",
+      "approvableByEither": "Zatwierdzić może osoba, w której imieniu to działa, albo każdy, kto decyduje o zatwierdzeniach.",
+      "undecidedCall": "Jeśli nikt nie zdecyduje do {when}, wywołanie nie zostanie wykonane, a run się zakończy.",
+      "undecidedPageAction": "Jeśli nikt nie zdecyduje do {when}, działanie nie zostanie wykonane.",
+      "waitsForTitle": "Na co czeka ten run",
+      "waitsForApproval": "Czeka na zatwierdzenie: {action}",
+      "openTheRequest": "Otwórz prośbę",
+      "waitsForResume": "Wszystkie prośby są rozstrzygnięte. Wznów run, aby kontynuować.",
+      "waitsForSomebodyElse": "Czeka na zatwierdzenie przez osobę, która decyduje o zatwierdzeniach.",
+      "waitsForUnread": "Nie udało się odczytać, na co czeka ten run."
     },
     "sandboxes": {
       "noAccess": "Brak dostępu do połączeń sandboxów",

@@ -9958,7 +9958,7 @@
       "testRunsOnly": "Runs de test uniquement",
       "toolState": "{status, select, completed {Terminé} error {Échec} running {En cours} pending {En cours} unfinished {Non terminé} awaiting_approval {En attente d’approbation} awaiting_answer {En attente d’une réponse} other {Inconnu}}",
       "wantsTo": "<strong>{actor}</strong> veut <strong>{tool}</strong>",
-      "askedFor": "Pour {email}",
+      "askedFor": "Au nom de {email}",
       "contentHidden": "Ce que cet appel cite de son run n’est montré qu’aux personnes qui peuvent voir ce run.",
       "approveNeedsTheRun": "Seule une personne qui peut voir le run peut approuver ceci. Vous pouvez le rejeter.",
       "approveNeedsItsPerson": "Seule la personne pour qui ce run agit peut approuver ceci. Vous pouvez le rejeter.",
@@ -10127,7 +10127,21 @@
         "accounting": "Le coût du résumé est inclus dans celui de l’exécution. Un tiret indique un prix ou une consommation inconnus."
       },
       "surfaceZalo": "Zalo",
-      "surfaceImessage": "iMessage"
+      "surfaceImessage": "iMessage",
+      "approvalOutgoing": "Texte envoyé ou écrit",
+      "approvalShowAll": "Afficher tout le texte ({count} caractères)",
+      "approvalShowLess": "Afficher moins",
+      "approvableByApprovers": "Toute personne autorisée à décider des approbations peut approuver ceci.",
+      "approvableByYou": "Vous seul pouvez approuver ceci.",
+      "approvableByEither": "La personne au nom de qui cela agit, ou toute personne autorisée à décider des approbations, peut approuver ceci.",
+      "undecidedCall": "Si personne ne décide avant le {when}, l’appel n’est pas effectué et le run se termine.",
+      "undecidedPageAction": "Si personne ne décide avant le {when}, l’action n’est pas effectuée.",
+      "waitsForTitle": "Ce que ce run attend",
+      "waitsForApproval": "En attente d’approbation : {action}",
+      "openTheRequest": "Ouvrir la demande",
+      "waitsForResume": "Toutes les demandes sont décidées. Reprenez le run pour continuer.",
+      "waitsForSomebodyElse": "En attente de l’approbation d’une personne autorisée à décider.",
+      "waitsForUnread": "Impossible de lire ce que ce run attend."
     },
     "sandboxes": {
       "noAccess": "Aucun accès aux connexions sandbox",

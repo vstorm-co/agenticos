@@ -10073,7 +10073,7 @@
       "testRunsOnly": "Only test runs",
       "toolState": "{status, select, completed {Done} error {Failed} running {Running} pending {Running} unfinished {Did not finish} awaiting_approval {Waiting for approval} awaiting_answer {Waiting for an answer} other {Unknown}}",
       "wantsTo": "<strong>{actor}</strong> wants to <strong>{tool}</strong>",
-      "askedFor": "For {email}",
+      "askedFor": "On behalf of {email}",
       "contentHidden": "What this call quotes from its run is shown only to people who can see that run.",
       "approveNeedsTheRun": "Only somebody who can see the run can approve this. You can reject it.",
       "approveNeedsItsPerson": "Only the person this run acts for can approve this. You can reject it.",
@@ -10243,7 +10243,21 @@
         "accounting": "Summary costs are included in run totals. A dash means usage or price is unknown."
       },
       "surfaceZalo": "Zalo",
-      "surfaceImessage": "iMessage"
+      "surfaceImessage": "iMessage",
+      "approvalOutgoing": "Text it sends or writes",
+      "approvalShowAll": "Show all text ({count} characters)",
+      "approvalShowLess": "Show less",
+      "approvableByApprovers": "Anyone who may decide approvals can approve this.",
+      "approvableByYou": "Only you can approve this.",
+      "approvableByEither": "The person it acts for, or anyone who may decide approvals, can approve this.",
+      "undecidedCall": "If nobody decides by {when}, the call is not made and the run ends.",
+      "undecidedPageAction": "If nobody decides by {when}, the action is not performed.",
+      "waitsForTitle": "What this run waits for",
+      "waitsForApproval": "Waiting for approval: {action}",
+      "openTheRequest": "Open the request",
+      "waitsForResume": "Every request is decided. Resume the run to continue it.",
+      "waitsForSomebodyElse": "Waiting for approval from someone who may decide approvals.",
+      "waitsForUnread": "What this run waits for could not be read."
     },
     "sandboxes": {
       "noAccess": "No access to sandbox connections",

@@ -9238,7 +9238,7 @@
       "testRunsOnly": "Nur Test-Runs",
       "toolState": "{status, select, completed {Fertig} error {Fehlgeschlagen} running {Läuft} pending {Läuft} unfinished {Nicht beendet} awaiting_approval {Wartet auf Freigabe} awaiting_answer {Wartet auf Antwort} other {Unbekannt}}",
       "wantsTo": "<strong>{actor}</strong> möchte: <strong>{tool}</strong>",
-      "askedFor": "Für {email}",
+      "askedFor": "Im Namen von {email}",
       "contentHidden": "Was dieser Aufruf aus seinem Run zitiert, sehen nur Personen, die diesen Run sehen können.",
       "approveNeedsTheRun": "Freigeben kann das nur, wer den Run sehen kann. Sie können es ablehnen.",
       "approveNeedsItsPerson": "Freigeben kann das nur die Person, für die dieser Run handelt. Sie können es ablehnen.",
@@ -9407,7 +9407,21 @@
         "accounting": "Die Laufkosten enthalten die Zusammenfassungen. Ein Strich steht für fehlende Verbrauchs- oder Preisangaben."
       },
       "surfaceZalo": "Zalo",
-      "surfaceImessage": "iMessage"
+      "surfaceImessage": "iMessage",
+      "approvalOutgoing": "Text, der gesendet oder geschrieben wird",
+      "approvalShowAll": "Ganzen Text anzeigen ({count} Zeichen)",
+      "approvalShowLess": "Weniger anzeigen",
+      "approvableByApprovers": "Jeder, der über Freigaben entscheiden darf, kann das freigeben.",
+      "approvableByYou": "Nur Sie können das freigeben.",
+      "approvableByEither": "Die Person, für die gehandelt wird, oder jeder, der über Freigaben entscheiden darf, kann das freigeben.",
+      "undecidedCall": "Entscheidet bis {when} niemand, wird der Aufruf nicht ausgeführt und der Run endet.",
+      "undecidedPageAction": "Entscheidet bis {when} niemand, wird die Aktion nicht ausgeführt.",
+      "waitsForTitle": "Worauf dieser Run wartet",
+      "waitsForApproval": "Wartet auf Freigabe: {action}",
+      "openTheRequest": "Anfrage öffnen",
+      "waitsForResume": "Alle Anfragen sind entschieden. Setzen Sie den Run fort.",
+      "waitsForSomebodyElse": "Wartet auf die Freigabe durch jemanden, der über Freigaben entscheiden darf.",
+      "waitsForUnread": "Worauf dieser Run wartet, konnte nicht gelesen werden."
     },
     "sandboxes": {
       "noAccess": "Kein Zugriff auf Sandbox-Verbindungen",

@@ -1,5 +1,5 @@
 ---
-source_sha: "5934fb8b7d8c"
+source_sha: "99135c8b4d65"
 ---
 
 **Refresh models** en el catálogo del proveedor vuelve a obtener la lista y conserva la búsqueda y la selección. Junto a los modelos guardados de la organización, vuelve a cargar los perfiles guardados. Actualizar no guarda un modelo ni inicia un agente. Endpoint, clave de Vault, tipo de API y región aparecen según las capacidades del proveedor; las suscripciones personales utilizan los ajustes de su cuenta conectada.
@@ -570,6 +570,13 @@ como un buzón: una fila por elemento, lo urgente primero, de dónde vino y
 cuándo, y las respuestas en la fila. Una fila muestra una línea de descripción, y
 pulsarla despliega el resto; una solicitud de aprobación despliega los argumentos
 de la llamada desde la propia solicitud, con **Approve** y **Reject** a su altura.
+
+Una solicitud de aprobación muestra, antes de los botones, adónde va la llamada y el texto
+que enviaría o escribiría; un texto largo se recorta, y **Show all text** abre el resto.
+Debajo se indica quién puede aprobar la llamada y hasta cuándo: si nadie decide a tiempo,
+la llamada no se hace y el run termina. La misma tarjeta está en **Activity → Approvals**.
+En **Activity**, un run que espera aprobación nombra la acción que espera y enlaza con la
+solicitud.
 
 **Preguntas pendientes de tu respuesta** aparece en **Todo** y **Urgente** cuando un agente del chat web espera que respondas. Cada fila muestra la conversación, el agente y cuándo caduca la pregunta. Ábrela para responder en el chat original; abrirla no la elimina. La pregunta cuenta como pendiente hasta que la ejecución se reanuda, se cancela o la pregunta caduca. Solo la persona a quien el agente preguntó ve la fila en la bandeja, independientemente de sus permisos de aprobación.
 

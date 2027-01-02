@@ -650,6 +650,20 @@ class ApprovalRead(BaseSchema):
             "the caller may still reject it"
         ),
     )
+    approvable_by: Literal["approvers", "person", "person_or_approvers"] | None = Field(
+        default=None,
+        description=(
+            "Who may approve the call: holders of `approvals:decide`, only the person "
+            "the run acts for, or either. Null on the row a decision returns"
+        ),
+    )
+    expires_at: datetime | None = Field(
+        default=None,
+        description=(
+            "When the call is refused if nobody has decided it; its run then ends. Null "
+            "for a decided call and for one a voice call is asking, which ends with the call"
+        ),
+    )
 
 
 class ApprovalList(BaseSchema):

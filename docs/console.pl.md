@@ -1,5 +1,5 @@
 ---
-source_sha: "5934fb8b7d8c"
+source_sha: "99135c8b4d65"
 ---
 
 Selektor modeli utrzymuje nagłówek, karty dostawcy i wyszukiwarkę na miejscu, a listy modeli i dostawców przewijają się niezależnie. Zmiana karty dashboardu zachowuje krótkie przejście; wejście na dashboard ani przywrócenie historii przeglądarki nie animuje całego panelu. Karuzela avatarów pozostaje dostępna także obok wgranego zdjęcia, z wyjaśnieniem, że wybór koloru dotyczy avatara pokazywanego, gdy zdjęcie jest niedostępne.
@@ -550,6 +550,13 @@ otwórz **Załatwione**, żeby zobaczyć, co już przyjąłeś lub odrzuciłeś,
 przywrócić odrzucone. **Co znalazły** na karcie Obserwacje w Rutynach otwiera go
 zawężonego do obserwacji. Krótsze wiersze otwierają twój dashboard jako
 **Briefing**. Linijka Inboxa w nowym czacie podaje pierwsze z nich, po jednym.
+
+Prośba o zatwierdzenie pokazuje przed przyciskami, dokąd trafi wywołanie i jaki tekst
+wyśle lub zapisze; długi tekst jest skrócony, a **Pokaż cały tekst** (Show all text)
+otwiera resztę. Niżej widać, kto może zatwierdzić wywołanie i do kiedy: jeśli nikt nie
+zdecyduje na czas, wywołanie nie zostanie wykonane, a run się zakończy. Ta sama karta
+jest w **Aktywność → Zatwierdzenia**. W **Aktywności** run czekający na zatwierdzenie
+podaje działanie, na które czeka, i prowadzi do prośby.
 
 **Pytania czekające na odpowiedź** pojawiają się w widokach **Wszystkie** i **Pilne**, gdy agent w czacie internetowym czeka na Twoją odpowiedź. Wiersz pokazuje czat, agenta i termin wygaśnięcia. Otwórz go, aby odpowiedzieć w pierwotnym czacie; samo otwarcie nie usuwa wpisu. Pytanie liczy się jako oczekujące, dopóki wykonanie nie zostanie wznowione lub anulowane albo pytanie nie wygaśnie. Wpis w Inbox widzi tylko osoba, do której skierowano pytanie, niezależnie od uprawnień do zatwierdzania.
 

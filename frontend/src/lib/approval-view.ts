@@ -177,6 +177,56 @@ export function destinationArgs(args: Record<string, unknown>): [string, string]
   );
 }
 
+/**
+ * The arguments that hold what a call sends or writes, the plain text of a message
+ * before its HTML.
+ */
+const BODIES = ["text", "body", "content", "message", "markdown", "comment", "description", "html"];
+
+/** What a call sends or writes, with where in the arguments it stands. */
+export interface OutgoingText {
+  /** `["text"]`, or `["payload", "body"]` inside a wrapping object. */
+  path: string[];
+  text: string;
+}
+
+/**
+ * The text a call would send or write, or null when it carries none: the message, the
+ * email, the page. Approving a recipient without it is approving half of the call.
+ */
+export function outgoingText(args: Record<string, unknown>): OutgoingText | null {
+  const scopes: [string[], unknown][] = [
+    [[], args],
+    ...WRAPPERS.map((key): [string[], unknown] => [[key], args[key]]),
+  ];
+  for (const [prefix, scope] of scopes) {
+    if (!isRecord(scope)) continue;
+    for (const name of BODIES) {
+      const value = scope[name];
+      if (typeof value === "string" && value.trim() !== "") {
+        return { path: [...prefix, name], text: value };
+      }
+    }
+  }
+  return null;
+}
+
+/** The arguments without the text shown on its own, so nothing is read twice. */
+export function withoutOutgoing(
+  args: Record<string, unknown>,
+  { path: [name, inner] }: OutgoingText,
+): Record<string, unknown> {
+  const { [name!]: value, ...rest } = args;
+  if (inner === undefined || !isRecord(value)) return rest;
+  const { [inner]: _shown, ...kept } = value;
+  return Object.keys(kept).length > 0 ? { ...rest, [name!]: kept } : rest;
+}
+
+/** Whether a call's one-line summary is only the beginning of the text it sends. */
+export function startsOutgoing(summary: string, outgoing: OutgoingText | null): boolean {
+  return outgoing !== null && outgoing.text.trim().startsWith(summary.replace(/…$/, ""));
+}
+
 /** How much of the telling argument the line shows before it stops. */
 const SUMMARY_LENGTH = 160;
 

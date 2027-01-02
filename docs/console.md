@@ -541,6 +541,13 @@ Filter by where they came from, or open
 **What they found** on the Watches card under Routines opens it narrowed to
 watches. Shorter rows head your dashboard as **Briefing**. The new-chat Inbox line offers the first few, one at a time.
 
+An approval request shows where the call goes and the text it would send or write
+before the buttons; a long text is cut, and **Show all text** opens the rest. Under
+it stand who may approve the call and when it lapses: a call nobody decides in time
+is not made, and its run ends. The same card is used in **Activity → Approvals**. In
+**Activity**, a run that waits for approval names the action it waits for and links
+to the request.
+
 **Questions waiting for you** appears under **All** and **Urgent** when a web-chat agent is waiting for your answer. The row shows the chat, agent and expiry time. Open it to answer in the original chat; opening it alone does not clear it. The item counts as waiting until the run continues, is cancelled or the question expires. Only the person the agent asked sees it in Inbox, independently of approval permissions.
 
 **Workflow questions waiting for you** appears under **All** and **Urgent** when

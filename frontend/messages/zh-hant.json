@@ -9658,7 +9658,7 @@
       "testRunsOnly": "僅測試 run",
       "toolState": "{status, select, completed {已完成} error {失敗} running {執行中} pending {執行中} unfinished {未完成} awaiting_approval {等待核准} awaiting_answer {等待回答} other {未知}}",
       "wantsTo": "<strong>{actor}</strong> 想要 <strong>{tool}</strong>",
-      "askedFor": "為 {email}",
+      "askedFor": "代表 {email}",
       "contentHidden": "此呼叫從其 run 中引用的內容，只對能檢視該 run 的人顯示。",
       "approveNeedsTheRun": "只有能檢視該 run 的人才能核准。你可以拒絕。",
       "approveNeedsItsPerson": "只有此 run 所代表的人才能核准。你可以拒絕。",
@@ -9828,7 +9828,21 @@
         "accounting": "摘要的費用已計入 run 總額。破折號表示用量或價格未知。"
       },
       "surfaceZalo": "Zalo",
-      "surfaceImessage": "iMessage"
+      "surfaceImessage": "iMessage",
+      "approvalOutgoing": "將傳送或寫入的文字",
+      "approvalShowAll": "顯示全部文字（{count} 個字元）",
+      "approvalShowLess": "收合",
+      "approvableByApprovers": "任何有權決定核准的人都可以核准。",
+      "approvableByYou": "只有你可以核准。",
+      "approvableByEither": "此操作所代表的人，或任何有權決定核准的人，都可以核准。",
+      "undecidedCall": "如果在 {when} 之前無人決定，則不會執行該呼叫，run 隨即結束。",
+      "undecidedPageAction": "如果在 {when} 之前無人決定，則不會執行該操作。",
+      "waitsForTitle": "此 run 在等待什麼",
+      "waitsForApproval": "等待核准：{action}",
+      "openTheRequest": "開啟請求",
+      "waitsForResume": "所有請求均已決定。繼續 run 以往下執行。",
+      "waitsForSomebodyElse": "正在等待有權決定核准的人核准。",
+      "waitsForUnread": "無法讀取此 run 在等待什麼。"
     },
     "sandboxes": {
       "noAccess": "無權存取 sandbox 連線",

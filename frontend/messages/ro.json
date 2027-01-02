@@ -9842,7 +9842,7 @@
       "testRunsOnly": "Doar run-uri de test",
       "toolState": "{status, select, completed {Finalizat} error {Eșuat} running {Rulează} pending {Rulează} unfinished {Neterminat} awaiting_approval {Așteaptă aprobare} awaiting_answer {Așteaptă un răspuns} other {Necunoscut}}",
       "wantsTo": "<strong>{actor}</strong> vrea să apeleze <strong>{tool}</strong>",
-      "askedFor": "Pentru {email}",
+      "askedFor": "În numele {email}",
       "contentHidden": "Ceea ce citează acest apel din run-ul său este afișat doar persoanelor care pot vedea acel run.",
       "approveNeedsTheRun": "Doar cineva care poate vedea run-ul poate aproba acest lucru. Îl poți respinge.",
       "approveNeedsItsPerson": "Doar persoana pentru care acționează acest run poate aproba acest lucru. Îl poți respinge.",
@@ -10012,7 +10012,21 @@
         "accounting": "Costurile rezumatelor sunt incluse în totalurile run-ului. O liniuță înseamnă că utilizarea sau prețul este necunoscut."
       },
       "surfaceZalo": "Zalo",
-      "surfaceImessage": "iMessage"
+      "surfaceImessage": "iMessage",
+      "approvalOutgoing": "Textul trimis sau scris",
+      "approvalShowAll": "Afișează tot textul ({count} caractere)",
+      "approvalShowLess": "Afișează mai puțin",
+      "approvableByApprovers": "Oricine poate decide aprobările poate aproba acest lucru.",
+      "approvableByYou": "Doar tu poți aproba acest lucru.",
+      "approvableByEither": "Persoana pentru care acționează sau oricine poate decide aprobările poate aproba acest lucru.",
+      "undecidedCall": "Dacă nimeni nu decide până la {when}, apelul nu este efectuat și run-ul se încheie.",
+      "undecidedPageAction": "Dacă nimeni nu decide până la {when}, acțiunea nu este efectuată.",
+      "waitsForTitle": "Ce așteaptă acest run",
+      "waitsForApproval": "Așteaptă aprobarea: {action}",
+      "openTheRequest": "Deschide cererea",
+      "waitsForResume": "Toate cererile sunt decise. Reia run-ul pentru a continua.",
+      "waitsForSomebodyElse": "Așteaptă aprobarea cuiva care poate decide aprobările.",
+      "waitsForUnread": "Nu s-a putut citi ce așteaptă acest run."
     },
     "sandboxes": {
       "noAccess": "Fără acces la conexiunile de sandbox",

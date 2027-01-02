@@ -10073,7 +10073,7 @@
       "testRunsOnly": "Само тестовите run-ове",
       "toolState": "{status, select, completed {Готово} error {Неуспешно} running {Изпълнява се} pending {Изпълнява се} unfinished {Не е завършило} awaiting_approval {Чака одобрение} awaiting_answer {Чака отговор} other {Неизвестно}}",
       "wantsTo": "<strong>{actor}</strong> иска да изпълни <strong>{tool}</strong>",
-      "askedFor": "За {email}",
+      "askedFor": "От името на {email}",
       "contentHidden": "Това, което това извикване цитира от run-а си, се показва само на хората, които виждат run-а.",
       "approveNeedsTheRun": "Само някой, който вижда run-а, може да го одобри. Вие можете да го отхвърлите.",
       "approveNeedsItsPerson": "Само човекът, от чието име действа този run, може да го одобри. Вие можете да го отхвърлите.",
@@ -10243,7 +10243,21 @@
         "accounting": "Разходите за обобщения са включени в общите суми за run-овете. Тире означава, че потреблението или цената са неизвестни."
       },
       "surfaceZalo": "Zalo",
-      "surfaceImessage": "iMessage"
+      "surfaceImessage": "iMessage",
+      "approvalOutgoing": "Текст, който ще бъде изпратен или записан",
+      "approvalShowAll": "Покажи целия текст ({count} знака)",
+      "approvalShowLess": "Покажи по-малко",
+      "approvableByApprovers": "Може да го одобри всеки, който решава одобренията.",
+      "approvableByYou": "Само вие можете да го одобрите.",
+      "approvableByEither": "Може да го одобри човекът, от чието име се действа, или всеки, който решава одобренията.",
+      "undecidedCall": "Ако никой не реши до {when}, извикването няма да се изпълни и този run ще приключи.",
+      "undecidedPageAction": "Ако никой не реши до {when}, действието няма да се изпълни.",
+      "waitsForTitle": "Какво чака този run",
+      "waitsForApproval": "Чака одобрение: {action}",
+      "openTheRequest": "Отвори заявката",
+      "waitsForResume": "Всички заявки са решени. Възобновете този run, за да продължи.",
+      "waitsForSomebodyElse": "Чака одобрение от човек, който решава одобренията.",
+      "waitsForUnread": "Не можа да се прочете какво чака този run."
     },
     "sandboxes": {
       "noAccess": "Нямате достъп до връзките със sandbox-ове",

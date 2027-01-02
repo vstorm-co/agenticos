@@ -1,5 +1,5 @@
 ---
-source_sha: "5934fb8b7d8c"
+source_sha: "99135c8b4d65"
 ---
 
 **Modelle aktualisieren** (Refresh models) im Anbieterkatalog lädt die Liste erneut und behält Suche und Auswahl bei. Bei gespeicherten Organisationsmodellen werden stattdessen die gespeicherten Profile neu geladen. Aktualisieren speichert kein Modell und startet keinen Agenten. Endpoint, Vault-Schlüssel, API-Typ und Region erscheinen entsprechend den Fähigkeiten des Anbieters; persönliche Abonnements verwenden die Einstellungen ihres verbundenen Kontos.
@@ -569,6 +569,14 @@ zuerst, woher und wann, und die Antworten in der Zeile. Eine Zeile zeigt eine
 Zeile Beschreibung, und ein Druck darauf klappt den Rest auf; eine
 Freigabeanfrage klappt die Argumente des Aufrufs über die Anfrage selbst auf, mit
 **Freigeben** (Approve) und **Ablehnen** (Reject) auf ihrer Höhe.
+
+Eine Freigabeanfrage zeigt vor den Schaltflächen, wohin der Aufruf geht und welchen Text
+er senden oder schreiben würde; ein langer Text ist gekürzt, und **Ganzen Text anzeigen**
+(Show all text) öffnet den Rest. Darunter steht, wer den Aufruf freigeben darf und bis
+wann: Entscheidet niemand rechtzeitig, wird der Aufruf nicht ausgeführt und der Run
+endet. Dieselbe Karte steht unter **Aktivität → Freigaben**. In **Aktivität** nennt ein
+Run, der auf eine Freigabe wartet, die Aktion, auf die er wartet, und verlinkt die
+Anfrage.
 
 **Offene Fragen an Sie** erscheint unter **Alle** und **Dringend**, wenn ein Agent im Webchat auf Ihre Antwort wartet. Der Eintrag zeigt den Chat, den Agenten und den Ablaufzeitpunkt. Öffnen Sie den Eintrag, um im ursprünglichen Chat zu antworten; durch das Öffnen allein verschwindet er nicht. Die Frage zählt als offen, bis der Lauf fortgesetzt oder abgebrochen wird oder die Frage abläuft. Nur die gefragte Person sieht den Eintrag im Posteingang, unabhängig von ihren Freigaberechten.
 

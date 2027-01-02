@@ -9958,7 +9958,7 @@
       "testRunsOnly": "Alleen testruns",
       "toolState": "{status, select, completed {Klaar} error {Mislukt} running {Bezig} pending {Bezig} unfinished {Niet afgerond} awaiting_approval {Wacht op goedkeuring} awaiting_answer {Wacht op een antwoord} other {Onbekend}}",
       "wantsTo": "<strong>{actor}</strong> wil <strong>{tool}</strong>",
-      "askedFor": "Voor {email}",
+      "askedFor": "Namens {email}",
       "contentHidden": "Wat deze aanroep uit zijn run citeert, wordt alleen getoond aan mensen die die run kunnen zien.",
       "approveNeedsTheRun": "Alleen iemand die de run kan zien, kan dit goedkeuren. Je kunt het afwijzen.",
       "approveNeedsItsPerson": "Alleen de persoon voor wie deze run handelt, kan dit goedkeuren. Je kunt het afwijzen.",
@@ -10127,7 +10127,21 @@
         "accounting": "Samenvattingen zijn al in de kosten van de uitvoering opgenomen. Een streepje betekent dat gebruik of prijs onbekend is."
       },
       "surfaceZalo": "Zalo",
-      "surfaceImessage": "iMessage"
+      "surfaceImessage": "iMessage",
+      "approvalOutgoing": "Tekst die wordt verzonden of geschreven",
+      "approvalShowAll": "Hele tekst tonen ({count} tekens)",
+      "approvalShowLess": "Minder tonen",
+      "approvableByApprovers": "Iedereen die over goedkeuringen mag beslissen, kan dit goedkeuren.",
+      "approvableByYou": "Alleen jij kunt dit goedkeuren.",
+      "approvableByEither": "De persoon namens wie dit gebeurt, of iedereen die over goedkeuringen mag beslissen, kan dit goedkeuren.",
+      "undecidedCall": "Als niemand vóór {when} beslist, wordt de aanroep niet uitgevoerd en eindigt de run.",
+      "undecidedPageAction": "Als niemand vóór {when} beslist, wordt de actie niet uitgevoerd.",
+      "waitsForTitle": "Waar deze run op wacht",
+      "waitsForApproval": "Wacht op goedkeuring: {action}",
+      "openTheRequest": "Verzoek openen",
+      "waitsForResume": "Alle verzoeken zijn beslist. Hervat de run om door te gaan.",
+      "waitsForSomebodyElse": "Wacht op goedkeuring van iemand die over goedkeuringen mag beslissen.",
+      "waitsForUnread": "Waar deze run op wacht, kon niet worden gelezen."
     },
     "sandboxes": {
       "noAccess": "Geen toegang tot sandboxkoppelingen",
