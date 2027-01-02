@@ -2896,7 +2896,9 @@
       "allFiles": "Torna a tutti i file",
       "close": "Chiudi il workspace",
       "desktop": "Desktop",
-      "open": "Apri il workspace"
+      "open": "Apri il workspace",
+      "pinDesktop": "Fissa il desktop",
+      "unpinDesktop": "Non fissare più il desktop"
     },
     "visuals": {
       "drawing": "Sto disegnando…",

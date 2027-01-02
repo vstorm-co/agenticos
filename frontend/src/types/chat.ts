@@ -517,6 +517,8 @@ export interface BrowserFrame {
   native_id?: string | null;
   resumable?: boolean;
   navigable?: boolean;
+  /** On the opening frame: this screen belongs to the user's paired computer. */
+  local_desktop?: boolean;
   /** On the opening frame: the ceiling, so progress reads as 3/25. */
   max_steps?: number | null;
   /** On the opening frame: the task the model handed over. */

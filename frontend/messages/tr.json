@@ -13312,7 +13312,9 @@
       "allFiles": "Tüm dosyalara dön",
       "close": "Workspace’i kapat",
       "desktop": "Masaüstü",
-      "open": "Workspace aç"
+      "open": "Workspace aç",
+      "pinDesktop": "Masaüstünü sabitle",
+      "unpinDesktop": "Masaüstü sabitlemesini kaldır"
     },
     "visuals": {
       "drawing": "Çiziliyor…",

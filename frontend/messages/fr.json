@@ -3349,7 +3349,9 @@
       "allFiles": "Retour à tous les fichiers",
       "close": "Fermer le workspace",
       "desktop": "Bureau",
-      "open": "Ouvrir le workspace"
+      "open": "Ouvrir le workspace",
+      "pinDesktop": "Épingler le bureau",
+      "unpinDesktop": "Désépingler le bureau"
     },
     "environmentView": {
       "agentDriving": "L’agent utilise cet environnement. Attendez que le contrôle soit disponible.",

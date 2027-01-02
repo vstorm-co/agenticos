@@ -3349,7 +3349,9 @@
       "allFiles": "Voltar para todos os arquivos",
       "close": "Fechar workspace",
       "desktop": "Ambiente de trabalho",
-      "open": "Abrir workspace"
+      "open": "Abrir workspace",
+      "pinDesktop": "Fixar ambiente de trabalho",
+      "unpinDesktop": "Desafixar ambiente de trabalho"
     },
     "environmentView": {
       "agentDriving": "O agente está a utilizar este ambiente. Aguarde até o controlo estar disponível.",
