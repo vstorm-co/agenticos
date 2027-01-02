@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+
 import { render, screen } from "@testing-library/react";
 import { expect, it, vi } from "vitest";
 
@@ -59,4 +61,12 @@ it("writes each slice's share beside its name", () => {
   render(<ChartMessage spec={spec({ chart_type: "pie", series: [{ key: "net" }] })} />);
   expect(screen.getByText("25%")).toBeInTheDocument();
   expect(screen.getByText("75%")).toBeInTheDocument();
+});
+
+it("names every series colour in full, or a light theme draws it black", () => {
+  const source = readFileSync("src/components/chat/chart-message.impl.tsx", "utf8");
+  const theme = readFileSync("src/app/globals.css", "utf8");
+  const names = new Set(theme.match(/--color-series-\d/g));
+  expect(names.size).toBe(8);
+  for (const name of names) expect(source).toContain(`var(${name})`);
 });

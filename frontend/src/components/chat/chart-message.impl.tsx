@@ -40,7 +40,15 @@ import { useChartSources } from "./chart-sources";
 // can override per-series colors or the whole palette via spec.style.palette.
 const DEFAULT_PALETTE = [
   "var(--color-foreground)",
-  ...Array.from({ length: 8 }, (_, index) => `var(--color-series-${index + 1})`),
+  // Written out: Tailwind leaves a theme colour out of the page unless it reads its name.
+  "var(--color-series-1)",
+  "var(--color-series-2)",
+  "var(--color-series-3)",
+  "var(--color-series-4)",
+  "var(--color-series-5)",
+  "var(--color-series-6)",
+  "var(--color-series-7)",
+  "var(--color-series-8)",
 ];
 
 // Recharts renders raw SVG, so it can't use Tailwind classes - it must read
