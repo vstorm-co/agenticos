@@ -266,6 +266,8 @@ export async function generateMetadata(): Promise<Metadata> {
       apple: [{ url: `/apple-icon?v=${LOGO_VERSION}`, sizes: "180x180", type: "image/png" }],
     },
     manifest: "/manifest.webmanifest",
+    // Chrome reads this before it offers a translation; RootLayout says why not.
+    other: { google: "notranslate" },
   };
 }
 
@@ -297,9 +299,13 @@ export default async function RootLayout({
   const branding = await readBranding();
   const publicConfig = readPublicConfig(process.env);
 
+  // `translate="no"`: a browser translator swaps React's text nodes for elements of
+  // its own, and the next update that touches one throws and takes the page down to
+  // the error boundary. The console is translated by its own catalogs instead.
   return (
     <html
       lang={locale}
+      translate="no"
       suppressHydrationWarning
       className={`${display.variable} ${displayExt.variable} ${displayVi.variable} ${body.variable} ${bodyExt.variable} ${bodyVi.variable} ${bodyCyrillic.variable} ${mono.variable} ${monoExt.variable} ${monoVi.variable} ${monoCyrillic.variable}`}
     >

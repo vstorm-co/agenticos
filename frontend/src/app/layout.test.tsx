@@ -99,6 +99,21 @@ describe("RootLayout", () => {
 
     expect(element.props.lang).toBe("en");
   });
+
+  /**
+   * Chrome offered to translate a console that was already in Vietnamese, and the
+   * page then failed into the error boundary: a translator replaces the text nodes
+   * React still holds references to.
+   */
+  it("keeps a browser translator off the page, whatever its language", async () => {
+    vi.mocked(getLocale).mockResolvedValue("vi");
+
+    const element = await RootLayout({ children: null });
+    const { other } = await generateMetadata();
+
+    expect(element.props.translate).toBe("no");
+    expect(other).toEqual({ google: "notranslate" });
+  });
 });
 
 /**

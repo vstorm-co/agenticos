@@ -19,6 +19,13 @@ Two things are versioned separately from this file and worth knowing about:
 
 ## [Unreleased]
 
+### Fixed
+
+- Pages no longer fail with **Something went wrong** when the browser translates
+  them. Chrome could translate the console even when it was already in the
+  reader's language, and that broke the page. Browsers are now told not to
+  translate it: choose one of the console's own languages instead.
+
 ## [1.138.0] - 2026-12-31
 
 ### Added
