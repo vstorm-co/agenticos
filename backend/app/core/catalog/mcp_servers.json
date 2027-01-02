@@ -1837,6 +1837,17 @@
     "icon": ""
   },
   {
+    "key": "automatio",
+    "name": "Automatio",
+    "description": "Search the web, read pages as text and take screenshots of them. Calls use the credits of the signed-in Automatio account.",
+    "category": "data",
+    "auth": "oauth",
+    "url": "https://automatio.ai/api/v1/mcp",
+    "docs_url": "https://github.com/automatio-co/automatio-mcp",
+    "token_hint": "",
+    "icon": "automatio"
+  },
+  {
     "key": "brightdata",
     "name": "Bright Data",
     "description": "Collect public web data through a managed scraping network.",
