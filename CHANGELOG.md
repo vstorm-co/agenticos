@@ -19,11 +19,11 @@ Two things are versioned separately from this file and worth knowing about:
 
 ## [Unreleased]
 
-### Added
+### Fixed
 
-- Keep a local computer desktop visible in the chat workspace sidebar, with pin,
-  resize, collapse, Take over and Give back, and a clear starting, disconnected
-  or unavailable state. (#4488)
+- A native conversation run no longer fails with a cancel-scope error when the
+  first text arrives. Stopping the stream now ends the run instead of raising
+  `CancelledError`. (#4572)
 
 ## [1.138.0] - 2026-12-31
 
