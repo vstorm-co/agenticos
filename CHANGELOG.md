@@ -21,19 +21,9 @@ Two things are versioned separately from this file and worth knowing about:
 
 ### Fixed
 
-- **Insert from DOCX** in an App's document reads everything the Word document shows.
-  The numbers of clauses, footnotes, form ticks, equations, the figures of charts,
-  headers, footers and tables inside tables were left out without a word, and text
-  boxes came twice. A value after a merged cell stood under the wrong heading.
-- The same import keeps nested lists, links to web and e-mail addresses, and headings
-  whose style has a translated id or is based on a heading.
-- **Download DOCX** starts each numbered list from its own number. A second list
-  counted on from the first. Links, the alignment of table columns and the depth of
-  lists are kept too, and a second paragraph of an item no longer gets a number.
-- **Download DOCX** no longer fails on a document with a character Word cannot store,
-  such as `&#12;`.
-- A Word document with a very large number of line breaks, links or tables side by side
-  no longer keeps a worker busy for minutes, in a chat, a knowledge base or a workflow.
+- A native conversation run no longer fails with a cancel-scope error when the
+  first text arrives. Stopping the stream now ends the run instead of raising
+  `CancelledError`. (#4572)
 
 ## [1.138.0] - 2026-12-31
 
