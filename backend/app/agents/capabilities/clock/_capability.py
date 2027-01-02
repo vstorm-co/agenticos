@@ -1,13 +1,23 @@
 """Telling an agent what time it is."""
 
 from collections.abc import Callable
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from datetime import UTC, datetime
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from pydantic_ai import RunContext
 from pydantic_ai.capabilities import AbstractCapability
+from pydantic_ai.messages import (
+    InstructionPart,
+    ModelMessage,
+    ModelRequest,
+    UserPromptPart,
+)
+from pydantic_ai.models import Model, ModelRequestContext
 from pydantic_ai.tools import AgentDepsT
+
+from app.agents.capabilities.system_reminders import wrap_reminder
+from app.agents.reattached_request import ReattachingModel
 
 # Weekday, date, time, offset and zone name, in an unambiguous order. ISO-8601 rather
 # than prose because a model asked to compute "14 days from now" does
@@ -15,6 +25,9 @@ from pydantic_ai.tools import AgentDepsT
 _FORMAT = "%A, %Y-%m-%d %H:%M:%S %z (%Z)"
 
 _RUNS_REMEMBERED = 64
+
+CLOCK_INSTRUCTION = "now"
+"""The instruction part name `Clock` moves out of the system prompt on a text run."""
 
 
 @dataclass
@@ -32,13 +45,16 @@ class Clock(AbstractCapability[AgentDepsT]):
     time. A conversation open for an hour would otherwise keep repeating the
     minute it started with, which is the same bug wearing a smaller hat.
 
-    Per run, not per request: the instructions are the system prompt, which
-    sits ahead of the whole conversation in the provider's prompt cache. A line
-    that changed every second rewrote the cache from that point on every
-    request, so a long run paid to cache-write its entire history on every
-    step and read back only the tool definitions. Frozen for the run, every
-    request after the first reads the prefix instead. The next message in the
-    conversation is a new run and reads the time again.
+    Per run, not per request: a line that changed every second would rewrite
+    the request on every step. Frozen for the run, every request after the
+    first sees the same time. The next message in the conversation is a new
+    run and reads the time again.
+
+    On a text run the line is moved out of the system prompt and into that
+    turn's message, then kept there. The system prompt heads the provider's
+    prompt cache, so a new second on the next turn would otherwise rewrite the
+    cached conversation. A realtime call runs no request hook, so it keeps the
+    line in its instructions.
 
     Timezone is configuration because "today" is not a UTC question. For a team
     in Warsaw a run at 00:30 CEST is still the previous day in UTC, and an
@@ -51,6 +67,7 @@ class Clock(AbstractCapability[AgentDepsT]):
 
     _zone: ZoneInfo = field(init=False, repr=False, compare=False)
     _lines: dict[str, str] = field(init=False, repr=False, compare=False, default_factory=dict)
+    _stating: str | None = field(default=None, init=False, repr=False, compare=False)
 
     def __post_init__(self) -> None:
         # Resolved here rather than per request, so a bad zone fails while
@@ -66,9 +83,60 @@ class Clock(AbstractCapability[AgentDepsT]):
         """The current time in the configured zone."""
         return datetime.now(UTC).astimezone(self._zone)
 
-    def get_instructions(self) -> Callable[[RunContext[AgentDepsT]], str]:
+    def get_instructions(self) -> Callable[[RunContext[AgentDepsT]], InstructionPart]:
         """A callable, not a string - so each run gets the time it started at."""
-        return self._line
+        return self._part
+
+    def _part(self, ctx: RunContext[AgentDepsT]) -> InstructionPart:
+        return InstructionPart(self._line(ctx), name=CLOCK_INSTRUCTION, dynamic=True)
+
+    async def before_model_request(
+        self, ctx: RunContext[AgentDepsT], request_context: ModelRequestContext
+    ) -> ModelRequestContext:
+        parameters = request_context.model_request_parameters
+        parts = parameters.instruction_parts or []
+        clock_parts = [part for part in parts if part.name == CLOCK_INSTRUCTION]
+        if not clock_parts:
+            self._stating = None
+            return request_context
+        line = clock_parts[-1].content
+        self._stating = wrap_reminder(line, "system-reminder")
+        kept = [part for part in parts if part.name != CLOCK_INSTRUCTION]
+        messages = self._stated(list(request_context.messages), self._stating)
+        tail = messages[-1]
+        if isinstance(tail, ModelRequest):
+            prompt = [
+                part for part in kept if parameters.instruction_visibility_of(part) != "via_history"
+            ]
+            messages[-1] = replace(tail, instructions=InstructionPart.join(prompt))
+        return replace(
+            request_context,
+            messages=messages,
+            model_request_parameters=replace(parameters, instruction_parts=kept),
+        )
+
+    def get_wrapper_model(self, model: Model) -> Model | None:
+        return ReattachingModel(model, self._restated) if self._stating else None
+
+    def _restated(self, messages: list[ModelMessage]) -> list[ModelMessage]:
+        """`messages`, with the clock line a compaction dropped stated on the last request."""
+        if self._stating is None:
+            return messages
+        return self._stated(messages, self._stating)
+
+    def _stated(self, messages: list[ModelMessage], stated: str) -> list[ModelMessage]:
+        """Keep `stated` on the request that first carried it, or add it to the tail."""
+        if _contains(messages, stated):
+            return messages
+        tail = messages[-1]
+        if not isinstance(tail, ModelRequest):
+            return messages
+        placed = replace(tail, parts=[*tail.parts, UserPromptPart(stated)])
+        # The graph shares request objects with history. Replacing the tail in
+        # this list alone would send the line and then drop it from the
+        # checkpoint, so the next turn would rewrite the cached conversation.
+        tail.parts = placed.parts
+        return [*messages[:-1], tail]
 
     def _line(self, ctx: RunContext[AgentDepsT]) -> str:
         # A platform run carries its start on its deps, read from its row. A run
@@ -95,3 +163,12 @@ class Clock(AbstractCapability[AgentDepsT]):
 
     def _format(self, moment: datetime) -> str:
         return f"The current date and time is {moment.astimezone(self._zone).strftime(_FORMAT)}."
+
+
+def _contains(messages: list[ModelMessage], stated: str) -> bool:
+    return any(
+        isinstance(part, UserPromptPart) and part.content == stated
+        for message in messages
+        if isinstance(message, ModelRequest)
+        for part in message.parts
+    )

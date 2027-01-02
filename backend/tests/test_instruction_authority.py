@@ -670,6 +670,32 @@ class TestAcrossRuns:
 
         assert [block.text for block in sent_blocks(seen[-1])] == [PROJECT_TEXT]
 
+    async def test_a_checkpoint_keeps_a_lowered_block_on_the_message_it_was_first_sent_with(
+        self,
+    ) -> None:
+        """The next turn replays a checkpoint, not `all_messages()`. Stripping the
+        block moves it onto the new user message, so the cached conversation no
+        longer matches what the previous turn wrote."""
+        from app.services.message_history import without_standing_instructions
+
+        seen: list[list[ModelMessage]] = []
+
+        def respond(messages: list[ModelMessage], info: AgentInfo) -> ModelResponse:
+            seen.append(messages)
+            return ModelResponse(parts=[TextPart("ok")])
+
+        agent = Agent(
+            FunctionModel(respond), capabilities=[lowered_text("project", PROJECT_TEXT, "user")]
+        )
+        earlier = await agent.run("one")
+        replayed = without_standing_instructions(earlier.all_messages())
+        await agent.run("two", message_history=replayed)
+
+        first, follow_up = seen[-1][0], seen[-1][-1]
+        assert PROJECT_TEXT in str(first)
+        assert PROJECT_TEXT not in str(follow_up)
+        assert [block.text for block in sent_blocks(seen[-1])] == [PROJECT_TEXT]
+
 
 def _texts(body: dict[str, Any]) -> list[tuple[str, str]]:
     """Every text the request carries, with the voice it is sent in: `system` or `user`.

@@ -19,6 +19,7 @@ from pydantic_ai.messages import (
     InstructionDeltaPart,
     ModelMessage,
     ModelRequest,
+    ModelRequestPart,
     ModelResponse,
     SystemPromptPart,
     TextPart,
@@ -45,22 +46,19 @@ def without_standing_instructions(
 ) -> list[ModelMessage]:
     """Keep turn evidence before offloading media or after restoring stored references.
 
-    The next run supplies its current instructions and capabilities. Drop rendered
-    request instructions and SDK instruction baselines/deltas as well as system
+    The next run supplies its current operator instructions. Drop rendered request
+    instructions, SDK instruction baselines, operator instruction deltas and system
     prompts, so repeated instructions cannot evict evidence at the storage ceiling.
-    Legacy harness summaries used a system part; retain those until a new
-    compaction replaces them.
+    A lowered block stays on the message it was first sent with: stripping it would
+    move it onto the next turn's user message and rewrite the provider's cached
+    conversation. The next run restates a block only when its text changes or it
+    is withdrawn. Legacy harness summaries used a system part; retain those until
+    a new compaction replaces them.
     """
     history: list[ModelMessage] = []
     for message in messages:
         if isinstance(message, ModelRequest):
-            parts = [
-                part
-                for part in message.parts
-                if not isinstance(part, (InstructionBaselinePart, InstructionDeltaPart))
-                if not isinstance(part, SystemPromptPart)
-                or part.content.startswith(_LEGACY_SUMMARY_PREFIX)
-            ]
+            parts = [part for part in message.parts if _keep_history_part(part)]
             if parts:
                 metadata = dict(message.metadata or {})
                 if channel_authors:
@@ -81,11 +79,32 @@ def without_standing_instructions(
     return history
 
 
+def _keep_history_part(part: ModelRequestPart) -> bool:
+    """Whether a request part stays in a checkpoint replayed on the next turn."""
+    if isinstance(part, InstructionBaselinePart):
+        return False
+    if isinstance(part, InstructionDeltaPart):
+        return part.authority != "operator"
+    return not isinstance(part, SystemPromptPart) or part.content.startswith(_LEGACY_SUMMARY_PREFIX)
+
+
+def _stored_lowered_instruction(part: dict[str, JsonValue]) -> bool:
+    if part.get("part_kind") != "instruction-delta":
+        return False
+    authority = part.get("authority")
+    source = part.get("source")
+    if authority in ("user", "none"):
+        return True
+    return isinstance(source, dict) and source.get("authority") in ("user", "none")
+
+
 def _stored_standing_instruction(part: JsonValue) -> bool:
     if not isinstance(part, dict):
         return False
-    if part.get("part_kind") in ("instruction-baseline", "instruction-delta"):
+    if part.get("part_kind") == "instruction-baseline":
         return True
+    if part.get("part_kind") == "instruction-delta":
+        return not _stored_lowered_instruction(part)
     content = part.get("content")
     return (
         part.get("part_kind") == "system-prompt"

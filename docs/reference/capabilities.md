@@ -163,7 +163,7 @@ across the sandbox boundary.
 | `http_files` | HTTP files | integrations | `download_project_file`, `download_project_files`, `upload_project_file` | `projects:read`, `projects:write`, `sandbox:execute`, `web:fetch` | HTTP | hand_off |
 
 Seven of those have no tools on purpose. `thinking` changes how the model runs
-rather than what it can reach, `clock` adds the weekday, date and time to the instructions,
+rather than what it can reach, `clock` tells the agent the weekday, date and time,
 `tool_search` contributes its search function only once it wraps a toolset that
 has deferred tools — in isolation it declares nothing — `guardrails` inspects and
 rewrites the text flowing through a run, `compaction` rewrites the history a
@@ -2951,14 +2951,16 @@ unlinked channel sender, an agent event trigger's delivery) starts none.
 
 ## Date and time
 
-No tools. Puts the current date and time into the agent's instructions, so it
-stops assuming one — the failure this fixes is an agent confidently reasoning
-about "this quarter" from its training cutoff.
+No tools. Tells the agent the current date and time, so it stops assuming one
+— the failure this fixes is an agent confidently reasoning about "this
+quarter" from its training cutoff.
 
 The time is read once when a run starts and stays the same for every request
-in that run, so the instructions stay byte-identical and the provider's prompt
-cache holds across a long run. The next message in the conversation is a new
-run and reads the time again.
+in that run. On a text run the line is stated on that turn's message, not in
+the system prompt, so a new second on the next message does not rewrite the
+provider's cached conversation. The next message is a new run and reads the
+time again, on its own message. A voice call keeps the line in its
+instructions.
 
 | Config | Default | |
 |---|---|---|
