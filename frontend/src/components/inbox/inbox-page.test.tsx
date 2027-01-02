@@ -527,6 +527,15 @@ describe("InboxPage", () => {
     expect(inbox.parts.done.loadMore).toHaveBeenCalledOnce();
   });
 
+  it("marks everything read, and stays quiet when that could not be saved", async () => {
+    inbox.parts.news.notifications = [news("fresh")];
+    inbox.parts.news.markAllRead.mockRejectedValueOnce(new Error("offline"));
+    render(<InboxPage />);
+    await userEvent.click(screen.getByRole("button", { name: "Mark all read" }));
+    expect(inbox.parts.news.markAllRead).toHaveBeenCalledOnce();
+    expect(screen.getByText("news: fresh")).toBeVisible();
+  });
+
   it("retries the read notifications when they could not be listed", async () => {
     state.filter = "done";
     inbox.parts.done.error = "Offline";
@@ -756,6 +765,18 @@ describe("approvals waiting on the reader", () => {
     );
     await waitFor(() => expect(decideTool).toHaveBeenCalledWith({ id: "t1", approved: false }));
     expect(state.push).toHaveBeenCalledWith("/runs?tab=approvals&run=run-1");
+  });
+
+  it("rejects a workflow step from its row", async () => {
+    pending.tools = [];
+    pending.count = 1;
+    render(<InboxPage />);
+    await userEvent.click(screen.getByRole("button", { name: "Reject" }));
+    await waitFor(() =>
+      expect(decideStep).toHaveBeenCalledWith(
+        expect.objectContaining({ id: "s1", approved: false }),
+      ),
+    );
   });
 
   it("opens a workflow proposal from the inbox without putting the document in the list", async () => {

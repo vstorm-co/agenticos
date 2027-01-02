@@ -69,11 +69,3 @@ export function CaseSourceChip({ source }: { source: CaseSource }) {
   const t = useTranslations("datasets");
   return <DatasetChip {...SOURCES[source]}>{t(`source.${source}`)}</DatasetChip>;
 }
-
-const TAG_TONES: DatasetTone[] = ["blue", "purple", "green", "yellow"];
-
-/** A tag keeps its colour across cases and pages. */
-export function CaseTag({ tag }: { tag: string }) {
-  const hash = Array.from(tag).reduce((sum, char) => sum + (char.codePointAt(0) ?? 0), 0);
-  return <DatasetChip tone={TAG_TONES[hash % TAG_TONES.length] ?? "gray"}>{tag}</DatasetChip>;
-}

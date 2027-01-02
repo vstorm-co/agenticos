@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { render, screen, within } from "@testing-library/react";
+import { cleanup, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 
 import type { CapabilityCatalogEntry } from "@/types/agents";
@@ -216,6 +216,19 @@ describe("the capability gallery", () => {
     await userEvent.click(screen.getByRole("button", { name: "Earlier in Work with data" }));
 
     expect(scrollBy.mock.calls.map(([options]) => options.left)).toEqual([340, -340]);
+  });
+
+  it("offers the arrows only on a shelf wider than its row", () => {
+    vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockReturnValue(400);
+    const width = vi.spyOn(HTMLElement.prototype, "scrollWidth", "get").mockReturnValue(900);
+    renderGallery();
+    const arrows = () =>
+      screen.getByRole("button", { name: "More in Work with data", hidden: true }).parentElement;
+    expect(arrows()).toHaveClass("sm:flex");
+    cleanup();
+    width.mockReturnValue(400);
+    renderGallery();
+    expect(arrows()).not.toHaveClass("sm:flex");
   });
 
   it("opens a card's settings and toggles from the card", async () => {

@@ -467,7 +467,7 @@ function Decided() {
       at: Date.parse(item.created_at),
       row: (
         <li key={item.id} className="border-t first:border-t-0">
-          <NewsRow item={{ ...item, read_at: item.read_at ?? item.created_at }} onRead={() => {}} />
+          <NewsRow item={{ ...item, read_at: item.read_at ?? item.created_at }} />
         </li>
       ),
     })),

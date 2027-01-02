@@ -9,7 +9,7 @@ import { toast } from "sonner";
 import { CaseEditorDialog, type CaseCopy } from "@/components/datasets/case-editor-dialog";
 import { draftOf, EMPTY_DRAFT, type CaseDraft } from "@/components/datasets/case-form";
 import { CaseAnswer } from "@/components/datasets/case-answer";
-import { CaseList } from "@/components/datasets/case-list";
+import { CaseList, CaseListLoading } from "@/components/datasets/case-list";
 import { CasesToolbar } from "@/components/datasets/cases-toolbar";
 import {
   DatasetHeader,
@@ -569,7 +569,7 @@ export default function DatasetPage({ params }: PageProps) {
                   </SplitView>
                 ) : cases.isLoading ? (
                   <SplitView panel={!stacked && !byVersion && <CaseLoading className={half} />}>
-                    <CaseList cases={[]} loading onOpen={openCase} />
+                    <CaseListLoading />
                   </SplitView>
                 ) : cases.error ? (
                   <ErrorState

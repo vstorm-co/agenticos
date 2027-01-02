@@ -41,7 +41,9 @@ test.describe("Sidebar", () => {
     // the account menu below - which is where somebody looks for a preference,
     // and where each one can be named rather than being an unlabelled glyph.
     await expect(sidebar.getByRole("button", { name: "Search" })).toBeVisible();
-    await expect(sidebar.getByRole("button", { name: /notifications/i })).toBeVisible();
+    // Notifications are the Inbox's own rows now, so the column has no bell.
+    await expect(sidebar.getByRole("link", { name: /^Inbox/ })).toBeVisible();
+    await expect(sidebar.getByRole("button", { name: /notifications/i })).toHaveCount(0);
     await expect(sidebar.getByRole("button", { name: ACCOUNT })).toBeVisible();
     await expect(sidebar.getByRole("button", { name: ORGANIZATION })).toBeVisible();
     await expect(sidebar.getByRole("button", { name: "Language" })).toHaveCount(0);

@@ -104,11 +104,10 @@ function Shelf({
   const [scrolls, setScrolls] = useState(false);
   useEffect(() => {
     const row = strip.current;
-    if (!row) return;
-    const measure = () => setScrolls(row.scrollWidth > row.clientWidth + 1);
+    const measure = () => setScrolls(row !== null && row.scrollWidth > row.clientWidth + 1);
     measure();
     const observer = new ResizeObserver(measure);
-    observer.observe(row);
+    if (row) observer.observe(row);
     return () => observer.disconnect();
   }, [shelf.entries.length]);
   const page = (direction: 1 | -1) =>

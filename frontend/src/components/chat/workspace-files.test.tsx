@@ -1569,6 +1569,29 @@ it("groups duplicate file names under their actual folders and opens the full pa
   );
 });
 
+it("closes Files from an open file's own button", async () => {
+  vi.mocked(apiClient.get).mockImplementation(async (path: string) =>
+    path.includes("/workspace/file?")
+      ? { content: "location,value\ncloud,1", truncated: false }
+      : workspace({
+          items: [{ path: "/report.csv", size: 30, is_dir: false, modified_at: null }],
+        }),
+  );
+  draw(
+    <WorkspaceFiles
+      buttonSlot={document.body}
+      conversationId="conv-close"
+      attachments={[]}
+      revision={0}
+    />,
+  );
+  await openPanel();
+  await userEvent.click(await screen.findByRole("button", { name: /report.csv/ }));
+  expect(await screen.findByRole("heading", { name: "report.csv" })).toBeVisible();
+  await userEvent.click(screen.getByRole("button", { name: "Close workspace" }));
+  await waitFor(() => expect(screen.queryByRole("complementary", { name: "Files" })).toBeNull());
+});
+
 it("retains the listing node, scroll position and collapsed folders behind the reader", async () => {
   const entries = ["report.csv", "folder/child.csv"].map((path) => ({
     path,

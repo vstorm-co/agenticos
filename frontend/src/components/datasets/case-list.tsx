@@ -35,10 +35,24 @@ export function AddQuestion({ onAdd, className }: { onAdd: () => void; className
   );
 }
 
+/** The list's rows while they are being read, at the size the questions take. */
+export function CaseListLoading() {
+  const t = useTranslations("datasets");
+  return (
+    <ul aria-label={t("cases")} aria-busy className="min-h-0 flex-1 space-y-0.5">
+      {Array.from({ length: 6 }, (_, index) => (
+        <li key={index} className="flex min-h-14 items-center gap-3 px-3">
+          <Skeleton className="size-5 shrink-0 rounded-full" />
+          <Skeleton className={cn("h-4", index % 2 ? "w-2/5" : "w-3/5")} />
+        </li>
+      ))}
+    </ul>
+  );
+}
+
 /** A dataset's questions, each with how it was answered last; one of them stands open beside. */
 export function CaseList({
   cases,
-  loading = false,
   offset = 0,
   activeCaseId,
   answers,
@@ -47,7 +61,6 @@ export function CaseList({
   onAdd,
 }: {
   cases: DatasetCase[];
-  loading?: boolean;
   offset?: number;
   activeCaseId?: string;
   /** How each case was answered last, by case; one without an answer keeps its number. */
@@ -62,14 +75,7 @@ export function CaseList({
   const question = useQuestion();
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-2 md:overflow-y-auto">
-      <ul aria-label={t("cases")} aria-busy={loading || undefined} className="space-y-0.5">
-        {loading &&
-          Array.from({ length: 6 }, (_, index) => (
-            <li key={index} className="flex min-h-14 items-center gap-3 px-3">
-              <Skeleton className="size-5 shrink-0 rounded-full" />
-              <Skeleton className={cn("h-4", index % 2 ? "w-2/5" : "w-3/5")} />
-            </li>
-          ))}
+      <ul aria-label={t("cases")} className="space-y-0.5">
         {cases.map((item, index) => {
           const answer = answers?.get(item.case_id);
           const active = item.case_id === activeCaseId;

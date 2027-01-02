@@ -6,7 +6,7 @@ import { ListCard, Skeleton } from "@/components/ui";
 import { SidePanel, SplitView, useStackedLayout } from "@/components/ui/side-panel";
 import { ROUTES } from "@/lib/constants";
 import { cn } from "@/lib/utils";
-import { CaseList } from "./case-list";
+import { CaseListLoading } from "./case-list";
 
 /** The open question while the list beside it is still being read. */
 export function CaseLoading({ className }: { className?: string }) {
@@ -44,7 +44,7 @@ export function DatasetLoading() {
         />
         <ListCard fill namedByPage title={t("cases")}>
           <SplitView panel={!stacked && <CaseLoading className="w-[55%] xl:w-[58%] 2xl:w-[58%]" />}>
-            <CaseList cases={[]} loading onOpen={() => undefined} />
+            <CaseListLoading />
           </SplitView>
         </ListCard>
       </div>

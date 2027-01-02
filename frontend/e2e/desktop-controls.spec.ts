@@ -359,7 +359,8 @@ test.describe("desktop pointer controls", () => {
           };
         });
       await expect.poll(async () => (await dockGeometry()).files).toBe(440);
-      await expect.poll(async () => (await dockGeometry()).rightGap).toBe(0);
+      // The docked panel is a card of its own, 8 px in from the window's edge.
+      await expect.poll(async () => (await dockGeometry()).rightGap).toBe(8);
 
       const initialClose = await close.boundingBox();
       const before = await composer.boundingBox();

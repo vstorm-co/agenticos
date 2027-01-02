@@ -137,7 +137,6 @@ async def test_an_occurrence_closes_whole_or_by_how_it_starts(db, inbox):
             dismissed_at=now,
         )
 
-    assert await close("ingest:Acme:%") == 2
-    assert await close("ingest::3") == 1
-    assert await close("ingest::3") == 0
+    closed = [await close(each) for each in ("ingest:Acme:%", "ingest::3", "ingest::3")]
+    assert closed == [2, 1, 0]
     assert await inbox.part(InboxPart.WAITING) == {"ingest_all:Acme:4"}

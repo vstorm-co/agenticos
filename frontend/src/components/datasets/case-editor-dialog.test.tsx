@@ -146,6 +146,7 @@ describe("CaseEditorDialog", () => {
     expect(screen.queryByRole("status")).toBeNull();
     await openSection("Tags and note");
     await userEvent.type(screen.getByLabelText("Tags"), "returns");
+    await userEvent.type(screen.getByLabelText("Note"), "Asked weekly");
     await openSection("Uses a tool");
     expect(screen.getByText(/order and other calls do not matter/)).toBeInTheDocument();
     await userEvent.click(screen.getByRole("combobox", { name: "How expected calls are matched" }));
@@ -159,6 +160,7 @@ describe("CaseEditorDialog", () => {
         input: "How long?",
         reference_answer: "30 days",
         tags: ["returns"],
+        note: "Asked weekly",
         order_mode: "in_order",
       }),
     );

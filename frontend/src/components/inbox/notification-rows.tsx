@@ -271,7 +271,8 @@ export function NewsRow({
   inside = false,
 }: {
   item: Notification;
-  onRead: (item: Notification) => void;
+  /** Absent in Done, where every row was read already. */
+  onRead?: (item: Notification) => void;
   /** One of a stack, whose face and dot already stand above it. */
   inside?: boolean;
 }) {
@@ -279,7 +280,7 @@ export function NewsRow({
   const when = useWhen()(item);
   const unread = item.read_at === null;
   const press = () => {
-    if (unread) onRead(item);
+    if (unread) onRead?.(item);
   };
   const words = <Words item={item} summary={summary} quiet={when} inside={inside} />;
   if (item.context_url)

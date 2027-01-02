@@ -749,7 +749,11 @@ describe("ProjectFiles", () => {
     wrap(<ProjectFiles project={aProject()} />);
     expect(screen.getByText("Nothing in this project yet")).toBeInTheDocument();
     expect(screen.queryByPlaceholderText("Search every folder")).not.toBeInTheDocument();
+    const picker = vi.spyOn(HTMLInputElement.prototype, "click").mockImplementation(() => {});
     await userEvent.click(screen.getByRole("button", { name: "Upload files" }));
+    await userEvent.click(screen.getByRole("button", { name: "Upload folder" }));
+    expect(picker).toHaveBeenCalledTimes(2);
+    picker.mockRestore();
   });
 
   it("tells a reader of an empty project that files will appear", () => {

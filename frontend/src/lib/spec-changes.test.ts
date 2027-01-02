@@ -49,6 +49,13 @@ describe("specChanges", () => {
     ]);
   });
 
+  it("says nothing of a capability that stayed as it was", () => {
+    const charts = bound({ id: "charts" });
+    expect(between({ capabilities: [bound()] }, { capabilities: [bound(), charts] })).toEqual([
+      { kind: "capability", id: "charts", change: "added" },
+    ]);
+  });
+
   it("counts an edit to a capability that is off, which no sentence covers", () => {
     expect(
       between(

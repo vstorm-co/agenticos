@@ -592,6 +592,18 @@ describe("the platform work facet", () => {
   });
 
   it.each([
+    ["Runs", "65"],
+    ["Cost", "$1.35"],
+  ])("adds up the %s column in its menu", async (heading, total) => {
+    serve({ by_platform_work: KINDS });
+    render(<Tab />, { wrapper });
+    await facet("Platform work");
+
+    await userEvent.click(screen.getByRole("button", { name: heading }));
+    expect(screen.getByRole("menu")).toHaveTextContent(total);
+  });
+
+  it.each([
     [undefined, {}],
     ["group-1", { group_id: "group-1" }],
   ])("opens the runs a row counts, for the group %s", async (opensOn, group) => {

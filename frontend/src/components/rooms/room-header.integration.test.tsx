@@ -191,6 +191,21 @@ describe("a room's header (#3902)", () => {
     bar.remove();
   });
 
+  it.each([
+    ["Members", /Launch/],
+    ["Settings", "Launch settings"],
+  ])("opens %s from a phone's menu", async (entry, dialog) => {
+    const bar = document.body.appendChild(document.createElement("div"));
+    render(
+      <RoomHeader room={room({ my_role: "owner" })} present={[]} agents={[]} phoneBar={bar} />,
+      { wrapper },
+    );
+    await userEvent.click(screen.getByRole("button", { name: "Options for Launch" }));
+    await userEvent.click(screen.getByRole("menuitem", { name: entry }));
+    expect(await screen.findByRole("dialog", { name: dialog })).toBeVisible();
+    bar.remove();
+  });
+
   it("offers nothing to manage where only two people write", async () => {
     render(<RoomHeader room={room({ name: "Grace", direct: grace })} present={[]} agents={[]} />, {
       wrapper,

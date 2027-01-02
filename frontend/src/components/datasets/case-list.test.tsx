@@ -3,7 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { expect, it, vi } from "vitest";
 
 import type { DatasetCase } from "@/types/datasets";
-import { CaseList } from "./case-list";
+import { CaseList, CaseListLoading } from "./case-list";
 
 vi.mock("@/components/dashboard/agent-face", () => ({ AgentFace: () => null }));
 
@@ -84,7 +84,7 @@ it("never shows a masked question, and says why an anonymised one is left out", 
 });
 
 it("keeps the place of the rows while they load", () => {
-  render(<CaseList cases={[]} loading onOpen={vi.fn()} />);
+  render(<CaseListLoading />);
   const list = screen.getByRole("list", { name: "Cases" });
   expect(list).toHaveAttribute("aria-busy", "true");
   expect(list.children).toHaveLength(6);
