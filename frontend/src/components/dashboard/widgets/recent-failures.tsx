@@ -91,11 +91,6 @@ function groupFailures(
 }
 
 /**
- * Failed and out-of-budget runs, newest first - the two statuses that mean
- * something needs a look, asked of /runs as a list because that is the
- * operator's actual question.
- */
-/**
  * A failure's first clause - what happened - without the advice after it. The
  * run's message reads "The run did not finish (RuntimeError) - retry it, and
  * check…"; one line of a card has room for the first half, and the whole
@@ -106,6 +101,10 @@ function headline(message: string): string {
   return cut > 0 ? message.slice(0, cut) : message;
 }
 
+/**
+ * What needs a look, newest first: every run that did not do its job, as Activity's
+ * Problems lists them, and every answer that is only part of what was asked.
+ */
 export function RecentFailuresWidget({ title, hint, period, options }: DashboardWidgetProps) {
   const t = useTranslations("dashboard.widgets.recent-failures");
   const tTime = useTranslations("time");
