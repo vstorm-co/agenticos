@@ -1672,7 +1672,8 @@
       "inReplyTo": "W odpowiedzi do: {name}",
       "inReplyToYou": "W odpowiedzi do Ciebie",
       "replyingTo": "Odpowiedź do: <strong>{name}</strong>",
-      "replyingToYourself": "Odpowiedź na własną wiadomość"
+      "replyingToYourself": "Odpowiedź na własną wiadomość",
+      "replyToSelection": "Odpowiedz na zaznaczony tekst"
     },
     "room": {
       "here": "{count, plural, =1 {{name} też tu jest} few {# osoby są tu z tobą} many {# osób jest tu z tobą} other {# osoby są tu z tobą}}",
@@ -1742,6 +1743,7 @@
     "sendNowHint": "Wyślij do bieżącego zadania teraz, zamiast po odpowiedzi",
     "sendNowNotWithFiles": "Wiadomość z plikami czeka na odpowiedź",
     "sendNowNotWithMentions": "Wiadomość ze wskazaniami czeka na odpowiedź",
+    "sendNowNotWithQuote": "Wiadomość z cytatem czeka na odpowiedź",
     "queuedCount": "{count, plural, one {1 wiadomość w kolejce} few {# wiadomości w kolejce} many {# wiadomości w kolejce} other {# wiadomości w kolejce}}",
     "sentIntoTask": "wysłane do zadania",
     "moveUp": "Przesuń wyżej",

@@ -202,7 +202,12 @@ export function TurnParts({
         {visuals && <TurnDrafts calls={draftCalls([run])} conversationId={draftConversation} />}
       </div>
     ) : run.part.phase === "partial" && run.isLast ? (
-      <PartialText key={run.part.id} text={run.content} onCiteClick={onCiteClick} />
+      <PartialText
+        key={run.part.id}
+        text={run.content}
+        onCiteClick={onCiteClick}
+        sourceMessageId={run.part.sourceMessageId ?? messageId}
+      />
     ) : run.part.type === "thinking" ? (
       <ThinkingBlock
         key={run.part.id}
@@ -244,6 +249,7 @@ export function TurnParts({
           isUser={isUser}
           onCiteClick={onCiteClick}
           afterWork={afterWork}
+          sourceMessageId={run.part.sourceMessageId ?? messageId}
         />
       </AnswerPart>
     );
@@ -419,9 +425,11 @@ export const ThinkingBlock = memo(function ThinkingBlock({
 function PartialText({
   text,
   onCiteClick,
+  sourceMessageId,
 }: {
   text: string;
   onCiteClick?: (index: number) => void;
+  sourceMessageId?: string;
 }) {
   const t = useTranslations("chat");
   const [expanded, setExpanded] = useState(false);
@@ -430,7 +438,13 @@ function PartialText({
     <div className="space-y-1">
       <p className="text-muted-foreground text-xs">{t("steps.partialText")}</p>
       <div className={cn(long && !expanded && "line-clamp-4")}>
-        <TextBubble text={text} showCursor={false} isUser={false} onCiteClick={onCiteClick} />
+        <TextBubble
+          text={text}
+          showCursor={false}
+          isUser={false}
+          onCiteClick={onCiteClick}
+          sourceMessageId={sourceMessageId}
+        />
       </div>
       {long && (
         <button
@@ -520,6 +534,7 @@ export function TextBubble({
   afterWork = false,
   replyTo,
   replyAgents = [],
+  sourceMessageId,
 }: {
   text: string;
   replyTo?: MessageReply;
@@ -531,6 +546,8 @@ export function TextBubble({
   mentions?: readonly Mentionable[];
   /** It follows the turn's steps or thoughts, so it opens the answer. */
   afterWork?: boolean;
+  /** The saved segment this text belongs to, when a run is drawn as one turn. */
+  sourceMessageId?: string;
 }) {
   const mainAnswer = useMainChat() && !isUser;
   const liveCode = mainAnswer && showCursor && /^ {0,3}(?:`{3,}|~{3,})/m.test(text);
@@ -542,9 +559,16 @@ export function TextBubble({
   // message there is in Slack, with no bubble to say whose they are (#3902).
   if (isUser && voice?.kind === "room")
     return (
-      <p className="chat-answer-copy text-[0.9375rem] break-words whitespace-pre-wrap">
-        <RichText text={text} mentions={mentions ?? []} />
-      </p>
+      <>
+        {replyTo && <ReplyQuote reply={replyTo} agents={replyAgents} align="start" embedded />}
+        <p
+          data-message-text
+          data-source-message-id={sourceMessageId}
+          className="chat-answer-copy text-[0.9375rem] break-words whitespace-pre-wrap"
+        >
+          <RichText text={text} mentions={mentions ?? []} />
+        </p>
+      </>
     );
   if (isUser) {
     // A panel rather than the inverted slab this was, where nothing says whose
@@ -566,6 +590,7 @@ export function TextBubble({
         {replyTo && <ReplyQuote reply={replyTo} agents={replyAgents} embedded />}
         <p
           data-message-text
+          data-source-message-id={sourceMessageId}
           className={cn(
             "break-words whitespace-pre-wrap",
             compact ? "text-[13px]" : "text-[0.9375rem] leading-relaxed font-normal",
@@ -580,6 +605,7 @@ export function TextBubble({
   return (
     <div
       data-message-text
+      data-source-message-id={sourceMessageId}
       className={cn(
         "prose-sm max-w-none leading-relaxed",
         compact ? "text-[13.5px]" : "chat-answer-copy text-[0.9375rem]",

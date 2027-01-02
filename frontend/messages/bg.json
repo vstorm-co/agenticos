@@ -2751,7 +2751,8 @@
       "inReplyTo": "В отговор на {name}",
       "inReplyToYou": "В отговор на вас",
       "replyingTo": "Отговаряте на <strong>{name}</strong>",
-      "replyingToYourself": "Отговаряте на себе си"
+      "replyingToYourself": "Отговаряте на себе си",
+      "replyToSelection": "Отговор на избрания текст"
     },
     "room": {
       "here": "{count, plural, =1 {{name} също е тук} other {# души са тук с вас}}",
@@ -2821,6 +2822,7 @@
     "sendNowHint": "Изпраща се сега в текущата задача, вместо след отговора",
     "sendNowNotWithFiles": "Съобщение с файлове чака отговора",
     "sendNowNotWithMentions": "Съобщение, което сочи към нещо, чака отговора",
+    "sendNowNotWithQuote": "Съобщение с цитат изчаква отговора",
     "queuedCount": "{count, plural, =1 {1 съобщение на опашка} other {# съобщения на опашка}}",
     "sentIntoTask": "изпратено в задачата",
     "moveUp": "Преместване нагоре",

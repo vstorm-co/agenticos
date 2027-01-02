@@ -13176,7 +13176,8 @@
       "inReplyTo": "{name} kişisine yanıt",
       "inReplyToYou": "Size yanıt",
       "replyingTo": "<strong>{name}</strong> kişisine yanıt veriliyor",
-      "replyingToYourself": "Kendinize yanıt veriyorsunuz"
+      "replyingToYourself": "Kendinize yanıt veriyorsunuz",
+      "replyToSelection": "Seçili metni yanıtla"
     },
     "room": {
       "here": "{count, plural, =1 {{name} de burada} other {# kişi sizinle burada}}",
@@ -13246,6 +13247,7 @@
     "sendNowHint": "Yanıt sonrasını beklemek yerine şu anda çalışan göreve gönder",
     "sendNowNotWithFiles": "Dosya içeren mesaj için yanıt beklenir",
     "sendNowNotWithMentions": "Bir öğeye işaret eden mesaj için yanıt beklenir",
+    "sendNowNotWithQuote": "Bir pasajı alıntılayan ileti yanıtı bekler",
     "queuedCount": "{count, plural, =1 {1 mesaj sıraya alındı} other {# mesaj sıraya alındı}}",
     "sentIntoTask": "göreve gönderildi",
     "moveUp": "Yukarı taşı",

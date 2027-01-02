@@ -2751,7 +2751,8 @@
       "inReplyTo": "In risposta a {name}",
       "inReplyToYou": "In risposta a te",
       "replyingTo": "Stai rispondendo a <strong>{name}</strong>",
-      "replyingToYourself": "Stai rispondendo al tuo messaggio"
+      "replyingToYourself": "Stai rispondendo al tuo messaggio",
+      "replyToSelection": "Rispondi al testo selezionato"
     },
     "room": {
       "here": "{count, plural, =1 {{name} è anche qui} other {# persone sono qui con te}}",
@@ -2821,6 +2822,7 @@
     "sendNowHint": "Invialo subito all'attività in corso, senza aspettare la risposta",
     "sendNowNotWithFiles": "Un messaggio con allegati attende la risposta",
     "sendNowNotWithMentions": "Un messaggio che fa riferimento a qualcosa attende la risposta",
+    "sendNowNotWithQuote": "Un messaggio che cita un passaggio attende la risposta",
     "queuedCount": "{count, plural, =1 {1 messaggio in coda} other {# messaggi in coda}}",
     "sentIntoTask": "inviato all'attività in corso",
     "moveUp": "Sposta su",
