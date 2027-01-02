@@ -18,8 +18,8 @@ from app.services.office_word import WordReader, inner_blocks, paragraph_runs, r
 from app.services.office_word_drawn import is_on
 
 _ESCAPE = re.compile(r"([\\`*_[\]{}<>()#+.!|>&~=-])")
-_SIMPLE_NUMBER = re.compile(r"([0-9]{1,9})([.)])")
-"""A number Markdown can give a list item. `1.1.`, `a)` and `Art. 1` stay text."""
+_SIMPLE_NUMBER = re.compile(r"(0|[1-9][0-9]{0,8})([.)])")
+"""A number Markdown can give a list item. `1.1.`, `01.`, `a)` and `Art. 1` stay text."""
 _LINK = re.compile(r"(?i)(?:https?://|mailto:)[^\s<>\\]+")
 _LIST_STYLE = re.compile(r"list (?:bullet|number) ([2-5])")
 
@@ -48,6 +48,19 @@ def _emphasized(marker: str, text: str, before: str, after: str) -> str:
     return f"{lead}{marker}{_escaped(inner)}{marker}{tail}"
 
 
+def _with_emphasis(pieces: list[tuple[str, str]]) -> str:
+    """Texts that follow each other, each in the emphasis written before it."""
+    return "".join(
+        _emphasized(
+            marker,
+            text,
+            pieces[position - 1][1][-1:] if position else "",
+            pieces[position + 1][1][:1] if position + 1 < len(pieces) else "",
+        )
+        for position, (marker, text) in enumerate(pieces)
+    )
+
+
 @dataclass(frozen=True)
 class _Item:
     """The last item of a list that is still open."""
@@ -62,9 +75,16 @@ class _Item:
 class MarkdownReader(WordReader):
     """Reads a Word document as the blocks of a Markdown document."""
 
-    def __init__(self, document: Any, *, max_cells: int, max_table_cells: int) -> None:
-        """Read at most `max_cells` cells, and no table of more than `max_table_cells`."""
+    def __init__(
+        self, document: Any, *, max_cells: int, max_table_cells: int, max_link_chars: int
+    ) -> None:
+        """Read at most `max_cells` cells, and no table of more than `max_table_cells`.
+
+        A file states an address once and can link to it any number of times, so the
+        addresses written may have `max_link_chars` characters together.
+        """
         self._max_table_cells = max_table_cells
+        self._link_chars_left = max_link_chars
         self._labels: dict[Any, str] = {}
         self._kinds: dict[str | None, tuple[str, int]] = {}
         self._literal = False
@@ -112,16 +132,20 @@ class MarkdownReader(WordReader):
             if self.capped:
                 return
 
-    def _markdown_table(self, table: Any) -> str:
-        rows: list[list[str]] = []
+    def rows(self, table: Any) -> Iterator[list[str]]:
+        """The rows of a table, inside a cell as well, that has no more cells than allowed."""
         width = 0
-        for texts in self.rows(table):
-            rows.append(texts)
+        for count, texts in enumerate(super().rows(table), start=1):
             width = max(width, len(texts))
-            if width * len(rows) > self._max_table_cells:
+            if width * count > self._max_table_cells:
                 raise ValueError("A table of the Word document has too many cells")
+            yield texts
+
+    def _markdown_table(self, table: Any) -> str:
+        rows = list(self.rows(table))
         if not rows:
             return ""
+        width = max(map(len, rows))
         rows.insert(1, ["---"] * width)
         return "\n".join("| " + " | ".join(row + [""] * (width - len(row))) + " |" for row in rows)
 
@@ -149,41 +173,40 @@ class MarkdownReader(WordReader):
         """The text of a paragraph with its emphasis and links, each line without spaces around it."""
         # Word can split a single word into runs. Adjacent Markdown delimiters
         # would leave literal asterisks in the middle of the word.
-        pieces = [
-            (marker, link, "".join(text for _, _, text in group))
-            for (marker, link), group in groupby(self._runs(paragraph), key=itemgetter(0, 1))
-        ]
         written = ""
-        for position, (marker, link, text) in enumerate(pieces):
-            if link:
-                written += f"[{_emphasized(marker, text, '', '')}]({link})"
-                continue
-            before = pieces[position - 1] if position else ("", "", "")
-            after = pieces[position + 1] if position + 1 < len(pieces) else ("", "", "")
-            written += _emphasized(
-                marker,
-                text,
-                "" if before[1] else before[2][-1:],
-                "" if after[1] else after[2][:1],
+        for link, runs in groupby(self._runs(paragraph), key=itemgetter(0)):
+            text = _with_emphasis(
+                [
+                    (marker, "".join(text for _, _, text in group))
+                    for marker, group in groupby(runs, key=itemgetter(1))
+                ]
             )
+            written += f"[{text}]({link})" if link else text
         return "  \n".join(filter(None, map(str.strip, written.split("\n"))))
 
     def _runs(self, paragraph: Any) -> Iterator[tuple[str, str, str]]:
-        """The emphasis, the link and the text of each run that has any text."""
+        """The link, the emphasis and the text of each run that has any text."""
         from docx.oxml.ns import qn
 
-        for run, hyperlink in paragraph_runs(paragraph):
-            text = run_text(run).replace("\t", " ")
-            if not text:
+        before = ""
+        for hyperlink, runs in groupby(paragraph_runs(paragraph), key=itemgetter(1)):
+            texts = [(run, text) for run, _ in runs if (text := run_text(run).replace("\t", " "))]
+            if not texts:
                 continue
             link = "" if hyperlink is None else self._address(hyperlink, paragraph.part)
-            flags = run.find(qn("w:rPr"))
-            marker = "".join(
-                mark
-                for name, mark in (("w:i", "*"), ("w:b", "**"))
-                if flags is not None and is_on(flags.find(qn(name)))
-            )
-            yield marker, link, text
+            if link != before:
+                self._link_chars_left -= len(link)
+                if self._link_chars_left < 0:
+                    raise ValueError("The links of the Word document are too long")
+            before = link
+            for run, text in texts:
+                flags = run.find(qn("w:rPr"))
+                marker = "".join(
+                    mark
+                    for name, mark in (("w:i", "*"), ("w:b", "**"))
+                    if flags is not None and is_on(flags.find(qn(name)))
+                )
+                yield link, marker, text
 
     def _address(self, hyperlink: Any, part: Any) -> str:
         """Where a link leads, or nothing unless it is a page on the web or an e-mail address."""
@@ -199,7 +222,8 @@ class MarkdownReader(WordReader):
             return ""
         for character in "()|*_`[]":
             address = address.replace(character, f"%{ord(character):02X}")
-        return address
+        # Markdown would read `&copy;` in an address as the character it names.
+        return address.replace("&", "&amp;")
 
     def _style_names(self) -> dict[str | None, tuple[str, str | None]]:
         """The name of each style and the style it is based on, by its id."""

@@ -19,6 +19,7 @@ from app.core.config import settings
 from app.core.exceptions import BadRequestError
 from app.services import artifact_documents
 from app.services.artifact_documents import import_docx
+from app.services.office_word_markdown import MarkdownReader
 
 
 def _saved(document: Any) -> bytes:
@@ -103,6 +104,14 @@ def test_lists_keep_their_numbers_and_depth() -> None:
         "- point",
         "  - deeper",
     ]
+
+
+def test_a_number_with_a_leading_zero_stays_as_word_shows_it() -> None:
+    document = Document()
+    clause = _list(document, "%1.", "decimalZero")
+    _item(document, "Subject", clause)
+    _item(document, "Price", clause)
+    assert _read(document) == "01\\. Subject\n\n02\\. Price"
 
 
 def test_the_word_styles_for_deeper_lists_are_read_as_depth() -> None:
@@ -244,6 +253,10 @@ def test_a_note_is_escaped_once_and_takes_no_link_of_the_body() -> None:
     [
         ("https://example.com/a_(b)|c", "[text](https://example.com/a%5F%28b%29%7Cc)"),
         ("mailto:sales@example.com", "[text](mailto:sales@example.com)"),
+        (
+            "https://example.com/&copy;/?a=1&b=2",
+            "[text](https://example.com/&amp;copy;/?a=1&amp;b=2)",
+        ),
         ("javascript:alert(1)", "text"),
         ("file://server/share", "text"),
         ("https://example.com/ x](y", "text"),
@@ -264,6 +277,37 @@ def test_a_link_keeps_its_place_on_the_page_and_its_emphasis() -> None:
     link.append(paragraph.add_run("(below)")._r)
     paragraph._p.append(link)
     assert _read(document) == "See[ **terms** ](https://example.com#part)\\(below\\)"
+
+
+def test_an_address_is_written_once_around_all_runs_of_its_link() -> None:
+    document = Document()
+    paragraph = document.add_paragraph()
+    _linked(paragraph, "https://example.com", "see ")
+    for text, bold in (("the", True), (" terms", False)):
+        run = paragraph.add_run(text)
+        run.bold = bold
+        paragraph._p[-2].append(run._r)
+    assert _read(document) == "[see **the** terms](https://example.com)"
+
+
+@pytest.mark.security
+def test_an_address_used_many_times_is_refused_before_it_is_written(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    document = Document()
+    paragraph = document.add_paragraph()
+    for _ in range(3):
+        _linked(paragraph, "https://example.com/" + "a" * 80, "x")
+        paragraph._p.append(OxmlElement("w:hyperlink"))  # One without text writes no address.
+        paragraph.add_run(" ")
+    reader = MarkdownReader(document, max_cells=1, max_table_cells=1, max_link_chars=300)
+    assert len(list(reader.lines())) == 1
+    reader = MarkdownReader(document, max_cells=1, max_table_cells=1, max_link_chars=299)
+    with pytest.raises(ValueError, match="too long"):
+        next(reader.lines())
+    monkeypatch.setattr(settings, "ARTIFACT_MAX_BYTES", 299)
+    with pytest.raises(BadRequestError):
+        _read(document)
 
 
 @pytest.mark.parametrize(
@@ -325,6 +369,19 @@ def test_a_broken_part_refuses_the_file(monkeypatch: pytest.MonkeyPatch) -> None
     document = Document()
     document.add_paragraph("text")
     monkeypatch.setattr("app.services.office_word.Notes.write", broken)
+    with pytest.raises(BadRequestError):
+        _read(document)
+
+
+@pytest.mark.security
+def test_a_table_inside_a_cell_has_the_limit_of_any_table(monkeypatch: pytest.MonkeyPatch) -> None:
+    document = Document()
+    inner = document.add_table(rows=1, cols=1).cell(0, 0).add_table(rows=2, cols=2)
+    for cell in inner._cells:
+        cell.text = "a"
+    monkeypatch.setattr(artifact_documents, "_MAX_CELLS", 4)
+    assert _read(document) == "| a / a; a / a |\n| --- |"
+    monkeypatch.setattr(artifact_documents, "_MAX_CELLS", 3)
     with pytest.raises(BadRequestError):
         _read(document)
 

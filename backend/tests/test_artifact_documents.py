@@ -432,6 +432,16 @@ def test_an_exported_item_keeps_its_depth_and_its_second_paragraph() -> None:
     assert _lists(document)[-1] == ("2.", "e")
 
 
+def test_an_item_that_begins_with_a_list_still_has_its_number() -> None:
+    document = _exported("1. - child\n\n   parent\n2. next")
+    assert [(p.style.name, p.text) for p in document.paragraphs] == [
+        ("List Bullet 2", "child"),
+        ("List Number", "parent"),
+        ("List Number", "next"),
+    ]
+    assert _lists(document)[1:] == [("1.", "parent"), ("2.", "next")]
+
+
 @pytest.mark.security
 def test_only_web_and_mail_links_are_exported() -> None:
     document = _exported(

@@ -151,6 +151,7 @@ def import_docx(data: bytes) -> DocumentMarkdown:
             _open_word(archive, body_xml),
             max_cells=_MAX_IMPORT_CELLS,
             max_table_cells=_MAX_CELLS,
+            max_link_chars=settings.ARTIFACT_MAX_BYTES,
         )
         for block in filter(None, reader.lines()):
             blocks.append(block)
@@ -265,7 +266,8 @@ def export_docx(content: str) -> bytes:
     writer = _WordWriter(document)
     # The style of each open list and, for a numbered one, which list it is.
     lists: list[tuple[str, int | None]] = []
-    item_begins = False
+    # Whether each open item still has its number to give to its first paragraph.
+    numbers_due: list[bool] = []
     paragraph = None
     quote = False
     cells: list[Paragraph] = []
@@ -303,9 +305,12 @@ def export_docx(content: str) -> bytes:
         elif token.type in {"bullet_list_close", "ordered_list_close"}:
             lists.pop()
         elif token.type == "list_item_open":
-            item_begins = True
+            numbers_due.append(True)
+        elif token.type == "list_item_close":
+            numbers_due.pop()
         elif token.type == "paragraph_open":
-            if lists and item_begins:
+            if numbers_due and numbers_due[-1]:
+                numbers_due[-1] = False
                 style, number = lists[-1]
                 paragraph = document.add_paragraph(style=style)
                 if number is not None:
@@ -318,7 +323,6 @@ def export_docx(content: str) -> bytes:
                 paragraph = document.add_paragraph(style=f"List Continue{depth}")
             else:
                 paragraph = document.add_paragraph(style="Quote" if quote else None)
-            item_begins = False
         elif token.type == "inline" and paragraph is not None:
             writer.write(paragraph, token.children or [])
         elif token.type in {"fence", "code_block"}:
