@@ -15,15 +15,15 @@ from dataclasses import dataclass
 _FENCE = re.compile(r"```[^\n]*\n(.*?)```", re.S)
 _INLINE_CODE = re.compile(r"`([^`\n]+)`")
 _LINK = re.compile(r"\[([^\]\n]+)\]\((https?://[^)\s]+)\)")
-_URL = re.compile(r"https?://[^\s<>()]+")
-_URL_TAIL = "*_~.,;:!?'\""
-_HELD = re.compile(r"\x00(\d+)\x00")
 _BOLD = re.compile(r"\*\*(.+?)\*\*|__(.+?)__")
 _ITALIC = re.compile(
     r"(?<![*\w])\*(?!\s)([^*\n]+?)(?<!\s)\*(?![*\w])|(?<![_\w])_(?!\s)([^_\n]+?)(?<!\s)_(?![_\w])"
 )
 _HEADING = re.compile(r"^#{1,6}\s+(.+)$", re.M)
 _BULLET = re.compile(r"^([ \t]*)[-*+][ \t]+(?:\[([ xX])\][ \t]+)?", re.M)
+_URL = re.compile(r"https?://[^\s<>()]+")
+_URL_TAIL = "*_~.,;:!?'\""
+_HELD = re.compile(r"\x00(\d+)\x00")
 
 
 def _prose(text: str) -> str:
