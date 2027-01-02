@@ -194,7 +194,6 @@ export default defineConfig({
         "src/components/chat/chat-room-bar.tsx",
         "src/components/chat/typing-indicator.tsx",
         "src/components/chat/reply-quote.tsx",
-        "src/components/chat/selection-reply.tsx",
         // A thread's picture from the copy on the device, offline (#2097).
         "src/components/chat/kept-image.tsx",
         "src/components/chat/person-face.tsx",

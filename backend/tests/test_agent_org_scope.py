@@ -405,15 +405,10 @@ class TestPersistUserTurnOrgScope:
                 current_conversation_id=None,
                 organization_id=uuid.uuid4(),
                 reply_to=str(replied),
-                quoted_excerpt="step two",
             )
 
         written = service.add_message.await_args.args[1]
-        assert (written.content, written.reply_to_message_id, written.quoted_excerpt) == (
-            "yes",
-            replied,
-            "step two",
-        )
+        assert (written.content, written.reply_to_message_id) == ("yes", replied)
         assert prompt.for_model is not None and prompt.for_model.endswith("yes")
         # For the teammates following the turn live, who have no transcript yet.
         assert prompt.reply == quote

@@ -191,6 +191,14 @@ async def test_acp_reverse_calls_dispatch_platform_tools_before_the_native_promp
         pipe, access="edit", collector=_Collector(), shown=_nothing, platform_tools=runtime
     )
     try:
+        await writer.send(
+            {
+                "jsonrpc": "2.0",
+                "id": "agenticos-bridge-list",
+                "method": "_agenticos/tools/list",
+                "params": {},
+            }
+        )
         with anyio.fail_after(1):
             result = await conversation.request(
                 "session/prompt", {"sessionId": "owned", "prompt": []}
@@ -198,6 +206,91 @@ async def test_acp_reverse_calls_dispatch_platform_tools_before_the_native_promp
         assert result == {"stopReason": "end_turn"} and calls == [7]
     finally:
         await pipe.close()
+
+
+@pytest.mark.parametrize("frames_before_prompt", ["list_then_session", "session_then_list"])
+async def test_the_platform_catalog_is_answered_before_the_native_prompt(
+    frames_before_prompt: str,
+) -> None:
+    """The bridge exits if the catalog answer is cancelled or queued behind the prompt."""
+    import anyio
+
+    from app.agents.capabilities.coding_agent._acp import Conversation, _Collector
+    from tests.test_coding_agent_acp import _nothing
+
+    runtime, _calls = await bridge()
+    listed = {
+        "jsonrpc": "2.0",
+        "id": "agenticos-bridge-x",
+        "method": "_agenticos/tools/list",
+        "params": {},
+    }
+    opened = {"jsonrpc": "2.0", "id": 1, "result": {"sessionId": "s"}}
+    finished = {"jsonrpc": "2.0", "id": 2, "result": {"stopReason": "end_turn"}}
+    inbound = (
+        [listed, opened, finished]
+        if frames_before_prompt == "list_then_session"
+        else [opened, listed, finished]
+    )
+
+    class Tools:
+        async def dispatch(self, method: str, params: dict[str, object]) -> dict[str, object]:
+            await anyio.sleep(0.01)
+            return await runtime.dispatch(method, params)
+
+    class Pipe:
+        def __init__(self) -> None:
+            self.frames = list(inbound)
+            self.sent: list[str] = []
+
+        async def send(self, frame: dict[str, object]) -> None:
+            method = frame.get("method")
+            self.sent.append(method if isinstance(method, str) else "tools/list answer")
+
+        async def receive(self) -> dict[str, object]:
+            await anyio.lowlevel.checkpoint()
+            return self.frames.pop(0)
+
+        async def close(self) -> None:
+            return None
+
+    pipe = Pipe()
+    conversation = Conversation(
+        pipe, access="edit", collector=_Collector(), shown=_nothing, platform_tools=Tools()
+    )
+    await conversation.request("session/new", {})
+    await conversation.request("session/prompt", {"sessionId": "s", "prompt": []})
+    assert pipe.sent == ["session/new", "tools/list answer", "session/prompt"]
+
+
+async def test_a_prompt_is_refused_when_the_platform_catalog_never_arrives(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    import anyio
+
+    from app.agents.capabilities.coding_agent import _acp
+    from app.agents.capabilities.coding_agent._acp import AcpError, Conversation, _Collector
+    from tests.test_coding_agent_acp import _nothing
+
+    runtime, _calls = await bridge()
+    monkeypatch.setattr(_acp, "CATALOG_TIMEOUT_SECONDS", 0.05)
+
+    class Pipe:
+        async def send(self, frame: dict[str, object]) -> None:
+            raise AssertionError(f"no prompt should be written, got {frame!r}")
+
+        async def receive(self) -> dict[str, object]:
+            await anyio.sleep_forever()
+            raise AssertionError("unreachable")
+
+        async def close(self) -> None:
+            return None
+
+    conversation = Conversation(
+        Pipe(), access="edit", collector=_Collector(), shown=_nothing, platform_tools=runtime
+    )
+    with pytest.raises(AcpError, match="did not list its scoped platform tools"):
+        await conversation.request("session/prompt", {"sessionId": "s", "prompt": []})
 
 
 async def test_pi_reverse_calls_keep_the_rpc_reader_live_until_the_platform_result_arrives() -> (

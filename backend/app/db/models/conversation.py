@@ -483,10 +483,6 @@ class Message(Base, TimestampMixin):
         ForeignKey("messages.id", ondelete="SET NULL"),
         nullable=True,
     )
-    # The passage a reply quotes, when the person selected one rather than the
-    # whole message. Kept on the reply so the quote stays readable if the
-    # answered message is later rewritten. Null means quote the start, as before.
-    quoted_excerpt: Mapped[str | None] = mapped_column(Text, nullable=True)
     # Which frozen spec answered, not just which agent. An agent is rewritten;
     # what it said last Tuesday was said by one version of it, and "why did it
     # answer that" is a question about the version. Runs have recorded this

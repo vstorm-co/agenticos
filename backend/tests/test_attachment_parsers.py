@@ -1423,16 +1423,16 @@ def _pptx_slides(texts: list[str]) -> bytes:
 
 
 def _count_docx_paragraphs(monkeypatch: pytest.MonkeyPatch) -> list[object]:
-    from docx.text.paragraph import Paragraph
+    from app.services import office_word
 
     read: list[object] = []
-    text = Paragraph.text
+    text = office_word.paragraph_text
 
-    def counted(paragraph: Paragraph) -> str:
+    def counted(paragraph: object) -> str:
         read.append(paragraph)
-        return text.fget(paragraph)
+        return text(paragraph)
 
-    monkeypatch.setattr(Paragraph, "text", property(counted))
+    monkeypatch.setattr(office_word, "paragraph_text", counted)
     return read
 
 

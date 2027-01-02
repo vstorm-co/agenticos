@@ -7,7 +7,6 @@ import {
   DEFAULT_RUN_FILTERS,
   isNarrowed,
   offersPlatformWork,
-  isProblem,
   parseRunFilters,
   parseRunsTab,
   parseSpendFacet,
@@ -248,27 +247,15 @@ describe("activeFilterCount", () => {
   });
 });
 
-describe("isProblem", () => {
-  it.each(["failed", "budget_exceeded", "guardrail_blocked", "loop_stopped"])(
-    "counts a run that ended %s",
-    (status) => expect(isProblem(status)).toBe(true),
-  );
-
-  it.each(["completed", "cancelled", "running", "awaiting_approval", null, undefined])(
-    "leaves %s out",
-    (status) => expect(isProblem(status)).toBe(false),
-  );
-});
-
 describe("runStatusQuery", () => {
   it("asks for no status and no switch when nothing is narrowed", () => {
     expect(runStatusQuery("all")).toEqual({});
   });
 
-  it("asks for one status as it is, and for the problems as every way a run did not do its job", () => {
+  it("asks for one status as it is, and for the problems as the three that failed", () => {
     expect(runStatusQuery("failed")).toEqual({ statuses: ["failed"] });
     expect(runStatusQuery("problems")).toEqual({
-      statuses: ["failed", "budget_exceeded", "guardrail_blocked", "loop_stopped"],
+      statuses: ["failed", "budget_exceeded", "loop_stopped"],
     });
   });
 

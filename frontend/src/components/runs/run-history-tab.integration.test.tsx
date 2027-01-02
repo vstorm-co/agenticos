@@ -230,6 +230,6 @@ describe("the export beside the filters", () => {
     await waitFor(() => expect(apiClient.raw).toHaveBeenCalledTimes(1));
     const call = vi.mocked(apiClient.raw).mock.calls.at(-1);
     const params = (call?.[1] as { params: Record<string, string> }).params;
-    expect(params.status).toBe("failed,budget_exceeded,guardrail_blocked,loop_stopped");
+    expect(params.status).toBe("failed,budget_exceeded,loop_stopped");
   });
 });

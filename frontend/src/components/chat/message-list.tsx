@@ -140,8 +140,7 @@ function joinSegments(segments: ChatMessage[], last: ChatMessage): ChatMessage {
     const ordered =
       message.parts ??
       buildAssistantParts(message.toolCalls ?? [], message.content, message.id, message.thinking);
-    for (const part of ordered)
-      parts.set(part.id, { ...part, sourceMessageId: part.sourceMessageId ?? message.id });
+    for (const part of ordered) parts.set(part.id, part);
     if (message.thinking) thinking.push(message.thinking);
     runStartedAt ??= message.runStartedAt;
     runDurationMs = message.runDurationMs ?? runDurationMs;

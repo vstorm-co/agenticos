@@ -223,7 +223,6 @@ async def persist_user_turn(
     organization_id: UUID,
     project_id: str | None = None,
     reply_to: str | None = None,
-    quoted_excerpt: str | None = None,
     mentions: Sequence[Mentionable] = (),
     client_message_id: str | None = None,
     participant_agent_ids: Sequence[UUID] = (),
@@ -380,7 +379,6 @@ async def persist_user_turn(
                     content=content,
                     client_message_id=client_message_id,
                     reply_to_message_id=replied,
-                    quoted_excerpt=quoted_excerpt,
                     parts=[
                         MessagePart(
                             type="mention",
@@ -426,7 +424,6 @@ async def persist_user_turn(
                     organization_id,
                     UUID(current_conversation_id),
                     content=content,
-                    quoted_excerpt=user_msg.quoted_excerpt,
                     files=uploads,
                     client_id=client_message_id,
                     mentions=mentions,

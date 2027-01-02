@@ -289,6 +289,57 @@ def test_checkpoint_removes_sdk_instruction_parts_without_mutating_the_request()
     assert request.instructions == "Old rendered instructions"
 
 
+def test_checkpoint_keeps_a_lowered_instruction_block_where_it_was_sent() -> None:
+    from pydantic_ai.messages import CapabilitySource, InstructionDeltaPart
+
+    from app.services.message_history import without_standing_instructions
+
+    block = InstructionDeltaPart(
+        id="capability:person",
+        content="Role: Controller.",
+        source=CapabilitySource(capability_id="person", authority="user"),
+    )
+    prompt = UserPromptPart("Continue")
+    request = ModelRequest(parts=[prompt, block], instructions="Old rendered instructions")
+    cleaned = without_standing_instructions([request])
+    assert len(cleaned) == 1
+    assert isinstance(cleaned[0], ModelRequest)
+    assert cleaned[0].parts == [prompt, block]
+    assert cleaned[0].instructions is None
+
+
+def test_stored_checkpoint_keeps_a_lowered_instruction_block() -> None:
+    from pydantic import JsonValue
+
+    from app.services.message_history import without_stored_standing_instructions
+
+    lowered: dict[str, JsonValue] = {
+        "part_kind": "instruction-delta",
+        "id": "capability:person",
+        "content": "Role: Controller.",
+        "authority": "user",
+    }
+    stored: list[dict[str, JsonValue]] = [
+        {
+            "kind": "request",
+            "instructions": "standing",
+            "parts": [
+                {"part_kind": "user-prompt", "content": "Continue"},
+                lowered,
+                {"part_kind": "instruction-delta", "content": "Old replacement"},
+            ],
+        }
+    ]
+    cleaned = without_stored_standing_instructions(stored)
+    assert cleaned == [
+        {
+            "kind": "request",
+            "instructions": None,
+            "parts": [{"part_kind": "user-prompt", "content": "Continue"}, lowered],
+        }
+    ]
+
+
 def test_stored_instruction_cleaning_preserves_media_metadata_and_legacy_summaries() -> None:
     from pydantic import JsonValue
 

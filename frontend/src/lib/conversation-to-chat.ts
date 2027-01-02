@@ -1,7 +1,6 @@
 import type { McpAppData } from "./mcp-apps-api";
 import { settleText } from "./turn-timeline";
 import { storedUsage } from "./message-usage";
-import { isProblem } from "./runs/filter-params";
 import type { MentionKind, Mentionable } from "@/types/mention";
 import type {
   ChannelAccount,
@@ -351,7 +350,9 @@ export function conversationMessageToChatMessage(msg: RawMessage): ChatMessage {
     // Only the one worth drawing. A completed run needs no marker, and a run
     // still going has no answer on screen to mark.
     wasStopped: msg.run_status === "cancelled",
-    runFailed: isProblem(msg.run_status),
+    runFailed: ["failed", "budget_exceeded", "guardrail_blocked", "loop_stopped"].includes(
+      msg.run_status ?? "",
+    ),
     runStepNames: msg.run_step_names?.length ? msg.run_step_names : undefined,
     runError: msg.run_status === "failed" ? (msg.run_error ?? undefined) : undefined,
     runWaitingReason:
@@ -386,7 +387,6 @@ export interface WireReply {
   sender?: ChatPerson | null;
   author?: RawMessageAuthor | null;
   agent_id?: string | null;
-  passage?: boolean;
   quoted?: WireReply | null;
 }
 
@@ -397,7 +397,6 @@ export function replyFromWire(reply: WireReply | null | undefined): MessageReply
         messageId: reply.message_id,
         role: reply.role,
         excerpt: reply.excerpt,
-        ...(reply.passage ? { passage: true } : {}),
         sender: reply.sender ?? undefined,
         account: accountFromWire(reply.author),
         agentId: reply.agent_id ?? undefined,

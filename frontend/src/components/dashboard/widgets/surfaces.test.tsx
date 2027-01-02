@@ -54,7 +54,7 @@ describe("the surfaces widget", () => {
     renderWidget();
 
     const row = screen.getByRole("link", {
-      name: messages.pages.runs.surfaceMattermost,
+      name: messages.dashboard.widgets.surfaces.names.mattermost,
     });
     const href = decodeURIComponent(row.getAttribute("href") ?? "");
 
