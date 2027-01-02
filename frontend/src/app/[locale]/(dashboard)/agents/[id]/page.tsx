@@ -982,6 +982,8 @@ function AgentBuilderPage({ params }: PageProps) {
     return nodes;
   }, [
     spec,
+    money,
+    locale,
     exposures,
     embeds,
     collections,
