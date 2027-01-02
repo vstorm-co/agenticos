@@ -481,20 +481,25 @@ class NativeStream(StreamedResponse):
                 yield event
         if self.error is not None:
             raise self.error
-        # A stop from the wrapping stream calls only `close_stream`, leaving `cancelled` unset.
         if self.cancelled or (self.cancel_scope is not None and self.cancel_scope.cancel_called):
             return
         if self.response is None:
             raise AcpError("The native conversation stream ended without settlement")
-        self._usage = self.response.usage
 
     async def close_stream(self) -> None:
+        # The continuation wrapper calls this hook directly on cancellation.
+        self._cancelled = True
         if self.cancel_scope is not None:
             self.cancel_scope.cancel()
             with anyio.CancelScope(shield=True), anyio.fail_after(20):
                 await self.closed.wait()
             if self.error is not None:
                 raise self.error
+
+    @property
+    def usage(self) -> RequestUsage:
+        # Settlement can finish during cancellation, even if the reader never drains.
+        return self.response.usage if self.response is not None else super().usage
 
     def get(self) -> ModelResponse:
         response = super().get()

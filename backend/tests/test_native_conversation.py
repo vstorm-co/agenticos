@@ -2,6 +2,7 @@
 
 import asyncio
 import json
+from collections.abc import Awaitable, Callable
 from contextlib import nullcontext
 from typing import Literal
 from unittest.mock import AsyncMock, MagicMock
@@ -734,6 +735,61 @@ async def test_cancelling_an_agent_stream_reports_desktop_cleanup_failures(
                             await started.wait()
                             await stream.cancel()
     assert stopped.is_set()
+
+
+@pytest.mark.parametrize("drain", [False, True])
+async def test_cancelling_an_agent_stream_during_settled_cleanup_preserves_usage_without_a_receipt(
+    monkeypatch: pytest.MonkeyPatch,
+    drain: bool,
+) -> None:
+    import anyio
+
+    context = await _private_context()
+    closing, release = anyio.Event(), anyio.Event()
+
+    class Pipe(_fake_pipe()):
+        async def close(self) -> None:
+            closing.set()
+            await release.wait()
+
+    async def run(
+        _pipe: object, *, shown: Callable[[list[Said]], Awaitable[None]], **_options: object
+    ) -> CodingReport:
+        await shown([Said("Hello "), Said("world")])
+        return CodingReport(
+            harness="codex",
+            access="edit",
+            outcome="completed",
+            answer="Hello world",
+            session_id="s",
+        )
+
+    monkeypatch.setattr(native, "DevicePipe", Pipe)
+    monkeypatch.setattr(native, "run_task", run)
+    agent = Agent(NativeConversationModel(harness="codex", epoch=str(uuid4()), access="edit"))
+    with anyio.fail_after(5):
+        async with agent.iter(
+            "hi", deps=context.deps, workspace=context.workspace.backend
+        ) as streamed:
+            async for node in streamed:
+                if Agent.is_model_request_node(node):
+                    async with node.stream(streamed.ctx) as stream:
+                        await anext(aiter(stream))
+                        await closing.wait()
+                        assert stream.response.parts == [TextPart("Hello ")]
+                        async with anyio.create_task_group() as tasks:
+                            tasks.start_soon(stream.cancel)
+                            await anyio.wait_all_tasks_blocked()
+                            release.set()
+                        if drain:
+                            await stream.drain()
+                        response = stream.response
+                        assert response.parts == [TextPart("Hello world" if drain else "Hello ")]
+                        assert response.state == "interrupted"
+                        assert response.provider_details is None
+                        assert response.finish_reason is None
+                        assert response.usage.unmeasured_requests == 1
+                        assert stream.usage.unmeasured_requests == 1
 
 
 async def test_structured_output_is_refused_before_any_native_process(
