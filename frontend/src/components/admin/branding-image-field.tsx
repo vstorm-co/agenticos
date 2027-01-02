@@ -1,7 +1,8 @@
 "use client";
 
+import { Spinner } from "@/components/ui/spinner";
 import { useRef } from "react";
-import { ImageOff, Loader2, Upload } from "lucide-react";
+import { ImageOff, Upload } from "lucide-react";
 import { useTranslations } from "next-intl";
 
 import { Button } from "@/components/ui";
@@ -51,7 +52,7 @@ export function BrandingImageField({
     <div className="flex flex-wrap items-center gap-3">
       <span className="bg-muted text-muted-foreground flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-lg">
         {busy ? (
-          <Loader2 className="h-5 w-5 animate-spin" aria-hidden />
+          <Spinner className="h-5 w-5" aria-hidden />
         ) : stored ? (
           // Served through this app's proxy from bytes the API holds. `next/image`
           // would need the route in `remotePatterns` and would re-encode a wordmark

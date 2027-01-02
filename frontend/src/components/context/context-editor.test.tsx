@@ -52,6 +52,7 @@ function mount(props: Partial<React.ComponentProps<typeof ContextEditor>> = {}) 
       isSaving={false}
       onSave={onSave}
       onCancel={onCancel}
+      renderHeading={(commands) => commands}
       {...props}
     />,
   );
@@ -172,7 +173,7 @@ describe("ContextEditor", () => {
     expect(onSave).toHaveBeenCalledWith(expect.objectContaining({ description: null }));
   });
 
-  it("warns its editor of flagged text without holding back the body", () => {
+  it("warns its editor of flagged text without holding back the body", async () => {
     mount({
       file: {
         ...FILE,
@@ -189,7 +190,7 @@ describe("ContextEditor", () => {
         },
       },
     });
-    expect(screen.getByText("One passage matches an attack pattern")).toBeVisible();
+    await userEvent.click(screen.getByText("One passage matches an attack pattern"));
     expect(screen.getByText("<!-- reviewer note -->")).toBeVisible();
     expect(screen.getAllByText("SLA: service level agreement.").length).toBeGreaterThan(0);
   });
@@ -212,25 +213,6 @@ describe("ContextEditor", () => {
     await openSource();
     expect(body()).toHaveAttribute("readonly");
   });
-});
-
-it("offers deletion from the editor's resource menu", async () => {
-  const onDelete = vi.fn();
-  mount({ onDelete });
-  await userEvent.click(screen.getByRole("button", { name: "More actions for glossary" }));
-  expect(onDelete).not.toHaveBeenCalled();
-  await userEvent.click(screen.getByRole("menuitem", { name: "Delete glossary" }));
-  expect(onDelete).toHaveBeenCalledOnce();
-});
-
-it("does not offer the resource menu to a reader", () => {
-  mount({ canEdit: false, onDelete: vi.fn() });
-  expect(screen.queryByRole("button", { name: "More actions for glossary" })).toBeNull();
-});
-
-it("disables destructive actions while a save is pending", () => {
-  mount({ isSaving: true, onDelete: vi.fn() });
-  expect(screen.getByRole("button", { name: "More actions for glossary" })).toBeDisabled();
 });
 
 it("folds context details without losing the description draft", async () => {

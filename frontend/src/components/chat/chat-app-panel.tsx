@@ -43,14 +43,10 @@ export function ChatAppPanel({
     if (autoOpen && latest && !desktopPinned) showApp(latest.id);
   }, [autoOpen, apps, desktopPinned, showApp]);
   if (activePanel !== "apps" || !selectedApp) return null;
-  return (
-    <ChatWorkspaceFrame panel="apps" contained={contained}>
-      <AppView app={selectedApp} agents={agents} />
-    </ChatWorkspaceFrame>
-  );
+  return <AppView app={selectedApp} agents={agents} contained={contained} />;
 }
 
-function AppView({ app, agents }: { app: ChatApp; agents: Agents }) {
+function AppView({ app, agents, contained }: { app: ChatApp; agents: Agents; contained: boolean }) {
   const t = useTranslations("chat");
   const path = usePathname();
   const params = useSearchParams();
@@ -65,32 +61,37 @@ function AppView({ app, agents }: { app: ChatApp; agents: Agents }) {
   };
   const label = title || t("workspace.livePreview");
   return (
-    <>
-      <div className="border-foreground/10 flex shrink-0 items-center gap-2 border-b px-3 py-2 max-md:py-1.5 max-md:pe-1">
-        <span className="relative shrink-0" title={agent?.name}>
-          <AgentAvatar {...avatar} size="row" mood={published ? "done" : "working"} />
-          {!published && (
-            <span
-              aria-hidden
-              className="ring-background absolute right-0 bottom-0 size-2 rounded-full bg-emerald-500 ring-2"
-            />
-          )}
-        </span>
-        <div className="relative min-w-0 flex-1">
-          <ChatAppSwitcher app={app} label={label} />
-          <div role="status" className="text-muted-foreground truncate text-xs">
-            {published ? (
-              t("tools.artifactVersion", { version: published.version })
-            ) : (
-              <>
-                {agent?.name ?? t("rail.agent")} ·{" "}
-                {t(call.status === "pending" ? "workspace.writing" : "workspace.publishing")}
-              </>
+    <ChatWorkspaceFrame
+      panel="apps"
+      contained={contained}
+      title={
+        <div className="flex min-w-0 items-center gap-2">
+          <span className="relative shrink-0" title={agent?.name}>
+            <AgentAvatar {...avatar} size="row" mood={published ? "done" : "working"} />
+            {!published && (
+              <span
+                aria-hidden
+                className="ring-background bg-online absolute right-0 bottom-0 size-2 rounded-full ring-2"
+              />
             )}
+          </span>
+          <div className="relative min-w-0 flex-1">
+            <ChatAppSwitcher app={app} label={label} />
+            <div role="status" className="text-muted-foreground truncate text-xs">
+              {published ? (
+                t("tools.artifactVersion", { version: published.version })
+              ) : (
+                <>
+                  {agent?.name ?? t("rail.agent")} ·{" "}
+                  {t(call.status === "pending" ? "workspace.writing" : "workspace.publishing")}
+                </>
+              )}
+            </div>
           </div>
         </div>
-        {published && <AppActions app={published} origin={path + "?" + params.toString()} />}
-      </div>
+      }
+      actions={published && <AppActions app={published} origin={path + "?" + params.toString()} />}
+    >
       <ChatAppPreview
         key={app.id}
         published={published}
@@ -105,12 +106,21 @@ function AppView({ app, agents }: { app: ChatApp; agents: Agents }) {
           </span>
         }
       />
-    </>
+    </ChatWorkspaceFrame>
   );
 }
 
-/** Resolve permissions only for the open panel, never once per transcript card. */
-function AppActions({ app, origin }: { app: PublishedArtifactPayload; origin: string }) {
+/** Resolve permissions only where the App itself is shown, never once per transcript card. */
+export function AppActions({
+  app,
+  origin,
+  brief = false,
+}: {
+  app: PublishedArtifactPayload;
+  origin: string;
+  /** Sharing and opening alone, where the App's name needs the room. */
+  brief?: boolean;
+}) {
   const t = useTranslations("appWorkspace");
   const chat = useTranslations("chat");
   const detail = useArtifactDetail(app.artifactId);
@@ -132,11 +142,13 @@ function AppActions({ app, origin }: { app: PublishedArtifactPayload; origin: st
   );
   return (
     <div className="flex shrink-0 items-center md:gap-0.5">
-      {current &&
+      {!brief &&
+        current &&
         page.can_edit &&
         page.discussion === "edit" &&
         action(Pencil, t("edit"), "?draft=1")}
-      {available &&
+      {!brief &&
+        available &&
         page.discussion &&
         page.discussion !== "hidden" &&
         (current || page.can_edit) &&

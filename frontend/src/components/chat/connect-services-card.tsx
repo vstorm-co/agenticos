@@ -54,7 +54,7 @@ export function ConnectServicesCard({ gaps }: { gaps: PersonalServiceGap[] }) {
           <X className="h-3.5 w-3.5" />
         </button>
       </div>
-      <ul className="mt-2 space-y-1.5">
+      <ul className="mt-2 space-y-2">
         {gaps.map((gap) => {
           const entry = servers.find((one) => one.key === gap.catalog_key) ?? null;
           // The frame said "not connected" a moment ago; the connections list is

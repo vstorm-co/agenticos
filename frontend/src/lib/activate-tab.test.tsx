@@ -5,6 +5,10 @@ import { describe, expect, it, vi } from "vitest";
 
 import { activateTab } from "./activate-tab";
 import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
   Popover,
   PopoverContent,
   PopoverTrigger,
@@ -60,6 +64,25 @@ describe("activateTab", () => {
 
     expect(screen.getByText("toolbox-panel")).toBeInTheDocument();
     expect(input).toHaveFocus();
+  });
+
+  it("opens a menu and picks from it, though the tour marks both as expanded", () => {
+    const onSelect = vi.fn();
+    render(
+      <DropdownMenu>
+        <DropdownMenuTrigger>More</DropdownMenuTrigger>
+        <DropdownMenuContent>
+          <DropdownMenuItem onSelect={onSelect}>Settings</DropdownMenuItem>
+        </DropdownMenuContent>
+      </DropdownMenu>,
+    );
+    const menu = screen.getByRole("button", { name: "More" });
+    menu.setAttribute("aria-expanded", "true");
+    act(() => activateTab(menu));
+    const item = screen.getByRole("menuitem", { name: "Settings" });
+    item.setAttribute("aria-expanded", "true");
+    act(() => activateTab(item));
+    expect(onSelect).toHaveBeenCalledOnce();
   });
 
   it("opens a popover, which a press alone leaves closed", () => {

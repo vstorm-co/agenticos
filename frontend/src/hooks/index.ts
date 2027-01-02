@@ -239,7 +239,7 @@ export { useRoutinesReadiness } from "./use-routine-readiness";
 
 export { useWikiGraph } from "./use-wiki-graph";
 
-export { useDurableTasks } from "./use-durable-tasks";
+export { useDurableTasks, useLiveTasks } from "./use-durable-tasks";
 
 export { useCodingAccounts } from "./use-coding-accounts";
 

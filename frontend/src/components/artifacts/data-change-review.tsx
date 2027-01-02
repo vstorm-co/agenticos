@@ -1,10 +1,10 @@
 "use client";
 
+import { ErrorNotice } from "@/components/states/error-notice";
 import { NativeDisclosure } from "@/components/ui/native-disclosure";
 
 import { useState } from "react";
 import Link from "next/link";
-import { AlertTriangle } from "lucide-react";
 import { useFormatter, useTranslations } from "next-intl";
 
 import {
@@ -15,7 +15,7 @@ import {
   order,
 } from "@/components/artifacts/consent-disclosure";
 import { ErrorState, LoadingState } from "@/components/states";
-import { Alert, AlertDescription, Badge, Button, Label, Switch } from "@/components/ui";
+import { Badge, Button, Label, Switch } from "@/components/ui";
 import { useVersionReview } from "@/hooks/use-artifact-requests";
 import { ApiError, getErrorMessage } from "@/lib/api-error";
 import { ROUTES } from "@/lib/constants";
@@ -222,12 +222,7 @@ export function DataChangeReview({
               </Link>
             )}
           </p>
-          {shown.problem !== null && (
-            <Alert variant="destructive">
-              <AlertTriangle className="h-4 w-4" />
-              <AlertDescription>{shown.problem}</AlertDescription>
-            </Alert>
-          )}
+          {shown.problem !== null && <ErrorNotice>{shown.problem}</ErrorNotice>}
           <p>
             {shown.compared_to === null
               ? t("comparedToNothing")
@@ -266,12 +261,7 @@ export function DataChangeReview({
           )}
         </>
       )}
-      {refusal !== null && (
-        <Alert variant="destructive">
-          <AlertTriangle className="h-4 w-4" />
-          <AlertDescription>{refusal}</AlertDescription>
-        </Alert>
-      )}
+      {refusal !== null && <ErrorNotice>{refusal}</ErrorNotice>}
       <div className="flex gap-2">
         <Button
           size="sm"

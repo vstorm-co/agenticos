@@ -1,7 +1,8 @@
 "use client";
 
+import { Spinner } from "@/components/ui/spinner";
 import { useState } from "react";
-import { CheckCircle2, Loader2 } from "lucide-react";
+import { CheckCircle2 } from "lucide-react";
 import { useTranslations } from "next-intl";
 
 import { Button } from "@/components/ui";
@@ -54,10 +55,7 @@ export function CheckRunning({
     >
       <p className="flex items-center gap-2 text-sm">
         {running ? (
-          <Loader2
-            className="text-primary size-4 animate-spin motion-reduce:animate-none"
-            aria-hidden
-          />
+          <Spinner className="text-primary size-4" aria-hidden />
         ) : (
           <CheckCircle2 className="text-success size-4" aria-hidden />
         )}

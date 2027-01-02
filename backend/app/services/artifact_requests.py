@@ -216,6 +216,7 @@ async def _file(
         await artifact_share_request_repo.settle(
             db, earlier, status=ShareRequestStatus.VOIDED, void_reason=VoidReason.REPLACED
         )
+        await NotificationService(db).requests_settled(artifact.organization_id)
     latest = await artifact_repo.latest_version(db, artifact.id)
     membership = await member_repo.get_active(
         db, organization_id=artifact.organization_id, user_id=ctx.user_id
@@ -328,6 +329,7 @@ async def on_new_version(db: AsyncSession, artifact: Artifact, version: Artifact
         reason=VoidReason.REPLACED if asks else VoidReason.SUPERSEDED,
         kinds=[ShareRequestKind.VERSION],
     )
+    await NotificationService(db).requests_settled(artifact.organization_id)
     if not asks:
         return
     assert publisher is not None
@@ -352,6 +354,7 @@ async def on_new_version(db: AsyncSession, artifact: Artifact, version: Artifact
 async def void_all(db: AsyncSession, artifact: Artifact, reason: VoidReason) -> None:
     """Void every request pending on the page: it changed hands or was archived."""
     await artifact_share_request_repo.void_pending(db, artifact.id, reason=reason)
+    await NotificationService(db).requests_settled(artifact.organization_id)
 
 
 async def decide(
@@ -368,6 +371,7 @@ async def decide(
     request = await artifact_share_request_repo.settle(
         db, request, status=status, decided_by_user_id=by_user_id
     )
+    await NotificationService(db).requests_settled(artifact.organization_id)
     await record_audit(
         db,
         actor_user_id=by_user_id,

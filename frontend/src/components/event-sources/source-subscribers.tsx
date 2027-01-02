@@ -26,7 +26,7 @@ export function SourceSubscribers({ source }: { source: EventSource }) {
   return (
     <Dialog>
       <DialogTrigger asChild>
-        <Button variant="outline" size="sm">
+        <Button variant="ghost" size="sm">
           {t("subscribers")}
         </Button>
       </DialogTrigger>
@@ -47,12 +47,7 @@ function SubscriberList({ sourceId }: { sourceId: string }) {
   const t = useTranslations("eventSources");
   const locale = useLocale();
   const usage = useEventSourceUsage(sourceId);
-  if (usage.error)
-    return (
-      <p role="alert" className="text-destructive-ink">
-        {t("usageError")}
-      </p>
-    );
+  if (usage.error) return <p role="alert">{t("usageError")}</p>;
   if (!usage.data) return <Skeleton className="h-4 w-20" />;
 
   return (

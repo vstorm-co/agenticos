@@ -38,7 +38,7 @@ export function OrganizationSwitcher({
           title={label}
           className={cn(
             "hover:bg-control-hover focus-visible:ring-ring data-[state=open]:bg-control touch-hit flex items-center rounded-xl text-left transition-colors outline-none focus-visible:ring-2 focus-visible:ring-inset",
-            collapsed ? "size-10 justify-center" : "h-10 w-full gap-2.5 px-2.5",
+            collapsed ? "size-10 justify-center" : "h-10 w-full gap-2 px-3",
           )}
         >
           {activeOrg ? (

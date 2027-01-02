@@ -67,7 +67,7 @@ export function PublicAttributionSetting({
         title={t("publicAttribution")}
         description={t("publicAttributionDescription")}
       >
-        <p className="text-muted-foreground text-[13px] leading-5">{t("publicAttributionHint")}</p>
+        <p className="text-muted-foreground text-sm leading-5">{t("publicAttributionHint")}</p>
       </ServiceCard>
     </div>
   );

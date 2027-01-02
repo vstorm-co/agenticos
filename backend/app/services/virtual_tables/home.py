@@ -6,18 +6,38 @@ open that project, so a table shared with someone does not tell them the name of
 a project that is not.
 """
 
-from collections.abc import Sequence
-from typing import Literal, NamedTuple
+import logging
+from collections.abc import Mapping, Sequence
+from typing import Any, Literal, NamedTuple
 from uuid import UUID
 
 from pydantic import ValidationError
+from sqlalchemy.exc import DBAPIError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.permissions import AuthContext, Perm
 from app.db.models.virtual_table import VirtualTable
 from app.repositories import table_home as table_home_repo
-from app.schemas.virtual_table import RecordSource, TableBelonging, TableLastChange
+from app.repositories import virtual_table_repo
+from app.schemas.virtual_table import (
+    ColumnDef,
+    ColumnTypeName,
+    RecordSource,
+    TableBelonging,
+    TableLastChange,
+    TablePreview,
+    TablePreviewCell,
+    TablePreviewColumn,
+)
 from app.services.access import PROJECT, accessible_ids
+
+logger = logging.getLogger(__name__)
+
+PREVIEW_TIMEOUT_MS = 1_000
+"""How long a page's previews may take. Cells as large as a record allows would
+otherwise make a list of tables cost the shared database seconds a request."""
+_QUERY_CANCELED = "57014"
+"""Postgres's `query_canceled`: a statement stopped by its `statement_timeout`."""
 
 _BOARD_KINDS: dict[str, Literal["organization", "group", "agent", "project", "room"]] = {
     "organization": "organization",
@@ -26,6 +46,26 @@ _BOARD_KINDS: dict[str, Literal["organization", "group", "agent", "project", "ro
     "agent": "agent",
     "project": "project",
 }
+
+
+_PREVIEWED: frozenset[ColumnTypeName] = frozenset(
+    {
+        "text",
+        "long_text",
+        "email",
+        "url",
+        "phone",
+        "number",
+        "integer",
+        "rating",
+        "boolean",
+        "date",
+        "datetime",
+        "single_select",
+    }
+)
+"""The types whose stored value is what a person reads. The others hold ids, documents or
+nothing at all: a card would spend a query per table to say what they mean."""
 
 
 class HomeFacts(NamedTuple):
@@ -121,3 +161,63 @@ async def home_facts(
             else TableLastChange(at=change.at, source=_source(change.source)),
         )
     return facts
+
+
+def _preview_cell(column: ColumnDef, stored: str | None) -> TablePreviewCell:
+    if stored is None or column.type != "single_select":
+        return TablePreviewCell(text=stored)
+    for place, option in enumerate(column.options):
+        if str(option.id) == stored:
+            return TablePreviewCell(text=option.label, color=option.color, choice=place)
+    return TablePreviewCell()
+
+
+async def previews(
+    db: AsyncSession, ctx: AuthContext, columns: Mapping[UUID, Sequence[dict[str, Any]]]
+) -> dict[UUID, TablePreview]:
+    """The first columns and newest records of tables the caller may already read, in one query.
+
+    `columns` is each table's current schema as stored. A table with no column that
+    reads as plain text is left out, and every table is when the records take longer
+    than `PREVIEW_TIMEOUT_MS`: the list itself does not wait for its decoration.
+    """
+    shown = {
+        table_id: picked
+        for table_id, stored in columns.items()
+        if (
+            picked := [
+                ColumnDef.model_validate(column)
+                for column in stored
+                if not column.get("archived") and column.get("type") in _PREVIEWED
+            ][: table_home_repo.PREVIEW_COLUMNS]
+        )
+    }
+    if not shown:
+        return {}
+    try:
+        async with db.begin_nested():
+            prior = await virtual_table_repo.statement_timeout(db)
+            await virtual_table_repo.set_statement_timeout(db, ms=PREVIEW_TIMEOUT_MS)
+            rows = await table_home_repo.preview_rows(
+                db,
+                organization_id=ctx.organization_id,
+                columns={
+                    table_id: [column.id for column in picked] for table_id, picked in shown.items()
+                },
+            )
+            await virtual_table_repo.restore_statement_timeout(db, setting=prior)
+    except DBAPIError as failed:
+        if getattr(failed.orig, "sqlstate", None) != _QUERY_CANCELED:
+            raise
+        logger.warning("table_previews_timed_out", extra={"tables": len(shown)})
+        return {}
+    return {
+        table_id: TablePreview(
+            columns=[TablePreviewColumn(label=column.label, type=column.type) for column in picked],
+            rows=[
+                [_preview_cell(column, cell) for column, cell in zip(picked, row, strict=True)]
+                for row in rows.get(table_id, [])
+            ],
+        )
+        for table_id, picked in shown.items()
+    }

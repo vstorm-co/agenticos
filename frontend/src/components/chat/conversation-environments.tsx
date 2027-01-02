@@ -1,10 +1,10 @@
 "use client";
 
-import { useEffect, useEffectEvent, useRef, useState } from "react";
+import { useEffect, useEffectEvent, useRef } from "react";
 import { createPortal } from "react-dom";
-import { FolderOpen } from "lucide-react";
+import { PanelRight, Pin } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { Button } from "@/components/ui";
+import { Button, IconButton } from "@/components/ui";
 import { useConversationEnvironments } from "@/hooks/use-conversation-environments";
 import type { EnvironmentExecutionTarget } from "@/lib/conversation-environments-api";
 import { workspaceActivityScope, type WorkspaceActivity } from "@/lib/workspace-activity";
@@ -31,6 +31,24 @@ interface Props {
   localUnavailable?: string | null;
 }
 
+/** Keeps the desktop beside the chat while the agent moves on to other tools. */
+function PinDesktop() {
+  const t = useTranslations("chat.workspace");
+  const { desktopPinned, setDesktopPinned } = useRequiredChatWorkspace();
+  const label = t(desktopPinned ? "unpinDesktop" : "pinDesktop");
+  return (
+    <IconButton
+      className="size-8 shrink-0 max-md:size-11"
+      aria-label={label}
+      title={label}
+      aria-pressed={desktopPinned}
+      onClick={() => setDesktopPinned(!desktopPinned)}
+    >
+      <Pin className={desktopPinned ? "fill-current" : undefined} />
+    </IconButton>
+  );
+}
+
 /** One click restores the last available workspace pane; viewing never provisions a provider. */
 export function ConversationEnvironments({
   conversationId,
@@ -50,8 +68,6 @@ export function ConversationEnvironments({
   const controls = useTranslations("chat.controls");
   const workspace = useRequiredChatWorkspace();
   const trigger = useRef<HTMLButtonElement>(null);
-  const [opening, setOpening] = useState(false);
-  const [failed, setFailed] = useState(false);
   const selected = workspace.environment;
   const visible =
     selected !== null && workspace.activePanel === selected && panels.includes(selected);
@@ -62,7 +78,7 @@ export function ConversationEnvironments({
   const environments = useConversationEnvironments(
     conversationId,
     agentId,
-    opening || visible || browserActive,
+    visible || browserActive,
     target,
   );
   const { refresh } = environments;
@@ -224,50 +240,9 @@ export function ConversationEnvironments({
     showLocalDesktop(newRun);
   }, [activityScope, localBrowse, panels, conversationId]);
 
-  async function openWorkspace() {
-    if (workspace.activePanel !== null) {
-      workspace.close();
-      return;
-    }
-    const last = workspace.activePanel ?? workspace.lastPanel;
-    if (
-      last === "files" ||
-      (last === "apps" && !!workspace.selectedApp) ||
-      (last === "visuals" && workspace.selection !== null) ||
-      ((last === "browser" || last === "desktop") &&
-        (panels.includes(last) || (last === "browser" && workspace.browserId !== null)))
-    ) {
-      workspace.openPanel(last, trigger.current);
-      return;
-    }
-    if (workspace.browserId !== null) {
-      workspace.openPanel("browser", trigger.current);
-      return;
-    }
-    if (panels.includes("desktop") && showLocalPane) {
-      workspace.openEnvironment("desktop", trigger.current);
-      return;
-    }
-    setOpening(true);
-    setFailed(false);
-    try {
-      const result = await refresh();
-      if (result === null) return; // The query's actor/organization/selection fence changed.
-      if (result.error) throw result.error;
-      const ready = result.data?.items.find(
-        (item) =>
-          panels.includes(item.kind) && (item.state === "ready" || item.state === "starting"),
-      );
-      if (ready) workspace.openEnvironment(ready.kind, trigger.current);
-      else workspace.openPanel("files", trigger.current);
-    } catch {
-      setFailed(true);
-      const fallback = panels[0];
-      if (fallback) workspace.openEnvironment(fallback, trigger.current);
-      else workspace.openPanel("files", trigger.current);
-    } finally {
-      setOpening(false);
-    }
+  function toggleWorkspace() {
+    if (workspace.activePanel !== null) workspace.close();
+    else workspace.openPanel("files", trigger.current);
   }
 
   return (
@@ -288,15 +263,13 @@ export function ConversationEnvironments({
               }
               data-tour="chat-workspace-open"
               className="touch-hit size-8 shrink-0"
-              disabled={conversationId === null || !hasMessages || opening}
-              loading={opening}
-              aria-busy={opening}
+              disabled={conversationId === null || !hasMessages}
               aria-expanded={workspace.activePanel !== null}
               onClick={() => {
-                if (conversationId !== null && hasMessages) void openWorkspace();
+                if (conversationId !== null && hasMessages) toggleWorkspace();
               }}
             >
-              <FolderOpen className="size-4" aria-hidden />
+              <PanelRight className="size-4" aria-hidden />
             </Button>
           </span>,
           buttonSlot,
@@ -311,24 +284,22 @@ export function ConversationEnvironments({
           environment?.refusal?.code === "local_device_required";
         const localPane = kind === "desktop" && showLocalPane && !needsPairedDevice;
         return (
-          <ChatWorkspaceFrame key={kind} panel={kind} environment>
+          <ChatWorkspaceFrame
+            key={kind}
+            panel={kind}
+            environment
+            actions={kind === "desktop" ? <PinDesktop /> : undefined}
+          >
             {localPane ? (
               <LocalDesktopView
                 browse={localBrowse}
                 visible={active}
                 unavailable={localUnavailable}
               />
-            ) : failed || environments.error ? (
+            ) : environments.error ? (
               <div role="alert" className="space-y-3 p-4 text-sm">
                 <p>{status("loadFailed")}</p>
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={() => {
-                    setFailed(false);
-                    void environments.refresh();
-                  }}
-                >
+                <Button variant="outline" size="sm" onClick={() => void environments.refresh()}>
                   {common("retry")}
                 </Button>
               </div>

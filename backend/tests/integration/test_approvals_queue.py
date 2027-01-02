@@ -225,6 +225,7 @@ async def test_only_the_person_asked_lists_live_web_questions_in_their_workspace
         "run_id": older.id,
         "conversation_id": conversation.id,
         "conversation_title": "Delivery",
+        "agent_id": agent.id,
         "agent_name": "Clerk",
         "expires_at": now - timedelta(minutes=2) + timedelta(hours=24),
     }

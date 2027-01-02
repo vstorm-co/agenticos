@@ -151,14 +151,13 @@ test("phone schedule search, refusal, edit, reload and deletion keep the action 
       "Include the customer, blocker and next owner for every open question.",
     );
     await dialog.getByRole("button", { name: "Cancel", exact: true }).click();
+    // Sent once it can no longer be undone.
+    const removed = page.waitForResponse(
+      (response) => response.request().method() === "DELETE" && response.url().endsWith(path),
+    );
     await updated.getByRole("button", { name: "Delete", exact: true }).click();
-    const confirmation = page.getByRole("dialog", { name: "Delete this trigger?", exact: true });
-    await submitDialog(page, {
-      dialog: confirmation,
-      submit: confirmation.getByRole("button", { name: "Delete", exact: true }),
-      path,
-      method: "DELETE",
-    });
+    await expect(updated.getByRole("button", { name: /deleted Undo$/ })).toBeVisible();
+    expect((await removed).ok()).toBe(true);
     id = undefined;
     await expect(updated).toBeHidden();
     await expect(page.getByRole("main")).toBeVisible();

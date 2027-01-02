@@ -20,6 +20,7 @@ import { MessageItem } from "./message-item";
 import { ReadFaces, readersByMessage } from "@/components/rooms/read-by";
 import { ThreadLink, useRoomThreads, type RoomThreads } from "./room-threads";
 import { RunFailedNotice } from "./run-failed-notice";
+import { WorkFold } from "./work-fold";
 
 interface MessageListProps {
   /** A thread renders its root separately. Continue the same stretch into its replies. */
@@ -88,6 +89,49 @@ export function failedUnanswered(messages: ChatMessage[], index: number): boolea
     message.runFailed === true &&
     messages[index + 1]?.role !== "assistant"
   );
+}
+
+/**
+ * The transcript with the turn its last question is waiting on.
+ *
+ * A chat opened while its agent works shows the work only once the live stream
+ * is attached. Until then the saved question is all there is, so its turn stands
+ * under it as it will once the frames arrive: the agent, and the last step it took.
+ */
+export function withLiveTurn(messages: ChatMessage[]): ChatMessage[] {
+  const asked = messages.at(-1);
+  if (!asked?.runLive) return messages;
+  const id = `live-${asked.runId ?? asked.id}`;
+  return [
+    ...messages,
+    {
+      id,
+      role: "assistant",
+      content: "",
+      timestamp: asked.runStartedAt ?? asked.timestamp,
+      conversationId: asked.conversationId,
+      agentId: asked.agentId ?? messages.findLast((m) => m.role === "assistant")?.agentId,
+      runId: asked.runId,
+      isStreaming: true,
+      parts: asked.runStepNames?.map((name, step) => ({
+        id: `${id}-${step}`,
+        type: "tool",
+        toolCall: { id: `${id}-${step}`, name, args: {}, status: "completed" },
+      })),
+    },
+  ];
+}
+
+/**
+ * The transcript while its last turn goes on out of this tab's sight: a dropped
+ * connection, or a chat come back to. The turn is still being written, so it is
+ * drawn that way until its stream or its saved answer is back.
+ */
+export function withMissingTurn(messages: ChatMessage[]): ChatMessage[] {
+  const last = messages.at(-1);
+  if (last?.role === "user") return [...messages.slice(0, -1), { ...last, runLive: true }];
+  if (last?.socketDropped) return [...messages.slice(0, -1), { ...last, isStreaming: true }];
+  return messages;
 }
 
 /** Whether the turn ends here, so the time and the cost belong under this message. */
@@ -231,7 +275,11 @@ export function layoutMessages(messages: ChatMessage[], question?: string): Mess
     const ends = endsTurn(messages, index);
     usage = message.usage ?? (continues ? usage : undefined);
     if (message.role === "user")
-      asked = { question: message.content, earlier: index > 0 || question !== undefined };
+      asked = {
+        question: message.content,
+        earlier: index > 0 || question !== undefined,
+        by: message.sender?.name,
+      };
     return {
       message,
       groupPosition: positions.get(index),
@@ -314,7 +362,7 @@ function RoomTurns({ room, ...props }: MessageListProps & { room: RoomThreads })
 }
 
 function Transcript({
-  messages,
+  messages: saved,
   followUps,
   previousTimestamp,
   question,
@@ -341,6 +389,10 @@ function Transcript({
   const { agents } = useAgents({ includeArchived: true });
   const byId = useMemo(() => new Map(agents.map((agent) => [agent.id, agent])), [agents]);
   const router = useRouter();
+  // Only a room groups its messages by who wrote them.
+  const inRoom = followUps !== undefined;
+  // A room says who is at work in its own bar.
+  const messages = useMemo(() => (inRoom ? saved : withLiveTurn(saved)), [inRoom, saved]);
 
   const layout = useMemo(() => layoutMessages(messages, question), [messages, question]);
 
@@ -359,8 +411,6 @@ function Transcript({
   }, [onRegenerate, lastAssistantId]);
   const timestamps = messages.map((message) => message.timestamp);
   const now = new Date();
-  // Only a room groups its messages by who wrote them.
-  const inRoom = followUps !== undefined;
 
   // "Show me" (#2301): a console link an agent wrote opens that page in the
   // console and points at the control its `?highlight=` names, as the
@@ -419,6 +469,7 @@ function Transcript({
               agents={agents}
               question={row.asked?.question}
               earlier={row.asked?.earlier}
+              askedBy={row.asked?.by}
               request={pins ? undefined : row.request}
               onFork={onFork}
               forkingMessageId={forkingMessageId}
@@ -434,15 +485,18 @@ function Transcript({
           {afterMessage?.(message)}
           {index === messages.length - 1 &&
             message.role === "user" &&
+            !message.runLive &&
             !!message.runStepNames?.length && (
-              <details className="chat-agent-reply text-muted-foreground max-w-2xl pb-3 text-xs">
-                <summary className="cursor-pointer">{t("turnRecentSteps")}</summary>
-                <ol className="mt-2 max-h-56 list-decimal space-y-1 overflow-y-auto pl-6">
-                  {message.runStepNames.map((name, step) => (
-                    <li key={step}>{toolLabel(name, tTools)}</li>
-                  ))}
-                </ol>
-              </details>
+              // Its process died: what it had done is all that is left of the turn.
+              <div className="chat-agent-reply pb-1">
+                <WorkFold steps={message.runStepNames.length} durationMs={null} failed>
+                  <ol className="text-muted-foreground space-y-1.5 px-2 text-sm">
+                    {message.runStepNames.map((name, step) => (
+                      <li key={step}>{toolLabel(name, tTools)}</li>
+                    ))}
+                  </ol>
+                </WorkFold>
+              </div>
             )}
           {failedUnanswered(messages, index) && (
             <div className="chat-agent-reply pb-3">

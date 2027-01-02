@@ -139,7 +139,7 @@ function passiveMarkup(code: string): ReactNode {
   const rendered = children(root, 0);
   return (
     rendered && (
-      <div className="[&_details]:bg-foreground/5 space-y-2 break-words [&_details]:rounded-xl [&_details]:p-3 [&_h1]:text-xl [&_h2]:text-lg [&_h3]:font-semibold [&_ol]:list-inside [&_ol]:list-decimal [&_pre]:overflow-x-auto [&_summary]:cursor-pointer [&_summary]:font-medium [&_ul]:list-inside [&_ul]:list-disc">
+      <div className="[&_details]:bg-foreground/5 space-y-2 break-words [&_details]:rounded-xl [&_details]:p-3 [&_h1]:text-xl [&_h2]:text-xl [&_h3]:font-semibold [&_ol]:list-inside [&_ol]:list-decimal [&_pre]:overflow-x-auto [&_summary]:cursor-pointer [&_summary]:font-medium [&_ul]:list-inside [&_ul]:list-disc">
         {rendered}
       </div>
     )
@@ -220,7 +220,7 @@ function PreviewTabs({
       {showCode && (
         <CopyButton text={result.source} className="size-8 opacity-100 max-md:size-10" />
       )}
-      <div className="bg-foreground/5 flex items-center rounded-full p-0.5">
+      <div data-view-switch className="bg-foreground/5 flex items-center rounded-full p-0.5">
         {[false, true].map((code) => (
           <IconButton
             key={String(code)}

@@ -109,7 +109,7 @@ export function IntegrationAccountFields({
             );
           })}
           {(configErrors.connection_ids || configErrors.connection_id) && (
-            <p role="alert" className="text-destructive text-xs">
+            <p role="alert" className="text-destructive-ink text-xs">
               {configErrors.connection_ids || configErrors.connection_id}
             </p>
           )}

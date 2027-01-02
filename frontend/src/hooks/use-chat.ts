@@ -17,13 +17,14 @@ import { ASK_ALL_NEEDS_CONFIGURATION, useSavedChatControls } from "@/hooks/use-s
 import { currentChatControlScope, useChatControlsStore } from "@/stores/chat-controls-store";
 import type { ApprovalMode } from "@/components/chat/chat-controls";
 
+import { useMoney } from "@/components/providers/currency-provider";
 import { useDesktopLiveTurn } from "./use-desktop-live-turn";
 import { useDesktopRunControl } from "./use-desktop-run-control";
 import { useQueries, useQueryClient } from "@tanstack/react-query";
 import { qk } from "@/lib/query-keys";
-import { refreshPersonalStart } from "@/lib/sidebar-promotions-api";
+import { refreshStartAfterTurn } from "@/lib/onboarding-api";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { useWebSocket } from "./use-websocket";
 import { usePermissions } from "./use-permissions";
 import { adoptAccountContext, contextSavedBy } from "@/lib/account-context";
@@ -100,6 +101,7 @@ import {
 } from "@/lib/conversation-to-chat";
 import { forgetRoomQuotes, removeFromRoom } from "@/lib/room-removal";
 import { withReader } from "@/hooks/use-room-activity";
+import type { UnreachedPerson } from "@/types/chat";
 import type { RoomActivity, RoomReader } from "@/types/room-activity";
 import { usePublicConfig } from "@/components/public-config/public-config-provider";
 import { toast } from "sonner";
@@ -191,6 +193,11 @@ interface UseChatOptions {
   conversationKnown?: boolean;
   /** A teammate's message landed in the open room: it is being read as it arrives. */
   onRoomMessageHeard?: (conversationId: string) => void;
+  /**
+   * A sent message named people who cannot open the chat. True when the caller
+   * offers what to do about it; otherwise the author is only told.
+   */
+  onMentionsUnreached?: (conversationId: string, people: UnreachedPerson[]) => boolean;
 }
 
 /**
@@ -377,11 +384,16 @@ export function useChat(options: UseChatOptions = {}) {
     outboxReady = true,
     conversationKnown = true,
     onRoomMessageHeard,
+    onMentionsUnreached,
   } = options;
   const onRoomMessageHeardRef = useRef(onRoomMessageHeard);
   useEffect(() => {
     onRoomMessageHeardRef.current = onRoomMessageHeard;
   }, [onRoomMessageHeard]);
+  const onMentionsUnreachedRef = useRef(onMentionsUnreached);
+  useEffect(() => {
+    onMentionsUnreachedRef.current = onMentionsUnreached;
+  }, [onMentionsUnreached]);
   // Read at send time, so a message goes the way of the conversation it is sent in.
   const inRoomRef = useRef(inRoom);
   useEffect(() => {
@@ -408,6 +420,8 @@ export function useChat(options: UseChatOptions = {}) {
   // no catalog message holds it, so it belongs to the copy the guard has never
   // looked at rather than to this defect.
   const t = useTranslations("chat");
+  const locale = useLocale();
+  const money = useMoney();
   // The scope's own stores, for reads made in a callback rather than a render.
   const chatApi = useChatStore.useApi();
   const conversationApi = useConversationStore.useApi();
@@ -1501,7 +1515,12 @@ export function useChat(options: UseChatOptions = {}) {
 
         case "mentions_unreached": {
           // The message went out; these people cannot open the chat and were not told.
-          const { names } = wsEvent.data as { names: string[] };
+          const { conversation_id, names, people } = wsEvent.data as {
+            conversation_id: string;
+            names: string[];
+            people: UnreachedPerson[];
+          };
+          if (onMentionsUnreachedRef.current?.(conversation_id, people)) break;
           toast.warning(t("mentions.unreached", { names: names.join(", "), count: names.length }));
           break;
         }
@@ -2043,7 +2062,20 @@ export function useChat(options: UseChatOptions = {}) {
         }
 
         case "error": {
-          const { message: said, code } = wsEvent.data as { message: string; code?: string };
+          const {
+            message: said,
+            code,
+            budget,
+          } = wsEvent.data as {
+            message: string;
+            code?: string;
+            budget?: {
+              scope: string;
+              subject: string | null;
+              spent_usd: string;
+              limit_usd: string;
+            };
+          };
           if (code === "room_message_refused") {
             // A room's message, not a turn: back in the queue saying why, and
             // nothing a turn holds is touched.
@@ -2085,7 +2117,14 @@ export function useChat(options: UseChatOptions = {}) {
             ? t("controls.askAllLocked")
             : code === "request_filtered"
               ? t("requestFiltered")
-              : said;
+              : budget
+                ? t("budgetSpent", {
+                    scope: budget.scope === "group" && budget.subject ? "department" : budget.scope,
+                    department: budget.subject ?? "",
+                    spent: money.format(budget.spent_usd, locale),
+                    limit: money.format(budget.limit_usd, locale),
+                  })
+                : said;
           if (
             code !== "message_save_failed" &&
             followingRef.current === null &&
@@ -2138,6 +2177,7 @@ export function useChat(options: UseChatOptions = {}) {
               ...msg,
               isStreaming: false,
               runFailed: true,
+              runOverBudget: budget !== undefined || undefined,
               runError: message || t("unknownError"),
             }));
             abandonOpenCalls(id);
@@ -2596,7 +2636,7 @@ export function useChat(options: UseChatOptions = {}) {
               useWorkingStore.getState().finish(finished, run_id ?? completedMessage?.runId);
             processingRef.current = false;
             setIsProcessing(false);
-            refreshPersonalStart(queryClient);
+            refreshStartAfterTurn(queryClient);
           } else if (run_id && conversation_id === followingRef.current) {
             useWorkingStore.getState().finish(conversation_id, run_id);
           }
@@ -2701,6 +2741,8 @@ export function useChat(options: UseChatOptions = {}) {
       settleSocketStop,
       queryClient,
       t,
+      locale,
+      money,
     ],
   );
 

@@ -85,13 +85,13 @@ function AgentRunCard({
       aria-label={t("title", { name: item.name })}
       className="bg-muted/25 shrink-0 space-y-2 border-b px-3 py-2 text-sm"
     >
-      <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
         <Bot className="h-4 w-4 shrink-0" aria-hidden />
         <span className="min-w-0 truncate font-medium">{item.name}</span>
         <Badge variant={VARIANT[status] ?? (status === "failed" ? "destructive" : "secondary")}>
           {t(`status.${status}`)}
         </Badge>
-        <div className="ms-auto flex items-center gap-1.5">
+        <div className="ms-auto flex items-center gap-2">
           {run.conversation_id && (
             <Button size="sm" variant="outline" asChild>
               <Link href={`${ROUTES.CHAT}?id=${encodeURIComponent(run.conversation_id)}`}>
@@ -112,7 +112,7 @@ function AgentRunCard({
           )}
         </div>
       </div>
-      {run.error_message && <p className="text-destructive text-xs">{run.error_message}</p>}
+      {run.error_message && <p className="text-destructive-ink text-xs">{run.error_message}</p>}
       {asking && run.agent_run_id && (
         <QuestionPrompt
           // A new round of questions on the same run is a new form, not the last one's answers.

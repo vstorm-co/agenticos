@@ -388,28 +388,29 @@ describe("useChatBandsStore", () => {
   });
 });
 
-it.each(["knowledge", "connections", "monitoring"])(
-  "opens %s on the first click and folds it on the second",
-  (group) => {
-    useSidebarStore.setState({ openGroups: [] });
-    useSidebarStore.getState().toggleGroup(group);
-    expect(useSidebarStore.getState().openGroups).toEqual([group]);
-    useSidebarStore.getState().toggleGroup(group);
-    expect(useSidebarStore.getState().openGroups).toEqual([]);
-  },
-);
-
-it.each([
-  ["opened", ["connections", "knowledge"], []],
-  ["closed", ["connections"], ["knowledge"]],
-])("keeps a group that somebody %s as they left it", async (_choice, openGroups, closedGroups) => {
+it("keeps the groups an older version stored as open", async () => {
   window.localStorage.setItem(
     "agenticos.sidebar",
-    JSON.stringify({ state: { isCollapsed: true, openGroups, closedGroups }, version: 0 }),
+    JSON.stringify({
+      state: {
+        isCollapsed: true,
+        openGroups: ["connections", "organization"],
+        closedGroups: ["knowledge"],
+      },
+      version: 0,
+    }),
   );
   await useSidebarStore.persist.rehydrate();
-  expect(useSidebarStore.getState().openGroups).toEqual(openGroups);
+  expect(useSidebarStore.getState().openGroups).toEqual(["connections", "organization"]);
   expect(useSidebarStore.getState().isCollapsed).toBe(true);
+});
+
+it("opens a sidebar group and folds it again, leaving the others as they were", () => {
+  useSidebarStore.setState({ openGroups: ["connections"] });
+  useSidebarStore.getState().toggleGroup("knowledge");
+  expect(useSidebarStore.getState().openGroups).toEqual(["connections", "knowledge"]);
+  useSidebarStore.getState().toggleGroup("connections");
+  expect(useSidebarStore.getState().openGroups).toEqual(["knowledge"]);
 });
 
 it("toggles one browser panel while explicit tab selection remains idempotent", () => {

@@ -22,7 +22,7 @@ function plain(text: string): string {
  * Deliberately not a markdown renderer: a card shows eight lines at 11px, where a
  * table or a code block is noise, and a grid of thirty cards is thirty renders.
  * A heading, a list item and a paragraph are the three things legible at this
- * size; fences are dropped and runs of blank lines collapse to one gap. Lines
+ * size; fences and table rows are dropped and runs of blank lines collapse to one gap. Lines
  * of one paragraph are joined, because a body hard-wrapped at 72 columns would
  * otherwise read as a stack of truncated fragments.
  */
@@ -30,7 +30,7 @@ export function peekLines(source: string): PeekLine[] {
   const lines: PeekLine[] = [];
   for (const raw of source.split("\n")) {
     const line = raw.trim();
-    if (line.startsWith("```")) continue;
+    if (line.startsWith("```") || line.startsWith("|")) continue;
     if (line === "") {
       if (lines.length > 0 && lines[lines.length - 1]!.kind !== "gap") lines.push({ kind: "gap" });
       continue;
@@ -99,7 +99,7 @@ export function TextPeek({ source, format = "markdown", className }: TextPeekPro
               key={index}
               className={cn(
                 "font-display truncate leading-snug font-semibold",
-                line.level === 1 ? "text-foreground text-[13px]" : "text-foreground/80 text-xs",
+                line.level === 1 ? "text-foreground text-sm" : "text-foreground/80 text-xs",
               )}
             >
               {line.text}
@@ -108,7 +108,7 @@ export function TextPeek({ source, format = "markdown", className }: TextPeekPro
         }
         if (line.kind === "item") {
           return (
-            <p key={index} className="text-muted-foreground flex gap-1.5 text-xs leading-[1.55]">
+            <p key={index} className="text-muted-foreground flex gap-2 text-xs leading-[1.55]">
               <span className="text-muted-foreground shrink-0 tabular-nums">{line.marker}</span>
               <span className="truncate">{line.text}</span>
             </p>

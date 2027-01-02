@@ -1,21 +1,15 @@
 "use client";
 
-import { useDeferredValue, useId, useState } from "react";
+import { useDeferredValue, useId, useState, type ReactNode } from "react";
 import Link from "next/link";
-import {
-  CheckCircle2,
-  CircleAlert,
-  FileText,
-  GitCompare,
-  Undo2,
-  UserCheck,
-  XCircle,
-} from "lucide-react";
+import { CircleAlert, FileText, GitCompare, Undo2, UserCheck } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 
 import { MarkdownContent } from "@/components/chat/markdown-content";
+import { HeldRow, UndoAnswer, useHeldAnswer, type HeldAnswer } from "@/components/runs/held-answer";
 import { RejectionFeedback } from "@/components/runs/rejection-feedback";
 import { LoadingState } from "@/components/states";
+import { SwipeToDecide } from "@/components/ui/swipe-to-decide";
 import { Badge, Button, LineDiff, ListCard, MarkdownEditor, Textarea } from "@/components/ui";
 import {
   Dialog,
@@ -34,6 +28,8 @@ import { cn, formatDate } from "@/lib/utils";
 import { WORKFLOW_APPROVAL_PAGE_SIZE } from "@/lib/workflows/approvals-api";
 import { MAX_PROPOSAL_CHARS, type WorkflowApprovalRead } from "@/lib/workflows/types";
 import { useAuthStore } from "@/stores/auth-store";
+
+import styles from "./approval-row.module.css";
 
 /**
  * The workflow steps waiting on a person: what each asks, from which workflow,
@@ -62,13 +58,9 @@ export function WorkflowApprovalsCard() {
   if (total === 0 && !error) return null;
 
   return (
-    <ListCard
-      title={t("stepApprovalsTitle")}
-      counted={error ? undefined : t("stepApprovalsCounted", { count: total })}
-      contentClassName="divide-y p-0"
-    >
+    <ListCard title={t("stepApprovalsTitle")} contentClassName="space-y-2 pt-0">
       {error && (
-        <div className="flex flex-wrap items-center justify-between gap-3 px-5 py-3">
+        <div className="flex flex-wrap items-center justify-between gap-3 py-3">
           <p role="alert" className="flex min-w-0 items-center gap-2 text-sm">
             <CircleAlert className="text-destructive size-4 shrink-0" aria-hidden />
             {t("queueCouldNotBeRead")}
@@ -112,11 +104,168 @@ export function WorkflowApprovalsCard() {
   );
 }
 
+/** What one waiting step may be answered with, the same wherever it is drawn. */
+export interface StepDecision {
+  answer: HeldAnswer;
+  decide: (approved: boolean, final?: string, choice?: string, note?: string) => void;
+  draft: string;
+  setDraft: (draft: string) => void;
+  /** What goes with an approval: the edit, when there is one, whichever button is pressed. */
+  edit: string | undefined;
+  hasProposal: boolean;
+  named: boolean;
+  notYours: boolean;
+  deciding: boolean;
+  approveDisabled: boolean;
+}
+
 /**
- * One waiting step. Its own component so the draft lives in state keyed by the
- * approval: the queue is read again every half minute, and a refetch must never
- * overwrite what the approver is typing.
+ * The draft lives in state keyed by the approval: the queue is read again every
+ * half minute, and a refetch must never overwrite what the approver is typing.
  */
+export function useStepDecision(
+  approval: WorkflowApprovalRead,
+  deciding: boolean,
+  onDecide: StepDecision["decide"],
+): StepDecision {
+  const answer = useHeldAnswer(deciding);
+  const userId = useAuthStore((s) => s.user?.id ?? null);
+  const original = approval.proposal ?? "";
+  const [draft, setDraft] = useState(original);
+  const named = approval.approver_user_ids.length > 0;
+  const notYours =
+    approval.can_decide === undefined
+      ? named && (userId === null || !approval.approver_user_ids.includes(userId))
+      : !approval.can_decide;
+  const unsendable = draft.trim() === "" || draft.length > MAX_PROPOSAL_CHARS;
+  return {
+    answer,
+    decide: (...given) => answer.hold(given[0], () => onDecide(...given)),
+    draft,
+    setDraft,
+    edit: approval.editable && draft !== original ? draft : undefined,
+    hasProposal: approval.editable || approval.proposal !== null,
+    named,
+    notYours,
+    deciding,
+    approveDisabled: deciding || notYours || (approval.editable && unsendable),
+  };
+}
+
+/** The same three places in a row and in the dialog: the yes, the no, the note. */
+function StepAnswers({
+  approval,
+  step,
+  listed,
+}: {
+  approval: WorkflowApprovalRead;
+  step: StepDecision;
+  listed: boolean;
+}) {
+  const t = useTranslations("pages.runs");
+  const { approveDisabled, deciding, decide, edit, notYours } = step;
+  return (
+    <>
+      {approval.choices.length > 0 ? (
+        approval.choices.map((choice) => (
+          <Button
+            key={choice.id}
+            size="sm"
+            disabled={approveDisabled}
+            onClick={() => decide(true, edit, choice.id)}
+          >
+            {choice.label}
+          </Button>
+        ))
+      ) : (
+        <Button size="sm" disabled={approveDisabled} onClick={() => decide(true, edit)}>
+          {t("approve")}
+        </Button>
+      )}
+      <Button
+        size="sm"
+        variant="secondary"
+        disabled={deciding || notYours}
+        onClick={() => decide(false)}
+      >
+        {t("reject")}
+      </Button>
+      {!notYours && (
+        <RejectionFeedback
+          requests={[{ id: approval.id }]}
+          disabled={deciding}
+          onReject={([note]) => decide(false, undefined, undefined, note)}
+          compact={listed}
+        />
+      )}
+    </>
+  );
+}
+
+/** The text a step asks about, read and edited in full before it is decided. */
+export function StepProposalDialog({
+  approval,
+  step,
+  children,
+}: {
+  approval: WorkflowApprovalRead;
+  step: StepDecision;
+  /** The button that opens it. */
+  children: ReactNode;
+}) {
+  const t = useTranslations("pages.runs");
+  const original = approval.proposal ?? "";
+  const heading = approval.proposal_label ?? t("stepApprovalProposal");
+  return (
+    <Dialog>
+      <DialogTrigger asChild>{children}</DialogTrigger>
+      <DialogContent className={cn(DIALOG_BROAD, DIALOG_COLUMN)} dismissible={!step.deciding}>
+        <DialogHeader>
+          <DialogTitle tabIndex={-1} data-initial-focus>
+            {approval.title}
+          </DialogTitle>
+          <DialogDescription>{approval.workflow_name}</DialogDescription>
+        </DialogHeader>
+        <div className={cn(DIALOG_BODY, "space-y-4")}>
+          {approval.details !== null && (
+            <p className="text-foreground/80 text-sm break-words whitespace-pre-wrap">
+              {approval.details}
+            </p>
+          )}
+          {step.notYours && (
+            <p className="text-muted-foreground text-xs">{t("stepApprovalNotYours")}</p>
+          )}
+          {approval.editable ? (
+            <WorkflowProposalEditor
+              heading={heading}
+              format={approval.proposal_format}
+              original={original}
+              draft={step.draft}
+              onDraftChange={step.setDraft}
+              disabled={step.notYours}
+            />
+          ) : (
+            <div className="space-y-1">
+              <h3 className="text-sm font-medium">{heading}</h3>
+              {approval.proposal_format === "markdown" ? (
+                <MarkdownContent content={original} inertImages />
+              ) : (
+                <p className="text-foreground/80 text-sm break-words whitespace-pre-wrap">
+                  {original}
+                </p>
+              )}
+            </div>
+          )}
+        </div>
+        <DialogFooter>
+          <StepAnswers approval={approval} step={step} listed={false} />
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+/** One waiting step, on a card of its own. */
 export function StepApprovalRow({
   approval,
   deciding,
@@ -126,167 +275,92 @@ export function StepApprovalRow({
   className?: string;
   approval: WorkflowApprovalRead;
   deciding: boolean;
+  /** Called once the answer can no longer be undone. */
   onDecide: (approved: boolean, final?: string, choice?: string, note?: string) => void;
 }) {
   const t = useTranslations("pages.runs");
   const locale = useLocale();
-  const userId = useAuthStore((s) => s.user?.id ?? null);
   const titleId = useId();
-  const original = approval.proposal ?? "";
-  const [draft, setDraft] = useState(original);
-  const hasProposal = approval.editable || approval.proposal !== null;
-
-  const named = approval.approver_user_ids.length > 0;
-  const notYours =
-    approval.can_decide === undefined
-      ? named && (userId === null || !approval.approver_user_ids.includes(userId))
-      : !approval.can_decide;
-  const unsendable = draft.trim() === "" || draft.length > MAX_PROPOSAL_CHARS;
-  const heading = approval.proposal_label ?? t("stepApprovalProposal");
-  const approveDisabled = deciding || notYours || (approval.editable && unsendable);
-  // What goes with an approval: the edit, when there is one, whichever button is pressed.
-  const edit = approval.editable && draft !== original ? draft : undefined;
-
-  const actions = (
-    <>
-      {approval.choices.length > 0 ? (
-        approval.choices.map((choice) => (
-          <Button
-            key={choice.id}
-            size="sm"
-            disabled={approveDisabled}
-            onClick={() => onDecide(true, edit, choice.id)}
-          >
-            <CheckCircle2 className="h-4 w-4" />
-            {choice.label}
-          </Button>
-        ))
-      ) : (
-        <Button size="sm" disabled={approveDisabled} onClick={() => onDecide(true, edit)}>
-          <CheckCircle2 className="h-4 w-4" />
-          {t("approve")}
-        </Button>
-      )}
-      <Button
-        size="sm"
-        variant="outline"
-        disabled={deciding || notYours}
-        onClick={() => onDecide(false)}
-      >
-        <XCircle className="h-4 w-4" />
-        {t("reject")}
-      </Button>
-      {!notYours && (
-        <RejectionFeedback
-          requests={[{ id: approval.id }]}
-          disabled={deciding}
-          onReject={([note]) => onDecide(false, undefined, undefined, note)}
-        />
-      )}
-    </>
-  );
-  const assignment = notYours && (
-    <p className="text-muted-foreground text-xs">{t("stepApprovalNotYours")}</p>
-  );
+  const step = useStepDecision(approval, deciding, onDecide);
+  const { answer, approveDisabled, decide, edit, hasProposal, named, notYours } = step;
 
   return (
-    <div className={cn("flex flex-col gap-3 px-5 py-4", className)}>
-      <div
-        className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between"
-        data-approval-body
+    <HeldRow answer={answer}>
+      <SwipeToDecide
+        onApprove={() => decide(true, edit)}
+        onReject={() => decide(false)}
+        approveLabel={t("approve")}
+        rejectLabel={t("reject")}
+        disabled={deciding || notYours || answer.held !== null}
+        // Which choice a swipe would take is not a guess to make.
+        rejectOnly={approveDisabled || approval.choices.length > 0}
+        className={cn(
+          styles.card,
+          "bg-card @container/approval flex flex-col gap-3 rounded-2xl border px-4 py-3.5",
+          className,
+        )}
       >
-        <div className="min-w-0 space-y-1.5">
-          <div className="flex items-center gap-2">
-            <UserCheck className="text-muted-foreground h-4 w-4 shrink-0" />
-            <span id={titleId} className="text-sm font-medium break-words">
-              {approval.title}
+        <div className={cn("grid gap-3", styles.body)} data-approval-body>
+          <div className="relative min-w-0 space-y-0.5 ps-12">
+            <span
+              aria-hidden
+              className="bg-muted text-muted-foreground absolute start-0 top-0 grid size-9 place-items-center rounded-full"
+            >
+              <UserCheck className="size-4" />
             </span>
-          </div>
-          {approval.details !== null && (
-            <p
-              className={cn(
-                "text-foreground/80 text-sm break-words whitespace-pre-wrap",
-                hasProposal && "line-clamp-2",
-              )}
-            >
-              {approval.details}
+            <p id={titleId} className="text-sm leading-5 font-medium break-words">
+              {approval.title}
             </p>
-          )}
-          <div className="text-muted-foreground flex flex-wrap items-center gap-x-2 gap-y-1 text-xs">
-            <Link
-              href={ROUTES.WORKFLOW_RUN_DETAIL(approval.workflow_id, approval.workflow_run_id)}
-              className="underline underline-offset-2"
-            >
-              {approval.workflow_name}
-            </Link>
-            <span>{formatDate(approval.created_at, locale)}</span>
-            {approval.expires_at !== null && (
-              <span>
-                {t("stepApprovalExpires", { at: formatDate(approval.expires_at, locale) })}
-              </span>
+            {approval.details !== null && (
+              <p
+                className={cn(
+                  "text-foreground/80 text-sm break-words whitespace-pre-wrap",
+                  hasProposal && "line-clamp-2",
+                )}
+              >
+                {approval.details}
+              </p>
             )}
-            {named && (
-              <Badge variant="outline">
-                {t("stepApprovalNamed", { count: approval.approver_user_ids.length })}
-              </Badge>
-            )}
+            <div className="text-muted-foreground flex flex-wrap items-center gap-x-2 gap-y-1 text-xs">
+              <Link
+                href={ROUTES.WORKFLOW_RUN_DETAIL(approval.workflow_id, approval.workflow_run_id)}
+                className="hover:text-foreground underline-offset-2 hover:underline"
+              >
+                {approval.workflow_name}
+              </Link>
+              <span>{formatDate(approval.created_at, locale)}</span>
+              {approval.expires_at !== null && (
+                <span>
+                  {t("stepApprovalExpires", { at: formatDate(approval.expires_at, locale) })}
+                </span>
+              )}
+              {named && (
+                <Badge variant="outline">
+                  {t("stepApprovalNamed", { count: approval.approver_user_ids.length })}
+                </Badge>
+              )}
+            </div>
           </div>
-        </div>
-        <div className="flex shrink-0 flex-wrap gap-2" data-approval-actions>
-          {hasProposal ? (
-            <Dialog>
-              <DialogTrigger asChild>
+          <div className={styles.actions} data-approval-actions>
+            {answer.held !== null ? (
+              <UndoAnswer answer={answer} />
+            ) : hasProposal ? (
+              <StepProposalDialog approval={approval} step={step}>
                 <Button size="sm" variant="outline" aria-describedby={titleId}>
                   <FileText aria-hidden />
                   {t("stepApprovalReview")}
                 </Button>
-              </DialogTrigger>
-              <DialogContent className={cn(DIALOG_BROAD, DIALOG_COLUMN)} dismissible={!deciding}>
-                <DialogHeader>
-                  <DialogTitle tabIndex={-1} data-initial-focus>
-                    {approval.title}
-                  </DialogTitle>
-                  <DialogDescription>{approval.workflow_name}</DialogDescription>
-                </DialogHeader>
-                <div className={cn(DIALOG_BODY, "space-y-4")}>
-                  {approval.details !== null && (
-                    <p className="text-foreground/80 text-sm break-words whitespace-pre-wrap">
-                      {approval.details}
-                    </p>
-                  )}
-                  {assignment}
-                  {approval.editable ? (
-                    <WorkflowProposalEditor
-                      heading={heading}
-                      format={approval.proposal_format}
-                      original={original}
-                      draft={draft}
-                      onDraftChange={setDraft}
-                      disabled={notYours}
-                    />
-                  ) : (
-                    <div className="space-y-1">
-                      <h3 className="text-sm font-medium">{heading}</h3>
-                      {approval.proposal_format === "markdown" ? (
-                        <MarkdownContent content={original} inertImages />
-                      ) : (
-                        <p className="text-foreground/80 text-sm break-words whitespace-pre-wrap">
-                          {original}
-                        </p>
-                      )}
-                    </div>
-                  )}
-                </div>
-                <DialogFooter>{actions}</DialogFooter>
-              </DialogContent>
-            </Dialog>
-          ) : (
-            actions
-          )}
+              </StepProposalDialog>
+            ) : (
+              <StepAnswers approval={approval} step={step} listed />
+            )}
+          </div>
         </div>
-      </div>
-      {!hasProposal && assignment}
-    </div>
+        {!hasProposal && notYours && (
+          <p className="text-muted-foreground text-xs">{t("stepApprovalNotYours")}</p>
+        )}
+      </SwipeToDecide>
+    </HeldRow>
   );
 }
 
@@ -415,7 +489,7 @@ export function DecidedWorkflowApproval({ approval }: { approval: WorkflowApprov
   const chosen = approval.choices.find((choice) => choice.id === approval.choice);
 
   return (
-    <li className="px-5 py-3">
+    <li className="px-6 py-3">
       <div className="flex items-center gap-3">
         <UserCheck className="text-muted-foreground size-5 shrink-0" aria-hidden />
         <Link

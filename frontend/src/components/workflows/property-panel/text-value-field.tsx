@@ -51,9 +51,7 @@ function ValuePreview({ text, label }: { text: string; label: string }) {
   }, [text, open]);
   return (
     <div className="text-muted-foreground space-y-0.5 text-xs">
-      <p className="text-foreground/70 text-[10px] font-semibold tracking-wide uppercase">
-        {label}
-      </p>
+      <p className="text-foreground/70 text-xs font-semibold tracking-wide uppercase">{label}</p>
       <p ref={body} className={cn("break-words whitespace-pre-wrap", !open && "line-clamp-4")}>
         {text}
       </p>
@@ -273,7 +271,7 @@ export function TextValueField({
   return (
     // A dropped field becomes a placeholder; the Data menu is the keyboard's way.
     // eslint-disable-next-line jsx-a11y/no-static-element-interactions
-    <div className="space-y-1.5" onDrop={drop} onDragOver={dragOver}>
+    <div className="space-y-2" onDrop={drop} onDragOver={dragOver}>
       <div className="flex min-h-6 items-center justify-between gap-2">
         <Label htmlFor={id}>
           {label}
@@ -311,10 +309,12 @@ export function TextValueField({
       />
       {hint !== undefined && <p className="text-muted-foreground text-xs">{hint}</p>}
       {unknown !== null && (
-        <p className="text-destructive text-xs">{t("templateUnknown", { placeholder: unknown })}</p>
+        <p className="text-destructive-ink text-xs">
+          {t("templateUnknown", { placeholder: unknown })}
+        </p>
       )}
       {previewed && <ValuePreview text={preview.text} label={t("templatePreview")} />}
-      {error !== undefined && <p className="text-destructive text-xs">{error}</p>}
+      {error !== undefined && <p className="text-destructive-ink text-xs">{error}</p>}
     </div>
   );
 }

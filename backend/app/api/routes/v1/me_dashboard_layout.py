@@ -1,4 +1,4 @@
-"""The caller's own dashboard arrangement for the active organization.
+"""The caller's own dashboard arrangements for the active organization, one per view.
 
 Nested under `/me/dashboard-layout` and scoped to the current user and their
 active organization on every verb — there is no route that reads or writes
@@ -6,7 +6,8 @@ somebody else's, and no permission gates this. A dashboard layout is a personal
 preference, not organization data, so any signed-in member may read and write
 **their own**.
 
-`GET` answers 404 when nothing is saved; the frontend reads that as "fall back
+`view` names the dashboard - `me`, `org`, `group` or `deployment` - and is the
+organization's when left out. `GET` answers 404 when nothing is saved; the frontend reads that as "fall back
 to the audience default" rather than as a failure. `PUT` replaces the saved
 arrangement (widget ids validated against the registry, so a typo is a 422 here
 rather than a card that never renders). `DELETE` is reset-to-default.
@@ -17,10 +18,10 @@ apply endpoint — applying a preset is the client writing its entries through
 `PUT` above, so the active arrangement has exactly one write path.
 """
 
-from typing import Any
+from typing import Annotated, Any
 from uuid import UUID
 
-from fastapi import APIRouter, status
+from fastapi import APIRouter, Query, status
 
 from app.api.deps import ActiveOrg, CurrentUser, DashboardLayoutSvc, DashboardPresetSvc
 from app.core.exceptions import NotFoundError
@@ -30,17 +31,20 @@ from app.schemas.dashboard_layout import (
     DashboardPresetCreate,
     DashboardPresetList,
     DashboardPresetRead,
+    DashboardView,
 )
 
 router = APIRouter()
 
+View = Annotated[DashboardView, Query(description="Which dashboard the arrangement is of.")]
+
 
 @router.get("", response_model=DashboardLayoutRead)
 async def get_dashboard_layout(
-    service: DashboardLayoutSvc, user: CurrentUser, org: ActiveOrg
+    service: DashboardLayoutSvc, user: CurrentUser, org: ActiveOrg, view: View = "org"
 ) -> Any:
     """Return the caller's saved layout, or 404 when they have not saved one."""
-    layout = await service.get_for_user(user_id=user.id, organization_id=org.id)
+    layout = await service.get_for_user(user_id=user.id, organization_id=org.id, view=view)
     if layout is None:
         raise NotFoundError(message="No saved dashboard layout", details={"org_id": org.id})
     return DashboardLayoutRead.model_validate(layout)
@@ -52,18 +56,19 @@ async def put_dashboard_layout(
     service: DashboardLayoutSvc,
     user: CurrentUser,
     org: ActiveOrg,
+    view: View = "org",
 ) -> Any:
-    """Replace the caller's saved arrangement for the active organization."""
-    layout = await service.save(user_id=user.id, organization_id=org.id, data=data)
+    """Replace the caller's saved arrangement of one view."""
+    layout = await service.save(user_id=user.id, organization_id=org.id, view=view, data=data)
     return DashboardLayoutRead.model_validate(layout)
 
 
 @router.delete("", status_code=status.HTTP_204_NO_CONTENT, response_model=None)
 async def delete_dashboard_layout(
-    service: DashboardLayoutSvc, user: CurrentUser, org: ActiveOrg
+    service: DashboardLayoutSvc, user: CurrentUser, org: ActiveOrg, view: View = "org"
 ) -> Any:
-    """Reset to the audience default by discarding the saved layout."""
-    await service.reset(user_id=user.id, organization_id=org.id)
+    """Reset a view to its default by discarding the saved layout."""
+    await service.reset(user_id=user.id, organization_id=org.id, view=view)
     return None
 
 

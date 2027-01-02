@@ -48,7 +48,7 @@ const SUMMABLE: ReadonlySet<ColumnTypeName> = new Set(["number", "integer", "rat
 
 function Field({ id, label, children }: { id: string; label: string; children: ReactNode }) {
   return (
-    <div className="space-y-1.5">
+    <div className="space-y-2">
       <Label htmlFor={id}>{label}</Label>
       {children}
     </div>

@@ -1038,6 +1038,7 @@ include = [
     "app/services/decision_models.py",
     "app/services/image_models.py",
     "app/services/model_profile.py",
+    "app/services/local_models.py",
     # Whose name a run's model requests are signed in for a gateway of the
     # organization's own: a branch nobody exercises is a run billed to the wrong
     # person.
@@ -2343,6 +2344,7 @@ include = [
     "app/services/decision_models.py",
     "app/services/image_models.py",
     "app/services/model_profile.py",
+    "app/services/local_models.py",
     # Whose name a run's model requests are signed in for a gateway of the
     # organization's own: a branch nobody exercises is a run billed to the wrong
     # person.

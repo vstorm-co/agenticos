@@ -90,7 +90,7 @@ interface FileCardProps {
 }
 
 const CARD =
-  "peek-card group border-border bg-card relative flex w-56 flex-col gap-1.5 rounded-lg border p-2";
+  "peek-card group border-border bg-card relative flex w-56 flex-col gap-2 rounded-lg border p-2";
 
 /**
  * The chip. One row, one line of name, one line of type and size.
@@ -100,7 +100,7 @@ const CARD =
  * so the row never overflows and the arrows never appear.
  */
 const CHIP =
-  "border-foreground/10 bg-foreground/[0.02] relative flex w-56 shrink-0 items-center gap-2.5 rounded-xl border p-2 shadow-none";
+  "border-foreground/10 bg-foreground/[0.02] relative flex w-56 shrink-0 items-center gap-2 rounded-xl border p-2 shadow-none";
 
 export function FileCard({
   name,
@@ -124,7 +124,7 @@ export function FileCard({
 
   const body = (
     <>
-      <div className="flex items-start gap-1.5">
+      <div className="flex items-start gap-2">
         <FileIcon
           name={name}
           mimeType={mimeType}
@@ -167,7 +167,7 @@ export function FileCard({
             className="[&_p]:text-xs"
           />
         ) : (
-          <div className="flex justify-center pt-2.5">
+          <div className="flex justify-center pt-3">
             <FileIcon name={name} mimeType={mimeType} className="text-muted-foreground h-7 w-7" />
           </div>
         )}
@@ -205,17 +205,15 @@ export function FileCard({
               role="status"
               title={status.detail ?? status.label}
               className={cn(
-                "flex min-w-0 items-center gap-1 text-[11px]",
-                status.tone === "failed" ? "text-destructive" : "text-muted-foreground",
+                "flex min-w-0 items-center gap-1 text-xs",
+                status.tone === "failed" ? "text-destructive-ink" : "text-muted-foreground",
               )}
             >
               {status.tone === "busy" && <Spinner className="h-3 w-3 shrink-0" />}
               <span className="truncate">{status.label}</span>
             </span>
           ) : (
-            meta !== "" && (
-              <span className="text-muted-foreground truncate text-[11px]">{meta}</span>
-            )
+            meta !== "" && <span className="text-muted-foreground truncate text-xs">{meta}</span>
           )}
         </span>
       </>
@@ -236,7 +234,7 @@ export function FileCard({
             aria-label={t("openFile", { name })}
             className={cn(
               CONTROL_FOCUS,
-              "flex min-w-0 flex-1 items-center gap-2.5 rounded-lg text-left",
+              "flex min-w-0 flex-1 items-center gap-2 rounded-lg text-left",
             )}
           >
             {compactBody}
@@ -270,7 +268,7 @@ export function FileCard({
           title={t("openFile", { name })}
           className={cn(
             CONTROL_FOCUS,
-            "hover:border-foreground/30 -m-2 flex flex-col gap-1.5 rounded-lg border border-transparent p-2 text-left transition-colors",
+            "hover:border-foreground/30 -m-2 flex flex-col gap-2 rounded-lg border border-transparent p-2 text-left transition-colors",
           )}
         >
           {body}
@@ -333,7 +331,7 @@ export function PendingFileCard({
           <span title={name} className="truncate text-xs leading-tight font-medium">
             {name}
           </span>
-          <span className="text-muted-foreground truncate text-[11px]">
+          <span className="text-muted-foreground truncate text-xs">
             {t("uploading", { size: formatBytes(size) })}
             {percent !== undefined && <span className="ml-1 tabular-nums">{percent}%</span>}
           </span>
@@ -344,7 +342,7 @@ export function PendingFileCard({
 
   return (
     <div className={CARD}>
-      <div className="flex items-start gap-1.5">
+      <div className="flex items-start gap-2">
         <Spinner className="text-muted-foreground mt-px h-3.5 w-3.5 shrink-0" />
         <span
           title={name}

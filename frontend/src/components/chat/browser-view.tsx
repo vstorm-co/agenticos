@@ -28,7 +28,7 @@ import type { BrowseOutcome } from "@/types";
  * crash would teach people to retry the thing that cannot work.
  */
 export const OUTCOME_TONE: Record<BrowseOutcome, string> = {
-  done: "text-emerald-600 dark:text-emerald-400",
+  done: "text-success",
   blocked: "text-warning-ink",
   exhausted: "text-foreground/60",
   failed: "text-destructive",
@@ -64,7 +64,7 @@ export function OperationIcon({ operation, className }: { operation: string; cla
 function ActionLine({ step, live = false }: { step: BrowseStep; live?: boolean }) {
   const t = useTranslations("chat");
   return (
-    <div className="flex min-w-0 items-start gap-2.5">
+    <div className="flex min-w-0 items-start gap-2">
       <span
         className={cn(
           "mt-px flex size-6 shrink-0 items-center justify-center rounded-md",
@@ -76,7 +76,7 @@ function ActionLine({ step, live = false }: { step: BrowseStep; live?: boolean }
         <OperationIcon operation={step.operation} className="size-3.5" />
       </span>
       <span className="min-w-0 flex-1">
-        <span className="flex min-w-0 items-baseline gap-1.5 text-sm">
+        <span className="flex min-w-0 items-baseline gap-2 text-sm">
           <span className="text-foreground shrink-0 font-medium">
             {t("browserAction", { operation: step.operation })}
           </span>

@@ -15,6 +15,7 @@ import { usePhoneLayout } from "@/hooks/use-phone-layout";
 import { ArtifactViewer } from "./artifact-viewer";
 import { ApiError } from "@/lib/api-error";
 import { useOrgStore } from "@/stores";
+import { useOnboardingStore } from "@/stores/onboarding-store";
 import { useThemeStore } from "@/stores/theme-store";
 import { useAuthStore } from "@/stores/auth-store";
 import type { User } from "@/types";
@@ -52,17 +53,19 @@ vi.mock("next/navigation", () => ({
   useSearchParams: () => new URLSearchParams(window.location.search),
 }));
 vi.mock("./app-workspace", () => ({
-  AppWorkspace: ({ onPublished }: { onPublished: () => void }) => (
+  AppWorkspace: ({ onPublished, onView }: { onPublished: () => void; onView?: () => void }) => (
     <div>
       <textarea aria-label="Working draft" />
       <button onClick={onPublished}>Publish draft</button>
+      <button onClick={onView}>Preview</button>
     </div>
   ),
 }));
-vi.mock("./app-review", () => ({
+const mayDo = vi.hoisted(() => ({ access: "comment" }));
+vi.mock("./app-discussion", () => ({
   useAppDiscussion: () => ({
     discussion: {
-      access: "comment",
+      access: mayDo.access,
       comments: [
         {
           id: "c",
@@ -70,6 +73,8 @@ vi.mock("./app-review", () => ({
           author: "Marta",
           author_id: "u1",
           body: "Internal comment",
+          replacement: "Monthly report",
+          decision: null,
         },
         { id: "other", quote: "report", author: "Reviewer" },
         { id: "missing", quote: "Removed text", author: "Former member" },
@@ -77,6 +82,9 @@ vi.mock("./app-review", () => ({
       ],
     },
   }),
+  useDiscussionActions: () => ({ mutate: vi.fn(), isPending: false }),
+}));
+vi.mock("./app-review", () => ({
   AppReview: ({
     quote,
     close,
@@ -108,6 +116,15 @@ const sharingPanel = vi.fn();
 
 const useArtifactDisclosureMock = vi.fn();
 const usePublicDataDisclosureMock = vi.fn();
+const maker = vi.hoisted(() => vi.fn());
+vi.mock("@/hooks/use-agents", () => ({ useAgent: (id: string | null) => ({ agent: maker(id) }) }));
+vi.mock("./app-chat", () => ({
+  AppChat: ({ open, onClose }: { open: boolean; onClose: () => void }) => (
+    <button type="button" hidden={!open} onClick={onClose}>
+      Close app chat
+    </button>
+  ),
+}));
 vi.mock("@/hooks/use-phone-layout", () => ({ usePhoneLayout: vi.fn(() => false) }));
 vi.mock("@/hooks/use-artifacts", () => ({
   useArtifact: (...args: unknown[]) => useArtifactMock(...args),
@@ -382,6 +399,17 @@ describe("ArtifactViewer", () => {
     expect(hooks.refetch).toHaveBeenCalledOnce();
     expect(screen.queryByText("Close discussion")).toBeNull();
   });
+  it("asks the app's agent beside the page, and keeps the chat when it is closed", async () => {
+    useArtifactMock.mockReturnValue(state(detail({ can_edit: true })));
+    maker.mockImplementation((id) => id && { id, name: "Maker" });
+    render(<ArtifactViewer artifactId="a1" initialVersionId={null} />);
+    const ask = screen.getByRole("button", { name: "Ask for a change" });
+    fireEvent.click(ask);
+    fireEvent.click(await screen.findByRole("button", { name: "Close app chat" }));
+    expect(screen.getByText("Close app chat")).not.toBeVisible();
+    fireEvent.click(ask);
+    expect(screen.getByText("Close app chat")).toBeVisible();
+  });
   it("opens the published discussion from the chat shortcut and lets the reader close it", () => {
     useArtifactMock.mockReturnValue(state(detail({ discussion: "comment" })));
     window.history.replaceState(null, "", "/apps/a1?comments=open");
@@ -422,15 +450,37 @@ describe("ArtifactViewer", () => {
     send({ type: "agenticos:layout", text: "Weekly report", boxes: [[0, 13, 16, 30, 200, 20]] });
     expect(marker).toHaveStyle({ left: "222px" });
     send({ type: "agenticos:layout", text: "Weekly report", boxes: [[0, 13, 16, 30, 355, 20]] });
-    expect(marker).toHaveAttribute("data-narrow", "true");
+    expect(marker).toHaveStyle({ left: "0px" });
     fireEvent.click(marker);
-    fireEvent.click(await screen.findByText("Close discussion"));
+    // Read beside its pin, with the page still in view.
+    const bubble = within(screen.getByRole("dialog", { name: "Comments" }));
+    expect(bubble.getByText("Internal comment")).toBeVisible();
+    fireEvent.click(bubble.getByRole("button", { name: "Close" }));
+    expect(screen.queryByRole("dialog", { name: "Comments" })).toBeNull();
     send({ type: "agenticos:quote", quote: "Selected text", x: 60, top: 65, bottom: 90 });
     const action = screen.getByRole("button", { name: "Add a comment" });
     fireEvent.pointerDown(action);
     fireEvent.click(action);
     expect(await screen.findByText("Selected text")).toBeVisible();
     expect(JSON.stringify(post.mock.calls)).not.toContain("Marta");
+  });
+  it("leads from a suggestion beside the page to the editor", async () => {
+    mayDo.access = "edit";
+    useArtifactMock.mockReturnValue(state(detail({ can_edit: true, discussion: "edit" })));
+    render(<ArtifactViewer artifactId="a1" initialVersionId={null} />);
+    const frame = screen.getByTitle<HTMLIFrameElement>("Weekly report");
+    fireEvent.load(frame);
+    fireEvent(
+      window,
+      new MessageEvent("message", {
+        source: frame.contentWindow,
+        data: { type: "agenticos:layout", text: "Weekly report", boxes: [[0, 13, 16, 30, 90, 20]] },
+      }),
+    );
+    fireEvent.click(screen.getByRole("button", { name: /Comments · Marta/ }));
+    fireEvent.click(screen.getByRole("button", { name: "Edit draft" }));
+    mayDo.access = "comment";
+    expect(await screen.findByRole("textbox", { name: "Working draft" })).toBeVisible();
   });
   it("never offers a comment shortcut to viewers", () => {
     useArtifactMock.mockReturnValue(state(detail({ discussion: "view" })));
@@ -449,9 +499,25 @@ describe("ArtifactViewer", () => {
   it("opens the draft directly from the published page", async () => {
     useArtifactMock.mockReturnValue(state(detail({ can_edit: true, discussion: "edit" })));
     render(<ArtifactViewer artifactId="a1" initialVersionId={null} />);
-    fireEvent.click(screen.getByRole("button", { name: "Edit draft" }));
+    fireEvent.click(screen.getByRole("button", { name: "Edit" }));
     expect(await screen.findByRole("textbox", { name: "Working draft" })).toBeVisible();
   });
+
+  it("shows the published page again for a preview of a draft nobody changed", async () => {
+    const app = detail({ can_edit: true, discussion: "edit" });
+    useArtifactMock.mockReturnValue(state(app));
+    render(<ArtifactViewer artifactId="a1" initialVersionId={null} />);
+    fireEvent.click(screen.getByRole("button", { name: "Edit" }));
+    await screen.findByRole("textbox", { name: "Working draft" });
+
+    fireEvent.click(await screen.findByRole("button", { name: "Preview" }));
+
+    await waitFor(() =>
+      expect(screen.queryByRole("textbox", { name: "Working draft" })).toBeNull(),
+    );
+    expect(screen.getByRole("button", { name: "Edit" })).toBeVisible();
+  });
+
   it("opens the page itself, with the console reduced to one strip", () => {
     useArtifactMock.mockReturnValue(state(detail()));
     render(<ArtifactViewer artifactId="a1" initialVersionId={null} />);
@@ -491,7 +557,7 @@ describe("ArtifactViewer", () => {
       await userEvent.click(screen.getByRole("button", { name: "App controls" }));
       const sheet = screen.getByRole("dialog", { name: "App controls" });
       expect(sheet).toHaveAttribute("data-mobile-presentation", "sheet");
-      expect(within(sheet).getByText("Use dark app theme")).toBeInTheDocument();
+      expect(within(sheet).getByText("Follow")).toBeInTheDocument();
       expect(within(sheet).queryByRole("button", { name: "Show tips for this page" })).toBeNull();
       await userEvent.keyboard("{Escape}");
       expect(screen.queryByRole("dialog", { name: "App controls" })).toBeNull();
@@ -506,7 +572,7 @@ describe("ArtifactViewer", () => {
     expect(toggle).toHaveAttribute("aria-expanded", "false");
     await userEvent.click(toggle);
     expect(toggle).toHaveAttribute("aria-expanded", "true");
-    screen.getByRole("button", { name: "Use dark app theme" }).focus();
+    screen.getByRole("button", { name: "More actions" }).focus();
     await userEvent.keyboard("{Escape}");
     expect(toggle).toHaveAttribute("aria-expanded", "false");
     expect(toggle).toHaveFocus();
@@ -531,7 +597,7 @@ describe("ArtifactViewer", () => {
     expect(toggle).toHaveAttribute("aria-expanded", "false");
   });
 
-  it("follows the console until the reader overrides the app theme, without reloading", async () => {
+  it("follows the console's theme without reloading, and offers no switch of its own", () => {
     useArtifactMock.mockReturnValue(state(detail()));
     const initialTheme = useThemeStore.getState().theme;
     useThemeStore.setState({ theme: "dark" });
@@ -541,35 +607,40 @@ describe("ArtifactViewer", () => {
       expect(frame).toHaveStyle({ colorScheme: "dark" });
       act(() => useThemeStore.setState({ theme: "light" }));
       expect(frame).toHaveStyle({ colorScheme: "light" });
-      await userEvent.click(screen.getByRole("button", { name: "Use dark app theme" }));
-      expect(frame).toHaveStyle({ colorScheme: "dark" });
-      expect(useThemeStore.getState().theme).toBe("light");
-      act(() => useThemeStore.setState({ theme: "dark" }));
-      act(() => useThemeStore.setState({ theme: "light" }));
-      expect(frame).toHaveStyle({ colorScheme: "dark" });
-      await userEvent.click(screen.getByRole("button", { name: "Use light app theme" }));
-      expect(frame).toHaveStyle({ colorScheme: "light" });
       expect(screen.getByTitle("Weekly report")).toBe(frame);
       expect(frame).toHaveAttribute("src", "https://api/c/t");
+      expect(screen.queryByRole("button", { name: /app theme/ })).toBeNull();
     } finally {
       act(() => useThemeStore.setState({ theme: initialTheme }));
     }
   });
 
-  it("follows a page, and says so on the button once it does", async () => {
+  it("follows a page from the menu, and offers to stop once it does", async () => {
     const follow = mutation();
     useArtifactMock.mockReturnValue(state(detail(), { follow }));
     const { rerender } = render(<ArtifactViewer artifactId="a1" initialVersionId={null} />);
 
-    const button = screen.getByRole("button", { name: "Follow" });
-    expect(button).toHaveAttribute("aria-pressed", "false");
-    await userEvent.click(button);
+    await userEvent.click(screen.getByRole("button", { name: "More actions" }));
+    await userEvent.click(screen.getByRole("menuitem", { name: "Follow" }));
     expect(follow.mutate).toHaveBeenCalledWith(true);
 
     useArtifactMock.mockReturnValue(state(detail({ following: true }), { follow }));
     rerender(<ArtifactViewer artifactId="a1" initialVersionId={null} />);
-    await userEvent.click(screen.getByRole("button", { name: "Unfollow" }));
+    await userEvent.click(screen.getByRole("button", { name: "More actions" }));
+    await userEvent.click(screen.getByRole("menuitem", { name: "Unfollow" }));
     expect(follow.mutate).toHaveBeenLastCalledWith(false);
+  });
+
+  it("replays the page's tips from the menu", async () => {
+    useArtifactMock.mockReturnValue(state(detail()));
+    render(<ArtifactViewer artifactId="a1" initialVersionId={null} />);
+    try {
+      await userEvent.click(screen.getByRole("button", { name: "More actions" }));
+      await userEvent.click(screen.getByRole("menuitem", { name: "Show tips for this page" }));
+      expect(useOnboardingStore.getState()).toMatchObject({ isOpen: true, mode: "page" });
+    } finally {
+      act(() => useOnboardingStore.setState({ isOpen: false, mode: "tour" }));
+    }
   });
 
   it("says in a word how far it reaches", () => {
@@ -589,7 +660,7 @@ describe("ArtifactViewer", () => {
     useArtifactMock.mockReturnValue(state(detail()));
     render(<ArtifactViewer artifactId="a1" initialVersionId={null} />);
 
-    expect(screen.queryByRole("button", { name: "More actions" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Edit" })).toBeNull();
     const dialog = await openShare();
     expect(within(dialog).getByLabelText("Link to this app")).toHaveValue(
       `${window.location.origin}/apps/a1`,
@@ -802,11 +873,13 @@ describe("ArtifactViewer", () => {
     expect(screen.queryByRole("menuitem", { name: "Rename" })).toBeNull();
   });
 
-  it("offers a reader no Archive, and nothing else that changes the page", () => {
+  it("offers a reader no Archive, and nothing else that changes the page", async () => {
     useArtifactMock.mockReturnValue(state(detail({ can_edit: false })));
     render(<ArtifactViewer artifactId="a1" initialVersionId={null} />);
-    expect(screen.queryByRole("button", { name: "More actions" })).toBeNull();
-    expect(screen.queryByRole("menuitem", { name: "Archive" })).toBeNull();
+    await userEvent.click(screen.getByRole("button", { name: "More actions" }));
+    expect(screen.getByRole("menuitem", { name: "Follow" })).toBeVisible();
+    for (const name of ["Rename", "Archive", "Delete"])
+      expect(screen.queryByRole("menuitem", { name })).toBeNull();
   });
 
   it("shows an editor an archived page as when it was archived, with Restore", async () => {

@@ -42,7 +42,9 @@ export function SpendPartsHelp({ period, groupId }: { period: Period; groupId?: 
     improvements: to(runsHref({ period, filters: { ...filters, source: "system" } })),
     platform: to(runsHref({ tab: "spend", by: "platform", period, filters })),
     // Indexing belongs to no person, so a group's spend has none.
-    ...(groupId === undefined && { indexing: to(runsHref({ tab: "rag", period })) }),
+    ...(groupId === undefined && {
+      indexing: to(runsHref({ period, filters: { type: "embedding" } })),
+    }),
   };
   return (
     <ContextHelp mark={t("mark")} label={t("label")}>

@@ -122,7 +122,6 @@ describe("ProposedCases", () => {
   it("says a generation is running before any draft has arrived", () => {
     generations.current = [RUNNING];
     render(<ProposedCases onGenerate={vi.fn()} datasetId="d1" canEdit />);
-    expect(screen.getByText("Nothing waiting")).toBeInTheDocument();
     expect(screen.getByRole("status")).toHaveTextContent("Drafting 5 cases…");
     expect(screen.queryByRole("button", { name: "Accept all" })).toBeNull();
   });
@@ -133,7 +132,6 @@ describe("ProposedCases", () => {
     proposals.current.accept.mutateAsync.mockResolvedValue({});
     render(<ProposedCases onGenerate={vi.fn()} datasetId="d1" canEdit />);
 
-    expect(screen.getByText("2 cases waiting for a decision")).toBeInTheDocument();
     await userEvent.click(screen.getByRole("button", { name: "Accept all" }));
     expect(proposals.current.accept.mutate).toHaveBeenCalledWith([{ id: "p1" }, { id: "p2" }]);
     await userEvent.click(screen.getByRole("button", { name: "Dismiss all" }));

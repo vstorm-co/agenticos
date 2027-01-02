@@ -28,6 +28,11 @@ function markdown(content: string, onCiteClick?: (index: number) => void) {
  * is read out of the highlighter's token tree rather than assumed to be a string.
  */
 describe("rendering an answer", () => {
+  it("draws a preformatted block that holds plain text rather than code", () => {
+    const { container } = markdown("<pre>one\n  two</pre>");
+    expect(container).toHaveTextContent(/one\s+two/);
+  });
+
   it("uses the document's renderer only for its registered fence language", () => {
     const { container } = render(
       <MarkdownFences value={{ "table-view": (source) => <output>{source}</output> }}>
@@ -409,7 +414,7 @@ describe("rendering an answer", () => {
 
     const ul = container.querySelector("ul");
     const ol = container.querySelector("ol");
-    expect(ul?.className).toContain("pl-5");
+    expect(ul?.className).toContain("pl-6");
     expect(`${ul?.className} ${ol?.className}`).not.toMatch(/\bml-/);
   });
 
@@ -445,6 +450,20 @@ describe("rendering an answer", () => {
     expect(link).toHaveAttribute("target", "_blank");
     expect(link).toHaveAttribute("rel", "noopener noreferrer");
     expect(link).not.toHaveAttribute("data-console-link");
+  });
+
+  it("names the site behind a link's words on hover, not beside them", () => {
+    render(
+      <MarkdownContent
+        conversationAnswer
+        content="See [the notes](https://docs.example/notes) and [docs.example](https://docs.example/)."
+      />,
+    );
+    expect(screen.getByRole("link", { name: "the notes" })).toHaveAttribute(
+      "title",
+      "docs.example",
+    );
+    expect(screen.getByRole("link", { name: "docs.example" })).not.toHaveAttribute("title");
   });
 
   it.each([

@@ -26,6 +26,19 @@ function onWidthChange(changed: () => void): () => void {
 const isWide = () => window.matchMedia?.(WIDE).matches ?? true;
 
 /**
+ * What replays this page's tips, or null on a page the walkthrough never stops at.
+ * For a header that keeps the entry in its menu instead of drawing the button.
+ */
+export function usePageTips(): (() => void) | null {
+  const pathname = usePathname();
+  const openPage = useOnboardingStore((state) => state.openPage);
+  // `?? "/"` because this renders in twenty headers rather than one page, and
+  // `usePathname` is nullable outside a route — an error or not-found boundary
+  // would otherwise take the whole header down on `stripLocale`'s first line.
+  return pageHasSteps(stripLocale(pathname ?? "/")) ? openPage : null;
+}
+
+/**
  * Replays the current page's tips. Rendered by `PageHeader`, so it sits at the
  * top of every page — a persistent help affordance rather than a control wired
  * into each page by hand.
@@ -48,13 +61,9 @@ const isWide = () => window.matchMedia?.(WIDE).matches ?? true;
 export function RestartTourButton({ at }: { at?: "narrow" | "wide" }) {
   const wide = useSyncExternalStore(onWidthChange, isWide, () => true);
   const t = useTranslations("onboarding");
-  const pathname = usePathname();
-  const openPage = useOnboardingStore((state) => state.openPage);
+  const showTips = usePageTips();
 
-  // `?? "/"` because this now renders in twenty headers rather than one page, and
-  // `usePathname` is nullable outside a route — an error or not-found boundary
-  // would otherwise take the whole header down on `stripLocale`'s first line.
-  if (!pageHasSteps(stripLocale(pathname ?? "/"))) return null;
+  if (showTips === null) return null;
   if (at !== undefined && (at === "wide") !== wide) return null;
 
   return (
@@ -66,7 +75,7 @@ export function RestartTourButton({ at }: { at?: "narrow" | "wide" }) {
       // in a coloured, slowly breathing state for exactly one press before, which
       // meant the affordance was invisible to anyone who had ever used it once.
       className="onboarding-help-hint"
-      onClick={openPage}
+      onClick={showTips}
     >
       <CircleHelp />
     </IconButton>

@@ -129,14 +129,14 @@ export function SubagentsSection({
   // workspace's are: these *are* delegation's configuration, and above the card
   // they sat outside the one that names it.
   const controls = (
-    <div className="space-y-5">
+    <div className="space-y-6">
       {/* The one state a switch cannot say on its own: the spec still carries
           delegates, publish still validates them, and none of them will ever be
           reached. Silence here is how "why is it not delegating" becomes
           unanswerable. */}
       {!enabled &&
         (subagents.length > 0 || externalAgents.length > 0 || config.inline.length > 0) && (
-          <div className="flex items-start gap-2 rounded-lg border border-amber-500/40 bg-amber-500/10 px-3 py-2.5">
+          <div className="flex items-start gap-2 rounded-lg border border-amber-500/40 bg-amber-500/10 px-3 py-3">
             <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-600" />
             <p className="text-xs">{t("delegationOffButConfigured")}</p>
           </div>
@@ -305,17 +305,17 @@ function ShareWithDelegates({
   const items = [...shareable, ...orphaned];
 
   return (
-    <div className="space-y-1.5">
+    <div className="space-y-2">
       <Label>{t("shareWithDelegates")}</Label>
       <p className="text-muted-foreground text-xs">{t("shareWithDelegatesDetail")}</p>
       {items.length === 0 ? (
         <p className="text-muted-foreground text-xs">{t("nothingToShareWithDelegates")}</p>
       ) : (
-        <div className="grid gap-1.5 sm:grid-cols-2">
+        <div className="grid gap-2 sm:grid-cols-2">
           {items.map((entry, index) => (
             <div
               key={entry.id}
-              className="border-border flex items-center justify-between gap-2 rounded-md border px-2.5 py-1.5"
+              className="border-border flex items-center justify-between gap-2 rounded-md border px-3 py-1.5"
             >
               <div className="min-w-0">
                 <span className="block truncate text-sm">{entry.name}</span>

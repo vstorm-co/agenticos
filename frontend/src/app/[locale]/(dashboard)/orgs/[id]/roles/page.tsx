@@ -56,7 +56,7 @@ export default function RolesPage() {
   const visibleRoles = focusedRole ? [focusedRole] : (catalogRoles ?? []);
 
   const toolbar = (
-    <search className="flex flex-wrap items-center gap-2 border-b px-4 py-3 sm:px-5">
+    <search className="flex flex-wrap items-center gap-2 border-b px-(--card-pad) py-3">
       <SearchInput
         value={query}
         onChange={setQuery}
@@ -161,9 +161,7 @@ export default function RolesPage() {
                   {roleKey(role) === currentKey && <Badge variant="secondary">{tr("you")}</Badge>}
                 </span>
                 {ROLE_SUMMARY.has(role.name) && (
-                  <span className="text-muted-foreground text-[13px] leading-5">
-                    {tr(role.name)}
-                  </span>
+                  <span className="text-muted-foreground text-sm leading-5">{tr(role.name)}</span>
                 )}
               </li>
             ))}
@@ -224,7 +222,7 @@ export default function RolesPage() {
                   <tr className="border-b">
                     <th
                       scope="col"
-                      className="bg-card text-muted-foreground sticky start-0 z-30 border-b px-4 py-3 text-start text-xs font-medium sm:px-5"
+                      className="bg-card text-muted-foreground sticky start-0 z-30 border-b px-(--card-pad) py-3 text-start text-xs font-medium"
                     >
                       {t("permission")}
                     </th>
@@ -247,7 +245,7 @@ export default function RolesPage() {
                     <tr key={permission} className="border-b last:border-0">
                       <th
                         scope="row"
-                        className="bg-card sticky start-0 z-10 min-w-36 border-b px-4 py-2.5 text-start font-normal [overflow-wrap:anywhere] shadow-[1px_0_0_var(--border)] sm:px-5"
+                        className="bg-card sticky start-0 z-10 min-w-36 border-b px-(--card-pad) py-3 text-start font-normal [overflow-wrap:anywhere] shadow-[1px_0_0_var(--border)]"
                       >
                         <PermissionLabel
                           permission={permission}

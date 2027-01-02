@@ -2,8 +2,10 @@
 
 import { useCallback, useLayoutEffect, useRef, useState, type RefObject } from "react";
 import { prefersReducedMotion } from "@/lib/motion";
+import { carryMessage } from "@/lib/send-motion";
 import { PHONE_QUERY } from "./use-phone-layout";
 import type { ChatMessage } from "@/types";
+import { useChatReadingStore } from "@/stores/chat-reading-store";
 
 interface ViewportOptions {
   mainChat?: boolean;
@@ -24,6 +26,8 @@ interface ViewportOptions {
 }
 /** Room left over a line the reader starts from, clear of a phone's floating bar. */
 const READ_FROM_INSET = 88;
+/** Every this many milliseconds a sent message has a third of its way left to go. */
+const CARRY_MS = 120;
 type Anchor = { element: HTMLElement; offset: number };
 type Mode = "following" | "reading" | "sent";
 
@@ -96,7 +100,7 @@ export function useChatViewport(options: ViewportOptions) {
   }, []);
   const controller = useRef<{
     sent: (id: string) => void;
-    latest: () => void;
+    latest: (sent?: boolean) => void;
     readFrom: (element: HTMLElement) => void;
   } | null>(null);
   const previousSent = useRef<string | null>(null);
@@ -142,8 +146,46 @@ export function useChatViewport(options: ViewportOptions) {
     let pressedFrom: Mode | null = null;
     let questionPending = !!transcript.querySelector("[data-question-pending]");
     let hasTranscript = current.current.messages.length > 0;
+    // A conversation opened while its last question is still being answered.
+    let opening = !ownsSent;
     let pausedForQuestion = false;
+    const opens = (id: string) => {
+      const first = current.current.messages[0];
+      return [first?.id, first?.clientMessageId, first?.renderKey].includes(id);
+    };
     const viewportTop = () => scrolling.getBoundingClientRect().top;
+    /** Where a sent message stands with its answer under it, and the room left there. */
+    const placed = (key: string) => {
+      const row = [...transcript.querySelectorAll<HTMLElement>("[data-message-id]")].find(
+        (row) => row.dataset.chatMessageKey === key || row.dataset.messageId === key,
+      );
+      if (!row) return null;
+      const offset = scrolling.scrollTop + row.getBoundingClientRect().top - viewportTop();
+      // The first message stays where it stands, with the day above it in full.
+      const inset = opens(key)
+        ? offset
+        : Number.parseFloat(getComputedStyle(scrolling).scrollPaddingTop) || 24;
+      const contentBelow =
+        transcript.getBoundingClientRect().bottom -
+        row.getBoundingClientRect().top -
+        space.offsetHeight;
+      const reserve = scrolling.clientHeight - docking.offsetHeight - contentBelow - inset;
+      return { top: offset - inset, reserve: Math.max(0, Math.round(reserve)) };
+    };
+    /** The question the end of the transcript belongs to, while it is being answered
+     * or was sent from here, and while its answer still fits under it. */
+    const openTurn = (liveOnly = false): string | null => {
+      const { messages, anchorSent, sentTurnId } = current.current;
+      if (anchorSent === false) return null;
+      const last = messages.at(-1);
+      const asked = messages.findLast((message) => message.role === "user");
+      if (!last || !asked || asked.runFailed) return null;
+      const keys = [asked.clientMessageId, asked.renderKey, asked.id];
+      const live = last === asked || last.isStreaming === true;
+      if (!live && (liveOnly || !(sentTurnId && keys.includes(sentTurnId)))) return null;
+      const key = asked.clientMessageId ?? asked.renderKey ?? asked.id;
+      return placed(key)?.reserve ? key : null;
+    };
     const remember = () => {
       const top = viewportTop();
       const bottom = top + scrolling.clientHeight;
@@ -163,28 +205,38 @@ export function useChatViewport(options: ViewportOptions) {
     let started = 0;
     let origin = 0;
     let duration = 0;
+    let carried = false;
+    // Set by a send, until its first measure starts the conversation moving.
+    let launching = false;
     const stopTravel = () => {
       if (travel !== null) cancelAnimationFrame(travel);
       travel = null;
     };
     const advance = () => {
       travel = null;
-      if (mode !== "following" || pointerActive || nativeControlScroll) return;
-      const progress = Math.min(1, Math.max(0, (performance.now() - started) / duration));
-      const next = destination - (destination - origin) * (1 - progress) ** 3;
+      if (mode === "reading" || pointerActive || nativeControlScroll) return;
+      const elapsed = Math.max(0, performance.now() - started);
+      const left = carried
+        ? Math.exp(-elapsed / CARRY_MS)
+        : (1 - Math.min(1, elapsed / duration)) ** 4;
+      const next = destination - (destination - origin) * left;
       write(next);
-      if (progress < 1 && destination - next > 1) travel = requestAnimationFrame(advance);
+      if (left > 0 && destination - next > 1) travel = requestAnimationFrame(advance);
       else {
         write(destination);
+        // The answer may have filled the room under the message by now.
+        if (mode === "sent") resize();
         report();
       }
     };
     const phone = () => current.current.mainChat && window.matchMedia?.(PHONE_QUERY).matches;
-    const follow = (target: number, jump: boolean) => {
-      if (travel !== null && target === destination && !jump) return;
+    const follow = (target: number, jump: boolean, carry = false) => {
+      if (travel !== null && Math.abs(target - destination) < 1 && !jump) return;
       stopTravel();
       destination = target;
       duration = jump ? 205 : 145;
+      carried = carry;
+      if (carry) carryMessage();
       origin = scrolling.scrollTop;
       started = performance.now();
       travel = requestAnimationFrame(advance);
@@ -235,28 +287,53 @@ export function useChatViewport(options: ViewportOptions) {
       }
       // Reading history releases automatic positioning, but the end of the
       // scroll range must still let the reader return to the same turn.
+      if (opening && hasTranscript) {
+        opening = false;
+        if (mode === "following") sentKey = openTurn(true);
+        if (sentKey) mode = "sent";
+      }
       let reserve = 0;
       if (sentKey) {
-        const row = [...transcript.querySelectorAll<HTMLElement>("[data-message-id]")].find(
-          (row) => row.dataset.chatMessageKey === sentKey || row.dataset.messageId === sentKey,
-        );
-        if (row) {
-          const inset = Number.parseFloat(getComputedStyle(scrolling).scrollPaddingTop) || 24;
-          const contentBelow =
-            transcript.getBoundingClientRect().bottom -
-            row.getBoundingClientRect().top -
-            space.offsetHeight;
-          reserve = Math.max(0, Math.round(scrolling.clientHeight - height - contentBelow - inset));
-          if (reserve === 0) sentKey = null;
+        const place = placed(sentKey);
+        if (place) {
+          reserve = place.reserve;
           if (mode === "sent") {
             space.style.height = `${reserve}px`;
-            write(scrolling.scrollTop + row.getBoundingClientRect().top - viewportTop() - inset);
+            const { top } = place;
+            if (
+              (launching || jump || travel !== null) &&
+              top > scrolling.scrollTop + 1 &&
+              !prefersReducedMotion()
+            ) {
+              // Sent from far above the end: only the last screen of the way is shown.
+              if (launching) write(Math.max(scrolling.scrollTop, top - scrolling.clientHeight));
+              const carry = launching;
+              launching = false;
+              if (travel === null) follow(top, jump, carry);
+              else {
+                // Something above the message changed size on the way: move with it,
+                // so the message itself keeps the pace it had.
+                const shift = top - destination;
+                origin += shift;
+                destination = top;
+                if (Math.abs(shift) >= 1) write(scrolling.scrollTop + shift);
+              }
+              return;
+            }
+            launching = false;
+            stopTravel();
+            write(top);
+            if (reserve === 0) sentKey = null;
             if (reserve === 0) {
-              mode = pausedForQuestion ? "reading" : "following";
+              mode =
+                pausedForQuestion || !useChatReadingStore.getState().followAnswers
+                  ? "reading"
+                  : "following";
               remember();
             }
             return;
           }
+          if (reserve === 0) sentKey = null;
         } else {
           sentKey = null;
           mode = "reading";
@@ -276,19 +353,19 @@ export function useChatViewport(options: ViewportOptions) {
           const bottom = extent - scrolling.clientHeight;
           const live = current.current.messages.at(-1)?.isStreaming;
           if (
-            phone() &&
-            (jump || (live && !dockChanged && !questionPending) || travel !== null) &&
+            (jump || travel !== null || (phone() && live && !dockChanged && !questionPending)) &&
             bottom > scrolling.scrollTop + 1 &&
             !prefersReducedMotion()
           ) {
             // A scrollbar drag can precede the animation's first write. This
             // growth has already been measured, so the drag is reader intent.
             writtenExtent = extent;
-            follow(bottom, jump);
+            follow(bottom, jump, launching);
           } else {
             stopTravel();
             write(bottom);
           }
+          launching = false;
         }
       } else if (anchor?.element.isConnected) {
         const desired =
@@ -368,6 +445,7 @@ export function useChatViewport(options: ViewportOptions) {
     const resumeAtEnd = (extent = scrolling.scrollHeight) => {
       if (extent - scrolling.clientHeight - scrolling.scrollTop > 8) return false;
       // At the end of a short turn keep its reserve until the reply fills it.
+      sentKey ??= openTurn();
       mode = sentKey ? "sent" : "following";
       return true;
     };
@@ -509,26 +587,24 @@ export function useChatViewport(options: ViewportOptions) {
         nativeControlScroll = false;
         preserveAnchor = false;
         sentKey = id;
-        if (current.current.mainChat) {
-          const sent = [...transcript.querySelectorAll<HTMLElement>("[data-message-id]")].find(
-            (row) => row.dataset.chatMessageKey === id || row.dataset.messageId === id,
-          );
-          if (sent) sent.dataset.justSent = "";
-        }
         pausedForQuestion = false;
+        launching = !opens(id);
         mode = "sent";
         resize();
       },
       // Back to the newest message, and following it again from there.
-      latest: () => {
+      latest: (sent = false) => {
         cancelRelease();
+        launching = sent;
         scrolling.removeAttribute("data-keyboard-underlay");
         pointerActive = false;
         nativeControlScroll = false;
         preserveAnchor = false;
         pausedForQuestion = false;
-        sentKey = null;
-        mode = "following";
+        // The turn being answered goes back to where sending it put it: the
+        // question at the top, the room under it. A longer one is read at its end.
+        sentKey = sent ? null : openTurn();
+        mode = sentKey ? "sent" : "following";
         resize(true);
         report();
       },
@@ -565,7 +641,7 @@ export function useChatViewport(options: ViewportOptions) {
     );
     if (exists) {
       previousSent.current = options.sentTurnId;
-      if (options.anchorSent === false) controller.current?.latest();
+      if (options.anchorSent === false) controller.current?.latest(true);
       else controller.current?.sent(options.sentTurnId);
     }
   }, [options.messages, options.sentTurnId, options.anchorSent]);

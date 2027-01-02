@@ -15,7 +15,7 @@ export const FLING = 0.4;
 /** A finger held still before release is no longer flinging the drawer. */
 const FLING_WINDOW_MS = 80;
 /** How long the drawer takes to settle after the finger lifts. */
-export const SETTLE_MS = 260;
+export const SETTLE_MS = 220;
 /** Match --phone-drawer-width until the first drag mounts the panel. */
 const MAX_DRAWER_WIDTH = 384;
 

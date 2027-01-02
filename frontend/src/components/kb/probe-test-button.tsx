@@ -34,7 +34,7 @@ export function ProbeTestButton({
       {status === "testing" ? (
         <Loader2 className="size-4 animate-spin" aria-hidden />
       ) : passed ? (
-        <Check className="size-4 text-emerald-600 dark:text-emerald-400" aria-hidden />
+        <Check className="text-success size-4" aria-hidden />
       ) : (
         <FlaskConical className="size-4" aria-hidden />
       )}

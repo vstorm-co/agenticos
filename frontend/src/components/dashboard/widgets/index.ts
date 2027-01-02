@@ -33,6 +33,9 @@ import { ReachableWidget } from "./reachable";
 import { ModelMixWidget } from "./model-mix";
 import { MyActivityWidget } from "./my-activity";
 import { MySummaryWidget } from "./my-summary";
+import { MyWaitingWidget } from "./my-waiting";
+import { MyDayWidget } from "./my-day";
+import { MyWorkWidget } from "./my-work";
 import { MyAgentsWidget } from "./my-agents";
 import { MyQualityWidget } from "./my-quality";
 import { MyTopAgentsWidget } from "./my-top-agents";
@@ -117,6 +120,9 @@ export const WIDGET_COMPONENTS: Record<WidgetId, ComponentType<DashboardWidgetPr
   rooms: RoomsWidget,
   "my-activity": MyActivityWidget,
   "my-summary": MySummaryWidget,
+  "my-waiting": MyWaitingWidget,
+  "my-day": MyDayWidget,
+  "my-work": MyWorkWidget,
   "my-top-agents": MyTopAgentsWidget,
   "my-quality": MyQualityWidget,
   "shared-with-you": SharedWithYouWidget,

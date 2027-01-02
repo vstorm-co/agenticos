@@ -281,7 +281,7 @@ describe("create-dataset", () => {
     expect(save?.blockSubmit).toBeUndefined();
     expect(sources?.target).toBe("datasets-case-tools");
     expect(sources?.signal).toBeUndefined();
-    expect(next).toMatchObject({ target: "datasets-settings-tab", page: DATASET_DETAIL });
+    expect(next).toMatchObject({ target: "datasets-menu", page: DATASET_DETAIL });
     expect(generate).toMatchObject({
       target: "datasets-generate",
       activate: "datasets-generate-action",

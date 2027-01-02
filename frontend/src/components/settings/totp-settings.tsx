@@ -132,7 +132,7 @@ export function TotpSettings({
   return (
     <section
       aria-labelledby={titleId}
-      className={cn("space-y-5", !required && "bg-card rounded-xl border p-(--card-pad)")}
+      className={cn("space-y-6", !required && "bg-card rounded-xl border p-(--card-pad)")}
     >
       <div className="flex flex-wrap items-start gap-x-4 gap-y-3">
         <CardHeading
@@ -224,17 +224,17 @@ export function TotpSettings({
                   {t("scan")}
                 </p>
                 <NativeDisclosure className="group text-sm">
-                  <summary className="text-muted-foreground hover:text-foreground flex cursor-pointer items-start gap-1.5 font-medium">
+                  <summary className="text-muted-foreground hover:text-foreground flex cursor-pointer items-start gap-2 font-medium">
                     {t("manualKey")}
                   </summary>
-                  <code className="bg-card mt-2 block rounded-lg border p-2.5 text-xs break-all">
+                  <code className="bg-card mt-2 block rounded-lg border p-3 text-xs break-all">
                     {step.key}
                   </code>
                 </NativeDisclosure>
               </div>
             </div>
           ) : (
-            <div className="space-y-1.5">
+            <div className="space-y-2">
               <Label htmlFor={passwordId}>{t("currentPassword")}</Label>
               <Input
                 id={passwordId}

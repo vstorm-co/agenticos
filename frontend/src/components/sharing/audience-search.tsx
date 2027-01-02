@@ -58,7 +58,7 @@ export function AudienceSearch({
   return (
     <div className="space-y-2" role="group" aria-label={t("chooseAudience")}>
       {(pickedGroups.length > 0 || pickedPeople.length > 0) && (
-        <ul className="flex flex-wrap gap-1.5" aria-label={t("chosenList")}>
+        <ul className="flex flex-wrap gap-2" aria-label={t("chosenList")}>
           {pickedGroups.map((group) => (
             <Chip
               key={group.id}
@@ -111,7 +111,7 @@ export function AudienceSearch({
         />
       </div>
       {suggestions.length > 0 ? (
-        <div className="flex flex-wrap gap-1.5">
+        <div className="flex flex-wrap gap-2">
           {suggestions.map((suggestion) =>
             suggestion.kind === "group" ? (
               <button
@@ -122,7 +122,7 @@ export function AudienceSearch({
                   set([...value.group_ids, suggestion.group.id], value.user_ids);
                   setQuery("");
                 }}
-                className="hover:bg-accent/50 flex items-center gap-1.5 rounded-full border py-0.5 pr-3 pl-0.5 text-xs"
+                className="hover:bg-accent/50 flex items-center gap-2 rounded-full border py-0.5 pr-3 pl-0.5 text-xs"
               >
                 <GroupIcon
                   icon={suggestion.group.icon}
@@ -139,7 +139,7 @@ export function AudienceSearch({
                   set(value.group_ids, [...value.user_ids, suggestion.member.user_id]);
                   setQuery("");
                 }}
-                className="hover:bg-accent/50 flex items-center gap-1.5 rounded-full border px-3 py-0.5 text-xs"
+                className="hover:bg-accent/50 flex items-center gap-2 rounded-full border px-3 py-0.5 text-xs"
               >
                 <User className="text-muted-foreground h-3.5 w-3.5" aria-hidden />
                 {suggestion.member.full_name ?? suggestion.member.email}

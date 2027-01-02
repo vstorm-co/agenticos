@@ -1,5 +1,5 @@
 ---
-source_sha: "48b9b7f8e22f"
+source_sha: "5cf8dfe3047d"
 ---
 
 # Virtual Tables { #virtual-tables }
@@ -41,7 +41,7 @@ Die Datensatzauswahl zeigt unten im Raster eine schwebende Leiste, ohne es zu ve
 
 Die erste Spalte nummeriert die Zeilen; in einer Tabelle, die du bearbeiten kannst, wird die Nummer einer Zeile zu ihrem Auswahlkästchen, sobald du auf die Zeile zeigst, und sobald eine Zeile angehakt ist, zeigt jede Zeile ihr Kästchen. Der Öffnen-Button bleibt daneben angeheftet, auch beim horizontalen Scrollen, und erscheint auf dem Desktop beim Darüberfahren.
 
-Jedes Datensatzpanel zeigt Erstellungs- und Änderungszeiten sowie Autoren mit Avataren. Seitenpanels starten in Preview, ganzseitige Dokumente in Write. Jede Spaltenüberschrift trägt das Symbol ihres Typs, auch die Systemspalten, und die Ansichtsauswahl zeigt, wie viele Datensätze die Ansicht enthält.
+Das Seitenpanel eines Datensatzes zeigt Erstellungs- und Änderungszeiten sowie Autoren mit Avataren. Die eigene Seite eines Datensatzes führt sie unter **Aktivität** (Activity): Der Titel wird an Ort und Stelle geändert, beim Öffnen leere Felder warten hinter **Leere Felder anzeigen** (Show empty fields), und die Werkzeuge eines Dokuments erscheinen beim Schreiben. Ein Dokument mit Text öffnet in Preview, ein leeres in Write. Jede Spaltenüberschrift trägt das Symbol ihres Typs, auch die Systemspalten, und die Ansichtsauswahl zeigt, wie viele Datensätze die Ansicht enthält.
 
 Die Zeile unter den Datensätzen zeigt in jeder Spalte **Berechnen**. Wähle in ihrem Menü, was sie ausrechnet: **Anzahl**, **Leer** und **Gefüllt** für jede Spalte, **Angehakt** und **Nicht angehakt** für eine Ja/Nein-Spalte sowie **Summe**, **Durchschnitt**, **Min** und **Max** für eine Zahl, eine Ganzzahl oder ein Rollup, geschrieben wie die Zellen der Spalte.
 
@@ -100,14 +100,15 @@ Unter **Tabellen** steht Ihr privates Aufgabenboard an erster Stelle, wenn es
 zur Suche und den Filtern passt. Die übrigen Tabellen folgen nach dem Zeitpunkt
 der letzten Änderung, einschließlich Änderungen an Datensätzen. Jede Karte zeigt
 Eigentümer, Ansichten, Größe und wer die Tabelle zuletzt geändert hat. War es ein
-Agent, sehen Sie seinen Namen. Mit **Filter** (Filters) filtern Sie nach Eigentümer.
+Agent, sehen Sie seinen Namen. Auf breiten Bildschirmen beginnt
+die Karte mit den ersten drei Spalten und den neuesten Datensätzen. Mit **Filter** (Filters) filtern Sie nach Eigentümer.
 
 Über den passenden Tabellen zeigt **Seiten** Datensätze mit passenden Titeln an,
 die zuletzt geänderten zuerst. Jeder Treffer öffnet sich als [Seite](#record-page).
 Nur Tabellen mit einer Dokumentspalte liefern Treffer.
 
-Die Routen dahinter: `GET /tables?scope=` mit `sort=home` und den Zählern
-`scopes`, `GET /tables/templates`, `POST /tables` mit `template` sowie `GET /tables/pages?search=` für Seiten nach Titel. Der
+Die Routen dahinter: `GET /tables?scope=` mit `sort=home`, den Zählern
+`scopes` und `previews=true` für die ersten Zeilen der Karten, `GET /tables/templates`, `POST /tables` mit `template` sowie `GET /tables/pages?search=` für Seiten nach Titel. Der
 Titel einer Seite ist die erste Textspalte ihrer Tabelle; die Suche liest die 200
 zuletzt geänderten Tabellen.
 
@@ -544,12 +545,13 @@ Das Lesen des Vergleichs erhält ungespeicherte Änderungen anderer Felder und d
 `/tables/{table_id}/records/{record_id}`, einer Seite mit eigener Adresse, die Sie als
 Lesezeichen speichern oder versenden können. Sie liest sich wie ein Dokument: Der
 Name des Datensatzes ist ihr Titel (bei einem nummerierten Datensatz sein erster Text,
-der Schlüssel in der Brotkrumenleiste), die Felder sind ruhige Eigenschaftszeilen, die
+der Schlüssel in der Brotkrumenleiste), die Felder sind ein Streifen von Eigenschaften, die
 ein Feld erst zeigen, wenn Sie darauf zeigen, und eine Rich-Text-Spalte steht zuletzt
 als Dokument des Datensatzes. Jedes Feld speichert einzeln
 gegen die Revision des Datensatzes, wie im Bereich, sodass eine zwischenzeitliche
 Änderung neben Ihrer Bearbeitung erscheint, statt überschrieben zu werden. **Als Zeile
-öffnen** führt mit geöffnetem Bereich zurück zur Tabelle.
+öffnen** führt mit geöffnetem Bereich zurück zur Tabelle. Auf einem Aufgabenboard, das
+Sie bearbeiten dürfen, schließt **Als erledigt markieren** die Aufgabe auf ihrer Seite ab.
 
 Unter dem Dokument enthält **Kommentare** das Gespräch über den Datensatz: **Antworten**
 hält einen Thread zusammen, und `@` im Kommentarfeld oben im Thread nennt ein Mitglied
@@ -675,7 +677,8 @@ letzten Läufen des Agenten ohne die
 überschreibt auch Zellen, die Personen bearbeitet haben. Das Füllen kann auch von selbst
 laufen, wenn ein Datensatz hinzukommt, wenn sich eine gelesene Spalte ändert, oder in
 beiden Fällen. Ein Streifen über der Tabelle zeigt den Fortschritt, die Kosten und
-**Stoppen** (Stop).
+**Stoppen** (Stop). Der Cursor des Agenten steht mit Gesicht und Namen auf der Zelle, die er
+gerade füllt; die API nennt diesen Datensatz als `asking_record_id`.
 
 Eine Füllung arbeitet ihre Zellen in Stapeln von höchstens zwanzig ab und beginnt
 Zellen nicht länger als die Hälfte des Zeitlimits des Workers; scheitert jeder Versuch eines

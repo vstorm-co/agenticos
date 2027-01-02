@@ -85,7 +85,7 @@ function ReviewerFields({
   return (
     <div className="space-y-3">
       <div className="flex items-end gap-2">
-        <div className="flex-1 space-y-1.5">
+        <div className="flex-1 space-y-2">
           <Label htmlFor="approval-reviewer-name">{t("reviewerName")}</Label>
           <Input
             id="approval-reviewer-name"
@@ -102,7 +102,7 @@ function ReviewerFields({
           <Trash2 className="size-4" aria-hidden />
         </Button>
       </div>
-      <div className="space-y-1.5">
+      <div className="space-y-2">
         <Label>{t("reviewerModel")}</Label>
         <ModelProfilePicker
           profiles={profiles}
@@ -111,7 +111,7 @@ function ReviewerFields({
           onChange={(id) => update({ model_profile_id: id })}
         />
       </div>
-      <div className="space-y-1.5">
+      <div className="space-y-2">
         <Label htmlFor="approval-reviewer-question">{t("approvalReviewerQuestion")}</Label>
         <Textarea
           id="approval-reviewer-question"
@@ -120,7 +120,7 @@ function ReviewerFields({
           onChange={(event) => update({ question: event.target.value })}
         />
       </div>
-      <div className="space-y-1.5">
+      <div className="space-y-2">
         <Label htmlFor="approval-reviewer-tools">{t("approvalReviewerTools")}</Label>
         <Textarea
           id="approval-reviewer-tools"

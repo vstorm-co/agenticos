@@ -23,7 +23,7 @@ export function DatasetChip({
   return (
     <span
       className={cn(
-        "inline-flex max-w-full min-w-0 items-center gap-1.5 rounded-md px-2 py-0.5 text-xs font-medium ring-1 ring-inset",
+        "inline-flex max-w-full min-w-0 items-center gap-2 rounded-md px-2 py-0.5 text-xs font-medium ring-1 ring-inset",
         DATASET_TONES[tone],
         className,
       )}
@@ -68,12 +68,4 @@ const SOURCES: Record<CaseSource, { tone: DatasetTone; icon: LucideIcon }> = {
 export function CaseSourceChip({ source }: { source: CaseSource }) {
   const t = useTranslations("datasets");
   return <DatasetChip {...SOURCES[source]}>{t(`source.${source}`)}</DatasetChip>;
-}
-
-const TAG_TONES: DatasetTone[] = ["blue", "purple", "green", "yellow"];
-
-/** A tag keeps its colour across cases and pages. */
-export function CaseTag({ tag }: { tag: string }) {
-  const hash = Array.from(tag).reduce((sum, char) => sum + (char.codePointAt(0) ?? 0), 0);
-  return <DatasetChip tone={TAG_TONES[hash % TAG_TONES.length] ?? "gray"}>{tag}</DatasetChip>;
 }

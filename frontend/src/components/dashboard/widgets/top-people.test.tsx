@@ -11,6 +11,8 @@ import type { DashboardWidgetProps } from "./types";
 
 const usePeopleUsageMock = vi.fn();
 const useUsageStatsMock = vi.fn();
+vi.mock("@/hooks/use-agents", () => ({ useAgents: () => ({ agents: [], isLoading: false }) }));
+vi.mock("@/hooks/use-permissions", () => ({ usePermissions: () => ({ can: () => true }) }));
 vi.mock("@/hooks", () => ({
   usePeopleUsage: (...args: unknown[]) => usePeopleUsageMock(...args),
   useUsageStats: (...args: unknown[]) => useUsageStatsMock(...args),
@@ -52,7 +54,7 @@ function serve(
 function renderWidget(options?: DashboardWidgetProps["options"]) {
   return render(
     <NextIntlClientProvider locale="en" messages={messages}>
-      <TopPeopleWidget title="Who is using it" hint="" period={PERIOD} options={options} />
+      <TopPeopleWidget title="Who is using it" period={PERIOD} options={options} />
     </NextIntlClientProvider>,
   );
 }
@@ -79,18 +81,11 @@ describe("the people who are using it", () => {
     expect(screen.getByText(copy.empty.title)).toBeInTheDocument();
   });
 
-  it("counts the active people it does not name", () => {
+  it("counts the active people out of everybody", () => {
     serve([person("Ada", 4), person("Grace", 0)], 3);
     renderWidget();
 
-    expect(screen.getByText("2 more people ran at least one agent")).toBeInTheDocument();
-  });
-
-  it("says when each of them last used an agent, not when one last ran for them", () => {
-    serve([person("Ada", 4)], 1);
-    renderWidget();
-
-    expect(screen.getByRole("columnheader", { name: "Last used" })).toBeInTheDocument();
+    expect(screen.getByText("3 of 9 active")).toBeInTheDocument();
   });
 });
 
@@ -115,18 +110,10 @@ describe("the runs behind a number", () => {
     },
   );
 
-  it("are everybody's own under See all", () => {
-    serve([person("Ada", 4)], 1);
-    renderWidget();
-
-    expect(opens("See all").search).toBe("?source=person&period=30d");
-  });
-
   it("are the group's on a card for a group", () => {
     serve([person("Ada", 4)], 1);
     renderWidget({ groupId: "group-1" });
 
-    expect(opens("See all").search).toBe("?source=person&group=group-1&period=30d");
     expect(opens(/Ada/).search).toBe("?person=Ada&source=person&group=group-1&period=30d");
   });
 });
@@ -136,21 +123,9 @@ describe("what the platform did for people on its own", () => {
     serve([person("Ada", 4, "0.20"), person("Grace", 2)], 2);
     renderWidget();
 
-    const row = (name: string) => screen.getByText(name).closest("tr");
-    expect(row("Ada")).toHaveTextContent("$0.5+$0.2 platform work");
+    const row = (name: string) => screen.getByText(name).closest("li");
+    expect(row("Ada")).toHaveTextContent("+$0.2 platform work");
     expect(row("Grace")).not.toHaveTextContent("platform work");
-  });
-
-  it("breaks that line on a narrow card, where a long translation would leave no room for the name", () => {
-    serve([person("Ada", 4, "0.20")], 1);
-    renderWidget();
-
-    expect(screen.getByText("+$0.2 platform work")).toHaveClass(
-      "w-max",
-      "max-w-32",
-      "whitespace-normal",
-      "@[40rem]/widget:max-w-none",
-    );
   });
 
   it.each<[string, PersonUsageRow[], string | undefined, string]>([

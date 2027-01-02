@@ -26,6 +26,7 @@ import { ROUTES } from "@/lib/constants";
 import { cn } from "@/lib/utils";
 import type { ContextFileSummary } from "@/types/providers";
 import { useTranslations } from "next-intl";
+import { EmptyNote } from "@/components/ui/empty-note";
 
 export type ContextChoice = Pick<
   ContextFileSummary,
@@ -78,30 +79,27 @@ export function ContextGallery({
 
   if (files.length === 0) {
     return (
-      <div className="border-border rounded-lg border border-dashed p-6 text-center">
-        <FileText className="text-muted-foreground mx-auto h-6 w-6" />
-        <p className="text-muted-foreground mt-2 text-sm">{t("organizationHasNoContext")}</p>
-        {onCreate ? (
-          <Button
-            variant="outline"
-            size="sm"
-            className="mt-3"
-            onClick={onCreate}
-            disabled={disabled}
-          >
-            <Plus className="size-3.5" aria-hidden />
-            {tCreate("newContext")}
-          </Button>
-        ) : (
-          <Link
-            href={ROUTES.CONTEXT}
-            className="mt-3 inline-flex items-center gap-1.5 text-sm underline underline-offset-4"
-          >
-            <Plus className="h-3.5 w-3.5" />
-            {t("addOne")}
-          </Link>
-        )}
-      </div>
+      <EmptyNote
+        icon={FileText}
+        action={
+          onCreate ? (
+            <Button variant="outline" size="sm" onClick={onCreate} disabled={disabled}>
+              <Plus className="size-3.5" aria-hidden />
+              {tCreate("newContext")}
+            </Button>
+          ) : (
+            <Link
+              href={ROUTES.CONTEXT}
+              className="inline-flex items-center gap-2 text-sm underline underline-offset-4"
+            >
+              <Plus className="h-3.5 w-3.5" />
+              {t("addOne")}
+            </Link>
+          )
+        }
+      >
+        {t("organizationHasNoContext")}
+      </EmptyNote>
     );
   }
 
@@ -145,7 +143,7 @@ export function ContextGallery({
                 disabled={disabled}
                 onClick={() => onToggle(file.id)}
                 className={cn(
-                  "focus-visible:outline-ring flex min-h-12 w-full min-w-0 items-start gap-3 rounded-lg px-3 py-2.5 text-left transition-colors focus-visible:outline-2 focus-visible:outline-offset-[-2px]",
+                  "focus-visible:outline-ring flex min-h-12 w-full min-w-0 items-start gap-3 rounded-lg px-3 py-3 text-left transition-colors focus-visible:outline-2 focus-visible:outline-offset-[-2px]",
                   MENU_BUTTON_HOVER,
                   disabled && "cursor-not-allowed opacity-60",
                 )}
@@ -186,7 +184,7 @@ export function ContextGallery({
                   {file.description !== null && (
                     <span
                       title={file.description}
-                      className="text-muted-foreground mt-1 line-clamp-2 text-[13px] leading-relaxed [overflow-wrap:anywhere]"
+                      className="text-muted-foreground mt-1 line-clamp-2 text-sm leading-relaxed [overflow-wrap:anywhere]"
                     >
                       {file.description}
                     </span>

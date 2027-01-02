@@ -1,13 +1,14 @@
 "use client";
 
-import Link from "next/link";
-import { MessageCircleQuestionMark } from "lucide-react";
 import { useFormatter, useTranslations } from "next-intl";
 
+import { AgentFace } from "@/components/dashboard/agent-face";
 import { Button } from "@/components/ui/button";
 import type { useWaitingChatQuestions } from "@/hooks/use-waiting-chat-questions";
+import type { WaitingChatQuestion } from "@/lib/chat-questions-api";
 import { ROUTES } from "@/lib/constants";
-import styles from "./inbox-row.module.css";
+
+import { EntryLink, InboxEntry, useEntry } from "./inbox-entry";
 
 export function QuestionsWaiting({
   questions,
@@ -15,19 +16,14 @@ export function QuestionsWaiting({
   questions: ReturnType<typeof useWaitingChatQuestions>;
 }) {
   const t = useTranslations("inbox.questions");
-  const format = useFormatter();
   const rows = new Map(questions.items.map((item) => [item.run_id, item]));
   return (
-    <section aria-labelledby="inbox-questions" className="border-b last:border-b-0">
-      <h2
-        id="inbox-questions"
-        data-tour="inbox-questions"
-        className="text-muted-foreground px-4 pt-4 pb-2 text-xs font-medium sm:px-5"
-      >
+    <section aria-labelledby="inbox-questions">
+      <h2 id="inbox-questions" data-tour="inbox-questions" className="sr-only">
         {t("title")}
       </h2>
       {questions.error && (
-        <div className="flex flex-wrap items-center gap-2 px-4 pb-3 text-sm sm:px-5">
+        <div className="flex flex-wrap items-center gap-2 pb-3 text-sm max-sm:px-3">
           <span>{t("failed")}</span>
           <Button
             variant="outline"
@@ -39,43 +35,13 @@ export function QuestionsWaiting({
           </Button>
         </div>
       )}
-      <ul className="pb-2">
+      <ul>
         {Array.from(rows.values(), (question) => (
-          <li key={question.run_id}>
-            <Link
-              href={`${ROUTES.CHAT}?${new URLSearchParams({
-                id: question.conversation_id,
-                question: `${question.conversation_id}:${question.run_id}`,
-              })}`}
-              aria-label={t("open", {
-                conversation: question.conversation_title ?? t("untitled"),
-                agent: question.agent_name,
-              })}
-              className={`${styles.row} focus-visible:bg-muted/40 outline-offset-[-2px]`}
-            >
-              <span
-                className={`${styles.mark} bg-muted/50 flex shrink-0 items-center justify-center rounded-lg`}
-              >
-                <MessageCircleQuestionMark className="text-muted-foreground size-4" aria-hidden />
-              </span>
-              <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-                <span className={styles.title}>{question.conversation_title ?? t("untitled")}</span>
-                <span className={styles.metadata}>
-                  {t("source", {
-                    agent: question.agent_name,
-                    expiry: format.dateTime(new Date(question.expires_at), {
-                      dateStyle: "medium",
-                      timeStyle: "short",
-                    }),
-                  })}
-                </span>
-              </span>
-            </Link>
-          </li>
+          <QuestionEntry key={question.run_id} question={question} />
         ))}
       </ul>
       {questions.hasNextPage && (
-        <div className="px-4 pb-3 sm:px-5">
+        <div className="pb-3 max-sm:px-3">
           <Button
             variant="outline"
             size="sm"
@@ -88,5 +54,41 @@ export function QuestionsWaiting({
         </div>
       )}
     </section>
+  );
+}
+
+/** Answered in its chat, so the whole row leads there. */
+function QuestionEntry({ question }: { question: WaitingChatQuestion }) {
+  const t = useTranslations("inbox.questions");
+  const card = useTranslations("inbox.card");
+  const format = useFormatter();
+  const title = question.conversation_title ?? t("untitled");
+  return (
+    <InboxEntry
+      mark={<AgentFace agentId={question.agent_id} className="size-9" />}
+      title={title}
+      source={t("source", {
+        agent: question.agent_name,
+        expiry: format.dateTime(new Date(question.expires_at), {
+          dateStyle: "medium",
+          timeStyle: "short",
+        }),
+      })}
+      fact={card("agentWaits")}
+      entry={useEntry(question.run_id)}
+      actions={
+        <Button asChild size="sm">
+          <EntryLink
+            href={`${ROUTES.CHAT}?${new URLSearchParams({
+              id: question.conversation_id,
+              question: `${question.conversation_id}:${question.run_id}`,
+            })}`}
+            aria-label={t("open", { conversation: title, agent: question.agent_name })}
+          >
+            {t("answer")}
+          </EntryLink>
+        </Button>
+      }
+    />
   );
 }

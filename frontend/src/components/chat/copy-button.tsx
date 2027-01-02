@@ -1,7 +1,7 @@
 "use client";
 
 import { Button } from "@/components/ui";
-import { Check, Copy } from "lucide-react";
+import { CopyIcon } from "@/components/ui/copy-icon";
 import { cn } from "@/lib/utils";
 import { useCopyToClipboard } from "@/hooks/use-copy-to-clipboard";
 import { useTranslations } from "next-intl";
@@ -36,11 +36,7 @@ export function CopyButton({ text, label, className, size = "sm" }: CopyButtonPr
       title={copied ? t("copied") : t("copy")}
       aria-label={copied ? t("copiedToClipboard") : (label ?? t("copyToClipboard"))}
     >
-      {copied ? (
-        <Check className="text-success h-3.5 w-3.5" aria-hidden />
-      ) : (
-        <Copy className="h-3.5 w-3.5" aria-hidden />
-      )}
+      <CopyIcon copied={copied} className="h-3.5 w-3.5" />
     </Button>
   );
 }

@@ -63,7 +63,7 @@ function Field({
 }) {
   const id = useId();
   return (
-    <div className="space-y-1.5">
+    <div className="space-y-2">
       <Label htmlFor={id}>{label}</Label>
       {children(id)}
       {hint && <p className="text-muted-foreground text-xs">{hint}</p>}

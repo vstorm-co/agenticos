@@ -363,7 +363,7 @@ export function SchemaEditorDialog({
                   </Select>
                   {/* Worked out from others: nothing to require of a record. */}
                   {!READ_ONLY_TYPES.has(row.type) && (
-                    <div className="flex items-center gap-1.5 text-xs whitespace-nowrap">
+                    <div className="flex items-center gap-2 text-xs whitespace-nowrap">
                       <Switch
                         id={`${row.key}-required`}
                         checked={!row.nullable}
@@ -398,7 +398,7 @@ export function SchemaEditorDialog({
                   )}
                 </div>
                 {problemFor(index, "label") && (
-                  <p className="text-destructive text-xs">{problemFor(index, "label")}</p>
+                  <p className="text-destructive-ink text-xs">{problemFor(index, "label")}</p>
                 )}
                 {row.savedType !== undefined && row.type !== row.savedType && (
                   <p className="text-muted-foreground text-xs">
@@ -426,13 +426,13 @@ export function SchemaEditorDialog({
                     />
                   ))}
                 {problemFor(index, "type") && (
-                  <p className="text-destructive text-xs">{problemFor(index, "type")}</p>
+                  <p className="text-destructive-ink text-xs">{problemFor(index, "type")}</p>
                 )}
                 {problemFor(index, "default") && (
-                  <p className="text-destructive text-xs">{problemFor(index, "default")}</p>
+                  <p className="text-destructive-ink text-xs">{problemFor(index, "default")}</p>
                 )}
                 {problemFor(index, "nullable") && (
-                  <p className="text-destructive text-xs">{problemFor(index, "nullable")}</p>
+                  <p className="text-destructive-ink text-xs">{problemFor(index, "nullable")}</p>
                 )}
                 <ColumnDefaultField
                   showHint={false}
@@ -479,7 +479,7 @@ export function SchemaEditorDialog({
                       problemFor(index, "options") !== undefined
                     }
                   >
-                    <div className="space-y-1.5 pl-1">
+                    <div className="space-y-2 pl-1">
                       {row.options.map((option, optionIndex) => (
                         <div key={option.id ?? optionIndex} className="flex items-center gap-2">
                           <Input
@@ -542,7 +542,9 @@ export function SchemaEditorDialog({
                         </div>
                       ))}
                       {problemFor(index, "options") && (
-                        <p className="text-destructive text-xs">{problemFor(index, "options")}</p>
+                        <p className="text-destructive-ink text-xs">
+                          {problemFor(index, "options")}
+                        </p>
                       )}
                       <Button
                         type="button"
@@ -568,7 +570,7 @@ export function SchemaEditorDialog({
           {rows.some((row) => row.archived) && (
             // Archived, a column keeps its values but leaves every form and view;
             // restoring it brings them back.
-            <section className="space-y-1.5 pt-2">
+            <section className="space-y-2 pt-2">
               <h3 className="text-muted-foreground text-xs font-medium">{t("archivedHeading")}</h3>
               {rows
                 .filter((row) => row.archived)
@@ -592,7 +594,7 @@ export function SchemaEditorDialog({
             </section>
           )}
         </div>
-        {generalError && <p className="text-destructive text-sm">{generalError}</p>}
+        {generalError && <p className="text-destructive-ink text-sm">{generalError}</p>}
         <SchemaDependents error={error} />
         <DialogFooter>
           <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>

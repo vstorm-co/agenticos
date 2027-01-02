@@ -86,7 +86,7 @@ export function PolicyPanel({ connection, onOpenChange }: PolicyPanelProps) {
         {isLoading && <Skeleton className="h-32 w-full" />}
 
         {error !== null && (
-          <div className="text-destructive flex items-start gap-2 text-sm">
+          <div className="text-destructive-ink flex items-start gap-2 text-sm">
             <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />
             <p>{t("errorUntilItAnswers", { error })}</p>
           </div>
@@ -100,7 +100,7 @@ export function PolicyPanel({ connection, onOpenChange }: PolicyPanelProps) {
               </h3>
 
               {policy.runtimes.length === 0 ? (
-                <p className="text-destructive text-sm">{t("serviceAllowsNoRuntime")}</p>
+                <p className="text-destructive-ink text-sm">{t("serviceAllowsNoRuntime")}</p>
               ) : (
                 <ul className="space-y-2">
                   {policy.runtimes.map((runtime: SandboxRuntime) => (

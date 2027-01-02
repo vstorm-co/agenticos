@@ -4,7 +4,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { BrowserPanelAutoOpen, LiveBrowsesProvider, TurnBrowses } from "./browser-card";
 import { ChatWorkspaceProvider, useRequiredChatWorkspace } from "./chat-workspace-context";
-import { ChatWorkspaceTabs } from "./chat-workspace-tabs";
+import { ChatOverview } from "./chat-overview";
 import { ChatScope } from "@/stores/chat-scope";
 import type { ToolCall } from "@/types";
 import type { Browse } from "@/lib/browse";
@@ -95,7 +95,7 @@ function BrowserSelection({ browses }: { browses: Browse[] }) {
       <button onClick={() => workspace.openPanel("files")}>Show files</button>
       <output aria-label="Selected browser">{selected}</output>
       <output aria-label="Active workspace">{workspace.activePanel}</output>
-      <ChatWorkspaceTabs panel="files" />
+      <ChatOverview />
       <BrowserPanelAutoOpen browses={browses} />
     </>
   );
@@ -119,11 +119,11 @@ it.each([false, true])(
     view.rerender(content("b"));
     expect(screen.getByLabelText("Selected browser")).toBeEmptyDOMElement();
     await user.click(screen.getByRole("button", { name: "Show files" }));
-    expect(screen.queryByRole("tab", { name: "Browser" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Browser" })).not.toBeInTheDocument();
     view.rerender(content("b", [browse({ callId: "new", runId: "run-b", navigable: true })]));
     expect(screen.getByLabelText("Selected browser")).toHaveTextContent("new");
     expect(screen.getByLabelText("Active workspace")).toHaveTextContent("files");
-    await user.click(screen.getByRole("tab", { name: "Browser" }));
+    await user.click(screen.getByRole("button", { name: "Browser" }));
     expect(screen.getByLabelText("Active workspace")).toHaveTextContent("browser");
     if (scoped) expect(useBrowserPanelStore.getState().openCallId).toBe("main-chat");
   },

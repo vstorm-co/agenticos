@@ -145,7 +145,7 @@ export function VideoGenerationSection({
 
       {model !== undefined && (
         <div className="grid gap-4 sm:grid-cols-2">
-          <div className="space-y-1.5">
+          <div className="space-y-2">
             <Label htmlFor="video-resolution">{t("videoResolution")}</Label>
             <Select value={usual} disabled={disabled} onValueChange={chooseResolution}>
               <SelectTrigger id="video-resolution">
@@ -162,7 +162,7 @@ export function VideoGenerationSection({
             <p className="text-muted-foreground text-xs">{t("videoResolutionDetail")}</p>
           </div>
 
-          <div className="space-y-1.5">
+          <div className="space-y-2">
             <Label htmlFor="video-aspect-ratio">{t("videoAspectRatio")}</Label>
             <Select
               value={shown("aspect_ratio", model.aspect_ratios)}
@@ -202,7 +202,7 @@ export function VideoGenerationSection({
       )}
 
       {model !== undefined && model.audio === "optional" && (
-        <div className="space-y-1.5">
+        <div className="space-y-2">
           <Label htmlFor="video-audio">{t("videoAudio")}</Label>
           <Select
             value={
@@ -246,7 +246,7 @@ export function VideoGenerationSection({
 
       <DrawnFieldErrors errors={configErrors} fields={drawn} />
 
-      {isError && <p className="text-destructive text-xs">{t("videoProvidersUnavailable")}</p>}
+      {isError && <p className="text-destructive-ink text-xs">{t("videoProvidersUnavailable")}</p>}
       {isLoading && <p className="text-muted-foreground text-xs">{t("videoProvidersLoading")}</p>}
 
       {definition.config_schema && (

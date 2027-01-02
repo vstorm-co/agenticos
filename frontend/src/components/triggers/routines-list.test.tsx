@@ -143,7 +143,6 @@ it("lists scheduled tasks and monitoring in the same searchable list", async () 
   render(<RoutinesList />);
   expect(screen.getByText("Weekly report")).toBeVisible();
   expect(screen.getByText("Client mail")).toBeVisible();
-  expect(screen.getByText("2 routines")).toBeVisible();
   // Readiness is asked for the scheduled tasks on screen, never for a monitor.
   expect(readiness).toHaveBeenLastCalledWith(["task"]);
   await userEvent.type(screen.getByPlaceholderText("Search routines"), "urgent");
@@ -168,7 +167,6 @@ it("shows only the linked routine and can clear its URL filter", async () => {
   const { rerender } = render(<RoutinesList />);
   expect(screen.getByText("Weekly report")).toBeVisible();
   expect(screen.queryByText("Client mail")).toBeNull();
-  expect(screen.getByText("1 routine")).toBeVisible();
 
   await userEvent.click(screen.getByRole("button", { name: "Clear filters" }));
   expect(window.location.search).toBe("");
@@ -185,7 +183,6 @@ it("looks up the chosen agent without requesting the organization-wide list", ()
   expect(state.agentQuery).toHaveBeenLastCalledWith("support");
   expect(screen.getByText("Morning handoff")).toBeVisible();
   expect(screen.queryByText("Client mail")).toBeNull();
-  expect(screen.getByText("1 routine")).toBeVisible();
 });
 
 it("does not show a watch or other routine when the linked routine is unavailable", () => {
@@ -224,8 +221,8 @@ it("loads as routine rows instead of a table with an unrelated header", () => {
   const loading = screen.getByRole("status", { name: "Loading" });
   expect(loading).toBeVisible();
   expect(loading.querySelector("table")).toBeNull();
-  expect(loading.children).toHaveLength(4);
-  expect(loading.querySelectorAll(".rounded-xl")).toHaveLength(4);
+  expect(loading.children).toHaveLength(7);
+  expect(loading.querySelectorAll(".min-h-14")).toHaveLength(7);
   expect(screen.queryByText("Weekly report")).not.toBeInTheDocument();
 });
 
@@ -279,6 +276,13 @@ const REVIEWS: OthersWatch = {
   created_at: "2026-12-01T09:00:00Z",
 };
 
+/** The choice of whose routines stands behind Filters, which may still be open. */
+async function openWhose() {
+  if (!screen.queryByRole("combobox", { name: "Whose routines" }))
+    await userEvent.click(screen.getByRole("button", { name: /^Filters/ }));
+  await userEvent.click(screen.getByRole("combobox", { name: "Whose routines" }));
+}
+
 describe("everybody else's watches", () => {
   beforeEach(() => {
     state.readsRuns = true;
@@ -288,7 +292,6 @@ describe("everybody else's watches", () => {
 
   it("stand in the list with their owner and without a control", async () => {
     render(<RoutinesList />);
-    expect(screen.getByText("4 routines")).toBeVisible();
     const row = screen.getByText("Late payments").closest("li")!;
     expect(row).toHaveTextContent("Owner: Ana Example");
     expect(row).toHaveTextContent("Only its owner can change or stop it.");
@@ -305,12 +308,12 @@ describe("everybody else's watches", () => {
     state.readsRuns = false;
     render(<RoutinesList />);
     expect(state.othersEnabled).toHaveBeenLastCalledWith(false);
-    expect(screen.getByText("2 routines")).toBeVisible();
+    expect(screen.queryByText("Late payments")).toBeNull();
   });
 
   it("leave the list with other people's routines once it shows only mine", async () => {
     render(<RoutinesList />);
-    await userEvent.click(screen.getByRole("combobox", { name: "Whose routines" }));
+    await openWhose();
     await userEvent.click(screen.getByRole("option", { name: "Mine" }));
 
     expect(window.location.search).toBe("?whose=mine");
@@ -318,9 +321,8 @@ describe("everybody else's watches", () => {
     expect(screen.getByText("Client mail")).toBeVisible();
     expect(screen.queryByText("Late payments")).toBeNull();
     expect(screen.queryByText("Weekly report")).toBeNull();
-    expect(screen.getByText("1 routine")).toBeVisible();
 
-    await userEvent.click(screen.getByRole("combobox", { name: "Whose routines" }));
+    await openWhose();
     await userEvent.click(screen.getByRole("option", { name: "Everyone" }));
     expect(window.location.search).toBe("");
     expect(screen.getByText("Late payments")).toBeVisible();
@@ -366,7 +368,7 @@ describe("everybody else's watches", () => {
     await userEvent.click(screen.getByRole("button", { name: "Retry" }));
     expect(state.refetchOthers).toHaveBeenCalledOnce();
 
-    await userEvent.click(screen.getByRole("combobox", { name: "Whose routines" }));
+    await openWhose();
     await userEvent.click(screen.getByRole("option", { name: "Mine" }));
     expect(screen.getByText("Client mail")).toBeVisible();
   });

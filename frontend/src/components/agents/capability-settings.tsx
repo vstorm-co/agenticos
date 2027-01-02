@@ -465,7 +465,7 @@ export function CapabilityDetail({
     // Grouped and named, so the tool rows are read as belonging to this
     // capability rather than to the page.
     <Card role="group" aria-label={definition.name}>
-      <CardContent className="space-y-4 p-4 sm:p-5">
+      <CardContent className="space-y-4 p-(--card-pad)">
         <div className="flex flex-wrap items-center gap-2">
           <span className="text-sm font-medium">{definition.name}</span>
           {definition.name.toLowerCase() !== definition.id.toLowerCase() && (
@@ -547,7 +547,7 @@ function SchemaPreview({ schema }: { schema: JsonSchema }) {
   const t = useTranslations("agents");
   return (
     <NativeDisclosure className="group">
-      <summary className="text-muted-foreground hover:text-foreground flex cursor-pointer items-center gap-1.5 text-xs">
+      <summary className="text-muted-foreground hover:text-foreground flex cursor-pointer items-center gap-2 text-xs">
         {t("configurationSchema")}
       </summary>
       <pre className="text-muted-foreground bg-muted/50 mt-1.5 max-h-64 overflow-auto rounded-md p-3 text-xs">
@@ -812,13 +812,13 @@ function SecretField({
       <p className="text-muted-foreground text-xs">{requirement.description}</p>
 
       {state === "unreadable" && (
-        <p className="text-destructive text-xs">
+        <p className="text-destructive-ink text-xs">
           {t("vaultUnreadableDetail", { error: getErrorMessage(listError, tErrors) })}
         </p>
       )}
 
       {problem !== null && (
-        <p id={errorId} className="text-destructive text-xs">
+        <p id={errorId} className="text-destructive-ink text-xs">
           {problem}
         </p>
       )}
@@ -983,7 +983,7 @@ function StaleSecretNotice({ binding, onChange, disabled }: StaleSecretNoticePro
   const t = useTranslations("agents");
   return (
     <div className="flex flex-wrap items-center justify-between gap-2 rounded-md border p-3">
-      <p className="text-destructive text-xs">{t("capabilityUsesNoSecret")}</p>
+      <p className="text-destructive-ink text-xs">{t("capabilityUsesNoSecret")}</p>
       <Button
         variant="ghost"
         size="sm"
@@ -1290,10 +1290,10 @@ function ToolContract({ contract }: { contract: CapabilityToolContract }) {
   const required = new Set(contract.parameters.required ?? []);
 
   return (
-    <div className="space-y-1.5">
+    <div className="space-y-2">
       {names.length > 0 && (
         <NativeDisclosure className="group">
-          <summary className="text-muted-foreground hover:text-foreground flex cursor-pointer items-center gap-1.5 text-xs">
+          <summary className="text-muted-foreground hover:text-foreground flex cursor-pointer items-center gap-2 text-xs">
             {t("argumentsCount", { count: names.length })}
           </summary>
           <ul className="mt-1.5 space-y-1">
@@ -1352,7 +1352,7 @@ interface ToolFieldProps {
  */
 function ToolField({ htmlFor, label, reset, error, disabled, children }: ToolFieldProps) {
   return (
-    <div className="space-y-1.5">
+    <div className="space-y-2">
       <div className="flex min-h-8 items-center justify-between gap-2">
         <Label htmlFor={htmlFor}>{label}</Label>
         {reset && (
@@ -1369,7 +1369,7 @@ function ToolField({ htmlFor, label, reset, error, disabled, children }: ToolFie
       </div>
       {children}
       {error && (
-        <p id={`${htmlFor}-error`} className="text-destructive text-xs">
+        <p id={`${htmlFor}-error`} className="text-destructive-ink text-xs">
           {error}
         </p>
       )}

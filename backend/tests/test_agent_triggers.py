@@ -624,6 +624,7 @@ class TestReading:
         agent = _agent()
         service = _service(agent)
         with patch("app.services.agent_trigger.agent_trigger_repo") as repo:
+            repo.recent_statuses = AsyncMock(return_value={})
             repo.list_for_agent = AsyncMock(return_value=[])
             await service.list_for_agent(_ctx(), agent.id)
         assert repo.list_for_agent.call_args.kwargs["organization_id"] == _ORG
@@ -632,6 +633,7 @@ class TestReading:
     async def test_seeing_the_schedules_needs_only_permission_to_see_the_agent(self):
         service = _service()
         with patch("app.services.agent_trigger.agent_trigger_repo") as repo:
+            repo.recent_statuses = AsyncMock(return_value={})
             repo.list_for_agent = AsyncMock(return_value=[])
             await service.list_for_agent(_ctx(OrgRoleName.VIEWER), uuid.uuid4())
         assert service.agents.get.call_args.kwargs == {}
@@ -655,6 +657,7 @@ class TestReading:
             _member_repo() as members,
             patch("app.services.agent_trigger.resolve_access", new=AsyncMock(side_effect=resolve)),
         ):
+            repo.recent_statuses = AsyncMock(return_value={})
             members.get_names_for_users = AsyncMock(return_value={})
             repo.list_for_agent = AsyncMock(return_value=[mine, theirs])
             reads = await service.list_for_agent(_ctx(), agent.id)
@@ -675,6 +678,7 @@ class TestReading:
             _member_repo() as members,
             patch("app.services.agent_trigger.resolve_access", new=AsyncMock(return_value=False)),
         ):
+            repo.recent_statuses = AsyncMock(return_value={})
             members.get_names_for_users = AsyncMock(return_value={})
             repo.list_for_agent = AsyncMock(return_value=[mine])
             reads = await service.list_for_agent(_ctx(), agent.id)
@@ -690,6 +694,7 @@ class TestReading:
             _member_repo() as members,
             patch("app.services.agent_trigger.resolve_access", new=AsyncMock(return_value=True)),
         ):
+            repo.recent_statuses = AsyncMock(return_value={})
             members.get_names_for_users = AsyncMock(return_value={})
             repo.list_for_agent = AsyncMock(return_value=[theirs])
             reads = await service.list_for_agent(_ctx(), agent.id)
@@ -712,6 +717,7 @@ class TestOrgListing:
             patch("app.services.agent_trigger.agent_trigger_repo") as repo,
             patch("app.services.agent_trigger.resolve_access", new=resolve),
         ):
+            repo.recent_statuses = AsyncMock(return_value={})
             repo.list_for_organization = AsyncMock(
                 return_value=([(_read(), shared_agent), (_read(), shared_agent)], 2)
             )
@@ -732,6 +738,27 @@ class TestOrgListing:
         # Resolved once for the shared agent (run and edit), not once per row.
         assert resolve.await_count == 2
 
+    async def test_each_row_says_how_its_last_activations_ended(self):
+        service = _service()
+        agent, fired, quiet = _agent(), _read(), _read()
+        with (
+            patch(
+                "app.services.agent_trigger.visible_resource_ids",
+                new=AsyncMock(return_value=None),
+            ),
+            patch("app.services.agent_trigger.agent_trigger_repo") as repo,
+            patch("app.services.agent_trigger.resolve_access", new=AsyncMock(return_value=True)),
+        ):
+            repo.list_for_organization = AsyncMock(
+                return_value=([(fired, agent), (quiet, agent)], 2)
+            )
+            repo.recent_statuses = AsyncMock(
+                return_value={fired.id: ["completed", "blocked", "budget_exceeded", "running"]}
+            )
+            items, _ = await service.list_for_organization(_ctx())
+        assert items[0].recent_outcomes == ["ok", "skipped", "failed", "open"]
+        assert items[1].recent_outcomes == []
+
     async def test_a_role_that_reaches_every_agent_asks_for_no_predicate(self):
         """The owner reaches all agents without a grant lookup."""
         service = _service()
@@ -742,6 +769,7 @@ class TestOrgListing:
             ),
             patch("app.services.agent_trigger.agent_trigger_repo") as repo,
         ):
+            repo.recent_statuses = AsyncMock(return_value={})
             repo.list_for_organization = AsyncMock(return_value=([], 0))
             await service.list_for_organization(_ctx())
         assert repo.list_for_organization.call_args.kwargs["view_scope"] is Scope.ALL
@@ -760,6 +788,7 @@ class TestOrgListing:
             ),
             patch("app.services.agent_trigger.agent_trigger_repo") as repo,
         ):
+            repo.recent_statuses = AsyncMock(return_value={})
             repo.list_for_organization = AsyncMock(return_value=([], 0))
             await service.list_for_organization(_ctx(OrgRoleName.MEMBER))
         # An empty grant list still includes owned and organization-visible agents.
@@ -3941,6 +3970,7 @@ class TestDeletingTheAgentSweepsItsWebhooks:
             patch("app.services.agent_trigger.agent_trigger_repo") as repo,
             patch("app.services.agent_trigger.portals.get_adapter", return_value=adapter),
         ):
+            repo.recent_statuses = AsyncMock(return_value={})
             repo.list_for_agent = AsyncMock(return_value=[hooked, schedule])
             await service.deregister_agent_webhooks(_ctx(), agent.id)
         # One hook to remove, one schedule with nothing at the provider.
@@ -3967,6 +3997,7 @@ class TestDeletingTheAgentSweepsItsWebhooks:
             patch("app.services.agent_trigger.agent_trigger_repo") as repo,
             patch("app.services.agent_trigger.portals.get_adapter", return_value=adapter),
         ):
+            repo.recent_statuses = AsyncMock(return_value={})
             repo.list_for_agent = AsyncMock(return_value=hooks)
             await service.deregister_agent_webhooks(_ctx(), agent.id)
         # Best-effort per trigger: the second hook is still attempted.
@@ -5359,9 +5390,11 @@ class TestARoutinesOwnBudget:
             patch("app.services.agent_trigger.resolve_access", new=AsyncMock(return_value=True)),
             patch("app.services.agent_trigger.TriggerRead.model_validate") as validate,
         ):
+            repo.recent_statuses = AsyncMock(return_value={})
             repo.list_for_agent = AsyncMock(return_value=rows)
             runs.spend_by_trigger_since = AsyncMock(return_value={spent_row.id: Decimal("2.5")})
             validate.side_effect = lambda row: SimpleNamespace(
+                id=row.id,
                 spent_this_month=None,
                 paused_for_budget=False,
                 can_manage=False,
@@ -5388,6 +5421,7 @@ class TestARoutinesOwnBudget:
             patch("app.services.agent_trigger.agent_run_repo") as runs,
             patch("app.services.agent_trigger.resolve_access", new=AsyncMock(return_value=True)),
         ):
+            repo.recent_statuses = AsyncMock(return_value={})
             repo.list_for_agent = AsyncMock(return_value=[])
             runs.spend_by_trigger_since = AsyncMock()
             await service.list_for_agent(_ctx(), agent.id)

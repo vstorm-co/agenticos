@@ -1,4 +1,5 @@
-import { CheckCircle2, CircleAlert, Loader2 } from "lucide-react";
+import { Spinner } from "@/components/ui/spinner";
+import { CheckCircle2, CircleAlert } from "lucide-react";
 import type { ReactNode } from "react";
 
 import { AuthHeading } from "@/components/auth/auth-heading";
@@ -7,9 +8,9 @@ import { ApiError } from "@/lib/api-client";
 export type AuthStatusTone = "working" | "done" | "failed";
 
 const ICON: Record<AuthStatusTone, ReactNode> = {
-  working: <Loader2 className="text-muted-foreground mx-auto size-8 animate-spin" aria-hidden />,
+  working: <Spinner className="text-muted-foreground mx-auto size-8" aria-hidden />,
   done: <CheckCircle2 className="text-success mx-auto size-8" aria-hidden />,
-  failed: <CircleAlert className="text-destructive-ink mx-auto size-8" aria-hidden />,
+  failed: <CircleAlert className="text-destructive mx-auto size-8" aria-hidden />,
 };
 
 /**
@@ -44,11 +45,11 @@ export function AuthStatus({
       id="main"
       className="bg-background min-h-app-view flex flex-col items-center justify-center px-6 py-10"
     >
-      <div role="status" className="w-full max-w-sm space-y-5 text-center wrap-anywhere">
+      <div role="status" className="w-full max-w-sm space-y-6 text-center wrap-anywhere">
         {tone && ICON[tone]}
-        <div className="space-y-1.5">
+        <div className="space-y-2">
           <AuthHeading>{heading}</AuthHeading>
-          {children && <p className="text-muted-foreground text-[13px] leading-5">{children}</p>}
+          {children && <p className="text-muted-foreground text-sm leading-5">{children}</p>}
         </div>
         {actions && <div className="flex flex-wrap justify-center gap-2">{actions}</div>}
       </div>

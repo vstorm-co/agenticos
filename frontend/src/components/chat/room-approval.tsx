@@ -61,7 +61,7 @@ function DecisionLine({ decision }: { decision: RoomDecision }) {
   return (
     <p
       data-room-decision={decision.status}
-      className="text-muted-foreground flex items-center gap-1.5 text-xs"
+      className="text-muted-foreground flex items-center gap-2 text-xs"
     >
       <Icon className="size-3.5" aria-hidden />
       {decision.status === "approved" ? t("approved", said) : t("rejected", said)}

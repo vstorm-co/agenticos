@@ -4,6 +4,9 @@ import type { ReactNode } from "react";
 import { useTranslations } from "next-intl";
 import {
   AtSign,
+  CalendarClock,
+  Flag,
+  MessageSquare,
   CircleAlert,
   BarChart3,
   Bell,
@@ -29,6 +32,8 @@ import {
   AppIcon as PanelsTopLeft,
   BackgroundIcon,
   KnowledgeIcon,
+  TableIcon,
+  WorkflowIcon,
 } from "@/components/icons/product-icons";
 
 import { AgentAvatar } from "@/components/agents/agent-avatar";
@@ -53,6 +58,15 @@ const KINDS: Record<string, { icon: LucideIcon; attention?: "error" | "warning" 
   artifact_version_published: { icon: PanelsTopLeft },
   resource_shared: { icon: Share2 },
   mentioned: { icon: AtSign },
+  artifact_owner_changed: { icon: PanelsTopLeft },
+  artifact_share_requested: { icon: PanelsTopLeft, attention: "warning" },
+  channel_binding_requested: { icon: MessageSquare, attention: "warning" },
+  channel_binding_decided: { icon: MessageSquare },
+  content_reported: { icon: Flag, attention: "warning" },
+  table_cells_review: { icon: TableIcon, attention: "warning" },
+  memory_deadline_change: { icon: CalendarClock, attention: "warning" },
+  workflow_log_alert: { icon: WorkflowIcon, attention: "warning" },
+  workflow_notification: { icon: WorkflowIcon },
   mcp_server_down: { icon: Unplug, attention: "error" },
   mcp_server_recovered: { icon: Plug },
   background_task_paused: { icon: BackgroundIcon, attention: "error" },
@@ -70,20 +84,20 @@ const KINDS: Record<string, { icon: LucideIcon; attention?: "error" | "warning" 
 const UNKNOWN = { icon: Bell };
 
 /** The agent's identity, or a full-size event icon when there is no agent. */
-export function NotificationGlyph({ item }: { item: Notification }) {
+export function NotificationGlyph({ item, className }: { item: Notification; className?: string }) {
   const kind = KINDS[item.event_type] ?? UNKNOWN;
   const Icon = kind.icon;
 
   if (item.agent) {
     return (
-      <span aria-hidden className="size-8 shrink-0">
+      <span aria-hidden className={cn("size-8 shrink-0", className)}>
         <AgentAvatar
           agentId={item.agent.id}
           slug={item.agent.slug}
           hasAvatar={item.agent.has_avatar}
           colorSlot={item.agent.avatar_color}
           size="sm"
-          className="h-8 w-8"
+          className="h-full w-full"
         />
       </span>
     );
@@ -92,7 +106,10 @@ export function NotificationGlyph({ item }: { item: Notification }) {
   return (
     <span
       aria-hidden
-      className="text-foreground/70 grid size-8 shrink-0 place-items-center rounded-lg"
+      className={cn(
+        "text-foreground/70 grid size-8 shrink-0 place-items-center rounded-lg",
+        className,
+      )}
     >
       <Icon className="size-[18px]" strokeWidth={1.75} />
     </span>
@@ -106,12 +123,12 @@ export function NotificationMeta({ item, children }: { item: Notification; child
   return (
     <span className="text-muted-foreground mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs">
       {attention && (
-        <span className="text-foreground/80 inline-flex items-center gap-1.5">
+        <span className="text-foreground/80 inline-flex items-center gap-2">
           <span
             aria-hidden
             className={cn(
               "size-1.5 rounded-full",
-              attention === "error" ? "bg-destructive" : "bg-warning",
+              attention === "error" ? "bg-foreground" : "bg-warning",
             )}
           />
           {t("needsAttention")}

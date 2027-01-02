@@ -25,7 +25,7 @@ export function NumberPrefixField({
   const t = useTranslations("tables.columnMenu");
   const invalid = !prefixReady(value);
   return (
-    <div className="space-y-1.5">
+    <div className="space-y-2">
       <Label htmlFor={id}>{t("prefix")}</Label>
       <Input
         id={id}
@@ -38,7 +38,7 @@ export function NumberPrefixField({
       />
       <p
         id={`${id}-hint`}
-        className={invalid ? "text-destructive text-xs" : "text-muted-foreground text-xs"}
+        className={invalid ? "text-destructive-ink text-xs" : "text-muted-foreground text-xs"}
       >
         {t(invalid ? "prefixInvalid" : "prefixHint", { example: `${value || "AOS"}-431` })}
       </p>

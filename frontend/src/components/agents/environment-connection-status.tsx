@@ -90,7 +90,7 @@ export function EnvironmentConnectionStatus({
   } else message = t("checkingHost", { name: connection.name });
   return (
     <div className="bg-muted/30 space-y-1 rounded-lg border p-3 text-sm" role="status">
-      <p className={failed ? "text-destructive" : undefined}>{message}</p>
+      <p className={failed ? "text-destructive-ink" : undefined}>{message}</p>
       {managed && <p className="text-muted-foreground text-xs">{t("managedBrowser")}</p>}
       {desktop && policy && !policy.persist_desktop_home && (
         <p className="text-muted-foreground text-xs">{t("homeNotPersistent")}</p>

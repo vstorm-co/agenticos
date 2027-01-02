@@ -264,7 +264,7 @@ export function BindingField({
   let control: React.ReactNode;
   if (reads) {
     control = (
-      <div className="space-y-1.5">
+      <div className="space-y-2">
         <div className="flex min-h-6 items-center justify-between gap-2">
           <Label>
             {label}
@@ -341,7 +341,7 @@ export function BindingField({
             )}
           </>
         )}
-        {error !== undefined && <p className="text-destructive text-xs">{error}</p>}
+        {error !== undefined && <p className="text-destructive-ink text-xs">{error}</p>}
       </div>
     );
   } else if (literalControl !== undefined && !textual) {
@@ -370,7 +370,7 @@ export function BindingField({
           </p>
         </div>
         {error && (
-          <p role="alert" className="text-destructive text-xs">
+          <p role="alert" className="text-destructive-ink text-xs">
             {error}
           </p>
         )}
@@ -487,7 +487,7 @@ export function BindingField({
       }}
     >
       {control}
-      {dropProblem !== null && <p className="text-destructive text-xs">{dropProblem}</p>}
+      {dropProblem !== null && <p className="text-destructive-ink text-xs">{dropProblem}</p>}
     </div>
   );
 }
@@ -524,7 +524,7 @@ function JsonLiteral({
   // The text that did not parse: it is what the message points into.
   const [invalid, setInvalid] = useState<string | null>(null);
   return (
-    <div className="space-y-1.5">
+    <div className="space-y-2">
       <div className="flex min-h-6 items-center justify-between gap-2">
         <Label htmlFor={id}>
           {label}
@@ -561,7 +561,7 @@ function JsonLiteral({
           <p className="text-muted-foreground text-xs">{t("bindingJsonInvalid")}</p>
         </>
       )}
-      {error !== undefined && <p className="text-destructive text-xs">{error}</p>}
+      {error !== undefined && <p className="text-destructive-ink text-xs">{error}</p>}
     </div>
   );
 }

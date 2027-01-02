@@ -109,11 +109,9 @@ test("context overrides persist and compact app sharing preserves optional setti
     cleanup.push(`/api/apps/${app.id}`);
 
     const openContextSettings = async () => {
-      await page.getByRole("combobox", { name: /^Section:/ }).click();
-      await page.getByRole("option", { name: "Toolbox", exact: true }).click();
       await page.getByRole("button", { name: "Context settings", exact: true }).click();
     };
-    await page.goto(`/agents/${agentId}`);
+    await page.goto(`/agents/${agentId}?tab=toolbox`);
     await openContextSettings();
     const context = page.getByRole("dialog");
     await expect(context.getByRole("checkbox", { name: contextName })).toBeChecked();

@@ -108,7 +108,9 @@ it("marks an active routine that will not run red, says why and lets its creator
     ),
   ).toBeVisible();
   expect(row()).toHaveAttribute("data-state", "blocked");
-  expect(row().className).toContain("border-destructive/40");
+  expect(screen.getByText(/changed since the last review/).closest("li")).toHaveClass(
+    "text-destructive-ink",
+  );
   expect(screen.getByRole("button", RUN_NOW)).toBeDisabled();
   await user.click(screen.getByRole("button", { name: "Review access" }));
   // A changed source is fixed on the review's Sources tab.
@@ -170,10 +172,11 @@ it("greys out a paused routine and says what resuming would meet", async () => {
   expect(await screen.findByText("Its creator can no longer run this agent.")).toBeVisible();
   expect(screen.getByText("Resuming will not help until this is fixed:")).toBeVisible();
   expect(row()).toHaveAttribute("data-state", "paused");
-  expect(row().className).not.toContain("border-destructive");
-  expect(
-    screen.getByRole("button", { name: "See what this trigger has done" }).className,
-  ).toContain("opacity-60");
+  // What it is and when it runs grey out; the word saying why does not.
+  expect(screen.getByText("Every", { exact: false, selector: "p" }).className).toContain(
+    "opacity-60",
+  );
+  expect(screen.getByText("Paused").closest(".opacity-60")).toBeNull();
 });
 
 it("greys out a paused routine with nothing in its way, without a resume warning", async () => {
@@ -220,9 +223,8 @@ it("marks runs that will stop on approval amber and still lets them be run", asy
 it("does not present an unanswered check as confirmed readiness", () => {
   serve(new Promise<never>(() => {}));
   render(<Listed triggers={[trigger()]} />, { wrapper });
-  expect(screen.getByText("Checking whether this routine can run…")).toBeVisible();
+  expect(screen.queryByRole("list", { name: "Routine readiness" })).toBeNull();
   expect(row()).toHaveAttribute("data-state", "unknown");
-  expect(row().className).not.toContain("border-warning");
   expect(screen.getByRole("button", RUN_NOW)).toBeEnabled();
 });
 

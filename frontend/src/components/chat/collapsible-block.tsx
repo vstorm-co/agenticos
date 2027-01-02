@@ -71,7 +71,7 @@ export function CollapsibleBlock({
               type="button"
               onClick={() => setExpanded((previous) => !previous)}
               aria-expanded={expanded}
-              className="hover:text-foreground flex min-w-0 items-center gap-1.5"
+              className="hover:text-foreground flex min-w-0 items-center gap-2"
             >
               <ChevronDown
                 className={cn("h-3 w-3 shrink-0 transition-transform", !expanded && "-rotate-90")}

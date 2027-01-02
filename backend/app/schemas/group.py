@@ -10,6 +10,7 @@ from pydantic import Field, JsonValue
 from app.db.models.organization import MembershipSourceLiteral
 from app.db.models.resource_grant import GrantLevelLiteral
 from app.schemas.base import BaseSchema
+from app.schemas.conversation import ChatPerson
 from app.schemas.currency import MonetaryInputSchema
 from app.schemas.organization import MonthlyBudgetUsd
 
@@ -74,6 +75,8 @@ class GroupRead(BaseSchema):
     icon: GroupIcon | None = None
     monthly_budget_usd: Decimal | None = None
     member_count: int = 0
+    first_members: list[ChatPerson] = Field(default_factory=list)
+    """The first few people in the group, leads first; the listing fills it, a write does not."""
     created_at: datetime
 
 

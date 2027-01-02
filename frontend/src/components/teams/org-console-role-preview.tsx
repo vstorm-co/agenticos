@@ -62,7 +62,7 @@ export function OrganizationConsoleRolePreview({
           <DialogDescription>{preview("hint")}</DialogDescription>
         </DialogHeader>
         <div className="@container min-h-0 overflow-y-auto overscroll-contain">
-          <div className="grid min-w-0 gap-5 @min-[45rem]:grid-cols-[12rem_minmax(0,1fr)]">
+          <div className="grid min-w-0 gap-6 @min-[45rem]:grid-cols-[12rem_minmax(0,1fr)]">
             <section
               aria-label={t("preview")}
               className="bg-muted/30 hidden min-w-0 rounded-xl border p-3 @min-[45rem]:block"
@@ -76,7 +76,7 @@ export function OrganizationConsoleRolePreview({
               </summary>
               {navigation}
             </details>
-            <OrganizationConsolePreviewPanels {...panels} role={role} can={can} />
+            <OrganizationConsolePreviewPanels {...panels} can={can} />
           </div>
         </div>
       </DialogContent>

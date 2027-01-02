@@ -56,6 +56,8 @@ def service() -> MagicMock:
         mark=activity,
         unmark=activity,
         start_poll=activity,
+        decide=activity,
+        start=activity,
         vote=activity,
         close_poll=activity,
         create=activity,
@@ -67,7 +69,7 @@ def service() -> MagicMock:
         take_notes=AsyncMock(
             return_value=RoomCallRead(id=uuid.uuid4(), started_at=NOW, people=[], notes="x")
         ),
-        direct=AsyncMock(return_value=ROOM_READ),
+        write_direct=AsyncMock(return_value=ROOM_READ),
         mute=AsyncMock(return_value=ROOM_READ),
     )
 
@@ -112,6 +114,14 @@ async def http(service: MagicMock, mock_redis: MagicMock) -> AsyncIterator[Async
             "create",
             201,
         ),
+        (
+            "POST",
+            f"{AT}/tasks",
+            {"title": "Do it", "assignee_user_id": str(PERSON)},
+            "start",
+            201,
+        ),
+        ("POST", f"{AT}/decisions", {"text": "Ship Friday"}, "decide", 201),
         ("PUT", f"{AT}/tasks/{MESSAGE}/status", {"status": "done"}, "set_status", 200),
         (
             "POST",
@@ -129,7 +139,7 @@ async def http(service: MagicMock, mock_redis: MagicMock) -> AsyncIterator[Async
             200,
         ),
         ("PUT", f"{AT}/muted", {"muted": True}, "mute", 200),
-        ("POST", "/rooms/direct", {"user_id": str(PERSON)}, "direct", 200),
+        ("POST", "/rooms/direct", {"user_id": str(PERSON)}, "write_direct", 200),
     ],
 )
 async def test_each_route_asks_its_service_as_the_caller(
@@ -157,6 +167,7 @@ async def test_each_route_asks_its_service_as_the_caller(
         (f"{AT}/polls", {"question": "Which?", "options": ["Same", "same"]}),
         (f"{AT}/polls", {"question": "Which?", "options": ["One"]}),
         (f"{AT}/messages/{MESSAGE}/task", {"title": "Nobody has it"}),
+        (f"{AT}/decisions", {"text": "  "}),
         (
             f"{AT}/messages/{MESSAGE}/task",
             {

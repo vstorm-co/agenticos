@@ -33,8 +33,24 @@ const holdsEverything = vi.hoisted(() => ({ value: true }));
 vi.mock("@/hooks/use-agents", () => ({
   useJudges: () => ({ agents: [{ id: "judge-1", slug: "eval-judge", name: "Eval judge" }] }),
 }));
+// Unnarrowed, the rows come from the feed and otherwise from `/runs`; both are asked the
+// same question, which is what these tests read.
+vi.mock("@/hooks/use-rag-activity", async () => {
+  const { activityQuery } = await import("@/lib/runs/run-query");
+  type Ask = typeof import("@/hooks/use-rag-activity").useActivityRows;
+  return {
+    useActivityRows: (...[agentId, filters, period, options]: Parameters<Ask>) => {
+      const { platformWorkShown, delegatedShown, enabled = true, ...order } = options;
+      const query = activityQuery(filters, period, platformWorkShown, delegatedShown);
+      const ask = useRunsMock;
+      const answer = enabled
+        ? ask(agentId ?? undefined, { ...query, ...order, enabled })
+        : { runs: [], total: 0 };
+      return { ...answer, rows: answer.runs, query, operation: undefined, showsCalls: false };
+    },
+  };
+});
 vi.mock("@/hooks", () => ({
-  useRuns: (agentId?: string, options?: unknown) => useRunsMock(agentId, options),
   usePermissions: () => ({ can: () => holdsEverything.value }),
   // The model facet reads the window's own labels, so a spec about the other
   // filters supplies a window with two of them and no more.
@@ -154,8 +170,11 @@ function lastOptions() {
   return useRunsMock.mock.calls.at(-1)?.[1];
 }
 
-const tookHeader = () => screen.getByText("Took").closest("button")!;
-const startedHeader = () => screen.getByText("Started").closest("button")!;
+/** Opens a heading's menu and picks an order from it. */
+async function sortBy(heading: string, order: string) {
+  await userEvent.click(screen.getByRole("button", { name: heading }));
+  await userEvent.click(screen.getByRole("menuitemcheckbox", { name: order }));
+}
 
 beforeEach(() => {
   holdsEverything.value = true;
@@ -240,7 +259,7 @@ describe("a count held over from the last question", () => {
     renderTab();
 
     expect(screen.queryByText("No runs in this window")).toBeNull();
-    expect(screen.getByRole("status")).toBeVisible();
+    expect(document.querySelector("table[aria-busy='true']")).toBeVisible();
   });
 });
 
@@ -296,23 +315,20 @@ describe("run history controls", () => {
     expect(lastOptions()).not.toHaveProperty("tookOverMs");
   });
 
-  it("the Took header flips the duration sort each time it is used", async () => {
+  it("the Took header asks for either end of the duration sort", async () => {
     renderTab();
 
-    await userEvent.click(tookHeader());
+    await sortBy("Took", "Longest first");
     expect(lastOptions()).toMatchObject({ orderBy: "duration", descending: true });
 
-    await userEvent.click(tookHeader());
+    await sortBy("Took", "Shortest first");
     expect(lastOptions()).toMatchObject({ orderBy: "duration", descending: false });
-
-    await userEvent.click(tookHeader());
-    expect(lastOptions()).toMatchObject({ orderBy: "duration", descending: true });
   });
 
   it("the Started header reverses the feed without leaving it", async () => {
     renderTab();
 
-    await userEvent.click(startedHeader());
+    await sortBy("Started", "Oldest first");
 
     expect(lastOptions()).toMatchObject({ orderBy: "started_at", descending: false });
   });
@@ -320,7 +336,7 @@ describe("run history controls", () => {
   it("the Cost header asks for the most expensive of the whole set", async () => {
     renderTab();
 
-    await userEvent.click(screen.getByText("Cost").closest("button")!);
+    await sortBy("Cost", "Highest first");
 
     expect(lastOptions()).toMatchObject({ orderBy: "cost", descending: true });
   });
@@ -331,7 +347,7 @@ describe("run history controls", () => {
     await userEvent.click(screen.getByRole("button", { name: "Columns" }));
     await userEvent.click(screen.getByRole("menuitemcheckbox", { name: "Tokens" }));
     await userEvent.keyboard("{Escape}");
-    await userEvent.click(screen.getByText("Tokens").closest("button")!);
+    await sortBy("Tokens", "Highest first");
 
     expect(lastOptions()).toMatchObject({ orderBy: "tokens", descending: true });
     await userEvent.click(screen.getByRole("button", { name: "Columns" }));
@@ -344,7 +360,7 @@ describe("run history controls", () => {
   it("narrows to one status the server filters by", async () => {
     renderTab();
 
-    await userEvent.click(screen.getByRole("combobox", { name: "Filter by status" }));
+    await userEvent.click(screen.getByRole("combobox", { name: "Status" }));
     await userEvent.click(screen.getByRole("option", { name: "Failed" }));
 
     expect(lastOptions()).toMatchObject({ statuses: ["failed"] });
@@ -353,7 +369,7 @@ describe("run history controls", () => {
   it("problems is failed, stopped-by-budget and stopped-for-looping together", async () => {
     renderTab();
 
-    await userEvent.click(screen.getByRole("combobox", { name: "Filter by status" }));
+    await userEvent.click(screen.getByRole("combobox", { name: "Status" }));
     await userEvent.click(screen.getByRole("option", { name: "Problems" }));
 
     expect(lastOptions()).toMatchObject({
@@ -364,7 +380,7 @@ describe("run history controls", () => {
   it("lists the problems and the partial answers in one choice", async () => {
     renderTab();
 
-    await userEvent.click(screen.getByRole("combobox", { name: "Filter by status" }));
+    await userEvent.click(screen.getByRole("combobox", { name: "Status" }));
     await userEvent.click(screen.getByRole("option", { name: "Problems and partial answers" }));
 
     expect(lastOptions()).toMatchObject({
@@ -376,12 +392,12 @@ describe("run history controls", () => {
   it("lists the partial answers alone, and the completions without them", async () => {
     renderTab();
 
-    await userEvent.click(screen.getByRole("combobox", { name: "Filter by status" }));
+    await userEvent.click(screen.getByRole("combobox", { name: "Status" }));
     await userEvent.click(screen.getByRole("option", { name: "Partial answers" }));
     expect(lastOptions()).toMatchObject({ partial: true });
     expect(lastOptions().statuses).toBeUndefined();
 
-    await userEvent.click(screen.getByRole("combobox", { name: "Filter by status" }));
+    await userEvent.click(screen.getByRole("combobox", { name: "Status" }));
     await userEvent.click(screen.getByRole("option", { name: "Completed in full" }));
     expect(lastOptions()).toMatchObject({ statuses: ["completed"], partial: false });
   });
@@ -408,7 +424,7 @@ describe("run history controls", () => {
       ["System agents", "system"],
       ["Platform work", "platform_work"],
     ]) {
-      await userEvent.click(screen.getByRole("combobox", { name: "Filter by source" }));
+      await userEvent.click(screen.getByRole("combobox", { name: "Source" }));
       await userEvent.click(screen.getByRole("option", { name: option }));
       expect(lastOptions()).toMatchObject({ source });
     }
@@ -417,7 +433,7 @@ describe("run history controls", () => {
   it("narrows to one surface", async () => {
     renderTab();
 
-    await userEvent.click(screen.getByRole("combobox", { name: "Filter by surface" }));
+    await userEvent.click(screen.getByRole("combobox", { name: "Surface" }));
     await userEvent.click(screen.getByRole("option", { name: "Slack" }));
 
     expect(lastOptions()).toMatchObject({ surface: "slack" });
@@ -426,7 +442,7 @@ describe("run history controls", () => {
   it("narrows to voice calls", async () => {
     renderTab();
 
-    await userEvent.click(screen.getByRole("combobox", { name: "Filter by kind" }));
+    await userEvent.click(screen.getByRole("combobox", { name: "Kind" }));
     await userEvent.click(screen.getByRole("option", { name: "Voice calls" }));
 
     expect(lastOptions()).toMatchObject({ modality: "voice" });
@@ -435,7 +451,7 @@ describe("run history controls", () => {
   it("asks for the runs people liked, not only the ones they did not", async () => {
     renderTab();
 
-    await userEvent.click(screen.getByRole("combobox", { name: "Filter by rating" }));
+    await userEvent.click(screen.getByRole("combobox", { name: "Rating" }));
     await userEvent.click(screen.getByRole("option", { name: "Rated up" }));
 
     expect(lastOptions()).toMatchObject({ rated: "up" });
@@ -444,7 +460,7 @@ describe("run history controls", () => {
   it("narrows to one person's runs", async () => {
     renderTab();
 
-    await userEvent.click(screen.getByRole("combobox", { name: "Filter by person" }));
+    await userEvent.click(screen.getByRole("combobox", { name: "Person" }));
     await userEvent.click(screen.getByRole("option", { name: "Kim" }));
 
     expect(lastOptions()).toMatchObject({ userId: "user-7" });
@@ -453,7 +469,7 @@ describe("run history controls", () => {
   it("narrows to one group's people", async () => {
     renderTab();
 
-    await userEvent.click(screen.getByRole("combobox", { name: "Filter by group" }));
+    await userEvent.click(screen.getByRole("combobox", { name: "Group" }));
     await userEvent.click(screen.getByRole("option", { name: "Sales" }));
 
     expect(lastOptions()).toMatchObject({ groupId: "group-1" });
@@ -482,7 +498,7 @@ describe("run history controls", () => {
     const onAgentChange = vi.fn();
     renderTab({ onAgentChange });
 
-    await userEvent.click(screen.getByRole("combobox", { name: "Filter by agent" }));
+    await userEvent.click(screen.getByRole("combobox", { name: "Agent" }));
     await userEvent.click(screen.getByRole("option", { name: "Support agent" }));
 
     expect(onAgentChange).toHaveBeenCalledWith("agent-1");
@@ -490,10 +506,10 @@ describe("run history controls", () => {
 
   it("narrows to one version, offered only when an agent is", async () => {
     renderTab();
-    expect(screen.queryByRole("combobox", { name: "Filter by version" })).toBeNull();
+    expect(screen.queryByRole("combobox", { name: "Version" })).toBeNull();
 
     renderTab({ agentId: "agent-1" });
-    await userEvent.click(screen.getByRole("combobox", { name: "Filter by version" }));
+    await userEvent.click(screen.getByRole("combobox", { name: "Version" }));
     await userEvent.click(screen.getByRole("option", { name: "v2" }));
 
     expect(lastOptions()).toMatchObject({ agentVersionId: "ver-2" });
@@ -557,7 +573,8 @@ describe("run history controls", () => {
     await userEvent.click(screen.getByRole("button", { name: "Next page" }));
     expect(lastOptions()).toMatchObject({ skip: 50 });
 
-    await userEvent.click(screen.getByRole("combobox", { name: "Filter by status" }));
+    await userEvent.click(screen.getByRole("button", { name: /^Filters/ }));
+    await userEvent.click(screen.getByRole("combobox", { name: "Status" }));
     await userEvent.click(screen.getByRole("option", { name: "Failed" }));
 
     expect(lastOptions()).toMatchObject({ statuses: ["failed"], skip: 0 });
@@ -575,16 +592,37 @@ describe("run history controls", () => {
     expect(onFocusRun).toHaveBeenCalledWith("run-1");
   });
 
+  it("widens from one agent back to every agent", async () => {
+    const onAgentChange = vi.fn();
+    renderTab({ agentId: "agent-1", onAgentChange });
+    await userEvent.click(screen.getByRole("button", { name: "Show every agent" }));
+    expect(onAgentChange).toHaveBeenCalledWith(null);
+  });
+
+  it("asks again when the history could not be read", async () => {
+    const refetch = vi.fn();
+    useRunsMock.mockReturnValue({
+      runs: [],
+      total: 0,
+      isLoading: false,
+      error: new Error("down"),
+      refetch,
+    });
+    renderTab();
+    await userEvent.click(screen.getByRole("button", { name: "Try again" }));
+    expect(refetch).toHaveBeenCalledOnce();
+  });
+
   it("drops the version narrowing when the agent changes under it", async () => {
     // v2 of one agent is not a version of the next: carried across, the filter
     // would silently empty the other agent's history.
     renderTab({ agentId: "agent-1" });
 
-    await userEvent.click(screen.getByRole("combobox", { name: "Filter by version" }));
+    await userEvent.click(screen.getByRole("combobox", { name: "Version" }));
     await userEvent.click(screen.getByRole("option", { name: "v2" }));
     expect(lastOptions()).toMatchObject({ agentVersionId: "ver-2" });
 
-    await userEvent.click(screen.getByRole("combobox", { name: "Filter by agent" }));
+    await userEvent.click(screen.getByRole("combobox", { name: "Agent" }));
     await userEvent.click(screen.getByRole("option", { name: "All agents" }));
 
     expect(lastOptions()).toMatchObject({ agentVersionId: undefined });
@@ -600,7 +638,7 @@ describe("run history controls", () => {
     });
     renderTab();
 
-    await userEvent.click(screen.getByRole("combobox", { name: "Filter by surface" }));
+    await userEvent.click(screen.getByRole("combobox", { name: "Surface" }));
     await userEvent.click(screen.getByRole("option", { name: "Slack" }));
 
     expect(screen.getByText("No runs match these filters")).toBeInTheDocument();
@@ -619,7 +657,7 @@ describe("run history controls", () => {
     window.history.replaceState({}, "", "/runs?sort=duration");
     renderTab({ initialDurationSort: true });
 
-    await userEvent.click(startedHeader());
+    await sortBy("Started", "Oldest first");
 
     expect(lastOptions()).toMatchObject({ orderBy: "started_at" });
     expect(new URL(window.location.href).searchParams.get("sort")).toBeNull();
@@ -629,7 +667,7 @@ describe("run history controls", () => {
     holdsEverything.value = false;
     renderTab();
 
-    expect(lastOptions()).toMatchObject({ enabled: false });
+    expect(useRunsMock).not.toHaveBeenCalled();
     expect(screen.getByText("No access to run activity")).toBeInTheDocument();
     expect(screen.queryByText("No runs in this window")).toBeNull();
     expect(screen.queryByRole("button", { name: "Export CSV" })).toBeNull();
@@ -644,7 +682,7 @@ describe("the model narrowing", () => {
     // hand-off).
     renderTab();
 
-    await userEvent.click(screen.getByRole("combobox", { name: "Filter by model" }));
+    await userEvent.click(screen.getByRole("combobox", { name: "Model" }));
     await userEvent.click(await screen.findByRole("option", { name: "gpt-4o-mini" }));
 
     expect(lastOptions()).toMatchObject({ modelLabel: "gpt-4o-mini" });

@@ -1,5 +1,5 @@
 ---
-source_sha: "48b9b7f8e22f"
+source_sha: "5cf8dfe3047d"
 ---
 
 # Virtual Tables { #virtual-tables }
@@ -41,7 +41,7 @@ Seleccionar registros muestra una barra flotante en la parte inferior de la cuad
 
 La primera columna numera las filas; en una tabla que puedes editar, el número de una fila se convierte en su casilla al señalar la fila, y en cuanto marcas una, todas las filas muestran la suya. El botón para abrir el registro permanece junto a ella, incluso al desplazar horizontalmente la tabla, y en el escritorio aparece al pasar el puntero.
 
-Todos los paneles de registros muestran las fechas y los autores de creación y actualización, con avatares. Los paneles laterales empiezan en Preview y los documentos a página completa en Write. Cada encabezado de columna lleva el icono de su tipo, también las columnas del sistema, y el selector de vistas muestra cuántos registros contiene la vista.
+El panel lateral de un registro muestra las fechas y los autores de creación y actualización, con avatares. La página propia de un registro los guarda en **Activity**: el título se edita en su sitio, los campos vacíos al abrirla esperan tras **Show empty fields** y las herramientas de un documento aparecen mientras escribes. Un documento con texto se abre en Preview y uno vacío en Write. Cada encabezado de columna lleva el icono de su tipo, también las columnas del sistema, y el selector de vistas muestra cuántos registros contiene la vista.
 
 La fila bajo los registros muestra **Calcular** en cada columna. Elige en su menú qué calcula: **Recuento**, **Vacíos** y **Rellenos** para cualquier columna, **Marcados** y **Sin marcar** para una columna sí/no, y **Suma**, **Promedio**, **Mín** y **Máx** para un número, un entero o un rollup, escritos como las celdas de la columna.
 
@@ -100,15 +100,16 @@ En **Tablas**, tu tablero privado de tareas aparece primero si coincide con la
 búsqueda y los filtros. Las demás tablas se ordenan por el cambio más reciente,
 incluidos los cambios en los registros. Cada tarjeta muestra el propietario,
 las vistas, el tamaño y quién hizo el último cambio. Si fue un agente, verás su
-nombre. Usa **Filters** para filtrar por propietario.
+nombre. En una pantalla ancha, la tarjeta empieza con las tres primeras columnas
+y los registros más recientes. Usa **Filters** para filtrar por propietario.
 
 Encima de las tablas, **Pages** muestra los registros cuyos títulos coinciden
 con la búsqueda, empezando por los modificados más recientemente. Cada resultado
 se abre como una [página](#record-page). Solo se incluyen registros de tablas
 con una columna de documento.
 
-Las rutas detrás: `GET /tables?scope=` con `sort=home` y los recuentos
-`scopes`, `GET /tables/templates`, `POST /tables` con `template`, y `GET /tables/pages?search=` para páginas por título. El
+Las rutas detrás: `GET /tables?scope=` con `sort=home`, los recuentos
+`scopes` y `previews=true` para las primeras filas de las tarjetas, `GET /tables/templates`, `POST /tables` con `template`, y `GET /tables/pages?search=` para páginas por título. El
 título de una página es la primera columna de texto de su tabla; la búsqueda lee las 200
 tablas cambiadas más recientemente.
 
@@ -516,11 +517,12 @@ Leer la comparación conserva las ediciones sin guardar de otros campos y su rev
 `/tables/{table_id}/records/{record_id}`, una página con dirección propia para guardar
 en marcadores o enviar. Se lee como un documento: el nombre del registro es su título
 (en un registro numerado, su primer texto, con la clave en la ruta de navegación), sus
-campos son filas tranquilas de propiedades que muestran un campo solo al señalarlo, y
+campos son una franja de propiedades que muestran un campo solo al señalarlo, y
 una columna de texto enriquecido va al final como documento del registro. Cada campo se guarda por separado contra la revisión
 del registro, como en el panel, así que un cambio que otra persona hizo entretanto se
 muestra junto a tu edición en lugar de sobrescribirse. **Open as row** vuelve a la
-tabla con el panel abierto.
+tabla con el panel abierto. En un tablero de tareas que puedas editar, **Mark done**
+termina la tarea desde su página.
 
 Bajo el documento, **Comments** reúne la conversación sobre el registro:
 **Reply** mantiene unido un hilo, y escribir `@` en el cuadro de comentario, arriba del
@@ -636,7 +638,8 @@ recientes del agente sin el
 [trabajo de la plataforma](governance.md#what-the-dashboards-aggregates-show). **Start** rellena las celdas vacías; **Fill every cell again**
 también sobrescribe las que editaron personas. El relleno también puede ejecutarse
 solo cuando se añade un registro, cuando cambia una columna que lee, o en ambos casos. Una
-franja sobre la tabla muestra su progreso, lo que ha costado y **Stop**.
+franja sobre la tabla muestra su progreso, lo que ha costado y **Stop**. El cursor del agente, con su cara y su nombre, está en la celda que
+rellena; la API indica ese registro como `asking_record_id`.
 
 Un relleno recorre
 sus celdas en lotes de veinte como máximo, y empieza celdas durante no más de la mitad del

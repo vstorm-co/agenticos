@@ -34,26 +34,42 @@
 
 [data-palette="soft"] {
   --palette-page: #ffffff;
-  --palette-nav: #f7f7f7;
+  --palette-nav: #f7f7f8;
+  --palette-nav-active: #ffffff;
   --palette-panel: #ffffff;
-  --palette-text: #0d0d0d;
-  --palette-muted: #555555;
-  --palette-fill: #0d0d0d;
-  --palette-link: #202020;
-  --palette-bubble: #f2f2f2;
-  --palette-composer: #f7f7f7;
-  --palette-line: #e1e1e1;
+  --palette-text: #18181b;
+  --palette-muted: #62626a;
+  --palette-fill: #18181b;
+  --palette-link: #18181b;
+  --palette-bubble: #f1f1f3;
+  --palette-composer: #ffffff;
+  --palette-line: #e8e8eb;
+  --palette-secondary: #f4f4f5;
+  --palette-accent: #efeff1;
+  --palette-control: #f1f1f3;
+  --palette-control-hover: #e9e9ec;
+  --palette-control-active: #e0e0e4;
+  --palette-field: #ffffff;
+  --palette-field-edge: #d9d9de;
   @variant palette-night {
-    --palette-page: #191919;
-    --palette-nav: #202020;
-    --palette-panel: #202020;
-    --palette-text: #eeeeee;
-    --palette-muted: #adadad;
-    --palette-fill: #efefef;
-    --palette-link: #efefef;
-    --palette-bubble: #242424;
-    --palette-composer: #303030;
-    --palette-line: #303030;
+    --palette-page: #18181a;
+    --palette-nav: #111113;
+    --palette-nav-active: #232326;
+    --palette-panel: #1d1d20;
+    --palette-text: #ededf0;
+    --palette-muted: #a3a3ab;
+    --palette-fill: #ededf0;
+    --palette-link: #ededf0;
+    --palette-bubble: #27272a;
+    --palette-composer: #212124;
+    --palette-line: #2b2b2f;
+    --palette-secondary: #252528;
+    --palette-accent: #2a2a2e;
+    --palette-control: #27272a;
+    --palette-control-hover: #2f2f33;
+    --palette-control-active: #39393e;
+    --palette-field: #1d1d20;
+    --palette-field-edge: #45454b;
   }
 }
 
@@ -117,10 +133,19 @@
   --color-popover: var(--palette-panel);
   --color-popover-foreground: var(--palette-text);
   --color-muted-foreground: var(--palette-muted);
-  --color-secondary: color-mix(in oklab, var(--palette-panel) 92%, var(--palette-text));
+  --color-secondary: var(
+    --palette-secondary,
+    color-mix(in oklab, var(--palette-panel) 92%, var(--palette-text))
+  );
   --color-secondary-foreground: var(--palette-text);
   --color-muted: var(--color-secondary);
   --color-border: var(--palette-line);
+  --color-nav-active: var(--palette-nav-active, var(--color-accent));
+  --control-fill: var(--palette-control);
+  --control-fill-hover: var(--palette-control-hover);
+  --control-fill-active: var(--palette-control-active);
+  --field-fill: var(--palette-field);
+  --field-edge: var(--palette-field-edge);
   @variant palette-night {
     --color-popover: color-mix(in oklab, var(--palette-panel) 94%, var(--palette-text));
   }
@@ -148,7 +173,10 @@
   --color-brand-subtle: color-mix(in oklab, var(--palette-fill) 9%, var(--palette-panel));
   --color-brand-subtle-hover: color-mix(in oklab, var(--palette-fill) 14%, var(--palette-panel));
   --color-brand-line: color-mix(in oklab, var(--palette-fill) 45%, var(--palette-panel));
-  --color-accent: color-mix(in oklab, var(--palette-fill) 14%, var(--palette-panel));
+  --color-accent: var(
+    --palette-accent,
+    color-mix(in oklab, var(--palette-fill) 14%, var(--palette-panel))
+  );
   --color-accent-foreground: var(--palette-text);
   --color-chart: var(--palette-fill);
   --color-chart-fill: var(--palette-fill);
@@ -157,6 +185,7 @@
 }
 
 :root[data-palette="contrast"] {
+  --color-control-edge: color-mix(in oklab, var(--palette-text) 45%, var(--palette-panel));
   --palette-bubble-ink: white;
   @variant palette-night {
     --bubble-outline: inset 0 0 0 1px var(--palette-line);
@@ -177,6 +206,11 @@
 
 :root[data-palette] .sidebar-nav-link[aria-current="page"] {
   color: var(--palette-link);
+}
+
+/* The open page is lifted off a column almost its own colour by a hairline. */
+:root[data-palette="soft"] .sidebar-nav-link[aria-current="page"] {
+  box-shadow: 0 0 0 1px var(--palette-line);
 }
 
 :root[data-palette] ::selection {

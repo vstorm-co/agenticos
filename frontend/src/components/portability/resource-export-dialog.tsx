@@ -138,7 +138,7 @@ function ExportResourceContent({
             )}
           </DialogDescription>
         </DialogHeader>
-        <div className={`${DIALOG_BODY} space-y-5`}>
+        <div className={`${DIALOG_BODY} space-y-6`}>
           <div className="bg-muted/40 text-muted-foreground flex gap-3 rounded-xl p-3 text-sm">
             <ShieldCheck className="size-5 shrink-0" aria-hidden="true" />
             <p>{t("secretsHint")}</p>
@@ -226,7 +226,7 @@ function ExportResourceContent({
             </p>
           )}
           {zip.transfer.data?.status === "failed" && (
-            <p role="alert" className="text-destructive text-sm">
+            <p role="alert" className="text-destructive-ink text-sm">
               {t("transferFailed")}
             </p>
           )}
@@ -238,7 +238,7 @@ function ExportResourceContent({
             </Button>
           )}
           {error && (
-            <p role="alert" className="text-destructive text-sm">
+            <p role="alert" className="text-destructive-ink text-sm">
               {getErrorMessage(error, tErrors, t("operationError"))}
             </p>
           )}

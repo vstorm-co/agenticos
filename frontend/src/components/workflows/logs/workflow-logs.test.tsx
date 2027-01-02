@@ -168,7 +168,6 @@ describe("WorkflowLogs", () => {
     render(<WorkflowLogs workflowId="wf" />);
 
     expect(screen.getByText("Fetched 3 leads")).toBeTruthy();
-    expect(screen.getByText("2 lines")).toBeTruthy();
     expect(screen.getByText("test")).toBeTruthy();
     await userEvent.click(screen.getByText("Timed out"));
     expect(push).toHaveBeenCalledWith("/workflows/wf/runs/r2");
@@ -200,9 +199,9 @@ describe("WorkflowLogs", () => {
       }),
     );
 
-    await userEvent.click(screen.getByRole("combobox", { name: "Outcome" }));
-    await userEvent.click(await screen.findByRole("option", { name: "Done" }));
-    expect(url.set).toHaveBeenCalledWith("outcome", "out");
+    await userEvent.click(screen.getByRole("button", { name: "Outcome" }));
+    await userEvent.click(await screen.findByRole("menuitemcheckbox", { name: "Done" }));
+    expect(url.set).toHaveBeenCalledWith("outcome", ["error", "out"]);
     expect(url.set).toHaveBeenCalledWith("page", null);
   });
 
@@ -213,18 +212,17 @@ describe("WorkflowLogs", () => {
     expect(logs.query).toHaveBeenLastCalledWith(
       expect.objectContaining({ nodeInstanceId: "n1", outcomes: ["out", "error"] }),
     );
-    // The several read as one option naming them, and no empty state claims no filter.
-    expect(screen.getByRole("combobox", { name: "Outcome" })).toHaveTextContent("Done, error");
-    expect(screen.getByRole("combobox", { name: "Step" })).toHaveTextContent("Fetch lead");
-    expect(screen.getByText("No lines match")).toBeTruthy();
+    // Every one of the several is ticked, and no empty state claims no filter.
+    expect(screen.getByText("Nothing matches")).toBeTruthy();
+    await userEvent.click(screen.getByRole("button", { name: "Step" }));
+    expect(screen.getByRole("menuitemcheckbox", { name: "Fetch lead" })).toBeChecked();
+    await userEvent.keyboard("{Escape}");
 
-    // Choosing the several again changes nothing; choosing one replaces them.
-    await userEvent.click(screen.getByRole("combobox", { name: "Outcome" }));
-    await userEvent.click(await screen.findByRole("option", { name: "Done, error" }));
-    expect(url.set).not.toHaveBeenCalledWith("outcome", expect.anything());
-    await userEvent.click(screen.getByRole("combobox", { name: "Outcome" }));
-    await userEvent.click(await screen.findByRole("option", { name: "error" }));
-    expect(url.set).toHaveBeenCalledWith("outcome", "error");
+    // Unticking one keeps the other.
+    await userEvent.click(screen.getByRole("button", { name: "Outcome" }));
+    expect(screen.getByRole("menuitemcheckbox", { name: "Done" })).toBeChecked();
+    await userEvent.click(screen.getByRole("menuitemcheckbox", { name: "error" }));
+    expect(url.set).toHaveBeenCalledWith("outcome", "out");
   });
 
   it("hands the alerts section the steps, what each writes, and whether the page is editable", () => {
@@ -323,21 +321,23 @@ describe("WorkflowLogs", () => {
   });
 
   it("offers only the steps that log, and the outcomes they leave by", async () => {
+    logs.entries = [entry()];
     render(<WorkflowLogs workflowId="wf" />);
-    await userEvent.click(screen.getByRole("combobox", { name: "Step" }));
-    expect(await screen.findByRole("option", { name: "Fetch lead" })).toBeTruthy();
-    expect(screen.queryByRole("option", { name: "Silent" })).toBeNull();
+    await userEvent.click(screen.getByRole("button", { name: "Step" }));
+    expect(await screen.findByRole("menuitemcheckbox", { name: "Fetch lead" })).toBeTruthy();
+    expect(screen.queryByRole("menuitemcheckbox", { name: "Silent" })).toBeNull();
     await userEvent.keyboard("{Escape}");
-    await userEvent.click(screen.getByRole("combobox", { name: "Outcome" }));
-    expect(await screen.findByRole("option", { name: "error" })).toBeTruthy();
-    expect(screen.getByRole("option", { name: "Done" })).toBeTruthy();
-    expect(screen.queryByRole("option", { name: "in" })).toBeNull();
+    await userEvent.click(screen.getByRole("button", { name: "Outcome" }));
+    expect(await screen.findByRole("menuitemcheckbox", { name: "error" })).toBeTruthy();
+    expect(screen.getByRole("menuitemcheckbox", { name: "Done" })).toBeTruthy();
+    expect(screen.queryByRole("menuitemcheckbox", { name: "in" })).toBeNull();
   });
 
   it("narrows to a recent window from the time filter, counted back from the choice", async () => {
+    logs.entries = [entry()];
     render(<WorkflowLogs workflowId="wf" />);
-    await userEvent.click(screen.getByRole("combobox", { name: "Written" }));
-    await userEvent.click(await screen.findByRole("option", { name: "Last 24 hours" }));
+    await userEvent.click(screen.getByRole("button", { name: "Time" }));
+    await userEvent.click(await screen.findByRole("menuitemcheckbox", { name: "Last 24 hours" }));
     expect(url.set).toHaveBeenCalledWith("since", "24h");
     expect(url.set).toHaveBeenCalledWith("page", null);
   });
@@ -373,6 +373,22 @@ describe("WorkflowLogs", () => {
     renderRaw(<WorkflowLogs workflowId="wf" />);
     expect(screen.getByRole("button", { name: /^Filters/ })).not.toHaveTextContent(/\d/);
     expect(screen.getByRole("switch", { name: "Test runs" })).toBeChecked();
+  });
+
+  it("keeps the switches behind the filter icon on a phone, where both count", async () => {
+    viewport.phone = true;
+    try {
+      url.values = { run: "last", test: "0" };
+      renderRaw(<WorkflowLogs workflowId="wf" />);
+      expect(screen.queryByRole("switch", { name: "Test runs" })).toBeNull();
+      const filters = screen.getByRole("button", { name: /^Filters/ });
+      expect(filters).toHaveTextContent("2");
+      await userEvent.click(filters);
+      await userEvent.click(screen.getByRole("switch", { name: "Test runs" }));
+      expect(url.set).toHaveBeenCalledWith("test", null);
+    } finally {
+      viewport.phone = false;
+    }
   });
 
   it("shows only the newest run from Last run only, resolved by the server and followed", async () => {
@@ -429,7 +445,7 @@ describe("WorkflowLogs", () => {
 
     url.values = { outcome: "error" };
     render(<WorkflowLogs workflowId="wf" />);
-    expect(screen.getByText("No lines match")).toBeTruthy();
+    expect(screen.getByText("Nothing matches")).toBeTruthy();
   });
 
   it("shows a failed request as a failure with a retry, never as an empty log", async () => {
@@ -443,30 +459,35 @@ describe("WorkflowLogs", () => {
   });
 
   it("offers a step that is still live though the draft no longer has it", async () => {
+    logs.entries = [entry()];
     graphs.workflow = {
       current_version_id: "v1",
       draft_graph: { nodes: [logging("n1", "Fetch lead")] },
     };
     graphs.live = { nodes: [logging("n1", "Fetch lead"), logging("n9", "Old step")] };
     render(<WorkflowLogs workflowId="wf" />);
-    await userEvent.click(screen.getByRole("combobox", { name: "Step" }));
-    expect(await screen.findByRole("option", { name: "Fetch lead" })).toBeTruthy();
-    expect(screen.getByRole("option", { name: "Old step" })).toBeTruthy();
+    await userEvent.click(screen.getByRole("button", { name: "Step" }));
+    expect(await screen.findByRole("menuitemcheckbox", { name: "Fetch lead" })).toBeTruthy();
+    expect(screen.getByRole("menuitemcheckbox", { name: "Old step" })).toBeTruthy();
   });
 
-  it("keeps a step and an outcome the address names as options when no graph has them", () => {
+  it("keeps a step and an outcome the address names as options when no graph has them", async () => {
     url.values = { step: "gone", outcome: "left" };
     logs.entries = [entry({ node_instance_id: "gone", step_label: "Removed step" })];
     logs.total = 1;
     render(<WorkflowLogs workflowId="wf" />);
-    expect(screen.getByRole("combobox", { name: "Step" })).toHaveTextContent("Removed step");
-    expect(screen.getByRole("combobox", { name: "Outcome" })).toHaveTextContent("left");
+    await userEvent.click(screen.getByRole("button", { name: "Step" }));
+    expect(screen.getByRole("menuitemcheckbox", { name: "Removed step" })).toBeChecked();
+    await userEvent.keyboard("{Escape}");
+    await userEvent.click(screen.getByRole("button", { name: "Outcome" }));
+    expect(screen.getByRole("menuitemcheckbox", { name: "left" })).toBeChecked();
   });
 
-  it("names a missing step by its id when no line says what it was called", () => {
+  it("names a missing step by its id when no line says what it was called", async () => {
     url.values = { step: "gone-id" };
     render(<WorkflowLogs workflowId="wf" />);
-    expect(screen.getByRole("combobox", { name: "Step" })).toHaveTextContent("gone-id");
+    await userEvent.click(screen.getByRole("button", { name: "Step" }));
+    expect(screen.getByRole("menuitemcheckbox", { name: "gone-id" })).toBeChecked();
   });
 
   it("reads an outcome as its port's label in the cells, and as the id without one", () => {
@@ -633,27 +654,31 @@ describe("WorkflowLogs", () => {
   });
 
   it("offers every step by its definition when the catalog does not know it", async () => {
+    logs.entries = [entry()];
     graphs.workflow = {
       current_version_id: null,
       draft_graph: { nodes: [logging("n5", "", "mystery.node")] },
     };
     render(<WorkflowLogs workflowId="wf" />);
-    await userEvent.click(screen.getByRole("combobox", { name: "Step" }));
-    expect(await screen.findByRole("option", { name: /mystery\.node/ })).toBeTruthy();
+    await userEvent.click(screen.getByRole("button", { name: "Step" }));
+    expect(await screen.findByRole("menuitemcheckbox", { name: /mystery\.node/ })).toBeTruthy();
   });
 
   it("offers only an error outcome while the workflow has no draft graph", async () => {
+    logs.entries = [entry()];
     graphs.workflow = { current_version_id: null, draft_graph: null };
     render(<WorkflowLogs workflowId="wf" />);
-    await userEvent.click(screen.getByRole("combobox", { name: "Outcome" }));
-    expect(await screen.findByRole("option", { name: "error" })).toBeTruthy();
-    expect(screen.getAllByRole("option")).toHaveLength(2);
+    await userEvent.click(screen.getByRole("button", { name: "Outcome" }));
+    expect(await screen.findByRole("menuitemcheckbox", { name: "error" })).toBeTruthy();
+    expect(screen.getAllByRole("menuitemcheckbox")).toHaveLength(1);
   });
 
-  it("reads no workflow as no steps", () => {
+  it("reads no workflow as no steps", async () => {
+    logs.entries = [entry()];
     graphs.workflow = null;
     render(<WorkflowLogs workflowId="wf" />);
-    expect(screen.getByRole("combobox", { name: "Step" })).toBeTruthy();
+    await userEvent.click(screen.getByRole("button", { name: "Step" }));
+    expect(screen.queryByRole("menuitemcheckbox")).toBeNull();
   });
 
   it("sends the start of the window the time filter reaches back to", () => {
@@ -664,14 +689,10 @@ describe("WorkflowLogs", () => {
     expect(Date.now() - new Date(from as string).getTime()).toBeGreaterThanOrEqual(3_600_000);
   });
 
-  it("clears a filter when its Any choice is made again", async () => {
+  it("clears a filter from its chip", async () => {
     url.values = { outcome: "out", step: "n1" };
     render(<WorkflowLogs workflowId="wf" />);
-    await userEvent.click(screen.getByRole("combobox", { name: "Outcome" }));
-    await userEvent.click(await screen.findByRole("option", { name: "Any outcome" }));
-    expect(url.set).toHaveBeenCalledWith("outcome", null);
-    await userEvent.click(screen.getByRole("combobox", { name: "Step" }));
-    await userEvent.click(await screen.findByRole("option", { name: "Any step" }));
+    await userEvent.click(screen.getByRole("button", { name: "Clear: Step" }));
     expect(url.set).toHaveBeenCalledWith("step", null);
     expect(url.set).toHaveBeenLastCalledWith("page", null);
   });

@@ -1,5 +1,7 @@
 "use client";
 
+import { SEGMENTED_CLASS, segment } from "@/components/dashboard/segmented";
+import { Spinner } from "@/components/ui/spinner";
 import {
   Fragment,
   useEffect,
@@ -11,15 +13,14 @@ import {
   type DragEvent,
   type ReactNode,
 } from "react";
+import { createPortal } from "react-dom";
 import {
   AlertTriangle,
   ArrowLeft,
-  Network,
   ChevronRight,
   Download,
   Folder,
   FolderInput,
-  Loader2,
   Info,
   Search,
   Trash2,
@@ -65,7 +66,7 @@ const WorkspaceGraph = dynamic(() =>
 const FILE_ACTIONS_CLASS =
   "pointer-events-none flex w-16 touch:w-24 shrink-0 items-center justify-end gap-1 opacity-0 transition-opacity duration-[var(--duration-fast)] group-hover/file:pointer-events-auto group-hover/file:opacity-100 group-focus-within/file:pointer-events-auto group-focus-within/file:opacity-100 touch:pointer-events-auto touch:opacity-100";
 const PROJECT_FILE_ACTIONS = "max-sm:w-auto touch:max-sm:w-auto";
-const FILE_NAME = "min-w-0 flex-1 truncate text-[13px]";
+const FILE_NAME = "min-w-0 flex-1 truncate text-sm";
 const PROJECT_FILE_NAME = "max-sm:line-clamp-2 max-sm:wrap-anywhere max-sm:whitespace-normal";
 
 interface WorkspaceExplorerProps {
@@ -82,8 +83,12 @@ interface FileExplorerProps {
   error: string | null;
   /** Controls above the panes - a project's upload and new-folder buttons. */
   toolbar?: ReactNode;
+  /** The page's heading, when the controls stand there instead of over the panes. */
+  actionsSlot?: HTMLElement | null;
   /** Offered on every file and folder when given; a workspace an agent keeps has none. */
   onRemove?: (path: string) => void;
+  /** Everything ticked at once. */
+  onRemoveMany?: (paths: string[]) => void;
   onMove?: (source: string, destination: string) => Promise<void>;
   onUpload?: (files: ProjectUpload[], folder: string) => void;
   renderEditor?: (path: string) => ReactNode;
@@ -177,7 +182,9 @@ export function FileExplorer({
   isLoading,
   error,
   toolbar,
+  actionsSlot = null,
   onRemove,
+  onRemoveMany,
   onMove,
   onUpload,
   renderEditor,
@@ -377,7 +384,7 @@ export function FileExplorer({
   };
   const renderEntryActions = (path: string, isDir: boolean) =>
     moving.has(path) ? (
-      <Loader2 className="size-4 animate-spin" aria-hidden />
+      <Spinner className="size-4" aria-hidden />
     ) : onMove ? (
       <ProjectEntryActions
         path={path}
@@ -401,13 +408,34 @@ export function FileExplorer({
 
   if (!isLoading && error !== null)
     return (
-      <div className="text-destructive flex items-start gap-2 text-sm">
+      <div className="text-destructive-ink flex items-start gap-2 text-sm">
         <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />
         <p>{error}</p>
       </div>
     );
 
   const kind = chosen === null ? null : resolveFileKind(chosen.path);
+  const graphSwitch = (
+    <div
+      role="group"
+      aria-label={tg("views")}
+      className={SEGMENTED_CLASS}
+      data-tour="workspace-graph"
+      data-view-switch
+    >
+      {([false, true] as const).map((graph) => (
+        <button
+          key={String(graph)}
+          type="button"
+          aria-pressed={graphView === graph}
+          className={segment(graphView === graph)}
+          onClick={() => setGraphView(graph)}
+        >
+          {tg(graph ? "graphView" : "listView")}
+        </button>
+      ))}
+    </div>
+  );
 
   return (
     // A column that fills what the page gives it: the two panes were 300 px tall
@@ -428,29 +456,15 @@ export function FileExplorer({
         <Skeleton className="h-8 w-64 max-w-full" />
       ) : (
         files !== null && (
-          <div className="text-muted-foreground flex flex-wrap items-center gap-2 text-xs">
-            {toolbar}
+          <div className="text-muted-foreground flex flex-wrap items-center gap-2 text-xs empty:hidden">
+            {actionsSlot === null && toolbar}
             {moving.size > 0 && (
               <span role="status" className="inline-flex items-center gap-1">
-                <Loader2 className="size-3 animate-spin" aria-hidden />
+                <Spinner className="size-3" aria-hidden />
                 {tm("moving", { count: moving.size })}
               </span>
             )}
-            <Button
-              size="sm"
-              variant="outline"
-              data-tour="workspace-graph"
-              className="max-md:size-11 max-md:rounded-full max-md:p-0"
-              aria-pressed={graphView}
-              onClick={() => setGraphView(!graphView)}
-            >
-              {graphView ? (
-                <ArrowLeft className="md:hidden" aria-hidden />
-              ) : (
-                <Network className="md:hidden" aria-hidden />
-              )}
-              <span className="max-md:sr-only">{graphView ? tg("files") : tg("title")}</span>
-            </Button>
+            {(actionsSlot === null || phone) && graphSwitch}
             {source.kind !== "project" && (
               <>
                 <Badge variant="outline">
@@ -465,6 +479,16 @@ export function FileExplorer({
           </div>
         )
       )}
+
+      {actionsSlot !== null &&
+        files !== null &&
+        createPortal(
+          <>
+            {!phone && graphSwitch}
+            {toolbar}
+          </>,
+          actionsSlot,
+        )}
 
       {files?.unreadable_reason != null && (
         <div className="text-muted-foreground flex items-start gap-2 text-xs">
@@ -489,12 +513,7 @@ export function FileExplorer({
       {/* `min-h-0` on both the grid and its children, or a flex child's default
           minimum is its content and the panes grow the page instead of scrolling. */}
       {graphView ? (
-        <WorkspaceGraph
-          key={JSON.stringify(source)}
-          source={source}
-          renderEditor={renderEditor}
-          onClose={() => setGraphView(false)}
-        />
+        <WorkspaceGraph key={JSON.stringify(source)} source={source} renderEditor={renderEditor} />
       ) : (
         <div
           role="presentation"
@@ -526,7 +545,7 @@ export function FileExplorer({
                     setQuery(event.target.value);
                     setChecked(new Set());
                   }}
-                  className="border-border bg-background/50 touch:min-h-11 h-8 rounded-lg pl-7 text-base md:text-[13px]"
+                  className="border-border bg-background/50 touch:min-h-11 h-8 rounded-lg pl-7 text-base md:text-sm"
                 />
               </div>
 
@@ -576,7 +595,7 @@ export function FileExplorer({
                           <Button
                             size="sm"
                             variant="outline"
-                            className="ms-auto h-7 min-w-0 gap-1.5 px-2 text-xs"
+                            className="ms-auto h-7 min-w-0 gap-2 px-2 text-xs"
                             disabled={selection.every((path) => moving.has(path))}
                           >
                             <FolderInput aria-hidden className="size-3.5" />
@@ -605,6 +624,17 @@ export function FileExplorer({
                           ))}
                         </DropdownMenuContent>
                       </DropdownMenu>
+                      {onRemoveMany && (
+                        <Button
+                          size="icon-sm"
+                          variant="ghost"
+                          aria-label={tc("delete")}
+                          title={tc("delete")}
+                          onClick={() => onRemoveMany(selection)}
+                        >
+                          <Trash2 aria-hidden />
+                        </Button>
+                      )}
                     </>
                   )}
                 </div>
@@ -834,6 +864,7 @@ export function FileExplorer({
                       variant="ghost"
                       size="sm"
                       aria-pressed={asSource}
+                      data-view-switch="toggle"
                       onClick={() => setAsSource(!asSource)}
                     >
                       {asSource ? t("preview") : t("source")}
@@ -884,7 +915,7 @@ function RemoveButton({ path, onRemove }: { path: string; onRemove: (path: strin
       type="button"
       aria-label={tc("removeNamed", { name: path })}
       onClick={() => onRemove(path)}
-      className="text-muted-foreground hover:text-destructive hover:bg-destructive/5 touch-hit flex size-7 shrink-0 items-center justify-center rounded-md focus-visible:outline-offset-[-2px]"
+      className="text-muted-foreground hover:text-foreground hover:bg-accent touch-hit flex size-7 shrink-0 items-center justify-center rounded-md focus-visible:outline-offset-[-2px]"
     >
       <Trash2 className="h-3.5 w-3.5" aria-hidden />
     </button>
@@ -933,7 +964,7 @@ function FolderContents({
     "hover:text-foreground min-w-0 truncate rounded-md px-1 py-0.5 aria-[current=location]:text-foreground aria-[current=location]:font-medium";
   return (
     <div className="flex min-h-0 flex-1 flex-col">
-      <div className="border-border text-muted-foreground flex min-w-0 items-center gap-0.5 border-b px-3 py-2.5 text-[13px]">
+      <div className="border-border text-muted-foreground flex min-w-0 items-center gap-0.5 border-b px-3 py-3 text-sm">
         <button
           type="button"
           className={crumb}
@@ -965,7 +996,7 @@ function FolderContents({
               <button
                 type="button"
                 onClick={() => (node.isDir ? onOpenFolder(node.path) : onOpenFile(node.path))}
-                className="hover:bg-accent/60 flex w-full flex-col items-center gap-1.5 rounded-xl px-2 py-3 text-center"
+                className="hover:bg-accent/60 flex w-full flex-col items-center gap-2 rounded-xl px-2 py-3 text-center"
               >
                 {node.isDir ? (
                   <Folder className="text-muted-foreground size-9" strokeWidth={1.4} aria-hidden />
@@ -975,7 +1006,7 @@ function FolderContents({
                 <span className="line-clamp-2 w-full text-xs break-all">{node.label}</span>
                 {node.isDir && " "}
                 {node.isDir && (
-                  <span className="text-muted-foreground text-[11px] tabular-nums">
+                  <span className="text-muted-foreground text-xs tabular-nums">
                     {t("fileCount", { count: countFiles(node.children) })}
                   </span>
                 )}

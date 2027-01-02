@@ -27,9 +27,9 @@ export function WorkersAndSchedules({
         title={t("workers")}
         count={workers && t("workersAlive", { count: workers.length })}
         items={workers}
-        empty={<p className="text-destructive text-sm">{t("noWorkers")}</p>}
+        empty={<p className="text-destructive-ink text-sm">{t("noWorkers")}</p>}
         renderRow={(worker) => (
-          <li key={worker.id} className="px-4 py-3 sm:px-5">
+          <li key={worker.id} className="px-(--card-pad) py-3">
             <p className="truncate font-mono text-xs font-medium">{worker.id}</p>
             <p className="text-muted-foreground text-xs">
               {t("workerLine", {
@@ -48,7 +48,7 @@ export function WorkersAndSchedules({
         renderRow={(schedule) => (
           <li
             key={schedule.name}
-            className="flex flex-wrap items-baseline justify-between gap-2 px-4 py-3 sm:px-5"
+            className="flex flex-wrap items-baseline justify-between gap-2 px-(--card-pad) py-3"
           >
             <div className="min-w-0">
               <p className="truncate font-mono text-xs font-medium">{schedule.name}</p>
@@ -85,12 +85,12 @@ function PagedQueueSection<T>({
   return (
     <QueueSection title={title} count={count}>
       {items === undefined ? (
-        <div className="space-y-3 p-4 sm:p-5" aria-hidden>
+        <div className="space-y-3 p-(--card-pad)" aria-hidden>
           <Skeleton className="h-4 w-36" />
           <Skeleton className="h-4 w-2/3" />
         </div>
       ) : total === 0 ? (
-        empty && <div className="px-4 py-3 sm:px-5">{empty}</div>
+        empty && <div className="px-(--card-pad) py-3">{empty}</div>
       ) : (
         <ul className="divide-border divide-y">
           {items.slice(page * PAGE_SIZE, (page + 1) * PAGE_SIZE).map(renderRow)}

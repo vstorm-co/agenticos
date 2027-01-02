@@ -59,6 +59,10 @@ export type NavItem = {
   tabbed?: boolean;
   /** Lit on its own page only - a project's page lights the project's own row instead. */
   exact?: boolean;
+  /** Stays on the collapsed rail, where every other destination waits under More. */
+  rail?: boolean;
+  /** Joins the rail's entries as a tile on a phone; the others wait under More there. */
+  column?: boolean;
   /** A count beside the label: what waits in the inbox, or is unread in chats and rooms. */
   count?: "inbox" | "chat" | "rooms";
 };
@@ -76,9 +80,9 @@ export type NavGroup = {
   adminOnly?: boolean;
   /**
    * Folded to its heading until somebody opens it, or until the page they are
-   * on is inside it. For the groups set up once and visited rarely - the
-   * connections an organization holds, its people - so the column a person
-   * reads every day is the part they use every day.
+   * on is inside it. For the groups visited less often, so the column a person
+   * reads every day is the part they use every day and the rest is one click
+   * away under its own heading.
    */
   collapsible?: boolean;
 };
@@ -88,17 +92,18 @@ export const NAV_GROUPS: NavGroup[] = [
     labelKey: null,
     domain: "use",
     items: [
-      { labelKey: "dashboard", href: ROUTES.DASHBOARD, icon: LayoutDashboard },
-      { labelKey: "chat", href: ROUTES.CHAT, icon: MessageSquare, count: "chat" },
-      { labelKey: "rooms", href: ROUTES.ROOM, icon: MessagesSquare, count: "rooms" },
-      { labelKey: "explore", href: ROUTES.EXPLORE, icon: Compass },
+      { labelKey: "dashboard", href: ROUTES.DASHBOARD, icon: LayoutDashboard, rail: true },
       {
         labelKey: "inbox",
         href: ROUTES.INBOX,
         icon: Inbox,
         dataTour: "nav-inbox",
         count: "inbox",
+        rail: true,
       },
+      { labelKey: "explore", href: ROUTES.EXPLORE, icon: Compass, rail: true },
+      { labelKey: "chat", href: ROUTES.CHAT, icon: MessageSquare, count: "chat", rail: true },
+      { labelKey: "rooms", href: ROUTES.ROOM, icon: MessagesSquare, count: "rooms", rail: true },
     ],
   },
   {
@@ -112,6 +117,7 @@ export const NAV_GROUPS: NavGroup[] = [
         permission: Perm.projectsView,
         dataTour: "nav-projects",
         exact: true,
+        rail: true,
       },
     ],
   },
@@ -125,6 +131,7 @@ export const NAV_GROUPS: NavGroup[] = [
         icon: BotMessageSquare,
         permission: Perm.agentsView,
         dataTour: "nav-agents",
+        rail: true,
       },
       {
         labelKey: "workflows",
@@ -132,12 +139,14 @@ export const NAV_GROUPS: NavGroup[] = [
         icon: Workflow,
         permission: Perm.workflowsView,
         dataTour: "nav-workflows",
+        column: true,
       },
       {
         labelKey: "routines",
         href: ROUTES.ROUTINES,
         icon: TimerReset,
         permission: Perm.agentsView,
+        column: true,
       },
       {
         labelKey: "eventSources",
@@ -156,6 +165,7 @@ export const NAV_GROUPS: NavGroup[] = [
         href: ROUTES.ARTIFACTS,
         icon: PanelsTopLeft,
         permission: Perm.artifactsView,
+        column: true,
       },
     ],
   },
@@ -169,6 +179,7 @@ export const NAV_GROUPS: NavGroup[] = [
         href: ROUTES.RAG,
         icon: LibraryBig,
         permission: Perm.collectionsView,
+        column: true,
       },
       {
         labelKey: "tables",

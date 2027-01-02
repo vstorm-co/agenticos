@@ -1,7 +1,8 @@
 "use client";
+import { Spinner } from "@/components/ui/spinner";
 import { Textarea } from "@/components/ui/textarea";
 import { useState, useCallback, useMemo, useRef } from "react";
-import { Loader2, ThumbsUp, ThumbsDown } from "lucide-react";
+import { ThumbsUp, ThumbsDown } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { cn } from "@/lib/utils";
 import { getErrorMessage } from "@/lib/api-error";
@@ -179,7 +180,7 @@ export function RatingButtons({
           )}
           title={isMissingConversationId ? t("saveConversationToRate") : t("helpful")}
         >
-          {inFlight === RatingValue.LIKE ? <Loader2 className="animate-spin" /> : <ThumbsUp />}
+          {inFlight === RatingValue.LIKE ? <Spinner /> : <ThumbsUp />}
           {ratingCount && ratingCount.likes > 0 && (
             <span className="text-xs">{ratingCount.likes}</span>
           )}
@@ -192,12 +193,12 @@ export function RatingButtons({
             TURN_ACTION,
             "w-auto min-w-7 px-1.5",
             currentRating === RatingValue.DISLIKE &&
-              "bg-destructive/15 text-destructive hover:text-destructive",
+              "bg-destructive/15 text-destructive hover:text-foreground",
             isMissingConversationId && "cursor-not-allowed opacity-50",
           )}
           title={isMissingConversationId ? t("saveConversationToRate") : t("notHelpful")}
         >
-          {inFlight === RatingValue.DISLIKE ? <Loader2 className="animate-spin" /> : <ThumbsDown />}
+          {inFlight === RatingValue.DISLIKE ? <Spinner /> : <ThumbsDown />}
           {ratingCount && ratingCount.dislikes > 0 && (
             <span className="text-xs">{ratingCount.dislikes}</span>
           )}
@@ -230,14 +231,14 @@ export function RatingButtons({
                 onClick={() => submitRating(pendingRating, null)}
                 disabled={inFlight !== null}
               >
-                {inFlight !== null ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
+                {inFlight !== null ? <Spinner className="mr-2 h-4 w-4" /> : null}
                 {t("skipComment")}
               </Button>
               <Button
                 onClick={() => submitRating(pendingRating, comment.trim() || null)}
                 disabled={inFlight !== null}
               >
-                {inFlight !== null ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
+                {inFlight !== null ? <Spinner className="mr-2 h-4 w-4" /> : null}
                 {tc("submit")}
               </Button>
             </div>

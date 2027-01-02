@@ -1,5 +1,5 @@
 ---
-source_sha: "b6e600c7e7fd"
+source_sha: "4208e8c56d6c"
 title: "Runy ewaluacji"
 description: "Run ewaluacji odpowiada na każdy przypadek datasetu wersją agenta albo jego wersją roboczą, ocenia każdą odpowiedź i porównuje wynik z baseline'em."
 ---
@@ -21,18 +21,9 @@ samego dnia.
 
 ## W konsoli { #in-the-console }
 
-Zakładka **Ewaluacje** agenta pokazuje niewielki wykres odsetka zaliczeń nad historią runów, gdy są dostępne zmierzone wyniki. Wykres jest stale widoczny. Każdy wiersz podaje porównywane wersje, stan, werdykt, model, procent i liczbę zaliczonych przypadków względem wszystkich. Wykres pokazuje odsetek zaliczeń
-run po runie, od najstarszego po lewej, z linią na każdy dataset, każdą z inną
-kreską. Punkt jest czerwony, gdy run zepsuł przypadki, zielony, gdy je naprawił,
-bursztynowy, gdy zrobił jedno i drugie, a pusty dla wersji roboczej; najechanie na punkt
-mówi, co uruchomiono, z czym porównano i kiedy, a kliknięcie otwiera run.
+Zakładka **Ewaluacje** agenta zaczyna się od **Wersja po wersji** (Version by version), gdy zmierzono co najmniej dwie wersje: każda to schodek o wysokości zależnej od odsetka zaliczeń, a najnowszy jest wypełniony. Schodki dotyczą datasetu testowanego ostatnio. Wersja testowana kilka razy pokazuje najnowszy run, a schodek go otwiera. Wersje robocze są pomijane.
 
-Mniej niż trzy zmierzone runy to jeszcze nie trend: w miejscu wykresu jest ich
-lista, każdy z odsetkiem zaliczeń i odnośnikiem, oraz informacja, ile runów jest na razie.
-
-Oś pokazuje godziny, gdy historia mieści się w jednym dniu, także minionym. Przy historii obejmującej kilka dni pokazuje daty starszych runów i godziny dzisiejszych, bez powtarzania identycznych etykiet. Podpowiedź zachowuje pełną datę i godzinę startu. Powyżej 10 runów przełącznik nad wykresem
-pokazuje ostatnie 10, ostatnie 30 albo wszystkie runy; otwiera się na ostatnich
-10, a wybór zostaje w adresie strony, więc Wstecz i link go zachowują.
+Niżej każdy wiersz historii runów podaje porównywane wersje, stan, werdykt, model, procent i liczbę zaliczonych przypadków względem wszystkich.
 
 Tabela pokazuje runy od najnowszego, każdy z tym, co testowano
 względem czego, z werdyktem - **Psuje: 2** (Breaks 2), **Gorszy ogólnie ·
@@ -107,7 +98,7 @@ podaje, ile ich było, jako `routed_replacing` - a odpowiedź starsza od
 czekającej nie jest wysyłana. Odpowiedź innego agenta na ten przypadek czeka
 obok.
 
-Widok **Wyniki → Testy agentów** datasetu pokazuje wszystkich mierzonych agentów na wspólnym wykresie i w tabeli runów. **Uruchom ewaluację** otwiera formularz na tym datasecie i pyta o agenta. Runy, w których wszystkie odpowiedzi zawiodły z tym samym błędem konfiguracji, pokazują **Nie udało się uruchomić** zamiast odsetka zaliczeń i są pomijane na wykresie jakości.
+Widok **Testy agentów** datasetu, w jego menu **⋯**, pokazuje wszystkich mierzonych agentów: wersje ostatnio testowanego jako schodki, a niżej tabelę runów. **Uruchom ewaluację** otwiera formularz na tym datasecie i pyta o agenta. Runy, w których wszystkie odpowiedzi zawiodły z tym samym błędem konfiguracji, pokazują **Nie udało się uruchomić** zamiast odsetka zaliczeń i nie dostają schodka.
 
 Karta **Runy ewaluacji** (Eval runs) na dashboardzie wymienia ostatnie runy
 organizacji z ich agentem i werdyktem. Przypadki ewaluacji i ocenianie sędziego
@@ -368,7 +359,7 @@ przypadki przed nimi.
 
 ## Wyniki { #results }
 
-Wynik pokazuje najpierw rezultat i odpowiedzi do sprawdzenia. Porównanie podaje liczbę poprawnych odpowiedzi przed i po. Otwórz pytanie, aby przeczytać odpowiedź i ocenę. **Jak przeprowadzono test** zawiera wyniki rodzin kryteriów, koszt i szczegóły wykonania; ich otwarcie nie ukrywa odpowiedzi. Filtr wyniku i wybrane pytanie pozostają w URL-u.
+Wynik pokazuje najpierw rezultat i odpowiedzi do sprawdzenia. Porównanie podaje liczbę poprawnych odpowiedzi przed i po. **Gorzej**, **Lepiej** i **Nadal źle** zawężają listę do pytań, które tak się zmieniły. Lista zostaje obok czytanej odpowiedzi, a na szerokim ekranie pierwsze pytanie jest już otwarte; wybierz inne, aby przeczytać jego odpowiedź i ocenę. **Jak przeprowadzono test** zawiera wyniki rodzin kryteriów, koszt i szczegóły wykonania; ich otwarcie nie ukrywa odpowiedzi. Filtr wyniku i wybrane pytanie pozostają w URL-u.
 
 Każda próba zachowuje odpowiedź, wykonane wywołania - każde oznaczone jako
 wykonane, zablokowane, odtworzone albo rozbieżne - werdykt i uzasadnienie

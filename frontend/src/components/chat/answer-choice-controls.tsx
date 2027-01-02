@@ -94,7 +94,7 @@ export function Offers({ spec, values, change }: Controls<"offers">) {
         {spec.options.map((offer, i) => (
           <label
             key={offer.label}
-            className="hover:bg-foreground/4 has-checked:border-foreground/45 has-checked:bg-foreground/5 focus-within:ring-ring flex min-h-14 cursor-pointer items-start gap-2.5 rounded-xl border p-3 text-sm break-words focus-within:ring-2 motion-safe:transition-colors"
+            className="hover:bg-foreground/4 has-checked:border-foreground/45 has-checked:bg-foreground/5 focus-within:ring-ring flex min-h-14 cursor-pointer items-start gap-2 rounded-xl border p-3 text-sm break-words focus-within:ring-2 motion-safe:transition-colors"
           >
             <input
               type="radio"
@@ -107,7 +107,7 @@ export function Offers({ spec, values, change }: Controls<"offers">) {
               <span className="block font-medium">{offer.label}</span>
               {offer.price && <strong className="mt-1 block tabular-nums">{offer.price}</strong>}
               {offer.detail && (
-                <span className="text-muted-foreground mt-1 block text-[13px] leading-5">
+                <span className="text-muted-foreground mt-1 block text-sm leading-5">
                   {offer.detail}
                 </span>
               )}

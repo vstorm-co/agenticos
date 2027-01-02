@@ -1,5 +1,6 @@
 "use client";
 
+import { ErrorNotice } from "@/components/states/error-notice";
 import { MonetaryInput } from "@/components/money/monetary-input";
 import { useMonetaryInputs } from "@/hooks/use-monetary-inputs";
 import { useMoney } from "@/components/providers/currency-provider";
@@ -225,7 +226,7 @@ export function StartSession({ agentId, onClose }: { agentId: string; onClose: (
   }
   return (
     <>
-      <div className={cn(DIALOG_BODY, "space-y-5")} data-tour="improvement-start">
+      <div className={cn(DIALOG_BODY, "space-y-6")} data-tour="improvement-start">
         {datasets.error && (
           <p role="alert" className="text-destructive-ink text-sm">
             {getErrorMessage(datasets.error, tErrors)}
@@ -280,26 +281,26 @@ export function StartSession({ agentId, onClose }: { agentId: string; onClose: (
           />
         )}
         {refused !== null && (
-          <div
-            role="alert"
-            className="bg-destructive/5 border-destructive/20 space-y-3 rounded-lg border p-4 text-sm"
+          <ErrorNotice
+            title={refused}
+            action={
+              refusal?.problems && (
+                <Button variant="outline" size="sm" asChild>
+                  <Link href={`/agents/${agentId}?tab=build`} onClick={onClose}>
+                    {t("openAgent")}
+                  </Link>
+                </Button>
+              )
+            }
           >
-            <p className="text-destructive-ink font-medium">{refused}</p>
             {refusal?.problems && (
-              <ul className="text-muted-foreground list-disc space-y-1 pl-5 break-words">
+              <ul className="list-disc space-y-1 ps-4">
                 {refusal.problems.map((problem) => (
                   <li key={problem}>{problem}</li>
                 ))}
               </ul>
             )}
-            {refusal?.problems && (
-              <Button variant="outline" size="sm" asChild>
-                <Link href={`/agents/${agentId}?tab=build`} onClick={onClose}>
-                  {t("openAgent")}
-                </Link>
-              </Button>
-            )}
-          </div>
+          </ErrorNotice>
         )}
         {target && !quote && refused === null && (
           <p role="status" className="text-muted-foreground text-sm">
@@ -311,7 +312,7 @@ export function StartSession({ agentId, onClose }: { agentId: string; onClose: (
             <dl className="grid grid-cols-2 gap-4">
               <div>
                 <dt className="text-muted-foreground text-xs">{t("analysisEstimate")}</dt>
-                <dd className="mt-1 text-lg font-semibold tabular-nums">
+                <dd className="mt-1 text-2xl font-semibold tabular-nums">
                   {money.cost(quote.total_usd, locale)}
                 </dd>
               </div>
@@ -319,7 +320,7 @@ export function StartSession({ agentId, onClose }: { agentId: string; onClose: (
                 <dt className="text-muted-foreground text-xs">
                   {t("budget", { currency: money.currency ?? "—" })}
                 </dt>
-                <dd className="mt-1 text-lg font-semibold tabular-nums">
+                <dd className="mt-1 text-2xl font-semibold tabular-nums">
                   {Number.isFinite(Number(limit)) && Number(limit) > 0
                     ? money.cost(limit, locale)
                     : "—"}
@@ -374,7 +375,7 @@ export function StartSession({ agentId, onClose }: { agentId: string; onClose: (
                       limit: money.cost(limit, locale),
                     })}
                   </p>
-                  <div className="space-y-1.5">
+                  <div className="space-y-2">
                     <Label htmlFor="improvement-budget">
                       {t("budget", { currency: money.currency ?? "—" })}
                     </Label>

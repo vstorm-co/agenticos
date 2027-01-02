@@ -1533,7 +1533,7 @@ function ScheduleFields({
             </Select>
           </div>
           {!intervalCountValid(intervalCount) && (
-            <p className="text-destructive text-xs" role="alert">
+            <p className="text-destructive-ink text-xs" role="alert">
               {t("runEveryInvalid", { max: INTERVAL_MAX })}
             </p>
           )}

@@ -103,10 +103,10 @@ export function Understand({ session }: { session: Improvement }) {
     added: topics.knowledge_added.length,
   });
   return (
-    <section className="space-y-5" data-tour="improvement-evidence">
+    <section className="space-y-6" data-tour="improvement-evidence">
       <h2 className="font-medium">{t("steps.understand")}</h2>
       <figure className="space-y-3 rounded-xl border p-4">
-        <figcaption className="text-lg font-medium">{summary}</figcaption>
+        <figcaption className="text-base font-medium">{summary}</figcaption>
         <Proportion
           label={summary}
           parts={[
@@ -218,11 +218,11 @@ function TopicCard({ items }: { items: ImprovementEvidenceItem[] }) {
   return (
     <article className="bg-background rounded-xl border text-sm">
       <NativeDisclosure>
-        <summary className="hover:bg-muted/50 cursor-pointer space-y-1.5 rounded-xl p-3">
+        <summary className="hover:bg-muted/50 cursor-pointer space-y-2 rounded-xl p-3">
           <span className="line-clamp-2 font-medium break-words">
             {item.question || t("unavailableAnswer")}
           </span>
-          <span className="flex flex-wrap items-center gap-1.5">
+          <span className="flex flex-wrap items-center gap-2">
             <span className="text-muted-foreground text-xs">
               {kinds.size > 1
                 ? t("bothSources")

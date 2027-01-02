@@ -97,8 +97,7 @@ export function ListCardEmpty(props: ListCardEmptyProps) {
   return (
     <Frame
       state={filtered ? "filtered" : "none"}
-      // A filtered list stays near the toolbar that filtered it.
-      className={cn(!filtered && "flex-1", props.className)}
+      className={cn("flex-1", props.className)}
       icon={filtered ? Search : props.icon}
       title={props.title}
       description={props.description}
@@ -135,7 +134,7 @@ function Frame({
       data-empty-create={action?.repeatsPageCreate || undefined}
       role={role}
       className={cn(
-        "flex min-h-56 shrink-0 flex-col items-center justify-center px-5 py-8 text-center",
+        "flex min-h-56 shrink-0 flex-col items-center justify-center px-6 py-8 text-center",
         className,
       )}
     >

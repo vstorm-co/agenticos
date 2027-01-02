@@ -13,7 +13,6 @@ vi.mock("@/lib/notifications-api", () => ({
   markNotificationRead: vi.fn(),
   markAllNotificationsRead: vi.fn(),
   dismissNotification: vi.fn(),
-  clearNotifications: vi.fn(),
 }));
 
 function wrapper({ children }: { children: ReactNode }) {
@@ -236,8 +235,8 @@ describe("useNotificationInbox", () => {
 
     await act(async () => result.current.markAllRead());
 
-    expect(api.markAllNotificationsRead).toHaveBeenNthCalledWith(1, undefined);
-    expect(api.markAllNotificationsRead).toHaveBeenNthCalledWith(2, "c1");
+    expect(api.markAllNotificationsRead).toHaveBeenNthCalledWith(1, undefined, undefined);
+    expect(api.markAllNotificationsRead).toHaveBeenNthCalledWith(2, "c1", undefined);
   });
 
   it("refetches the badge after a capped sweep rather than trusting the subtraction", async () => {
@@ -455,45 +454,39 @@ describe("useNotificationInbox", () => {
     expect(countHook.result.current.count).toBe(3);
   });
 
-  it("empties every loaded page when the inbox is cleared, then asks again", async () => {
-    // Every page, not only the first: the panel may have paged back through
-    // several, and the sweep took all of them. And then a refetch, because
-    // the sweep is capped - here the server still has four rows to report,
-    // which is what tells a truncated inbox from an emptied one.
-    vi.mocked(api.listNotifications).mockResolvedValue(page([notification({ id: "n1" })]));
-    vi.mocked(api.clearNotifications).mockResolvedValue(1);
-    vi.mocked(api.getUnreadNotificationCount)
-      .mockResolvedValueOnce({ count: 5, approximate: false })
-      .mockResolvedValue({ count: 4, approximate: false });
-
-    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-    function TestWrapper({ children }: { children: ReactNode }) {
-      return <QueryClientProvider client={client}>{children}</QueryClientProvider>;
-    }
-    const countHook = renderHook(() => useUnreadNotificationCount(), { wrapper: TestWrapper });
-    await waitFor(() => expect(countHook.result.current.count).toBe(5));
-    const inboxHook = renderHook(() => useNotificationInbox(true), { wrapper: TestWrapper });
-    await waitFor(() => expect(inboxHook.result.current.isLoading).toBe(false));
-
-    vi.mocked(api.listNotifications).mockResolvedValue(page([]));
-    await act(async () => inboxHook.result.current.clearAll());
-
-    await waitFor(() => expect(inboxHook.result.current.notifications).toEqual([]));
-    await waitFor(() => expect(countHook.result.current.count).toBe(4));
-  });
-
-  it("clears an inbox nothing has loaded yet without inventing a cache", async () => {
-    // `enabled: false`, so there is no cache to patch - the writes have to be
-    // no-ops rather than seeding an empty one the next open would serve.
-    vi.mocked(api.clearNotifications).mockResolvedValue(0);
+  it("dismisses from an inbox nothing has loaded yet without inventing a cache", async () => {
+    // `enabled: false`, so there is no cache to patch - the write has to be a
+    // no-op rather than seeding an empty one the next open would serve.
     vi.mocked(api.dismissNotification).mockResolvedValue(undefined);
     vi.mocked(api.getUnreadNotificationCount).mockResolvedValue({ count: 0, approximate: false });
-
     const { result } = renderHook(() => useNotificationInbox(false), { wrapper });
-
-    await act(async () => result.current.clearAll());
     await act(async () => result.current.dismiss("n1"));
-
     expect(result.current.notifications).toEqual([]);
+  });
+
+  it("takes news off the news once read, and marks only that part", async () => {
+    vi.mocked(api.listNotifications).mockResolvedValue(
+      page([notification({ id: "n1" }), notification({ id: "n2" })]),
+    );
+    vi.mocked(api.markNotificationRead).mockResolvedValue(
+      notification({ id: "n1", read_at: "2026-09-02T00:00:00Z" }),
+    );
+    vi.mocked(api.markAllNotificationsRead).mockResolvedValue({
+      marked: 1,
+      remaining: false,
+      next_cursor: null,
+    });
+    vi.mocked(api.getUnreadNotificationCount).mockResolvedValue({ count: 0, approximate: false });
+    const { result } = renderHook(() => useNotificationInbox(true, "news"), { wrapper });
+    await waitFor(() => expect(result.current.notifications).toHaveLength(2));
+    expect(api.listNotifications).toHaveBeenCalledWith(undefined, "news");
+
+    await act(async () => result.current.markRead("n1"));
+    await waitFor(() =>
+      expect(result.current.notifications.map((item) => item.id)).toEqual(["n2"]),
+    );
+    await act(async () => result.current.markAllRead());
+    await waitFor(() => expect(result.current.notifications).toEqual([]));
+    expect(api.markAllNotificationsRead).toHaveBeenCalledWith(undefined, "news");
   });
 });

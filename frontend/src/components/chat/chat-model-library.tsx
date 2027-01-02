@@ -8,7 +8,6 @@ import { ModelIcon } from "@/components/icons/model-icon";
 import { ProviderRow } from "@/components/vault/provider-row";
 import {
   Button,
-  Skeleton,
   Select,
   SelectContent,
   SelectItem,
@@ -32,6 +31,11 @@ import { modelIdIsWellFormed } from "@/components/agents/add-model";
 import { catalogModelName, contextWindowLabel, modelName } from "@/lib/model-profiles";
 import { subscriptionFromChoice } from "@/lib/subscription-accounts-api";
 import { cn } from "@/lib/utils";
+import {
+  ChatModelLibrarySkeleton,
+  MODEL_LIBRARY_GRID,
+  ModelRowsSkeleton,
+} from "./chat-model-library-skeleton";
 
 interface LibraryProvider {
   id: string;
@@ -86,17 +90,11 @@ export function ChatModelLibrary(props: ChatModelLibraryProps) {
     group === "subscriptions" || group === "custom"
       ? entry.group === group
       : entry.group !== "subscriptions" && entry.group !== "custom" && entry.connected === group;
+  if (props.loadingProviders) return <ChatModelLibrarySkeleton />;
   return (
-    <div
-      className="grid h-[440px] min-h-0 flex-1 grid-cols-1 grid-rows-[auto_minmax(0,1fr)] sm:grid-cols-[196px_minmax(0,1fr)] sm:grid-rows-[minmax(0,1fr)]"
-      data-chat-model-library
-    >
+    <div className={cn(MODEL_LIBRARY_GRID, "motion-settle")} data-chat-model-library>
       <div className="border-border border-b p-2 sm:hidden" data-chat-model-provider-select>
-        <Select
-          value={props.providerId}
-          onValueChange={props.onProviderChange}
-          disabled={props.loadingProviders}
-        >
+        <Select value={props.providerId} onValueChange={props.onProviderChange}>
           <SelectTrigger aria-label={t("provider")} className="min-h-10 w-full max-md:min-h-11">
             <SelectValue placeholder={t("provider")} />
           </SelectTrigger>
@@ -114,64 +112,55 @@ export function ChatModelLibrary(props: ChatModelLibraryProps) {
         aria-label={t("provider")}
         className="border-border bg-muted/20 hidden min-h-0 scrollbar-thin overflow-y-auto overscroll-contain border-r p-1.5 sm:block"
       >
-        {props.loadingProviders ? (
-          <div className="space-y-2 p-2" role="status">
-            <span className="sr-only">{t("provider")}</span>
-            {Array.from({ length: 5 }, (_, index) => (
-              <Skeleton key={index} className="h-9 w-full rounded-lg" />
-            ))}
-          </div>
-        ) : (
-          ["subscriptions", true, false, null, "custom"]
-            .filter((group) => sorted.some((entry) => inGroup(entry, group)))
-            .map((connected) => (
-              <div key={String(connected)} className="mb-3">
-                <p className="text-muted-foreground px-2 py-2 text-[10px] font-medium">
-                  {connected === "subscriptions" || connected === "custom"
-                    ? sources(connected)
-                    : t(
-                        connected === null
-                          ? "provider"
-                          : connected
-                            ? "connectedProviders"
-                            : "providersWithoutKey",
-                      )}
-                </p>
-                {sorted
-                  .filter((entry) => inGroup(entry, connected))
-                  .map((entry) => (
-                    <button
-                      key={entry.id}
-                      type="button"
-                      ref={props.providerId === entry.id ? selectedProvider : undefined}
-                      aria-pressed={props.providerId === entry.id}
-                      onClick={() => {
-                        props.onProviderChange(entry.id);
-                      }}
-                      className={cn(
-                        CONTROL_FOCUS,
-                        "touch:min-h-10 flex min-h-10 w-full items-center gap-2 rounded-lg px-2 py-2 text-left text-xs",
-                        props.providerId === entry.id
-                          ? "bg-control-active font-medium [scroll-initial-target:nearest]"
-                          : cn("text-muted-foreground", MENU_BUTTON_HOVER),
-                      )}
-                    >
-                      <ProviderRow
-                        wrap
-                        provider={entry.mark ?? entry.id}
-                        name={entry.label.charAt(0).toLocaleUpperCase() + entry.label.slice(1)}
-                      />
-                      {entry.group === "subscriptions" && entry.connected === true && (
-                        <Check className="text-success ml-auto size-3 shrink-0" aria-hidden />
-                      )}
-                      {connected === false && (
-                        <KeyRound className="ml-auto size-3 shrink-0 opacity-50" aria-hidden />
-                      )}
-                    </button>
-                  ))}
-              </div>
-            ))
-        )}
+        {["subscriptions", true, false, null, "custom"]
+          .filter((group) => sorted.some((entry) => inGroup(entry, group)))
+          .map((connected) => (
+            <div key={String(connected)} className="mb-3">
+              <p className="text-muted-foreground px-2 py-2 text-xs font-medium">
+                {connected === "subscriptions" || connected === "custom"
+                  ? sources(connected)
+                  : t(
+                      connected === null
+                        ? "provider"
+                        : connected
+                          ? "connectedProviders"
+                          : "providersWithoutKey",
+                    )}
+              </p>
+              {sorted
+                .filter((entry) => inGroup(entry, connected))
+                .map((entry) => (
+                  <button
+                    key={entry.id}
+                    type="button"
+                    ref={props.providerId === entry.id ? selectedProvider : undefined}
+                    aria-pressed={props.providerId === entry.id}
+                    onClick={() => {
+                      props.onProviderChange(entry.id);
+                    }}
+                    className={cn(
+                      CONTROL_FOCUS,
+                      "touch:min-h-10 flex min-h-10 w-full items-center gap-2 rounded-lg px-2 py-2 text-left text-xs",
+                      props.providerId === entry.id
+                        ? "bg-control-active font-medium [scroll-initial-target:nearest]"
+                        : cn("text-muted-foreground", MENU_BUTTON_HOVER),
+                    )}
+                  >
+                    <ProviderRow
+                      wrap
+                      provider={entry.mark ?? entry.id}
+                      name={entry.label.charAt(0).toLocaleUpperCase() + entry.label.slice(1)}
+                    />
+                    {entry.group === "subscriptions" && entry.connected === true && (
+                      <Check className="text-success ml-auto size-3 shrink-0" aria-hidden />
+                    )}
+                    {connected === false && (
+                      <KeyRound className="ml-auto size-3 shrink-0 opacity-50" aria-hidden />
+                    )}
+                  </button>
+                ))}
+            </div>
+          ))}
       </div>
       {props.pane ?? <ChatModelPane key={props.providerId} {...props} />}
     </div>
@@ -281,17 +270,17 @@ export function ChatModelPane(props: ChatModelPaneProps) {
       onSelect={onSelect}
       className={cn(
         COMMAND_ITEM_FOCUS,
-        "phone-press flex min-h-10 cursor-pointer items-center gap-2.5 rounded-lg px-2.5 py-1.5 max-md:min-h-14 max-md:rounded-[0.875rem] max-md:px-3",
+        "phone-press flex min-h-10 cursor-pointer items-center gap-2 rounded-lg px-3 py-1.5 max-md:min-h-14 max-md:rounded-[0.875rem] max-md:px-3",
       )}
     >
       <ModelIcon model={model} provider={props.providerId} />
-      <span className="min-w-0 flex-1 text-[13px] font-medium max-md:text-sm max-md:[overflow-wrap:anywhere] md:truncate">
+      <span className="min-w-0 flex-1 text-sm font-medium max-md:[overflow-wrap:anywhere] md:truncate">
         {label}
       </span>
       {selected ? (
         <Check className="phone-choice-check size-3.5 shrink-0" aria-label={t("selected")} />
       ) : context ? (
-        <span className="text-muted-foreground shrink-0 text-[10px]">
+        <span className="text-muted-foreground shrink-0 text-xs">
           {contextWindowLabel(context)}
         </span>
       ) : null}
@@ -313,7 +302,7 @@ export function ChatModelPane(props: ChatModelPaneProps) {
             hidden={inlineSearch}
             data-model-toolbar
           >
-            <TabsList className="min-w-0 flex-1 border-0 px-2 shadow-none" aria-label={t("model")}>
+            <TabsList className="min-w-0 flex-1 px-2" aria-label={t("model")}>
               <TabsTrigger value="catalog" aria-describedby={infoId}>
                 {t("allModels")}
               </TabsTrigger>
@@ -347,7 +336,7 @@ export function ChatModelPane(props: ChatModelPaneProps) {
             )}
           </div>
           {props.catalogError && (
-            <p role="alert" className="text-destructive shrink-0 px-3 py-2 text-xs">
+            <p role="alert" className="text-destructive-ink shrink-0 px-3 py-2 text-xs">
               {t("catalogFailed")}
             </p>
           )}
@@ -423,17 +412,20 @@ export function ChatModelPane(props: ChatModelPaneProps) {
                       refresh
                     ) : null}
                   </div>
-                  <Command.List className="min-h-0 flex-1 scrollbar-thin overflow-y-auto overscroll-contain p-1.5">
+                  <Command.List
+                    className={cn(
+                      "min-h-0 flex-1 scrollbar-thin overflow-y-auto overscroll-contain p-1.5",
+                      !props.loading && "motion-settle",
+                    )}
+                  >
                     {activeTab === "catalog" && props.loading && (
-                      <div role="status" className="space-y-2 p-2">
+                      <div role="status" className="motion-late">
                         <span className="sr-only">{t("loadingModels")}</span>
-                        {Array.from({ length: 5 }, (_, index) => (
-                          <Skeleton key={index} className="h-10 w-full rounded-lg" />
-                        ))}
+                        <ModelRowsSkeleton />
                       </div>
                     )}
                     {!props.loading && (
-                      <Command.Empty className="text-muted-foreground px-3 py-5 text-xs">
+                      <Command.Empty className="text-muted-foreground px-3 py-6 text-xs">
                         {t(query.trim() ? "noMatchingModels" : "searchOrType")}
                       </Command.Empty>
                     )}

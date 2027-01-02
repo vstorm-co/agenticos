@@ -5,6 +5,7 @@ import { describe, expect, it, vi } from "vitest";
 
 import * as layout from "@/hooks/use-phone-layout";
 import type { WorkflowRead } from "@/lib/workflows/types";
+import { chooseRowAction, openRowActions } from "@/test-utils/row-actions";
 
 import { WorkflowCard } from "./workflow-card";
 
@@ -49,30 +50,31 @@ function card(overrides: Partial<CardProps> = {}) {
 }
 
 describe("WorkflowCard", () => {
-  it("keeps run history reachable for a phone reader without management controls", ({
+  it("keeps run history reachable for a phone reader without management controls", async ({
     onTestFinished,
   }) => {
     const phone = vi.spyOn(layout, "usePhoneLayout").mockReturnValue(true);
     onTestFinished(() => phone.mockRestore());
     card({ canCreate: false, canEdit: false });
     const row = screen.getByRole("link", { name: "Open Lead follow-up" });
-    const runs = screen.getByRole("link", { name: "Runs of Lead follow-up" });
     expect(row).toHaveAttribute("href", "/workflows/wf");
     expect(row).toHaveAccessibleDescription(/Live.*Organization/);
-    expect(runs).toHaveAttribute("href", "/workflows/wf/runs");
-    expect(row).not.toContainElement(runs);
-    expect(screen.queryByRole("button")).toBeNull();
+    const menu = await openRowActions("Lead follow-up");
+    const items = menu.getAllByRole("menuitem");
+    expect(items).toHaveLength(1);
+    expect(items[0]).toHaveAttribute("href", "/workflows/wf/runs");
   });
 
-  it("shows identity, publication and access with a direct route to run history", () => {
+  it("shows identity, publication and access with a route to run history", async () => {
     card();
     expect(screen.getByText("Lead follow-up")).toBeTruthy();
     expect(screen.queryByText("Webhook · 3 steps")).toBeNull();
     expect(screen.getByText("Live")).toBeTruthy();
-    expect(screen.getByRole("img", { name: "Organization" })).toBeTruthy();
+    expect(screen.getByText("Organization")).toBeTruthy();
     expect(screen.getByText("Scores new leads")).toBeTruthy();
     expect(screen.queryByText(/^Not run yet · edited/)).toBeNull();
-    expect(screen.getByRole("link", { name: "Runs of Lead follow-up" })).toHaveAttribute(
+    const menu = await openRowActions("Lead follow-up");
+    expect(menu.getByRole("menuitem", { name: "Runs" })).toHaveAttribute(
       "href",
       "/workflows/wf/runs",
     );
@@ -117,11 +119,11 @@ describe("WorkflowCard", () => {
 
   it("duplicates on request", async () => {
     const props = card();
-    await userEvent.click(screen.getByRole("button", { name: /Duplicate/ }));
+    await chooseRowAction("Lead follow-up", "Duplicate");
     expect(props.onDuplicate).toHaveBeenCalled();
   });
 
-  it("shows an unpublished private draft without a way to copy it", () => {
+  it("shows an unpublished private draft without a way to copy it", async () => {
     card({
       workflow: workflow({
         status: "archived",
@@ -133,12 +135,13 @@ describe("WorkflowCard", () => {
       canCreate: false,
       busy: true,
     });
-    expect(screen.getByRole("img", { name: "Private" })).toBeTruthy();
+    expect(screen.getByText("Private")).toBeTruthy();
     expect(screen.getByText("Archived")).toBeTruthy();
     // No description, and none said to be missing.
     expect(screen.queryByText("No description yet.")).toBeNull();
     expect(screen.queryByText("Not run yet")).toBeNull();
-    expect(screen.queryByRole("button", { name: /Duplicate/ })).toBeNull();
+    const menu = await openRowActions("Lead follow-up");
+    expect(menu.queryByRole("menuitem", { name: "Duplicate" })).toBeNull();
   });
 
   it("keeps tags and trigger configuration in the editor instead of repeating them", () => {
@@ -152,17 +155,16 @@ describe("WorkflowCard", () => {
     expect(screen.queryByText("Paused")).toBeNull();
   });
 
-  it("offers no management menu without the role to edit", () => {
+  it("offers no management without the role to edit", async () => {
     card();
-    expect(screen.queryByRole("button", { name: "More for Lead follow-up" })).toBeNull();
+    const menu = await openRowActions("Lead follow-up");
+    expect(menu.queryByRole("menuitem", { name: /Archive|Restore|Delete/ })).toBeNull();
   });
 
   it("archives a live workflow from its menu", async () => {
-    const user = userEvent.setup();
     const props = card({ canEdit: true, workflow: workflow({ trigger_active: false }) });
 
-    await user.click(screen.getByRole("button", { name: "More for Lead follow-up" }));
-    await user.click(screen.getByRole("menuitem", { name: "Archive" }));
+    await chooseRowAction("Lead follow-up", "Archive");
 
     expect(props.onArchive).toHaveBeenCalled();
   });
@@ -175,12 +177,10 @@ describe("WorkflowCard", () => {
     });
     expect(screen.queryByText("Paused")).toBeNull();
 
-    await user.click(screen.getByRole("button", { name: "More for Lead follow-up" }));
-    await user.click(screen.getByRole("menuitem", { name: "Restore" }));
+    await chooseRowAction("Lead follow-up", "Restore");
     expect(props.onRestore).toHaveBeenCalled();
 
-    await user.click(screen.getByRole("button", { name: "More for Lead follow-up" }));
-    await user.click(screen.getByRole("menuitem", { name: "Delete" }));
+    await chooseRowAction("Lead follow-up", "Delete");
     expect(screen.getByText("Delete Lead follow-up?")).toBeTruthy();
     await user.click(screen.getByRole("button", { name: "Delete" }));
 
@@ -196,8 +196,7 @@ describe("WorkflowCard", () => {
       onDelete: vi.fn().mockRejectedValue(new Error("in use")),
     });
 
-    await user.click(screen.getByRole("button", { name: "More for Lead follow-up" }));
-    await user.click(screen.getByRole("menuitem", { name: "Delete" }));
+    await chooseRowAction("Lead follow-up", "Delete");
     await user.click(screen.getByRole("button", { name: "Delete" }));
 
     await waitFor(() => expect(screen.queryByText("Delete Lead follow-up?")).toBeNull());

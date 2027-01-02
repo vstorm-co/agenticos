@@ -59,7 +59,7 @@ export function SyncSourcesSection({
       data-tour="kb-sync"
       className="border-border bg-card flex min-h-0 flex-1 flex-col overflow-hidden rounded-xl border"
     >
-      <div className="border-border flex items-center justify-between gap-3 border-b px-5 py-4">
+      <div className="border-border flex items-center justify-between gap-3 border-b px-6 py-4">
         <h2 className="text-foreground text-sm font-semibold">{t("syncSources")}</h2>
         {mayEdit && connectors.length > 0 && (
           <Button variant="outline" size="sm" onClick={onConnect}>
@@ -95,7 +95,7 @@ export function SyncSourcesSection({
           />
         ) : syncSources.length > 0 ? (
           <>
-            <ul className="divide-border flex-1 divide-y">
+            <ul className="list-rows flex-1 p-1">
               {visible.map((source) => (
                 <SyncSourceRow
                   key={source.id}

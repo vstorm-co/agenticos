@@ -105,7 +105,7 @@ describe("the sources panel", () => {
   it("counts what it is showing", () => {
     open([rag(1), web(2)]);
 
-    expect(screen.getByRole("heading", { name: /Sources/ })).toHaveTextContent("(2)");
+    expect(screen.getByRole("heading", { name: /Sources/ })).toHaveTextContent("Sources 2");
   });
 
   it("shows a knowledge passage with its page and its relevance", () => {
@@ -279,15 +279,15 @@ describe("where the panel opens", () => {
     expect(container.firstElementChild).toHaveClass(
       "fixed",
       "inset-0",
-      "@min-[900px]/sources-layout:relative",
+      "@min-[880px]/sources-layout:relative",
     );
-    expect(screen.getByRole("separator")).toHaveAttribute("aria-valuenow", "400");
+    expect(screen.getByRole("separator")).toHaveAttribute("aria-valuenow", "440");
   });
 });
 
 it("counts a web page once while keeping both retrieved passages", () => {
   open([web(1), web(2, { content: "Another passage from the same page." })]);
-  expect(screen.getByRole("heading", { name: /Sources/ })).toHaveTextContent("(1)");
+  expect(screen.getByRole("heading", { name: /Sources/ })).toHaveTextContent("Sources 1");
   expect(screen.getAllByRole("link")).toHaveLength(1);
   expect(screen.getByText("Fourteen days.")).toBeVisible();
   expect(screen.getByText("Another passage from the same page.")).toBeVisible();

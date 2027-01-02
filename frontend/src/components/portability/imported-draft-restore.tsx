@@ -91,7 +91,7 @@ function DraftDestination({ kind, sourceId }: { kind: DraftKind; sourceId: strin
         {t("reviewRestore")}
       </Button>
       {(error || draft === null || target === sourceId) && (
-        <p role="alert" className="text-destructive text-sm">
+        <p role="alert" className="text-destructive-ink text-sm">
           {error ? getErrorMessage(error, errors, t("operationError")) : t("restoreUnavailable")}
         </p>
       )}

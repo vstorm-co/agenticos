@@ -47,16 +47,14 @@ describe("OperatorPlanProposal", () => {
   it("says which steps the approval stands in for and which ask again", () => {
     render(<OperatorPlanProposal plan={readOperatorPlan({ plan: PLAN }, "2")!} />);
     expect(screen.getByText("Vendor review")).toBeInTheDocument();
-    expect(
-      screen.getByText("Runs without asking again once you approve the plan"),
-    ).toBeInTheDocument();
-    expect(screen.getByText("Asks again when it runs")).toBeInTheDocument();
-    expect(screen.getByText("Reuse")).toBeInTheDocument();
+    expect(screen.getByText("In this approval")).toBeInTheDocument();
+    expect(screen.getByText("Asks before publishing")).toBeInTheDocument();
+    expect(screen.getByText("Reuse table: Vendors")).toBeInTheDocument();
   });
 
   it("shows the exact call a covered step runs unasked", () => {
     render(<OperatorPlanProposal plan={readOperatorPlan({ plan: PLAN }, "2")!} />);
-    const details = screen.getAllByRole("button", { name: "Details" });
+    const details = screen.getAllByRole("button");
     expect(details).toHaveLength(1);
     fireEvent.click(details[0]!);
     expect(screen.getByText("agenticos_create_routine")).toBeInTheDocument();
@@ -81,7 +79,7 @@ describe("OperatorPlanProposal", () => {
 
   it("claims nothing about coverage the server did not state", () => {
     render(<OperatorPlanProposal plan={readOperatorPlan({ plan: PLAN })!} />);
-    expect(screen.queryByText("Asks again when it runs")).not.toBeInTheDocument();
+    expect(screen.queryByText(/^Asks/)).not.toBeInTheDocument();
   });
 });
 

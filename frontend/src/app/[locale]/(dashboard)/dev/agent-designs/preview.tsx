@@ -253,7 +253,7 @@ export function AgentDesignPreview({ variant, build }: { variant: Variant; build
                 />
                 <div className="min-w-0">
                   <h2 className="truncate font-semibold">{agent.name}</h2>
-                  <p className="text-muted-foreground mt-1 flex items-center gap-1.5 text-xs">
+                  <p className="text-muted-foreground mt-1 flex items-center gap-2 text-xs">
                     {agent.shared ? <Building2 className="size-3" /> : <Lock className="size-3" />}
                     {agent.shared ? "Organization" : "Private"}
                   </p>

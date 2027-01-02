@@ -1,5 +1,5 @@
 ---
-source_sha: "dc1a4ba24f11"
+source_sha: "b3308c70df2c"
 ---
 
 # La app de escritorio { #the-desktop-app }
@@ -799,7 +799,7 @@ cuentas del operador; no pueden verificarse con un build local sin firma.
 
 Quick Ask admite hasta ocho pestañas independientes por ventana. Cada una conserva su borrador, adjuntos, agente y respuestas en curso. Conversaciones recientes abre una lista con búsqueda y reutiliza una pestaña ya abierta; los chats guardados recuperan mensajes e historial anterior. Las pestañas inactivas no capturan archivos, atajos de dictado ni el foco. Conversaciones recientes muestra avatares de agentes en una sección desplegable que ocupa solo el espacio necesario. Nuevo chat es la única acción para abrir una pestaña nueva.
 
-En el navegador, un icono de escritorio junto a la campana de la barra lateral ofrece la descarga; **Remind me in 14 days** silencia la oferta durante 14 días para esa cuenta en ese navegador.
+En el navegador, un icono de escritorio al pie de la barra lateral ofrece la descarga; **Remind me in 14 days** silencia la oferta durante 14 días para esa cuenta en ese navegador.
 
 Quick Ask tiene un botón de micrófono para iniciar el dictado con un clic, además del atajo de mantener pulsado. Las llamadas usan los mismos controles que el chat, con el transporte configurado del agente seleccionado, subtítulos, aprobaciones y preguntas. Los turnos hablados se guardan en la conversación. El envío de texto y el dictado esperan durante una llamada. Cambiar de pestaña o agente finaliza la llamada y libera el micrófono.
 

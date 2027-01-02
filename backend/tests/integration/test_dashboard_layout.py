@@ -56,31 +56,51 @@ async def test_the_same_person_gets_a_different_layout_in_each_organization(db) 
     org_b = await _org(db, owner=person)
 
     await dashboard_layout_repo.upsert(
-        db, user_id=person.id, organization_id=org_a.id, entries=[{"widget": "runs", "span": "s8"}]
+        db,
+        user_id=person.id,
+        organization_id=org_a.id,
+        view="org",
+        entries=[{"widget": "runs", "span": "s8"}],
     )
     await dashboard_layout_repo.upsert(
-        db, user_id=person.id, organization_id=org_b.id, entries=[{"widget": "spend", "span": "s6"}]
+        db,
+        user_id=person.id,
+        organization_id=org_b.id,
+        view="org",
+        entries=[{"widget": "spend", "span": "s6"}],
     )
 
-    in_a = await dashboard_layout_repo.get(db, user_id=person.id, organization_id=org_a.id)
-    in_b = await dashboard_layout_repo.get(db, user_id=person.id, organization_id=org_b.id)
+    in_a = await dashboard_layout_repo.get(
+        db, user_id=person.id, organization_id=org_a.id, view="org"
+    )
+    in_b = await dashboard_layout_repo.get(
+        db, user_id=person.id, organization_id=org_b.id, view="org"
+    )
     assert in_a is not None and in_a.entries == [{"widget": "runs", "span": "s8"}]
     assert in_b is not None and in_b.entries == [{"widget": "spend", "span": "s6"}]
 
 
 async def test_a_second_save_replaces_the_row_rather_than_conflicting(db) -> None:
     # The write is `INSERT ... ON CONFLICT DO UPDATE`, so a second save for a
-    # `(user, org)` that already has a row updates it in place. A read-then-insert
+    # `(user, org, view)` that already has a row updates it in place. A read-then-insert
     # raced against itself here — two first saves both seeing no row, the second
-    # hitting `uq_dashboard_layout_user_org` as an untranslated 500.
+    # hitting `uq_dashboard_layout_user_org_view` as an untranslated 500.
     person = await _user(db)
     org = await _org(db, owner=person)
 
     await dashboard_layout_repo.upsert(
-        db, user_id=person.id, organization_id=org.id, entries=[{"widget": "runs", "span": "s8"}]
+        db,
+        user_id=person.id,
+        organization_id=org.id,
+        view="org",
+        entries=[{"widget": "runs", "span": "s8"}],
     )
     await dashboard_layout_repo.upsert(
-        db, user_id=person.id, organization_id=org.id, entries=[{"widget": "spend", "span": "s6"}]
+        db,
+        user_id=person.id,
+        organization_id=org.id,
+        view="org",
+        entries=[{"widget": "spend", "span": "s6"}],
     )
 
     rows = (
@@ -105,15 +125,40 @@ async def test_a_layout_saved_in_one_org_is_invisible_in_another_even_to_its_own
     org_b = await _org(db, owner=person)
 
     await dashboard_layout_repo.upsert(
-        db, user_id=person.id, organization_id=org_a.id, entries=[{"widget": "runs", "span": "s8"}]
+        db,
+        user_id=person.id,
+        organization_id=org_a.id,
+        view="org",
+        entries=[{"widget": "runs", "span": "s8"}],
     )
 
     # Same caller, different active organization: the row they own in org_a must
     # not answer here.
-    assert await dashboard_layout_repo.get(db, user_id=person.id, organization_id=org_b.id) is None
+    assert (
+        await dashboard_layout_repo.get(db, user_id=person.id, organization_id=org_b.id, view="org")
+        is None
+    )
 
 
-async def test_only_one_layout_may_exist_per_person_per_org(db) -> None:
+async def test_each_view_keeps_its_own_arrangement(db) -> None:
+    person = await _user(db)
+    org = await _org(db, owner=person)
+    scope = {"user_id": person.id, "organization_id": org.id}
+    await dashboard_layout_repo.upsert(
+        db, **scope, view="org", entries=[{"widget": "runs", "span": "s8"}]
+    )
+    await dashboard_layout_repo.upsert(
+        db, **scope, view="me", entries=[{"widget": "my-day", "span": "s4"}]
+    )
+
+    mine = await dashboard_layout_repo.get(db, **scope, view="me")
+    theirs = await dashboard_layout_repo.get(db, **scope, view="org")
+    assert mine is not None and mine.entries == [{"widget": "my-day", "span": "s4"}]
+    assert theirs is not None and theirs.entries == [{"widget": "runs", "span": "s8"}]
+    assert await dashboard_layout_repo.get(db, **scope, view="group") is None
+
+
+async def test_only_one_layout_may_exist_per_person_org_and_view(db) -> None:
     person = await _user(db)
     org = await _org(db, owner=person)
     db.add(DashboardLayout(user_id=person.id, organization_id=org.id, entries=[]))
@@ -137,6 +182,7 @@ async def test_deleting_the_member_removes_their_layout(db) -> None:
         db,
         user_id=member.id,
         organization_id=org.id,
+        view="org",
         entries=[{"widget": "my-agents", "span": "s6"}],
     )
 
@@ -155,7 +201,11 @@ async def test_deleting_the_organization_removes_the_layout(db) -> None:
     owner = await _user(db)
     org = await _org(db, owner=owner)
     await dashboard_layout_repo.upsert(
-        db, user_id=owner.id, organization_id=org.id, entries=[{"widget": "runs", "span": "s8"}]
+        db,
+        user_id=owner.id,
+        organization_id=org.id,
+        view="org",
+        entries=[{"widget": "runs", "span": "s8"}],
     )
 
     await db.delete(org)

@@ -35,6 +35,7 @@ import type {
   McpToolVisibility,
   OrgMcpServerRef,
 } from "@/types/agents";
+import { Badge } from "@/components/ui/badge";
 
 /** A binding through somebody's account - every kind but the platform's own server. */
 export type AccountRef = Exclude<McpServerRef, { account: "platform" }>;
@@ -537,7 +538,6 @@ export function McpBindingDialog({
             <Button
               type="button"
               variant="ghost"
-              className="text-destructive hover:text-destructive"
               disabled={disabled}
               onClick={() => {
                 onChange([]);
@@ -578,7 +578,7 @@ function KindOption({
       disabled={disabled}
       onClick={onSelect}
       className={cn(
-        "h-8 truncate rounded-lg px-2 text-[13px] transition-colors disabled:opacity-50",
+        "h-8 truncate rounded-lg px-2 text-sm transition-colors disabled:opacity-50",
         selected
           ? "bg-background text-foreground font-medium shadow-sm"
           : "text-muted-foreground hover:text-foreground",
@@ -611,7 +611,7 @@ function OwnAccounts({
   // Disconnecting deletes a credential, so it takes a second click on the row.
   const [confirming, setConfirming] = useState<string | null>(null);
   return (
-    <div className="space-y-1.5">
+    <div className="space-y-2">
       <ul className="border-foreground/10 divide-foreground/[0.06] divide-y rounded-xl border">
         {accounts.map((account) => {
           const state = connectionState(account);
@@ -629,12 +629,12 @@ function OwnAccounts({
                 )}
               />
               <span className="min-w-0 flex-1">
-                <span className="flex min-w-0 items-center gap-1.5 text-[13px]">
+                <span className="flex min-w-0 items-center gap-2 text-sm">
                   <span className="truncate">{account.label ?? account.name}</span>
                   {account.is_default && accounts.length > 1 && (
-                    <span className="text-muted-foreground bg-foreground/[0.05] shrink-0 rounded-full px-1.5 text-[11px]">
+                    <Badge variant="secondary" className="shrink-0">
                       {t("ownAccountMain")}
-                    </span>
+                    </Badge>
                   )}
                 </span>
                 <span className="text-muted-foreground block truncate text-xs">
@@ -709,7 +709,7 @@ function AccountState({
 }) {
   return (
     <div className="flex min-h-8 flex-wrap items-center gap-x-3 gap-y-2">
-      <span className="text-muted-foreground flex min-w-0 flex-1 items-center gap-1.5 text-xs">
+      <span className="text-muted-foreground flex min-w-0 flex-1 items-center gap-2 text-xs">
         <span
           aria-hidden
           className={cn(
@@ -807,7 +807,7 @@ function AccountBlock({
             aria-label={t("removeAccount", { name })}
             disabled={disabled}
             onClick={onRemove}
-            className="text-muted-foreground hover:text-destructive shrink-0"
+            className="text-muted-foreground hover:text-foreground shrink-0"
           >
             <X />
           </IconButton>

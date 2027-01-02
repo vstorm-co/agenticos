@@ -32,7 +32,7 @@ export function BrowserTabs({
       tab.left < bounds.left ? tab.left - bounds.left : Math.max(0, tab.right - bounds.right);
   }, [selected]);
   return (
-    <div className="bg-muted/25 border-border/60 flex shrink-0 items-center gap-1 border-b p-1">
+    <div className="flex shrink-0 items-center gap-1 px-2 py-1.5">
       <div
         ref={strip}
         role="tablist"
@@ -66,7 +66,7 @@ export function BrowserTabs({
             title={tab.title || tab.url || undefined}
             onClick={() => onSelect(tab)}
             className={cn(
-              "flex max-w-44 min-w-0 shrink-0 items-center gap-2 rounded-lg px-2.5 py-2 text-xs transition-colors",
+              "flex max-w-44 min-w-0 shrink-0 items-center gap-2 rounded-lg px-3 py-2 text-xs transition-colors",
               tab.callId === selected
                 ? "bg-background text-foreground shadow-sm"
                 : "text-muted-foreground hover:bg-muted",

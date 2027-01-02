@@ -17,7 +17,7 @@ export function ForkedSummary({ forked }: { forked: SkillImprovementForked }) {
     <section
       role="status"
       aria-label={t("title")}
-      className="space-y-1.5 rounded-lg border p-3 text-sm"
+      className="space-y-2 rounded-lg border p-3 text-sm"
     >
       <p>{t("made", { name: forked.fork.name })}</p>
       {forked.moved.length > 0 && (

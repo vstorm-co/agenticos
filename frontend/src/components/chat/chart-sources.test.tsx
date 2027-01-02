@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import type { ChartSpec } from "@/types";
 
@@ -62,7 +62,7 @@ describe("sources in chart results", () => {
       expect(parseChartResult({ ...bar, series: [{ key: "x", sources: [source] }] })).toBeNull();
     }
   });
-  it("shows sources only for the clicked axis tick or the point chosen with the keyboard", () => {
+  it("shows sources only for the clicked axis tick, or each source once with its points", () => {
     render(<Chart spec={bar} />);
     expect(screen.queryByText("Visitor report")).toBeNull();
     fireEvent.click(screen.getByText("Axis"));
@@ -72,12 +72,12 @@ describe("sources in chart results", () => {
       "datetime",
       "2026-07-02T10:15:00+02:00",
     );
-    fireEvent.change(screen.getByRole("combobox", { name: "Data sources" }), {
-      target: { value: "0" },
-    });
-    expect(screen.getByText("North · 12")).toBeVisible();
-    expect(screen.queryByText("Bookings")).toBeNull();
-    expect(screen.queryByText(/^Retrieved /)).toBeNull();
+    cleanup();
+    render(<Chart spec={bar} />);
+    fireEvent.click(screen.getByRole("button", { name: /^Data sources · / }));
+    expect(screen.getAllByRole("listitem").length).toBeGreaterThan(1);
+    expect(screen.getAllByText("Visitor report")).toHaveLength(1);
+    expect(screen.getByText("Bookings")).toBeVisible();
   });
   it("aligns scatter sources by the series’ own point index", () => {
     render(
@@ -96,7 +96,7 @@ describe("sources in chart results", () => {
     );
     fireEvent.click(screen.getByText("Dot"));
     expect(screen.getByText("Bookings")).toBeVisible();
-    expect(screen.getByText("South · 3")).toBeVisible();
+    expect(screen.getByText(/South · 3$/)).toBeVisible();
     expect(screen.queryByText("Visitor report")).toBeNull();
   });
   it("shows the single plotted pie series and keeps charts without sources clean", () => {
@@ -104,7 +104,7 @@ describe("sources in chart results", () => {
     fireEvent.click(screen.getByText("Slice"));
     expect(screen.getByText("Visitor report")).toBeVisible();
     rerender(<Chart spec={{ ...bar, series: [{ key: "x" }, { key: "y", sources: [null] }] }} />);
-    expect(screen.queryByRole("combobox")).toBeNull();
+    expect(screen.queryByRole("button", { name: /^Data sources/ })).toBeNull();
     expect(screen.queryByText("Visitor report")).toBeNull();
   });
 });

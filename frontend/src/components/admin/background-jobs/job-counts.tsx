@@ -41,11 +41,11 @@ export function JobCounts({
           title={counts === undefined ? undefined : exact.format(counts[status])}
           onClick={() => onSelect(selected === status ? undefined : status)}
           className={cn(
-            "hover:bg-muted/60 sm:border-border sm:bg-card min-w-0 px-2 py-2.5 text-left transition-colors sm:rounded-xl sm:border sm:p-4",
+            "hover:bg-muted/60 sm:border-border sm:bg-card min-w-0 px-2 py-3 text-left transition-colors sm:rounded-xl sm:border sm:p-4",
             selected === status && "bg-muted sm:ring-ring sm:ring-2",
           )}
         >
-          <span className="text-muted-foreground flex min-w-0 items-center gap-1 text-[10px] sm:gap-2 sm:text-xs">
+          <span className="text-muted-foreground flex min-w-0 items-center gap-1 text-xs sm:gap-2">
             <span
               aria-hidden
               className={cn("size-2 shrink-0 rounded-full max-sm:hidden", TONE[status])}

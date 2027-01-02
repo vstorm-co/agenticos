@@ -28,7 +28,7 @@ export function MemoryOperations() {
           </p>
         )}
         {rule.isError && (
-          <p role="alert" className="text-destructive text-sm">
+          <p role="alert" className="text-destructive-ink text-sm">
             {t("loadFailed")}
           </p>
         )}
@@ -113,7 +113,7 @@ function InboxRuleForm({
         {draft.mode !== "off" && (
           <>
             <SettingsRow label={t("sources")}>
-              <div className="flex flex-wrap gap-x-5 gap-y-2">
+              <div className="flex flex-wrap gap-x-6 gap-y-2">
                 {MEMORY_INBOX_SOURCES.map((source) => (
                   <label key={source} className="flex items-center gap-2 text-sm">
                     <Checkbox
@@ -156,7 +156,7 @@ function InboxRuleForm({
               }
             >
               {error && (
-                <p role="alert" className="text-destructive text-sm">
+                <p role="alert" className="text-destructive-ink text-sm">
                   {t("loadFailed")}
                 </p>
               )}
@@ -191,7 +191,7 @@ function InboxRuleForm({
       <div className="border-border mt-4 flex flex-wrap items-center justify-end gap-2 border-t pt-4">
         {invalid && <p className="text-muted-foreground me-auto text-sm">{t("ruleRequired")}</p>}
         {failed && (
-          <p role="alert" className="text-destructive me-auto text-sm">
+          <p role="alert" className="text-destructive-ink me-auto text-sm">
             {t("saveFailed")}
           </p>
         )}
@@ -297,7 +297,7 @@ function ObjectBackfill({ org }: { org: string }) {
         </p>
       )}
       {(backfill.isError || run.isError) && (
-        <p role="alert" className="text-destructive text-sm">
+        <p role="alert" className="text-destructive-ink text-sm">
           {t("backfillFailed")}
         </p>
       )}

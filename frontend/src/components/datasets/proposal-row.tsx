@@ -34,11 +34,11 @@ export function ProposalRow({ proposal, disabled, onAccept, onEdit, onDismiss }:
         : null;
   return (
     <li className="flex min-w-0 flex-col gap-4 border-b py-4 last:border-b-0 sm:flex-row sm:items-start">
-      <div className="min-w-0 flex-1 space-y-1.5">
+      <div className="min-w-0 flex-1 space-y-2">
         <span className="text-foreground line-clamp-2 block text-sm font-medium break-words">
           {proposal.input}
         </span>
-        <span className="flex flex-wrap items-center gap-1.5">
+        <span className="flex flex-wrap items-center gap-2">
           <Badge variant="secondary">{t(`origin.${proposal.origin}`)}</Badge>
           {proposal.reference_answer !== null && (
             <Badge variant="outline">{t("hasReference")}</Badge>

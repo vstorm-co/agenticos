@@ -3,20 +3,10 @@
 import { MailCheck, MailX } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-  AlertDialogTrigger,
-  Button,
-} from "@/components/ui";
+import { Button } from "@/components/ui";
 import { formatDateTime } from "@/lib/utils";
 import type { AdminUser } from "@/types";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 
 /**
  * Whether an account's address is confirmed, and the administrator's override.
@@ -38,7 +28,7 @@ export function UserEmailConfirmation({
   const confirmedAt = user.email_verified_at;
 
   return (
-    <div className="border-border bg-card mt-3 flex flex-wrap items-center justify-between gap-3 rounded-xl border px-4 py-2.5">
+    <div className="border-border bg-card mt-3 flex flex-wrap items-center justify-between gap-3 rounded-xl border px-4 py-3">
       <div className="min-w-0">
         <p className="text-muted-foreground text-xs">{t("emailAddressStatus")}</p>
         <p className="text-foreground text-xs">
@@ -53,28 +43,20 @@ export function UserEmailConfirmation({
           {t("markEmailConfirmed")}
         </Button>
       ) : (
-        <AlertDialog>
-          <AlertDialogTrigger asChild>
+        <ConfirmDialog
+          trigger={
             <Button variant="ghost" size="sm">
               <MailX className="mr-1.5 h-3.5 w-3.5" aria-hidden />
               {t("markEmailUnconfirmed")}
             </Button>
-          </AlertDialogTrigger>
-          <AlertDialogContent>
-            <AlertDialogHeader>
-              <AlertDialogTitle>
-                {t("markEmailUnconfirmedNamed", { email: user.email })}
-              </AlertDialogTitle>
-              <AlertDialogDescription>{t("markEmailUnconfirmedHint")}</AlertDialogDescription>
-            </AlertDialogHeader>
-            <AlertDialogFooter>
-              <AlertDialogCancel>{t("cancel")}</AlertDialogCancel>
-              <AlertDialogAction onClick={() => onChange(false)}>
-                {t("markEmailUnconfirmed")}
-              </AlertDialogAction>
-            </AlertDialogFooter>
-          </AlertDialogContent>
-        </AlertDialog>
+          }
+          title={t("markEmailUnconfirmedNamed", { email: user.email })}
+          description={t("markEmailUnconfirmedHint")}
+          cancelLabel={t("cancel")}
+          confirmLabel={t("markEmailUnconfirmed")}
+          destructive
+          onConfirm={() => onChange(false)}
+        />
       )}
     </div>
   );

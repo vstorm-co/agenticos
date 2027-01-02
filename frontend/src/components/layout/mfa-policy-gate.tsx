@@ -52,7 +52,7 @@ export function MfaSetupGate({ userId, organization }: { userId: string; organiz
           <div className="bg-card text-brand grid size-11 place-items-center rounded-2xl border shadow-sm">
             <ShieldCheck className="size-6" aria-hidden />
           </div>
-          <h1 id={titleId} className="mt-4 text-2xl font-semibold tracking-tight sm:text-3xl">
+          <h1 id={titleId} className="mt-4 text-2xl font-semibold tracking-tight">
             {t("accessTitle")}
           </h1>
           <p className="text-muted-foreground mt-2 max-w-md text-sm leading-relaxed" role="status">
@@ -62,7 +62,7 @@ export function MfaSetupGate({ userId, organization }: { userId: string; organiz
         <div className="p-6 sm:px-8">
           <TotpSettings key={userId} userId={userId} required onDone={finishSetup} />
         </div>
-        <footer className="bg-muted/35 flex flex-wrap items-center gap-x-2 gap-y-1 border-t px-4 py-2.5 sm:px-6">
+        <footer className="bg-muted/35 flex flex-wrap items-center gap-x-2 gap-y-1 border-t px-4 py-3 sm:px-6">
           <Button type="button" variant="ghost" onClick={() => void logout()}>
             <LogOut className="size-4" aria-hidden />
             {t("signOutForMfa")}

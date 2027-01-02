@@ -16,6 +16,11 @@ import { setAppearance } from "@/lib/desktop/commands";
 import { isDesktopShell, readShellInfo, reportShellFailure } from "@/lib/desktop/shell";
 import { setInterfaceStyle } from "@/lib/mobile/chrome";
 import { prefersReducedMotion } from "@/lib/motion";
+import {
+  CHAT_READING_STORAGE_KEY,
+  TEXT_SCALE,
+  useChatReadingStore,
+} from "@/stores/chat-reading-store";
 import { useThemeStore, getResolvedTheme } from "@/stores/theme-store";
 
 interface ThemeProviderProps {
@@ -91,6 +96,7 @@ export function ThemeProvider({ children }: ThemeProviderProps) {
     () => false,
   );
   const { theme, look, palette, chatFont } = useThemeStore();
+  const textSize = useChatReadingStore((state) => state.textSize);
   const setupPage = isDesktopSetupPath(usePathname());
   useLayoutEffect(() => {
     const shell = readShellInfo();
@@ -116,6 +122,11 @@ export function ThemeProvider({ children }: ThemeProviderProps) {
     if (hydrated)
       document.documentElement.style.setProperty("--chat-answer-font", CHAT_FONT_FAMILY[chatFont]);
   }, [chatFont, hydrated]);
+
+  useLayoutEffect(() => {
+    if (hydrated)
+      document.documentElement.style.setProperty("--chat-text-scale", TEXT_SCALE[textSize]);
+  }, [textSize, hydrated]);
 
   // The desktop app's console window draws its material and its title bar in
   // the chosen mode, and builds itself that way on the next launch - so the
@@ -145,6 +156,7 @@ export function ThemeProvider({ children }: ThemeProviderProps) {
   useEffect(() => {
     const onStorage = (event: StorageEvent) => {
       if (event.key === THEME_STORAGE_KEY) void useThemeStore.persist.rehydrate();
+      if (event.key === CHAT_READING_STORAGE_KEY) void useChatReadingStore.persist.rehydrate();
     };
     window.addEventListener("storage", onStorage);
     return () => window.removeEventListener("storage", onStorage);

@@ -485,9 +485,7 @@ export function AttemptSummary({
         </span>
       )}
       {moved.worse.length > 0 && (
-        <span className="text-destructive-ink">
-          {t("attempt.criteriaWorse", { count: moved.worse.length })}
-        </span>
+        <span>{t("attempt.criteriaWorse", { count: moved.worse.length })}</span>
       )}
       {round.id === session.best_iteration_id &&
         (GAINS.includes(round.verdict) ? (

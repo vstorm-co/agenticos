@@ -1,5 +1,11 @@
 "use client";
 
+import { Glide } from "@/components/ui/glide";
+import { UndoRow } from "@/components/ui/undo-row";
+import { conversationRemoval, useRemovalStore } from "@/stores/removal-store";
+import { RunRing } from "@/components/ui/run-ring";
+import type { WorkingState } from "@/stores/working-store";
+import { useJustEnded } from "@/hooks/use-just-ended";
 import { createPortal } from "react-dom";
 import { useResponsiveChatShell } from "@/components/layout/responsive-chat-shell";
 import { usePhoneLayout } from "@/hooks/use-phone-layout";
@@ -45,6 +51,7 @@ import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetClose } from "@/comp
 import { IconButton } from "@/components/ui";
 import { IconTooltip } from "@/components/ui/tooltip";
 import { useConversationAgentLabel } from "@/hooks/use-conversation-agent-label";
+import { ChatName } from "@/components/chat/chat-name";
 import { ConversationAgents } from "@/components/agents/conversation-agents";
 import { cn, setUrlParam, timeAgo } from "@/lib/utils";
 import {
@@ -77,7 +84,6 @@ import {
   GitBranch,
   LogOut,
   Users,
-  Loader2,
   MoreVertical,
   Pencil,
   Search,
@@ -103,6 +109,7 @@ import { WorkStatusIcon, WorkStatusSubmenu } from "./work-status";
 import { BOARD_COLUMNS, mayChangeStatus, type BoardColumn } from "@/hooks/use-conversation-board";
 import { useTurnElapsed } from "./work-fold";
 import { formatElapsed } from "@/lib/elapsed";
+import { turnChat } from "@/lib/page-swap";
 
 const ConversationSheetContext = createContext(false);
 
@@ -114,6 +121,8 @@ function sidebarLayout(value: string | null): SidebarLayout {
 }
 
 interface ConversationItemProps {
+  /** Its run ended a moment ago: the ring closes into a tick before the line goes on. */
+  justFinished?: boolean;
   layout?: SidebarLayout;
   conversation: Conversation;
   isActive: boolean;
@@ -201,6 +210,22 @@ function PendingConversationAvatar({ large = false }: { large?: boolean }) {
   );
 }
 
+/**
+ * Whether a run is at work in this conversation: this tab's own word, or the
+ * listing's runs that this tab has not already seen finish.
+ */
+function isWorking(
+  conversation: Conversation,
+  { since, finishedAt, finishedRuns }: Pick<WorkingState, "since" | "finishedAt" | "finishedRuns">,
+): boolean {
+  if (since[conversation.id]) return true;
+  const seen = finishedRuns[conversation.id];
+  if (conversation.running_run_ids) return conversation.running_run_ids.some((id) => !seen?.[id]);
+  if (!conversation.running_since) return false;
+  const finished = finishedAt[conversation.id];
+  return !finished || Date.parse(conversation.running_since) > Date.parse(finished);
+}
+
 function ConversationItem({
   layout = "workspace",
   conversation,
@@ -214,6 +239,7 @@ function ConversationItem({
   onFavourite,
   shared = false,
   onLeave,
+  justFinished = false,
 }: ConversationItemProps) {
   const t = useTranslations("chat");
   const tTime = useTranslations("time");
@@ -244,18 +270,12 @@ function ConversationItem({
   const workingHere = useWorkingStore((state) => state.since[conversation.id]);
   const waiting = useWorkingStore((state) => state.waiting[conversation.id]);
   const tTools = useTranslations("pages.runs");
-  const finishedAt = useWorkingStore((state) => state.finishedAt[conversation.id]);
   const finishedRuns = useWorkingStore((state) => state.finishedRuns[conversation.id]);
   const serverSince = conversation.running_since;
-  const listedWorking =
-    !!serverSince &&
-    (conversation.running_run_ids
-      ? conversation.running_run_ids.some((id) => !finishedRuns?.[id])
-      : !finishedAt || Date.parse(serverSince) > Date.parse(finishedAt));
   const hasFinishedRun = conversation.running_run_ids?.some((id) => finishedRuns?.[id]);
   // The listed start may belong to a finished run in a mixed, stale response.
   const runningSince = workingHere ?? (hasFinishedRun ? undefined : (serverSince ?? undefined));
-  const running = !!workingHere || listedWorking;
+  const running = useWorkingStore((state) => isWorking(conversation, state));
   // A thread this tab left mid-answer keeps its own mark until the listing has
   // the run - then the listing speaks for it, and polls it to its end - or until
   // long enough that a turn the listing never saw has surely finished.
@@ -313,6 +333,7 @@ function ConversationItem({
 
   return (
     <div
+      data-glide={conversation.id}
       data-conversation-layout={layout}
       className={cn(
         // The open row is a fill, as the main sidebar's is - a hairline border
@@ -370,7 +391,7 @@ function ConversationItem({
             : "touch:row-actions-fade group-focus-within:row-actions-fade group-hover:row-actions-fade group-has-data-[state=open]:row-actions-fade",
         )}
       >
-        <div className="flex min-w-0 items-center gap-1.5">
+        <div className="flex min-w-0 items-center gap-2">
           {/* A fork keeps its source's title and agent, so without this the
                 two rows differ only in their time. */}
           {conversation.forked_from && (
@@ -411,32 +432,44 @@ function ConversationItem({
               !unread && (isActive ? "text-foreground" : "text-foreground/80"),
             )}
           >
-            {displayTitle}
+            <ChatName title={conversation.title} placeholder={displayTitle} naming={running} />
           </span>
           {/* Opened by a script through an API key, not typed here (#2122). */}
           {conversation.origin === "api" && (
-            <span className="border-border text-muted-foreground shrink-0 rounded border px-1 font-mono text-[10px] leading-4">
+            <span className="border-border text-muted-foreground shrink-0 rounded border px-1 font-mono text-xs leading-4">
               {t("sidebar.apiBadge")}
             </span>
           )}
         </div>
         <p
           className={cn(
-            "text-muted-foreground mt-0.5 truncate text-xs leading-4",
-            layout === "compact" && !waiting && !running && "hidden",
+            "text-muted-foreground mt-0.5 flex gap-2 text-xs leading-4",
+            layout === "compact" && !waiting && !running && !justFinished && "hidden",
           )}
         >
           {/* At work, the line says so and for how long, in place of who and
                 when: beside the agent's name it was cut to nothing. The face
                 still says who. */}
           {waiting ? (
-            tTools("toolState", { status: waiting })
+            <span className="truncate">{tTools("toolState", { status: waiting })}</span>
           ) : running ? (
-            <RunningFor key={runningSince} since={runningSince} />
+            <span className="truncate">
+              <RunningFor key={runningSince} since={runningSince} />
+            </span>
           ) : (
             <>
-              {agentLabel && <>{agentLabel} · </>}
-              {timeAgo(conversation.updated_at || conversation.created_at, tTime, locale)}
+              {justFinished && <RunRing done className="text-foreground size-3.5 shrink-0" />}
+              {agentLabel && <span className="min-w-0 flex-1 truncate">{agentLabel}</span>}{" "}
+              <span
+                className={cn(
+                  "ms-auto shrink-0 tabular-nums",
+                  // Gone, not cut in half, while the row's actions stand over it.
+                  !inSheet &&
+                    "touch:hidden group-focus-within:invisible group-hover:invisible group-has-data-[state=open]:invisible",
+                )}
+              >
+                {timeAgo(conversation.updated_at || conversation.created_at, tTime, locale)}
+              </span>
             </>
           )}
         </p>
@@ -482,10 +515,7 @@ function ConversationItem({
             <>
               {statusEditable && <WorkStatusSubmenu conversation={conversation} />}
               {favouriteItem}
-              <DropdownMenuItem
-                className="text-destructive focus:text-destructive"
-                onSelect={() => onLeave?.()}
-              >
+              <DropdownMenuItem onSelect={() => onLeave?.()}>
                 <LogOut className="h-4 w-4" />
                 {t("leaveShared")}
               </DropdownMenuItem>
@@ -531,10 +561,7 @@ function ConversationItem({
                     </DropdownMenuItem>
                   )}
                   <DropdownMenuSeparator />
-                  <DropdownMenuItem
-                    className="text-destructive focus:text-destructive"
-                    onSelect={onDelete}
-                  >
+                  <DropdownMenuItem onSelect={onDelete}>
                     <Trash2 className="h-4 w-4" />
                     {t("delete")}
                   </DropdownMenuItem>
@@ -587,7 +614,8 @@ interface ConversationListProps {
   currentConversationId: string | null;
   isLoading: boolean;
   onSelect: (id: string) => void;
-  onDelete: (id: string) => void;
+  /** Answers `false` when nothing was deleted. */
+  onDelete: (id: string) => Promise<false | undefined>;
   onArchive: (id: string) => void;
   onUnarchive: (id: string) => void;
   onFavourite: (id: string, favourite: boolean) => void;
@@ -613,7 +641,7 @@ export function RunningFor({ since }: { since: string | undefined }) {
   const elapsed = useTurnElapsed(started, true);
   return (
     <span className="text-foreground/80 inline-flex items-center gap-1">
-      <Loader2 className="h-3 w-3 animate-spin" aria-hidden />
+      <RunRing className="size-3.5" />
       {elapsed === null ? t("working") : t("workingFor", { duration: formatElapsed(elapsed, t) })}
     </span>
   );
@@ -918,6 +946,7 @@ function ConversationList({
     onNavigate?.();
   };
 
+  const remove = useRemovalStore((state) => state.remove);
   const isArchivedView = view === "archived";
   const bands = useBands(
     conversations,
@@ -928,6 +957,11 @@ function ConversationList({
     layout === "workspace",
     flat,
   );
+  const working = useWorkingStore();
+  const atWork = [...conversations, ...(shared ?? [])]
+    .filter((conversation) => isWorking(conversation, working))
+    .map((conversation) => conversation.id);
+  const justFinished = useJustEnded(atWork);
   const scrollerRef = useRef<HTMLDivElement>(null);
   const { isFolded, flip } = useBandFolds(bands, conversations.length, scrollerRef);
   useLayoutEffect(() => {
@@ -1004,7 +1038,7 @@ function ConversationList({
           as the active list gone strange. */}
       {isArchivedView && (
         <div className="text-muted-foreground flex items-center justify-between px-4 pb-2 text-xs">
-          <span className="flex items-center gap-1.5">
+          <span className="flex items-center gap-2">
             <Archive className="h-3.5 w-3.5" aria-hidden />
             {ts("archived")}
           </span>
@@ -1078,7 +1112,11 @@ function ConversationList({
             )}
           </div>
         ) : (
-          <div>
+          <Glide
+            order={bands
+              .flatMap(({ key, rows }) => [key, ...rows.map((conversation) => conversation.id)])
+              .join()}
+          >
             {/* The count says what a filter or the archive narrowed to; on the
                 plain list the days are the structure, and a number over them
                 is one more thing to read. */}
@@ -1096,7 +1134,7 @@ function ConversationList({
                     type="button"
                     aria-expanded={!isFolded(key)}
                     onClick={() => flip(key)}
-                    className="group/band text-muted-foreground hover:text-foreground hover:bg-muted/60 flex min-h-8 w-full items-center gap-1.5 rounded-md px-2 py-1.5 text-left text-xs font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-[-2px]"
+                    className="group/band text-muted-foreground hover:text-foreground hover:bg-muted/60 flex min-h-8 w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-xs font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-[-2px]"
                   >
                     {icon === "star" && <Star className="h-3.5 w-3.5" aria-hidden />}
                     {icon === "unread" && <Inbox className="h-3.5 w-3.5" aria-hidden />}
@@ -1129,30 +1167,40 @@ function ConversationList({
                 >
                   <div className="sidebar-group-links min-h-0 space-y-0.5">
                     {rows.map((conversation) => (
-                      <ConversationItem
-                        layout={layout}
+                      <UndoRow
                         key={conversation.id}
-                        conversation={conversation}
-                        isActive={conversation.id === currentConversationId}
-                        onSelect={() => handleSelect(conversation.id)}
-                        onDelete={() => onDelete(conversation.id)}
-                        onArchive={() => onArchive(conversation.id)}
-                        onUnarchive={() => onUnarchive(conversation.id)}
-                        onFavourite={(favourite) => onFavourite(conversation.id, favourite)}
-                        onRename={(title) => onRename(conversation.id, title)}
-                        onShare={() => {
-                          sharedFrom.current = conversation.id;
-                          setShareConversationId(conversation.id);
-                        }}
-                        shared={shared?.some((entry) => entry.id === conversation.id) === true}
-                        onLeave={() => onLeaveShared?.(conversation.id)}
-                      />
+                        removalKey={conversationRemoval(conversation.id)}
+                        name={conversation.title || t("newConversation")}
+                      >
+                        <ConversationItem
+                          layout={layout}
+                          conversation={conversation}
+                          isActive={conversation.id === currentConversationId}
+                          justFinished={justFinished.has(conversation.id)}
+                          onSelect={() => handleSelect(conversation.id)}
+                          onDelete={() =>
+                            remove(conversationRemoval(conversation.id), async () =>
+                              onDelete(conversation.id),
+                            )
+                          }
+                          onArchive={() => onArchive(conversation.id)}
+                          onUnarchive={() => onUnarchive(conversation.id)}
+                          onFavourite={(favourite) => onFavourite(conversation.id, favourite)}
+                          onRename={(title) => onRename(conversation.id, title)}
+                          onShare={() => {
+                            sharedFrom.current = conversation.id;
+                            setShareConversationId(conversation.id);
+                          }}
+                          shared={shared?.some((entry) => entry.id === conversation.id) === true}
+                          onLeave={() => onLeaveShared?.(conversation.id)}
+                        />
+                      </UndoRow>
                     ))}
                   </div>
                 </div>
               </div>
             ))}
-          </div>
+          </Glide>
         )}
         {agentsPosition === "below" && agentSection}
       </div>
@@ -1318,7 +1366,8 @@ export function ConversationSidebar({ className, drawerVisit }: ConversationSide
   useEffect(() => {
     if (lastLinked.current === linkedId) return;
     lastLinked.current = linkedId;
-    if (linkedId !== null && linkedId !== currentConversationId) void selectConversation(linkedId);
+    if (linkedId !== null && linkedId !== currentConversationId)
+      void turnChat(() => selectConversation(linkedId));
   }, [linkedId, currentConversationId, selectConversation]);
 
   const changeView = (next: ConversationView) => {
@@ -1364,7 +1413,7 @@ export function ConversationSidebar({ className, drawerVisit }: ConversationSide
     onClearFilters: clearFilters,
     currentConversationId,
     isLoading: isListLoading || (view === "active" && grouped && projectList.isListLoading),
-    onSelect: selectConversation,
+    onSelect: (id: string) => void turnChat(() => selectConversation(id)),
     onDelete: deleteConversation,
     onArchive: archiveConversation,
     onUnarchive: unarchiveConversation,
@@ -1376,7 +1425,7 @@ export function ConversationSidebar({ className, drawerVisit }: ConversationSide
     shared,
     onLeaveShared: (id: string) => void leave(id),
     onStartWith: (agentId: string) => {
-      void startNewChat().then(() => selectionApi.getState().select(agentId));
+      void turnChat(() => startNewChat().then(() => selectionApi.getState().select(agentId)));
     },
   };
 
@@ -1465,7 +1514,7 @@ export function ConversationSidebar({ className, drawerVisit }: ConversationSide
         data-tour={column ? undefined : "chat-start"}
         aria-label={ts("newChat")}
         title={ts("newChat")}
-        onClick={() => startNewChat()}
+        onClick={() => void turnChat(() => startNewChat())}
         className={HEADER_ICON}
       >
         <SquarePen />
@@ -1496,7 +1545,7 @@ export function ConversationSidebar({ className, drawerVisit }: ConversationSide
         }
       }}
       onSelect={(id) => {
-        selectConversation(id);
+        void turnChat(() => selectConversation(id));
         close();
       }}
     />
@@ -1600,9 +1649,9 @@ export function ConversationSidebar({ className, drawerVisit }: ConversationSide
               <Button
                 type="button"
                 data-tour="chat-start"
-                className="h-11 shrink-0 gap-1.5 rounded-xl px-3"
+                className="h-11 shrink-0 gap-2 rounded-xl px-3"
                 onClick={() => {
-                  startNewChat();
+                  void turnChat(() => startNewChat());
                   close();
                 }}
               >
@@ -1725,11 +1774,8 @@ function RailFace({
   const ts = useTranslations("chat.sidebar");
   // The row's own reading of "working": this tab's mark, or the listing's runs
   // that this tab has not already seen finish.
-  const workingHere = useWorkingStore((state) => conversation.id in state.since);
   const waiting = useWorkingStore((state) => state.waiting[conversation.id] !== undefined);
-  const finishedRuns = useWorkingStore((state) => state.finishedRuns[conversation.id]);
-  const running =
-    workingHere || (conversation.running_run_ids ?? []).some((id) => !finishedRuns?.[id]);
+  const running = useWorkingStore((state) => isWorking(conversation, state));
   const unread = conversation.unread === true && !active;
   const title = conversation.title || t("newConversation");
   return (
@@ -1775,7 +1821,7 @@ function RailFace({
               aria-label={ts("railWorking")}
               className="bg-sidebar absolute -right-1 -bottom-1 grid size-3.5 place-items-center rounded-full"
             >
-              <Loader2 className="text-muted-foreground size-3 animate-spin" aria-hidden />
+              <RunRing className="text-muted-foreground size-3" />
             </span>
           ) : null}
         </span>

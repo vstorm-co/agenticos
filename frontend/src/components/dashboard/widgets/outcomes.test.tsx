@@ -7,12 +7,15 @@ import { OutcomesWidget } from "./outcomes";
 import type { Period } from "@/lib/dashboard/period";
 
 /**
- * The ring reports the statuses a window held; the legend reports the statuses
- * it could have held. A status at zero is the difference between the two, and
- * "nothing was refused for budget" is an answer worth keeping on the card.
+ * The card names the statuses a window held. Finished and failed are always on
+ * it - no failures is an answer worth keeping - and any other one at zero is not.
  */
 
 const useUsageStatsMock = vi.fn();
+vi.mock("@/hooks/use-permissions", () => ({
+  usePermissions: () => ({ can: () => true }),
+}));
+vi.mock("@/hooks/use-agents", () => ({ useAgents: () => ({ agents: [] }) }));
 vi.mock("@/hooks", () => ({
   useUsageStats: (...args: unknown[]) => useUsageStatsMock(...args),
 }));
@@ -31,7 +34,7 @@ function withStatuses(byStatus: { status: string; runs: number }[]) {
 function renderWidget() {
   return render(
     <NextIntlClientProvider locale="en" messages={messages}>
-      <OutcomesWidget title="Outcomes" hint="" period={PERIOD} />
+      <OutcomesWidget title="Outcomes" period={PERIOD} />
     </NextIntlClientProvider>,
   );
 }
@@ -57,22 +60,20 @@ describe("the outcomes widget", () => {
     });
     renderWidget();
 
-    const clean = within(rowFor("Completed")).getByRole("link").getAttribute("href");
+    const clean = within(rowFor("Finished")).getByRole("link").getAttribute("href");
     const partial = within(rowFor("Partial answer")).getByRole("link").getAttribute("href");
     expect(clean).toContain("status=whole");
     expect(partial).toContain("status=partial");
   });
 
-  it("keeps a status that did not happen, at zero", () => {
-    withStatuses([
-      { status: "completed", runs: 56 },
-      { status: "failed", runs: 2 },
-    ]);
+  it("keeps failures at zero and leaves other statuses out", () => {
+    withStatuses([{ status: "completed", runs: 56 }]);
     renderWidget();
 
-    const budget = rowFor(messages.dashboard.widgets.outcomes.status.budget_exceeded);
-    expect(within(budget).getByText("0")).toBeInTheDocument();
-    expect(within(budget).getByText("0%")).toBeInTheDocument();
+    const { status } = messages.dashboard.widgets.outcomes;
+    expect(within(rowFor(status.failed)).getByText("0")).toBeInTheDocument();
+    expect(screen.queryByText(status.budget_exceeded)).toBeNull();
+    expect(screen.queryByText(status.partial)).toBeNull();
   });
 
   it("counts partial answers apart from clean completions", () => {
@@ -97,19 +98,9 @@ describe("the outcomes widget", () => {
     expect(within(completed).getByText("6")).toBeInTheDocument();
   });
 
-  it("keeps a window with no partial answers exactly as it was", () => {
-    withStatuses([{ status: "completed", runs: 5 }]);
-    renderWidget();
-
-    const partial = rowFor(messages.dashboard.widgets.outcomes.status.partial);
-    expect(within(partial).getByText("0")).toBeInTheDocument();
-    const completed = rowFor(messages.dashboard.widgets.outcomes.status.completed);
-    expect(within(completed).getByText("5")).toBeInTheDocument();
-  });
-
   it("prints each status's share as well as its count", () => {
     // The count answers "how many" and the share answers "how much of the
-    // window", and a ring read by area is asking the second one.
+    // window".
     withStatuses([
       { status: "completed", runs: 3 },
       { status: "failed", runs: 1 },
@@ -121,7 +112,7 @@ describe("the outcomes widget", () => {
     expect(within(failed).getByText("1")).toBeInTheDocument();
   });
 
-  it("gives every status its own colour rather than sorting them into two", () => {
+  it("tells a failure, a wait and a clean finish apart by colour", () => {
     withStatuses([
       { status: "completed", runs: 4 },
       { status: "failed", runs: 1 },
@@ -132,20 +123,6 @@ describe("the outcomes widget", () => {
     const swatches = Array.from(container.querySelectorAll<HTMLElement>("li span[style]")).map(
       (span) => span.style.background,
     );
-    expect(new Set(swatches).size).toBe(6);
-  });
-
-  it("says how often a run needed attention, and only when one did", () => {
-    withStatuses([
-      { status: "completed", runs: 57 },
-      { status: "failed", runs: 1 },
-    ]);
-    const { unmount } = renderWidget();
-    expect(screen.getByText(/needed attention/)).toBeInTheDocument();
-
-    unmount();
-    withStatuses([{ status: "completed", runs: 58 }]);
-    renderWidget();
-    expect(screen.queryByText(/needed attention/)).toBeNull();
+    expect(new Set(swatches).size).toBe(3);
   });
 });

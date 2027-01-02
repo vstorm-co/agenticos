@@ -38,7 +38,7 @@
   padding-left: 20px;
   border-left: 1px solid var(--color-border);
   color: var(--color-muted-foreground);
-  font-size: 13px;
+  font-size: 0.875rem;
   overflow-wrap: anywhere;
 }
 .workspace svg {
@@ -50,7 +50,7 @@
 }
 .openApp {
   gap: 7px;
-  font-size: 13px;
+  font-size: 0.875rem;
 }
 .intro {
   margin: 40px 0 28px;
@@ -67,7 +67,7 @@
   max-width: 580px;
   margin-top: 12px;
   color: var(--color-muted-foreground);
-  font-size: 15px;
+  font-size: 1rem;
   line-height: 1.65;
 }
 /* 1120px canvas = 264px choices + 40px gutter + 816px document. */
@@ -82,7 +82,7 @@
   padding-top: 8px;
 }
 .menuTitle {
-  font-size: 13px;
+  font-size: 0.875rem;
   font-weight: 500;
   margin: 0 0 16px 12px;
   color: var(--color-muted-foreground);
@@ -111,12 +111,12 @@
   display: block;
   color: var(--color-foreground);
   font-weight: 500;
-  font-size: 14px;
+  font-size: 0.875rem;
 }
 .choice span span {
   display: block;
   margin-top: 4px;
-  font-size: 12px;
+  font-size: 0.75rem;
   font-weight: 400;
 }
 .choice:hover {
@@ -142,7 +142,7 @@
   align-items: flex-start;
   min-height: 36px;
   padding: 12px;
-  font-size: 12px;
+  font-size: 0.75rem;
   color: var(--color-muted-foreground);
 }
 .saved svg {
@@ -152,7 +152,7 @@
 .menuHint {
   padding: 12px;
   margin-top: 12px;
-  font-size: 12px;
+  font-size: 0.75rem;
   line-height: 1.65;
   color: var(--color-muted-foreground);
 }
@@ -171,7 +171,7 @@
   align-items: center;
   gap: 7px;
   color: var(--color-muted-foreground);
-  font-size: 12px;
+  font-size: 0.75rem;
   margin-bottom: 12px;
 }
 .canvasHeader h2 {
@@ -199,7 +199,7 @@
   gap: 7px;
   height: 42px;
   padding: 0 0 10px;
-  font-size: 13px;
+  font-size: 0.875rem;
 }
 .documentBody {
   margin: 0;
@@ -208,13 +208,13 @@
 }
 .source {
   white-space: pre-line;
-  font-size: 14px;
+  font-size: 0.875rem;
   line-height: 1.85;
   color: var(--color-foreground);
 }
 .resultDocument h3,
 .answers h3 {
-  font-size: 15px;
+  font-size: 1rem;
   line-height: 1.55;
   font-weight: 500;
 }
@@ -225,7 +225,7 @@
 .tableFrame table {
   width: 100%;
   border-collapse: collapse;
-  font-size: 13px;
+  font-size: 0.875rem;
   line-height: 1.5;
   text-align: left;
 }
@@ -247,7 +247,7 @@
   padding-top: 0;
   padding-bottom: 10px;
   color: var(--color-muted-foreground);
-  font-size: 12px;
+  font-size: 0.75rem;
   font-weight: 400;
 }
 .tableFrame tbody th {
@@ -283,7 +283,7 @@
   gap: 10px;
   margin-top: 20px;
   color: var(--color-muted-foreground);
-  font-size: 13px;
+  font-size: 0.875rem;
   line-height: 1.65;
 }
 .resultInsight svg {
@@ -296,7 +296,7 @@
 }
 .answers p {
   margin-top: 8px;
-  font-size: 14px;
+  font-size: 0.875rem;
   line-height: 1.75;
 }
 .answers blockquote {
@@ -304,13 +304,13 @@
   border-left: 2px solid var(--color-border);
   margin-top: 16px;
   color: var(--color-muted-foreground);
-  font-size: 13px;
+  font-size: 0.875rem;
   line-height: 1.7;
 }
 .demoNotice {
   padding: 0 24px 16px;
   color: var(--color-muted-foreground);
-  font-size: 12px;
+  font-size: 0.75rem;
   line-height: 1.6;
 }
 .canvasFooter {
@@ -324,7 +324,7 @@
 .actionHint {
   max-width: 280px;
   color: var(--color-muted-foreground);
-  font-size: 12px;
+  font-size: 0.75rem;
   line-height: 1.65;
 }
 .primaryAction {
@@ -339,7 +339,7 @@
   min-width: 0;
 }
 .agentChoice label {
-  font-size: 12px;
+  font-size: 0.75rem;
   color: var(--color-muted-foreground);
 }
 .agentChoice select {
@@ -347,7 +347,7 @@
 }
 .error {
   padding: 0 28px 20px;
-  font-size: 13px;
+  font-size: 0.875rem;
   color: var(--color-destructive);
 }
 .lastResult {
@@ -359,7 +359,7 @@
   margin-bottom: 24px;
   border: 1px solid var(--color-border);
   border-radius: 10px;
-  font-size: 13px;
+  font-size: 0.875rem;
 }
 .lastResult span {
   flex: 1;
@@ -371,7 +371,7 @@
   border-top: 1px solid var(--color-border);
   padding-top: 16px;
   color: var(--color-muted-foreground);
-  font-size: 12px;
+  font-size: 0.75rem;
 }
 .footer a {
   gap: 7px;
@@ -409,7 +409,7 @@
     flex-basis: 100%;
     padding-left: 0;
     border-left: 0;
-    font-size: 12px;
+    font-size: 0.75rem;
   }
   .topActions {
     flex-direction: column;
@@ -417,13 +417,13 @@
     gap: 12px;
   }
   .openApp {
-    font-size: 12px;
+    font-size: 0.75rem;
   }
   .intro {
     margin: 32px 0 24px;
   }
   .intro p {
-    font-size: 14px;
+    font-size: 0.875rem;
   }
   .workbench {
     grid-template-columns: minmax(0, 1fr);
@@ -459,21 +459,21 @@
     padding: 20px;
   }
   .canvasHeader h2 {
-    font-size: 17px;
+    font-size: 1rem;
   }
   .documentTabs {
     gap: 20px;
     padding: 0 20px;
   }
   .documentTabs button {
-    font-size: 12px;
+    font-size: 0.75rem;
   }
   .documentBody {
     padding: 20px;
     min-height: 280px;
   }
   .tableFrame table {
-    font-size: 12px;
+    font-size: 0.75rem;
   }
   .tableFrame th,
   .tableFrame td {

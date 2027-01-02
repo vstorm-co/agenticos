@@ -81,7 +81,7 @@ export function RecordSortPopover({
         <h3 className="text-sm font-semibold max-md:hidden">{t("title")}</h3>
         <p className="text-muted-foreground text-xs">{t("description")}</p>
       </div>
-      <div className="space-y-1.5">
+      <div className="space-y-2">
         <Label htmlFor="record-sort-column">{t("column")}</Label>
         <Select value={sort.by} onValueChange={(by) => onChange({ ...sort, by })}>
           <SelectTrigger id="record-sort-column">
@@ -99,7 +99,7 @@ export function RecordSortPopover({
           </SelectContent>
         </Select>
       </div>
-      <div className="space-y-1.5 [&_[role=radio]]:min-h-11 [&_[role=radio]]:flex-1 [&_[role=radiogroup]]:w-full">
+      <div className="space-y-2 [&_[role=radio]]:min-h-11 [&_[role=radio]]:flex-1 [&_[role=radiogroup]]:w-full">
         {phone ? (
           <>
             <span id="sort-direction-label" className="block text-sm font-medium">

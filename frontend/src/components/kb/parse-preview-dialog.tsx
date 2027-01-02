@@ -1,8 +1,9 @@
 "use client";
 
+import { Spinner } from "@/components/ui/spinner";
 import { useQueries, useQuery } from "@tanstack/react-query";
 import { useCallback, useRef, useState, type ReactNode } from "react";
-import { CheckCircle2, CircleDashed, FileText, Loader2, TriangleAlert, X } from "lucide-react";
+import { CheckCircle2, CircleDashed, FileText, TriangleAlert, X } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { toast } from "sonner";
 
@@ -250,7 +251,7 @@ export function ParsePreviewDialog({
                 : t("previewDocumentPlain")}
           </DialogDescription>
           {document && selected !== undefined && (
-            <div className="flex items-center gap-1.5">
+            <div className="flex items-center gap-2">
               <StateIcon state={fileState(selected, rowOf(selected))} />
               <StateLabel state={fileState(selected, rowOf(selected))} row={rowOf(selected)} />
             </div>
@@ -307,7 +308,7 @@ export function ParsePreviewDialog({
                       aria-current={item.key === selected?.key ? "true" : undefined}
                       onClick={() => setSelectedKey(item.key)}
                       className={cn(
-                        "hover:bg-muted flex min-w-0 flex-1 items-center gap-2.5 rounded-lg px-2 py-2 text-left",
+                        "hover:bg-muted flex min-w-0 flex-1 items-center gap-2 rounded-lg px-2 py-2 text-left",
                         item.key === selected?.key && "bg-muted",
                       )}
                     >
@@ -397,7 +398,7 @@ export function ParsePreviewDialog({
                 disabled={busy || settling || indexable.length === 0}
                 onClick={() => void index()}
               >
-                {busy && <Loader2 className="h-4 w-4 animate-spin" />}
+                {busy && <Spinner className="h-4 w-4" />}
                 {t("previewIndex", { count: indexable.length })}
               </Button>
             )}
@@ -441,7 +442,7 @@ function StateLabel({
 
 function StateIcon({ state }: { state: FileState }) {
   if (state === "uploading" || state === "parsing" || state === "indexing")
-    return <Loader2 className="text-muted-foreground h-3.5 w-3.5 shrink-0 animate-spin" />;
+    return <Spinner className="text-muted-foreground h-3.5 w-3.5 shrink-0" />;
   if (state === "uploadFailed" || state === "parseFailed" || state === "indexFailed")
     return <TriangleAlert className="text-destructive h-3.5 w-3.5 shrink-0" />;
   if (state === "parsed" || state === "indexed")
@@ -490,12 +491,7 @@ function SelectedFile({
   });
 
   if (state === "uploading")
-    return (
-      <Placeholder
-        icon={<Loader2 className="h-5 w-5 animate-spin" />}
-        title={t("previewUploading")}
-      />
-    );
+    return <Placeholder icon={<Spinner className="h-5 w-5" />} title={t("previewUploading")} />;
   if (state === "uploadFailed" || documentId === undefined)
     return (
       <Placeholder
@@ -521,6 +517,7 @@ function SelectedFile({
               size="sm"
               variant={asJson ? "secondary" : "ghost"}
               aria-pressed={asJson}
+              data-view-switch="toggle"
               onClick={() => setAsJson((was) => !was)}
             >
               {t("json")}
@@ -548,7 +545,7 @@ function SelectedFile({
       )}
       {state === "parsing" && (
         <Placeholder
-          icon={<Loader2 className="h-5 w-5 animate-spin" />}
+          icon={<Spinner className="h-5 w-5" />}
           title={t("previewParsing")}
           detail={t("previewParsingHint")}
         />
@@ -562,7 +559,7 @@ function SelectedFile({
       )}
       {state === "indexing" && (
         <Placeholder
-          icon={<Loader2 className="h-5 w-5 animate-spin" />}
+          icon={<Spinner className="h-5 w-5" />}
           title={tStatus("processing")}
           detail={t("previewIndexingHint")}
         />
@@ -582,10 +579,7 @@ function SelectedFile({
             detail={getErrorMessage(error, tErrors)}
           />
         ) : parsed === undefined ? (
-          <Placeholder
-            icon={<Loader2 className="h-5 w-5 animate-spin" />}
-            title={t("previewParsing")}
-          />
+          <Placeholder icon={<Spinner className="h-5 w-5" />} title={t("previewParsing")} />
         ) : asJson ? (
           <StoredJson parsed={parsed} />
         ) : (

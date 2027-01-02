@@ -34,6 +34,11 @@ export interface Project {
   chat_count: number;
   has_unread_chats?: boolean;
   last_active_at: string | null;
+  /** Tasks on its board, cancelled ones aside; absent from an older server. */
+  task_count?: number;
+  tasks_done?: number;
+  /** Of `task_count`, those that wait for a person or are blocked. */
+  tasks_waiting?: number;
   shared_groups: string[];
   /** May chat in it and add files. */
   can_use: boolean;

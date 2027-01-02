@@ -107,7 +107,7 @@ function ViewNameDialog({
           <DialogTitle>{title}</DialogTitle>
         </DialogHeader>
         <div className="space-y-3">
-          <div className="space-y-1.5">
+          <div className="space-y-2">
             <Input
               value={name}
               onChange={(event) => setName(event.target.value)}
@@ -115,11 +115,11 @@ function ViewNameDialog({
               aria-label={t("namePlaceholder")}
               aria-invalid={nameProblem ? true : undefined}
             />
-            {nameProblem && <p className="text-destructive text-xs">{nameProblem}</p>}
+            {nameProblem && <p className="text-destructive-ink text-xs">{nameProblem}</p>}
           </div>
           {children}
         </div>
-        {failure.toast !== null && <p className="text-destructive text-sm">{failure.toast}</p>}
+        {failure.toast !== null && <p className="text-destructive-ink text-sm">{failure.toast}</p>}
         <DialogFooter>
           <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
             {t("cancel")}
@@ -208,7 +208,7 @@ export function ViewSelect({
           >
             <SelectTrigger
               className={cn(
-                "h-full min-w-0 flex-1 gap-1.5 bg-transparent px-2.5 text-[13px] shadow-none sm:w-40 sm:flex-none",
+                "h-full min-w-0 flex-1 gap-2 bg-transparent px-3 text-sm shadow-none sm:w-auto sm:max-w-72 sm:flex-none",
                 menu && "rounded-r-none",
               )}
               aria-label={t("selectViewFor", { kind })}
@@ -228,7 +228,7 @@ export function ViewSelect({
             </SelectTrigger>
             <SelectContent>
               <SelectItem value="__default__">
-                <span className="flex items-center gap-1.5">
+                <span className="flex items-center gap-2">
                   <BookMarked aria-hidden className="text-muted-foreground size-4 shrink-0" />
                   {t("unsavedView")}
                 </span>
@@ -237,7 +237,7 @@ export function ViewSelect({
                 const Icon = VIEW_KIND_ICON[view.kind];
                 return (
                   <SelectItem key={view.id} value={view.id}>
-                    <span className="flex min-w-0 items-center gap-1.5">
+                    <span className="flex min-w-0 items-center gap-2">
                       <Icon aria-hidden className="text-muted-foreground size-4 shrink-0" />
                       <span className="truncate">{view.name}</span>
                     </span>
@@ -295,10 +295,7 @@ export function ViewSelect({
                   </DropdownMenuItem>
                 )}
                 {active?.can_delete && (
-                  <DropdownMenuItem
-                    className="text-destructive"
-                    onSelect={() => setDeleting(active)}
-                  >
+                  <DropdownMenuItem onSelect={() => setDeleting(active)}>
                     <Trash2 className="size-4" />
                     {t("delete")}
                   </DropdownMenuItem>

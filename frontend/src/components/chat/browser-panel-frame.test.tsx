@@ -70,29 +70,29 @@ it("keeps Sources at a readable bounded pixel width while leaving room for the c
     </BrowserPanelFrame>,
   );
   const resize = screen.getByRole("separator");
-  expect(resize).toHaveAttribute("aria-valuenow", "400");
+  expect(resize).toHaveAttribute("aria-valuenow", "440");
   expect(
     view.container.querySelector("aside")?.style.getPropertyValue("--browser-panel-width"),
-  ).toBe("min(400px, 38%)");
+  ).toBe("min(440px, 38%)");
   fireEvent.keyDown(resize, { key: "Home" });
-  expect(resize).toHaveAttribute("aria-valuenow", "360");
+  expect(resize).toHaveAttribute("aria-valuenow", "400");
   fireEvent.keyDown(resize, { key: "ArrowLeft" });
-  expect(resize).toHaveAttribute("aria-valuenow", "376");
+  expect(resize).toHaveAttribute("aria-valuenow", "416");
   fireEvent.keyDown(resize, { key: "End" });
-  expect(resize).toHaveAttribute("aria-valuenow", "420");
+  expect(resize).toHaveAttribute("aria-valuenow", "460");
   fireEvent.keyDown(resize, { key: "ArrowLeft" });
-  expect(resize).toHaveAttribute("aria-valuenow", "420");
+  expect(resize).toHaveAttribute("aria-valuenow", "460");
   vi.stubGlobal("PointerEvent", MouseEvent);
   Object.defineProperty(resize, "setPointerCapture", { value: vi.fn() });
   vi.spyOn(Element.prototype, "getBoundingClientRect").mockReturnValue(
     new DOMRect(0, 0, 1200, 700),
   );
   fireEvent.pointerDown(resize, { button: 0 });
-  fireEvent.pointerMove(resize, { clientX: 810 });
-  expect(resize).toHaveAttribute("aria-valuenow", "390");
+  fireEvent.pointerMove(resize, { clientX: 770 });
+  expect(resize).toHaveAttribute("aria-valuenow", "430");
   fireEvent.pointerUp(resize);
   fireEvent(resize, new MouseEvent("dblclick", { bubbles: true }));
-  expect(resize).toHaveAttribute("aria-valuenow", "400");
+  expect(resize).toHaveAttribute("aria-valuenow", "440");
 });
 
 it("announces the capped dock width and resizes from it on the first keypress", () => {
@@ -113,19 +113,19 @@ it("announces the capped dock width and resizes from it on the first keypress", 
     </BrowserPanelFrame>,
   );
   const resize = screen.getByRole("separator");
-  act(() => resizeDock(1000));
-  expect(resize).toHaveAttribute("aria-valuemax", "380");
-  expect(resize).toHaveAttribute("aria-valuenow", "380");
+  act(() => resizeDock(1100));
+  expect(resize).toHaveAttribute("aria-valuemax", "418");
+  expect(resize).toHaveAttribute("aria-valuenow", "418");
   fireEvent.keyDown(resize, { key: "ArrowRight" });
-  expect(resize).toHaveAttribute("aria-valuenow", "364");
+  expect(resize).toHaveAttribute("aria-valuenow", "402");
   expect(
     view.container.querySelector("aside")?.style.getPropertyValue("--browser-panel-width"),
-  ).toBe("min(364px, 38%)");
+  ).toBe("min(402px, 38%)");
   fireEvent.keyDown(resize, { key: "End" });
-  expect(resize).toHaveAttribute("aria-valuenow", "380");
+  expect(resize).toHaveAttribute("aria-valuenow", "418");
   act(() => resizeDock(1200));
-  expect(resize).toHaveAttribute("aria-valuemax", "420");
-  expect(resize).toHaveAttribute("aria-valuenow", "380");
+  expect(resize).toHaveAttribute("aria-valuemax", "456");
+  expect(resize).toHaveAttribute("aria-valuenow", "418");
 });
 it("keeps its header clear of a phone's status bar when it covers the screen", () => {
   // On a phone the panel covers the screen, under the status bar and home
@@ -134,7 +134,7 @@ it("keeps its header clear of a phone's status bar when it covers the screen", (
   const aside = view.container.querySelector("aside")!;
   for (const token of FULLSCREEN_SAFE.split(" ")) expect(aside.className).toContain(token);
   // Docked beside the chat it sits below the console's header instead.
-  expect(aside.className).toContain("@min-[900px]/browser-layout:pt-0");
+  expect(aside.className).toContain("@min-[880px]/browser-layout:pt-0");
   // Inside another surface, that surface clears the status bar.
   const inside = render(<BrowserPanelFrame contained>{null}</BrowserPanelFrame>);
   expect(inside.container.querySelector("aside")!.className).not.toContain("fullscreen-inset-top");

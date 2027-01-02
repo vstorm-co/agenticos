@@ -134,7 +134,7 @@ export function McpToolPickerDialog({
                   right edge is a lot of travel to switch six things off. */}
               <label
                 className={cn(
-                  "touch:min-h-10 flex items-start gap-3 px-4 py-2.5",
+                  "touch:min-h-10 flex items-start gap-3 px-4 py-3",
                   submitting ? "cursor-not-allowed" : "hover:bg-foreground/[0.09] cursor-pointer",
                 )}
               >
@@ -157,7 +157,7 @@ export function McpToolPickerDialog({
                     <span className="text-foreground font-mono text-xs [overflow-wrap:anywhere]">
                       {tool.name}
                     </span>
-                    <span className="text-muted-foreground border-foreground/15 rounded border px-1 text-[10px] leading-4">
+                    <span className="text-muted-foreground border-foreground/15 rounded border px-1 text-xs leading-4">
                       {t(
                         tool.read_only === true
                           ? "toolReadsOnly"

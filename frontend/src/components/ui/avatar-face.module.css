@@ -18,6 +18,8 @@
 .face:hover .eyes,
 :global(:is(a, button, [data-slot="resource-card"]):hover) .face .eyes,
 .thinking .eyes,
+.reading .eyes,
+.writing .eyes,
 .alive .eyes {
   animation: avatar-blink 5.2s ease-in-out infinite;
 }
@@ -32,35 +34,261 @@
   animation: avatar-bob 2.6s ease-in-out infinite;
 }
 
-/* An agent at work, for the person it works for (`mood`). Working bounces,
-   quicker than thinking's bob; waiting sways and looks straight out, at the
-   person it waits on; stopped slumps with its eyes down; done squints, pleased.
-   The last two are poses rather than motion, so they hold under reduced motion
-   too, where the ring round the face says the rest. */
+/* An agent at work, for the person it works for (`mood`). Reading runs its eyes
+   along lines, writing keeps them down on the page, and working bounces. Every
+   loop starts and ends at rest, and `.gaze` and `.expression` are eased, so one
+   step glides into the next. Waiting glances from the person to what is
+   asked of them and back; a retry crouches and jumps, one jump a try; offline
+   stretches and looks round for a signal.
+
+   The poses - stopped sits, failed slumps, asleep sleeps, done smiles - are drawn
+   without motion, so they hold under reduced motion and in an answer read back.
+   What leads into them plays only where it was seen happening (`.seen`). */
+.bob {
+  transition: transform 0.45s cubic-bezier(0.34, 1.4, 0.5, 1);
+}
+
+.expression {
+  transition: transform 0.45s cubic-bezier(0.34, 1.2, 0.5, 1);
+}
+
+.lookUp {
+  transform: translate(1.5px, -2.5px);
+}
+
+.reading .gaze {
+  transform: translateY(4px);
+}
+
+.reading .look {
+  animation: avatar-read 2.1s ease-in-out infinite;
+}
+
+.writing .gaze {
+  transform: translate(-3px, 8px);
+}
+
+.writing .look {
+  animation: avatar-write 0.55s ease-in-out infinite;
+}
+
 .working .bob {
   animation: avatar-work 0.9s ease-in-out infinite;
 }
 
-.waiting .bob {
+.waiting .bob,
+.retrying .bob,
+.offline .bob,
+.stopped .bob,
+.failed .bob,
+.asleep .bob,
+.done .bob {
   transform-box: fill-box;
-  transform-origin: 50% 90%;
-  animation: avatar-sway 2.4s ease-in-out infinite;
+  transform-origin: 50% 94%;
+}
+
+.waiting .bob {
+  transform: rotate(6deg);
+}
+
+.waiting .look {
+  animation: avatar-glance 3s ease-in-out infinite;
+}
+
+.waiting .eyes {
+  animation: avatar-blink 6s ease-in-out infinite;
+}
+
+.retrying .bob {
+  animation: avatar-run-up 2.6s cubic-bezier(0.3, 0, 0.4, 1) infinite;
+}
+
+.offline .bob {
+  transform: scale(0.96, 1.05);
+}
+
+.offline .look {
+  animation: avatar-seek 2.8s ease-in-out infinite;
+}
+
+.signal path {
+  animation: avatar-signal 1.6s ease-in-out infinite both;
+}
+
+.signal path:nth-child(2) {
+  animation-delay: 0.25s;
+}
+
+.signal path:nth-child(3) {
+  animation-delay: 0.5s;
 }
 
 .stopped .bob {
-  transform-box: fill-box;
-  transform-origin: 50% 90%;
-  transform: rotate(-9deg) translateY(2px);
+  transform: scale(1.09, 0.86);
 }
 
-.stopped .eyes {
-  transform: translateY(12%) scaleY(0.6);
+.stopped .gaze {
+  transform: translateY(2px);
 }
 
-/* A living face that has stopped - an error page's - blinks from its lowered
+.failed .bob {
+  transform: rotate(-8deg) translateY(2px) scale(1.04, 0.94);
+}
+
+.failed .gaze {
+  transform: translate(-1px, 5px);
+}
+
+.failed .eyes {
+  transform: scaleY(0.62);
+}
+
+.failed.seen .bob {
+  animation: avatar-hiccup 0.85s ease-out 1;
+}
+
+.failed.seen .eyes {
+  animation: avatar-startle 0.85s ease-out 1;
+}
+
+/* A failed face that lives on - an error page's - blinks from its lowered
    eyes; the plain blink would lift them back up for the whole cycle. */
-.alive.stopped .eyes {
-  animation-name: avatar-blink-low;
+.failed.alive .eyes {
+  animation:
+    avatar-startle 0.85s ease-out 1,
+    avatar-blink-low 5.2s ease-in-out 0.85s infinite;
+}
+
+.asleep .bob {
+  transform: scale(1.05, 0.9);
+}
+
+.asleep .gaze {
+  transform: translateY(5px);
+}
+
+.asleep .eyes,
+.asleep .yawn,
+.snores,
+.done .eyes {
+  opacity: 0;
+}
+
+.asleep.seen .bob {
+  animation:
+    avatar-yawn 1.3s ease-in-out 1,
+    avatar-breathe 4s ease-in-out 1.3s infinite;
+}
+
+.asleep.seen .yawn {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: avatar-yawn-mouth 1.3s ease-in-out 1;
+}
+
+.asleep.seen .snores {
+  opacity: 1;
+}
+
+.asleep.seen .snores path {
+  animation: avatar-snore 4s ease-out 1.3s infinite both;
+}
+
+.asleep.seen .snores path:nth-child(2) {
+  animation-delay: 2.6s;
+}
+
+/* Done looks up from the page at the person, then smiles. */
+.done .bob {
+  animation: avatar-rise 1.1s ease-out 1;
+}
+
+.done .eyes {
+  animation: avatar-look-up 1.1s ease-out 1;
+}
+
+.done .smile {
+  animation: avatar-smile 1.1s ease-out 1;
+}
+
+@keyframes avatar-glance {
+  0%,
+  30%,
+  100% {
+    transform: none;
+  }
+  40%,
+  85% {
+    transform: translate(8px, 6px);
+  }
+}
+
+@keyframes avatar-run-up {
+  0%,
+  72%,
+  100% {
+    transform: none;
+  }
+  24%,
+  32% {
+    transform: translateX(-4px) scale(1.13, 0.76);
+  }
+  45% {
+    transform: translateY(-13px) scale(0.92, 1.1);
+  }
+  57% {
+    transform: scale(1.1, 0.88);
+  }
+  65% {
+    transform: translateY(-2px) scale(0.98, 1.02);
+  }
+}
+
+@keyframes avatar-seek {
+  0%,
+  100% {
+    transform: none;
+  }
+  15%,
+  38% {
+    transform: translate(-7px, -3px);
+  }
+  58%,
+  82% {
+    transform: translate(8px, -3px);
+  }
+}
+
+@keyframes avatar-signal {
+  0%,
+  100% {
+    opacity: 0.15;
+  }
+  35% {
+    opacity: 0.9;
+  }
+}
+
+@keyframes avatar-hiccup {
+  0% {
+    transform: none;
+  }
+  15% {
+    transform: translate(-2px, -8px) scale(0.92, 1.1) rotate(-4deg);
+  }
+  35% {
+    transform: translateX(2px) scale(1.1, 0.9);
+  }
+  50% {
+    transform: none;
+  }
+}
+
+@keyframes avatar-startle {
+  0%,
+  50% {
+    transform: scale(1.18);
+  }
 }
 
 @keyframes avatar-blink-low {
@@ -68,15 +296,109 @@
   44%,
   50%,
   100% {
-    transform: translateY(12%) scaleY(0.6);
+    transform: scaleY(0.62);
   }
   47% {
-    transform: translateY(12%) scaleY(0.06);
+    transform: scaleY(0.06);
   }
 }
 
-.done .eyes {
-  transform: translateY(8%) scaleY(0.3);
+@keyframes avatar-yawn {
+  0% {
+    transform: none;
+  }
+  35%,
+  60% {
+    transform: scale(0.95, 1.08);
+  }
+}
+
+@keyframes avatar-yawn-mouth {
+  0%,
+  100% {
+    opacity: 0;
+    transform: scale(0.3);
+  }
+  35%,
+  60% {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes avatar-breathe {
+  50% {
+    transform: scale(1.07, 0.86);
+  }
+}
+
+@keyframes avatar-snore {
+  0% {
+    opacity: 0;
+    transform: translate(-3px, 8px);
+  }
+  30% {
+    opacity: 0.8;
+  }
+  70%,
+  100% {
+    opacity: 0;
+    transform: translate(5px, -9px);
+  }
+}
+
+@keyframes avatar-rise {
+  0% {
+    transform: none;
+  }
+  40% {
+    transform: scale(0.96, 1.05);
+  }
+}
+
+@keyframes avatar-look-up {
+  0% {
+    opacity: 1;
+    transform: translate(-3px, 8px);
+  }
+  30%,
+  62% {
+    opacity: 1;
+    transform: scale(1.18);
+  }
+  70% {
+    opacity: 0;
+    transform: scale(1.1, 0.4);
+  }
+}
+
+@keyframes avatar-smile {
+  0%,
+  62% {
+    opacity: 0;
+  }
+  72% {
+    opacity: 1;
+  }
+}
+
+@keyframes avatar-read {
+  0%,
+  100% {
+    transform: none;
+  }
+  12% {
+    transform: translateX(-18%);
+  }
+  80% {
+    transform: translateX(20%);
+  }
+}
+
+@keyframes avatar-write {
+  50% {
+    transform: translate(9%, 4%);
+  }
 }
 
 @keyframes avatar-work {
@@ -89,25 +411,18 @@
   }
 }
 
-@keyframes avatar-sway {
-  0%,
-  100% {
-    transform: rotate(-5deg);
-  }
-  50% {
-    transform: rotate(5deg);
-  }
-}
-
 /* The eyes follow the pointer (`useBlobGaze` writes the variables, in face
    units). Eased, so a fast pointer is followed rather than tracked. */
 .gaze {
-  transform: translate(calc(var(--gaze-x, 0) * 1px), calc(var(--gaze-y, 0) * 1px));
-  transition: transform 0.35s ease-out;
+  transform: translate(
+    calc(var(--gaze-x, 0) * var(--gaze-reach, 1) * 1px),
+    calc(var(--gaze-y, 0) * var(--gaze-reach, 1) * 1px)
+  );
+  transition: transform 0.4s ease-out;
 }
 
 /* A living face says hello once, with the landing's hop. */
-.alive :global(.mo-root) {
+.alive:not(.failed) :global(.mo-root) {
   transform-box: fill-box;
   transform-origin: 50% 100%;
   animation: avatar-hop 0.9s ease-out 0.25s 1 both;
@@ -183,9 +498,11 @@
 @media (prefers-reduced-motion: reduce) {
   .face * {
     animation: none !important;
+    transition: none !important;
   }
 }
 
 :global(:root[data-motion="reduce"]) .face * {
   animation: none !important;
+  transition: none !important;
 }

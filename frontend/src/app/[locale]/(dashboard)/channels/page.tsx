@@ -161,7 +161,7 @@ export default function ChannelsPage() {
                 else void refetch();
               },
             }}
-            className="m-5"
+            className="my-6"
           />
         ) : (
           <ChannelBotsTable

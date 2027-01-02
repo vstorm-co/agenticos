@@ -31,7 +31,7 @@ interface Colleague {
 
 /**
  * Everybody the reader can write to alone, under their rooms: the ones they
- * already talk with first, then the rest of the organization by name. A press
+ * talked with last first, then the rest of the organization by name. A press
  * opens the conversation, and begins it where there was none.
  */
 export function DirectSection(props: {
@@ -85,16 +85,13 @@ function People({
   for (const room of rooms)
     if (room.direct) known.set(room.direct.user_id, { person: room.direct, room });
   if (known.size === 0) return null;
-  const said = ({ room }: Colleague) => (room ? Date.parse(room.updated_at ?? room.created_at) : 0);
-  const news = ({ room }: Colleague) => Number((room?.unread_count ?? 0) > 0);
+  // Only something said moves a person. A conversation nobody wrote in yet has no
+  // `updated_at`, and unread is told by the row itself: by either, pressing a name
+  // took it from under the pointer.
+  const said = ({ room }: Colleague) => (room?.updated_at ? Date.parse(room.updated_at) : 0);
   const found = [...known.values()]
     .filter(({ person }) => person.name.toLocaleLowerCase().includes(wanted))
-    .sort(
-      (a, b) =>
-        news(b) - news(a) ||
-        said(b) - said(a) ||
-        a.person.name.localeCompare(b.person.name, locale),
-    );
+    .sort((a, b) => said(b) - said(a) || a.person.name.localeCompare(b.person.name, locale));
   const last = Math.max(0, Math.ceil(found.length / PAGE) - 1);
   // Another search starts from its first page; a shorter list keeps the page it still has.
   const page = asked.term === term ? Math.min(asked.page, last) : 0;
@@ -102,7 +99,10 @@ function People({
   const turn = (to: number) => setAsked({ term, page: to });
   return (
     <section aria-labelledby="direct-heading" className="pt-4">
-      <h3 id="direct-heading" className="flex min-h-9 items-center px-2 text-sm font-semibold">
+      <h3
+        id="direct-heading"
+        className="flex min-h-9 items-center px-2 text-sm font-semibold max-md:text-base"
+      >
         {t("heading")}
       </h3>
       {shown.length > 0 ? (
@@ -166,13 +166,16 @@ function Rows({
               aria-current={current ? "page" : undefined}
               onClick={() => onChoose(colleague)}
               className={cn(
-                "hover:bg-muted/60 touch:min-h-11 flex min-h-9 w-full min-w-0 items-center gap-2.5 rounded-lg px-2 py-1 text-left text-sm transition-colors focus-visible:outline-2 focus-visible:outline-offset-[-2px]",
-                current && "bg-muted font-medium",
+                "hover:bg-foreground/5 touch:min-h-11 flex min-h-9 w-full min-w-0 items-center gap-2 rounded-lg px-2 py-1 text-left text-sm transition-colors focus-visible:outline-2 focus-visible:outline-offset-[-2px] max-md:min-h-13 max-md:gap-3 max-md:text-base",
+                current && "bg-accent hover:bg-accent font-medium",
                 room && room.unread_count > 0 && !current && "font-semibold",
               )}
             >
               <span className="relative shrink-0">
-                <PersonFace person={person} className="size-6 text-[9px]" />
+                <PersonFace
+                  person={person}
+                  className="size-6 text-[9px] max-md:size-9 max-md:text-xs"
+                />
                 <PresenceDot presence={presence.get(person.user_id) ?? null} surface="sidebar" />
               </span>
               <span className="min-w-0 flex-1 truncate">{person.name}</span>
@@ -202,7 +205,7 @@ function Turn({
       aria-label={label}
       disabled={off}
       onClick={onClick}
-      className="hover:bg-muted/60 hover:text-foreground touch-hit inline-flex size-7 items-center justify-center rounded-md focus-visible:outline-2 disabled:opacity-40"
+      className="hover:bg-foreground/5 hover:text-foreground touch-hit inline-flex size-7 items-center justify-center rounded-md focus-visible:outline-2 disabled:opacity-40"
     >
       {children}
     </button>

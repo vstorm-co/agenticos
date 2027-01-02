@@ -1,9 +1,11 @@
 "use client";
 
+import { FilterChip } from "@/components/ui/filter-chip";
 import { useId, useState, type KeyboardEvent } from "react";
 import { correctionKey, useDraftCorrectionsStore } from "@/stores/draft-corrections-store";
 import { useTranslations } from "next-intl";
-import { Check, Copy, FilePenLine, Languages, ListOrdered, Mail } from "lucide-react";
+import { FilePenLine, Languages, ListOrdered, Mail } from "lucide-react";
+import { CopyIcon } from "@/components/ui/copy-icon";
 
 import { CopyButton } from "@/components/chat/copy-button";
 import { Button } from "@/components/ui";
@@ -119,7 +121,7 @@ export function DraftCardView({
           <span className="bg-muted text-muted-foreground grid size-6 shrink-0 place-items-center rounded-md">
             <Icon className="size-3.5" aria-hidden />
           </span>
-          <span className="min-w-0 text-[15px] leading-6 font-semibold wrap-anywhere">
+          <span className="min-w-0 text-base leading-6 font-semibold wrap-anywhere">
             {card.title}
           </span>
           <span
@@ -132,36 +134,30 @@ export function DraftCardView({
         {tabbed && (
           <div
             role="tablist"
+            data-view-switch
             aria-label={t("versions")}
             className="flex max-w-full flex-wrap gap-1"
           >
             {card.versions.map((one, index) => (
-              <button
+              <FilterChip
                 key={index}
-                type="button"
                 role="tab"
                 onKeyDown={onKeyDown}
                 id={`${id}-tab-${index}`}
-                aria-selected={index === selected}
+                active={index === selected}
                 aria-controls={`${id}-panel`}
                 tabIndex={index === selected ? 0 : -1}
                 onClick={() => setOpen(index)}
-                className={cn(
-                  "focus-visible:ring-ring touch:min-h-9 h-7 rounded-full border px-2.5 text-xs transition-colors focus-visible:ring-2 focus-visible:outline-none",
-                  index === selected
-                    ? "border-foreground bg-foreground text-background"
-                    : "border-border text-muted-foreground hover:text-foreground",
-                )}
               >
                 {one.label ?? index + 1}
-              </button>
+              </FilterChip>
             ))}
           </div>
         )}
       </div>
       <div
         key={selected}
-        className={cn("text-[15px] [&_p]:leading-7", tabbed && "tab-panel")}
+        className={cn("text-base [&_p]:leading-7", tabbed && "tab-panel")}
         data-state={tabbed ? "active" : undefined}
         id={`${id}-panel`}
         role={tabbed ? "tabpanel" : undefined}
@@ -199,7 +195,7 @@ export function DraftCardView({
             void copy(versionAsText({ ...card.versions[selected]!, fields: shown }, false))
           }
         >
-          {copied ? <Check aria-hidden /> : <Copy aria-hidden />}
+          <CopyIcon copied={copied} />
           {t("copyAll")}
         </Button>
       </div>

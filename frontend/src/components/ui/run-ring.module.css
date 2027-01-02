@@ -1,0 +1,56 @@
+.ring {
+  overflow: visible;
+}
+
+.track {
+  opacity: 0.2;
+}
+
+/* The path is 100 long, so the arc and the whole circle are read as percents. */
+.arc {
+  stroke-dasharray: 28 100;
+  transform-origin: center;
+}
+
+.done .arc {
+  stroke-dasharray: 100 100;
+}
+
+.tick {
+  stroke-dasharray: 100;
+  stroke-dashoffset: 100;
+}
+
+.done .tick {
+  stroke-dashoffset: 0;
+}
+
+:global(:root:not([data-motion="reduce"])) .ring:not(.done) .arc {
+  animation: turn var(--run-ring-turn, 1s) linear infinite;
+}
+
+:global(:root:not([data-motion="reduce"])) .done .arc {
+  animation: close 420ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+}
+
+:global(:root:not([data-motion="reduce"])) .done .tick {
+  animation: draw 280ms 320ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+}
+
+@keyframes turn {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes close {
+  from {
+    stroke-dasharray: 28 100;
+  }
+}
+
+@keyframes draw {
+  from {
+    stroke-dashoffset: 100;
+  }
+}

@@ -2,6 +2,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { render, screen } from "@testing-library/react";
 import { expect, it, vi } from "vitest";
 
+import messages from "../../../../messages/en.json";
 import { TooltipProvider } from "@/components/ui";
 import { apiClient } from "@/lib/api-client";
 import type { Period } from "@/lib/dashboard/period";
@@ -39,7 +40,7 @@ it("is not marked as old once a period without runs has answered", async () => {
   const card = (period: Period) => (
     <QueryClientProvider client={client}>
       <TooltipProvider>
-        <VersionCompareWidget title="Versions" hint="" period={period} />
+        <VersionCompareWidget title="Versions" period={period} />
       </TooltipProvider>
     </QueryClientProvider>
   );
@@ -49,6 +50,8 @@ it("is not marked as old once a period without runs has answered", async () => {
   rerender(card(QUIET));
   expect(container.querySelector("[aria-busy='true']")).not.toBeNull();
 
-  expect(await screen.findByText("Only one version has run")).toBeVisible();
+  expect(
+    await screen.findByText(messages.dashboard.widgets["version-compare"].empty.title),
+  ).toBeVisible();
   expect(container.querySelector("[aria-busy='true']")).toBeNull();
 });

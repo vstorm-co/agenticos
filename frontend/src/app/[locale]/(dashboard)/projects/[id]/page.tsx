@@ -5,13 +5,23 @@ import { ProjectAvatar, splitLeadingEmoji } from "@/components/projects/project-
 import { use, useId, useState } from "react";
 import Link from "next/link";
 import { ExportResourceDialog } from "@/components/portability/resource-export-dialog";
-import { Download, Plus, AppWindow, Layers, ListChecks, ListTodo, Settings } from "lucide-react";
+import {
+  Download,
+  Plus,
+  AppWindow,
+  House,
+  Layers,
+  ListChecks,
+  ListTodo,
+  Settings,
+} from "lucide-react";
 import { DocumentIcon as Files, ChatIcon as MessageSquare } from "@/components/icons/product-icons";
 import { useTranslations } from "next-intl";
 
 import { PageHeader } from "@/components/dashboard/page-header";
 import { ProjectTrackingControl } from "@/components/projects/project-tracking-control";
 import { ProjectResources } from "@/components/projects/project-resources";
+import { ProjectHome, ProjectHomeLoading } from "@/components/projects/project-home";
 import { ProjectApps } from "@/components/projects/project-apps";
 import { ProjectChats } from "@/components/projects/project-chats";
 import { ProjectWorkflowRuns } from "@/components/projects/project-workflow-runs";
@@ -31,7 +41,7 @@ import { useUnsavedChangesStore } from "@/stores/unsaved-changes-store";
 import { ApiError, getErrorMessage } from "@/lib/api-error";
 import { ROUTES } from "@/lib/constants";
 
-const TABS = ["chats", "tasks", "resources", "files", "apps", "runs", "settings"] as const;
+const TABS = ["home", "chats", "tasks", "files", "apps", "resources", "runs", "settings"] as const;
 type Tab = (typeof TABS)[number];
 
 /**
@@ -54,11 +64,16 @@ export default function ProjectPage({ params }: { params: Promise<{ id: string }
   // "Chats 0" over "No chats yet" said it twice.
   const chatsCounted = project !== undefined && (chatCount ?? 0) > 0;
   const [tabParam, setTabParam] = useUrlState("tab");
-  const tab: Tab = TABS.find((entry) => entry === tabParam) ?? "chats";
+  const tab: Tab = TABS.find((entry) => entry === tabParam) ?? "home";
   // The Files tab unmounts while another tab is open.
   const folders = useState<Set<string> | null>(null);
   // The Tasks tab puts its board's New task here, in place of New chat.
-  const [taskActions, setTaskActions] = useState<HTMLElement | null>(null);
+  const [tabActions, setTabActions] = useState<HTMLElement | null>(null);
+
+  const show = (value: string) =>
+    useUnsavedChangesStore
+      .getState()
+      .leave(() => setTabParam(value === "home" ? null : value), [`project-settings:${id}`]);
 
   // A missing or private project is a way back to the list, not "Something went
   // wrong" with nowhere to go.
@@ -106,16 +121,12 @@ export default function ProjectPage({ params }: { params: Promise<{ id: string }
             <>
               {/* Beside Share rather than New chat: on a phone it is a row of
                   the "…" menu, and New chat is the header's one button. */}
-              {project.can_use &&
+              {/* Its tracker keeps the task board, so it stands with the board. */}
+              {tab === "tasks" &&
+                project.can_use &&
                 !["queued", "running"].includes(project.workspace_move?.status ?? "") && (
                   <ProjectTrackingControl project={project} />
                 )}
-              {project.can_edit && (
-                <Button variant="outline" onClick={() => setExportOpen(true)}>
-                  <Download className="size-4" />
-                  {tp("exportProjectTitle")}
-                </Button>
-              )}
               <ShareResourceButton
                 resourceType="project"
                 resourceId={project.id}
@@ -125,10 +136,18 @@ export default function ProjectPage({ params }: { params: Promise<{ id: string }
             </>
           )
         }
+        menu={[
+          project?.can_edit && {
+            kind: "item",
+            label: tp("exportProjectTitle"),
+            icon: Download,
+            onSelect: () => setExportOpen(true),
+          },
+        ]}
         actions={
           project ? (
-            tab === "tasks" ? (
-              <span ref={setTaskActions} className="contents" />
+            tab === "tasks" || tab === "files" ? (
+              <span ref={setTabActions} className="contents" />
             ) : (
               <>
                 {project.can_use &&
@@ -155,16 +174,17 @@ export default function ProjectPage({ params }: { params: Promise<{ id: string }
       <Tabs
         value={tab}
         onValueChange={(value) => {
-          if (value === tab) return;
-          useUnsavedChangesStore
-            .getState()
-            .leave(() => setTabParam(value === "chats" ? null : value), [`project-settings:${id}`]);
+          if (value !== tab) show(value);
         }}
         className="flex min-h-0 flex-1 flex-col"
       >
         {/* Seven tabs and their icons ran past a phone's edge; the names alone
             fit more of them before the strip scrolls. */}
         <TabsList data-tour="project-tabs" className="shrink-0 max-sm:[&_svg]:hidden">
+          <TabsTrigger disabled={isLoading} value="home">
+            <House className="size-4 shrink-0" aria-hidden />
+            {t("home")}
+          </TabsTrigger>
           <TabsTrigger
             disabled={isLoading}
             value="chats"
@@ -187,13 +207,9 @@ export default function ProjectPage({ params }: { params: Promise<{ id: string }
               </>
             )}
           </TabsTrigger>
-          <TabsTrigger disabled={isLoading} value="tasks">
+          <TabsTrigger disabled={isLoading} value="tasks" data-tour="project-tab-tasks">
             <ListTodo className="size-4 shrink-0" aria-hidden />
             {tTasks("tasks")}
-          </TabsTrigger>
-          <TabsTrigger disabled={isLoading} value="resources" data-tour="project-tab-resources">
-            <Layers className="size-4 shrink-0" aria-hidden />
-            {t("resources.title")}
           </TabsTrigger>
           <TabsTrigger disabled={isLoading} value="files">
             <Files className="size-4 shrink-0" aria-hidden />
@@ -202,6 +218,10 @@ export default function ProjectPage({ params }: { params: Promise<{ id: string }
           <TabsTrigger disabled={isLoading} value="apps">
             <AppWindow className="size-4 shrink-0" aria-hidden />
             {t("apps")}
+          </TabsTrigger>
+          <TabsTrigger disabled={isLoading} value="resources" data-tour="project-tab-resources">
+            <Layers className="size-4 shrink-0" aria-hidden />
+            {t("resources.title")}
           </TabsTrigger>
           <TabsTrigger disabled={isLoading} value="runs">
             <ListChecks className="size-4 shrink-0" aria-hidden />
@@ -212,9 +232,12 @@ export default function ProjectPage({ params }: { params: Promise<{ id: string }
             {tNav("settings")}
           </TabsTrigger>
         </TabsList>
+        <TabsContent value="home" className="min-h-0 flex-1 overflow-auto">
+          {project ? <ProjectHome project={project} onOpen={show} /> : <ProjectHomeLoading />}
+        </TabsContent>
         <TabsContent value="tasks" className="flex min-h-0 flex-1 flex-col overflow-hidden">
           {project ? (
-            <ProjectTasks project={project} actionsSlot={taskActions} />
+            <ProjectTasks project={project} actionsSlot={tabActions} />
           ) : (
             <LoadingState variant="skeleton-board" />
           )}
@@ -224,7 +247,7 @@ export default function ProjectPage({ params }: { params: Promise<{ id: string }
         </TabsContent>
         <TabsContent value="files" className="flex min-h-0 flex-1 flex-col overflow-hidden">
           {project ? (
-            <ProjectFiles project={project} folders={folders} />
+            <ProjectFiles project={project} folders={folders} actionsSlot={tabActions} />
           ) : (
             <FileExplorer source={{ kind: "project", id }} files={null} isLoading error={null} />
           )}

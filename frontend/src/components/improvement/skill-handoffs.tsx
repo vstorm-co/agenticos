@@ -24,7 +24,7 @@ export function SkillHandoffs({ session }: { session: Improvement }) {
     <section className="space-y-3" data-tour="improvement-skill-handoffs">
       <h3 className="font-medium">{t("title")}</h3>
       {error ? (
-        <p role="alert" className="text-destructive text-sm">
+        <p role="alert" className="text-destructive-ink text-sm">
           {getErrorMessage(error, tErrors)}
         </p>
       ) : (
@@ -59,7 +59,7 @@ function SkillCard({ skill, sessionId }: { skill: ImprovementSkill; sessionId: s
       )}
       {skill.problems.length > 0 && (
         <>
-          <ul className="list-disc space-y-1 pl-5 text-sm">
+          <ul className="list-disc space-y-1 pl-6 text-sm">
             {skill.problems.map((problem) => (
               <li key={problem.problem}>
                 {problem.problem}

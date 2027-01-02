@@ -18,6 +18,7 @@ const WINDOW = {
 };
 
 const NARROWED: RunFilters = {
+  type: "runs",
   status: "failed",
   surface: "slack",
   source: "platform_work",

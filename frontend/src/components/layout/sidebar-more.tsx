@@ -34,12 +34,14 @@ export interface HiddenGroup {
  * The same two filters the sidebar applies - the groups it draws and the
  * permission each entry needs - so More never offers a page the full sidebar
  * would have refused to show this person. A group with nothing hidden is left out.
+ * The rail adds the entries `waiting` for want of room there.
  */
 export function hiddenDestinations(
   hidden: readonly string[],
   can: (permission: Permission) => boolean,
+  waiting: readonly string[] = [],
 ): HiddenGroup[] {
-  const names = new Set(hidden);
+  const names = new Set([...hidden, ...waiting]);
   return NAV_GROUPS.filter((group) => !group.adminOnly && !group.switcherOnly)
     .map((group) => ({
       labelKey: group.labelKey,
@@ -54,14 +56,18 @@ export function hiddenDestinations(
  * The last row of the sidebar: what the person's own selection hides.
  *
  * Choosing a shorter sidebar should not make a page harder to reach than the
- * full one did, so the rest is one menu away rather than behind Settings.
+ * full one did, so the rest is one menu away rather than behind Settings. The rail
+ * keeps every page outside its short list here too.
  */
 export function SidebarMore({
   onNavigate,
   collapsed = false,
+  waiting,
 }: {
   onNavigate?: () => void;
   collapsed?: boolean;
+  /** Entries the rail or the phone's tiles leave out, offered only here. */
+  waiting?: readonly string[];
 }) {
   const t = useTranslations("nav");
   const { can } = usePermissions();
@@ -70,6 +76,7 @@ export function SidebarMore({
   const groups = hiddenDestinations(
     hiddenNavigation.filter((name) => roomsEnabled || name !== "rooms"),
     can,
+    waiting?.filter((name) => roomsEnabled || name !== "rooms"),
   );
   if (groups.length === 0) return null;
   const label = t("more");
@@ -87,7 +94,7 @@ export function SidebarMore({
           className={cn(
             SIDEBAR_NAV_LINK,
             "data-[state=open]:bg-accent data-[state=open]:text-foreground",
-            collapsed ? "touch:min-w-10 w-9 justify-center" : "gap-2.5 px-2.5 text-left",
+            collapsed ? "touch:min-w-10 w-10.5 justify-center" : "gap-2 px-3 text-left",
           )}
         >
           <Ellipsis className="h-[18px] w-[18px] shrink-0" strokeWidth={1.75} aria-hidden />
@@ -125,7 +132,7 @@ export function SidebarMore({
                 <DropdownMenuItem
                   key={item.href}
                   asChild
-                  className="min-h-8 gap-2.5 rounded-lg py-1.5"
+                  className="min-h-8 gap-2 rounded-lg py-1.5"
                 >
                   <Link href={item.href} onClick={onNavigate}>
                     <item.icon className="text-muted-foreground size-4" aria-hidden />

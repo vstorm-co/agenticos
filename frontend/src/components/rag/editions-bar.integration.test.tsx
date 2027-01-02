@@ -151,16 +151,23 @@ beforeEach(() => {
 function Bar({ target: first = null, mayEdit = true, onOpenFile = vi.fn() }: BarProps) {
   const [target, setTarget] = useState<GroupingTarget | null>(first);
   const [filter, setFilter] = useState<KBDocumentQuery["versions"]>();
+  const [byName, setByName] = useState(false);
   return (
-    <EditionsBar
-      kbId="kb-1"
-      mayEdit={mayEdit}
-      filter={filter}
-      onFilter={setFilter}
-      target={target}
-      onTarget={setTarget}
-      onOpenFile={onOpenFile}
-    />
+    <>
+      {/* The page's own menu opens the rules. */}
+      <button onClick={() => setByName(true)}>Rules</button>
+      <EditionsBar
+        kbId="kb-1"
+        mayEdit={mayEdit}
+        byName={byName}
+        onByName={setByName}
+        filter={filter}
+        onFilter={setFilter}
+        target={target}
+        onTarget={setTarget}
+        onOpenFile={onOpenFile}
+      />
+    </>
   );
 }
 
@@ -194,15 +201,11 @@ const names = () =>
   screen.getAllByRole("button", { name: /^Open / }).map((each) => each.textContent);
 
 describe("the versions of a knowledge base's documents", () => {
-  it("offers a base nobody grouped only the way to start, and a reader nothing", async () => {
-    const { unmount } = show();
-    expect(await screen.findByRole("button", { name: "Group by name" })).toBeInTheDocument();
+  it("says nothing over a base nobody grouped", async () => {
+    show();
+    await waitFor(() => expect(get).toHaveBeenCalled());
     expect(screen.queryByText(/several versions/)).not.toBeInTheDocument();
-    unmount();
-
-    show({ mayEdit: false });
-    await waitFor(() => expect(get).toHaveBeenCalledTimes(2));
-    expect(screen.queryByRole("button")).not.toBeInTheDocument();
+    expect(screen.queryByLabelText("Show versions")).not.toBeInTheDocument();
   });
 
   it("says how many there are and filters the files by what a search reads", async () => {
@@ -210,7 +213,6 @@ describe("the versions of a knowledge base's documents", () => {
     server.patterns = [PATTERN, { ...PATTERN, automatic: true }];
     show();
     expect(await screen.findByText("1 document in several versions")).toBeInTheDocument();
-    expect(button("2 name patterns")).toBeInTheDocument();
     const filter = screen.getByLabelText("Show versions");
     expect(filter).toHaveDisplayValue("All files");
     await userEvent.selectOptions(filter, "Current versions only");
@@ -224,7 +226,9 @@ describe("the versions of a knowledge base's documents", () => {
     show();
     expect(await screen.findByText("The versions could not be loaded.")).toBeInTheDocument();
     await userEvent.click(button("Retry"));
-    expect(await screen.findByRole("button", { name: "Group by name" })).toBeInTheDocument();
+    await waitFor(() =>
+      expect(screen.queryByText("The versions could not be loaded.")).not.toBeInTheDocument(),
+    );
   });
 });
 
@@ -447,7 +451,8 @@ describe("grouping by name", () => {
 
   async function open() {
     show();
-    await userEvent.click(await screen.findByRole("button", { name: "Group by name" }));
+    await userEvent.click(button("Rules"));
+    await screen.findByRole("dialog");
     expect(button("Preview")).toBeDisabled();
     await userEvent.type(template(), "{{name} rev {{version}");
     await userEvent.click(button("Preview"));
@@ -456,7 +461,8 @@ describe("grouping by name", () => {
 
   it("explains the placeholders on an example", async () => {
     show();
-    await userEvent.click(await screen.findByRole("button", { name: "Group by name" }));
+    await userEvent.click(button("Rules"));
+    await screen.findByRole("dialog");
     expect(screen.getByText("Booking terms 4734B.pdf")).toBeInTheDocument();
     expect(screen.getByText(/What tells the versions apart/)).toBeInTheDocument();
     await userEvent.selectOptions(screen.getByLabelText("Type"), "Regular expression");
@@ -512,7 +518,8 @@ describe("grouping by name", () => {
   it("keeps several patterns, and says what is wrong beside the one it is about", async () => {
     server.patterns = [PATTERN];
     show();
-    await userEvent.click(await screen.findByRole("button", { name: "1 name pattern" }));
+    await userEvent.click(button("Rules"));
+    await screen.findByRole("dialog");
     await userEvent.click(button("Add another pattern"));
     expect(button("Preview")).toBeDisabled();
     expect(screen.getByText("The first pattern that fits a file is used.")).toBeInTheDocument();
@@ -545,7 +552,8 @@ describe("grouping by name", () => {
   it("can be saved when nothing fits yet", async () => {
     server.proposed = [];
     show();
-    await userEvent.click(await screen.findByRole("button", { name: "Group by name" }));
+    await userEvent.click(button("Rules"));
+    await screen.findByRole("dialog");
     await userEvent.type(template(), "{{name} rev {{version}{Enter}");
     expect(await screen.findByText(/No ungrouped file fits/)).toBeInTheDocument();
     expect(button("Save")).toBeEnabled();
@@ -557,7 +565,8 @@ describe("grouping by name", () => {
       files: [`hall ${at + 1} A`],
     }));
     show();
-    await userEvent.click(await screen.findByRole("button", { name: "Group by name" }));
+    await userEvent.click(button("Rules"));
+    await screen.findByRole("dialog");
     await userEvent.type(template(), "{{name} {{version}{Enter}");
     await screen.findByRole("region", { name: "Hall 01" });
     expect(screen.getAllByRole("region", { name: /^Hall/ })).toHaveLength(10);
@@ -570,7 +579,8 @@ describe("grouping by name", () => {
   it("removes the last pattern and leaves what it grouped", async () => {
     server.patterns = [PATTERN];
     show();
-    await userEvent.click(await screen.findByRole("button", { name: "1 name pattern" }));
+    await userEvent.click(button("Rules"));
+    await screen.findByRole("dialog");
     await userEvent.click(button("Remove pattern 1"));
     expect(screen.getByText(/Documents that were grouped stay grouped/)).toBeInTheDocument();
     await userEvent.click(button("Preview"));

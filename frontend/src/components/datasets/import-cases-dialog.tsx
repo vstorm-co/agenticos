@@ -50,8 +50,8 @@ export function ImportCasesDialog({
             {t("importBody", { megabytes: Math.round(maxBytes / 104_857.6) / 10 })}
           </DialogDescription>
         </DialogHeader>
-        <div className={cn(DIALOG_BODY, "space-y-5")}>
-          <div role="group" aria-label={t("importFormat")} className="flex gap-2">
+        <div className={cn(DIALOG_BODY, "space-y-6")}>
+          <div role="group" aria-label={t("importFormat")} data-view-switch className="flex gap-2">
             {(["csv", "jsonl"] as const).map((value) => (
               <Button
                 key={value}

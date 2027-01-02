@@ -11,6 +11,7 @@ import { cn } from "@/lib/utils";
 import { CollapsibleBlock } from "./collapsible-block";
 import { LinkFavicon } from "./link-favicon";
 
+import { ComposeContext } from "./compose-context";
 import { VisualFrame } from "./visual-frame";
 
 /** Give wide diagrams room to scroll without shrinking their labels. */
@@ -35,12 +36,13 @@ export function MermaidDiagram({ source }: { source: string }) {
   const [failed, setFailed] = useState(false);
   const [minimumWidth, setMinimumWidth] = useState(0);
   const [showSource, setShowSource] = useState(false);
+  const compose = useContext(ComposeContext);
 
   if (failed || showSource) {
     return (
       // i18n-exempt: the fence's language name, as every other code block shows it.
       <CollapsibleBlock className="my-3" label="mermaid" copyText={source}>
-        <pre className="overflow-x-auto p-3.5 text-[12.5px] leading-relaxed">{source}</pre>
+        <pre className="overflow-x-auto p-3.5 text-xs leading-relaxed">{source}</pre>
       </CollapsibleBlock>
     );
   }
@@ -63,6 +65,7 @@ export function MermaidDiagram({ source }: { source: string }) {
               onSvg={(svg) => setMinimumWidth(readableWidth(svg))}
               onError={() => setFailed(true)}
               onStall={() => setFailed(true)}
+              onFollowUp={compose && ((name) => compose(t("askAbout", { name })))}
             />
           </div>
         </div>
@@ -91,7 +94,7 @@ export function DiffFence({ source, label }: { source: string; label: string }) 
   const lines = source.split("\n");
   return (
     <CollapsibleBlock className="my-3" label={label} copyText={source}>
-      <div className="overflow-x-auto py-1.5 font-mono text-[12.5px] leading-[1.65]">
+      <div className="overflow-x-auto py-1.5 font-mono text-xs leading-[1.65]">
         {lines.map((line, index) => {
           const removed = line.startsWith("-") && !line.startsWith("---");
           const added = line.startsWith("+") && !line.startsWith("+++");
@@ -101,8 +104,8 @@ export function DiffFence({ source, label }: { source: string; label: string }) 
               key={index}
               className={cn(
                 "px-3.5 whitespace-pre-wrap",
-                removed && "bg-destructive/10 text-destructive-ink",
-                added && "bg-success/12 text-success-ink",
+                removed && "bg-destructive-ink/10 text-destructive-ink",
+                added && "bg-emerald-500/12 text-emerald-700 dark:text-emerald-400",
                 hunk && "text-muted-foreground bg-muted/50",
               )}
             >
@@ -194,7 +197,7 @@ export function CitationMark({
         </div>
         {source.subtitle && <p className="text-muted-foreground text-xs">{source.subtitle}</p>}
         {source.content && (
-          <p className="text-foreground/85 line-clamp-5 text-[13px] leading-5">
+          <p className="text-foreground/85 line-clamp-5 text-sm leading-5">
             “{source.content.trim()}”
           </p>
         )}

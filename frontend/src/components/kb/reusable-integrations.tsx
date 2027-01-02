@@ -1,12 +1,12 @@
 "use client";
 
+import { RowActions } from "@/components/ui/row-actions";
 import { ContextHelp } from "@/components/ui/context-help";
 import { useState } from "react";
 import { Copy, Pencil, Plug, Plus, Server, Trash2 } from "lucide-react";
 
 import { ServiceConnectionIcon } from "@/components/kb/service-connection-icon";
 import { ServiceConnectionDialog } from "@/components/kb/service-connection-dialog";
-import { ServiceConnectionRemove } from "@/components/kb/service-connections";
 import type {
   ServiceConnectionKind,
   ServiceConnectionRecord,
@@ -16,15 +16,7 @@ import { ConnectorIcon } from "@/components/rag/connector-icon";
 import { ErrorState } from "@/components/states";
 import { SyncSourceWizard } from "@/components/rag/sync-source-wizard";
 import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-  AlertDialogTrigger,
+  ConfirmDialog,
   Badge,
   DataTable,
   ListCard,
@@ -75,6 +67,10 @@ const API_STYLE_LABELS = {
   markdown_http: "apiStyleMarkdown",
 } as const satisfies Record<ServiceConnectionStyle, string>;
 
+type Row =
+  | { kind: "source"; source: SyncSourceRead }
+  | { kind: "service"; service: ServiceConnectionRecord };
+
 /**
  * Connectors configured once and cloned into collections as they are needed.
  *
@@ -109,6 +105,7 @@ export function KnowledgeIntegrations({ targets }: KnowledgeIntegrationsProps) {
   const [wizardOpen, setWizardOpen] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [cloning, setCloning] = useState<SyncSourceRead | null>(null);
+  const [removing, setRemoving] = useState<Row | null>(null);
 
   if (!mayManage) return null;
 
@@ -124,9 +121,6 @@ export function KnowledgeIntegrations({ targets }: KnowledgeIntegrationsProps) {
     }
   };
 
-  type Row =
-    | { kind: "source"; source: SyncSourceRead }
-    | { kind: "service"; service: ServiceConnectionRecord };
   const rows: Row[] = [
     ...integrations.map((source): Row => ({ kind: "source", source })),
     // The API also lists `speech` connections - transcription servers, registered and
@@ -135,9 +129,22 @@ export function KnowledgeIntegrations({ targets }: KnowledgeIntegrationsProps) {
       .filter((service) => Object.hasOwn(SERVICE_KIND_LABELS, service.kind))
       .map((service): Row => ({ kind: "service", service })),
   ];
+  const nameOf = (row: Row) => {
+    if (row.kind === "source") return row.source.name;
+    return row.service.organization_id === null
+      ? t("deploymentWideNamed", { name: row.service.name })
+      : row.service.name;
+  };
+  const kindOf = (row: Row) =>
+    row.kind === "source"
+      ? (connectors.find((entry) => entry.type === row.source.connector_type)?.name ??
+        row.source.connector_type)
+      : t(SERVICE_KIND_LABELS[row.service.kind]);
   const columns: Column<Row>[] = [
     {
       key: "name",
+      kind: "text",
+      value: nameOf,
       header: t("name"),
       cell: (row) => (
         <div className="flex min-w-0 items-center gap-3">
@@ -152,27 +159,21 @@ export function KnowledgeIntegrations({ targets }: KnowledgeIntegrationsProps) {
               />
             </span>
           )}
-          <span className="min-w-0 font-medium break-words">
-            {row.kind === "source"
-              ? row.source.name
-              : row.service.organization_id === null
-                ? t("deploymentWideNamed", { name: row.service.name })
-                : row.service.name}
-          </span>
+          <span className="min-w-0 font-medium break-words">{nameOf(row)}</span>
         </div>
       ),
     },
     {
       key: "kind",
+      kind: "choice",
+      value: kindOf,
       header: t("serviceConnectionKind"),
-      cell: (row) =>
-        row.kind === "source"
-          ? (connectors.find((entry) => entry.type === row.source.connector_type)?.name ??
-            row.source.connector_type)
-          : t(SERVICE_KIND_LABELS[row.service.kind]),
+      cell: kindOf,
     },
     {
       key: "details",
+      kind: "text",
+      value: (row) => (row.kind === "service" ? row.service.base_url : null),
       header: t("integrationDetails"),
       cell: (row) => (
         <span className="text-muted-foreground break-all">
@@ -200,31 +201,48 @@ export function KnowledgeIntegrations({ targets }: KnowledgeIntegrationsProps) {
       className: "sm:w-px sm:whitespace-nowrap",
       cell: (row) =>
         row.kind === "source" ? (
-          <IntegrationActions
-            source={row.source}
-            canClone={targets.length > 0}
-            onClone={() => setCloning(row.source)}
-            onDelete={() => remove(row.source.id)}
+          <RowActions
+            name={row.source.name}
+            actions={[
+              {
+                key: "use",
+                label: t("use"),
+                icon: Copy,
+                disabled: targets.length === 0,
+                onSelect: () => setCloning(row.source),
+              },
+              {
+                key: "remove",
+                label: tc("remove"),
+                icon: Trash2,
+                destructive: true,
+                onSelect: () => setRemoving(row),
+              },
+            ]}
           />
         ) : (
-          <div className="flex items-center justify-end gap-1">
-            {(row.service.organization_id !== null || isAppAdmin) && (
-              <Button
-                variant="ghost"
-                size="sm"
-                className="text-muted-foreground h-8 w-8 p-0"
-                aria-label={tc("editNamed", { name: row.service.name })}
-                onClick={() => setEditing(row.service)}
-              >
-                <Pencil className="h-3.5 w-3.5" />
-              </Button>
-            )}
-            <ServiceConnectionRemove
-              service={row.service}
-              canRemove={row.service.organization_id !== null || isAppAdmin}
-              onDelete={() => local.remove(row.service.id)}
-            />
-          </div>
+          <RowActions
+            name={row.service.name}
+            actions={
+              row.service.organization_id !== null || isAppAdmin
+                ? [
+                    {
+                      key: "edit",
+                      label: tc("edit"),
+                      icon: Pencil,
+                      onSelect: () => setEditing(row.service),
+                    },
+                    {
+                      key: "remove",
+                      label: tc("remove"),
+                      icon: Trash2,
+                      destructive: true,
+                      onSelect: () => setRemoving(row),
+                    },
+                  ]
+                : []
+            }
+          />
         ),
     },
   ];
@@ -232,13 +250,6 @@ export function KnowledgeIntegrations({ targets }: KnowledgeIntegrationsProps) {
   return (
     <ListCard
       title={t("reusableIntegrations")}
-      counted={
-        isLoading || local.isLoading
-          ? null
-          : error || local.error
-            ? undefined
-            : t("integrationsCount", { count: rows.length })
-      }
       fill
       contentClassName="flex min-h-0 flex-1 flex-col p-0"
       controls={
@@ -325,6 +336,27 @@ export function KnowledgeIntegrations({ targets }: KnowledgeIntegrationsProps) {
         submitting={submitting}
       />
 
+      {removing && (
+        <ConfirmDialog
+          open
+          onOpenChange={(open) => !open && setRemoving(null)}
+          title={t("removeNamed", {
+            name: removing.kind === "source" ? removing.source.name : removing.service.name,
+          })}
+          description={t(
+            removing.kind === "source"
+              ? "knowledgeBasesAlreadyUsing"
+              : "collectionsPointingAtItStop",
+          )}
+          confirmLabel={t("remove")}
+          destructive
+          onConfirm={() => {
+            if (removing.kind === "source") remove(removing.source.id);
+            else local.remove(removing.service.id);
+            setRemoving(null);
+          }}
+        />
+      )}
       <CloneIntoDialog
         source={cloning}
         targets={targets}
@@ -332,62 +364,6 @@ export function KnowledgeIntegrations({ targets }: KnowledgeIntegrationsProps) {
         onClone={cloneInto}
       />
     </ListCard>
-  );
-}
-
-function IntegrationActions({
-  source,
-  canClone,
-  onClone,
-  onDelete,
-}: {
-  source: SyncSourceRead;
-  canClone: boolean;
-  onClone: () => void;
-  onDelete: () => void;
-}) {
-  const t = useTranslations("kb");
-  const tc = useTranslations("common");
-  return (
-    <div className="flex shrink-0 items-center justify-end gap-2">
-      <Button
-        className="shrink-0 whitespace-nowrap"
-        variant="outline"
-        size="sm"
-        onClick={onClone}
-        disabled={!canClone}
-      >
-        <Copy className="h-3.5 w-3.5" />
-        {t("use")}
-      </Button>
-      <AlertDialog>
-        <AlertDialogTrigger asChild>
-          <Button
-            variant="destructive-ghost"
-            size="sm"
-            className="h-8 w-8 p-0"
-            aria-label={tc("removeNamed", { name: source.name })}
-          >
-            <Trash2 className="h-3.5 w-3.5" />
-          </Button>
-        </AlertDialogTrigger>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>{t("removeNamed", { name: source.name })}</AlertDialogTitle>
-            <AlertDialogDescription>{t("knowledgeBasesAlreadyUsing")}</AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>{t("cancel")}</AlertDialogCancel>
-            <AlertDialogAction
-              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
-              onClick={onDelete}
-            >
-              {t("remove")}
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
-    </div>
   );
 }
 
@@ -439,12 +415,12 @@ function CloneIntoDialog({
           <DialogDescription>{t("itsCredentialsAreCopied")}</DialogDescription>
         </DialogHeader>
 
-        <div className="space-y-5">
+        <div className="space-y-6">
           <div className="bg-muted/40 flex min-w-0 items-center gap-3 rounded-lg border p-3">
             <ConnectorIcon type={source.connector_type} size="sm" />
             <p className="min-w-0 text-sm font-medium break-all">{source.name}</p>
           </div>
-          <div className="space-y-1.5">
+          <div className="space-y-2">
             <Label className="text-sm font-medium">{t("knowledgeBase")}</Label>
             <Select value={targetId} onValueChange={setTargetId}>
               <SelectTrigger
@@ -463,7 +439,7 @@ function CloneIntoDialog({
             </Select>
           </div>
 
-          <div className="space-y-1.5">
+          <div className="space-y-2">
             <Label htmlFor="clone-target-name" className="text-sm font-medium">
               {t("nameCopy")}
             </Label>

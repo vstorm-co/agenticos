@@ -20,6 +20,10 @@ import type { UsageStats } from "@/types/stats";
 
 const useUsageStatsMock = vi.fn();
 const useAgentsMock = vi.fn();
+vi.mock("@/hooks/use-permissions", () => ({
+  usePermissions: () => ({ can: () => true }),
+}));
+vi.mock("@/hooks/use-agents", () => ({ useAgents: () => useAgentsMock() }));
 vi.mock("@/hooks", () => ({
   useUsageStats: (...args: unknown[]) => useUsageStatsMock(...args),
   useAgents: (...args: unknown[]) => useAgentsMock(...args),
@@ -94,7 +98,6 @@ function renderWidget(
       <TooltipProvider>
         <AgentsAdoptionWidget
           title="Agents: adopted and forgotten"
-          hint=""
           period={PERIOD}
           options={options}
         />
@@ -109,47 +112,28 @@ beforeEach(() => {
 });
 
 describe("the agent adoption widget", () => {
-  it("says on a group's card that the idle agents are idle in that group", () => {
-    const { unmount } = renderWidget(true, {}, { groupId: "group-1" });
-    expect(screen.getByText(/^Published but idle in this group this period:/)).toBeVisible();
-
-    unmount();
-    renderWidget(true);
-    expect(screen.getByText(/^Published but idle this period:/)).toBeVisible();
-  });
-
-  it("keeps all five ranked agents and all five idle agents in the card", () => {
+  it("keeps all five ranked agents and counts the published ones that did not run", () => {
     renderWidget(true);
     for (const name of ["AgenticOS", "Haiku", "Sonnet", "Glossary radar", "Opus"]) {
       expect(screen.getByRole("link", { name })).toBeInTheDocument();
     }
-    for (const name of [
-      "Antoni Ghostwriter",
-      "Client analysis",
-      "Buying journey verifier",
-      "vincent_v2",
-      "oss-dashboard",
-    ]) {
-      expect(screen.getByText(name, { exact: true })).toBeInTheDocument();
-    }
-    expect(screen.getByText(/Published but idle this period:/)).toBeInTheDocument();
+    expect(screen.getByText("5 published agents did not run")).toBeInTheDocument();
   });
 
   it("calls no agent idle that is on duty for somebody's watch", () => {
     renderWidget(true, { agents_on_duty: ["a-5", "a-0"] });
 
-    expect(screen.queryByText("Antoni Ghostwriter")).toBeNull();
-    expect(screen.getByText("Client analysis")).toBeInTheDocument();
+    expect(screen.getByText("4 published agents did not run")).toBeInTheDocument();
   });
 
-  it("draws each agent's face at the size the run table draws it", () => {
+  it("draws each agent's face at the size every ranking draws one", () => {
     // jsdom loads no image, so Radix stays in its fallback state - the generated
     // face, which is what an organization that uploaded nothing actually sees.
-    // 20px box, set on the avatar root two levels above the picture itself.
+    // 28px box, set on the avatar root two levels above the picture itself.
     const { container } = renderWidget();
     const face = container.querySelector("svg.h-full")!;
 
-    expect(face.parentElement?.parentElement).toHaveClass("h-5", "w-5", "text-[11px]");
+    expect(face.parentElement?.parentElement).toHaveClass("size-7");
   });
 
   it("draws an agent in the colour chosen for it", () => {
@@ -165,7 +149,8 @@ describe("the agent adoption widget", () => {
 
     const faces = [...container.querySelectorAll("g.mo-root")].map((face) => face.innerHTML);
 
-    expect(faces).toHaveLength(2);
-    expect(faces[0]).not.toBe(faces[1]);
+    // One on the block of the busiest and one on each line.
+    expect(faces).toHaveLength(3);
+    expect(new Set(faces).size).toBe(2);
   });
 });

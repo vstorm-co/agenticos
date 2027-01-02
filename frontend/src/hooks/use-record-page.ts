@@ -1,7 +1,14 @@
 "use client";
 
 import { useCallback } from "react";
-import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import {
+  keepPreviousData,
+  useInfiniteQuery,
+  useMutation,
+  useQueries,
+  useQuery,
+  useQueryClient,
+} from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
 import { toast } from "sonner";
 import { getErrorMessage } from "@/lib/api-error";
@@ -10,6 +17,7 @@ import {
   createRecordComment,
   deleteRecordComment,
   dismissRecordCommentAnswer,
+  getRecord,
   getRecordLinkedFrom,
   listRecordCommentAnswers,
   listRecordComments,
@@ -23,7 +31,11 @@ import type {
   RecordCommentUpdate,
   RecordCommentWrite,
   RecordRead,
+  RecordRevision,
 } from "@/types/tables";
+
+/** The most one read of a record's history answers. */
+const SPAN_PAGE = 100;
 
 /** The record, its changes and the table's rows: what a restore changes. */
 function useRefreshRecord(tableId: string, recordId: string) {
@@ -73,6 +85,93 @@ export function useRecordRevisions(tableId: string, recordId: string) {
     refetch,
     restore,
   };
+}
+
+/** The changes `from` to `to` of a record now at revision `current`, or [] when not all are kept. */
+async function readRevisionSpan(
+  tableId: string,
+  recordId: string,
+  { from, to }: { from: number; to: number },
+  current: number,
+): Promise<RecordRevision[]> {
+  const read: RecordRevision[] = [];
+  // Newest first and one entry a revision, so the span starts this far down.
+  let skip = Math.max(0, current - to);
+  for (;;) {
+    const page = await listRecordRevisions(tableId, recordId, skip, SPAN_PAGE);
+    read.push(...page.items.filter((item) => item.revision >= from && item.revision <= to));
+    const oldest = page.items.at(-1)?.revision;
+    if (oldest === undefined || oldest <= from || !page.has_more) break;
+    skip += page.items.length;
+  }
+  // Without its first change, a later one would pass for what the record held before.
+  return read.some((item) => item.revision === from) ? read : [];
+}
+
+/** One record a turn wrote: as it is now, and the turn's own changes to it. */
+export interface ChangedRecord {
+  change: { id: string; from: number; to: number };
+  record: RecordRead | undefined;
+  revisions: RecordRevision[];
+}
+
+/** The records one turn wrote with its changes to each, however many came after them. */
+export function useChangedRecords(
+  tableId: string,
+  changes: { id: string; from: number; to: number }[],
+  enabled = true,
+): { items: ChangedRecord[]; isLoading: boolean } {
+  const records = useQueries({
+    queries: changes.map(({ id }) => ({
+      queryKey: qk.tables.record(tableId, id),
+      queryFn: () => getRecord(tableId, id),
+      enabled,
+    })),
+  });
+  const spans = useQueries({
+    queries: changes.map(({ id, from, to }, index) => {
+      const current = records[index]?.data?.revision;
+      return {
+        queryKey: [...qk.tables.revisions(tableId, id), from, to, current],
+        queryFn: () => readRevisionSpan(tableId, id, { from, to }, current ?? to),
+        // A record the span created is told by what it holds now.
+        enabled: enabled && current !== undefined && from > 1,
+        placeholderData: keepPreviousData,
+      };
+    }),
+  });
+  return {
+    items: changes.map((change, index) => ({
+      change,
+      record: records[index]?.data,
+      revisions: spans[index]?.data ?? [],
+    })),
+    isLoading: [...records, ...spans].some((query) => query.isLoading),
+  };
+}
+
+/**
+ * Put several records back as they were before one turn changed them.
+ *
+ * Each restore names the revision the turn left, so a record somebody changed
+ * since is refused rather than overwritten. One after another, so a refusal
+ * stops there and says why.
+ */
+export function useUndoRecordChanges(tableId: string) {
+  const t = useTranslations("chat.resultCards");
+  const tErrors = useTranslations("errors");
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (changes: { id: string; from: number; to: number }[]) => {
+      for (const change of changes)
+        await restoreRecordRevision(tableId, change.id, change.from - 1, change.to);
+      return changes.length;
+    },
+    onSuccess: (count) => toast.success(t("record.undone", { count })),
+    onError: (failure) => toast.error(getErrorMessage(failure, tErrors)),
+    // A refusal half way still leaves the earlier records restored.
+    onSettled: () => queryClient.invalidateQueries({ queryKey: qk.tables.detail(tableId) }),
+  });
 }
 
 /** A record's comments, oldest first, and writing, changing and deleting one. */

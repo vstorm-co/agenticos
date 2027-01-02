@@ -12,6 +12,7 @@ import { BrandIcon, isBrandName } from "@/components/icons/brand-icon";
 import { Monogram } from "@/components/icons/monogram";
 import {
   destinationArgs,
+  isMail,
   outgoingText,
   quotedPrice,
   serviceAction,
@@ -22,6 +23,7 @@ import { isTableTool } from "@/lib/table-tool-calls";
 import { writtenOut } from "@/lib/hidden-characters";
 import { Badge } from "@/components/ui/badge";
 import { MCP_LOGOS } from "@/lib/mcp-logos.generated";
+import { productBrand } from "@/lib/product-tools";
 import { toolIcon } from "@/lib/step-icons";
 import { toolEntry } from "@/lib/tool-catalog";
 import { titleWords } from "@/lib/tool-steps";
@@ -40,13 +42,15 @@ function serviceLogo(service: string): string | null {
  */
 export function ToolMark({ toolName, className }: { toolName: string; className?: string }) {
   const entry = toolEntry(toolName);
-  const { service } = serviceAction(toolName, entry !== null);
+  // A connected product's own tool is in the catalog, and is still the product's.
+  const product = entry === null ? null : productBrand(toolName);
+  const service = product ?? serviceAction(toolName, entry !== null).service;
   const tile = cn(
     "bg-muted/35 border-border/70 flex size-8 shrink-0 items-center justify-center rounded-lg border",
     className,
   );
   if (service !== null && service !== "AgenticOS") {
-    const logo = serviceLogo(service);
+    const logo = product ? null : serviceLogo(service);
     return (
       <span className={tile} aria-hidden>
         {logo !== null ? (
@@ -114,12 +118,15 @@ function Outgoing({
   text,
   formatted,
   whole,
+  ruled,
 }: {
   text: string;
   /** The built-in channel send renders Markdown, so its text is read as it will look. */
   formatted: boolean;
   /** The reader unfolded the whole call, its text included. */
   whole: boolean;
+  /** A hairline above, where rows saying who it goes to stand over it. */
+  ruled: boolean;
 }) {
   const t = useTranslations("pages.runs");
   const locale = useLocale();
@@ -133,7 +140,8 @@ function Outgoing({
       <div
         id={id}
         className={cn(
-          "bg-muted/40 rounded-lg px-3 py-2 text-sm",
+          "text-base leading-relaxed",
+          ruled && "border-border/70 mt-1 border-t pt-3",
           cut && "max-h-44 overflow-hidden mask-b-from-70%",
         )}
       >
@@ -179,11 +187,23 @@ function argumentOrder(name: string): number {
   return 2;
 }
 
-/** Each argument as its name in words and its value as text. */
+/** Arguments a message is read by, named in the reader's language. */
+const NAMED = ["to", "cc", "bcc", "email", "recipients", "subject", "channel", "body"] as const;
+
+/** An argument's name in words: the reader's where it is a common one, else its own. */
+export function useArgumentLabel(): (name: string) => string {
+  const t = useTranslations("pages.runs.argument");
+  return (name) => {
+    const known = NAMED.find((key) => key === name);
+    return known === undefined ? titleWords(name) : t(known);
+  };
+}
+
 /** Arguments that hold a command or code, shown as a code block. */
 const CODE_ARGUMENT = /^(command|cmd|code|script|query|sql|python|bash|shell|patch|diff)$/;
 
-function Fields({
+/** Each argument as its name in words and its value as text. */
+export function Fields({
   args,
   nested = false,
   channelMessage = false,
@@ -193,6 +213,7 @@ function Fields({
   channelMessage?: boolean;
 }) {
   const t = useTranslations("pages.runs");
+  const label = useArgumentLabel();
   return (
     <dl className={cn("divide-border/60 divide-y text-sm", !nested && "rounded-lg border px-3")}>
       {Object.entries(args)
@@ -208,12 +229,12 @@ function Fields({
             <div
               key={name}
               className={cn(
-                "gap-x-4 gap-y-1.5 py-2.5",
+                "gap-x-4 gap-y-2 py-3",
                 object || prose || code ? "space-y-2" : "grid @sm:grid-cols-[7rem_minmax(0,1fr)]",
               )}
             >
               <dt className="text-muted-foreground text-xs leading-5 font-medium">
-                {name === "reason" ? t("approvalAgentSays") : titleWords(name)}
+                {name === "reason" ? t("approvalAgentSays") : label(name)}
               </dt>
               <dd
                 className={cn(
@@ -253,6 +274,7 @@ export function ApprovalDetails({
   platformCall,
   channelMessage = false,
   folded = false,
+  named = false,
   open: shownFromOutside,
 }: {
   toolName: string;
@@ -265,6 +287,8 @@ export function ApprovalDetails({
   channelMessage?: boolean;
   /** Keep destinations under Details in a decided record. */
   folded?: boolean;
+  /** The card already says in names what the call does and where; only the fold is left. */
+  named?: boolean;
   /**
    * Set where something else unfolds the arguments - the inbox's row title -
    * so the card draws no Details button of its own.
@@ -272,6 +296,7 @@ export function ApprovalDetails({
   open?: boolean;
 }) {
   const t = useTranslations("pages.runs");
+  const label = useArgumentLabel();
   const locale = useLocale();
   const money = useMoney();
   const id = useId();
@@ -279,38 +304,47 @@ export function ApprovalDetails({
   const controlled = shownFromOutside !== undefined;
   const open = controlled ? shownFromOutside : openHere;
   const fields = spokenArgs(args);
-  const destinations = folded || channelMessage ? [] : destinationArgs(fields);
+  const destinations: [string, string][] =
+    folded || named || channelMessage ? [] : destinationArgs(fields);
+  if (destinations.length > 0 && isMail(fields))
+    destinations.push(["subject", String(fields.subject)]);
   // A table write is read in its table's own labels instead, and a decided record
   // keeps its text with the rest of what was decided.
-  const outgoing = folded || isTableTool(toolName) ? null : outgoingText(fields);
+  const outgoing = folded || named || isTableTool(toolName) ? null : outgoingText(fields);
   const rest = outgoing === null ? fields : withoutOutgoing(fields, outgoing);
   const price = quotedPrice(toolName, args, platformCall);
   return (
-    <div className="space-y-2">
+    // A grid, whose gap skips the closed fold: a stack left its margin behind.
+    <div className="grid grid-cols-1 gap-2">
       {price !== null && (
         <p className="text-foreground text-xs font-medium">
           {t("approvalQuotedPrice", { price: money.cost(price, locale) })}
         </p>
       )}
       {destinations.length > 0 && (
-        <dl aria-label={t("approvalDestination")} className="space-y-1 text-sm">
+        <dl aria-label={t("approvalDestination")} className="space-y-0.5 text-sm">
           {destinations.map(([name, value]) => (
-            <div key={name} className="grid gap-x-2 @sm:grid-cols-[7rem_minmax(0,1fr)]">
-              <dt className="text-muted-foreground text-xs leading-5 font-medium">
-                {name.split(".").map(titleWords).join(" › ")}
+            <div key={name} className="grid grid-cols-[4.5rem_minmax(0,1fr)] gap-x-3">
+              <dt className="text-muted-foreground text-sm leading-5">
+                {name.split(".").map(label).join(" › ")}
               </dt>
-              <dd className="min-w-0">
+              <dd className={cn("min-w-0", name === "subject" && "font-medium")}>
                 <Literal text={value} />
               </dd>
             </div>
           ))}
         </dl>
       )}
-      {/* A table write in the table's own labels, above the ids it will run with. */}
-      <TableCallReadout toolName={toolName} args={args} fallback={fallback} />
       {outgoing !== null && (
-        <Outgoing text={outgoing.text} formatted={channelMessage} whole={open} />
+        <Outgoing
+          text={outgoing.text}
+          formatted={channelMessage}
+          whole={open}
+          ruled={destinations.length > 0}
+        />
       )}
+      {/* A table write in the table's own labels, above the ids it will run with. */}
+      {!named && <TableCallReadout toolName={toolName} args={args} fallback={fallback} />}
       <button
         type="button"
         hidden={controlled}
@@ -318,7 +352,7 @@ export function ApprovalDetails({
         aria-expanded={open}
         aria-controls={id}
         data-press-feedback="quiet"
-        className="text-muted-foreground hover:bg-muted/45 hover:text-foreground active:bg-muted/60 focus-visible:ring-ring inline-flex min-h-8 items-center gap-1 rounded-md px-2 text-xs font-medium focus-visible:ring-2 focus-visible:outline-none"
+        className="text-muted-foreground hover:bg-muted/45 hover:text-foreground active:bg-muted/60 focus-visible:ring-ring -ms-2 inline-flex min-h-8 items-center gap-1 justify-self-start rounded-md px-2 text-xs font-medium focus-visible:ring-2 focus-visible:outline-none"
       >
         <ChevronRight
           className={cn("size-3.5 transition-transform", open && "rotate-90")}

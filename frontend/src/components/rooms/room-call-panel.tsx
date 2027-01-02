@@ -15,8 +15,11 @@ import { CallClock, CallControls, CallFace } from "./call-parts";
 import { Unreachable } from "./room-call-bar";
 import { useJoinRoomCall } from "./room-call-button";
 
+/** Faces drawn before the rest is a number. */
+const FACES = 5;
+
 /**
- * The room's call, over its conversation and for everybody in the room: who
+ * The room's call, one pill over its conversation and for everybody in the room: who
  * talks, since when, and one press to join. Somebody in it has its controls here.
  */
 export function RoomCallPanel({ room }: { room: Room }) {
@@ -44,56 +47,49 @@ export function RoomCallPanel({ room }: { room: Room }) {
     <section
       aria-label={t("in", { name: room.name })}
       data-room-keeps
-      className="border-success/40 bg-success/10 flex shrink-0 flex-wrap items-center gap-x-4 gap-y-2 border-b px-3 py-2 sm:px-5"
+      className="flex shrink-0 justify-center px-3 pt-2"
     >
-      <span className="bg-success text-background relative grid size-7 shrink-0 place-items-center rounded-full">
-        <span
-          aria-hidden
-          className="bg-success/50 absolute inset-0 rounded-full [animation-duration:2.4s] motion-safe:animate-ping"
-        />
-        <Phone className="relative size-3.5" aria-hidden />
-      </span>
-      <div className="min-w-0">
-        <p className="flex items-baseline gap-2 text-sm font-semibold">
-          {t("going")}
-          {call && (
-            <span className="text-muted-foreground text-xs font-normal">
-              <CallClock startedAt={call.started_at} />
-            </span>
-          )}
-        </p>
-        <p role="status" className="text-muted-foreground truncate text-xs">
+      <div className="bg-card border-border flex min-h-11 max-w-full min-w-0 flex-wrap items-center justify-center gap-x-3 gap-y-2 rounded-3xl border py-1 ps-3 pe-1.5 shadow-sm">
+        <ul className="flex shrink-0 items-center -space-x-1">
+          {people.slice(0, FACES).map((person) => (
+            <li key={person.user_id} title={person.name}>
+              <CallFace
+                person={person}
+                stream={inIt ? soundOf(person.user_id) : null}
+                silent={inIt && person.user_id === me && store.muted}
+                className="ring-card size-6 text-[9px] ring-2"
+              />
+              <span className="sr-only">{person.name}</span>
+            </li>
+          ))}
+        </ul>
+        {people.length > FACES && (
+          <span className="text-muted-foreground text-xs">+{people.length - FACES}</span>
+        )}
+        <p role="status" className="min-w-0 truncate text-sm font-medium">
           {inIt && !store.joined
             ? t("connecting")
             : inIt && store.peers.length === 0
               ? t("alone")
               : t("people", { count: people.length })}
         </p>
+        {call && (
+          <span className="text-muted-foreground text-xs">
+            <CallClock startedAt={call.started_at} />
+          </span>
+        )}
+        {inIt ? (
+          <CallControls roomId={room.id} compact />
+        ) : (
+          !room.is_archived && (
+            <Button size="sm" onClick={join} className="touch:min-h-11 shrink-0 gap-2 rounded-full">
+              <Phone aria-hidden />
+              {t("join")}
+            </Button>
+          )
+        )}
+        {inIt && <Unreachable />}
       </div>
-      <ul className="flex min-w-0 flex-1 flex-wrap items-center gap-x-3 gap-y-1.5">
-        {people.map((person) => (
-          <li key={person.user_id} className="flex min-w-0 items-center gap-1.5 text-xs">
-            <CallFace
-              person={person}
-              stream={inIt ? soundOf(person.user_id) : null}
-              silent={inIt && person.user_id === me && store.muted}
-              className="size-5 text-[8px]"
-            />
-            <span className="truncate max-sm:sr-only">{person.name}</span>
-          </li>
-        ))}
-      </ul>
-      {inIt ? (
-        <CallControls roomId={room.id} />
-      ) : (
-        !room.is_archived && (
-          <Button size="sm" onClick={join} className="touch:min-h-11 shrink-0 gap-1.5">
-            <Phone aria-hidden />
-            {t("join")}
-          </Button>
-        )
-      )}
-      {inIt && <Unreachable />}
     </section>
   );
 }

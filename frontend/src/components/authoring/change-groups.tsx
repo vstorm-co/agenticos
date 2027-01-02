@@ -40,7 +40,7 @@ export function ChangeGroups({
 }) {
   const t = useTranslations("authoring.tabs.group");
   return (
-    <div className="space-y-5">
+    <div className="space-y-6">
       {grouped(entries, (entry) => ("hunk" in entry ? changeGroup(entry.hunk.kind) : "skills")).map(
         ([group, members]) => (
           <section key={group} className="space-y-2" aria-label={t(group)}>

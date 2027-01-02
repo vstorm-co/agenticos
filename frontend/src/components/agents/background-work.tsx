@@ -3,11 +3,11 @@
 import { useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { useLocale, useTranslations } from "next-intl";
-import { AlertTriangle, CalendarClock } from "lucide-react";
+import { AlertTriangle } from "lucide-react";
 
 import { RunStatusBadge } from "@/components/agents/status-badge";
 import { surfaceLabel } from "@/components/runs/surface-icon";
-import { ListCard, ListCardEmpty } from "@/components/ui";
+import { Button, ListCard, ListCardNote } from "@/components/ui";
 import { useRuns } from "@/hooks/use-runs";
 import { useTriggers } from "@/hooks/use-triggers";
 import { useWatches } from "@/hooks/use-watches";
@@ -144,7 +144,7 @@ export function BackgroundWork({
       {issues.length > 0 && (
         <section
           aria-labelledby="background-issues"
-          className="border-warning/40 bg-warning/5 rounded-xl border p-4"
+          className="border-warning/40 bg-warning/5 rounded-2xl border p-4 sm:px-6"
         >
           <h3 id="background-issues" className="flex items-center gap-2 text-sm font-medium">
             <AlertTriangle className="text-warning-ink size-4" aria-hidden />
@@ -174,38 +174,39 @@ export function BackgroundWork({
           ref={latest}
           tabIndex={-1}
           title={t("recentTitle")}
-          counted={loading ? null : undefined}
-          empty={!loading && runs.length === 0}
+          className="overflow-hidden"
+          contentClassName="p-0"
         >
-          {!loading && runs.length === 0 ? (
-            onlyPlatformWork ? (
-              <ListCardEmpty
-                icon={CalendarClock}
-                title={tActivity("onlyPlatformWork")}
-                description={t("recentEmptyHint")}
-                cta={{
-                  label: tActivity("showPlatformWork"),
-                  onClick: () => {
-                    setPlatformWorkShown(true);
-                    // The rows replace this button, so focus moves to the card that holds them.
-                    latest.current?.focus();
-                  },
-                }}
-              />
-            ) : (
-              <ListCardEmpty
-                icon={CalendarClock}
-                title={t("recentEmpty")}
-                description={t("recentEmptyHint")}
-              />
-            )
+          {loading ? (
+            <ListCardNote />
+          ) : runs.length === 0 ? (
+            <ListCardNote>
+              {onlyPlatformWork ? (
+                <span className="flex flex-wrap items-center gap-3">
+                  {tActivity("onlyPlatformWork")}
+                  <Button
+                    variant="secondary"
+                    size="sm"
+                    onClick={() => {
+                      setPlatformWorkShown(true);
+                      // The rows replace this button, so focus moves to the card that holds them.
+                      latest.current?.focus();
+                    }}
+                  >
+                    {tActivity("showPlatformWork")}
+                  </Button>
+                </span>
+              ) : (
+                t("recentEmpty")
+              )}
+            </ListCardNote>
           ) : (
-            <ul className="divide-y">
+            <ul className="list-rows p-1 sm:p-3">
               {runs.map((run) => (
                 <li key={run.id}>
                   <Link
                     href={`${ROUTES.RUNS}?run=${run.id}`}
-                    className="hover:bg-muted/60 flex items-center gap-3 px-4 py-2.5 text-sm"
+                    className="list-row flex items-center gap-3 py-3 text-sm"
                     data-background-run={run.id}
                   >
                     <span className="min-w-0 flex-1">

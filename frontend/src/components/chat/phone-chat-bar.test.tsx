@@ -78,13 +78,4 @@ describe("PhoneChatBar", () => {
     expect(screen.getByRole("button", { name: "Fixture chat menu" })).toBe(menu);
     expect(useConversationStore.getState().currentConversationId).toBe("thread");
   });
-
-  it("marks the menu while something in the inbox is unread", () => {
-    const { container, unmount } = mount();
-    expect(container.querySelector(".bg-destructive")).toBeNull();
-    unmount();
-
-    env.unread = 2;
-    expect(mount().container.querySelector(".bg-destructive")).not.toBeNull();
-  });
 });

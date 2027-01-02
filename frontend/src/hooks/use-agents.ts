@@ -489,14 +489,6 @@ export function useAgent(agentId: string | null) {
       await invalidateEnvironments(moved.map((caller) => caller.agent_id));
       // A publication ends the assistant's cycle: its suggestions were for the draft just frozen.
       await queryClient.invalidateQueries({ queryKey: qk.authoring.all() });
-      toastDone(
-        moved.length > 0
-          ? t("publishedVersionWithCallers", {
-              version: version.version,
-              callers: moved.map((caller) => caller.name).join(", "),
-            })
-          : t("publishedVersion", { version: version.version }),
-      );
     },
     onError: (error) => toast.error(getErrorMessage(error, tErrors)),
   });

@@ -242,7 +242,7 @@ export function RunButton({ workflowId, catalog, onStarted }: RunButtonProps) {
             <Button
               type="button"
               variant="ghost"
-              className="text-muted-foreground h-8 gap-1.5 px-2 text-xs tabular-nums"
+              className="text-muted-foreground h-8 gap-2 px-2 text-xs tabular-nums"
               aria-label={t("runPinnedCount", { count: pinnedCount })}
               data-pinned-steps
             >
@@ -250,7 +250,7 @@ export function RunButton({ workflowId, catalog, onStarted }: RunButtonProps) {
               <span aria-hidden="true">{pinnedCount}</span>
             </Button>
           </PopoverTrigger>
-          <PopoverContent align="end" className="w-72 space-y-1.5 text-sm">
+          <PopoverContent align="end" className="w-72 space-y-2 text-sm">
             <p className="font-medium">{t("runPinnedCount", { count: pinnedCount })}</p>
             <p className="text-muted-foreground">{t("runPinnedHint")}</p>
             {pinnedEdited && (

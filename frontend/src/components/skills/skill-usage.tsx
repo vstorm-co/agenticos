@@ -5,6 +5,7 @@ import { useLocale, useTranslations } from "next-intl";
 
 import { AgentAvatar } from "@/components/agents/agent-avatar";
 import type { UsageDay, UsageLine } from "@/components/charts/usage-lines.impl";
+import { DataTable } from "@/components/ui/data-table";
 import { ErrorState } from "@/components/states";
 import { ListCard, Skeleton } from "@/components/ui";
 import { useSkillUsage } from "@/hooks/use-skill-versions";
@@ -70,11 +71,7 @@ export function SkillUsageCard({ skillId }: { skillId: string }) {
       new Date(day).toLocaleDateString(locale, { month: "short", day: "numeric", timeZone: "UTC" }),
     );
   return (
-    <ListCard
-      title={t("title", { days: DAYS })}
-      counted={usage ? t("loads", { count: usage.loads + usage.hidden_loads }) : null}
-      headerTour="skill-usage"
-    >
+    <ListCard title={t("title", { days: DAYS })} headerTour="skill-usage">
       {error ? (
         <ErrorState description={getErrorMessage(error, tErrors)} />
       ) : isLoading || !usage ? (
@@ -108,19 +105,17 @@ function UsageTable({
   const t = useTranslations("skills.page.usage");
   const locale = useLocale();
   return (
-    <table className="w-full text-sm" aria-label={t("table.label")}>
-      <thead className="text-muted-foreground text-left text-xs">
-        <tr className="border-b">
-          <th className="px-4 py-2 font-medium">{t("table.agent")}</th>
-          <th className="px-4 py-2 text-right font-medium">{t("table.loads")}</th>
-          <th className="px-4 py-2 text-right font-medium">{t("table.files")}</th>
-          <th className="px-4 py-2 text-right font-medium">{t("table.last")}</th>
-        </tr>
-      </thead>
-      <tbody className="divide-border divide-y">
-        {usage.agents.map((agent) => (
-          <tr key={agent.agent_id}>
-            <td className="px-4 py-2">
+    <>
+      <DataTable
+        rows={usage.agents}
+        getRowKey={(agent) => agent.agent_id}
+        columns={[
+          {
+            key: "agent",
+            kind: "text",
+            value: (agent) => agent.agent_name,
+            header: t("table.agent"),
+            cell: (agent) => (
               <div className="flex min-w-0 items-center gap-2">
                 <AgentAvatar
                   agentId={agent.agent_id}
@@ -136,26 +131,46 @@ function UsageTable({
                   {agent.agent_name}
                 </Link>
               </div>
-            </td>
-            <td className="px-4 py-2 text-right tabular-nums">{agent.loads}</td>
-            <td className="px-4 py-2 text-right tabular-nums">{agent.resource_reads}</td>
-            <td className="text-muted-foreground px-4 py-2 text-right text-xs">
-              {agent.last_loaded_at
+            ),
+          },
+          {
+            key: "loads",
+            kind: "number",
+            value: (agent) => agent.loads,
+            header: t("table.loads"),
+            align: "right",
+            cell: (agent) => agent.loads,
+          },
+          {
+            key: "files",
+            kind: "number",
+            value: (agent) => agent.resource_reads,
+            header: t("table.files"),
+            align: "right",
+            cell: (agent) => agent.resource_reads,
+          },
+          {
+            key: "last",
+            kind: "date",
+            value: (agent) => agent.last_loaded_at,
+            missingLabel: t("never"),
+            header: t("table.last"),
+            align: "right",
+            className: "text-muted-foreground",
+            cell: (agent) =>
+              agent.last_loaded_at
                 ? formatDate(agent.last_loaded_at, locale)
                 : agent.workspace_reads > 0
                   ? t("probable", { count: agent.workspace_reads })
-                  : t("never")}
-            </td>
-          </tr>
-        ))}
-        {usage.hidden_agents > 0 && (
-          <tr>
-            <td colSpan={4} className="text-muted-foreground px-4 py-2 text-xs">
-              {t("hidden", { count: usage.hidden_agents, loads: usage.hidden_loads })}
-            </td>
-          </tr>
-        )}
-      </tbody>
-    </table>
+                  : t("never"),
+          },
+        ]}
+      />
+      {usage.hidden_agents > 0 && (
+        <p className="text-muted-foreground px-3 py-2 text-xs">
+          {t("hidden", { count: usage.hidden_agents, loads: usage.hidden_loads })}
+        </p>
+      )}
+    </>
   );
 }

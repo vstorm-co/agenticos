@@ -3,11 +3,13 @@ import { describe, expect, it } from "vitest";
 import {
   callSummary,
   destinationArgs,
+  messageText,
   outgoingText,
   quotedPrice,
   serviceAction,
   spokenArgs,
   startsOutgoing,
+  summaryArgument,
   withoutOutgoing,
 } from "./approval-view";
 
@@ -35,6 +37,20 @@ describe("serviceAction", () => {
       service: null,
       action: "notion_notion",
     });
+  });
+});
+
+describe("messageText", () => {
+  it("is what a message to somebody says, also inside a wrapped request", () => {
+    expect(messageText({ to: "ada@acme.example", body: "Hi Ada" })).toBe("Hi Ada");
+    expect(messageText({ payload: { channel: "general", text: "Lunch at noon" } })).toBe(
+      "Lunch at noon",
+    );
+  });
+
+  it("leaves alone what goes to nobody, and a message with no words", () => {
+    expect(messageText({ path: "notes.md", content: "Draft" })).toBeNull();
+    expect(messageText({ to: "ada@acme.example", body: "  " })).toBeNull();
   });
 });
 
@@ -251,6 +267,16 @@ describe("destinationArgs", () => {
 describe("callSummary and the agent's reason", () => {
   it("never reads the reason the agent gives as what the call is about", () => {
     expect(callSummary({ reason: "So the order shows as shipped." })).toBeNull();
+  });
+});
+
+describe("summaryArgument", () => {
+  it("names a bare value only beside rows that say who the call goes to", () => {
+    const invite = { role: "member", email: "zofia@example.com" };
+    expect(summaryArgument(invite, "member")).toBe("role");
+    expect(summaryArgument(invite, "Invites Zofia")).toBeUndefined();
+    expect(summaryArgument(invite, null)).toBeUndefined();
+    expect(summaryArgument({ query: "umowy" }, "umowy")).toBeUndefined();
   });
 });
 

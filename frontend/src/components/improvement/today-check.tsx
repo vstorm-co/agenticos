@@ -231,7 +231,7 @@ function Stability({ stability, datasetId }: { stability: EvalStability; dataset
             />
             {t("todayNoisy")}
           </p>
-          <ul className="list-disc space-y-1.5 pl-5">
+          <ul className="list-disc space-y-2 pl-6">
             <li>
               <Link
                 className="underline underline-offset-4"

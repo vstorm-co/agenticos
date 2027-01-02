@@ -27,7 +27,7 @@ export function SignupPolicyNotice({ invited = false }: { invited?: boolean }) {
   // overrides it, which is the policy's rule and not this component's guess.
   if (invited) {
     return (
-      <div className="border-border bg-muted/40 text-foreground/75 flex items-start gap-2.5 rounded-xl border p-3 text-xs">
+      <div className="border-border bg-muted/40 text-foreground/75 flex items-start gap-2 rounded-xl border p-3 text-xs">
         <Lock className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden />
         <p>{t("signupWithInvitation")}</p>
       </div>
@@ -39,7 +39,7 @@ export function SignupPolicyNotice({ invited = false }: { invited?: boolean }) {
   if (!inviteOnly && !narrowed) return null;
 
   return (
-    <div className="border-border bg-muted/40 text-foreground/75 flex items-start gap-2.5 rounded-xl border p-3 text-xs">
+    <div className="border-border bg-muted/40 text-foreground/75 flex items-start gap-2 rounded-xl border p-3 text-xs">
       {inviteOnly ? (
         <Lock className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden />
       ) : (

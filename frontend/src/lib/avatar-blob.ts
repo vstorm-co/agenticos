@@ -17,6 +17,8 @@ export const BLOB_LEFT_EYE =
   "M47.24 45.43C47.13 52.95 46.91 53.47 43.77 53.42C40.64 53.37 40.43 52.85 40.54 45.34C40.65 37.82 40.87 37.3 44.01 37.35C47.14 37.4 47.35 37.92 47.24 45.43Z";
 export const BLOB_RIGHT_EYE =
   "M65.15 45.55C65.37 54.87 65.14 55.52 61.7 55.6C58.26 55.68 58 55.04 57.79 45.72C57.57 36.41 57.79 35.76 61.24 35.68C64.68 35.59 64.93 36.24 65.15 45.55Z";
+/** Both eyes closed in a smile, as strokes: an agent that has just finished. */
+export const BLOB_SMILING_EYES = "M39 48.5q5-9.5 10 0M57.5 48.5q5-9.5 10 0";
 /** The sheen across the top left of the body. */
 export const BLOB_SHEEN = "M30 34c5-8 14-11 21-11-9 3-15 8-18 16z";
 
@@ -38,6 +40,11 @@ export interface BlobLook {
   scaleY: number;
   /** Where its eyes sit across its face, in body units. */
   eyeShift: number;
+}
+
+/** The dusk pastel an id is tinted with, for a card's band rather than a face. */
+export function seedPastel(seed: string): string {
+  return DUSK_PASTELS[hash(seed) % DUSK_PASTELS.length] as string;
 }
 
 /** FNV-1a, 32-bit: cheap, stable across runtimes, and well spread for short ids. */

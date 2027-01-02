@@ -22,6 +22,7 @@ import {
 import { STARTER_ICONS } from "@/lib/starter-icons";
 import type { StarterIcon, StarterIcons, StarterTitles } from "@/types/agents";
 import { StarterIconPicker } from "./starter-icon-picker";
+import { CountPill } from "@/components/ui/count-pill";
 
 /** The spec's own ceilings - `MAX_STARTERS` and `Starter` in `app/agents/spec.py`. */
 const MAX_STARTERS = 4;
@@ -131,9 +132,9 @@ export function StartersPanel({
       headerEnd={
         <>
           {!usingDefaults && (
-            <span className="text-muted-foreground bg-muted rounded-md px-2 py-1 text-xs tabular-nums">
+            <CountPill>
               {starters.length}/{MAX_STARTERS}
-            </span>
+            </CountPill>
           )}
           <ContextHelp>{t("startersHint", { max: MAX_STARTERS })}</ContextHelp>
         </>
@@ -174,7 +175,7 @@ export function StartersPanel({
                   {title && title !== message && (
                     <span
                       id={`${cardId}-${index}`}
-                      className="text-muted-foreground block text-[13px] leading-relaxed [overflow-wrap:anywhere]"
+                      className="text-muted-foreground block text-sm leading-relaxed [overflow-wrap:anywhere]"
                     >
                       {message}
                     </span>

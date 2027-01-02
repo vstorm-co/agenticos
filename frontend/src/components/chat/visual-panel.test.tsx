@@ -213,12 +213,11 @@ describe("TurnVisuals", () => {
     });
   });
 
-  it("keeps only the corner opener in chat and puts the tools in the panel", () => {
+  it("keeps only the opener under the picture in chat and puts the tools in the panel", () => {
     show([call()]);
     const figure = screen.getByRole("figure", { name: "Flow" });
     const opener = within(figure).getByRole("button", { name: "Open side panel" });
     expect(within(figure).getAllByRole("button")).toEqual([opener]);
-    expect(opener).toHaveClass("absolute", "top-2", "right-2");
     expect(opener).toHaveAttribute("data-tour", "chat-visual-workspace");
     expect(figure.querySelector("[data-visual-bar]")).toBeNull();
 

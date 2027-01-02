@@ -169,13 +169,13 @@ it("persists already-selected Settings defaults as deliberate account choices", 
   await waitFor(() => expect(api.save).toHaveBeenCalledWith({ look: "standard" }));
 });
 
-it("shares reads across mounts and checks remote changes once a minute", async () => {
+it("shares reads across mounts and checks remote changes every five minutes", async () => {
   vi.useFakeTimers();
   try {
     const first = renderHook(useAccountAppearance, { wrapper });
     await act(() => vi.advanceTimersByTimeAsync(12_000));
     const second = renderHook(useAccountAppearance, { wrapper });
-    await act(() => vi.advanceTimersByTimeAsync(47_000));
+    await act(() => vi.advanceTimersByTimeAsync(287_000));
     expect(api.read).toHaveBeenCalledTimes(1);
     await act(() => vi.advanceTimersByTimeAsync(1_500));
     expect(api.read).toHaveBeenCalledTimes(2);

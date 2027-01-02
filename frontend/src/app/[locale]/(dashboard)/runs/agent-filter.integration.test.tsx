@@ -65,7 +65,9 @@ beforeEach(() => {
 
 /** Every `/runs` request the page made, with its options. */
 function runsCalls() {
-  return vi.mocked(apiClient.get).mock.calls.filter(([path]) => path === "/runs");
+  return vi
+    .mocked(apiClient.get)
+    .mock.calls.filter(([path]) => path === "/runs" || path === "/runs/feed");
 }
 
 /**

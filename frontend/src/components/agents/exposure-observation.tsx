@@ -1,7 +1,7 @@
 "use client";
 
 import { useId, useState } from "react";
-import { BrainCircuit, Gauge, Radio } from "lucide-react";
+import { BrainCircuit, Gauge } from "lucide-react";
 import { useTranslations } from "next-intl";
 
 import {
@@ -51,8 +51,7 @@ export function ExposureObservation({
   const t = useTranslations("agents");
   const [open, setOpen] = useState(false);
   return (
-    <div className="flex items-center gap-3 rounded-lg border p-3">
-      <Radio className="text-muted-foreground size-4 shrink-0" aria-hidden />
+    <div className="flex items-center gap-3">
       <div className="min-w-0 flex-1">
         <p className="text-sm font-medium">{t("observationTitle")}</p>
         <p className="text-muted-foreground text-xs">{t("observationSummary")}</p>
@@ -114,7 +113,7 @@ function ObservationForm({
       </DialogHeader>
       <form
         aria-labelledby={`${id}-title`}
-        className="space-y-5"
+        className="space-y-6"
         onSubmit={async (event) => {
           event.preventDefault();
           if (config.enabled && !config.model_profile_id) {
@@ -148,7 +147,7 @@ function ObservationForm({
         </div>
         <fieldset disabled={disabled || saving} className="space-y-4">
           <legend className="mb-2 text-sm font-medium">{t("observationDecisionModel")}</legend>
-          <div className="space-y-1.5">
+          <div className="space-y-2">
             <Label htmlFor={`${id}-engine`}>{t("observationEngine")}</Label>
             <Select
               value={config.decision_mode ?? "llm"}
@@ -186,7 +185,7 @@ function ObservationForm({
             onCreationPendingChange={setCreatingModel}
             onChange={(model_profile_id) => setConfig({ ...config, model_profile_id })}
           />
-          <div className="space-y-1.5">
+          <div className="space-y-2">
             <div className="flex items-center justify-between gap-3">
               <Label htmlFor={`${id}-threshold`}>{t("observationThreshold")}</Label>
               <span className="shrink-0 text-sm font-medium tabular-nums">{threshold}%</span>
@@ -212,7 +211,7 @@ function ObservationForm({
               )}
             </p>
           </div>
-          <div className="space-y-1.5">
+          <div className="space-y-2">
             <Label htmlFor={`${id}-instructions`}>{t("observationFocus")}</Label>
             <Textarea
               id={`${id}-instructions`}
@@ -225,7 +224,7 @@ function ObservationForm({
           </div>
           <fieldset className="grid gap-3 sm:grid-cols-2">
             <legend className="mb-2 text-sm font-medium">{t("observationTiming")}</legend>
-            <div className="space-y-1.5">
+            <div className="space-y-2">
               <Label htmlFor={`${id}-cold`}>{t("observationUnmentioned")}</Label>
               <Input
                 id={`${id}-cold`}
@@ -242,7 +241,7 @@ function ObservationForm({
                 {t("observationUnmentionedHint")}
               </p>
             </div>
-            <div className="space-y-1.5">
+            <div className="space-y-2">
               <Label htmlFor={`${id}-warm`}>{t("observationMentioned")}</Label>
               <Input
                 id={`${id}-warm`}
@@ -269,7 +268,7 @@ function ObservationForm({
           </p>
         </fieldset>
         {error && (
-          <p role="alert" className="text-destructive text-sm">
+          <p role="alert" className="text-destructive-ink text-sm">
             {error}
           </p>
         )}

@@ -10,7 +10,7 @@ import type { UsageStats } from "@/types/stats";
 /**
  * The strip is a reading of the same window the cards below it read, so the
  * two ways it could go wrong are both agreement failures: computing a completed
- * share on a denominator the Outcomes donut does not use, and issuing a second
+ * share on a denominator the Outcomes card does not use, and issuing a second
  * request for numbers already in hand.
  */
 
@@ -49,20 +49,17 @@ function renderWidget(node: React.ReactNode) {
 beforeEach(() => useUsageStatsMock.mockReset());
 
 describe("the summary strip", () => {
-  it("counts a cancelled run in the denominator, as the Outcomes donut does", () => {
+  it("counts a cancelled run in the denominator, as the Outcomes card does", () => {
     withUsage();
-    renderWidget(<SummaryWidget title="At a glance" hint="" period={PERIOD} />);
+    renderWidget(<SummaryWidget title="At a glance" period={PERIOD} />);
 
     // 30 completed of 40, with the four cancelled runs in the denominator like
     // every other outcome - the rule `run-outcomes` fixes so the strip and the
-    // donut two rows below it cannot print different percentages of one window.
+    // card two rows below it cannot print different percentages of one window.
     // Excluding them would read 30 of 36, or 83%.
     expect(screen.getByText("75%")).toBeVisible();
-    expect(screen.getByText(/of 40 runs/)).toBeVisible();
-    // The failures are named beside the share, and lead to them.
-    expect(screen.getByRole("link", { name: "6 failed" }).getAttribute("href")).toContain(
-      "status=problems",
-    );
+    // The failures are named beside the share.
+    expect(screen.getByText("6 failed")).toBeVisible();
   });
 
   it("does not count a partial answer as a clean completion", () => {
@@ -70,22 +67,21 @@ describe("the summary strip", () => {
       ...USAGE,
       partial_runs: 10,
     } as unknown as UsageStats);
-    renderWidget(<SummaryWidget title="At a glance" hint="" period={PERIOD} />);
+    renderWidget(<SummaryWidget title="At a glance" period={PERIOD} />);
 
     // 30 completed, 10 of them partial, of 40 runs.
     expect(screen.getByText("50%")).toBeVisible();
   });
 
-  it("reads the window's cost and people rather than asking for them again", () => {
+  it("reads the window's cost rather than asking for them again", () => {
     withUsage();
-    renderWidget(<SummaryWidget title="At a glance" hint="" period={PERIOD} />);
+    renderWidget(<SummaryWidget title="At a glance" period={PERIOD} />);
 
     // The spend rolls to its value rather than being printed, so the digits on
     // screen are wheel faces and the figure is spelled out once, in the line a
     // screen reader is given - which is also the only one jsdom can read,
     // since it computes no transforms.
-    expect(screen.getByText("$12.50 spent")).toBeVisible();
-    expect(screen.getByText("of 23 members")).toBeVisible();
+    expect(screen.getByText("$12.50")).toBeInTheDocument();
     // One query, the same one every other composed-response card reads.
     expect(useUsageStatsMock).toHaveBeenCalledTimes(1);
     // The window, plus this card's own narrowing - `undefined` on a card that
@@ -97,15 +93,13 @@ describe("the summary strip", () => {
     );
   });
 
-  it("says rising spend is the bad direction and rising runs the good one", () => {
+  it("prints how runs and spend moved, neither as good news", () => {
     withUsage();
-    renderWidget(<SummaryWidget title="At a glance" hint="" period={PERIOD} />);
+    renderWidget(<SummaryWidget title="At a glance" period={PERIOD} />);
 
-    // +25% runs (32 → 40) and +25% spend (10.00 → 12.50): the same number, and
-    // the tones must differ, because adoption and a bill are not the same news.
-    const [runs, spend] = screen.getAllByText("25%");
-    expect(runs).toHaveClass("text-success");
-    expect(spend).toHaveClass("text-destructive");
+    // +25% runs (32 → 40) and +25% spend (10.00 → 12.50): plain text, since more
+    // runs is not good by itself and a bill is not bad by itself.
+    expect(screen.getAllByText("+25%")).toHaveLength(2);
   });
 
   it("draws no change at all when the previous window had nothing to compare", () => {
@@ -114,9 +108,9 @@ describe("the summary strip", () => {
       previous_total_runs: 0,
       cost: { period_usd: "12.50", previous_period_usd: "0", by_provider: [] },
     } as unknown as UsageStats);
-    renderWidget(<SummaryWidget title="At a glance" hint="" period={PERIOD} />);
+    renderWidget(<SummaryWidget title="At a glance" period={PERIOD} />);
 
     // A share of nothing is not a hundred-percent rise; the chip is absent.
-    expect(screen.queryByText(/vs the previous period/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/^[+-]\d+%$/)).not.toBeInTheDocument();
   });
 });

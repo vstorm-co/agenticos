@@ -1,3 +1,4 @@
+import type { ReactElement } from "react";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -41,6 +42,13 @@ vi.mock("@/hooks/use-context-changes", () => ({
   },
 }));
 
+/** The panel is one line until somebody opens it; these read what it holds. */
+const renderOpen = (ui: ReactElement) => {
+  const view = render(ui);
+  for (const panel of view.container.querySelectorAll("details")) panel.open = true;
+  return view;
+};
+
 beforeEach(() => {
   vi.clearAllMocks();
   state.runsView = true;
@@ -58,7 +66,7 @@ describe("ProposedContextChanges", () => {
   });
 
   it("keeps watching the assistant's requests once their editor has closed", () => {
-    render(<ProposedContextChanges canEdit />);
+    renderOpen(<ProposedContextChanges canEdit />);
     expect(state.asked).toHaveBeenCalledWith("pending", { enabled: true });
     expect(state.watch).toHaveBeenCalled();
   });
@@ -69,7 +77,7 @@ describe("ProposedContextChanges", () => {
     expect(container).toBeEmptyDOMElement();
     unmount();
     state.error = "403 Forbidden";
-    render(<ProposedContextChanges canEdit />);
+    renderOpen(<ProposedContextChanges canEdit />);
     expect(screen.getByText("403 Forbidden")).toBeVisible();
   });
 
@@ -79,7 +87,7 @@ describe("ProposedContextChanges", () => {
       contextChange(),
       contextChange({ id: "change-2", context_name: "glossary", used_by: [] }),
     ];
-    render(<ProposedContextChanges canEdit />);
+    renderOpen(<ProposedContextChanges canEdit />);
     expect(screen.getByText(/2 changes are waiting/)).toBeVisible();
     expect(screen.getByText("house-style")).toBeVisible();
     expect(screen.getByText("Bound to Clerk")).toBeVisible();
@@ -97,7 +105,7 @@ describe("ProposedContextChanges", () => {
         current_description: null,
       }),
     ];
-    render(<ProposedContextChanges canEdit />);
+    renderOpen(<ProposedContextChanges canEdit />);
     expect(screen.queryByText("Replies went out unsigned.")).toBeNull();
 
     const toggle = screen.getByRole("button", { name: "Show what changes in house-style" });
@@ -113,7 +121,7 @@ describe("ProposedContextChanges", () => {
   });
 
   it("applies and discards through their own actions", async () => {
-    render(<ProposedContextChanges canEdit />);
+    renderOpen(<ProposedContextChanges canEdit />);
     await userEvent.click(screen.getByRole("button", { name: "Apply the change to house-style" }));
     expect(state.apply).toHaveBeenCalledWith(
       expect.objectContaining({ id: "change-1", revision: 1 }),
@@ -128,7 +136,7 @@ describe("ProposedContextChanges", () => {
 
   it("refuses to apply over a file edited since, and says what to do instead", async () => {
     state.changes = [contextChange({ stale: true, description: null })];
-    render(<ProposedContextChanges canEdit />);
+    renderOpen(<ProposedContextChanges canEdit />);
     expect(screen.getByText("File changed since")).toBeVisible();
     expect(screen.getByRole("button", { name: "Apply the change to house-style" })).toBeDisabled();
     expect(screen.getByRole("button", { name: "Discard the change to house-style" })).toBeEnabled();
@@ -138,7 +146,7 @@ describe("ProposedContextChanges", () => {
 
   it("will neither apply nor check a change quoting a credential, and says why", () => {
     state.changes = [contextChange({ contains_credential: true })];
-    render(<ProposedContextChanges canEdit />);
+    renderOpen(<ProposedContextChanges canEdit />);
     expect(
       screen.getByText(/quotes a credential, so it can't be applied or checked/),
     ).toBeVisible();
@@ -163,14 +171,14 @@ describe("ProposedContextChanges", () => {
         },
       }),
     ];
-    render(<ProposedContextChanges canEdit />);
+    renderOpen(<ProposedContextChanges canEdit />);
     expect(screen.getByText("One passage matches an attack pattern")).toBeVisible();
     expect(screen.getByRole("button", { name: "Apply the change to house-style" })).toBeEnabled();
   });
 
   it("holds both decisions while one is on its way", () => {
     state.isDeciding = true;
-    render(<ProposedContextChanges canEdit />);
+    renderOpen(<ProposedContextChanges canEdit />);
     expect(screen.getByRole("button", { name: "Apply the change to house-style" })).toBeDisabled();
     expect(
       screen.getByRole("button", { name: "Discard the change to house-style" }),

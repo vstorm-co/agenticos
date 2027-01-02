@@ -63,7 +63,7 @@ export function MergeChanges({
         })}
       </p>
       {merge.unresolved > 0 ? (
-        <div role="alert" className="text-destructive space-y-1 text-sm">
+        <div role="alert" className="text-destructive-ink space-y-1 text-sm">
           <p className="font-medium">{t("unresolved", { count: merge.unresolved })}</p>
           {leftForYou > 0 && <p>{t("leftForYou", { count: leftForYou })}</p>}
         </div>
@@ -112,7 +112,7 @@ export function MergeChanges({
         onPick={(name, take) => void save(() => actions.pickFile.mutateAsync({ name, take }))}
       />
       {refusal !== null && (
-        <p role="alert" className="text-destructive text-sm">
+        <p role="alert" className="text-destructive-ink text-sm">
           {refusal}
         </p>
       )}

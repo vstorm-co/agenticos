@@ -493,7 +493,7 @@ function ResourcePin({
     const Pin =
       kind === "collection" ? CollectionPin : kind === "member" ? MemberPin : ModelProfilePin;
     return (
-      <div className="space-y-1.5">
+      <div className="space-y-2">
         {kind === "model_profile" ? (
           <ModelProfilePin
             value={value}
@@ -504,7 +504,7 @@ function ResourcePin({
         ) : (
           <Pin value={value} disabled={disabled} onChange={onChange} />
         )}
-        {error !== undefined && <p className="text-destructive text-xs">{error}</p>}
+        {error !== undefined && <p className="text-destructive-ink text-xs">{error}</p>}
       </div>
     );
   }
@@ -550,7 +550,7 @@ function ConfigLeaf({
     const labelled =
       resource !== "collection" && resource !== "member" && resource !== "model_profile";
     return (
-      <div className="space-y-1.5">
+      <div className="space-y-2">
         {!labelled && <Label>{label}</Label>}
         <ResourcePin
           nodeId={ctx.node.id}
@@ -585,7 +585,7 @@ function ConfigLeaf({
           disabled={ctx.disabled}
           onChange={(next) => onChange(next || undefined)}
         />
-        {error && <p className="text-destructive text-xs">{error}</p>}
+        {error && <p className="text-destructive-ink text-xs">{error}</p>}
       </>
     );
   }
@@ -674,7 +674,7 @@ function ConfigMoney({
   const id = `cfg-${ctx.actionAlias ? ctx.actionAlias + "-" : ""}max-cost-usd`;
   const effectiveSchema = unwrapOptional(schema);
   return (
-    <div className="space-y-1.5">
+    <div className="space-y-2">
       <Label htmlFor={id}>{t("limitLabel", { currency: money.currency ?? "—" })}</Label>
       <MonetaryInput
         id={id}
@@ -700,7 +700,7 @@ function ConfigMoney({
           })
         }
       />
-      {error && <p className="text-destructive text-xs">{error}</p>}
+      {error && <p className="text-destructive-ink text-xs">{error}</p>}
     </div>
   );
 }
@@ -777,7 +777,7 @@ function ConfigCode({
   const pythonActions = ctx.node.definition_id === "code.python.actions";
   const argKeys = ctx.actionAlias ? [] : argKeysOf(ctx.graph, ctx.catalog, stepData, ctx.node.id);
   return (
-    <div className="space-y-1.5">
+    <div className="space-y-2">
       <Label htmlFor={id} title={hinted ? description : undefined}>
         {label}
       </Label>
@@ -807,7 +807,7 @@ function ConfigCode({
       {typeof description === "string" && !hinted && (
         <p className="text-muted-foreground text-xs">{description}</p>
       )}
-      {error !== undefined && <p className="text-destructive text-xs">{error}</p>}
+      {error !== undefined && <p className="text-destructive-ink text-xs">{error}</p>}
     </div>
   );
 }

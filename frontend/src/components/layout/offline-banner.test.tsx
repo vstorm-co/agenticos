@@ -6,7 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { useAuthStore, useConversationStore, useOfflineStore } from "@/stores";
 import type { User } from "@/types";
-import { OfflineBanner } from "./offline-banner";
+import { BACK_MS, OfflineBanner } from "./offline-banner";
 
 const { available, keepConsoleCode, refreshOutboxCounts } = vi.hoisted(() => ({
   available: { value: true },
@@ -73,7 +73,7 @@ describe("OfflineBanner", () => {
     expect(screen.getByRole("status")).toHaveTextContent("saved on this device");
 
     goOffline(false);
-    expect(screen.queryByRole("status")).toBeNull();
+    expect(screen.getByRole("status")).toHaveTextContent("Back online.");
     expect(useOfflineStore.getState().savedAt).toBeNull();
   });
 
@@ -140,15 +140,28 @@ describe("OfflineBanner", () => {
     );
   });
 
-  it("is nothing in a browser tab, which keeps no copy", () => {
+  it("names no outbox in a browser tab, which keeps none", () => {
     available.value = false;
     useOfflineStore
       .getState()
       .setOutbox([{ conversationId: "c-1", count: 1, paused: 0, refused: 0 }]);
     const { container } = render(<OfflineBanner />);
-    goOffline(true);
 
     expect(container).toBeEmptyDOMElement();
     expect(keepConsoleCode).not.toHaveBeenCalled();
+  });
+
+  it.each([true, false])("says the network is gone, and then back (app: %s)", (app) => {
+    vi.useFakeTimers();
+    available.value = app;
+    const { container } = render(<OfflineBanner />);
+    goOffline(true);
+    expect(screen.getByRole("status")).toHaveTextContent(/offline/);
+
+    goOffline(false);
+    expect(screen.getByRole("status")).toHaveTextContent("Back online.");
+    act(() => void vi.advanceTimersByTime(BACK_MS));
+    expect(container).toBeEmptyDOMElement();
+    vi.useRealTimers();
   });
 });

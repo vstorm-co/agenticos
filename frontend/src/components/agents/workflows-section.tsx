@@ -16,6 +16,7 @@ import { BY_HAND_TRIGGERS, WORKFLOW_CALL_TRIGGER } from "@/lib/workflows/trigger
 import type { WorkflowRead } from "@/lib/workflows/types";
 import { Perm } from "@/types/permissions";
 import type { CapabilityBindingSpec, CapabilityCatalogEntry, JsonSchema } from "@/types/agents";
+import { EmptyNote } from "@/components/ui/empty-note";
 
 /** The workflow ids stored on the binding, keeping only what reads as one. */
 export function workflowIdsOf(config: Record<string, unknown>): string[] {
@@ -84,7 +85,7 @@ export function WorkflowsSection({
 
   const controls = (
     <div className="space-y-4">
-      <div className="space-y-1.5">
+      <div className="space-y-2">
         <Label>{t("workflowsGrantsLabel")}</Label>
         <p className="text-muted-foreground text-xs">{t("workflowsGrantsDetail")}</p>
       </div>
@@ -97,9 +98,7 @@ export function WorkflowsSection({
           <Skeleton className="h-12 w-full" />
         </div>
       ) : live.length === 0 ? (
-        <div className="border-border text-muted-foreground rounded-lg border border-dashed p-4 text-sm">
-          {t("workflowsNone")}
-        </div>
+        <EmptyNote>{t("workflowsNone")}</EmptyNote>
       ) : (
         <ul className="divide-border border-border divide-y rounded-lg border">
           {live.map((workflow) => {
@@ -148,7 +147,7 @@ export function WorkflowsSection({
       )}
 
       {orphaned.map((id) => (
-        <p key={id} className="text-foreground/70 flex items-center gap-1.5 text-xs" role="status">
+        <p key={id} className="text-foreground/70 flex items-center gap-2 text-xs" role="status">
           <AlertTriangle className="h-3.5 w-3.5 shrink-0" aria-hidden />
           {t("workflowsOrphaned")}
           <Badge variant="outline" className="font-mono">
@@ -159,7 +158,7 @@ export function WorkflowsSection({
 
       <Link
         href={ROUTES.WORKFLOWS}
-        className="text-muted-foreground inline-flex items-center gap-1.5 text-xs underline underline-offset-4"
+        className="text-muted-foreground inline-flex items-center gap-2 text-xs underline underline-offset-4"
       >
         <Plus className="h-3.5 w-3.5" aria-hidden />
         {t("workflowsManage")}

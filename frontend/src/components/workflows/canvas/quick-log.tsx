@@ -5,6 +5,7 @@ import { useTranslations } from "next-intl";
 import { useId, useLayoutEffect, useMemo, useRef, useState } from "react";
 
 import { Button, Checkbox, Popover, PopoverContent, PopoverTrigger } from "@/components/ui";
+import { CHOICE_ROW } from "@/components/ui/choice-panel";
 import { cn } from "@/lib/utils";
 import { ERROR_PORT } from "@/lib/workflows/ports";
 import { firstUnknownReference } from "@/lib/workflows/quick-log";
@@ -85,7 +86,7 @@ export function QuickLogControl({ instance, outputs, name, definition, readOnly 
             // Over the card's border at top and bottom, so its edge runs on into the strip.
             // Only the word is turned: vertical writing on the strip itself would make its
             // logical insets horizontal and fold the strip into the card's corner.
-            className="nodrag nopan bg-muted text-primary focus-visible:ring-ring group/log absolute -top-px -bottom-px left-full flex w-5 items-start justify-center overflow-hidden rounded-r-2xl border border-l-0 pt-2 text-[10px] leading-none font-semibold tracking-wider uppercase outline-none focus-visible:ring-2 focus-visible:ring-inset"
+            className="nodrag nopan bg-muted text-primary focus-visible:ring-ring group/log absolute -top-px -bottom-px left-full flex w-5 items-start justify-center overflow-hidden rounded-r-2xl border border-l-0 pt-2 text-xs leading-none font-semibold tracking-wider uppercase outline-none focus-visible:ring-2 focus-visible:ring-inset"
           >
             <span
               aria-hidden="true"
@@ -211,12 +212,12 @@ function InsertValue({
       <PopoverTrigger
         aria-label={t("quickLogInsert")}
         title={t("quickLogInsert")}
-        className="text-muted-foreground hover:bg-accent hover:text-foreground focus-visible:ring-ring flex h-6 items-center gap-1 rounded-md px-1.5 text-[11px] font-medium outline-none focus-visible:ring-2"
+        className="text-muted-foreground hover:bg-accent hover:text-foreground focus-visible:ring-ring flex h-6 items-center gap-1 rounded-md px-1.5 text-xs font-medium outline-none focus-visible:ring-2"
       >
         <Braces aria-hidden="true" className="size-3.5" />
         {t("dataSourceButton")}
       </PopoverTrigger>
-      <PopoverContent align="end" className="max-h-56 w-64 p-1">
+      <PopoverContent align="end" className="max-h-56 w-64 p-2">
         <div role="group" aria-label={t("quickLogSuggestions")}>
           {suggestions.map((suggestion) => (
             <button
@@ -226,7 +227,7 @@ function InsertValue({
                 setOpen(false);
                 onPick(suggestion);
               }}
-              className="hover:bg-accent focus-visible:bg-accent flex w-full cursor-pointer items-baseline justify-between gap-3 rounded-sm px-2 py-1 text-left text-sm outline-none"
+              className={cn(CHOICE_ROW, "cursor-pointer justify-between")}
             >
               <SuggestionLabel suggestion={suggestion} />
             </button>
@@ -346,7 +347,7 @@ function QuickLogForm({
       {outputs.length === 0 ? (
         <p className="text-muted-foreground text-xs">{t("quickLogNoPorts")}</p>
       ) : (
-        <fieldset className="space-y-1.5">
+        <fieldset className="space-y-2">
           <legend className="text-muted-foreground mb-1 text-xs">{t("quickLogOutputs")}</legend>
           {outputs.map((port) => (
             <label key={port.id} className="flex items-center gap-2 text-sm">
@@ -366,7 +367,7 @@ function QuickLogForm({
             </label>
           ))}
           {chosen.length === 0 && !readOnly && (
-            <p role="alert" className="text-destructive text-xs">
+            <p role="alert" className="text-destructive-ink text-xs">
               {t("quickLogNoOutputs")}
             </p>
           )}

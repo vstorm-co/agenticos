@@ -146,6 +146,11 @@ function serve(rows: AgentRun[], permissions: Permission[] = ["runs:view"]) {
   vi.mocked(apiClient.get).mockImplementation((path, options) => {
     const asked = (options?.params ?? {}) as Record<string, string>;
     if (path === "/runs") return Promise.resolve(listed(rows, asked));
+    if (path === "/runs/feed") {
+      const answer = listed(rows, asked);
+      const items = answer.items.map((one) => ({ kind: "run", run: one }));
+      return Promise.resolve({ ...answer, items });
+    }
     const one = rows.find((row) => path === `/runs/${row.id}`);
     if (one) return Promise.resolve(one);
     if (path === "/me/permissions")
@@ -185,8 +190,17 @@ function wrapper({ children }: { children: ReactNode }) {
 async function open(query = "") {
   arriveAt(query);
   render(<RunsPage />, { wrapper });
-  await waitFor(() => expect(screen.queryByRole("status")).toBeNull());
+  await waitFor(() =>
+    expect(
+      screen.queryByRole("button", { name: /^Filters/ }) ??
+        screen.queryByText("No access to run activity"),
+    ).not.toBeNull(),
+  );
+  await waitFor(() => expect(waiting()).toBeNull());
 }
+
+/** The list while it waits for its rows. */
+const waiting = () => document.querySelector("table[aria-busy='true']");
 
 const address = () => Object.fromEntries(new URL(window.location.href).searchParams);
 const rowNames = () =>
@@ -203,13 +217,16 @@ async function choose(filter: string, name: string) {
   await userEvent.click(picker()!);
   await userEvent.click(await screen.findByRole("option", { name }));
 }
-const chooseSurface = (name: string) => choose("Filter by surface", name);
+const chooseSurface = (name: string) => choose("Surface", name);
+
+/** The feed holds model calls beside runs; a filter that describes a run lists runs alone. */
+const LISTS = new Set(["/runs", "/runs/feed"]);
 
 /** What the list was last asked. */
 const asked = () =>
   vi
     .mocked(apiClient.get)
-    .mock.calls.filter(([path]) => path === "/runs")
+    .mock.calls.filter(([path]) => LISTS.has(path))
     .at(-1)?.[1]?.params;
 
 /** Every later answer of the list waits for the function this returns. */
@@ -218,7 +235,7 @@ function holdTheList() {
   let release = () => {};
   const held = new Promise<void>((resolve) => (release = resolve));
   vi.mocked(apiClient.get).mockImplementation(async (path, options) => {
-    if (path === "/runs") await held;
+    if (LISTS.has(path)) await held;
     return answer(path, options);
   });
   return release;
@@ -335,7 +352,7 @@ describe("platform work on Activity", () => {
   it("is listed alone when it is the source chosen", async () => {
     await open();
 
-    await choose("Filter by source", "Platform work");
+    await choose("Source", "Platform work");
 
     await waitFor(() => expect(rowNames()).toEqual(["Empty check", "Nightly look", "Follow-up"]));
     expect(asked()).not.toHaveProperty("include_background");
@@ -400,7 +417,7 @@ describe("platform work on Activity", () => {
     await userEvent.click((await screen.findAllByTitle("Chat"))[0]!);
     expect(await screen.findByRole("complementary", { name: "Run detail" })).toBeVisible();
 
-    await choose("Filter by agent", "Scout");
+    await choose("Agent", "Scout");
     await chooseSurface("Watch check");
     await userEvent.click(screen.getByRole("button", { name: "Close the run detail" }));
 
@@ -465,7 +482,7 @@ describe("platform work on Activity", () => {
     await waitFor(() => expect(rowNames()).toEqual(["Chat"]));
 
     await userEvent.click(screen.getByRole("button", { name: /^Filters/ }));
-    await userEvent.click(screen.getByRole("combobox", { name: "Filter by status" }));
+    await userEvent.click(screen.getByRole("combobox", { name: "Status" }));
     await userEvent.click(await screen.findByRole("option", { name: "Any status" }));
     await waitFor(() => expect(rowNames()).toHaveLength(5));
     expect(address()).toEqual({ background: "show" });
@@ -519,7 +536,7 @@ describe("platform work on Activity", () => {
 
     expect(line()).toBe(INCLUDED);
     expect(screen.queryByText("Only platform work ran here")).toBeNull();
-    expect(screen.getByRole("status")).toBeVisible();
+    expect(waiting()).toBeVisible();
 
     release();
     await waitFor(() => expect(rowNames()).toEqual(["Nightly look", "Follow-up"]));
@@ -537,14 +554,19 @@ describe("platform work on Activity", () => {
     const exported = () =>
       (vi.mocked(apiClient.raw).mock.calls.at(-1)?.[1] as { params: Record<string, string> })
         .params;
+    // The unnarrowed list holds two files' worth: the runs, and the calls beside them.
+    const exportRuns = async () => {
+      await userEvent.click(screen.getByRole("button", { name: "Export CSV" }));
+      await userEvent.click(await screen.findByRole("menuitem", { name: "Agent runs" }));
+    };
     await open();
 
-    await userEvent.click(screen.getByRole("button", { name: "Export CSV" }));
+    await exportRuns();
     await waitFor(() => expect(apiClient.raw).toHaveBeenCalledTimes(1));
     expect(exported().include_background).toBe("false");
 
     await userEvent.click(await screen.findByRole("button", { name: "Show them" }));
-    await userEvent.click(screen.getByRole("button", { name: "Export CSV" }));
+    await exportRuns();
     await waitFor(() => expect(apiClient.raw).toHaveBeenCalledTimes(2));
     expect(exported()).not.toHaveProperty("include_background");
   });
@@ -604,6 +626,6 @@ describe("platform work on Activity", () => {
 
     expect(await screen.findByText("No access to run activity")).toBeVisible();
     expect(line()).toBeNull();
-    expect(vi.mocked(apiClient.get).mock.calls.map(([path]) => path)).not.toContain("/runs");
+    expect(vi.mocked(apiClient.get).mock.calls.map(([path]) => path)).not.toContain("/runs/feed");
   });
 });

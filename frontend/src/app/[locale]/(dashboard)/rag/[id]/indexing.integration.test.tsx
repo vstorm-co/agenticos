@@ -197,15 +197,16 @@ describe("a KB's indexing state on its page", () => {
     );
 
     await mount();
-    expect(await screen.findByText("Reading pages, 120 of 400 (30%)")).toBeVisible();
+    expect(await screen.findByText("Reading page 121 of 400")).toBeVisible();
     const filename = screen.getByText("handbook.pdf");
     expect(screen.getByText("May be stuck")).toBeVisible();
+    expect(screen.getByText(/Last progress at/)).toBeVisible();
     expect(screen.getByRole("button", { name: "Retry handbook.pdf" })).toBeEnabled();
 
     await act(async () => {
       await vi.advanceTimersByTimeAsync(2500);
     });
-    expect(await screen.findByText("Reading pages, 160 of 400 (40%)")).toBeVisible();
+    expect(await screen.findByText("Reading page 161 of 400")).toBeVisible();
     expect(screen.getByText("handbook.pdf")).toBe(filename);
     expect(screen.queryByText("May be stuck")).toBeNull();
     expect(screen.queryByRole("button", { name: "Retry handbook.pdf" })).toBeNull();
@@ -214,7 +215,8 @@ describe("a KB's indexing state on its page", () => {
       await vi.advanceTimersByTimeAsync(3500);
     });
     expect(await screen.findByText("Describing pictures")).toBeVisible();
-    expect(screen.getByText(/Last progress at/)).toBeVisible();
+    // When it last moved is worth saying only of one that may be stuck.
+    expect(screen.queryByText(/Last progress at/)).toBeNull();
 
     await act(async () => {
       await vi.advanceTimersByTimeAsync(5000);

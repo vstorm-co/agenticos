@@ -5,6 +5,7 @@ import { PhoneResourceDetails, PhoneTableDetails } from "@/components/ui/phone-r
 import { useState } from "react";
 import { Network, Plus, Search, Trash2 } from "lucide-react";
 import { useTranslations } from "next-intl";
+import { RowActions } from "@/components/ui/row-actions";
 
 import { ErrorState } from "@/components/states";
 import {
@@ -57,7 +58,9 @@ export function DirectoryMappingList({
   const columns: Column<DirectoryMapping>[] = [
     {
       key: "external",
-      className: "pl-5 @max-md/table:w-full @max-md/table:pe-14 @max-md/table:pb-1",
+      kind: "text",
+      value: (mapping) => mapping.external_group,
+      className: "pl-6 @max-md/table:w-full @max-md/table:pe-14 @max-md/table:pb-1",
       header: t("externalGroup"),
       cell: (mapping) => (
         <span className="text-foreground font-mono text-xs [overflow-wrap:anywhere]">
@@ -67,8 +70,11 @@ export function DirectoryMappingList({
     },
     {
       key: "role",
+      kind: "choice",
+      value: (mapping) => mapping.custom_role_name ?? mapping.role,
+      optionLabel: (value) => value.charAt(0).toUpperCase() + value.slice(1),
       header: t("role"),
-      className: "@max-md/table:w-2/5 @max-md/table:ps-5 @max-md/table:pt-1",
+      className: "@max-md/table:w-2/5 @max-md/table:ps-6 @max-md/table:pt-1",
       cell: (mapping) => (
         <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
           <Badge
@@ -85,6 +91,10 @@ export function DirectoryMappingList({
     },
     {
       key: "group",
+      kind: "choice",
+      value: (mapping) =>
+        mapping.group_id === null ? null : (mapping.group_name ?? mapping.group_id),
+      missingLabel: t("noGroup"),
       header: t("group"),
       className: "@max-md/table:w-3/5 @max-md/table:pt-1",
       cell: (mapping) =>
@@ -104,16 +114,20 @@ export function DirectoryMappingList({
       header: "",
       align: "right",
       className:
-        "w-0 pe-5 @max-md/table:absolute @max-md/table:end-2 @max-md/table:top-2 @max-md/table:w-auto @max-md/table:p-0",
+        "w-0 pe-6 @max-md/table:absolute @max-md/table:end-2 @max-md/table:top-2 @max-md/table:w-auto @max-md/table:p-0",
       cell: (mapping) => (
-        <Button
-          variant="destructive-ghost"
-          size="sm"
-          onClick={() => onDelete(mapping)}
-          aria-label={tc("removeNamed", { name: mapping.external_group })}
-        >
-          <Trash2 className="h-4 w-4" aria-hidden />
-        </Button>
+        <RowActions
+          name={mapping.external_group}
+          actions={[
+            {
+              key: "remove",
+              label: tc("remove"),
+              icon: Trash2,
+              destructive: true,
+              onSelect: () => onDelete(mapping),
+            },
+          ]}
+        />
       ),
     });
   }
@@ -125,7 +139,6 @@ export function DirectoryMappingList({
       namedByPage
       fill
       empty={!isLoading && !error && mappings.length === 0}
-      counted={isLoading || error ? null : t("mappingCount", { count: visible.length })}
       contentClassName="p-0"
       action={
         canEdit &&
@@ -165,7 +178,7 @@ export function DirectoryMappingList({
         <ErrorState
           description={getErrorMessage(error, tErrors)}
           cta={{ label: tc("retry"), onClick: onRetry }}
-          className="m-5"
+          className="my-6"
         />
       ) : (
         <DataTable<DirectoryMapping>
@@ -209,12 +222,13 @@ export function DirectoryMappingList({
             </PhoneResourceDetails>
           )}
           rows={visible}
+          query={query}
           loading={isLoading}
           skeletonRows={3}
           fillHeight
           stackOnNarrow
           getRowKey={(mapping) => mapping.id}
-          className="rounded-none border-0 bg-transparent [&_tbody>tr]:relative"
+          className="[&_tbody>tr]:relative"
         />
       )}
     </ListCard>

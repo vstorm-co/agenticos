@@ -2,9 +2,8 @@
 
 import { useEffect, useId, useState, type ReactNode } from "react";
 import {
-  ChevronRight,
+  ChevronDown,
   CircleAlert,
-  Check,
   MessageCircleQuestion,
   OctagonPause,
   ShieldCheck,
@@ -12,7 +11,6 @@ import {
 } from "lucide-react";
 import { useTranslations } from "next-intl";
 
-import { ThinkingOrb } from "@/components/ui/thinking-orb";
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { usePhoneLayout } from "@/hooks/use-phone-layout";
 import { DisclosureContent } from "@/components/ui/disclosure-content";
@@ -56,11 +54,13 @@ export function useTurnElapsed(startedAt: Date | undefined, running: boolean): n
 export function StartingLine({ elapsedMs }: { elapsedMs: number | null }) {
   const t = useTranslations("chat.steps");
   return (
-    <p role="status" className="flex min-h-8 items-center gap-2 px-2 py-1 text-[13px]">
-      <span className="flex size-5 shrink-0 items-center justify-center" aria-hidden>
-        <ThinkingOrb state="breathing" size={20} className="size-5 opacity-80" />
+    <p role="status" className="flex min-h-8 items-center gap-2 px-2 py-1 text-sm">
+      <span className="typing-dots shrink-0" aria-hidden>
+        <i />
+        <i />
+        <i />
       </span>
-      <span className="shimmer-text text-foreground/85 font-medium">{t("starting")}</span>
+      <span className="shimmer-text text-foreground/85">{t("starting")}</span>
       {elapsedMs !== null && (
         <>
           {" "}
@@ -96,7 +96,6 @@ export function reasoningHeadline(text: string | undefined): string | null {
  */
 export function WorkFold({
   steps,
-  current,
   durationMs,
   stopped = false,
   failed = false,
@@ -105,11 +104,10 @@ export function WorkFold({
   children,
   activity,
   outcome,
+  marks,
 }: {
   /** Tool calls folded away; none means the turn only thought. */
   steps: number;
-  /** Keep the newest update visible while its tools are running. */
-  current?: ReactNode;
   durationMs: number | null;
   /** The run was stopped, which the line says instead of "Worked". */
   stopped?: boolean;
@@ -121,6 +119,8 @@ export function WorkFold({
   activity?: string;
   /** What the finished work left behind, from `workOutcome`; leads the line when set. */
   outcome?: string | null;
+  /** The logos of the services the work went through, before its line. */
+  marks?: ReactNode;
 }) {
   const t = useTranslations("chat.steps");
   const tChat = useTranslations("chat");
@@ -161,6 +161,16 @@ export function WorkFold({
                 ? t("worked", { count: steps })
                 : t("workedFor", { duration, count: steps });
 
+  const Mark = failed
+    ? CircleAlert
+    : waiting === "awaiting_approval"
+      ? ShieldCheck
+      : waiting === "awaiting_answer"
+        ? MessageCircleQuestion
+        : stopped
+          ? OctagonPause
+          : null;
+
   return (
     <div>
       <button
@@ -170,29 +180,22 @@ export function WorkFold({
         aria-expanded={open}
         aria-haspopup={phone ? "dialog" : undefined}
         onClick={() => setOpen(!open)}
-        className="group text-muted-foreground hover:text-foreground hover:bg-muted/60 focus-visible:ring-ring flex min-h-8 w-full min-w-0 items-center gap-2 rounded-lg px-2 py-1 text-left text-[13px] transition-colors focus-visible:ring-2 focus-visible:outline-none motion-reduce:transition-none"
+        className="group text-muted-foreground hover:text-foreground hover:bg-muted/60 focus-visible:ring-ring flex min-h-8 w-full min-w-0 items-center gap-2 rounded-lg px-2 py-1 text-left text-sm transition-colors focus-visible:ring-2 focus-visible:outline-none motion-reduce:transition-none"
       >
-        <span className="flex size-5 shrink-0 items-center justify-center" aria-hidden>
-          {failed ? (
-            <CircleAlert className="text-destructive size-3.5" />
-          ) : waiting === "awaiting_approval" ? (
-            <ShieldCheck className="text-foreground/75 size-3.5" />
-          ) : waiting === "awaiting_answer" ? (
-            <MessageCircleQuestion className="size-3.5" />
-          ) : stopped ? (
-            <OctagonPause className="size-3.5" />
-          ) : running ? (
-            <ThinkingOrb state="breathing" size={20} className="size-5 opacity-80" />
-          ) : (
-            <Check className="size-3.5" />
-          )}
-        </span>
+        {/* A mark only where the work needs somebody; work that is going or done is words. */}
+        {Mark && (
+          <Mark className={cn("size-3.5 shrink-0", failed && "text-destructive")} aria-hidden />
+        )}
+        {marks}
         <span
+          // Keyed on what it says: the step rolls over in place as the next one starts.
+          key={running ? label : "settled"}
           title={label}
+          data-live-step={running || undefined}
           className={cn(
             // A long App title truncates rather than pushing the chevron off a phone.
             "min-w-0 truncate leading-5 whitespace-nowrap",
-            running ? "shimmer-text font-medium" : "tabular-nums",
+            running ? "shimmer-text" : "tabular-nums",
             (running || waiting) && "text-foreground/85",
           )}
         >
@@ -204,11 +207,11 @@ export function WorkFold({
             </>
           )}
         </span>
-        <ChevronRight
+        <ChevronDown
           aria-hidden
           className={cn(
             "size-3.5 shrink-0 opacity-50 transition-transform motion-reduce:transition-none",
-            open && !phone && "rotate-90",
+            open && !phone && "rotate-180",
           )}
         />
         {running && duration !== null && (
@@ -221,7 +224,6 @@ export function WorkFold({
           </>
         )}
       </button>
-      {!open && current}
       {phone ? (
         <Sheet open={open} onOpenChange={setOpen}>
           <SheetContent
@@ -247,7 +249,7 @@ export function WorkFold({
               data-work-timeline
               // The steps draw their own rail between their icons; a second line
               // down the sheet's edge read as a border around nothing.
-              className="relative min-h-0 space-y-1.5 overflow-y-auto overscroll-contain px-4 pb-[calc(1rem+var(--safe-bottom,0px))]"
+              className="relative min-h-0 space-y-2 overflow-y-auto overscroll-contain px-4 pb-[calc(1rem+var(--safe-bottom,0px))]"
             >
               {children}
             </div>
@@ -267,7 +269,7 @@ export function WorkFold({
               "max-h-[min(24rem,50dvh)] scrollbar-thin overflow-y-auto overscroll-contain",
             )}
           >
-            <div data-chat-work-steps className="space-y-1.5">
+            <div data-chat-work-steps className="space-y-2">
               {children}
             </div>
           </div>

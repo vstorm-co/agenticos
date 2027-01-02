@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { ArrowRight, ClipboardCheck, FlaskConical, Play } from "lucide-react";
-import { useLocale, useTranslations } from "next-intl";
+import { useTranslations } from "next-intl";
 
 import { EmptyState, ErrorState, LoadingState } from "@/components/states";
 import { Button, ListCard, Pager } from "@/components/ui";
@@ -12,8 +12,7 @@ import { getErrorMessage } from "@/lib/api-error";
 import type { Agent } from "@/types/agents";
 import type { EvalRun } from "@/types/eval-runs";
 import { NeedsRunsView } from "./needs-runs-view";
-import { EvalTrend } from "./eval-trend";
-import { passRateLines } from "./pass-rate-chart";
+import { VersionSteps } from "./version-steps";
 import { RunsTable } from "./runs-table";
 import { StartEvalDialog } from "./start-eval-dialog";
 
@@ -23,11 +22,19 @@ import { StartEvalDialog } from "./start-eval-dialog";
  * counts as much as the role - and shown disabled, saying why, to one who
  * lacks only permission to read runs.
  */
-export function DatasetRunEvalsButton({ datasetId }: { datasetId: string }) {
+export function DatasetRunEvalsButton({
+  datasetId,
+  again = false,
+}: {
+  datasetId: string;
+  /** A dataset already measured is checked again rather than for the first time. */
+  again?: boolean;
+}) {
   const t = useTranslations("evals");
   const { dataset } = useDataset(datasetId);
   const [open, setOpen] = useState(false);
   if (dataset === undefined) return null;
+  const label = t(again ? "startAgain" : "start");
   if (!dataset.can_run) {
     // Disabled with a reason only where reading runs alone is missing: a reader
     // who may not run the dataset either has nothing to be told about.
@@ -35,7 +42,7 @@ export function DatasetRunEvalsButton({ datasetId }: { datasetId: string }) {
     return (
       <NeedsRunsView size="sm">
         <Play className="h-3.5 w-3.5" aria-hidden />
-        {t("start")}
+        {label}
       </NeedsRunsView>
     );
   }
@@ -43,7 +50,7 @@ export function DatasetRunEvalsButton({ datasetId }: { datasetId: string }) {
     <>
       <Button size="sm" onClick={() => setOpen(true)} data-tour="dataset-run-evals">
         <Play className="h-3.5 w-3.5" aria-hidden />
-        {t("start")}
+        {label}
       </Button>
       {open && <StartEvalDialog agentId={null} datasetId={datasetId} onOpenChange={setOpen} />}
     </>
@@ -62,7 +69,7 @@ function byAgent(runs: EvalRun[]): { id: string; runs: EvalRun[] }[] {
 
 /**
  * A dataset's Evals tab: every agent measured on it, each folded to its own
- * pass-rate trend and its runs with their verdicts, in a card whose header
+ * version steps and its runs with their verdicts, in a card whose header
  * counts them once they are read.
  */
 export function DatasetEvalsPanel({
@@ -83,20 +90,11 @@ export function DatasetEvalsPanel({
   const { agents } = useEveryAgent();
   const known = new Map(agents.map((agent) => [agent.id, agent]));
   const groups = byAgent(runs);
-  // Past one page the agents on it are not every agent measured, so only the runs are counted.
-  const counted = isLoading
-    ? null
-    : error
-      ? ""
-      : total > RUN_PAGE
-        ? t("runCount", { count: total })
-        : t("dataset.counted", { runs: total, agents: groups.length });
   return (
     <ListCard
       fill
       namedByPage
       title={title}
-      counted={counted}
       contentClassName="p-0"
       controls={
         onReview && runs.some((run) => run.status === "completed") ? (
@@ -148,7 +146,6 @@ function Groups({
   const t = useTranslations("evals");
   const tErrors = useTranslations("errors");
   const tc = useTranslations("common");
-  const locale = useLocale();
   if (error) {
     return (
       <ErrorState
@@ -174,17 +171,10 @@ function Groups({
   }
   return (
     <div className="min-w-0" data-tour="dataset-evals">
-      <EvalTrend
-        rangeKey={`dataset-${datasetId}`}
-        lines={passRateLines(
-          groups.flatMap((group) => group.runs),
-          (run) => ({
-            key: run.agent_id,
-            name: known.get(run.agent_id)?.name ?? t("dataset.unnamedAgent"),
-          }),
-          t,
-          locale,
-        )}
+      <VersionSteps
+        className="p-(--card-pad)"
+        runs={groups.flatMap((group) => group.runs)}
+        name={(run) => known.get(run.agent_id)?.name ?? t("dataset.unnamedAgent")}
       />
       <RunsTable
         runs={groups

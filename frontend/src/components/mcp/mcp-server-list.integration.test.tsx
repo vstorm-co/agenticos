@@ -25,12 +25,12 @@ const builtInNames = vi.hoisted(() => ({ current: [] as string[] }));
 vi.mock("./built-in-integrations", () => ({
   BUILT_IN_CATEGORIES: [],
   useBuiltInCatalog: ({ enabled }: { enabled: boolean }) => ({
-    entries: enabled ? builtInNames.current : [],
+    entries: enabled ? builtInNames.current.map((name) => ({ name, connections: [] })) : [],
     isLoading: false,
     error: null,
   }),
-  BuiltInIntegrationCards: ({ catalog }: { catalog: { entries: string[] } }) =>
-    catalog.entries.map((name) => <div key={name} role="group" aria-label={name} />),
+  BuiltInIntegrationCards: ({ catalog }: { catalog: { entries: { name: string }[] } }) =>
+    catalog.entries.map(({ name }) => <div key={name} role="group" aria-label={name} />),
 }));
 
 function wrapper({ children }: { children: ReactNode }) {
@@ -1125,6 +1125,7 @@ describe("McpServerList", () => {
     const oauthOnly = CATALOG.items.find((entry) => entry.auth === "oauth");
     expect(tokenOnly && oauthOnly).toBeTruthy();
 
+    await openFilters();
     await userEvent.click(screen.getByLabelText("Sign-in"));
     await userEvent.click(screen.getByRole("option", { name: "OAuth" }));
 
@@ -1137,7 +1138,8 @@ describe("McpServerList", () => {
     // Reading it off fifty-nine cards is the thing the filter replaces.
     await mount({ org: [connection()] });
 
-    await userEvent.click(screen.getByLabelText("Connection state"));
+    await openFilters();
+    await userEvent.click(screen.getByLabelText("Connection"));
     await userEvent.click(screen.getByRole("option", { name: "Connected" }));
 
     expect(screen.getByRole("group", { name: "GitHub" })).toBeInTheDocument();
@@ -1591,6 +1593,7 @@ describe("naming a connection something a person can read", () => {
     await mount();
 
     await userEvent.click(screen.getByRole("button", { name: "Filters" }));
+    await openFilters();
     await userEvent.click(screen.getByRole("combobox", { name: /Category/i }));
     await userEvent.click(await screen.findByRole("option", { name: /Development/i }));
 
@@ -1630,6 +1633,12 @@ describe("naming a connection something a person can read", () => {
 });
 
 /** Grafana deliberately sits beyond the first page of curated entries. */
+/** The filters sit behind one icon; opening them twice would close them. */
+async function openFilters() {
+  const button = screen.getByRole("button", { name: /^Filters/ });
+  if (button.getAttribute("aria-expanded") !== "true") await userEvent.click(button);
+}
+
 function multiPageCatalog(): McpCatalogEntry[] {
   return [
     ...CATALOG.items,
@@ -1658,6 +1667,7 @@ function accountFor(entry: McpCatalogEntry, id = entry.key): OrgMcpConnectionRec
 }
 
 async function filterBy(label: string, value: string) {
+  await openFilters();
   await userEvent.click(screen.getByLabelText(label));
   await userEvent.click(screen.getByRole("option", { name: value }));
 }
@@ -1685,9 +1695,13 @@ describe("connected servers across catalog pages", () => {
       ],
     });
 
-    expect(screen.queryByRole("group", { name: "Grafana" })).toBeNull();
-    expect(screen.queryByRole("group", { name: "NetBox" })).toBeNull();
-    await filterBy("Connection state", "Connected");
+    // The first page opens with what is already connected, wherever its entry sits.
+    const yours = within(await screen.findByRole("region", { name: "Yours" }));
+    expect(yours.getByRole("group", { name: "Grafana" })).toBeVisible();
+    expect(yours.getByRole("group", { name: "NetBox" })).toBeVisible();
+    const more = within(screen.getByRole("region", { name: "More to connect" }));
+    expect(more.queryByRole("group", { name: "Linear" })).toBeNull();
+    await filterBy("Connection", "Connected");
 
     expect(await screen.findByRole("group", { name: "Grafana" })).toBeVisible();
     expect(screen.getAllByRole("group", { name: "Grafana" })).toHaveLength(1);
@@ -1699,7 +1713,7 @@ describe("connected servers across catalog pages", () => {
     expect(screen.getByRole("group", { name: "Linear" })).toBeVisible();
     expect(screen.getByRole("group", { name: "Remote Registry" })).toBeVisible();
     expect(screen.getByRole("group", { name: "NetBox" })).toBeVisible();
-    expect(screen.getByText("4 servers")).toBeVisible();
+    expect(screen.getAllByRole("group")).toHaveLength(4);
     expect(screen.queryByRole("button", { name: "Next page" })).toBeNull();
     expect(
       listCalls().every((path) => new URLSearchParams(path.split("?")[1]).get("skip") === "0"),
@@ -1737,11 +1751,11 @@ describe("connected servers across catalog pages", () => {
         }),
       ],
     });
-    await filterBy("Connection state", "Connected");
+    await filterBy("Connection", "Connected");
 
     const card = await screen.findByRole("group", { name: "netbox" });
     expect(screen.getAllByRole("group", { name: "netbox" })).toHaveLength(1);
-    expect(screen.getByText("1 server")).toBeVisible();
+    expect(screen.getAllByRole("group")).toHaveLength(1);
     await userEvent.click(
       within(card).getByRole("button", { name: "Manage 3 connections on netbox" }),
     );
@@ -1757,7 +1771,7 @@ describe("connected servers across catalog pages", () => {
   it("paginates connected servers rather than accounts and clamps after the final page is removed", async () => {
     const org = catalogEntries.slice(0, 49).map((entry) => accountFor(entry));
     await mount({ org });
-    await filterBy("Connection state", "Connected");
+    await filterBy("Connection", "Connected");
     await userEvent.click(await screen.findByRole("button", { name: "Next page" }));
     const last = catalogEntries[48]!;
     const card = await screen.findByRole("group", { name: last.name });
@@ -1784,7 +1798,6 @@ describe("connected servers across catalog pages", () => {
 
     expect(await screen.findByRole("group", { name: "GitHub" })).toBeVisible();
     expect(screen.getAllByRole("group")).toHaveLength(48);
-    expect(screen.getByText("48 servers")).toBeVisible();
     expect(screen.queryByRole("button", { name: "Next page" })).toBeNull();
     expect(screen.queryByRole("group", { name: last.name })).toBeNull();
   });
@@ -1798,7 +1811,7 @@ describe("connected servers across catalog pages", () => {
     });
     const second = connection({ ...first, id: "netbox-second", name: "netbox-admin" });
     await mount({ org: [first, second] });
-    await filterBy("Connection state", "Connected");
+    await filterBy("Connection", "Connected");
     const card = await screen.findByRole("group", { name: "netbox" });
     await userEvent.click(
       within(card).getByRole("button", { name: "Manage 2 connections on netbox" }),
@@ -1820,7 +1833,6 @@ describe("connected servers across catalog pages", () => {
     expect(dialog.queryByRole("button", { name: "More for netbox" })).toBeNull();
     await userEvent.keyboard("{Escape}");
     expect(screen.getAllByRole("group")).toHaveLength(1);
-    expect(screen.getByText("1 server")).toBeVisible();
   });
 
   it("opens an off-page custom bookmark and refreshes its account group after a disconnect", async () => {
@@ -1914,11 +1926,12 @@ describe("connected servers across catalog pages", () => {
         await userEvent.type(screen.getByLabelText("Search servers…"), "GitHub");
       if (filter === "category") await filterBy("Category", "project management");
       if (filter === "sign-in") await filterBy("Sign-in", "OAuth");
-      if (filter === "state") await filterBy("Connection state", "Connected");
+      if (filter === "state") await filterBy("Connection", "Connected");
 
       await waitFor(() => {
         const calls = listCalls().slice(previousCalls);
-        expect(calls.length).toBeGreaterThan(0);
+        // The connected servers were already read for the top of the first page.
+        if (filter !== "state") expect(calls.length).toBeGreaterThan(0);
         expect(calls.every((path) => path.includes("skip=0"))).toBe(true);
       });
       expect(
@@ -1937,17 +1950,17 @@ describe("connected servers across catalog pages", () => {
       org: [accountFor(catalogEntries.at(-1)!)],
       own: [connection({ id: "n1", name: "netbox", catalog_key: null, url: "https://netbox/mcp" })],
     });
-    await filterBy("Connection state", "Connected");
+    await filterBy("Connection", "Connected");
     await filterBy("Category", "custom");
     await filterBy("Sign-in", "API token");
     await userEvent.type(screen.getByLabelText("Search servers…"), "netbox");
 
     expect(await screen.findByRole("group", { name: "netbox" })).toBeVisible();
-    expect(screen.getByText("1 server")).toBeVisible();
+    expect(screen.getAllByRole("group")).toHaveLength(1);
     expect(screen.queryByRole("group", { name: "Grafana" })).toBeNull();
-    await filterBy("Connection state", "Not connected");
+    await filterBy("Connection", "Not connected");
     await waitFor(() => expect(screen.queryByRole("group", { name: "netbox" })).toBeNull());
-    expect(screen.getByText("0 servers")).toBeVisible();
+    expect(screen.queryAllByRole("group")).toHaveLength(0);
     expect(screen.queryByRole("button", { name: "Next page" })).toBeNull();
   });
 });

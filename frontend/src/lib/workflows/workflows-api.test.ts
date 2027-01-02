@@ -17,6 +17,7 @@ import {
   getWorkflowApprovalsSummary,
   getWorkflowStats,
   getWorkflowsSummary,
+  listWorkflowRunDays,
   getWorkflowVersion,
   listWorkflowVersions,
   listWorkflowMcpConnections,
@@ -108,6 +109,12 @@ describe("workflows-api", () => {
     expect(apiClient.get).toHaveBeenCalledWith("/workflows/summary", {
       params: { from: "2026-10-01", to: "2026-10-07" },
     });
+  });
+
+  it("reads how each workflow ran over the last days", async () => {
+    vi.mocked(apiClient.get).mockResolvedValueOnce({ items: [] });
+    await listWorkflowRunDays(30);
+    expect(apiClient.get).toHaveBeenCalledWith("/workflows/run-days", { params: { days: "30" } });
   });
 
   it("reads every workflow's approval outcomes from the approvals route", async () => {

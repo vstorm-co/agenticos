@@ -1,7 +1,7 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { useLayoutEffect, type ComponentProps, type PropsWithChildren } from "react";
+import { useLayoutEffect, useState, type ComponentProps, type PropsWithChildren } from "react";
 import { toast } from "sonner";
 import { afterEach, expect, it, vi } from "vitest";
 import { usePhoneLayout } from "@/hooks/use-phone-layout";
@@ -9,6 +9,7 @@ import { apiClient } from "@/lib/api-client";
 import type { ArtifactVersion } from "@/types/artifact";
 import type { Draft } from "@/hooks/use-app-workspace";
 import type { DocumentEditor } from "./document-editor";
+import type { HtmlEditor } from "./html-editor";
 import type { LinkData } from "./app-values";
 import { AppWorkspace } from "./app-workspace";
 import { createDeck } from "./slide-format";
@@ -48,7 +49,21 @@ vi.mock("./document-editor", () => ({
     );
   },
 }));
-vi.mock("./html-editor", () => ({ HtmlEditor: () => <div>HTML editor</div> }));
+vi.mock("./html-editor", () => ({
+  HtmlEditor: function Html({ onAsk, renderThread }: ComponentProps<typeof HtmlEditor>) {
+    const [thread, setThread] = useState<string | null>(null);
+    return (
+      <>
+        <div>HTML editor</div>
+        <button onClick={async () => setThread((await onAsk?.("Shorter", "blue")) ?? "none")}>
+          Ask here
+        </button>
+        {thread}
+        {thread && renderThread?.(thread, { x: 10, y: 10 }, () => setThread(null))}
+      </>
+    );
+  },
+}));
 vi.mock("./slide-editor", () => ({ SlideEditor: () => <div>Slide editor</div> }));
 vi.mock("@/lib/tables-api", () => ({
   getTable: async () => ({ id, name: "Research", columns: [{ id, label: "Stage" }] }),
@@ -84,6 +99,14 @@ const base: Draft = {
   outdated: false,
   media_type: "text/markdown",
 };
+/** What the editor's header keeps behind "App controls". */
+async function choose(name: string) {
+  const controls = await screen.findByRole("button", { name: "App controls" });
+  await waitFor(() => expect(controls).toBeEnabled());
+  await userEvent.click(controls);
+  await userEvent.click(screen.getByRole("menuitem", { name }));
+}
+
 function openWorkspace(
   change: Partial<Draft> = {},
   published: boolean | { content: string } = false,
@@ -96,6 +119,7 @@ function openWorkspace(
     resolved: boolean;
     parent_id: string | null;
   }[] = [],
+  onView?: () => void,
 ) {
   let draft = { ...base, ...change };
   const post = vi.spyOn(apiClient, "post").mockImplementation(async () => ({
@@ -135,12 +159,15 @@ function openWorkspace(
         title: "Notebook",
         current_version: published ? version : null,
         can_edit: true,
+        public_url: null,
+        visibility: "org",
       }}
       onPublished={vi.fn()}
       initialQuote=""
       showDiscussion={false}
       threadId={null}
       backHref={backHref}
+      onView={onView}
     />,
     { wrapper: Wrapper },
   );
@@ -178,8 +205,7 @@ it.each([true, false])(
       ["Share", "Grant editor"],
       ["Link data", "Insert value"],
     ] as const) {
-      if (phone) await user.click(button("App controls"));
-      await user.click(phone ? within(screen.getByRole("menu")).getByText(name) : button(name));
+      await choose(name);
       const dialog = within(await screen.findByRole("dialog"));
       expect(await dialog.findByText(child)).toBeInTheDocument();
       if (name === "Link data") {
@@ -213,21 +239,21 @@ it("inserts a field at the raw selection, freezes its value and cancels publishi
     expect.anything(),
     expect.anything(),
   );
-  await user.click(button("Source"));
+  await choose("Source");
   const input = screen.getByRole("textbox", { name: "Source" });
   fireEvent.change(input, { target: { value: "Good day" } });
   fireEvent.select(input, { target: { selectionStart: 5, selectionEnd: 8 } });
   expect(button("Publish changes")).toBeEnabled();
   await waitFor(() => expect(apiClient.put).toHaveBeenCalled(), { timeout: 3000 });
-  await waitFor(() => expect(screen.getByRole("status")).toHaveTextContent("Saved"));
+  await waitFor(() => expect(screen.getByRole("status")).toHaveTextContent("All changes saved"));
   expect(input).toHaveValue("Good day");
   await user.click(button("Comments"));
   await user.click(await screen.findByRole("button", { name: "Clear" }));
   await user.click(button("Close"));
-  await user.click(button("Link data"));
+  await choose("Link data");
   await user.click(button("Insert value"));
   expect(input).toHaveValue("Good " + token);
-  await user.click(button("Link data"));
+  await choose("Link data");
   await waitFor(() => expect(button("Freeze")).toBeEnabled());
   await user.click(button("Freeze"));
   expect(input).toHaveValue("Good Frozen");
@@ -274,7 +300,7 @@ it("copies attachments from the original App when saving a conflicting draft", a
 it("keeps actions visible when typing and gates the exact revision in the publish dialog", async () => {
   const user = userEvent.setup();
   const { post } = openWorkspace({}, true);
-  await user.click(await screen.findByRole("button", { name: "Source" }));
+  await choose("Source");
   const field = screen.getByRole("textbox", { name: "Source" });
   const publish = button("Publish changes");
   const comments = button("Comments");
@@ -322,17 +348,32 @@ it("keeps the panel closed until an open thread in the document margin is clicke
   expect(screen.getByText("Checking now")).toBeVisible();
 });
 
+it("previews the page itself while nothing in it changed, and the changes once it did", async () => {
+  const user = userEvent.setup();
+  const view = vi.fn();
+  openWorkspace({ published: true, base_version_id: version.id }, true, "/apps", [], view);
+  await user.click(await screen.findByRole("button", { name: "Preview" }));
+  expect(view).toHaveBeenCalledOnce();
+  await choose("Source");
+  fireEvent.change(screen.getByRole("textbox", { name: "Source" }), {
+    target: { value: "changed" },
+  });
+  await user.click(screen.getByRole("button", { name: "Preview" }));
+  expect(view).toHaveBeenCalledOnce();
+  expect(screen.getByRole("button", { name: "Preview" })).toHaveAttribute("aria-pressed", "true");
+});
+
 it.each(["Frozen", "Previous"])(
   "only offers to republish changed linked values (published %s)",
   async (content) => {
     openWorkspace({ published: true, content: token, base_version_id: version.id }, { content });
     await waitFor(() => expect(apiClient.get).toHaveBeenCalledWith("/apps/" + id + "/template"));
-    const publish = button("Publish changes");
     if (content === "Frozen") {
-      await userEvent.click(button("Link data"));
+      await choose("Link data");
       await waitFor(() => expect(button("Freeze")).toBeEnabled());
-      expect(publish).toBeDisabled();
-    } else await waitFor(() => expect(publish).toBeEnabled());
+      // What it says is what is published, so there is nothing to offer.
+      expect(screen.queryByRole("button", { name: "Publish changes" })).toBeNull();
+    } else await waitFor(() => expect(button("Publish changes")).toBeEnabled());
   },
 );
 
@@ -340,12 +381,12 @@ it("offers retry without dropping the editor after a failed autosave", async () 
   const user = userEvent.setup();
   openWorkspace();
   vi.mocked(apiClient.put).mockRejectedValueOnce(new Error("network"));
-  await user.click(await screen.findByRole("button", { name: "Source" }));
+  await choose("Source");
   const field = screen.getByRole("textbox", { name: "Source" });
   fireEvent.change(field, { target: { value: "changed" } });
   await user.click(await screen.findByRole("button", { name: "Retry" }));
   expect(field).toHaveValue("changed");
-  await waitFor(() => expect(screen.getByRole("status")).toHaveTextContent("Saved"));
+  await waitFor(() => expect(screen.getByRole("status")).toHaveTextContent("All changes saved"));
 });
 it("blocks a missing linked field and shows a notice", async () => {
   openWorkspace({ content: token.slice(0, -14) + "000000000001}}" });
@@ -369,7 +410,7 @@ it("does not publish a revision that changed while the confirmation was open", a
     revision: 2,
     content: "Merged with another editor",
   });
-  await user.click(await screen.findByRole("button", { name: "Source" }));
+  await choose("Source");
   fireEvent.change(screen.getByRole("textbox", { name: "Source" }), {
     target: { value: "Local copy" },
   });
@@ -390,24 +431,20 @@ it.each([
   { format: "page", draft: { media_type: "text/html", content: "<p>Text</p>" } },
 ] as const)(
   "keeps the $format header controls in place when switching modes",
-  async ({ draft, format }) => {
+  async ({ draft }) => {
     openWorkspace(draft);
     const preview = await screen.findByRole("button", { name: "Preview" });
     const controls = () => within(screen.getByRole("banner")).getAllByRole("button");
     const original = controls();
-    const link = screen.queryByRole("button", { name: "Link data" });
-    if (format !== "page") expect(link).toBeEnabled();
     fireEvent.click(preview);
     expect(controls()).toEqual(original);
-    if (link) expect(link).toBeDisabled();
-    fireEvent.click(button("Edit draft"));
+    fireEvent.click(button("Edit"));
     expect(controls()).toEqual(original);
-    if (link) expect(link).toBeEnabled();
   },
 );
 
-it("keeps Link data in the same position in the phone menu during preview", async () => {
-  vi.mocked(usePhoneLayout).mockReturnValue(true);
+it.each([true, false])("keeps Link data in its place during preview (phone %s)", async (phone) => {
+  vi.mocked(usePhoneLayout).mockReturnValue(phone);
   openWorkspace();
   const user = userEvent.setup();
   await user.click(await screen.findByRole("button", { name: "Preview" }));
@@ -415,10 +452,10 @@ it("keeps Link data in the same position in the phone menu during preview", asyn
   const link = screen.getByRole("menuitem", { name: "Link data" });
   expect(link).toHaveAttribute("aria-disabled", "true");
   expect(screen.getAllByRole("menuitem").map((item) => item.textContent.trim())).toEqual([
-    "Source",
+    "Share",
     "Edit history",
     "Link data",
-    "Share",
+    "Source",
   ]);
 });
 
@@ -427,8 +464,8 @@ it("returns to the same draft from preview and starts a comment at a selected pa
   const preview = await screen.findByRole("button", { name: "Preview" });
   fireEvent.click(preview);
   expect(preview).toHaveAttribute("aria-pressed", "true");
-  fireEvent.click(button("Edit draft"));
-  fireEvent.click(button("Source"));
+  fireEvent.click(button("Edit"));
+  await choose("Source");
   const field = screen.getByRole("textbox", { name: "Source" });
   field.focus();
   fireEvent.select(field, { target: { selectionStart: 10, selectionEnd: 16 } });
@@ -460,4 +497,39 @@ it("dismisses a comment shortcut over rendered text and reopens it after selecti
   } finally {
     selection.removeAllRanges();
   }
+});
+
+it("asks about one element of the page and opens the thread beside it", async () => {
+  const note = {
+    id: "asked",
+    quote: "blue",
+    author: "Jo",
+    body: "Shorter",
+    resolved: false,
+    parent_id: null,
+  };
+  const { post } = openWorkspace(
+    { media_type: "text/html", content: "<p>blue</p>" },
+    false,
+    "/apps",
+    [note],
+  );
+  const ask = await screen.findByRole("button", { name: "Ask here" });
+  post.mockRejectedValueOnce(new Error("network"));
+  await userEvent.click(ask);
+  expect(await screen.findByText("none")).toBeVisible();
+  expect(screen.queryByRole("dialog", { name: "Comments" })).toBeNull();
+  post.mockResolvedValueOnce({ id: "asked" });
+  await userEvent.click(ask);
+  const bubble = await screen.findByRole("dialog", { name: "Comments" });
+  expect(bubble).toHaveFocus();
+  expect(post).toHaveBeenLastCalledWith(
+    "/apps/" + id + "/comments",
+    expect.objectContaining({ body: "Shorter", quote: "blue", version_id: null }),
+    expect.anything(),
+  );
+  fireEvent.keyDown(bubble, { key: "a" });
+  expect(bubble).toBeVisible();
+  fireEvent.keyDown(bubble, { key: "Escape" });
+  expect(screen.queryByRole("dialog", { name: "Comments" })).toBeNull();
 });

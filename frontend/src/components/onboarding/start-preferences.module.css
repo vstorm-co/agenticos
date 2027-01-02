@@ -31,7 +31,7 @@
   letter-spacing: -0.025em;
 }
 .openApp {
-  font-size: 0.8125rem;
+  font-size: 0.875rem;
   color: var(--color-muted-foreground);
 }
 .brand:focus-visible,
@@ -68,7 +68,7 @@
 .question p {
   margin-block-start: 1rem;
   color: var(--color-muted-foreground);
-  font-size: 0.9375rem;
+  font-size: 1rem;
   line-height: 1.65;
 }
 .languages {

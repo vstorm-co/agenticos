@@ -305,6 +305,15 @@ export function pageStatus(page: Page): Locator {
   return page.getByRole("main").locator("div:has(> h1) [data-status-ring]");
 }
 
+/** Close what a first publish offers next, which covers the page while it is open. */
+export async function closePublished(page: Page, name: string): Promise<void> {
+  const next = page.getByRole("dialog", { name: `${name} is published`, exact: true });
+  await expect(next).toBeVisible({ timeout: 30_000 });
+  // Two controls close it: the corner's and the one beside "Open in chat".
+  await next.getByRole("button", { name: "Close", exact: true }).first().click();
+  await expect(next).toBeHidden();
+}
+
 /**
  * Submit a dialog, and do not return until the page has acted on what it wrote.
  *
@@ -603,10 +612,13 @@ export async function openConnectionSettings(page: Page): Promise<void> {
   const fold = page.getByRole("button", { name: /^Connection settings ·/ });
   const endpoint = page.locator('[id$="-add-model-endpoint"]:visible');
   await expect(fold.or(endpoint).first()).toBeVisible();
-  if ((await fold.isVisible()) && (await fold.getAttribute("aria-expanded")) !== "true") {
-    await fold.click();
-  }
-  await expect(endpoint).toBeVisible();
+  // The form redraws once the picked provider's keys arrive, folded again.
+  await expect(async () => {
+    if ((await fold.isVisible()) && (await fold.getAttribute("aria-expanded")) !== "true") {
+      await fold.click();
+    }
+    await expect(endpoint).toBeVisible({ timeout: 1_000 });
+  }).toPass();
 }
 
 export function savedModels(page: Page): Locator {
@@ -892,4 +904,20 @@ export async function readAppearanceAs(page: Page, theme: "light" | "dark"): Pro
       await route.fulfill({ response, json: { ...body, theme, look: "standard" } });
     });
   }
+}
+
+/** Open the phone's navigation drawer from the bar at the foot of the page. */
+export async function openPhoneMenu(page: Page): Promise<void> {
+  await page.locator("[data-phone-nav]").getByRole("button", { name: "More", exact: true }).click();
+}
+
+/** Picks `action` from the "…" of the row or card named `resource`. */
+export async function chooseRowAction(
+  page: Page,
+  resource: string,
+  action: string,
+  scope: Page | Locator = page,
+): Promise<void> {
+  await scope.getByRole("button", { name: `More actions for ${resource}`, exact: true }).click();
+  await page.getByRole("menuitem", { name: action, exact: true }).click();
 }

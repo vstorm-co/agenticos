@@ -1,5 +1,8 @@
 "use client";
 
+import { useQueryClient } from "@tanstack/react-query";
+import { fromLists } from "@/lib/from-lists";
+import { DocumentLoading, PageLoading } from "@/components/states/page-loading";
 import { useState, useTransition } from "react";
 import { useConsoleRouter as useRouter } from "@/hooks/use-console-router";
 import { Bot, FileText, History } from "lucide-react";
@@ -10,6 +13,7 @@ import { EditSkillDialog } from "@/components/skills/edit-skill-dialog";
 import { NewForkDialog } from "@/components/skills/new-fork-dialog";
 import { ReturnForkDialog } from "@/components/skills/return-fork-dialog";
 import { SkillAgents } from "@/components/skills/skill-agents";
+import { SkillLatestVersions, SkillUsedBy } from "@/components/skills/skill-aside";
 import { SkillContent } from "@/components/skills/skill-content";
 import { SkillGitHubPanel } from "@/components/skills/skill-github-panel";
 import { SkillHistory } from "@/components/skills/skill-history";
@@ -25,7 +29,7 @@ import { SkillChecks } from "@/components/skills/skill-checks";
 import { SkillPageHeader, type Merges } from "@/components/skills/skill-page-header";
 import { SkillTestQuestions } from "@/components/skills/skill-test-questions";
 import { SkillUsageCard } from "@/components/skills/skill-usage";
-import { ErrorState, LoadingState } from "@/components/states";
+import { ErrorState } from "@/components/states";
 import { ResourceUnavailable } from "@/components/states/resource-unavailable";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui";
 import { useSkill } from "@/hooks";
@@ -39,11 +43,11 @@ import { Perm } from "@/types/permissions";
 import type { SkillAgentUsage, SkillFork } from "@/types/skill-versions";
 
 /** The tabs `?tab=` may open, in the order they are drawn. */
-const TABS = ["agents", "content", "history"];
+const TABS = ["content", "agents", "history"];
 
 /**
- * One skill: the agents that use it and the version each is served, every version
- * it has had, and its main line and forks.
+ * One skill: its text as a document with what belongs to it beside, the agents that
+ * use it and the version each is served, every version it has had, and its lines.
  *
  * What the page shows - everyone, one state or one fork - is `?show=`, and a fork
  * chosen there is also the line History lists and Edit saves to.
@@ -55,7 +59,7 @@ export function SkillDetails({ id }: { id: string }) {
   const router = useRouter();
   const { can } = usePermissions();
   const [tabParam, setTabParam] = useUrlState("tab");
-  const tab = tabParam !== null && TABS.includes(tabParam) ? tabParam : "agents";
+  const tab = tabParam !== null && TABS.includes(tabParam) ? tabParam : "content";
   const [showParam, setShowParam] = useUrlState("show");
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState<CheckedDraft | null>(null);
@@ -68,6 +72,8 @@ export function SkillDetails({ id }: { id: string }) {
   const lines = useSkillForks(id);
   const agents = useSkillAgents(id);
   const mainVersions = useSkillVersions(id, null, 0);
+  const shownLine = lineOf(shownAgents(showParam));
+  const lineVersions = useSkillVersions(id, shownLine, 0);
 
   if (error instanceof ApiError && [403, 404].includes(error.status)) {
     return <ResourceUnavailable back={ROUTES.SKILLS} label={tc("back")} />;
@@ -90,7 +96,7 @@ export function SkillDetails({ id }: { id: string }) {
       />
     );
   if (skill === undefined || lines.isLoading || mainVersions.isLoading) {
-    return <LoadingState variant="pending" />;
+    return <SkillLoading id={id} />;
   }
   const { forks } = lines;
 
@@ -143,17 +149,17 @@ export function SkillDetails({ id }: { id: string }) {
       {fork === null && <ArtifactFindings scan={skill.scan} />}
       <Tabs
         value={tab}
-        onValueChange={(next) => setTabParam(next === "agents" ? null : next)}
+        onValueChange={(next) => setTabParam(next === "content" ? null : next)}
         className="space-y-4"
       >
         <TabsList>
-          <TabsTrigger value="agents" data-tour="skill-agents-tab">
-            <Bot className="mr-1.5 size-4 shrink-0" aria-hidden />
-            {t("tabs.agents")}
-          </TabsTrigger>
           <TabsTrigger value="content" data-tour="skill-content-tab">
             <FileText className="mr-1.5 size-4 shrink-0" aria-hidden />
             {t("tabs.content")}
+          </TabsTrigger>
+          <TabsTrigger value="agents" data-tour="skill-agents-tab">
+            <Bot className="mr-1.5 size-4 shrink-0" aria-hidden />
+            {t("tabs.agents")}
           </TabsTrigger>
           <TabsTrigger value="history" data-tour="skill-history-tab">
             <History className="mr-1.5 size-4 shrink-0" aria-hidden />
@@ -172,12 +178,6 @@ export function SkillDetails({ id }: { id: string }) {
             shown={shown}
             onShow={(next) => setShowParam(next === "all" ? null : next)}
           />
-          <SkillTestQuestions
-            skillId={id}
-            canCreate={
-              skill.can_edit === true && can(Perm.datasetsCreate) && can(Perm.datasetsEdit)
-            }
-          />
           {can(Perm.runsView) && <SkillUsageCard skillId={id} />}
         </TabsContent>
         <TabsContent value="content">
@@ -192,7 +192,27 @@ export function SkillDetails({ id }: { id: string }) {
                     number: fork.latest?.number ?? fork.base.number,
                   })
             }
-          />
+            users={
+              <SkillUsedBy
+                skillId={id}
+                skillName={skill.name}
+                agents={agents.agents}
+                error={agents.error}
+                onAll={() => setTabParam("agents")}
+              />
+            }
+          >
+            <SkillTestQuestions
+              skillId={id}
+              canCreate={
+                skill.can_edit === true && can(Perm.datasetsCreate) && can(Perm.datasetsEdit)
+              }
+            />
+            <SkillLatestVersions
+              versions={fork === null ? mainVersions.versions : lineVersions.versions}
+              onAll={() => setTabParam("history")}
+            />
+          </SkillContent>
         </TabsContent>
         <TabsContent value="history" className="space-y-4">
           <SkillHistory
@@ -295,4 +315,21 @@ function mergesOf(skillId: string, fork: SkillFork | null): Merges | null {
     catchUp: fork.behind_main > 0 ? href("catch_up") : null,
     toMain: href("to_main"),
   };
+}
+
+function SkillLoading({ id }: { id: string }) {
+  const tPages = useTranslations("pages.skills");
+  const known = fromLists<{ id: string; name: string }>(useQueryClient(), ["skills"], id);
+  return (
+    <PageLoading
+      section={{ label: tPages("skills"), href: ROUTES.SKILLS }}
+      name={known?.name}
+      badge
+      summary
+      tabs={3}
+      className="space-y-6"
+    >
+      <DocumentLoading />
+    </PageLoading>
+  );
 }

@@ -1,14 +1,16 @@
 "use client";
 
+import { CatalogLoading } from "@/components/states/catalog-loading";
+import { useListSize } from "@/hooks/use-list-size";
 import { useState } from "react";
-import { Network, Plus, Lock } from "lucide-react";
+import { Network, Plus, Lock, ShieldCheck } from "lucide-react";
 import { useTranslations } from "next-intl";
 
 import { PageHeader } from "@/components/dashboard/page-header";
 import { RegisterRemoteAgentDialog } from "@/components/remote-agents/register-remote-agent-dialog";
 import { RemoteAgentList } from "@/components/remote-agents/remote-agent-list";
 import { EmptyState, ErrorState } from "@/components/states";
-import { Button, ListCard, ListCardEmpty, Skeleton } from "@/components/ui";
+import { Button, ListCard, ListCardEmpty } from "@/components/ui";
 import { useExternalAgents, usePermissions } from "@/hooks";
 import { getErrorMessage } from "@/lib/api-error";
 import { Perm } from "@/types/permissions";
@@ -32,6 +34,7 @@ export default function RemoteAgentsPage() {
   } = usePermissions();
   const canRead = can(Perm.agentsView);
   const { agents, isLoading, error, retry, register, refresh, remove } = useExternalAgents(canRead);
+  useListSize("remote", isLoading || error !== null ? undefined : agents.length);
   const canManage = can(Perm.agentsCreate);
   const [registering, setRegistering] = useState(false);
 
@@ -57,40 +60,19 @@ export default function RemoteAgentsPage() {
       <ListCard
         fill
         namedByPage
-        layout={agents.length === 0 ? "grid" : "panel"}
+        layout="grid"
         empty={!isLoading && error === null && agents.length === 0}
         data-tour="remote-agents-list"
         title={t("listTitle")}
-        counted={
-          isLoading || error !== null ? null : t("registeredCount", { count: agents.length })
-        }
         contentClassName="p-0"
       >
         {permissionsLoading || isLoading ? (
-          <div
-            role="status"
-            aria-busy="true"
-            aria-label={t("listTitle")}
-            className="divide-border divide-y"
-          >
-            {[0, 1, 2].map((row) => (
-              <div key={row} aria-hidden="true" className="flex items-start gap-3 px-5 py-4">
-                <Skeleton className="mt-0.5 size-8 shrink-0 rounded-lg" />
-                <div className="min-w-0 flex-1 space-y-2">
-                  <Skeleton className="h-5 w-40 max-w-full" />
-                  <Skeleton className="h-4 w-3/4" />
-                  <Skeleton className="h-3 w-1/2" />
-                  <Skeleton className="h-5 w-24 rounded-full" />
-                </div>
-                <Skeleton className="h-8 w-16 shrink-0 rounded-lg" />
-              </div>
-            ))}
-          </div>
+          <CatalogLoading kind="remote" />
         ) : permissionsError ? (
           <ErrorState
             description={getErrorMessage(permissionsError, errors)}
             cta={{ label: common("retry"), onClick: () => void retryPermissions() }}
-            className="m-5"
+            className="my-6"
           />
         ) : !canRead ? (
           <EmptyState icon={Lock} title={t("noAccess")} description={t("noAccessBody")} />
@@ -98,7 +80,7 @@ export default function RemoteAgentsPage() {
           <ErrorState
             description={error}
             cta={{ label: common("retry"), onClick: () => void retry() }}
-            className="m-5"
+            className="my-6"
           />
         ) : agents.length === 0 ? (
           <ListCardEmpty
@@ -107,7 +89,13 @@ export default function RemoteAgentsPage() {
             description={t("emptyDescription")}
           />
         ) : (
-          <RemoteAgentList agents={agents} onRefresh={refresh} onRemove={remove} />
+          <div className="space-y-4">
+            <RemoteAgentList agents={agents} onRefresh={refresh} onRemove={remove} />
+            <p className="text-muted-foreground flex items-center gap-2 text-sm">
+              <ShieldCheck className="size-4 shrink-0" aria-hidden />
+              {t("onlyWhatYouSend")}
+            </p>
+          </div>
         )}
       </ListCard>
 

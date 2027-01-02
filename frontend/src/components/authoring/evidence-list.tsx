@@ -41,8 +41,8 @@ export function EvidenceList({
     return <p className="text-muted-foreground text-xs">{t("none")}</p>;
   }
   return (
-    <div className="space-y-1.5">
-      <ul className="space-y-1.5">
+    <div className="space-y-2">
+      <ul className="space-y-2">
         {items.map((item, index) => {
           const { kind, number } = labelOf(item, index);
           return (

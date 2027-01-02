@@ -22,6 +22,8 @@ vi.mock("@/stores/auth-store", () => ({
         : null,
     }),
 }));
+const layout = vi.hoisted(() => ({ phone: false }));
+vi.mock("@/hooks/use-phone-layout", () => ({ usePhoneLayout: () => layout.phone }));
 vi.mock("@/hooks/use-current-release", () => ({ useCurrentRelease: () => ({ data: state.data }) }));
 vi.mock("@/components/chat/markdown-content", () => ({
   MarkdownContent: ({ content }: { content: string }) => <p>{content}</p>,
@@ -139,4 +141,15 @@ it("shows the notes to an older account seen on this device for the first time",
   render(<ReleaseNotes />);
   await ready();
   expect(screen.getByRole("dialog")).toBeVisible();
+});
+it("leaves a phone's first screen alone", async () => {
+  layout.phone = true;
+  try {
+    render(<ReleaseNotes />);
+    await ready();
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(useReleaseNotesStore.getState().acknowledged.alice).toBeUndefined();
+  } finally {
+    layout.phone = false;
+  }
 });

@@ -56,7 +56,6 @@ export function ScheduledTab() {
       fill
       namedByPage
       title={t("activityTitle")}
-      counted={isLoading ? null : t("routineCount", { count: triggers.length })}
       contentClassName="p-0"
       controls={
         triggers.length > 0 && (
@@ -70,9 +69,9 @@ export function ScheduledTab() {
       }
     >
       {isLoading ? (
-        <LoadingState variant="skeleton-table" columns={1} rows={4} className="m-5" />
+        <LoadingState variant="skeleton-table" columns={1} rows={4} className="my-6" />
       ) : isError ? (
-        <ErrorState description={getErrorMessage(error, tErrors)} className="m-5" />
+        <ErrorState description={getErrorMessage(error, tErrors)} className="my-6" />
       ) : triggers.length === 0 ? (
         <ListCardEmpty
           icon={CalendarClock}
@@ -80,18 +79,22 @@ export function ScheduledTab() {
           description={t("activityEmptyDescription")}
         />
       ) : (
-        <div className="space-y-3 p-5">
+        <div className="space-y-3 py-4">
           {list.visible.length === 0 ? (
             <p className="text-muted-foreground text-sm">{t("noRoutineMatches")}</p>
           ) : (
-            list.visible.map((trigger) => (
-              <TriggerRow
-                key={trigger.id}
-                trigger={trigger}
-                showAgent
-                blockers={readiness(trigger)}
-              />
-            ))
+            <ul className="list-rows">
+              {list.visible.map((trigger) => (
+                <li key={trigger.id}>
+                  <TriggerRow
+                    trigger={trigger}
+                    showAgent
+                    blockers={readiness(trigger)}
+                    className="list-row py-3"
+                  />
+                </li>
+              ))}
+            </ul>
           )}
           <Pager
             page={list.page}

@@ -36,7 +36,7 @@ Selecting records shows a floating bar at the bottom of the grid, without shifti
 
 The first column numbers the rows; in a table you can edit, a row's number turns into its checkbox when you point at the row, and every row shows its checkbox once one is ticked. The record opener stays pinned beside it, even in a horizontally scrolled table, and appears on hover on a desktop.
 
-Every record panel shows created and updated times and authors, with avatars. Side panels start in Preview; full-page documents start in Write. Every column heading carries its type's icon, the system columns' included, and the view picker shows how many records the view holds.
+A record's side panel shows created and updated times and authors, with avatars. A record's own page keeps them in **Activity**: its title is edited in place, fields that were empty when it opened wait behind **Show empty fields**, and a document's tools appear while you write in it. A document with text opens in Preview, an empty one in Write. Every column heading carries its type's icon, the system columns' included, and the view picker shows how many records the view holds.
 
 The row under the records reads **Calculate** in every column. Choose what it works out from its menu: **Count**, **Empty** and **Filled** for any column, **Checked** and **Unchecked** for a yes/no, and **Sum**, **Average**, **Min** and **Max** for a number, integer or rollup, written the way the column's cells are.
 
@@ -90,7 +90,8 @@ backlog opens on its **Sprint board**, which runs in sprints, beside **Backlog**
 **Tables** shows your private task board first when it matches the search and
 filters. Other tables follow in order of their latest change, including record
 edits. Each card shows who owns the table, its views, its size and who last
-changed it, including the agent's name if an agent made the change.
+changed it, including the agent's name if an agent made the change. On a wide
+screen the card opens with the table's first three columns and newest records.
 Use **Filters** to narrow the list by owner.
 
 Above the matching tables, **Pages** lists records whose titles match your
@@ -98,7 +99,7 @@ search, most recently changed first. Each result opens as a [page](#record-page)
 Only tables with a document column contribute results.
 
 The routes behind it: `GET /tables?scope=` with `sort=home` and the `scopes`
-counts, `GET /tables/templates`, `POST /tables` with `template`, and `GET /tables/pages?search=` for pages by title. A page's
+counts and `previews=true` for the cards' first rows, `GET /tables/templates`, `POST /tables` with `template`, and `GET /tables/pages?search=` for pages by title. A page's
 title is its table's first text column; the search reads the 200 tables you changed
 most recently.
 
@@ -491,12 +492,13 @@ Reading the comparison keeps unsaved edits in other fields and their original re
 **Open as page** at the top of the record panel opens the record at
 `/tables/{table_id}/records/{record_id}`, a page with an address of its own to bookmark
 or send. It reads as a document: the record's name as its title (a numbered record's
-first text, with the key in the breadcrumb), its fields as quiet rows of properties
+first text, with the key in the breadcrumb), its fields as a strip of properties
 that show a field only when you point at it, and a rich text column last as the
 record's document.
 Each field saves on its own against the record's revision, as in the panel, so a change
 someone made meanwhile is shown beside your edit rather than overwritten. **Open as
-row** goes back to the table with the panel open.
+row** goes back to the table with the panel open. On a task board you may edit, **Mark done**
+finishes the task from its page.
 
 Under the document, **Comments** holds the conversation about the record: **Reply** keeps
 a thread together, and typing `@` in the comment box, at the top of the thread, names a
@@ -605,7 +607,8 @@ without [platform work](https://vstorm-co.github.io/agenticos/governance/#what-t
 **Start** fills the empty cells; **Fill every cell again** also writes over cells people
 edited. The fill can also run by itself when a record is added, when a column it reads
 changes, or both. A strip above the table shows its progress, what it has cost, and
-**Stop**.
+**Stop**. The agent's cursor, with its face and name, is on the cell it is filling;
+the API names that record as `asking_record_id`.
 
 A fill works through its cells in batches of at most twenty, each started for no
 longer than half the worker's time limit; if every attempt at a batch fails, the fill stops

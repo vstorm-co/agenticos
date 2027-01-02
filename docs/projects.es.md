@@ -2,7 +2,7 @@
 title: Proyectos
 seo_title: Proyectos - archivos e instrucciones compartidos
 description: Un proyecto da al trabajo en curso un contenedor de archivos y unas instrucciones que comparte cada chat iniciado en él, responda el agent que responda.
-source_sha: "52199ea9dbdf"
+source_sha: "267ac0239496"
 ---
 
 # Proyectos { #projects }
@@ -76,7 +76,8 @@ Dos formas de entrar:
   predeterminado ya elegidos.
 - El menú **+** del campo de mensaje ofrece **Trabajar en un proyecto** antes del
   primer mensaje, y también `@`: un proyecto elegido ahí empieza el chat en él en
-  lugar de escribir su nombre en el mensaje. Una vez elegido, el **+** lleva un
+  lugar de escribir su nombre en el mensaje. En un ordenador, los proyectos se
+  abren junto al menú: ahí se pueden buscar o crear uno nuevo. Una vez elegido, el **+** lleva un
   punto y su menú nombra el proyecto; elegirlo de nuevo cambia el proyecto o
   empieza el chat fuera de él.
 
@@ -248,10 +249,12 @@ La pestaña **Archivos** del proyecto es el contenedor para explorar: un árbol
 junto a un lector que abre Markdown, PDF, imágenes, hojas de cálculo y código en
 el sitio.
 
-- **Subir archivos** y **Subir carpeta** ponen los archivos en la raíz del
+- **Add files**, junto a las pestañas, reúne **Subir archivos**, **Subir carpeta**
+  y **Nueva carpeta**. Las subidas ponen los archivos en la raíz del
   proyecto; una carpeta conserva su árbol. Cada archivo está sujeto al límite de
   subida del despliegue.
 - **Nueva carpeta** crea una carpeta vacía para que un agent la llene.
+- Marca varios archivos para moverlos o eliminarlos juntos.
 - El menú **…** de un archivo o carpeta permite cambiar el nombre, mover o
   eliminar. Arrastra un elemento a una carpeta o a **Archivos del proyecto** para
   moverlo a la raíz. Nunca se sobrescribe un destino existente.
@@ -400,22 +403,22 @@ Quien puede ver el proyecto lee la pestaña.
 
 ## Vista de grafo { #graph-view }
 
-En el explorador de archivos, elige **Graph view** para explorar notas Markdown
-enlazadas. La misma vista funciona con archivos compartidos del proyecto,
-workspaces del sandbox y una carpeta Desktop autorizada. Cada ubicación conserva
-su propio grafo; las notas locales no se suben al servidor.
+En el explorador de archivos, cambia de **List** a **Graph** para ver cómo se relacionan
+los archivos. La misma vista funciona con archivos compartidos del proyecto, workspaces
+del sandbox y una carpeta Desktop autorizada. Cada ubicación conserva su propio grafo; las
+notas locales no se suben al servidor.
 
-El grafo se abre a pantalla completa con puntos de colores, enlaces finos y etiquetas
-al ampliar o seleccionar una nota. Las flechas de dirección y etiquetas permanentes
-son opcionales. La búsqueda, archivos, detalles y zoom están en paneles flotantes.
-Los grupos colorean las notas por carpeta de forma predeterminada o por su primera
-etiqueta. Puedes ocultar grupos, filtrar una carpeta con sus subcarpetas y restablecer
-los filtros. El explorador usa el mismo árbol de carpetas e iconos que otros espacios.
+Cada carpeta es un área con sus archivos dentro, y una línea curva une dos archivos cuando
+uno enlaza al otro. Cuantos más enlaces tiene un archivo, más grande es su punto. Señala un
+archivo para destacar sus enlaces. Los archivos conservan su sitio al volver a leerlos.
 
-Solo las notas Markdown indexadas son nodos; los demás archivos se abren en el visor
-compartido. Arrastrar puntos solo organiza la vista, sin modificar archivos ni enlaces.
-El control de pantalla completa o Escape restaura la vista incrustada; la flecha
-atrás vuelve a los archivos.
+Elige un archivo para ponerlo en el centro: a la izquierda, los archivos que lo mencionan; a
+la derecha, los que utiliza, cada uno con la línea que explica el enlace. Elige uno de ellos
+para seguirlo, o la flecha para volver a todos los archivos. **Open file** muestra el
+contenido, y los archivos compartidos conservan **Edit file** y sus permisos existentes.
+
+Los enlaces se leen de los archivos Markdown. Un PDF, una hoja de cálculo u otro archivo
+aparece en el grafo cuando un archivo Markdown lo enlaza; los demás siguen en la lista.
 
 Conecta notas con `[[notes/topic|etiqueta]]`, enlaces Markdown en línea como
 `[Tema](topic.md)` o relaciones en el frontmatter:
@@ -436,14 +439,11 @@ archivo, títulos o alias únicos; los nombres duplicados quedan sin resolver. L
 enlaces Markdown son relativos a su nota. Se ignoran ejemplos de código y
 comentarios HTML.
 
-Busca por título, ruta, alias o tag. Selecciona un nodo para ver sus enlaces,
-enlaces entrantes y referencias sin resolver; **Open note** abre la nota. Los
-archivos compartidos conservan **Edit file** y sus permisos existentes. Usa los
-controles de zoom y arrastra el fondo vacío para desplazarte; la lista de notas
-también funciona con teclado.
+Busca un archivo por título, ruta, alias o tag; los demás se atenúan y Enter abre la
+primera coincidencia. Los enlaces que no llevan a ninguna parte aparecen bajo el archivo que
+los contiene. Usa la barra inferior para el zoom y arrastra el fondo vacío para desplazarte.
 
-La vista relee los archivos cada 30 segundos mientras está abierta, al volver a
-la ventana o con **Refresh**. Los agentes actualizan notas y enlaces sin generar
+La vista relee los archivos cada 30 segundos mientras está abierta y al volver a la ventana. Los agentes actualizan notas y enlaces sin generar
 HTML. Las Apps ya actualizan bindings de tablas y logs de workflows, pero no
 tienen un binding de archivos del workspace; este grafo lee las notas directamente.
 Actualizar el grafo no inicia un agent para verificar hechos o fuentes.
@@ -556,7 +556,7 @@ Eliminar un proyecto también borra sus entradas de memoria y copias compartidas
 
 ## Recursos vinculados { #linked-resources }
 
-La pestaña **Recursos** agrupa agentes, workflows, aplicaciones y tablas existentes sin copiarlos. Elige **Añadir recursos existentes**, selecciona uno o varios elementos y, si quieres, marca un workflow vinculado como principal. Un recurso puede pertenecer a varios proyectos. Busca en la lista por nombre o descripción; los catálogos de agentes y workflows también ofrecen un filtro de proyecto. Los nombres de proyectos se encuentran en la paleta de comandos.
+La pestaña **Recursos** agrupa agentes, workflows, aplicaciones y tablas existentes sin copiarlos. Una pestaña vacía sugiere por su nombre lo que puedes vincular: pulsa **Add** junto a un elemento o **Browse everything** para seleccionar varios y, si quieres, marca un workflow vinculado como principal. Un recurso puede pertenecer a varios proyectos. Busca en la lista por nombre o descripción; los catálogos de agentes y workflows también ofrecen un filtro de proyecto. Los nombres de proyectos se encuentran en la paleta de comandos.
 
 Los vínculos no conceden acceso: cada recurso conserva sus propios permisos, versiones y horarios. Quitar un vínculo o eliminar un proyecto mantiene intacto el recurso original. Eliminar un recurso elimina sus vínculos. Marcar un workflow principal no lo ejecuta.
 

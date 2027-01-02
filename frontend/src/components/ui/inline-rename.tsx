@@ -5,7 +5,9 @@ import { Pencil } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { getErrorMessage } from "@/lib/api-error";
 import { cn } from "@/lib/utils";
+import { useJustSaved } from "@/hooks/use-just-saved";
 import { Input } from "./input";
+import { SavedTick } from "./saved-tick";
 
 interface InlineRenameProps {
   /** The name as the server holds it. */
@@ -26,8 +28,8 @@ interface InlineRenameProps {
 }
 
 /**
- * A name its editor changes where it is shown. Clicking the name (a pencil marks
- * it on hover) opens it as a field: Enter or leaving the field saves, Escape puts
+ * A name its editor changes where it is shown. Clicking the name (a wash and a
+ * text cursor mark it, a pencil where there is no hover) opens it as a field: Enter or leaving the field saves, Escape puts
  * it back. A refusal from the server - a name already taken, an empty one - stays
  * under the field with the attempt in it, rather than in a toast.
  *
@@ -55,6 +57,7 @@ export function InlineRename({
   const [draft, setDraft] = useState(value);
   const [failure, setFailure] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+  const saved = useJustSaved(saving, failure !== null);
   // Set once Escape or a save has closed the field: a focused field that is
   // removed can still report a blur, which must not save a second time.
   const closed = useRef(false);
@@ -124,7 +127,7 @@ export function InlineRename({
           aria-describedby={hint}
           title={common("rename")}
           className={cn(
-            "group/rename hover:bg-foreground/5 focus-visible:outline-ring -mx-1 inline-flex max-w-[calc(100%+0.5rem)] min-w-0 cursor-text items-center gap-1.5 rounded-md px-1 text-left focus-visible:outline-2",
+            "hover:bg-foreground/5 focus-visible:outline-ring -mx-1 inline-flex max-w-[calc(100%+0.5rem)] min-w-0 cursor-text items-center gap-2 rounded-md px-1 text-left focus-visible:outline-2",
             className,
           )}
           onClick={() => {
@@ -136,9 +139,11 @@ export function InlineRename({
           <span className="min-w-0 truncate">{value}</span>
           <Pencil
             aria-hidden
-            className="text-muted-foreground touch:opacity-100 size-3.5 shrink-0 opacity-0 transition-opacity group-hover/rename:opacity-100 group-focus-visible/rename:opacity-100"
+            // Not drawn where a pointer hovers: an unseen icon held a gap after every name.
+            className="text-muted-foreground touch:block hidden size-3.5 shrink-0"
           />
         </button>
+        {saved && <SavedTick saved className="ms-1 self-center" />}
         <span id={hint} hidden>
           {common("rename")}
         </span>
@@ -171,7 +176,7 @@ export function InlineRename({
         className="touch:min-h-0 h-auto min-h-0 px-1.5 py-0.5 font-[inherit] text-[length:inherit] leading-[inherit] max-md:min-h-0 md:text-[length:inherit]"
       />
       {failure !== null && (
-        <span role="alert" className="text-destructive text-xs font-normal">
+        <span role="alert" className="text-destructive-ink text-xs font-normal">
           {failure}
         </span>
       )}

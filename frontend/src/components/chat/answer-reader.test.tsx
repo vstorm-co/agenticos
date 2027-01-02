@@ -119,8 +119,13 @@ describe("in-chat playback", () => {
       />,
     );
     const audio = container.querySelector("audio")!;
-    expect(audio.controls).toBe(true);
+    // Its own player stands while the length is on the way; the browser's never flashes by.
+    expect(audio.controls).toBe(false);
+    expect(container.firstElementChild).toHaveAttribute("aria-busy", "true");
+    expect(screen.getByRole("slider")).toBeDisabled();
+    // A clip that turns out to have no length is the browser's to play.
     fireEvent.durationChange(audio);
+    expect(audio.controls).toBe(true);
     expect(screen.queryByRole("slider")).toBeNull();
     Object.defineProperty(audio, "duration", { value: 12 });
     fireEvent.durationChange(audio);

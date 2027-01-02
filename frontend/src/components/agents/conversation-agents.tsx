@@ -19,8 +19,8 @@ const MAX_SHOWN = 3;
  */
 const TUCK = {
   sm: { two: "-ml-3 group-hover/stack:-ml-2", more: "-ml-4 group-hover/stack:-ml-3" },
-  row: { two: "-ml-4 group-hover/stack:-ml-3", more: "-ml-5 group-hover/stack:-ml-4" },
-  md: { two: "-ml-5 group-hover/stack:-ml-4", more: "-ml-6 group-hover/stack:-ml-5" },
+  row: { two: "-ml-4 group-hover/stack:-ml-3", more: "-ml-6 group-hover/stack:-ml-4" },
+  md: { two: "-ml-6 group-hover/stack:-ml-4", more: "-ml-6 group-hover/stack:-ml-6" },
 } as const;
 
 /** A coding harness's face, the size of an agent's beside it. */
@@ -77,17 +77,17 @@ export function ConversationAgents({
         : "-ml-8"
       : size === "row"
         ? "-ml-6"
-        : "-ml-5";
+        : "-ml-6";
 
   return (
     <span
-      className={cn("relative inline-flex min-w-0 items-center gap-1.5", className)}
+      className={cn("relative inline-flex min-w-0 items-center gap-2", className)}
       title={[
         ...platform.map((agent) => agent.name),
         ...codingAgents.map((harness) => tHarness(harness === "codex" ? "codex" : "claudeCode")),
       ].join(" → ")}
     >
-      <span className="group/stack flex shrink-0">
+      <span className="group/stack isolate flex shrink-0">
         {shown.map((face, index) => {
           const stack = cn(
             "transition-[margin] duration-200 ease-out motion-reduce:transition-none",

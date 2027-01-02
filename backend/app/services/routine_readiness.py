@@ -34,12 +34,57 @@ from app.services.routine_sources import (
 _PARKED = frozenset({RunStatus.AWAITING_APPROVAL.value, RunStatus.AWAITING_ANSWER.value})
 
 
+class RunnableAgents:
+    """What the agent itself blocks, asked once for the routines that share an agent.
+
+    One screen lists many routines of a few agents, and a creator either may run an
+    agent's version or may not, whichever routine asks. The context a routine adds -
+    whether it fires as its creator - stays part of the question.
+    """
+
+    def __init__(self, db: AsyncSession) -> None:
+        self._agents = AgentRegistryService(db)
+        self._answers: dict[tuple[object, ...], RoutineBlocker | None] = {}
+
+    async def blocker(self, creator: AuthContext, trigger: AgentTrigger) -> RoutineBlocker | None:
+        """Why `creator` cannot run the version `trigger` would, or `None` when they can."""
+        asked = (
+            creator.user_id,
+            creator.fired_as_creator,
+            trigger.agent_id,
+            trigger.pinned_version_id,
+            trigger.environment_id,
+        )
+        if asked not in self._answers:
+            self._answers[asked] = await self._check(creator, trigger)
+        return self._answers[asked]
+
+    async def _check(self, creator: AuthContext, trigger: AgentTrigger) -> RoutineBlocker | None:
+        try:
+            await self._agents.get(creator, trigger.agent_id, perm=Perm.AGENTS_RUN)
+        except NotFoundError, AuthorizationError:
+            return RoutineBlocker(code="creator_cannot_run", severity="blocked")
+        try:
+            if trigger.pinned_version_id is not None:
+                await self._agents.get_pinned_spec(
+                    creator, trigger.agent_id, trigger.pinned_version_id
+                )
+            else:
+                await self._agents.get_runnable_spec(
+                    creator, trigger.agent_id, environment_id=trigger.environment_id
+                )
+        except NotFoundError, BadRequestError:
+            return RoutineBlocker(code="agent_unavailable", severity="blocked")
+        return None
+
+
 async def blockers(
     db: AsyncSession,
     trigger: AgentTrigger,
     *,
     creator: AuthContext | None,
     paused_for_budget: bool,
+    agents: RunnableAgents,
 ) -> list[RoutineBlocker]:
     """What stops `trigger`'s next activation, evaluated as `creator` would run it.
 
@@ -54,21 +99,9 @@ async def blockers(
     if creator is None:
         found.append(RoutineBlocker(code="creator_inactive", severity="blocked"))
         return found
-    agents = AgentRegistryService(db)
-    try:
-        await agents.get(creator, trigger.agent_id, perm=Perm.AGENTS_RUN)
-    except NotFoundError, AuthorizationError:
-        found.append(RoutineBlocker(code="creator_cannot_run", severity="blocked"))
-        return found
-    try:
-        if trigger.pinned_version_id is not None:
-            await agents.get_pinned_spec(creator, trigger.agent_id, trigger.pinned_version_id)
-        else:
-            await agents.get_runnable_spec(
-                creator, trigger.agent_id, environment_id=trigger.environment_id
-            )
-    except NotFoundError, BadRequestError:
-        found.append(RoutineBlocker(code="agent_unavailable", severity="blocked"))
+    refused = await agents.blocker(creator, trigger)
+    if refused is not None:
+        found.append(refused)
         return found
     if trigger.setup_required:
         found.append(RoutineBlocker(code="sources_setup", severity="blocked"))

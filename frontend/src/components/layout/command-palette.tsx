@@ -385,12 +385,12 @@ export function CommandPalette() {
         </Group>
       </Command.List>
 
-      <div className="border-border text-muted-foreground flex shrink-0 items-center justify-between border-t px-4 py-2.5 text-xs">
-        <span className="inline-flex items-center gap-1.5">
+      <div className="border-border text-muted-foreground flex shrink-0 items-center justify-between border-t px-4 py-3 text-xs">
+        <span className="inline-flex items-center gap-2">
           <kbd className="border-foreground/15 rounded border px-1 py-0.5">↑↓</kbd>
           {t("navigate")}
         </span>
-        <span className="inline-flex items-center gap-1.5">
+        <span className="inline-flex items-center gap-2">
           <kbd className="border-foreground/15 rounded border px-1 py-0.5">↵</kbd>
           {t("open")}
         </span>

@@ -81,7 +81,7 @@ export function StartSignals({ agentId, datasetId }: { agentId: string; datasetI
                 </dt>
                 <dd
                   className={cn(
-                    "mt-auto text-lg font-semibold tabular-nums sm:mt-0",
+                    "mt-auto text-2xl font-semibold tabular-nums sm:mt-0",
                     Icon === ListX && "mt-0",
                   )}
                 >
@@ -249,8 +249,8 @@ export function TestQuestions({
   if (questions.isLoading) return <p role="status">{t("loading")}</p>;
   const whole = all.cases.length === questions.total && questions.total > 0;
   return (
-    <section className="space-y-5" data-tour="improvement-test-questions">
-      <h2 className="text-lg font-medium">{t("questionCount", { count: questions.total })}</h2>
+    <section className="space-y-6" data-tour="improvement-test-questions">
+      <h2 className="text-base font-medium">{t("questionCount", { count: questions.total })}</h2>
       {whole && dataset && (
         <QuestionSetFigures
           cases={all.cases}

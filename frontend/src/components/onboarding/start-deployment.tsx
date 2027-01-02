@@ -122,7 +122,7 @@ export function StartDeployment({
             onChange={(mode) => set({ signup_mode: mode })}
           />
           <div className="bg-card my-4 overflow-hidden rounded-xl border">
-            <div className="flex items-start gap-3 p-4 sm:p-5">
+            <div className="flex items-start gap-3 p-4 sm:p-6">
               <span className="bg-muted text-foreground/80 grid size-9 shrink-0 place-items-center rounded-lg">
                 <ShieldCheck className="size-[18px]" strokeWidth={1.75} aria-hidden />
               </span>
@@ -143,7 +143,7 @@ export function StartDeployment({
               />
             </div>
             {active && !verified && (
-              <div className="border-t p-4 sm:p-5">
+              <div className="border-t p-4 sm:p-6">
                 <StartAccountMfa forPolicy />
               </div>
             )}

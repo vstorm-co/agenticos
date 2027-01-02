@@ -1,19 +1,25 @@
 "use client";
 
-import { useMoney } from "@/components/providers/currency-provider";
-
 import { useLocale, useTranslations } from "next-intl";
+import type { ReactNode } from "react";
 
-import { AnimatedAmount, DeltaChip, Figure } from "@/components/ui";
-
-import { useProviderCatalog, useSpend } from "@/hooks";
+import { useMoney } from "@/components/providers/currency-provider";
 import { SpendPartsHelp } from "@/components/runs/spend-parts-help";
+import { AnimatedAmount } from "@/components/ui";
+import { Meter } from "@/components/ui/meter";
 import { ProviderIcon } from "@/components/vault/provider-icon";
-import { cardRunsHref } from "@/lib/runs/filter-params";
+import { useOrganizationList, useProviderCatalog, useSpend } from "@/hooks";
+import { resolvePreset } from "@/lib/dashboard/period";
+import { agentSpend } from "@/lib/runs/agent-spend";
+import { cardRunsHref, runsHref } from "@/lib/runs/filter-params";
+import { useOrgStore } from "@/stores";
+import type { CostSummary } from "@/types/runs";
 import type { UsageStats } from "@/types/stats";
-import { deltaPercent } from "../format";
+import { AgentFace } from "../agent-face";
 import { BarList } from "../primitives/bar-list";
+import { CardFigure } from "../primitives/card-figure";
 import { WidgetFrame } from "../widget-frame";
+import { WidgetEmpty, WidgetErrorBody, WidgetSkeleton } from "../widget-states";
 import type { DashboardWidgetProps } from "./types";
 import { ranNothing, UsageBody } from "./usage-body";
 
@@ -22,111 +28,159 @@ function costNothing(usage: UsageStats): boolean {
   return ranNothing(usage) && !(Number(usage.cost?.period_usd) > 0);
 }
 
+const SHOWN = 3;
+
 /**
- * Two truths about money, deliberately both. The headline, the split and the
- * providers are the period's, from the composed stats response, and move with
- * the filter. The fine-print line is the calendar month-to-date from GET
- * /spend - it reconciles against an invoice and must not move with a dashboard
- * filter. That figure exists only for the whole organization, so a card narrowed
- * to a group, an agent or a person leaves the line out. The delta's tone is
- * inverted: rising spend is the red direction.
+ * What the organization spent this calendar month against its cap, and the
+ * agents that spent the most.
  *
- * The headline is the **whole** bill: every run plus what the worker spent
- * indexing documents. It was model spend alone while the month-to-date line
- * under it was both, so a deployment doing any ingestion had two different
- * definitions of cost on one card and nothing saying which was which. The split
- * is here rather than on a card of its own because a reader asking where the
- * money went is already looking at this one; two money cards is one answer in
- * two places.
+ * The month does not move with the page's period, because a cap and an invoice
+ * are monthly. Narrowed - to a group, an agent, a person or a period of its own -
+ * the card answers for that instead, by provider, from the usage figures.
  */
-export function SpendWidget({ title, hint, period, options }: DashboardWidgetProps) {
+export function SpendWidget(props: DashboardWidgetProps) {
+  const { title, options, period } = props;
+  const narrowed =
+    options?.groupId || options?.agentId || options?.userId || options?.period || false;
+  return (
+    <WidgetFrame
+      title={title}
+      seeAll={cardRunsHref({ period, card: options, tab: "spend" })}
+      options={options}
+    >
+      {narrowed ? (
+        <UsageBody widget="spend" isEmpty={costNothing} period={period} options={options}>
+          {(usage) => <WindowCosts usage={usage} period={period} groupId={options?.groupId} />}
+        </UsageBody>
+      ) : (
+        <MonthCosts period={period} />
+      )}
+    </WidgetFrame>
+  );
+}
+
+function MonthCosts({ period }: Pick<DashboardWidgetProps, "period">) {
+  const t = useTranslations("dashboard.widgets.spend");
+  const locale = useLocale();
+  const { format: formatMoney } = useMoney();
+  const activeOrgId = useOrgStore((state) => state.activeOrgId);
+  const organizations = useOrganizationList();
+  const { spend, isLoading, error, refetch } = useSpend();
+  if (isLoading) return <WidgetSkeleton shape="rank" />;
+  if (error || !spend) return <WidgetErrorBody onRetry={() => void refetch()} />;
+
+  const cap = Number(
+    organizations.data?.find((organization) => organization.id === activeOrgId)
+      ?.monthly_budget_usd ?? 0,
+  );
+  const used = Number(spend.month_to_date_usd);
+  const agents = priciest(spend);
+  if (used === 0 && agents.length === 0) return <WidgetEmpty widget="spend" />;
+  return (
+    <>
+      <Amount value={spend.month_to_date_usd}>
+        {cap > 0 ? t("ofCap", { cap: formatMoney(cap, locale) }) : t("thisMonth")}{" "}
+        <SpendPartsHelp period={period} />
+      </Amount>
+      {cap > 0 ? <CapMeter used={used} cap={cap} label={t("capUsed")} className="mt-3" /> : null}
+      {agents.length > 0 ? (
+        <>
+          <h4 className="text-muted-foreground mt-4 mb-1 text-xs">{t("priciest")}</h4>
+          <BarList
+            items={agents.map(({ id, name, cost }) => ({
+              label: name,
+              value: cost,
+              display: formatMoney(cost, locale),
+              icon: <AgentFace agentId={id} className="size-7" />,
+              href: runsHref({ agentId: id, period: resolvePreset("30d"), delegated: "hide" }),
+            }))}
+          />
+        </>
+      ) : null}
+    </>
+  );
+}
+
+/** What each agent's own runs cost, dearest first; platform work under its name is not its bill. */
+function priciest(spend: CostSummary): { id: string; name: string; cost: number }[] {
+  return agentSpend(spend.by_agent)
+    .map((agent) => ({
+      id: agent.agent_id,
+      name: agent.agent_name ?? agent.agent_slug,
+      cost: Number(agent.ownCost),
+    }))
+    .filter((agent) => agent.cost > 0)
+    .slice(0, SHOWN);
+}
+
+function WindowCosts({
+  usage,
+  period,
+  groupId,
+}: {
+  usage: UsageStats;
+  period: DashboardWidgetProps["period"];
+  groupId?: string;
+}) {
   const t = useTranslations("dashboard.widgets.spend");
   const locale = useLocale();
   const { format: formatMoney } = useMoney();
   const { data: catalog } = useProviderCatalog();
-  const providerNames = new Map((catalog?.items ?? []).map((entry) => [entry.id, entry.name]));
-  const narrowed = Boolean(options?.groupId || options?.agentId || options?.userId);
-  const { spend } = useSpend(30, { enabled: !narrowed });
-
+  const names = new Map((catalog?.items ?? []).map((entry) => [entry.id, entry.name]));
+  const providers = usage.cost?.by_provider ?? [];
   return (
-    <WidgetFrame
-      title={title}
-      hint={hint}
-      seeAll={cardRunsHref({ period, card: options, tab: "spend" })}
-      options={options}
-    >
-      <UsageBody period={period} emptyKey="spend" isEmpty={costNothing} options={options}>
-        {(usage) => {
-          const cost = usage.cost;
-          const current = Number(cost?.period_usd ?? 0);
-          const previous = Number(cost?.previous_period_usd ?? 0);
-          const delta = deltaPercent(current, previous);
-          const part = (usd: string | undefined) =>
-            Number(usd) > 0 ? formatMoney(usd, locale) : "none";
-          const parts = {
-            evals: part(cost?.eval_usd),
-            improving: part(cost?.authoring_usd),
-            platform: part(cost?.background_usd),
-            ingestion: part(cost?.ingestion_usd),
-          };
-          return (
-            <div className="flex h-full flex-col justify-between gap-3">
-              <Figure
-                // The one figure on this card somebody watches change: the
-                // filter moves and the bill moves with it. The bars and the
-                // month-to-date line below stay formatted text - they are read
-                // once, not watched.
-                value={
-                  <AnimatedAmount
-                    value={cost?.period_usd}
-                    label={t("spentLabel", { amount: formatMoney(cost?.period_usd, locale) })}
-                  />
-                }
-                unit={t("unit")}
-                delta={
-                  delta !== null ? (
-                    <DeltaChip delta={delta} label={t("delta")} rising="bad" />
-                  ) : undefined
-                }
-                // The parts of the bill, and only the ones something was spent on:
-                // a deployment with no knowledge base should not read a line about
-                // a subsystem it does not use. The bars below split the same money by
-                // who was paid, all of it but the indexing, so the two stay apart -
-                // two splits in one list read as one.
-                caption={
-                  Object.values(parts).some((amount) => amount !== "none") ? (
-                    <>
-                      {t("split", { agents: formatMoney(cost?.model_usd, locale), ...parts })}{" "}
-                      <SpendPartsHelp period={period} groupId={options?.groupId} />
-                    </>
-                  ) : undefined
-                }
-              />
-              <BarList
-                items={(cost?.by_provider ?? []).map((row) => ({
-                  // The provider's name and mark, as the vault shows it -
-                  // `openrouter` is an id, not something a reader looks for.
-                  label:
-                    row.provider === null
-                      ? t("notRecorded")
-                      : (providerNames.get(row.provider) ?? row.provider),
-                  value: Number(row.cost_usd),
-                  display: formatMoney(row.cost_usd, locale),
-                  icon:
-                    row.provider === null ? undefined : (
-                      <ProviderIcon provider={row.provider} className="size-4" />
-                    ),
-                }))}
-              />
-              {spend && !narrowed ? (
-                <p className="text-muted-foreground border-foreground/8 border-t pt-3 text-xs">
-                  {t("monthToDate", { amount: formatMoney(spend.month_to_date_usd, locale) })}
-                </p>
-              ) : null}
-            </div>
-          );
-        }}
-      </UsageBody>
-    </WidgetFrame>
+    <>
+      <Amount value={usage.cost?.period_usd}>
+        {t("inPeriod")} <SpendPartsHelp period={period} groupId={groupId} />
+      </Amount>
+      <div className="mt-3">
+        <BarList
+          items={providers.slice(0, SHOWN + 1).map((row) => ({
+            label:
+              row.provider === null ? t("notRecorded") : (names.get(row.provider) ?? row.provider),
+            value: Number(row.cost_usd),
+            display: formatMoney(row.cost_usd, locale),
+            icon:
+              row.provider === null ? undefined : (
+                <ProviderIcon provider={row.provider} className="size-5" />
+              ),
+          }))}
+          next="spend"
+        />
+      </div>
+    </>
+  );
+}
+
+function Amount({ value, children }: { value: string | null | undefined; children: ReactNode }) {
+  const locale = useLocale();
+  const { format: formatMoney } = useMoney();
+  return (
+    <CardFigure value={<AnimatedAmount value={value} label={formatMoney(value, locale)} />}>
+      {children}
+    </CardFigure>
+  );
+}
+
+/** How much of a cap is gone: grey, amber from 80%, red once it is all but spent. */
+export function CapMeter({
+  used,
+  cap,
+  label,
+  className,
+}: {
+  used: number;
+  cap: number;
+  label?: string;
+  className?: string;
+}) {
+  const share = cap > 0 ? used / cap : 0;
+  return (
+    <Meter
+      share={share}
+      label={label}
+      className={className}
+      fill={share >= 0.95 ? "bg-destructive" : share >= 0.8 ? "bg-warning" : undefined}
+    />
   );
 }

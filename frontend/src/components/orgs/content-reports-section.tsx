@@ -8,7 +8,6 @@ import { toast } from "sonner";
 import { AgentAvatar } from "@/components/agents/agent-avatar";
 import { PersonFace } from "@/components/chat/person-face";
 import { ErrorState, LoadingState } from "@/components/states";
-import { ContextHelp } from "@/components/ui/context-help";
 import {
   Badge,
   Button,
@@ -34,41 +33,38 @@ export function ContentReportsSection() {
   const [status, setStatus] = useState<ReportStatus>("open");
   const reports = useContentReports(status, true);
   const items = reports.data?.pages.flatMap((page) => page.items) ?? [];
-  const total = reports.data?.pages[0]?.total ?? 0;
   return (
     <ListCard
       fill
+      namedByPage
+      compactControls
       headerTour="org-reports"
       title={t("reportsTitle")}
-      counted={reports.data ? t("reportCount", { count: total }) : null}
       controls={
-        <div className="flex items-center gap-2">
-          <ContextHelp>{t("reportsDescription")}</ContextHelp>
-          <Select value={status} onValueChange={(next) => setStatus(next as ReportStatus)}>
-            <SelectTrigger className="w-36" aria-label={t("statusLabel")}>
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              {STATUSES.map((value) => (
-                <SelectItem key={value} value={value}>
-                  {t(`status.${value}`)}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        </div>
+        <Select value={status} onValueChange={(next) => setStatus(next as ReportStatus)}>
+          <SelectTrigger className="w-36" aria-label={t("statusLabel")}>
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            {STATUSES.map((value) => (
+              <SelectItem key={value} value={value}>
+                {t(`status.${value}`)}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
       }
       contentClassName="p-0"
     >
       {reports.isError ? (
-        <div className="p-4 sm:p-5">
+        <div className="p-(--card-pad)">
           <ErrorState
             title={t("failedLoad")}
             cta={{ label: t("retry"), onClick: () => void reports.refetch() }}
           />
         </div>
       ) : !reports.data ? (
-        <div className="p-4 sm:p-5">
+        <div className="p-(--card-pad)">
           <LoadingState variant="skeleton-list" rows={3} />
         </div>
       ) : items.length === 0 ? (
@@ -81,7 +77,7 @@ export function ContentReportsSection() {
             ))}
           </ul>
           {reports.hasNextPage && (
-            <div className="border-t p-3 sm:px-5">
+            <div className="border-t p-3 sm:px-6">
               <Button
                 variant="outline"
                 size="sm"
@@ -117,7 +113,7 @@ function Author({ report }: { report: ContentReport }) {
   if (report.reported_user)
     return (
       <>
-        <PersonFace person={report.reported_user} className="size-7 shrink-0 text-[11px]" />
+        <PersonFace person={report.reported_user} className="size-7 shrink-0 text-xs" />
         <span className="truncate">{report.reported_user.name}</span>
       </>
     );
@@ -152,8 +148,8 @@ function ReportRow({ report }: { report: ContentReport }) {
   };
 
   return (
-    <li className="flex flex-col gap-3 px-4 py-3 sm:flex-row sm:items-start sm:px-5">
-      <div className="flex min-w-0 flex-1 flex-col gap-1.5">
+    <li className="flex flex-col gap-3 px-3 py-3 sm:flex-row sm:items-start">
+      <div className="flex min-w-0 flex-1 flex-col gap-2">
         <div className="flex min-w-0 flex-wrap items-center gap-2 text-sm font-medium">
           <Author report={report} />
           <Badge variant="outline">{t(`reasons.${report.reason}`)}</Badge>
@@ -178,7 +174,7 @@ function ReportRow({ report }: { report: ContentReport }) {
           <Button
             variant="ghost"
             size="sm"
-            className="text-muted-foreground hover:text-destructive"
+            className="text-muted-foreground hover:text-foreground"
             disabled={busy || report.message_id === null}
             onClick={() => setConfirming(true)}
           >

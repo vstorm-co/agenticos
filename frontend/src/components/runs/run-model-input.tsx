@@ -35,7 +35,7 @@ export function RunModelInput({ manifest }: { manifest: RunManifest }) {
   }
   const last = manifest.requests.at(-1);
   return (
-    <div className="min-w-0 space-y-5">
+    <div className="min-w-0 space-y-6">
       {manifest.tool_search && (
         <div className="bg-muted/30 flex flex-wrap items-center gap-3 rounded-xl border px-4 py-3">
           <div className="bg-background rounded-lg border p-2">
@@ -54,11 +54,11 @@ export function RunModelInput({ manifest }: { manifest: RunManifest }) {
         </div>
       )}
       {last?.tool_counts && (
-        <dl className="grid grid-cols-4 gap-1.5">
+        <dl className="grid grid-cols-4 gap-2">
           {VISIBILITY.map((visibility) => (
-            <div key={visibility} className="rounded-lg border px-2.5 py-2">
+            <div key={visibility} className="rounded-lg border px-3 py-2">
               <dt className="text-muted-foreground text-xs">{t(VISIBILITY_KEYS[visibility])}</dt>
-              <dd className="mt-1 text-xl font-semibold tabular-nums">
+              <dd className="mt-1 text-2xl font-semibold tabular-nums">
                 {last.tool_counts?.[visibility]}
               </dd>
             </div>
@@ -93,7 +93,7 @@ export function RunModelInput({ manifest }: { manifest: RunManifest }) {
         <TabsContent value="tools" className="space-y-4 pt-3">
           <ToolCatalog manifest={manifest} />
         </TabsContent>
-        <TabsContent value="requests" className="space-y-5 pt-3">
+        <TabsContent value="requests" className="space-y-6 pt-3">
           <RunWaterfall requests={manifest.requests} />
           <RequestTools manifest={manifest} />
         </TabsContent>
@@ -125,6 +125,7 @@ function PromptReader({ manifest }: { manifest: RunManifest }) {
               variant="ghost"
               size="sm"
               aria-pressed={source}
+              data-view-switch="toggle"
               onClick={() => setSource(!source)}
             >
               {t(source ? "inputRead" : "inputSource")}
@@ -140,7 +141,7 @@ function PromptReader({ manifest }: { manifest: RunManifest }) {
         ) : (
           <div className="divide-y">
             {blocks.map((block, index) => (
-              <div key={index} className="min-w-0 p-4 sm:p-5">
+              <div key={index} className="min-w-0 p-4 sm:p-6">
                 {source ? (
                   <>
                     <p className="text-muted-foreground mb-3 text-xs">{block.label}</p>
@@ -210,7 +211,7 @@ function ToolCatalog({ manifest }: { manifest: RunManifest }) {
         }}
       />
       {known && (
-        <div className="flex flex-wrap gap-1.5">
+        <div data-view-switch className="flex flex-wrap gap-2">
           <Button
             size="sm"
             variant={filter === "all" ? "secondary" : "ghost"}
@@ -272,7 +273,7 @@ function ToolRow({ tool }: { tool: ManifestTool }) {
       <NativeDisclosure className="group">
         <summary
           data-plain
-          className="cursor-pointer list-none space-y-1.5 [&::-webkit-details-marker]:hidden"
+          className="cursor-pointer list-none space-y-2 [&::-webkit-details-marker]:hidden"
         >
           <div className="flex items-start justify-between gap-3">
             <ChevronRight
@@ -282,7 +283,7 @@ function ToolRow({ tool }: { tool: ManifestTool }) {
             <span className="min-w-0 flex-1 font-mono text-xs font-medium break-all">
               {tool.name}
             </span>
-            <Badge variant="outline" className="shrink-0 text-[10px]">
+            <Badge variant="outline" className="shrink-0 text-xs">
               {t(tool.visibility ? VISIBILITY_KEYS[tool.visibility] : "inputUnknown")}
             </Badge>
           </div>

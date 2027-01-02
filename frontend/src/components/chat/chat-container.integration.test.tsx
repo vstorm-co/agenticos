@@ -107,7 +107,7 @@ vi.mock("@/lib/api-client", () => ({
 }));
 const router = vi.hoisted(() => ({ push: vi.fn(), replace: vi.fn(), prefetch: vi.fn() }));
 vi.mock("@/hooks/use-console-router", () => ({ useConsoleRouter: () => router }));
-const toast = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn() }));
+const toast = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn(), warning: vi.fn() }));
 vi.mock("sonner", () => ({ toast }));
 
 /**
@@ -275,11 +275,14 @@ function mount(requestedConversationId?: string, mainChat = false, sidebar?: Rea
   );
 }
 
-function openChatMenu(container: HTMLElement) {
+function chatMenu(container: HTMLElement) {
   const floating = container.querySelector<HTMLElement>("[data-chat-floating-controls]");
   if (!floating) throw new Error("Expected the chat’s floating controls");
-  const trigger = within(floating).getByRole("button", { name: "Chat controls" });
-  fireEvent.click(trigger);
+  return within(floating).getByRole("button", { name: "Chat controls" });
+}
+
+function openChatMenu(container: HTMLElement) {
+  fireEvent.click(chatMenu(container));
   return within(screen.getByRole("dialog"));
 }
 
@@ -415,31 +418,6 @@ function chooseAgent(id = "a-1", fields: Partial<Agent> = {}) {
   );
   useAgentSelectionStore.setState({ selectedAgentId: id });
 }
-
-it("draws an agent on the rail of messages in the colour chosen for it", async () => {
-  chooseAgent("a-1", { avatar_color: 4 });
-  mount();
-  await screen.findByRole("textbox", undefined, SETTLE);
-  act(() => {
-    for (let index = 0; index < 4; index++)
-      useChatStore.getState().addMessage({
-        id: `m-${index}`,
-        role: index % 2 ? "assistant" : "user",
-        content: `message ${index}`,
-        timestamp: new Date(),
-        agentId: index % 2 ? "a-1" : undefined,
-      });
-  });
-
-  const ticks = await screen.findAllByRole("button", { name: /Jump to the message/ }, SETTLE);
-  fireEvent.mouseEnter(ticks[1]!);
-
-  await waitFor(() =>
-    expect(
-      ticks[1]!.closest("li")?.querySelector('[data-agent-avatar="a-1"] g.mo-root path'),
-    ).toHaveStyle({ fill: "var(--avatar-4)" }),
-  );
-});
 
 it.each([null, "removed-agent"])(
   "keeps a draft without a valid agent (%s)",
@@ -764,7 +742,7 @@ describe("the chat container - following the transcript", () => {
     act(() =>
       useChatStore.getState().addMessage({
         id: "m-1",
-        role: "user",
+        role: "assistant",
         content: "Send the invoice",
         timestamp: new Date(),
       }),
@@ -1662,7 +1640,7 @@ describe("the chat container - an answer still being written after its person le
     });
   });
 
-  it("checks an unsaved answer by following its running turn and re-reading the transcript", async () => {
+  it("follows a running turn it lost sight of and reads its answer, by itself", async () => {
     useConversationStore.getState().setCurrentConversationId(LEFT);
     useConversationStore.getState().setCurrentMessages([
       {
@@ -1674,15 +1652,15 @@ describe("the chat container - an answer still being written after its person le
       },
     ]);
     mount();
-    const check = await screen.findByRole("button", { name: "Check for it" });
+    // Its turn is drawn as going on, and nobody is asked to press anything.
+    expect(await screen.findByText("Working out what you need")).toBeVisible();
     socket.send.mockClear();
-    await userEvent.click(check);
-    expect(socket.send).toHaveBeenCalledWith({ type: "attach", conversation_id: LEFT });
-    expect(await screen.findByText("Checked the saved conversation.")).toBeVisible();
+    await waitFor(
+      () => expect(socket.send).toHaveBeenCalledWith({ type: "attach", conversation_id: LEFT }),
+      SETTLE,
+    );
     unsaved = 0;
-    await userEvent.click(check);
-    expect(await screen.findByText("Here is the rollout plan")).toBeVisible();
-    expect(screen.queryByRole("button", { name: "Check for it" })).toBeNull();
+    expect(await screen.findByText("Here is the rollout plan", {}, SETTLE)).toBeVisible();
   });
 
   it("uses the persisted run start for a resumed stream and its sidebar clock", async () => {
@@ -1698,7 +1676,7 @@ describe("the chat container - an answer still being written after its person le
       },
     ]);
     mount();
-    await screen.findByText(/still answering when you left/);
+    await screen.findByText("Working out what you need");
     receive("turn_attached", { conversation_id: LEFT });
     receive("model_request_start", {});
     receive("tool_call", { tool_name: "get_project", args: {}, tool_call_id: "read-1" });
@@ -1794,7 +1772,7 @@ describe("the chat container - an answer still being written after its person le
       </QueryClientProvider>,
     );
 
-    expect(await screen.findByText(/still answering when you left/)).toBeInTheDocument();
+    expect(await screen.findByText("Working out what you need")).toBeInTheDocument();
     const reads = () =>
       get.mock.calls.filter(
         ([url]) => url === `/conversations/${LEFT}/messages?latest=true&limit=101`,
@@ -1852,7 +1830,7 @@ describe("the chat container - an answer still being written after its person le
     await act(async () => {
       await new Promise((resolve) => setTimeout(resolve, 50));
     });
-    expect(screen.queryByText(/still answering when you left/)).toBeNull();
+    expect(screen.queryByText("Working out what you need")).toBeNull();
   });
 
   it("says the opened chat was seen, though nothing in it was unread", async () => {
@@ -1890,7 +1868,7 @@ describe("the chat container - an answer still being written after its person le
         <ChatContainer />
       </QueryClientProvider>,
     );
-    expect(await screen.findByText(/still answering when you left/)).toBeInTheDocument();
+    expect(await screen.findByText("Working out what you need")).toBeInTheDocument();
 
     running = null;
     unsaved = 1;
@@ -1921,7 +1899,7 @@ describe("the chat container - an answer still being written after its person le
         <ChatContainer />
       </QueryClientProvider>,
     );
-    expect(await screen.findByText(/still answering when you left/)).toBeInTheDocument();
+    expect(await screen.findByText("Working out what you need")).toBeInTheDocument();
 
     vi.useFakeTimers({ shouldAdvanceTime: true });
     try {
@@ -1935,7 +1913,7 @@ describe("the chat container - an answer still being written after its person le
       });
 
       expect(screen.getByText(/stopped before it answered/)).toBeInTheDocument();
-      expect(screen.queryByText(/still answering when you left/)).toBeNull();
+      expect(screen.queryByText("Working out what you need")).toBeNull();
       socket.send.mockClear();
       fireEvent.click(screen.getByRole("button", { name: "Ask again" }));
       expect(
@@ -2431,7 +2409,7 @@ describe("the chat container - a conversation shared with the reader", () => {
       ],
       review_configs: [],
     });
-    const approve = await screen.findByRole("button", { name: "Approve" });
+    const approve = await screen.findByRole("button", { name: "Send email" });
     expect(approve).toBeDisabled();
     expect(approve.closest("[data-chat-approval-overlay]")).toHaveClass("absolute", "bottom-full");
     expect(approve.closest("[data-chat-composer-region]")).toBeNull();
@@ -2461,9 +2439,8 @@ describe("the chat container - a conversation shared with the reader", () => {
       SETTLE,
     );
     expect(screen.queryByText("Shared with you as read-only")).toBeNull();
-    const menu = openChatMenu(container);
-    expect(menu.queryByRole("button", { name: "Share" })).toBeNull();
-    expect(menu.queryByRole("button", { name: "Status" })).toBeNull();
+    // Neither sharing nor a status is theirs, which leaves the menu nothing to open for.
+    expect(chatMenu(container)).toBeDisabled();
   });
 
   it("says an archived shared thread is archived, even to somebody who may edit it", async () => {
@@ -2480,10 +2457,11 @@ describe("the chat container - a conversation shared with the reader", () => {
     openShared(new Promise<never>(() => {}));
     mount();
 
-    expect(
-      await screen.findByText("Checking conversation access…", undefined, SETTLE),
-    ).toBeVisible();
-    expect(screen.queryByRole("textbox")).toBeNull();
+    // The composer is already there, in its place, without a word about the check.
+    const composer = await screen.findByRole("textbox", undefined, SETTLE);
+    expect(composer).toHaveAttribute("aria-disabled", "true");
+    expect(composer.closest(".composer-box")).toHaveAttribute("aria-busy", "true");
+    expect(screen.queryByText(/access/i)).toBeNull();
     // Not archived, and not said to be: it is only not known yet.
     expect(screen.queryByText("This conversation is archived")).toBeNull();
   });
@@ -2550,9 +2528,11 @@ describe("the chat container - a conversation shared with the reader", () => {
         "true",
       ),
     );
-    expect(screen.queryByText(room.name)).toBeNull();
+    // Known from the person's own rooms, the name is there before anything it holds.
+    expect(screen.getByRole("heading", { name: new RegExp(room.name) })).toBeVisible();
     expect(container.querySelector("[data-chat-floating-controls]")).toBeNull();
-    expect(screen.queryByRole("textbox")).toBeNull();
+    // The composer already stands in its place, taking nothing yet.
+    expect(screen.getByRole("textbox")).toHaveAttribute("aria-disabled", "true");
     await act(async () => transcript.resolve());
     await waitFor(() => expect(get).toHaveBeenCalledWith("/conversations/c-room/metadata"));
     expect(screen.queryByText(text)).toBeNull();
@@ -2561,6 +2541,18 @@ describe("the chat container - a conversation shared with the reader", () => {
     expect(await screen.findByText(text)).toBeVisible();
     expect(container.querySelector("[data-room-transcript]")).not.toHaveAttribute("aria-busy");
     expect(screen.getByRole("textbox")).not.toHaveAttribute("aria-disabled", "true");
+  });
+
+  it("opens a chat in a chat's width while the rooms are still being read", async () => {
+    const read = get.getMockImplementation()!;
+    get.mockImplementation((url: string) =>
+      url.startsWith("/rooms?joined=true") ? new Promise(() => {}) : read(url),
+    );
+    window.history.replaceState(null, "", "/chat?id=c-1");
+    const { container } = mount("c-1", true);
+    await screen.findByRole("textbox");
+    expect(container.querySelector(".chat-content-rail")).not.toBeNull();
+    expect(container.querySelector(".chat-room-rail")).toBeNull();
   });
 
   it("closes an open chat that quotes a room when the organization disables Rooms", async () => {
@@ -3532,21 +3524,31 @@ describe("the chat container - a conversation shared with the reader", () => {
     mount();
   }
 
-  it.each([null, "a-1"])("opens Add an agent even with global selection %s", async (selection) => {
-    const user = userEvent.setup();
-    openRoomWithAgent(selection);
-    expect(await screen.findByRole("heading", { name: "Launch" }, SETTLE)).toBeVisible();
-    const editor = await screen.findByRole(
-      "textbox",
-      { name: "Message #Launch, @ to mention" },
-      SETTLE,
+  it("asks for a message to a person by their name, without a room's sign", async () => {
+    openRoomWithAgent(null);
+    const read = get.getMockImplementation()!;
+    get.mockImplementation((url: string) =>
+      url === "/rooms?joined=true&skip=0&limit=100"
+        ? Promise.resolve({
+            items: [
+              roomFixture({
+                id: "c-theirs",
+                name: "Tomasz Wrona",
+                direct: {
+                  user_id: "u-2",
+                  name: "Tomasz Wrona",
+                  has_avatar: false,
+                  avatar_color: null,
+                },
+              }),
+            ],
+            total: 1,
+          })
+        : read(url),
     );
-    await waitFor(() => expect(editor).not.toHaveAttribute("aria-disabled", "true"), SETTLE);
-    await user.click(screen.getByRole("button", { name: "Options for Launch" }));
-    await user.click(await screen.findByRole("menuitem", { name: "Add an agent" }));
-
-    expect(await screen.findByRole("option", { name: /AgenticOS/ })).toBeVisible();
-    expect(editor).toHaveTextContent("@");
+    expect(
+      await screen.findByRole("textbox", { name: "Message Tomasz Wrona" }, SETTLE),
+    ).toBeInTheDocument();
   });
 
   it("keeps a phone draft when an explicit room mention needs consent", async () => {
@@ -3737,6 +3739,52 @@ describe("the chat container - a conversation shared with the reader", () => {
     );
   });
 
+  it.each(["owner", "member"] as const)(
+    "offers a room's owner to add who a message named, and only tells a member (%s)",
+    async (role) => {
+      openShared({ user_id: null, kind: "room", is_archived: false });
+      const read = get.getMockImplementation()!;
+      get.mockImplementation((url: string) =>
+        url === "/rooms?joined=true&skip=0&limit=100"
+          ? Promise.resolve({ items: [roomFixture({ id: "c-theirs", my_role: role })], total: 1 })
+          : read(url),
+      );
+      vi.mocked(apiClient.post).mockResolvedValue({ items: [], total: 0 });
+      mount();
+      await screen.findByRole("textbox", undefined, SETTLE);
+      const absent = () =>
+        receive("mentions_unreached", {
+          conversation_id: "c-theirs",
+          names: ["Ewa Lis"],
+          people: [{ id: "u-ewa", name: "Ewa Lis" }],
+        });
+
+      if (role === "member") {
+        absent();
+        expect(screen.queryByRole("region", { name: "People to add" })).toBeNull();
+        expect(toast.warning).toHaveBeenCalledWith("Ewa Lis can't open this chat and wasn't told.");
+        return;
+      }
+      await waitFor(() => {
+        absent();
+        expect(screen.getByRole("region", { name: "People to add" })).toHaveTextContent(
+          "Ewa Lis isn't in this room and wasn't told.",
+        );
+      }, SETTLE);
+      await userEvent.click(screen.getByRole("button", { name: "Dismiss" }));
+      expect(screen.queryByRole("region", { name: "People to add" })).toBeNull();
+
+      absent();
+      await userEvent.click(await screen.findByRole("button", { name: "Add to room" }));
+      expect(apiClient.post).toHaveBeenCalledWith("/rooms/c-theirs/members", {
+        user_ids: ["u-ewa"],
+      });
+      await waitFor(() =>
+        expect(screen.queryByRole("region", { name: "People to add" })).toBeNull(),
+      );
+    },
+  );
+
   it("marks what names the reader, where the new messages start, and who has read them", async () => {
     const anna = { user_id: "u-anna", name: "Anna", has_avatar: false, avatar_color: null };
     openShared({ user_id: null, kind: "room", is_archived: false });
@@ -3893,7 +3941,6 @@ describe("the chat container - a conversation shared with the reader", () => {
     await userEvent.keyboard("{Escape}");
     const menu = openChatMenu(container);
     await waitFor(() => {
-      expect(menu.getByRole("heading", { name: "Their plan" })).toBeVisible();
       expect(menu.getByRole("button", { name: "Share" })).toBeVisible();
       expect(menu.getByRole("button", { name: "Status" })).toBeVisible();
     }, SETTLE);
@@ -4035,8 +4082,9 @@ describe("starting a new chat", () => {
     await screen.findByText("Quiet agent", { selector: ".chat-empty-state p span" });
     expect(screen.queryByRole("button", { name: "Hidden suggested prompt" })).toBeNull();
     expect(document.querySelector("[data-chat-welcome-hints]")).toBeNull();
-    expect(await screen.findByRole("region", { name: "Inbox" })).toBeVisible();
+    // The item first: until it is in, the region is a placeholder that gives way.
     expect(await screen.findByText("Review the weekly summary")).toBeVisible();
+    expect(screen.getByRole("region", { name: "Inbox" })).toBeVisible();
   });
 });
 
@@ -4153,10 +4201,8 @@ it("allows continuing a teammate's project chat without management actions", asy
   const composer = await screen.findByRole("textbox", { name: /^Message / });
   expect(composer).toHaveAttribute("contenteditable", "true");
   expect(composer).not.toHaveAttribute("aria-disabled", "true");
-  const menu = openChatMenu(container);
-  expect(menu.queryByRole("button", { name: "Rename" })).toBeNull();
-  expect(menu.queryByRole("button", { name: "Archive" })).toBeNull();
-  expect(menu.queryByRole("button", { name: "Delete" })).toBeNull();
+  // Renaming, archiving and deleting are the starter's, which leaves the menu nothing to open for.
+  expect(chatMenu(container)).toBeDisabled();
 });
 
 it("marks an open shared thread read again when its cached row receives another answer", async () => {
@@ -4242,7 +4288,6 @@ it("keeps the same composer when the first turn learns its new conversation id",
   mount();
   const composer = await screen.findByRole("textbox");
   receive("conversation_created", { conversation_id: "c-created" });
-  expect(screen.queryByText("Checking conversation access…")).toBeNull();
   expect(screen.getByRole("textbox")).toBe(composer);
 });
 
@@ -4260,10 +4305,16 @@ it("offers the owner actions on a new chat before its first list refresh", async
   );
   const { container } = mount(undefined, true);
   await screen.findByRole("textbox");
+  // Nothing has been said, so there is nothing about the chat to open.
+  const trigger = () =>
+    container.querySelector("[data-chat-floating-controls] [aria-label='Chat controls']");
+  expect(trigger()).toBeDisabled();
   receive("conversation_created", { conversation_id: "c-created" });
+  receive("model_request_start", {});
+  receive("text_delta", { content: "Hello" });
+  await waitFor(() => expect(trigger()).toBeEnabled());
   const menu = openChatMenu(container);
   await waitFor(() => {
-    expect(menu.getByRole("heading", { name: "Newly titled chat" })).toBeVisible();
     expect(menu.getByRole("button", { name: "Share" })).toBeVisible();
   }, SETTLE);
 });

@@ -1,6 +1,6 @@
 import { expect, test } from "./fixtures";
 
-import type { AgentRun, AgentRunList } from "../src/types/runs";
+import type { AgentRun } from "../src/types/runs";
 import { AUTH_STATE, pageHeading } from "./helpers";
 
 test.use({ storageState: AUTH_STATE });
@@ -21,7 +21,7 @@ test.use({ storageState: AUTH_STATE });
  */
 
 /** The three requests this page fans out to, and what each one feeds. */
-const QUERIES = ["/api/runs", "/api/approvals", "/api/spend"];
+const QUERIES = ["/api/runs/feed", "/api/approvals", "/api/spend"];
 
 test.describe("Activity", () => {
   test("loads spend, runs and approvals, rather than defaulting to zero", async ({ page }) => {
@@ -45,16 +45,13 @@ test.describe("Activity", () => {
 
     // The summary card's figures, not its "Spend" label - the tab strip says
     // "Spend" too, and an exact-text locator would match both. The month's
-    // figure and the per-run caption are drawn only from an answered spend read
-    // (a refused one draws the error state instead), and the caption counts the
-    // agents' own runs in that read. They live on the Spend tab, so they are
-    // reached the way a person reaches them.
+    // figure is drawn only from an answered spend read (a refused one draws the
+    // error state instead). They live on the Spend tab, so they are reached
+    // the way a person reaches them.
     await page.getByRole("tab", { name: "Spend", exact: true }).click();
     const panel = page.getByRole("tabpanel", { name: "Spend" });
-    await expect(panel.getByText("Month to date", { exact: true })).toBeVisible();
-    await expect(
-      panel.getByText(/^Over (no runs|1 run|[\d,]+ runs) in this window, without platform work\.$/),
-    ).toBeVisible();
+    await expect(panel.getByText(/^\$[\d,.]+$/).first()).toBeVisible();
+    await expect(panel.getByText(/this month/).first()).toBeVisible();
   });
 
   test("offers approvals, runs and spend", async ({ page }) => {
@@ -64,11 +61,10 @@ test.describe("Activity", () => {
     await expect(page.getByRole("tab", { name: /^Approvals/ })).toBeVisible();
 
     await page.getByRole("tab", { name: "Runs", exact: true }).click();
-    await expect(page.getByText("Run history")).toBeVisible();
+    await expect(page.getByRole("tabpanel", { name: "Runs" })).toBeVisible();
 
     await page.getByRole("tab", { name: "Spend", exact: true }).click();
-    // The facet table's own title - "Spend by agent" died with the tile cards.
-    await expect(page.getByText("Where the money went")).toBeVisible();
+    await expect(page.getByText("Slice spend by", { exact: true })).toBeAttached();
   });
 
   test("an empty approval queue says so", async ({ page }) => {
@@ -130,12 +126,12 @@ test.describe("Activity", () => {
         parent_run_id: null,
         subagent_task_id: null,
       };
-      const runs: AgentRunList = {
-        items: [run],
+      const runs = {
+        items: [{ kind: "run", run }],
         total: 1,
         background_left_out: { run_count: 3, cost_usd: "0.42", partial_run_count: 0 },
       };
-      await page.route(/\/api\/runs(?:\?|$)/, (route) => route.fulfill({ json: runs }));
+      await page.route(/\/api\/runs\/feed(?:\?|$)/, (route) => route.fulfill({ json: runs }));
       await page.goto("/runs");
       await page.getByRole("cell", { name: "Completed" }).click();
       const detail = page.getByRole("complementary", { name: "Run detail" });

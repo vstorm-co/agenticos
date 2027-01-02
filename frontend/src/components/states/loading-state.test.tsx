@@ -32,7 +32,7 @@ describe("LoadingState", () => {
   it("renders one row per row for a list", () => {
     const { container } = render(<LoadingState variant="skeleton-list" rows={3} />);
 
-    expect(container.querySelectorAll(".rounded-xl.border")).toHaveLength(3);
+    expect(container.querySelectorAll(".min-h-14")).toHaveLength(3);
   });
 
   it("renders a card grid at the grid the pages use", () => {
@@ -101,7 +101,7 @@ describe("LoadingState", () => {
     const { container: list } = render(<LoadingState variant="skeleton-list" />);
     const { container: cards } = render(<LoadingState variant="skeleton-cards" />);
 
-    expect(list.querySelectorAll(".rounded-xl.border")).toHaveLength(4);
+    expect(list.querySelectorAll(".min-h-14")).toHaveLength(4);
     expect(cards.querySelectorAll(".rounded-xl.border")).toHaveLength(6);
   });
 

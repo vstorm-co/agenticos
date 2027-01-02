@@ -72,7 +72,7 @@ export function InstructionsEditor({
         </div>
       ) : (
         <div className="space-y-2">
-          <div role="tablist" aria-label={t("panes")} className="flex gap-1">
+          <div role="tablist" data-view-switch aria-label={t("panes")} className="flex gap-1">
             {(["current", "proposed"] as const).map((pane) => (
               <button
                 key={pane}

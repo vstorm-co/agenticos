@@ -1,5 +1,5 @@
 ---
-source_sha: "fb503dd901b4"
+source_sha: "d1844566b0bb"
 ---
 
 # Skills { #skills }
@@ -59,7 +59,7 @@ Wenn du in **Neuer Skill** (New skill) Dateien anhängst, sendet die Konsole die
 
 ## Ein vollständiges Skill-Paket importieren { #importing-a-package }
 
-Wähle unter **Skills → Paket importieren** einen Ordner oder ein ZIP mit einer `SKILL.md` im Wurzelverzeichnis, optional in einem umschließenden Ordner. Die Vorschau zeigt Name, Beschreibung, Ressourcenpfade, Binär-/Textformate und Bytezahlen. Der Import erstellt einen privaten Skill mit vollständiger unveränderlicher erster Version. Bestehende Namen werden abgelehnt, nicht überschrieben. Die Vorschau schreibt keine Daten; der Import prüft die Originalbytes und den Vorschau-Fingerabdruck erneut.
+Wähle unter **Skills → ⋯ → Paket importieren** einen Ordner oder ein ZIP mit einer `SKILL.md` im Wurzelverzeichnis, optional in einem umschließenden Ordner. Die Vorschau zeigt Name, Beschreibung, Ressourcenpfade, Binär-/Textformate und Bytezahlen. Der Import erstellt einen privaten Skill mit vollständiger unveränderlicher erster Version. Bestehende Namen werden abgelehnt, nicht überschrieben. Die Vorschau schreibt keine Daten; der Import prüft die Originalbytes und den Vorschau-Fingerabdruck erneut.
 
 Skripte, Dokumente, Bilder und binäre Vorlagen werden nur gespeichert. Der Import führt keine Skripte oder Tests aus und lädt oder installiert keine Abhängigkeiten. Grenzen: 100 MiB pro Datei, 100 MiB pro Paket, 1.024 Einträge; ZIP auch nach Entpackung. Traversal, absolute Pfade, Links, Spezialdateien, Duplikate und verschlüsselte oder nicht unterstützte Archive werden abgelehnt.
 
@@ -77,7 +77,7 @@ Forks und Checks behalten Frontmatter. Catch-up verbindet getrennte Änderungen,
 
 ## Einem öffentlichen GitHub-Repository folgen { #following-github }
 
-**Skills → Von GitHub importieren** nimmt die Adresse eines öffentlichen Repositorys auf
+**Skills → ⋯ → Von GitHub importieren** nimmt die Adresse eines öffentlichen Repositorys auf
 github.com und, wenn du einen nennst, einen Branch; sonst wird der Standard-Branch
 gelesen. Die Liste zeigt die gefundenen Skills mit Name, Beschreibung und Dateien und
 den Commit, bei dem sie gelesen wurden. Wähle die gewünschten aus: Nichts ist
@@ -999,7 +999,9 @@ sie noch niemand gelesen hat, deshalb ist jeder Ordner in `app/core/catalog/skil
 
 ## Die Seite eines Skills { #a-skills-page }
 
-Öffnen Sie einen Skill in der Liste, um seine Seite zu sehen. Sie hat vier Tabs.
+Öffnen Sie einen Skill in der Liste, um seine Seite zu sehen. Sie
+öffnet sich auf **Inhalt**: der Text als Dokument, daneben die Agents, die den Skill
+nutzen, seine Dateien, die neuesten Versionen und die Testfragen.
 
 **Agents** listet jeden Agent, der den Skill nutzt, mit der Version, die er bekommt:
 
@@ -1024,7 +1026,7 @@ Version, die keine Prüfung gemessen hat, ist **unbekannt**, wo eine Änderung d
 Agent ungeprüft erreicht hat - seine Antworten nutzten eine frühere Version - und
 **noch nicht geprüft**, wo der Agent mit keiner anderen geantwortet hat.
 
-Darunter zählt **Testfragen** die eigenen [Testfragen](#what-a-check-asks) des
+Neben dem Text zählt **Testfragen** die eigenen [Testfragen](#what-a-check-asks) des
 Skills und verlinkt ihr Dataset oder beginnt sie. Ein Skill, den kein Agent nutzt,
 bietet anstelle der Tabelle **Zu einem Agenten hinzufügen** an.
 

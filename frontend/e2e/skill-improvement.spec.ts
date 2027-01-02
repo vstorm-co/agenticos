@@ -337,11 +337,11 @@ async function bindingOf(
   return row ? record(row.binding) : null;
 }
 
-/** An agent's row in the skill page's table, by its name. */
 /** An agent's row in the agents table; the usage table under it names its agents too. */
 function agentRow(page: Page, agent: Record<string, unknown>) {
   return page
-    .locator("table:not([aria-label='Use per agent'])")
+    .getByRole("table")
+    .first()
     .getByRole("row")
     .filter({ hasText: String(agent.name) });
 }
@@ -358,7 +358,7 @@ test("a shared skill's page shows each agent's line, and Improve prices the line
   const { skill, online, counter, wholesale } = await seedSkillsLab(page);
   const skillId = id(skill);
 
-  await page.goto(`/skills/${skillId}`);
+  await page.goto(`/skills/${skillId}?tab=agents`);
   await expect(agentRow(page, online.agent)).toContainText("v1 · main");
   await expect(agentRow(page, counter.agent)).toContainText("v1 · main");
   await expect(agentRow(page, wholesale.agent)).toContainText(

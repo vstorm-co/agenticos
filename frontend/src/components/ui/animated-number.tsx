@@ -26,7 +26,7 @@ interface AnimatedTallyProps {
 
 /** A whole number - runs, people, documents - grouped the way the locale groups. */
 export function AnimatedTally({ value, className }: AnimatedTallyProps) {
-  const { separator } = separatorsFor(useLocale());
+  const { separator } = separatorsFor(useLocale(), value);
   return <AnimatedCounter value={Math.round(value)} separator={separator} className={className} />;
 }
 
@@ -62,7 +62,7 @@ interface AnimatedAmountProps {
 export function AnimatedAmount({ value, decimals = 2, label, className }: AnimatedAmountProps) {
   const locale = useLocale();
   const money = useMoney();
-  const { separator, decimalSeparator } = separatorsFor(locale);
+  const { separator, decimalSeparator } = separatorsFor(locale, Number(value ?? 0));
   if (money.currency !== "USD" || !money.available) {
     return (
       <span className={className} aria-label={label}>

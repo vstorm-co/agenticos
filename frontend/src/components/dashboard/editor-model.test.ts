@@ -22,7 +22,7 @@ import {
 const card = (uid: string, widget: string): EditorWidget =>
   ({ uid, widget, span: "s6" }) as EditorWidget;
 
-const divider = (label: string): DividerEntry => ({ kind: "section", label, accent: "neutral" });
+const divider = (label: string): DividerEntry => ({ kind: "section", label });
 
 const section = (
   uid: string,
@@ -45,7 +45,7 @@ describe("toEditorSections / fromEditorSections", () => {
   it("groups a flat list into sections and inverts back to it", () => {
     const items: LayoutItem[] = [
       { widget: "runs", span: "s8" },
-      { kind: "section", label: "Usage", accent: "blue" },
+      { kind: "section", label: "Usage" },
       { widget: "spend", span: "s6" },
       { widget: "agents", span: "s6" },
     ];
@@ -251,10 +251,10 @@ describe("moveSectionBy", () => {
 });
 
 describe("resizeWidget", () => {
-  it("sets width and height on the target card only", () => {
+  it("sets the width on the target card only", () => {
     const before = [section("s0", null, [card("a", "runs"), card("b", "spend")])];
-    const after = resizeWidget(before, "a", "s12", "r4");
-    expect(after[0]!.widgets[0]).toMatchObject({ widget: "runs", span: "s12", rows: "r4" });
+    const after = resizeWidget(before, "a", "s12");
+    expect(after[0]!.widgets[0]).toMatchObject({ widget: "runs", span: "s12" });
     expect(after[0]!.widgets[1]).toMatchObject({ widget: "spend", span: "s6" });
   });
 });
@@ -310,11 +310,10 @@ describe("removeSection", () => {
 describe("patchDivider", () => {
   it("changes a section's heading in place", () => {
     const before = [section("s0", divider("Old"), [card("a", "runs")])];
-    const after = patchDivider(before, "s0", { label: "New", accent: "rose", collapsed: true });
+    const after = patchDivider(before, "s0", { label: "New", collapsed: true });
     expect(after[0]!.divider).toEqual({
       kind: "section",
       label: "New",
-      accent: "rose",
       collapsed: true,
     });
   });

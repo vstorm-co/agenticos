@@ -19,7 +19,7 @@ const state = {
   secrets: [] as Secret[],
   // The inline form writes through `useSecrets().create`, and what this card owes
   // it is the callback: a key added there is the key selected here.
-  create: { mutate: vi.fn(), isPending: false },
+  create: { mutateAsync: vi.fn(), isPending: false },
   // And whether it may write at all: storing the token is `secrets:edit`, which
   // an agent editor need not hold.
   permissions: [] as Permission[],
@@ -52,7 +52,7 @@ function mount(value: ObservabilitySpec | null = null) {
 beforeEach(() => {
   vi.clearAllMocks();
   state.secrets = [secret()];
-  state.create = { mutate: vi.fn(), isPending: false };
+  state.create = { mutateAsync: vi.fn(), isPending: false };
   state.permissions = [Perm.secretsEdit, Perm.secretsCreate];
 });
 
@@ -120,18 +120,15 @@ describe("the tracing card", () => {
     // The whole point of the inline form: a key added there is the key this agent
     // traces with, without a round trip through the Vault and back.
     state.secrets = [];
-    // The real mutation calls `onSuccess` with the stored secret; the stub has to
-    // as well, or the callback under test never runs.
-    state.create.mutate = vi.fn((_input, options) => options?.onSuccess?.({ id: "s-new" }));
+    state.create.mutateAsync = vi.fn().mockResolvedValue({ id: "s-new" });
     const { onChange } = mount();
 
     await userEvent.click(screen.getByRole("button", { name: "Add a key: Logfire write token" }));
     await userEvent.type(screen.getByLabelText("Key"), "pylf_v1_x");
     await userEvent.click(screen.getByRole("button", { name: "Save key" }));
 
-    expect(state.create.mutate).toHaveBeenCalledWith(
+    expect(state.create.mutateAsync).toHaveBeenCalledWith(
       expect.objectContaining({ purpose: "logfire" }),
-      expect.anything(),
     );
     expect(onChange).toHaveBeenCalledWith(expect.objectContaining({ token_secret_id: "s-new" }));
   });

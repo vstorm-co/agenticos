@@ -76,7 +76,7 @@ export function AggregateFooterCell({
         aria-label={label}
         title={active && partial ? note : undefined}
         className={cn(
-          "group/aggregate hover:bg-accent/60 focus-visible:ring-ring data-[state=open]:bg-accent/60 -mx-3 flex h-9 w-[calc(100%+1.5rem)] items-center gap-1.5 px-3 text-xs whitespace-nowrap outline-none focus-visible:ring-1 focus-visible:ring-inset",
+          "group/aggregate hover:bg-accent/60 focus-visible:ring-ring data-[state=open]:bg-accent/60 -mx-3 flex h-9 w-[calc(100%+1.5rem)] items-center gap-2 px-3 text-xs whitespace-nowrap outline-none focus-visible:ring-1 focus-visible:ring-inset",
           numeric ? "justify-end" : "justify-start",
         )}
       >
@@ -112,12 +112,10 @@ export function AggregateFooterCell({
           value={active ?? NONE}
           onValueChange={(value) => onChoose(asKind(value))}
         >
-          <DropdownMenuRadioItem value={NONE} indicator="check">
-            {t("none")}
-          </DropdownMenuRadioItem>
+          <DropdownMenuRadioItem value={NONE}>{t("none")}</DropdownMenuRadioItem>
           <DropdownMenuSeparator />
           {offered.map((option) => (
-            <DropdownMenuRadioItem key={option} value={option} indicator="check">
+            <DropdownMenuRadioItem key={option} value={option}>
               {t(`kinds.${option}`)}
             </DropdownMenuRadioItem>
           ))}

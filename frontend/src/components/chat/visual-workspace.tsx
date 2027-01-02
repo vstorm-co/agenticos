@@ -9,19 +9,26 @@ import {
   type ReactNode,
   type RefObject,
 } from "react";
-import { Code2, Shapes, X } from "lucide-react";
+import { Code2, Shapes } from "lucide-react";
 import { useTranslations } from "next-intl";
 
 import { HighlightedCode } from "@/components/files/code-highlight";
-import { IconButton, Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui";
 import { PortalContainerContext } from "@/components/ui/portal-container";
 import { ConsoleToaster } from "@/components/ui/console-toaster";
 import { cn } from "@/lib/utils";
 import { ChatPanelResize } from "./chat-panel-resize";
 import { useVisualWorkspace } from "./chat-workspace-context";
-import { ChatWorkspaceTabs, WORKSPACE_RAIL } from "./chat-workspace-tabs";
+import { ChatPanelHeader } from "./chat-panel-parts";
+import { ChatPanelRail } from "./chat-panel-rail";
+import { ChatWorkspaceHeader } from "./chat-workspace-header";
 import { FULLSCREEN_SAFE } from "@/lib/safe-area";
 import { useVisualWorkspaceLayout } from "./use-visual-workspace-layout";
+
+/** One of the two views of an open drawing, over the whole of the panel under the tabs. */
+const VIEW = "absolute inset-0 p-3 transition-[opacity,visibility] duration-200 ease-out";
+/** The view that is not chosen: out of sight and out of reach. */
+const AWAY = "invisible opacity-0";
 
 /** One live document across inline, code and docked views; over the chat where it cannot dock. */
 export function VisualWorkspace({
@@ -75,6 +82,9 @@ export function VisualWorkspace({
     workspace.open,
     workspace.close,
   );
+  // Kept once it was read, so it can fade out as the drawing comes back.
+  const [codeSeen, setCodeSeen] = useState(code);
+  if (code && !codeSeen) setCodeSeen(true);
   const docked = workspace.open && bounds !== null;
   const placement: CSSProperties | undefined = workspace.open
     ? docked
@@ -90,7 +100,7 @@ export function VisualWorkspace({
         {docked && (
           <div
             data-visual-elsewhere
-            className="border-foreground/10 text-muted-foreground flex min-h-11 items-center gap-2 rounded-xl border py-1.5 pr-1.5 pl-3 text-[13px]"
+            className="border-foreground/10 text-muted-foreground flex min-h-11 items-center gap-2 rounded-xl border py-1.5 pr-1.5 pl-3 text-sm"
           >
             <Shapes className="size-4 shrink-0" aria-hidden />
             <span className="text-foreground min-w-0 truncate font-medium">{title}</span>
@@ -98,7 +108,7 @@ export function VisualWorkspace({
             <button
               type="button"
               onClick={dismiss}
-              className="hover:bg-accent hover:text-foreground focus-visible:ring-ring ml-auto h-8 shrink-0 rounded-lg px-2.5 text-xs font-medium transition-colors outline-none focus-visible:ring-2"
+              className="hover:bg-accent hover:text-foreground focus-visible:ring-ring ml-auto h-8 shrink-0 rounded-lg px-3 text-xs font-medium transition-colors outline-none focus-visible:ring-2"
             >
               {t("showHere")}
             </button>
@@ -109,10 +119,7 @@ export function VisualWorkspace({
           id={id}
           popover={workspace.open ? "manual" : undefined}
           tabIndex={workspace.open ? -1 : undefined}
-          role={workspace.open ? (workspace.shared ? "tabpanel" : "region") : undefined}
-          aria-labelledby={
-            workspace.shared && workspace.open ? `${workspace.id}-tab-visuals` : undefined
-          }
+          role={workspace.open ? "region" : undefined}
           aria-label={workspace.open ? t("workspaceTitle", { title }) : undefined}
           data-visual-workspace={workspace.open ? (docked ? "docked" : "fullscreen") : "inline"}
           data-native-browser-blocked={workspace.open ? "" : undefined}
@@ -120,13 +127,14 @@ export function VisualWorkspace({
           className={cn(
             "relative inset-auto m-0 block w-full max-w-none border-0 p-0 text-inherit outline-none",
             workspace.open
-              ? "bg-background fixed z-30 flex min-h-0 min-w-0 flex-col border-l shadow-xl"
+              ? cn(
+                  "fixed z-30 flex min-h-0 min-w-0 flex-col",
+                  docked ? "bg-panel rounded-2xl" : "bg-background",
+                )
               : "bg-transparent",
             workspace.open && !docked && FULLSCREEN_SAFE,
-            workspace.open && workspace.shared && WORKSPACE_RAIL,
           )}
         >
-          {workspace.open && <ChatWorkspaceTabs panel="visuals" />}
           {workspace.open && <ConsoleToaster id={id} closeLabel={common("close")} />}
           {docked && (
             <ChatPanelResize
@@ -138,23 +146,24 @@ export function VisualWorkspace({
               className="hover:bg-foreground/10 focus-visible:bg-foreground/10 absolute inset-y-0 left-0 z-50 w-2 cursor-col-resize touch-none bg-transparent focus-visible:outline-none"
             />
           )}
-          {workspace.open && (
-            <header className="flex min-h-14 shrink-0 items-center gap-2 border-b px-3">
-              <Shapes className="text-muted-foreground size-4 shrink-0" aria-hidden />
-              <div className="min-w-0 flex-1">
-                <h2 className="truncate text-sm font-medium">{title}</h2>
-                {subtitle}
-              </div>
-              <div className="flex shrink-0 items-center gap-0.5">
-                {actions}
-                {!workspace.shared && (
-                  <IconButton aria-label={t("closeWorkspace")} onClick={dismiss}>
-                    <X />
-                  </IconButton>
-                )}
-              </div>
-            </header>
-          )}
+          {workspace.open &&
+            (workspace.shared ? (
+              <ChatWorkspaceHeader
+                panel="visuals"
+                title={title}
+                subtitle={subtitle}
+                actions={actions}
+                onBack={workspace.visuals.length > 1 ? workspace.openVisuals : workspace.openHome}
+              />
+            ) : (
+              <ChatPanelHeader
+                title={title}
+                subtitle={subtitle}
+                actions={actions}
+                closeLabel={t("closeWorkspace")}
+                onClose={dismiss}
+              />
+            ))}
           <Tabs
             value={code ? "code" : "preview"}
             onValueChange={(value) => onCodeChange(value === "code")}
@@ -162,7 +171,7 @@ export function VisualWorkspace({
           >
             {workspace.open && (
               <div className="@container/tools flex shrink-0 items-center gap-1 pr-2 shadow-[inset_0_-1px_0_var(--color-border)]">
-                <TabsList aria-label={t("workspaceViews")} className="flex-1 px-2 shadow-none">
+                <TabsList aria-label={t("workspaceViews")} className="flex-1 px-2">
                   <TabsTrigger value="preview" title={t("showVisual")}>
                     <Shapes className="size-3.5" />
                     <span className="@max-[22rem]/tools:sr-only">{t("previewTab")}</span>
@@ -175,28 +184,36 @@ export function VisualWorkspace({
                 {zoomControls}
               </div>
             )}
-            {/* Opened beside the chat, the drawing keeps a margin from the tabs
-                above it and the panel's edges, as the code view does. */}
-            <TabsContent
-              forceMount
-              hidden={code}
-              value="preview"
-              className={cn("relative m-0 min-h-0 flex-1", workspace.open && "p-3")}
-            >
-              {children}
-            </TabsContent>
-            <TabsContent
-              value="code"
-              className={cn("m-0 min-h-0 flex-1 overflow-auto", workspace.open && "p-3")}
-            >
-              <pre
-                className="bg-foreground/[0.04] [&_.hljs-comment]:text-muted-foreground h-full max-h-[32rem] scrollbar-thin overflow-auto rounded-xl p-4 font-mono text-xs leading-relaxed [overflow-wrap:anywhere] whitespace-pre-wrap"
-                style={workspace.open ? { maxHeight: "none" } : undefined}
+            {/* Opened, the two views lie on each other and fade across, so neither
+                leaves the panel empty; the drawing stays mounted, and keeps running. */}
+            <div className={cn(workspace.open && "relative min-h-0 flex-1")}>
+              <TabsContent
+                forceMount
+                inert={code}
+                value="preview"
+                className={cn(
+                  "relative m-0 data-[state=inactive]:block",
+                  workspace.open && VIEW,
+                  code && AWAY,
+                )}
               >
-                <HighlightedCode text={content} language={language} />
-              </pre>
-            </TabsContent>
+                {children}
+              </TabsContent>
+              {workspace.open && (codeSeen || code) && (
+                <TabsContent
+                  forceMount
+                  inert={!code}
+                  value="code"
+                  className={cn("m-0 data-[state=inactive]:block", VIEW, !code && AWAY)}
+                >
+                  <pre className="bg-foreground/[0.04] [&_.hljs-comment]:text-muted-foreground h-full scrollbar-thin overflow-auto rounded-xl p-4 font-mono text-xs leading-relaxed [overflow-wrap:anywhere] whitespace-pre-wrap transition-opacity duration-200 starting:opacity-0">
+                    <HighlightedCode text={content} language={language} />
+                  </pre>
+                </TabsContent>
+              )}
+            </div>
           </Tabs>
+          {docked && workspace.shared && <ChatPanelRail active="visuals" />}
         </div>
       </div>
       {dialogs}

@@ -18,12 +18,14 @@ import { Check, PanelRightOpen, Plus, Trash2, FileText } from "lucide-react";
 
 import { AggregateFooterCell } from "./aggregate-footer-cell";
 import { type ColumnActions, ColumnHeaderMenu } from "./column-header-menu";
+import { CellSumBar } from "./cell-sum-bar";
 import { ColumnTypeIcon, isNumeric } from "./column-type-icon";
 import { CellFillBadge } from "./cell-fill-badge";
 import { InlineCell } from "./inline-cell";
 import { NewRecordRow } from "./new-record-row";
 import { selectChips } from "./option-chip";
 import { SelectionBar } from "./selection-bar";
+import { useCellRange } from "./use-cell-range";
 import { useAggregateChoices } from "./use-aggregate-choices";
 import {
   Button,
@@ -37,6 +39,8 @@ import { EmptyState } from "@/components/states";
 import { useDeferredDelete } from "@/hooks/use-deferred-delete";
 import { cellProblem, isRevisionConflict, useRecordMutation } from "@/hooks/use-record-mutation";
 import { recordCellText } from "@/lib/format-cell-value";
+import { FillCursor } from "./fill-cursor";
+import { useFillCursors } from "@/hooks/use-fill-cursors";
 import { cn } from "@/lib/utils";
 import { useTableViewStore } from "@/stores";
 import {
@@ -242,6 +246,8 @@ export function TableGridView({
   const setConflict = useTableViewStore((state) => state.setConflict);
   const aggregates = useAggregateChoices(tableId, viewId);
 
+  const cursors = useFillCursors(tableId, columns);
+
   const [editing, setEditing] = useState<EditingCell | null>(null);
   const [shown, setShown] = useState<CellAt | null>(null);
   const editingRecord = shown?.recordId;
@@ -363,6 +369,8 @@ export function TableGridView({
     );
   };
 
+  const cellRange = useCellRange(records);
+
   /**
    * Arrow keys move between cells the way a spreadsheet's do: to the cell beside,
    * above or below, found by its place in the grid. A row outside what the
@@ -384,6 +392,11 @@ export function TableGridView({
     if (target) {
       event.preventDefault();
       target.focus();
+      const column = columns[col];
+      const [here, next] = [records[row], records[row + move[0]]];
+      if (event.shiftKey && move[1] === 0 && column && here && next)
+        cellRange.extend(column, here, next);
+      else cellRange.clear();
     }
   };
 
@@ -441,7 +454,27 @@ export function TableGridView({
 
   /** A cell, with the mark of the agent that filled it beside it, if one did. */
   const renderCell = (column: ColumnDef, record: RecordRead) => {
-    const cell = renderValueCell(column, record);
+    const cell = renderMarkedCell(column, record);
+    // Only numbers add up to something, so only their cells can be run over.
+    return isNumeric(column.type) && !column.system ? (
+      <div {...cellRange.cell(column, record)}>{cell}</div>
+    ) : (
+      cell
+    );
+  };
+
+  const renderMarkedCell = (column: ColumnDef, record: RecordRead) => {
+    const cursor = cursors[column.id];
+    const value = renderValueCell(column, record);
+    const cell =
+      cursor?.recordId === record.id ? (
+        <div className="relative">
+          {value}
+          <FillCursor columnId={column.id} cursor={cursor} />
+        </div>
+      ) : (
+        value
+      );
     const meta = record.cell_meta?.[column.id];
     if (meta === undefined) return cell;
     return (
@@ -520,7 +553,7 @@ export function TableGridView({
       moveActions && !column.system ? (
         <ColumnHeaderMenu column={column} sort={sort} actions={moveActions} />
       ) : (
-        <span className="inline-flex items-center gap-1.5">
+        <span className="inline-flex items-center gap-2">
           {/* A system column by what it holds - a time, or who - like any other
               heading; that it is read-only shows where its cells take no edit. */}
           <ColumnTypeIcon
@@ -535,7 +568,7 @@ export function TableGridView({
     // Numbers read right-aligned, so their digits line up down the column.
     align: isNumeric(column.type) ? ("right" as const) : undefined,
     className: cn(
-      isNumeric(column.type) && "tabular-nums",
+      isNumeric(column.type) && "has-data-[picked]:bg-foreground/[0.07] tabular-nums",
       column.id === columns[0]?.id && "font-medium text-foreground",
     ),
     cell: (record) => renderCell(column, record),
@@ -672,7 +705,7 @@ export function TableGridView({
             type="button"
             onClick={() => onOpenRecord(record)}
             className={cn(
-              "flex h-full min-w-0 flex-1 flex-col justify-center gap-1.5 rounded-xl text-left active:opacity-70",
+              "flex h-full min-w-0 flex-1 flex-col justify-center gap-2 rounded-xl text-left active:opacity-70",
               !canEdit && "pl-3",
             )}
           >
@@ -717,12 +750,15 @@ export function TableGridView({
           <Button
             variant="destructive-ghost"
             size="sm"
-            className="h-7 gap-1.5 rounded-lg px-2.5 max-md:h-11 [&_svg]:size-3.5"
+            className="h-7 gap-2 rounded-lg px-3 max-md:h-11 [&_svg]:size-3.5"
             onClick={() => setConfirming(true)}
           >
             <Trash2 /> {tGrid("delete")}
           </Button>
         </SelectionBar>
+      )}
+      {chosen.length === 0 && cellRange.picked && (
+        <CellSumBar {...cellRange.picked} onClear={cellRange.clear} />
       )}
       <DataTable
         key={cards ? "cards" : preferences.wrap_text ? "wrapped" : "compact"}
@@ -733,6 +769,7 @@ export function TableGridView({
         onRowClick={cards || canEdit ? undefined : onOpenRecord}
         isRowSelected={canEdit ? (record) => selected.has(record.id) : undefined}
         fillHeight
+        sheet
         afterRows={
           !cards && onAddRecord && records.length > 0 ? (
             <NewRecordRow
@@ -748,9 +785,9 @@ export function TableGridView({
         // column here, across a row too wide to hold in the eye.
         className={
           cards
-            ? "rounded-none border-0 bg-transparent [&_table]:table-fixed [&_tbody_td]:py-[4px] [&_tbody_tr]:border-0 [&_tbody_tr]:bg-transparent [&_thead_th]:py-0 [&_thead_th]:whitespace-normal"
+            ? "[&_table]:table-fixed [&_tbody_td]:py-[4px] [&_tbody_tr]:border-0 [&_tbody_tr]:bg-transparent [&_thead_th]:py-0 [&_thead_th]:whitespace-normal"
             : cn(
-                "[&_tbody_tr]:border-border/50 [&_td+td]:border-border/40 [&_th+th]:border-border/40 rounded-none border-0 bg-transparent [&_tbody_td]:h-9 [&_tbody_td]:py-1.5 [&_td+td]:border-l [&_th+th]:border-l",
+                "[&_tbody_tr]:border-border/50 [&_td+td]:border-border/40 [&_th+th]:border-border/40 [&_tbody_td]:h-9 [&_tbody_td]:py-1.5 [&_td+td]:border-l [&_th+th]:border-l",
                 preferences.wrap_text && "[&_tbody_td]:whitespace-normal",
               )
         }

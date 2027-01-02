@@ -21,6 +21,7 @@ import { qk } from "@/lib/query-keys";
 import { getKBDocumentPages, kbDocumentAccess } from "@/lib/rag-api";
 import { cn } from "@/lib/utils";
 import type { KBParsedContent, KBParsedPicture } from "@/types";
+import { Badge } from "@/components/ui/badge";
 
 /**
  * A document's original beside what the parser made of it.
@@ -204,7 +205,7 @@ function PicturesNote({
     );
   if (described > 0)
     return (
-      <p className="text-brand mt-3 flex items-center gap-1.5 text-xs">
+      <p className="text-brand mt-3 flex items-center gap-2 text-xs">
         <Sparkles className="h-3.5 w-3.5 shrink-0" />
         {model === null
           ? t("previewPicturesDescribed", { described, total: pictures.length })
@@ -277,9 +278,9 @@ function WaitingNote({
 /** How many pictures a size bound left out, or were not described on their own, beside the waiting note. */
 function SkippedChip({ label }: { label: string }) {
   return (
-    <span className="border-border text-muted-foreground inline-flex h-6 shrink-0 items-center rounded-full border px-2 text-xs">
+    <Badge variant="outline" className="text-muted-foreground shrink-0">
       {label}
-    </span>
+    </Badge>
   );
 }
 
@@ -291,9 +292,9 @@ export function ParsedCounts({ parsed }: { parsed: KBParsedContent }) {
     0,
   );
   return (
-    <span className="text-muted-foreground flex min-w-0 flex-wrap items-center gap-x-1.5 text-xs leading-4 tabular-nums">
+    <span className="text-muted-foreground flex min-w-0 flex-wrap items-center gap-x-2 text-xs leading-4 tabular-nums">
       <span className="whitespace-nowrap">{t("chunkCount", { count: parsed.chunk_count })}</span>
-      <span className="inline-flex items-center gap-1.5 whitespace-nowrap">
+      <span className="inline-flex items-center gap-2 whitespace-nowrap">
         <span aria-hidden>·</span>
         {t("characterCount", { count: characters })}
       </span>

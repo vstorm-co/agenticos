@@ -107,7 +107,11 @@ vi.mock("@/hooks/use-agents", () => ({
 
 // The agent's own-account section is tested on its own, and reads hooks this
 // file does not stage.
-vi.mock("./remembered-approvals", () => ({ RememberedApprovals: () => null }));
+vi.mock("./remembered-approvals", () => ({
+  RememberedApprovals: () => null,
+  RememberedApprovalsSection: () => null,
+}));
+vi.mock("./use-warm-model-library", () => ({ useWarmModelLibrary: vi.fn() }));
 vi.mock("./your-connections", () => ({ YourConnections: () => null }));
 vi.mock("@/components/settings/coding-accounts", () => ({
   PersonalCodingAccount: ({ harness }: { harness: string }) => (
@@ -591,7 +595,7 @@ describe("main chat composition", () => {
     render(
       <ChatLayout>
         <ComposerModel />
-        <ChatControls />
+        <ChatControls usageSlot={<span>Usage</span>} />
       </ChatLayout>,
     );
     await userEvent.click(trigger());
@@ -699,7 +703,7 @@ describe("main chat composition", () => {
     const panel = screen.getByRole("dialog", { name: "Model" });
     const size = "h-[min(29rem,var(--radix-popover-content-available-height,29rem))]";
     expect(panel).toHaveClass(size);
-    expect(panel.querySelector('[aria-busy="true"]')).not.toBeNull();
+    expect(panel.querySelector("[data-model-library-skeleton]")).not.toBeNull();
     expect(screen.queryByRole("button", { name: /pick a model/ })).toBeNull();
 
     state.permissionsLoading = false;

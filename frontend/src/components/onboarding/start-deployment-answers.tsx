@@ -53,7 +53,7 @@ export function DeploymentAccess({
           </button>
         ))}
       </div>
-      <div className="mt-5 space-y-2">
+      <div className="mt-6 space-y-2">
         <Link
           href="/admin/settings?section=access"
           target="_blank"

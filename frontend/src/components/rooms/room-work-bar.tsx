@@ -27,7 +27,7 @@ export function RoomWorkBar({
       <Face agent={holder} />
       <span className="min-w-0 truncate">{t("works", { name: holder.name })}</span>
       {next.length > 0 && (
-        <span className="text-muted-foreground flex min-w-0 items-center gap-1.5 text-xs">
+        <span className="text-muted-foreground flex min-w-0 items-center gap-2 text-xs">
           <ArrowRight className="size-3.5 shrink-0" aria-hidden />
           <span className="sr-only">{t("then")}</span>
           {next.map((agent) => (

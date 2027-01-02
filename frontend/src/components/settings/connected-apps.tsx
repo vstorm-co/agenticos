@@ -6,8 +6,8 @@ import { useAuthStore } from "@/stores";
 import { useLocale, useTranslations } from "next-intl";
 
 import { SectionCard } from "@/components/settings/settings-section";
-import { EmptyState, ErrorState } from "@/components/states";
-import { Button, ConfirmDialog, DataTable, type Column } from "@/components/ui";
+import { ErrorState, LoadingState } from "@/components/states";
+import { Button, ConfirmDialog } from "@/components/ui";
 import { useConnectedApps, usePermissions } from "@/hooks";
 import { formatDate } from "@/lib/utils";
 import type { ConnectedApp } from "@/types/mcp-oauth";
@@ -27,91 +27,53 @@ export function ConnectedApps() {
   const userId = useAuthStore((state) => state.user?.id);
   const [leaving, setLeaving] = useState<ConnectedApp | null>(null);
 
-  const columns: Column<ConnectedApp>[] = [
-    {
-      key: "name",
-      header: t("application"),
-      cell: (app) => <span className="text-sm font-medium">{app.client_name}</span>,
-    },
-    {
-      key: "scopes",
-      header: t("access"),
-      cell: (app) => (
-        <span className="text-muted-foreground font-mono text-xs" title={app.scopes.join(", ")}>
-          {t("scopeCount", { count: app.scopes.length })}
-        </span>
-      ),
-      hideBelow: "md",
-    },
-    ...(can(Perm.apiKeysView)
-      ? [
-          {
-            key: "user",
-            header: t("connectedBy"),
-            cell: (app: ConnectedApp) => <span className="text-xs">{app.user_email}</span>,
-            hideBelow: "lg" as const,
-          },
-        ]
-      : []),
-    {
-      key: "since",
-      header: t("since"),
-      cell: (app) => (
-        <span className="text-muted-foreground text-xs">{formatDate(app.created_at, locale)}</span>
-      ),
-      hideBelow: "sm",
-    },
-    {
-      key: "actions",
-      header: "",
-      align: "right",
-      // One's own application, or anybody's with `api_keys:revoke`.
-      cell: (app) =>
-        app.user_id === userId || can(Perm.apiKeysRevoke) ? (
-          <Button size="sm" variant="outline" onClick={() => setLeaving(app)}>
-            {t("disconnect")}
-          </Button>
-        ) : null,
-    },
-  ];
-
   return (
-    <div className="flex min-h-0 flex-1 flex-col" data-tour="connected-apps">
-      {/* Nothing connected is the usual state, and the card says so in a line
-          rather than inside a table frame inside the card - a box in a box with
-          a screen of empty space under the instructions above it. */}
-      <SectionCard
-        framed
-        title={t("connectedTitle")}
-        description={t("connectedWhy")}
-        className="flex min-h-0 flex-1 flex-col"
-        contentClassName="flex min-h-0 flex-1 flex-col"
-      >
-        <DataTable
-          fillHeight
-          clientPagination
-          className="rounded-none border-0"
-          columns={columns}
-          rows={apps}
-          getRowKey={(app) => app.id}
-          loading={isLoading}
-          empty={
-            <EmptyState
-              icon={PlugZap}
-              title={t("emptyTitle")}
-              description={t("emptyWhy")}
-              className="border-0 bg-transparent py-8"
-            />
-          }
-          error={
-            error ? (
-              <ErrorState
-                title={t("couldNotLoad")}
-                cta={{ label: tc("retry"), onClick: () => void refetch() }}
-              />
-            ) : undefined
-          }
-        />
+    <div data-tour="connected-apps">
+      <SectionCard framed title={t("connectedTitle")} description={t("connectedWhy")}>
+        {isLoading ? (
+          <LoadingState variant="skeleton-list" rows={2} />
+        ) : error ? (
+          <ErrorState
+            title={t("couldNotLoad")}
+            cta={{ label: tc("retry"), onClick: () => void refetch() }}
+          />
+        ) : apps.length === 0 ? (
+          <p className="text-muted-foreground text-sm">{t("emptyWhy")}</p>
+        ) : (
+          <ul className="divide-border -my-3 divide-y">
+            {apps.map((app) => (
+              <li key={app.id} className="flex items-center gap-3 py-3">
+                <span
+                  aria-hidden
+                  className="bg-foreground/6 text-muted-foreground grid size-9 shrink-0 place-items-center rounded-lg"
+                >
+                  <PlugZap className="size-4.5" />
+                </span>
+                <div className="min-w-0 flex-1">
+                  <p className="truncate text-sm font-medium">{app.client_name}</p>
+                  <p
+                    className="text-muted-foreground truncate text-xs"
+                    title={app.scopes.join(", ")}
+                  >
+                    {[
+                      can(Perm.apiKeysView) && app.user_email,
+                      t("scopeCount", { count: app.scopes.length }),
+                      formatDate(app.created_at, locale),
+                    ]
+                      .filter(Boolean)
+                      .join(" · ")}
+                  </p>
+                </div>
+                {/* One's own application, or anybody's with `api_keys:revoke`. */}
+                {(app.user_id === userId || can(Perm.apiKeysRevoke)) && (
+                  <Button size="sm" variant="ghost" onClick={() => setLeaving(app)}>
+                    {t("disconnect")}
+                  </Button>
+                )}
+              </li>
+            ))}
+          </ul>
+        )}
       </SectionCard>
       {leaving && (
         <ConfirmDialog

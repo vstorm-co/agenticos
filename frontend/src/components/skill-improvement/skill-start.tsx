@@ -181,7 +181,7 @@ export function SkillStart({
     );
   return (
     <SectionCard title={t("title")} icon={Sparkles} tour="skill-improvement-start">
-      <div className="space-y-5">
+      <div className="space-y-6">
         <p className="text-sm leading-relaxed">
           {t("reads", { runs: quote.evidence_runs, agents: quote.agents })}
         </p>
@@ -218,7 +218,7 @@ export function SkillStart({
           )}
         </StartMode>
         {/* A rule, not a box: the card is already the frame. */}
-        <div className="space-y-4 border-t pt-5">
+        <div className="space-y-4 border-t pt-6">
           <p className="text-sm font-medium">{setup("costs")}</p>
           <p className="text-muted-foreground text-sm leading-relaxed">
             {t("price", {
@@ -236,7 +236,7 @@ export function SkillStart({
               })}
             </p>
           )}
-          <div className="max-w-xs space-y-1.5">
+          <div className="max-w-xs space-y-2">
             <Label htmlFor="skill-improvement-limit">
               {t("limit", { currency: money.currency ?? "—" })}
             </Label>
@@ -262,7 +262,7 @@ export function SkillStart({
           </p>
         )}
         {refusal !== null && (
-          <p role="alert" className="text-destructive text-sm">
+          <p role="alert" className="text-destructive-ink text-sm">
             {refusal}
           </p>
         )}

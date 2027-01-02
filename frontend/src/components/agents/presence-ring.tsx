@@ -8,8 +8,8 @@ import type { PresenceState } from "@/lib/agent-presence-api";
  * What an agent is doing for the reader, drawn around its face.
  *
  * An arc in the agent's own colour turns while it thinks or works, an amber
- * ring breathes while it waits on the reader, a red ring stays once it stopped,
- * and a green tick sits on its corner while an answer waits unopened. An idle
+ * ring breathes while it waits on the reader, a dark ring stays once it stopped,
+ * and a tick sits on its corner while an answer waits unopened. An idle
  * agent has nothing around it; a draft that never ran is greyed. With less
  * motion asked for, the arc stands still as a full ring. `label` is the state in
  * words, for a screen reader - an idle one's "Ready" too, as a list of agents says
@@ -60,7 +60,7 @@ export function PresenceRing({
       {state === "stopped" && (
         <span
           aria-hidden
-          className="ring-destructive absolute inset-0 rounded-full ring-2 ring-inset"
+          className="ring-destructive-ink absolute inset-0 rounded-full ring-2 ring-inset"
         />
       )}
       {state === "done" && (

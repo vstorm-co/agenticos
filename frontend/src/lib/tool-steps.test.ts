@@ -10,6 +10,7 @@ import {
   titleWords,
   toolStep,
 } from "./tool-steps";
+import type { NodeNames } from "./product-tools";
 import { isWorkspaceTool } from "./tool-catalog";
 
 import { createTranslator } from "next-intl";
@@ -373,5 +374,44 @@ it("keeps external server captions without letting a renamed registry tool becom
   expect(toolStep(renamed.name, {}, true, t, servers, renamed)).toMatchObject({
     kind: "chart",
     label: "Linear Create Issue",
+  });
+});
+
+describe("the service a step acted in", () => {
+  const tools = createTranslator({
+    locale: "en",
+    messages,
+    namespace: "chat.tools",
+  }) as unknown as Translate;
+  const nodes = createTranslator({
+    locale: "en",
+    messages,
+    namespace: "workflowNodes.node",
+  }) as unknown as NodeNames;
+
+  it("names a product's action as its workflow node does, and what it was about", () => {
+    const step = toolStep(
+      "gmail_send_message",
+      { body: { to: "anna@example.com", subject: "The offer" } },
+      true,
+      tools,
+      [],
+      undefined,
+      nodes,
+    );
+    expect(step).toMatchObject({
+      label: "Gmail · Send message",
+      action: "Send message",
+      brand: "gmail",
+      detail: "The offer",
+    });
+  });
+
+  it("leaves markup, JSON and bare addresses sent to a server off the line", () => {
+    const server = [{ name: "draw", url: "https://mcp.draw.io/mcp" }] as never;
+    for (const text of ["<mxGraphModel/>", '[{"id":1}]', "10:4"]) {
+      expect(toolStep("draw_open", { content: text }, true, tools, server).detail).toBeNull();
+    }
+    expect(toolStep("draw_open", { content: "Flow" }, true, tools, server).detail).toBe("Flow");
   });
 });

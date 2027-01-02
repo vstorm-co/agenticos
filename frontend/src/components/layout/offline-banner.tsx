@@ -1,9 +1,9 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { useQueryClient } from "@tanstack/react-query";
-import { CloudOff, Send } from "lucide-react";
+import { Send } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 
 import {
@@ -15,6 +15,7 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui";
+import { AvatarFace } from "@/components/ui/avatar-face";
 import { usePathname } from "@/lib/locale-navigation";
 import { qk } from "@/lib/query-keys";
 import type { OutboxCount } from "@/stores/offline-store";
@@ -24,6 +25,9 @@ import { useOnline } from "@/hooks/use-online";
 import { ROUTES } from "@/lib/constants";
 import { keepConsoleCode, offlineAvailable, refreshOutboxCounts } from "@/lib/offline/device-cache";
 import { useAuthStore, useConversationStore, useOfflineStore } from "@/stores";
+
+/** How long the strip stays to say the network is back. */
+export const BACK_MS = 2400;
 
 /**
  * The strip that says the console is working from its copy on the device, and
@@ -36,7 +40,9 @@ import { useAuthStore, useConversationStore, useOfflineStore } from "@/stores";
  * closed - waits for that conversation to be opened, and this is where the
  * person learns it is waiting and goes there.
  *
- * Only in the apps, which are the only consoles that keep a copy.
+ * The copy and the outbox exist only in the apps. A browser tab says that the
+ * network is gone and, for a moment, that it is back: until then a chat that
+ * stopped answering looked like any other.
  */
 export function OfflineBanner() {
   const t = useTranslations("layout.offline");
@@ -61,12 +67,29 @@ export function OfflineBanner() {
   // The network coming back, not the banner mounting online: a copy served
   // because the server could not be reached says so until the server answers.
   const wasOnline = useRef(online);
+  const [back, setBack] = useState(false);
   useEffect(() => {
-    if (online && !wasOnline.current) useOfflineStore.getState().backOnline();
+    const returned = online && !wasOnline.current;
     wasOnline.current = online;
+    if (!returned) return;
+    useOfflineStore.getState().backOnline();
+    setBack(true);
+    const timer = setTimeout(() => setBack(false), BACK_MS);
+    return () => {
+      clearTimeout(timer);
+      setBack(false);
+    };
   }, [online]);
 
-  if (!available) return null;
+  if (!available) {
+    if (!mounted || (online && !back)) return null;
+    return (
+      <Strip>
+        <Signal back={online} />
+        <p className="min-w-0 flex-1">{t(online ? "back" : "reconnecting")}</p>
+      </Strip>
+    );
+  }
   const elsewhere = outbox.filter((entry) => !inChat || entry.conversationId !== openId);
   const waiting = elsewhere.reduce((sum, entry) => sum + entry.count, 0);
   const savedTime =
@@ -78,17 +101,16 @@ export function OfflineBanner() {
       : t("noNetwork")
     : savedTime
       ? t("unreachable", { time: savedTime })
-      : null;
+      : back
+        ? t("back")
+        : null;
   if (notice === null && waiting === 0) return null;
 
   return (
-    <div
-      role="status"
-      className="bg-muted text-foreground flex flex-wrap items-center gap-x-3 gap-y-1 border-b px-4 py-2 text-sm"
-    >
+    <Strip>
       {notice !== null && (
         <>
-          <CloudOff className="h-4 w-4 shrink-0" aria-hidden />
+          <Signal back={back && savedTime === null} />
           <p className="min-w-0 flex-1">{notice}</p>
         </>
       )}
@@ -110,7 +132,27 @@ export function OfflineBanner() {
           </DialogContent>
         </Dialog>
       )}
+    </Strip>
+  );
+}
+
+function Strip({ children }: { children: ReactNode }) {
+  return (
+    <div
+      role="status"
+      className="bg-muted text-foreground flex flex-wrap items-center gap-x-3 gap-y-1 border-b px-4 py-2 text-sm"
+    >
+      {children}
     </div>
+  );
+}
+
+/** The platform's blob looking round for a signal, and pleased once it has one. */
+function Signal({ back }: { back: boolean }) {
+  return (
+    <span className="size-7 shrink-0">
+      <AvatarFace seed="agenticos" mood={back ? "done" : "offline"} background={false} />
+    </span>
   );
 }
 

@@ -1,53 +1,27 @@
 "use client";
 
-import { OnboardingReminderCard } from "@/components/onboarding/onboarding-reminder";
-import { useOnboardingResume } from "@/components/onboarding/onboarding-resume-link";
-import type { useSidebarPromotions } from "@/hooks/use-sidebar-promotions";
-import { DesktopInstallButton } from "./desktop-install-prompt";
+import { MonitorDown } from "lucide-react";
+import { useTranslations } from "next-intl";
 
-type Promotions = ReturnType<typeof useSidebarPromotions>;
+import { DropdownMenuItem } from "@/components/ui/dropdown-menu";
+import { useSidebarPromotions } from "@/hooks/use-sidebar-promotions";
+
+const RELEASES = "https://github.com/vstorm-co/agenticos/releases/latest";
 
 /**
- * The setup card above the sidebar's footer. One server decision says whether it
- * shows, and how far the setup has got; unresolved, it renders nothing.
+ * The desktop app, one row of the account menu while the server offers it.
+ * Following it rests the offer for the server's fourteen days.
  */
-export function SidebarPromotions({
-  promotions,
-  collapsed = false,
-  onNavigate,
-}: {
-  promotions: Promotions;
-  collapsed?: boolean;
-  onNavigate?: () => void;
-}) {
-  const { href } = useOnboardingResume();
-  const item = promotions.data?.items.find((entry) => entry.kind === "onboarding");
-  if (item?.kind !== "onboarding") return null;
+export function DesktopOfferMenuItem() {
+  const t = useTranslations("layout.desktopInstall");
+  const { data, dismissDesktop } = useSidebarPromotions();
+  if (!data?.items.some((entry) => entry.kind === "desktop")) return null;
   return (
-    <OnboardingReminderCard
-      reminder={{
-        href,
-        scope: item.scope,
-        snoozeDays: item.snooze_days,
-        progress:
-          item.steps_total != null ? { done: item.steps_done ?? 0, total: item.steps_total } : null,
-        dismiss: promotions.dismissOnboarding,
-        dismissing: promotions.dismissingOnboarding,
-        failed: promotions.onboardingError,
-      }}
-      collapsed={collapsed}
-      onNavigate={onNavigate}
-    />
-  );
-}
-
-/** The desktop app, as one icon in the footer row while the server offers it. */
-export function SidebarDesktopOffer({ promotions }: { promotions: Promotions }) {
-  if (!promotions.data?.items.some((entry) => entry.kind === "desktop")) return null;
-  return (
-    <DesktopInstallButton
-      dismiss={promotions.dismissDesktop}
-      dismissing={promotions.dismissingDesktop}
-    />
+    <DropdownMenuItem asChild onSelect={dismissDesktop}>
+      <a href={RELEASES} target="_blank" rel="noopener noreferrer">
+        <MonitorDown className="h-4 w-4" aria-hidden />
+        {t("download")}
+      </a>
+    </DropdownMenuItem>
   );
 }

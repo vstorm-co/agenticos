@@ -1,7 +1,8 @@
 "use client";
 
+import { Spinner } from "@/components/ui/spinner";
 import { useId, useState, type ReactNode } from "react";
-import { Flag, Loader2 } from "lucide-react";
+import { Flag } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { toast } from "sonner";
 
@@ -140,7 +141,7 @@ function ReportDialog({
             {tc("cancel")}
           </Button>
           <Button onClick={() => void submit()} disabled={reason === undefined || report.isPending}>
-            {report.isPending && <Loader2 className="animate-spin" aria-hidden />}
+            {report.isPending && <Spinner aria-hidden />}
             {t("submit")}
           </Button>
         </DialogFooter>

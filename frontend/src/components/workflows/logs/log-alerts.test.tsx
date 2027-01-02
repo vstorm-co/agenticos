@@ -1,4 +1,5 @@
-import { render, screen, waitFor, within } from "@testing-library/react";
+import { act, render, screen, waitFor, within } from "@testing-library/react";
+import { useRemovalStore } from "@/stores/removal-store";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -135,7 +136,6 @@ describe("LogAlerts", () => {
     ];
     view();
 
-    expect(screen.getByText("2 alerts")).toBeTruthy();
     expect(
       screen.getByText(
         "At least 5 occurrences with outcome error, Done in Fetch lead containing “timeout” within 15 minutes",
@@ -170,7 +170,6 @@ describe("LogAlerts", () => {
 
   it("says there are no alerts, differently to someone who can add one", () => {
     const { unmount } = view();
-    expect(screen.getByText("No alerts")).toBeTruthy();
     expect(screen.getByText(/Add an alert to tell people/)).toBeTruthy();
     unmount();
     view(false);
@@ -212,36 +211,26 @@ describe("LogAlerts", () => {
     expect(hook.failed).toHaveBeenCalledWith(new Error("refused"));
   });
 
-  it("deletes a rule only after a confirmation", async () => {
+  it("deletes a rule once it can no longer be undone", async () => {
     hook.rules = [rule()];
     view();
     await userEvent.click(screen.getByRole("button", { name: "Delete alert Too many failures" }));
     expect(hook.remove).not.toHaveBeenCalled();
-    const dialog = await screen.findByRole("dialog");
-    await userEvent.click(within(dialog).getByRole("button", { name: "Delete alert" }));
-    await waitFor(() => expect(hook.remove).toHaveBeenCalledWith("r1"));
+    await act(async () => useRemovalStore.getState().flush());
+    expect(hook.remove).toHaveBeenCalledWith("r1");
   });
 
-  it("can be cancelled out of a deletion", async () => {
-    hook.rules = [rule()];
-    view();
-    await userEvent.click(screen.getByRole("button", { name: "Delete alert Too many failures" }));
-    await userEvent.click(
-      within(await screen.findByRole("dialog")).getByRole("button", { name: "Cancel" }),
-    );
-    expect(hook.remove).not.toHaveBeenCalled();
-    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
-  });
-
-  it("closes the confirmation when the delete fails", async () => {
+  it("puts a rule back on Undo, and when the delete fails", async () => {
     hook.rules = [rule()];
     hook.remove.mockRejectedValue(new Error("no"));
     view();
-    await userEvent.click(screen.getByRole("button", { name: "Delete alert Too many failures" }));
-    await userEvent.click(
-      within(await screen.findByRole("dialog")).getByRole("button", { name: "Delete alert" }),
-    );
-    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    const remove = () => screen.getByRole("button", { name: "Delete alert Too many failures" });
+    await userEvent.click(remove());
+    await userEvent.click(screen.getByRole("button", { name: /Too many failures deleted/ }));
+    expect(hook.remove).not.toHaveBeenCalled();
+    await userEvent.click(remove());
+    await act(async () => useRemovalStore.getState().flush());
+    expect(remove()).toBeVisible();
   });
 });
 
@@ -351,7 +340,7 @@ describe("the alert dialog", () => {
       "Optional. Only count log messages with these words, in any case.",
       "How many times it has to happen",
       "Within how long",
-      "Who gets the bell and the email",
+      "Who gets the notification and the email",
     ]) {
       expect(within(dialog).getByText(hint)).toBeTruthy();
     }

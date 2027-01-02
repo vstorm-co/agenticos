@@ -10,6 +10,7 @@ import { ActiveOrgGuard } from "@/components/layout/active-org-guard";
 import { apiClient, ApiError } from "@/lib/api-client";
 import { useOrgStore } from "@/stores";
 import { permissionsOf, ROLE_CATALOG } from "@/test-utils/role-catalog";
+import { chooseRowAction } from "@/test-utils/row-actions";
 
 vi.mock("@/lib/api-client", async () => {
   const actual = await vi.importActual<typeof import("@/lib/api-client")>("@/lib/api-client");
@@ -168,7 +169,6 @@ describe("the groups page", () => {
       "2 members",
     );
     expect(screen.getByRole("button", { name: "Members of Ops" })).toHaveTextContent("1 member");
-    expect(screen.getByText("2 groups")).toBeInTheDocument();
   });
 
   it("leaves a Viewer nothing to create, rename or delete", async () => {
@@ -256,7 +256,7 @@ describe("the groups page", () => {
     vi.mocked(apiClient.patch).mockResolvedValue(FINANCE);
     await mount();
 
-    await userEvent.click(await screen.findByRole("button", { name: "Edit Finance" }));
+    await chooseRowAction("Finance", "Edit");
     expect(screen.getByLabelText("Name")).toHaveValue("Finance");
     await userEvent.clear(screen.getByLabelText("Name"));
     await userEvent.type(screen.getByLabelText("Name"), "Money");
@@ -276,7 +276,7 @@ describe("the groups page", () => {
     serve("admin");
     await mount();
 
-    await userEvent.click(await screen.findByRole("button", { name: "Edit Ops" }));
+    await chooseRowAction("Ops", "Edit");
     await userEvent.click(screen.getByRole("button", { name: action }));
 
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
@@ -288,7 +288,7 @@ describe("the groups page", () => {
     vi.mocked(apiClient.delete).mockResolvedValue(undefined);
     await mount();
 
-    await userEvent.click(await screen.findByRole("button", { name: "Remove Finance" }));
+    await chooseRowAction("Finance", "Remove");
     expect(screen.getByText("Delete Finance?")).toBeInTheDocument();
     expect(apiClient.delete).not.toHaveBeenCalled();
     await userEvent.click(screen.getByRole("button", { name: "Delete" }));
@@ -302,7 +302,7 @@ describe("the groups page", () => {
     vi.mocked(apiClient.delete).mockRejectedValue(new ApiError(403, "Not allowed"));
     await mount();
 
-    await userEvent.click(await screen.findByRole("button", { name: "Remove Ops" }));
+    await chooseRowAction("Ops", "Remove");
     await userEvent.click(screen.getByRole("button", { name: "Delete" }));
 
     await waitFor(() => expect(toast.error).toHaveBeenCalled());

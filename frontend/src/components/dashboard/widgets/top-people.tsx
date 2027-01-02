@@ -1,25 +1,25 @@
 "use client";
 
-import { useMoney } from "@/components/providers/currency-provider";
-
 import { useLocale, useTranslations } from "next-intl";
 
-import { usePeopleUsage, useUsageStats } from "@/hooks";
+import { useMoney } from "@/components/providers/currency-provider";
+import { displayName } from "@/components/orgs/member-identity";
+import { EntityAvatar } from "@/components/ui";
 import Link from "next/link";
-
-import { MemberIdentity } from "@/components/orgs/member-identity";
+import { MessagePerson } from "@/components/people/message-person";
+import { useGroupMembers, usePeopleUsage, useUsageStats } from "@/hooks";
+import type { WidgetOptions } from "@/lib/dashboard/layouts";
+import type { Period } from "@/lib/dashboard/period";
+import { ROUTES } from "@/lib/constants";
 import { cardRunsHref } from "@/lib/runs/filter-params";
-import { timeAgo } from "@/lib/utils";
+import { useAuthStore, useOrgStore } from "@/stores";
 import type { PeopleWithoutUse, PersonUsageRow } from "@/types/stats";
-
+import { CardRows } from "../primitives/card-rows";
 import { WidgetFrame } from "../widget-frame";
-import { Users } from "lucide-react";
-
-import { WidgetEmptyBody, WidgetErrorBody, WidgetSkeleton } from "../widget-states";
+import { WidgetEmpty, WidgetErrorBody, WidgetSkeleton } from "../widget-states";
 import type { DashboardWidgetProps } from "./types";
 
-/** What fits a card. The rest are counted, not listed. */
-const ROWS = 5;
+const SHOWN = 5;
 
 /** Whether they used an agent themselves, rather than only had one work for them. */
 function usedAnAgent(person: PersonUsageRow): person is PersonUsageRow & { last_run_at: string } {
@@ -46,7 +46,7 @@ function OnlyWorkedFor({ withoutUse, period, options }: OnlyWorkedForProps) {
     amount: formatMoney(Number(withoutUse.cost_usd), locale),
   });
   return (
-    <p className="text-muted-foreground text-xs">
+    <p className="text-muted-foreground mt-auto pt-3 text-xs">
       {options?.agentId ? (
         line
       ) : (
@@ -62,121 +62,154 @@ function OnlyWorkedFor({ withoutUse, period, options }: OnlyWorkedForProps) {
 }
 
 /**
- * The names under the adoption count - who actually used this, and what it
- * cost them. The one card on the page that answers with people rather than
- * totals, which is why its description says how far the list reaches: the
- * gate is `runs:view`, held by builder and operator as well as the stewards.
- *
- * Ordered by runs. Sorted by cost the same rows would read as a league table,
- * and the question is adoption.
+ * Who used agents in the window, most runs first, and how many of the members
+ * that is. The adoption question answered with names rather than a total.
  */
-export function TopPeopleWidget({ title, hint, period, options }: DashboardWidgetProps) {
+export function TopPeopleWidget({ title, period, options }: DashboardWidgetProps) {
   const t = useTranslations("dashboard.widgets.top-people");
-  const tTime = useTranslations("time");
   const locale = useLocale();
   const { format: formatMoney } = useMoney();
-  const { byUser, withoutUse, isLoading, isStale, error, refetch } = usePeopleUsage(
-    { from: period.from, to: period.to },
-    { limit: ROWS, filter: { agentId: options?.agentId, groupId: options?.groupId } },
-  );
-  // The composed answer for this window is already in the cache - reading the
-  // headcount from it costs no request and keeps this card and the count above
-  // it from ever disagreeing.
-  const { usage, isStale: countIsStale } = useUsageStats(
-    { from: period.from, to: period.to },
-    { filter: { agentId: options?.agentId, groupId: options?.groupId } },
-  );
+  const orgId = useOrgStore((state) => state.activeOrgId);
+  const window = { from: period.from, to: period.to };
+  const filter = { agentId: options?.agentId, groupId: options?.groupId };
+  const { byUser, withoutUse, isLoading, isStale, error, refetch } = usePeopleUsage(window, {
+    limit: SHOWN,
+    filter,
+  });
+  // In the cache already for the cards beside this one, so the two never disagree.
+  const { usage, isStale: countIsStale } = useUsageStats(window, { filter });
+  const active = usage?.active_users;
   const people = byUser.filter(usedAnAgent);
-  const others = Math.max((usage?.active_users?.active ?? 0) - people.length, 0);
 
   return (
     <WidgetFrame
       title={title}
-      hint={hint}
-      seeAll={cardRunsHref({ period, card: options, filters: { source: "person" } })}
+      suffix={
+        active && active.active > 0
+          ? t("active", { active: active.active, total: active.total_members })
+          : null
+      }
+      seeAll={
+        options?.groupId
+          ? ROUTES.GROUP_DETAIL(options.groupId)
+          : orgId
+            ? ROUTES.ORG_MEMBERS(orgId)
+            : undefined
+      }
+      seeAllLabel={t("all")}
       options={options}
       isStale={isStale || countIsStale}
     >
       {isLoading ? (
-        <WidgetSkeleton variant="table" />
+        <WidgetSkeleton />
       ) : error ? (
-        <WidgetErrorBody onRetry={() => refetch()} />
+        <WidgetErrorBody onRetry={() => void refetch()} />
+      ) : options?.groupId && orgId ? (
+        <>
+          <GroupPeople
+            orgId={orgId}
+            groupId={options.groupId}
+            usage={people}
+            period={period}
+            options={options}
+          />
+          <OnlyWorkedFor withoutUse={withoutUse} period={period} options={options} />
+        </>
       ) : people.length === 0 ? (
         <>
-          <WidgetEmptyBody
-            icon={Users}
-            title={t("empty.title")}
-            description={t("empty.description")}
+          <WidgetEmpty
+            widget="top-people"
+            options={options}
+            period={usage?.first_run_at ? period : undefined}
           />
           <OnlyWorkedFor withoutUse={withoutUse} period={period} options={options} />
         </>
       ) : (
-        <div className="flex h-full flex-col gap-3">
-          <div className="-mx-1 overflow-x-auto px-1">
-            <table className="w-full text-sm">
-              <thead>
-                <tr className="text-muted-foreground border-foreground/8 border-b text-xs">
-                  <th className="py-1.5 text-left font-medium">{t("columns.person")}</th>
-                  <th className="py-1.5 pl-3 text-right font-medium">{t("columns.runs")}</th>
-                  <th className="py-1.5 pl-3 text-right font-medium">{t("columns.cost")}</th>
-                  {/* Not on a phone, where four columns cut the name to "ow…". */}
-                  <th className="py-1.5 pl-3 text-right font-medium max-sm:hidden @[40rem]/widget:whitespace-nowrap">
-                    {t("columns.lastUsed")}
-                  </th>
-                </tr>
-              </thead>
-              <tbody>
-                {people.map((person) => (
-                  <tr key={person.user_id} className="border-foreground/8 border-b last:border-0">
-                    {/* The same row the members table and the admin lists draw:
-                        a face, the name, and the address under it when there is
-                        one. A bare name cannot tell two colleagues apart, which
-                        is the one thing a card of names owes its reader. */}
-                    {/* The width left over goes to the name, which truncates last. */}
-                    <td className="w-full max-w-0 py-1.5 pr-2">
-                      {/* The runs behind the count beside it. Every row on this
-                          page can reach its own slice now that Activity's
-                          facets travel in the URL (#768). */}
-                      <Link
-                        href={cardRunsHref({
-                          period,
-                          card: { ...options, userId: person.user_id },
-                        })}
-                        className="rounded-sm hover:underline"
-                      >
-                        <MemberIdentity member={person} />
-                      </Link>
-                    </td>
-                    <td className="text-foreground py-1.5 pl-3 text-right tabular-nums">
-                      {person.runs}
-                    </td>
-                    <td className="text-foreground py-1.5 pl-3 text-right whitespace-nowrap tabular-nums">
-                      {formatMoney(Number(person.cost_usd), locale)}
-                      {Number(person.background_usd) > 0 ? (
-                        // On one line, the longer translations leave a phone no room for the name.
-                        <span className="text-muted-foreground ml-auto block w-max max-w-32 text-xs whitespace-normal @[40rem]/widget:max-w-none">
-                          {t("platformWork", {
-                            amount: formatMoney(Number(person.background_usd), locale),
-                          })}
-                        </span>
-                      ) : null}
-                    </td>
-                    <td className="text-muted-foreground py-1.5 pl-3 text-right max-sm:hidden @[40rem]/widget:whitespace-nowrap">
-                      {timeAgo(person.last_run_at, tTime, locale)}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-          <div className="flex flex-wrap justify-between gap-x-4 gap-y-1 empty:hidden">
-            {others > 0 ? (
-              <p className="text-muted-foreground text-xs">{t("others", { count: others })}</p>
-            ) : null}
-            <OnlyWorkedFor withoutUse={withoutUse} period={period} options={options} />
-          </div>
-        </div>
+        <>
+          <CardRows
+            next="top-people"
+            rows={people.map((person) => ({
+              id: person.user_id,
+              mark: <Face userId={person.user_id} name={displayName(person)} />,
+              title: displayName(person),
+              sub: [
+                t("runs", { count: person.runs }),
+                Number(person.background_usd) > 0
+                  ? t("platformWork", {
+                      amount: formatMoney(Number(person.background_usd), locale),
+                    })
+                  : null,
+              ]
+                .filter(Boolean)
+                .join(" · "),
+              end: formatMoney(Number(person.cost_usd), locale),
+              href: cardRunsHref({ period, card: { ...options, userId: person.user_id } }),
+            }))}
+          />
+          <OnlyWorkedFor withoutUse={withoutUse} period={period} options={options} />
+        </>
       )}
     </WidgetFrame>
+  );
+}
+
+function Face({ userId, name }: { userId: string; name: string }) {
+  return (
+    <EntityAvatar
+      seed={userId}
+      name={name}
+      imageSrc={`/api/users/avatar/${userId}`}
+      hasImage
+      className="size-8 text-xs"
+      ariaHidden
+    />
+  );
+}
+
+/**
+ * Everybody in one group, those who ran nothing included: they are who a group's
+ * lead writes to, so their row has a way to.
+ */
+function GroupPeople({
+  orgId,
+  groupId,
+  usage,
+  period,
+  options,
+}: {
+  orgId: string;
+  groupId: string;
+  usage: PersonUsageRow[];
+  period: Period;
+  options: WidgetOptions;
+}) {
+  const t = useTranslations("dashboard.widgets.top-people");
+  const locale = useLocale();
+  const { format: formatMoney } = useMoney();
+  const me = useAuthStore((state) => state.user?.id);
+  const { members, isLoading } = useGroupMembers(orgId, groupId);
+  if (isLoading) return <WidgetSkeleton />;
+  const spent = new Map(usage.map((person) => [person.user_id, person]));
+  const rows = members
+    .map((member) => ({ member, used: spent.get(member.user_id) }))
+    .sort((a, b) => (b.used?.runs ?? 0) - (a.used?.runs ?? 0))
+    .slice(0, SHOWN);
+  return (
+    <CardRows
+      rows={rows.map(({ member, used }) => ({
+        id: member.user_id,
+        mark: <Face userId={member.user_id} name={displayName(member)} />,
+        title: displayName(member),
+        sub: t("runs", { count: used?.runs ?? 0 }),
+        ...(used
+          ? {
+              end: formatMoney(Number(used.cost_usd), locale),
+              href: cardRunsHref({ period, card: { ...options, userId: member.user_id } }),
+            }
+          : {
+              end: member.user_id === me ? null : <MessagePerson userId={member.user_id} inRow />,
+            }),
+      }))}
+    />
   );
 }

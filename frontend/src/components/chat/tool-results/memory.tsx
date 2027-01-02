@@ -29,7 +29,7 @@ export function MemoryToolResult({
   const kindLabel = kind === "fact" || kind === "preference" || kind === "decision" ? kind : "fact";
   return (
     <div className="bg-muted/30 max-w-2xl overflow-hidden rounded-lg border">
-      <div className="flex items-center justify-between gap-3 border-b px-4 py-2.5">
+      <div className="flex items-center justify-between gap-3 border-b px-4 py-3">
         <span className="flex items-center gap-2 text-sm font-medium">
           <Brain className="text-muted-foreground size-4" />
           {t("memoryResult")}

@@ -111,7 +111,7 @@ export function NewForkDialog({
           <DialogTitle>{t("title", { name: skill.name })}</DialogTitle>
           <DialogDescription>{t("description", { number: base.number })}</DialogDescription>
         </DialogHeader>
-        <div className="space-y-1.5">
+        <div className="space-y-2">
           <Label htmlFor="new-fork-name">{t("name")}</Label>
           <Input
             id="new-fork-name"
@@ -169,7 +169,7 @@ export function NewForkDialog({
           </div>
         )}
         {error !== null && (
-          <p role="alert" className="text-destructive text-sm">
+          <p role="alert" className="text-destructive-ink text-sm">
             {error}
           </p>
         )}

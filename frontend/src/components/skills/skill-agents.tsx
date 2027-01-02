@@ -15,14 +15,7 @@ import { cn, formatDate } from "@/lib/utils";
 import type { SkillAgentList, SkillAgentUsage, SkillFork } from "@/types/skill-versions";
 import { ChangeVersionDialog } from "./change-version-dialog";
 import { LineChips } from "./line-chips";
-import {
-  bindingLabel,
-  eachAgentOnce,
-  isShown,
-  neverMoved,
-  readerKey,
-  type ShownAgents,
-} from "./skill-lines";
+import { bindingLabel, isShown, neverMoved, readerKey, type ShownAgents } from "./skill-lines";
 
 /** Each agent that uses the skill, the version it is served, and the way to move it. */
 export function SkillAgents({
@@ -63,6 +56,8 @@ export function SkillAgents({
   const columns: Column<SkillAgentUsage>[] = [
     {
       key: "agent",
+      kind: "text",
+      value: (usage) => usage.agent.name,
       header: t("agentsTable.agent"),
       cell: (usage) => (
         <div className="flex min-w-0 items-center gap-2 max-sm:max-w-36">
@@ -119,7 +114,6 @@ export function SkillAgents({
   return (
     <ListCard
       title={t("tabs.agents")}
-      counted={agents === undefined ? null : t("agentCount", { count: eachAgentOnce(rows).length })}
       controls={
         agents !== undefined && (
           <LineChips agents={items} forks={forks} value={shown} onChange={onShow} />
@@ -174,7 +168,7 @@ function BindingCell({ usage, seesChecks }: { usage: SkillAgentUsage; seesChecks
   const locale = useLocale();
   return (
     <div className="space-y-0.5 text-sm">
-      <p className="flex flex-wrap items-center gap-1.5">
+      <p className="flex flex-wrap items-center gap-2">
         <span>{bindingLabel(t, usage.binding)}</span>
         {usage.draft_only && <Badge variant="outline">{t("agentsTable.draftOnly")}</Badge>}
       </p>

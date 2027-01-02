@@ -23,6 +23,8 @@ import { VersionCompareWidget } from "./version-compare";
 const PERIOD: Period = { preset: "7d", from: "2026-12-23", to: "2026-12-29" };
 
 const answers = vi.hoisted(() => ({ usageIsStale: false, isStale: false, seesRuns: true }));
+vi.mock("@/hooks/use-agents", () => ({ useAgents: () => ({ agents: [], isLoading: false }) }));
+vi.mock("@/hooks/use-permissions", () => ({ usePermissions: () => ({ can: () => true }) }));
 vi.mock("@/hooks", () => {
   const settled = { isLoading: false, error: null, refetch: () => undefined };
   const ratings = { total_ratings: 4, like_count: 3, ratings_by_day: [] };
@@ -77,12 +79,8 @@ vi.mock("@/hooks", () => {
 
 vi.mock("@/stores", () => ({
   useAuthStore: (pick: (state: object) => unknown) => pick({ user: { id: "u-1" } }),
+  useOrgStore: (pick: (state: object) => unknown) => pick({ activeOrgId: "org-1" }),
 }));
-vi.mock("@/hooks/use-waiting-on-me", async (original) => ({
-  ...(await original<typeof import("@/hooks/use-waiting-on-me")>()),
-  useWaitingOnMe: () => ({ questions: 0, suggestions: 0, settled: true, failed: false }),
-}));
-
 const CARDS = [
   ["Top people", TopPeopleWidget, "Nora Lind"],
   ["Activity rhythm", ActivityRhythmWidget, "Mon"],
@@ -94,7 +92,7 @@ const CARDS = [
 ] as const;
 
 const TOTALS_CARDS = [
-  ["My summary", MySummaryWidget, "Spent"],
+  ["My summary", MySummaryWidget, "Costs"],
   ["Your agents", MyAgentsWidget, "Refund desk"],
   ["My activity", MyActivityWidget, "3"],
   ["My top agents", MyTopAgentsWidget, "Refund desk"],
@@ -105,7 +103,7 @@ function marked(Widget: ComponentType<DashboardWidgetProps>, figure: string) {
   render(
     <NextIntlClientProvider locale="en" messages={messages}>
       <TooltipProvider>
-        <Widget title="A card" hint="" period={PERIOD} />
+        <Widget title="A card" period={PERIOD} />
       </TooltipProvider>
     </NextIntlClientProvider>,
   );

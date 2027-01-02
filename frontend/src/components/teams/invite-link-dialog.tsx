@@ -2,7 +2,8 @@
 
 import { isLoopbackAddress } from "@/lib/local-server";
 import { useState } from "react";
-import { Check, Copy, Link2 } from "lucide-react";
+import { Link2 } from "lucide-react";
+import { CopyIcon } from "@/components/ui/copy-icon";
 
 import {
   Button,
@@ -107,7 +108,7 @@ export function InviteLinkDialog({ open, onOpenChange, orgId }: InviteLinkDialog
             <div className="space-y-2">
               <Label htmlFor="link-role">{t("joinAs")}</Label>
               {rolesError ? (
-                <p className="text-destructive text-sm">{t("rolesUnavailable")}</p>
+                <p className="text-destructive-ink text-sm">{t("rolesUnavailable")}</p>
               ) : (
                 <Select value={role} onValueChange={setChosen}>
                   <SelectTrigger id="link-role" className="capitalize">
@@ -173,7 +174,7 @@ export function InviteLinkDialog({ open, onOpenChange, orgId }: InviteLinkDialog
                 onClick={() => copy(link)}
                 aria-label={t("copyLink")}
               >
-                {copied ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}
+                <CopyIcon copied={copied} className="h-4 w-4" />
               </Button>
             </div>
           </div>

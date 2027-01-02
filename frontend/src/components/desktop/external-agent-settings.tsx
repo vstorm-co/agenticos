@@ -322,12 +322,12 @@ export function ExternalAgentSettings() {
         </Button>
       </form>
       {invalidArgs && (
-        <p role="alert" className="text-destructive mt-3 text-sm">
+        <p role="alert" className="text-destructive-ink mt-3 text-sm">
           {t("invalidArgs")}
         </p>
       )}
       {error && (
-        <p role="alert" className="text-destructive mt-3 text-sm">
+        <p role="alert" className="text-destructive-ink mt-3 text-sm">
           {getErrorMessage(error, tErrors)}
         </p>
       )}

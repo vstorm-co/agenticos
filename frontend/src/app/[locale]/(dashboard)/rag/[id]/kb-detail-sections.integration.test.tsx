@@ -307,7 +307,7 @@ describe("the three sections are tabs (#939)", () => {
     mockApi({ documents: [DOC] });
     await renderPage();
     await openTab("pages.kb.syncSources");
-    expect(screen.getByRole("tab", { name: "pages.kb.documents" })).toHaveTextContent("1");
+    expect(screen.getByRole("tab", { name: "pages.kb.documents" })).toHaveAccessibleDescription();
     expect(screen.queryByText("pages.kb.scopeOrg")).toBeNull();
   });
 

@@ -44,6 +44,7 @@ import { ROUTES } from "@/lib/constants";
 import { cn, formatDateTime, formatRunDuration, timeAgo } from "@/lib/utils";
 import { Perm } from "@/types/permissions";
 import type { AgentRun, EvalCaseLink, RunOutcome, RunSkillUse } from "@/types/runs";
+import { RunFact, RunFacts } from "./run-facts";
 import { RunTable } from "./run-table";
 
 /** What `undelivered_reason` says; a reason this build does not know reads `undeliveredOther`. */
@@ -327,12 +328,12 @@ export function FocusedRun({
             settling && "opacity-60",
           )}
         >
-          <span className="flex items-center gap-1.5">
+          <span className="flex items-center gap-2">
             <SurfaceIcon surface={run.surface_name} />
             {surfaceLabel(run.surface_name, t)}
             <ModalityBadge modality={run.modality} />
           </span>
-          <span className="flex items-center gap-1.5">
+          <span className="flex items-center gap-2">
             {run.provider !== null && (
               <ProviderIcon provider={run.provider} className="h-3.5 w-3.5" />
             )}
@@ -353,31 +354,27 @@ export function FocusedRun({
             onto two lines and set the strip's height. */}
         {/* A run that never reached the model has no tokens to report, and
             "0 → 0" beside its error only reads as a second failure. */}
-        <dl
-          className={cn(
-            "bg-muted/50 divide-foreground/[0.06] grid divide-x rounded-xl",
-            usedTokens ? "grid-cols-3" : "grid-cols-2",
-            settling && "opacity-60",
-          )}
-        >
+        <RunFacts columns={usedTokens ? 3 : 2} className={cn(settling && "opacity-60")}>
           {usedTokens && (
-            <Fact label={t("tokens")}>
+            <RunFact label={t("tokens")}>
               {run.input_tokens.toLocaleString(locale)}
               <span className="text-muted-foreground"> → </span>
               {run.output_tokens.toLocaleString(locale)}
-            </Fact>
+            </RunFact>
           )}
-          <Fact label={t("cost")}>
+          <RunFact label={t("cost")}>
             {formatMoney(run.cost_usd, locale)}
             {run.cost_is_partial && <UnpricedMark why={t("modelRunHadNo")} />}
-          </Fact>
-          <Fact label={t("took")}>{formatRunDuration(run.started_at, run.ended_at, locale)}</Fact>
-        </dl>
+          </RunFact>
+          <RunFact label={t("took")}>
+            {formatRunDuration(run.started_at, run.ended_at, locale)}
+          </RunFact>
+        </RunFacts>
 
         {run.outcomes && run.outcomes.length > 0 && <RunOutcomes outcomes={run.outcomes} />}
 
         {!!run.tool_args_repaired && (
-          <p className="text-muted-foreground flex items-center gap-1.5 text-xs">
+          <p className="text-muted-foreground flex items-center gap-2 text-xs">
             <Wrench className="size-3.5 shrink-0" aria-hidden />
             {t("toolArgsRepaired", { count: run.tool_args_repaired })}
           </p>
@@ -402,7 +399,7 @@ export function FocusedRun({
 
         {/* Hidden when it holds none of the three, rather than repeating all
             three conditions around it. */}
-        <div className="flex flex-wrap items-center gap-1.5 empty:hidden">
+        <div className="flex flex-wrap items-center gap-2 empty:hidden">
           {run.parent_run_id !== null && (
             <Button
               variant="outline"
@@ -462,7 +459,7 @@ export function FocusedRun({
         {run.error && (
           <section
             aria-label={t("recordedFailure")}
-            className="border-destructive/40 space-y-1 border-l-2 pl-3"
+            className="border-destructive-ink/40 space-y-1 border-l-2 pl-3"
           >
             <h3 className="text-sm font-medium">{t("recordedFailure")}</h3>
             <p className="text-muted-foreground text-sm break-words whitespace-pre-wrap">
@@ -519,7 +516,7 @@ function AgentIdentity({ agentId }: { agentId: string }) {
   return (
     <Link
       href={`${ROUTES.AGENTS}/${agentId}`}
-      className="flex items-center gap-2 text-sm font-medium hover:underline"
+      className="touch-hit flex items-center gap-2 text-sm font-medium hover:underline"
       aria-label={t("openTheAgent")}
     >
       <span aria-hidden>
@@ -536,15 +533,6 @@ function AgentIdentity({ agentId }: { agentId: string }) {
   );
 }
 
-function Fact({ label, children }: { label: string; children: React.ReactNode }) {
-  return (
-    <div className="min-w-0 space-y-0.5 px-3 py-2.5">
-      <dt className="text-muted-foreground text-xs">{label}</dt>
-      <dd className="text-foreground truncate text-sm font-medium tabular-nums">{children}</dd>
-    </div>
-  );
-}
-
 const VERDICT_TONE: Record<RunOutcome["verdict"], string> = {
   good: "text-success",
   bad: "text-destructive",
@@ -556,7 +544,7 @@ function RunOutcomes({ outcomes }: { outcomes: RunOutcome[] }) {
   const t = useTranslations("pages.runs");
   const locale = useLocale();
   return (
-    <section aria-label={t("outcomes")} className="space-y-1.5">
+    <section aria-label={t("outcomes")} className="space-y-2">
       <h3 className="text-muted-foreground text-xs">{t("outcomes")}</h3>
       <ul className="space-y-1 text-sm">
         {outcomes.map((outcome) => (
@@ -581,7 +569,7 @@ function RunOutcomes({ outcomes }: { outcomes: RunOutcome[] }) {
 function SkillsUsed({ uses }: { uses: RunSkillUse[] }) {
   const t = useTranslations("pages.runs");
   return (
-    <span className="flex flex-wrap items-center gap-1.5">
+    <span className="flex flex-wrap items-center gap-2">
       <Puzzle className="h-3.5 w-3.5" aria-hidden />
       {t("skillsUsed")}
       {uses.map((use) => (

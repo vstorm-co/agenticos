@@ -22,19 +22,19 @@ describe("ArrangeMenu", () => {
     const onChange = vi.fn();
     render(<ArrangeMenu value="agent" onChange={onChange} />);
 
-    await userEvent.click(screen.getByRole("button", { name: "By agent" }));
-    expect(screen.getByRole("menuitemradio", { name: "By agent" })).toHaveAttribute(
-      "aria-checked",
+    await userEvent.click(screen.getByRole("combobox", { name: "Arrange by" }));
+    expect(screen.getByRole("option", { name: "By agent" })).toHaveAttribute(
+      "aria-selected",
       "true",
     );
-    expect(screen.getAllByRole("menuitemradio").map((item) => item.textContent)).toEqual([
+    expect(screen.getAllByRole("option").map((item) => item.textContent)).toEqual([
       "By agent",
       "By origin",
       "By category",
       "No sections",
     ]);
 
-    await userEvent.click(screen.getByRole("menuitemradio", { name: "By origin" }));
+    await userEvent.click(screen.getByRole("option", { name: "By origin" }));
     expect(onChange).toHaveBeenCalledWith("origin");
   });
 });

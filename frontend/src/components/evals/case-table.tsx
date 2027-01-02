@@ -1,7 +1,6 @@
 "use client";
 
 import { type ReactNode, useEffect, useRef, useState } from "react";
-import { ChevronDown, ChevronRight } from "lucide-react";
 import { useTranslations } from "next-intl";
 
 import { ErrorState, LoadingState } from "@/components/states";
@@ -19,6 +18,8 @@ import {
 import { isLive, useEvalCases } from "@/hooks/use-eval-runs";
 import { getErrorMessage } from "@/lib/api-error";
 import { FILTER_CONTROL } from "@/components/ui/control-styles";
+import { FilterChip } from "@/components/ui/filter-chip";
+import { SidePanel, SplitView, useStackedLayout } from "@/components/ui/side-panel";
 import { cn } from "@/lib/utils";
 import type {
   EvalComparison,
@@ -30,7 +31,7 @@ import type {
 } from "@/types/eval-runs";
 import { CaseDetail } from "./case-detail";
 import { sideName, type SideCheck } from "./names";
-import { VerdictBadge, type VerdictTone } from "./verdict-badge";
+import { VerdictBadge, VerdictIcon, type VerdictTone } from "./verdict-badge";
 
 export const ALL = "all";
 const PAGE = 25;
@@ -71,12 +72,12 @@ const FLIP_TONE: Record<Exclude<CaseFlip["flip"], "unchanged">, VerdictTone> = {
 
 type DotState = "passed" | "failed" | "undecided" | "incomplete" | "pending";
 
-const DOT_CLASS: Record<DotState, string> = {
-  passed: "bg-success",
-  failed: "bg-destructive",
-  undecided: "bg-warning",
-  incomplete: "bg-muted-foreground",
-  pending: "border-muted-foreground border bg-transparent",
+const STATE_TONE: Record<DotState, VerdictTone> = {
+  passed: "pass",
+  failed: "fail",
+  undecided: "undecided",
+  incomplete: "error",
+  pending: "undecided",
 };
 
 function dotState(attempt: EvalAttempt | undefined): DotState {
@@ -141,7 +142,7 @@ function AnswerStates({
           state,
         });
         return (
-          <span key={arm.id} className="flex items-center gap-1">
+          <span key={arm.id} title={label} className="flex items-center gap-1.5">
             {arms.length > 1 && (
               <span className="text-muted-foreground text-xs">
                 {arms.length === 2 && arms.some((item) => item.role === "baseline")
@@ -149,13 +150,9 @@ function AnswerStates({
                   : sideName(arm, t, check)}
               </span>
             )}
-            <span
-              role="img"
-              aria-label={label}
-              title={label}
-              className={cn("h-2.5 w-2.5 rounded-full", DOT_CLASS[state])}
-            />
-            <span className="text-xs">{t(`cases.answerState.${state}`)}</span>
+            <span role="img" aria-label={label}>
+              <VerdictIcon tone={STATE_TONE[state]} />
+            </span>
           </span>
         );
       })}
@@ -163,10 +160,55 @@ function AnswerStates({
   );
 }
 
+/** How an answer changed against the baseline, as the page's filter puts it. */
+export type CaseChange = "worse" | "better" | "wrong";
+
+const CHANGED: Record<CaseChange, (flip: CaseFlip) => boolean> = {
+  worse: (flip) => flip.flip === "regression",
+  better: (flip) => flip.flip === "fixed",
+  wrong: (flip) => flip.flip === "unchanged" && flip.candidate === false,
+};
+
+/** The cases that changed the way asked, in the comparison's own order. */
+export function casesChanged(comparison: EvalComparison | undefined, change: CaseChange): string[] {
+  return (comparison?.cases ?? []).filter(CHANGED[change]).map((flip) => flip.case_id);
+}
+
+function ChangeFilter({
+  comparison,
+  total,
+  value,
+  onChange,
+}: {
+  comparison: EvalComparison;
+  total: number;
+  value: CaseChange | null;
+  onChange: (change: CaseChange | null) => void;
+}) {
+  const t = useTranslations("evals.cases");
+  return (
+    <div role="group" aria-label={t("changes")} className="flex flex-wrap gap-2">
+      <FilterChip active={value === null} onClick={() => onChange(null)}>
+        {t("change.all", { count: total })}
+      </FilterChip>
+      {(["worse", "better", "wrong"] as const).map((change) => {
+        const { length } = casesChanged(comparison, change);
+        return (
+          (length > 0 || value === change) && (
+            <FilterChip key={change} active={value === change} onClick={() => onChange(change)}>
+              {t(`change.${change}`, { count: length })}
+            </FilterChip>
+          )
+        );
+      })}
+    </div>
+  );
+}
+
 /**
  * The run's cases, narrowed by outcome and by the tag the run view is read
- * under, each with how it moved against the baseline; opening one shows every
- * arm's answers side by side.
+ * under, each with how it moved against the baseline; the one chosen is read beside
+ * the list, every arm's answer under what the case expects.
  */
 export function CaseTable({
   run,
@@ -174,15 +216,20 @@ export function CaseTable({
   comparison,
   tag,
   caseIds,
-  brokenTotal,
+  changedTotal,
   opened = null,
   onShowAll,
+  change,
+  onChange,
   outcome,
   onOutcomeChange,
   controls,
 }: {
   controls?: ReactNode;
   run: EvalRun;
+  /** Which of the changed answers are listed; null for all of them. */
+  change: CaseChange | null;
+  onChange: (change: CaseChange | null) => void;
   outcome: CaseOutcomeFilter | null;
   onOutcomeChange: (outcome: CaseOutcomeFilter | null) => void;
   /** The candidate whose first answers the outcome filter reads. */
@@ -190,10 +237,10 @@ export function CaseTable({
   /** How the sides compare once both have answered; none while the run answers. */
   comparison: EvalComparison | undefined;
   tag: string | null;
-  /** Only these cases - the ones that broke, or the one asked for - until `onShowAll`. */
+  /** Only these cases - the ones that changed one way, or the one asked for - until `onShowAll`. */
   caseIds: string[] | null;
-  /** How many cases broke, when `caseIds` holds only the first of them. */
-  brokenTotal?: number;
+  /** How many cases changed that way, when `caseIds` holds only the first of them. */
+  changedTotal: number;
   /** The case to show open on arrival - one a link from elsewhere names. */
   opened?: string | null;
   onShowAll: () => void;
@@ -204,8 +251,11 @@ export function CaseTable({
   const t = useTranslations("evals.cases");
   const tErrors = useTranslations("errors");
   const [skip, setSkip] = useState(0);
-  const [open, setOpen] = useState<string | null>(
-    opened ?? (caseIds?.length === 1 ? (caseIds[0] ?? null) : null),
+  const stacked = useStackedLayout();
+  // Undefined until the reader chooses: beside the list the first answer is open then,
+  // and over it - on a phone - nothing is. Null once they closed the panel.
+  const [open, setOpen] = useState<string | null | undefined>(
+    opened ?? (caseIds?.length === 1 ? caseIds[0] : undefined),
   );
   // Page three of one tag's or one side's cases is not page three of another's.
   // Compared as a value: the ids arrive as a new array on every render.
@@ -214,7 +264,7 @@ export function CaseTable({
   if (seenScope !== scope) {
     setSeenScope(scope);
     setSkip(0);
-    setOpen(caseIds?.length === 1 ? (caseIds[0] ?? null) : opened);
+    setOpen((caseIds?.length === 1 ? caseIds[0] : opened) ?? undefined);
   }
   const live = isLive(run.status);
   const { cases, total, isLoading, error, refetch } = useEvalCases(run.id, {
@@ -245,124 +295,150 @@ export function CaseTable({
     }
   }
 
+  const shown =
+    cases.find((item) => item.case_id === open) ??
+    (open === undefined && !stacked ? cases[0] : undefined);
+  const arms = [...run.arms].sort(
+    (a, b) => Number(b.role === "baseline") - Number(a.role === "baseline"),
+  );
+  const askedOne = opened !== null && caseIds?.[0] === opened;
+  const undecided =
+    (comparison?.candidate_summary.ungraded ?? 0) + (comparison?.candidate_summary.incomplete ?? 0);
+  const paired = comparison !== undefined && comparison.baseline !== null;
+
   return (
-    <ListCard
-      namedByPage
-      title={t("title", { count: total })}
-      counted={isLoading || error ? null : t("title", { count: total })}
-      contentClassName="space-y-3 p-3 sm:p-5"
-      controls={
-        <>
-          <FilterSelect
-            label={t("outcomeFilter")}
-            value={outcome ?? ALL}
-            onChange={(value) => {
-              onOutcomeChange(OUTCOMES.find((item) => item === value) ?? null);
-              setSkip(0);
-            }}
-            options={[ALL, ...OUTCOMES].map((value) => ({ value, label: t(`outcome.${value}`) }))}
-          />
-          {controls}
-        </>
+    <SplitView
+      panel={
+        shown && (
+          <SidePanel
+            title={shown.input}
+            onClose={() => setOpen(null)}
+            className="w-[28rem] xl:w-[36rem]"
+          >
+            <CaseDetail
+              attempts={shown.attempts}
+              arms={run.arms}
+              check={run.proposal_check}
+              expectation={shown.expectation}
+              datasetId={run.dataset_id}
+              caseId={shown.case_id}
+            />
+          </SidePanel>
+        )
       }
     >
-      {caseIds !== null && (
-        <p className="text-muted-foreground mb-2 flex flex-wrap items-center gap-2 text-sm">
-          {opened !== null && caseIds[0] === opened
-            ? t("askedOnly")
-            : brokenTotal !== undefined && brokenTotal > caseIds.length
-              ? t("brokenFirst", { count: caseIds.length, total: brokenTotal })
-              : t("brokenOnly", { count: caseIds.length })}
-          <Button size="sm" variant="ghost" onClick={onShowAll}>
-            {t("showAll")}
-          </Button>
-        </p>
-      )}
-      {isLoading ? (
-        <LoadingState variant="skeleton-list" rows={4} />
-      ) : error ? (
-        <ErrorState description={getErrorMessage(error, tErrors)} />
-      ) : (
-        <ul className="divide-border divide-y">
-          {cases.map((item) => {
-            const flip = flipOf.get(item.case_id);
-            const expanded = open === item.case_id;
-            return (
-              <li key={item.case_id} className="py-1.5">
-                <button
-                  type="button"
-                  aria-expanded={expanded}
-                  onClick={() => setOpen(expanded ? null : item.case_id)}
-                  className="hover:bg-accent/40 flex min-h-14 w-full flex-wrap items-center gap-x-3 gap-y-2 rounded-lg px-3 py-3 text-left transition-colors"
-                >
-                  {expanded ? (
-                    <ChevronDown className="h-4 w-4 shrink-0" aria-hidden />
-                  ) : (
-                    <ChevronRight className="h-4 w-4 shrink-0" aria-hidden />
-                  )}
-                  {trainIds.has(item.case_id) && (
-                    <Badge variant="outline">{t("partition.train")}</Badge>
-                  )}
-                  {holdoutIds.has(item.case_id) && (
-                    <Badge variant="secondary">{t("partition.holdout")}</Badge>
-                  )}
-                  {excludedIds.has(item.case_id) && (
-                    <Badge variant="outline">{t("partition.excluded")}</Badge>
-                  )}
-                  <span className="line-clamp-2 min-w-0 flex-1 text-sm font-medium break-words">
-                    {item.input}
-                  </span>
-                  <span className="order-2 basis-full pl-7 sm:order-none sm:basis-auto sm:pl-0">
-                    <AnswerStates
-                      comparison={comparison}
-                      flip={flip}
-                      attempts={item.attempts}
-                      arms={[...run.arms].sort(
-                        (a, b) => Number(b.role === "baseline") - Number(a.role === "baseline"),
-                      )}
-                      check={run.proposal_check}
-                    />
-                  </span>
-                  {item.attempts.some(corrected) && (
-                    <Badge variant="outline">{t("corrected")}</Badge>
-                  )}
-                  {flip && flip.flip !== "unchanged" && (
-                    <VerdictBadge
-                      tone={FLIP_TONE[flip.flip]}
-                      title={flip.candidate_error ?? undefined}
-                    >
-                      {flip.flip === "regression" && flip.candidate_error !== null
-                        ? t("flip.crashed", { confirmed: String(flip.confirmed) })
-                        : t(`flip.${flip.flip}`, {
-                            confirmed: String(flip.confirmed),
-                            side: flip.side,
-                          })}
-                    </VerdictBadge>
-                  )}
-                </button>
-                {expanded && (
-                  <div className="bg-background/40 mt-2 rounded-xl border p-3 sm:p-4">
-                    <CaseDetail
-                      attempts={item.attempts}
-                      arms={run.arms}
-                      check={run.proposal_check}
-                      expectation={item.expectation}
-                      datasetId={run.dataset_id}
-                      caseId={item.case_id}
-                    />
-                  </div>
-                )}
-              </li>
-            );
-          })}
-        </ul>
-      )}
-      <PaginationBar
-        page={skip / PAGE}
-        pageSize={PAGE}
-        total={total}
-        onPage={(page) => setSkip(page * PAGE)}
-      />
-    </ListCard>
+      <ListCard
+        namedByPage
+        title={t("title", { count: total })}
+        contentClassName="space-y-3 px-0 py-3"
+        controls={
+          <>
+            {(!paired || outcome !== null || undecided > 0) && (
+              <FilterSelect
+                label={t("outcomeFilter")}
+                value={outcome ?? ALL}
+                onChange={(value) => {
+                  onOutcomeChange(OUTCOMES.find((item) => item === value) ?? null);
+                  setSkip(0);
+                }}
+                options={[ALL, ...OUTCOMES].map((value) => ({
+                  value,
+                  label: t(`outcome.${value}`),
+                }))}
+              />
+            )}
+            {controls}
+          </>
+        }
+      >
+        {paired && (
+          <ChangeFilter
+            comparison={comparison}
+            total={run.cases}
+            value={change}
+            onChange={onChange}
+          />
+        )}
+        {caseIds !== null && (askedOne || changedTotal > caseIds.length) && (
+          <p className="text-muted-foreground mb-2 flex flex-wrap items-center gap-2 text-sm">
+            {askedOne
+              ? t("askedOnly")
+              : t("changedFirst", { count: caseIds.length, total: changedTotal })}
+            <Button size="sm" variant="ghost" onClick={onShowAll}>
+              {t("showAll")}
+            </Button>
+          </p>
+        )}
+        {isLoading ? (
+          <LoadingState variant="skeleton-list" rows={4} />
+        ) : error ? (
+          <ErrorState description={getErrorMessage(error, tErrors)} />
+        ) : (
+          <ul className="list-rows">
+            {cases.map((item) => {
+              const flip = flipOf.get(item.case_id);
+              const expanded = shown?.case_id === item.case_id;
+              return (
+                <li key={item.case_id}>
+                  <button
+                    type="button"
+                    aria-expanded={expanded}
+                    onClick={() => setOpen(expanded ? null : item.case_id)}
+                    className={cn(
+                      "list-row flex min-h-14 w-full flex-wrap items-center gap-x-3 gap-y-2 py-3 text-left",
+                      expanded && "bg-accent/60",
+                    )}
+                  >
+                    {trainIds.has(item.case_id) && (
+                      <Badge variant="outline">{t("partition.train")}</Badge>
+                    )}
+                    {holdoutIds.has(item.case_id) && (
+                      <Badge variant="secondary">{t("partition.holdout")}</Badge>
+                    )}
+                    {excludedIds.has(item.case_id) && (
+                      <Badge variant="outline">{t("partition.excluded")}</Badge>
+                    )}
+                    <span className="line-clamp-2 min-w-0 flex-1 text-sm font-medium break-words">
+                      {item.input}
+                    </span>
+                    <span className="max-sm:basis-full">
+                      <AnswerStates
+                        comparison={comparison}
+                        flip={flip}
+                        attempts={item.attempts}
+                        arms={arms}
+                        check={run.proposal_check}
+                      />
+                    </span>
+                    {item.attempts.some(corrected) && (
+                      <Badge variant="outline">{t("corrected")}</Badge>
+                    )}
+                    {flip && flip.flip !== "unchanged" && (
+                      <VerdictBadge
+                        tone={FLIP_TONE[flip.flip]}
+                        title={flip.candidate_error ?? undefined}
+                      >
+                        {flip.flip === "regression" && flip.candidate_error !== null
+                          ? t("flip.crashed", { confirmed: String(flip.confirmed) })
+                          : t(`flip.${flip.flip}`, {
+                              confirmed: String(flip.confirmed),
+                              side: flip.side,
+                            })}
+                      </VerdictBadge>
+                    )}
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+        )}
+        <PaginationBar
+          page={skip / PAGE}
+          pageSize={PAGE}
+          total={total}
+          onPage={(page) => setSkip(page * PAGE)}
+        />
+      </ListCard>
+    </SplitView>
   );
 }

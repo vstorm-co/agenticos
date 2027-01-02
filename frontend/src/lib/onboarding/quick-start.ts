@@ -1,30 +1,16 @@
 /**
- * First run as one conversation, in chapters by what the person runs.
- *
- * The language comes first, before any question has to be understood. Then the
- * deployment's owner says whom it is for - a company, or just themselves - and
- * answers for the deployment (the company, who may join, two-step sign-in,
- * where newcomers land), then for the organization (AI, tools, the team), then
- * for themselves: who they are, what they work on and
- * when - what every agent is told about them - and the sidebar. The language is
- * the person's own, so it counts in their chapter wherever it is asked. An
- * organization's administrator starts at the organization; everybody else has
- * their own conversation. Every question is one turn; the rest keeps a working
- * default and waits on the dashboard's Finish setup list.
+ * What a finished setup may change, in chapters by what the person runs: the
+ * deployment, the organization, and themselves. The first run asks for none of
+ * it (`first-run.ts`); every one has a working default until somebody opens it.
  */
 export const QUICK_CHAPTERS = {
   deployment: ["usage", "company", "access", "mfa", "landing"],
   organization: ["ai", "tools", "team"],
-  you: ["language", "name", "job", "work", "hours", "role", "task"],
+  you: ["language", "name", "job", "work", "hours", "role"],
 } as const;
 export type QuickChapter = keyof typeof QUICK_CHAPTERS;
 export type QuickStep = (typeof QUICK_CHAPTERS)[QuickChapter][number];
-export const QUICK_STEPS: readonly QuickStep[] = [
-  "language",
-  ...QUICK_CHAPTERS.deployment,
-  ...QUICK_CHAPTERS.organization,
-  ...QUICK_CHAPTERS.you.filter((step) => step !== "language"),
-];
+export const QUICK_STEPS: readonly QuickStep[] = Object.values(QUICK_CHAPTERS).flat();
 
 /** The chapter a step belongs to. */
 export function quickChapterOf(step: QuickStep): QuickChapter {
@@ -33,7 +19,7 @@ export function quickChapterOf(step: QuickStep): QuickChapter {
   )!;
 }
 
-/** Whom the deployment is for, as its owner answers the first question after the language. */
+/** Whom the deployment is for, as its owner chose. */
 export const QUICK_USAGES = ["company", "personal"] as const;
 export type QuickUsage = (typeof QUICK_USAGES)[number];
 
@@ -41,21 +27,17 @@ export type QuickUsage = (typeof QUICK_USAGES)[number];
 const COMPANY_STEPS: readonly QuickStep[] = ["company", "access", "mfa", "landing", "team"];
 
 /**
- * The questions a person is asked, in order: the deployment's chapter only for
- * its administrator, the organization's for whoever may set it up, the team
- * only for somebody who may invite, and the name only for an account without
- * one - sign-up usually asked it already. An owner setting the deployment up
- * for themselves alone is asked nothing a company needs.
+ * The answers a person may change: the deployment's chapter only for its
+ * administrator, the organization's for whoever may set it up, and the team only
+ * for somebody who may invite. An owner alone has nothing a company needs.
  */
 export function quickStepsFor(may: {
   deployment: boolean;
   organization: boolean;
   invite: boolean;
-  named: boolean;
   personal: boolean;
 }): QuickStep[] {
   return QUICK_STEPS.filter((step) => {
-    if (step === "name") return !may.named;
     if (may.deployment && may.personal && COMPANY_STEPS.includes(step)) return false;
     const chapter = quickChapterOf(step);
     if (chapter === "deployment") return may.deployment;
@@ -67,52 +49,6 @@ export function quickStepsFor(may: {
 /** The step a `start-step` value names, if it names one of these. */
 export function quickStepFrom(value: string | null): QuickStep | null {
   return QUICK_STEPS.find((step) => `quick.${step}` === value) ?? null;
-}
-
-const CARRIED_ANSWERS = "agenticos:quick-start-answers";
-
-/**
- * Keep an answer for the page that loads next. Creating the company switches
- * the organization, and a language reloads the page: the conversation loads
- * again from nothing, and its loading view shows the answer as it was sent
- * instead of a grey bar where it stood. Kept for the tab only.
- */
-export function carryQuickAnswer(step: QuickStep, answer: string): void {
-  try {
-    sessionStorage.setItem(
-      CARRIED_ANSWERS,
-      JSON.stringify({ ...carriedQuickAnswers(), [step]: answer }),
-    );
-  } catch {
-    // Storage refused: the loading view shows the bar instead, as before.
-  }
-}
-
-/** The carried answers as stored, or null where there is no storage (the server). */
-export function carriedQuickAnswersRaw(): string | null {
-  try {
-    return sessionStorage.getItem(CARRIED_ANSWERS);
-  } catch {
-    return null;
-  }
-}
-
-/** The answers carried across a reload, by step. */
-export function carriedQuickAnswers(
-  raw: string | null = carriedQuickAnswersRaw(),
-): Partial<Record<QuickStep, string>> {
-  try {
-    const parsed: unknown = JSON.parse(raw ?? "{}");
-    if (typeof parsed !== "object" || parsed === null) return {};
-    return Object.fromEntries(
-      Object.entries(parsed).filter(
-        (entry): entry is [QuickStep, string] =>
-          (QUICK_STEPS as readonly string[]).includes(entry[0]) && typeof entry[1] === "string",
-      ),
-    );
-  } catch {
-    return {};
-  }
 }
 
 export const QUICK_ROLES = ["use", "build", "administer"] as const;

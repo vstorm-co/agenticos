@@ -234,7 +234,6 @@ it("renders each update to a streaming code fence immediately in the main chat",
   expect(screen.getByText("run").tagName).toBe("CODE");
   view.rerender(response("first\nsecond"));
   expect(view.container.querySelector("pre")).toHaveTextContent("first second");
-  expect(view.container.querySelector(".stream-cursor")).toBeInTheDocument();
 });
 
 it("groups tool calls between progress messages in the live turn", () => {
@@ -349,15 +348,15 @@ it("uses stable chart identity and excludes pending, failed and external calls",
   external.toolCall = { ...external.toolCall!, presentation_kind: "generic" };
   const pending = tool("pending", "create_chart");
   pending.toolCall = { ...pending.toolCall!, status: "running" };
-  expect(
-    chartCalls([
-      {
-        kind: "tools",
-        parts: [renamed, external, pending, { id: "empty", type: "tool" }],
-        isLast: true,
-      },
-    ]).map((c) => c.id),
-  ).toEqual(["renamed-chart"]);
+  const runs: PartRun[] = [
+    {
+      kind: "tools",
+      parts: [renamed, external, pending, { id: "empty", type: "tool" }],
+      isLast: true,
+    },
+  ];
+  expect(chartCalls(runs).map((c) => c.id)).toEqual(["renamed-chart"]);
+  expect(chartCalls(runs, true).map((c) => c.id)).toEqual(["renamed-chart", "pending"]);
 });
 
 function pendingQuestion(toolCallIds: string[]): QuestionInteraction {
@@ -475,10 +474,10 @@ it("keeps a speech clip and its transcript available outside collapsed tool step
   expect(screen.queryByRole("region")).toBeNull();
   view.rerender(draw(false, speech));
   expect(screen.queryByText("Good")).toBeNull();
-  expect(view.container.querySelector("audio")).toHaveAttribute("controls");
+  expect(screen.getByRole("button", { name: "Play" })).toBeEnabled();
   view.rerender(draw(true, { ...speech, args: {}, result: JSON.stringify(speech.result) }));
   expect(screen.queryByText("Good")).toBeNull();
-  expect(view.container.querySelector("audio")).toHaveAttribute("controls");
+  expect(screen.getByRole("button", { name: "Play" })).toBeEnabled();
   view.rerender(draw(true, { ...speech, result: undefined }));
   expect(view.container.querySelector("audio")).toBeNull();
 });
@@ -514,3 +513,26 @@ it.each(["answer", "approval"] as const)(
     );
   },
 );
+
+it("folds a long finished turn into the stages it went through", () => {
+  render(
+    createElement(TurnParts, {
+      parts: [
+        tool("a", "read_file"),
+        tool("b", "read_file"),
+        tool("c", "write_file"),
+        tool("d", "write_file"),
+        { id: "answer", type: "text", content: "Done" },
+      ],
+      isStreaming: false,
+      isUser: false,
+      mcpServers: [],
+    }),
+  );
+  fireEvent.click(screen.getAllByRole("button")[0]!);
+  const work = screen.getByRole("region");
+  const stages = within(work).getAllByRole("button", { expanded: false });
+  expect(stages).toHaveLength(2);
+  fireEvent.click(stages[0]!);
+  expect(within(work).getAllByText("read_file")).toHaveLength(2);
+});

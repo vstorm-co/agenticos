@@ -73,12 +73,13 @@ The choice decides who may pick the server, not who is answered through it - see
 
 ## A group's page
 
-Opening a group shows its people and everything shared with it, grouped by
-kind - agents, knowledge bases, skills, context, apps and MCP servers - with the
-level each was shared at.
+Opening a group shows its agents as cards, and a published one you may run starts
+a chat from its card. Everything else shared with the group is listed by kind -
+knowledge bases, skills, context, apps and MCP servers - with the level each was
+shared at. The members button in the header names its people.
 
-Shared resources appear before usage and answer-quality panels. On phones, open
-the extra page actions to edit the group. While a membership or sharing change
+Shared resources appear before usage and answer-quality panels. **Edit group** is
+under the header's **More actions**. While a membership or sharing change
 saves, its controls and dismissal are locked; a refusal keeps your selections
 so you can retry.
 

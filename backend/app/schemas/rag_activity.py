@@ -2,11 +2,13 @@
 
 from datetime import datetime
 from decimal import Decimal
+from typing import Annotated, Literal
 from uuid import UUID
 
-from pydantic import JsonValue
+from pydantic import Field, JsonValue
 
 from app.db.models.rag_model_call import RagOperation
+from app.schemas.agent_run import AgentRunRead, RunsLeftOutRead
 from app.schemas.base import BaseSchema
 
 
@@ -32,6 +34,30 @@ class RagCallRead(BaseSchema):
 class RagCallList(BaseSchema):
     items: list[RagCallRead]
     total: int
+
+
+class ActivityRun(BaseSchema):
+    kind: Literal["run"] = "run"
+    run: AgentRunRead
+
+
+class ActivityCall(BaseSchema):
+    kind: Literal["call"] = "call"
+    call: RagCallRead
+
+
+class ActivityFeed(BaseSchema):
+    """Agent runs and model calls in one order."""
+
+    items: list[Annotated[ActivityRun | ActivityCall, Field(discriminator="kind")]]
+    total: int
+    background_left_out: RunsLeftOutRead | None = Field(
+        default=None,
+        description=(
+            "What `include_background=false` leaves out of the runs. "
+            "Null when the list was not asked to leave it out"
+        ),
+    )
 
 
 class RagExchange(BaseSchema):

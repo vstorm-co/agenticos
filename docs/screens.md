@@ -296,7 +296,7 @@ Everything waiting on a person, with what the agent intends to do. An approval i
 
 ### Spend
 
-What was actually spent, by period. By agent, [platform work](governance.md#what-the-cost-screen-shows) has a column of its own beside the cost of the agent's own runs. A budget is checked *before* the model request rather than tallied afterwards, so a run that breaches one stops mid-answer and still records its cost.
+What was actually spent, by period. By agent, [platform work](governance.md#what-the-cost-screen-shows) has a line of its own below the cost of the agent's own runs. A budget is checked *before* the model request rather than tallied afterwards, so a run that breaches one stops mid-answer and still records its cost.
 
 ![Spend](assets/screens/light/spend.webp?v=20261102-industrial#only-light)
 ![Spend](assets/screens/dark/spend.webp?v=20261102-industrial#only-dark)

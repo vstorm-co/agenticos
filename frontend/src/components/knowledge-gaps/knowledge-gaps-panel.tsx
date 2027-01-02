@@ -70,7 +70,6 @@ export function KnowledgeGapsPanel({
         fill
         aria-label={t("title")}
         title={t("title")}
-        counted={isLoading ? null : t("topicCount", { count: total })}
         controls={
           <div className="flex min-w-0 flex-wrap items-center gap-2">
             <ContextHelp>
@@ -93,16 +92,16 @@ export function KnowledgeGapsPanel({
         contentClassName="p-0"
       >
         {ungrouped > 0 && (
-          <p className="border-border bg-muted/40 text-muted-foreground border-b px-4 py-2 text-xs sm:px-5">
+          <p className="border-border bg-muted/40 text-muted-foreground border-b px-(--card-pad) py-2 text-xs">
             {t("ungrouped", { count: ungrouped })}
           </p>
         )}
         {isLoading ? (
-          <div className="p-4 sm:p-5">
+          <div className="p-(--card-pad)">
             <LoadingState variant="skeleton-list" rows={3} />
           </div>
         ) : error ? (
-          <div className="p-4 sm:p-5">
+          <div className="p-(--card-pad)">
             <ErrorState
               title={t("loadFailed")}
               description={t("loadFailedBody")}
@@ -117,7 +116,7 @@ export function KnowledgeGapsPanel({
           />
         ) : (
           <>
-            <ul className="divide-border divide-y">
+            <ul className="list-rows p-1 sm:p-3">
               {topics.map((topic) => (
                 <KnowledgeGapRow
                   key={topic.id}

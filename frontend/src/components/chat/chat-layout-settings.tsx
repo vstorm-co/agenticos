@@ -54,7 +54,7 @@ function LayoutChoice<T extends string>({
 }) {
   const id = useId();
   return (
-    <div className="space-y-1.5">
+    <div className="space-y-2">
       <Label htmlFor={id} className="text-muted-foreground text-xs">
         {label}
       </Label>
@@ -126,7 +126,7 @@ export function ChatLayoutSettings({
             name={(key) => t(key)}
             onChange={(agents) => onChange({ ...layout, agents })}
           />
-          <label className="flex items-center justify-between gap-4 text-[13px]">
+          <label className="flex items-center justify-between gap-4 text-sm">
             {chat("sidebar.sharedHeading")}
             <Switch
               aria-label={chat("sidebar.sharedHeading")}
@@ -135,7 +135,7 @@ export function ChatLayoutSettings({
             />
           </label>
           {grouped && byActivity && (
-            <label className="flex items-center justify-between gap-4 text-[13px]">
+            <label className="flex items-center justify-between gap-4 text-sm">
               {t("days")}
               <Switch
                 aria-label={t("days")}

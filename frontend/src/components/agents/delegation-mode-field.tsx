@@ -49,7 +49,7 @@ interface DelegationModeFieldProps {
 export function DelegationModeField({ id, value, onChange, disabled }: DelegationModeFieldProps) {
   const t = useTranslations("agents");
   return (
-    <div className="max-w-xs space-y-1.5">
+    <div className="max-w-xs space-y-2">
       <Label htmlFor={id}>{t("delegationModeLabel")}</Label>
       <Select
         value={value ?? FOLLOW}

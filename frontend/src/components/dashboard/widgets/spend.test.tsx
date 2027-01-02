@@ -12,12 +12,15 @@ import { SpendWidget } from "./spend";
 
 const useUsageStatsMock = vi.fn();
 const useSpendMock = vi.fn();
+vi.mock("@/hooks/use-agents", () => ({ useAgents: () => ({ agents: [], isLoading: false }) }));
+vi.mock("@/hooks/use-permissions", () => ({ usePermissions: () => ({ can: () => true }) }));
 vi.mock("@/hooks", () => ({
   useUsageStats: (...args: unknown[]) => useUsageStatsMock(...args),
   useProviderCatalog: () => ({ data: undefined }),
   useAgents: () => ({ agents: [] }),
   useMembers: () => ({ members: [] }),
   useSpend: (...args: unknown[]) => useSpendMock(...args),
+  useOrganizationList: () => ({ data: [] }),
   usePermissions: () => ({ can: () => true }),
 }));
 
@@ -47,7 +50,7 @@ function renderWidget(totalRuns: number, cost: Partial<CostBlock>, options?: Wid
   render(
     <NextIntlClientProvider locale="en" messages={messages}>
       <TooltipProvider>
-        <SpendWidget title="Spend" hint="" period={PERIOD} options={options} />
+        <SpendWidget title="Spend" period={PERIOD} options={options} />
       </TooltipProvider>
     </NextIntlClientProvider>,
   );
@@ -58,57 +61,25 @@ beforeEach(() => {
   useSpendMock.mockReset().mockReturnValue({ spend: undefined });
 });
 
-describe("what the period cost", () => {
-  it("names every part of the bill something was spent on, the platform's work among them", () => {
-    renderWidget(12, {
-      period_usd: "8.00",
-      model_usd: "5.00",
-      eval_usd: "1.00",
-      authoring_usd: "0.50",
-      background_usd: "0.75",
-      ingestion_usd: "0.75",
-    });
+const AGENT = { agentId: "a-1" };
 
-    expect(
-      screen.getByText(
-        "$5.00 on agent work · $1.00 on evals · $0.50 on improvements · $0.75 on platform work · $0.75 on indexing",
-      ),
-    ).toBeInTheDocument();
-  });
-
-  it("splits nothing when the agents' models are the whole bill", () => {
-    renderWidget(12, { period_usd: "5.00", model_usd: "5.00" });
-
-    expect(screen.getByText("$5.00 spent")).toBeInTheDocument();
-    expect(screen.queryByText(/on agent work/)).toBeNull();
-  });
-
+describe("what a narrowed card cost", () => {
   it("still shows a bill nobody ran up themselves", () => {
-    renderWidget(0, { period_usd: "0.42", background_usd: "0.42" });
+    renderWidget(0, { period_usd: "0.42", background_usd: "0.42" }, AGENT);
 
-    expect(screen.getByText("$0.42 spent")).toBeInTheDocument();
-    expect(screen.getByText("$0.00 on agent work · $0.42 on platform work")).toBeInTheDocument();
+    expect(screen.getByText("$0.42")).toBeInTheDocument();
   });
 
   it("shows runs on a free model as a bill of zero", () => {
-    renderWidget(3, {});
+    renderWidget(3, {}, AGENT);
 
-    expect(screen.getByText("$0.00 spent")).toBeInTheDocument();
+    expect(screen.getByText("$0.00")).toBeInTheDocument();
   });
 
-  it("says nothing was spent only when nothing ran and nothing cost", () => {
-    renderWidget(0, {});
+  it("draws no bill only when nothing ran and nothing cost", () => {
+    renderWidget(0, {}, { period: "7d" });
 
-    expect(screen.getByText(messages.dashboard.widgets.spend.empty.title)).toBeInTheDocument();
-  });
-
-  it("opens the Spend tab of Activity for the same period", () => {
-    renderWidget(12, { period_usd: "5.00" });
-
-    expect(screen.getByRole("link", { name: "See all" })).toHaveAttribute(
-      "href",
-      "/runs?tab=spend&period=30d",
-    );
+    expect(screen.queryByText("$0.00")).toBeNull();
   });
 
   it("opens the group's bill from a card about a group", () => {
@@ -121,27 +92,34 @@ describe("what the period cost", () => {
   });
 });
 
-describe("the month so far", () => {
-  beforeEach(() => useSpendMock.mockReturnValue({ spend: { month_to_date_usd: "21.10" } }));
-
-  it.each([
-    ["with nothing chosen", undefined],
-    ["with its own period", { period: "7d" as const }],
-  ])("stands under the organization's bill %s", (_, options) => {
-    renderWidget(12, { period_usd: "5.00" }, options);
-
-    expect(screen.getByText("This month so far: $21.10")).toBeInTheDocument();
+describe("the organization's month", () => {
+  const row = (id: string, cost: string, platform: string) => ({
+    agent_id: id,
+    agent_slug: id,
+    agent_name: `Agent ${id}`,
+    cost_usd: cost,
+    run_count: 5,
+    partial_run_count: 0,
+    background_usd: platform,
+    background_run_count: 1,
+    background_partial_run_count: 0,
   });
 
-  it.each([
-    ["a group", { groupId: "g-1" }],
-    ["an agent", { agentId: "a-1" }],
-    ["a person", { userId: "u-1" }],
-  ])("is left out for %s, whose month nobody counted", (_, options) => {
-    renderWidget(12, { period_usd: "2.22" }, options);
+  it("ranks agents by what their own runs cost, without the platform's work", () => {
+    useSpendMock.mockReturnValue({
+      spend: {
+        month_to_date_usd: "21.10",
+        by_agent: [row("a", "9.00", "8.00"), row("b", "3.00", "0"), row("c", "1.00", "1.00")],
+      },
+    });
+    renderWidget(12, {});
 
-    expect(screen.getByText("$2.22 spent")).toBeInTheDocument();
-    expect(screen.queryByText(/This month so far/)).toBeNull();
-    expect(useSpendMock).toHaveBeenLastCalledWith(30, { enabled: false });
+    const names = screen.getAllByRole("link", { name: /^Agent/ });
+    expect(names.map((link) => link.textContent)).toEqual(["Agent b", "Agent a"]);
+    expect(names[0]).toHaveAttribute("href", "/runs?agent=b&delegated=hide&period=30d");
+    expect(screen.getByRole("link", { name: "See all" })).toHaveAttribute(
+      "href",
+      "/runs?tab=spend&period=30d",
+    );
   });
 });

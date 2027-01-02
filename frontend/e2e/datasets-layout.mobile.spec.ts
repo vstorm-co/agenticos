@@ -41,7 +41,7 @@ test("case editing keeps fields and save reachable on narrow and short screens",
   await expect(page.getByRole("heading", { name, exact: true })).toBeVisible();
   const datasetUrl = page.url().split("?")[0];
   await page
-    .getByRole("tabpanel", { name: "Cases", exact: true })
+    .getByRole("region", { name: "Cases", exact: true })
     .getByRole("button", { name: "Add case", exact: true })
     .click();
   dialog = page.getByRole("dialog");
@@ -61,12 +61,12 @@ test("case editing keeps fields and save reachable on narrow and short screens",
   });
   await dialog.getByRole("textbox", { name: /^User message/ }).fill(question);
   await dialog.getByRole("textbox", { name: "Reference answer", exact: true }).fill(longAnswer);
-  await dialog.locator("summary").filter({ hasText: "Conversation context" }).click();
+  await dialog.getByRole("button", { name: "Earlier messages", exact: true }).click();
   await dialog.getByRole("button", { name: "Add a turn", exact: true }).click();
   await dialog
     .getByRole("textbox", { name: "Turn 1: what was said", exact: true })
     .fill(longAnswer);
-  await dialog.locator("summary").filter({ hasText: "Tool expectations" }).click();
+  await dialog.getByRole("button", { name: "Uses a tool", exact: true }).click();
   await dialog.getByRole("button", { name: "Add a tool call", exact: true }).click();
   await dialog.getByRole("combobox", { name: "Call 1: tool", exact: true }).fill("search_kb");
   await dialog.getByRole("button", { name: "Add an argument", exact: true }).click();
@@ -157,23 +157,20 @@ test("case editing keeps fields and save reachable on narrow and short screens",
       ["cases", "Cases"],
       ["generated", "Cases"],
       ["grading", "Settings"],
-      ["evals", "Results"],
-      ["review", "Results"],
+      ["evals", "Test runs"],
+      ["review", "Review answers"],
       ["settings", "Settings"],
     ]) {
       await page.goto(`${datasetUrl}?tab=${view}`);
-      await expect(page.getByRole("tab", { name: tab, exact: true })).toHaveAttribute(
-        "aria-selected",
-        "true",
-      );
       await page.locator("main").evaluate((element) => element.scrollTo(0, 0));
-      const panel = page.getByRole("tabpanel", { name: new RegExp(`^${tab}`) });
+      const panel = page.getByRole("region", { name: tab, exact: true });
+      await expect(panel).toBeVisible();
       await expect
         .poll(
           () =>
             panel.evaluate((element) => {
               const frame = element.closest(".page-enter");
-              if (!frame) throw new Error("The dataset tab has no page frame");
+              if (!frame) throw new Error("The dataset view has no page frame");
               const bottom =
                 frame.getBoundingClientRect().bottom -
                 parseFloat(getComputedStyle(frame).paddingBottom);
@@ -241,7 +238,10 @@ test("agent gallery keeps its height after filtering to no matches", async ({ pa
   for (const width of [320, 390, 1440]) {
     await page.setViewportSize({ width, height: 900 });
     await page.locator("main").evaluate((element) => element.scrollTo(0, 0));
-    const gallery = page.locator("[data-list-layout]").filter({ has: search }).first();
+    const gallery = page
+      .locator("[data-list-layout]")
+      .filter({ has: page.getByText("Nothing matches", { exact: true }) })
+      .first();
     await expect.poll(() => gallery.evaluate(listHeightGap)).toBeLessThanOrEqual(1);
     await fitsPage(page);
     await page.screenshot({

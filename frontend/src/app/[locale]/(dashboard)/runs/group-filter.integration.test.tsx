@@ -58,14 +58,14 @@ const SPEND = {
 function groupsAskedFor(path: string) {
   return vi
     .mocked(apiClient.get)
-    .mock.calls.filter(([asked]) => asked === path)
+    .mock.calls.filter(([asked]) => asked === path || (path === "/runs" && asked === "/runs/feed"))
     .map(([, options]) => (options?.params as Record<string, string>).group_id);
 }
 
 const WHOLE_QUEUE =
   "This queue is the whole organization's. The group you chose does not narrow it.";
 const inAddress = () => new URL(window.location.href).searchParams.get("group");
-const groupFilter = () => screen.findByRole("combobox", { name: "Filter by group" });
+const groupFilter = () => screen.findByRole("combobox", { name: "Group" });
 
 beforeEach(() => {
   useOrgStore.setState({ activeOrgId: "org-1" });
@@ -166,7 +166,8 @@ describe("Activity, arriving from a group's dashboard", () => {
     let groupAnswered = (_: unknown) => {};
     vi.mocked(apiClient.get).mockImplementation((path: string, options) => {
       if (path === "/spend") return Promise.resolve(SPEND);
-      if (path !== "/runs") return Promise.resolve({ items: [], total: 0 });
+      if (path !== "/runs" && path !== "/runs/feed")
+        return Promise.resolve({ items: [], total: 0 });
       if (!(options?.params as Record<string, string>).group_id)
         return Promise.resolve({ items: [], total: 41 });
       return new Promise((resolve) => (groupAnswered = resolve));

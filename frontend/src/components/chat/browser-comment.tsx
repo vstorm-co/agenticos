@@ -133,7 +133,7 @@ export function BrowserCommentLayer({
               void send();
             }}
             onClick={(event) => event.stopPropagation()}
-            className="bg-background border-border absolute w-64 max-w-[calc(100%-1rem)] space-y-2 rounded-xl border p-2.5 shadow-xl"
+            className="bg-background border-border absolute w-64 max-w-[calc(100%-1rem)] space-y-2 rounded-xl border p-3 shadow-xl"
             style={{
               // i18n-exempt: a CSS length, not copy.
               left: `clamp(0.5rem, calc(${spot.x * 100}% - 8rem), calc(100% - 16.5rem))`,
@@ -159,9 +159,9 @@ export function BrowserCommentLayer({
               placeholder={t("browserCommentPlaceholder")}
               aria-label={t("browserCommentPlaceholder")}
               rows={2}
-              className="min-h-0 resize-none px-2.5 py-2"
+              className="min-h-0 resize-none px-3 py-2"
             />
-            <div className="flex justify-end gap-1.5">
+            <div className="flex justify-end gap-2">
               <Button type="button" size="sm" variant="ghost" onClick={onDone}>
                 {t("browserCommentCancel")}
               </Button>

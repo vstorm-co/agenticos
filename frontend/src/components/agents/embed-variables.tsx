@@ -84,7 +84,7 @@ export function EmbedVariables({
             maxLength={MAX_DESCRIPTION}
             disabled={disabled}
           />
-          <Label className="flex shrink-0 items-center gap-1.5 py-2 text-xs font-normal">
+          <Label className="flex shrink-0 items-center gap-2 py-2 text-xs font-normal">
             <Checkbox
               checked={variable.required}
               disabled={disabled}
@@ -93,7 +93,7 @@ export function EmbedVariables({
             {t("variableRequired")}
           </Label>
           {hosted && (
-            <Label className="flex shrink-0 items-center gap-1.5 py-2 text-xs font-normal">
+            <Label className="flex shrink-0 items-center gap-2 py-2 text-xs font-normal">
               <Checkbox
                 checked={variable.url_safe}
                 disabled={disabled}

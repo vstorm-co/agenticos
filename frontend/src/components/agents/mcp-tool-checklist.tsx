@@ -32,6 +32,7 @@ import type {
   McpToolVisibility,
   ToolUIVisibility,
 } from "@/types/agents";
+import { CountPill } from "@/components/ui/count-pill";
 
 /** Past this many tools the list gets a search box. */
 const SEARCHABLE = 8;
@@ -149,7 +150,7 @@ export function NewToolsSwitch({
   return (
     <div className="flex items-start justify-between gap-3">
       <div className="min-w-0 space-y-0.5">
-        <p className="text-[13px] font-medium">{t("toolsAddNew")}</p>
+        <p className="text-sm font-medium">{t("toolsAddNew")}</p>
         <p className="text-muted-foreground text-xs">{t("toolsAddNewHint", { state })}</p>
       </div>
       <Switch
@@ -269,7 +270,7 @@ export function McpToolChecklist({
             onChange={(event) => setQuery(event.target.value)}
             placeholder={t("toolsSearch")}
             aria-label={t("toolsSearch")}
-            className="h-8 rounded-lg pl-8 md:text-[13px]"
+            className="h-8 rounded-lg pl-8 md:text-sm"
           />
         </div>
       )}
@@ -379,9 +380,7 @@ export function ToolGroup({
           aria-label={t("toolsGroupAll", { group: label })}
         />
         <h4 className="text-sm font-medium">{label}</h4>
-        <span className="text-muted-foreground bg-foreground/[0.05] rounded-full px-1.5 text-[11px] tabular-nums">
-          {t("toolsOf", { chosen: on, total: tools.length })}
-        </span>
+        <CountPill>{t("toolsOf", { chosen: on, total: tools.length })}</CountPill>
         <Select
           // No value where the tools differ, so the trigger says so; either
           // choice then sets every one of them.
@@ -394,7 +393,7 @@ export function ToolGroup({
           <SelectTrigger
             icon={ShieldCheck}
             size="sm"
-            className="ml-auto w-auto gap-1.5"
+            className="ml-auto w-auto gap-2"
             aria-label={t("approvalForGroup", { group: label })}
           >
             <SelectValue placeholder={t("approvalPerTool")} />
@@ -457,7 +456,7 @@ function ToolRow({
   return (
     <li className="border-foreground/[0.06] flex min-w-0 items-center gap-1 border-b">
       <label
-        className="hover:bg-foreground/[0.03] flex min-w-0 flex-1 cursor-pointer items-center gap-2.5 rounded-md px-1 py-1.5"
+        className="hover:bg-foreground/[0.03] flex min-w-0 flex-1 cursor-pointer items-center gap-2 rounded-md px-1 py-1.5"
         title={tool.description ? `${tool.name} - ${tool.description}` : tool.name}
       >
         <Checkbox
@@ -466,7 +465,7 @@ function ToolRow({
           onCheckedChange={(checked) => onToggle(checked === true)}
           aria-label={tool.name}
         />
-        <span className="min-w-0 flex-1 truncate text-[13px]">
+        <span className="min-w-0 flex-1 truncate text-sm">
           {readableToolName(tool.name, prefix)}
         </span>
       </label>
@@ -536,7 +535,7 @@ function ToolVisibility({
           onValueChange={(value) => onSeen(value as ToolUIVisibility)}
         >
           {Object.entries(VISIBILITY_WORDS).map(([value, label]) => (
-            <DropdownMenuRadioItem key={value} value={value} indicator="check">
+            <DropdownMenuRadioItem key={value} value={value}>
               {t(label)}
             </DropdownMenuRadioItem>
           ))}

@@ -282,6 +282,7 @@ def _read(fill: TableColumnFill) -> FillRead:
         failed=fill.failed,
         skipped=fill.skipped,
         queued=len(fill.pending),
+        asking_record_id=fill_repo.asked_record(fill),
         cost_usd=fill.cost_usd,
         created_at=fill.created_at,
         finished_at=fill.finished_at,

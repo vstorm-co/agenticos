@@ -10,6 +10,7 @@ from uuid import UUID, uuid4
 from sqlalchemy import (
     BigInteger,
     ColumnElement,
+    Select,
     Text,
     and_,
     case,
@@ -880,6 +881,49 @@ def _duration_ms() -> ColumnElement[float]:
     )
 
 
+def run_order_key(order_by: RunOrder) -> ColumnElement[Any]:
+    """What a listing sorts by, null where a run has no answer yet.
+
+    Cost and tokens need the null made rather than found - see `list_runs`.
+    """
+    if order_by is RunOrder.DURATION:
+        return _duration_ms()
+    if order_by is RunOrder.COST:
+        return case((AgentRun.ended_at.is_(None), None), else_=AgentRun.cost_usd)
+    if order_by is RunOrder.TOKENS:
+        return case(
+            (AgentRun.ended_at.is_(None), None),
+            else_=AgentRun.input_tokens + AgentRun.output_tokens,
+        )
+    return type_coerce(AgentRun.started_at, AgentRun.started_at.type)
+
+
+def feed_runs(organization_id: UUID, filters: RunFilters) -> Select[UUID]:
+    """Ids of the runs an unnarrowed history lists: top level, one row per call."""
+    return select(AgentRun.id).where(
+        AgentRun.organization_id == organization_id,
+        AgentRun.parent_run_id.is_(None),
+        *filters.conditions(),
+    )
+
+
+async def runs_by_id(
+    db: AsyncSession, *, organization_id: UUID, run_ids: Collection[UUID]
+) -> dict[UUID, AgentRun]:
+    """These runs as a listing reads them, without their paused state or test spec."""
+    if not run_ids:
+        return {}
+    rows = await db.scalars(
+        select(AgentRun)
+        .where(AgentRun.organization_id == organization_id, AgentRun.id.in_(run_ids))
+        .options(
+            defer(AgentRun.paused_state, raiseload=True),
+            defer(AgentRun.test_spec, raiseload=True),
+        )
+    )
+    return {run.id: run for run in rows}
+
+
 def _history(
     *,
     organization_id: UUID,
@@ -974,17 +1018,7 @@ async def list_runs(
     )
     count_query = select(func.count(AgentRun.id)).where(*rows)
 
-    if order_by is RunOrder.DURATION:
-        column = _duration_ms()
-    elif order_by is RunOrder.COST:
-        column = case((AgentRun.ended_at.is_(None), None), else_=AgentRun.cost_usd)
-    elif order_by is RunOrder.TOKENS:
-        column = case(
-            (AgentRun.ended_at.is_(None), None),
-            else_=AgentRun.input_tokens + AgentRun.output_tokens,
-        )
-    else:
-        column = AgentRun.started_at
+    column = run_order_key(order_by)
     ordering = column.desc() if descending else column.asc()
     # `id` breaks ties, because neither sort column is unique: a fan-out starts
     # several runs in the same instant and `started_at` alone lets two rows swap
@@ -2576,6 +2610,23 @@ async def count_runs(
     return int(result or 0)
 
 
+async def first_run_started_at(
+    db: AsyncSession, *, organization_id: UUID, where: RunFilter | None = None
+) -> datetime | None:
+    """When the first run the dashboard counts started, whatever window it shows.
+
+    The window's own aggregates cannot tell "never ran" from "nothing in this
+    period"; this can, over the same filter and with evals and delegations out.
+    """
+    conditions = _window_conditions(
+        organization_id=organization_id,
+        start=datetime(1970, 1, 1, tzinfo=UTC),
+        end=datetime.now(UTC),
+        where=where,
+    )
+    return await db.scalar(select(func.min(AgentRun.started_at)).where(*conditions))
+
+
 async def count_distinct_users(
     db: AsyncSession,
     *,
@@ -2890,11 +2941,12 @@ async def runs_by_bin(
     end: datetime,
     step: timedelta,
     where: RunFilter | None = None,
-) -> list[tuple[datetime, int, int, Decimal, int]]:
-    """Runs, completions, cost and partial answers per `step`-wide bin, ascending and sparse.
+) -> list[tuple[datetime, int, int, Decimal, int, int]]:
+    """Runs, completions, cost, partial answers and failures per `step`-wide bin.
 
-    The last count is of the completions that are partial answers; they stay in
-    the completed count.
+    Ascending and sparse. The partial answers are completions and stay in the
+    completed count; a failure ran out of budget or was stopped in a loop as well
+    as simply failed.
 
     Bins are aligned to `start` with `date_bin`, so a caller zero-filling from
     `start` in steps of `step` meets every bin this returns on the same instant.
@@ -2915,12 +2967,13 @@ async def runs_by_bin(
                 AgentRun.status == RunStatus.COMPLETED.value,
                 AgentRun.partial_reason.is_not(None),
             ),
+            func.count(AgentRun.id).filter(AgentRun.status.in_(_FAILED)),
         )
         .where(*conditions)
         .group_by(bucket)
         .order_by(bucket)
     )
-    return [(row[0], row[1], row[2], Decimal(row[3]), row[4]) for row in result.all()]
+    return [(row[0], row[1], row[2], Decimal(row[3]), row[4], row[5]) for row in result.all()]
 
 
 async def runs_by_hour(

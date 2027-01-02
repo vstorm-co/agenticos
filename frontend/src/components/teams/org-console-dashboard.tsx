@@ -30,7 +30,7 @@ export function OrganizationConsoleDashboard({
   const t = useTranslations("consoleExperience.dashboard");
   const dashboard = useTranslations("dashboard");
   const common = useTranslations("common");
-  const mine = useDashboardLayout();
+  const mine = useDashboardLayout("org");
   const [draft, setDraft] = useState<{ entries: StoredEntry[] } | null | undefined>(undefined);
   const current = draft === undefined ? value : draft;
   const dirty = draft !== undefined;

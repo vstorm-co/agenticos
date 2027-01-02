@@ -1,5 +1,7 @@
 "use client";
 
+import { CatalogLoading } from "@/components/states/catalog-loading";
+import { useListSize } from "@/hooks/use-list-size";
 import { PhoneResourceRow } from "@/components/ui/phone-resource-row";
 import { usePhoneLayout } from "@/hooks/use-phone-layout";
 
@@ -8,7 +10,7 @@ import type { ReactNode } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useConsoleRouter as useRouter } from "@/hooks/use-console-router";
-import { ArrowRightLeft, Building2, Check, Plus, User } from "lucide-react";
+import { ArrowRightLeft, Building2, Check, Plus } from "lucide-react";
 
 import { CreateOrgDialog } from "@/components/teams";
 import { PageHeader } from "@/components/dashboard/page-header";
@@ -17,11 +19,11 @@ import {
   ListCard,
   ListCardEmpty,
   SearchInput,
-  Skeleton,
   EntityAvatar,
   ResourceCard,
-  ResourceCardHeader,
 } from "@/components/ui";
+import { PreviewBand, PreviewChip } from "@/components/ui/preview-band";
+import { seedPastel } from "@/lib/avatar-blob";
 import { useOrganizations, useOrganizationList, usePermissions } from "@/hooks";
 import { Perm } from "@/types/permissions";
 import { ErrorState } from "@/components/states";
@@ -29,16 +31,7 @@ import { ROUTES } from "@/lib/constants";
 import { useChanged } from "@/hooks/use-changed";
 import { useTranslations } from "next-intl";
 
-/** A gallery shares the page surface, including while its count is loading. */
-function WorkspacesCard({
-  count,
-  controls,
-  children,
-}: {
-  count: number | null;
-  controls: ReactNode;
-  children: ReactNode;
-}) {
+function WorkspacesCard({ controls, children }: { controls: ReactNode; children: ReactNode }) {
   const t = useTranslations("pages.orgs");
   return (
     <ListCard
@@ -46,7 +39,6 @@ function WorkspacesCard({
       namedByPage
       layout="grid"
       title={t("workspaces")}
-      counted={count === null ? null : t("storedCount", { count })}
       controls={controls}
       contentClassName="p-0 pt-2"
     >
@@ -65,6 +57,7 @@ export default function OrgsPage() {
   const organizations = useOrganizationList();
   const { can, isLoaded } = usePermissions();
   const isLoading = organizations.isPending;
+  useListSize("organization", isLoading ? undefined : orgs.length);
   const [createOpen, setCreateOpen] = useState(false);
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -94,7 +87,6 @@ export default function OrgsPage() {
       />
 
       <WorkspacesCard
-        count={isLoading || organizations.error ? null : filteredOrgs.length}
         controls={
           <SearchInput
             phoneDock
@@ -107,25 +99,7 @@ export default function OrgsPage() {
         {organizations.error ? (
           <ErrorState cta={{ label: tc("retry"), onClick: () => void organizations.refetch() }} />
         ) : isLoading ? (
-          // The same tiles the populated grid draws, as skeletons - a skeleton
-          // that draws a different shape is a layout jump on every load.
-          <div className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3">
-            {[0, 1].map((tile) => (
-              <div key={tile} className="border-border rounded-2xl border p-5">
-                <div className="flex items-start gap-3">
-                  <Skeleton className="size-14 shrink-0 rounded-full" />
-                  <div className="min-w-0 flex-1 space-y-2 pt-1">
-                    <Skeleton className="h-4 w-32" />
-                    <Skeleton className="h-3 w-24" />
-                  </div>
-                </div>
-                <div className="mt-5 flex items-center justify-between border-t pt-3">
-                  <Skeleton className="h-3 w-20" />
-                  <Skeleton className="h-8 w-20" />
-                </div>
-              </div>
-            ))}
-          </div>
+          <CatalogLoading kind="organization" />
         ) : orgs.length === 0 ? (
           // Inline rather than an `EmptyState`: that component draws its own
           // bordered box, and inside a card it would frame one message twice.
@@ -140,7 +114,7 @@ export default function OrgsPage() {
             <Button
               variant="outline"
               size="sm"
-              className="mt-5"
+              className="mt-6"
               onClick={() => setCreateOpen(true)}
             >
               <Plus className="h-3.5 w-3.5" />
@@ -169,7 +143,7 @@ export default function OrgsPage() {
               );
               const switchAction = (
                 <Button
-                  variant="ghost"
+                  variant="secondary"
                   size="sm"
                   className="pointer-events-auto relative shrink-0 max-md:h-11"
                   onClick={() => {
@@ -211,42 +185,21 @@ export default function OrgsPage() {
                       className="focus-visible:ring-ring absolute inset-0 rounded-[inherit] outline-none focus-visible:ring-2"
                       aria-label={tc("openNamed", { name: org.name })}
                     />
-                    <ResourceCardHeader className="pointer-events-none">
-                      {/* The face the organization switcher shows for it - its
-                          picture, or its initials in its colour. */}
-                      {avatar}
-                      <div className="min-w-0 flex-1 space-y-1.5">
-                        <h2 className="text-foreground line-clamp-2 font-semibold break-words">
-                          {org.name}
-                        </h2>
-                        {/* Its address, as an agent card names who may use it. */}
-                        <p className="text-muted-foreground flex min-w-0 items-center gap-1.5 text-xs">
-                          {org.is_personal ? (
-                            <User className="size-3 shrink-0" aria-hidden />
-                          ) : (
-                            <Building2 className="size-3 shrink-0" aria-hidden />
-                          )}
-                          <span className="truncate">{org.slug}</span>
+                    <PreviewBand
+                      tint={seedPastel(org.id)}
+                      chip={isActive && <PreviewChip tone="live">{t("current")}</PreviewChip>}
+                    >
+                      <span className="grid h-full place-items-center">{avatar}</span>
+                    </PreviewBand>
+                    <div className="pointer-events-none flex items-center gap-3">
+                      <div className="min-w-0 flex-1">
+                        <h2 className="line-clamp-2 font-semibold break-words">{org.name}</h2>
+                        {/* Its address, and only the parts there are after it. */}
+                        <p className="text-muted-foreground truncate text-sm">
+                          {[org.slug, org.is_personal && t("personal")].filter(Boolean).join(" · ")}
                         </p>
                       </div>
-                    </ResourceCardHeader>
-                    <div className="pointer-events-none relative mt-5 flex min-h-9 items-center justify-between gap-2 border-t pt-3">
-                      {/* Only the parts there are: no separator in front of nothing. */}
-                      <span className="text-muted-foreground truncate text-xs">
-                        {org.subscription_tier && (
-                          <span className="capitalize">{org.subscription_tier}</span>
-                        )}
-                        {org.subscription_tier && org.is_personal && <span aria-hidden> · </span>}
-                        {org.is_personal && <span>{t("personal")}</span>}
-                      </span>
-                      {isActive ? (
-                        <span className="text-muted-foreground inline-flex shrink-0 items-center gap-1 text-xs font-medium">
-                          <Check className="size-3.5" aria-hidden />
-                          {t("current")}
-                        </span>
-                      ) : (
-                        switchAction
-                      )}
+                      {!isActive && switchAction}
                     </div>
                   </ResourceCard>
                 </li>

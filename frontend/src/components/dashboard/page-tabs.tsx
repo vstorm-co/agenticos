@@ -23,6 +23,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui";
 
+import { PhoneResourceIcon, PhoneResourceRow } from "@/components/ui/phone-resource-row";
 import { SCROLL_FADE, useScrollFade } from "@/components/ui/scroll-fade";
 import { BackLink } from "@/components/layout/back-link";
 import { ROUTES } from "@/lib/constants";
@@ -42,6 +43,9 @@ function revealCurrentSection(nav: HTMLElement | null) {
   }
 }
 
+const ROUND_BACK =
+  "bg-card hover:bg-control flex size-11 shrink-0 items-center justify-center rounded-full [&>svg]:size-5 rtl:[&>svg]:rotate-180";
+
 /** Older WebViews cannot read the previous navigation entry. Keep the
  * section trail as a fallback until the settings layout unmounts. */
 function SectionBack({ href, first }: { href: string; first: string }) {
@@ -56,7 +60,7 @@ function SectionBack({ href, first }: { href: string; first: string }) {
       phone
       label={t("back")}
       href={trail.at(-2) ?? (first === href ? ROUTES.DASHBOARD : first)}
-      className="bg-card hover:bg-control flex size-11 shrink-0 items-center justify-center rounded-full [&>svg]:size-5 rtl:[&>svg]:rotate-180"
+      className={ROUND_BACK}
     />
   );
 }
@@ -87,6 +91,28 @@ export interface PageTab {
   shellOnly?: boolean;
 }
 
+/** The sections as a page of their own, for a phone. */
+export function PageTabIndex({ tabs }: { tabs: readonly PageTab[] }) {
+  const t = useTranslations("nav");
+  const shell = useShell();
+  return (
+    <ul className="space-y-2">
+      {tabs
+        .filter((tab) => !tab.shellOnly || isDesktopShell(shell))
+        .map((tab) => (
+          <li key={tab.href}>
+            <PhoneResourceRow
+              name={t(tab.labelKey)}
+              href={tab.href}
+              data-tour={tab.tour}
+              avatar={<PhoneResourceIcon>{tab.icon && <tab.icon />}</PhoneResourceIcon>}
+            />
+          </li>
+        ))}
+    </ul>
+  );
+}
+
 /**
  * Flat, underline-style horizontal tabs that sit under a PageHeader and replace
  * nested left sidebars. The active state is a bottom border on the tab itself
@@ -103,8 +129,11 @@ export function PageTabs({
   activeHref: selectedHref,
   ariaLabel,
   phoneIndex = false,
+  indexHref,
 }: {
   phoneIndex?: boolean;
+  /** The page that lists these sections on a phone; Back leads there. */
+  indexHref?: string;
   tabs: readonly PageTab[];
   className?: string;
   /** Keep the section index visible as a scrollable strip at every screen size. */
@@ -156,19 +185,16 @@ export function PageTabs({
   }, [activeHref, tabs.length, vertical]);
 
   return (
-    <div
-      className={cn(
-        !vertical && "border-border border-b",
-        many && "max-md:border-0",
-        sectionMenu && "border-0",
-        className,
-      )}
-    >
+    <div className={cn(className)}>
       {many && activeTab && (
         <div className={sectionMenu ? "w-full md:w-64" : "md:hidden"}>
           {phoneIndex ? (
             <div className="flex items-center gap-2">
-              <SectionBack href={activeTab.href} first={tabs[0]?.href ?? activeTab.href} />
+              {indexHref ? (
+                <BackLink phone label={t("settings")} href={indexHref} className={ROUND_BACK} />
+              ) : (
+                <SectionBack href={activeTab.href} first={tabs[0]?.href ?? activeTab.href} />
+              )}
               <Dialog>
                 <DialogTrigger asChild>
                   <Button
@@ -203,7 +229,7 @@ export function PageTabs({
                     {tabs.map((tab) => (
                       <DialogClose key={tab.href} asChild>
                         <Link
-                          className="active:bg-accent flex min-h-13 items-center gap-3 px-3 py-1.5 text-[15px] leading-5 font-medium"
+                          className="active:bg-accent flex min-h-13 items-center gap-3 px-3 py-1.5 text-base leading-5 font-medium"
                           href={tab.href}
                           aria-current={tab === activeTab ? "page" : undefined}
                           aria-describedby={tab.descriptionId}
@@ -274,7 +300,7 @@ export function PageTabs({
         aria-label={ariaLabel}
         data-tab-indicator={vertical ? "pill" : "line"}
         className={cn(
-          "relative -mb-px flex min-w-0 [scrollbar-width:none] gap-0.5 overflow-x-auto overscroll-x-contain [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden",
+          "relative flex min-w-0 [scrollbar-width:none] gap-0.5 overflow-x-auto overscroll-x-contain [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden",
           !vertical && SCROLL_FADE,
           vertical && "mb-0 flex-col overflow-visible",
           many && "hidden md:flex",
@@ -312,10 +338,9 @@ export function PageTabs({
                 TAB_TRIGGER,
                 "focus-visible:-outline-offset-2",
                 active
-                  ? "border-foreground bg-foreground/[0.055] text-foreground"
-                  : "text-muted-foreground hover:text-foreground border-transparent",
-                vertical && "rounded-lg border-0 px-3 py-2",
-                vertical && active && "bg-muted text-foreground",
+                  ? "bg-accent text-foreground"
+                  : "text-muted-foreground hover:text-foreground",
+                vertical && "justify-start",
               )}
             >
               {tab.icon && <tab.icon className="h-4 w-4" aria-hidden />}

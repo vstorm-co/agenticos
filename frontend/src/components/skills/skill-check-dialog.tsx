@@ -188,7 +188,7 @@ export function SkillCheckDialog({
           <DialogDescription>{t("description")}</DialogDescription>
         </DialogHeader>
         {estimate.isError && !unavailable && (
-          <p className="text-destructive text-sm">{getErrorMessage(estimate.error, tErrors)}</p>
+          <p className="text-destructive-ink text-sm">{getErrorMessage(estimate.error, tErrors)}</p>
         )}
         {unavailable && (
           <div role="status" className="bg-muted/40 space-y-2 rounded-lg border p-4">
@@ -201,7 +201,7 @@ export function SkillCheckDialog({
         )}
         {reading.error !== null && (
           <div role="alert" className="flex flex-wrap items-center gap-2">
-            <p className="text-destructive min-w-0 flex-1 text-sm">
+            <p className="text-destructive-ink min-w-0 flex-1 text-sm">
               {check === null
                 ? getErrorMessage(reading.error, tErrors)
                 : t("stoppedUpdating", { reason: getErrorMessage(reading.error, tErrors) })}

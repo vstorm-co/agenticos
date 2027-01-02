@@ -23,6 +23,7 @@ import type { ToolApproval } from "@/types/runs";
  * of the things the platform refuses.
  */
 
+vi.mock("@/lib/answer-undo", () => ({ ANSWER_UNDO_MS: 0 }));
 vi.mock("@/lib/api-client", async () => {
   const actual = await vi.importActual<typeof import("@/lib/api-client")>("@/lib/api-client");
   return {
@@ -221,7 +222,7 @@ describe("deciding a parked call", () => {
     expect(screen.getByText("Approvals", { exact: true })).toHaveClass("sr-only");
   });
 
-  it("disables both buttons while a decision is in flight, so a double-click sends one POST", async () => {
+  it("puts the undo where the answers were, so a double-click sends one POST", async () => {
     backend({ queue: [PARKED] });
     // A decision that never settles, so the in-flight state is observable.
     let settle: (value: unknown) => void = () => {};
@@ -233,15 +234,11 @@ describe("deciding a parked call", () => {
 
     render(<ApprovalsTab period={PERIOD} onFocusRun={vi.fn()} />, { wrapper });
     const approve = await screen.findByRole("button", { name: "Approve" });
-    await userEvent.click(approve);
+    await userEvent.dblClick(approve);
 
-    // Both buttons disable the moment the mutation is pending, and a second click
-    // on the disabled button does nothing - so the backend never sees a second
-    // decision to refuse.
-    await waitFor(() => expect(approve).toBeDisabled());
-    expect(screen.getByRole("button", { name: "Reject" })).toBeDisabled();
-    await userEvent.click(approve);
-    expect(apiClient.post).toHaveBeenCalledTimes(1);
+    await waitFor(() => expect(apiClient.post).toHaveBeenCalledTimes(1));
+    expect(screen.queryByRole("button", { name: "Approve" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Reject" })).toBeNull();
 
     settle({ ...PARKED, status: "approved" });
   });
@@ -316,14 +313,6 @@ describe("the decided record in the same table", () => {
     await userEvent.click(disclosure);
 
     expect(screen.getByText(/board@acme\.test/)).toBeVisible();
-  });
-
-  it("counts both halves over the table, waiting beside decided", async () => {
-    backend({ queue: [PARKED], decided: [DECIDED] });
-
-    render(<ApprovalsTab period={PERIOD} onFocusRun={vi.fn()} />, { wrapper });
-
-    expect(await screen.findByText("1 waiting · 1 decided in this window")).toBeVisible();
   });
 
   it("opens the run behind a row when the row is clicked", async () => {
@@ -405,7 +394,7 @@ const STEP: WorkflowApprovalRead = {
 };
 
 describe("the workflow steps beside the tool calls", () => {
-  it("keeps a decided step in the record and counts it", async () => {
+  it("keeps a decided step in the record", async () => {
     backend({ stepDecided: [STEP] });
 
     render(<ApprovalsTab period={PERIOD} onFocusRun={vi.fn()} />, { wrapper });
@@ -414,7 +403,6 @@ describe("the workflow steps beside the tool calls", () => {
     expect(screen.getByText("Refunds")).toBeVisible();
     expect(screen.getByText("Approved")).toBeVisible();
     expect(screen.getByText("Looks right")).toBeVisible();
-    expect(screen.getByText(/1 decided in this window/)).toBeVisible();
     expect(screen.queryByRole("button", { name: "Approve" })).toBeNull();
   });
 
@@ -442,8 +430,8 @@ describe("the workflow steps beside the tool calls", () => {
 
     render(<ApprovalsTab period={PERIOD} onFocusRun={vi.fn()} />, { wrapper });
 
-    expect(await screen.findByText(/1 waiting/)).toBeVisible();
-    expect(screen.queryByText("Nothing waiting")).toBeNull();
+    await waitFor(() => expect(apiClient.get).toHaveBeenCalledWith("/workflow-approvals"));
+    await waitFor(() => expect(screen.queryByRole("status")).toBeNull());
     expect(screen.queryByText("Agents are running without needing you.")).toBeNull();
   });
 
@@ -483,6 +471,11 @@ describe("the workflow steps beside the tool calls", () => {
     render(<ApprovalsTab period={PERIOD} onFocusRun={vi.fn()} />, { wrapper });
 
     expect(await screen.findByText("The decided record could not be read.")).toBeVisible();
+    backend({ stepDecided: [STEP], decided: [DECIDED] });
+    await userEvent.click(screen.getByRole("button", { name: "Try again" }));
+    await waitFor(() =>
+      expect(screen.queryByText("The decided record could not be read.")).toBeNull(),
+    );
   });
 
   it("says the record could not be read when only the tool calls' half failed", async () => {

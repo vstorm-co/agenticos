@@ -47,21 +47,21 @@ export function VoiceCallSummary({
     <div
       className={cn(
         "bg-card my-2.5 flex items-center gap-3 rounded-[14px] border px-3.5 py-3",
-        view === "dropped" && "border-destructive/35 bg-destructive/[0.07]",
+        view === "dropped" && "border-destructive-ink/35 bg-destructive/[0.07]",
       )}
     >
       <span
         className={cn(
           "bg-muted grid h-8 w-8 shrink-0 place-items-center rounded-full",
-          view === "dropped" && "text-destructive",
+          view === "dropped" && "text-destructive-ink",
           limit && "text-warning",
         )}
       >
         <Icon className="h-4 w-4" aria-hidden />
       </span>
       <div className="min-w-0 flex-1">
-        <p className="text-[13.5px] font-semibold">{title}</p>
-        <p className="text-muted-foreground mt-0.5 text-[12.5px]">
+        <p className="text-sm font-semibold">{title}</p>
+        <p className="text-muted-foreground mt-0.5 text-xs">
           {view === "dropped"
             ? t("failure.dropped")
             : t("view.summary.turns", { count: call.savedTurns })}

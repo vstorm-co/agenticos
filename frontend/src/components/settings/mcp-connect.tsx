@@ -7,17 +7,6 @@ import { useTranslations } from "next-intl";
 import { brandMark } from "@/components/icons/brand-icon";
 import { usePublicConfig } from "@/components/public-config/public-config-provider";
 import { CopyCode } from "@/components/settings/copy-code";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-  Tabs,
-  TabsContent,
-  TabsList,
-  TabsTrigger,
-} from "@/components/ui";
 import { DOCS } from "@/lib/constants";
 import { cn } from "@/lib/utils";
 import { SectionCard } from "@/components/settings/settings-section";
@@ -51,11 +40,8 @@ export function McpConnect() {
   const { apiUrl } = usePublicConfig();
   const [auth, setAuth] = useState<McpAuth>("browser");
   const [client, setClient] = useState<McpClient>("claude-code");
-  const chooseClient = (value: string): void => {
-    const next = MCP_CLIENTS.find((candidate) => candidate === value);
-    if (next) setClient(next);
-  };
   const url = `${apiUrl}/mcp`;
+  const snippet = mcpSnippet(client, auth, url);
 
   return (
     // The walkthrough lights the whole card, not only its header.
@@ -77,87 +63,67 @@ export function McpConnect() {
             </a>
           </>
         }
-        contentClassName="space-y-5"
+        contentClassName="space-y-6"
       >
-        <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-          <div className="space-y-1.5">
-            <h3 className="text-sm font-medium">{t("serverUrl")}</h3>
-            <CopyCode code={url} />
-          </div>
-          <div className="space-y-1.5">
-            <h3 className="text-sm font-medium" id="mcp-auth">
-              {t("signIn")}
-            </h3>
-            <div
-              role="radiogroup"
-              aria-labelledby="mcp-auth"
-              className="bg-muted inline-flex rounded-lg p-0.5 max-md:w-full max-md:[&>button]:flex-1"
-            >
-              {(["browser", "key"] as const).map((choice) => (
-                <button
-                  key={choice}
-                  type="button"
-                  role="radio"
-                  aria-checked={auth === choice}
-                  onClick={() => setAuth(choice)}
-                  className={cn(
-                    "touch-hit touch:min-h-10 touch-manipulation rounded-md px-3 py-1.5 text-xs font-medium",
-                    auth === choice ? "bg-background shadow-sm" : "text-muted-foreground",
-                  )}
-                >
-                  {t(choice === "browser" ? "viaBrowser" : "viaKey")}
-                </button>
-              ))}
-            </div>
-            {auth === "key" && (
-              <p className="text-muted-foreground text-[13px] leading-5">{t("keyHint")}</p>
-            )}
-          </div>
-        </div>
-        <Tabs value={client} onValueChange={chooseClient}>
-          <div className="md:hidden">
-            <Select value={client} onValueChange={chooseClient}>
-              <SelectTrigger aria-label={t("client")}>
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                {MCP_CLIENTS.map((choice) => {
-                  const Icon = CLIENT_ICON[choice];
-                  return (
-                    <SelectItem key={choice} value={choice}>
-                      <span className="flex items-center gap-2">
-                        <Icon className="size-4" aria-hidden />
-                        {MCP_CLIENT_NAME[choice]}
-                      </span>
-                    </SelectItem>
-                  );
-                })}
-              </SelectContent>
-            </Select>
-          </div>
-          <TabsList className="hidden md:flex">
-            {MCP_CLIENTS.map((client) => {
-              const Icon = CLIENT_ICON[client];
-              return (
-                <TabsTrigger key={client} value={client}>
-                  <Icon className="h-4 w-4 shrink-0" aria-hidden />
-                  {MCP_CLIENT_NAME[client]}
-                </TabsTrigger>
-              );
-            })}
-          </TabsList>
-          {MCP_CLIENTS.map((client) => {
-            const snippet = mcpSnippet(client, auth, url);
+        <div
+          role="radiogroup"
+          aria-label={t("client")}
+          className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5"
+        >
+          {MCP_CLIENTS.map((choice) => {
+            const Icon = CLIENT_ICON[choice];
             return (
-              <TabsContent key={client} value={client} className="space-y-2 pt-2">
-                <p className="text-muted-foreground text-[13px] leading-5">
-                  {t(`note.${client}.${auth}`)}
-                </p>
-                {snippet && <CopyCode code={snippet} />}
-              </TabsContent>
+              <button
+                key={choice}
+                type="button"
+                role="radio"
+                aria-checked={client === choice}
+                onClick={() => setClient(choice)}
+                className="hover:border-foreground/25 focus-visible:ring-ring aria-checked:border-foreground aria-checked:bg-foreground/4 flex flex-col items-start gap-4 rounded-2xl border p-4 text-start text-sm font-medium transition-colors outline-none focus-visible:ring-2"
+              >
+                <Icon className="size-6" aria-hidden />
+                {MCP_CLIENT_NAME[choice]}
+              </button>
             );
           })}
-        </Tabs>
+        </div>
+        <div className="space-y-2">
+          <h3 className="text-sm font-medium" id="mcp-auth">
+            {t("signIn")}
+          </h3>
+          <div
+            role="radiogroup"
+            aria-labelledby="mcp-auth"
+            className="bg-muted inline-flex rounded-lg p-0.5 max-md:w-full max-md:[&>button]:flex-1"
+          >
+            {(["browser", "key"] as const).map((choice) => (
+              <button
+                key={choice}
+                type="button"
+                role="radio"
+                aria-checked={auth === choice}
+                onClick={() => setAuth(choice)}
+                className={cn(
+                  "touch-hit touch:min-h-10 touch-manipulation rounded-md px-3 py-1.5 text-xs font-medium",
+                  auth === choice ? "bg-background shadow-sm" : "text-muted-foreground",
+                )}
+              >
+                {t(choice === "browser" ? "viaBrowser" : "viaKey")}
+              </button>
+            ))}
+          </div>
+          {auth === "key" && (
+            <p className="text-muted-foreground text-sm leading-5">{t("keyHint")}</p>
+          )}
+        </div>
+        <div className="space-y-2" aria-live="polite">
+          <p className="text-sm leading-5">{t(`note.${client}.${auth}`)}</p>
+          {snippet && <CopyCode code={snippet} />}
+        </div>
+        <div className="space-y-2">
+          <h3 className="text-muted-foreground text-sm">{t("serverUrl")}</h3>
+          <CopyCode code={url} />
+        </div>
       </SectionCard>
     </div>
   );

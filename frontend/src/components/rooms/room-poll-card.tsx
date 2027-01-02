@@ -1,5 +1,6 @@
 "use client";
 
+import { Meter } from "@/components/ui/meter";
 import { useTranslations } from "next-intl";
 import { ChartBarBig, Check } from "lucide-react";
 
@@ -54,7 +55,7 @@ export function RoomPollCard({
             aria-pressed={mine}
             disabled={locked || vote.isPending}
             onClick={() => choose(index)}
-            className="enabled:hover:bg-control/60 focus-visible:ring-ring touch:min-h-11 flex w-full items-start gap-2.5 rounded-lg px-2 py-1.5 text-start text-sm transition-colors focus-visible:ring-2 focus-visible:outline-none"
+            className="enabled:hover:bg-control/60 focus-visible:ring-ring touch:min-h-11 flex w-full items-start gap-2 rounded-lg px-2 py-1.5 text-start text-sm transition-colors focus-visible:ring-2 focus-visible:outline-none"
           >
             <span
               aria-hidden
@@ -67,7 +68,7 @@ export function RoomPollCard({
             >
               {mine && <Check className="size-3" />}
             </span>
-            <span className="min-w-0 flex-1 space-y-1.5">
+            <span className="min-w-0 flex-1 space-y-2">
               <span className="flex min-h-5 items-center gap-2">
                 <span className={cn("min-w-0 flex-1 wrap-anywhere", won && "font-semibold")}>
                   {option.text}
@@ -94,15 +95,10 @@ export function RoomPollCard({
                   })}
                 </span>
               </span>
-              <span aria-hidden className="bg-control block h-1.5 overflow-hidden rounded-full">
-                <span
-                  className={cn(
-                    "block h-full rounded-full transition-[width]",
-                    mine || won ? "bg-foreground" : "bg-foreground/40",
-                  )}
-                  style={{ width: `${share}%` }}
-                />
-              </span>
+              <Meter
+                fill={mine || won ? "bg-foreground" : "bg-foreground/40"}
+                share={share / 100}
+              />
             </span>
           </button>
         );
@@ -136,7 +132,7 @@ export function RoomPollCard({
       </RoomCard>
     );
   return (
-    <section aria-label={poll.question} className="w-full space-y-1.5">
+    <section aria-label={poll.question} className="w-full space-y-2">
       <h4 className="text-sm font-medium wrap-anywhere">{poll.question}</h4>
       {answers}
       <div className="text-muted-foreground flex min-h-7 items-center gap-2 text-xs">

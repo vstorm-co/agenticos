@@ -57,7 +57,7 @@ function OwnAccountSwitch({ org }: { org: Organization }) {
       title={t("ownAccountApprovals")}
       description={t("ownAccountApprovalsDescription")}
     >
-      <p className="text-muted-foreground text-[13px] leading-5">{t("ownAccountApprovalsHint")}</p>
+      <p className="text-muted-foreground text-sm leading-5">{t("ownAccountApprovalsHint")}</p>
     </ServiceCard>
   );
 }

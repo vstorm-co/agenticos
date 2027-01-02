@@ -115,7 +115,7 @@ export function ComparisonCard({
               title={key.endsWith("Unconfirmed") ? t("unconfirmedHint") : t("confirmedHint")}
             >
               <dt className="text-muted-foreground text-xs">{t(key)}</dt>
-              <dd className="text-lg font-semibold tabular-nums">{count}</dd>
+              <dd className="text-2xl font-semibold tabular-nums">{count}</dd>
             </div>
           ))}
         </dl>

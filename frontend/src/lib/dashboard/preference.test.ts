@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { isWidget, LAYOUTS, type LayoutItem } from "./layouts";
+import { DEFAULT_LAYOUTS, isWidget, type LayoutItem } from "./layouts";
 import { WIDGETS } from "./registry";
 import {
   CUSTOM_SECTION_ID,
@@ -8,7 +8,6 @@ import {
   groupItems,
   newDivider,
   newPlacement,
-  resolveEffectiveLayout,
   sanitizeEntries,
   sectionsFromItems,
   toStored,
@@ -25,86 +24,74 @@ const holds =
     held.includes(permission);
 
 describe("sanitizeEntries", () => {
-  it("keeps known widgets and preserves order and duplicates, filling heights", () => {
-    const stored: StoredEntry[] = [
-      { widget: "runs", span: "s8", rows: "r4" },
+  it("keeps known widgets, their order and duplicates, whatever height they were saved with", () => {
+    expect(
+      sanitizeEntries([
+        { widget: "runs", span: "s8", rows: "r4" } as StoredEntry,
+        { widget: "runs", span: "s6" },
+      ]),
+    ).toEqual([
+      { widget: "runs", span: "s8" },
       { widget: "runs", span: "s6" },
-    ];
-    // The first keeps its stored height; the second, saved before heights,
-    // grows the widget's default.
-    expect(sanitizeEntries(stored)).toEqual([
-      { widget: "runs", span: "s8", rows: "r4" },
-      { widget: "runs", span: "s6", rows: WIDGETS.runs.defaultRows },
     ]);
   });
 
   it("drops a widget id the registry no longer knows", () => {
-    const stored: StoredEntry[] = [
-      { widget: "retired-widget", span: "s6" },
-      { widget: "spend", span: "s6" },
-    ];
-    expect(sanitizeEntries(stored)).toEqual([
-      { widget: "spend", span: "s6", rows: WIDGETS.spend.defaultRows },
-    ]);
-  });
-
-  it("replaces a span or height outside the closed set with the widget's default", () => {
-    expect(sanitizeEntries([{ widget: "runs", span: "s99", rows: "r9" }])).toEqual([
-      { widget: "runs", span: WIDGETS.runs.defaultSpan, rows: WIDGETS.runs.defaultRows },
-    ]);
-  });
-
-  it("reads a divider, keeping a preset accent and carrying collapse", () => {
     expect(
-      sanitizeEntries([{ kind: "section", label: "Mine", accent: "violet", collapsed: true }]),
-    ).toEqual([{ kind: "section", label: "Mine", accent: "violet", collapsed: true }]);
+      sanitizeEntries([
+        { widget: "retired-widget", span: "s6" },
+        { widget: "spend", span: "s6" },
+      ]),
+    ).toEqual([{ widget: "spend", span: "s6" }]);
   });
 
-  it("lower-cases a custom hex accent and drops an accent the palette no longer knows", () => {
-    expect(sanitizeEntries([{ kind: "section", label: "A", accent: "#ABCDEF" }])).toEqual([
-      { kind: "section", label: "A", accent: "#abcdef" },
+  it("draws an older width at the nearest of today's, and an unknown one at the widget's own", () => {
+    expect(
+      sanitizeEntries([
+        { widget: "runs", span: "s7" },
+        { widget: "runs", span: "s99" },
+      ]),
+    ).toEqual([
+      { widget: "runs", span: "s8" },
+      { widget: "runs", span: WIDGETS.runs.defaultSpan },
     ]);
-    expect(sanitizeEntries([{ kind: "section", label: "B", accent: "chartreuse" }])).toEqual([
-      { kind: "section", label: "B", accent: "neutral" },
+  });
+
+  it("reads a divider with its collapse, without the colour an older release saved", () => {
+    expect(
+      sanitizeEntries([
+        { kind: "section", label: "Mine", collapsed: true } as StoredEntry,
+        { kind: "section" },
+      ]),
+    ).toEqual([
+      { kind: "section", label: "Mine", collapsed: true },
+      { kind: "section", label: "" },
     ]);
   });
 });
 
 describe("flattenDefaultToItems", () => {
-  it("turns each titled section into a divider then its cards, every card sized", () => {
-    const items = flattenDefaultToItems(LAYOUTS.steward, (section) => section.titleKey ?? "");
-    const dividers = items.filter((item) => item.kind === "section");
-    // Titled sections only: the summary band carries no heading, and an
-    // untitled section deliberately contributes no divider.
-    const titled = LAYOUTS.steward.filter((section) => section.titleKey !== null);
-    expect(dividers).toHaveLength(titled.length);
-    // The overview band is untitled, so its cards lead the list headingless.
-    expect(items[0]).toEqual({ widget: "summary", span: "s12", rows: "r3" });
-    expect(items).toContainEqual({ kind: "section", label: "attention", accent: "neutral" });
-    const widgets = items.filter((item) => item.kind !== "section");
-    expect(widgets.every((item) => "rows" in item && item.rows !== undefined)).toBe(true);
-  });
-
-  it("gives an untitled section no divider — its cards lead, headingless", () => {
-    const items = flattenDefaultToItems(LAYOUTS.member, () => "");
-    expect(items.some((item) => item.kind === "section")).toBe(false);
-    expect(items).toHaveLength(LAYOUTS.member.flatMap((section) => section.entries).length);
+  it("lists a shipped view's cards in order, under no heading", () => {
+    const items = flattenDefaultToItems(DEFAULT_LAYOUTS.org);
+    expect(items[0]).toEqual({ widget: "summary", span: "s8" });
+    expect(items.every(isWidget)).toBe(true);
+    expect(items).toHaveLength(DEFAULT_LAYOUTS.org.flatMap((section) => section.entries).length);
   });
 });
 
 describe("groupItems / ungroupItems", () => {
   it("groups at dividers and round-trips back to the flat list", () => {
     const items: LayoutItem[] = [
-      { widget: "runs", span: "s8", rows: "r4" },
-      { kind: "section", label: "Mine", accent: "violet" },
-      { widget: "spend", span: "s6", rows: "r3" },
+      { widget: "runs", span: "s8" },
+      { kind: "section", label: "Mine" },
+      { widget: "spend", span: "s6" },
     ];
     const sections = groupItems(items);
     expect(sections).toEqual([
-      { divider: null, widgets: [{ widget: "runs", span: "s8", rows: "r4" }] },
+      { divider: null, widgets: [{ widget: "runs", span: "s8" }] },
       {
-        divider: { kind: "section", label: "Mine", accent: "violet" },
-        widgets: [{ widget: "spend", span: "s6", rows: "r3" }],
+        divider: { kind: "section", label: "Mine" },
+        widgets: [{ widget: "spend", span: "s6" }],
       },
     ]);
     expect(ungroupItems(sections)).toEqual(items);
@@ -112,8 +99,8 @@ describe("groupItems / ungroupItems", () => {
 
   it("keeps no leading section when the first item is a divider", () => {
     const sections = groupItems([
-      { kind: "section", label: "A", accent: "neutral" },
-      { widget: "runs", span: "s8", rows: "r3" },
+      { kind: "section", label: "A" },
+      { widget: "runs", span: "s8" },
     ]);
     expect(sections).toHaveLength(1);
     expect(sections[0]!.divider?.label).toBe("A");
@@ -121,59 +108,37 @@ describe("groupItems / ungroupItems", () => {
 });
 
 describe("sectionsFromItems", () => {
-  it("opens a section at a divider, carrying its accent and collapse", () => {
+  it("opens a section at a divider, carrying its label and collapse", () => {
     const sections = sectionsFromItems([
-      { kind: "section", label: "Mine", accent: "violet", collapsed: true },
-      { widget: "spend", span: "s6", rows: "r3" },
+      { kind: "section", label: "Mine", collapsed: true },
+      { widget: "spend", span: "s6" },
     ]);
     expect(sections).toEqual([
       {
         id: `${CUSTOM_SECTION_ID}-1`,
-        titleKey: null,
         title: "Mine",
-        accent: "violet",
         collapsed: true,
-        entries: [{ widget: "spend", span: "s6", rows: "r3" }],
+        entries: [{ widget: "spend", span: "s6" }],
       },
     ]);
   });
 
   it("drops a divider with no cards under it", () => {
-    expect(sectionsFromItems([{ kind: "section", label: "Empty", accent: "neutral" }])).toEqual([]);
-  });
-});
-
-describe("resolveEffectiveLayout", () => {
-  it("falls back to the audience default when nothing is stored", () => {
-    expect(resolveEffectiveLayout("steward", null)).toBe(LAYOUTS.steward);
-  });
-
-  it("wraps a stored arrangement as one untitled custom section", () => {
-    expect(resolveEffectiveLayout("member", [{ widget: "runs", span: "s8", rows: "r4" }])).toEqual([
-      {
-        id: CUSTOM_SECTION_ID,
-        titleKey: null,
-        entries: [{ widget: "runs", span: "s8", rows: "r4" }],
-      },
-    ]);
-  });
-
-  it("drops a section left empty once its unknown widgets are sanitized out", () => {
-    expect(resolveEffectiveLayout("member", [{ widget: "retired", span: "s8" }])).toEqual([]);
+    expect(sectionsFromItems([{ kind: "section", label: "Empty" }])).toEqual([]);
   });
 });
 
 describe("visibleItems", () => {
   it("drops a widget the caller may not see but keeps every divider", () => {
     const items: LayoutItem[] = [
-      { kind: "section", label: "Mine", accent: "neutral" },
-      { widget: "runs", span: "s8", rows: "r3" },
-      { widget: "platform", span: "s8", rows: "r3" },
+      { kind: "section", label: "Mine" },
+      { widget: "runs", span: "s8" },
+      { widget: "platform", span: "s8" },
     ];
     const visible = visibleItems(items, holds(Perm.runsView), false);
     expect(visible).toEqual([
-      { kind: "section", label: "Mine", accent: "neutral" },
-      { widget: "runs", span: "s8", rows: "r3" },
+      { kind: "section", label: "Mine" },
+      { widget: "runs", span: "s8" },
     ]);
   });
 });
@@ -192,36 +157,30 @@ describe("widgetCatalog", () => {
 });
 
 describe("newPlacement / newDivider", () => {
-  it("mints a card at the widget's default size and a bare neutral divider", () => {
+  it("mints a card at the widget's own width and an unnamed divider", () => {
     expect(newPlacement("runs")).toEqual({
       widget: "runs",
       span: WIDGETS.runs.defaultSpan,
-      rows: WIDGETS.runs.defaultRows,
     });
-    expect(newDivider()).toEqual({ kind: "section", label: "", accent: "neutral" });
+    expect(newDivider()).toEqual({ kind: "section", label: "" });
   });
 });
 
 describe("toStored", () => {
-  it("strips a placement to what is persisted, height included", () => {
-    expect(
-      toStored([{ widget: "runs", span: "s8", rows: "r4", titleKey: "widgets.x.title" }]),
-    ).toEqual([{ widget: "runs", span: "s8", rows: "r4" }]);
+  it("strips a placement to what is persisted", () => {
+    expect(toStored([{ widget: "runs", span: "s8" }])).toEqual([{ widget: "runs", span: "s8" }]);
   });
 
-  it("fills a missing height so the wire always carries one", () => {
-    expect(toStored([{ widget: "spend", span: "s6" }])).toEqual([
-      { widget: "spend", span: "s6", rows: WIDGETS.spend.defaultRows },
-    ]);
-  });
-
-  it("persists a divider's label and accent, and its collapse only when set", () => {
-    expect(toStored([{ kind: "section", label: "Mine", accent: "#abcdef" }])).toEqual([
-      { kind: "section", label: "Mine", accent: "#abcdef" },
-    ]);
+  it("persists a divider's label, and its collapse only when set", () => {
     expect(
-      toStored([{ kind: "section", label: "Mine", accent: "violet", collapsed: true }]),
-    ).toEqual([{ kind: "section", label: "Mine", accent: "violet", collapsed: true }]);
+      toStored([
+        { kind: "section", label: "Mine" },
+        { kind: "section", label: "Mine", collapsed: true },
+      ]),
+    ).toEqual([
+      { kind: "section", label: "Mine" },
+      { kind: "section", label: "Mine", collapsed: true },
+    ]);
   });
 });
 
@@ -231,7 +190,6 @@ describe("a card's own settings, read back", () => {
       {
         widget: "runs",
         span: "s8",
-        rows: "r3",
         options: { period: "90d", style: "bars", agent_id: "agent-1", user_id: "user-1" },
       },
     ]);
@@ -273,7 +231,7 @@ describe("a card's own settings, read back", () => {
 
   it("writes them back snake_cased, the way the API takes them", () => {
     const stored = toStored([
-      { widget: "runs", span: "s8", rows: "r3", options: { period: "90d", agentId: "agent-1" } },
+      { widget: "runs", span: "s8", options: { period: "90d", agentId: "agent-1" } },
     ]);
 
     expect(stored[0]?.options).toEqual({

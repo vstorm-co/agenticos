@@ -24,7 +24,7 @@ const storeKey = vi.hoisted(() => vi.fn());
 
 vi.mock("@/hooks", () => ({
   useSecrets: () => ({
-    create: { mutate: storeKey, isPending: false, error: held.error, reset: vi.fn() },
+    create: { mutateAsync: storeKey, isPending: false, error: held.error, reset: vi.fn() },
   }),
   usePermissions: () => ({
     can: (permission: Permission) => held.permissions.includes(permission),
@@ -35,6 +35,7 @@ beforeEach(() => {
   vi.clearAllMocks();
   held.permissions = [Perm.secretsEdit, Perm.secretsCreate];
   held.error = null;
+  storeKey.mockResolvedValue({ id: "s-1" });
 });
 
 function mount(suggestedName: string, disabled = false) {
@@ -163,10 +164,11 @@ describe("a surface that has gone read-only under an open form", () => {
     await userEvent.type(screen.getByLabelText("Key"), "sk-live-1234");
     await userEvent.click(screen.getByRole("button", { name: "Save key" }));
 
-    expect(storeKey).toHaveBeenCalledWith(
-      { name: "OpenAI", value: { kind: "api_key", api_key: "sk-live-1234" }, purpose: "openai" },
-      expect.anything(),
-    );
+    expect(storeKey).toHaveBeenCalledWith({
+      name: "OpenAI",
+      value: { kind: "api_key", api_key: "sk-live-1234" },
+      purpose: "openai",
+    });
   });
 
   it("says why the vault refused the key, under the key", async () => {
@@ -194,6 +196,63 @@ describe("a surface that has gone read-only under an open form", () => {
   });
 });
 
+describe("what the form asks", () => {
+  const taken = (name: string) =>
+    new ApiError(409, "taken", {
+      error: { code: "ALREADY_EXISTS", message: "taken", details: { name } },
+    });
+  const open = async (onCreated = vi.fn()) => {
+    render(
+      <InlineSecret
+        kind="api_key"
+        purpose="openrouter"
+        suggestedName="OpenRouter"
+        helpUrl="https://openrouter.ai/settings/keys"
+        onCreated={onCreated}
+      />,
+    );
+    await userEvent.click(screen.getByRole("button", { name: "Add a key: OpenRouter" }));
+    return onCreated;
+  };
+
+  it("asks for the key alone, with where to get it beside the field", async () => {
+    await open();
+    expect(screen.queryByLabelText("Name")).toBeNull();
+    expect(screen.getByRole("link", { name: "Where do I get one?" })).toHaveAttribute(
+      "href",
+      "https://openrouter.ai/settings/keys",
+    );
+  });
+
+  it("numbers a name the vault already holds, and hands over the stored key", async () => {
+    storeKey
+      .mockRejectedValueOnce(taken("OpenRouter"))
+      .mockRejectedValueOnce(taken("OpenRouter 2"));
+    const onCreated = await open();
+    await userEvent.type(screen.getByLabelText("Key"), "sk-or-1234");
+    await userEvent.click(screen.getByRole("button", { name: "Save key" }));
+
+    expect(storeKey.mock.calls.map(([data]) => data.name)).toEqual([
+      "OpenRouter",
+      "OpenRouter 2",
+      "OpenRouter 3",
+    ]);
+    expect(onCreated).toHaveBeenCalledWith("s-1");
+    expect(screen.queryByLabelText("Key")).toBeNull();
+  });
+
+  it("stays open with what was typed when the vault refuses the key itself", async () => {
+    storeKey.mockRejectedValueOnce(new ApiError(422, "short"));
+    const onCreated = await open();
+    await userEvent.type(screen.getByLabelText("Key"), "sk");
+    await userEvent.click(screen.getByRole("button", { name: "Save key" }));
+
+    expect(storeKey).toHaveBeenCalledTimes(1);
+    expect(onCreated).not.toHaveBeenCalled();
+    expect(screen.getByLabelText("Key")).toHaveValue("sk");
+  });
+});
+
 describe("a key added beside an address", () => {
   /**
    * The server sends a key to a typed address only when it is stored for it,
@@ -218,7 +277,6 @@ describe("a key added beside an address", () => {
 
     expect(storeKey).toHaveBeenCalledWith(
       expect.objectContaining({ endpoints: ["https://gateway.example.com/v1"] }),
-      expect.anything(),
     );
   });
 
@@ -238,7 +296,6 @@ describe("a key added beside an address", () => {
 
     expect(storeKey).toHaveBeenCalledWith(
       expect.not.objectContaining({ endpoints: expect.anything() }),
-      expect.anything(),
     );
   });
 });

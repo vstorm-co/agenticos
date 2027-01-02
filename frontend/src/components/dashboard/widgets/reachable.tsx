@@ -1,23 +1,38 @@
 "use client";
 
-import { Users } from "lucide-react";
-import { useLocale, useTranslations } from "next-intl";
+import { useTranslations } from "next-intl";
 
-import { PeopleFaces } from "@/components/people/people-faces";
-import { Figure } from "@/components/ui";
 import { useMembers } from "@/hooks";
 import { usePeoplePresenceRead } from "@/hooks/use-presence";
 import { ROUTES } from "@/lib/constants";
-import { seriesColor } from "@/lib/dashboard/system";
 import type { PersonState } from "@/lib/presence-api";
 import { useOrgStore } from "@/stores";
 import { useAuthStore } from "@/stores/auth-store";
-import { StackedMeter } from "../primitives/stacked-meter";
 import { WidgetFrame } from "../widget-frame";
-import { WidgetEmptyBody, WidgetErrorBody, WidgetSkeleton } from "../widget-states";
+import { WidgetEmpty, WidgetErrorBody, WidgetSkeleton } from "../widget-states";
+import { displayName } from "@/components/orgs/member-identity";
+import { EntityAvatar } from "@/components/ui";
+import { CardRows } from "../primitives/card-rows";
+import { StatusWord, type StatusTone } from "../primitives/status-list";
 import type { DashboardWidgetProps } from "./types";
 
-const STATES: readonly PersonState[] = ["available", "meeting", "focus", "away", "offline"];
+const SHOWN = 4;
+
+/** Whoever can answer now first. */
+const RANK: Record<PersonState, number> = {
+  available: 0,
+  focus: 1,
+  meeting: 2,
+  away: 3,
+  offline: 4,
+};
+const TONE: Record<PersonState, StatusTone> = {
+  available: "ok",
+  focus: "warn",
+  meeting: "warn",
+  away: "neutral",
+  offline: "neutral",
+};
 
 /**
  * Who in the organization can be reached now (#3902): how many are available,
@@ -25,9 +40,8 @@ const STATES: readonly PersonState[] = ["available", "meeting", "focus", "away",
  * reader is left out, and somebody presence cannot place counts as offline.
  * The same reads the faces elsewhere make, so a face here moves as one does.
  */
-export function ReachableWidget({ title, hint }: DashboardWidgetProps) {
+export function ReachableWidget({ title, options }: DashboardWidgetProps) {
   const t = useTranslations("dashboard.widgets.reachable");
-  const locale = useLocale();
   const activeOrgId = useOrgStore((state) => state.activeOrgId);
   const me = useAuthStore((state) => state.user?.id);
   const { members, isLoading, error, refetch } = useMembers(activeOrgId ?? "");
@@ -36,51 +50,48 @@ export function ReachableWidget({ title, hint }: DashboardWidgetProps) {
     others.map((member) => member.user_id),
   );
   const stateOf = (userId: string) => presence.get(userId)?.state ?? "offline";
-  const available = others.filter((member) => stateOf(member.user_id) === "available");
-  const segments = STATES.map((state, index) => ({
-    label: t(`states.${state}`),
-    value: others.filter((member) => stateOf(member.user_id) === state).length,
-    color: seriesColor(index),
-  })).filter((segment) => segment.value > 0);
+  const available = others.filter((member) => stateOf(member.user_id) === "available").length;
 
   return (
     <WidgetFrame
       title={title}
-      hint={hint}
+      suffix={available > 0 ? available : null}
+      options={options}
       seeAll={activeOrgId ? ROUTES.ORG_MEMBERS(activeOrgId) : undefined}
     >
       {isLoading || (others.length > 0 && pending) ? (
-        <WidgetSkeleton variant="chart" />
+        <WidgetSkeleton shape="bars" />
       ) : error ? (
         <WidgetErrorBody onRetry={() => refetch()} />
       ) : failed ? (
         <WidgetErrorBody onRetry={retry} />
       ) : others.length === 0 ? (
-        <WidgetEmptyBody
-          icon={Users}
-          title={t("empty.title")}
-          description={t("empty.description")}
-        />
+        <WidgetEmpty widget="reachable" />
       ) : (
-        <div className="flex h-full flex-col gap-4">
-          <Figure
-            value={available.length.toLocaleString(locale)}
-            unit={t("unit", { count: available.length })}
-          />
-          <StackedMeter segments={segments} />
-          {available.length > 0 ? (
-            <PeopleFaces
-              people={available.map((member) => ({
-                user_id: member.user_id,
-                name: member.full_name || member.email,
-                has_avatar: member.avatar_url !== null,
-                avatar_color: member.avatar_color,
-              }))}
-            />
-          ) : (
-            <p className="text-muted-foreground text-xs">{t("nobody")}</p>
-          )}
-        </div>
+        <CardRows
+          rows={others
+            .toSorted((a, b) => RANK[stateOf(a.user_id)] - RANK[stateOf(b.user_id)])
+            .slice(0, SHOWN)
+            .map((member) => {
+              const state = stateOf(member.user_id);
+              return {
+                id: member.user_id,
+                mark: (
+                  <EntityAvatar
+                    seed={member.user_id}
+                    colorSlot={member.avatar_color}
+                    name={displayName(member)}
+                    imageSrc={`/api/users/avatar/${member.user_id}`}
+                    hasImage={member.avatar_url !== null}
+                    className="size-8 text-xs"
+                    ariaHidden
+                  />
+                ),
+                title: displayName(member),
+                end: <StatusWord tone={TONE[state]}>{t(`states.${state}`)}</StatusWord>,
+              };
+            })}
+        />
       )}
     </WidgetFrame>
   );

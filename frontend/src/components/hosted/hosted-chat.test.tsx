@@ -811,9 +811,7 @@ describe("a model response replaced while it streamed", () => {
 
     expect(await screen.findByText("An earlier turn.")).toBeInTheDocument();
     expect(await screen.findByText("The answer.")).toBeInTheDocument();
-    // Progress is folded once the model continues past a tool call.
-    expect(screen.queryByText("Before the tool.")).not.toBeInTheDocument();
-    await userEvent.click(screen.getByRole("button", { expanded: false }));
+    // What it said on the way stays in view while it still works.
     expect(await screen.findByText("Before the tool.")).toBeInTheDocument();
     expect(screen.queryByText(/A draft/)).not.toBeInTheDocument();
   });
@@ -1014,7 +1012,7 @@ describe("what the page does with the frames it is sent", () => {
     act(() => socket().deliver({ type: "thinking_delta", data: { content: "Checking policy." } }));
 
     expect(screen.queryByText("Checking policy.")).not.toBeInTheDocument();
-    await userEvent.click(screen.getByRole("button", { name: /^Working out the answer/ }));
+    await userEvent.click(screen.getByRole("button", { name: /^Thinking/ }));
     expect(screen.getByText("Checking policy.")).toBeVisible();
   });
 

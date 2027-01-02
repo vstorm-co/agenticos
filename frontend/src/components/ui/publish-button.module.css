@@ -1,0 +1,77 @@
+.button {
+  position: relative;
+  overflow: hidden;
+}
+
+/* What it is doing is written on it, so it does not fade like a button that cannot be used. */
+.button[data-publish] {
+  background: var(--color-action);
+  color: var(--color-action-foreground);
+  opacity: 1;
+}
+
+.button[data-publish]::before {
+  position: absolute;
+  inset: 0;
+  background: color-mix(in oklab, currentColor 24%, transparent);
+  content: "";
+  transform-origin: 0 50%;
+}
+
+.button[data-publish]:dir(rtl)::before {
+  transform-origin: 100% 50%;
+}
+
+.button[data-publish="publishing"]::before {
+  transform: scaleX(0.9);
+}
+
+.button[data-publish="live"]::before {
+  opacity: 0;
+}
+
+.label {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+/* How long it takes is not known: it slows down the longer it waits, and never says it is done. */
+:global(:root:not([data-motion="reduce"])) .button[data-publish="publishing"]::before {
+  animation: fill 8s cubic-bezier(0.05, 0.7, 0.1, 1) both;
+}
+
+:global(:root:not([data-motion="reduce"])) .button[data-publish="live"]::before {
+  transition: opacity 300ms ease-out;
+}
+
+:global(:root:not([data-motion="reduce"])) .button[data-publish="live"] {
+  animation: landed 320ms var(--ease-out) both;
+}
+
+:global(:root:not([data-motion="reduce"])) .tick {
+  animation: tick 260ms var(--ease-out) both;
+}
+
+@keyframes fill {
+  from {
+    transform: scaleX(0);
+  }
+}
+
+@keyframes landed {
+  from {
+    transform: scale(0.97);
+  }
+  50% {
+    transform: scale(1.02);
+  }
+}
+
+@keyframes tick {
+  from {
+    opacity: 0;
+    transform: scale(0.4);
+  }
+}

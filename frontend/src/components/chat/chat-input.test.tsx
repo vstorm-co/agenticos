@@ -6,9 +6,11 @@ import { toast } from "sonner";
 
 import { apiClient } from "@/lib/api-client";
 import { RoomPreviewPreferences, RoomLinks } from "./room-link-preview";
+import * as flight from "@/lib/send-motion";
 import * as workspaceUpload from "@/lib/workspace-upload";
 import { messageOf } from "./composer-editor";
 import { MainChatContext } from "./main-chat-context";
+import { useChatReadingStore } from "@/stores/chat-reading-store";
 import { ChatInput, type ComposerDictation } from "./chat-input";
 import type { DictationState } from "@/hooks/use-dictation";
 import { useChatStore } from "@/stores";
@@ -324,25 +326,6 @@ describe("ChatInput that takes words alone (#3902)", () => {
     expect(await screen.findByRole("option", { name: /Legal/ })).toBeVisible();
     await userEvent.keyboard("{Enter}");
     expect(messageOf(box)).toBe("ask @Legal ");
-  });
-
-  it("starts an @ when it is asked from outside", async () => {
-    const { rerender } = render(
-      <ChatInput onSend={vi.fn()} agentId="agent-1" textOnly participants={legal} />,
-    );
-
-    rerender(
-      <ChatInput
-        onSend={vi.fn()}
-        agentId="agent-1"
-        textOnly
-        participants={legal}
-        mentionRequest={1}
-      />,
-    );
-
-    expect(messageOf(screen.getByRole("textbox"))).toBe("@");
-    expect(await screen.findByRole("option", { name: /Legal/ })).toBeVisible();
   });
 });
 
@@ -1722,6 +1705,22 @@ describe("draft recovery", () => {
   });
 
   it.each([{ metaKey: true }, { ctrlKey: true }])(
+    "starts a new line on Enter and sends with %j once Enter is set not to send",
+    async (modifier) => {
+      useChatReadingStore.getState().set({ enterSends: false });
+      const onSend = vi.fn();
+      render(<ChatInput onSend={onSend} />);
+      const editor = screen.getByRole("textbox");
+      await userEvent.type(editor, "one{Enter}two");
+      expect(onSend).not.toHaveBeenCalled();
+      expect(messageOf(editor)).toBe("one\ntwo");
+      fireEvent.keyDown(editor, { key: "Enter", ...modifier });
+      expect(onSend.mock.calls[0]?.[0]).toBe("one\ntwo");
+      useChatReadingStore.getState().set({ enterSends: true });
+    },
+  );
+
+  it.each([{ metaKey: true }, { ctrlKey: true }])(
     "restores cleared text once in the same conversation with %j",
     async (modifier) => {
       const onSend = vi.fn();
@@ -1737,4 +1736,20 @@ describe("draft recovery", () => {
       expect(messageOf(editor)).toBe("");
     },
   );
+});
+
+it("says where the composer stood whether sent by Enter or by the button", async () => {
+  const launch = vi.spyOn(flight, "launchMessage");
+  const { container } = render(
+    <div className="composer-box">
+      <ChatInput onSend={vi.fn()} />
+    </div>,
+  );
+  const composer = container.firstElementChild;
+  const box = screen.getByRole("textbox");
+  await userEvent.type(box, "No mention here{Enter}");
+  expect(launch).toHaveBeenLastCalledWith("No mention here", composer);
+  await userEvent.type(box, "Nor here");
+  await userEvent.click(screen.getByRole("button", { name: /^Send/ }));
+  expect(launch).toHaveBeenLastCalledWith("Nor here", composer);
 });

@@ -10,9 +10,17 @@ import { failedWorkspaceWrite } from "@/lib/produced-workspace-files";
 import { pathArg } from "@/lib/tool-steps";
 import { useOrgStore } from "@/stores/org-store";
 import { CodingAgentResult, parseCodingReport } from "./tool-results/coding-agent";
-import { GeneratedImageResult, parseGeneratedImage } from "./tool-results/generated-image";
+import {
+  GeneratedImageResult,
+  GeneratedImages,
+  parseGeneratedImage,
+} from "./tool-results/generated-image";
 import { GeneratedSpeechResult, parseGeneratedSpeech } from "./tool-results/generated-speech";
-import { GeneratedVideoResult, parseGeneratedVideo } from "./tool-results/generated-video";
+import {
+  askedRatio,
+  GeneratedVideoResult,
+  parseGeneratedVideo,
+} from "./tool-results/generated-video";
 import { DesktopScreenshotResult, parseDesktopScreenshot } from "./tool-results/desktop-screenshot";
 import { DocumentPictureResult, parseDocumentPicture } from "./tool-results/document-picture";
 import { WorkspaceFileCard } from "./tool-results/workspace";
@@ -105,6 +113,14 @@ export function producedCalls(calls: readonly ToolCall[]): ToolCall[] {
   });
 }
 
+/** What is drawn, spoken or filmed: its place is held while it is being made. */
+const MADE = new Set(["generate_image", "generate_speech", "generate_video"]);
+
+/** Whether this call is making something that will stand in the answer. */
+export function makingMedia(call: ToolCall): boolean {
+  return call.status === "running" && MADE.has(toolLookupName(call));
+}
+
 /** Produced files and media belong to the answer, never inside diagnostic disclosures. */
 export function TurnProducedOutputs({
   calls,
@@ -117,7 +133,13 @@ export function TurnProducedOutputs({
   live?: boolean;
 }) {
   const filePanel = useChatWorkspace()?.filePanel;
-  return producedCalls(calls).map((call) => {
+  const finished = new Set(producedCalls(calls));
+  const produced = calls.filter((call) => finished.has(call) || (live && makingMedia(call)));
+  const drawn = produced.filter((call) => toolLookupName(call) === "generate_image");
+  return produced.map((call) => {
+    // Pictures drawn together are versions to choose from, so they stand side by side.
+    if (drawn.length > 1 && drawn.includes(call))
+      return call === drawn[0] ? <ProducedImages key={call.id} calls={drawn} /> : null;
     if (WORKSPACE_WRITES.has(toolLookupName(call))) {
       return <ProducedFile key={call.id} path={pathArg(call.args)!} fileSource={fileSource} />;
     }
@@ -130,6 +152,23 @@ export function TurnProducedOutputs({
 }
 
 const ProducedFile = memo(WorkspaceFileCard);
+
+/** What the agent asked to be made, which captions it before it is there. */
+function promptOf(call: ToolCall): string {
+  return typeof call.args.prompt === "string" ? call.args.prompt : "";
+}
+
+function ProducedImages({ calls }: { calls: ToolCall[] }) {
+  const surface = useMediaSurface();
+  const organizationId = useOrgStore((state) => state.activeOrgId);
+  const images = calls.flatMap((call) => {
+    const data = makingMedia(call)
+      ? { prompt: promptOf(call), url: undefined }
+      : parseGeneratedImage(resultText(call), surface, organizationId);
+    return data ? [{ ...data, id: call.id }] : [];
+  });
+  return images.length > 0 && <GeneratedImages images={images} />;
+}
 
 const ProducedOutput = memo(function ProducedOutput({
   call,
@@ -145,12 +184,17 @@ const ProducedOutput = memo(function ProducedOutput({
   const mainChat = useMainChat();
   const name = toolLookupName(call);
   const result = useMemo(() => resultText(call), [call]);
+  const making = makingMedia(call);
   if (name === "generate_image") {
-    const data = parseGeneratedImage(result, surface, organizationId);
+    const data = making
+      ? { prompt: promptOf(call), url: undefined }
+      : parseGeneratedImage(result, surface, organizationId);
     return data && <GeneratedImageResult key={call.id} data={data} />;
   }
   if (name === "generate_speech") {
-    const data = parseGeneratedSpeech(result, surface, organizationId);
+    const data = making
+      ? { voice: typeof call.args.voice === "string" ? call.args.voice : "", url: undefined }
+      : parseGeneratedSpeech(result, surface, organizationId);
     return (
       data && (
         <GeneratedSpeechResult
@@ -162,8 +206,17 @@ const ProducedOutput = memo(function ProducedOutput({
     );
   }
   if (name === "generate_video") {
-    const data = parseGeneratedVideo(result, surface, organizationId);
-    return data && <GeneratedVideoResult key={call.id} data={data} />;
+    const data = making
+      ? { prompt: promptOf(call), url: undefined }
+      : parseGeneratedVideo(result, surface, organizationId);
+    return (
+      data && (
+        <GeneratedVideoResult
+          key={call.id}
+          data={{ ...data, ratio: askedRatio(call.args.aspect_ratio) }}
+        />
+      )
+    );
   }
   if (name === "computer_save_screenshot") {
     const data = parseDesktopScreenshot(result, surface, organizationId);

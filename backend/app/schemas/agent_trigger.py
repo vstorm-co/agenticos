@@ -951,6 +951,9 @@ class TriggerFilteredEventRead(BaseSchema):
     last_event: GithubFilteredEvent | None = None
 
 
+ActivationOutcome = Literal["ok", "failed", "skipped", "open"]
+
+
 class TriggerRead(BaseSchema, TimestampSchema):
     monetary_terms: dict[str, JsonValue] = Field(default_factory=dict)
 
@@ -985,6 +988,11 @@ class TriggerRead(BaseSchema, TimestampSchema):
     # than rendered and then 403'd. Defaults false: a surface that does not set it
     # (a raw model_validate) hides the controls, which is the safe direction.
     can_manage: bool = False
+    recent_outcomes: list[ActivationOutcome] = Field(
+        default_factory=list,
+        description="How the latest activations ended, oldest first: `skipped` never ran "
+        "or was cancelled, `open` still runs or waits for a person. Filled in listings.",
+    )
     # The trigger's own title, or null to fall back to the agent's name.
     name: str | None = None
     created_by_user_id: UUID | None = None

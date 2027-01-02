@@ -482,6 +482,13 @@ for (const theme of ["light", "dark"] as const) {
         response,
         json: {
           ...body,
+          // What setup still needs would be an item of its own beside the findings.
+          reminders: {
+            availability: true,
+            organization_defaults: {},
+            preferences: {},
+            effective: { enabled: false, snooze_days: 1 },
+          },
           effective: {
             inbox: true,
             starters: true,
@@ -626,11 +633,8 @@ for (const columnWidth of [300, 400]) {
       .poll(() => composer.evaluate((element) => element.getBoundingClientRect().width))
       .toBeLessThanOrEqual(columnWidth);
     await expectComposerControlsFit(composer);
-    await controls.click();
-    const settings = page.locator("[data-chat-settings-panel]");
-    await expect(settings).toBeVisible();
-    await settings.getByRole("button", { name: "Close", exact: true }).click();
-    await expect(controls).toBeFocused();
+    // Nothing has been said in this chat, so there is nothing about it to open.
+    await expect(controls).toBeDisabled();
   });
 }
 
@@ -661,7 +665,7 @@ test("a live App follows the text without reloading or moving a reader", async (
           return (transcript.clientWidth - padding) / rem;
         }),
       )
-      .toBeCloseTo(60, 1);
+      .toBeCloseTo(52, 1);
     send("model_request_start", {});
     const opening = {
       name: "revenue",
@@ -755,20 +759,17 @@ test("a live App follows the text without reloading or moving a reader", async (
     await page.setViewportSize({ width: 390, height: 844 });
     await page.evaluate(() => {
       document.documentElement.style.setProperty("--fullscreen-inset-top", "59px");
-      document.documentElement.style.setProperty("--safe-bottom", "34px");
+      document.documentElement.style.setProperty("--shell-inset-bottom", "34px");
     });
-    await expect(panel.getByRole("tablist")).toHaveAttribute("aria-orientation", "horizontal");
     await expect
       .poll(() =>
         panel.evaluate((element) => {
           const header = element.querySelector("h2")!.getBoundingClientRect();
           const preview = element.querySelector("iframe")!.getBoundingClientRect();
-          const tabs = element.querySelector("nav")!.getBoundingClientRect();
           return (
             header.top >= 59 &&
             preview.width === element.clientWidth &&
-            preview.bottom <= tabs.top + 1 &&
-            tabs.bottom <= window.innerHeight - 34
+            preview.bottom <= window.innerHeight - 34
           );
         }),
       )
@@ -791,7 +792,8 @@ test("switches between live Apps in the same workspace on desktop and phone", as
   const conversationId = idFrom(await created.json());
   try {
     const { send } = await openQuestionConversation(page, conversationId);
-    await expect(page.getByText(/^History fixture 6\./)).toBeVisible();
+    // The rail beside the chat holds the same question, unseen until pointed at.
+    await expect(page.getByText(/^History fixture 6\./).last()).toBeVisible();
     send("model_request_start", {});
     const start = (index: number, title: string, text: string) =>
       send("part_start", {

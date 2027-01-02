@@ -126,6 +126,7 @@ export const qk = {
     boards: (scope: string) => ["durable-tasks", scope, "boards"] as const,
     records: (scope: string, table: string | undefined, skip: number) =>
       ["durable-tasks", scope, "records", table, skip] as const,
+    task: (scope: string, id: string) => ["durable-tasks", scope, "task", id] as const,
   },
   phone: {
     all: (org: string) => ["phone", org] as const,
@@ -302,6 +303,7 @@ export const qk = {
     versions: (id: string) => ["workflows", id, "versions", "pages"] as const,
     stats: (id: string, days: number) => ["workflows", id, "stats", days] as const,
     summary: (from: string, to: string) => ["workflows", "summary", from, to] as const,
+    runDays: (days: number) => ["workflows", "run-days", days] as const,
     approvalsSummary: (from: string, to: string) =>
       ["workflows", "approvals-summary", from, to] as const,
     evals: (id: string, nodeId: string) => ["workflows", id, "evals", nodeId] as const,
@@ -481,6 +483,7 @@ export const qk = {
     // One request rather than the catalog plus a listing per provider: which
     // models qualify is a rule the SDK enforces, so the server answers it.
     imageModels: () => ["providers", "image-models"] as const,
+    localModels: (address: string | null) => ["providers", "local-models", address] as const,
     speechToTextModels: () => ["providers", "speech-to-text-models"] as const,
     textToSpeechModels: () => ["providers", "text-to-speech-models"] as const,
     videoModels: () => ["providers", "video-models"] as const,
@@ -501,8 +504,11 @@ export const qk = {
     consents: (org: string | null, user: string | undefined) =>
       ["runs", "consents", org, user] as const,
     all: () => ["runs"] as const,
-    rag: (org: string | null, user: string | undefined, params: Readonly<Record<string, string>>) =>
-      ["runs", "rag", org, user, "list", params] as const,
+    feed: (
+      org: string | null,
+      user: string | undefined,
+      params: Readonly<Record<string, string>>,
+    ) => ["runs", "feed", org, user, params] as const,
     ragDetail: (org: string | null, user: string | undefined, id: string) =>
       ["runs", "rag", org, user, "detail", id] as const,
     canStop: (orgId: string | null, accountId: string | null, runId: string) =>
@@ -645,7 +651,7 @@ export const qk = {
      * per user *and* per org, so switching org must refetch rather than paint
      * one org's arrangement onto another's dashboard.
      */
-    layout: (orgId: string) => ["dashboard", "layout", orgId] as const,
+    layout: (orgId: string, view: string) => ["dashboard", "layout", orgId, view] as const,
     /** The caller's named presets, keyed on the organization for the same reason. */
     presets: (orgId: string) => ["dashboard", "presets", orgId] as const,
   },
@@ -781,6 +787,9 @@ export const qk = {
     public: (key: string) => ["artifacts", "public", key] as const,
   },
   datasets: {
+    /** The reader's chats a case may be taken from, and what was said in one. */
+    sourceChats: () => ["datasets", "source-chats"] as const,
+    sourceTurns: (conversationId: string) => ["datasets", "source-turns", conversationId] as const,
     sourceMessage: (messageId: string) => ["datasets", "source-message", messageId] as const,
     all: () => ["datasets"] as const,
     /** Every dataset the caller sees, all pages read - the eval start dialog's picker. */
@@ -929,8 +938,6 @@ export const qk = {
     messages: (id: string) => ["conversations", id, "messages"] as const,
     /** One project's chats, paged - under `all()` so a chat's change refreshes it. */
     inProject: (projectId: string) => ["conversations", "project", projectId] as const,
-    /** Which project a conversation is in - fixed once it exists. */
-    projectOf: (id: string) => ["conversations", "project-of", id] as const,
     /** Every column of the chat board; a status change moves a chat between them. */
     board: () => ["conversations", "board"] as const,
     /** One column of the chat board: the caller's chats and those shared with them. */
@@ -954,7 +961,6 @@ export const qk = {
       ["room-catch-up", roomId, orgId, since] as const,
   },
   conversationShares: {
-    accessAll: () => ["conversation-shares", "access"] as const,
     all: () => ["conversation-shares"] as const,
     list: (conversationId: string) => ["conversation-shares", conversationId] as const,
     sharedLists: () => ["conversation-shares", "shared-with-me"] as const,
@@ -964,7 +970,8 @@ export const qk = {
       orgId: string | null = null,
       includeArchived = true,
     ) => ["conversation-shares", "shared-with-me", skip, limit, orgId, includeArchived] as const,
-    /** What the reader may do in one conversation their own listing does not hold. */
+    accessAll: () => ["conversation-shares", "access"] as const,
+    /** One conversation's own row: what the reader may do in it, and its project. */
     access: (conversationId: string, orgId: string | null) =>
       ["conversation-shares", "access", conversationId, orgId] as const,
   },
@@ -1084,7 +1091,9 @@ export const qk = {
     preferences: () => ["notifications", "preferences"] as const,
     destinations: (organizationId: string | null) =>
       ["notifications", "destinations", organizationId] as const,
-    inbox: () => ["notifications", "inbox"] as const,
+    // Every part lies under the whole inbox, so patching that reaches them all.
+    inbox: (part?: string) =>
+      part ? (["notifications", "inbox", part] as const) : (["notifications", "inbox"] as const),
     unreadCount: () => ["notifications", "unread-count"] as const,
   },
   connectedAccounts: {
@@ -1172,7 +1181,10 @@ export const qk = {
     file: (taskId: string, path: string) => ["app-tasks", taskId, "file", path] as const,
     bytes: (taskId: string, path: string) => ["app-tasks", taskId, "bytes", path] as const,
   },
+  agendas: (tenant: string | null) => ["agenda", tenant] as const,
+  agenda: (tenant: string | null, from: string | null) => ["agenda", tenant, from] as const,
   projects: {
+    explore: (scope: string | null) => ["projects", "explore", scope] as const,
     executionReadiness: (
       projectId: string | null,
       agentId: string | null,
@@ -1341,6 +1353,7 @@ export const qk = {
     notice: () => ["branding", "notice"] as const,
   },
   tables: {
+    explore: (scope: string | null) => ["tables", "explore", scope] as const,
     linkedRecord: (org: string | null, generation: number, table?: string, record?: string) =>
       ["tables", "app-record", org, generation, table, record] as const,
     linkedName: (org: string | null, generation: number, table?: string) =>

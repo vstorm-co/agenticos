@@ -70,7 +70,7 @@ export function DomainListField({
           {domains.map((domain) => (
             <li
               key={domain}
-              className="border-border bg-muted text-foreground inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs"
+              className="border-border bg-muted text-foreground inline-flex items-center gap-2 rounded-full border px-3 py-1 text-xs"
             >
               <span className="font-mono">{domain}</span>
               <button

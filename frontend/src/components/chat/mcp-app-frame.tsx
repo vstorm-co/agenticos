@@ -294,7 +294,7 @@ function McpAppPages({
   const conversationId = useConversationOnScreen();
   if (conversationId === null) return null;
   return (
-    <div className="flex w-full min-w-0 flex-col gap-4 py-2.5">
+    <div className="flex w-full min-w-0 flex-col gap-4 py-3">
       {calls.map((call) => (
         <McpAppFrame
           key={`${messageId}:${call.id}`}

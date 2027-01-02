@@ -31,7 +31,7 @@ export function StarterIconPicker({
           size="sm"
           disabled={disabled}
           aria-label={t("starterIcon", { number })}
-          className="h-8 shrink-0 gap-1.5 px-2"
+          className="h-8 shrink-0 gap-2 px-2"
         >
           <Icon className="size-4" aria-hidden />
           <ChevronDown className="text-muted-foreground size-3" aria-hidden />

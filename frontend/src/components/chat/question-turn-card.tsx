@@ -146,9 +146,9 @@ function AnsweredReceipt({
     <NativeDisclosure className="group/receipt">
       <summary
         data-plain
-        className="hover:bg-foreground/5 focus-visible:bg-foreground/5 focus-visible:ring-ring/60 w-fit max-w-full cursor-pointer list-none rounded-lg px-2.5 transition-colors focus-visible:ring-1 focus-visible:outline-hidden! focus-visible:ring-inset [&::-webkit-details-marker]:hidden"
+        className="hover:bg-foreground/5 focus-visible:bg-foreground/5 focus-visible:ring-ring/60 w-fit max-w-full cursor-pointer list-none rounded-lg px-3 transition-colors focus-visible:ring-1 focus-visible:outline-hidden! focus-visible:ring-inset [&::-webkit-details-marker]:hidden"
       >
-        <span className="text-muted-foreground flex min-w-0 items-start gap-2 text-[13px] leading-5">
+        <span className="text-muted-foreground flex min-w-0 items-start gap-2 text-sm leading-5">
           <CheckCircle2 className="mt-0.5 size-4 shrink-0" aria-hidden />
           <span className="sr-only">{title}</span>
           <span className="flex min-w-0 flex-wrap gap-x-4 gap-y-1">

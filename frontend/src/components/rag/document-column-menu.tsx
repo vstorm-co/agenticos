@@ -18,7 +18,7 @@ const parsers = [
 ] as const;
 const statuses = ["processing", "parsing", "done", "stored", "error", "missing_pictures"] as const;
 const row =
-  "hover:bg-muted focus-visible:bg-muted flex w-full touch:min-h-11 items-center gap-2 rounded-lg px-2.5 py-2 text-start text-sm aria-pressed:bg-muted";
+  "hover:bg-muted focus-visible:bg-muted flex w-full touch:min-h-11 items-center gap-2 rounded-lg px-3 py-2 text-start text-sm aria-pressed:bg-muted";
 
 export function DocumentColumnMenu({
   field,
@@ -68,7 +68,7 @@ export function DocumentColumnMenu({
       <PopoverTrigger asChild>
         <button
           type="button"
-          className="hover:bg-muted hover:text-foreground aria-expanded:bg-muted data-[active=true]:text-foreground -ms-2 inline-flex max-w-full items-center gap-1.5 rounded-lg px-2 py-1.5 text-xs font-medium"
+          className="hover:bg-muted hover:text-foreground aria-expanded:bg-muted data-[active=true]:text-foreground -ms-2 inline-flex max-w-full items-center gap-2 rounded-lg px-2 py-1.5 text-xs font-medium [thead_&]:text-base [thead_&]:font-semibold"
           data-active={!!(direction || current)}
         >
           {label}
@@ -83,7 +83,7 @@ export function DocumentColumnMenu({
           )}
         </button>
       </PopoverTrigger>
-      <PopoverContent align="start" aria-label={label} className="w-64 p-1.5">
+      <PopoverContent align="start" aria-label={label} className="w-64 p-2">
         {(["asc", "desc"] as const).map((order) => {
           const SortIcon = order === "asc" ? ArrowUp : ArrowDown;
           return (
@@ -137,7 +137,7 @@ export function DocumentColumnMenu({
             </form>
           ) : (
             <>
-              <p className="text-muted-foreground px-2.5 py-1 text-xs font-medium">
+              <p className="text-muted-foreground px-3 py-1 text-xs font-medium">
                 {common("filters")}
               </p>
               <button

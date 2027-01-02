@@ -233,6 +233,10 @@ There is no `(marketing)` route group.
   added to silence a finding is worse than the finding: `date-fns` was declared,
   imported by nothing, and sitting in that ignore list, so the report that would
   have found it had been told not to look.
+- **Four text sizes:** `text-xs` (12px) for detail, `text-sm` for body, `text-base`
+  for a card's or dialog's title, `text-2xl` (28px) for a page's title and its
+  figures. The one figure a page leads with is `<Figure size="lg">`. Spacing steps
+  are 4, 8, 12, 16 and 24px. `src/lib/type-scale.test.ts` refuses a size in between.
 - **How big a dialog is comes from `src/lib/dialog-sizes.ts`, and nothing else.**
   One width token (`DIALOG_CONFIRM` … `DIALOG_CANVAS`) and one shape token
   (`DIALOG_SCROLL`, `DIALOG_COLUMN`, `DIALOG_FILL`, `DIALOG_FRAMED`), or

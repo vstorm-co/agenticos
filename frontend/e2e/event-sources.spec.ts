@@ -32,27 +32,28 @@ test("source forms pin actions on taller screens and scroll the whole sheet on s
       const phone = viewport.width === 390;
       const scrollsAsSheet = viewport.height === 480;
       const details = page.getByRole("dialog", { name: `Details — ${name}`, exact: true });
-      const edit = (phone ? details : page).getByRole("button", {
-        name: `Edit ${name}`,
+      const more = (phone ? details : page).getByRole("button", {
+        name: `More actions for ${name}`,
         exact: true,
       });
+      const edit = async () => {
+        await more.click();
+        await page.getByRole("menuitem", { name: "Edit", exact: true }).click();
+      };
       if (phone) {
         const row = page.getByRole("main").getByRole("button", { name, exact: true });
         await expectTouchTarget(row);
         await row.tap();
-        await expectTouchTarget(edit);
-        await expectTouchTarget(
-          details.getByRole("button", { name: `More actions for ${name}`, exact: true }),
-        );
+        await expectTouchTarget(more);
       }
       const create = page
         .getByRole("main")
         .getByRole("button", { name: "Create new source", exact: true });
-      for (const [trigger, titleText, action] of [
+      for (const [open, titleText, action] of [
         [edit, `Edit ${name}`, "Save"],
-        [create, "Create new source", "Create source"],
+        [() => create.click(), "Create new source", "Create source"],
       ] as const) {
-        await trigger.click();
+        await open();
         const dialog = page.getByRole("dialog", { name: titleText, exact: true });
         const title = dialog.getByRole("heading");
         const submit = dialog.getByRole("button", { name: action, exact: true });
@@ -79,7 +80,7 @@ test("source forms pin actions on taller screens and scroll the whole sheet on s
         await expect(cancel).toBeInViewport({ ratio: 1 });
         await cancel.click();
         await expect(dialog).toBeHidden();
-        if (phone && trigger === edit) {
+        if (phone && open === edit) {
           await details.getByRole("button", { name: "Close", exact: true }).tap();
           await expect(details).toBeHidden();
         }

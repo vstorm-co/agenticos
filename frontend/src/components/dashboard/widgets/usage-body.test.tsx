@@ -15,6 +15,7 @@ import type { UsageStats } from "@/types/stats";
  */
 
 const useUsageStatsMock = vi.fn();
+vi.mock("@/hooks/use-permissions", () => ({ usePermissions: () => ({ can: () => true }) }));
 vi.mock("@/hooks", () => ({
   useUsageStats: (...args: unknown[]) => useUsageStatsMock(...args),
 }));
@@ -25,7 +26,7 @@ const USAGE = { total_runs: 40 } as UsageStats;
 function renderBody(isEmpty?: (usage: UsageStats) => boolean) {
   return render(
     <NextIntlClientProvider locale="en" messages={messages}>
-      <UsageBody period={PERIOD} emptyKey="runs" isEmpty={isEmpty}>
+      <UsageBody period={PERIOD} widget="runs" isEmpty={isEmpty}>
         {(usage) => <p>{usage.total_runs}</p>}
       </UsageBody>
     </NextIntlClientProvider>,

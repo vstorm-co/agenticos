@@ -58,7 +58,7 @@ function TrustSwitch({ org }: { org: Organization }) {
       title={t("routineTrust")}
       description={t("routineTrustDescription")}
     >
-      <p className="text-muted-foreground text-[13px] leading-5">{t("routineTrustHint")}</p>
+      <p className="text-muted-foreground text-sm leading-5">{t("routineTrustHint")}</p>
     </ServiceCard>
   );
 }

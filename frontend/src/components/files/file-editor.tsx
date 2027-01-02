@@ -102,7 +102,7 @@ export function FileEditor({
         )}
       </div>
 
-      {header && <div className="space-y-1.5 border-b px-3 py-2">{header}</div>}
+      {header && <div className="space-y-2 border-b px-3 py-2">{header}</div>}
 
       {/* The source half brings its own padding, because both of its layers
           have to carry the same one to stay in register. */}

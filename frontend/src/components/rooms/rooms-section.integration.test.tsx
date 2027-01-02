@@ -498,14 +498,30 @@ describe("the rooms section", () => {
     });
     rooms = [
       room({ id: "d-1", name: "Grace", direct: person("u-grace", "Grace") }),
-      room({ id: "d-2", name: "Linus", direct: person("u-linus", "Linus"), unread_count: 2 }),
+      room({
+        id: "d-2",
+        name: "Linus",
+        direct: person("u-linus", "Linus"),
+        updated_at: "2026-12-20T09:00:00Z",
+      }),
+      // Opened and never written in, and one with a message still to read: neither
+      // moves a name, or pressing it would take it from under the pointer.
+      room({
+        id: "d-3",
+        name: "Zoe",
+        direct: person("u-zoe", "Zoe"),
+        created_at: "2026-12-29T09:00:00Z",
+        unread_count: 1,
+      }),
     ];
     const onOpen = vi.fn();
     mayBrowsePeople = false;
     renderSection(onOpen);
     const direct = await screen.findByRole("region", { name: "Direct messages" });
-    await waitFor(() => expect(within(direct).getAllByRole("listitem")).toHaveLength(2));
-    expect(within(direct).getAllByRole("listitem")[0]).toHaveTextContent("Linus");
+    await waitFor(() => expect(within(direct).getAllByRole("listitem")).toHaveLength(3));
+    const names = within(direct).getAllByRole("listitem");
+    expect(names[0]).toHaveTextContent("Linus");
+    expect(names[2]).toHaveTextContent("Zoe");
     // Two people's conversation has no members to change and nothing to set.
     expect(within(direct).queryByRole("button", { name: /Options/ })).toBeNull();
     await userEvent.click(within(direct).getByRole("button", { name: /Grace/ }));

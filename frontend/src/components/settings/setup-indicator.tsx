@@ -21,7 +21,7 @@ export function SetupIndicator({
   const reducedMotion = useReducedMotion();
   if (!hints.length) return null;
   const marker = (
-    <span aria-hidden className="relative inline-flex size-2">
+    <span data-setup-dot aria-hidden className="relative inline-flex size-2">
       <span
         className={cn(
           "absolute inset-0 rounded-full bg-amber-400/45",
@@ -47,7 +47,7 @@ export function SetupIndicator({
     );
   const description = hints.map((hint) => t(hint)).join(" ");
   const content = (
-    <div className="space-y-1.5">
+    <div className="space-y-2">
       <p className="font-semibold">{t("title")}</p>
       {hints.map((hint) => (
         <p key={hint}>{t(hint)}</p>

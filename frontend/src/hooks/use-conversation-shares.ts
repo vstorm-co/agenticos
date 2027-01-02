@@ -6,6 +6,7 @@ import { useTranslations } from "next-intl";
 import { toast } from "sonner";
 import { getErrorMessage } from "@/lib/api-error";
 import { apiClient } from "@/lib/api-client";
+import { getConversationMetadata } from "@/lib/projects-api";
 import { qk } from "@/lib/query-keys";
 import { useOrgStore } from "@/stores/org-store";
 import type {
@@ -94,7 +95,7 @@ export function useConversationAccess(
   const orgId = useOrgStore((state) => state.activeOrgId);
   const { data, isError, refetch } = useQuery({
     queryKey: qk.conversationShares.access(conversationId ?? "", orgId),
-    queryFn: () => apiClient.get<Conversation>(`/conversations/${conversationId}/metadata`),
+    queryFn: () => getConversationMetadata(conversationId as string),
     enabled: enabled && conversationId !== null,
     retry: false,
     refetchInterval: ACCESS_REFRESH_MS,

@@ -36,3 +36,12 @@ export const useLiveFeedStore = create<LiveFeedState>()((set) => ({
   viewing: null,
   setViewing: (viewing) => set({ viewing }),
 }));
+
+/** How often a list the socket keeps current is still read, for a change it did not carry. */
+const LIVE_WAITING_POLL_MS = 120_000;
+
+/** `intervalMs` for a list the socket keeps current: that often without it, rarely with it. */
+export function pollBehindFeed(intervalMs: number): () => number {
+  return () =>
+    useLiveFeedStore.getState().connected ? Math.max(intervalMs, LIVE_WAITING_POLL_MS) : intervalMs;
+}

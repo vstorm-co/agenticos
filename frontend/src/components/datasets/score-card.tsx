@@ -239,7 +239,7 @@ export function ScoreCard({
   const decided = score.human_passed !== null;
 
   return (
-    <article className="@container space-y-5">
+    <article className="@container space-y-6">
       <header className="flex flex-wrap items-center gap-2">
         <OutcomeBadge outcome={score.outcome} />
         {decided && <span className="text-muted-foreground text-xs">{t("decidedByPerson")}</span>}

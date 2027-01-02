@@ -90,9 +90,9 @@ function EntryList({
     return <p className="text-muted-foreground py-2 text-xs italic">{empty}</p>;
   }
   return (
-    <ul className="max-h-72 scrollbar-thin space-y-1.5 overflow-y-auto py-1">
+    <ul className="max-h-72 scrollbar-thin space-y-2 overflow-y-auto py-1">
       {entries.map((entry) => (
-        <li key={entry.name} className="flex items-start gap-2.5">
+        <li key={entry.name} className="flex items-start gap-2">
           {kind === "context" ? (
             <FileIcon
               name={entry.name}
@@ -102,9 +102,9 @@ function EntryList({
             <BookOpen className="text-muted-foreground mt-[3px] size-3.5 shrink-0" />
           )}
           <span className="min-w-0">
-            <span className="text-foreground font-mono text-[12.5px]">{entry.name}</span>
+            <span className="text-foreground font-mono text-xs">{entry.name}</span>
             {entry.description !== null && (
-              <span className="text-muted-foreground block text-[12.5px] leading-relaxed">
+              <span className="text-muted-foreground block text-xs leading-relaxed">
                 {entry.description}
               </span>
             )}

@@ -1,5 +1,6 @@
 "use client";
 
+import { ErrorNotice } from "@/components/states/error-notice";
 import { useMemo, useState } from "react";
 import { placeholderText } from "@/lib/workflows/template-text";
 import { FlaskConical, GripVertical, Pencil, Pin, PinOff, Unplug } from "lucide-react";
@@ -51,6 +52,7 @@ import { ApprovalVerdict } from "./approval-verdict";
 import { DataView, DeclaredOutput, fieldDrag } from "./data-view";
 import { StepTestRun } from "./step-test-run";
 import { WebhookListener } from "./webhook-listener";
+import { EmptyNote } from "@/components/ui/empty-note";
 
 function Pane({
   title,
@@ -80,14 +82,6 @@ function Pane({
       </div>
       <div className="min-h-0 flex-1 space-y-3 overflow-y-auto">{children}</div>
     </section>
-  );
-}
-
-function Empty({ children }: { children: React.ReactNode }) {
-  return (
-    <p className="border-border text-muted-foreground rounded-lg border border-dashed px-3 py-6 text-center text-xs">
-      {children}
-    </p>
   );
 }
 
@@ -161,11 +155,9 @@ export function InputPane({
   if (source === undefined) {
     return (
       <Pane title={t("stepInput")}>
-        <div className="border-border flex flex-col items-center gap-2 rounded-lg border border-dashed px-4 py-8 text-center">
-          <Unplug aria-hidden="true" className="text-muted-foreground size-5" />
-          <p className="text-sm font-medium">{t("stepInputUnconnected")}</p>
-          <p className="text-muted-foreground text-xs">{t("stepInputUnconnectedHint")}</p>
-        </div>
+        <EmptyNote icon={Unplug} title={t("stepInputUnconnected")} className="py-8">
+          {t("stepInputUnconnectedHint")}
+        </EmptyNote>
       </Pane>
     );
   }
@@ -206,7 +198,7 @@ export function InputPane({
             source={source}
             names={names}
             intro={t("dataDeclared")}
-            fallback={<Empty>{t("stepNoDataYet")}</Empty>}
+            fallback={<EmptyNote>{t("stepNoDataYet")}</EmptyNote>}
           />
         ) : (
           <StepDataView node={instance} value={output} source={source} names={names} />
@@ -394,7 +386,7 @@ export function OutputPane({
       whole={readOnly ? undefined : { id: node.id, names }}
       actions={
         readOnly ? undefined : (
-          <div className="flex items-center gap-1.5">
+          <div className="flex items-center gap-2">
             {lastStepTest?.nodeId === node.id && (
               <StepTestRun runId={lastStepTest.runId} nodeId={node.id} />
             )}
@@ -423,7 +415,7 @@ export function OutputPane({
           />
           {draftProblem !== null && "json" in draftProblem && <JsonProblemMessage text={draft} />}
           {draftProblem !== null && "text" in draftProblem && (
-            <p className="text-destructive text-xs">{draftProblem.text}</p>
+            <p className="text-destructive-ink text-xs">{draftProblem.text}</p>
           )}
           <div className="flex justify-end gap-2">
             <JsonFormatButton text={draft} onFormat={setDraft} />
@@ -457,14 +449,12 @@ export function OutputPane({
               />
             ))}
           {pinned !== null && (
-            <p className="bg-muted text-muted-foreground rounded-md px-2.5 py-1.5 text-xs">
+            <p className="bg-muted text-muted-foreground rounded-md px-3 py-1.5 text-xs">
               {t("stepPinnedHint")}
             </p>
           )}
           {pinned === null && failed != null && (
-            <div className="border-destructive/30 bg-destructive/5 text-destructive rounded-md border px-2.5 py-1.5 text-xs">
-              {failed.code}: {failed.message}
-            </div>
+            <ErrorNotice title={failed.code}>{failed.message}</ErrorNotice>
           )}
           {!readOnly && problems.length > 0 && (
             <Button
@@ -493,7 +483,7 @@ export function OutputPane({
                   source={node.id}
                   names={names}
                   intro={t("stepOutputDeclared")}
-                  fallback={<Empty>{t("stepOutputNone")}</Empty>}
+                  fallback={<EmptyNote>{t("stepOutputNone")}</EmptyNote>}
                 />
               </MoreOptions>
             )

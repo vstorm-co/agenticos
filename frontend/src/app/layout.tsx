@@ -23,42 +23,9 @@ import { SITE, siteOrigin } from "@/lib/seo";
 // variables reference - so the ext face joins that family instead of getting
 // one of its own that no stack names. Rename a const and its string must
 // follow.
-const display = localFont({
-  src: "./fonts/bricolage-grotesque-latin.woff2",
-  variable: "--font-display",
-  weight: "700 800",
-  display: "swap",
-  declarations: [
-    {
-      prop: "unicode-range",
-      value:
-        // i18n-exempt: a CSS unicode-range value, not copy.
-        "U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD",
-    },
-  ],
-});
-
-const displayExt = localFont({
-  src: "./fonts/bricolage-grotesque-latin-ext.woff2",
-  variable: "--font-display-ext",
-  weight: "700 800",
-  display: "swap",
-  preload: false,
-  adjustFontFallback: false,
-  declarations: [
-    { prop: "font-family", value: "display" },
-    {
-      prop: "unicode-range",
-      value:
-        // i18n-exempt: a CSS unicode-range value, not copy.
-        "U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF",
-    },
-  ],
-});
-
-const body = localFont({
+const inter = localFont({
   src: "./fonts/inter-latin.woff2",
-  variable: "--font-body",
+  variable: "--font-inter",
   weight: "400 700",
   display: "swap",
   declarations: [
@@ -71,15 +38,15 @@ const body = localFont({
   ],
 });
 
-const bodyExt = localFont({
+const interExt = localFont({
   src: "./fonts/inter-latin-ext.woff2",
-  variable: "--font-body-ext",
+  variable: "--font-inter-ext",
   weight: "400 700",
   display: "swap",
   preload: false,
   adjustFontFallback: false,
   declarations: [
-    { prop: "font-family", value: "body" },
+    { prop: "font-family", value: "inter" },
     {
       prop: "unicode-range",
       value:
@@ -89,15 +56,15 @@ const bodyExt = localFont({
   ],
 });
 
-const bodyCyrillic = localFont({
+const interCyrillic = localFont({
   src: "./fonts/inter-cyrillic.woff2",
-  variable: "--font-body-cyrillic",
+  variable: "--font-inter-cyrillic",
   weight: "400 700",
   display: "swap",
   preload: false,
   adjustFontFallback: false,
   declarations: [
-    { prop: "font-family", value: "body" },
+    { prop: "font-family", value: "inter" },
     { prop: "unicode-range", value: "U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116" },
   ],
 });
@@ -148,33 +115,15 @@ const monoCyrillic = localFont({
   ],
 });
 
-const displayVi = localFont({
-  src: "./fonts/bricolage-grotesque-vietnamese.woff2",
-  variable: "--font-display-vi",
-  weight: "700 800",
-  display: "swap",
-  preload: false,
-  adjustFontFallback: false,
-  declarations: [
-    { prop: "font-family", value: "display" },
-    {
-      prop: "unicode-range",
-      value:
-        // i18n-exempt: a CSS unicode-range value, not copy.
-        "U+0102-0103, U+0110-0111, U+0128-0129, U+0168-0169, U+01A0-01A1, U+01AF-01B0, U+0300-0301, U+0303-0304, U+0308-0309, U+0323, U+0329, U+1EA0-1EF9, U+20AB",
-    },
-  ],
-});
-
-const bodyVi = localFont({
+const interVi = localFont({
   src: "./fonts/inter-vietnamese.woff2",
-  variable: "--font-body-vi",
+  variable: "--font-inter-vi",
   weight: "400 700",
   display: "swap",
   preload: false,
   adjustFontFallback: false,
   declarations: [
-    { prop: "font-family", value: "body" },
+    { prop: "font-family", value: "inter" },
     {
       prop: "unicode-range",
       value:
@@ -301,7 +250,7 @@ export default async function RootLayout({
     <html
       lang={locale}
       suppressHydrationWarning
-      className={`${display.variable} ${displayExt.variable} ${displayVi.variable} ${body.variable} ${bodyExt.variable} ${bodyVi.variable} ${bodyCyrillic.variable} ${mono.variable} ${monoExt.variable} ${monoVi.variable} ${monoCyrillic.variable}`}
+      className={`${interVi.variable} ${interCyrillic.variable} ${inter.variable} ${interExt.variable} ${mono.variable} ${monoExt.variable} ${monoVi.variable} ${monoCyrillic.variable}`}
     >
       <head>
         {/* Before the first paint, so a reduced-motion preference holds from frame one. */}

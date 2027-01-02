@@ -288,8 +288,8 @@ function ResourceGroup({
         <div
           className={
             informational
-              ? "bg-muted/50 text-muted-foreground flex items-start gap-2 rounded-lg px-3 py-2.5"
-              : "flex items-start gap-2 rounded-lg border border-amber-500/40 bg-amber-500/10 px-3 py-2.5"
+              ? "bg-muted/50 text-muted-foreground flex items-start gap-2 rounded-lg px-3 py-3"
+              : "flex items-start gap-2 rounded-lg border border-amber-500/40 bg-amber-500/10 px-3 py-3"
           }
         >
           {informational ? (

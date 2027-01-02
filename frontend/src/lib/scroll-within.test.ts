@@ -53,6 +53,18 @@ describe("scrollWithin", () => {
     expect(target.scrollIntoView).not.toHaveBeenCalled();
   });
 
+  it("leaves the room an element asks for above it, and never scrolls past the start", () => {
+    const { scroller, target } = layout({ scrollTop: 0, offset: 300 });
+    target.style.scrollMarginTop = "64px";
+    scrollWithin(target, "start", "auto");
+    expect(scroller.scrollTo).toHaveBeenCalledWith({ top: 236, behavior: "auto" });
+    // The first thing on the page has only the page's own inset over it.
+    const first = layout({ scrollTop: 0, offset: 20 });
+    first.target.style.scrollMarginTop = "64px";
+    scrollWithin(first.target, "start", "auto");
+    expect(first.scroller.scrollTo).toHaveBeenCalledWith({ top: 0, behavior: "auto" });
+  });
+
   it("puts the element at the top of the scroller", () => {
     const { scroller, target } = layout({ scrollTop: 50, offset: 300 });
     scrollWithin(target, "start", "auto");
@@ -77,6 +89,14 @@ describe("scrollWithin", () => {
     scrollWithin(target, "nearest", "auto");
     // Its bottom, 1100 into the content, at the scroller's 400px bottom edge.
     expect(scroller.scrollTo).toHaveBeenCalledWith({ top: 700, behavior: "auto" });
+  });
+
+  it("keeps an element clear of a foot the scroller fades", () => {
+    const { scroller, target } = layout({ scrollTop: 0, offset: 290 });
+    scroller.style.scrollPaddingBottom = "32px";
+    scrollWithin(target, "nearest", "auto");
+    // In view, but its last 22px are under the fade.
+    expect(scroller.scrollTo).toHaveBeenCalledWith({ top: 22, behavior: "auto" });
   });
 
   it("brings an element above the fold down to the top", () => {

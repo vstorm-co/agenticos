@@ -19,10 +19,10 @@ describe("the timeline", () => {
     expect(timelineOf({ timeline: null } as UsageStats)).toEqual([]);
   });
 
-  it("names a day step by its UTC day, as the daily series did", () => {
+  it("names a day step by its UTC day", () => {
     const daily = usage(86_400, ["2026-10-13T00:00:00Z", "2026-10-14T00:00:00Z"]);
 
-    expect(timelineOf(daily).map(bucketLabeller(daily, "en-GB"))).toEqual(["10-13", "10-14"]);
+    expect(timelineOf(daily).map(bucketLabeller(daily, "en-GB"))).toEqual(["13 Oct", "14 Oct"]);
   });
 
   it("names a finer step by clock time, and adds the day once it crosses midnight", () => {
@@ -31,7 +31,9 @@ describe("the timeline", () => {
     expect(label(timelineOf(sameDay)[0]!)).toMatch(/^\d{2}:\d{2}$/);
 
     const twoDays = usage(10_800, ["2026-10-13T12:00:00Z", "2026-10-14T12:00:00Z"]);
-    expect(bucketLabeller(twoDays, "en-GB")(timelineOf(twoDays)[0]!)).toMatch(/\d{2}\/\d{2}/);
+    expect(bucketLabeller(twoDays, "en-GB")(timelineOf(twoDays)[0]!)).toMatch(
+      /^13 Oct, \d{2}:\d{2}$/,
+    );
   });
 
   it("treats a response without a timeline as daily", () => {
@@ -40,6 +42,6 @@ describe("the timeline", () => {
         undefined,
         "en",
       )({ start: "2026-10-14T00:00:00Z", runs: 0, completed: 0, cost_usd: "0" }),
-    ).toBe("10-14");
+    ).toBe("Oct 14");
   });
 });

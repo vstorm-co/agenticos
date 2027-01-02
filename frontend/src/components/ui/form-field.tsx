@@ -75,12 +75,13 @@ export function FormField({
 
   return (
     <div
+      data-field-wrong={error ? "" : undefined}
       className={cn(
         layout === "switch"
-          ? "grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-5 gap-y-1"
+          ? "grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-6 gap-y-1"
           : layout === "row"
-            ? "grid gap-y-1.5 sm:grid-cols-[minmax(0,1fr)_20rem] sm:items-start sm:gap-x-8 sm:gap-y-0.5"
-            : "space-y-1.5",
+            ? "grid gap-y-2 sm:grid-cols-[minmax(0,1fr)_20rem] sm:items-start sm:gap-x-8 sm:gap-y-0.5"
+            : "space-y-2",
         className,
       )}
     >
@@ -101,7 +102,7 @@ export function FormField({
             >
               {label}
               {required && (
-                <span className="text-destructive ml-0.5" aria-hidden="true">
+                <span className="text-destructive-ink ml-0.5" aria-hidden="true">
                   *
                 </span>
               )}
@@ -142,7 +143,7 @@ export function FormField({
           id={errId}
           role="alert"
           className={cn(
-            "text-destructive-ink text-[13px] leading-5",
+            "text-destructive-ink text-sm leading-5",
             layout === "switch" && "col-start-1 row-start-2",
             layout === "row" && "sm:col-start-1 sm:row-start-2",
           )}

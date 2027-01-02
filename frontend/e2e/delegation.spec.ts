@@ -10,6 +10,7 @@ import {
   openConnectionSettings,
   pageHeading,
   pageStatus,
+  closePublished,
 } from "./helpers";
 
 test.use({ storageState: AUTH_STATE });
@@ -96,7 +97,7 @@ test("an agent delegates to another, and both runs are recorded", async ({ page 
 
   await instruct(page, `You are an E2E specialist. Reply with exactly ${delegateToken}.`);
   await addStubModel(page, modelLabel);
-  await publish(page);
+  await publish(page, delegateName);
 
   // Nothing has run it yet, and that is an assertion rather than a comment: the
   // row this spec finds at the end has to have been created by the delegation,
@@ -161,7 +162,7 @@ test("an agent delegates to another, and both runs are recorded", async ({ page 
   const settings = page.getByRole("dialog");
   await settings.getByRole("button", { name: "Close", exact: true }).click();
   await expect(settings).toBeHidden();
-  await publish(page);
+  await publish(page, parentName);
 
   // 4. running it
   await page.getByRole("button", { name: "Open in chat" }).click();
@@ -234,16 +235,16 @@ test("an agent delegates to another, and both runs are recorded", async ({ page 
   // everywhere else. The cost beside it is deliberately only checked for shape: a
   // delegation this small prices to $0.0000, so the number says the cell rendered
   // rather than that money was counted.
-  // Cells by position: status, agent, user, surface, model, tokens, cost - the
+  // Cells by position: agent, user, surface, model, tokens, cost - the
   // agent and user columns render for this caller, who holds agents:view. The
   // count is grouped as the page formats it: a delegate started from the
   // starter's instructions spends over a thousand tokens even on this one line.
   const delegateRun = delegateRuns.first();
   await expect(
-    delegateRun.getByRole("cell").nth(5),
+    delegateRun.getByRole("cell").nth(4),
     "the delegate's run was recorded with no tokens against it",
   ).toHaveText(/^[1-9][\d,]*$/);
-  await expect(delegateRun.getByRole("cell").nth(6)).toContainText(/^\$\d+\.\d{4}/);
+  await expect(delegateRun.getByRole("cell").nth(5)).toContainText(/^\$\d+\.\d{4}/);
 
   // And the parent's, which is the other one of the two. Read the same way, from
   // the same page, so a change that merged the two histories fails here.
@@ -378,7 +379,7 @@ async function expectModel(page: Page, label: string): Promise<void> {
  * refusal this whole capability is gated on. Without the second assertion that
  * arrives later as a chat that never answers.
  */
-async function publish(page: Page): Promise<void> {
+async function publish(page: Page, name: string): Promise<void> {
   // Exact: a capability card whose description mentions publishing is a
   // button too, and a substring match finds both.
   await page.getByRole("button", { name: "Publish", exact: true }).click();
@@ -386,6 +387,7 @@ async function publish(page: Page): Promise<void> {
   // Publish says what it moves before it does it (#519) - the dialog's own
   // Publish is the one that actually publishes.
   await page.getByRole("dialog").getByRole("button", { name: "Publish" }).click();
+  await closePublished(page, name);
   // Published shows as the ring round the avatar beside the title: green, with
   // the word for a screen reader.
   const state = pageStatus(page);

@@ -1,5 +1,5 @@
 ---
-source_sha: "dbaa92259175"
+source_sha: "209b64a322a0"
 ---
 
 # Jeder Bildschirm der Konsole { #every-screen-in-the-console }
@@ -300,7 +300,7 @@ Alles, was auf einen Menschen wartet, mit dem, was der Agent vorhat. Eine Approv
 
 ### Spend { #spend }
 
-Was tatsächlich ausgegeben wurde, nach Zeitraum. In der Ansicht nach Agent hat die [Arbeit der Plattform](governance.md#what-the-cost-screen-shows) eine eigene Spalte neben den Kosten der eigenen Runs des Agents. Ein Budget wird _vor_ der Modellanfrage geprüft statt hinterher zusammengezählt, also stoppt ein Run, der eines reißt, mitten in der Antwort und verzeichnet seine Kosten trotzdem.
+Was tatsächlich ausgegeben wurde, nach Zeitraum. In der Ansicht nach Agent hat die [Arbeit der Plattform](governance.md#what-the-cost-screen-shows) eine eigene Zeile unter den Kosten der eigenen Runs des Agents. Ein Budget wird _vor_ der Modellanfrage geprüft statt hinterher zusammengezählt, also stoppt ein Run, der eines reißt, mitten in der Antwort und verzeichnet seine Kosten trotzdem.
 
 ![Spend](assets/screens/light/spend.webp?v=20261102-industrial#only-light)
 ![Spend](assets/screens/dark/spend.webp?v=20261102-industrial#only-dark)

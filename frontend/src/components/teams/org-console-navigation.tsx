@@ -94,7 +94,7 @@ export function OrganizationConsoleNavigation({
                         onChange={() => setRole(name)}
                         className="peer sr-only"
                       />
-                      <span className="text-muted-foreground peer-checked:bg-background peer-checked:text-foreground peer-focus-visible:ring-ring touch:min-h-11 flex min-h-8 cursor-pointer items-center justify-center gap-1.5 rounded-md px-2.5 text-sm font-medium wrap-anywhere peer-checked:shadow-sm peer-focus-visible:ring-2 peer-disabled:cursor-default peer-disabled:opacity-60">
+                      <span className="text-muted-foreground peer-checked:bg-background peer-checked:text-foreground peer-focus-visible:ring-ring touch:min-h-11 flex min-h-8 cursor-pointer items-center justify-center gap-2 rounded-md px-3 text-sm font-medium wrap-anywhere peer-checked:shadow-sm peer-focus-visible:ring-2 peer-disabled:cursor-default peer-disabled:opacity-60">
                         <Icon className="size-3.5 shrink-0" aria-hidden />
                         {t(`roles.${name}`)}
                       </span>

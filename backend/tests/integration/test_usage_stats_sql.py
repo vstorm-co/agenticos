@@ -256,8 +256,8 @@ class TestTimelineBins:
         )
 
         assert bins == [
-            (START + timedelta(hours=9), 2, 2, Decimal("0.30"), 1),
-            (START + timedelta(hours=9, minutes=15), 1, 1, Decimal("0.40"), 0),
+            (START + timedelta(hours=9), 2, 2, Decimal("0.30"), 1, 0),
+            (START + timedelta(hours=9, minutes=15), 1, 1, Decimal("0.40"), 0, 0),
         ]
 
     async def test_the_first_run_is_read_inside_the_window_only(self, db) -> None:
@@ -873,11 +873,11 @@ class TestTheGroupingSetsBreakdown:
     ) -> None:
         """The acceptance criterion, and a guard on the next dimension added: the
         composed answer is window_aggregates, window_totals, window_breakdown,
-        runs_by_agent, the timeline's runs_by_bin and window_spend_by_provider -
-        six scans of `agent_runs`, not one per card. The timeline is its own scan
-        because its step is chosen from the window's first run, which
-        window_aggregates reads; the providers' because only a bill holds the
-        delegated rows, evals and platform work."""
+        runs_by_agent, the timeline's runs_by_bin, window_spend_by_provider and
+        first_run_started_at - seven reads of `agent_runs`, not one per card, the
+        last an index lookup. The timeline is its own scan because its step is chosen
+        from the window's first run, which window_aggregates reads; the providers'
+        because only a bill holds the delegated rows, evals and platform work."""
         organization, owner = await _org_with_owner(db, "Budget")
         agent = await _agent(db, organization, owner)
         await _run(
@@ -903,7 +903,7 @@ class TestTheGroupingSetsBreakdown:
         finally:
             event.remove(engine.sync_engine, "before_cursor_execute", record)
 
-        assert len(run_queries) == 6, run_queries
+        assert len(run_queries) == 7, run_queries
 
 
 class TestScopedRatings:
@@ -1384,6 +1384,8 @@ class TestDelegationsAndDoubleCounting:
                 db, organization_id=organization.id, start=START, end=END
             )
         ) == 1
+        first = await agent_run_repo.first_run_started_at(db, organization_id=organization.id)
+        assert first is not None and START <= first < END
         surfaces = (
             await agent_run_repo.window_breakdown(
                 db, organization_id=organization.id, start=START, end=END

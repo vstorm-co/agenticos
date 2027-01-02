@@ -5,6 +5,7 @@ import { version } from "../../../package.json";
 import { useConsolePresentation } from "@/components/settings/console-experience-provider";
 import { useAuthStore } from "@/stores/auth-store";
 import { useReleaseNotesStore } from "@/stores/release-notes-store";
+import { usePhoneLayout } from "@/hooks/use-phone-layout";
 import { useCurrentRelease } from "@/hooks/use-current-release";
 import { isNewerRelease, memberReleaseNotes } from "@/lib/releases";
 import { isAppAdmin } from "@/lib/utils";
@@ -43,7 +44,10 @@ function AccountReleaseNotes({ userId }: { userId: string }) {
   // of their first screen. Its baseline is the version it started on.
   const [arrived] = useState(() => isNewAccount(createdAt));
   const firstVisit = seen === undefined && arrived;
-  const unseen = !firstVisit && (seen === undefined || isNewerRelease(seen, version));
+  // A phone opens the app for one thing at a time, and the notes took its whole
+  // screen first. They open on a computer.
+  const phone = usePhoneLayout();
+  const unseen = !phone && !firstVisit && (seen === undefined || isNewerRelease(seen, version));
   useEffect(() => {
     if (firstVisit) acknowledge(userId, version);
   }, [firstVisit, acknowledge, userId]);

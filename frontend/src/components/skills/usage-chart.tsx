@@ -71,7 +71,7 @@ export function UsageChart({
   };
   return (
     <div className="space-y-3 px-4 pt-4">
-      <div role="group" aria-label={t("pick")} className="flex flex-wrap gap-1.5">
+      <div role="group" aria-label={t("pick")} className="flex flex-wrap gap-2">
         {agents.map((agent) => {
           const on = picked.has(agent.agent_id);
           const face = faceOf(agent);
@@ -81,7 +81,7 @@ export function UsageChart({
               type="button"
               aria-pressed={on}
               className={cn(
-                "flex items-center gap-1.5 rounded-full border py-0.5 pr-2.5 pl-0.5 text-xs transition",
+                "flex items-center gap-2 rounded-full border py-0.5 pr-3 pl-0.5 text-xs transition",
                 on ? "bg-card border-foreground/20" : "text-muted-foreground opacity-60",
               )}
               onClick={() => toggle(agent.agent_id)}

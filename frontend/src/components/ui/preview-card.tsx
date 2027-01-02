@@ -7,6 +7,8 @@ interface PreviewCardProps {
   title: string;
   detail: string;
   icon: ReactNode;
+  /** A picture of the thing itself, in the icon's place. */
+  cover?: ReactNode;
   preview?: {
     label: string;
     expanded: boolean;
@@ -23,6 +25,7 @@ export function PreviewCard({
   title,
   detail,
   icon,
+  cover,
   preview,
   indicator,
   children,
@@ -30,14 +33,20 @@ export function PreviewCard({
 }: PreviewCardProps) {
   const caption = (
     <>
-      <span className="text-document-link flex size-9 shrink-0 items-center justify-center rounded-lg bg-blue-500/10">
-        {icon}
-      </span>
+      {cover ? (
+        <span className="block aspect-[4/3] w-24 shrink-0 overflow-hidden rounded-lg border">
+          {cover}
+        </span>
+      ) : (
+        <span className="text-document-link flex size-9 shrink-0 items-center justify-center rounded-lg bg-blue-500/10">
+          {icon}
+        </span>
+      )}
       <span className="min-w-0 flex-1">
-        <span className="block truncate text-[0.9375rem] leading-5 font-normal" title={title}>
+        <span className="block truncate text-base leading-5 font-normal" title={title}>
           {title}
         </span>
-        <span className="text-muted-foreground mt-0.5 block truncate text-[0.8125rem] leading-4">
+        <span className="text-muted-foreground mt-0.5 block truncate text-sm leading-4">
           {detail}
         </span>
       </span>
@@ -74,4 +83,4 @@ export function PreviewCard({
 }
 
 export const PREVIEW_CARD_ACTION =
-  "bg-foreground/10 text-foreground hover:bg-foreground/15 focus-visible:ring-ring inline-flex h-8 min-w-8 shrink-0 items-center justify-center gap-1.5 rounded-lg px-2 text-[0.8125rem] font-normal outline-none focus-visible:ring-2 max-md:size-11 max-md:rounded-full";
+  "bg-foreground/10 text-foreground hover:bg-foreground/15 focus-visible:ring-ring inline-flex h-8 min-w-8 shrink-0 items-center justify-center gap-2 rounded-lg px-2 text-sm font-normal outline-none focus-visible:ring-2 max-md:size-11 max-md:rounded-full";

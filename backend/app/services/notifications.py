@@ -97,6 +97,7 @@ from app.repositories import conversation_member as conversation_member_repo
 from app.repositories import eval_suite as eval_suite_repo
 from app.repositories import group as group_repo
 from app.repositories import member as member_repo
+from app.repositories import notification as notification_repo
 from app.repositories import organization as organization_repo
 from app.repositories import user as user_repo
 from app.repositories import watch as watch_repo
@@ -172,7 +173,7 @@ def agent_face(agent: Agent) -> dict[str, str | bool | int | None]:
     """Which agent a notification is about, kept so the inbox can draw its face.
 
     In `render_context` beside the name the email reads: the row is the one
-    record of the event, and an id there is what lets the bell show the agent
+    record of the event, and an id there is what lets the Inbox show the agent
     rather than a dot.
     """
     return {
@@ -2339,14 +2340,37 @@ class NotificationService:
             use_savepoint=True,
         )
 
+    async def requests_settled(self, organization_id: UUID) -> None:
+        """Requests or reports were just answered or became void: what told people of
+        them no longer waits in anybody's Inbox."""
+        await notification_repo.dismiss_settled_requests(
+            self.db, organization_id=organization_id, dismissed_at=datetime.now(UTC)
+        )
+
+    async def background_task_resumed(self, kind: str, *, organization_name: str | None) -> None:
+        """A paused kind of background job runs again, so its alert no longer waits."""
+        await notification_repo.dismiss_occurrence(
+            self.db,
+            event_type=NotificationEventType.BACKGROUND_TASK_PAUSED,
+            occurrence=f"{kind}:{organization_name or ''}:%",
+            dismissed_at=datetime.now(UTC),
+        )
+
     async def mcp_server_recovered(
         self, connection: McpConnection, *, organization_id: UUID, since: datetime
     ) -> None:
         """The server answers again, closing the outage `mcp_server_down` opened (#2100).
 
         Keyed on the same outage, so its end is announced once and the next
-        outage, with a start of its own, alerts again.
+        outage, with a start of its own, alerts again. The outage's own alert no
+        longer waits in anybody's Inbox.
         """
+        await notification_repo.dismiss_occurrence(
+            self.db,
+            event_type=NotificationEventType.MCP_SERVER_DOWN,
+            occurrence=f"{connection.id}:{since.isoformat()}",
+            dismissed_at=datetime.now(UTC),
+        )
         await self._center.write(
             recipients=list(await self._mcp_audience(connection, organization_id)),
             event_type=NotificationEventType.MCP_SERVER_RECOVERED,

@@ -13,7 +13,7 @@ import type { DashboardWidgetProps } from "./types";
 import { UsageBody } from "./usage-body";
 
 /** Which models did the work, as recorded on each run (`model_label`). */
-export function ModelMixWidget({ title, hint, period, options }: DashboardWidgetProps) {
+export function ModelMixWidget({ title, period, options }: DashboardWidgetProps) {
   const t = useTranslations("dashboard.widgets.model-mix");
   const locale = useLocale();
   const style = resolveStyle("model-mix", options?.style);
@@ -21,13 +21,8 @@ export function ModelMixWidget({ title, hint, period, options }: DashboardWidget
   const providerNames = new Map((catalog?.items ?? []).map((entry) => [entry.id, entry.name]));
 
   return (
-    <WidgetFrame
-      title={title}
-      hint={hint}
-      seeAll={cardRunsHref({ period, card: options })}
-      options={options}
-    >
-      <UsageBody period={period} emptyKey="model-mix" loadingVariant="bars" options={options}>
+    <WidgetFrame title={title} seeAll={cardRunsHref({ period, card: options })} options={options}>
+      <UsageBody widget="model-mix" period={period} options={options}>
         {(usage) => {
           const models = usage.by_model ?? [];
           // A model reached through two providers is two rows of one name.
@@ -38,10 +33,10 @@ export function ModelMixWidget({ title, hint, period, options }: DashboardWidget
             if (row.provider === null || !sharesItsName(row)) return name;
             return `${name} · ${providerNames.get(row.provider) ?? row.provider}`;
           };
-          const rows = models.map((row) => ({
+          const rows = models.slice(0, 4).map((row) => ({
             // How often this model sent broken JSON that had to be repaired - a
             // signal for picking models, said only where it happened. In the
-            // label, which the bars and the donut's legend both show, rather
+            // label, which both ways of drawing it show, rather
             // than in the bars' narrow value column.
             label: row.tool_args_repaired
               ? t("modelRepaired", {
@@ -62,14 +57,8 @@ export function ModelMixWidget({ title, hint, period, options }: DashboardWidget
                 ? cardRunsHref({ period, card: options, filters: { model: row.model_label } })
                 : undefined,
           }));
-          const total = rows.reduce((sum, row) => sum + row.value, 0);
           return (
-            <Breakdown
-              rows={rows}
-              style={style === "donut" ? "donut" : "bars"}
-              centerLabel={total.toLocaleString(locale)}
-              centerSub={t("unit")}
-            />
+            <Breakdown rows={rows} style={style === "donut" ? "donut" : "bars"} next="model-mix" />
           );
         }}
       </UsageBody>

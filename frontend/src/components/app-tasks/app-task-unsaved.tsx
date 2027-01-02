@@ -30,7 +30,7 @@ export function AppTaskUnsaved({ task }: { task: AppTask }) {
         return (
           <li
             key={run.id}
-            className="border-destructive/30 bg-destructive/5 flex flex-wrap items-center gap-2 rounded-xl border p-2.5 text-sm"
+            className="border-border bg-card flex flex-wrap items-center gap-2 rounded-xl border p-3 text-sm"
           >
             <TriangleAlert className="text-destructive h-4 w-4 shrink-0" aria-hidden />
             <span className="min-w-0 flex-1">

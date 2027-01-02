@@ -42,9 +42,9 @@ export function RunManifest({ runId }: { runId: string }) {
 
   if (isLoading)
     return (
-      <div className="space-y-5" role="status" aria-label={ts("loading")}>
+      <div className="space-y-6" role="status" aria-label={ts("loading")}>
         {[0, 1, 2].map((section) => (
-          <section key={section} className="space-y-1.5" aria-hidden>
+          <section key={section} className="space-y-2" aria-hidden>
             <Skeleton className="h-5 w-40" />
             <Skeleton className="h-32 w-full" />
           </section>
@@ -66,7 +66,7 @@ export function RunManifest({ runId }: { runId: string }) {
   if (manifest.configuration_redacted) return <RunModelInput manifest={manifest} />;
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-6">
       {manifest.truncated && (
         <p className="text-muted-foreground border-warning/40 border-l-2 pl-3 text-xs">
           {t("recordWasTrimmed")}
@@ -79,7 +79,7 @@ export function RunManifest({ runId }: { runId: string }) {
           mid-run reads as the agent changing its mind otherwise (#2106). */}
       {!!manifest.reviews?.length && (
         <Section title={t("reviewerCorrections", { count: manifest.reviews.length })}>
-          <ul className="space-y-1.5">
+          <ul className="space-y-2">
             {manifest.reviews.map((review) => (
               <li key={`${review.reviewer}-${review.after_request}`} className="text-sm">
                 <span className="text-muted-foreground text-xs">
@@ -100,7 +100,7 @@ export function RunManifest({ runId }: { runId: string }) {
         <Section title={t("codeRuns", { count: manifest.code_runs.length })}>
           <ul className="space-y-3">
             {manifest.code_runs.map((run) => (
-              <li key={run.tool_call_id} className="space-y-1.5">
+              <li key={run.tool_call_id} className="space-y-2">
                 <pre className="bg-muted/50 max-h-64 overflow-auto rounded-md p-3 text-xs">
                   {run.code}
                 </pre>
@@ -113,7 +113,7 @@ export function RunManifest({ runId }: { runId: string }) {
                       key={call.tool_call_id ?? index}
                       className="flex min-w-0 items-center gap-2 font-mono text-xs"
                     >
-                      <span className={call.status === "failed" ? "text-destructive" : ""}>
+                      <span className={call.status === "failed" ? "text-destructive-ink" : ""}>
                         {call.tool}
                       </span>
                       <span className="text-muted-foreground min-w-0 flex-1 truncate">
@@ -175,7 +175,7 @@ function Section({
   children: React.ReactNode;
 }) {
   return (
-    <section className="group space-y-1.5">
+    <section className="group space-y-2">
       <div className="flex items-center justify-between gap-2">
         <h4 className="text-muted-foreground text-xs font-semibold tracking-wide uppercase">
           {title}

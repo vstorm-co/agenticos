@@ -1,5 +1,6 @@
 "use client";
 
+import { Checkbox } from "@/components/ui/checkbox";
 import { useId, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Box, Brain, FileText } from "lucide-react";
@@ -142,7 +143,7 @@ function ConflictReview({ candidates, org }: { candidates: MemoryClaim[]; org: s
       </Button>
       {mutation.isError &&
         !(mutation.error instanceof ApiError && mutation.error.status === 409) && (
-          <p role="alert" className="text-destructive text-sm">
+          <p role="alert" className="text-destructive-ink text-sm">
             {errors("unexpected")}
           </p>
         )}
@@ -444,7 +445,7 @@ export function MemoryObjectLibrary({
             maxLength={160}
             placeholder={t("searchObjects")}
           />
-          <div className="flex flex-wrap gap-1">
+          <div data-view-switch className="flex flex-wrap gap-1">
             {KINDS.map((value) => (
               <Button
                 key={value}
@@ -470,7 +471,7 @@ export function MemoryObjectLibrary({
       ) : !objects.data?.items.length ? (
         <ListCardEmpty icon={Box} title={t("emptyObjects")} />
       ) : (
-        <ul className="divide-border relative min-h-0 flex-1 divide-y overflow-auto">
+        <ul className="relative grid min-h-0 flex-1 content-start gap-3 overflow-auto overscroll-contain md:grid-cols-2 xl:grid-cols-3">
           {objects.data.items.map((item) => (
             <MemoryRow
               key={item.id}
@@ -515,11 +516,10 @@ export function SharedMemoryClaims() {
             placeholder={t("searchShared")}
           />
           <label className="flex items-center gap-2 text-sm whitespace-nowrap">
-            <input
-              type="checkbox"
+            <Checkbox
               checked={disputed}
-              onChange={(event) => {
-                setDisputed(event.target.checked);
+              onCheckedChange={(on) => {
+                setDisputed(on === true);
                 setSkip(0);
               }}
             />

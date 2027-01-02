@@ -339,6 +339,8 @@ export interface WorkflowRead {
   entry_node: string | null;
   /** How many steps the draft has. */
   step_count: number;
+  /** The node types the draft opens with, from its entry along the connections; at most four. */
+  first_steps?: string[];
   /** Its most recent run, test runs included; null in a single workflow's read and for one never run. */
   last_run: WorkflowLastRun | null;
   created_at: string | null;
@@ -1085,6 +1087,25 @@ export interface WorkflowsSummary {
   needs_you: number;
   /** The busiest five, most runs first. */
   workflows: WorkflowSummaryRow[];
+}
+
+/** One workflow's real runs, a day at a time. Mirrors `WorkflowDays`. */
+export interface WorkflowDays {
+  id: string;
+  name: string;
+  icon: WorkflowRead["icon"];
+  runs: number;
+  succeeded: number;
+  failed: number;
+  last_run_at: string;
+  /** Every day of the window, oldest first, zero-filled. */
+  by_day: WorkflowStatsDay[];
+}
+
+/** The workflows that ran within the window, most runs first. Mirrors `WorkflowDaysList`. */
+export interface WorkflowDaysList {
+  days: number;
+  items: WorkflowDays[];
 }
 
 /** What a workflow's real runs did over a window. Mirrors `WorkflowStats`. */

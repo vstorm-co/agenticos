@@ -1,7 +1,8 @@
 "use client";
 
+import { Spinner } from "@/components/ui/spinner";
 import { createContext, useContext, useState, type ReactNode } from "react";
-import { ArrowUpRight, Globe, PanelTopOpen, X, LoaderCircle } from "lucide-react";
+import { ArrowUpRight, Globe, PanelTopOpen, X } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { BrandIcon } from "@/components/icons/brand-icon";
 import { brandForUrl } from "@/lib/link-brands";
@@ -76,7 +77,7 @@ function LinkCard({ url, roomId, draft }: { url: URL; roomId: string; draft: boo
     return (
       <button
         type="button"
-        className="text-muted-foreground hover:text-foreground my-1 inline-flex max-w-full items-center gap-1.5 rounded-lg px-1.5 py-1 text-xs"
+        className="text-muted-foreground hover:text-foreground my-1 inline-flex max-w-full items-center gap-2 rounded-lg px-1.5 py-1 text-xs"
         onClick={toggle}
       >
         <PanelTopOpen className="size-3.5 shrink-0" aria-hidden />
@@ -106,7 +107,7 @@ function LinkCard({ url, roomId, draft }: { url: URL; roomId: string; draft: boo
       role="group"
       aria-label={t("linkPreview")}
       className={cn(
-        "border-border bg-background/80 my-2 flex min-w-0 items-center gap-2.5 rounded-xl border p-2 text-sm",
+        "border-border bg-background/80 my-2 flex min-w-0 items-center gap-2 rounded-xl border p-2 text-sm",
         draft ? "mx-1" : "w-full max-w-md",
       )}
     >
@@ -149,7 +150,7 @@ function LinkCard({ url, roomId, draft }: { url: URL; roomId: string; draft: boo
             className="hover:bg-control hover:text-foreground grid size-8 place-items-center rounded-full"
           >
             {pending ? (
-              <LoaderCircle className="size-4 animate-spin" aria-hidden />
+              <Spinner className="size-4" aria-hidden />
             ) : (
               <PanelTopOpen className="size-4" aria-hidden />
             )}

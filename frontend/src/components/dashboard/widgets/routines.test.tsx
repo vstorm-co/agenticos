@@ -25,6 +25,10 @@ const canMock = vi.fn();
 const readinessMock = vi.fn();
 let blockersById: Record<string, RoutineBlocker[]> = {};
 
+vi.mock("@/hooks/use-permissions", () => ({
+  usePermissions: () => ({ can: canMock }),
+}));
+vi.mock("@/hooks/use-agents", () => ({ useAgents: () => ({ agents: [] }) }));
 vi.mock("@/hooks/use-org-triggers", () => ({
   useOrgTriggers: () => useOrgTriggersMock(),
 }));
@@ -105,7 +109,7 @@ function renderWidget(triggers: Trigger[], runs: AgentRun[] = [run()]) {
   render(
     <NextIntlClientProvider locale="en" messages={messages}>
       <TooltipProvider>
-        <RoutinesWidget title="Routines" hint="" period={PERIOD} />
+        <RoutinesWidget title="Routines" period={PERIOD} />
       </TooltipProvider>
     </NextIntlClientProvider>,
   );
@@ -359,7 +363,9 @@ describe("the routines widget", () => {
     // of them keep their incoming order, having no fire to sort between.
     expect(labels[2]).toContain("On an issue");
     expect(labels[3]).toContain("On a push");
-    expect(labels[4]).toContain("Paused one");
+    // The paused one gave up its place: the card holds four.
+    expect(labels).toHaveLength(4);
+    expect(screen.queryByText("Paused one")).toBeNull();
   });
 
   it("lists a routine by its agent when it has no name of its own", () => {
@@ -374,20 +380,20 @@ describe("the routines widget", () => {
     expect(screen.getByText("Untitled routine")).toBeVisible();
   });
 
-  it("stops at six rows and leaves the rest to the page", () => {
+  it("stops at four rows and leaves the rest to the page", () => {
     renderWidget(
       Array.from({ length: 9 }, (_, index) =>
         trigger({ id: `t-${index}`, name: `Routine ${index}` }),
       ),
     );
 
-    expect(screen.getAllByRole("listitem")).toHaveLength(6);
+    expect(screen.getAllByRole("listitem")).toHaveLength(4);
   });
 
   it("says nothing runs on its own yet, rather than drawing an empty list", () => {
     renderWidget([]);
 
-    expect(screen.getByText("Nothing runs on its own yet")).toBeVisible();
+    expect(screen.getByText("No routines yet")).toBeVisible();
   });
 
   it("draws a placeholder while the list is being read", () => {
@@ -401,12 +407,12 @@ describe("the routines widget", () => {
     render(
       <NextIntlClientProvider locale="en" messages={messages}>
         <TooltipProvider>
-          <RoutinesWidget title="Routines" hint="" period={PERIOD} />
+          <RoutinesWidget title="Routines" period={PERIOD} />
         </TooltipProvider>
       </NextIntlClientProvider>,
     );
 
-    expect(screen.queryByText("Nothing runs on its own yet")).toBeNull();
+    expect(screen.queryByText("No routines yet")).toBeNull();
   });
 
   it("says the list could not be read, rather than that there is nothing", async () => {
@@ -423,14 +429,14 @@ describe("the routines widget", () => {
     render(
       <NextIntlClientProvider locale="en" messages={messages}>
         <TooltipProvider>
-          <RoutinesWidget title="Routines" hint="" period={PERIOD} />
+          <RoutinesWidget title="Routines" period={PERIOD} />
         </TooltipProvider>
       </NextIntlClientProvider>,
     );
 
-    expect(screen.queryByText("Nothing runs on its own yet")).toBeNull();
+    expect(screen.queryByText("No routines yet")).toBeNull();
     // The failure state must offer the retry, and the retry must reach the query.
-    await userEvent.click(screen.getByRole("button", { name: /retry/i }));
+    await userEvent.click(screen.getByRole("button", { name: "Try again" }));
     expect(refetch).toHaveBeenCalledOnce();
   });
 });

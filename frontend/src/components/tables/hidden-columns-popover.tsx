@@ -4,6 +4,8 @@ import { useTranslations } from "next-intl";
 import { Eye, EyeOff } from "lucide-react";
 
 import { Button, Popover, PopoverContent, PopoverTrigger } from "@/components/ui";
+import { cn } from "@/lib/utils";
+import { CHOICE_ROW } from "@/components/ui/choice-panel";
 import type { ColumnDef } from "@/types/tables";
 
 /**
@@ -27,12 +29,12 @@ export function HiddenColumnsPopover({
           <EyeOff className="h-4 w-4" /> {t("hiddenCount", { count: hidden.length })}
         </Button>
       </PopoverTrigger>
-      <PopoverContent align="end" className="w-60 p-1.5">
+      <PopoverContent align="end" className="w-60 p-2">
         {hidden.map((column) => (
           <button
             key={column.id}
             type="button"
-            className="hover:bg-accent flex w-full items-center justify-between rounded-md px-2 py-1.5 text-left text-sm"
+            className={cn(CHOICE_ROW, "justify-between")}
             onClick={() => onShow(column)}
           >
             <span className="truncate">{column.label}</span>

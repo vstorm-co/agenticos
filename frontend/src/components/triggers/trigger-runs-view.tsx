@@ -1,8 +1,9 @@
 "use client";
 
+import { Spinner } from "@/components/ui/spinner";
 import { FilteredEventDiagnostic } from "./filtered-event-diagnostic";
 import { useEffect, useState } from "react";
-import { ArrowUpRight, CheckCircle2, Loader2, PlayCircle, XCircle } from "lucide-react";
+import { Check, ChevronRight, CircleDashed, X } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import Link from "next/link";
 
@@ -39,9 +40,7 @@ const PAGE = 50;
  * the run-log conversation, which reads well for one fire and badly for forty
  * identical ones: the prompt is the same every time, so the only thing
  * distinguishing two fires is the reply, and a failed run's half-answer looks
- * exactly like a complete one. There was also nowhere to go from it - the run
- * detail, with the model's requests, the tools and the cost, is where somebody
- * asking "why did this fail" is actually headed.
+ * exactly like a complete one.
  *
  * Read through `GET /runs?trigger_id=` so independent execution chats and
  * shared history both show the complete routine history.
@@ -85,17 +84,17 @@ export function TriggerRunsView({
       {!locallySettled && receipt.error && (
         <ErrorState
           title={t("runsCouldNotBeRead")}
-          className="m-5"
+          className="m-6"
           cta={{ label: t("attemptsRetry"), onClick: () => void receipt.refetch() }}
         />
       )}
       {receipt.data?.state === "not_started" && (
-        <p className="text-muted-foreground p-5 text-sm">{t("fireNotStarted")}</p>
+        <p className="text-muted-foreground p-6 text-sm">{t("fireNotStarted")}</p>
       )}
       {query.error ? (
         <ErrorState
           title={t("attemptsError")}
-          className="m-5"
+          className="m-6"
           cta={{ label: t("attemptsRetry"), onClick: () => void query.refetch() }}
         />
       ) : attempts && attempts.total > 0 ? (
@@ -127,13 +126,13 @@ function AttemptHistory({
 }) {
   const t = useTranslations("triggers");
   return (
-    <section className="border-border max-h-64 shrink-0 overflow-y-auto border-b px-5 py-3">
+    <section className="border-border max-h-64 shrink-0 overflow-y-auto border-b px-6 py-3">
       <h3 className="text-sm font-medium">{t("attemptsTitle")}</h3>
       <p className="text-muted-foreground mt-1 text-xs">{t("attemptsHint")}</p>
       <ul className="mt-2 space-y-3" aria-live="polite" aria-relevant="additions">
         {attempts.items.map((attempt) => (
           <li key={attempt.id} className="flex items-start gap-2 text-sm">
-            <XCircle className="text-destructive mt-0.5 size-4 shrink-0" aria-hidden />
+            <X className="text-destructive mt-0.5 size-4 shrink-0" aria-hidden />
             <div className="min-w-0">
               <p>
                 {t(`attemptStatus.${attempt.status}`)} ·{" "}
@@ -193,10 +192,10 @@ function RunHistory({
   }, [onSettled, activationId, recorded]);
 
   if (isLoading) {
-    return <LoadingState variant="skeleton-table" columns={1} rows={4} className="m-5" />;
+    return <LoadingState variant="skeleton-table" columns={1} rows={4} className="m-6" />;
   }
   if (error !== null) {
-    return <ErrorState title={t("runsCouldNotBeRead")} className="m-5" />;
+    return <ErrorState title={t("runsCouldNotBeRead")} className="m-6" />;
   }
 
   // A row for the fire that has been dispatched and has not recorded itself yet:
@@ -205,15 +204,15 @@ function RunHistory({
   const starting = polling && activationId !== null && !recorded;
 
   if (runs.length === 0 && !starting) {
-    return <p className="text-muted-foreground p-5 text-sm">{t("noMessagesDescription")}</p>;
+    return <p className="text-muted-foreground p-6 text-sm">{t("noMessagesDescription")}</p>;
   }
 
   return (
     <div className="flex h-full min-h-0 flex-col">
-      <ul className="min-h-0 flex-1 divide-y overflow-y-auto">
+      <ul className="min-h-0 flex-1 overflow-y-auto py-1">
         {starting && (
           <li className="text-muted-foreground flex items-center gap-2 px-5 py-3 text-sm">
-            <Loader2 className="h-4 w-4 animate-spin" />
+            <Spinner className="h-4 w-4" />
             {t("fireStarting")}
           </li>
         )}
@@ -221,27 +220,33 @@ function RunHistory({
           <FireRow key={run.id} run={run} trigger={trigger} />
         ))}
       </ul>
-      <div className="border-border border-t px-5 py-3">
-        <Pager
-          page={page}
-          pageCount={Math.max(1, Math.ceil(total / PAGE))}
-          matched={total}
-          total={total}
-          onPage={setPage}
-          counted={t("fireCount", { count: total })}
-        />
-      </div>
+      {total > PAGE && (
+        <div className="px-5 py-3">
+          <Pager
+            page={page}
+            pageCount={Math.ceil(total / PAGE)}
+            matched={total}
+            total={total}
+            onPage={setPage}
+            counted={t("fireCount", { count: total })}
+          />
+        </div>
+      )}
     </div>
   );
 }
 
-/** One fire: when it ran, how it went, what it cost, and a way into it. */
+/**
+ * One fire: when it ran, how it went and what it cost. The whole row is the way in:
+ * to its chat, or to the run where this person has no chat to read.
+ */
 function FireRow({ run, trigger }: { run: AgentRun; trigger: Trigger }) {
   const me = useAuthStore((state) => state.user?.id ?? null);
   const canOpenChat =
     Boolean(trigger.project_id) ||
     run.conversation_id === trigger.conversation_id ||
     (me !== null && run.user_id === me);
+  const chat = canOpenChat ? run.conversation_id : null;
   const t = useTranslations("triggers");
   const { canStop, stop } = useStopParkedRun(
     run.id,
@@ -249,34 +254,22 @@ function FireRow({ run, trigger }: { run: AgentRun; trigger: Trigger }) {
   );
   const money = useMoney();
   const locale = useLocale();
-  // Every way a run ends without finishing its work: the run view is where "why" is.
+  // Every way a run ends without finishing its work.
   const failed = isProblem(run.status);
-  const done = run.status === "completed";
-  // Completed is not the same as done well: a partial answer is the run's own word
-  // that it stopped short, so it does not wear the success mark.
-  const partial = done && run.partial_reason != null;
-  const Mark = failed ? XCircle : done ? CheckCircle2 : PlayCircle;
+  const Mark = failed ? X : run.status === "completed" ? Check : CircleDashed;
 
   return (
-    <li className="flex items-center gap-3 px-5 py-3 text-sm">
-      <Mark
-        className={cn(
-          "h-4 w-4 shrink-0",
-          failed
-            ? "text-destructive"
-            : partial
-              ? "text-warning"
-              : done
-                ? "text-success"
-                : "text-muted-foreground",
-        )}
-        aria-hidden
-      />
-      <div className="min-w-0 flex-1">
-        <p className="truncate">
-          {run.started_at === null ? (
-            t(`fireStatus.${run.status}`)
-          ) : (
+    <li className="flex items-center gap-2 px-2">
+      <Link
+        href={chat ? `${ROUTES.CHAT}?id=${chat}` : `${ROUTES.RUNS}?run=${run.id}`}
+        className="group/fire hover:bg-foreground/5 focus-visible:ring-ring flex min-h-11 min-w-0 flex-1 items-center gap-3 rounded-xl px-3 py-2 text-sm transition-colors outline-none focus-visible:ring-2"
+      >
+        <Mark
+          className={cn("size-4 shrink-0", failed ? "text-foreground" : "text-muted-foreground")}
+          aria-hidden
+        />
+        <span className="flex min-w-0 flex-1 flex-wrap items-center gap-x-2">
+          {run.started_at !== null && (
             <time dateTime={run.started_at} className="tabular-nums">
               {new Date(run.started_at).toLocaleString(locale, {
                 dateStyle: "medium",
@@ -284,33 +277,24 @@ function FireRow({ run, trigger }: { run: AgentRun; trigger: Trigger }) {
               })}
             </time>
           )}
-        </p>
-        <p className="text-muted-foreground flex items-center gap-2 truncate text-xs">
-          {t("fireSummary", {
-            status: t(`fireStatus.${run.status}`),
-            cost: money.format(run.cost_usd, locale),
-          })}
+          <span className={failed ? "text-foreground" : "text-muted-foreground"}>
+            {t(`fireStatus.${run.status}`)}
+          </span>
           <PartialBadge reason={run.partial_reason} status={run.status} />
-        </p>
-      </div>
+        </span>
+        <span className="text-muted-foreground shrink-0 text-xs tabular-nums">
+          {money.format(run.cost_usd, locale)}
+        </span>
+        <span className="text-muted-foreground group-hover/fire:text-foreground flex shrink-0 items-center gap-1 text-xs font-medium transition-colors">
+          {chat && t("openExecutionChat")}
+          <ChevronRight className="size-3.5" aria-hidden />
+        </span>
+      </Link>
       {canStop && (
         <Button variant="outline" size="sm" disabled={stop.isPending} onClick={() => stop.mutate()}>
           {t("stopWaitingRun")}
         </Button>
       )}
-      {/* Into the run itself, which is where "why did this fail" is answered -
-          the requests, the tools and what each turn cost. */}
-      {run.conversation_id && canOpenChat && (
-        <Button variant="outline" size="sm" asChild>
-          <Link href={`${ROUTES.CHAT}?id=${run.conversation_id}`}>{t("openExecutionChat")}</Link>
-        </Button>
-      )}
-      <Button variant="ghost" size="sm" asChild>
-        <Link href={`${ROUTES.RUNS}?run=${run.id}`}>
-          {t("openRun")}
-          <ArrowUpRight className="ml-1 h-3.5 w-3.5" />
-        </Link>
-      </Button>
     </li>
   );
 }
@@ -341,7 +325,7 @@ export function TriggerRunsSheet({
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
       <SheetContent side="right" className="bg-background w-full sm:max-w-xl">
-        <SheetHeader className="px-5">
+        <SheetHeader className="px-6">
           <SheetTitle className="text-sm">
             {trigger.name ?? trigger.agent_name ?? t("runsTitle")}
           </SheetTitle>

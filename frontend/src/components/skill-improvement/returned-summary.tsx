@@ -48,7 +48,7 @@ export function ReturnedSummary({ returned }: { returned: ReturnedToMain }) {
     <section
       role="status"
       aria-label={t("title")}
-      className="space-y-1.5 rounded-lg border p-3 text-sm"
+      className="space-y-2 rounded-lg border p-3 text-sm"
     >
       {live.length > 0 && (
         <p>

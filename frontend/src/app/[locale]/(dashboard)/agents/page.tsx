@@ -1,5 +1,7 @@
 "use client";
 
+import { ErrorNotice } from "@/components/states/error-notice";
+import { useListSize } from "@/hooks/use-list-size";
 import { useUrlState } from "@/hooks/use-url-state";
 import { ProjectFilter } from "@/components/projects/project-filter";
 
@@ -8,7 +10,7 @@ import { CatalogLoading } from "@/components/states/catalog-loading";
 import { useMemo, useState } from "react";
 import type { ReactNode } from "react";
 import { useConsoleRouter as useRouter } from "@/hooks/use-console-router";
-import { Bot, Library, Plus } from "lucide-react";
+import { Bot, Library, Plus, CircleDot, Shapes, Tag } from "lucide-react";
 
 import { AgentCard } from "@/components/agents/agent-card";
 import { AGENT_DOT, AGENT_LABEL, StatusDot } from "@/components/agents/status-badge";
@@ -26,8 +28,6 @@ import { ErrorState } from "@/components/states";
 import { getErrorMessage } from "@/lib/api-error";
 import { PageHeader } from "@/components/dashboard/page-header";
 import {
-  Alert,
-  AlertDescription,
   Button,
   ConfirmDialog,
   ListCard,
@@ -52,33 +52,10 @@ type Filter = "all" | AgentStatus;
 
 const FILTERS: Filter[] = ["all", "published", "draft", "archived"];
 
-/** The shared list-card, with this page's count line - honest about a filter
- * narrowing the view. */
-function AgentsCard({
-  visible,
-  total,
-  controls,
-  children,
-}: {
-  visible: number | null;
-  total: number;
-  controls?: ReactNode;
-  children: ReactNode;
-}) {
+function AgentsCard({ controls, children }: { controls?: ReactNode; children: ReactNode }) {
   const t = useTranslations("pages.agents");
   return (
-    <ListCard
-      fill
-      namedByPage
-      layout="grid"
-      title={t("catalog")}
-      // The grid shows how many agents there are; a count earns its line only
-      // while a filter hides some of them.
-      counted={
-        visible !== null && visible !== total ? t("shownOfTotal", { visible, total }) : undefined
-      }
-      controls={controls}
-    >
+    <ListCard fill namedByPage layout="grid" title={t("catalog")} controls={controls}>
       {children}
     </ListCard>
   );
@@ -112,7 +89,6 @@ export default function AgentsPage() {
   // nothing.
   const {
     agents,
-    total,
     categoryOptions,
     tagOptions,
     isLoading,
@@ -128,6 +104,7 @@ export default function AgentsPage() {
     categories,
     tags,
   });
+  useListSize("agent", isLoading || error ? undefined : agents.length);
   const { can } = usePermissions();
   const canCreate = can(Perm.agentsCreate);
   const { ceiling, known: ceilingKnown } = useAgentCeiling({ enabled: canCreate });
@@ -179,36 +156,27 @@ export default function AgentsPage() {
 
   const inlineFilters = (
     <>
-      <ProjectFilter value={projectId} onChange={setProjectId} fullLabel />
-      <div className="contents max-md:flex max-md:flex-col max-md:gap-1">
-        <span className="text-muted-foreground text-xs md:hidden" aria-hidden>
-          {t("filterByStatus")}
-        </span>
-        <Select value={filter} onValueChange={(value) => setFilter(value as Filter)}>
-          <SelectTrigger
-            size="sm"
-            className="touch:min-h-11 w-32 sm:w-36"
-            aria-label={t("filterByStatus")}
-          >
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            {FILTERS.map((entry) => (
-              <SelectItem key={entry} value={entry}>
-                {entry === "all" ? (
-                  tAdmin("all")
-                ) : (
-                  // The colours the cards' avatar rings use: the filter is their legend.
-                  <span className="inline-flex items-center gap-2">
-                    <StatusDot className={cn("size-2", AGENT_DOT[entry])} />
-                    {tStatus(AGENT_LABEL[entry])}
-                  </span>
-                )}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-      </div>
+      <ProjectFilter value={projectId} onChange={setProjectId} />
+      <Select value={filter} onValueChange={(value) => setFilter(value as Filter)}>
+        <SelectTrigger size="sm" icon={CircleDot} aria-label={t("filterByStatus")}>
+          <SelectValue />
+        </SelectTrigger>
+        <SelectContent>
+          {FILTERS.map((entry) => (
+            <SelectItem key={entry} value={entry}>
+              {entry === "all" ? (
+                tAdmin("all")
+              ) : (
+                // The colours the cards' avatar rings use: the filter is their legend.
+                <span className="inline-flex items-center gap-2">
+                  <StatusDot className={cn("size-2", AGENT_DOT[entry])} />
+                  {tStatus(AGENT_LABEL[entry])}
+                </span>
+              )}
+            </SelectItem>
+          ))}
+        </SelectContent>
+      </Select>
     </>
   );
   const hasLabels =
@@ -227,17 +195,15 @@ export default function AgentsPage() {
         className="min-w-0 max-md:flex-1 max-md:[&_input]:h-11"
       />
       <ListFilters
-        compact
-        mobilePopover
-        active={categories.length + tags.length}
-        desktopInline={{
-          controls: inlineFilters,
-          active: Number(projectId !== null) + Number(filter !== "all"),
-        }}
+        active={
+          categories.length + tags.length + Number(projectId !== null) + Number(filter !== "all")
+        }
       >
+        {inlineFilters}
         {hasLabels && (
-          <div className="grid w-full grid-cols-1 gap-2 sm:flex sm:w-auto sm:flex-wrap sm:items-center max-sm:[&>button]:w-full max-sm:[&>button]:justify-between">
+          <>
             <LabelFilter
+              icon={Shapes}
               options={categoryOptions}
               selected={categories}
               onChange={setCategories}
@@ -248,6 +214,7 @@ export default function AgentsPage() {
               max={MAX_AGENT_CATEGORIES}
             />
             <LabelFilter
+              icon={Tag}
               options={tagOptions}
               selected={tags}
               onChange={setTags}
@@ -257,7 +224,7 @@ export default function AgentsPage() {
               clearLabel={t("clearFilter")}
               max={MAX_AGENT_TAGS}
             />
-          </div>
+          </>
         )}
       </ListFilters>
     </div>
@@ -311,14 +278,15 @@ export default function AgentsPage() {
       ) : null}
 
       {error && agents.length > 0 && (
-        <Alert variant="destructive">
-          <AlertDescription className="flex flex-wrap items-center justify-between gap-3">
-            <span>{getErrorMessage(error, tErrors)}</span>
+        <ErrorNotice
+          action={
             <Button variant="outline" size="sm" onClick={() => void refetch()}>
               {tc("retry")}
             </Button>
-          </AlertDescription>
-        </Alert>
+          }
+        >
+          {getErrorMessage(error, tErrors)}
+        </ErrorNotice>
       )}
 
       {/* The header and the controls are static, so they stay put while the
@@ -326,18 +294,18 @@ export default function AgentsPage() {
           The panel below is equally static - loading, empty and populated all
           render inside the same frame. */}
       {isLoading ? (
-        <AgentsCard visible={null} total={0} controls={galleryControls}>
+        <AgentsCard controls={galleryControls}>
           <CatalogLoading kind="agent" />
         </AgentsCard>
       ) : error && agents.length === 0 ? (
-        <AgentsCard visible={null} total={total} controls={galleryControls}>
+        <AgentsCard controls={galleryControls}>
           <ErrorState
             description={getErrorMessage(error, tErrors)}
             cta={{ label: tc("retry"), onClick: () => void refetch() }}
           />
         </AgentsCard>
       ) : (
-        <AgentsCard visible={visible.length} total={total} controls={galleryControls}>
+        <AgentsCard controls={galleryControls}>
           {visible.length === 0 ? (
             <ListCardEmpty
               onClearFilters={filtersActive ? clearFilters : undefined}

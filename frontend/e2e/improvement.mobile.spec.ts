@@ -222,7 +222,9 @@ test("test questions, review and improvement publish keep a guarded environment 
   ).toBeVisible();
   await expect(page.getByText("Return policy question 1", { exact: true })).toBeVisible();
   await capture(page, info, "dataset-cases");
-  await page.getByRole("button", { name: /^Return policy question 1\b/ }).click();
+  await page
+    .getByRole("button", { name: /^(?!More actions).*\bReturn policy question 1$/ })
+    .click();
   const editor = page.getByRole("dialog");
   const editCase = editor.getByRole("button", { name: "Edit", exact: true });
   await expect(editCase).toBeVisible();
@@ -236,7 +238,7 @@ test("test questions, review and improvement publish keep a guarded environment 
       .evaluate((el) => parseFloat(getComputedStyle(el).fontSize)),
   ).toBeGreaterThanOrEqual(16);
   await capture(page, info, "case-editor");
-  await editor.locator("summary").filter({ hasText: "Tool expectations" }).click();
+  await editor.getByRole("button", { name: "Uses a tool", exact: true }).click();
   await editor.getByRole("button", { name: "Add a tool call", exact: true }).click();
   await editor.getByRole("button", { name: "Add an argument", exact: true }).click();
   await editor.getByRole("combobox", { name: "Call 1: tool", exact: true }).fill("search_kb");
@@ -252,10 +254,10 @@ test("test questions, review and improvement publish keep a guarded environment 
   await editor.getByRole("button", { name: "Close", exact: true }).click();
   await page.goto(`/datasets/${id(dataset)}?tab=generated`);
   await capture(page, info, "dataset-generated");
-  await page.getByRole("tab", { name: "Settings", exact: true }).click();
+  await page.goto(`/datasets/${id(dataset)}?tab=grading`);
   await capture(page, info, "dataset-grading");
-  await page.getByRole("tab", { name: "Results", exact: true }).click();
-  // Results opens every graded answer, including ones not queued for review.
+  await page.goto(`/datasets/${id(dataset)}?tab=review`);
+  // Review opens every graded answer, including ones not queued for review.
   await expect(page.getByText("Return policy question 1", { exact: true })).toBeVisible();
   await capture(page, info, "dataset-review");
   await page.getByText("Return policy question 1", { exact: true }).click();

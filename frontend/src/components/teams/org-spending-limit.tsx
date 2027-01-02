@@ -1,7 +1,7 @@
 "use client";
 
+import { Spinner } from "@/components/ui/spinner";
 import { useState } from "react";
-import { Loader2 } from "lucide-react";
 import { toast } from "sonner";
 
 import { CurrencyOrganizationSwitch } from "@/components/money/currency-organization-switch";
@@ -12,6 +12,7 @@ import { MonetaryInput } from "@/components/money/monetary-input";
 import { useMonetaryInputs } from "@/hooks/use-monetary-inputs";
 import { useLocale } from "next-intl";
 import { ServiceCard } from "@/components/settings/service-card";
+import { LimitChart } from "@/components/teams/limit-chart";
 import { Button } from "@/components/ui";
 import { FormField } from "@/components/ui/form-field";
 import { useOrganizations, usePermissions, useSpend } from "@/hooks";
@@ -157,11 +158,11 @@ function SpendingLimitForm({ org }: { org: Organization }) {
         </FormField>
         {changed && !inBar && (
           <Button className="sm:mt-6" onClick={handleSave} disabled={saving}>
-            {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : tc("save")}
+            {saving ? <Spinner className="h-4 w-4" /> : tc("save")}
           </Button>
         )}
       </div>
-      <p className="text-muted-foreground mt-3 text-[13px]">
+      <p className="text-muted-foreground mt-3 text-sm">
         {org.monthly_budget_usd === null
           ? tm("spentNoLimit", { spent: money.format(spend?.month_to_date_usd, locale) })
           : tm("spentOfLimit", {
@@ -169,6 +170,20 @@ function SpendingLimitForm({ org }: { org: Organization }) {
               limit: money.format(org.monthly_budget_usd, locale),
             })}
       </p>
+      {spend && money.available && (
+        <LimitChart
+          key={money.currency}
+          spend={spend}
+          limit={parsed === null ? null : money.amount(parsed)}
+          disabled={saving}
+          onChange={(amount) => {
+            const write = money.plan(String(amount));
+            monetary.change(FIELD, write, write !== null);
+            if (write) setValue(write.usd);
+            setError(null);
+          }}
+        />
+      )}
     </ServiceCard>
   );
 }

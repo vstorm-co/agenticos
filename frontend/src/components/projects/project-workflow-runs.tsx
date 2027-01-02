@@ -190,7 +190,7 @@ export function ProjectWorkflowRuns({ project }: { project: Project }) {
         />
       ) : (
         <>
-          <ul className="divide-y rounded-xl border">
+          <ul className="list-rows rounded-xl border p-1">
             {tasks.map((task) => (
               <TaskRow
                 key={task.id}
@@ -236,7 +236,7 @@ function TaskRow({
         aria-expanded={open}
         aria-controls={panel}
         onClick={onToggle}
-        className="hover:bg-foreground/3 flex w-full items-center gap-3 px-3 py-2.5 text-left"
+        className="list-row flex w-full items-center gap-3 py-3 text-left"
       >
         <ChevronRight
           className={cn(
@@ -279,7 +279,7 @@ function TaskDetail({ taskId }: { taskId: string }) {
 
   if (isLoading) return <Spinner />;
   if (error || task === null) {
-    return <p className="text-destructive text-sm">{getErrorMessage(error, tErrors)}</p>;
+    return <p className="text-destructive-ink text-sm">{getErrorMessage(error, tErrors)}</p>;
   }
   const inputs = task.inputs.filter((file) => file.superseded_in === null);
   const answers = Object.keys(task.state).length;
@@ -307,14 +307,14 @@ function TaskDetail({ taskId }: { taskId: string }) {
         )}
       </div>
 
-      <section className="space-y-1.5">
+      <section className="space-y-2">
         <h4 className="font-medium">{t("runs")}</h4>
         {task.runs.length === 0 ? (
           <p className="text-muted-foreground">{t("noRuns")}</p>
         ) : (
-          <ul className="space-y-1.5">
+          <ul className="space-y-2">
             {[...task.runs].reverse().map((run) => (
-              <li key={run.id} className="rounded-lg border px-2.5 py-1.5">
+              <li key={run.id} className="rounded-lg border px-3 py-1.5">
                 <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
                   <span className="font-medium">{run.workflow_name ?? t("aWorkflow")}</span>
                   <WorkflowRunStatusBadge status={run.status} />
@@ -329,7 +329,9 @@ function TaskDetail({ taskId }: { taskId: string }) {
                   )}
                 </div>
                 {run.error_message && (
-                  <p className="text-destructive mt-1 text-xs break-words">{run.error_message}</p>
+                  <p className="text-destructive-ink mt-1 text-xs break-words">
+                    {run.error_message}
+                  </p>
                 )}
               </li>
             ))}
@@ -337,7 +339,7 @@ function TaskDetail({ taskId }: { taskId: string }) {
         )}
       </section>
 
-      <section className="space-y-1.5">
+      <section className="space-y-2">
         <h4 className="font-medium">{t("inputs")}</h4>
         {inputs.length === 0 ? (
           <p className="text-muted-foreground">{t("noInputs")}</p>
@@ -354,7 +356,7 @@ function TaskDetail({ taskId }: { taskId: string }) {
         <p className="text-muted-foreground text-xs">{t("answers", { count: answers })}</p>
       </section>
 
-      <section className="space-y-1.5">
+      <section className="space-y-2">
         <h4 className="font-medium">{t("results")}</h4>
         <AppTaskUnsaved task={task} />
         <AppTaskResults files={task.deliverables} />

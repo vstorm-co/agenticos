@@ -1,10 +1,11 @@
 "use client";
 
+import { Spinner } from "@/components/ui/spinner";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { useTranslations } from "next-intl";
-import { Check, FlaskConical, Loader2 } from "lucide-react";
+import { Check, FlaskConical } from "lucide-react";
 
 import {
   Button,
@@ -363,7 +364,7 @@ export function ServiceConnectionDialog({
               onChange={(e) => setName(e.target.value)}
             />
           </FormField>
-          <div className="space-y-1.5">
+          <div className="space-y-2">
             <Label htmlFor="service-connection-kind">{t("serviceConnectionKind")}</Label>
             <Select
               value={kind}
@@ -399,9 +400,9 @@ export function ServiceConnectionDialog({
                 </SelectItem>
               </SelectContent>
             </Select>
-            {errors.kind && <p className="text-destructive text-xs">{errors.kind}</p>}
+            {errors.kind && <p className="text-destructive-ink text-xs">{errors.kind}</p>}
           </div>
-          <div className="space-y-1.5">
+          <div className="space-y-2">
             <Label htmlFor="service-connection-style">{t("apiStyle")}</Label>
             <Select
               value={style}
@@ -425,7 +426,7 @@ export function ServiceConnectionDialog({
                 ))}
               </SelectContent>
             </Select>
-            {errors.provider && <p className="text-destructive text-xs">{errors.provider}</p>}
+            {errors.provider && <p className="text-destructive-ink text-xs">{errors.provider}</p>}
           </div>
           <FormField
             label={t("address")}
@@ -465,7 +466,7 @@ export function ServiceConnectionDialog({
           )}
           {isKeyedStyle(style) &&
             (keyed ? (
-              <div className="space-y-1.5">
+              <div className="space-y-2">
                 <Label htmlFor="service-connection-key">{t("connectionKey")}</Label>
                 <Select
                   value={secretId ?? ""}
@@ -490,7 +491,9 @@ export function ServiceConnectionDialog({
                   </SelectContent>
                 </Select>
                 <p className="text-muted-foreground text-xs">{t("connectionKeyHint")}</p>
-                {errors.secret_id && <p className="text-destructive text-xs">{errors.secret_id}</p>}
+                {errors.secret_id && (
+                  <p className="text-destructive-ink text-xs">{errors.secret_id}</p>
+                )}
                 {canMove && (
                   <InlineSecret
                     kind="api_key"
@@ -566,7 +569,7 @@ export function ServiceConnectionDialog({
               className={
                 testResult.outcome === "ok"
                   ? "rounded-lg border p-3 text-sm"
-                  : "border-destructive/50 text-destructive rounded-lg border p-3 text-sm"
+                  : "border-destructive-ink/50 text-destructive-ink rounded-lg border p-3 text-sm"
               }
             >
               {parserTestMessage(testResult, style, t)}
@@ -579,7 +582,7 @@ export function ServiceConnectionDialog({
                 <p className="text-muted-foreground text-xs">{t("probeFailedAdvice")}</p>
               )}
               {errors.probe_token && (
-                <p className="text-destructive text-xs">{errors.probe_token}</p>
+                <p className="text-destructive-ink text-xs">{errors.probe_token}</p>
               )}
             </div>
           )}
@@ -600,9 +603,9 @@ export function ServiceConnectionDialog({
                 onClick={runConnectionTest}
               >
                 {testing ? (
-                  <Loader2 className="size-4 animate-spin" aria-hidden />
+                  <Spinner className="size-4" aria-hidden />
                 ) : testResult?.outcome === "ok" ? (
-                  <Check className="size-4 text-emerald-600 dark:text-emerald-400" aria-hidden />
+                  <Check className="text-success size-4" aria-hidden />
                 ) : (
                   <FlaskConical className="size-4" aria-hidden />
                 )}
@@ -626,7 +629,7 @@ export function ServiceConnectionDialog({
                   {t("testCost", { count: estimate.max_calls })}
                 </span>
               ) : estimateError ? (
-                <span className="text-destructive text-xs">
+                <span className="text-destructive-ink text-xs">
                   {getErrorMessage(estimateError, tErrors, t("testCostUnavailable"))}
                 </span>
               ) : null}

@@ -1,10 +1,12 @@
 "use client";
 
+import { useListSize } from "@/hooks/use-list-size";
+import { CatalogLoading } from "@/components/states/catalog-loading";
 import { useEffect, useRef, useState } from "react";
 import { ListFilters } from "@/components/ui/list-filters";
 import { useConsoleRouter as useRouter } from "@/hooks/use-console-router";
 import { useTranslations } from "next-intl";
-import { Plus } from "lucide-react";
+import { Plus, Archive, UserRound } from "lucide-react";
 import { TableIcon as Table2 } from "@/components/icons/product-icons";
 
 import { useQueryClient } from "@tanstack/react-query";
@@ -79,9 +81,11 @@ export default function TablesPage() {
     includeArchived: shown === "all",
     sort: "home",
     scope,
+    previews: true,
     skip: page * PAGE_SIZE,
     limit: PAGE_SIZE,
   });
+  useListSize("table", isLoading || error || search !== "" ? undefined : total);
   const { templates } = useTableTemplates();
   const { can } = usePermissions();
   const { boards, ensure } = useDurableTasks();
@@ -148,7 +152,6 @@ export default function TablesPage() {
           layout="grid"
           aria-label={th("recent")}
           title={th("recent")}
-          counted={isLoading ? null : t("shownCount", { count: total })}
           controls={
             // Search beside the filters, as every other list has it: in the header,
             // a phone folded it into the page's menu.
@@ -162,11 +165,7 @@ export default function TablesPage() {
                 }}
                 placeholder={t("searchPlaceholder")}
               />
-              <ListFilters
-                compact
-                mobilePopover
-                active={Number(shown !== "live") + Number(scope !== null)}
-              >
+              <ListFilters active={Number(shown !== "live") + Number(scope !== null)}>
                 <Select
                   value={scope ?? "all"}
                   onValueChange={(value) => {
@@ -174,7 +173,7 @@ export default function TablesPage() {
                     setPage(0);
                   }}
                 >
-                  <SelectTrigger size="sm" className="w-44" aria-label={th("tabsLabel")}>
+                  <SelectTrigger icon={UserRound} aria-label={th("tabsLabel")}>
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
@@ -194,7 +193,7 @@ export default function TablesPage() {
                     setPage(0);
                   }}
                 >
-                  <SelectTrigger size="sm" className="w-44" aria-label={t("shownFilter")}>
+                  <SelectTrigger icon={Archive} aria-label={t("shownFilter")}>
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
@@ -211,7 +210,7 @@ export default function TablesPage() {
           data-tour="tables-catalog"
         >
           {isLoading && tables.length === 0 ? (
-            <RecentTables tables={[]} loading />
+            <CatalogLoading kind="table" />
           ) : error && tables.length === 0 ? (
             <ErrorState cta={{ label: tc("retry"), onClick: () => void refetch() }} />
           ) : tables.length === 0 ? (

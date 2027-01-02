@@ -40,8 +40,10 @@ export function CacheBustsCard({
   const columns: Column<CacheByAgentModel>[] = [
     {
       key: "agent",
+      kind: "text",
+      value: (row) => row.agent_name,
       header: t("agentAndModel"),
-      className: "pl-5",
+      className: "pl-6",
       cell: (row) => (
         <span className="flex items-center gap-2">
           <span aria-hidden>
@@ -65,12 +67,18 @@ export function CacheBustsCard({
     },
     {
       key: "busts",
+      kind: "number",
+      value: (row) => row.busts,
+      total: (all) => number(all.reduce((sum, row) => sum + row.busts, 0)),
       header: t("busts"),
       align: "right",
       cell: (row) => <span className="font-mono text-xs tabular-nums">{number(row.busts)}</span>,
     },
     {
       key: "expiries",
+      kind: "number",
+      value: (row) => row.expiries,
+      total: (all) => number(all.reduce((sum, row) => sum + row.expiries, 0)),
       header: t("expiries"),
       align: "right",
       cell: (row) => (
@@ -81,9 +89,12 @@ export function CacheBustsCard({
     },
     {
       key: "missed",
+      kind: "number",
+      value: (row) => row.missed_tokens,
+      total: (all) => number(all.reduce((sum, row) => sum + row.missed_tokens, 0)),
       header: t("missedTokens"),
       align: "right",
-      className: "pr-5",
+      className: "pr-6",
       cell: (row) => (
         <span className="font-mono text-xs tabular-nums">{number(row.missed_tokens)}</span>
       ),
@@ -92,7 +103,7 @@ export function CacheBustsCard({
 
   return (
     <Card {...heldFigures(isStale)}>
-      <CardHeader className="space-y-1 border-b px-5 py-4">
+      <CardHeader className="space-y-1 border-b px-6 py-4">
         <CardTitle className="text-sm">{t("title")}</CardTitle>
         <CardDescription className="text-xs">{t("description")}</CardDescription>
       </CardHeader>
@@ -102,7 +113,6 @@ export function CacheBustsCard({
           rows={[...rows]}
           getRowKey={(row) => `${row.agent_id}:${row.model_label ?? ""}`}
           empty=""
-          className="rounded-none border-0 bg-transparent"
         />
       </CardContent>
     </Card>

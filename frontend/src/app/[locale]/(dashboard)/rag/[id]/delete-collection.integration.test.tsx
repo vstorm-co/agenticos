@@ -1,4 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { useRemovalStore } from "@/stores/removal-store";
 import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { Suspense, type ReactNode } from "react";
@@ -286,9 +287,7 @@ describe("the other two confirmations on the page", () => {
     serve();
   });
 
-  it("asks before removing a document, in words a translator can reach", async () => {
-    // This was `confirm("Remove \"…\" from this knowledge base?")` - copy no locale
-    // could reach, and one no guard reported until #395 read a call's arguments.
+  it("holds a removed document for Undo before it is deleted", async () => {
     await mount();
 
     await userEvent.click(
@@ -296,11 +295,10 @@ describe("the other two confirmations on the page", () => {
     );
     await userEvent.click(await screen.findByRole("menuitem", { name: "Remove document" }));
 
-    const dialog = await screen.findByRole("dialog");
-    expect(dialog).toHaveTextContent("Remove handbook.pdf?");
+    expect(await screen.findByRole("button", { name: /handbook.pdf deleted/ })).toBeVisible();
     expect(apiClient.delete).not.toHaveBeenCalled();
 
-    await userEvent.click(await screen.findByRole("button", { name: "Remove" }));
+    act(() => useRemovalStore.getState().flush());
     await waitFor(() => expect(apiClient.delete).toHaveBeenCalledWith("/kb/kb-1/documents/doc-1"));
   });
 

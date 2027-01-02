@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { ChevronDown, ChevronRight, CheckCircle, XCircle, Loader2, Clock } from "lucide-react";
+import { ChevronDown, ChevronRight, CheckCircle, XCircle, Clock } from "lucide-react";
 import { Spinner } from "@/components/ui";
 import type { RAGSyncLog, RAGSyncLogList } from "@/lib/rag-api";
 import { apiClient } from "@/lib/api-client";
@@ -19,7 +19,7 @@ interface SyncSourceLogsProps {
 const STATUS_ICON = {
   done: <CheckCircle className="text-success h-3.5 w-3.5" />,
   error: <XCircle className="text-destructive h-3.5 w-3.5" />,
-  running: <Loader2 className="text-brand h-3.5 w-3.5 animate-spin" />,
+  running: <Spinner className="text-brand h-3.5 w-3.5" />,
   pending: <Clock className="text-muted-foreground h-3.5 w-3.5" />,
 } as const;
 
@@ -51,7 +51,7 @@ function LogRow({ log }: { log: RAGSyncLog }) {
   ].filter((count) => count !== false);
   const outcome = counts.length > 0 ? counts : [t("noFilesProcessed")];
   return (
-    <div className="border-foreground/8 flex items-start gap-3 border-b py-2.5 last:border-0">
+    <div className="border-foreground/8 flex items-start gap-3 border-b py-3 last:border-0">
       <div className="mt-0.5 shrink-0">{statusIcon(log.status)}</div>
       <div className="min-w-0 flex-1">
         <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5">
@@ -70,7 +70,7 @@ function LogRow({ log }: { log: RAGSyncLog }) {
           <p className="text-muted-foreground mt-0.5 text-xs">{outcome.join(" · ")}</p>
         )}
         {log.error_message && (
-          <p className="text-destructive mt-0.5 text-xs leading-snug">{log.error_message}</p>
+          <p className="text-destructive-ink mt-0.5 text-xs leading-snug">{log.error_message}</p>
         )}
       </div>
     </div>
@@ -112,7 +112,7 @@ export function SyncSourceLogs({ kbId, sourceId }: SyncSourceLogsProps) {
         type="button"
         onClick={toggle}
         className={cn(
-          "text-muted-foreground hover:text-foreground flex w-full items-center gap-1.5 px-4 py-2 text-xs font-medium transition-colors",
+          "text-muted-foreground hover:text-foreground flex w-full items-center gap-2 px-4 py-2 text-xs font-medium transition-colors",
         )}
       >
         {open ? <ChevronDown className="h-3.5 w-3.5" /> : <ChevronRight className="h-3.5 w-3.5" />}

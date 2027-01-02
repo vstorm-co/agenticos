@@ -1,7 +1,8 @@
 "use client";
 
+import { Spinner } from "@/components/ui/spinner";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
-import { Check, Loader2, Mic, X } from "lucide-react";
+import { Check, Mic, X } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
 import { useTranslations } from "next-intl";
 
@@ -159,7 +160,7 @@ export function DictationBar({
         >
           <X className="text-muted-foreground h-4 w-4" />
         </Button>
-        <div className="flex min-w-0 flex-1 flex-wrap items-baseline gap-x-2 gap-y-0.5 text-[13px]">
+        <div className="flex min-w-0 flex-1 flex-wrap items-baseline gap-x-2 gap-y-0.5 text-sm">
           {state.upload === null ? (
             <span className="font-medium motion-safe:animate-pulse">{t("transcribing")}</span>
           ) : (
@@ -178,7 +179,7 @@ export function DictationBar({
           className={ICON_BUTTON}
           aria-label={t("transcribing")}
         >
-          <Loader2 className="h-4 w-4 motion-safe:animate-spin" />
+          <Spinner className="h-4 w-4 motion-safe:animate-spin" />
         </Button>
       </div>
     );
@@ -205,7 +206,7 @@ export function DictationBar({
         role="timer"
         aria-label={t("timerLabel")}
         className={cn(
-          "inline-flex min-w-[46px] items-center gap-1.5 font-mono text-[13px] leading-none tabular-nums",
+          "inline-flex min-w-[46px] items-center gap-2 font-mono text-sm leading-none tabular-nums",
           live ? "text-foreground" : "text-muted-foreground",
         )}
       >
@@ -253,7 +254,7 @@ function LiveMic({ level, reduced }: { level: number; reduced: boolean }) {
   return (
     <span
       aria-hidden
-      className="bg-destructive/10 text-destructive mx-1 grid size-8 shrink-0 place-items-center rounded-full transition-shadow duration-100 motion-reduce:transition-none md:hidden"
+      className="bg-destructive/10 text-destructive-ink mx-1 grid size-8 shrink-0 place-items-center rounded-full transition-shadow duration-100 motion-reduce:transition-none md:hidden"
       style={{
         // i18n-exempt: CSS halo radius driven by the microphone level.
         boxShadow: `0 0 0 ${reduced ? 0 : 2 + Math.min(1, level) * 6}px color-mix(in srgb,currentColor 16%,transparent)`,
@@ -264,14 +265,14 @@ function LiveMic({ level, reduced }: { level: number; reduced: boolean }) {
   );
 }
 
-/** A red dot and the elapsed recording time. */
+/** A dot and the elapsed recording time. */
 function Recording({ seconds, live }: { seconds: number; live: boolean }) {
   const t = useTranslations("chat.dictation");
   return (
     <span
       role="timer"
       aria-label={t("timerLabel")}
-      className="inline-flex items-center gap-1.5 font-mono text-[13px] leading-none tabular-nums"
+      className="inline-flex items-center gap-2 font-mono text-sm leading-none tabular-nums"
     >
       {live && (
         <span
@@ -350,9 +351,9 @@ export function DictationPill({
             key="transcribing"
             {...SWAP}
             transition={swap}
-            className="flex min-w-0 items-center gap-1.5 pr-3 text-[13px]"
+            className="flex min-w-0 items-center gap-2 pr-3 text-sm"
           >
-            <Loader2
+            <Spinner
               className="h-3.5 w-3.5 shrink-0 opacity-70 motion-safe:animate-spin"
               aria-hidden
             />
@@ -436,7 +437,7 @@ export function BrowserDictationPill({
       }}
     >
       {subtle && <LiveMic level={level} reduced={reduced} />}
-      <span className="inline-flex items-center gap-1.5 text-[13px] font-medium">
+      <span className="inline-flex items-center gap-2 text-sm font-medium">
         <span
           aria-hidden="true"
           className="bg-destructive h-[7px] w-[7px] rounded-full motion-safe:animate-[pulse_1.6s_ease-in-out_infinite]"

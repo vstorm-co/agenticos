@@ -88,10 +88,10 @@ export function LocalCodingControl() {
       data-tour="chat-local-coding"
     >
       <div className="mb-2 flex items-center gap-1">
-        <p className="text-foreground/85 text-[13px] font-medium">{t("title")}</p>
+        <p className="text-foreground/85 text-sm font-medium">{t("title")}</p>
         <ContextHelp>{t("help")}</ContextHelp>
       </div>
-      <div role="radiogroup" aria-label={t("title")} className="grid grid-cols-3 gap-1.5">
+      <div role="radiogroup" aria-label={t("title")} className="grid grid-cols-3 gap-2">
         {(["agent", "claude_code", "codex"] as const).map((value) => {
           const active = (chosen ?? "agent") === value;
           const label =
@@ -119,7 +119,7 @@ export function LocalCodingControl() {
                 })
               }
               className={cn(
-                "relative flex min-h-14 flex-col items-center justify-center gap-2 rounded-lg border px-1 py-2 text-[11px] font-medium transition-colors disabled:opacity-50",
+                "relative flex min-h-14 flex-col items-center justify-center gap-2 rounded-lg border px-1 py-2 text-xs font-medium transition-colors disabled:opacity-50",
                 active
                   ? "border-foreground/30 bg-background shadow-sm"
                   : "text-muted-foreground hover:bg-foreground/[0.04] border-transparent",
@@ -170,7 +170,7 @@ export function LocalCodingControl() {
         </p>
       )}
       {selection.error && (
-        <p role="alert" className="text-destructive mt-2 text-xs">
+        <p role="alert" className="text-destructive-ink mt-2 text-xs">
           {getErrorMessage(selection.error, tErrors)}
         </p>
       )}

@@ -1,6 +1,7 @@
 "use client";
 
-import { Loader2, UserCog } from "lucide-react";
+import { Spinner } from "@/components/ui/spinner";
+import { UserCog } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 
 import { Button } from "@/components/ui";
@@ -46,7 +47,7 @@ export function ImpersonationBanner() {
         {t("impersonationEndsAt", { time: endsAt })}
       </span>
       <Button variant="outline" size="sm" onClick={() => void end()} disabled={ending}>
-        {ending && <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" aria-hidden />}
+        {ending && <Spinner className="mr-1.5 h-3.5 w-3.5" aria-hidden />}
         {t("endImpersonation")}
       </Button>
     </div>

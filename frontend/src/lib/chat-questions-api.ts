@@ -4,6 +4,7 @@ export interface WaitingChatQuestion {
   run_id: string;
   conversation_id: string;
   conversation_title: string | null;
+  agent_id: string;
   agent_name: string;
   expires_at: string;
 }

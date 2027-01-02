@@ -124,16 +124,13 @@ function keys(count: number): number[] {
   return Array.from({ length: count }, (_, i) => i);
 }
 
-/** Bordered rows with a leading icon square. Vault, integrations, activity lists. */
+/** Rows as the lists draw them: a mark, a name over a line about it, and a rule between. */
 function RowList({ count, className }: { count: number; className?: string }) {
   return (
-    <Shell className={cn("space-y-3", className)}>
+    <Shell className={cn("divide-border divide-y", className)}>
       {keys(count).map((i) => (
-        <div
-          key={i}
-          className="border-border bg-card flex items-center gap-3 rounded-xl border p-4"
-        >
-          <Bar className="h-9 w-9 shrink-0 rounded-lg" />
+        <div key={i} className="flex min-h-14 items-center gap-3 py-3">
+          <Bar className="size-8 shrink-0 rounded-lg" />
           <div className="flex-1 space-y-2">
             <Bar className="h-3 w-1/3" />
             <Bar className="bg-foreground/8 h-3 w-2/3" />
@@ -149,7 +146,7 @@ function CardGrid({ count, className }: { count: number; className?: string }) {
   return (
     <Shell className={cn("grid gap-3 sm:grid-cols-2 xl:grid-cols-3", className)}>
       {keys(count).map((i) => (
-        <div key={i} className="border-border bg-card space-y-3 rounded-xl border p-5">
+        <div key={i} className="border-border bg-card space-y-3 rounded-xl border p-6">
           <div className="flex items-start justify-between gap-3">
             <div className="min-w-0 flex-1 space-y-2">
               <Bar className="h-3.5 w-1/2" />
@@ -170,7 +167,7 @@ function TileGrid({ count, className }: { count: number; className?: string }) {
   return (
     <Shell className={cn("grid auto-rows-fr gap-4 sm:grid-cols-2 lg:grid-cols-3", className)}>
       {keys(count).map((i) => (
-        <div key={i} className="border-border bg-card flex flex-col rounded-xl border p-5">
+        <div key={i} className="border-border bg-card flex flex-col rounded-xl border p-6">
           <div className="flex items-start justify-between gap-2">
             <Bar className="h-9 w-9 shrink-0 rounded-lg" />
             <Bar className="h-5 w-14 rounded-full" />
@@ -179,7 +176,7 @@ function TileGrid({ count, className }: { count: number; className?: string }) {
             <Bar className="h-4 w-2/3" />
             <Bar className="bg-foreground/8 h-3 w-full" />
           </div>
-          <div className="mt-5 flex items-center justify-between gap-2">
+          <div className="mt-6 flex items-center justify-between gap-2">
             <Bar className="bg-foreground/8 h-3 w-1/3" />
             <Bar className="bg-foreground/8 h-3.5 w-3.5" />
           </div>
@@ -223,7 +220,7 @@ function Table({
                   {col === 0 ? (
                     <div className="flex items-center gap-3">
                       <Bar className="size-8 shrink-0 rounded-full" />
-                      <div className="min-w-0 flex-1 space-y-1.5">
+                      <div className="min-w-0 flex-1 space-y-2">
                         <Bar className="h-3.5 w-40 max-w-full" />
                         <Bar className="bg-foreground/8 h-3 w-24 max-w-full" />
                       </div>
@@ -276,7 +273,7 @@ function Stats({ count, className }: { count: number; className?: string }) {
   return (
     <Shell className={cn("grid gap-4 sm:grid-cols-2 lg:grid-cols-4", className)}>
       {keys(count).map((i) => (
-        <div key={i} className="border-border bg-card space-y-3 rounded-xl border p-5">
+        <div key={i} className="border-border bg-card space-y-3 rounded-xl border p-6">
           <Bar className="h-3 w-2/5" />
           <Bar className="bg-foreground/15 h-8 w-1/2 rounded-md" />
           <Bar className="bg-foreground/8 h-10 w-full rounded-md" />

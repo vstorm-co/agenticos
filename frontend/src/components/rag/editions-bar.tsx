@@ -31,6 +31,8 @@ const FILTERS: Record<VersionFilter, string> = {
 export function EditionsBar({
   kbId,
   mayEdit,
+  byName,
+  onByName,
   filter,
   onFilter,
   target,
@@ -39,6 +41,9 @@ export function EditionsBar({
 }: {
   kbId: string;
   mayEdit: boolean;
+  /** Whether the rules that group files by name are open; the page's menu opens them. */
+  byName: boolean;
+  onByName: (open: boolean) => void;
   /** Which files the table below shows; all of them without it. */
   filter: VersionFilter | undefined;
   onFilter: (filter: VersionFilter | undefined) => void;
@@ -50,7 +55,7 @@ export function EditionsBar({
   const t = useTranslations("editions");
   const tc = useTranslations("common");
   const tErrors = useTranslations("errors");
-  const [open, setOpen] = useState<"pattern" | "waiting" | null>(null);
+  const [open, setOpen] = useState<"waiting" | null>(null);
   const { data, error, refetch } = useEditions(kbId, { limit: 1, waiting_limit: 0 });
   const used = data !== undefined && (data.groups_total > 0 || data.patterns.length > 0);
 
@@ -64,7 +69,7 @@ export function EditionsBar({
 
   return (
     <>
-      {(error || used || mayEdit) && (
+      {(error || used) && (
         <div
           className="mb-3 flex flex-wrap items-center gap-x-4 gap-y-2 text-sm"
           data-tour="kb-versions"
@@ -84,7 +89,7 @@ export function EditionsBar({
           ) : (
             used && (
               <>
-                <span className="flex items-center gap-1.5">
+                <span className="flex items-center gap-2">
                   <Layers className="text-muted-foreground size-4" aria-hidden />
                   {t("summary", { count: data.groups_total })}
                 </span>
@@ -120,25 +125,13 @@ export function EditionsBar({
               </>
             )
           )}
-          {mayEdit && data && !error && (
-            <Button
-              variant="outline"
-              size="sm"
-              className="ms-auto"
-              onClick={() => setOpen("pattern")}
-            >
-              {data.patterns.length > 0
-                ? t("editPatterns", { count: data.patterns.length })
-                : t("groupByName")}
-            </Button>
-          )}
         </div>
       )}
-      {open === "pattern" && data && (
+      {byName && data && (
         <GroupByNameDialog
           kbId={kbId}
           patterns={data.patterns}
-          onClose={() => setOpen(null)}
+          onClose={() => onByName(false)}
           onOpenFile={(documentId) => void openFile(documentId)}
         />
       )}

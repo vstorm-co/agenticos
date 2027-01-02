@@ -58,7 +58,7 @@ export function MessageSources({
       aria-expanded={expanded}
       className={cn(
         CONTROL_FOCUS,
-        "group/stack border-foreground/12 bg-background hover:border-foreground/25 hover:bg-foreground/[0.03] inline-flex items-center gap-2 rounded-full border py-1 pr-2.5 pl-1 transition-colors",
+        "group/stack border-foreground/12 bg-background hover:border-foreground/25 hover:bg-foreground/[0.03] inline-flex items-center gap-2 rounded-full border py-1 pr-3 pl-1 transition-colors",
       )}
     >
       <span className="flex">

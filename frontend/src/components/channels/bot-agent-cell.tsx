@@ -64,7 +64,7 @@ export function BotAgentCell({
   return (
     <div className={cn("flex flex-wrap items-center gap-2", className)}>
       {bot.agents.map((agent) => (
-        <span key={agent.exposure_id} className="flex items-center gap-1.5">
+        <span key={agent.exposure_id} className="flex items-center gap-2">
           <AgentAvatar
             agentId={agent.id}
             slug={agent.slug}

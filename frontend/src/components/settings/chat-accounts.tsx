@@ -143,7 +143,7 @@ export function ChatAccounts() {
                     <div className="mt-1.5 flex flex-wrap items-center gap-2">
                       <span className="text-muted-foreground">{t("chatAccountAnswersAs")}</span>
                       {place.agents.map((agent) => (
-                        <span key={agent.id} className="flex items-center gap-1.5">
+                        <span key={agent.id} className="flex items-center gap-2">
                           <AgentAvatar
                             agentId={agent.id}
                             slug={agent.slug}

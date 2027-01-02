@@ -157,10 +157,7 @@ export default function VaultPage() {
           ) : undefined
         }
       />
-      <div
-        data-tour="vault-keys"
-        className="md:bg-card flex min-h-0 flex-1 flex-col md:overflow-hidden md:rounded-xl md:border"
-      >
+      <div data-tour="vault-keys" className="flex min-h-0 flex-1 flex-col">
         {errors.map((error, index) => (
           <ErrorState
             key={index}
@@ -173,7 +170,7 @@ export default function VaultPage() {
                 if (canViewOrganization) void organization.refetch();
               },
             }}
-            className="m-5"
+            className="m-6"
           />
         ))}
         {(errors.length === 0 || loading || secrets.length > 0 || accounts.length > 0) && (
@@ -236,6 +233,7 @@ export default function VaultPage() {
       {/* Made again when a grant comes back from Dropbox, so the dialog starts from what
           was typed before leaving; opened on arrival and kept open while the person works in it. */}
       <AddSecretDialog
+        asksName
         key={`${hold.generation}:${failureCount}`}
         open={canCreate && secretOpen}
         onOpenChange={(open) => {

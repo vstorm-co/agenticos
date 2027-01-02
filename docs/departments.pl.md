@@ -1,5 +1,5 @@
 ---
-source_sha: "9d1f1fd46d6d"
+source_sha: "c2cc5651dc7b"
 ---
 
 # Działy i grupy { #departments-and-groups }
@@ -82,8 +82,12 @@ z poziomem udostępnienia każdego. Czytający widzi tylko to, co i tak mógłby
 otworzyć, więc członek Sprzedaży czytający stronę Finansów nie dowie się, co
 Finanse trzymają.
 
-Współdzielone zasoby są przed panelami użycia i jakości odpowiedzi. Na telefonie
-edycję grupy znajdziesz w dodatkowych akcjach strony. Podczas zapisywania zmian
+Agenci grupy są kartami, a opublikowany agent, którego możesz uruchomić, zaczyna czat
+prosto z karty. Pozostałe zasoby są listami według rodzaju. Przycisk członków w nagłówku
+pokazuje, kto należy do grupy.
+
+Współdzielone zasoby są przed panelami użycia i jakości odpowiedzi. **Edytuj grupę**
+jest w menu dodatkowych akcji w nagłówku. Podczas zapisywania zmian
 członkostwa lub udostępniania pola i zamknięcie okna są zablokowane. Odmowa
 zachowuje wybory, żeby można było ponowić zapis.
 

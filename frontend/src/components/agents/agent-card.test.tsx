@@ -146,13 +146,13 @@ describe("AgentCard", () => {
     ["draft", "draft"],
     ["archived", "off"],
   ] as const)(
-    "shows a %s agent as a %s ring round its avatar, in words for a screen reader",
+    "names a %s agent's status on its band, with the %s dot beside it",
     (status, tone) => {
       mount({ status });
-      const ring = document.querySelector(`[data-status-ring="${tone}"]`);
-      expect(ring).not.toBeNull();
-      expect(ring?.querySelector("[data-agent-avatar]")).not.toBeNull();
-      expect(screen.getByText(status)).toHaveClass("status-ring-word");
+      const chip = document.querySelector(`[data-preview-status="${tone}"]`);
+      expect(chip).toHaveTextContent(status);
+      expect(chip?.closest("[aria-hidden]")).toBeNull();
+      expect(document.querySelector("[data-slot=preview-band] [data-agent-avatar]")).not.toBeNull();
     },
   );
 
@@ -286,7 +286,7 @@ describe("AgentCard", () => {
     expect(screen.queryByText("Default judge")).toBeNull();
   });
 
-  it("lets an editor open a card with no menu, as a judge's has none", () => {
+  it("has no menu where the page passes nothing to do with an agent", () => {
     render(
       <AgentCard
         agent={agent({ name: "Refunds judge", kind: "judge" })}
@@ -295,7 +295,7 @@ describe("AgentCard", () => {
       />,
     );
 
-    expect(screen.getByRole("link", { name: "Edit Refunds judge" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Open Refunds judge" })).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /more actions/i })).toBeNull();
     expect(screen.getByText("Used by Refunds")).toBeInTheDocument();
   });
@@ -338,7 +338,6 @@ describe("AgentCard", () => {
     mount({ can_edit: false, can_view_configuration: false }, { canCreate: false });
 
     expect(screen.getByRole("link", { name: "Open Support" })).toBeInTheDocument();
-    expect(screen.queryByRole("link", { name: "Edit Support" })).toBeNull();
     expect(screen.queryByRole("button", { name: /More actions/ })).toBeNull();
   });
 
@@ -464,7 +463,6 @@ it("marks archived agents without washing out their portrait", () => {
 
 it("hides configuration actions for a chat-only agent even when other agents may be edited", () => {
   mount({ can_edit: false, can_view_configuration: false });
-  expect(screen.queryByRole("link", { name: "Edit Support" })).not.toBeInTheDocument();
   expect(screen.queryByRole("button", { name: /More actions/ })).not.toBeInTheDocument();
 });
 
@@ -473,13 +471,28 @@ it("lets a configuration reader duplicate without offering edits to the source",
   await userEvent.click(screen.getByRole("button", { name: "More actions for Support" }));
   expect(screen.getByRole("menuitem", { name: /^Duplicate/ })).toBeVisible();
   expect(screen.queryByRole("menuitem", { name: /^Archive/ })).not.toBeInTheDocument();
-  expect(screen.queryByRole("link", { name: "Edit Support" })).not.toBeInTheDocument();
+  expect(screen.queryByRole("menuitem", { name: "Edit" })).not.toBeInTheDocument();
 });
 
 it("honors a per-agent edit grant without giving permission to create another agent", async () => {
   mount({ can_edit: true, can_view_configuration: true }, { canCreate: false });
-  expect(screen.getByRole("link", { name: "Edit Support" })).toBeVisible();
   await userEvent.click(screen.getByRole("button", { name: "More actions for Support" }));
+  expect(screen.getByRole("menuitem", { name: "Edit" })).toBeVisible();
   expect(screen.getByRole("menuitem", { name: /^Archive/ })).toBeVisible();
   expect(screen.queryByRole("menuitem", { name: /^Duplicate/ })).not.toBeInTheDocument();
+});
+
+it("opens a chat from Explore, with the agent's own first question when it has one", async () => {
+  const onAsk = vi.fn();
+  const start = { href: "/chat?with=a", question: "What is late?", onAsk };
+  const { rerender } = render(<AgentCard agent={agent({})} canCreate={false} start={start} />);
+  await userEvent.click(screen.getByRole("button", { name: "What is late?" }));
+  expect(onAsk).toHaveBeenCalledWith("What is late?");
+  rerender(
+    <AgentCard agent={agent({})} canCreate={false} start={{ href: "/chat?with=a", onAsk }} />,
+  );
+  expect(screen.queryByRole("button", { name: "What is late?" })).toBeNull();
+  for (const link of screen.getAllByRole("link")) {
+    expect(link).toHaveAttribute("href", "/chat?with=a");
+  }
 });

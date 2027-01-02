@@ -83,7 +83,7 @@ export function ImageGenerationSection({
         }}
       />
 
-      {isError && <p className="text-destructive text-xs">{t("imageProvidersUnavailable")}</p>}
+      {isError && <p className="text-destructive-ink text-xs">{t("imageProvidersUnavailable")}</p>}
       {isLoading && <p className="text-muted-foreground text-xs">{t("imageProvidersLoading")}</p>}
 
       {/* Everything else the capability offers, generated as always - the quality,

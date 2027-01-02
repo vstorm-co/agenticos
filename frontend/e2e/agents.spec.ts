@@ -304,8 +304,8 @@ test.describe("Agents", () => {
     const timeline = page.locator('[data-tour="agent-history"]');
     const live = timeline
       .getByRole("listitem")
-      .filter({ has: page.getByText("live", { exact: true }) });
-    const compare = live.getByRole("button", { name: /^Compare v\d+$/ });
+      .filter({ has: page.getByText("production", { exact: true }) });
+    const compare = live.getByRole("button", { name: /^More actions for v\d+$/ });
     await expect(compare).toBeVisible();
 
     for (const width of [390, 320]) {

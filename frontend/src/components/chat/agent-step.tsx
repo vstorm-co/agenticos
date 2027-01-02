@@ -1,19 +1,13 @@
 "use client";
 
+import { Spinner } from "@/components/ui/spinner";
 import { Children, useId, useState, type ReactNode } from "react";
 import { useTranslations } from "next-intl";
-import {
-  Check,
-  ChevronDown,
-  ChevronRight,
-  EyeOff,
-  LoaderCircle,
-  X,
-  type LucideIcon,
-} from "lucide-react";
+import { Check, ChevronDown, ChevronRight, EyeOff, X, type LucideIcon } from "lucide-react";
 
-import { logoDataUri } from "@/lib/mcp-catalog";
+import type { BrandName } from "@/lib/brand-glyphs.generated";
 import { cn } from "@/lib/utils";
+import { ServiceMark, serviceOf } from "./service-mark";
 import styles from "./agent-step.module.css";
 import { STEP_ICONS } from "@/lib/step-icons";
 import { DisclosureContent } from "@/components/ui/disclosure-content";
@@ -64,7 +58,7 @@ export function AgentSteps({ children, showAll = false, done = false }: AgentSte
           id={toggleId}
           onClick={() => setOpened(!opened)}
           aria-expanded={opened}
-          className="text-muted-foreground hover:text-foreground relative flex min-h-8 items-center gap-2 rounded-md px-1.5 py-1 text-[13px]"
+          className="text-muted-foreground hover:text-foreground relative flex min-h-8 items-center gap-2 rounded-md px-1.5 py-1 text-sm"
         >
           <span className="bg-background relative flex size-5 shrink-0 items-center justify-center">
             <ChevronRight
@@ -104,6 +98,8 @@ interface AgentStepProps {
   label: string;
   /** An MCP server's domain, whose logo stands in for the icon. */
   logoDomain?: string | null;
+  /** The brand of a product AgenticOS connects itself, whose mark stands in the same way. */
+  brand?: BrandName | null;
   /**
    * What stands in for the icon once the step has landed - a delegate's face, so
    * "Asked Finance Analyst" is drawn with the agent that was asked.
@@ -147,6 +143,7 @@ interface AgentStepProps {
 export function AgentStep({
   label,
   logoDomain,
+  brand,
   mark,
   detail,
   kind,
@@ -163,10 +160,23 @@ export function AgentStep({
   const Icon = icon ?? STEP_ICONS[kind];
   const detailsId = useId();
   const openable = onToggle !== undefined;
-  // The server's brand, where there is one, and the generic plug where there is not.
+  // The service's brand, where there is one, and the generic plug where there is not.
   // A step that says "Linear · Create issue" beside Linear's mark is legible at a
   // glance in a way a row of identical wrenches never was.
-  const brand = logoDomain !== null && logoDomain !== undefined ? logoDataUri(logoDomain) : null;
+  const service = { brand, logoDomain };
+  const branded = serviceOf(service) !== null;
+  const glyph = (
+    <Icon
+      className={cn(
+        "size-3.5",
+        state === "error"
+          ? "text-destructive"
+          : state === "parked"
+            ? "text-foreground/75"
+            : "text-muted-foreground",
+      )}
+    />
+  );
 
   const line = (
     <>
@@ -175,30 +185,28 @@ export function AgentStep({
         aria-hidden
       >
         {state === "running" ? (
-          <LoaderCircle className="text-foreground size-3.5 motion-safe:animate-spin" />
+          // A service keeps its logo while it works: the ring turns around it.
+          <>
+            <Spinner
+              className={cn(
+                "text-foreground motion-safe:animate-spin",
+                branded ? "absolute size-5 opacity-50" : "size-3.5",
+              )}
+              strokeWidth={branded ? 1.5 : undefined}
+            />
+            {branded && <ServiceMark step={service} className="size-2.5" />}
+          </>
         ) : mark !== undefined ? (
           mark
-        ) : brand !== null ? (
-          // eslint-disable-next-line @next/next/no-img-element -- a bundled brand URI
-          <img src={brand} alt="" className="size-3.5 rounded-sm" />
         ) : (
-          <Icon
-            className={cn(
-              "size-3.5",
-              state === "error"
-                ? "text-destructive"
-                : state === "parked"
-                  ? "text-foreground/75"
-                  : "text-muted-foreground",
-            )}
-          />
+          <ServiceMark step={service} fallback={glyph} />
         )}
       </span>
       <span
         className={cn(
-          "min-w-0 truncate text-[13px] leading-5",
+          "min-w-0 truncate text-sm leading-5",
           state === "error"
-            ? "text-destructive"
+            ? "text-destructive-ink"
             : state === "stopped"
               ? "text-muted-foreground"
               : "text-foreground/75",
@@ -208,17 +216,15 @@ export function AgentStep({
         {label}
       </span>
       {state === "stopped" && (
-        <span className="text-muted-foreground shrink-0 text-[11px] leading-4">
-          {t("noResult")}
-        </span>
+        <span className="text-muted-foreground shrink-0 text-xs leading-4">{t("noResult")}</span>
       )}
       {state === "parked" && parkedOn === "approval" && (
-        <span className="border-border bg-muted text-foreground/80 shrink-0 rounded-md border px-1.5 py-0.5 text-[11px] leading-4">
+        <span className="border-border bg-muted text-foreground/80 shrink-0 rounded-md border px-1.5 py-0.5 text-xs leading-4">
           {t("awaitingApproval")}
         </span>
       )}
       {hiddenNote !== null && hiddenNote !== undefined && (
-        <span className="border-border text-muted-foreground inline-flex shrink-0 items-center gap-1 rounded-md border px-1.5 py-0.5 text-[11px] leading-4">
+        <span className="border-border text-muted-foreground inline-flex shrink-0 items-center gap-1 rounded-md border px-1.5 py-0.5 text-xs leading-4">
           <EyeOff className="size-3" aria-hidden />
           {hiddenNote}
         </span>
@@ -229,7 +235,7 @@ export function AgentStep({
             "text-muted-foreground min-w-0 flex-1 truncate text-xs",
             // Paths, patterns and commands are code; a query, a ticket's title or
             // an error is a sentence, and a sentence set in mono reads as code.
-            CODE_SUBJECTS.has(kind) && state !== "error" && "font-mono",
+            CODE_SUBJECTS.has(kind) && !branded && state !== "error" && "font-mono",
           )}
         >
           {detail}
@@ -300,7 +306,7 @@ function StepsDone() {
       <span className="bg-background relative flex size-5 shrink-0 items-center justify-center">
         <Check className="text-muted-foreground size-3.5" aria-hidden />
       </span>
-      <span className="text-muted-foreground text-[13px]">{t("done")}</span>
+      <span className="text-muted-foreground text-sm">{t("done")}</span>
     </div>
   );
 }

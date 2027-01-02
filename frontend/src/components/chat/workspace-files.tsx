@@ -1,10 +1,11 @@
 "use client";
 
-import { useEffect, useEffectEvent, useMemo, useRef, useState } from "react";
+import { FilterChip } from "@/components/ui/filter-chip";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { useLocale, useTranslations } from "next-intl";
 import { AppIcon } from "@/components/icons/product-icons";
-import { ChevronRight, Download, FolderOpen, LayoutGrid, List, X } from "lucide-react";
+import { Download, FolderOpen, LayoutGrid, List, PanelRight } from "lucide-react";
 import { toast } from "sonner";
 import { WorkspaceReadNotice } from "./workspace-read-notice";
 
@@ -25,8 +26,7 @@ import { useShell } from "@/hooks/use-shell";
 import { isDesktopShell } from "@/lib/desktop/shell";
 import { useLocalWorkspace } from "@/hooks/use-desktop";
 import { useFilePreviewStore } from "@/stores";
-import { left } from "@/stores/file-preview-store";
-import { attachmentAccess, getFileUrl } from "@/lib/file-api";
+import { getFileUrl } from "@/lib/file-api";
 import { cn, formatBytes } from "@/lib/utils";
 import { isRenderSafeImage } from "@/lib/file-kinds";
 import { treeOf, type WorkspaceTreeNode } from "@/lib/workspace-tree";
@@ -42,6 +42,8 @@ import type { ChatMessageFile } from "@/types";
 import { latestApps } from "./chat-apps";
 import { ChatWorkspaceFrame } from "./chat-workspace-frame";
 import { ChatWorkspaceBoundary, useRequiredChatWorkspace } from "./chat-workspace-context";
+import { PanelRow, PanelRows, PanelSection } from "./chat-panel-parts";
+import { PanelEmpty } from "./panel-empty";
 import { WorkspaceFilePreview } from "./workspace-file-preview";
 
 interface WorkspaceFilesProps {
@@ -67,11 +69,16 @@ interface WorkspaceFilesProps {
   attachments: ChatMessageFile[];
   /** The host for the panel toggle, floating in main chat or beside embedded controls. */
   buttonSlot: HTMLElement | null;
+  /** What the panel is called, where nothing in it says whose it is. */
+  title?: string;
+  /** What stands over the files: who answers, its browser and computer, its sources. */
+  overview?: ReactNode;
 }
 
-type Selection =
-  | { kind: "workspace"; file: ConversationFile; source: FileSource }
-  | { kind: "attachment"; file: ChatMessageFile };
+interface Selection {
+  file: ConversationFile;
+  source: FileSource;
+}
 
 /** Conversation files and attachments in the shared workspace, with an inline reader.
  *
@@ -94,6 +101,8 @@ function Files({
   buttonSlot,
   beforeFirstMessage = false,
   overlay = false,
+  title,
+  overview,
 }: WorkspaceFilesProps) {
   const t = useTranslations("chat.files");
   const controls = useTranslations("chat.controls");
@@ -121,11 +130,6 @@ function Files({
   const { workspace, error, refresh } = localRoot === null ? cloud : local;
   const isLoading = localRoot === null && cloud.isLoading;
   const openAttachment = useFilePreviewStore((state) => state.open);
-  const attachmentId = useFilePreviewStore((state) => state.openId);
-  const attachmentRequest = useFilePreviewStore((state) => state.openRequest);
-  const availableAttachments = useFilePreviewStore((state) => state.available);
-  const closeAttachment = useFilePreviewStore((state) => state.close);
-  const selectAttachment = useFilePreviewStore((state) => state.select);
   const [opened, setOpened] = useState(visible);
   if (visible && !opened) setOpened(true);
   const panelId = `${host.id}-panel-files`;
@@ -151,30 +155,9 @@ function Files({
   const sourceIdentity = JSON.stringify(
     localRoot === null ? cloud.contentKey : ["local", localRoot],
   );
-  if (useChanged(sourceIdentity) && reading?.kind === "workspace") setReading(null);
+  if (useChanged(sourceIdentity) && reading) setReading(null);
+  if (useChanged(host.homeRequest) && reading) setReading(null);
   if (useChanged(output) && output && reading) setReading(null);
-  const [consumedAttachment, setConsumedAttachment] = useState(-1);
-  if (consumedAttachment !== attachmentRequest && attachmentId !== null) {
-    const file = availableAttachments.find((one) => one.id === attachmentId);
-    if (file) {
-      setConsumedAttachment(attachmentRequest);
-      setReading({ kind: "attachment", file });
-    }
-  }
-  const [listed, setListed] = useState(availableAttachments);
-  if (listed !== availableAttachments) {
-    setListed(availableAttachments);
-    // Taken back with its message while it was being read.
-    if (reading?.kind === "attachment" && left(reading.file, listed, availableAttachments))
-      setReading(null);
-  }
-  const showRequestedAttachment = useEffectEvent(() => {
-    host.filePanel?.back();
-    host.openPanel("files");
-  });
-  useEffect(() => {
-    if (consumedAttachment !== -1) showRequestedAttachment();
-  }, [consumedAttachment]);
   useEffect(() => {
     if (!visible) return;
     const dismiss = (event: KeyboardEvent) => {
@@ -191,12 +174,6 @@ function Files({
   const selected = useMemo(() => {
     if (output) return { ...output, key: JSON.stringify(output.access.textKey) };
     if (reading === null) return null;
-    if (reading.kind === "attachment")
-      return {
-        key: reading.file.id,
-        file: { name: reading.file.filename, mimeType: reading.file.mime_type },
-        access: attachmentAccess(reading.file),
-      };
     const file = reading.file;
     const access = workspaceFileAccess(reading.source, file.path);
     return {
@@ -329,6 +306,15 @@ function Files({
           )
       : null;
 
+  // Under an overview of everything else, files are listed once there are any: no line says
+  // there are none, or that they are being read.
+  const nothingToKeep =
+    overview !== undefined &&
+    (view === "tiles" ? fileCount === 0 : !drawn) &&
+    readIssue === null &&
+    !cloud.originUnavailable &&
+    cloud.origins.length < 2;
+
   return (
     <>
       {buttonSlot &&
@@ -361,243 +347,222 @@ function Files({
               visible && "bg-foreground/[0.06] text-foreground",
             )}
           >
-            <FolderOpen className="size-4" aria-hidden />
+            <PanelRight className="size-4" aria-hidden />
             {count > 0 && (
-              <span className="bg-foreground text-background absolute -top-0.5 -right-0.5 flex h-4 min-w-4 items-center justify-center rounded-full px-1 text-[10px]">
+              <span className="bg-foreground text-background absolute -top-0.5 -right-0.5 flex h-4 min-w-4 items-center justify-center rounded-full px-1 text-xs">
                 {count}
               </span>
             )}
           </button>,
           buttonSlot,
         )}
-      <ChatWorkspaceFrame panel="files" contained={overlay}>
+      <ChatWorkspaceFrame
+        panel="files"
+        contained={overlay}
+        label={overview === undefined ? undefined : panel("title")}
+        title={title}
+        header={selected === null}
+        narrow={overview !== undefined && selected === null && !host.room}
+      >
         {opened ? (
           <>
-            {/* Its own header: the title and where the files are, the tools
-                beside them; in a shared workspace the rail holds the tabs. */}
-            <div
-              hidden={host.shared && selected !== null}
-              className="border-foreground/10 mb-4 flex shrink-0 items-center gap-1 border-b py-3 pr-3 pl-4"
-            >
-              <div className="min-w-0 flex-1">
-                <h2 className="text-sm font-semibold">{t("title")}</h2>
-                <div className="text-muted-foreground flex min-w-0 items-center gap-1 text-xs">
-                  {localRoot === null &&
-                  (cloud.origins.length > 1 ||
-                    (cloud.origins.length > 0 && cloud.originUnavailable)) ? (
-                    <Select
-                      value={cloud.selectedOrigin ? workspaceOriginKey(cloud.selectedOrigin) : ""}
-                      onValueChange={(key) => {
-                        setReading(null);
-                        cloud.selectOrigin(key);
-                      }}
-                    >
-                      <SelectTrigger
-                        aria-label={t("fileLocation")}
-                        className="text-muted-foreground hover:text-foreground hover:bg-foreground/5 h-7 min-h-7 w-fit min-w-0 gap-1 border-0 bg-transparent px-1 text-xs shadow-none dark:bg-transparent [&>span]:truncate"
-                      >
-                        <SelectValue placeholder={t("chooseLocation")} />
-                      </SelectTrigger>
-                      <SelectContent>
-                        {cloud.origins.map((origin) => (
-                          <SelectItem
-                            key={workspaceOriginKey(origin)}
-                            value={workspaceOriginKey(origin)}
-                          >
-                            {t(origin.kind === "agent" ? "agentLocation" : "projectLocation", {
-                              name: origin.owner_label,
-                            })}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                  ) : (
-                    workspace !== null &&
-                    workspace.backend !== "none" && (
-                      <span className="truncate">{workspace.owner_label}</span>
-                    )
-                  )}
-                  {workspace?.backend === "state" && visibleBytes > 0 && (
-                    <span className="shrink-0">
-                      · {t("storedSuffix", { size: formatBytes(visibleBytes) })}
-                    </span>
-                  )}
-                </div>
-              </div>
-              {drawn && (
-                <IconButton
-                  className="size-8 shrink-0"
-                  aria-label={t(view === "tiles" ? "showList" : "showTiles")}
-                  title={t(view === "tiles" ? "showList" : "showTiles")}
-                  onClick={() => setView(view === "tiles" ? "list" : "tiles")}
-                >
-                  {view === "tiles" ? <List /> : <LayoutGrid />}
-                </IconButton>
-              )}
-              {zipFolder && (
-                <IconButton
-                  className="size-8 shrink-0"
-                  aria-label={t("downloadAll")}
-                  title={t("downloadAll")}
-                  onClick={() => zipFolder("")}
-                >
-                  <Download />
-                </IconButton>
-              )}
-              {!host.shared && (
-                <IconButton
-                  className="size-8 shrink-0"
-                  aria-label={t("close")}
-                  title={t("close")}
-                  onClick={() => {
-                    host.close();
-                    toggle.current?.focus();
-                  }}
-                >
-                  <X />
-                </IconButton>
-              )}
-            </div>
-
             {selected !== null && (
               <WorkspaceFilePreview
                 key={selected.key}
                 file={selected.file}
                 access={selected.access}
-                navigation={
-                  output
-                    ? host.filePanel?.navigation
-                    : reading?.kind === "attachment"
-                      ? {
-                          names: availableAttachments.map((file) => file.filename),
-                          index: availableAttachments.findIndex(
-                            (file) => file.id === reading.file.id,
-                          ),
-                          onSelect: selectAttachment,
-                        }
-                      : undefined
-                }
-                location={
-                  output || !reading
-                    ? undefined
-                    : reading.kind === "workspace"
-                      ? workspace?.owner_label
-                      : sentNote(reading.file)
-                }
+                navigation={output ? host.filePanel?.navigation : undefined}
+                location={output || !reading ? undefined : workspace?.owner_label}
+                onClose={() => {
+                  host.close();
+                  toggle.current?.focus();
+                }}
                 onBack={() => {
                   host.filePanel?.back();
                   setReading(null);
-                  closeAttachment();
                 }}
               />
             )}
             <div
               hidden={selected !== null}
-              className="min-h-0 flex-1 space-y-3 overflow-y-auto px-4 pb-4"
+              data-tour="chat-workspace-tabs"
+              className="min-h-0 flex-1 space-y-6 overflow-y-auto px-4 pt-4 pb-6"
             >
+              {overview}
               {conversationId === null && (
                 <p className="text-muted-foreground text-xs">{t("beforeStart")}</p>
               )}
 
               {listedApps.length > 0 && (
-                <section aria-label={panel("apps")} className="space-y-1">
-                  <h3 className="text-muted-foreground text-xs font-medium">{panel("apps")}</h3>
-                  {listedApps.map((app) => (
-                    <button
-                      type="button"
-                      key={app.id}
-                      className="hover:bg-foreground/5 focus-visible:ring-ring border-foreground/10 flex w-full items-center gap-3 rounded-xl border px-3 py-2.5 text-left text-sm font-medium transition-colors focus-visible:ring-2"
-                      onClick={() => host.showApp(app.id)}
-                    >
-                      <span className="bg-foreground/5 grid size-9 shrink-0 place-items-center rounded-lg">
-                        <AppIcon aria-hidden className="size-[18px]" />
-                      </span>
-                      <span className="min-w-0 flex-1">
-                        <span className="block truncate">
-                          {app.published?.title || panel("writing")}
-                        </span>
-                        {app.published && (
-                          <span className="text-muted-foreground block text-xs font-normal">
-                            {tools("artifactVersion", { version: app.published.version })}
+                <PanelSection title={panel("apps")}>
+                  <PanelRows>
+                    {listedApps.map((app) => (
+                      <PanelRow
+                        key={app.id}
+                        mark={<AppIcon aria-hidden />}
+                        name={app.published?.title || panel("writing")}
+                        note={
+                          app.published &&
+                          tools("artifactVersion", { version: app.published.version })
+                        }
+                        onOpen={() => host.showApp(app.id)}
+                      />
+                    ))}
+                  </PanelRows>
+                </PanelSection>
+              )}
+              {!nothingToKeep && (
+                <PanelSection
+                  title={t("title")}
+                  actions={
+                    <>
+                      <div className="text-muted-foreground flex min-w-0 items-center gap-1 text-xs">
+                        {localRoot === null &&
+                        (cloud.origins.length > 1 ||
+                          (cloud.origins.length > 0 && cloud.originUnavailable)) ? (
+                          <Select
+                            value={
+                              cloud.selectedOrigin ? workspaceOriginKey(cloud.selectedOrigin) : ""
+                            }
+                            onValueChange={(key) => {
+                              setReading(null);
+                              cloud.selectOrigin(key);
+                            }}
+                          >
+                            <SelectTrigger
+                              aria-label={t("fileLocation")}
+                              className="text-muted-foreground hover:text-foreground hover:bg-foreground/5 h-7 min-h-7 w-fit min-w-0 gap-1 border-0 bg-transparent px-1 text-xs shadow-none dark:bg-transparent [&>span]:truncate"
+                            >
+                              <SelectValue placeholder={t("chooseLocation")} />
+                            </SelectTrigger>
+                            <SelectContent>
+                              {cloud.origins.map((origin) => (
+                                <SelectItem
+                                  key={workspaceOriginKey(origin)}
+                                  value={workspaceOriginKey(origin)}
+                                >
+                                  {t(
+                                    origin.kind === "agent" ? "agentLocation" : "projectLocation",
+                                    {
+                                      name: origin.owner_label,
+                                    },
+                                  )}
+                                </SelectItem>
+                              ))}
+                            </SelectContent>
+                          </Select>
+                        ) : (
+                          workspace !== null &&
+                          workspace.backend !== "none" && (
+                            <span className="truncate">{workspace.owner_label}</span>
+                          )
+                        )}
+                        {workspace?.backend === "state" && visibleBytes > 0 && (
+                          <span className="shrink-0">
+                            · {t("storedSuffix", { size: formatBytes(visibleBytes) })}
                           </span>
                         )}
-                      </span>
-                      <ChevronRight className="text-muted-foreground size-4 shrink-0" aria-hidden />
-                    </button>
-                  ))}
-                </section>
-              )}
-              {isLoading && <p className="text-muted-foreground text-xs">{t("loading")}</p>}
-              {localRoot === null && cloud.originUnavailable && error === null && (
-                <div className="space-y-2 text-xs">
-                  <p>{t("locationUnavailable")}</p>
-                  <button
-                    type="button"
-                    className="underline underline-offset-4"
-                    onClick={() => void refresh()}
-                  >
-                    {t("retry")}
-                  </button>
-                </div>
-              )}
-              {localRoot === null && cloud.originsTruncated && (
-                <p className="text-muted-foreground text-xs">{t("locationsTruncated")}</p>
-              )}
-              {workspace?.truncated && (
-                <p className="text-muted-foreground text-xs">{t("filesTruncated")}</p>
-              )}
-              {readIssue !== null && (
-                <WorkspaceReadNotice
-                  detail={readIssue}
-                  code={error === null ? workspace?.unreadable_code : undefined}
-                  onRetry={refresh}
-                  cloud={localRoot === null}
-                  failed={error !== null}
-                />
-              )}
+                      </div>
+                      {drawn && (
+                        <IconButton
+                          className="size-8 shrink-0"
+                          aria-label={t(view === "tiles" ? "showList" : "showTiles")}
+                          title={t(view === "tiles" ? "showList" : "showTiles")}
+                          onClick={() => setView(view === "tiles" ? "list" : "tiles")}
+                        >
+                          {view === "tiles" ? <List /> : <LayoutGrid />}
+                        </IconButton>
+                      )}
+                      {zipFolder && (
+                        <IconButton
+                          className="size-8 shrink-0"
+                          aria-label={t("downloadAll")}
+                          title={t("downloadAll")}
+                          onClick={() => zipFolder("")}
+                        >
+                          <Download />
+                        </IconButton>
+                      )}
+                    </>
+                  }
+                >
+                  {isLoading && <p className="text-muted-foreground text-xs">{t("loading")}</p>}
+                  {localRoot === null && cloud.originUnavailable && error === null && (
+                    <div className="space-y-2 text-xs">
+                      <p>{t("locationUnavailable")}</p>
+                      <button
+                        type="button"
+                        className="underline underline-offset-4"
+                        onClick={() => void refresh()}
+                      >
+                        {t("retry")}
+                      </button>
+                    </div>
+                  )}
+                  {localRoot === null && cloud.originsTruncated && (
+                    <p className="text-muted-foreground text-xs">{t("locationsTruncated")}</p>
+                  )}
+                  {workspace?.truncated && (
+                    <p className="text-muted-foreground text-xs">{t("filesTruncated")}</p>
+                  )}
+                  {readIssue !== null && (
+                    <WorkspaceReadNotice
+                      detail={readIssue}
+                      code={error === null ? workspace?.unreadable_code : undefined}
+                      onRetry={refresh}
+                      cloud={localRoot === null}
+                      failed={error !== null}
+                    />
+                  )}
 
-              {/* Two different answers, and they were one. "Nothing yet" is right for a
+                  {/* Two different answers, and they were one. "Nothing yet" is right for a
           workspace that is empty; for an agent that has none it describes a wait
           that will never end, since no turn is going to put a file there. */}
-              {workspace !== null && workspace.unreadable_reason == null && empty && (
-                <p className="text-muted-foreground text-xs">
-                  {workspace.backend === "none" ? t("noWorkspace") : t("empty")}
-                </p>
-              )}
+                  {workspace !== null &&
+                    workspace.unreadable_reason == null &&
+                    empty &&
+                    (host.room ? (
+                      <PanelEmpty icon={FolderOpen} title={t("roomEmptyTitle")}>
+                        {t("roomEmpty")}
+                      </PanelEmpty>
+                    ) : (
+                      <p className="text-muted-foreground px-1 text-xs">
+                        {workspace.backend === "none" ? t("noWorkspace") : t("empty")}
+                      </p>
+                    ))}
 
-              {/* Full-width chips leave room for names in this narrow panel. */}
-              {fileCount > 0 && view === "tiles" && (
-                <WorkspaceTiles
-                  key={sourceIdentity}
-                  files={workspace?.items ?? []}
-                  onOpen={(file) => {
-                    closeAttachment();
-                    if (source) setReading({ kind: "workspace", file, source });
-                  }}
-                />
-              )}
-              {drawn && view === "list" && (
-                <WorkspaceTree
-                  key={sourceIdentity}
-                  files={workspace?.items ?? []}
-                  onOpen={(file) => {
-                    closeAttachment();
-                    if (source) setReading({ kind: "workspace", file, source });
-                  }}
-                  onZipFolder={zipFolder}
-                />
+                  {/* Full-width chips leave room for names in this narrow panel. */}
+                  {fileCount > 0 && view === "tiles" && (
+                    <WorkspaceTiles
+                      key={sourceIdentity}
+                      files={workspace?.items ?? []}
+                      onOpen={(file) => {
+                        if (source) setReading({ file, source });
+                      }}
+                    />
+                  )}
+                  {drawn && view === "list" && (
+                    <WorkspaceTree
+                      key={sourceIdentity}
+                      files={workspace?.items ?? []}
+                      onOpen={(file) => {
+                        if (source) setReading({ file, source });
+                      }}
+                      onZipFolder={zipFolder}
+                    />
+                  )}
+                </PanelSection>
               )}
 
               {/* What people attached and the agent has no copy of. Its own group, under its
           own heading, because where a file came from changes what it means: the agent
           wrote the ones above and can read them back, while these are only in the
           chat - so an agent with no workspace can be *shown* one and cannot open it.
-          Opened through the shared preview panel, which is what the attachment chips
+          Opened in the file's own window, which is what the attachment chips
           on the messages already use, rather than the workspace viewer that would
           have nothing to read. */}
               {unstored.length > 0 && (
-                <div className="space-y-2">
-                  <p className="text-muted-foreground text-xs font-medium">{t("attached")}</p>
+                <PanelSection title={t("attached")}>
                   <ul className="space-y-2">
                     {unstored.map((file) => (
                       <li key={file.id}>
@@ -620,7 +585,7 @@ function Files({
                       </li>
                     ))}
                   </ul>
-                </div>
+                </PanelSection>
               )}
             </div>
           </>
@@ -660,22 +625,16 @@ function WorkspaceTiles({
   return (
     <div className="@container/tiles space-y-3" data-workspace-tiles>
       {folders.length > 1 && (
-        <div role="group" aria-label={t("fileLocation")} className="flex flex-wrap gap-1.5">
+        <div
+          role="group"
+          aria-label={t("fileLocation")}
+          data-view-switch
+          className="flex flex-wrap gap-2"
+        >
           {[null, ...folders].map((one) => (
-            <button
-              key={one ?? ""}
-              type="button"
-              aria-pressed={folder === one}
-              onClick={() => setFolder(one)}
-              className={cn(
-                "focus-visible:ring-ring h-7 rounded-full px-3 text-xs font-medium transition-colors focus-visible:ring-2 focus-visible:outline-none",
-                folder === one
-                  ? "bg-foreground text-background"
-                  : "text-muted-foreground hover:text-foreground border",
-              )}
-            >
+            <FilterChip key={one ?? ""} active={folder === one} onClick={() => setFolder(one)}>
               {one ?? t("allFolders")}
-            </button>
+            </FilterChip>
           ))}
         </div>
       )}
@@ -691,9 +650,9 @@ function WorkspaceTiles({
                 className="hover:border-foreground/25 focus-visible:ring-ring flex w-full flex-col overflow-hidden rounded-xl border text-left transition-colors focus-visible:ring-2 focus-visible:outline-none"
               >
                 <WorkspaceTilePeek file={file} name={name} />
-                <span className="flex min-w-0 flex-col px-2.5 py-2">
+                <span className="flex min-w-0 flex-col px-3 py-2">
                   <span className="truncate text-xs font-medium">{name}</span>
-                  <span className="text-muted-foreground truncate text-[11px]">
+                  <span className="text-muted-foreground truncate text-xs">
                     {[
                       suffixOf(name).toUpperCase() || tFiles(`kinds.${resolveFileKind(name)}`),
                       file.size == null ? null : formatBytes(file.size),
@@ -796,7 +755,7 @@ function WorkspaceTree({
           <FileIcon name={node.label} className="text-muted-foreground size-4 shrink-0" />
           <span className="min-w-0">
             <span className="block truncate text-xs font-medium">{node.label}</span>
-            <span className="text-muted-foreground block text-[11px]">
+            <span className="text-muted-foreground block text-xs">
               {[
                 suffixOf(node.label).toUpperCase() ||
                   tFiles(`kinds.${resolveFileKind(node.label)}`),

@@ -127,7 +127,7 @@ export function ProviderIcon({ provider, brand, className }: ProviderIconProps) 
   if (glyph) return <GlyphIcon glyph={glyph} aria-hidden className={size} />;
   if (custom.has(provider)) return <CustomMark name={provider} className={size} />;
   const ServiceMark = SERVICE_MARKS[provider];
-  if (ServiceMark) return <ServiceMark aria-hidden className={cn(size, "text-foreground")} />;
+  if (ServiceMark) return <ServiceMark aria-hidden className={cn("text-foreground", size)} />;
 
   return <Monogram label={provider} className={size} />;
 }

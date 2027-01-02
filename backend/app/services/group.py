@@ -12,6 +12,7 @@ grants made to it, resolved in `resource_grant_repo`, so deleting one removes
 exactly the access that was shared with it (the grants cascade with the row).
 """
 
+from collections.abc import Sequence
 from uuid import UUID
 
 from sqlalchemy.exc import IntegrityError
@@ -27,6 +28,7 @@ from app.core.exceptions import (
 from app.core.permissions import AuthContext, Perm
 from app.db.models.group import Group, GroupMember
 from app.db.models.organization import MembershipSource, OrganizationMember
+from app.db.models.user import User
 from app.repositories import (
     agent_repo,
     artifact_repo,
@@ -54,6 +56,9 @@ from app.services.access import (
 from app.services.authz import PrincipalService
 from app.services.custom_role import choice_of, ctx_role_perms, may_assign
 from app.services.monetary import MonetaryService
+
+FIRST_MEMBERS_SHOWN = 5
+"""How many people of a group its card draws before it only counts them."""
 
 
 class GroupService:
@@ -142,6 +147,16 @@ class GroupService:
                 message="Organization not found", details={"org_id": str(organization_id)}
             )
         return await group_repo.list_for_org(self.db, organization_id)
+
+    async def first_members(
+        self, ctx: AuthContext, group_ids: Sequence[UUID]
+    ) -> dict[UUID, list[User]]:
+        """A few people of each group, for a listing's faces. The directory's own gate."""
+        if not PrincipalService.holds(ctx, Perm.MEMBERS_VIEW):
+            return {}
+        return await group_repo.first_members(
+            self.db, group_ids=group_ids, limit=FIRST_MEMBERS_SHOWN
+        )
 
     async def create(self, ctx: AuthContext, data: GroupCreate) -> Group:
         """Create a group.

@@ -60,7 +60,7 @@ export function DraftEvalNote({ agentId, onTest }: { agentId: string; onTest: ()
     run.arms.find((arm) => arm.id === outcome?.candidate_arm_id)?.ungraded_cases ?? [];
   const tone =
     outcome?.verdict === "worse"
-      ? "border-destructive/40 text-destructive-ink"
+      ? "border-destructive-ink/40 text-destructive-ink"
       : outcome?.verdict === "mixed" || ungraded
         ? "border-warning/40 text-warning-ink"
         : outcome?.verdict === "better"

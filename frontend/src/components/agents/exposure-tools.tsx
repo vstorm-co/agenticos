@@ -46,17 +46,13 @@ export function ExposureTools({
 
   return (
     <fieldset className="space-y-3">
-      <legend className="text-sm font-medium">{t("channelLookupsOn", { platform })}</legend>
+      <legend className="mb-1 text-sm font-medium">{t("channelLookupsOn", { platform })}</legend>
       <p className="text-muted-foreground text-xs">{t("channelLookupsHint")}</p>
       {(["conversation", "connection"] as const).map((scope) => {
         const tools = available.filter((tool) => (tool.scope ?? "conversation") === scope);
         if (tools.length === 0) return null;
         return (
-          <section
-            key={scope}
-            aria-label={t(`channelToolScope.${scope}`)}
-            className="rounded-lg border p-3"
-          >
+          <section key={scope} aria-label={t(`channelToolScope.${scope}`)}>
             <h4 className="text-xs font-medium">{t(`channelToolScope.${scope}`)}</h4>
             <p className="text-muted-foreground mt-1 mb-3 text-xs">
               {t(`channelToolScope.${scope}Hint`)}

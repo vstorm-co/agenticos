@@ -90,7 +90,7 @@ function Settings({ platform }: { platform: string }) {
               </Button>
             }
           >
-            <p className="text-muted-foreground text-[13px] leading-5">{t("serverHint")}</p>
+            <p className="text-muted-foreground text-sm leading-5">{t("serverHint")}</p>
           </SettingsRow>
         </>
       )}

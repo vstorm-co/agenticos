@@ -150,7 +150,6 @@ export function ConversationFrame({
   children: ReactNode;
 }) {
   const t = useTranslations("start.quick");
-  const { appName } = useBranding();
   const [composer, setComposer] = useState<HTMLDivElement | null>(null);
   const [typing, setTyping] = useState(0);
   // On phones, reveal the question and its answers in one layout pass.
@@ -178,17 +177,7 @@ export function ConversationFrame({
   return (
     <div className={styles.shell}>
       <h1 className="sr-only">{title}</h1>
-      <header className={styles.topbar}>
-        <Link href="/chat" className={styles.brand}>
-          <BrandMark size={28} />
-          <span>{appName}</span>
-        </Link>
-        {progress}
-        <Link href="/chat" className={styles.openApp}>
-          <span>{t("openApp")}</span>
-          <ArrowUpRight className="size-4" aria-hidden />
-        </Link>
-      </header>
+      <SetupTopBar progress={progress} />
       <div className={styles.notice}>{notice}</div>
       <div ref={scroller} className={styles.scroller}>
         <div
@@ -226,6 +215,35 @@ export function ConversationFrame({
         </div>
       </div>
     </div>
+  );
+}
+
+/** The bar over a first run: the product, where the person is, and the way into the app. */
+export function SetupTopBar({
+  progress,
+  language,
+}: {
+  progress: ReactNode;
+  /** The language menu, where the first run does not ask for one. */
+  language?: ReactNode;
+}) {
+  const t = useTranslations("start.quick");
+  const { appName } = useBranding();
+  return (
+    <header className={styles.topbar}>
+      <Link href="/chat" className={styles.brand}>
+        <BrandMark size={28} />
+        <span>{appName}</span>
+      </Link>
+      {progress}
+      <div className={styles.topActions}>
+        {language}
+        <Link href="/chat" className={styles.openApp}>
+          <span>{t("openApp")}</span>
+          <ArrowUpRight className="size-4" aria-hidden />
+        </Link>
+      </div>
+    </header>
   );
 }
 

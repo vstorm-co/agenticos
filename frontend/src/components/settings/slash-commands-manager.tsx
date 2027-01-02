@@ -1,5 +1,7 @@
 "use client";
 
+import { ErrorNotice } from "@/components/states/error-notice";
+import { useRemovalStore } from "@/stores/removal-store";
 import { normalizeIdentifier } from "@/lib/normalize-identifier";
 import { useId, useState } from "react";
 import { Pencil, Plus, Trash2 } from "lucide-react";
@@ -8,7 +10,6 @@ import styles from "./settings-tables.module.css";
 
 import {
   Button,
-  ConfirmDialog,
   Dialog,
   DialogContent,
   DialogFooter,
@@ -16,6 +17,7 @@ import {
   DialogTitle,
   Input,
   Label,
+  ListCard,
   Switch,
   MarkdownEditor,
   DataTable,
@@ -26,11 +28,11 @@ import { EmptyState } from "@/components/states";
 import { BUILTIN_COMMAND_LIST, isBuiltinEnabled, useSlashCommands } from "@/hooks";
 import type { UserSlashCommandRecord } from "@/lib/slash-commands-api";
 import { useTranslations } from "next-intl";
+import { RowActions } from "@/components/ui/row-actions";
 import { DIALOG_BODY, DIALOG_COLUMN, DIALOG_WIDE } from "@/lib/dialog-sizes";
 import { useUnsavedChanges } from "@/hooks/use-unsaved-changes";
 import { useUnsavedChangesStore } from "@/stores/unsaved-changes-store";
 import { cn } from "@/lib/utils";
-import { SectionCard } from "@/components/settings/settings-section";
 
 interface CommandRow {
   name: string;
@@ -65,8 +67,7 @@ export function SlashCommandsManager() {
   const [draftPrompt, setDraftPrompt] = useState("");
   const [draftEnabled, setDraftEnabled] = useState(true);
   const [submitting, setSubmitting] = useState(false);
-  const [deleting, setDeleting] = useState(false);
-  const [removing, setRemoving] = useState<UserSlashCommandRecord | null>(null);
+  const undoable = useRemovalStore((state) => state.remove);
   const [initial, setInitial] = useState({ name: "", prompt: "", enabled: true });
   const [pendingToggles, setPendingToggles] = useState<ReadonlySet<string>>(() => new Set());
 
@@ -165,19 +166,15 @@ export function SlashCommandsManager() {
     }
   };
 
-  const handleDelete = async () => {
-    if (!removing || deleting) return;
-    setDeleting(true);
-    try {
-      await remove(removing.id);
-      toast.success(t("commandDeleted", { name: removing.name }));
-      setRemoving(null);
-    } catch (e) {
-      toast.error(getErrorMessage(e, tErrors, t("failedDelete3")));
-    } finally {
-      setDeleting(false);
-    }
-  };
+  const removeCommand = (record: UserSlashCommandRecord) =>
+    undoable(`command:${record.id}`, async () => {
+      try {
+        await remove(record.id);
+      } catch (e) {
+        toast.error(getErrorMessage(e, tErrors, t("failedDelete3")));
+        throw e;
+      }
+    });
 
   const editorTitle =
     editingId === "new" ? t("newCustomCommand") : tc("editNamed", { name: `/${initial.name}` });
@@ -197,11 +194,15 @@ export function SlashCommandsManager() {
   const columns: Column<CommandRow>[] = [
     {
       key: "name",
+      kind: "text",
+      value: (row) => row.name,
       header: t("name"),
       cell: (row) => <code className="font-mono text-xs">/{row.name}</code>,
     },
     {
       key: "prompt",
+      kind: "text",
+      value: (row) => row.description,
       header: t("prompt"),
       cell: (row) => (
         <p className="text-muted-foreground line-clamp-2 text-sm">{row.description}</p>
@@ -209,6 +210,8 @@ export function SlashCommandsManager() {
     },
     {
       key: "kind",
+      kind: "choice",
+      value: (row) => (row.record ? t("customKind") : t("builtCommands")),
       header: t("commandKind"),
       cell: (row) => (
         <span className="text-muted-foreground text-xs">
@@ -236,28 +239,25 @@ export function SlashCommandsManager() {
       align: "right",
       cell: (row) =>
         row.record && (
-          <div className="flex justify-end gap-1">
-            <Button
-              type="button"
-              variant="ghost"
-              size="icon-sm"
-              disabled={pendingToggles.has(row.name)}
-              onClick={() => row.record && openEdit(row.record)}
-              aria-label={tc("editNamed", { name: `/${row.name}` })}
-            >
-              <Pencil aria-hidden />
-            </Button>
-            <Button
-              type="button"
-              variant="destructive-ghost"
-              size="icon-sm"
-              disabled={pendingToggles.has(row.name)}
-              onClick={() => setRemoving(row.record)}
-              aria-label={tc("deleteNamed", { name: `/${row.name}` })}
-            >
-              <Trash2 aria-hidden />
-            </Button>
-          </div>
+          <RowActions
+            name={`/${row.name}`}
+            disabled={pendingToggles.has(row.name)}
+            actions={[
+              {
+                key: "edit",
+                label: tc("edit"),
+                icon: Pencil,
+                onSelect: () => row.record && openEdit(row.record),
+              },
+              {
+                key: "delete",
+                label: tc("delete"),
+                icon: Trash2,
+                destructive: true,
+                onSelect: () => row.record && removeCommand(row.record),
+              },
+            ]}
+          />
         ),
     },
   ];
@@ -265,24 +265,27 @@ export function SlashCommandsManager() {
   return (
     <div className="@container/commands flex min-h-0 flex-1 flex-col gap-4">
       {error && (
-        <div className="border-destructive/35 bg-destructive/[0.07] text-foreground flex items-center justify-between rounded-xl border px-4 py-3 text-sm">
-          <span>{error}</span>
-          <Button size="sm" variant="ghost" onClick={() => refresh()}>
-            {t("retry")}
-          </Button>
-        </div>
+        <ErrorNotice
+          action={
+            <Button size="sm" variant="outline" onClick={() => refresh()}>
+              {t("retry")}
+            </Button>
+          }
+        >
+          {error}
+        </ErrorNotice>
       )}
 
-      <SectionCard
-        framed
-        className="flex min-h-0 flex-1 flex-col"
-        contentClassName="border-border flex min-h-0 flex-1 flex-col border-t p-0"
+      <ListCard
+        fill
+        namedByPage
+        compactControls
+        contentClassName="p-0"
         title={t("commandCatalog")}
-        description={t("disableAnyYouDon")}
         action={
-          <Button onClick={openCreate}>
+          <Button data-phone-create onClick={openCreate}>
             <Plus aria-hidden />
-            {t("newCommand")}
+            <span className="max-md:sr-only">{t("newCommand")}</span>
           </Button>
         }
       >
@@ -290,16 +293,20 @@ export function SlashCommandsManager() {
           clientPagination
           fillHeight
           columns={columns}
-          className={`${styles.commands} rounded-none border-0 bg-transparent`}
+          className={styles.commands}
           rows={rows}
           getRowKey={(row) => row.name}
+          removal={(row) => ({
+            key: `command:${row.record?.id ?? row.name}`,
+            name: `/${row.name}`,
+          })}
           loading={isLoading}
           stackOnNarrow
           empty={
             <EmptyState title={t("noCustomCommandsYet")} description={t("createOneSendLong")} />
           }
         />
-      </SectionCard>
+      </ListCard>
 
       <Dialog open={editingId !== null} onOpenChange={(o) => !o && closeDialog()}>
         <DialogContent dismissible={!submitting} className={cn(DIALOG_WIDE, DIALOG_COLUMN)}>
@@ -385,18 +392,6 @@ export function SlashCommandsManager() {
           </form>
         </DialogContent>
       </Dialog>
-      <ConfirmDialog
-        open={removing !== null}
-        onOpenChange={(open) => {
-          if (!open && !deleting) setRemoving(null);
-        }}
-        title={tc("deleteNamedConfirm", { name: `/${removing?.name ?? ""}` })}
-        description={t("confirmDeleteCommand")}
-        confirmLabel={tc("delete")}
-        destructive
-        loading={deleting}
-        onConfirm={handleDelete}
-      />
     </div>
   );
 }

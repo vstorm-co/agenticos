@@ -5,15 +5,26 @@ import { useRoomsEnabled } from "@/hooks/use-organizations";
 import { useUnsavedChanges } from "@/hooks/use-unsaved-changes";
 import { useWorkingStore } from "@/stores/working-store";
 
+import { endedWithAnswer } from "@/lib/answer-mood";
 import { onRemoteChange } from "@/lib/live-updates";
 import type { Mentionable } from "@/types/mention";
-import { useId, useEffect, useEffectEvent, useRef, useCallback, useMemo, useState } from "react";
+import {
+  useId,
+  useEffect,
+  useLayoutEffect,
+  useEffectEvent,
+  useRef,
+  useCallback,
+  useMemo,
+  useState,
+} from "react";
 import { createPortal } from "react-dom";
 import { EmptyIllustration } from "@/components/illustrations/empty-illustration";
-import { ArrowDown, Bot, Gauge, MessagesSquare, PhoneCall, SlidersHorizontal } from "lucide-react";
+import { Bot, Gauge, MessagesSquare, PhoneCall, SlidersHorizontal } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { AiConsentGate, useAiConsentGuard, useAiConsentRequired } from "./ai-consent-gate";
 import type { ChatMessageFile, ChatPerson, MessageReply, RoomThread } from "@/types";
+import type { UnreachedPerson } from "@/types/chat";
 import { forgetRoomQuotes } from "@/lib/room-removal";
 import { roomRelay } from "@/lib/room-relay";
 import { answering, roomAgents, roomLine, roomTurns, threadsOf } from "@/lib/room-threads";
@@ -62,7 +73,12 @@ import {
 } from "./chat-input";
 import { ComposerStatus } from "./composer-status";
 import { OutcomeCards } from "./outcome-cards";
-import { ChatProjectPicker, useChatProject } from "./chat-project";
+import {
+  ChatProjectPanel,
+  ChatProjectPicker,
+  useChatProject,
+  type ProjectDialog,
+} from "./chat-project";
 import { contextWindowDenominator } from "./context-window";
 import {
   UsageMeter,
@@ -74,10 +90,12 @@ import {
 import { ComposerModel } from "./chat-layout";
 import { OpenConversationActions, useOpenConversationDialogs } from "./open-conversation-actions";
 import { usePhoneChatBarSlot } from "./phone-chat-bar";
+import { glideComposer } from "@/lib/send-motion";
 import { usePhoneLayout } from "@/hooks/use-phone-layout";
 import { conversationApps } from "./chat-apps";
 import { ChatAppPanel } from "./chat-app-panel";
 import { AttachmentLightbox } from "./attachment-lightbox";
+import { useWaitingCommandState, WaitingCommandContext } from "./waiting-command";
 import { WorkspaceFiles } from "./workspace-files";
 import { FilePreviewDialog } from "./file-preview-dialog";
 import type { WorkspaceActivity } from "@/lib/workspace-activity";
@@ -85,25 +103,35 @@ import { localDesktopDisconnect, type Browse } from "@/lib/browse";
 import { BrowserPanelAutoOpen, LiveBrowsesProvider } from "./browser-card";
 import { CurrentBrowserAdmissionProvider } from "./current-browser-admission";
 import { ConversationVisualsProvider } from "./visual-panel";
-import { ChatWorkspaceProvider, VisualWorkspaceSlot } from "./chat-workspace-context";
+import { ChatOverview } from "./chat-overview";
+import {
+  ChatWorkspaceProvider,
+  useRequiredChatWorkspace,
+  VisualWorkspaceSlot,
+} from "./chat-workspace-context";
 import { BrowserPanel } from "./browser-panel";
 import { ConversationEnvironments } from "./conversation-environments";
 import { useWorkOnStore } from "@/stores/work-on-store";
 import type { WorkspaceEnvironment } from "./chat-workspace-context";
 import type { EnvironmentExecutionTarget } from "@/lib/conversation-environments-api";
 import { SourcesPanel } from "./sources-panel";
+import { conversationVisuals } from "./chat-visuals";
+import { ChatVisualsPanel } from "./chat-visuals-panel";
+import { useConversationSources } from "./use-conversation-sources";
 import type { ComposerCall } from "./composer-sheet";
 import { pathInCurrentLocale } from "@/lib/locale-routing";
 import { useConsoleRouter } from "@/hooks/use-console-router";
 import { AnswerReader, ReaderContext, supportsReader, type Reader } from "./answer-reader";
-import { TurnList, useChatTurns } from "./message-list";
+import { TurnList, useChatTurns, withMissingTurn } from "./message-list";
 import { RoomThreadPanel } from "./room-thread-panel";
 import { RoomCatchUp } from "@/components/rooms/room-catch-up";
 import { RoomHeader } from "@/components/rooms/room-header";
 import { RoomIntro } from "@/components/rooms/room-intro";
 import { RoomKeepsLine } from "@/components/rooms/room-keeps";
+import { RoomKeepsRows } from "@/components/rooms/room-keeps";
 import { RoomKeepsPanel } from "@/components/rooms/room-keeps-panel";
 import { useRoomMessageActions } from "@/components/rooms/use-room-message-actions";
+import { RoomMentionInvite } from "@/components/rooms/room-mention-invite";
 import { RoomWorkBar } from "@/components/rooms/room-work-bar";
 import { useRoomPeople, useRooms } from "@/hooks/use-rooms";
 import { useFirstUnread, useReadWhenSeen } from "@/hooks/use-room-reading";
@@ -111,7 +139,9 @@ import { ReadersDialog } from "@/components/rooms/read-by";
 import { RoomCallPanel } from "@/components/rooms/room-call-panel";
 import { RoomApproval } from "./room-approval";
 import { RoomThreadsContext, roomThread, type RoomThreads } from "./room-threads";
+import { ApprovalDock } from "./approval-dock";
 import { TurnRail } from "./turn-rail";
+import { JumpToLatest } from "./jump-to-latest";
 import { DelegationPanels } from "./delegation-panel";
 import { LocalAccessDialog } from "./local-access-dialog";
 import { MentionShareDialog } from "./mention-share-dialog";
@@ -126,7 +156,6 @@ import { ConnectAccountPrompt } from "./connect-account-prompt";
 import { ConnectServicesCard } from "./connect-services-card";
 import { PendingMessages } from "./pending-messages";
 import { PlanStrip } from "./plan-strip";
-import { ToolApprovalDialog } from "./tool-approval-dialog";
 import { QuestionInteractionContext, type QuestionInteraction } from "./question-interaction";
 import type {
   PendingApproval,
@@ -166,8 +195,8 @@ import { useMounted } from "@/hooks/use-mounted";
 import { useOnline } from "@/hooks/use-online";
 import { offlineAvailable } from "@/lib/offline/device-cache";
 import { useSlashCommands } from "@/hooks";
-import { ROUND_CHROME } from "@/components/ui/control-styles";
 import { useChatViewport } from "@/hooks/use-chat-viewport";
+import { useTurnRecovery } from "@/hooks/use-turn-recovery";
 import { useLinkedMessage } from "@/hooks/use-linked-message";
 import { useFocusAfterCall } from "@/hooks/use-focus-after-call";
 import { useAgentDictation } from "@/hooks/use-agent-dictation";
@@ -175,6 +204,7 @@ import { usePermissions, useVoiceReadiness, useVoiceSession, type VoiceSession }
 import { useQueryClient } from "@tanstack/react-query";
 import { ROUTES } from "@/lib/constants";
 import { qk } from "@/lib/query-keys";
+import { fadeIn, turnChat } from "@/lib/page-swap";
 import { Perm } from "@/types/permissions";
 import { BrowserDictationPill, DictationPill } from "./dictation-bar";
 import { dictationHint, DictationStrip } from "./dictation-strip";
@@ -203,6 +233,8 @@ export interface ChatPrompt {
   /** Distinguishes two sends of the same words. */
   id: number;
   text: string;
+  /** Files uploaded already, sent with the words. */
+  files?: ChatMessageFile[];
 }
 
 interface ChatContainerProps {
@@ -218,6 +250,8 @@ interface ChatContainerProps {
   prompt?: ChatPrompt | null;
   /** What an empty conversation shows instead of the generic suggestions. */
   emptyState?: (onPick: (prompt: string) => void) => React.ReactNode;
+  /** What the caller offers right above the composer, under the last answer. */
+  aboveComposer?: React.ReactNode;
   /** The conversation is with one agent, chosen by the caller: no agent picker. */
   agentFixed?: boolean;
   /** Files to attach to the next message, handed in from outside (#2063). */
@@ -253,6 +287,7 @@ export function ChatContainer({
   requestedQuestionRunId = null,
   prompt = null,
   emptyState,
+  aboveComposer,
   agentFixed = false,
   incomingFiles = null,
   testing,
@@ -413,6 +448,9 @@ export function ChatContainer({
     [conversationApi, chatApi, accessKnown, inRoom, markRead],
   );
   const readWhenSeen = useReadWhenSeen(readOpen);
+  // A room's owner may add who a message named, so only they are offered it.
+  const { rooms: joinedRooms } = useRooms({ enabled: inRoom });
+  const [absent, setAbsent] = useState<{ roomId: string; people: UnreachedPerson[] } | null>(null);
   const readOnly =
     isArchived ||
     viewOnly ||
@@ -708,6 +746,12 @@ export function ChatContainer({
     // A room is in nobody's chat list, so no listing calls it unread: a
     // teammate's message landing in the open room is read as it lands.
     onRoomMessageHeard: readWhenSeen,
+    onMentionsUnreached: (conversationId, people) => {
+      const owned = joinedRooms.find((room) => room.id === conversationId)?.my_role === "owner";
+      if (!owned) return false;
+      setAbsent({ roomId: conversationId, people });
+      return true;
+    },
   });
   // Only installed clients have a sealed outbox. In a tab, reloading
   // otherwise loses follow-ups that are waiting for an answer.
@@ -748,25 +792,11 @@ export function ChatContainer({
     onConversationCreated: handleConversationListable,
   });
 
-  const handleRecheck = useCallback(async () => {
-    recheckTurn();
-    void refreshConversations();
-    const checked = currentConversationId ? await rereadConversation(currentConversationId) : false;
-    if (checked) acknowledgeDetachedTurn();
-    return checked;
-  }, [
-    currentConversationId,
-    recheckTurn,
-    refreshConversations,
-    rereadConversation,
-    acknowledgeDetachedTurn,
-  ]);
-
   // An answer being written under a session this tab does not hold (#2108): the
   // question was asked, then the tab closed, the app quit or the page reloaded,
   // and the turn goes on on the server. The conversation list says a run is
   // still at work - it is re-read on every run event - and the transcript ends
-  // with the question, so say so rather than show a question nobody is answering.
+  // with the question, so the turn is looked for and drawn as going on.
   const runningSince =
     conversations.find((conversation) => conversation.id === currentConversationId)
       ?.running_since ?? null;
@@ -843,6 +873,30 @@ export function ChatContainer({
     !unanswered.runFailed
       ? unanswered.content
       : null;
+  // A turn this tab lost sight of: its connection dropped, or the chat was left
+  // while it was written. It comes back by itself, so nobody is asked to press.
+  const missing = interrupted || leftTurnPending || answeringElsewhere;
+  useTurnRecovery(
+    currentConversationId !== null &&
+      !isProcessing &&
+      lostQuestion === null &&
+      (missing || detachedTurnPending),
+    async () => {
+      if (currentConversationId === null) return;
+      recheckTurn();
+      void refreshConversations();
+      const read = await rereadConversation(currentConversationId);
+      // Nothing runs there any more: what the transcript holds is all there is.
+      if (read && runningSince === null) acknowledgeDetachedTurn();
+    },
+  );
+  const drawn = useMemo(
+    () =>
+      missing && lostQuestion === null && !isProcessing && !inRoom
+        ? withMissingTurn(messages)
+        : messages,
+    [missing, lostQuestion, isProcessing, inRoom, messages],
+  );
   const askAgain = useCallback(
     (question: string) => {
       setLostIn(null);
@@ -1065,6 +1119,8 @@ export function ChatContainer({
     [messages, sendMessage, selectedAgentId, selectAgent, meId],
   );
 
+  const waitingCommand = useWaitingCommandState(messages, meId, sendMessage);
+
   // Only the original sender may reuse a saved attachment in a shared chat.
   const lastPrompt = messages.findLast((message) => message.role === "user");
   const otherMembersFile =
@@ -1099,7 +1155,11 @@ export function ChatContainer({
       return;
     }
     sentPromptRef.current = prompt.id;
-    sendMessage(prompt.text);
+    sendMessage(
+      prompt.text,
+      prompt.files?.map((file) => file.id),
+      prompt.files,
+    );
   }, [prompt, isConnected, holdSending, sendMessage]);
 
   // Slash command handlers - passed down to ChatInput so the / palette can
@@ -1123,148 +1183,149 @@ export function ChatContainer({
   return (
     <>
       <LocalAccessDialog />
-      <ChatUI
-        askAllLocked={askAllLocked}
-        composerDraft={composerDraft}
-        hasEarlierMessages={hasEarlierMessages}
-        isLoadingEarlier={isLoadingEarlier}
-        loadEarlierMessages={loadEarlierMessages}
-        messages={messages}
-        present={present}
-        typing={typing}
-        typingInThread={typingInThread}
-        onTyping={notifyTyping}
-        isConnected={isConnected}
-        isProcessing={isProcessing}
-        compacting={compacting}
-        compactionImpossible={compactionImpossible}
-        sandboxPreparing={sandboxPreparing}
-        interrupted={interrupted}
-        detachedTurnPending={detachedTurnPending}
-        leftTurnPending={leftTurnPending || answeringElsewhere}
-        answerLost={lostQuestion !== null}
-        onAskAgain={lostQuestion === null ? undefined : () => askAgain(lostQuestion)}
-        onRecheck={handleRecheck}
-        personalGaps={personalGaps}
-        // The live turn's cost while there is one, and the newest measured answer in
-        // the transcript otherwise - which is what makes the strip appear on a
-        // conversation somebody has just reopened instead of after their next message.
-        lastUsage={lastUsage ?? latestUsage(currentMessages, currentConversationId)}
-        contextWindow={contextWindow}
-        agentCapabilities={agentCapabilities}
-        environmentControls={
-          mainChat &&
-          !testing &&
-          !readOnly &&
-          selectedAgent?.can_run &&
-          environmentPanels.length > 0 &&
-          (currentConversationId === null || newlyCreated || listed?.user_id === meId)
-            ? {
-                agentId: selectedAgent.id,
-                panels: environmentPanels,
-                target: executionTarget,
-                localDesktop,
-              }
-            : undefined
-        }
-        agentModel={agentModel}
-        // Only for the thread that is actually open. The store keeps the transcript
-        // it last loaded, so between clicking another conversation and its messages
-        // arriving this figure belongs to the one just left - the same reason
-        // `latestUsage` is given the id rather than trusting the list.
-        conversationCost={currentConversationId === null ? null : currentCost}
-        delegations={delegations}
-        browses={browses}
-        workspaceActivity={workspaceActivity}
-        conversationId={currentConversationId}
-        turns={turns}
-        attachments={attachments}
-        openingConversationId={
-          requestedConversationId !== currentConversationId ? requestedConversationId : null
-        }
-        loadingMessages={
-          currentConversationId !== null && isConversationLoading && messages.length === 0
-        }
-        isArchived={isArchived}
-        ownConversation={ownsOpenConversation ? openConversation : null}
-        roomParticipants={openConversation?.agents}
-        readOnly={readOnly}
-        viewOnly={viewOnly}
-        accessState={
-          access.failed && !newlyCreated
-            ? "error"
-            : !accessKnown
-              ? "checking"
-              : (listed?.origin ?? access.conversation?.origin) === "routine"
-                ? "routine"
-                : undefined
-        }
-        inRoom={inRoom}
-        linkedMessageId={linkedMessageId}
-        onRetryAccess={access.retry}
-        sendMessage={send}
-        // A room's message needs no agent: one sent without one is for its people.
-        missingRecipient={
-          !inRoom &&
-          !selectedWorkflow &&
-          (!selectedAgentId || (!agentFixed && (!selectedAgent || !isRunnable(selectedAgent))))
-        }
-        steers={steers}
-        // Kept here as well as pushed into the hook, because the context gauge is a
-        // share of *this* model's window: a switch has to move the figure at once,
-        // and one carried over from a 1M-context model reads "50%" for a history
-        // that is really at 390% of a 128K one.
-        onModelProfileChange={(profileId) => {
-          setModelProfile(profileId);
-        }}
-        // Only into the hook: nothing on screen is a share of it, unlike the
-        // context gauge the model switch has to move.
-        onApprovalModeChange={setApprovalMode}
-        onRegenerate={readOnly || inRoom || otherMembersFile ? undefined : handleRegenerate}
-        onFork={canForkOpenConversation && accessKnown ? handleFork : undefined}
-        forkingMessageId={forkingMessageId}
-        forkedFrom={openConversation?.forked_from ?? null}
-        onOpenForkSource={(id) => void selectConversation(id)}
-        pins={pins}
-        slashContext={slashContext}
-        slashCommands={slashCommands}
-        queuedMessages={queuedMessages}
-        onCancelQueued={cancelQueued}
-        onRetryQueued={retryQueued}
-        onResumeQueued={resumeQueued}
-        onSendQueuedNow={canSteer ? sendQueuedNow : undefined}
-        askedId={inRoom ? sentTurnId : null}
-        onMoveQueued={moveQueued}
-        transcriptRef={transcriptRef}
-        bindScroller={bindScroller}
-        dockRef={dockRef}
-        behindLatest={behind}
-        onJumpToLatest={jumpToLatest}
-        readFrom={readFrom}
-        sentTurnSpacerRef={sentTurnSpacerRef}
-        pendingApproval={pendingApproval}
-        roomDecisions={roomDecisions}
-        roomWaiting={roomWaiting}
-        onResumeDecisions={sendResumeDecisions}
-        mayRememberApproval={mayRememberApproval}
-        pendingQuestions={pendingQuestions}
-        submittingQuestions={submittingQuestions}
-        questionTarget={questionTarget}
-        onAnswerQuestions={sendAskUserResponses}
-        pendingConnection={pendingConnection}
-        onConnectionResponse={sendConnectionResponse}
-        onStop={stopGeneration}
-        isStopping={isStopping}
-        isFollowingOtherTurn={isFollowingOtherTurn}
-        canStopParked={canStopParked}
-        voice={voice}
-        onStartCall={startCall}
-        emptyState={emptyState}
-        agentFixed={agentFixed}
-        testingDraft={testing?.draft ?? false}
-        incomingFiles={incomingFiles ?? sharedHere}
-        onVisualReport={reportVisual}
-      />
+      <WaitingCommandContext value={waitingCommand}>
+        <ChatUI
+          askAllLocked={askAllLocked}
+          composerDraft={composerDraft}
+          hasEarlierMessages={hasEarlierMessages}
+          isLoadingEarlier={isLoadingEarlier}
+          loadEarlierMessages={loadEarlierMessages}
+          messages={drawn}
+          present={present}
+          typing={typing}
+          absent={absent}
+          onAbsentDone={() => setAbsent(null)}
+          typingInThread={typingInThread}
+          onTyping={notifyTyping}
+          isConnected={isConnected}
+          isProcessing={isProcessing}
+          compacting={compacting}
+          compactionImpossible={compactionImpossible}
+          sandboxPreparing={sandboxPreparing}
+          answerLost={lostQuestion !== null}
+          onAskAgain={lostQuestion === null ? undefined : () => askAgain(lostQuestion)}
+          personalGaps={personalGaps}
+          // The live turn's cost while there is one, and the newest measured answer in
+          // the transcript otherwise - which is what makes the strip appear on a
+          // conversation somebody has just reopened instead of after their next message.
+          lastUsage={lastUsage ?? latestUsage(currentMessages, currentConversationId)}
+          contextWindow={contextWindow}
+          agentCapabilities={agentCapabilities}
+          environmentControls={
+            mainChat &&
+            !testing &&
+            !readOnly &&
+            selectedAgent?.can_run &&
+            environmentPanels.length > 0 &&
+            (currentConversationId === null || newlyCreated || listed?.user_id === meId)
+              ? {
+                  agentId: selectedAgent.id,
+                  panels: environmentPanels,
+                  target: executionTarget,
+                  localDesktop,
+                }
+              : undefined
+          }
+          agentModel={agentModel}
+          // Only for the thread that is actually open. The store keeps the transcript
+          // it last loaded, so between clicking another conversation and its messages
+          // arriving this figure belongs to the one just left - the same reason
+          // `latestUsage` is given the id rather than trusting the list.
+          conversationCost={currentConversationId === null ? null : currentCost}
+          delegations={delegations}
+          browses={browses}
+          workspaceActivity={workspaceActivity}
+          conversationId={currentConversationId}
+          turns={turns}
+          attachments={attachments}
+          openingConversationId={
+            requestedConversationId !== currentConversationId ? requestedConversationId : null
+          }
+          loadingMessages={
+            currentConversationId !== null && isConversationLoading && messages.length === 0
+          }
+          isArchived={isArchived}
+          ownConversation={ownsOpenConversation ? openConversation : null}
+          roomParticipants={openConversation?.agents}
+          readOnly={readOnly}
+          viewOnly={viewOnly}
+          accessState={
+            access.failed && !newlyCreated
+              ? "error"
+              : !accessKnown
+                ? "checking"
+                : (listed?.origin ?? access.conversation?.origin) === "routine"
+                  ? "routine"
+                  : undefined
+          }
+          inRoom={inRoom}
+          linkedMessageId={linkedMessageId}
+          onRetryAccess={access.retry}
+          sendMessage={send}
+          // A room's message needs no agent: one sent without one is for its people.
+          missingRecipient={
+            !inRoom &&
+            !selectedWorkflow &&
+            (!selectedAgentId || (!agentFixed && (!selectedAgent || !isRunnable(selectedAgent))))
+          }
+          steers={steers}
+          // Kept here as well as pushed into the hook, because the context gauge is a
+          // share of *this* model's window: a switch has to move the figure at once,
+          // and one carried over from a 1M-context model reads "50%" for a history
+          // that is really at 390% of a 128K one.
+          onModelProfileChange={(profileId) => {
+            setModelProfile(profileId);
+          }}
+          // Only into the hook: nothing on screen is a share of it, unlike the
+          // context gauge the model switch has to move.
+          onApprovalModeChange={setApprovalMode}
+          onRegenerate={readOnly || inRoom || otherMembersFile ? undefined : handleRegenerate}
+          onFork={canForkOpenConversation && accessKnown ? handleFork : undefined}
+          forkingMessageId={forkingMessageId}
+          forkedFrom={openConversation?.forked_from ?? null}
+          onOpenForkSource={(id) => void turnChat(() => selectConversation(id))}
+          pins={pins}
+          slashContext={slashContext}
+          slashCommands={slashCommands}
+          queuedMessages={queuedMessages}
+          onCancelQueued={cancelQueued}
+          onRetryQueued={retryQueued}
+          onResumeQueued={resumeQueued}
+          onSendQueuedNow={canSteer ? sendQueuedNow : undefined}
+          askedId={inRoom ? sentTurnId : null}
+          onMoveQueued={moveQueued}
+          transcriptRef={transcriptRef}
+          bindScroller={bindScroller}
+          dockRef={dockRef}
+          behindLatest={behind}
+          onJumpToLatest={jumpToLatest}
+          readFrom={readFrom}
+          sentTurnSpacerRef={sentTurnSpacerRef}
+          pendingApproval={pendingApproval}
+          roomDecisions={roomDecisions}
+          roomWaiting={roomWaiting}
+          onResumeDecisions={sendResumeDecisions}
+          mayRememberApproval={mayRememberApproval}
+          pendingQuestions={pendingQuestions}
+          submittingQuestions={submittingQuestions}
+          questionTarget={questionTarget}
+          onAnswerQuestions={sendAskUserResponses}
+          pendingConnection={pendingConnection}
+          onConnectionResponse={sendConnectionResponse}
+          onStop={stopGeneration}
+          isStopping={isStopping}
+          isFollowingOtherTurn={isFollowingOtherTurn}
+          canStopParked={canStopParked}
+          voice={voice}
+          onStartCall={startCall}
+          emptyState={emptyState}
+          aboveComposer={aboveComposer}
+          agentFixed={agentFixed}
+          testingDraft={testing?.draft ?? false}
+          incomingFiles={incomingFiles ?? sharedHere}
+          onVisualReport={reportVisual}
+        />
+      </WaitingCommandContext>
     </>
   );
 }
@@ -1288,6 +1349,7 @@ interface ChatUIProps {
   onVisualReport?: (toolCallId: string, errors: string[]) => void;
   /** Replaces the generic empty-conversation suggestions. */
   emptyState?: (onPick: (prompt: string) => void) => React.ReactNode;
+  aboveComposer?: React.ReactNode;
   agentFixed: boolean;
   /** The Builder's test panel running the draft, which is what `@` then offers from. */
   testingDraft: boolean;
@@ -1301,18 +1363,10 @@ interface ChatUIProps {
   compactionImpossible: Compaction | null;
   /** True while the run's sandbox is still being opened. See `SandboxPreparingNotice`. */
   sandboxPreparing?: boolean;
-  /** True while a turn whose socket went away is unresolved. See `InterruptedNotice`. */
-  interrupted?: boolean;
-  /** True while such a turn's answer is still coming and the reader has moved on. */
-  detachedTurnPending?: boolean;
-  /** True while a turn the reader left running here is still on its way. */
-  leftTurnPending?: boolean;
   /** True when the turn ended without an answer - its process died under it. */
   answerLost?: boolean;
   /** Ask the unanswered question again. */
   onAskAgain?: () => void;
-  /** Read the transcript again, for the notice above. */
-  onRecheck?: () => Promise<boolean | undefined>;
   /** The agent's personal MCP services this person cannot reach, drawn as a card with the button that connects one. */
   personalGaps: PersonalServiceGap[];
   /** What the last turn cost, drawn under the input. Null until one has run. */
@@ -1340,6 +1394,9 @@ interface ChatUIProps {
   present: ChatPerson[];
   /** Who else is writing a message in it right now. */
   typing: ChatPerson[];
+  /** Who the reader's last message named that is not in the room they own. */
+  absent: { roomId: string; people: UnreachedPerson[] } | null;
+  onAbsentDone: () => void;
   typingInThread?: (root: string) => ChatPerson[];
   /** The reader typed - for the room to hear. */
   onTyping: (threadId?: string) => void;
@@ -1449,9 +1506,14 @@ function ChatUI(props: ChatUIProps) {
     () => conversationApps(threads?.size ? roomTurns(messages, transcript) : transcript),
     [messages, threads, transcript],
   );
+  const sources = useConversationSources(messages);
+  // Only what this column draws: a drawing opens where its answer stands.
+  const visuals = useMemo(() => conversationVisuals(line), [line]);
   return (
     <ChatWorkspaceProvider
       apps={apps}
+      sources={sources}
+      visuals={visuals}
       shared
       room={inRoom}
       conversationId={props.conversationId}
@@ -1479,6 +1541,8 @@ function ChatUIContent({
   messages,
   present,
   typing,
+  absent,
+  onAbsentDone,
   onTyping,
   typingInThread,
   isConnected,
@@ -1486,12 +1550,8 @@ function ChatUIContent({
   compacting,
   compactionImpossible,
   sandboxPreparing = false,
-  interrupted = false,
-  detachedTurnPending = false,
-  leftTurnPending = false,
   answerLost = false,
   onAskAgain,
-  onRecheck,
   personalGaps,
   lastUsage,
   conversationCost,
@@ -1560,6 +1620,7 @@ function ChatUIContent({
   voice,
   onStartCall,
   emptyState,
+  aboveComposer,
   agentFixed,
   testingDraft,
   incomingFiles,
@@ -1655,7 +1716,7 @@ function ChatUIContent({
   // their own (#2301).
   const [drafting, setDrafting] = useState(false);
   const nextSteps = drafting ? [] : nextStepsOf(messages, isProcessing);
-  const [projectPickerOpen, setProjectPickerOpen] = useState(false);
+  const [projectDialog, setProjectDialog] = useState<ProjectDialog | null>(null);
   const chatProject = useChatProject(conversationId, !agentFixed);
   // Offered by `@` only while the chat can still choose its project, as the `+` is.
   const projectMentions = useProjectMentions(!agentFixed && conversationId === null);
@@ -1713,6 +1774,7 @@ function ChatUIContent({
     ],
   );
   const closeThread = useCallback(() => setOpenThread(null), []);
+  const { showThread } = useRequiredChatWorkspace();
   const questionInteraction: QuestionInteraction | null =
     pendingQuestions?.length && onAnswerQuestions
       ? {
@@ -1737,8 +1799,21 @@ function ChatUIContent({
   );
   const room = inRoom && openingConversationId === null ? targetRoom : undefined;
   const roomPage = useRoomPage();
-  const openingRoom = checkingLayout && (roomPage || loadingRooms || !!targetRoom);
-  const isLoadingConversation = openingConversationId !== null || loadingMessages || openingRoom;
+  // A chat's address opens as a chat until the rooms say otherwise: guessing a
+  // room while they load drew every chat in a room's width first.
+  const openingRoom = checkingLayout && (roomPage || !!targetRoom);
+  const isLoadingConversation =
+    openingConversationId !== null ||
+    loadingMessages ||
+    openingRoom ||
+    (checkingLayout && loadingRooms);
+  // A room the person is in is known by name before its messages are read.
+  const headerRoom = room ?? (openingRoom ? targetRoom : undefined);
+  const wasLoading = useRef(isLoadingConversation);
+  useLayoutEffect(() => {
+    if (wasLoading.current && !isLoadingConversation) fadeIn(transcriptRef.current);
+    wasLoading.current = isLoadingConversation;
+  }, [isLoadingConversation, transcriptRef]);
   const keeps = useRoomMessageActions(room && !room.is_archived && !readOnly ? room.id : undefined);
   const { people, readers } = useRoomPeople(room?.id);
   const firstUnread = useFirstUnread(room, transcript, {
@@ -1765,7 +1840,10 @@ function ChatUIContent({
       canModerate: room?.my_role === "owner",
       forgetQuotes: () => conversationId && forgetRoomQuotes(quotes, conversationId),
       keep: keeps.forMessage,
-      open: (rootId) => setOpenThread({ conversationId, rootId }),
+      open: (rootId) => {
+        setOpenThread({ conversationId, rootId });
+        showThread();
+      },
       replies: (messageId) => threads.get(messageId) ?? [],
       present: presentIds,
       approval: roomApproval,
@@ -1785,6 +1863,7 @@ function ChatUIContent({
     firstUnread,
     readers,
     quotes,
+    showThread,
   ]);
   // A link to a reply - a mention's notice - names a message read in its
   // thread, which has to be open before the link can go to it.
@@ -1799,6 +1878,9 @@ function ChatUIContent({
     setLinkedOpened(linkedMessageId);
     setOpenThread({ conversationId, rootId: linkedRoot });
   }
+  useEffect(() => {
+    if (linkedOpened !== undefined) showThread();
+  }, [linkedOpened, showThread]);
   // Whoever asked an agent reads its answer as it is written, which is under their
   // question. Once per question, so a thread they closed stays closed.
   const [answerOpened, setAnswerOpened] = useState<string | null>(null);
@@ -1821,6 +1903,10 @@ function ChatUIContent({
     ? undefined
     : openThread?.quoted;
   const thread = threadRoot && roomThread(threadRoot, quoted);
+  // Whoever answered here last is the likeliest to be asked next.
+  const lastAgentId = inRoom ? messages.findLast((message) => message.agentId)?.agentId : undefined;
+  const roomAgentId = lastAgentId ?? (inRoom ? participants[0]?.id : undefined);
+  const roomAgent = roomAgentId ? { id: roomAgentId, answers: false } : undefined;
   const quoteInThread = useCallback(
     (quoted?: MessageReply) => setOpenThread((open) => open && { ...open, quoted }),
     [],
@@ -1862,7 +1948,6 @@ function ChatUIContent({
     messages,
     loadEarlierMessages,
   ]);
-  const [mentionRequest, setMentionRequest] = useState(0);
   // What the composer is handed from outside it: the caller's files, or a
   // comment pointed at the browser's page. The newer wins, and a caller's new
   // files replace a comment the way a comment replaces them.
@@ -2013,39 +2098,30 @@ function ChatUIContent({
     [knownAgents],
   );
   const showRail = !compact && !phoneLayout;
+  // A room is read as a messenger; only a chat is searched for what was asked.
+  const showJumps = showRail && !inRoom && !openingRoom;
   const railEntries = useMemo(
     () =>
-      showRail
-        ? transcript.map((message) => ({
-            id: message.id,
-            author:
-              message.role === "user"
-                ? message.sender && message.sender.user_id !== authUser?.id
-                  ? message.sender.name
-                  : message.senderGone
-                    ? t("rail.formerMember")
-                    : (accountName(namedAccount(message, authUser?.id), tActivity) ?? t("rail.you"))
-                : ((message.agentId ? agentNames.get(message.agentId)?.name : undefined) ??
-                  t("rail.agent")),
-            preview: (message.content ?? "").trim(),
-            isUser: message.role === "user",
-            agentId: message.role === "user" ? undefined : (message.agentId ?? undefined),
-            agentSlug:
-              message.role === "user" ? undefined : agentNames.get(message.agentId ?? "")?.slug,
-            hasAvatar: message.agentId ? agentNames.get(message.agentId)?.hasAvatar : false,
-            colorSlot: agentNames.get(message.agentId ?? "")?.colorSlot,
-            // A person's face is drawn from their id, an agent's from its own; the
-            // rail never has to know which, it just hands over the seed.
-            seed:
-              message.role === "user"
-                ? (message.sender?.user_id ??
-                  namedAccount(message, authUser?.id)?.name ??
-                  authUser?.id ??
-                  message.id)
-                : (message.agentId ?? message.id),
-          }))
+      showJumps
+        ? transcript.flatMap((message) =>
+            message.role === "user"
+              ? [
+                  {
+                    id: message.id,
+                    author:
+                      message.sender && message.sender.user_id !== authUser?.id
+                        ? message.sender.name
+                        : message.senderGone
+                          ? t("rail.formerMember")
+                          : (accountName(namedAccount(message, authUser?.id), tActivity) ??
+                            undefined),
+                    preview: message.content ?? "",
+                  },
+                ]
+              : [],
+          )
         : [],
-    [showRail, transcript, agentNames, authUser, t, tActivity],
+    [showJumps, transcript, authUser, t, tActivity],
   );
   // The usage meter and closed Files button share the default listing. Only
   // the open panel needs to resolve and read a specific file location.
@@ -2056,6 +2132,20 @@ function ChatUIContent({
     total: conversationCost,
     contextWindow,
   });
+  const queue = onCancelQueued && (
+    <PendingMessages
+      messages={queuedMessages ?? []}
+      steers={steers}
+      onCancel={onCancelQueued}
+      onRetry={onRetryQueued}
+      onResume={onResumeQueued}
+      waitingForNetwork={!isConnected}
+      onSendNow={onSendQueuedNow}
+      onMove={onMoveQueued}
+      className={messages.length > 0 ? "pt-3 pb-4" : "chat-composer-width mb-2"}
+    />
+  );
+  const answeredBy = messages.findLast((message) => message.agentId)?.agentId;
   const conversationActions = ownConversation && !viewOnly ? ownConversation : null;
   // On a phone the title opens the chat menu, and the workspace is a
   // row in it: the folder button stays mounted, hidden, as the one that opens it.
@@ -2069,6 +2159,8 @@ function ChatUIContent({
   const chatMenu = (floating: boolean) => (
     <ChatControls
       floating={floating}
+      // Nothing has been said yet, so there is nothing about this chat to open.
+      disabled={messages.length === 0 && !isLoadingConversation}
       onModelProfileChange={onModelProfileChange}
       onOpenWorkspace={(menuInBar || architect) && hasWorkspace ? openWorkspace : undefined}
       agentCapabilities={agentCapabilities}
@@ -2148,12 +2240,21 @@ function ChatUIContent({
   // than nothing: whichever way they turn out, the composer does not move.
   const homePending = useConsolePresentation().pending;
   const loadingControls = !onCall && checkingLayout && isLoadingConversation;
+  // The composer stands in its final shape from the first frame and only takes
+  // no input until the chat and the reader's access to it are known.
+  const settling = loadingControls || (!onCall && accessState === "checking");
+  const composerRoom = room ?? (checkingLayout ? targetRoom : undefined);
+  const roomComposer = inRoom || openingRoom;
   const showWorkspaceHome =
     !compact &&
     !inRoom &&
     messages.length === 0 &&
     voice.call.phase === "idle" &&
     !isLoadingConversation;
+  useLayoutEffect(() => {
+    const box = dockRef.current?.querySelector<HTMLElement>(".composer-box");
+    if (!showWorkspaceHome && box) glideComposer(box);
+  }, [dockRef, showWorkspaceHome]);
   const showDailyBriefing = showWorkspaceHome && mainChat && !emptyState && !conversationId;
   const composeSuggestion = (text: string) => setIncoming({ id: Date.now(), files: [], text });
   const contentRail = cn(
@@ -2209,18 +2310,18 @@ function ChatUIContent({
             !inRoom &&
             createPortal(chatMenu(true), barSlot)}
           {conversationDialogs.dialogs}
-          {showRail && <TurnRail entries={railEntries} />}
+          {showJumps && <TurnRail entries={railEntries} />}
           <BrowserPanelAutoOpen browses={browses} />
-          {!compact && !room && (openingRoom || (inRoom && loadingRooms)) && (
+          {!compact && !headerRoom && (openingRoom || (inRoom && loadingRooms)) && (
             <RoomHeaderSkeleton phoneBar={menuInBar ? barSlot : null} />
           )}
-          {room && !compact && (
+          {headerRoom && !compact && (
             <RoomHeader
+              key={headerRoom.id}
               phoneBar={menuInBar ? barSlot : null}
-              room={room}
-              present={present}
-              agents={roomAgents(messages, knownAgents, roomParticipants)}
-              onAddAgent={readOnly ? undefined : () => setMentionRequest((n) => n + 1)}
+              room={headerRoom}
+              present={room ? present : []}
+              agents={room ? roomAgents(messages, knownAgents, roomParticipants) : []}
             />
           )}
           {room && !compact && (
@@ -2345,6 +2446,7 @@ function ChatUIContent({
                       onClick={() => {
                         lastRootPage.current = null;
                         setOpenThread({ conversationId, rootId: id });
+                        showThread();
                       }}
                     >
                       {t("thread.title")} · {replies[0]?.replyTo?.excerpt}
@@ -2396,7 +2498,15 @@ function ChatUIContent({
                     message={{
                       id: `voice-${turn.turnId}`,
                       role: turn.role === "user" ? "user" : "assistant",
-                      content: turn.text,
+                      // While it is spoken, the last words are the ones still in doubt.
+                      content:
+                        turn.role === "user"
+                          ? turn.text.slice(0, turn.settledLength).trimEnd()
+                          : turn.text,
+                      speaking:
+                        turn.role === "user" && turn.live
+                          ? { unsettled: turn.text.slice(turn.settledLength).trim() }
+                          : undefined,
                       timestamp: callStartedAt,
                       turnId: turn.turnId,
                       agentId: turn.role === "user" ? undefined : callAgent?.id,
@@ -2422,6 +2532,8 @@ function ChatUIContent({
                   />
                 )}
               />
+              {/* What is typed while the agent works waits where it will land. */}
+              {messages.length > 0 && !isLoadingConversation && queue}
               <div ref={sentTurnSpacerRef} aria-hidden className="pointer-events-none" />
             </div>
           </div>
@@ -2460,17 +2572,16 @@ function ChatUIContent({
           >
             {allowReader && <AnswerReader key={conversationId ?? "new"} ref={reader} />}
             {/* Floating decisions must not resize the measured dock or shift the transcript. */}
-            {pendingApproval && onResumeDecisions && !inRoom && (
+            {onResumeDecisions && !inRoom && (
               <div
                 data-chat-approval-overlay
                 className="absolute inset-x-0 bottom-full mx-(--chat-scroll-gutter) pb-2"
               >
                 <div className={contentRail}>
-                  <div className="chat-composer-width pointer-events-auto max-h-[min(50dvh,28rem)] overflow-y-auto overscroll-contain rounded-xl shadow-lg">
-                    <ToolApprovalDialog
-                      savedDecisions={pendingApproval.savedDecisions}
-                      actionRequests={pendingApproval.actionRequests}
-                      reviewConfigs={pendingApproval.reviewConfigs}
+                  <div className="chat-composer-width">
+                    <ApprovalDock
+                      key={conversationId ?? "new"}
+                      approval={pendingApproval ?? null}
                       onDecisions={onResumeDecisions}
                       mayRemember={mayRememberApproval}
                       disabled={readOnly || !isConnected || isStopping}
@@ -2479,24 +2590,14 @@ function ChatUIContent({
                 </div>
               </div>
             )}
-            {/* Back to the newest message, floating over the transcript just
-                above the composer, round as the phone app's own chrome is. */}
             {behindLatest &&
               onJumpToLatest &&
               !(pendingApproval && onResumeDecisions && !inRoom) && (
-                <button
-                  type="button"
-                  onClick={onJumpToLatest}
-                  aria-label={t("jumpToLatest")}
-                  title={t("jumpToLatest")}
-                  data-chat-jump-latest
-                  className={cn(
-                    ROUND_CHROME,
-                    "absolute bottom-full left-1/2 mb-2 size-9 -translate-x-1/2 [&_svg]:size-4",
-                  )}
-                >
-                  <ArrowDown aria-hidden />
-                </button>
+                <JumpToLatest
+                  latest={transcript.at(-1)}
+                  agent={agentNames.get(transcript.at(-1)?.agentId ?? "")}
+                  onJump={onJumpToLatest}
+                />
               )}
             <div data-chat-composer-region className="mx-(--chat-scroll-gutter)">
               {/* Findings sit beside the composer. */}
@@ -2504,7 +2605,7 @@ function ChatUIContent({
                 <div className={cn(contentRail, "pointer-events-auto")}>
                   <OutcomeCards
                     conversationId={conversationId}
-                    className="chat-composer-width max-h-40 overflow-y-auto overscroll-contain pb-2"
+                    className="chat-composer-width max-h-40 overflow-y-auto overscroll-contain pb-2 max-md:max-h-[45dvh]"
                   />
                 </div>
               )}
@@ -2536,29 +2637,11 @@ function ChatUIContent({
                     : "bg-[linear-gradient(to_bottom,transparent_30%,var(--color-background)_62%)] pb-2 sm:pb-4",
                 )}
               >
-                <InterruptedNotice
-                  key={conversationId}
-                  interrupted={interrupted}
-                  detached={detachedTurnPending}
-                  left={leftTurnPending}
-                  lost={answerLost}
-                  onRecheck={onRecheck}
-                  onAskAgain={onAskAgain}
-                />
+                <InterruptedNotice lost={answerLost} onAskAgain={onAskAgain} />
                 <CompactionNotice compacting={compacting} impossible={compactionImpossible} />
                 {sandboxPreparing && <SandboxPreparingNotice />}
-                {onCancelQueued && (
-                  <PendingMessages
-                    messages={queuedMessages ?? []}
-                    steers={steers}
-                    onCancel={onCancelQueued}
-                    onRetry={onRetryQueued}
-                    onResume={onResumeQueued}
-                    waitingForNetwork={!isConnected}
-                    onSendNow={onSendQueuedNow}
-                    onMove={onMoveQueued}
-                  />
-                )}
+                {/* A chat with nothing in it yet has no conversation to wait in. */}
+                {messages.length === 0 && queue}
                 {/* The checklist the agent is working to. Here rather than in the
                 transcript because a plan is written in one turn and worked through
                 over the next several: as a step it scrolls away under the work it
@@ -2579,6 +2662,9 @@ function ChatUIContent({
                   />
                 )}
                 <PlanStrip plan={plan} live={isProcessing} />
+                {absent && absent.roomId === room?.id && (
+                  <RoomMentionInvite {...absent} onDone={onAbsentDone} />
+                )}
                 {relay && <RoomWorkBar holder={relay.holder} next={relay.next} />}
                 {/* Right over the box the reply is written in, where a messenger says it. */}
                 <TypingIndicator
@@ -2590,9 +2676,7 @@ function ChatUIContent({
                 same question: at 900px with the conversation list open this box
                 is 360px wide, and a viewport breakpoint showed a reading there
                 that had nowhere to go. */}
-                {loadingControls ? (
-                  <ComposerSkeleton />
-                ) : (viewOnly || accessState) && !onCall ? (
+                {!settling && (viewOnly || accessState) && accessState !== "checking" && !onCall ? (
                   <ConversationAccessNotice
                     state={accessState ?? "view"}
                     onRetry={onRetryAccess}
@@ -2611,6 +2695,7 @@ function ChatUIContent({
                     <div className="relative">
                       <FloatingPill
                         embedded={mainChat}
+                        wide={onCall}
                         pill={
                           onCall
                             ? {
@@ -2628,7 +2713,7 @@ function ChatUIContent({
                                           slug={callAgent.slug}
                                           hasAvatar={callAgent.has_avatar}
                                           colorSlot={callAgent.avatar_color}
-                                          size="sm"
+                                          size="md"
                                           className="rounded-full"
                                         />
                                       ) : undefined
@@ -2644,10 +2729,11 @@ function ChatUIContent({
                         }
                       />
                       <div>
+                        {!settling && aboveComposer}
                         {!readOnly && !onCall && !inRoom && (
                           <NextSteps steps={nextSteps} onPick={(step) => sendMessage(step)} />
                         )}
-                        {callAgent?.personal_model_key && !inRoom && (
+                        {callAgent?.personal_model_key && !roomComposer && !settling && (
                           <PersonalModelConnection
                             key={selectedAgentId}
                             agentId={selectedAgentId}
@@ -2673,8 +2759,12 @@ function ChatUIContent({
                         <div
                           data-tour="chat-composer"
                           data-keyboard-anchor
+                          aria-busy={settling || undefined}
                           className={cn(
                             "panel composer-box chat-composer-width focus-within:border-foreground/20 rounded-2xl transition-colors",
+                            // Waiting a moment is not being refused: nothing dims and comes back.
+                            settling &&
+                              "[&_.composer-editor]:cursor-text [&_.composer-editor]:opacity-100 [&_button:disabled]:opacity-100",
                             composerStrip !== null && !minimalComposer && "rounded-t-none",
                           )}
                         >
@@ -2686,15 +2776,17 @@ function ChatUIContent({
                           <div ref={setAttachmentSlot} />
                           {!agentFixed && (
                             <ChatProjectPicker
-                              open={projectPickerOpen}
-                              onOpenChange={setProjectPickerOpen}
+                              open={projectDialog}
+                              onOpenChange={setProjectDialog}
                             />
                           )}
                           <div
                             className={cn(
-                              "chat-composer-body px-2.5 pt-1 pb-0.5",
+                              "chat-composer-body px-3 pt-1 pb-0.5",
                               !compact && "sm:px-4 sm:pb-1",
-                              !compact && !inRoom && (showDailyBriefing ? "sm:pt-3" : "sm:pt-4"),
+                              !compact &&
+                                !roomComposer &&
+                                (showDailyBriefing ? "sm:pt-3" : "sm:pt-4"),
                             )}
                           >
                             {isArchived && (
@@ -2734,19 +2826,25 @@ function ChatUIContent({
                                 mentionsFromDraft={testingDraft}
                                 agentName={inRoom ? undefined : callAgent?.name}
                                 placeholder={
-                                  inRoom
-                                    ? t("room.placeholder", { name: room?.name ?? "none" })
+                                  roomComposer
+                                    ? composerRoom?.direct
+                                      ? t("room.directPlaceholder", {
+                                          name: composerRoom.direct.name,
+                                        })
+                                      : t("room.placeholder", {
+                                          name: composerRoom?.name ?? "none",
+                                        })
                                     : undefined
                                 }
-                                roomMentions={inRoom}
+                                roomMentions={roomComposer}
+                                roomAgent={roomAgent}
                                 roomConsentRequired={
                                   needsRoomConsent
                                     ? (mentions) => askedAgent(mentions, undefined) !== undefined
                                     : undefined
                                 }
-                                mentionRequest={mentionRequest}
                                 roomId={inRoom ? (conversationId ?? undefined) : undefined}
-                                roomTools={inRoom && !compact}
+                                roomTools={roomComposer && !compact}
                                 dropArea={threadRoot ? roomDropArea : undefined}
                                 disabled={
                                   isStopping ||
@@ -2767,6 +2865,7 @@ function ChatUIContent({
                                   !!pendingQuestions?.length ||
                                   !!pendingConnection
                                 }
+                                answered={endedWithAnswer(messages.at(-1))}
                                 onStop={onStop}
                                 stopDisabled={isStopping}
                                 isFollowingOtherTurn={isFollowingOtherTurn}
@@ -2798,7 +2897,9 @@ function ChatUIContent({
                                 controlsSlot={
                                   inRoom || (mainChat && phoneLayout) ? null : (
                                     <>
-                                      {(mainChat || !agentFixed) && <AgentPicker />}
+                                      {(mainChat || !agentFixed) && (
+                                        <AgentPicker settling={settling} />
+                                      )}
                                       {!minimalComposer && (
                                         <ChatApprovalSelector
                                           askAllLocked={askAllLocked}
@@ -2812,8 +2913,14 @@ function ChatUIContent({
                                 onProject={
                                   agentFixed || conversationId
                                     ? undefined
-                                    : () => setProjectPickerOpen(true)
+                                    : () => setProjectDialog("pick")
                                 }
+                                projectPanel={(close) => (
+                                  <ChatProjectPanel
+                                    onClose={close}
+                                    onCreate={() => setProjectDialog("create")}
+                                  />
+                                )}
                                 project={
                                   chatProject && {
                                     name: chatProject.name,
@@ -3001,6 +3108,7 @@ function ChatUIContent({
           onComment={commentOnPage}
           onResume={() => sendMessage(t("browserResumePrompt"))}
         />
+        <ChatVisualsPanel contained={compact} />
         <ChatAppPanel agents={agentNames} contained={compact} autoOpen={showRail} />
         <WorkspaceFiles
           beforeFirstMessage={mainChat && (conversationId === null || messages.length === 0)}
@@ -3010,6 +3118,20 @@ function ChatUIContent({
           defaultItems={workspace?.items}
           attachments={attachments}
           buttonSlot={environmentControls ? null : filesSlot}
+          title={room?.name}
+          overview={
+            compact ? undefined : room ? (
+              <ChatOverview>
+                <RoomKeepsRows room={room} />
+              </ChatOverview>
+            ) : (
+              <ChatOverview
+                agents={knownAgents}
+                agentId={answeredBy ?? selectedAgentId}
+                cost={<UsageSummary readings={usageReadings} />}
+              />
+            )
+          }
         />
         {environmentControls && (
           <ConversationEnvironments
@@ -3054,6 +3176,7 @@ function ChatUIContent({
               answering: { to: quoted ?? null, cancel: () => quoteInThread(undefined) },
               roomId: conversationId ?? undefined,
               roomMentions: true,
+              roomAgent: thread?.agentId ? { id: thread.agentId, answers: true } : roomAgent,
               roomConsentRequired: needsRoomConsent
                 ? (mentions) => askedAgent(mentions, thread) !== undefined
                 : undefined,
@@ -3129,7 +3252,7 @@ function ChatUIContent({
 function RoomHeaderSkeleton({ phoneBar }: { phoneBar: HTMLElement | null }) {
   if (phoneBar) {
     return createPortal(
-      <div aria-hidden className="flex h-11 min-w-0 flex-col items-center justify-center gap-1.5">
+      <div aria-hidden className="flex h-11 min-w-0 flex-col items-center justify-center gap-2">
         <div className="bg-foreground/10 h-3 w-28 max-w-full rounded-full" />
         <div className="bg-foreground/6 h-2.5 w-12 rounded-full" />
       </div>,
@@ -3139,39 +3262,12 @@ function RoomHeaderSkeleton({ phoneBar }: { phoneBar: HTMLElement | null }) {
   return (
     <div
       aria-hidden
-      className="border-border flex shrink-0 items-center gap-2.5 border-b px-3 py-2.5 sm:px-5"
+      className="border-border flex shrink-0 items-center gap-2 border-b px-3 py-3 sm:px-6"
     >
       <div className="bg-control size-9 rounded-xl" />
-      <div className="space-y-1.5">
+      <div className="space-y-2">
         <div className="bg-foreground/10 h-3 w-28 rounded-full" />
         <div className="bg-foreground/6 h-2.5 w-44 rounded-full" />
-      </div>
-    </div>
-  );
-}
-
-function ComposerSkeleton() {
-  const t = useTranslations("chat");
-  return (
-    <div className="panel composer-box chat-composer-width rounded-2xl">
-      <span className="sr-only" role="status">
-        {t("accessChecking")}
-      </span>
-      {/* Reuse the room's container query so a narrow composer reserves both lines. */}
-      <div aria-hidden className="chat-composer-body px-2.5 pt-1 pb-0.5 sm:px-4 sm:pb-1">
-        <div data-room-composer>
-          <div className="chat-input-line">
-            <div className="grid size-11 place-items-center">
-              <div className="bg-foreground/10 size-4 rounded-full" />
-            </div>
-            <div className="chat-input-editor flex items-center">
-              <div className="bg-foreground/6 h-3 w-48 max-w-[65%] rounded-full" />
-            </div>
-            <div className="chat-input-send grid size-11 place-items-center">
-              <div className="bg-foreground/10 size-9 rounded-full" />
-            </div>
-          </div>
-        </div>
       </div>
     </div>
   );

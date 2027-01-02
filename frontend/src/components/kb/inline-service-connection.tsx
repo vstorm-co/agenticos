@@ -13,6 +13,7 @@ import {
   type ServiceConnectionKind,
   type ServiceConnectionStyle,
 } from "@/lib/service-connections-api";
+import { storeUnderFreeName } from "@/lib/secret-name";
 import { Perm } from "@/types/permissions";
 import { useTranslations } from "next-intl";
 
@@ -31,6 +32,15 @@ const INLINE_ADDRESS_EXAMPLES: Readonly<Record<ServiceConnectionKind, string>> =
   // Every parser style is keyed, so it opens the full dialog; this entry only completes the Record.
   document_parser: "doclingAddressExample",
 };
+
+/** What a server is listed as: its host, which tells two of them apart. */
+function serverName(address: string): string {
+  try {
+    return new URL(address).host || address;
+  } catch {
+    return address;
+  }
+}
 
 /**
  * Register a server without leaving the picker that needs it.
@@ -56,7 +66,6 @@ export function InlineServiceConnection({
   const { can } = usePermissions();
   const { create, update } = useServiceConnections(false);
   const [open, setOpen] = useState(false);
-  const [name, setName] = useState("");
   const [baseUrl, setBaseUrl] = useState("");
   const [saving, setSaving] = useState(false);
   const [errors, setErrors] = useState<Readonly<Record<string, string>>>({});
@@ -115,14 +124,16 @@ export function InlineServiceConnection({
   const submit = async () => {
     setSaving(true);
     try {
-      const created = await create({ name: name.trim(), kind, provider, base_url: baseUrl.trim() });
+      const address = baseUrl.trim();
+      const created = await storeUnderFreeName(serverName(address), (name) =>
+        create({ name, kind, provider, base_url: address }),
+      );
       onCreated(created.id);
-      setName("");
       setBaseUrl("");
       setErrors({});
       setOpen(false);
     } catch (error) {
-      const failure = submitFailure(error, { fields: ["name", "base_url"] }, tErrors);
+      const failure = submitFailure(error, { fields: ["base_url"] }, tErrors);
       setErrors(failure.fields);
       if (failure.toast) toast.error(failure.toast);
     } finally {
@@ -132,47 +143,28 @@ export function InlineServiceConnection({
 
   return (
     <div className="border-border space-y-3 rounded-lg border border-dashed p-3">
-      <p className="text-muted-foreground flex items-center gap-1.5 text-xs">
+      <p className="text-muted-foreground flex items-center gap-2 text-xs">
         <Server className="h-3.5 w-3.5 shrink-0" />
         {t("serverOnDeploymentNetwork")}
       </p>
-      <div className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_minmax(0,1.6fr)]">
-        <div className="space-y-1.5">
-          <Label htmlFor="inline-service-connection-name" className="text-xs">
-            {t("name")}
-          </Label>
-          <Input
-            id="inline-service-connection-name"
-            value={name}
-            onChange={(event) => setName(event.target.value)}
-            aria-invalid={errors.name !== undefined}
-          />
-          {errors.name && <p className="text-destructive text-xs">{errors.name}</p>}
-        </div>
-        <div className="space-y-1.5">
-          <Label htmlFor="inline-service-connection-url" className="text-xs">
-            {t("address")}
-          </Label>
-          <Input
-            id="inline-service-connection-url"
-            value={baseUrl}
-            onChange={(event) => setBaseUrl(event.target.value)}
-            placeholder={t(INLINE_ADDRESS_EXAMPLES[kind])}
-            aria-invalid={errors.base_url !== undefined}
-          />
-          {errors.base_url && <p className="text-destructive text-xs">{errors.base_url}</p>}
-        </div>
+      <div className="space-y-2">
+        <Label htmlFor="inline-service-connection-url" className="text-xs">
+          {t("address")}
+        </Label>
+        <Input
+          id="inline-service-connection-url"
+          value={baseUrl}
+          onChange={(event) => setBaseUrl(event.target.value)}
+          placeholder={t(INLINE_ADDRESS_EXAMPLES[kind])}
+          aria-invalid={errors.base_url !== undefined}
+        />
+        {errors.base_url && <p className="text-destructive-ink text-xs">{errors.base_url}</p>}
       </div>
       <div className="flex justify-end gap-2">
         <Button type="button" variant="ghost" size="sm" onClick={() => setOpen(false)}>
           {t("cancel")}
         </Button>
-        <Button
-          type="button"
-          size="sm"
-          disabled={saving || name.trim() === "" || baseUrl.trim() === ""}
-          onClick={submit}
-        >
+        <Button type="button" size="sm" disabled={saving || baseUrl.trim() === ""} onClick={submit}>
           {saving ? t("registering") : t("register")}
         </Button>
       </div>

@@ -1,5 +1,6 @@
 "use client";
 
+import { useListSize } from "@/hooks/use-list-size";
 import { ProjectFilter } from "@/components/projects/project-filter";
 
 import { CatalogLoading } from "@/components/states/catalog-loading";
@@ -7,7 +8,7 @@ import { CatalogLoading } from "@/components/states/catalog-loading";
 import { useMemo, useState } from "react";
 import { ListFilters } from "@/components/ui/list-filters";
 import { useConsoleRouter as useRouter } from "@/hooks/use-console-router";
-import { ArrowDownWideNarrow, Activity, Library, Plus, Upload } from "lucide-react";
+import { Activity, ArrowDownWideNarrow, Library, Plus, Upload, CircleDot, Tag } from "lucide-react";
 import { WorkflowIcon as Workflow } from "@/components/icons/product-icons";
 import { useTranslations } from "next-intl";
 
@@ -87,6 +88,7 @@ export default function WorkflowsPage() {
   });
 
   const loading = isLoading || permissionsLoading;
+  useListSize("workflow", loading || error ? undefined : workflows.length);
   const actions = useWorkflowActions();
   const canEdit = can(Perm.workflowsEdit);
 
@@ -172,16 +174,16 @@ export default function WorkflowsPage() {
         placeholder={t("searchPlaceholder")}
       />
       <ListFilters
-        compact
-        mobilePopover
-        desktopInline={{
-          controls: <ProjectFilter value={projectId} onChange={setProjectId} fullLabel />,
-          active: Number(projectId !== null),
-        }}
-        active={Number(filter !== "all") + Number(tagParam !== null) + Number(sort !== "edited")}
+        active={
+          Number(projectId !== null) +
+          Number(filter !== "all") +
+          Number(tagParam !== null) +
+          Number(sort !== "edited")
+        }
       >
+        <ProjectFilter value={projectId} onChange={setProjectId} />
         <Select value={filter} onValueChange={(value) => onFilter(value as Filter)}>
-          <SelectTrigger size="sm" className="w-36" aria-label={t("filterByStatus")}>
+          <SelectTrigger size="sm" icon={CircleDot} aria-label={t("filterByStatus")}>
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
@@ -208,7 +210,7 @@ export default function WorkflowsPage() {
               list.setPage(0);
             }}
           >
-            <SelectTrigger size="sm" className="w-36" aria-label={t("filterByTag")}>
+            <SelectTrigger size="sm" icon={Tag} aria-label={t("filterByTag")}>
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -225,12 +227,7 @@ export default function WorkflowsPage() {
           value={sort}
           onValueChange={(value) => setSortParam(value === "edited" ? null : value)}
         >
-          <SelectTrigger
-            size="sm"
-            icon={ArrowDownWideNarrow}
-            className="w-40"
-            aria-label={t("sortBy")}
-          >
+          <SelectTrigger size="sm" icon={ArrowDownWideNarrow} aria-label={t("sortBy")}>
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
@@ -292,17 +289,10 @@ export default function WorkflowsPage() {
         namedByPage
         layout="grid"
         title={t("catalog")}
-        counted={
-          loading
-            ? null
-            : list.matched === list.total
-              ? t("shownCount", { count: list.total })
-              : t("shownOfTotal", { visible: list.matched, total: list.total })
-        }
         controls={<div className="flex min-w-0 flex-wrap items-center gap-2">{statusControls}</div>}
       >
         {loading ? (
-          <CatalogLoading kind="resource" />
+          <CatalogLoading kind="workflow" />
         ) : error && workflows.length === 0 ? (
           <ListCardEmpty error={error} onRetry={() => void refetch()} />
         ) : list.matched === 0 ? (

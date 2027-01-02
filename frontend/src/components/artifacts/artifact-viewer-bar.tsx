@@ -5,18 +5,21 @@ import { usePhoneLayout } from "@/hooks/use-phone-layout";
 import { PhoneResourceIcon } from "@/components/ui/phone-resource-row";
 import { DIALOG_CONFIRM } from "@/lib/dialog-sizes";
 import { useEdgeSwipe } from "@/hooks/use-edge-swipe";
-import { cn } from "@/lib/utils";
 import Link from "next/link";
 import {
   Archive,
   ArrowLeft,
+  Bell,
+  BellOff,
   Building2,
+  CircleHelp,
   Globe,
   Lock,
   MessageSquare,
   MoreHorizontal,
   Pencil,
   ShieldOff,
+  Sparkles,
   UserRoundCog,
   GitPullRequest,
   Trash2,
@@ -44,7 +47,7 @@ import { AppMode } from "./app-mode";
 import { UseTemplateButton } from "./use-template-button";
 import { ArtifactActionsMenu } from "@/components/artifacts/artifact-actions-menu";
 import { LiveBadge, type LiveHealth } from "@/components/artifacts/live-badge";
-import { RestartTourButton } from "@/components/onboarding/restart-tour-button";
+import { usePageTips } from "@/components/onboarding/restart-tour-button";
 import { ROUTES } from "@/lib/constants";
 import type { ArtifactActionView, ArtifactDetail } from "@/types/artifact";
 
@@ -58,7 +61,11 @@ const MAX_TITLE = 200;
  * carry grants, which this page does not load, and naming it private would tell
  * its owner nobody else can open it when somebody can.
  */
-function AccessBadge({ artifact }: { artifact: ArtifactDetail }) {
+export function AccessBadge({
+  artifact,
+}: {
+  artifact: Pick<ArtifactDetail, "public_url" | "visibility">;
+}) {
   const t = useTranslations("artifacts");
   const [Icon, label] =
     artifact.public_url !== null
@@ -91,8 +98,14 @@ interface ArtifactViewerBarProps {
   onShare?: () => void;
   onEdit?: () => void;
   onComments?: () => void;
+  /** Open comments, beside their button; the number is left out at none. */
+  comments?: number;
+  /** Opens the conversation with the agent that made it, beside the page. */
+  onAsk?: () => void;
   onArchive?: () => void;
   onDelete?: () => void;
+  /** Turns the caller's notifications about this page on or off. */
+  onFollow?: () => void;
   /** Stops the audience reading the page's data; offered while it does. */
   onWithdrawConsent?: () => void;
   /** Opens the dialog that hands the page to another member; offered to who may. */
@@ -107,7 +120,8 @@ interface ArtifactViewerBarProps {
 
 /**
  * The one strip of console above an artifact: the way back, what it is and who
- * reaches it, and the controls. Archive and Delete sit behind a menu, not beside
+ * reaches it, and what people come to do - edit, comment, share. The rest waits in
+ * a menu. Archive and Delete sit behind a menu, not beside
  * Share: each takes the page away from everyone who reads it. An archived page
  * has nothing to share - it serves nobody - so only the menu is left, without
  * Archive.
@@ -120,8 +134,11 @@ export function ArtifactViewerBar({
   onShare,
   onEdit,
   onComments,
+  comments = 0,
+  onAsk,
   onArchive,
   onDelete,
+  onFollow,
   onWithdrawConsent,
   onChangeOwner,
   waitingRequests = 0,
@@ -133,6 +150,7 @@ export function ArtifactViewerBar({
   const t = useTranslations("artifacts");
   const tc = useTranslations("common");
   const phone = usePhoneLayout();
+  const showTips = usePageTips();
   const [controlsOpen, setControlsOpen] = useState(false);
   const controlsId = useId();
   const controlsButton = useRef<HTMLButtonElement>(null);
@@ -157,6 +175,7 @@ export function ArtifactViewerBar({
     titleField.current.focus();
   };
   const work = useTranslations("appWorkspace");
+  const tips = useTranslations("onboarding");
   const toolbar = (
     <>
       {children}
@@ -168,10 +187,17 @@ export function ArtifactViewerBar({
     run?.();
   };
   const commands = artifact &&
-    (artifact.can_edit ||
+    (onFollow ||
+      artifact.can_edit ||
       artifact.may_change_owner ||
       (artifact.discussion && artifact.current_version)) && (
       <>
+        {onFollow && (
+          <AppCommand onSelect={command(onFollow)}>
+            {artifact.following ? <BellOff aria-hidden /> : <Bell aria-hidden />}
+            {t(artifact.following ? "unfollow" : "follow")}
+          </AppCommand>
+        )}
         {artifact.discussion && artifact.current_version && !artifact.archived_at && (
           <UseTemplateButton artifactId={artifact.id} />
         )}
@@ -190,13 +216,18 @@ export function ArtifactViewerBar({
             <UserRoundCog aria-hidden /> {t("changeOwner.menu")}
           </AppCommand>
         )}
+        {!phone && showTips && (
+          <AppCommand onSelect={showTips}>
+            <CircleHelp aria-hidden /> {tips("pageHelp")}
+          </AppCommand>
+        )}
         {artifact.can_edit && artifact.archived_at === null && (
           <AppCommand onSelect={command(onArchive)}>
             <Archive aria-hidden /> {t("archive")}
           </AppCommand>
         )}
         {artifact.can_edit && (
-          <AppCommand onSelect={command(onDelete)} destructive>
+          <AppCommand onSelect={command(onDelete)}>
             <Trash2 aria-hidden /> {tc("delete")}
           </AppCommand>
         )}
@@ -204,10 +235,21 @@ export function ArtifactViewerBar({
     );
   const sharing = artifact && (
     <>
+      {onAsk && (
+        <Button size="sm" variant="ghost" onClick={command(onAsk)}>
+          <Sparkles aria-hidden />
+          {t("chat.open")}
+        </Button>
+      )}
       {onComments && (
         <Button size="sm" variant="ghost" onClick={command(onComments)}>
           <MessageSquare aria-hidden />
           {work("comments")}
+          {comments > 0 && (
+            <span className="text-muted-foreground tabular-nums" aria-hidden>
+              {comments}
+            </span>
+          )}
         </Button>
       )}
       {waitingRequests > 0 && (
@@ -236,7 +278,7 @@ export function ArtifactViewerBar({
   return (
     <header
       data-tour="artifact-strip"
-      className="relative flex shrink-0 items-center gap-2 border-b px-3 pt-3 pb-2 max-md:z-40 max-md:flex-wrap max-md:border-transparent max-md:py-3 md:min-h-12 md:py-1.5"
+      className="relative flex shrink-0 items-center gap-2 px-3 pt-3 pb-2 max-md:z-40 max-md:flex-wrap max-md:py-3 md:min-h-12 md:py-1.5"
     >
       <IconButton
         asChild
@@ -249,7 +291,7 @@ export function ArtifactViewerBar({
       </IconButton>
       {/* Keep the controls outside the frame. An embedded app can put a target
           or title at either top corner, even while the strip is collapsed. */}
-      <div className="flex min-w-0 flex-1 items-center gap-3">
+      <div className="flex min-w-0 flex-1 items-center gap-3 md:basis-0">
         {artifact !== null && (
           <>
             {phone && !renaming && (
@@ -260,7 +302,7 @@ export function ArtifactViewerBar({
                 <AccessBadge artifact={artifact} />
               </span>
             )}
-            <h1 className="text-foreground min-w-0 truncate text-sm font-semibold max-md:text-[1.0625rem] max-md:tracking-tight">
+            <h1 className="text-foreground min-w-0 truncate text-sm font-semibold max-md:text-base max-md:tracking-tight">
               {renamable && (!phone || renaming) ? (
                 <InlineRename
                   value={artifact.title}
@@ -288,114 +330,111 @@ export function ArtifactViewerBar({
           </>
         )}
       </div>
-      {!phone && <RestartTourButton />}
-      {live !== undefined && (
-        <span className="max-md:bg-background/95 shrink-0 max-md:rounded-full max-md:border max-md:px-3 max-md:py-2 max-md:shadow-sm">
-          <LiveBadge health={live} />
-        </span>
-      )}
-      {!renaming && artifact && onEdit && (
-        <AppMode
-          preview
-          change={(preview) => {
-            if (!preview) onEdit();
-          }}
-        />
-      )}
-      {artifact !== null && (
-        <IconButton
-          ref={controlsButton}
-          aria-label={t("viewerControls")}
-          aria-expanded={controlsOpen}
-          aria-controls={controlsId}
-          aria-describedby={waitingRequests > 0 ? `${controlsId}-waiting` : undefined}
-          onClick={() => setControlsOpen(!controlsOpen)}
-          aria-haspopup="dialog"
-          className="bg-background/95 pointer-events-auto relative size-11 rounded-full border shadow-sm md:hidden"
-        >
-          <MoreHorizontal aria-hidden />
-          {waitingRequests > 0 && (
-            <>
-              <span id={`${controlsId}-waiting`} className="sr-only">
-                {t("requests.waiting", { count: waitingRequests })}
-              </span>
-              <Badge variant="warning" aria-hidden className="absolute -top-1 -right-1">
-                {waitingRequests}
-              </Badge>
-            </>
-          )}
-        </IconButton>
-      )}
-      {artifact !== null &&
-        (phone ? (
-          <Dialog open={controlsOpen} onOpenChange={setControlsOpen}>
-            <DialogContent
-              id={controlsId}
-              mobilePresentation="sheet"
-              className={DIALOG_CONFIRM}
-              onCloseAutoFocus={focusRename}
-            >
-              <DialogHeader>
-                <DialogTitle>{t("viewerControls")}</DialogTitle>
-              </DialogHeader>
-              <div data-action-rows className="min-h-0 overflow-y-auto overscroll-contain">
-                {sharing}
-                {toolbar}
-                {commands && <div className="mt-1 border-t pt-1">{commands}</div>}
-              </div>
-            </DialogContent>
-          </Dialog>
-        ) : (
-          <div
-            id={controlsId}
-            className="flex max-w-full min-w-0 shrink-0 items-center justify-end gap-1 overflow-x-auto max-md:hidden"
+      {!phone && onEdit && <AppMode preview change={onEdit} />}
+      <div className="flex items-center gap-2 md:min-w-0 md:flex-1 md:basis-0 md:justify-end">
+        {live !== undefined && (
+          <span className="max-md:bg-background/95 shrink-0 max-md:rounded-full max-md:border max-md:px-3 max-md:py-2 max-md:shadow-sm">
+            <LiveBadge health={live} />
+          </span>
+        )}
+        {phone && !renaming && artifact && onEdit && (
+          <Button
+            size="sm"
+            variant="ghost"
+            aria-label={work("edit")}
+            className="size-11 shrink-0 rounded-full border p-0"
+            onClick={onEdit}
           >
-            {toolbar}
-            {sharing}
-            {commands && (
-              <DropdownMenu>
-                <IconTooltip
-                  label={t("moreActions")}
-                  contentClassName="border-border/60 bg-popover text-muted-foreground rounded-lg border px-2 py-1 text-[11px] leading-4 shadow-sm"
-                >
-                  <DropdownMenuTrigger asChild>
-                    <IconButton
-                      aria-label={t("moreActions")}
-                      tooltip={false}
-                      className="text-muted-foreground hover:bg-foreground/5 hover:text-foreground active:bg-foreground/10 aria-expanded:bg-foreground/[0.07] aria-expanded:text-foreground focus-visible:-outline-offset-2"
-                      data-tour={artifact.may_change_owner ? "artifact-change-owner" : undefined}
-                    >
-                      <MoreHorizontal className="h-4 w-4" />
-                    </IconButton>
-                  </DropdownMenuTrigger>
-                </IconTooltip>
-                <DropdownMenuContent align="end" onCloseAutoFocus={focusRename}>
-                  {commands}
-                </DropdownMenuContent>
-              </DropdownMenu>
+            <Pencil aria-hidden />
+          </Button>
+        )}
+        {artifact !== null && (
+          <IconButton
+            ref={controlsButton}
+            aria-label={t("viewerControls")}
+            aria-expanded={controlsOpen}
+            aria-controls={controlsId}
+            aria-describedby={waitingRequests > 0 ? `${controlsId}-waiting` : undefined}
+            onClick={() => setControlsOpen(!controlsOpen)}
+            aria-haspopup="dialog"
+            className="bg-background/95 pointer-events-auto relative size-11 rounded-full border shadow-sm md:hidden"
+          >
+            <MoreHorizontal aria-hidden />
+            {waitingRequests > 0 && (
+              <>
+                <span id={`${controlsId}-waiting`} className="sr-only">
+                  {t("requests.waiting", { count: waitingRequests })}
+                </span>
+                <Badge variant="warning" aria-hidden className="absolute -top-1 -right-1">
+                  {waitingRequests}
+                </Badge>
+              </>
             )}
-          </div>
-        ))}
+          </IconButton>
+        )}
+        {artifact !== null &&
+          (phone ? (
+            <Dialog open={controlsOpen} onOpenChange={setControlsOpen}>
+              <DialogContent
+                id={controlsId}
+                mobilePresentation="sheet"
+                className={DIALOG_CONFIRM}
+                onCloseAutoFocus={focusRename}
+              >
+                <DialogHeader>
+                  <DialogTitle>{t("viewerControls")}</DialogTitle>
+                </DialogHeader>
+                <div data-action-rows className="min-h-0 overflow-y-auto overscroll-contain">
+                  {sharing}
+                  {toolbar}
+                  {commands && <div className="mt-1 border-t pt-1">{commands}</div>}
+                </div>
+              </DialogContent>
+            </Dialog>
+          ) : (
+            <div id={controlsId} className="flex min-w-0 items-center gap-1 max-md:hidden">
+              {/* Only these scroll in a narrow bar: a menu whose button had scrolled
+                  away would open out of reach. */}
+              <div className="flex min-w-0 items-center gap-1 overflow-x-auto">
+                {toolbar}
+                {sharing}
+              </div>
+              {commands && (
+                <DropdownMenu>
+                  <IconTooltip
+                    label={t("moreActions")}
+                    contentClassName="border-border/60 bg-popover text-muted-foreground rounded-lg border px-2 py-1 text-xs leading-4 shadow-sm"
+                  >
+                    <DropdownMenuTrigger asChild>
+                      <IconButton
+                        aria-label={t("moreActions")}
+                        tooltip={false}
+                        className="text-muted-foreground hover:bg-foreground/5 hover:text-foreground active:bg-foreground/10 aria-expanded:bg-foreground/[0.07] aria-expanded:text-foreground shrink-0 focus-visible:-outline-offset-2"
+                        data-tour={artifact.may_change_owner ? "artifact-change-owner" : undefined}
+                      >
+                        <MoreHorizontal className="h-4 w-4" />
+                      </IconButton>
+                    </DropdownMenuTrigger>
+                  </IconTooltip>
+                  <DropdownMenuContent align="end" onCloseAutoFocus={focusRename}>
+                    {commands}
+                  </DropdownMenuContent>
+                </DropdownMenu>
+              )}
+            </div>
+          ))}
+      </div>
     </header>
   );
 }
 
-function AppCommand({
-  children,
-  onSelect,
-  destructive,
-}: {
-  children: React.ReactNode;
-  onSelect?: () => void;
-  destructive?: boolean;
-}) {
-  const className = cn("[&_svg]:size-4", destructive && "text-destructive focus:text-destructive");
+function AppCommand({ children, onSelect }: { children: React.ReactNode; onSelect?: () => void }) {
   return usePhoneLayout() ? (
-    <button type="button" className={cn("flex", className)} onClick={onSelect}>
+    <button type="button" className="flex [&_svg]:size-4" onClick={onSelect}>
       {children}
     </button>
   ) : (
-    <DropdownMenuItem className={className} onSelect={onSelect}>
+    <DropdownMenuItem className="[&_svg]:size-4" onSelect={onSelect}>
       {children}
     </DropdownMenuItem>
   );

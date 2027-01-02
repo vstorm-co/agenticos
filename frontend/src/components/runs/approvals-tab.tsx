@@ -1,5 +1,6 @@
 "use client";
 
+import { LoadingState } from "@/components/states/loading-state";
 import type { ReactNode } from "react";
 
 import { useState } from "react";
@@ -10,7 +11,7 @@ import { DecidedApproval, PendingApproval } from "@/components/runs/approval-car
 import { DecidedWorkflowApproval } from "@/components/runs/workflow-approvals-card";
 import { ExportMenu } from "@/components/runs/export-menu";
 import { ErrorState } from "@/components/states";
-import { Button, ListCard, ListCardEmpty, ListCardFootRow, Pager, Skeleton } from "@/components/ui";
+import { Button, ListCard, ListCardEmpty, ListCardFootRow, Pager } from "@/components/ui";
 import {
   useApprovalHistory,
   useApprovals,
@@ -131,15 +132,7 @@ export function ApprovalsTab({
       namedByPage
       fill
       title={t("approvalsTitle")}
-      // An empty queue with no record says so once, in the body; a count of
-      // "Nothing waiting" over "No approvals pending" said it twice.
-      counted={
-        isLoading || history.isLoading || stepQueue.isLoading
-          ? null
-          : quiet || !stepCountKnown || history.error
-            ? undefined
-            : t("approvalsCounted", { waiting: total + stepQueue.total, decided: history.total })
-      }
+      compactControls
       controls={periodControl}
       action={
         <ExportMenu
@@ -166,7 +159,7 @@ export function ApprovalsTab({
           title={t("queueCouldNotBeRead")}
           description={t("aParkedRunIsStill")}
           cta={{ label: t("tryAgain"), onClick: () => void refetch() }}
-          className="m-5"
+          className="m-6"
         />
       ) : (
         <>
@@ -174,10 +167,7 @@ export function ApprovalsTab({
               of what was answered, as lines - one card for both, because they
               are the same calls in two states. */}
           {isLoading ? (
-            <div className="space-y-3 p-5">
-              <Skeleton className="h-24 w-full" />
-              <Skeleton className="h-24 w-full" />
-            </div>
+            <LoadingState rows={4} />
           ) : approvals.length === 0 ? (
             // Not while the card above has steps waiting on the same person:
             // "nothing waiting" under "waiting on you" contradicts itself. Nor
@@ -192,7 +182,7 @@ export function ApprovalsTab({
             )
           ) : (
             <section aria-label={t("waitingSection")}>
-              <ul className="divide-y">
+              <ul className="space-y-2">
                 {approvals.map((approval) => (
                   <PendingApproval
                     key={approval.id}
@@ -208,8 +198,8 @@ export function ApprovalsTab({
             </section>
           )}
           {decided.length > 0 && (
-            <section aria-label={t("decidedSection")} className="border-t">
-              <h3 className="text-muted-foreground px-5 pt-4 pb-1 text-xs font-medium">
+            <section aria-label={t("decidedSection")}>
+              <h3 className="text-muted-foreground pt-6 pb-1 text-xs font-medium">
                 {t("decidedSection")}
               </h3>
               <ul className="divide-y">
@@ -245,7 +235,7 @@ export function ApprovalsTab({
             </ListCardFootRow>
           )}
           {/* The record is one page of the same fifty, newest first - the
-              counted line above reports the window's total, so without this
+              pager reports the window's total, so without this
               the gap between "214 decided" and fifty rows goes unexplained. */}
           {history.total > history.shown && (
             <ListCardFootRow>

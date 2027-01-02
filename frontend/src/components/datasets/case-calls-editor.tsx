@@ -35,7 +35,7 @@ function ArgRows({
   const change = (index: number, patch: Partial<ArgDraft>) =>
     onChange(call.args.map((arg, at) => (at === index ? { ...arg, ...patch } : arg)));
   return (
-    <div className="min-w-0 space-y-1.5 sm:pl-4">
+    <div className="min-w-0 space-y-2 sm:pl-4">
       {call.args.map((arg, index) => (
         <div key={index} className="flex min-w-0 flex-wrap items-end gap-3 sm:flex-nowrap">
           <FormField

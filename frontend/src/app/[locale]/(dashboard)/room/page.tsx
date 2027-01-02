@@ -21,6 +21,7 @@ import { useConversationAccess } from "@/hooks/use-conversation-shares";
 import { usePhoneLayout } from "@/hooks/use-phone-layout";
 import { useRooms } from "@/hooks/use-rooms";
 import { SAFE_AREA_CLEARANCE } from "@/lib/page-clearance";
+import { turnChat } from "@/lib/page-swap";
 import { cn } from "@/lib/utils";
 import { useAuthStore, useChatStore, useOrgStore, useConversationStore } from "@/stores";
 import { ChatScope } from "@/stores/chat-scope";
@@ -112,7 +113,7 @@ function RoomWorkspace() {
   return (
     <PhoneChatBarProvider>
       <div className={cn("relative flex min-h-0 flex-1", SAFE_AREA_CLEARANCE)}>
-        {phone && <PhoneChatBar room openingThread={!!id} />}
+        {phone && id && <PhoneChatBar room openingThread />}
         {showList && (
           <aside
             ref={list}
@@ -120,7 +121,7 @@ function RoomWorkspace() {
             aria-label={title("heading")}
             // The room keeps most of a small window, whatever was chosen on a large one.
             style={phone || listWidth === null ? undefined : { width: `min(${listWidth}px, 35vw)` }}
-            className="bg-sidebar-secondary relative flex min-h-0 w-full shrink-0 flex-col max-md:pt-14 md:w-64 xl:w-72"
+            className="md:bg-sidebar-secondary relative flex min-h-0 w-full shrink-0 flex-col max-md:pt-2 md:w-64 xl:w-72"
           >
             {!phone && (
               <ChatPanelResize
@@ -138,16 +139,22 @@ function RoomWorkspace() {
                 )}
               />
             )}
-            <div className="min-h-0 flex-1 scrollbar-thin overflow-y-auto px-3 pb-3">
+            <div
+              data-tab-scroller
+              className="min-h-0 flex-1 scrollbar-thin overflow-y-auto px-3 pb-3"
+            >
               <RoomsSection
                 currentConversationId={id}
-                onOpenRoom={openRoom}
+                onOpenRoom={(next) =>
+                  next === id ? openRoom(next) : void turnChat(() => openRoom(next), "cut")
+                }
                 preferences={preferences}
               />
             </div>
           </aside>
         )}
         <div
+          data-chat-pane
           className={cn(
             "relative min-w-0 flex-1 max-md:[&_[data-chat-scroller]]:scroll-pt-20 max-md:[&_[data-transcript]]:pt-20 max-md:has-[[data-room-keeps]]:[&_[data-transcript]]:pt-3",
             !id && "max-md:hidden",
@@ -158,7 +165,7 @@ function RoomWorkspace() {
           ) : (
             <div className="grid h-full place-content-center gap-3 p-6 text-center">
               <EmptyIllustration icon={MessagesSquare} />
-              <h1 className="text-lg font-semibold">{id ? t("unavailable") : t("pick")}</h1>
+              <h1 className="text-2xl font-semibold">{id ? t("unavailable") : t("pick")}</h1>
               {!id && <p className="text-muted-foreground max-w-sm text-sm">{t("introduction")}</p>}
               {(error || access.failed) && (
                 <Button

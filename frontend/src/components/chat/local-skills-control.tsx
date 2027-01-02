@@ -57,7 +57,7 @@ export function LocalSkillsControl() {
     <NativeDisclosure className="group py-3">
       <summary
         data-tour="chat-local-skills"
-        className="flex cursor-pointer list-none items-center gap-2 text-[13px] font-medium [&::-webkit-details-marker]:hidden"
+        className="flex cursor-pointer list-none items-center gap-2 text-sm font-medium [&::-webkit-details-marker]:hidden"
       >
         <BookOpen className="text-muted-foreground size-4" aria-hidden />
         <span>{t("title")}</span>

@@ -1,5 +1,5 @@
 ---
-source_sha: "5235b9fbf7a5"
+source_sha: "d76f08b2c3ff"
 ---
 
 # Governance { #governance }
@@ -1272,8 +1272,8 @@ Dwa agregaty biorą drugą stronę i oba są pytaniami o jednego agenta:
 Agenta z `agents_on_duty` karta nigdy nie wymienia wśród bezczynnych: działa na nim czyjaś
 włączona obserwacja albo jest to **AgenticOS**, pod którym platforma zapisuje własną pracę.
 
-Niezmiennik, który przeżywa w obu wariantach: segmenty pierścienia wyników dalej
-sumują się do `total_runs`, a jego segment `awaiting_approval` dalej liczy te
+Niezmiennik, który przeżywa w obu wariantach: części karty wyników dalej
+sumują się do `total_runs`, a jej część `awaiting_approval` dalej liczy te
 same zaparkowane runy co karta zatwierdzeń, bo te trzy rzeczy pochodzą z tej
 samej strony przełącznika.
 
@@ -1333,9 +1333,9 @@ co jest regułą tej strony na całej jej długości:
 | `month_to_date_usd` | Jego **własny** miesiąc kalendarzowy, ze zdelegowanymi wierszami i pracą platformy **włącznie** — wydatki, na które `monthly_cap_usd` jest limitem. Nie sumuje się do miesiąca organizacji i nie jest rysowany, jakby się sumował |
 
 **Według agenta** (By agent) w zakładce **Wydatki** (Spend) pokazuje obie części
-`cost_usd` obok siebie. **Runy** (Runs), **Udział** (Share) i **Koszt** (Cost) to własne
-runy agenta, a **Praca platformy** (Platform work) ma osobną kolumnę. **Koszt na run**
-(Cost per run) i **Wydaje najwięcej** (Spending the most) też pomijają pracę platformy.
+`cost_usd` osobno. Liczba runów, kwota i pasek na karcie to własne runy agenta, a **Praca
+platformy** (Platform work) ma pod nimi osobną linię. Średni koszt runu też pomija pracę
+platformy.
 API podaje pełne liczby i mówi, ile z każdej było pracą platformy: `background_usd` z
 `cost_usd`, `background_run_count` z `run_count` i `background_partial_run_count` z
 `partial_run_count`.
@@ -2125,6 +2125,8 @@ Karta akceptacji oferuje również **Zezwalaj na ten tool w tej rozmowie** i **Z
 
 Wybory są zapisywane na serwerze. **Chat controls → Preferences → Zapamiętane akceptacje tooli → Pytaj ponownie** cofa zgodę bez usuwania historii pierwotnej akceptacji. Przed każdym automatycznym zatwierdzeniem ponownie sprawdzane są członkostwo, uprawnienie do akceptacji i polityka organizacji. Tryb pytania o wszystko ma pierwszeństwo przed zapisanymi zgodami. Każde automatyczne zatwierdzenie nadal zapisuje osobę udzielającą zgody i rzeczywiste argumenty wywołania.
 
+Odpowiedź udzieloną w Skrzynce, w **Aktywności** albo na stronie runu workflow można cofnąć przez cztery sekundy: w miejscu przycisków pojawia się **Cofnij**, a decyzja zostaje wysłana dopiero po upływie tego czasu. Opuszczenie strony wysyła ją od razu. Zatwierdzenie w odpowiedzi na czacie działa natychmiast.
+
 Kolejka akceptacji należy do organizacji, ale niektóre wywołania cytują to, co czyta osoba z runu - fakt, który udostępniłby `share_memory`. Ten cytat widzi tylko ktoś, kto może zobaczyć run: osoba, dla której działał, albo członek, który czyta wszystkie runy i może zobaczyć agenta. Pozostali widzą tool, odbiorców i informację, że treść jest ukryta. Wywołanie, które pyta za każdym razem, zatwierdzić może tylko ktoś, kto widzi to, co cytuje: każdy inny może je odrzucić, a jego zatwierdzenie zostaje odrzucone.
 
 Gdy delegat prosi o zatwierdzenie tool z bramką, karta w czacie podaje jego nazwę („Asked by …”), tak jak karta Approvals i strona runu. Opublikowany delegat łączy do swojego agenta, jeśli ktoś może wyświetlać agentów; wbudowany specjalista jest tak oznaczony.
@@ -2630,7 +2632,7 @@ pierwsze, co ktokolwiek o tym słyszy, to czyjeś pytanie, dlaczego agent zamilk
 ### W aplikacji, obok e-maila { #in-app-alongside-email }
 
 Każdy alert w tej sekcji zapisuje dwie rzeczy: e-mail opisany niżej oraz wiersz
-przy **dzwonku** w [Konsoli](console.md#the-bell) — jej własnej skrzynce, a nie
+w **Inboxie** [Konsoli](console.md#the-bell) — jej własnej skrzynce, a nie
 kopii maila. Wiersz _jest_ dostarczeniem w aplikacji; nic dodatkowego nie musi
 się powieść, żeby się pojawił. E-mail to drugi, niezależnie ponawiany kanał z
 tego samego zapisu, dlatego jeden może zawieść — odbity adres, padły przekaźnik
@@ -2712,7 +2714,7 @@ wieku. To zamiatanie w tle, a nie coś, co uruchamia człowiek. Zamiatanie
 mailowe nie wyśle wiersza, który już przekroczył tę granicę, więc worker
 wracający po długiej przerwie nie rozśle powiadomień w drodze do ich usunięcia.
 
-[Wyczyszczenie](console.md#the-bell) to co innego, nie to samo: człowiek
+[Odłożenie](console.md#the-bell) to co innego, nie to samo: człowiek
 natychmiast wyjmuje wiersz z własnej listy, a sam wiersz zostaje zachowany,
 dopóki nie sięgnie po niego to zamiatanie.
 
@@ -2729,10 +2731,10 @@ są jedyną rzeczą, jaką wygasły wiersz zabiera ze sobą.
 
 Oczekujące zatwierdzenie, nieudany przebieg i znalezisko obserwatora to rzeczy, na które ktoś musi
 zareagować, więc każda jest **wynikiem**: jedną pozycją na osobę i przyczynę, niezależnie od liczby
-miejsc, które o niej mówią (#2575). Karta nad czatem, z którego pochodzi, wiersz w dzwonku, push i
+miejsc, które o niej mówią (#2575). Karta nad czatem, z którego pochodzi, wiersz w Inboxie, push i
 e-mail to dostarczenia tego jednego wyniku, a nie cztery pozycje.
 
-Wynik potwierdza się, rozwiązuje lub wycisza raz, z karty w czacie albo z dzwonka, i każde miejsce za
+Wynik potwierdza się, rozwiązuje lub wycisza raz, z karty w czacie albo z Inboxa, i każde miejsce za
 tym podąża. Potwierdzenie oznacza go jako przeczytany i anuluje push oraz e-mail, które jeszcze czekają
 na wysłanie; rozwiązanie i wyciszenie dodatkowo go czyszczą. Dostarczenie, które worker już trzyma, jest
 sprawdzane ponownie tuż przed wysłaniem, więc to zamknięte w międzyczasie nie wychodzi.
@@ -2741,7 +2743,7 @@ opcjonalnie dla jednego czatu.
 
 Rozstrzygnięcie ostatniego oczekującego zatwierdzenia przebiegu zamyka jego wynik. Wyciszona przyczyna pozostaje wyciszona. Dla innych powiadomień rozwiązana lub potwierdzona przyczyna może otworzyć się ponownie, gdy wróci; powtórzone znalezisko obserwacji zachowuje swój stan.
 
-Każde znalezisko obserwacji, także niepilne i bez powiadomienia w dzwonku, ma wspólną sprawę z wierszem w skrzynce i kartą w rozmowie źródłowej. **Załatwione** rozwiązuje tę sprawę; odrzucenie znaleziska ją wycisza. Obie akcje anulują oczekujące dostarczenia zewnętrzne. Potwierdzenie zatrzymuje powiadomienia i kolejne ogłoszenia w briefingu, ale pozostawia znalezisko do załatwienia w skrzynce z oznaczeniem **Przyjęte do wiadomości**. Usunięcie obserwacji rozwiązuje pozostałe sprawy przed usunięciem znalezisk. Decyzje dotyczą wyłącznie właściciela w tej samej organizacji.
+Każde znalezisko obserwacji, także niepilne i bez powiadomienia, ma wspólną sprawę z wierszem w skrzynce i kartą w rozmowie źródłowej. **Załatwione** rozwiązuje tę sprawę; odrzucenie znaleziska ją wycisza. Obie akcje anulują oczekujące dostarczenia zewnętrzne. Potwierdzenie zatrzymuje powiadomienia i kolejne ogłoszenia w briefingu, ale pozostawia znalezisko do załatwienia w skrzynce z oznaczeniem **Przyjęte do wiadomości**. Usunięcie obserwacji rozwiązuje pozostałe sprawy przed usunięciem znalezisk. Decyzje dotyczą wyłącznie właściciela w tej samej organizacji.
 
 Tylko jawne **Przywróć** odrzuconego znaleziska ponownie otwiera tę samą sprawę. Nie wysyła ponownie starych powiadomień. Migracja `0264_finding_outcome_state.py` łączy istniejące znaleziska ze sprawami, tworzy sprawy dla niepilnych znalezisk, zachowuje identyfikatory i wcześniejsze decyzje w skrzynce oraz anuluje nieaktualne oczekujące dostarczenia. Downgrade usuwa powiązanie, ale nie cofa decyzji ani wiadomości przyjętych już przez dostawcę; zachowaj kopię sprzed aktualizacji.
 
@@ -2762,7 +2764,7 @@ drugiego.
 Log workflow ma własne alerty, ustawiane na jego stronie Logs, a nie w specyfikacji;
 zob. [Alerty](workflows.md#log-alerts). Odpalają się, gdy pasujące wiersze reguły
 osiągną jej próg w jej oknie, i trafiają do właściciela workflow, o ile reguła nie mówi
-inaczej. Podlegają tym samym preferencjom dzwonka i e-maila co reszta tej sekcji, w
+inaczej. Podlegają tym samym preferencjom powiadomień w aplikacji i e-maila co reszta tej sekcji, w
 **Alerty z dziennika workflow** (Workflow log alerts).
 
 Odbiorcy to lista ról, a nie adresów:

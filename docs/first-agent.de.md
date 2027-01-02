@@ -1,5 +1,5 @@
 ---
-source_sha: "129fde0fdc5b"
+source_sha: "7738a3898854"
 ---
 
 # Ihr erster Agent { #your-first-agent }
@@ -318,8 +318,9 @@ Zwei davon sind mit Absicht anders geformt:
 Vier Dinge, nach denen Leute suchen und die sie allein nicht finden:
 
 - **Auf eine Website, eine gehostete Seite, einen WebSocket oder die öffentliche
-  API bringen** - der Tab **Verfügbarkeit** des Agents. Der Builder zeigt nach der
-  ersten Veröffentlichung dorthin.
+  API bringen** - der Tab **Verfügbarkeit** des Agents. Nach dem
+  Veröffentlichen bietet der Builder außerdem an, den Agent zu teilen, ihn jeden
+  Montag auszuführen oder seine Antworten zu prüfen.
 - **Ein Werkzeug mit dem eigenen Konto verbinden** - jede Person ihr eigenes
   GitHub, Gmail oder Notion - über die Karte des Servers unter **MCP-Server** (MCP servers).
   Siehe [MCP](mcp.md#personal-or-organization-wide).

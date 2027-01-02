@@ -204,7 +204,10 @@ beforeEach(() => {
   useFilePreviewStore.getState().close();
   useSourcesPanelStore.getState().close();
   useAuthStore.setState({ user: null, avatarVersion: 0 });
-  vi.stubGlobal("navigator", { clipboard: { writeText: vi.fn().mockResolvedValue(undefined) } });
+  vi.stubGlobal("navigator", {
+    onLine: true,
+    clipboard: { writeText: vi.fn().mockResolvedValue(undefined) },
+  });
 });
 
 /**
@@ -456,7 +459,8 @@ describe("a turn in the narrow chat beside a page (the Architect, the test panel
     });
 
     expect(screen.getByText("use the EU numbers").closest(".chat-bubble-self")).toBeInTheDocument();
-    expect(screen.getByText("You").className).toContain("text-xs");
+    // Named for a screen reader alone, as their other words in the chat are.
+    expect(screen.getByText("You")).toHaveClass("sr-only");
   });
 
   it("replays a stored question with nothing recorded as asked or answered", () => {
@@ -720,7 +724,7 @@ describe("the ordered timeline", () => {
   it("says what the reasoning is about while it runs, and leaves no line once it answered", () => {
     const parts: ChatMessage["parts"] = [{ id: "p-1", type: "thinking", content: "Checking." }];
     const { container, unmount } = item({ parts, isStreaming: true, content: "" });
-    const toggle = screen.getByRole("button", { name: /Working out the answer/ });
+    const toggle = screen.getByRole("button", { name: /^Thinking/ });
     expect(toggle).toHaveAttribute("aria-expanded", "false");
     expect(screen.queryByText("Checking.")).toBeNull();
     fireEvent.click(toggle);
@@ -775,11 +779,11 @@ describe("the ordered timeline", () => {
     expect(container.querySelector("details")).toBeNull();
     expect(await screen.findByText("Thirty")).toBeVisible();
     expect(screen.queryByText("Checking.")).toBeNull();
-    expect(screen.queryByRole("button", { name: /Working out the answer|Thought/ })).toBeNull();
+    expect(screen.queryByRole("button", { name: /Thinking|Thought/ })).toBeNull();
     reduced.mockRestore();
   });
 
-  it("shows a cursor on the part being written, and on no other", () => {
+  it("marks the part being written, and no other", () => {
     const { container } = item({
       isStreaming: true,
       parts: [
@@ -788,7 +792,7 @@ describe("the ordered timeline", () => {
       ],
     });
 
-    expect(container.querySelectorAll(".animate-pulse")).toHaveLength(1);
+    expect(container.querySelectorAll("[data-opens-answer]")).toHaveLength(1);
   });
 
   it("gives the answer a little air after the thinking, and none after a plain line", () => {
@@ -1135,7 +1139,7 @@ describe("what a person attached", () => {
       avatarVersion: 2,
     });
 
-    item({ role: "user", content: "x" });
+    item({ role: "user", content: "x", speaking: { unsettled: "" } });
 
     expect(screen.getByText("KW")).toBeVisible();
   });
@@ -1145,9 +1149,16 @@ describe("what a person attached", () => {
       user: { id: "u-1", full_name: "Kacper W", email: "k@example.com" } as never,
     });
 
-    item({ role: "user", content: "x" });
+    item({ role: "user", content: "x", speaking: { unsettled: "" } });
 
     expect(screen.getByText("KW")).toBeVisible();
+  });
+
+  it("keeps its author for a screen reader alone on the reader's own words", () => {
+    const { container } = item({ role: "user", content: "x" });
+
+    expect(container.querySelector("[data-message-author]")).toHaveTextContent("You");
+    expect(screen.getByText("You")).toHaveClass("sr-only");
   });
 
   it("names a teammate's turn in a project's chat by them, not as You", () => {
@@ -1465,7 +1476,7 @@ describe("what a person attached", () => {
     unmount();
 
     // Inside the open thread its composer is the reply.
-    room({ replies: () => [] }, { id: "m-5", role: "assistant", replyTo: reply });
+    room({ replies: () => [] }, { id: "m-6", role: "assistant", replyTo: reply });
     expect(screen.queryByRole("button", { name: "Reply" })).toBeNull();
     expect(screen.queryByText("Booked.")).toBeNull();
   });
@@ -1580,7 +1591,7 @@ describe("what a person attached", () => {
     // The one picture in the product that says an agent is still working, which
     // is why it is worth the inline SVG the motion costs.
     const { container } = item(
-      { isStreaming: true },
+      { content: "", parts: [], isStreaming: true },
       { agent: { id: "a-1", slug: "support", name: "Support" } as Agent },
     );
 
@@ -2458,7 +2469,8 @@ describe("the work before an answer", () => {
       call("australia"),
     ];
     const view = item({ parts, isStreaming: true });
-    expect(screen.queryByText("I will check Poland first.")).toBeNull();
+    // What it said on the way stays while it works, and folds once it has answered.
+    expect(screen.getByText("I will check Poland first.")).toBeVisible();
     expect(screen.getByText("Now I will compare Norway and Australia.")).toBeVisible();
     const final = "Here is the final comparison.";
     view.rerender(
@@ -2725,8 +2737,8 @@ it("keeps a successful watch write visible as an authorized management reference
 });
 
 vi.mock("./model-setup-card", () => ({
-  ModelSetupCard: ({ interactive = false }: { interactive?: boolean }) => (
-    <div data-testid="model-setup" data-interactive={String(interactive)} />
+  ModelSetupCard: ({ messageId }: { messageId: string }) => (
+    <div data-testid="model-setup" data-message={messageId} />
   ),
 }));
 
@@ -2736,7 +2748,7 @@ it("offers setup actions in the main chat without a secondary chat scope", () =>
       message={message({ parts: [{ id: "setup", type: "model_setup", setupAgentId: "starter" }] })}
     />,
   );
-  expect(screen.getByTestId("model-setup")).toHaveAttribute("data-interactive", "true");
+  expect(screen.getByTestId("model-setup")).toHaveAttribute("data-message", message({}).id);
 });
 
 it("keeps shared turn parts free of private setup actions by default", () => {
@@ -2746,9 +2758,10 @@ it("keeps shared turn parts free of private setup actions by default", () => {
       isStreaming={false}
       isUser={false}
       mcpServers={[]}
+      messageId="m1"
     />,
   );
-  expect(screen.getByTestId("model-setup")).toHaveAttribute("data-interactive", "false");
+  expect(screen.queryByTestId("model-setup")).toBeNull();
 });
 
 it("defers a newly received setup card until its answer has been revealed", () => {
@@ -3213,5 +3226,22 @@ describe("a message in a room (#3902)", () => {
     expect(container.querySelector(".chat-bubble")).not.toBeNull();
     expect(container.querySelector("[data-message-id]")).toHaveClass("items-end");
     expect(screen.queryByText("agent")).toBeNull();
+  });
+
+  it("greys the last words of somebody still speaking, and says it is them now", () => {
+    const { container, unmount } = item({
+      role: "user",
+      content: "Write to them that",
+      speaking: { unsettled: "the invoice is late" },
+    });
+    expect(screen.getByText("You, speaking now")).toBeVisible();
+    expect(container.querySelector(".chat-bubble")).toHaveTextContent(
+      "Write to them that the invoice is late",
+    );
+    expect(container.querySelector("[data-unsettled]")).toHaveTextContent("the invoice is late");
+    unmount();
+
+    const first = item({ role: "user", content: "", speaking: { unsettled: "Write" } });
+    expect(first.container.querySelector(".chat-bubble")).toHaveTextContent("Write");
   });
 });

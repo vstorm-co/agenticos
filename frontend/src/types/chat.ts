@@ -12,6 +12,12 @@ export enum RatingValue {
 
 export type UserRating = RatingValue.LIKE | RatingValue.DISLIKE | null;
 
+/** Somebody a message named who cannot open the chat it was sent in. */
+export interface UnreachedPerson {
+  id: string;
+  name: string;
+}
+
 export interface ChatMessageFile {
   id: string;
   filename: string;
@@ -120,14 +126,23 @@ export interface ChatMessage {
   timestamp: Date;
   toolCalls?: ToolCall[];
   isStreaming?: boolean;
+  /**
+   * A person's turn on a call while they are still speaking: the last words
+   * heard, which recognition may yet change. They follow `content`.
+   */
+  speaking?: { unsettled: string };
   /** Local reveal for a newly received setup reply; absent from loaded history. */
   animateSetupReply?: boolean;
   /** Run-level pause, including gated delegate tools absent from this message. */
   runWaitingFor?: "approval" | "answer";
   /** A terminal run status confirmed by the saved transcript, independent of live frames. */
   runFinished?: boolean;
+  /** The question's run is still at work, as the saved transcript last said. */
+  runLive?: boolean;
   runStartedAt?: Date;
   runFailed?: boolean;
+  /** Refused by a spent budget: a pause until somebody raises it, not a fault. */
+  runOverBudget?: boolean;
   runStepNames?: string[];
   /** Safe run failure explanation, shown separately from the assistant's words. */
   runError?: string;

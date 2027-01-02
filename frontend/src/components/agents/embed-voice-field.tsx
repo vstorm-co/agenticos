@@ -44,7 +44,7 @@ export function EmbedVoiceField({
   const locked = disabled || (!wasOn && available !== true);
 
   return (
-    <div className="space-y-1.5">
+    <div className="space-y-2">
       <div className="flex items-start gap-3">
         <Switch
           id={name}

@@ -214,7 +214,7 @@ function PeriodMenu({ period, onChange }: { period: Period; onChange: (period: P
         <Button
           variant="outline"
           size="sm"
-          className="bg-control h-12 max-w-full gap-2 rounded-full px-4 tabular-nums shadow-md"
+          className="bg-control h-12 max-w-full shrink-0 gap-2 rounded-full px-4 tabular-nums shadow-md"
           aria-label={t("period.label")}
           aria-description={label}
           title={label}
@@ -260,7 +260,7 @@ function PeriodMenu({ period, onChange }: { period: Period; onChange: (period: P
         <Button
           variant="outline"
           size="sm"
-          className="group/period h-9 gap-1.5"
+          className="group/period h-9 gap-2"
           aria-label={t("period.label")}
           title={label}
         >
@@ -275,7 +275,7 @@ function PeriodMenu({ period, onChange }: { period: Period; onChange: (period: P
       <PopoverContent
         align="start"
         collisionPadding={8}
-        className="max-h-[var(--radix-popover-content-available-height)] w-auto overflow-y-auto p-1"
+        className="max-h-[var(--radix-popover-content-available-height)] w-auto overflow-y-auto p-2"
       >
         {content}
       </PopoverContent>

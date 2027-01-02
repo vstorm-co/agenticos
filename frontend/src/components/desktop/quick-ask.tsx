@@ -1,5 +1,6 @@
 "use client";
 
+import { Spinner } from "@/components/ui/spinner";
 import {
   useCallback,
   useEffect,
@@ -17,7 +18,6 @@ import {
   Plus,
   X,
   Clipboard,
-  Loader2,
   Mic,
   Quote,
   ShieldCheck,
@@ -738,7 +738,7 @@ export function QuickAsk({
         {isProcessing &&
           !messages.some((message) => message.role === "assistant" && message.isStreaming) && (
             <p role="status" className="text-muted-foreground flex items-center gap-2 px-1 py-2">
-              <Loader2 className="size-3.5 animate-spin" aria-hidden />
+              <Spinner className="size-3.5" aria-hidden />
               {t("thinking")}
             </p>
           )}
@@ -890,7 +890,7 @@ export function QuickAsk({
             className="text-muted-foreground hover:bg-muted hover:text-foreground shrink-0 rounded-lg p-2 disabled:opacity-50"
           >
             {isStopping ? (
-              <Loader2 className="size-4 animate-spin" aria-hidden />
+              <Spinner className="size-4" aria-hidden />
             ) : (
               <Square className="size-4" aria-hidden />
             )}
@@ -987,7 +987,7 @@ export function QuickAsk({
       ) : null}
 
       {!signedOut && (
-        <div className="text-muted-foreground flex shrink-0 items-center justify-between gap-3 px-4 pb-3 text-[11px]">
+        <div className="text-muted-foreground flex shrink-0 items-center justify-between gap-3 px-4 pb-3 text-xs">
           <span>{t("sendHint")}</span>
           <span>{!isConnected ? t("offline") : t("mentionHint")}</span>
         </div>
@@ -1004,7 +1004,7 @@ export function QuickAsk({
 }
 
 const CHIP =
-  "flex max-w-full items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs transition-colors";
+  "flex max-w-full items-center gap-2 rounded-full border px-3 py-1 text-xs transition-colors";
 
 /** One chip per thing found in front: on, it goes with the question; off, it does not. */
 function ContextChips({
@@ -1027,7 +1027,7 @@ function ContextChips({
         : "text-muted-foreground border-dashed hover:text-foreground",
     );
   return (
-    <div className="flex flex-wrap gap-1.5 px-3 pb-3">
+    <div className="flex flex-wrap gap-2 px-3 pb-3">
       {context.selection ? (
         <button
           type="button"

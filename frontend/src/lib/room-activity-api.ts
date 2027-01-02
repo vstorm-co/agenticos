@@ -85,6 +85,16 @@ export function makeRoomTask(
   return apiClient.post(at(roomId, `messages/${messageId}/task`), task);
 }
 
+/** A task nobody has written about yet: its title is posted as the reader's message. */
+export function addRoomTask(roomId: string, task: RoomTaskInput): Promise<RoomActivity> {
+  return apiClient.post(at(roomId, "tasks"), task);
+}
+
+/** The same for a decision. */
+export function addRoomDecision(roomId: string, text: string): Promise<RoomActivity> {
+  return apiClient.post(at(roomId, "decisions"), { text });
+}
+
 export function setRoomTaskStatus(
   roomId: string,
   taskId: string,
@@ -118,7 +128,16 @@ export function writeCallNotes(
   });
 }
 
-/** The conversation with one colleague, begun if there is none. */
-export function openDirectRoom(userId: string): Promise<Room> {
-  return apiClient.post<Room>("/rooms/direct", { user_id: userId });
+/**
+ * The conversation with one colleague, begun if there is none; with `message`, also
+ * said there in the reader's name. Its id makes a repeated request the same message.
+ */
+export function openDirectRoom(
+  userId: string,
+  message?: { text: string; id: string },
+): Promise<Room> {
+  return apiClient.post<Room>("/rooms/direct", {
+    user_id: userId,
+    ...(message ? { message: message.text, client_message_id: message.id } : {}),
+  });
 }

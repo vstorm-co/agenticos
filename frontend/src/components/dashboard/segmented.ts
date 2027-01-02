@@ -12,7 +12,7 @@ export function segment(active: boolean): string {
   return cn(
     CHOICE_OPTION,
     active
-      ? "bg-control-active text-foreground font-semibold"
+      ? "bg-control-active text-foreground font-medium"
       : "text-muted-foreground hover:text-foreground",
   );
 }

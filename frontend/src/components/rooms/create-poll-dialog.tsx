@@ -50,7 +50,7 @@ export function CreatePollDialog({ roomId, onClose }: { roomId: string; onClose:
             <DialogTitle>{t("title")}</DialogTitle>
             <DialogDescription>{t("hint")}</DialogDescription>
           </DialogHeader>
-          <div className="space-y-1.5">
+          <div className="space-y-2">
             <Label htmlFor="room-poll-question">{t("question")}</Label>
             <Input
               id="room-poll-question"
@@ -92,7 +92,7 @@ export function CreatePollDialog({ roomId, onClose }: { roomId: string; onClose:
               </Button>
             )}
           </fieldset>
-          <Label className="flex items-center gap-2.5">
+          <Label className="flex items-center gap-2">
             <Switch checked={multiple} onCheckedChange={setMultiple} />
             {t("allowSeveral")}
           </Label>

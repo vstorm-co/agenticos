@@ -33,13 +33,13 @@ function ServerButton({ platform }: { platform: ShellPlatform }) {
     <Button
       type="button"
       variant="outline"
-      className="h-9 max-w-[55%] gap-1.5 rounded-full px-3 font-medium"
+      className="h-9 max-w-[55%] gap-2 rounded-full px-3 font-medium"
       disabled={change.isPending}
       title={current?.url}
       aria-label={current ? `${t("servers")}: ${current.name}` : undefined}
       onClick={() => change.mutate()}
     >
-      <span aria-hidden className="size-2 shrink-0 rounded-full bg-emerald-500" />
+      <span aria-hidden className="bg-success size-2 shrink-0 rounded-full" />
       <span className="min-w-0 truncate">
         {change.isPending ? t("switching") : (current?.name ?? t("servers"))}
       </span>

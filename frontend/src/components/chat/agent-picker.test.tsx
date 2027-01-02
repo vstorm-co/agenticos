@@ -527,7 +527,7 @@ it("does not offer a setup draft without its run permission", () => {
   expect(select).not.toHaveBeenCalled();
 });
 
-it("searches descriptions and narrows agents by department without changing selection", async () => {
+it("searches descriptions and departments without changing selection", async () => {
   await open([
     {
       ...agent("a1", "Support", "published", "Answers customer questions."),
@@ -540,7 +540,8 @@ it("searches descriptions and narrows agents by department without changing sele
   expect(screen.getAllByRole("radio")).toHaveLength(1);
   expect(screen.getByRole("radio", { name: /Support/ })).toBeVisible();
   await userEvent.clear(input);
-  await userEvent.selectOptions(screen.getByRole("combobox"), "Service");
+  expect(screen.queryByRole("combobox")).toBeNull();
+  await userEvent.type(input, "service");
   expect(screen.getAllByRole("radio")).toHaveLength(1);
   expect(select).not.toHaveBeenCalled();
 });

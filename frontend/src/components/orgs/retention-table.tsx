@@ -19,9 +19,7 @@ export function RetentionFormLoading() {
         />
       ))}
       <SettingsRow>
-        <p className="text-muted-foreground max-w-2xl text-[13px] leading-5">
-          {t("hardDeleteNotice")}
-        </p>
+        <p className="text-muted-foreground max-w-2xl text-sm leading-5">{t("hardDeleteNotice")}</p>
       </SettingsRow>
     </div>
   );

@@ -38,7 +38,7 @@ export function SuiteCheckVerdict({ agentId, check }: { agentId: string; check: 
         <p className="text-muted-foreground text-xs">{t("baselineSetHint")}</p>
       )}
       {check.reasons.length > 0 && (
-        <ul className="text-muted-foreground list-disc pl-5 text-xs">
+        <ul className="text-muted-foreground list-disc pl-6 text-xs">
           {check.reasons.map((reason) => (
             <li key={reason.code}>{reasonText(reason, t, locale)}</li>
           ))}

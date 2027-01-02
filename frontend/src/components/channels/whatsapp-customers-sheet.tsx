@@ -207,7 +207,7 @@ function CustomersForBot({ botId }: { botId: string }) {
         loading={forget.isPending}
         onConfirm={() => (forgetting ? confirmForget(forgetting) : undefined)}
       >
-        {refusal && <p className="text-destructive text-sm">{refusal}</p>}
+        {refusal && <p className="text-destructive-ink text-sm">{refusal}</p>}
       </ConfirmDialog>
     </>
   );

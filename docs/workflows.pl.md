@@ -1,5 +1,5 @@
 ---
-source_sha: "05dacfb995cc"
+source_sha: "c8f7fcdfa3cb"
 ---
 
 # Workflows { #workflows }
@@ -24,7 +24,7 @@ znajduje się w sekcji **Workflow** (Workflows) w konsoli. Strona **listy** Work
 
 Aby zmienić dostęp do istniejącego workflow, otwórz go i wybierz **More → Settings → Access**. W sekcji **Dostęp ogólny** (General access) wybierz **Tylko osoby z dostępem** (Only people with access) lub **Wszyscy w organizacji** (Everyone in the organization). Jeśli możesz edytować workflow, możesz tu też nadawać i odbierać dostęp osobom i grupom. Zmiana na prywatny zachowuje jawne granty. Osoby z rolą obejmującą tylko współdzielone workflowy mogą utracić dostęp; role obejmujące wszystkie workflowy zachowują go. Udostępnianie dotyczy też wcześniejszych runów; nie wstrzymuje harmonogramów ani nie wyłącza webhooków.
 
-Katalog trzyma karty i wyszukiwanie we wspólnym panelu. **Filtry** (Filters) odsłania status, tagi i sortowanie oraz pokazuje liczbę aktywnych filtrów. Nieudane pobranie danych daje **Ponów** (Retry) zamiast pustego katalogu. Import zaczyna się od wyboru pliku; **Albo wklej tutaj JSON pliku** (Or paste the file's JSON here) odsłania pole tekstowe z etykietą.
+Katalog trzyma karty i wyszukiwanie we wspólnym panelu. **Filtry** (Filters) odsłania status, tagi i sortowanie oraz pokazuje liczbę aktywnych filtrów. Nieudane pobranie danych daje **Ponów** (Retry) zamiast pustego katalogu. Import przyjmuje plik wybrany z dysku albo upuszczony na okno.
 
 Lista pokazuje każdy workflow, który widzisz, jako kartę: jego status, kto może do
 niego dotrzeć, czy ma żywą wersję i kiedy ostatnio go edytowano. **Filtruj według statusu** (Filter by status) zawęża ją do **Robocze** (Drafts), które wciąż budujesz, **Published**, które działają,
@@ -65,7 +65,7 @@ dopasowania, pauzy, korekty, anulowania i terminu.
 
 Historia uruchomień domyślnie wypełnia dostępną przestrzeń strony, bez przycisku rozszerzania. Katalog wypełnia dostępną wysokość strony. Paginacja pojawia się dopiero przy kolejnej stronie. Import ma opisany obszar wyboru pliku, który przyjmuje też upuszczony plik JSON.
 
-Paginacja historii uruchomień jest na dole panelu. Szczegóły runu mają zwarty pasek podsumowania, canvas wypełniającą obszar pracy oraz jeden panel boczny z krokami, wynikiem i dostępnymi plikami. Kliknięcie kroku otwiera jego zapisane dane. Import pliku i wklejanie JSON mają osobne zakładki; JSON ma pole kodu i formatowanie, które zgłasza błąd bez usuwania treści.
+Paginacja historii uruchomień jest na dole panelu. Szczegóły runu mają zwarty pasek podsumowania, canvas wypełniającą obszar pracy oraz jeden panel boczny z krokami, wynikiem i dostępnymi plikami. Kliknięcie kroku otwiera jego zapisane dane.
 
 W obu widokach historii wybierz **Anuluj run** w wierszu aktywnego runu. Edytor workflow może anulować każdy jego run. Osoba, która uruchomiła run, może go anulować, dopóki ma uprawnienie do uruchamiania workflow. W edytorze otwórz **Aktywne runy**, aby sprawdzić identyfikator i źródło każdego runu, który możesz anulować, przed wybraniem **Anuluj run**. Działa to także dla runów rozpoczętych poza edytorem i po zamknięciu nakładki na canvasie.
 
@@ -77,10 +77,9 @@ Karta przeglądarki może przywrócić transfer po odświeżeniu dla tej samej z
 
 ### Wyszukiwanie, nazywanie i wycofywanie workflow { #finding-naming-and-retiring-a-workflow }
 
-Każda karta mówi, co uruchamia workflow i ile ma kroków oraz jak i kiedy poszedł jego
-ostatni przebieg - do pierwszego przebiegu datę edycji. Obwódka wokół ikony jest
-zielona, gdy workflow jest aktywny, bursztynowa dla szkicu i przerywana dla
-zarchiwizowanego; filtr statusu pokazuje te same kolory.
+Na szerokim ekranie karta zaczyna się od pierwszych kroków workflow, najwyżej czterech.
+Kropka przy statusie jest zielona, gdy workflow jest aktywny, bursztynowa dla szkicu
+i szara dla zarchiwizowanego; filtr statusu pokazuje te same kolory.
 
 Nad kartami wyszukiwanie znajduje workflow po nazwie, opisie lub tagach, filtr tagów
 zawęża listę do jednego tagu, a kolejność to ostatnia edycja, nazwa albo najnowsze
@@ -91,7 +90,7 @@ pokazują tę samą listę.
 
 Picker aplikacji pokazuje serwery z katalogu MCP także przed połączeniem; ogólna pozycja Call an MCP tool jest ukryta, a te, których nikt nie połączył, czekają pod **aplikacjami do połączenia** na końcu swojej sekcji. Połącz usługę na miejscu, a następnie wybierz wykryte narzędzie. Lista dozwolonych narzędzi połączenia nadal obowiązuje.
 
-Kanwa domyślnie pokazuje kolorowe kroki i minimapę. Na telefonie otwiera się z całym przepływem w widoku i ukrytą minimapą; **Opcje kanwy** pokazuje ją z powrotem.
+Kanwa domyślnie pokazuje kolorowe kroki i minimapę. Na telefonie otwiera się na pierwszych krokach przepływu, z ukrytą minimapą; **Opcje kanwy** pokazuje ją z powrotem.
 
 Kroki modeli AI odsłaniają instrukcje, temperaturę i effort; puste ustawienia zachowują domyślne wartości dostawcy. Kroki **Decyzje**, na które odpowiada model decyzyjny Jev, pokazują model, pytanie i próg pewności. Send an email używa nadawcy platformy albo łączy Gmail lub Outlook i po potwierdzeniu zmienia krok na rzeczywiste narzędzie MCP tej skrzynki. Zmiana usuwa niezgodne mapowania wejścia i można ją cofnąć.
 
@@ -145,8 +144,7 @@ szerokości się nie pokazuje.
 Kanwa otwiera się w rozmiarze, w którym karty da się przeczytać. Przepływ zbyt długi,
 by zmieścić się w tym rozmiarze, otwiera się na swoim początku - wyzwalaczu i krokach
 za nim, które się mieszczą - a resztę widać po przesunięciu; **Dopasuj do widoku** obejmuje
-całość. Na telefonie pierwszy widok pokazuje cały przepływ, a resztę czyta się gestem
-przybliżenia.
+całość. Telefon otwiera kanwę tak samo, zwykle na pierwszym kroku lub dwóch.
 
 Każdy węzeł to karta z ikoną kroku, jego nazwą i jedną linią pod nią: co krok ma
 robić - warunek, URL, liczba zmapowanych pól - po agencie, modelu albo tabeli,
@@ -280,6 +278,9 @@ Krok, którego jedyne wyjście jeszcze nigdzie nie prowadzi,
 kończy się wierszem **Dodaj krok** (Add step), który otwiera wybór kroku i łączy
 wybrany krok za nim. Połączenia biegną pod kątem prostym z zaokrąglonymi narożnikami i
 kończą się grotem strzałki; gałąź rozpoznasz po etykiecie na jej linii.
+Za krokiem If etykietą jest sam warunek - **powyżej 5000** (over 5000) - a po drugiej
+stronie **w pozostałych** (otherwise). Po najechaniu na połączenie w jego środku
+pojawia się **+**, który wstawia krok pomiędzy.
 
 Linia pod nazwą zaczyna się od tego, z czym krok pracuje - agent, model, tabela - i
 ciągnie się dalej tym, co krok ma robić, jak w **gpt-4.1-mini · 3 categories**.
@@ -812,7 +813,7 @@ zmianami. **Pokaż tę wersję** (Show this version) wraca do samej wersji.
 
 ## Ustawienia workflow { #workflow-settings }
 
-**Ustawienia** grupuje czas i obsługę błędów, historię i retencję oraz limity w rozwijanych sekcjach. Sekcje ze zmienionymi wartościami są początkowo otwarte. Strona uruchomień zaczyna się od historii; **Wyniki opublikowanych wersji** (Live performance) rozwija statystyki opublikowanych uruchomień. Runs i Logs trzymają dodatkowe kontrolki pod **Filtry**. Odrzucony filtr uruchomienia z linku automatycznie odsłania swoje pole i błąd.
+**Ustawienia** grupuje czas i obsługę błędów, historię i retencję oraz limity w rozwijanych sekcjach. Sekcje ze zmienionymi wartościami są początkowo otwarte. Strona uruchomień zaczyna się od karty na każdy workflow - ostatnie 30 dni, po jednym kafelku na dzień, udział zakończonych i ostatnie uruchomienie - a pod nimi jest historia; **Wyniki opublikowanych wersji** (Live performance) rozwija statystyki opublikowanych uruchomień. Runs i Logs trzymają dodatkowe kontrolki pod **Filtry**. Odrzucony filtr uruchomienia z linku automatycznie odsłania swoje pole i błąd.
 
 Zarówno wspólna historia wszystkich workflow, jak i historia jednego workflow
 pokazują krótki identyfikator runa. Wybierz go, aby otworzyć run. Użyj przycisku
@@ -971,6 +972,8 @@ widzisz, w okresie ustawionym na dashboardzie: runy, błędy, koszt i pięć naj
 uruchamianych. Nad nimi liczy runy, które czekają teraz na człowieka - na
 zatwierdzenie albo krok wymagający uwagi - niezależnie od tego, kiedy się zaczęły.
 Przez API to `GET /api/v1/workflows/summary?from=2026-10-01&to=2026-10-31`.
+Liczby z podziałem na dni, które pokazują karty na stronie uruchomień, daje
+`GET /api/v1/workflows/run-days?days=30`.
 
 Run otwiera się na czasie trwania, koszcie (wydatek poniżej $0.0001 pokazuje się jako `<$0.0001`, nie zero) i liczbie wykonanych kroków, a potem na
 błędzie, którym się zakończył, jeśli taki był. Obok jest graf, który wykonał,
@@ -978,6 +981,12 @@ narysowany tak, jak edytor rysuje run: plakietka każdego kroku, jego próby i b
 wyszarzone kroki, do których nigdy nie dotarł. Rusza się tylko strona otwarta w
 trakcie runu; otwarta później jest nieruchoma. **Otwórz wnętrze pętli** (Open loop body) pokazuje w ten
 sam sposób iteracje pętli.
+
+Pod grafem **Przebieg w czasie** (Timeline) rysuje każdy krok jako pasek tam, gdzie naprawdę
+działał, więc widać, co zajęło czas; czekanie jest kreskowane, ponowiony krok
+bursztynowy, a nieudany czerwony. Przesuń **Moment przebiegu** (Moment of the run), by zobaczyć
+graf z tamtej chwili. W nieudanym runie wyróżnia się krok, który zawiódł, a reszta
+schodzi na dalszy plan.
 
 Odpowiedź runa - jego tekst, wynik strukturalny, fragmenty, na których się oparł, i
 liczba utworzonych plików, z samym JSON-em pod **Surowy wynik** (Raw output) - oraz każdy wykonany
@@ -1010,7 +1019,7 @@ zanim ponowisz run.
 W sekcji **Pliki** pobierzesz to, co zapisał run, na przykład wyrenderowaną stronę albo wynik skryptu.
 
 Gdy agent w workflow zada Ci pytanie, wybierz **Odpowiedz** w
-[Inbox](console.md#the-inbox) w widoku **Wszystkie** lub **Pilne**. Link otwiera
+[Inbox](console.md#the-inbox) w widoku **Wszystkie** lub **Czeka na Ciebie**. Link otwiera
 run i przenosi fokus do formularza odpowiedzi dla oczekującego kroku. Jeśli
 czeka kilka kroków, każdy ma osobny wpis. Dostajesz też powiadomienie: osoba,
 której zadano pytanie, otrzymuje powiadomienie **Zatwierdzenia i pytania w przepływach**
@@ -1131,7 +1140,7 @@ alertu. Workflow ma do 25 reguł, a przełącznik przy każdej ją wstrzymuje.
 
 **Kogo powiadomić** (Who is told) to **właściciel** workflow, od którego zaczyna nowa reguła,
 **administratorzy** organizacji albo **wskazane osoby**; osoba, która opuściła
-organizację, jest pomijana. Każda z nich dostaje powiadomienie w dzwonku i e-mail, zgodnie
+organizację, jest pomijana. Każda z nich dostaje powiadomienie w Inboxie i e-mail, zgodnie
 z własnymi [preferencjami powiadomień](governance.md#alerts), a ten, kto nie może już
 zobaczyć workflow, nie widzi powiadomienia. Powiadomienie podaje, ile wierszy pasowało, a
 jego link otwiera stronę Logs przefiltrowaną do kroku i wyników reguły. Reguła z wynikiem, którego krok opublikowanej

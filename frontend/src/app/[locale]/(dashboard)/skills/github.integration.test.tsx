@@ -232,6 +232,8 @@ async function read(path: string): Promise<unknown> {
       })),
       total: 2,
     };
+  if (pathname?.startsWith("/skills/s1/versions/"))
+    return { id: "m2", skill_id: "s1", number: 2, description: "d", content: "c", resources: [] };
   if (pathname === "/skills/s1/improvements") return [];
   if (pathname === "/skills/s1/usage")
     return { days: 30, since: "", loads: 0, agents: [], hidden_agents: 0, hidden_loads: 0 };
@@ -273,8 +275,8 @@ beforeEach(() => {
 describe("importing from GitHub", () => {
   async function openImport() {
     render(<SkillsPage />, { wrapper });
-    const [button] = await screen.findAllByRole("button", { name: "Import from GitHub" });
-    await userEvent.click(button!);
+    await userEvent.click(await screen.findByRole("button", { name: "More actions" }));
+    await userEvent.click(await screen.findByRole("menuitem", { name: "Import from GitHub" }));
     return screen.findByRole("dialog", { name: "Import from GitHub" });
   }
 
@@ -455,7 +457,7 @@ describe("importing from GitHub", () => {
     render(<SkillsPage />, { wrapper });
 
     await screen.findByText("You cannot see this organization's skills");
-    expect(screen.queryByRole("button", { name: "Import from GitHub" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "More actions" })).not.toBeInTheDocument();
   });
 });
 

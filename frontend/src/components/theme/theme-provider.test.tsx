@@ -8,6 +8,7 @@ import { ThemeProvider } from "./theme-provider";
 import * as commands from "@/lib/desktop/commands";
 import * as chrome from "@/lib/mobile/chrome";
 import * as shell from "@/lib/desktop/shell";
+import { useChatReadingStore } from "@/stores/chat-reading-store";
 import { useThemeStore } from "@/stores/theme-store";
 import { useMotionStore } from "@/stores/motion-store";
 
@@ -75,6 +76,15 @@ beforeEach(() => {
 afterEach(() => {
   Reflect.deleteProperty(document, "startViewTransition");
   Reflect.deleteProperty(document, "visibilityState");
+});
+
+it("scales the chat's text by the size chosen", () => {
+  render(<ThemeProvider>{null}</ThemeProvider>);
+  const scale = () => root().style.getPropertyValue("--chat-text-scale");
+  expect(scale()).toBe("1");
+  act(() => useChatReadingStore.getState().set({ textSize: "large" }));
+  expect(scale()).toBe("1.15");
+  act(() => useChatReadingStore.getState().set({ textSize: "standard" }));
 });
 
 it("keeps the reply font available to the transcript and portalled steps without remounting", () => {
@@ -310,6 +320,11 @@ describe("the look", () => {
     window.dispatchEvent(new StorageEvent("storage", { key: "motion-storage" }));
     expect(rehydrate).not.toHaveBeenCalled();
     window.dispatchEvent(new StorageEvent("storage", { key: "theme-storage" }));
+    expect(rehydrate).toHaveBeenCalledTimes(1);
+
+    const reading = vi.spyOn(useChatReadingStore.persist, "rehydrate").mockResolvedValue();
+    window.dispatchEvent(new StorageEvent("storage", { key: "chat-reading" }));
+    expect(reading).toHaveBeenCalledTimes(1);
     expect(rehydrate).toHaveBeenCalledTimes(1);
     unmount();
   });

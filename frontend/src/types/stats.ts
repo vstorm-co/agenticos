@@ -29,6 +29,8 @@ export interface TimeBucket {
   completed: number;
   /** Of `completed`, the runs whose answer is only partial. */
   partial?: number;
+  /** Failed, ran out of budget or were stopped in a loop. */
+  failed?: number;
   /** A serialised Decimal. Display only - never arithmetic. */
   cost_usd: string;
 }
@@ -150,6 +152,8 @@ export interface UsageStats {
   scope: UsageScope;
   total_runs: number | null;
   previous_total_runs: number | null;
+  /** The first run this filter counts, however far outside the window; null when there never was one. */
+  first_run_at?: string | null;
   by_day: DayCount[] | null;
   timeline: Timeline | null;
   by_surface: SurfaceCount[] | null;

@@ -227,7 +227,7 @@ async def test_a_mention_tells_a_reader_once_with_a_link_to_the_message(db: Asyn
     )
 
     assert delivery.told == [reader.id]
-    assert delivery.unreached == []
+    assert delivery.unreached == {}
     [notice] = await _mentions(db, reader)
     assert notice.context_url == f"/chat?id={chat.id}&message={message_id}&org={org.id}"
     assert notice.render_context is not None
@@ -258,7 +258,7 @@ async def test_the_owner_shares_the_chat_with_who_could_not_open_it_then_tells_t
     if required and not verified:
         assert share is None
         assert delivery.told == []
-        assert delivery.unreached == ["Tom Teammate"]
+        assert delivery.unreached == {teammate.id: "Tom Teammate"}
         assert await _mentions(db, teammate) == []
         return
     assert delivery.told == [teammate.id]
@@ -303,8 +303,8 @@ async def test_who_cannot_open_the_chat_and_was_not_shared_with_is_not_told(
         refs=[_ref(reader, share="view")],
     )
 
-    assert (unshared.told, unshared.unreached) == ([], ["Tom Teammate"])
-    assert (project_chat.told, project_chat.unreached) == ([], ["Rita Reader"])
+    assert (unshared.told, unshared.unreached) == ([], {teammate.id: "Tom Teammate"})
+    assert (project_chat.told, project_chat.unreached) == ([], {reader.id: "Rita Reader"})
     assert await _mentions(db, teammate) == []
     assert await _mentions(db, reader) == []
     assert await conversation_share_repo.get_share(db, in_project.id, reader.id) is None

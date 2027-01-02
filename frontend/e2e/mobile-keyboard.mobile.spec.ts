@@ -115,18 +115,18 @@ test("reveals the phone menu from the greeting and remembers Developer", async (
     await drag("touchmove", 160 + distance);
     await expect(drawer).toBeVisible();
     expect((await content.boundingBox())?.x).toBeCloseTo(distance, 0);
-    const width = await drawer.evaluate((el) => el.getBoundingClientRect().width);
-    expect(width).toBeCloseTo(390 * 0.86, 0);
-    const clipped = await drawer.evaluate((el) =>
-      parseFloat(getComputedStyle(el).clipPath.split(" ")[1] ?? ""),
-    );
-    expect(clipped).toBeCloseTo(width - distance, 0);
+    // The menu travels with the page: its far edge is where the page begins.
+    const menu = await drawer.evaluate((el) => {
+      const { width, right } = el.getBoundingClientRect();
+      return { width, right };
+    });
+    expect(menu.width).toBeCloseTo(390 * 0.86, 0);
+    expect(menu.right).toBeCloseTo(distance, 0);
   }
   await drag("touchend", 352);
   const developer = drawer.getByRole("button", { name: "Developer", exact: true });
   await expect(developer).toBeVisible();
   await expect(drawer.locator("[data-drawer-chats]")).toBeVisible();
-  await expect(drawer.getByRole("link", { name: "Guided setup" })).toBeVisible();
   await expect(drawer.getByRole("link", { name: "Chat", exact: true })).toHaveCount(0);
   const agents = drawer.getByRole("link", { name: "Agents", exact: true });
   await expect(agents).toHaveCount(0);

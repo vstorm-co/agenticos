@@ -1051,7 +1051,7 @@ describe("the list card", () => {
     render(
       <ArtifactCard artifact={artifact({ visibility: "org", public_url: "https://x/a/k" })} />,
     );
-    expect(screen.getByText("Whole organization")).toBeInTheDocument();
+    expect(screen.getByText("Everyone")).toBeInTheDocument();
     expect(screen.getByText("Public link")).toBeInTheDocument();
     expect(screen.getByRole("link").getAttribute("href")).toBe("/apps/a1");
     expect(screen.getByText(/Version 3/)).toBeInTheDocument();
@@ -1065,12 +1065,12 @@ describe("the list card", () => {
     expect(screen.queryByText("Live")).toBeNull();
   });
 
-  it("stacks one sheet per earlier version and names the version on the page", () => {
+  it("shows an edge for each earlier version, two at most", () => {
     useArtifactViewMock.mockReturnValue({ isLoading: false, data: undefined });
     const { container } = render(<ArtifactCard artifact={artifact()} />);
 
-    expect(container.querySelectorAll(".peek-sheet")).toHaveLength(2);
-    expect(screen.getByText("v3")).toBeInTheDocument();
+    expect(container.querySelectorAll("[data-earlier-version]")).toHaveLength(2);
+    expect(screen.getByText(/Version 3/)).toBeInTheDocument();
   });
 
   it("gives a phone draft an accessible row without a fictitious version", () => {
@@ -1085,7 +1085,7 @@ describe("the list card", () => {
   });
   it("shows no reach badge for a private page", () => {
     render(<ArtifactCard artifact={artifact({ current_version: null })} />);
-    expect(screen.queryByText("Whole organization")).toBeNull();
+    expect(screen.queryByText("Everyone")).toBeNull();
     expect(screen.queryByText("Public link")).toBeNull();
     expect(screen.queryByText(/Version 0/)).not.toBeInTheDocument();
     expect(screen.getAllByText("Draft").length).toBeGreaterThan(0);
@@ -1098,13 +1098,13 @@ describe("the list card", () => {
     expect(screen.getByText("staging")).toHaveAttribute("title", "Published from this environment");
   });
 
-  it("rings a served page green, read out as published", () => {
+  it("says on the band that a served page is published", () => {
     useArtifactViewMock.mockReturnValue({ isLoading: false, data: undefined });
     const { container } = render(<ArtifactCard artifact={artifact()} />);
-    const ring = container.querySelector('[data-status-ring="live"]');
-    expect(ring).not.toBeNull();
-    expect(ring?.querySelector(".peek-paper")).not.toBeNull();
-    expect(screen.getByText("Published")).toHaveClass("status-ring-word");
+    const chip = container.querySelector('[data-preview-status="live"]');
+    expect(chip).toHaveTextContent("Published");
+    // The drawing is hidden from a screen reader; the state on it is not.
+    expect(chip?.closest("[aria-hidden]")).toBeNull();
   });
 
   it("marks an archived page and draws no thumbnail of a page that would not load", () => {
@@ -1112,9 +1112,7 @@ describe("the list card", () => {
     const { container } = render(
       <ArtifactCard artifact={artifact({ archived_at: "2026-10-01T09:00:00Z", live: true })} />,
     );
-    // A dashed ring round the page, not a badge beside it.
-    expect(container.querySelector('[data-status-ring="off"]')).not.toBeNull();
-    expect(screen.getByText("Archived")).toHaveClass("status-ring-word");
+    expect(container.querySelector('[data-preview-status="off"]')).toHaveTextContent("Archived");
     // Archived serves nothing, so it is not live, whatever its bindings.
     expect(screen.queryByText("Live")).toBeNull();
     expect(useArtifactViewMock).not.toHaveBeenCalled();
@@ -1351,6 +1349,14 @@ describe("the agent filter", () => {
     { id: "ag2", name: "Analyst", slug: "analyst", has_avatar: true, avatar_color: 4 },
   ];
 
+  it("holds its place while the agents load", () => {
+    const { container } = render(
+      <AgentFilter agents={[]} loading value={null} onChange={vi.fn()} />,
+    );
+    expect(container.firstElementChild).toHaveAttribute("aria-hidden", "true");
+    expect(screen.queryByRole("combobox")).toBeNull();
+  });
+
   it("is not drawn with one publisher and no filter on", () => {
     const { container } = render(
       <AgentFilter agents={agents.slice(0, 1)} value={null} onChange={vi.fn()} />,
@@ -1361,12 +1367,12 @@ describe("the agent filter", () => {
   it("narrows to one agent and back to every agent", async () => {
     const onChange = vi.fn();
     const { rerender } = render(<AgentFilter agents={agents} value={null} onChange={onChange} />);
-    await userEvent.click(screen.getByRole("combobox", { name: "Filter by agent" }));
+    await userEvent.click(screen.getByRole("combobox", { name: "Agent" }));
     await userEvent.click(screen.getByRole("option", { name: "Analyst" }));
     expect(onChange).toHaveBeenLastCalledWith("ag2");
 
     rerender(<AgentFilter agents={[]} value="ag2" onChange={onChange} />);
-    await userEvent.click(screen.getByRole("combobox", { name: "Filter by agent" }));
+    await userEvent.click(screen.getByRole("combobox", { name: "Agent" }));
     await userEvent.click(screen.getByRole("option", { name: "Every agent" }));
     expect(onChange).toHaveBeenLastCalledWith(null);
   });

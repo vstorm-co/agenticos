@@ -343,6 +343,17 @@ def _human_inputs(row: Message) -> list[str]:
     return said
 
 
+def _is_setup_reply(row: Message) -> bool:
+    """Whether the platform wrote this row because the agent had no model yet.
+
+    No model said it, and the question it answered is asked again once there is
+    one, so replaying it would open the thread with words the agent never spoke.
+    """
+    return row.role == "assistant" and any(
+        part.get("type") == "model_setup" for part in row.parts or []
+    )
+
+
 def _as_history(
     rows: Sequence[Message],
     exclude_message_id: UUID | None,
@@ -369,7 +380,7 @@ def _as_history(
     late = late or {}
     history: list[HistoryMessage] = []
     for row in rows:
-        if row.id == exclude_message_id:
+        if row.id == exclude_message_id or _is_setup_reply(row):
             continue
         if (voice := voices.get(row.id)) is not None:
             # What the person told that agent stays attributed to the person.
@@ -2116,10 +2127,11 @@ class ConversationService:
                     run_id=run_id,
                     conversation_id=conversation_id,
                     conversation_title=title,
+                    agent_id=agent_id,
                     agent_name=agent,
                     expires_at=asked_at + expiry,
                 )
-                for run_id, conversation_id, title, agent, asked_at in rows
+                for run_id, conversation_id, title, agent_id, agent, asked_at in rows
             ],
             total=total,
         )

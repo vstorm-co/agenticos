@@ -30,7 +30,7 @@ export function CalendarDayAgenda({
       data-calendar-day={day}
       className="data-[drag-over]:bg-accent/60 flex min-h-0 flex-1 flex-col overflow-auto p-4"
     >
-      <div className="mx-auto flex w-full max-w-3xl flex-col gap-1.5">
+      <div className="mx-auto flex w-full max-w-3xl flex-col gap-2">
         {entries.length === 0 ? (
           <p className="text-muted-foreground py-10 text-center text-sm">{t("emptyDay")}</p>
         ) : (

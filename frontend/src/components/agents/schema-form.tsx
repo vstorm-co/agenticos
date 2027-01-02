@@ -210,7 +210,7 @@ function AdvancedFields({ open, children }: { open: boolean; children: React.Rea
   const t = useTranslations("agents");
   return (
     <NativeDisclosure className="group" open={open}>
-      <summary className="text-muted-foreground hover:text-foreground flex cursor-pointer items-center gap-1.5 text-xs">
+      <summary className="text-muted-foreground hover:text-foreground flex cursor-pointer items-center gap-2 text-xs">
         {t("advancedSettings")}
       </summary>
       <div className="mt-3 space-y-4">{children}</div>
@@ -415,7 +415,7 @@ function SchemaField({
                 disabled={disabled}
                 onClick={() => onChange(choice)}
                 className={cn(
-                  "flex min-h-14 flex-col items-start gap-1.5 rounded-xl border px-3 py-3 text-left text-sm transition-colors disabled:opacity-50",
+                  "flex min-h-14 flex-col items-start gap-2 rounded-xl border px-3 py-3 text-left text-sm transition-colors disabled:opacity-50",
                   selected === choice
                     ? "border-foreground/40 bg-foreground/5"
                     : "border-border hover:bg-muted",
@@ -668,7 +668,7 @@ function SchemaField({
       )}
 
       {error !== undefined && (
-        <p id={errorId} className="text-destructive text-xs">
+        <p id={errorId} className="text-destructive-ink text-xs">
           {error}
         </p>
       )}

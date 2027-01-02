@@ -1,0 +1,61 @@
+/* The answers to a waiting request keep one place down a list: the yes, the no and
+   the note each have a column of a fixed width, whatever their labels say. A label
+   too long for its column wraps instead of widening it. */
+.actions {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 2.75rem;
+  align-items: center;
+  gap: 0.5rem;
+}
+.actions > button {
+  grid-column: 1;
+  inline-size: 100%;
+  block-size: auto;
+  min-block-size: 2.75rem;
+  padding: 0.25rem 0.5rem;
+  line-height: 1.2;
+  text-align: center;
+  white-space: normal;
+}
+.actions > [data-variant="secondary"] {
+  grid-column: 2;
+  grid-row: 1;
+}
+.actions > [data-variant="ghost"] {
+  grid-column: 3;
+  grid-row: 1;
+}
+.actions > p {
+  grid-column: 1 / -1;
+  grid-row: 2;
+}
+
+/* Under what it decides, no wider than two thumbs need. */
+@container approval (width < 42rem) {
+  .actions {
+    max-inline-size: 26rem;
+  }
+}
+
+/* Beside it, level with the title. */
+@container approval (width >= 42rem) {
+  .body {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .actions {
+    align-self: start;
+    grid-template-columns: 7rem 7rem 2.25rem;
+  }
+  .actions > button {
+    min-block-size: 2.25rem;
+  }
+}
+
+/* The next request in line, once the one above it is answered. */
+.card {
+  transition: border-color 200ms ease-out;
+}
+:global(li:has([data-answered]) + li:not(:has([data-answered]))) .card {
+  border-color: color-mix(in oklab, var(--color-foreground) 28%, transparent);
+}

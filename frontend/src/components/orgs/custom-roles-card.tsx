@@ -71,16 +71,16 @@ export function CustomRolesCard({
                   )}
                 </div>
                 {role.description && (
-                  <p className="text-muted-foreground text-[13px] leading-5 [overflow-wrap:anywhere]">
+                  <p className="text-muted-foreground text-sm leading-5 [overflow-wrap:anywhere]">
                     {role.description}
                   </p>
                 )}
                 <div className="text-muted-foreground flex flex-wrap items-center gap-x-3 gap-y-1 text-xs">
-                  <span className="inline-flex items-center gap-1.5">
+                  <span className="inline-flex items-center gap-2">
                     <Users className="size-3.5" aria-hidden />
                     {t("customRoleHolders", { count: role.holder_count ?? 0 })}
                   </span>
-                  <span className="inline-flex items-center gap-1.5">
+                  <span className="inline-flex items-center gap-2">
                     <KeyRound className="size-3.5" aria-hidden />
                     {keys("scopeCount", {
                       count: role.permissions.filter((p) => p.scope !== "none").length,

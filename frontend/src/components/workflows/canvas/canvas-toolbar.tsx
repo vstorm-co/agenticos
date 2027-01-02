@@ -122,7 +122,8 @@ export function CanvasToolbar({ catalog, problems, readOnly, steps, onAdd }: Can
 
   return (
     <>
-      <div className="pointer-events-none absolute inset-x-3 top-3 z-10 flex items-start justify-between gap-3">
+      {/* Under the editor's own bars from a tablet up, which float over the canvas's top edge. */}
+      <div className="pointer-events-none absolute inset-x-3 top-3 z-10 flex items-start justify-between gap-3 md:inset-x-4 md:top-20">
         <div className="panel pointer-events-auto flex flex-wrap items-center gap-1 rounded-2xl p-1.5">
           {!readOnly && !empty && (
             <Popover open={adding} onOpenChange={setAdding}>
@@ -218,83 +219,76 @@ export function CanvasToolbar({ catalog, problems, readOnly, steps, onAdd }: Can
           </DropdownMenu>
           <ScopeBreadcrumb catalog={catalog} />
         </div>
-        {!readOnly && graph !== null && graph.nodes.length > 0 && (
+        {!readOnly && graph !== null && problems.length > 0 && (
           <div className="pointer-events-auto">
-            {problems.length === 0 ? (
-              <span className="bg-background/90 border-border text-muted-foreground flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs shadow-sm backdrop-blur">
-                <CheckCircle2 aria-hidden="true" className="size-3.5 text-emerald-600" />
-                {t("toolbarReady")}
-              </span>
-            ) : (
-              <Popover open={listing} onOpenChange={setListing}>
-                <PopoverTrigger asChild>
-                  <button
-                    type="button"
-                    className={cn(
-                      "bg-background/90 border-border hover:bg-accent touch:min-h-11 flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-medium shadow-sm backdrop-blur",
-                      problemsRevealed ? "text-destructive" : "text-muted-foreground",
-                    )}
-                  >
-                    {problemsRevealed ? (
-                      <AlertTriangle aria-hidden="true" className="size-3.5" />
-                    ) : (
-                      <ListChecks aria-hidden="true" className="size-3.5" />
-                    )}
-                    {t(problemsRevealed ? "panelProblemsCount" : "toolbarSetup", {
-                      count: problems.length,
-                    })}
-                  </button>
-                </PopoverTrigger>
-                <PopoverContent
-                  align="end"
-                  sideOffset={8}
-                  className="w-[min(24rem,calc(100vw-1.5rem))] p-3"
-                >
-                  <p className="text-muted-foreground mb-2 text-xs">{t("toolbarProblemsHint")}</p>
-                  {tableDrift.length > 0 && (
-                    // One click for every step whose table changed under it, rather
-                    // than opening each step to update it.
-                    <div className="mb-3 rounded-lg border border-dashed p-2.5">
-                      <p className="text-muted-foreground text-xs">
-                        {t("toolbarTablesChanged", { count: tableDrift.length })}
-                      </p>
-                      {tableDrift.some((entry) => entry.requiresReview) && (
-                        <p className="text-muted-foreground mt-1 text-xs">
-                          {t("problemTableDependenciesChanged")}
-                        </p>
-                      )}
-                      {tableDrift.some((entry) => !entry.requiresReview) && (
-                        <Button
-                          type="button"
-                          variant="outline"
-                          size="sm"
-                          className="mt-2"
-                          onClick={() =>
-                            rebindTables(
-                              tableDrift
-                                .filter((entry) => !entry.requiresReview)
-                                .map((entry) => ({ site: entry.site, ref: entry.rebound })),
-                            )
-                          }
-                        >
-                          {t("toolbarRebindTables")}
-                        </Button>
-                      )}
-                    </div>
+            <Popover open={listing} onOpenChange={setListing}>
+              <PopoverTrigger asChild>
+                <button
+                  type="button"
+                  className={cn(
+                    "bg-background/90 border-border hover:bg-accent touch:min-h-11 flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-medium shadow-sm backdrop-blur",
+                    problemsRevealed ? "text-destructive" : "text-muted-foreground",
                   )}
-                  <ProblemsFooter
-                    problems={problems}
-                    names={names}
-                    defaultOpen
-                    onSelectNode={(nodeId: Uuid) => {
-                      setListing(false);
-                      focusNode(nodeId);
-                      editNode(nodeId);
-                    }}
-                  />
-                </PopoverContent>
-              </Popover>
-            )}
+                >
+                  {problemsRevealed ? (
+                    <AlertTriangle aria-hidden="true" className="size-3.5" />
+                  ) : (
+                    <ListChecks aria-hidden="true" className="size-3.5" />
+                  )}
+                  {t(problemsRevealed ? "panelProblemsCount" : "toolbarSetup", {
+                    count: problems.length,
+                  })}
+                </button>
+              </PopoverTrigger>
+              <PopoverContent
+                align="end"
+                sideOffset={8}
+                className="w-[min(24rem,calc(100vw-1.5rem))] p-3"
+              >
+                <p className="text-muted-foreground mb-2 text-xs">{t("toolbarProblemsHint")}</p>
+                {tableDrift.length > 0 && (
+                  // One click for every step whose table changed under it, rather
+                  // than opening each step to update it.
+                  <div className="mb-3 rounded-lg border border-dashed p-2.5">
+                    <p className="text-muted-foreground text-xs">
+                      {t("toolbarTablesChanged", { count: tableDrift.length })}
+                    </p>
+                    {tableDrift.some((entry) => entry.requiresReview) && (
+                      <p className="text-muted-foreground mt-1 text-xs">
+                        {t("problemTableDependenciesChanged")}
+                      </p>
+                    )}
+                    {tableDrift.some((entry) => !entry.requiresReview) && (
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        className="mt-2"
+                        onClick={() =>
+                          rebindTables(
+                            tableDrift
+                              .filter((entry) => !entry.requiresReview)
+                              .map((entry) => ({ site: entry.site, ref: entry.rebound })),
+                          )
+                        }
+                      >
+                        {t("toolbarRebindTables")}
+                      </Button>
+                    )}
+                  </div>
+                )}
+                <ProblemsFooter
+                  problems={problems}
+                  names={names}
+                  defaultOpen
+                  onSelectNode={(nodeId: Uuid) => {
+                    setListing(false);
+                    focusNode(nodeId);
+                    editNode(nodeId);
+                  }}
+                />
+              </PopoverContent>
+            </Popover>
           </div>
         )}
       </div>
@@ -324,7 +318,6 @@ export function CanvasToolbar({ catalog, problems, readOnly, steps, onAdd }: Can
           <Button
             size="sm"
             variant="ghost"
-            className="text-destructive hover:text-destructive"
             onClick={() => applyNodeChanges(selected.map((id) => ({ type: "remove", id })))}
           >
             <Trash2 className="h-4 w-4" />

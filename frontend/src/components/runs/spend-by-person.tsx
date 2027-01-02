@@ -94,10 +94,10 @@ export function SpendByPerson({
   );
 
   if (!maySee) return null;
-  if (isLoading) return <LoadingState variant="pending" className="m-5" />;
+  if (isLoading) return <LoadingState variant="pending" className="m-6" />;
   if (error)
     return (
-      <div className="m-5 space-y-2">
+      <div className="m-6 space-y-2">
         <p className="text-muted-foreground text-sm">{t("whoIsSpendingCouldNotBeRead")}</p>
         <Button variant="outline" size="sm" onClick={() => void refetch()}>
           {t("tryAgain")}
@@ -105,11 +105,16 @@ export function SpendByPerson({
       </div>
     );
 
+  // The server names the ten who spent most. Only when that is everybody may the
+  // table sort them: the fewest runs among ten is not the fewest of all.
+  const whole = unlisted === 0;
   const columns: Column<PersonUsageRow>[] = [
     {
       key: "person",
+      kind: "text",
+      value: whole ? (person) => person.full_name ?? person.email : undefined,
       header: t("personColumn"),
-      className: "pl-5",
+      className: "pl-6",
       cell: (person) => (
         <span className="flex items-center gap-2">
           {/* The application's one way of drawing a person - the same face the
@@ -129,6 +134,8 @@ export function SpendByPerson({
     },
     {
       key: "runs",
+      kind: "number",
+      value: whole ? (person) => person.runs : undefined,
       hideBelow: "sm",
       header: t("runs2"),
       align: "right",
@@ -137,6 +144,8 @@ export function SpendByPerson({
     {
       key: "automatic",
       hideBelow: "sm",
+      kind: "number",
+      value: whole ? (person) => person.automatic_runs : undefined,
       header: t("automaticRuns"),
       align: "right",
       cell: (person) => (
@@ -145,6 +154,8 @@ export function SpendByPerson({
     },
     {
       key: "cost",
+      kind: "number",
+      value: whole ? (person) => Number(person.cost_usd) : undefined,
       header: t("cost"),
       align: "right",
       cell: (person) => (
@@ -155,11 +166,13 @@ export function SpendByPerson({
     },
     {
       key: "platform",
+      kind: "number",
+      value: whole ? (person) => Number(person.background_usd) : undefined,
       header: t("platformWork"),
       align: "right",
       // Neither a phone nor an upright tablet has room for the longer translations of
       // this heading on one line.
-      className: "pr-5 max-lg:whitespace-normal",
+      className: "pr-6 max-lg:whitespace-normal",
       cell: (person) => (
         <span className="font-mono text-xs tabular-nums">
           {formatMoney(person.background_usd, locale)}
@@ -175,7 +188,6 @@ export function SpendByPerson({
         rows={byUser}
         getRowKey={(person) => person.user_id}
         empty={t(groupId === undefined ? "nobodyHasRunAnything" : "nobodyInGroupUsedAnAgent")}
-        className="rounded-none border-0 bg-transparent"
       />
       {unlisted > 0 ? (
         <p className="text-muted-foreground px-5 text-xs">

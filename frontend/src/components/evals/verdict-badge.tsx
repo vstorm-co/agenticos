@@ -12,7 +12,7 @@ const TONE: Record<
   { variant: "success" | "destructive" | "secondary" | "warning"; icon: LucideIcon; color: string }
 > = {
   pass: { variant: "success", icon: CheckCircle2, color: "text-success-ink" },
-  fail: { variant: "destructive", icon: XCircle, color: "text-destructive-ink" },
+  fail: { variant: "destructive", icon: XCircle, color: "text-destructive" },
   undecided: { variant: "secondary", icon: MinusCircle, color: "text-muted-foreground" },
   error: { variant: "warning", icon: AlertTriangle, color: "text-warning-ink" },
 };

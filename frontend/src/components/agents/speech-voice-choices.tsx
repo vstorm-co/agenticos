@@ -74,12 +74,12 @@ export function SpeechVoiceChoices({
   const full = value.length >= MAX_VOICES;
 
   return (
-    <div className="space-y-1.5">
+    <div className="space-y-2">
       <Label>{t("speechOtherVoices")}</Label>
       {provider.account_voices ? (
         <AccountVoices value={value} errors={errors} disabled={disabled} onChange={onChange} />
       ) : (
-        <div className="grid gap-1.5 sm:grid-cols-2">
+        <div className="grid gap-2 sm:grid-cols-2">
           {offered
             .filter((voice) => voice.id !== usualVoice)
             .map((voice) => {
@@ -103,13 +103,15 @@ export function SpeechVoiceChoices({
             })}
         </div>
       )}
-      {errors.voices !== undefined && <p className="text-destructive text-xs">{errors.voices}</p>}
+      {errors.voices !== undefined && (
+        <p className="text-destructive-ink text-xs">{errors.voices}</p>
+      )}
       {/* Ticked voices have no row to mark, so what publish said about one is listed here. */}
       {!provider.account_voices &&
         Object.entries(errors)
           .filter(([path]) => path.startsWith("voices."))
           .map(([path, message]) => (
-            <p key={path} className="text-destructive text-xs">
+            <p key={path} className="text-destructive-ink text-xs">
               {message}
             </p>
           ))}
@@ -180,7 +182,7 @@ function AccountVoices({
               </IconButton>
             </div>
             {(idError ?? noteError) !== undefined && (
-              <p className="text-destructive text-xs">{idError ?? noteError}</p>
+              <p className="text-destructive-ink text-xs">{idError ?? noteError}</p>
             )}
           </div>
         );

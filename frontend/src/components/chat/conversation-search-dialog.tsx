@@ -96,7 +96,7 @@ export function ConversationSearchDialog({
             <div
               className={cn(
                 SEARCH_FIELD_FOCUS,
-                "border-field-border bg-field has-[:focus-visible]:outline-foreground/60 flex items-center gap-2.5 rounded-xl border px-3",
+                "border-field-border bg-field has-[:focus-visible]:outline-foreground/60 flex items-center gap-2 rounded-xl border px-3",
               )}
             >
               <Search className="text-muted-foreground size-4 shrink-0" aria-hidden />
@@ -115,7 +115,7 @@ export function ConversationSearchDialog({
           {isError && (
             <div
               role="alert"
-              className="text-destructive flex items-center justify-between gap-3 px-4 py-3 text-sm"
+              className="text-destructive-ink flex items-center justify-between gap-3 px-4 py-3 text-sm"
             >
               {t("searchFailed")}
               <Button
@@ -171,7 +171,7 @@ export function ConversationSearchDialog({
                       aria-hidden
                     />
                   )}
-                  <div className="min-w-0 flex-1 space-y-1.5">
+                  <div className="min-w-0 flex-1 space-y-2">
                     <div className="flex items-start justify-between gap-3">
                       <span className="line-clamp-2 text-sm font-medium">
                         <SearchTitle
@@ -179,7 +179,7 @@ export function ConversationSearchDialog({
                           term={debounced.trim()}
                         />
                       </span>
-                      <span className="text-muted-foreground shrink-0 pt-0.5 text-[11px]">
+                      <span className="text-muted-foreground shrink-0 pt-0.5 text-xs">
                         {timeAgo(
                           conversation.updated_at || conversation.created_at || "",
                           tTime,
@@ -189,12 +189,12 @@ export function ConversationSearchDialog({
                     </div>
                     {conversation.snippet &&
                       !repeatsTitle(conversation.snippet, conversation.title) && (
-                        <p className="text-muted-foreground line-clamp-3 text-[13px] leading-relaxed break-words">
+                        <p className="text-muted-foreground line-clamp-3 text-sm leading-relaxed break-words">
                           <SearchExcerpt text={conversation.snippet} />
                         </p>
                       )}
                     {conversation.hits !== undefined && (
-                      <span className="text-muted-foreground text-[11px]">
+                      <span className="text-muted-foreground text-xs">
                         {t("searchMatches", { count: conversation.hits })}
                       </span>
                     )}
@@ -203,9 +203,7 @@ export function ConversationSearchDialog({
               ))
             )}
           </Command.List>
-          <div className="text-muted-foreground border-t px-4 py-2.5 text-[11px]">
-            {t("searchKeys")}
-          </div>
+          <div className="text-muted-foreground border-t px-4 py-3 text-xs">{t("searchKeys")}</div>
         </Command>
       </DialogContent>
     </Dialog>

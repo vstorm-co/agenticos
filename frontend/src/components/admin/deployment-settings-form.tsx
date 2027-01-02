@@ -388,103 +388,107 @@ export function DeploymentSettingsForm({ onContinue }: { onContinue?: () => void
         }
         identity={
           <>
-            <SectionCard
-              framed
-              title={t("brandingIdentity")}
-              description={t("brandingIdentityHint")}
-              contentClassName={ROWS}
-            >
-              <FormField
-                layout="row"
-                label={t("brandingName")}
-                htmlFor="app-name"
-                description={t("brandingNameHint")}
-              >
-                <Input
-                  id="app-name"
-                  // The built-in itself, so "empty means the default" is visible rather
-                  // than described. Not copy: it is the product's own name, read from
-                  // the one constant that holds it.
-                  placeholder={BUILT_IN_BRANDING.appName}
-                  maxLength={64}
-                  {...text("app_name")}
-                />
-              </FormField>
-              <FormField
-                layout="row"
-                label={t("brandingTagline")}
-                htmlFor="tagline"
-                description={t("brandingTaglineHint")}
-              >
-                <Input
-                  id="tagline"
-                  placeholder={BUILT_IN_BRANDING.tagline}
-                  maxLength={160}
-                  {...text("tagline")}
-                />
-              </FormField>
-              <FormField
-                layout="row"
-                label={t("brandingDescription")}
-                htmlFor="description"
-                description={t("brandingDescriptionHint")}
-              >
-                <Input
-                  id="description"
-                  placeholder={BUILT_IN_BRANDING.description}
-                  maxLength={320}
-                  {...text("description")}
-                />
-              </FormField>
-              {/* Two short pickers side by side: the logo and the tab icon are one decision. */}
-              <div className="grid max-w-2xl gap-5 sm:grid-cols-2">
-                <BrandingImageField
-                  kind="logo"
-                  version={settings?.logo_version ?? null}
-                  busy={busy}
-                  onUpload={(file) => uploadImage.mutate({ kind: "logo", file })}
-                  onClear={() => clearImage.mutate("logo")}
-                />
-                <BrandingImageField
-                  kind="favicon"
-                  version={settings?.favicon_version ?? null}
-                  busy={busy}
-                  onUpload={(file) => uploadImage.mutate({ kind: "favicon", file })}
-                  onClear={() => clearImage.mutate("favicon")}
-                />
+            <div className="grid items-start gap-4">
+              <div className="grid gap-4 [&>*]:min-w-0">
+                <SectionCard
+                  framed
+                  title={t("brandingIdentity")}
+                  description={t("brandingIdentityHint")}
+                  contentClassName={ROWS}
+                >
+                  <FormField
+                    layout="row"
+                    label={t("brandingName")}
+                    htmlFor="app-name"
+                    description={t("brandingNameHint")}
+                  >
+                    <Input
+                      id="app-name"
+                      // The built-in itself, so "empty means the default" is visible rather
+                      // than described. Not copy: it is the product's own name, read from
+                      // the one constant that holds it.
+                      placeholder={BUILT_IN_BRANDING.appName}
+                      maxLength={64}
+                      {...text("app_name")}
+                    />
+                  </FormField>
+                  <FormField
+                    layout="row"
+                    label={t("brandingTagline")}
+                    htmlFor="tagline"
+                    description={t("brandingTaglineHint")}
+                  >
+                    <Input
+                      id="tagline"
+                      placeholder={BUILT_IN_BRANDING.tagline}
+                      maxLength={160}
+                      {...text("tagline")}
+                    />
+                  </FormField>
+                  <FormField
+                    layout="row"
+                    label={t("brandingDescription")}
+                    htmlFor="description"
+                    description={t("brandingDescriptionHint")}
+                  >
+                    <Input
+                      id="description"
+                      placeholder={BUILT_IN_BRANDING.description}
+                      maxLength={320}
+                      {...text("description")}
+                    />
+                  </FormField>
+                  {/* Two short pickers side by side: the logo and the tab icon are one decision. */}
+                  <div className="grid max-w-2xl gap-6 sm:grid-cols-2">
+                    <BrandingImageField
+                      kind="logo"
+                      version={settings?.logo_version ?? null}
+                      busy={busy}
+                      onUpload={(file) => uploadImage.mutate({ kind: "logo", file })}
+                      onClear={() => clearImage.mutate("logo")}
+                    />
+                    <BrandingImageField
+                      kind="favicon"
+                      version={settings?.favicon_version ?? null}
+                      busy={busy}
+                      onUpload={(file) => uploadImage.mutate({ kind: "favicon", file })}
+                      onClear={() => clearImage.mutate("favicon")}
+                    />
+                  </div>
+                </SectionCard>
+                <SectionCard
+                  framed
+                  title={t("brandingLegal")}
+                  description={t("brandingLegalHint")}
+                  contentClassName={ROWS}
+                >
+                  <FormField layout="row" label={t("brandingFooter")} htmlFor="footer-text">
+                    <Input id="footer-text" maxLength={280} {...text("footer_text")} />
+                  </FormField>
+                  <FormField
+                    layout="row"
+                    label={t("brandingTerms")}
+                    htmlFor="terms-url"
+                    description={t("brandingLinkHint")}
+                  >
+                    <Input
+                      id="terms-url"
+                      type="url"
+                      placeholder="https://example.com/terms"
+                      {...text("terms_url")}
+                    />
+                  </FormField>
+                  <FormField layout="row" label={t("brandingPrivacy")} htmlFor="privacy-url">
+                    <Input
+                      id="privacy-url"
+                      type="url"
+                      placeholder="https://example.com/privacy"
+                      {...text("privacy_url")}
+                    />
+                  </FormField>
+                </SectionCard>
               </div>
-            </SectionCard>
-            <SectionCard
-              framed
-              title={t("brandingLegal")}
-              description={t("brandingLegalHint")}
-              contentClassName={ROWS}
-            >
-              <FormField layout="row" label={t("brandingFooter")} htmlFor="footer-text">
-                <Input id="footer-text" maxLength={280} {...text("footer_text")} />
-              </FormField>
-              <FormField
-                layout="row"
-                label={t("brandingTerms")}
-                htmlFor="terms-url"
-                description={t("brandingLinkHint")}
-              >
-                <Input
-                  id="terms-url"
-                  type="url"
-                  placeholder="https://example.com/terms"
-                  {...text("terms_url")}
-                />
-              </FormField>
-              <FormField layout="row" label={t("brandingPrivacy")} htmlFor="privacy-url">
-                <Input
-                  id="privacy-url"
-                  type="url"
-                  placeholder="https://example.com/privacy"
-                  {...text("privacy_url")}
-                />
-              </FormField>
-            </SectionCard>
+            </div>
             <SettingsFold
               tour="deployment-console-expand"
               title={tf("deploymentConsoleTitle")}
@@ -623,7 +627,7 @@ export function DeploymentSettingsForm({ onContinue }: { onContinue?: () => void
                 }
               >
                 {!verified && (
-                  <p className="text-muted-foreground text-[13px]">{mfa("policyEditorHint")}</p>
+                  <p className="text-muted-foreground text-sm">{mfa("policyEditorHint")}</p>
                 )}
               </SettingsRow>
             </SectionCard>

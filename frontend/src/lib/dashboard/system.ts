@@ -3,7 +3,7 @@
  * mark is drawn in.
  *
  * It exists because there was none. Across `components/dashboard` the spacing
- * classes in use were `p-0.5 p-1 p-2 p-3 p-4 p-5 p-6 p-8`, `gap-0.5`…`gap-5`
+ * classes in use were `p-0.5 p-1 p-2 p-3 p-4 p-6 p-6 p-8`, `gap-0.5`…`gap-6`
  * and eight `py-*` values - forty-one distinct numbers, none of them chosen
  * against the others. The rest of the product is no better, so "match the app"
  * was never an available fix: both were improvised, and a page of eleven cards
@@ -81,13 +81,16 @@ export const CARD_STACK = "gap-3";
  * draws one prints its value as text, which is the relief that lets the fill
  * sit under the 3:1 a lone mark would owe its surface.
  */
-export const MARK_CLASS = "bg-chart-fill";
+export const MARK_CLASS = "bg-foreground/60";
+
+/** The part of a mark that went wrong: softer than a destructive button, since it is a fact, not a warning. */
+export const FAILED_MARK_CLASS = "bg-[#d9777f] dark:bg-[#d98288]";
 
 /** A stroked mark - a line, a sparkline. Thin, so it keeps the fuller tone. */
 export const STROKE_TOKEN = "var(--color-chart)";
 
 /** The unfilled part of a bar drawn in {@link MARK_CLASS}. */
-export const TRACK_CLASS = "bg-track";
+export const TRACK_CLASS = "bg-foreground/[0.07]";
 
 /** {@link TRACK_CLASS} as a colour, for the SVG and inline-style callers. */
 export const TRACK_TOKEN = "var(--color-track)";

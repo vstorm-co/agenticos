@@ -1,11 +1,13 @@
 "use client";
 
+import { UndoRow } from "@/components/ui/undo-row";
+import { useRemovalStore } from "@/stores/removal-store";
+import { Spinner } from "@/components/ui/spinner";
 import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
-import { Loader2 } from "lucide-react";
 import { MarkdownContent } from "@/components/chat/markdown-content";
 import { MentionPalette } from "@/components/chat/mention-palette";
-import { Button, ConfirmDialog, ListCard, ListCardEmpty, Textarea } from "@/components/ui";
+import { Button, ListCard, ListCardEmpty, Textarea } from "@/components/ui";
 import { useMembers } from "@/hooks";
 import { useAgents } from "@/hooks/use-agents";
 import { useRecordCommentAnswers, useRecordComments } from "@/hooks/use-record-page";
@@ -161,7 +163,8 @@ function CommentBox({
         value={body}
         readOnly={replaces && pending}
         maxLength={MAX_COMMENT}
-        rows={3}
+        rows={1}
+        className={onCancel ? undefined : "min-h-12"}
         aria-label={t("label")}
         placeholder={t("placeholder")}
         role="combobox"
@@ -215,7 +218,13 @@ function CommentBox({
           failed={Boolean(membersError)}
         />
       )}
-      <div className="flex flex-wrap items-center justify-end gap-2">
+      {/* Nothing to send yet is no button: an empty box is one line. */}
+      <div
+        className={cn(
+          "flex flex-wrap items-center justify-end gap-2",
+          !onCancel && !trimmed && "hidden",
+        )}
+      >
         {onCancel && (
           <Button type="button" variant="ghost" size="sm" onClick={onCancel}>
             {tCommon("cancel")}
@@ -257,7 +266,7 @@ function CommentItem({
     <div
       id={`comment-${comment.id}`}
       className={cn(
-        "space-y-1.5 rounded-md p-2",
+        "space-y-2 rounded-md p-2",
         highlighted && "bg-primary/5 ring-primary/30 ring-1",
       )}
     >
@@ -337,13 +346,13 @@ function AgentAnswer({
   if (request.status === "queued" || request.status === "running")
     return (
       <p role="status" className="text-muted-foreground flex items-center gap-2 text-sm">
-        <Loader2 className="size-3.5 animate-spin" aria-hidden />
+        <Spinner className="size-3.5" aria-hidden />
         {t("answering", { agent })}
       </p>
     );
   if (!output)
     return (
-      <p role="alert" className="text-destructive flex flex-wrap items-center gap-2 text-sm">
+      <p role="alert" className="text-destructive-ink flex flex-wrap items-center gap-2 text-sm">
         {t("notAnswered", { agent })} {request.error}
         <Button
           variant="link"
@@ -358,7 +367,7 @@ function AgentAnswer({
     );
   return (
     <div
-      className="border-border space-y-1.5 rounded-md border border-dashed p-2"
+      className="border-border space-y-2 rounded-md border border-dashed p-2"
       data-agent-answer={request.id}
     >
       <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm">
@@ -394,7 +403,7 @@ export function RecordComments({ tableId, recordId }: { tableId: string; recordI
   const [linked] = useUrlState("comment");
   const [replyingTo, setReplyingTo] = useState<string | null>(null);
   const [editingId, setEditingId] = useState<string | null>(null);
-  const [deleting, setDeleting] = useState<RecordComment | null>(null);
+  const undoable = useRemovalStore((state) => state.remove);
   const {
     answers,
     error: answersError,
@@ -443,19 +452,14 @@ export function RecordComments({ tableId, recordId }: { tableId: string; recordI
       onEdit={() => setEditingId(comment.id)}
       onCancelEdit={() => setEditingId(null)}
       onSave={(body, mentions) => update.mutateAsync({ id: comment.id, body, mentions })}
-      onDelete={() => setDeleting(comment)}
+      onDelete={() => undoable(`comment:${comment.id}`, () => remove.mutateAsync(comment.id))}
       onReply={onReply}
     />
   );
 
   return (
-    <ListCard
-      bare
-      title={t("title")}
-      counted={isLoading ? null : t("count", { count: comments.length })}
-      data-tour="record-comments"
-    >
-      <div className="space-y-4 p-4 sm:px-6">
+    <ListCard bare title={t("title")} data-tour="record-comments">
+      <div className="space-y-4 px-(--card-pad) py-3">
         {/* On top, with the newest thread under it: writing is what the card is
             for, and a long discussion pushed the box below the fold. */}
         <CommentBox
@@ -471,27 +475,39 @@ export function RecordComments({ tableId, recordId }: { tableId: string; recordI
             {threads.map(({ root, replies }) => {
               const waiting = answers.filter((answer) => answer.thread_id === root.id);
               return (
-                <li key={root.id} className="space-y-1">
-                  {item(root, () => setReplyingTo(root.id))}
-                  {(replies.length > 0 || waiting.length > 0 || replyingTo === root.id) && (
-                    <div className="border-border ml-4 space-y-1 border-l pl-3">
-                      {replies.map((reply) => item(reply, () => setReplyingTo(root.id)))}
-                      {waiting.map(answerItem)}
-                      {replyingTo === root.id && (
-                        <CommentBox
-                          submitLabel={t("reply")}
-                          focusOnMount
-                          pending={create.isPending}
-                          onCancel={() => setReplyingTo(null)}
-                          asks
-                          onSubmit={(body, mentions, agent) =>
-                            send({ body, mentions, parent_id: root.id }, agent)
-                          }
-                          onEmptied={() => setReplyingTo(null)}
-                        />
+                <li key={root.id}>
+                  <UndoRow removalKey={`comment:${root.id}`} name={root.body}>
+                    <div className="space-y-1">
+                      {item(root, () => setReplyingTo(root.id))}
+                      {(replies.length > 0 || waiting.length > 0 || replyingTo === root.id) && (
+                        <div className="border-border ml-4 space-y-1 border-l pl-3">
+                          {replies.map((reply) => (
+                            <UndoRow
+                              key={reply.id}
+                              removalKey={`comment:${reply.id}`}
+                              name={reply.body}
+                            >
+                              {item(reply, () => setReplyingTo(root.id))}
+                            </UndoRow>
+                          ))}
+                          {waiting.map(answerItem)}
+                          {replyingTo === root.id && (
+                            <CommentBox
+                              submitLabel={t("reply")}
+                              focusOnMount
+                              pending={create.isPending}
+                              onCancel={() => setReplyingTo(null)}
+                              asks
+                              onSubmit={(body, mentions, agent) =>
+                                send({ body, mentions, parent_id: root.id }, agent)
+                              }
+                              onEmptied={() => setReplyingTo(null)}
+                            />
+                          )}
+                        </div>
                       )}
                     </div>
-                  )}
+                  </UndoRow>
                 </li>
               );
             })}
@@ -502,18 +518,6 @@ export function RecordComments({ tableId, recordId }: { tableId: string; recordI
           <ListCardEmpty error={answersError} onRetry={() => void refetchAnswers()} />
         )}
       </div>
-      <ConfirmDialog
-        open={deleting !== null}
-        onOpenChange={(open) => !open && setDeleting(null)}
-        title={t("deleteTitle")}
-        description={deleting?.parent_id === null ? t("deleteThread") : t("deleteOne")}
-        confirmLabel={t("delete")}
-        destructive
-        onConfirm={() => {
-          if (deleting) remove.mutate(deleting.id);
-          setDeleting(null);
-        }}
-      />
     </ListCard>
   );
 }

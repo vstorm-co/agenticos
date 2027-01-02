@@ -6,6 +6,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import ChannelsPage from "./page";
 import { apiClient } from "@/lib/api-client";
+import { chooseRowAction, openRowActions } from "@/test-utils/row-actions";
 import type { ChannelBot } from "@/types/channels";
 
 vi.mock("@/lib/api-client", async (importOriginal) => {
@@ -191,16 +192,14 @@ describe("the channels page", () => {
     expect(screen.getByText("Mattermost · https://mattermost.acme.com")).toBeVisible();
   });
 
-  it.each([["Edit Acme Support"], ["Pause Acme Support"], ["Remove Acme Support"]])(
-    "names the %s icon on hover",
-    async (name) => {
-      serve([bot()]);
-      await mount();
+  it("keeps a bot's actions in one menu named after it", async () => {
+    serve([bot()]);
+    await mount();
 
-      await userEvent.hover(await screen.findByRole("button", { name }));
-      expect(await screen.findByRole("tooltip")).toHaveTextContent(name);
-    },
-  );
+    const menu = await openRowActions("Acme Support");
+    for (const name of ["Edit", "Pause Acme Support", "Remove"])
+      expect(menu.getByRole("menuitem", { name })).toBeVisible();
+  });
 
   it("names the agents that answer there", async () => {
     serve([bot()]);
@@ -471,7 +470,7 @@ describe("the channels page", () => {
     vi.mocked(apiClient.post).mockResolvedValue(bot({ is_active: false }));
     await mount();
 
-    await userEvent.click(await screen.findByRole("button", { name: "Pause Acme Support" }));
+    await chooseRowAction("Acme Support", "Pause Acme Support");
 
     expect(apiClient.post).toHaveBeenCalledWith("/channels/bots/b1/deactivate", {});
   });
@@ -496,7 +495,7 @@ describe("the channels page", () => {
     vi.mocked(apiClient.patch).mockResolvedValue({ ...jarvis, has_slack_app_token: true });
     await mount();
 
-    await userEvent.click(await screen.findByRole("button", { name: "Edit Jarvis" }));
+    await chooseRowAction("Jarvis", "Edit");
     await userEvent.type(screen.getByLabelText(/App-level token/), "xapp-1-A0000-abc");
     await userEvent.click(screen.getByRole("button", { name: "Save" }));
 
@@ -514,7 +513,7 @@ describe("the channels page", () => {
     vi.mocked(apiClient.patch).mockRejectedValue(new Error("nope"));
     await mount();
 
-    await userEvent.click(await screen.findByRole("button", { name: "Edit Jarvis" }));
+    await chooseRowAction("Jarvis", "Edit");
     await userEvent.type(screen.getByLabelText(/App-level token/), "xapp-1-A0000-abc");
     await userEvent.click(screen.getByRole("button", { name: "Save" }));
 
@@ -528,7 +527,7 @@ describe("the channels page", () => {
     serve([bot({ platform: "slack", name: "Jarvis", api_base_url: null })]);
     await mount();
 
-    await userEvent.click(await screen.findByRole("button", { name: "Edit Jarvis" }));
+    await chooseRowAction("Jarvis", "Edit");
 
     expect(screen.getByRole("button", { name: "Save" })).toBeDisabled();
   });
@@ -539,7 +538,7 @@ describe("the channels page", () => {
     serve([bot({ platform: "slack", name: "Jarvis", api_base_url: null })]);
     await mount();
 
-    await userEvent.click(await screen.findByRole("button", { name: "Edit Jarvis" }));
+    await chooseRowAction("Jarvis", "Edit");
 
     expect(screen.queryByRole("button", { name: "Telegram" })).toBeNull();
   });
@@ -557,7 +556,7 @@ describe("the channels page", () => {
     ]);
     await mount();
 
-    await userEvent.click(await screen.findByRole("button", { name: "Edit Jarvis" }));
+    await chooseRowAction("Jarvis", "Edit");
 
     expect(screen.getByLabelText(/App-level token/)).toHaveValue("");
     expect(screen.getAllByText(/Leave blank to keep it/).length).toBeGreaterThan(0);
@@ -569,7 +568,7 @@ describe("the channels page", () => {
     vi.mocked(apiClient.patch).mockResolvedValue({ ...acme, name: "Acme Ops" });
     await mount();
 
-    await userEvent.click(await screen.findByRole("button", { name: "Edit Acme Support" }));
+    await chooseRowAction("Acme Support", "Edit");
     await userEvent.clear(screen.getByLabelText(/Name/));
     await userEvent.type(screen.getByLabelText(/Name/), "Acme Ops");
     await userEvent.click(screen.getByRole("button", { name: "Save" }));
@@ -583,7 +582,7 @@ describe("the channels page", () => {
     serve([bot({ platform: "slack", name: "Jarvis", api_base_url: null })]);
     await mount();
 
-    await userEvent.click(await screen.findByRole("button", { name: "Edit Jarvis" }));
+    await chooseRowAction("Jarvis", "Edit");
     await userEvent.type(screen.getByLabelText(/Replace bot token/), "xoxb-1");
 
     expect(screen.getByRole("button", { name: "Save" })).toBeDisabled();
@@ -596,7 +595,7 @@ describe("the channels page", () => {
     serve([bot({ platform: "telegram", name: "Jarvis", api_base_url: null })]);
     await mount();
 
-    await userEvent.click(await screen.findByRole("button", { name: "Edit Jarvis" }));
+    await chooseRowAction("Jarvis", "Edit");
 
     expect(await screen.findByLabelText(/Voice transcription/)).toBeVisible();
   });
@@ -609,7 +608,7 @@ describe("the channels page", () => {
     vi.mocked(apiClient.patch).mockResolvedValue(jarvis);
     await mount();
 
-    await userEvent.click(await screen.findByRole("button", { name: "Edit Jarvis" }));
+    await chooseRowAction("Jarvis", "Edit");
     await userEvent.click(await screen.findByRole("radio", { name: "Choose" }));
     await userEvent.click(screen.getByRole("button", { name: "Save" }));
 
@@ -639,7 +638,7 @@ describe("the channels page", () => {
     );
     await mount();
 
-    await userEvent.click(await screen.findByRole("button", { name: "Edit Jarvis" }));
+    await chooseRowAction("Jarvis", "Edit");
     await userEvent.click(await screen.findByRole("radio", { name: "Choose" }));
     await userEvent.click(screen.getByRole("button", { name: "Save" }));
 
@@ -650,7 +649,7 @@ describe("the channels page", () => {
     serve([bot({ platform: "telegram", name: "Jarvis", api_base_url: null })]);
     await mount();
 
-    await userEvent.click(await screen.findByRole("button", { name: "Edit Jarvis" }));
+    await chooseRowAction("Jarvis", "Edit");
 
     expect(await screen.findByText("OpenAI · whisper-1, from agent Support")).toBeVisible();
     expect(apiClient.get).toHaveBeenCalledWith("/channels/bots/b1");
@@ -670,7 +669,7 @@ describe("the channels page", () => {
     vi.mocked(apiClient.patch).mockResolvedValue(listening);
     await mount();
 
-    await userEvent.click(await screen.findByRole("button", { name: "Edit Jarvis" }));
+    await chooseRowAction("Jarvis", "Edit");
     await userEvent.click(await screen.findByRole("radio", { name: "Inherit" }));
     await userEvent.click(screen.getByRole("button", { name: "Save" }));
 
@@ -695,7 +694,7 @@ describe("the channels page", () => {
     vi.mocked(apiClient.patch).mockResolvedValue(listening);
     await mount();
 
-    await userEvent.click(await screen.findByRole("button", { name: "Edit Jarvis" }));
+    await chooseRowAction("Jarvis", "Edit");
     await userEvent.click(await screen.findByRole("radio", { name: "Off" }));
     await userEvent.click(screen.getByRole("button", { name: "Save" }));
 
@@ -711,7 +710,7 @@ describe("the channels page", () => {
     vi.mocked(apiClient.delete).mockResolvedValue(undefined);
     await mount();
 
-    await userEvent.click(await screen.findByRole("button", { name: "Remove Acme Support" }));
+    await chooseRowAction("Acme Support", "Remove");
 
     expect(apiClient.delete).not.toHaveBeenCalled();
     const dialog = screen.getByRole("dialog");
@@ -724,7 +723,7 @@ describe("the channels page", () => {
   it("cancels removal without changing the bot", async () => {
     serve([bot()]);
     await mount();
-    await userEvent.click(await screen.findByRole("button", { name: "Remove Acme Support" }));
+    await chooseRowAction("Acme Support", "Remove");
     await userEvent.click(
       within(screen.getByRole("dialog")).getByRole("button", { name: "Cancel" }),
     );
@@ -739,7 +738,7 @@ describe("the channels page", () => {
       .mockRejectedValueOnce(new Error("temporarily unavailable"))
       .mockResolvedValueOnce(undefined);
     await mount();
-    await userEvent.click(await screen.findByRole("button", { name: "Remove Acme Support" }));
+    await chooseRowAction("Acme Support", "Remove");
     const confirm = within(screen.getByRole("dialog")).getByRole("button", {
       name: /^Remove bot$/,
     });

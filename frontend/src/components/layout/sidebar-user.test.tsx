@@ -20,6 +20,7 @@ vi.mock("@/components/layout/account-preferences", () => ({
     </button>
   ),
 }));
+vi.mock("@/components/layout/sidebar-promotions", () => ({ DesktopOfferMenuItem: () => null }));
 vi.mock("@/components/layout/custom-status-dialog", () => ({
   CustomStatusDialog: ({ open }: { open: boolean }) =>
     open ? <div role="dialog">custom status</div> : null,

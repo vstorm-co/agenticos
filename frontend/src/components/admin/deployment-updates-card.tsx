@@ -1,16 +1,9 @@
 "use client";
 
+import { Spinner } from "@/components/ui/spinner";
 import { useEffect, useState } from "react";
-import {
-  ArrowUpRight,
-  Check,
-  Clock,
-  Copy,
-  Download,
-  Loader2,
-  RefreshCw,
-  ShieldCheck,
-} from "lucide-react";
+import { ArrowUpRight, Check, Clock, Download, RefreshCw, ShieldCheck } from "lucide-react";
+import { CopyIcon } from "@/components/ui/copy-icon";
 import { useLocale, useTranslations } from "next-intl";
 import { toast } from "sonner";
 import { SETTINGS_ROWS, SettingsRow } from "@/components/settings/settings-section";
@@ -78,7 +71,7 @@ function Command({ value }: { value: string }) {
   const { copy, copied } = useCopyToClipboard();
   return (
     <div className="bg-muted/50 relative rounded-md">
-      <pre className="overflow-x-auto py-2.5 pr-11 pl-3 font-mono text-xs leading-5 whitespace-pre select-all">
+      <pre className="overflow-x-auto py-3 pr-11 pl-3 font-mono text-xs leading-5 whitespace-pre select-all">
         {value}
       </pre>
       <Button
@@ -91,7 +84,7 @@ function Command({ value }: { value: string }) {
           if (!(await copy(value))) toast.error(common("copyFailed"));
         }}
       >
-        {copied ? <Check className="size-3.5" /> : <Copy className="size-3.5" />}
+        <CopyIcon copied={copied} className="size-3.5" />
       </Button>
     </div>
   );
@@ -235,7 +228,7 @@ export function DeploymentUpdatesCard() {
             {method === "offline" ? (
               <Command value={CHECK_COMMANDS} />
             ) : method === "none" ? (
-              <div className="space-y-3 text-[13px]">
+              <div className="space-y-3 text-sm">
                 <p className="text-muted-foreground">{t("setupInstall")}</p>
                 <Command value={INSTALL_COMMAND} />
                 <p className="text-muted-foreground">{t("setupConnect")}</p>
@@ -258,7 +251,7 @@ export function DeploymentUpdatesCard() {
             label={
               <span className="flex items-center gap-2">
                 {running ? (
-                  <Loader2 className="size-4 animate-spin" />
+                  <Spinner className="size-4" />
                 ) : operation.phase === "succeeded" ? (
                   <ShieldCheck className="size-4" />
                 ) : (
@@ -295,9 +288,7 @@ export function DeploymentUpdatesCard() {
                 ))}
               </ol>
               {operation.reason ? (
-                <p role="alert" className="text-destructive">
-                  {t("failure", { reason: reason(operation.reason) })}
-                </p>
+                <p role="alert">{t("failure", { reason: reason(operation.reason) })}</p>
               ) : null}
               {operation.phase === "failed" ? (
                 <p className="text-muted-foreground">{t("recovery")}</p>
@@ -313,7 +304,7 @@ export function DeploymentUpdatesCard() {
         {method === "updater" && (available || operation) ? (
           <div className="space-y-3">
             {action.isError ? (
-              <p role="alert" className="text-destructive text-sm">
+              <p role="alert" className="text-destructive-ink text-sm">
                 {refusal ? t("refused", { reason: reason(refusal) }) : t("actionFailed")}
               </p>
             ) : null}

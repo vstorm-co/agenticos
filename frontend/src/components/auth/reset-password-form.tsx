@@ -1,5 +1,6 @@
 "use client";
 
+import { ErrorNotice } from "@/components/states/error-notice";
 import { useMemo, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { useConsoleRouter as useRouter } from "@/hooks/use-console-router";
@@ -81,14 +82,14 @@ export function ResetPasswordForm({ token }: Props) {
 
   return (
     <div className="space-y-6">
-      <div className="space-y-1.5">
+      <div className="space-y-2">
         <AuthHeading>{t("heading")}</AuthHeading>
-        <p className="text-muted-foreground text-[13px] leading-5">{t("intro")}</p>
+        <p className="text-muted-foreground text-sm leading-5">{t("intro")}</p>
       </div>
 
       <form method="post" onSubmit={handleSubmit} className="space-y-3">
-        <div className="space-y-1.5">
-          <Label htmlFor="new-pw" className="text-foreground text-[13px] font-medium">
+        <div className="space-y-2">
+          <Label htmlFor="new-pw" className="text-foreground text-sm font-medium">
             {t("newPassword")}
           </Label>
           <Input
@@ -102,7 +103,7 @@ export function ResetPasswordForm({ token }: Props) {
             className={AUTH_FIELD}
           />
           {password && (
-            <div className="space-y-1.5 pt-1">
+            <div className="space-y-2 pt-1">
               <div
                 role="progressbar"
                 aria-valuemin={0}
@@ -127,8 +128,8 @@ export function ResetPasswordForm({ token }: Props) {
           )}
         </div>
 
-        <div className="space-y-1.5">
-          <Label htmlFor="confirm-pw" className="text-foreground text-[13px] font-medium">
+        <div className="space-y-2">
+          <Label htmlFor="confirm-pw" className="text-foreground text-sm font-medium">
             {t("confirm")}
           </Label>
           <Input
@@ -150,14 +151,7 @@ export function ResetPasswordForm({ token }: Props) {
           )}
         </div>
 
-        {error && (
-          <p
-            role="alert"
-            className="border-destructive/35 bg-destructive/[0.07] text-foreground rounded-lg border px-3 py-2 text-sm"
-          >
-            {error}
-          </p>
-        )}
+        {error && <ErrorNotice>{error}</ErrorNotice>}
 
         <Button type="submit" disabled={submitting} className="mt-1 w-full md:h-9">
           {submitting ? t("submitting") : t("submit")}

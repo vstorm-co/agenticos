@@ -168,7 +168,7 @@ export function TestPanel({
       // scrolls inside a padded container. Read its actual inset so browser and
       // desktop keep the same gutter; the native drag strip stays outside it.
       className={cn(
-        "bg-background fixed inset-0 z-40 flex flex-col lg:shrink-0 lg:rounded-xl lg:border",
+        "bg-background lg:bg-panel fixed inset-0 z-40 flex flex-col lg:shrink-0 lg:rounded-2xl",
         // Over the whole screen below `lg`; beside the agent from there on.
         FULLSCREEN_SAFE,
         "lg:pt-0 lg:pb-0",
@@ -187,8 +187,8 @@ export function TestPanel({
           !expanded && "lg:block",
         )}
       />
-      <header className="flex flex-col gap-2 border-b px-3 py-2.5">
-        <div className="flex items-center gap-1.5">
+      <header className="flex flex-col gap-2 px-3 py-3">
+        <div className="flex items-center gap-2">
           <h2 className="mr-auto hidden text-sm font-semibold sm:block">{t("testPanel")}</h2>
           {choices.length > 1 && (
             <Button
@@ -272,6 +272,7 @@ export function TestPanel({
       {compare !== null && (
         <div
           className="flex gap-1 px-3 py-2 lg:hidden"
+          data-view-switch
           role="group"
           aria-label={t("testPanelCompare")}
         >

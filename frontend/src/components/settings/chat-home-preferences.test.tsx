@@ -74,7 +74,7 @@ vi.mock("./console-catalog-controls", () => ({ ConsoleCatalogControls: () => nul
 
 it("edits navigation from the compact sidebar and closes only after the save succeeds", async () => {
   owner.save.mockImplementation((_changes, onSaved) => onSaved());
-  render(<ConsoleNavigationDialog sidebar compact />);
+  render(<ConsoleNavigationDialog />);
   await userEvent.click(screen.getByRole("button", { name: "Customize sidebar" }));
   await userEvent.click(screen.getByRole("checkbox", { name: "Chat" }));
   await userEvent.keyboard("{Escape}");
@@ -88,7 +88,7 @@ it("edits navigation from the compact sidebar and closes only after the save suc
 });
 
 it("preserves an unsaved selection on refusal and lets the user discard before closing", async () => {
-  render(<ConsoleNavigationDialog sidebar />);
+  render(<ConsoleNavigationDialog />);
   await userEvent.click(screen.getByRole("button", { name: "Customize sidebar" }));
   await userEvent.click(screen.getByRole("checkbox", { name: "Inbox" }));
   await userEvent.click(screen.getByRole("button", { name: "Save" }));
@@ -101,7 +101,7 @@ it("preserves an unsaved selection on refusal and lets the user discard before c
 
 it("does not offer a personal navigation editor before policy is loaded", () => {
   owner.data = undefined;
-  render(<ConsoleNavigationDialog sidebar />);
+  render(<ConsoleNavigationDialog />);
   expect(screen.queryByRole("button")).toBeNull();
 });
 

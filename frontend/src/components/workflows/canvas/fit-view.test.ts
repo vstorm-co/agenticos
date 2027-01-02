@@ -61,9 +61,20 @@ describe("entryFitOptions", () => {
     expect(entryFitOptions(flow, 200, whole, false).nodes).toEqual([{ id: "step-0" }]);
   });
 
-  it("leaves a phone, and a view not yet measured, to the whole-flow framing", () => {
-    const phone = fitViewOptions(false, true);
-    expect(entryFitOptions(flow, 320, phone, true)).toBe(phone);
+  it("opens a phone on the start as well, at the legibility floor", () => {
+    const options = entryFitOptions(flow, 460, fitViewOptions(false, true), true);
+    expect(options.nodes).toEqual([{ id: "step-0" }, { id: "step-1" }]);
+    expect(options.minZoom).toBe(0.55);
+    expect(options.maxZoom).toBe(0.7);
+  });
+
+  it("counts a step the canvas has not measured yet at its drawn width", () => {
+    const unmeasured = flow.map(({ id, position }) => ({ id, position }));
+    const options = entryFitOptions(unmeasured, 360, fitViewOptions(false, true), true);
+    expect(options.nodes).toEqual([{ id: "step-0" }]);
+  });
+
+  it("leaves a view not yet measured to the whole-flow framing", () => {
     expect(entryFitOptions(flow, 0, whole, false)).toBe(whole);
     expect(entryFitOptions([], 1600, whole, false)).toBe(whole);
   });

@@ -35,8 +35,12 @@ interface ComposerSheetProps {
   onVoice?: () => void;
   /** Picks the project a new chat starts in; absent once the chat exists. */
   onProject?: () => void;
+  /** That choice as a list beside the menu at a desk, instead of the dialog. */
+  projectPanel?: (close: () => void) => ReactNode;
   /** The project the chat is in or will start in: named on its row, marked on the `+`. */
   project?: ComposerProject | null;
+  /** What the agent can be pointed at - its skills, its connections - a row a kind. */
+  offers?: readonly ComposerAction[];
   /** A voice call with the agent, as one more row; absent where none is offered. */
   call?: ComposerCall;
   /** What the place the message is written in adds, a room's poll for one. */
@@ -74,7 +78,11 @@ export interface ComposerAction {
   description?: string;
   muted?: boolean;
   disabled?: boolean;
-  run: () => void;
+  /** Opens beside the row at a desk, in place of `run`. */
+  panel?: (close: () => void) => ReactNode;
+  /** A phone's sheet shows the panel too, rather than running `run`. */
+  inSheet?: boolean;
+  run?: () => void;
 }
 
 /**
@@ -90,7 +98,9 @@ export function ComposerSheet({
   onAttach,
   onVoice,
   onProject,
+  projectPanel,
   project,
+  offers = [],
   call,
   extra = [],
   phoneRows,
@@ -136,10 +146,12 @@ export function ComposerSheet({
               : onProject
                 ? t("projectChangeHint")
                 : t("projectOpenHint"),
+            panel: onProject ? projectPanel : undefined,
             run: openProject,
           },
         ]
       : []),
+    ...offers,
     ...(call
       ? [
           {
@@ -212,18 +224,13 @@ export function ComposerSheet({
         <DropdownMenuTrigger asChild>
           {trigger("relative hidden h-9 w-9 shrink-0 data-[state=open]:bg-accent md:inline-flex")}
         </DropdownMenuTrigger>
-        <DropdownMenuContent
-          align="start"
-          side="top"
-          sideOffset={8}
-          className="w-80 rounded-xl p-1.5"
-        >
+        <DropdownMenuContent align="start" side="top" sideOffset={8} className="w-80">
           {actions.map((action) => (
             <DropdownMenuItem
               key={action.key}
               onSelect={action.run}
               disabled={action.disabled}
-              className="items-start gap-3 rounded-lg px-2.5 py-2"
+              className="items-start"
             >
               <action.icon className="text-muted-foreground mt-0.5 size-4 shrink-0" aria-hidden />
               <span className="min-w-0">
@@ -282,7 +289,7 @@ export function ComposerSheet({
                     disabled={action.disabled}
                     onClick={() => {
                       setSheetOpen(false);
-                      action.run();
+                      action.run?.();
                     }}
                   />
                 ))}

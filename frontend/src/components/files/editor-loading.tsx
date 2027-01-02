@@ -46,7 +46,7 @@ export function EditorLoading({
               : "shrink-0 space-y-4 rounded-md border p-3 max-md:hidden"
           }
         >
-          <div className={isSkill ? "min-w-0 flex-1 basis-72 space-y-1.5" : "space-y-1.5"}>
+          <div className={isSkill ? "min-w-0 flex-1 basis-72 space-y-2" : "space-y-2"}>
             <Label>{isSkill ? skill("description3") : context("description")}</Label>
             <Skeleton className="touch:min-h-10 h-10 w-full rounded-md" />
             {isSkill && (
@@ -57,7 +57,7 @@ export function EditorLoading({
             )}
           </div>
           {isSkill && (
-            <div className="w-56 shrink-0 space-y-1.5">
+            <div className="w-56 shrink-0 space-y-2">
               <Label>{skill("category2")}</Label>
               <Skeleton className="touch:min-h-10 h-10 w-full rounded-md" />
               <p className="text-muted-foreground text-xs">{skill("groupsListingNeverReaches")}</p>

@@ -58,7 +58,7 @@ describe("Presence for a person", () => {
 
     const wrapper = await settled("available");
     expect(screen.getByTestId("face")).toBeInTheDocument();
-    expect(dot(wrapper)).toHaveClass("bg-success");
+    expect(dot(wrapper)).toHaveClass("bg-online");
     expect(screen.getByText("Available")).toHaveClass("sr-only");
   });
 
@@ -84,7 +84,7 @@ describe("Presence for a person", () => {
     );
 
     const wrapper = await settled("meeting");
-    expect(dot(wrapper)).toHaveClass("bg-destructive");
+    expect(dot(wrapper)).toHaveClass("bg-warning");
     expect(screen.getByText(/^In a meeting until 11:30\sAM$/)).toBeInTheDocument();
   });
 

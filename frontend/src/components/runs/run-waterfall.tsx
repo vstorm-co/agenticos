@@ -5,7 +5,7 @@ import { useTranslations } from "next-intl";
 import { cn } from "@/lib/utils";
 import type { ManifestRequest } from "@/types/runs";
 
-const MARK = "rounded px-1 py-px text-[10px] font-medium";
+const MARK = "rounded px-1 py-px text-xs font-medium";
 
 /**
  * Every model request the run made, as bars against the longest one.
@@ -53,7 +53,7 @@ export function RunWaterfall({ requests }: { requests: ManifestRequest[] }) {
               </span>
             </div>
           </div>
-          <span className="flex items-center gap-1.5">
+          <span className="flex items-center gap-2">
             <RequestMarks request={request} />
             <span
               className="text-muted-foreground font-mono text-xs tabular-nums"

@@ -31,7 +31,7 @@ export function ChatAppSwitcher({ app, label }: { app: ChatApp; label: string })
     trigger.current = button;
   }, []);
   return (
-    <h2 ref={heading} tabIndex={-1} className="text-[0.9375rem] leading-5 font-medium">
+    <h2 ref={heading} tabIndex={-1} className="text-base leading-5 font-medium">
       {choices.length < 2 ? (
         <span className="block truncate" title={label}>
           {label}
@@ -82,7 +82,7 @@ function AppOption({ app }: { app: ChatApp }) {
   const { title } = useAppPreview(app);
   const label = title || t("workspace.livePreview");
   return (
-    <DropdownMenuRadioItem value={app.id} indicator="check" textValue={label} className="gap-3">
+    <DropdownMenuRadioItem value={app.id} textValue={label} className="gap-3">
       <AppIcon aria-hidden className="text-muted-foreground" />
       <span className="min-w-0">
         <span className="line-clamp-2 font-medium wrap-anywhere" title={label}>

@@ -203,7 +203,11 @@ export interface KnowledgeBase {
    */
   document_count: number;
   indexed_count: number;
+  /** Files that could not be read and wait to be tried again. */
+  failed_count?: number;
   chunk_count: number;
+  /** The kinds of file among its documents, such as `pdf`, in alphabetical order. */
+  file_types?: string[];
   /** `org` is everyone; `private` is its owner and whoever it is shared with. */
   visibility?: string;
   /**

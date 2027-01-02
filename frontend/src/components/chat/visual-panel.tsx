@@ -34,11 +34,11 @@ import { usePermissions } from "@/hooks/use-permissions";
 import { Perm } from "@/types/permissions";
 import {
   DEFAULT_HEIGHT,
-  drewVisual,
   REVISE,
   framedElsewhere,
   inlineImages,
   isVisualTool,
+  mayShow,
   resolveVisual,
   streamedDrawing,
   svgAspect,
@@ -57,6 +57,7 @@ import { copySvgImage, svgPng, visualToastOptions } from "./visual-actions";
 import { VisualDownload } from "./visual-download";
 import { ViewportVisualFrame } from "./viewport-visual-frame";
 import { VisualSaveDialog } from "./visual-save-dialog";
+import { ComposeContext } from "./compose-context";
 import { VisualZoom } from "./visual-zoom";
 import { VisualWorkspace } from "./visual-workspace";
 import { ChatWorkspaceBoundary, useVisualWorkspace } from "./chat-workspace-context";
@@ -127,7 +128,9 @@ export function ConversationVisualsProvider({
   }, [conversationId]);
   return (
     <ConversationVisuals.Provider value={value}>
-      <ChatWorkspaceBoundary conversationId={conversationId}>{children}</ChatWorkspaceBoundary>
+      <ComposeContext value={onCompose}>
+        <ChatWorkspaceBoundary conversationId={conversationId}>{children}</ChatWorkspaceBoundary>
+      </ComposeContext>
     </ConversationVisuals.Provider>
   );
 }
@@ -135,15 +138,6 @@ export function ConversationVisualsProvider({
 /** The conversation on screen, for a part of a turn that reads from it; null where none can. */
 export function useConversationOnScreen(): string | null {
   return useContext(ConversationVisuals).conversationId;
-}
-
-/**
- * Whether a call still stands to show a revision: not failed, and not finished
- * by a refusal that drew nothing.
- */
-function mayShow(call: ToolCall): boolean {
-  if (call.status === "error") return false;
-  return !(call.status === "completed" && call.result !== undefined && !drewVisual(call.result));
 }
 
 /**
@@ -348,6 +342,7 @@ function SaveToApps({ update, onSave }: { update: boolean; onSave: () => void })
 
 function VisualPanel({ call }: { call: ToolCall }) {
   const t = useTranslations("chat.visuals");
+  const tMarkdown = useTranslations("chat.markdown");
   const {
     known,
     conversationId,
@@ -536,7 +531,7 @@ function VisualPanel({ call }: { call: ToolCall }) {
             <button
               type="button"
               onClick={reload}
-              className="text-foreground inline-flex items-center gap-1.5 text-xs font-medium"
+              className="text-foreground inline-flex items-center gap-2 text-xs font-medium"
             >
               <RotateCw className="size-3.5" aria-hidden />
               {t("reload")}
@@ -570,7 +565,10 @@ function VisualPanel({ call }: { call: ToolCall }) {
                 offerFollowUp &&
                 ((text) => {
                   workspace.close();
-                  offerFollowUp(text);
+                  // A diagram knows only the name of the block that was clicked.
+                  offerFollowUp(
+                    shown.kind === "mermaid" ? tMarkdown("askAbout", { name: text }) : text,
+                  );
                 })
               }
             />
@@ -587,17 +585,19 @@ function VisualPanel({ call }: { call: ToolCall }) {
           </div>
         )}
       </VisualWorkspace>
-      {/* Keep the opener mounted so closing the workspace can return focus here. */}
-      <IconButton
+      {/* Under the drawing, on the answer's own edge: over it, the button hung in
+          the empty space beside a drawing narrower than the column. Kept mounted
+          so closing the workspace can return focus here. */}
+      <button
         type="button"
         hidden={workspace.open}
         data-tour="chat-visual-workspace"
-        aria-label={t("openWorkspace")}
         onClick={() => workspace.show()}
-        className="bg-background/85 border-foreground/10 hover:bg-background absolute top-2 right-2 z-10 rounded-full border shadow-sm backdrop-blur-sm"
+        className="text-muted-foreground hover:text-foreground hover:bg-foreground/[0.06] focus-visible:ring-ring touch:h-10 mt-1 -ml-2 inline-flex h-8 items-center gap-1.5 rounded-lg px-2 text-xs transition-colors outline-none focus-visible:ring-2 [&[hidden]]:hidden"
       >
-        <PanelRightOpen className="size-4" />
-      </IconButton>
+        <PanelRightOpen className="size-4" aria-hidden />
+        {t("openWorkspace")}
+      </button>
       {label !== null && (
         <p
           className={cn(
@@ -654,9 +654,9 @@ export function FollowUpRequest({
     <div
       role="group"
       aria-label={t("followUpLabel")}
-      className="bg-foreground/[0.05] mt-2 rounded-2xl px-3 py-2.5"
+      className="bg-foreground/[0.05] mt-2 rounded-2xl px-3 py-3"
     >
-      <p className="text-muted-foreground flex items-center gap-1.5 text-xs">
+      <p className="text-muted-foreground flex items-center gap-2 text-xs">
         <CornerDownRight className="size-3.5 shrink-0" aria-hidden />
         {t("followUpAsks")}
       </p>
@@ -668,7 +668,7 @@ export function FollowUpRequest({
       >
         {text}
       </p>
-      <div className="mt-2 flex flex-wrap justify-end gap-1.5">
+      <div className="mt-2 flex flex-wrap justify-end gap-2">
         <Button variant="ghost" size="sm" onClick={onDismiss}>
           {t("followUpDismiss")}
         </Button>

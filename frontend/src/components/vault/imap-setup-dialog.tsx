@@ -3,6 +3,7 @@
 import { useId, useState } from "react";
 import type { ConnectedAccount } from "@/types/mirage";
 import { useTranslations } from "next-intl";
+import { ProviderIcon } from "@/components/vault/provider-icon";
 import { Button, Input, Label } from "@/components/ui";
 import { useConnectedAccounts, type AccountOwner } from "@/hooks/use-connected-accounts";
 import { ConnectedAccountDialog } from "./connected-account-dialog";
@@ -30,6 +31,7 @@ export function ImapSetupDialog({
     <ConnectedAccountDialog
       title={t("title", { provider: "IMAP" })}
       description={t("imap")}
+      icon={<ProviderIcon provider="imap" brand="imap" className="size-6 text-neutral-700" />}
       onClose={onClose}
       primaryAction={
         <Button

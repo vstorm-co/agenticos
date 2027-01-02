@@ -1,0 +1,88 @@
+/* News is read, not answered: one line of words, one quiet line and a dot. */
+.item {
+  position: relative;
+  border-block-start: 1px solid var(--color-border);
+  list-style: none;
+}
+.row {
+  display: flex;
+  align-items: center;
+  gap: 0.875rem;
+  inline-size: 100%;
+  min-block-size: 4rem;
+  padding-block: 0.625rem;
+  padding-inline-end: 0.75rem;
+  border-radius: 0.875rem;
+  outline: none;
+  text-align: start;
+  -webkit-tap-highlight-color: transparent;
+}
+.row:focus-visible {
+  box-shadow: inset 0 0 0 2px var(--color-ring);
+}
+@media (hover: hover) {
+  :is(a, button).row:hover {
+    background: color-mix(in oklab, var(--color-foreground) 3%, transparent);
+  }
+}
+.words {
+  flex: 1;
+  min-inline-size: 0;
+}
+.summary {
+  display: -webkit-box;
+  overflow: hidden;
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+.quiet {
+  display: block;
+  margin-block-start: 0.125rem;
+  color: var(--color-muted-foreground);
+  font-size: 0.75rem;
+  line-height: 1.125rem;
+}
+.dot {
+  flex: none;
+  inline-size: 0.5rem;
+  block-size: 0.5rem;
+  border-radius: 999px;
+  background: var(--color-foreground);
+}
+.chevron {
+  flex: none;
+  color: var(--color-muted-foreground);
+}
+.item[data-open] .chevron {
+  rotate: 180deg;
+}
+.fold {
+  display: grid;
+  grid-template-rows: 0fr;
+}
+.item[data-open] .fold {
+  grid-template-rows: 1fr;
+}
+.inside {
+  min-block-size: 0;
+  overflow: hidden;
+  padding-inline-start: 3.125rem;
+}
+.inside .row {
+  min-block-size: 3.25rem;
+  padding-inline-start: 0.75rem;
+}
+:global(:root:not([data-motion="reduce"])) .fold {
+  transition: grid-template-rows 240ms var(--ease-out);
+}
+:global(:root:not([data-motion="reduce"])) .chevron {
+  transition: rotate 200ms var(--ease-out);
+}
+@media (width < 48rem) {
+  .summary {
+    font-size: 0.9375rem;
+  }
+}

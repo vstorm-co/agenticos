@@ -1,38 +1,77 @@
 "use client";
 
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 
-import { ActivityChart, ActivityFigures } from "@/components/admin/background-jobs/job-activity";
 import { useBackgroundJobsActivity } from "@/hooks/use-background-jobs";
+import { cn } from "@/lib/utils";
+import { DayBars } from "../primitives/day-bars";
 import { WidgetFrame } from "../widget-frame";
-import { WidgetEmptyBody, WidgetErrorBody, WidgetSkeleton } from "../widget-states";
+import { WidgetEmpty, WidgetErrorBody, WidgetSkeleton } from "../widget-states";
 import type { DashboardWidgetProps } from "./types";
 
-/**
- * The deployment's job queue over the last day (#2248): how much finished, how
- * much of it died, and when. Always the day, whatever the page's period: the
- * queue keeps fourteen days and charts by the hour, so a month would be empty
- * where it is not wrong. The Background jobs page has the week and every kind.
- */
-export function BackgroundJobsWidget({ title, hint, seeAll, options }: DashboardWidgetProps) {
+/** What the workers finished in the last day, hour by hour, and what they gave up on. */
+export function BackgroundJobsWidget({ title, seeAll, options }: DashboardWidgetProps) {
   const t = useTranslations("dashboard.widgets.background-jobs");
+  const locale = useLocale();
   const { data, isPending, error, refetch } = useBackgroundJobsActivity("day");
-  const quiet = data?.buckets.every(
-    (bucket) => bucket.succeeded + bucket.dead + bucket.cancelled === 0,
-  );
+  const hour = new Intl.DateTimeFormat(locale, {
+    hour: "2-digit",
+    minute: "2-digit",
+    hourCycle: "h23",
+  });
+  const buckets = data?.buckets ?? [];
+  const sum = (of: (bucket: (typeof buckets)[number]) => number) =>
+    buckets.reduce((total, bucket) => total + of(bucket), 0);
+  const finished = sum((bucket) => bucket.succeeded + bucket.cancelled + bucket.dead);
+  const failed = sum((bucket) => bucket.dead);
+
   return (
-    <WidgetFrame title={title} hint={hint} seeAll={seeAll} options={options}>
+    <WidgetFrame title={title} suffix={t("window")} seeAll={seeAll} options={options}>
       {isPending ? (
-        <WidgetSkeleton variant="chart" />
+        <WidgetSkeleton shape="bars" />
       ) : error || !data ? (
-        <WidgetErrorBody onRetry={() => refetch()} />
-      ) : quiet ? (
-        <WidgetEmptyBody title={t("empty.title")} description={t("empty.description")} />
+        <WidgetErrorBody onRetry={() => void refetch()} />
+      ) : finished === 0 ? (
+        <WidgetEmpty widget="background-jobs" />
       ) : (
-        <div className="grid flex-1 content-center gap-5 lg:grid-cols-[11rem_1fr]">
-          <ActivityFigures activity={data} compact />
-          <ActivityChart activity={data} className="h-40" />
-        </div>
+        <>
+          <dl className="mb-4 flex gap-8">
+            {(
+              [
+                ["finished", finished],
+                ["failed", failed],
+              ] as const
+            ).map(([key, value]) => (
+              <div key={key}>
+                <dt className="text-muted-foreground text-xs">{t(key)}</dt>
+                <dd
+                  className={cn(
+                    "text-[1.375rem] leading-7 font-semibold tracking-tight tabular-nums",
+                    key === "failed" && value > 0 && "text-destructive-ink",
+                  )}
+                >
+                  {value.toLocaleString(locale)}
+                </dd>
+              </div>
+            ))}
+          </dl>
+          <DayBars
+            className="min-h-40 flex-1"
+            label={title}
+            format={(value) => value.toLocaleString(locale)}
+            bars={buckets.map((bucket) => {
+              const value = bucket.succeeded + bucket.cancelled + bucket.dead;
+              const when = hour.format(new Date(bucket.start));
+              return {
+                key: bucket.start,
+                label: when,
+                value,
+                failed: bucket.dead,
+                said: `${when}: ${t("said", { count: value, failed: bucket.dead })}`,
+              };
+            })}
+          />
+        </>
       )}
     </WidgetFrame>
   );

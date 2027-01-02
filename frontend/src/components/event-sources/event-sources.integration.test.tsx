@@ -1,3 +1,4 @@
+import { openRowActions } from "@/test-utils/row-actions";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
@@ -250,8 +251,6 @@ describe("event source management", () => {
     render(<SourceManager />, { wrapper });
     expect(await screen.findByText("Issues")).toBeVisible();
     expect(screen.queryByRole("button", { name: "Create new source" })).not.toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "Edit Issues" })).not.toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "Listen to Issues" })).toBeNull();
     expect(
       screen.queryByRole("button", { name: "More actions for Issues" }),
     ).not.toBeInTheDocument();
@@ -261,9 +260,10 @@ describe("event source management", () => {
     items = [{ ...source, can_edit: false, can_use: true }];
     vi.mocked(apiClient.post).mockResolvedValue({ listener_id: "token", expires_at: "later" });
     render(<SourceManager />, { wrapper });
-    await userEvent.click(await screen.findByRole("button", { name: "Listen to Issues" }));
+    const menu = await openRowActions("Issues");
+    expect(menu.queryByRole("menuitem", { name: "Edit" })).toBeNull();
+    await userEvent.click(menu.getByRole("menuitem", { name: "Listen for event" }));
     const inspector = within(screen.getByRole("dialog", { name: "Listen to Issues" }));
-    expect(screen.queryByRole("button", { name: "Edit Issues" })).toBeNull();
     expect(inspector.queryByText("Or paste example JSON")).toBeNull();
     await userEvent.click(await inspector.findByRole("button", { name: "Listen for event" }));
     expect(await inspector.findByText(/"title": "Broken"/)).toHaveTextContent(

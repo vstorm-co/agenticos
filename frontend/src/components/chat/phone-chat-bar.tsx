@@ -12,14 +12,13 @@ import { InboxCount } from "@/components/inbox/inbox-count";
 import { ActionSheetHeader } from "@/components/ui/action-sheet";
 import { Sheet, SheetContent } from "@/components/ui/sheet";
 import { LoadingState } from "@/components/states";
-import { useUnreadNotificationCount } from "@/hooks/use-notifications";
 import { cn } from "@/lib/utils";
 import { ROUTES } from "@/lib/constants";
 import { useConversationStore, useSidebarStore } from "@/stores";
 
 const InboxPage = dynamic(
   () => import("@/components/inbox/inbox-page").then((module) => module.InboxPage),
-  { loading: () => <LoadingState variant="skeleton-list" rows={3} className="p-5" /> },
+  { loading: () => <LoadingState variant="skeleton-list" rows={3} className="p-6" /> },
 );
 
 interface Slot {
@@ -58,7 +57,6 @@ export function PhoneChatBar({
   const hasThread = useConversationStore(
     (state) => openingThread || (!room && state.currentConversationId !== null),
   );
-  const unread = useUnreadNotificationCount();
   const slot = useContext(PhoneChatBarSlot);
   const [open, setOpen] = useState(false);
 
@@ -68,7 +66,7 @@ export function PhoneChatBar({
       style={{
         background: "linear-gradient(var(--color-background) 68%, transparent 100%)",
       }}
-      className="pointer-events-none absolute inset-x-0 top-0 z-30 pb-5 md:hidden"
+      className="pointer-events-none absolute inset-x-0 top-0 z-30 pb-6 md:hidden"
     >
       <div className="relative flex items-center px-1.5 py-2">
         {room && hasThread ? (
@@ -88,12 +86,6 @@ export function PhoneChatBar({
             className={control}
           >
             <Menu aria-hidden />
-            {unread.count > 0 && (
-              <span
-                aria-hidden
-                className="bg-destructive ring-background absolute top-2 right-2 size-2 rounded-full ring-2"
-              />
-            )}
           </button>
         )}
         <div

@@ -1,10 +1,11 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { onNarrowScreen } from "@/test-utils/narrow-screen";
 import userEvent from "@testing-library/user-event";
 import { useState, type ComponentProps, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { toast } from "sonner";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { RecordDetailSheet } from "./record-detail-sheet";
 import { apiClient, ApiError } from "@/lib/api-client";
@@ -19,6 +20,8 @@ const deleteLater = vi.hoisted(() => vi.fn());
 vi.mock("@/hooks/use-deferred-delete", () => ({ useDeferredDelete: () => deleteLater }));
 vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
 // Who else has the record open reads its own list, counted in its own tests.
+// Its own suite covers it; here it would answer the requests a field makes.
+vi.mock("./record-page/record-activity", () => ({ RecordActivity: () => null }));
 vi.mock("./table-viewers-bar", () => ({ TableViewersBar: () => null }));
 // The author's face opens their card for a member who may see the directory; every
 // read here answers with the record, so the permission set is given directly.
@@ -689,11 +692,6 @@ describe("RecordDetailSheet", () => {
   });
 
   describe("closing", () => {
-    it("moves focus into the sheet, onto its close button", () => {
-      renderSheet();
-      expect(screen.getByRole("button", { name: "Close" })).toHaveFocus();
-    });
-
     it("closes from its close button", async () => {
       const onOpenChange = vi.fn();
       renderSheet({ onOpenChange });
@@ -708,17 +706,6 @@ describe("RecordDetailSheet", () => {
       renderSheet({ onOpenChange });
 
       fireEvent.keyDown(document, { key: "Escape" });
-
-      expect(onOpenChange).toHaveBeenCalledWith(false);
-    });
-
-    it("closes from the overlay", async () => {
-      const onOpenChange = vi.fn();
-      const { container } = renderSheet({ onOpenChange });
-
-      await userEvent.click(
-        container.ownerDocument.querySelector("[data-state='open'].fixed.inset-0") as Element,
-      );
 
       expect(onOpenChange).toHaveBeenCalledWith(false);
     });
@@ -790,20 +777,56 @@ describe("RecordDetailSheet", () => {
       expect(toast.error).not.toHaveBeenCalled();
     });
 
-    it("gives focus back to what opened it once it closes", async () => {
+    it("leaves focus on the row it was opened from, and returns there when closed from inside", () => {
       const opener = document.createElement("button");
       document.body.appendChild(opener);
       opener.focus();
       const { rerender } = renderSheet();
-      expect(screen.getByRole("button", { name: "Close" })).toHaveFocus();
+      expect(opener).toHaveFocus();
+      screen.getByRole("button", { name: "Close" }).focus();
 
       rerender(sheet({ open: false }));
 
-      await waitFor(() => expect(opener).toHaveFocus());
+      expect(opener).toHaveFocus();
       opener.remove();
     });
 
-    describe("keeps keyboard focus in the shared sheet", () => {
+    describe("over the table, where there is no room beside it", () => {
+      let restore: () => void;
+      beforeEach(() => {
+        restore = onNarrowScreen();
+      });
+      afterEach(() => restore());
+
+      it("moves focus into the sheet, onto its close button", () => {
+        renderSheet();
+        expect(screen.getByRole("button", { name: "Close" })).toHaveFocus();
+      });
+
+      it("closes from the overlay", async () => {
+        const onOpenChange = vi.fn();
+        const { container } = renderSheet({ onOpenChange });
+
+        await userEvent.click(
+          container.ownerDocument.querySelector("[data-state='open'].fixed.inset-0") as Element,
+        );
+
+        expect(onOpenChange).toHaveBeenCalledWith(false);
+      });
+
+      it("gives focus back to what opened it once it closes", async () => {
+        const opener = document.createElement("button");
+        document.body.appendChild(opener);
+        opener.focus();
+        const { rerender } = renderSheet();
+        expect(screen.getByRole("button", { name: "Close" })).toHaveFocus();
+
+        rerender(sheet({ open: false }));
+
+        await waitFor(() => expect(opener).toHaveFocus());
+        opener.remove();
+      });
+
       it("wraps from the last control to the first and back", async () => {
         renderSheet();
         const openAsPage = screen.getByRole("link", { name: "Open as page" });

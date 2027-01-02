@@ -118,6 +118,14 @@ class ProjectRead(BaseSchema):
     last_active_at: datetime | None = Field(
         default=None, description="When its latest chat was active, whoever wrote in it"
     )
+    task_count: int = Field(
+        default=0,
+        description="Tasks on its board, cancelled ones aside; 0 when the caller may not read tables",
+    )
+    tasks_done: int = Field(default=0, description="How many of `task_count` are done")
+    tasks_waiting: int = Field(
+        default=0, description="How many of `task_count` wait for a person or are blocked"
+    )
     shared_groups: list[str] = Field(default_factory=list)
     can_use: bool = Field(default=False, description="Whether the caller may chat and add files")
     can_edit_task_board: bool | None = Field(

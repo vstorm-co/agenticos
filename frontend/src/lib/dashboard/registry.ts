@@ -53,6 +53,9 @@ export type WidgetId =
   | "rooms"
   | "my-activity"
   | "my-summary"
+  | "my-waiting"
+  | "my-day"
+  | "my-work"
   | "my-top-agents"
   | "my-quality"
   | "shared-with-you"
@@ -70,7 +73,6 @@ export type WidgetId =
   | "review-queue"
   | "eval-runs"
   | "eval-suites"
-  | "suggestions"
   | "phone-calls"
   | "voice-minutes"
   | "projects"
@@ -85,8 +87,14 @@ export type WidgetId =
   | "approval-outcomes"
   | "workflow-logs"
   | "suggestions";
-/** The closed set of card widths the grid supports (12 columns). */
+/**
+ * Every width a saved placement may carry, out of twelve columns. The backend
+ * accepts exactly this set; a card is drawn at the nearest {@link CardWidth}.
+ */
 export type Span = "s3" | "s4" | "s5" | "s6" | "s7" | "s8" | "s12";
+
+/** The widths a card is drawn at: a third, a half, two thirds or the full row. */
+export type CardWidth = Extract<Span, "s4" | "s6" | "s8" | "s12">;
 
 /**
  * The family a widget belongs to, used only to group the "add a widget"
@@ -95,82 +103,18 @@ export type Span = "s3" | "s4" | "s5" | "s6" | "s7" | "s8" | "s12";
  * entry; this is purely how the picker sorts its shelves.
  */
 export type WidgetCategory =
-  "platform" | "attention" | "usage" | "people" | "sandboxes" | "workspace";
+  "you" | "usage" | "quality" | "automation" | "data" | "people" | "system";
 
-/** The order the picker shows its groups in, broad-to-personal. */
+/** The order the picker shows its groups in, personal to deployment-wide. */
 export const CATEGORY_ORDER: WidgetCategory[] = [
-  "platform",
-  "attention",
+  "you",
   "usage",
+  "quality",
+  "automation",
+  "data",
   "people",
-  "sandboxes",
-  "workspace",
+  "system",
 ];
-
-/**
- * A section divider's accent: `"neutral"` (no colour — a plain heading that
- * renders like the curated sections), one of the named {@link ACCENT_PRESETS},
- * or a custom `#rrggbb` hex the person picked. Stored as a plain string so a
- * custom colour round-trips; the backend accepts exactly this set
- * (`_normalise_accent` in `backend/app/schemas/dashboard_layout.py`).
- */
-export type SectionAccent = string;
-
-/** The named accents the editor offers as one-click swatches. */
-export const ACCENT_PRESETS = ["violet", "blue", "green", "amber", "rose"] as const;
-export type AccentPreset = (typeof ACCENT_PRESETS)[number];
-
-const ACCENT_PRESET_SET = new Set<string>(ACCENT_PRESETS);
-const ACCENT_HEX = /^#[0-9a-f]{6}$/i;
-
-/** Whether an accent paints anything — a preset or a valid hex, not neutral. */
-export function isAccentColour(accent: string | null | undefined): boolean {
-  return (
-    !!accent && accent !== "neutral" && (ACCENT_PRESET_SET.has(accent) || ACCENT_HEX.test(accent))
-  );
-}
-
-/** Whether an accent is one of the named presets (it carries its own class). */
-export function isPresetAccent(accent: string): accent is AccentPreset {
-  return ACCENT_PRESET_SET.has(accent);
-}
-
-/**
- * Canonicalise a stored accent: keep neutral, a known preset, or a `#rrggbb`
- * hex (lower-cased); anything the palette no longer knows falls back to
- * neutral, the forgiving read `sanitizeEntries` gives every stored field.
- */
-export function normaliseAccent(accent: string | null | undefined): SectionAccent {
-  if (!accent || accent === "neutral") return "neutral";
-  if (ACCENT_PRESET_SET.has(accent)) return accent;
-  return ACCENT_HEX.test(accent) ? accent.toLowerCase() : "neutral";
-}
-
-/**
- * How to paint an accent. A preset contributes its `dash-accent-*` class (which
- * sets `--dash-solid`); a custom hex sets `--dash-solid` inline. Neutral paints
- * nothing. The consuming classes (`dash-section-accent`, `dash-tile-accent`,
- * `dash-swatch`) read `--dash-solid` either way, so a caller pairs one of them
- * with this decoration and never branches on preset-versus-custom itself.
- */
-export interface AccentDecoration {
-  className: string;
-  style?: Record<string, string>;
-}
-export function accentDecoration(accent: string): AccentDecoration {
-  if (isPresetAccent(accent)) return { className: `dash-accent-${accent}` };
-  if (ACCENT_HEX.test(accent))
-    return { className: "", style: { "--dash-solid": accent.toLowerCase() } };
-  return { className: "" };
-}
-
-/**
- * The closed set of card heights, in fixed grid rows. Heights only apply to a
- * person's own arrangement — the audience defaults keep auto-sizing — so the
- * scale starts at two rows (one is too short for any card) and stops where a
- * card would outgrow a laptop viewport.
- */
-export type Rows = "r2" | "r3" | "r4" | "r5" | "r6";
 
 /**
  * Every presentation any widget can draw in.
@@ -182,7 +126,8 @@ export type Rows = "r2" | "r3" | "r4" | "r5" | "r6";
  * there is that widget's default, and a stored style it does not offer falls
  * back to it rather than rendering nothing.
  */
-export type WidgetStyle = "area" | "bars" | "donut" | "list" | "meter" | "table" | "tiles";
+/* `donut` is one bar cut into blocks: stored layouts keep the name it had as a ring. */
+export type WidgetStyle = "area" | "bars" | "donut" | "meter";
 
 /**
  * What a person may change about one card, declared by the widget itself.
@@ -210,9 +155,7 @@ export type Gate = (can: (permission: Permission) => boolean, isAppAdmin: boolea
 export interface WidgetDef {
   id: WidgetId;
   gate: Gate;
-  defaultSpan: Span;
-  /** The height a placement gets when it does not carry one of its own. */
-  defaultRows: Rows;
+  defaultSpan: CardWidth;
   /** Which shelf the picker files this card under. Not a gate, not a layout. */
   category: WidgetCategory;
   /**
@@ -255,16 +198,14 @@ export const WIDGETS: Record<WidgetId, WidgetDef> = {
   "background-tasks": {
     id: "background-tasks",
     gate: everyone,
-    defaultSpan: "s6",
-    defaultRows: "r3",
-    category: "workspace",
+    defaultSpan: "s4",
+    category: "you",
     seeAll: ROUTES.CHAT,
   },
   "activity-rhythm": {
     id: "activity-rhythm",
     gate: holds(Perm.runsView),
-    defaultSpan: "s12",
-    defaultRows: "r4",
+    defaultSpan: "s8",
     category: "usage",
     options: { period: true, agent: true, person: true },
   },
@@ -275,98 +216,82 @@ export const WIDGETS: Record<WidgetId, WidgetDef> = {
     // where the routines themselves - cadence, paused, next fire - need only to
     // be allowed to see the agents they hang off.
     gate: holds(Perm.agentsView),
-    defaultSpan: "s6",
-    defaultRows: "r3",
-    category: "attention",
+    defaultSpan: "s4",
+    category: "automation",
     seeAll: ROUTES.ROUTINES,
   },
   "event-sources": {
     id: "event-sources",
     gate: holds(Perm.eventSourcesView),
     defaultSpan: "s4",
-    defaultRows: "r2",
-    category: "attention",
+    category: "automation",
     seeAll: ROUTES.EVENT_SOURCES,
   },
   channels: {
     id: "channels",
     gate: holds(Perm.channelsManage),
     defaultSpan: "s4",
-    defaultRows: "r3",
-    category: "attention",
+    category: "automation",
     seeAll: ROUTES.CHANNELS,
   },
   knowledge: {
     id: "knowledge",
     gate: holds(Perm.collectionsView),
-    defaultSpan: "s4",
-    defaultRows: "r2",
-    category: "attention",
+    defaultSpan: "s6",
+    category: "data",
     seeAll: ROUTES.RAG,
   },
   tables: {
     id: "tables",
     gate: holds(Perm.tablesView),
-    defaultSpan: "s4",
-    defaultRows: "r4",
-    category: "attention",
+    defaultSpan: "s6",
+    category: "data",
     seeAll: ROUTES.TABLES,
   },
   // The period sets what the figures count; the runs waiting on a person are
   // counted whatever the window, because they are waiting now.
-  // Four rows: the waiting-runs line, the figures and five workflows under them.
   workflows: {
     id: "workflows",
     gate: holds(Perm.workflowsView),
-    defaultSpan: "s6",
-    defaultRows: "r4",
-    category: "attention",
+    defaultSpan: "s8",
+    category: "automation",
     seeAll: ROUTES.WORKFLOWS,
   },
   // Catalog only: most organizations have no approval step, and the Workflows
-  // card already counts the runs waiting on a person. Three rows: the figures
-  // and the busiest workflows under them.
+  // card already counts the runs waiting on a person.
   "approval-outcomes": {
     id: "approval-outcomes",
     gate: holds(Perm.workflowsView),
-    defaultSpan: "s6",
-    defaultRows: "r3",
-    category: "attention",
+    defaultSpan: "s4",
+    category: "automation",
     seeAll: ROUTES.WORKFLOWS,
   },
-  // Catalog only: a log is only as busy as the Quick Logs its workflows set. Four
-  // rows: the two figures and the newest six lines, two lines each.
+  // Catalog only: a log is only as busy as the Quick Logs its workflows set.
   "workflow-logs": {
     id: "workflow-logs",
     gate: holds(Perm.workflowsView),
-    defaultSpan: "s6",
-    defaultRows: "r4",
-    category: "attention",
+    defaultSpan: "s8",
+    category: "automation",
     seeAll: ROUTES.WORKFLOWS,
   },
   notifications: {
     id: "notifications",
     gate: everyone,
     defaultSpan: "s4",
-    defaultRows: "r3",
-    category: "attention",
+    category: "you",
   },
   summary: {
     id: "summary",
     gate: holds(Perm.runsView),
-    defaultSpan: "s12",
-    defaultRows: "r3",
+    defaultSpan: "s8",
     category: "usage",
     options: { period: true, agent: true, person: true },
   },
-  // Counters and no series behind any of them, so two rows is the height: a
-  // third was a hand's width of nothing under the numbers.
   platform: {
     id: "platform",
     gate: adminOnly,
-    defaultSpan: "s8",
-    defaultRows: "r2",
-    category: "platform",
+    defaultSpan: "s4",
+    category: "system",
     // The people behind the counts. It pointed at `/admin`, which rendered
     // these same figures a second time and now redirects here anyway (#922).
     seeAll: ROUTES.ADMIN_USERS,
@@ -374,26 +299,22 @@ export const WIDGETS: Record<WidgetId, WidgetDef> = {
   "background-jobs": {
     id: "background-jobs",
     gate: adminOnly,
-    defaultSpan: "s12",
-    defaultRows: "r3",
-    category: "platform",
+    defaultSpan: "s8",
+    category: "system",
     seeAll: `${ROUTES.ADMIN_SYSTEM}#jobs`,
   },
   health: {
     id: "health",
     gate: adminOnly,
     defaultSpan: "s4",
-    defaultRows: "r3",
-    category: "platform",
-    options: { styles: ["tiles", "list"] },
+    category: "system",
     seeAll: ROUTES.ADMIN_SYSTEM,
   },
   "top-orgs": {
     id: "top-orgs",
     gate: adminOnly,
-    defaultSpan: "s7",
-    defaultRows: "r3",
-    category: "platform",
+    defaultSpan: "s8",
+    category: "system",
     // The whole tenant list, which is what "see all" means on a card showing
     // the largest few.
     seeAll: ROUTES.ADMIN_ORGANIZATIONS,
@@ -403,16 +324,14 @@ export const WIDGETS: Record<WidgetId, WidgetDef> = {
   "platform-ratings": {
     id: "platform-ratings",
     gate: adminOnly,
-    defaultSpan: "s5",
-    defaultRows: "r2",
-    category: "platform",
+    defaultSpan: "s4",
+    category: "system",
     options: { period: true },
   },
   runs: {
     id: "runs",
     gate: holds(Perm.runsView),
     defaultSpan: "s8",
-    defaultRows: "r3",
     category: "usage",
     options: { period: true, agent: true, person: true, styles: ["area", "bars"] },
   },
@@ -420,32 +339,28 @@ export const WIDGETS: Record<WidgetId, WidgetDef> = {
     id: "outcomes",
     gate: holds(Perm.runsView),
     defaultSpan: "s4",
-    defaultRows: "r3",
     category: "usage",
-    options: { period: true, agent: true, person: true, styles: ["donut", "bars"] },
+    options: { period: true, agent: true, person: true },
   },
   surfaces: {
     id: "surfaces",
     gate: holds(Perm.runsView),
-    defaultSpan: "s6",
-    defaultRows: "r3",
+    defaultSpan: "s4",
     category: "usage",
     options: { period: true, agent: true, person: true, styles: ["bars", "donut"] },
   },
   agents: {
     id: "agents",
     gate: holds(Perm.runsView),
-    defaultSpan: "s6",
-    defaultRows: "r3",
+    defaultSpan: "s4",
     category: "usage",
-    options: { period: true, person: true },
+    options: { period: true, person: true, styles: ["donut", "bars"] },
     seeAll: ROUTES.AGENTS,
   },
   latency: {
     id: "latency",
     gate: holds(Perm.runsView),
     defaultSpan: "s4",
-    defaultRows: "r2",
     category: "usage",
     options: { period: true, agent: true, person: true },
   },
@@ -456,8 +371,7 @@ export const WIDGETS: Record<WidgetId, WidgetDef> = {
     id: "active-users",
     gate: holds(Perm.runsView),
     defaultSpan: "s4",
-    defaultRows: "r2",
-    category: "usage",
+    category: "people",
     options: { period: true, agent: true },
   },
   // The only card that answers with names. Same gate as the count it sits
@@ -466,17 +380,15 @@ export const WIDGETS: Record<WidgetId, WidgetDef> = {
   "top-people": {
     id: "top-people",
     gate: holds(Perm.runsView),
-    defaultSpan: "s12",
-    defaultRows: "r3",
-    category: "usage",
+    defaultSpan: "s4",
+    category: "people",
     options: { period: true, agent: true },
   },
   // No seeAll here: the widget links the Spend tab for the period it draws.
   spend: {
     id: "spend",
     gate: holds(Perm.runsView),
-    defaultSpan: "s6",
-    defaultRows: "r3",
+    defaultSpan: "s4",
     category: "usage",
     options: { period: true, agent: true, person: true },
   },
@@ -485,24 +397,21 @@ export const WIDGETS: Record<WidgetId, WidgetDef> = {
   "phone-calls": {
     id: "phone-calls",
     gate: everyone,
-    defaultSpan: "s6",
-    defaultRows: "r3",
-    category: "attention",
+    defaultSpan: "s4",
+    category: "you",
     seeAll: ROUTES.SETTINGS_NOTIFICATIONS,
   },
   "voice-minutes": {
     id: "voice-minutes",
     gate: holds(Perm.runsView),
     defaultSpan: "s4",
-    defaultRows: "r3",
     category: "usage",
     options: { period: true },
   },
   "model-mix": {
     id: "model-mix",
     gate: holds(Perm.runsView),
-    defaultSpan: "s6",
-    defaultRows: "r3",
+    defaultSpan: "s4",
     category: "usage",
     options: { period: true, agent: true, person: true, styles: ["bars", "donut"] },
   },
@@ -510,17 +419,15 @@ export const WIDGETS: Record<WidgetId, WidgetDef> = {
     id: "version-compare",
     gate: holds(Perm.runsView),
     defaultSpan: "s6",
-    defaultRows: "r3",
-    category: "usage",
+    category: "quality",
     options: { period: true },
     seeAll: ROUTES.AGENTS,
   },
   approvals: {
     id: "approvals",
     gate: holds(Perm.approvalsDecide),
-    defaultSpan: "s7",
-    defaultRows: "r3",
-    category: "attention",
+    defaultSpan: "s4",
+    category: "quality",
     // The queue, not the run history. "See all" on a card counting what is
     // waiting used to open Activity on Runs, where nothing can be decided -
     // the same wrong destination the approval alert had, for the same reason:
@@ -531,9 +438,8 @@ export const WIDGETS: Record<WidgetId, WidgetDef> = {
   "recent-failures": {
     id: "recent-failures",
     gate: holds(Perm.runsView),
-    defaultSpan: "s5",
-    defaultRows: "r3",
-    category: "attention",
+    defaultSpan: "s4",
+    category: "quality",
   },
   // No seeAll here: the page worth reaching from the headroom card is the
   // organization's settings, whose path carries an id this catalog has no
@@ -542,30 +448,26 @@ export const WIDGETS: Record<WidgetId, WidgetDef> = {
     id: "budget-headroom",
     gate: holds(Perm.runsView),
     defaultSpan: "s4",
-    defaultRows: "r2",
-    category: "attention",
+    category: "usage",
   },
   "department-spend": {
     id: "department-spend",
     gate: holds(Perm.runsView),
     defaultSpan: "s4",
-    defaultRows: "r2",
-    category: "attention",
+    category: "usage",
   },
   "mcp-health": {
     id: "mcp-health",
     gate: holds(Perm.mcpManage),
     defaultSpan: "s4",
-    defaultRows: "r2",
-    category: "attention",
+    category: "automation",
     seeAll: ROUTES.MCP_SERVERS,
   },
   "knowledge-freshness": {
     id: "knowledge-freshness",
     gate: holds(Perm.collectionsView),
-    defaultSpan: "s4",
-    defaultRows: "r2",
-    category: "attention",
+    defaultSpan: "s6",
+    category: "data",
     seeAll: ROUTES.RAG,
   },
   // The agents with answers rated down, failed runs or a failing suite, gated on
@@ -573,24 +475,21 @@ export const WIDGETS: Record<WidgetId, WidgetDef> = {
   "needs-attention": {
     id: "needs-attention",
     gate: holds(Perm.runsView),
-    defaultSpan: "s12",
-    defaultRows: "r2",
-    category: "attention",
+    defaultSpan: "s4",
+    category: "quality",
   },
   // `runs:view`, as `GET /improvements` asks: a session is read from its agent's runs.
   "improvements-waiting": {
     id: "improvements-waiting",
     gate: holds(Perm.runsView),
-    defaultSpan: "s12",
-    defaultRows: "r2",
-    category: "attention",
+    defaultSpan: "s4",
+    category: "quality",
   },
   "github-skills": {
     id: "github-skills",
     gate: holds(Perm.skillsView),
     defaultSpan: "s4",
-    defaultRows: "r3",
-    category: "attention",
+    category: "quality",
     seeAll: ROUTES.SKILLS,
   },
   // `runs:view`, not `collections:view`: a topic is made of people's questions,
@@ -598,16 +497,14 @@ export const WIDGETS: Record<WidgetId, WidgetDef> = {
   "knowledge-gaps": {
     id: "knowledge-gaps",
     gate: holds(Perm.runsView),
-    defaultSpan: "s6",
-    defaultRows: "r3",
-    category: "attention",
+    defaultSpan: "s4",
+    category: "quality",
     seeAll: ROUTES.RAG,
   },
   members: {
     id: "members",
     gate: holds(Perm.membersManage),
-    defaultSpan: "s6",
-    defaultRows: "r3",
+    defaultSpan: "s4",
     category: "people",
     options: { styles: ["meter", "bars"] },
     seeAll: ROUTES.ORGS,
@@ -617,24 +514,21 @@ export const WIDGETS: Record<WidgetId, WidgetDef> = {
   reachable: {
     id: "reachable",
     gate: holds(Perm.membersView),
-    defaultSpan: "s6",
-    defaultRows: "r3",
+    defaultSpan: "s12",
     category: "people",
   },
   "org-ratings": {
     id: "org-ratings",
     gate: holds(Perm.runsView),
-    defaultSpan: "s6",
-    defaultRows: "r3",
-    category: "usage",
+    defaultSpan: "s4",
+    category: "quality",
     options: { period: true },
   },
   "department-quality": {
     id: "department-quality",
     gate: holds(Perm.runsView),
-    defaultSpan: "s6",
-    defaultRows: "r3",
-    category: "usage",
+    defaultSpan: "s4",
+    category: "quality",
     seeAll: ROUTES.GROUPS,
     options: { period: true },
   },
@@ -642,17 +536,15 @@ export const WIDGETS: Record<WidgetId, WidgetDef> = {
     id: "my-agents",
     gate: holds(Perm.agentsView),
     defaultSpan: "s6",
-    defaultRows: "r3",
-    category: "workspace",
+    category: "you",
     options: { period: true },
     seeAll: ROUTES.AGENTS,
   },
   conversations: {
     id: "conversations",
     gate: holds(Perm.agentsRun),
-    defaultSpan: "s6",
-    defaultRows: "r3",
-    category: "workspace",
+    defaultSpan: "s4",
+    category: "you",
     seeAll: ROUTES.CHAT,
   },
   // The reader's rooms with what is new in them (#3902). `GET /rooms` asks for
@@ -661,8 +553,7 @@ export const WIDGETS: Record<WidgetId, WidgetDef> = {
     id: "rooms",
     gate: everyone,
     defaultSpan: "s4",
-    defaultRows: "r3",
-    category: "workspace",
+    category: "you",
     seeAll: ROUTES.ROOM,
   },
   // The person's briefing (#2301): what their watches found and the nightly look
@@ -670,41 +561,58 @@ export const WIDGETS: Record<WidgetId, WidgetDef> = {
   suggestions: {
     id: "suggestions",
     gate: holds(Perm.agentsRun),
-    defaultSpan: "s12",
-    defaultRows: "r3",
-    category: "workspace",
+    defaultSpan: "s4",
+    category: "you",
     seeAll: ROUTES.INBOX,
+  },
+  "my-waiting": {
+    id: "my-waiting",
+    gate: everyone,
+    defaultSpan: "s8",
+    category: "you",
+    seeAll: ROUTES.INBOX,
+  },
+  "my-day": {
+    id: "my-day",
+    gate: (can) => can(Perm.tablesView) || can(Perm.agentsView),
+    defaultSpan: "s4",
+    category: "you",
+    seeAll: ROUTES.ROUTINES,
+  },
+  "my-work": {
+    id: "my-work",
+    gate: holds(Perm.agentsRun),
+    defaultSpan: "s4",
+    category: "you",
+    seeAll: ROUTES.WORK,
   },
   "my-summary": {
     id: "my-summary",
     gate: holds(Perm.agentsRun),
-    defaultSpan: "s12",
-    defaultRows: "r3",
-    category: "workspace",
+    defaultSpan: "s8",
+    category: "you",
     options: { period: true },
   },
   "my-activity": {
     id: "my-activity",
     gate: holds(Perm.agentsRun),
-    defaultSpan: "s12",
-    defaultRows: "r4",
-    category: "workspace",
+    defaultSpan: "s8",
+    category: "you",
     options: { period: true },
   },
   "my-top-agents": {
     id: "my-top-agents",
     gate: holds(Perm.agentsRun),
-    defaultSpan: "s6",
-    defaultRows: "r3",
-    category: "workspace",
+    defaultSpan: "s4",
+    category: "you",
     options: { period: true },
+    seeAll: ROUTES.AGENTS,
   },
   "my-quality": {
     id: "my-quality",
     gate: holds(Perm.agentsRun),
-    defaultSpan: "s6",
-    defaultRows: "r3",
-    category: "workspace",
+    defaultSpan: "s4",
+    category: "you",
     options: { period: true },
   },
   // The pages agents published that the caller may open, newest first. What
@@ -713,8 +621,7 @@ export const WIDGETS: Record<WidgetId, WidgetDef> = {
     id: "artifacts",
     gate: holds(Perm.artifactsView),
     defaultSpan: "s6",
-    defaultRows: "r4",
-    category: "workspace",
+    category: "data",
     seeAll: ROUTES.ARTIFACTS,
   },
   // The datasets an eval would run over, gated on the permission `GET /datasets`
@@ -722,9 +629,8 @@ export const WIDGETS: Record<WidgetId, WidgetDef> = {
   datasets: {
     id: "datasets",
     gate: holds(Perm.datasetsView),
-    defaultSpan: "s6",
-    defaultRows: "r4",
-    category: "workspace",
+    defaultSpan: "s4",
+    category: "quality",
     seeAll: ROUTES.DATASETS,
   },
   // Eval results waiting for a verdict, gated on what `GET /datasets/review-queue`
@@ -733,9 +639,8 @@ export const WIDGETS: Record<WidgetId, WidgetDef> = {
   "review-queue": {
     id: "review-queue",
     gate: holds(Perm.datasetsView),
-    defaultSpan: "s6",
-    defaultRows: "r4",
-    category: "workspace",
+    defaultSpan: "s4",
+    category: "quality",
   },
   // The latest eval runs, gated on what `GET /eval-runs/recent` asks; the list
   // holds only runs over agents and datasets the reader may see.
@@ -743,8 +648,7 @@ export const WIDGETS: Record<WidgetId, WidgetDef> = {
     id: "eval-runs",
     gate: holds(Perm.runsView),
     defaultSpan: "s6",
-    defaultRows: "r4",
-    category: "workspace",
+    category: "quality",
     seeAll: ROUTES.EVALS,
   },
   // The organization's eval suites by how they last came out, gated on what
@@ -752,27 +656,24 @@ export const WIDGETS: Record<WidgetId, WidgetDef> = {
   "eval-suites": {
     id: "eval-suites",
     gate: holds(Perm.runsView),
-    defaultSpan: "s6",
-    defaultRows: "r3",
-    category: "workspace",
+    defaultSpan: "s4",
+    category: "quality",
   },
   // What the authoring assistant suggested and nobody decided, gated on what
   // `GET /authoring/waiting` asks; it lists only agents the reader may edit.
   "authoring-suggestions": {
     id: "authoring-suggestions",
     gate: holds(Perm.agentsEdit),
-    defaultSpan: "s6",
-    defaultRows: "r3",
-    category: "workspace",
+    defaultSpan: "s4",
+    category: "quality",
   },
   // The reader's projects, most recently changed first - what `GET /projects`
   // itself asks, and nothing more.
   projects: {
     id: "projects",
     gate: holds(Perm.projectsView),
-    defaultSpan: "s12",
-    defaultRows: "r2",
-    category: "workspace",
+    defaultSpan: "s6",
+    category: "you",
     seeAll: ROUTES.PROJECTS,
   },
   // The drawings agents made for the caller (#2171). Gated on running agents, the
@@ -781,15 +682,13 @@ export const WIDGETS: Record<WidgetId, WidgetDef> = {
     id: "recent-visuals",
     gate: holds(Perm.agentsRun),
     defaultSpan: "s12",
-    defaultRows: "r3",
-    category: "workspace",
+    category: "you",
   },
   "shared-with-you": {
     id: "shared-with-you",
     gate: holds(Perm.agentsView),
     defaultSpan: "s4",
-    defaultRows: "r2",
-    category: "workspace",
+    category: "you",
   },
   // The sandbox cards are read-only views of a host, so they gate on
   // `connections:view` - the watch-a-connection scope that reads its sessions
@@ -799,25 +698,22 @@ export const WIDGETS: Record<WidgetId, WidgetDef> = {
   "sandbox-capacity": {
     id: "sandbox-capacity",
     gate: holds(Perm.connectionsView),
-    defaultSpan: "s5",
-    defaultRows: "r3",
-    category: "sandboxes",
+    defaultSpan: "s4",
+    category: "system",
     seeAll: ROUTES.SANDBOXES,
   },
   "sandbox-sessions": {
     id: "sandbox-sessions",
     gate: holds(Perm.connectionsView),
     defaultSpan: "s12",
-    defaultRows: "r4",
-    category: "sandboxes",
+    category: "system",
     seeAll: ROUTES.SANDBOXES,
   },
   "sandbox-policy": {
     id: "sandbox-policy",
     gate: holds(Perm.connectionsView),
-    defaultSpan: "s7",
-    defaultRows: "r3",
-    category: "sandboxes",
+    defaultSpan: "s4",
+    category: "system",
     seeAll: ROUTES.SANDBOXES,
   },
 };

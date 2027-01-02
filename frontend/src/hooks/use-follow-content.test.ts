@@ -58,6 +58,28 @@ describe("useFollowContent", () => {
     expect(seen.disconnected).toBe(true);
   });
 
+  it("stops at the element it is given, once that reaches the top", () => {
+    const seen = installObserver();
+    const scrolling = scroller();
+    const start = document.createElement("div");
+    const at = vi.spyOn(start, "getBoundingClientRect");
+    renderHook(() =>
+      useFollowContent(
+        { current: scrolling },
+        { current: document.createElement("div") },
+        undefined,
+        () => start,
+      ),
+    );
+    at.mockReturnValue({ top: 1200 } as DOMRect);
+    seen.grew?.();
+    expect(scrolling.scrollTop).toBe(900);
+
+    at.mockReturnValue({ top: -100 } as DOMRect);
+    seen.grew?.();
+    expect(scrolling.scrollTop).toBe(800);
+  });
+
   it("leaves a reader who scrolled up where they are", () => {
     const seen = installObserver();
     const scrolling = scroller();

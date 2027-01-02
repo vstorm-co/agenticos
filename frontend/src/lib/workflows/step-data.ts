@@ -184,6 +184,21 @@ export function stepsTaken(rows: WorkflowNodeRunRead[]): WorkflowNodeRunRead[] {
 }
 
 /**
+ * A run's rows as they stood at `moment`, in epoch milliseconds: a step not begun
+ * yet has none, and one still going then is running with nothing handed on.
+ */
+export function rowsAt(rows: WorkflowNodeRunRead[], moment: number): WorkflowNodeRunRead[] {
+  return rows.flatMap((row) => {
+    if (row.started_at === null || Date.parse(row.started_at) > moment) return [];
+    if (row.ended_at !== null && Date.parse(row.ended_at) <= moment) return [row];
+    // No start: a step's timer counts to now, not to the moment looked back at.
+    return [
+      { ...row, status: "running", started_at: null, ended_at: null, output: null, error: null },
+    ];
+  });
+}
+
+/**
  * What a step did as seen from one loop iteration: its row in that iteration -
  * empty while it has no result - or in the nearest enclosing one for a step
  * outside the loop, else its latest data. An empty iteration reads the latest

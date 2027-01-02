@@ -47,6 +47,7 @@ export function GroupFilter({
     <Select value={value ?? EVERY} onValueChange={(next) => onChange(next === EVERY ? null : next)}>
       <SelectTrigger
         size="sm"
+        icon={Users}
         className="w-full sm:w-48"
         aria-label={t("label")}
         data-tour="group-filter"

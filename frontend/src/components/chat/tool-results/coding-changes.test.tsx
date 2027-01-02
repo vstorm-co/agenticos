@@ -72,9 +72,10 @@ describe("TaskChanges", () => {
     show(changes());
 
     expect(await screen.findByText("Changed 2 files")).toBeInTheDocument();
-    expect(screen.getAllByRole("listitem")).toHaveLength(2);
-    expect(screen.getByText("Modified")).toBeInTheDocument();
-    expect(screen.getByText("Added")).toBeInTheDocument();
+    // Under their folders, each with a dot for what happened to it.
+    expect(screen.getByText("src")).toBeInTheDocument();
+    expect(screen.getByRole("img", { name: "Modified" })).toBeInTheDocument();
+    expect(screen.getByRole("img", { name: "Added" })).toBeInTheDocument();
     expect(screen.getAllByRole("heading", { level: 4 }).map((h) => h.textContent)).toEqual([
       "src/app.py",
       "README.md",
@@ -206,7 +207,7 @@ describe("TaskChanges", () => {
     );
 
     expect(await screen.findByText("old.py → new.py")).toBeInTheDocument();
-    expect(screen.getByText("Renamed")).toBeInTheDocument();
+    expect(screen.getByRole("img", { name: "Renamed" })).toBeInTheDocument();
     expect(screen.getByText("binary")).toBeInTheDocument();
     expect(screen.getByText("A binary file: there are no lines to show.")).toBeInTheDocument();
     expect(

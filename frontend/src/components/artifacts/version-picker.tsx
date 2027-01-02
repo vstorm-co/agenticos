@@ -55,7 +55,7 @@ export function VersionPicker({ versions, value, onChange, live = false }: Versi
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <Button size="sm" variant="ghost" aria-label={t("version")} className="gap-1.5 font-normal">
+        <Button size="sm" variant="ghost" aria-label={t("version")} className="gap-2 font-normal">
           <History className="text-muted-foreground h-3.5 w-3.5" aria-hidden />
           {shown !== undefined && (
             <span className="font-medium tabular-nums">
@@ -110,7 +110,7 @@ export function VersionPicker({ versions, value, onChange, live = false }: Versi
                     )}
                   </span>
                   {version.id === newest?.id ? (
-                    <span className="bg-muted text-foreground shrink-0 rounded px-1.5 py-0.5 text-[10px] font-medium">
+                    <span className="bg-muted text-foreground shrink-0 rounded px-1.5 py-0.5 text-xs font-medium">
                       {live ? t("currentLiveTag") : t("currentTag")}
                     </span>
                   ) : (

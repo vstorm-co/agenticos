@@ -47,5 +47,5 @@ async def test_nobody_is_told_without_a_chat_or_a_named_member(
         refs=[MentionRequest(kind="member", id=str(uuid4()))],
     )
 
-    assert delivery.told == [] and delivery.unreached == []
+    assert delivery.told == [] and delivery.unreached == {}
     assert read_chat.await_count == (0 if chat_exists else 1)

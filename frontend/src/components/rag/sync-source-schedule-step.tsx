@@ -40,7 +40,7 @@ export function ScheduleStep({
   const t = useTranslations("rag");
   const collectionId = useId();
   return (
-    <div className="space-y-5">
+    <div className="space-y-6">
       {/* The picker appears when there is more than one collection to pick
           from, and `defaultCollection` seeds it rather than hiding it.
 
@@ -56,7 +56,7 @@ export function ScheduleStep({
           to its own and the org list free of a control that would file an
           integration under a base. */}
       {collections.length > 1 && (
-        <div className="space-y-1.5">
+        <div className="space-y-2">
           <Label htmlFor={collectionId}>{t("targetCollection")}</Label>
           <Select
             value={form.collection_name ?? ""}
@@ -81,7 +81,7 @@ export function ScheduleStep({
           facet endpoint reports the values it actually holds. A closed list
           would have to be maintained before the first document could be filed
           under anything (#1777). */}
-      <div className="space-y-1.5">
+      <div className="space-y-2">
         <Label htmlFor="organizational-unit">{t("organizationalUnit")}</Label>
         <Input
           id="organizational-unit"

@@ -1,132 +1,114 @@
 "use client";
 
-import { PhoneResourceRow } from "@/components/ui/phone-resource-row";
-import { usePhoneLayout } from "@/hooks/use-phone-layout";
-
+import { useState } from "react";
 import Link from "next/link";
-import { Building2, FlaskConical, Lock, Puzzle, Trash2, Users } from "lucide-react";
+import { FlaskConical, Play, Puzzle, Trash2 } from "lucide-react";
 import { useTranslations } from "next-intl";
 
-import { Button, ResourceCard, ResourceCardHeader, ResourceCardDescription } from "@/components/ui";
-import { StatusRing, type RingTone } from "@/components/ui/status-ring";
+import { ScoreRing } from "@/components/evals/score-ring";
+import { StartEvalDialog } from "@/components/evals/start-eval-dialog";
+import { ResourceCard, ResourceCardHeader } from "@/components/ui";
+import { RowActions } from "@/components/ui/row-actions";
 import { ROUTES } from "@/lib/constants";
-import { DatasetIcon } from "./dataset-chip";
-import { datasetNextStep, type DatasetNextStep } from "./dataset-journey";
+import type { DatasetResult } from "@/lib/dataset-results";
 import type { Dataset } from "@/types/datasets";
-
-const VISIBILITY_ICON = { org: Building2, team: Users, private: Lock } as const;
-
-/** Ready to run once its cases are graded; until then it is still being written. */
-const STEP_RING: Record<DatasetNextStep, RingTone> = {
-  cases: "draft",
-  grading: "draft",
-  evals: "live",
-};
-
-interface DatasetCardProps {
-  dataset: Dataset;
-  onDelete: () => void;
-}
+import { datasetNextStep } from "./dataset-journey";
 
 /**
- * One dataset in the list - the agents gallery's card, for a dataset: what it is
- * called, how many cases it holds and at which version, who may reach it and when
- * it last changed. How far it is from an eval run is the ring round its icon,
- * as on the agents gallery.
+ * One dataset in the gallery: its last result as a ring, what it is called and how
+ * many questions it asks. Until there is a result, what is still missing before the
+ * first one is said instead.
  */
-export function DatasetCard({ dataset, onDelete }: DatasetCardProps) {
+export function DatasetCard({
+  dataset,
+  result,
+  onDelete,
+}: {
+  dataset: Dataset;
+  /** The newest finished eval run on it, where the reader may see one. */
+  result?: DatasetResult;
+  onDelete: () => void;
+}) {
   const t = useTranslations("datasets");
   const tc = useTranslations("common");
-  const VisibilityIcon = VISIBILITY_ICON[dataset.visibility];
+  const tEvals = useTranslations("evals");
+  const [starting, setStarting] = useState(false);
   const next = datasetNextStep(dataset);
-  const avatar = (
-    <StatusRing tone={STEP_RING[next]} label={t(`journey.status.${next}`)} shape="tile">
-      <DatasetIcon tone="gray" icon={FlaskConical} className="size-10 rounded-xl" />
-    </StatusRing>
-  );
-  if (usePhoneLayout()) {
-    return (
-      <PhoneResourceRow
-        name={dataset.name}
-        href={ROUTES.DATASET_DETAIL(dataset.id)}
-        data-tour="dataset-card-open"
-        label={tc("openNamed", { name: dataset.name })}
-        avatar={avatar}
-        access={{ icon: VisibilityIcon, label: t(`visibility.${dataset.visibility}`) }}
-        actions={
-          dataset.skill_id ? (
-            <Link
-              href={`${ROUTES.SKILL_DETAIL(dataset.skill_id)}#test-questions`}
-              className="inline-flex min-h-11 items-center gap-1 text-sm"
-            >
-              <Puzzle className="size-4" aria-hidden />
-              {t("skillTestSet")}
-            </Link>
-          ) : undefined
-        }
-      />
-    );
-  }
-
   return (
-    <ResourceCard className="min-h-52">
+    <ResourceCard className="min-h-44">
       <Link
         href={ROUTES.DATASET_DETAIL(dataset.id)}
         data-tour="dataset-card-open"
-        className="focus-visible:ring-ring absolute inset-0 rounded-xl outline-none focus-visible:ring-2"
+        className="focus-visible:ring-ring absolute inset-0 rounded-[inherit] outline-none focus-visible:ring-2"
         aria-label={tc("openNamed", { name: dataset.name })}
       />
-      <ResourceCardHeader className="pointer-events-none relative">
-        {avatar}
-        <div className="min-w-0 flex-1 space-y-1.5">
-          <p className="text-foreground line-clamp-2 font-semibold break-words">{dataset.name}</p>
+      <ResourceCardHeader className="pointer-events-none">
+        {result ? (
           <span
-            role="img"
-            aria-label={t(`visibility.${dataset.visibility}`)}
-            title={t(`visibility.${dataset.visibility}`)}
-            className="text-muted-foreground flex items-center gap-1.5 text-xs"
+            title={result.worse ? t("result.worse") : undefined}
+            className={result.worse ? "text-destructive-ink" : undefined}
           >
-            <VisibilityIcon className="size-3 shrink-0" aria-hidden />
-            <span>{t(`visibility.${dataset.visibility}`)}</span>
+            <ScoreRing share={result.rate} />
+            {result.worse && <span className="sr-only">{t("result.worse")}</span>}
           </span>
+        ) : (
+          <span className="bg-muted text-foreground grid size-12 shrink-0 place-items-center rounded-full">
+            <FlaskConical className="size-5" aria-hidden />
+          </span>
+        )}
+        <div className="min-w-0 flex-1 self-center">
+          <h3 className="line-clamp-2 text-base font-semibold wrap-anywhere">{dataset.name}</h3>
         </div>
       </ResourceCardHeader>
-      <ResourceCardDescription className="pointer-events-none my-4 line-clamp-2">
-        {dataset.description}
-      </ResourceCardDescription>
-      {/* One row for the counts and the card's own controls, not a row each. */}
-      <div className="text-muted-foreground relative mt-auto flex min-w-0 flex-wrap items-center gap-2 text-xs">
-        <span className="contents">
-          <span className="pointer-events-none">
-            {t("caseCount", { count: dataset.case_count })}
-          </span>
-          {dataset.latest_version > 0 && (
-            <span className="pointer-events-none">
-              {t("versionNumber", { number: dataset.latest_version })}
+      {dataset.description && (
+        <p className="text-muted-foreground pointer-events-none mt-4 line-clamp-2 text-sm wrap-anywhere">
+          {dataset.description}
+        </p>
+      )}
+      <div className="mt-auto pt-4">
+        <div className="text-muted-foreground pointer-events-none relative flex min-h-9 items-center gap-3 text-sm">
+          <span>{t("questionCount", { count: dataset.case_count })}</span>
+          {!result && next !== "evals" && (
+            <span className="bg-muted text-foreground truncate rounded-full px-3 py-1 text-xs font-medium">
+              {t(`journey.status.${next}`)}
             </span>
           )}
-          {dataset.skill_id && (
-            <Link
-              href={`${ROUTES.SKILL_DETAIL(dataset.skill_id)}#test-questions`}
-              className="hover:text-foreground pointer-events-auto relative inline-flex items-center gap-1 underline-offset-4 hover:underline"
-            >
-              <Puzzle className="h-3.5 w-3.5" aria-hidden />
-              {t("skillTestSet")}
-            </Link>
-          )}
-        </span>
-        {dataset.can_edit && (
-          <Button
-            variant="destructive-ghost"
-            size="icon"
-            aria-label={tc("deleteNamed", { name: dataset.name })}
-            onClick={onDelete}
-            className="hover-reveal -my-1.5 ml-auto"
-          >
-            <Trash2 className="h-4 w-4" />
-          </Button>
-        )}
+          <span className="pointer-events-auto ms-auto shrink-0">
+            <RowActions
+              name={dataset.name}
+              actions={[
+                dataset.can_run &&
+                  next === "evals" && {
+                    key: "run",
+                    label: tEvals("start"),
+                    icon: Play,
+                    onSelect: () => setStarting(true),
+                  },
+                !!dataset.skill_id && {
+                  key: "skill",
+                  label: t("skillTestSet"),
+                  icon: Puzzle,
+                  href: `${ROUTES.SKILL_DETAIL(dataset.skill_id)}#test-questions`,
+                },
+                dataset.can_edit && {
+                  key: "delete",
+                  label: tc("delete"),
+                  icon: Trash2,
+                  destructive: true,
+                  onSelect: onDelete,
+                },
+              ]}
+            />
+          </span>
+        </div>
       </div>
+      {starting && (
+        <StartEvalDialog
+          agentId={result?.agentId ?? null}
+          datasetId={dataset.id}
+          onOpenChange={setStarting}
+        />
+      )}
     </ResourceCard>
   );
 }

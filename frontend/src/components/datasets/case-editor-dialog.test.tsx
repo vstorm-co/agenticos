@@ -60,8 +60,8 @@ const save = () => screen.getByRole("button", { name: "Save case" });
 const answer = () => screen.getByLabelText("Reference answer");
 
 async function openSection(name: string) {
-  const summary = screen.getByText(name, { selector: "summary" });
-  if (!summary.closest("details")?.open) await userEvent.click(summary);
+  const chip = screen.getByRole("button", { name });
+  if (chip.getAttribute("aria-expanded") === "false") await userEvent.click(chip);
 }
 
 function mount(onSave?: (content: unknown) => Promise<unknown>, onOpenChange = vi.fn()) {
@@ -144,8 +144,10 @@ describe("CaseEditorDialog", () => {
     expect(save()).toBeDisabled();
     await userEvent.type(answer(), "30 days");
     expect(screen.queryByRole("status")).toBeNull();
-    await openSection("Tags and notes");
+    await openSection("Tags and note");
     await userEvent.type(screen.getByLabelText("Tags"), "returns");
+    await userEvent.type(screen.getByLabelText("Note"), "Asked weekly");
+    await openSection("Uses a tool");
     expect(screen.getByText(/order and other calls do not matter/)).toBeInTheDocument();
     await userEvent.click(screen.getByRole("combobox", { name: "How expected calls are matched" }));
     await userEvent.click(screen.getByRole("option", { name: "In this order" }));
@@ -158,6 +160,7 @@ describe("CaseEditorDialog", () => {
         input: "How long?",
         reference_answer: "30 days",
         tags: ["returns"],
+        note: "Asked weekly",
         order_mode: "in_order",
       }),
     );
@@ -168,7 +171,7 @@ describe("CaseEditorDialog", () => {
     mount(onSave);
     await userEvent.type(input(), "And for a kettle?");
 
-    await openSection("Conversation context");
+    await openSection("Earlier messages");
     await userEvent.click(screen.getByRole("button", { name: "Add a turn" }));
     await userEvent.type(screen.getByLabelText("Turn 1: what was said"), "I bought a kettle");
     await userEvent.click(screen.getByRole("button", { name: "Add a turn" }));
@@ -178,8 +181,7 @@ describe("CaseEditorDialog", () => {
     await userEvent.click(screen.getByRole("button", { name: "Add a turn" }));
     await userEvent.click(screen.getByRole("button", { name: "Remove turn 3" }));
 
-    await openSection("Tool expectations");
-    await openSection("Tool expectations");
+    await openSection("Uses a tool");
     await userEvent.click(screen.getByRole("button", { name: "Add a tool call" }));
     const tool = screen.getByLabelText("Call 1: tool");
     expect(document.getElementById(tool.getAttribute("list")!)?.children).toHaveLength(2);
@@ -192,29 +194,24 @@ describe("CaseEditorDialog", () => {
     await userEvent.type(screen.getByLabelText("Call 1, argument 2: value"), "5");
     await userEvent.click(screen.getByRole("button", { name: "Add an argument" }));
     await userEvent.click(screen.getByRole("button", { name: "Remove argument 3 of call 1" }));
-    await openSection("Tool expectations");
-    await openSection("Tool expectations");
+    await openSection("Uses a tool");
     await userEvent.click(screen.getByRole("button", { name: "Add a tool call" }));
     await userEvent.click(screen.getByRole("button", { name: "Remove call 2" }));
 
-    await openSection("Additional checks");
-    await openSection("Additional checks");
+    await openSection("Other checks");
     await userEvent.click(screen.getByRole("button", { name: "Add a check" }));
     await userEvent.type(screen.getByLabelText("Check 1: what it checks"), "30 days");
-    await openSection("Additional checks");
-    await openSection("Additional checks");
+    await openSection("Other checks");
     await userEvent.click(screen.getByRole("button", { name: "Add a check" }));
     await userEvent.click(screen.getByRole("combobox", { name: "Check 2: type" }));
     await userEvent.click(screen.getByRole("option", { name: "Costs at most (USD)" }));
     await userEvent.type(screen.getByLabelText("Check 2: what it checks (USD)"), "0.05");
-    await openSection("Additional checks");
-    await openSection("Additional checks");
+    await openSection("Other checks");
     await userEvent.click(screen.getByRole("button", { name: "Add a check" }));
     await userEvent.click(screen.getByRole("combobox", { name: "Check 3: type" }));
     await userEvent.click(screen.getByRole("option", { name: "Judge criterion" }));
     await userEvent.type(screen.getByLabelText("Check 3: what it checks"), "Polite");
-    await openSection("Additional checks");
-    await openSection("Additional checks");
+    await openSection("Other checks");
     await userEvent.click(screen.getByRole("button", { name: "Add a check" }));
     await userEvent.click(screen.getByRole("combobox", { name: "Check 4: type" }));
     await userEvent.click(screen.getByRole("option", { name: "Matches a JSON schema" }));
@@ -247,8 +244,7 @@ describe("CaseEditorDialog", () => {
     const onSave = vi.fn();
     mount(onSave);
     await userEvent.type(input(), "q");
-    await openSection("Additional checks");
-    await openSection("Additional checks");
+    await openSection("Other checks");
     await userEvent.click(screen.getByRole("button", { name: "Add a check" }));
     await userEvent.click(save());
 
@@ -373,8 +369,7 @@ describe("CaseEditorDialog", () => {
       "Invalid counter-example",
       "Invalid note",
     ]) {
-      const error = await screen.findByText(message);
-      expect(error.closest("details")).toHaveProperty("open", true);
+      expect(await screen.findByText(message)).toBeVisible();
     }
   });
 
@@ -434,8 +429,7 @@ describe("CaseEditorDialog", () => {
     expect(
       screen.getByText("Graded here by the judge (Tone) and Reference answer."),
     ).toBeInTheDocument();
-    await openSection("Tool expectations");
-    await openSection("Tool expectations");
+    await openSection("Uses a tool");
     await userEvent.click(screen.getByRole("button", { name: "Add a tool call" }));
     const tool = screen.getByLabelText("Call 1: tool");
     const options = document.getElementById(tool.getAttribute("list")!)!.children;
@@ -462,12 +456,10 @@ describe("CaseEditorDialog", () => {
     await userEvent.type(input(), "How long?");
     await userEvent.type(answer(), "30 days");
     expect(screen.getByText(/Nothing on the dataset's Grading tab/)).toBeInTheDocument();
-    await openSection("Additional checks");
-    await openSection("Additional checks");
+    await openSection("Other checks");
     await userEvent.click(screen.getByRole("button", { name: "Add a check" }));
     expect(screen.getByText("Graded here by Checks.")).toBeInTheDocument();
-    await openSection("Tool expectations");
-    await openSection("Tool expectations");
+    await openSection("Uses a tool");
     await userEvent.click(screen.getByRole("button", { name: "Add a tool call" }));
     await userEvent.type(screen.getByLabelText("Call 1: tool"), "search_kb");
     expect(screen.getByText("Graded here by Checks and Expected tool calls.")).toBeInTheDocument();
@@ -529,8 +521,7 @@ describe("CaseEditorDialog", () => {
   it("refuses to show as JSON a form it cannot read", async () => {
     mount(vi.fn());
     await userEvent.type(input(), "q");
-    await openSection("Additional checks");
-    await openSection("Additional checks");
+    await openSection("Other checks");
     await userEvent.click(screen.getByRole("button", { name: "Add a check" }));
     await userEvent.click(screen.getByRole("button", { name: "Edit as JSON" }));
 
@@ -924,7 +915,7 @@ describe("keys drafted from the reference answer", () => {
       />,
     );
     await userEvent.click(screen.getByRole("button", { name: "Edit" }));
-    await openSection("Additional checks");
+    await openSection("Other checks");
 
     await userEvent.click(screen.getByRole("button", { name: "Use these keys" }));
     expect(screen.getByLabelText("Value of key 1 of check 2")).toHaveValue("30 days");
@@ -937,4 +928,25 @@ describe("keys drafted from the reference answer", () => {
       { type: "keys", keys: [{ key: "Window", value: "30 days" }] },
     ]);
   });
+});
+
+it("reads a case beside its list, steps to its neighbours and turns into the form", async () => {
+  const onNext = vi.fn();
+  render(
+    <CaseEditorDialog
+      open
+      onOpenChange={vi.fn()}
+      initial={draftOf(STORED)}
+      viewing={STORED}
+      beside={{ answer: <p>What the agent said</p>, onNext }}
+      onSave={vi.fn()}
+      title="Case 2"
+    />,
+  );
+  expect(screen.getByText("What the agent said")).toBeInTheDocument();
+  expect(screen.getByRole("button", { name: "Previous question" })).toBeDisabled();
+  await userEvent.click(screen.getByRole("button", { name: "Next question" }));
+  expect(onNext).toHaveBeenCalledOnce();
+  await userEvent.click(screen.getByRole("button", { name: "Edit" }));
+  expect(input()).toHaveValue(STORED.input);
 });

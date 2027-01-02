@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { ExternalLink } from "lucide-react";
+import { Check, ExternalLink } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 
 import { ConnectOwnButton } from "@/components/agents/connect-server-dialog";
@@ -59,17 +59,20 @@ export function ConnectAccountPrompt({
   }, [repaired, disabled, onRespond]);
 
   return (
-    <div role="status" className="border-border bg-card rounded-2xl border p-3 shadow-sm">
+    <div role="status" className="bg-card w-full max-w-xl rounded-2xl border p-4">
       <div className="flex items-center gap-3">
         <McpServerIcon icon={entry?.icon ?? null} name={request.name} url={entry?.url} />
         <span className="min-w-0 flex-1">
-          <span className="block text-xs font-medium">{t("title", { name: request.name })}</span>
-          <span className="text-muted-foreground block text-xs leading-relaxed">
-            {t(`gap.${request.gap}`, { name: request.name })}
+          <span className="block text-base leading-5 font-semibold">
+            {t(repaired ? "connected" : "title", { name: request.name })}
+          </span>
+          <span className="text-muted-foreground mt-0.5 block text-sm leading-relaxed">
+            {repaired ? t("carriesOn") : t(`gap.${request.gap}`, { name: request.name })}
           </span>
         </span>
+        {repaired && <Check className="text-success-ink size-5 shrink-0" aria-hidden />}
       </div>
-      <div className="mt-3 flex flex-wrap justify-end gap-2">
+      <div className="mt-4 flex flex-wrap justify-end gap-2" hidden={repaired}>
         <Button
           type="button"
           size="sm"

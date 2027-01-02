@@ -28,9 +28,12 @@ export interface FloatingPillContent {
 export function FloatingPill({
   pill,
   embedded = false,
+  wide = false,
 }: {
   pill: FloatingPillContent | null;
   embedded?: boolean;
+  /** As wide as the composer under it - a call's bar, which belongs to it. */
+  wide?: boolean;
 }) {
   const reduced = useReducedMotion();
   const transition = reduced ? { duration: 0 } : PILL_SPRING;
@@ -38,7 +41,7 @@ export function FloatingPill({
     <div
       className={cn(
         embedded
-          ? "relative z-10 mx-auto w-full max-w-[760px]"
+          ? cn("relative z-10 mx-auto w-full", !wide && "max-w-[760px]")
           : "pointer-events-none absolute inset-x-0 bottom-full z-10 mb-3 flex justify-center",
         embedded && pill && "mb-2",
       )}

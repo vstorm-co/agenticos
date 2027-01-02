@@ -16,6 +16,7 @@ import {
   Button,
   ListCard,
   ListCardEmpty,
+  ListCardNote,
   Switch,
   ActionTooltip,
   TooltipProvider,
@@ -30,8 +31,8 @@ import type { Watch } from "@/lib/watches-api";
 import { WatchAccount } from "./watch-account";
 import { WatchDialog } from "./watch-dialog";
 
-/** Where the findings of watches are listed, already narrowed to them. */
-export const WATCH_FINDINGS = `${ROUTES.INBOX}?filter=watches`;
+/** Where the findings of watches are listed, among what waits. */
+export const WATCH_FINDINGS = `${ROUTES.INBOX}?filter=waiting`;
 
 /** Whether the person may start a watch here: the organization allows it and they have an account. */
 export function useCanWatch(): boolean {
@@ -84,10 +85,8 @@ export function WatchesCard({
 
   return (
     <ListCard
-      fill
-      namedByPage={!watchId}
+      fill={!!watchId}
       title={t(watchId ? "watchCard" : "title")}
-      counted={isLoading || error || watchId ? null : t("count", { count: watches.length })}
       contentClassName="p-0"
       headerTour="routines-watches"
       controls={
@@ -100,6 +99,20 @@ export function WatchesCard({
           </Button>
         )
       }
+      action={
+        watchId || isLoading || error || !allowed ? undefined : watchableAccounts.length === 0 ? (
+          <Button variant="outline" size="sm" onClick={() => router.push(ROUTES.MCP_SERVERS)}>
+            {t("connect")}
+          </Button>
+        ) : (
+          onNew && (
+            <Button variant="outline" size="sm" onClick={onNew}>
+              <Radar className="h-4 w-4" aria-hidden />
+              {t("add")}
+            </Button>
+          )
+        )
+      }
     >
       {error ? (
         <ErrorState cta={{ label: tc("retry"), onClick: () => void refetch() }} />
@@ -108,7 +121,7 @@ export function WatchesCard({
           {[0, 1].map((watch) => (
             <li
               key={watch}
-              className="flex flex-wrap items-center gap-x-3 gap-y-2 px-4 py-3 sm:flex-nowrap sm:px-5"
+              className="flex flex-wrap items-center gap-x-3 gap-y-2 px-(--card-pad) py-3 sm:flex-nowrap"
               aria-hidden
             >
               <div className="min-w-0 flex-1 space-y-1">
@@ -139,22 +152,14 @@ export function WatchesCard({
         </ul>
       ) : watchId ? (
         <ListCardEmpty icon={Radar} title={t("watchUnavailable")} />
-      ) : !allowed ? (
-        <ListCardEmpty icon={Radar} title={t("offTitle")} description={t("orgOff")} />
-      ) : watchableAccounts.length === 0 ? (
-        <ListCardEmpty
-          icon={Radar}
-          title={t("noConnectionsTitle")}
-          description={t("noConnections")}
-          cta={{ label: t("connect"), onClick: () => router.push(ROUTES.MCP_SERVERS) }}
-        />
       ) : (
-        <ListCardEmpty
-          icon={Radar}
-          title={t("emptyTitle")}
-          description={t("emptyDescription")}
-          cta={onNew ? { label: t("add"), onClick: onNew } : undefined}
-        />
+        <ListCardNote>
+          {!allowed
+            ? t("orgOff")
+            : watchableAccounts.length === 0
+              ? t("noConnections")
+              : t("emptyDescription")}
+        </ListCardNote>
       )}
       {editing && (
         <WatchDialog open onOpenChange={(open) => !open && setEditing(null)} watch={editing} />
@@ -189,7 +194,7 @@ export function WatchRow({
   return (
     <li
       className={cn(
-        "flex flex-wrap items-center gap-x-3 gap-y-2 px-4 py-3 sm:flex-nowrap sm:px-5",
+        "flex flex-wrap items-center gap-x-3 gap-y-2 px-(--card-pad) py-3 sm:flex-nowrap",
         className,
       )}
     >
@@ -221,7 +226,7 @@ export function WatchRow({
         {watch.report_mode === "every_check" && (
           <p className="text-muted-foreground text-xs">{t("everyCheck")}</p>
         )}
-        <div className="text-muted-foreground flex min-w-0 items-center gap-1.5 text-xs">
+        <div className="text-muted-foreground flex min-w-0 items-center gap-2 text-xs">
           <WatchAccount
             server={watch.server}
             connectionName={watch.connection_name}
@@ -237,7 +242,7 @@ export function WatchRow({
           </span>
         </div>
         {unsuccessful && (
-          <p className="text-destructive text-xs" role="status">
+          <p className="text-destructive-ink text-xs" role="status">
             {t(`attempt.${watch.last_attempt_status}`)}
             {watch.last_attempt_at && (
               <span className="text-muted-foreground">
@@ -265,7 +270,7 @@ export function WatchRow({
       {watch.waiting > 0 && (
         <Link
           href={WATCH_FINDINGS}
-          className="bg-primary/10 text-primary hover:bg-primary/15 rounded-full px-2.5 py-0.5 text-xs font-medium"
+          className="bg-primary/10 text-primary hover:bg-primary/15 rounded-full px-3 py-0.5 text-xs font-medium"
         >
           {t("waiting", { count: watch.waiting })}
         </Link>

@@ -1,5 +1,6 @@
 "use client";
 
+import { NativeSelect } from "@/components/ui/native-select";
 import { useMemo, useState } from "react";
 import { skipToken, useQueries, useQuery } from "@tanstack/react-query";
 import { Clipboard, Link2, Snowflake } from "lucide-react";
@@ -167,7 +168,6 @@ export function ValueList({ values }: { values: Map<string, string> }) {
   );
 }
 
-const picker = "bg-background h-10 w-full min-w-0 rounded-xl border px-2 text-sm";
 export function LinkData({
   slide,
   insert,
@@ -226,8 +226,7 @@ export function LinkData({
         </div>
       )}
       <Label htmlFor="link-table">{t("table")}</Label>
-      <select
-        className={picker}
+      <NativeSelect
         id="link-table"
         value={tableId}
         onChange={(e) => {
@@ -243,7 +242,7 @@ export function LinkData({
             {row.name}
           </option>
         ))}
-      </select>
+      </NativeSelect>
       {!!tableId && (
         <>
           <Label htmlFor="link-record">{t("record")}</Label>
@@ -256,12 +255,7 @@ export function LinkData({
               setRecord("");
             }}
           />
-          <select
-            id="link-record"
-            className={picker}
-            value={record}
-            onChange={(e) => setRecord(e.target.value)}
-          >
+          <NativeSelect id="link-record" value={record} onChange={(e) => setRecord(e.target.value)}>
             <option value="">—</option>
             {records.data?.items.map((r) => (
               <option key={r.id} value={r.id}>
@@ -270,14 +264,9 @@ export function LinkData({
                   r.id}
               </option>
             ))}
-          </select>
+          </NativeSelect>
           <Label htmlFor="link-column">{t("field")}</Label>
-          <select
-            id="link-column"
-            className={picker}
-            value={column}
-            onChange={(e) => setColumn(e.target.value)}
-          >
+          <NativeSelect id="link-column" value={column} onChange={(e) => setColumn(e.target.value)}>
             <option value="">—</option>
             {selected.table?.columns
               .filter((col) => !col.system)
@@ -286,7 +275,7 @@ export function LinkData({
                   {col.label}
                 </option>
               ))}
-          </select>
+          </NativeSelect>
           {available && (
             <p className="bg-muted rounded-xl p-3 text-sm break-words">{String(cell)}</p>
           )}

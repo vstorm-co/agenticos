@@ -121,13 +121,14 @@ async function revealFilters() {
 
 async function pickCategory(name: string) {
   await revealFilters();
-  await userEvent.click(screen.getByRole("button", { name: "Filter by category" }));
+  await userEvent.click(screen.getByRole("button", { name: "Category" }));
   await userEvent.click(await screen.findByRole("menuitemcheckbox", { name }));
 }
 
-/** The status Select, which has no `htmlFor` label of its own. */
-function statusFilter() {
-  return screen.getByRole("combobox", { name: "Filter by status" });
+/** The status Select, among the page's filters. */
+async function statusFilter() {
+  await revealFilters();
+  return screen.getByRole("combobox", { name: "Status" });
 }
 
 const attention = { items: [] as unknown[] };
@@ -156,21 +157,19 @@ describe("the agents gallery's attention badge", () => {
 });
 
 describe("the agents gallery filter", () => {
-  it("keeps status visible while secondary label filters are collapsed and reopened", async () => {
+  it("counts the chosen status on the closed filters and shows it when reopened", async () => {
     render(<AgentsPage />, { wrapper });
     await screen.findByText("Live");
     const toggle = screen.getByRole("button", { name: "Filters" });
     expect(toggle).toHaveAttribute("aria-expanded", "false");
     await userEvent.click(toggle);
     expect(toggle).toHaveAttribute("aria-expanded", "true");
-    await userEvent.click(statusFilter());
+    await userEvent.click(await statusFilter());
     await userEvent.click(screen.getByRole("option", { name: "draft" }));
     await userEvent.click(toggle);
     expect(toggle).toHaveAttribute("aria-expanded", "false");
-    expect(toggle).not.toHaveTextContent("1");
-    expect(statusFilter()).toBeVisible();
-    await userEvent.click(toggle);
-    expect(statusFilter()).toHaveTextContent("draft");
+    expect(toggle).toHaveTextContent("1");
+    expect(await statusFilter()).toHaveTextContent("draft");
     expect(screen.getByText("Draft")).toBeVisible();
     expect(screen.queryByText("Live")).not.toBeInTheDocument();
   });
@@ -199,7 +198,7 @@ describe("the agents gallery filter", () => {
     render(<AgentsPage />, { wrapper });
     await screen.findByText("Live");
 
-    await userEvent.click(statusFilter());
+    await userEvent.click(await statusFilter());
     await userEvent.click(screen.getByRole("option", { name: "draft" }));
 
     expect(screen.getByText("Draft")).toBeInTheDocument();
@@ -214,7 +213,7 @@ describe("the agents gallery filter", () => {
     render(<AgentsPage />, { wrapper });
     await screen.findByText("Live");
 
-    await userEvent.click(statusFilter());
+    await userEvent.click(await statusFilter());
     await userEvent.click(screen.getByRole("option", { name: "published" }));
 
     await waitFor(() =>
@@ -228,7 +227,7 @@ describe("the agents gallery filter", () => {
     render(<AgentsPage />, { wrapper });
     await screen.findByText("Live");
 
-    await userEvent.click(statusFilter());
+    await userEvent.click(await statusFilter());
     await userEvent.click(screen.getByRole("option", { name: "archived" }));
 
     expect(await screen.findByText("Old")).toBeInTheDocument();
@@ -311,12 +310,12 @@ describe("the agents gallery filter", () => {
     await screen.findByText("Live");
 
     await revealFilters();
-    await userEvent.click(screen.getByRole("button", { name: "Filter by category" }));
+    await userEvent.click(screen.getByRole("button", { name: "Category" }));
 
     const choices = await screen.findAllByRole("menuitemcheckbox");
     expect(choices.map((choice) => choice.textContent)).toEqual(["reports", "sales"]);
     // No agent carries a tag, so there is nothing to filter by and no menu for it.
-    expect(screen.queryByRole("button", { name: "Filter by tag" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Tag" })).toBeNull();
   });
 
   it("names the selection on the trigger and clears it from the menu", async () => {
@@ -326,18 +325,14 @@ describe("the agents gallery filter", () => {
     await pickCategory("sales");
     await userEvent.click(await screen.findByRole("menuitemcheckbox", { name: "reports" }));
     await userEvent.keyboard("{Escape}");
-    expect(screen.getByRole("button", { name: "Filter by category" })).toHaveTextContent(
-      "2 categories",
-    );
+    expect(screen.getByRole("button", { name: "Category" })).toHaveTextContent("2 categories");
 
     await revealFilters();
-    await userEvent.click(screen.getByRole("button", { name: "Filter by category" }));
+    await userEvent.click(screen.getByRole("button", { name: "Category" }));
     await userEvent.click(await screen.findByRole("menuitem", { name: "Clear filter" }));
 
     await waitFor(() =>
-      expect(screen.getByRole("button", { name: "Filter by category" })).toHaveTextContent(
-        "All categories",
-      ),
+      expect(screen.getByRole("button", { name: "Category" })).toHaveTextContent("All categories"),
     );
   });
 
@@ -407,6 +402,7 @@ it("localizes every status filter option for Ukrainian readers", async () => {
     </NextIntlClientProvider>,
   );
   await screen.findByText("Live");
+  await userEvent.click(screen.getByRole("button", { name: uk.common.filters }));
   const filter = screen.getByRole("combobox", { name: uk.pages.agents.filterByStatus });
   expect(filter).toHaveTextContent("Усі");
   await userEvent.click(filter);

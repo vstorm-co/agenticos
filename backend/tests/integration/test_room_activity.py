@@ -28,8 +28,9 @@ from app.db.models.room_activity import RoomMark, RoomPoll, RoomScheduledPost
 from app.db.models.task_board import TaskBoard, TaskLink
 from app.repositories import conversation_repo, room_activity_repo
 from app.schemas.mention import Mentionable
-from app.schemas.room import RoomMembersAdd, RoomMessagePost, RoomUpdate
+from app.schemas.room import RoomDirect, RoomMembersAdd, RoomMessagePost, RoomUpdate
 from app.schemas.room_activity import (
+    RoomDecisionCreate,
     RoomMarkSet,
     RoomPollCreate,
     RoomScheduledPostCreate,
@@ -326,6 +327,35 @@ async def test_a_message_becomes_a_task_the_room_follows(db: AsyncSession) -> No
         )
 
 
+async def test_a_task_and_a_decision_can_start_without_a_message(db: AsyncSession) -> None:
+    world = await room_world(db)
+    room = world.room.id
+    given = await RoomTaskService(db).start(
+        world.ctx("ada"),
+        room,
+        RoomTaskCreate(title="Call the printer", assignee_user_id=world.id("grace")),
+    )
+    service = RoomActivityService(db)
+    kept = await service.decide(world.ctx("grace"), room, RoomDecisionCreate(text=" Ship Friday "))
+    [task], [decision] = given.tasks, kept.decisions
+    said = {
+        one: await conversation_repo.get_message_by_id(db, one)
+        for one in (task.message_id, decision.message_id)
+    }
+    assert [message and message.content for message in said.values()] == [
+        "Call the printer",
+        "Ship Friday",
+    ]
+    assert decision.author is not None and decision.author.name == "Grace"
+    with pytest.raises(NotFoundError):
+        await service.decide(world.ctx("eve"), room, RoomDecisionCreate(text="Mine"))
+    await RoomService(db).update(world.ctx("ada"), room, RoomUpdate(is_archived=True))
+    with pytest.raises(BadRequestError):
+        await RoomTaskService(db).start(
+            world.ctx("ada"), room, RoomTaskCreate(title="x", assignee_user_id=world.id("ada"))
+        )
+
+
 async def test_a_task_without_its_lifecycle_is_a_fault(db: AsyncSession) -> None:
     world = await room_world(db)
     message = await world.say("ada", "Do it")
@@ -527,6 +557,37 @@ async def test_two_people_have_one_conversation_named_after_the_other(db: AsyncS
     ):
         with pytest.raises(BadRequestError):
             await bad
+
+
+async def test_a_request_written_elsewhere_arrives_once_as_a_direct_message(
+    db: AsyncSession,
+) -> None:
+    world = await room_world(db)
+    rooms = RoomService(db)
+    silent = await rooms.write_direct(world.ctx("ada"), RoomDirect(user_id=world.id("eve")))
+    request = RoomDirect(
+        user_id=world.id("eve"), message="  Could you connect a model?  ", client_message_id="ask-1"
+    )
+    first = await rooms.write_direct(world.ctx("ada"), request)
+    # The same request again, as after an answer that never reached the browser.
+    again = await rooms.write_direct(world.ctx("ada"), request)
+    assert silent.id == first.id == again.id
+
+    said = (
+        await db.scalars(
+            select(Message.content).where(
+                Message.conversation_id == first.id, Message.role == "user"
+            )
+        )
+    ).all()
+    assert said == ["Could you connect a model?"]
+    listed = {one.id: one for one in (await rooms.list_rooms(world.ctx("eve"))).items}
+    assert listed[first.id].unread_count == 1
+
+    with pytest.raises(BadRequestError):
+        await rooms.write_direct(
+            world.ctx("ada"), RoomDirect(user_id=uuid.uuid4(), message="Anybody there?")
+        )
 
 
 async def test_a_conversation_of_two_survives_somebody_leaving_and_coming_back(

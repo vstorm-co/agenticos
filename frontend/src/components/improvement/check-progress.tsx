@@ -39,7 +39,7 @@ export function CheckProgress({
   const checking = session.stage === "evaluating" || session.stage === "judging";
   const measured = session.iterations.some((item) => item.verdict !== null);
   return (
-    <Card className="space-y-4 p-4 sm:p-6" data-tour="improvement-check">
+    <Card className="space-y-4 p-(--card-pad)" data-tour="improvement-check">
       <h2 className="font-medium">{t("checkTitle")}</h2>
       {session.stop_reason === "budget" && (
         <p role="alert" className="text-warning-ink text-sm">

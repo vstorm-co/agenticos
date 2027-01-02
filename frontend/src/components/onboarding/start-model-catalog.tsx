@@ -103,7 +103,7 @@ export function StartModelCatalog(props: ChatModelPaneProps) {
           )}
         </div>
         {props.catalogError ? (
-          <p role="alert" className={cn(styles.catalogNote, "text-destructive")}>
+          <p role="alert" className={cn(styles.catalogNote, "text-destructive-ink")}>
             {t("catalogFailed")}
           </p>
         ) : (
@@ -112,7 +112,7 @@ export function StartModelCatalog(props: ChatModelPaneProps) {
         )}
         <Command.List className={styles.modelList}>
           {props.loading ? (
-            <div role="status" aria-label={t("loadingModels")} className="grid gap-1.5 p-1.5">
+            <div role="status" aria-label={t("loadingModels")} className="grid gap-2 p-1.5">
               {Array.from({ length: 5 }, (_, index) => (
                 <Skeleton key={index} className="h-9 rounded-lg" />
               ))}

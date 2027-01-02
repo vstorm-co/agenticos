@@ -144,10 +144,10 @@ export function CurlImport({
                 placeholder="curl https://api.example.com/v1/items -H 'Accept: application/json'"
                 className="min-h-40 font-mono text-base md:text-xs"
               />
-              {problem !== null && <p className="text-destructive text-xs">{problem}</p>}
+              {problem !== null && <p className="text-destructive-ink text-xs">{problem}</p>}
             </div>
           ) : (
-            <p className="border-border flex gap-2 rounded-lg border px-3 py-2.5 text-sm">
+            <p className="border-border flex gap-2 rounded-lg border px-3 py-3 text-sm">
               <KeyRound className="mt-0.5 size-4 shrink-0" />
               {can(Perm.secretsCreate)
                 ? t("curlCredential", { kind: lifted.credential.kind })

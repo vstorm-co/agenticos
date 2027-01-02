@@ -956,7 +956,7 @@ export const FLOWS: Record<FlowId, CreationFlow> = {
       {
         id: "flow-dataset-next",
         page: DATASET_DETAIL,
-        target: "datasets-settings-tab",
+        target: "datasets-menu",
         permission: Perm.datasetsEdit,
       },
       {
@@ -999,6 +999,7 @@ export const FLOWS: Record<FlowId, CreationFlow> = {
         id: "flow-project-tracker-create",
         page: PROJECT_DETAIL,
         target: "project-tracking-create",
+        activate: "project-tab-tasks",
         include: (state, can) =>
           state.hasRunnableAgent &&
           state.hasRoomForAgent &&

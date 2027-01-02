@@ -80,12 +80,12 @@ describe("SkillCard", () => {
 
   it("marks a skill that shipped with the deployment", () => {
     renderCard({ skill: { ...SKILL, built_in: true } });
-    expect(screen.getByText("built-in")).toBeInTheDocument();
+    expect(screen.getByText("Built-in")).toBeInTheDocument();
   });
 
   it("does not accuse a custom skill of being built-in", () => {
     renderCard();
-    expect(screen.queryByText("built-in")).not.toBeInTheDocument();
+    expect(screen.queryByText("Built-in")).not.toBeInTheDocument();
   });
 
   it("marks a skill installed for the Architect, and only that one", () => {

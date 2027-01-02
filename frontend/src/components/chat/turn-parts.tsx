@@ -5,14 +5,16 @@ import { NativeDisclosure } from "@/components/ui/native-disclosure";
 
 import { toolLookupName } from "@/lib/tool-identity";
 
-import { memo, useMemo, useState } from "react";
+import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { ChartNoAxesColumn, Lightbulb, UserRound } from "lucide-react";
 import { BubbleVoiceProvider, personBubble, useBubbleVoice } from "./chat-bubble";
 import { useTranslations } from "next-intl";
 
 import { useSmoothText } from "@/hooks/use-smooth-text";
+import { useToolStep } from "@/hooks/use-tool-step";
+import { ServiceMarks } from "./service-mark";
 import { BROWSER_TOOLS, DESKTOP_TOOLS } from "@/lib/browse";
-import { TurnProducedOutputs, producedCalls } from "./turn-produced-outputs";
+import { makingMedia, TurnProducedOutputs, producedCalls } from "./turn-produced-outputs";
 import type { TurnFileSource } from "@/types/chat";
 import {
   settleText,
@@ -28,7 +30,8 @@ import { isVisualTool } from "@/lib/visuals";
 import { cn } from "@/lib/utils";
 import { useInChatScope } from "@/stores/chat-scope-context";
 import type { DelegateRef } from "@/lib/delegations";
-import { toolStep, type McpServerRef } from "@/lib/tool-steps";
+import type { McpServerRef, ToolStep } from "@/lib/tool-steps";
+import { joinMessage } from "@/lib/send-motion";
 import type { MessagePart, MessageReply, SteerSender, ToolCall } from "@/types";
 import type { Mentionable } from "@/types/mention";
 import { AgentSteps } from "./agent-step";
@@ -47,12 +50,15 @@ import { PhoneCallCard } from "@/components/phone/phone-call-card";
 import { ModelSetupCard } from "./model-setup-card";
 import { WorkflowRunCard } from "./workflow-run-card";
 import { TurnVisuals } from "./visual-panel";
-import { ChartMessage, parseChartResult } from "./chart-message";
+import { ChartMessage, parseChartResult, warmChart } from "./chart-message";
+import { ChartSkeleton } from "./chart-skeleton";
 import { PersonFace } from "./person-face";
+import { useRoomThreads } from "./room-threads";
 import { useSteerAuthor } from "./use-steer-author";
 import { YouFace } from "./you-face";
 import { ReplyQuote } from "./reply-quote";
 import { reasoningHeadline, useTurnElapsed, WorkFold } from "./work-fold";
+import { stagesOf, WorkStageRow } from "./work-stages";
 import { workOutcome } from "./work-outcome";
 import { useQuestionInteraction } from "./question-interaction";
 import { QuestionTurnCard } from "./question-turn-card";
@@ -141,26 +147,31 @@ export function TurnParts({
   const elapsed = useTurnElapsed(startedAt, isStreaming && !waiting);
   const tTools = useTranslations("chat.tools");
   const tSteps = useTranslations("chat.steps");
+  const stepOf = useToolStep(mcpServers);
   const hasQuestion =
     (interaction !== null && interaction.messageId === messageId) ||
     runs.some(
       (run) => isQuestionRun(run) || (run.kind === "other" && run.part.type === "ask_user"),
     );
+  // What the agent is doing now: the last thing it did, until the next begins. A
+  // thought in between says so only where nothing has been done yet.
   const latest = parts.at(-1);
-  const activity = latest?.toolCall
-    ? toolStep(
-        latest.toolCall.name,
-        latest.toolCall.args,
-        false,
-        tTools,
-        mcpServers,
-        latest.toolCall,
-      ).label
-    : latest?.type === "thinking"
-      ? (reasoningHeadline(latest.content) ?? tSteps("workingOutAnswer"))
-      : undefined;
+  const acted = parts.findLast((part) => part.toolCall)?.toolCall;
+  const heading = latest?.type === "thinking" ? reasoningHeadline(latest.content) : null;
+  const acting = acted && stepOf(acted, false);
+  const activity =
+    heading ??
+    (acting ? stepLine(acting) : latest?.type === "thinking" ? tSteps("thinking") : undefined);
+  const stages = (run: Extract<PartRun, { kind: "tools" }>) =>
+    stagesOf(
+      run.parts.map((part) => part.toolCall!),
+      (call) => stepOf(call, true).kind,
+    );
   // A browse is shown in the turn whether or not the steps around it fold:
   // inside a folded run it would be a live browser nobody can see is running.
+  const stepCard = (call: ToolCall) => (
+    <ToolCallCard key={call.id} toolCall={call} mcpServers={mcpServers} agents={agents} />
+  );
   const render = (run: PartRun, visuals = true, afterWork = false, bareThinking = false) =>
     isQuestionRun(run) && run.kind === "tools" ? (
       <QuestionTurnCard
@@ -172,6 +183,14 @@ export function TurnParts({
             : undefined
         }
       />
+    ) : run.kind === "tools" && !visuals && stages(run).length > 0 ? (
+      <div key={run.parts[0].id} className="w-full">
+        {stages(run).map((stage) => (
+          <WorkStageRow key={stage.calls[0]!.id} stage={stage} mcpServers={mcpServers}>
+            <AgentSteps showAll>{stage.calls.map(stepCard)}</AgentSteps>
+          </WorkStageRow>
+        ))}
+      </div>
     ) : run.kind === "tools" ? (
       <div key={run.parts[0].id} className="w-full">
         <ToolGroup
@@ -187,16 +206,7 @@ export function TurnParts({
           calls={run.parts.map((part) => part.toolCall!)}
           mcpServers={mcpServers}
         >
-          <AgentSteps showAll>
-            {run.parts.map((part) => (
-              <ToolCallCard
-                key={part.id}
-                toolCall={part.toolCall!}
-                mcpServers={mcpServers}
-                agents={agents}
-              />
-            ))}
-          </AgentSteps>
+          <AgentSteps showAll>{run.parts.map((part) => stepCard(part.toolCall!))}</AgentSteps>
         </ToolGroup>
         {visuals && <TurnVisuals calls={visualCalls([run])} />}
         {visuals && <TurnDrafts calls={draftCalls([run])} conversationId={draftConversation} />}
@@ -219,11 +229,9 @@ export function TurnParts({
         isStreaming={isStreaming && run.isLast}
       />
     ) : run.part.type === "model_setup" ? (
-      <ModelSetupCard
-        key={run.part.id}
-        agentId={run.part.setupAgentId}
-        interactive={allowSetupActions}
-      />
+      allowSetupActions && messageId ? (
+        <ModelSetupCard key={run.part.id} agentId={run.part.setupAgentId} messageId={messageId} />
+      ) : null
     ) : run.part.type === "steer" ? (
       <SteerBlock key={run.part.id} text={run.content} by={run.part.steeredBy} />
     ) : run.part.type === "phone_call" && run.part.phoneCallId ? (
@@ -256,16 +264,16 @@ export function TurnParts({
 
   const active = !failed && (isStreaming || waiting !== undefined);
   const browserCalls = browseCalls(runs);
-  // Keep ambiguous legacy transcripts intact. Explicit output, active
-  // streams and interrupted turns all have a known presentation state.
+  // What the agent says between its steps stays where it was said while it works;
+  // once the answer comes, all of it folds into the one line over that answer.
+  // Ambiguous legacy transcripts are kept intact.
   const groups = groupWorkParts(runs, {
     foldProgress:
       !isUser &&
-      (isStreaming ||
-        stopped ||
+      (stopped ||
         failed ||
         parts.some((p) => p.phase === "final") ||
-        browserCalls.length > 0),
+        (!active && browserCalls.length > 0)),
   });
   const workCount = groups.filter((group) => group.kind === "work").length;
   const lastWork = groups.findLast((group) => group.kind === "work");
@@ -283,16 +291,12 @@ export function TurnParts({
       ),
     ).map((call) => call.id),
   );
-  const rendered = groups.map((group, index) => {
+  const rendered = groups.flatMap((group, index) => {
     if (group.kind === "visible") {
       return render(group.run, true, groups[index - 1]?.kind === "work");
     }
     const latestWork = group === lastWork;
     const live = latestWork && active && (waiting !== undefined || index === groups.length - 1);
-    const current =
-      live && index === groups.length - 1
-        ? group.runs.findLast((r) => r.kind === "other" && r.part.type === "text")
-        : undefined;
     const first = group.runs[0];
     const steps = group.runs.reduce(
       (count, run) => count + (run.kind === "tools" ? run.parts.length : 0),
@@ -306,21 +310,40 @@ export function TurnParts({
     // A turn that only thought and then answered leaves no line behind: the
     // answer is what came of it, and "Thought for 3s" over it said nothing the
     // answer does not. While it thinks, the line says what about.
-    if (steps === 0 && !live && !(latestWork && (stopped || failed))) return null;
-    return (
+    if (steps === 0 && !live && !(latestWork && (stopped || failed))) return [];
+    const charts = chartCalls(group.runs, isStreaming);
+    const outputs = groupCalls.filter(
+      (call) => outputIds.has(call.id) || (isStreaming && makingMedia(call)),
+    );
+    const visuals = visualCalls(group.runs);
+    const drafts = draftCalls(group.runs);
+    // What the work made stands beside its fold, not in it, each under a key of
+    // its own: the folds join into one when the answer comes, and a card inside
+    // one of them was drawn anew, blinking, at that moment.
+    return [
       <div
         key={first.kind === "tools" ? first.parts[0].toolCall!.id : first.part.id}
         data-chat-anchor={first.kind === "tools" ? first.parts[0].toolCall!.id : first.part.id}
         className="space-y-2"
       >
         <WorkFold
-          current={current ? render(current) : undefined}
           steps={steps}
-          durationMs={workCount === 1 && !hasQuestion ? (durationMs ?? elapsed) : null}
+          durationMs={(workCount === 1 || live) && !hasQuestion ? (durationMs ?? elapsed) : null}
           stopped={latestWork && stopped}
           failed={latestWork && failed}
           running={live && isStreaming && !waiting}
           activity={live ? activity : undefined}
+          marks={
+            <ServiceMarks
+              steps={
+                live
+                  ? acting && !heading
+                    ? [acting]
+                    : []
+                  : groupCalls.map((call) => stepOf(call, true))
+              }
+            />
+          }
           outcome={live ? null : workOutcome(groupCalls, tSteps, tTools, mcpServers)}
           waiting={live && !(hasQuestion && waiting === "awaiting_answer") ? waiting : undefined}
         >
@@ -330,17 +353,26 @@ export function TurnParts({
               not bury the steps around it. */}
           {group.runs.map((run) => render(run, false, false, steps === 0))}
         </WorkFold>
-        {group === firstBrowserWork && <TurnBrowses calls={browserCalls} />}
-        <TurnCharts calls={chartCalls(group.runs)} />
+      </div>,
+      group === firstBrowserWork && <TurnBrowses key="browses" calls={browserCalls} />,
+      charts.length > 0 && <TurnCharts key={`charts-${charts[0]!.id}`} calls={charts} />,
+      outputs.length > 0 && (
         <TurnProducedOutputs
-          calls={groupCalls.filter((call) => outputIds.has(call.id))}
+          key={`outputs-${outputs[0]!.id}`}
+          calls={outputs}
           fileSource={fileSource}
           live={live && isStreaming}
         />
-        <TurnVisuals calls={visualCalls(group.runs)} />
-        <TurnDrafts calls={draftCalls(group.runs)} conversationId={draftConversation} />
-      </div>
-    );
+      ),
+      visuals.length > 0 && <TurnVisuals key={`visuals-${visuals[0]!.id}`} calls={visuals} />,
+      drafts.length > 0 && (
+        <TurnDrafts
+          key={`drafts-${drafts[0]!.id}`}
+          calls={drafts}
+          conversationId={draftConversation}
+        />
+      ),
+    ];
   });
   // MCP Apps pages come after the answer, not between its steps and its text: the
   // answer reads as the page's caption, and a tall dashboard does not push the
@@ -389,7 +421,7 @@ export const ThinkingBlock = memo(function ThinkingBlock({
   const t = useTranslations("chat");
   if (bare) {
     return (
-      <div className="text-muted-foreground border-border/70 ml-4 max-h-72 overflow-y-auto border-l pl-5 text-[13px] leading-relaxed">
+      <div className="text-muted-foreground border-border/70 ml-4 max-h-72 overflow-y-auto border-l pl-6 text-sm leading-relaxed">
         <MarkdownContent content={text} />
       </div>
     );
@@ -399,7 +431,7 @@ export const ThinkingBlock = memo(function ThinkingBlock({
       {/* A line, not a box. The reasoning is an aside on the way to an answer, and a
           bordered panel around it gives it more weight on the page than the answer
           itself - which is backwards, and was the loudest thing in every turn. */}
-      <summary className="text-muted-foreground hover:text-foreground/80 flex min-h-8 cursor-pointer items-center gap-2 px-1.5 text-[13px] select-none">
+      <summary className="text-muted-foreground hover:text-foreground/80 flex min-h-8 cursor-pointer items-center gap-2 px-1.5 text-sm select-none">
         {/* A bulb, not the orb. The orb is the turn at work, and it sits on the
             line above while the turn runs - two of them stacked read as the same
             thing said twice. This row is an aside you can open, drawn like the
@@ -415,7 +447,7 @@ export const ThinkingBlock = memo(function ThinkingBlock({
           and the underscores literally, in a face that says "this is output"
           about the one part of a turn that is prose. Still the muted, smaller,
           scrollable aside it was; only the text is read properly now. */}
-      <div className="text-muted-foreground border-border/70 mt-2 ml-4 max-h-72 overflow-y-auto border-l pl-5 text-[13px] leading-relaxed">
+      <div className="text-muted-foreground border-border/70 mt-2 ml-4 max-h-72 overflow-y-auto border-l pl-6 text-sm leading-relaxed">
         <MarkdownContent content={text} />
       </div>
     </NativeDisclosure>
@@ -463,7 +495,7 @@ function PartialText({
 
 /**
  * What a person sent into the running task (#2087), drawn as their every other
- * message is - their face, their name, a filled bubble on the right - at the point in
+ * message is - a filled bubble on the right, moved there from where it waited - at the point in
  * the turn where it reached the model; the text after it is the agent acting on
  * it. An aside saying "You added:" made the person's own words read as a note
  * the agent had taken.
@@ -471,40 +503,47 @@ function PartialText({
 export function SteerBlock({ text, by }: { text: string; by?: SteerSender }) {
   const compact = useInChatScope();
   const { own, sender, name, unverified } = useSteerAuthor(by);
+  // As with every message here: which words are theirs, a person sees without a name.
+  const named = useRoomThreads() !== null || !own;
+  const bubble = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => joinMessage(text, bubble.current!), [text]);
   return (
     <div className="flex flex-col items-end gap-2 py-2">
-      <div className="flex flex-row-reverse items-center gap-2">
-        <span
-          className={cn(
-            "flex shrink-0 items-center justify-center overflow-hidden rounded-full",
-            compact ? "h-6 w-6" : "h-7 w-7",
+      {named && (
+        <div className="flex flex-row-reverse items-center gap-2">
+          <span
+            className={cn(
+              "flex shrink-0 items-center justify-center overflow-hidden rounded-full",
+              compact ? "h-6 w-6" : "h-7 w-7",
+            )}
+          >
+            {own ? (
+              <YouFace />
+            ) : sender ? (
+              <PersonFace person={sender} className="h-full w-full text-[10px]" />
+            ) : (
+              <span className="bg-muted text-muted-foreground grid h-full w-full place-items-center">
+                <UserRound className="h-3.5 w-3.5" aria-hidden />
+              </span>
+            )}
+          </span>
+          <span
+            className={cn(
+              "font-medium",
+              compact ? "text-muted-foreground text-xs" : "text-foreground text-sm",
+            )}
+          >
+            {name}
+          </span>
+          {unverified && (
+            <Badge variant="outline" className="shrink-0">
+              {unverified}
+            </Badge>
           )}
-        >
-          {own ? (
-            <YouFace />
-          ) : sender ? (
-            <PersonFace person={sender} className="h-full w-full text-[10px]" />
-          ) : (
-            <span className="bg-muted text-muted-foreground grid h-full w-full place-items-center">
-              <UserRound className="h-3.5 w-3.5" aria-hidden />
-            </span>
-          )}
-        </span>
-        <span
-          className={cn(
-            "font-medium",
-            compact ? "text-muted-foreground text-xs" : "text-foreground text-sm",
-          )}
-        >
-          {name}
-        </span>
-        {unverified && (
-          <Badge variant="outline" className="shrink-0">
-            {unverified}
-          </Badge>
-        )}
-      </div>
-      <div className="max-w-[85%]">
+        </div>
+      )}
+      {!named && <span className="sr-only">{name}</span>}
+      <div ref={bubble} className="max-w-[85%]">
         <BubbleVoiceProvider value={{ kind: own ? "self" : "person" }}>
           <TextBubble text={text} showCursor={false} isUser />
         </BubbleVoiceProvider>
@@ -534,9 +573,12 @@ export function TextBubble({
   afterWork = false,
   replyTo,
   replyAgents = [],
+  unsettled,
   sourceMessageId,
 }: {
   text: string;
+  /** Words still being spoken, after `text` and greyed: they may yet change. */
+  unsettled?: string;
   replyTo?: MessageReply;
   replyAgents?: readonly DelegateRef[];
   showCursor: boolean;
@@ -564,7 +606,7 @@ export function TextBubble({
         <p
           data-message-text
           data-source-message-id={sourceMessageId}
-          className="chat-answer-copy text-[0.9375rem] break-words whitespace-pre-wrap"
+          className="chat-answer-copy text-base break-words whitespace-pre-wrap"
         >
           <RichText text={text} mentions={mentions ?? []} />
         </p>
@@ -583,7 +625,7 @@ export function TextBubble({
         className={cn(
           "relative",
           voice ? personBubble(voice) : ["rounded-2xl", personBubble(voice)],
-          compact ? "px-3 py-1.5" : "px-3 py-2 sm:px-4 sm:py-2.5",
+          compact ? "px-3 py-1.5" : "px-3 py-2 sm:px-4 sm:py-3",
           replyTo && "max-w-[min(85%,28rem)] min-w-[min(100%,12rem)]",
         )}
       >
@@ -593,10 +635,18 @@ export function TextBubble({
           data-source-message-id={sourceMessageId}
           className={cn(
             "break-words whitespace-pre-wrap",
-            compact ? "text-[13px]" : "text-[0.9375rem] leading-relaxed font-normal",
+            compact
+              ? "text-sm"
+              : "text-[calc(0.9375rem*var(--chat-text-scale,1))] leading-relaxed font-normal",
           )}
         >
           <RichText text={text} mentions={mentions ?? []} />
+          {unsettled && (
+            <span data-unsettled className="text-muted-foreground">
+              {text ? " " : ""}
+              {unsettled}
+            </span>
+          )}
         </p>
       </div>
     );
@@ -605,10 +655,11 @@ export function TextBubble({
   return (
     <div
       data-message-text
+      data-opens-answer={showCursor || undefined}
       data-source-message-id={sourceMessageId}
       className={cn(
-        "prose-sm max-w-none leading-relaxed",
-        compact ? "text-[13.5px]" : "chat-answer-copy text-[0.9375rem]",
+        "prose-sm relative max-w-none leading-relaxed",
+        compact ? "text-sm" : "chat-answer-copy text-base",
         // A little more air after the steps than between two rows of them: the
         // answer starts here, and set as tight as a step it read as one more.
         afterWork && !compact && "pt-1",
@@ -620,9 +671,6 @@ export function TextBubble({
         onCiteClick={onCiteClick}
         streaming={showCursor}
       />
-      {showCursor && (
-        <span className="stream-cursor ml-1 inline-block h-4 w-1.5 animate-pulse rounded-full bg-current" />
-      )}
     </div>
   );
 }
@@ -634,6 +682,11 @@ export function TextBubble({
  * tools always has a first step, and a part of another kind always has the text that
  * earned it a run.
  */
+/** A step in one line: what it does, and what to. */
+function stepLine({ label, detail }: ToolStep): string {
+  return detail && !label.includes(detail) ? `${label} · ${detail}` : label;
+}
+
 /** All browser operations in turn order, so the card tracks each tab's latest page. */
 export function browseCalls(runs: PartRun[]): ToolCall[] {
   return runs.flatMap((run) =>
@@ -654,13 +707,14 @@ export function browseCalls(runs: PartRun[]): ToolCall[] {
  * a drawing is shown whether or not the steps around it fold: it is what the
  * turn produced, not a step of the work.
  */
-export function chartCalls(runs: PartRun[]): ToolCall[] {
+/** The charts of a turn; while it is `live`, also the one being drawn, which holds its place. */
+export function chartCalls(runs: PartRun[], live = false): ToolCall[] {
   return runs.flatMap((run) =>
     run.kind === "tools"
       ? run.parts.flatMap((part) =>
           part.toolCall &&
           toolLookupName(part.toolCall) === "create_chart" &&
-          part.toolCall.status === "completed"
+          (part.toolCall.status === "completed" || (live && part.toolCall.status === "running"))
             ? [part.toolCall]
             : [],
         )
@@ -675,6 +729,17 @@ function TurnCharts({ calls }: { calls: ToolCall[] }) {
 const TurnChart = memo(function TurnChart({ call }: { call: ToolCall }) {
   const t = useTranslations("chat.tools");
   const spec = useMemo(() => parseChartResult(call.result), [call.result]);
+  const drawing = call.status === "running";
+  useEffect(() => {
+    if (drawing) warmChart();
+  }, [drawing]);
+  if (drawing) {
+    return (
+      <div className="my-4">
+        <ChartSkeleton title={typeof call.args.title === "string" ? call.args.title : undefined} />
+      </div>
+    );
+  }
   return spec === null ? (
     <p className="text-muted-foreground border-border my-3 flex items-center gap-2 rounded-lg border px-3 py-2 text-sm">
       <ChartNoAxesColumn className="size-4 shrink-0" aria-hidden />

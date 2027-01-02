@@ -142,7 +142,7 @@ it("shows a loading icon while running and the operation icon when settled", () 
   const { container, rerender } = render(
     <AgentStep label="Read report" kind="read" state="running" expanded={false} />,
   );
-  expect(container.querySelector(".lucide-loader-circle")).not.toBeNull();
+  expect(container.querySelector(".animate-spin")).not.toBeNull();
   expect(container.querySelector(".lucide-file-text")).toBeNull();
   expect(screen.getByText("Running")).toBeInTheDocument();
   rerender(<AgentStep label="Read report" kind="read" state="done" expanded={false} />);
@@ -160,7 +160,7 @@ it("replaces the tool mark with a spinner only while it executes", () => {
       mark={<span>Tool logo</span>}
     />,
   );
-  expect(view.container.querySelector(".lucide-loader-circle")).toBeInTheDocument();
+  expect(view.container.querySelector(".animate-spin")).toBeInTheDocument();
   expect(screen.queryByText("Tool logo")).toBeNull();
   view.rerender(
     <AgentStep
@@ -171,6 +171,6 @@ it("replaces the tool mark with a spinner only while it executes", () => {
       mark={<span>Tool logo</span>}
     />,
   );
-  expect(view.container.querySelector(".lucide-loader-circle")).toBeNull();
+  expect(view.container.querySelector(".animate-spin")).toBeNull();
   expect(screen.getByText("Tool logo")).toBeVisible();
 });

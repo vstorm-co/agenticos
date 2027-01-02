@@ -10,6 +10,7 @@ import {
   Database,
   HardDrive,
   MapPinned,
+  RefreshCw,
   Zap,
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
@@ -54,7 +55,7 @@ const STATUS_WORDS: Record<CheckStatus, string> = {
 
 const STATUS_TEXT: Record<CheckStatus, string> = {
   healthy: "text-foreground",
-  unhealthy: "text-destructive",
+  unhealthy: "text-destructive-ink",
   unconfigured: "text-muted-foreground",
   not_checked: "text-muted-foreground",
 };
@@ -73,6 +74,7 @@ export default function SystemHealthPage() {
   const {
     data: health = null,
     isPending: loading,
+    isFetching,
     error,
     refetch,
   } = useQuery({
@@ -113,7 +115,7 @@ export default function SystemHealthPage() {
       )}
       {loading && !health ? (
         <section
-          className="border-border bg-card flex flex-wrap items-center justify-between gap-4 rounded-xl border p-5"
+          className="border-border bg-card flex flex-wrap items-center justify-between gap-4 rounded-xl border p-6"
           aria-hidden
         >
           <div className="flex items-center gap-3">
@@ -130,14 +132,10 @@ export default function SystemHealthPage() {
         </section>
       ) : (
         summary && (
-          <section className="border-border bg-card rounded-xl border p-5">
-            {/* The controls live on this card rather than floating above it: they
-              are about the reading it holds - when it was taken and whether it
-              refreshes itself - and a strip of buttons over an empty page had
-              nothing to belong to. */}
+          <section>
             <div className="flex flex-wrap items-center justify-between gap-4">
               <div className="flex items-center gap-3">
-                <span className="bg-muted text-foreground inline-flex h-10 w-10 items-center justify-center rounded-lg">
+                <span className="bg-muted text-foreground inline-flex size-12 items-center justify-center rounded-2xl">
                   {summary.tone === "bad" ? (
                     <CircleAlert className="h-5 w-5" />
                   ) : (
@@ -145,32 +143,22 @@ export default function SystemHealthPage() {
                   )}
                 </span>
                 <div>
-                  <p className="text-muted-foreground text-xs">{t("overallStatus")}</p>
-                  <div className="mt-1 flex items-center gap-2">
-                    <span
-                      aria-hidden
-                      className={cn(
-                        "h-2 w-2 rounded-full",
-                        summary.tone === "bad"
-                          ? "bg-destructive"
-                          : summary.tone === "good"
-                            ? "bg-success"
-                            : "bg-warning",
-                      )}
-                    />
-                    <p className="text-foreground text-base font-semibold">{summary.label}</p>
-                  </div>
+                  <h2 className="text-xl font-semibold tracking-tight">{summary.label}</h2>
+                  {health && (
+                    <p className="text-muted-foreground text-sm">
+                      {t("checkedAt", { time: new Date(health.checked_at).toLocaleTimeString() })}
+                    </p>
+                  )}
                 </div>
               </div>
               <div className="flex flex-wrap items-center gap-2">
-                {health && (
-                  <span className="text-muted-foreground mr-1 text-xs">
-                    {t("checkedAt", { time: new Date(health.checked_at).toLocaleTimeString() })}
-                  </span>
-                )}
+                <Button size="sm" variant="secondary" disabled={isFetching} onClick={load}>
+                  <RefreshCw aria-hidden className={cn("size-3.5", isFetching && "animate-spin")} />
+                  {t("checkAgain")}
+                </Button>
                 <Button
                   size="sm"
-                  variant="outline"
+                  variant="ghost"
                   onClick={() => setAuto((a) => !a)}
                   aria-pressed={auto}
                   className={cn(auto && "bg-muted")}
@@ -219,18 +207,23 @@ export default function SystemHealthPage() {
                 <li
                   key={check.key}
                   className={cn(
-                    "bg-card flex min-w-0 flex-col gap-2 rounded-xl border p-4",
-                    check.status === "unhealthy" && "border-destructive/40",
+                    "bg-card flex min-w-0 flex-col gap-2 rounded-2xl border p-5",
+                    check.status === "unhealthy" && "border-destructive-ink/40",
                   )}
                 >
                   <div className="flex items-center gap-2">
-                    <Icon aria-hidden className="text-muted-foreground size-4 shrink-0" />
+                    <span
+                      aria-hidden
+                      className="bg-foreground/6 text-muted-foreground me-1 grid size-9 shrink-0 place-items-center rounded-lg"
+                    >
+                      <Icon className="size-4.5" />
+                    </span>
                     <p className="text-foreground min-w-0 flex-1 truncate text-sm font-medium">
                       {meta ? t(meta.words) : check.key}
                     </p>
                     <span
                       className={cn(
-                        "inline-flex shrink-0 items-center gap-1.5 text-xs font-medium whitespace-nowrap",
+                        "inline-flex shrink-0 items-center gap-2 text-xs font-medium whitespace-nowrap",
                         STATUS_TEXT[check.status],
                       )}
                     >

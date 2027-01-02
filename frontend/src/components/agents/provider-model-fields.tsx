@@ -108,7 +108,7 @@ export function ProviderModelFields<P extends ProviderOffering>({
 
   return (
     <div className="grid gap-4 sm:grid-cols-2">
-      <div className="space-y-1.5">
+      <div className="space-y-2">
         <Label htmlFor={`${idPrefix}-provider`}>{copy.provider}</Label>
         <Select
           value={current?.provider ?? ""}
@@ -129,7 +129,7 @@ export function ProviderModelFields<P extends ProviderOffering>({
         <p className="text-muted-foreground text-xs">{copy.providerDetail}</p>
       </div>
 
-      <div className="space-y-1.5">
+      <div className="space-y-2">
         <Label htmlFor={`${idPrefix}-model`}>{copy.model}</Label>
         <Select
           value={model}
@@ -215,7 +215,7 @@ export function DrawnFieldErrors({
   return (
     <div className="space-y-1">
       {refused.map((field) => (
-        <p key={field} className="text-destructive text-xs">
+        <p key={field} className="text-destructive-ink text-xs">
           {errors[field]}
         </p>
       ))}

@@ -1,11 +1,11 @@
 "use client";
 
+import { Spinner } from "@/components/ui/spinner";
 import { useId, useState } from "react";
 import {
   Download,
   Eye,
   Layers,
-  Loader2,
   MoreHorizontal,
   Play,
   RotateCw,
@@ -38,6 +38,9 @@ import { PageNavigation, PaginationFooter } from "@/components/ui/pagination-bar
 import { DocumentColumnMenu } from "./document-column-menu";
 import type { KBDocumentQuery } from "@/types/knowledge-base";
 import { DocumentProvenance } from "@/components/rag/document-cells";
+import { pagesOf, ReadingPages } from "@/components/rag/reading-pages";
+import { DocumentFill, UploadingRows } from "@/components/rag/uploading-rows";
+import type { UploadProgress } from "@/hooks/use-knowledge-bases";
 import { PictureWarning, RagStatusBadge } from "@/components/rag/rag-status-badge";
 import { kbDocumentAccess } from "@/lib/rag-api";
 import { cn, formatBytes, formatDateTimeSeconds } from "@/lib/utils";
@@ -52,14 +55,17 @@ function DocumentProgress({
   const locale = useLocale();
   const { stage, completed, total, milestone_at, may_be_stuck } = progress;
   const step = t("ingestionStage", { stage });
+  const pages = pagesOf(progress);
   return (
     <>
       <span>
-        {completed !== null && total !== null && total > 0
-          ? t("ingestionCount", { step, completed, total, fraction: completed / total })
-          : step}
+        {pages
+          ? t("readingPage", { page: Math.min(pages.read + 1, pages.of), total: pages.of })
+          : completed !== null && total !== null && total > 0
+            ? t("ingestionCount", { step, completed, total, fraction: completed / total })
+            : step}
       </span>
-      {stage !== "waiting" && (
+      {may_be_stuck && (
         <time dateTime={milestone_at} className="text-muted-foreground">
           {t("ingestionLastProgress", { date: formatDateTimeSeconds(milestone_at, locale) })}
         </time>
@@ -103,7 +109,7 @@ function DocumentName({
   return (
     <button
       type="button"
-      className="group/preview touch:min-h-11 touch:min-w-11 min-w-0 rounded-sm text-start"
+      className="group/preview touch:min-h-11 touch:min-w-11 w-full min-w-0 rounded-sm text-start"
       aria-label={doc.filename}
       aria-describedby={metadataId}
       title={doc.filename}
@@ -128,7 +134,7 @@ function VersionMark({
   const { document, number, searched } = edition;
   const label = givenLabel(edition.label, filename);
   return (
-    <div className="flex max-w-full flex-wrap items-center gap-x-1.5 gap-y-1 text-xs">
+    <div className="flex max-w-full flex-wrap items-center gap-x-2 gap-y-1 text-xs">
       <Badge
         variant="secondary"
         title={t(edition.decided_by === "pattern" ? "byPattern" : "byPerson")}
@@ -162,6 +168,7 @@ function VersionMark({
  */
 export function DocumentsTable({
   kbId,
+  uploads = [],
   documents,
   documentsTotal,
   query = {},
@@ -181,6 +188,8 @@ export function DocumentsTable({
   onNotAVersion,
 }: {
   kbId: string;
+  /** Files on their way here, drawn above the ones that have arrived. */
+  uploads?: UploadProgress[];
   documents: KBDocument[];
   query?: KBDocumentQuery;
   onQuery?: (next: KBDocumentQuery) => void;
@@ -271,6 +280,21 @@ export function DocumentsTable({
     ) : (
       label
     );
+  // Named only where files here were read by different ones: a column that says one thing says nothing.
+  // A page of a longer list cannot tell what read the rest.
+  const parsers = new Set(documents.flatMap((doc) => doc.parser ?? []));
+  const parsersKnown =
+    !!query.parser ||
+    query.sort_by === "parser" ||
+    parsers.size > (documentsTotal > documents.length ? 0 : 1);
+  const parserColumn: Column<KBDocument> = {
+    key: "parser",
+    header: header("parser", t("parsedWith")),
+    stackedLabel: t("parsedWith"),
+    className:
+      "w-[22%] wrap-anywhere whitespace-normal @max-3xl/table:hidden [&_span]:max-w-full [&_span]:whitespace-normal",
+    cell: (doc) => <DocumentProvenance doc={doc} />,
+  };
   const columns: Column<KBDocument>[] = [
     {
       key: "filename",
@@ -279,11 +303,17 @@ export function DocumentsTable({
       className:
         "min-w-0 ps-4 @max-md/table:w-auto @max-md/table:pb-0 [&>[data-slot=stacked-column-label]]:sr-only",
       cell: (doc) => (
-        <div className="flex min-w-0 items-center gap-2.5 py-1.5">
-          {checkable.length > 0 &&
-            (checkable.includes(doc) ? (
+        <div className="flex min-w-0 items-center gap-2 py-1.5">
+          <DocumentFill doc={doc} />
+          {/* With a mouse the box stands where the icon is, once the row is pointed at or one is picked. */}
+          <span className="relative flex shrink-0 items-center gap-2">
+            {checkable.includes(doc) && (
               <Checkbox
-                className="@max-md/table:mx-0.5"
+                className={cn(
+                  "@max-md/table:mx-0.5 pointer-fine:absolute pointer-fine:inset-0 pointer-fine:z-10 pointer-fine:m-auto",
+                  checked.size === 0 &&
+                    "pointer-fine:opacity-0 pointer-fine:group-hover/row:opacity-100 pointer-fine:focus-visible:opacity-100",
+                )}
                 checked={checked.has(doc.id)}
                 aria-label={tf("selectNamed", { name: doc.filename })}
                 disabled={parsing || retryingId !== null}
@@ -296,16 +326,21 @@ export function DocumentsTable({
                   })
                 }
               />
-            ) : (
-              <span className="size-4 shrink-0 @max-md/table:hidden" />
-            ))}
-          <FileIcon
-            name={doc.filename}
-            mimeType={doc.filetype}
-            className={cn("size-5 shrink-0", checkable.includes(doc) && "@max-md/table:hidden")}
-          />
-          <div className="flex min-w-0 flex-col items-start gap-0.5">
+            )}
+            <FileIcon
+              name={doc.filename}
+              mimeType={doc.filetype}
+              className={cn(
+                "size-5 shrink-0",
+                checkable.includes(doc) &&
+                  "pointer-coarse:@max-md/table:hidden pointer-fine:group-hover/row:opacity-0 pointer-fine:group-has-[button[role=checkbox]:focus-visible]/row:opacity-0",
+                checkable.includes(doc) && checked.size > 0 && "pointer-fine:opacity-0",
+              )}
+            />
+          </span>
+          <div className="flex min-w-0 flex-1 flex-col items-start gap-0.5">
             <DocumentName doc={doc} onPreview={onPreview} />
+            <ReadingPages progress={doc.status === "processing" ? doc.ingestion_progress : null} />
             {doc.edition && (
               <VersionMark
                 edition={doc.edition}
@@ -317,14 +352,7 @@ export function DocumentsTable({
         </div>
       ),
     },
-    {
-      key: "parser",
-      header: header("parser", t("parsedWith")),
-      stackedLabel: t("parsedWith"),
-      className:
-        "w-[22%] wrap-anywhere whitespace-normal @max-3xl/table:hidden [&_span]:max-w-full [&_span]:whitespace-normal",
-      cell: (doc) => <DocumentProvenance doc={doc} />,
-    },
+    ...(parsersKnown ? [parserColumn] : []),
     {
       key: "status",
       header: header("status", t("status2")),
@@ -332,11 +360,11 @@ export function DocumentsTable({
       className:
         "w-[37%] @3xl/table:w-[30%] @max-md/table:w-auto @max-md/table:min-w-0 @max-md/table:pt-0 @max-md/table:ps-[2.875rem] @max-md/table:pe-2 [&>[data-slot=stacked-column-label]]:sr-only",
       cell: (doc) => (
-        <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 @max-md/table:flex-nowrap @max-md/table:gap-x-1.5">
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 @max-md/table:flex-nowrap @max-md/table:justify-between @max-md/table:gap-x-2">
           <div className="flex min-w-0 flex-col items-start gap-1 text-xs wrap-anywhere whitespace-normal [&_span]:max-w-full [&_span]:whitespace-normal">
             {doc.parse_state === "parsing" ? (
               <span className="flex items-center gap-1">
-                <Loader2 className="size-3 animate-spin" />
+                <Spinner className="size-3" />
                 {tk("previewParsing")}
               </span>
             ) : (
@@ -353,7 +381,7 @@ export function DocumentsTable({
             {doc.status === "done" &&
             doc.ingestion_warnings?.image_description?.failed &&
             doc.error_message ? (
-              <span className="text-destructive">{doc.error_message}</span>
+              <span>{doc.error_message}</span>
             ) : null}
           </div>
           {mayEdit &&
@@ -365,9 +393,9 @@ export function DocumentsTable({
               (doc.status === "done" &&
                 (doc.ingestion_warnings?.image_description?.failed ?? 0) > 0)) && (
               <Button
-                variant="outline"
+                variant="secondary"
                 size="sm"
-                className="h-auto min-h-7 max-w-full shrink-0 gap-1 px-2 py-1 text-xs whitespace-normal @max-md/table:min-h-9 @max-md/table:max-w-[45%]"
+                className="h-auto min-h-8 max-w-full shrink-0 gap-1.5 px-2.5 py-1 text-xs whitespace-normal @max-md/table:min-h-9 @max-md/table:max-w-[45%]"
                 onClick={() => void handleRetry(doc)}
                 disabled={retryingId !== null || parsing}
                 aria-label={
@@ -384,7 +412,7 @@ export function DocumentsTable({
                 }
               >
                 {retryingId === doc.id ? (
-                  <Loader2 className="size-3 animate-spin" aria-hidden />
+                  <Spinner className="size-3" aria-hidden />
                 ) : doc.status === "stored" ? (
                   <Play className="size-3" aria-hidden />
                 ) : (
@@ -403,72 +431,85 @@ export function DocumentsTable({
       header: "",
       align: "right",
       className:
-        "w-16 pe-4 @max-md/table:ms-auto @max-md/table:w-auto @max-md/table:ps-0 @max-md/table:pe-1",
+        "w-36 pe-4 @max-md/table:ms-auto @max-md/table:w-auto @max-md/table:ps-0 @max-md/table:pe-1",
       cell: (doc) => {
         const previewable = doc.has_file || doc.has_parsed_content;
         if (!previewable && !mayEdit) return null;
         return (
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
+          <div className="flex items-center justify-end gap-1">
+            {previewable && (
               <Button
-                variant="ghost"
-                size="icon"
-                className="text-muted-foreground touch:size-11 size-8"
-                aria-label={tc("resourceActions", { name: doc.filename })}
+                size="sm"
+                variant="secondary"
+                className="touch:h-11"
+                aria-label={t("openCollection", { name: doc.filename })}
+                onClick={() => onPreview(doc)}
               >
-                {downloadingId === doc.id ? (
-                  <Loader2 className="animate-spin" aria-hidden />
-                ) : (
-                  <MoreHorizontal aria-hidden />
-                )}
+                {t("openDocument")}
               </Button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent
-              data-phone-actions
-              align="end"
-              className="touch:[&_[role=menuitem]]:min-h-11"
-            >
-              {previewable && (
-                <DropdownMenuItem onSelect={() => onPreview(doc)}>
-                  <Eye aria-hidden />
-                  {t("previewFile")}
-                </DropdownMenuItem>
-              )}
-              {doc.has_file && (
-                <DropdownMenuItem
-                  disabled={!!downloadingId}
-                  onSelect={() => void handleDownload(doc)}
+            )}
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  className="text-muted-foreground touch:size-11 size-8"
+                  aria-label={tc("resourceActions", { name: doc.filename })}
                 >
-                  <Download aria-hidden />
-                  {t("downloadFile")}
-                </DropdownMenuItem>
-              )}
-              {mayEdit && onEditVersions && doc.edition && (
-                <DropdownMenuItem onSelect={() => onEditVersions(doc)}>
-                  <Layers aria-hidden />
-                  {tVersions("editVersions")}
-                </DropdownMenuItem>
-              )}
-              {mayEdit && onNotAVersion && doc.edition && (
-                <DropdownMenuItem onSelect={() => onNotAVersion(doc)}>
-                  <Unlink aria-hidden />
-                  {tVersions("notAVersion")}
-                </DropdownMenuItem>
-              )}
-              {mayEdit && onGroup && !doc.edition && (
-                <DropdownMenuItem onSelect={() => onGroup([doc])}>
-                  <Layers aria-hidden />
-                  {tVersions("addToDocument")}
-                </DropdownMenuItem>
-              )}
-              {mayEdit && (
-                <DropdownMenuItem className="text-destructive" onSelect={() => onRemove(doc)}>
-                  <Trash2 aria-hidden />
-                  {t("removeDocument")}
-                </DropdownMenuItem>
-              )}
-            </DropdownMenuContent>
-          </DropdownMenu>
+                  {downloadingId === doc.id ? (
+                    <Spinner aria-hidden />
+                  ) : (
+                    <MoreHorizontal aria-hidden />
+                  )}
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent
+                data-phone-actions
+                align="end"
+                className="touch:[&_[role=menuitem]]:min-h-11"
+              >
+                {previewable && (
+                  <DropdownMenuItem onSelect={() => onPreview(doc)}>
+                    <Eye aria-hidden />
+                    {t("previewFile")}
+                  </DropdownMenuItem>
+                )}
+                {doc.has_file && (
+                  <DropdownMenuItem
+                    disabled={!!downloadingId}
+                    onSelect={() => void handleDownload(doc)}
+                  >
+                    <Download aria-hidden />
+                    {t("downloadFile")}
+                  </DropdownMenuItem>
+                )}
+                {mayEdit && onEditVersions && doc.edition && (
+                  <DropdownMenuItem onSelect={() => onEditVersions(doc)}>
+                    <Layers aria-hidden />
+                    {tVersions("editVersions")}
+                  </DropdownMenuItem>
+                )}
+                {mayEdit && onNotAVersion && doc.edition && (
+                  <DropdownMenuItem onSelect={() => onNotAVersion(doc)}>
+                    <Unlink aria-hidden />
+                    {tVersions("notAVersion")}
+                  </DropdownMenuItem>
+                )}
+                {mayEdit && onGroup && !doc.edition && (
+                  <DropdownMenuItem onSelect={() => onGroup([doc])}>
+                    <Layers aria-hidden />
+                    {tVersions("addToDocument")}
+                  </DropdownMenuItem>
+                )}
+                {mayEdit && (
+                  <DropdownMenuItem onSelect={() => onRemove(doc)}>
+                    <Trash2 aria-hidden />
+                    {t("removeDocument")}
+                  </DropdownMenuItem>
+                )}
+              </DropdownMenuContent>
+            </DropdownMenu>
+          </div>
         );
       },
     },
@@ -485,29 +526,33 @@ export function DocumentsTable({
       {onQuery && documents.length > 0 && (
         <div className="flex scrollbar-none items-center gap-4 overflow-x-auto border-b px-4 py-1 whitespace-nowrap @3xl/documents:hidden">
           <div className="@md/documents:hidden">{header("filename", t("name"))}</div>
-          {header("parser", t("parsedWith"))}
+          {parsersKnown && header("parser", t("parsedWith"))}
           <div className="@md/documents:hidden">{header("status", t("status2"))}</div>
         </div>
       )}
-      <DataTable<KBDocument>
-        fillHeight
-        stackOnNarrow
-        columns={columns}
-        rows={documents}
-        isRowSelected={(doc) => chosen.includes(doc)}
-        getRowKey={(doc) => doc.id}
-        loading={isLoading && documents.length === 0}
-        empty={
-          <ListCardEmpty
-            icon={Upload}
-            onClearFilters={filtered && onQuery ? () => onQuery({}) : undefined}
-            title={t("noDocumentsYet")}
-            description={mayEdit ? t("dragFilesAnywherePage") : t("nothingHasBeenUploaded")}
-            cta={mayEdit ? { label: t("chooseFiles"), onClick: onChooseFiles } : undefined}
-          />
-        }
-        className="rounded-none border-0 bg-transparent [&_table]:table-fixed"
-      />
+      <UploadingRows uploads={uploads} />
+      {(uploads.length === 0 || documents.length > 0 || filtered) && (
+        <DataTable<KBDocument>
+          fillHeight
+          stackOnNarrow
+          columns={columns}
+          rows={documents}
+          isRowSelected={(doc) => chosen.includes(doc)}
+          getRowKey={(doc) => doc.id}
+          removal={(doc) => ({ key: `document:${doc.id}`, name: doc.filename })}
+          loading={isLoading && documents.length === 0}
+          empty={
+            <ListCardEmpty
+              icon={Upload}
+              onClearFilters={filtered && onQuery ? () => onQuery({}) : undefined}
+              title={t("noDocumentsYet")}
+              description={mayEdit ? t("dragFilesAnywherePage") : t("nothingHasBeenUploaded")}
+              cta={mayEdit ? { label: t("chooseFiles"), onClick: onChooseFiles } : undefined}
+            />
+          }
+          className="[&_table]:table-fixed [&_tbody_td]:static! [&_tbody_td]:[--line-from:var(--row-edge)]! [&_tbody_td]:[--line-to:var(--row-edge)]! [&_tbody_tr]:relative"
+        />
+      )}
       {onGroup && chosen.length > 0 && (
         <ListCardFootRow className="flex min-h-12 flex-wrap items-center justify-end gap-2 px-4">
           <Button size="sm" variant="outline" onClick={() => onGroup(chosen)}>
@@ -534,7 +579,7 @@ export function DocumentsTable({
             disabled={selected.length === 0 || parsing || retryingId !== null}
             onClick={() => void parse()}
           >
-            {parsing && <Loader2 className="size-3.5 animate-spin" />}
+            {parsing && <Spinner className="size-3.5" />}
             {tk("previewParseSelected", { count: selected.length })}
           </Button>
         </ListCardFootRow>

@@ -78,6 +78,7 @@ describe("a deep link to /runs without runs:view", () => {
     // the sentence, because each used to carry its own failure card.
     expect(await screen.findAllByText("No access to run activity")).not.toHaveLength(0);
     expect(asked("/runs")).toHaveLength(0);
+    expect(asked("/runs/feed")).toHaveLength(0);
     expect(asked("/spend")).toHaveLength(0);
     // The absence is a decision, not a failure: nothing was asked, so nothing
     // may be reported as having failed to load.
@@ -93,7 +94,7 @@ describe("the same link for a holder", () => {
     render(<RunsPage />, { wrapper });
 
     expect(await screen.findByText("No runs in this window")).toBeVisible();
-    await waitFor(() => expect(asked("/runs").length).toBeGreaterThan(0));
+    await waitFor(() => expect(asked("/runs/feed").length).toBeGreaterThan(0));
     await waitFor(() => expect(asked("/spend").length).toBeGreaterThan(0));
     expect(screen.queryByText("No access to run activity")).toBeNull();
   });

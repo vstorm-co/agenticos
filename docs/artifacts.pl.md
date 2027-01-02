@@ -1,5 +1,5 @@
 ---
-source_sha: "cdc670b75370"
+source_sha: "f22a08404485"
 ---
 
 # Aplikacje { #artifacts }
@@ -50,7 +50,7 @@ do konkretnej wcześniejszej wersji nadal ją otwiera.
 
 ### Dokumenty i slajdy { #documents-and-slides }
 
-Ikony ołówka i oka przełączają edycję i podgląd szkicu. Wybrany slajd pozostaje
+Przyciski **Podgląd (Preview)** i **Edytuj (Edit)** u góry przełączają czytanie i zmienianie aplikacji. Wybrany slajd pozostaje
 na ekranie, a opublikowana wersja pozostaje bez zmian.
 
 **Dokument** zapisuje treść w formacie Markdown. W edytorze wizualnym możesz
@@ -95,13 +95,20 @@ poproś go o edycję wyłącznie danych JSON w `agenticos-slides`. Pozostałych
 stron HTML, w tym własnych prezentacji przeglądarkowych, nie można
 eksportować do PPTX.
 
-W edytorze **HTML** kliknij tekst w podglądzie lub wybierz go z listy. Zmienisz
-treść, kolor i rozmiar czcionki bez przebudowy strony. W prezentacji HTML z atrybutem
-`data-slide` lub klasą `slide` możesz wybrać slajd po numerze. Agent dobiera
-komponenty i układ strony. Zagnieżdżone znaczniki, style i skrypty zmienisz w widoku
-**Źródło**. Podgląd szkicu blokuje skrypty aplikacji i żądania zewnętrzne. Interakcje
-sprawdź w prywatnej opublikowanej wersji. Konwersja DOCX i PPTX wymaga
-`artifacts:view`.
+W edytorze **HTML** kliknij element na stronie. Pasek obok niego zmienia rozmiar
+i kolor czcionki. **Edytuj tekst (Edit text)** otwiera panel z tekstami całej karty
+lub wiersza, więc tytuł, cenę i przycisk zmienisz razem. Panel podpowiada trzy
+rozmiary i kolory użyte na stronie. Kliknij wybrany rozmiar jeszcze raz, żeby wrócić
+do rozmiaru ustawionego przez stronę.
+
+Zmianę możesz też opisać słowami: wybierz **Zapytaj (Ask)** z nazwą agenta, który
+zrobił aplikację. Jego propozycja otworzy się obok elementu, a **Użyj (Use it)**
+wstawi ją do szkicu.
+
+W prezentacji HTML z atrybutem `data-slide` lub klasą `slide` możesz wybrać slajd po
+numerze. Zagnieżdżone znaczniki, style i skrypty zmienisz w widoku **Źródło**. Podgląd
+szkicu blokuje skrypty aplikacji i żądania zewnętrzne. Interakcje sprawdź w prywatnej
+opublikowanej wersji. Konwersja DOCX i PPTX wymaga `artifacts:view`.
 
 Pliki DOCX i PPTX mają wspólny limit importu wynoszący 6 prób na osobę i 30 na
 organizację w ciągu minuty. Eksport ma osobny limit z takimi samymi wartościami.
@@ -186,17 +193,18 @@ Publiczny link nie daje dostępu do dyskusji.
 
 Zaznacz tekst w edytorze lub na opublikowanej stronie i kliknij **Dodaj komentarz**.
 Przy polu komentarza zobaczysz zaznaczony cytat. Podgląd wyróżnia fragmenty
-z otwartymi wątkami, jeśli cytat występuje tylko raz. Przy każdym komentarzu
-i odpowiedzi widać datę i lokalną godzinę. Najedź na godzinę, żeby zobaczyć
-sekundy i strefę czasową.
+z otwartymi wątkami, jeśli cytat występuje tylko raz. Awatar autora obok fragmentu
+otwiera wątek w tym miejscu. Przy komentarzach i odpowiedziach widać, jak dawno
+powstały. Najedź na czas, żeby zobaczyć dokładną datę i strefę czasową.
 
 **Enter** wysyła komentarz lub odpowiedź. **Shift+Enter** zaczyna nowy wiersz.
 W otwartym menu `@` wybierz osobę lub agenta strzałkami.
 **Enter** lub **Tab** wstawia nazwę. **Esc** zamyka menu.
 
 Edytor otwiera się ze zwiniętymi komentarzami, chyba że przechodzisz do konkretnego
-wątku z linku. Kliknij awatar obok tekstu dokumentu, żeby otworzyć wątek. Strzałka
-wstecz prowadzi do listy lub czatu, z którego otwarto aplikację.
+wątku z linku. Kliknij awatar obok tekstu, żeby otworzyć jego wątek, lub **Komentarze**,
+żeby zobaczyć wszystkie. Strzałka wstecz prowadzi do listy lub czatu, z którego
+otwarto aplikację.
 
 Komentarze dotyczą konkretnej opublikowanej wersji. Notatki w sekcji
 **Tylko dla redaktorów (Editors only)** pozostają w kopii roboczej po
@@ -208,7 +216,8 @@ Zaznacz tekst i w nowym komentarzu wpisz `@`. Wybierz dostępnego agenta,
 opisz zmianę i kliknij **Zapytaj agenta (Ask an agent)**. Polecenie i zaznaczony
 fragment pojawią się w wątku i trafią do agenta. Jego propozycje przejrzysz
 prywatnie. Przy każdej, którą chcesz pokazać innym, wybierz
-**Udostępnij sugestię (Share suggestion)**.
+**Udostępnij sugestię (Share suggestion)**. W edytorze **Użyj (Use it)** od razu
+udostępnia propozycję i ją przyjmuje.
 
 Redaktor przyjmuje lub odrzuca każdą sugestię osobno. Przyjęcie zmienia
 wyłącznie szkic. Oryginalny tekst musi występować w bieżącym źródle dokładnie
@@ -223,8 +232,8 @@ Publiczne podglądy aplikacji domyślnie pokazują pływające oznaczenie z logo
 
 Podgląd w czacie, pełny widok i strony otwarte z publicznego linku korzystają
 z **jasnego** lub **ciemnego** motywu czytelnika. Przy ustawieniu **Systemowy**
-podążają za motywem urządzenia. W pełnym widoku i na stronie publicznej możesz
-przyciskiem zmienić motyw tylko dla otwartej aplikacji. Zachowasz miejsce
+podążają za motywem urządzenia. Na stronie publicznej możesz przyciskiem
+zmienić motyw tylko dla otwartej aplikacji. Zachowasz miejsce
 w dokumencie, motyw konsoli i zapisane wersje.
 
 Raporty Markdown i wbudowane szablony HTML obsługują oba motywy. Własny HTML

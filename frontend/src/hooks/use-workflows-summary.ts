@@ -3,7 +3,11 @@
 import { useQuery } from "@tanstack/react-query";
 
 import { qk } from "@/lib/query-keys";
-import { getWorkflowApprovalsSummary, getWorkflowsSummary } from "@/lib/workflows/workflows-api";
+import {
+  getWorkflowApprovalsSummary,
+  getWorkflowsSummary,
+  listWorkflowRunDays,
+} from "@/lib/workflows/workflows-api";
 
 /** The real runs of every workflow the caller may see, on the inclusive days given. */
 export function useWorkflowsSummary(from: string, to: string) {
@@ -12,6 +16,15 @@ export function useWorkflowsSummary(from: string, to: string) {
     queryFn: () => getWorkflowsSummary(from, to),
   });
   return { summary: data ?? null, isLoading, error, refetch };
+}
+
+/** How every workflow the caller may see ran, a day at a time, over the last `days` days. */
+export function useWorkflowRunDays(days: number) {
+  const { data, isLoading } = useQuery({
+    queryKey: qk.workflows.runDays(days),
+    queryFn: () => listWorkflowRunDays(days),
+  });
+  return { workflows: data?.items ?? [], isLoading };
 }
 
 /** How people decided the approval steps of every workflow the caller may see, on the inclusive days given. */

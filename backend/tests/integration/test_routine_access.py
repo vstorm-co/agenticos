@@ -63,7 +63,7 @@ from app.services.routine_access import (
     settings_of,
 )
 from app.services.routine_authority import RoutineAuthority
-from app.services.routine_readiness import blockers
+from app.services.routine_readiness import RunnableAgents, blockers
 from app.services.routine_sources import (
     RoutineSourceService,
     RoutineSourcesRequired,
@@ -687,7 +687,13 @@ async def test_a_trusting_routine_blocks_once_trust_is_withdrawn(
     assert refused.value.details == {"reason": "organization"}
     review = await access(db, world)
     assert not review.current and review.review_reason == "trust_not_allowed"
-    found = await blockers(db, world.trigger, creator=world.ctx, paused_for_budget=False)
+    found = await blockers(
+        db,
+        world.trigger,
+        creator=world.ctx,
+        paused_for_budget=False,
+        agents=RunnableAgents(db),
+    )
     assert "trust_not_allowed" in [blocker.code for blocker in found]
     await allow_trust(db, world)
     await become(db, world, OrgRoleName.BUILDER)
@@ -1331,7 +1337,13 @@ async def test_readiness_counts_the_tools_the_routine_makes_ask(
     db: AsyncSession, world: World
 ) -> None:
     async def asking() -> int | None:
-        found = await blockers(db, world.trigger, creator=world.ctx, paused_for_budget=False)
+        found = await blockers(
+            db,
+            world.trigger,
+            creator=world.ctx,
+            paused_for_budget=False,
+            agents=RunnableAgents(db),
+        )
         return next((b.count for b in found if b.code == "actions_need_approval"), None)
 
     assert await asking() is None
@@ -1383,7 +1395,13 @@ async def test_readiness_says_a_changed_routine_needs_its_review(
 ) -> None:
     world.trigger.prompt = "Something else"
     await db.flush()
-    found = await blockers(db, world.trigger, creator=world.ctx, paused_for_budget=False)
+    found = await blockers(
+        db,
+        world.trigger,
+        creator=world.ctx,
+        paused_for_budget=False,
+        agents=RunnableAgents(db),
+    )
     assert "routine_changed" in [blocker.code for blocker in found]
 
 

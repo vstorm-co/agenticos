@@ -337,7 +337,7 @@ function TimelineTurn({
           </span>
         )}
         {dislikes > 0 && (
-          <span className="text-destructive inline-flex items-center gap-1">
+          <span className="text-destructive-ink inline-flex items-center gap-1">
             <ThumbsDown className="h-3 w-3" aria-hidden />
             {t("ratedDownCount", { count: dislikes })}
           </span>
@@ -407,7 +407,7 @@ function TimelineTurn({
       {/* The words somebody left with a thumb down - the complaint, beside the
           answer it judged. */}
       {item.rating_comment && (
-        <blockquote className="text-muted-foreground border-destructive/40 mt-2 border-l-2 pl-3 text-sm italic">
+        <blockquote className="text-muted-foreground border-destructive-ink/40 mt-2 border-l-2 pl-3 text-sm italic">
           {item.rating_comment}
         </blockquote>
       )}
@@ -496,7 +496,7 @@ function TurnAttachments({ runId, files }: { runId: string; files: ChatMessageFi
   const t = useTranslations("pages.runs");
   const [opened, setOpened] = useState<ChatMessageFile | null>(null);
   return (
-    <div className="mt-2 space-y-1.5">
+    <div className="mt-2 space-y-2">
       <p className="text-muted-foreground inline-flex items-center gap-1 text-xs tracking-wide uppercase">
         <Paperclip className="h-3 w-3" aria-hidden />
         {t("attachedFiles", { count: files.length })}
@@ -597,7 +597,7 @@ function RawToolCall({ toolCall }: { toolCall: ToolCall }) {
           {toolDisplayName(toolLookupName(toolCall) || toolCall.name, tTools)}
         </span>
         <span className="text-muted-foreground truncate font-mono">{toolCall.name}</span>
-        <span className="text-muted-foreground ml-auto flex shrink-0 items-center gap-1.5">
+        <span className="text-muted-foreground ml-auto flex shrink-0 items-center gap-2">
           <span
             aria-hidden
             className={cn(

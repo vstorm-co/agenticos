@@ -24,6 +24,13 @@ describe("hiddenDestinations", () => {
     expect(groups.map((group) => group.labelKey)).toEqual(["build"]);
   });
 
+  it("adds the pages the rail has no room for, under their heading", () => {
+    const [group, ...rest] = hiddenDestinations([], all, ["vault", "mcpServers"]);
+    expect(rest).toEqual([]);
+    expect(group!.labelKey).toBe("connections");
+    expect(group!.items.map((item) => item.labelKey)).toEqual(["mcpServers", "vault"]);
+  });
+
   it("offers nothing when nothing is hidden", () => {
     expect(hiddenDestinations([], all)).toEqual([]);
   });

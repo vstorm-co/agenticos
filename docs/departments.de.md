@@ -1,5 +1,5 @@
 ---
-source_sha: "9d1f1fd46d6d"
+source_sha: "c2cc5651dc7b"
 ---
 
 # Abteilungen und Gruppen { #departments-and-groups }
@@ -87,8 +87,12 @@ MCP-Server - mit der Stufe, auf der jedes geteilt wurde. Wer liest, sieht nur, w
 öffnen könnte; ein Mitglied des Vertriebs erfährt auf der Seite der
 Finanzabteilung also nicht, was diese aufbewahrt.
 
+Die Agents der Gruppe sind Karten; ein veröffentlichter Agent, den Sie ausführen dürfen,
+beginnt direkt von der Karte einen Chat. Alles andere steht nach Art gelistet. Die
+Mitglieder-Schaltfläche in der Kopfzeile nennt die Personen.
+
 Geteilte Ressourcen stehen vor den Bereichen für Nutzung und Antwortqualität.
-Auf dem Smartphone findest du die Bearbeitung unter den weiteren Seitenaktionen.
+Die Gruppe bearbeiten Sie über die weiteren Aktionen in der Kopfzeile.
 Beim Speichern von Mitgliedschaften oder Freigaben sind die Eingaben und das
 Schließen gesperrt. Bei einer Ablehnung bleibt die Auswahl für einen neuen Versuch erhalten.
 

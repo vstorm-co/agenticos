@@ -138,7 +138,7 @@ describe("WorkflowSummary", () => {
   it("is a column for wide screens only, beside the canvas rather than over it", () => {
     render(<WorkflowSummary workflow={workflow()} catalog={catalog} editing />);
     const panel = screen.getByRole("complementary");
-    expect(panel).toHaveClass("hidden", "xl:flex", "shrink-0", "border-l");
+    expect(panel).toHaveClass("hidden", "xl:flex", "shrink-0");
     expect(panel).not.toHaveClass("absolute");
   });
 
@@ -166,6 +166,22 @@ describe("WorkflowSummary", () => {
       ["ready", "Starts with Manual start"],
       ["ready", "Every step is set up"],
       ["ready", "Live · version 4"],
+    ]);
+  });
+
+  it("gives a step with several problems one row and their number", () => {
+    state.problems = [
+      problem({ nodeId: "ask", message: "Choose a model." }),
+      problem({ nodeId: "ask", message: "Required." }),
+      problem({ message: "Two steps have no way in." }),
+      problem({ message: "A connection leads nowhere." }),
+    ];
+    render(<WorkflowSummary workflow={workflow()} catalog={catalog} editing />);
+    expect(screen.getByRole("heading", { name: "Checklist 4" })).toBeInTheDocument();
+    expect(checks().slice(1, -1)).toEqual([
+      ["problem", "Draft a reply: Choose a model.2"],
+      ["problem", "Two steps have no way in."],
+      ["problem", "A connection leads nowhere."],
     ]);
   });
 

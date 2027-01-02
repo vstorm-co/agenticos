@@ -71,12 +71,12 @@ it("keeps global controls beside tabs and returns focus without discarding the b
   );
   const trigger = screen.getByRole("button", { name: "Open browser" });
   await userEvent.click(trigger);
-  expect(screen.getByRole("tablist", { name: "Workspace" })).toBeInTheDocument();
+  expect(screen.getByRole("heading", { name: "Browser" })).toBeVisible();
   expect(screen.queryByRole("button", { name: "Close the browser panel" })).toBeNull();
   expect(screen.queryByRole("button", { name: "Expand workspace" })).toBeNull();
   await userEvent.click(screen.getByRole("button", { name: "Close workspace" }));
   await waitFor(() => expect(trigger).toHaveFocus());
-  expect(screen.queryByRole("tabpanel", { name: "Browser" })).toBeNull();
+  expect(screen.queryByRole("complementary", { name: "Browser" })).toBeNull();
   expect(useBrowserPanelStore.getState().openCallId).toBe("c1");
 });
 
@@ -273,16 +273,16 @@ it("retains a browse when Files is selected and reconnects its feed only when vi
   );
   const page = screen.getByRole("heading", { name: "Pricing" });
   expect(live.calls.at(-1)).toEqual(["run-1", "c1", true]);
-  await userEvent.click(screen.getByRole("tab", { name: "Files" }));
+  await userEvent.click(screen.getByRole("button", { name: "Back" }));
   expect(page).not.toBeVisible();
   expect(live.calls.at(-1)).toEqual(["run-1", "c1", false]);
   fireEvent.keyDown(window, { key: "Escape" });
   expect(useBrowserPanelStore.getState().openCallId).toBe("c1");
-  await userEvent.click(screen.getByRole("tab", { name: "Browser" }));
+  act(() => useBrowserPanelStore.getState().open("c1"));
   expect(screen.getByRole("heading", { name: "Pricing" })).toBe(page);
   expect(live.calls.at(-1)).toEqual(["run-1", "c1", true]);
   fireEvent.keyDown(window, { key: "Escape" });
-  expect(screen.queryByRole("tabpanel", { name: "Browser" })).toBeNull();
+  expect(screen.queryByRole("complementary", { name: "Browser" })).toBeNull();
   expect(useBrowserPanelStore.getState().openCallId).toBe("c1");
   act(() => useBrowserPanelStore.getState().open("c1"));
   expect(screen.getByRole("heading", { name: "Pricing" })).toBe(page);
@@ -305,7 +305,7 @@ it("forgets a native browser selection only when its actual tab closes", async (
     await userEvent.click(screen.getByRole("button", { name: "Close tab" }));
     expect(nativeSend).toHaveBeenCalledWith("close");
     expect(useBrowserPanelStore.getState().openCallId).toBeNull();
-    expect(screen.queryByRole("tabpanel", { name: "Browser" })).toBeNull();
+    expect(screen.queryByRole("complementary", { name: "Browser" })).toBeNull();
   } finally {
     delete window.__AGENTICOS_SHELL__;
   }

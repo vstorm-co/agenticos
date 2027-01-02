@@ -24,7 +24,7 @@ export function DetailList({
     <dl
       aria-label={label}
       className={cn(
-        "border-border divide-border bg-card max-md:divide-border/60 max-md:bg-muted/50 divide-y rounded-xl border max-md:rounded-[1.25rem] max-md:border-0",
+        "border-border divide-border bg-card max-md:divide-border/60 max-md:bg-muted/50 divide-y rounded-xl border max-md:rounded-2xl max-md:border-0",
         className,
       )}
     >
@@ -71,7 +71,7 @@ export function DetailSection({
 /** The account actions, one row each, in one card. */
 export function DetailActions({ children }: { children: ReactNode }) {
   return (
-    <div className="divide-border bg-card max-md:divide-border/60 max-md:bg-muted/50 @container/account-actions divide-y rounded-xl border max-md:rounded-[1.25rem] max-md:border-0">
+    <div className="divide-border bg-card max-md:divide-border/60 max-md:bg-muted/50 @container/account-actions divide-y rounded-xl border max-md:rounded-2xl max-md:border-0">
       {children}
     </div>
   );

@@ -1,6 +1,7 @@
 "use client";
 
-import { LoaderCircle, NotebookPen, FileText, Columns3, Check } from "lucide-react";
+import { Spinner } from "@/components/ui/spinner";
+import { NotebookPen, FileText, Columns3, Check } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { Label } from "@/components/ui";
 import { START_GOALS, type StartGoal } from "@/lib/onboarding-api";
@@ -58,11 +59,7 @@ export function StartTaskMenu({
       <p className={styles.saved} role="status">
         {saving ? (
           <>
-            <LoaderCircle
-              size={13}
-              className="animate-spin motion-reduce:animate-none"
-              aria-hidden
-            />
+            <Spinner width={13} height={13} aria-hidden />
             {t("workbench.saving")}
           </>
         ) : savedGoal === goal ? (

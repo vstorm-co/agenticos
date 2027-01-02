@@ -65,7 +65,7 @@ export function ReadFaces({ readers, onOpen }: { readers: RoomReader[]; onOpen: 
           ))}
         </span>
         {readers.length > FACES && (
-          <span className="text-muted-foreground ps-1 text-[11px] tabular-nums">
+          <span className="text-muted-foreground ps-1 text-xs tabular-nums">
             +{readers.length - FACES}
           </span>
         )}
@@ -135,7 +135,7 @@ function People<Person extends ChatPerson>({
       <h3 className="text-muted-foreground text-xs font-medium">{label}</h3>
       <ul>
         {people.map((person) => (
-          <li key={person.user_id} className="flex min-h-11 items-center gap-2.5">
+          <li key={person.user_id} className="flex min-h-11 items-center gap-2">
             <PersonFace person={person} className="size-7 text-[10px]" />
             <span className="min-w-0">
               <span className="block truncate text-sm">{person.name}</span>

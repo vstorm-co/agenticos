@@ -1,6 +1,7 @@
 "use client";
 
-import { Check, Hourglass, LoaderCircle, X } from "lucide-react";
+import { Spinner } from "@/components/ui/spinner";
+import { Check, Hourglass, X } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useEffect, useState } from "react";
 
@@ -26,9 +27,7 @@ const WORD: Record<NodeRunState, string> = {
 
 // Solid fills - a tint mixed into the card, never a see-through one - since the
 // pill sits on the card's border, which would otherwise show through it.
-const LOOK: Record<NodeRunState, string> = {
-  pending:
-    "bg-[color-mix(in_oklch,var(--color-warning)_12%,var(--color-card))] text-warning border-warning/40",
+const LOOK: Record<Exclude<NodeRunState, "pending">, string> = {
   starting:
     "bg-[color-mix(in_oklch,var(--color-success)_15%,var(--color-card))] text-success border-success/40",
   running: "bg-success text-background border-transparent",
@@ -57,17 +56,25 @@ export function RunPill({
   summary: NodeRunSummary | null;
 }) {
   const t = useTranslations("pages.workflows.nodeStatus");
+  // Dimmed by its card, which says it to everyone who can see it.
+  if (state === "pending") {
+    return (
+      <span data-run-state={state} className="sr-only">
+        {t(WORD[state])}
+      </span>
+    );
+  }
   const took = state === "done" && summary?.durationMs != null ? summary.durationMs : null;
   return (
     <span
       data-run-state={state}
       className={cn(
-        "absolute -top-2.5 right-2.5 z-10 inline-flex items-center gap-1 rounded-full border px-2 text-[0.6875rem] leading-[1.125rem] font-semibold whitespace-nowrap",
+        "absolute -top-2.5 right-2.5 z-10 inline-flex items-center gap-1 rounded-full border px-2 text-xs leading-[1.125rem] font-semibold whitespace-nowrap",
         LOOK[state],
       )}
     >
       {(state === "running" || state === "starting") && (
-        <LoaderCircle aria-hidden="true" className="size-3 animate-spin" />
+        <Spinner aria-hidden="true" className="size-3" />
       )}
       {state === "waiting" && <Hourglass aria-hidden="true" className="size-3" />}
       {state === "done" && <Check aria-hidden="true" className="size-3" />}

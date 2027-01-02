@@ -358,3 +358,43 @@ it.each(["present_project_file", "agenticos_present_project_file"])(
     expect(screen.getAllByText("presented:Quotes/proposal.xlsx")).toHaveLength(1);
   },
 );
+
+it("holds the place of media while it is made, and draws it there once it is", () => {
+  const making = (name: string, args: Record<string, unknown>) =>
+    call(name, undefined, { status: "running", args });
+  const picture = making("generate_image", { prompt: "A lighthouse" });
+  const clip = making("generate_video", { prompt: "Waves", aspect_ratio: "9:16" });
+  const voice = making("generate_speech", { text: "Good morning", voice: "marin" });
+  const view = render(<TurnProducedOutputs live calls={[picture, clip, voice]} />);
+  const frames = () => [...view.container.querySelectorAll<HTMLElement>("[data-media-frame]")];
+  expect(frames()).toHaveLength(2);
+  expect(frames()[1]!.style.aspectRatio).toContain("0.5625");
+  expect(screen.getByText("A lighthouse")).toBeVisible();
+  expect(screen.getByRole("button", { name: "Play" })).toBeDisabled();
+
+  const [held] = frames();
+  const done = {
+    ...picture,
+    status: "completed" as const,
+    result: { kind: "generated_image", filename: "image.png", prompt: "A lighthouse" },
+  };
+  view.rerender(<TurnProducedOutputs live calls={[done, clip, voice]} />);
+  expect(frames()[0]).toBe(held);
+  expect(screen.getByRole("img", { name: "A lighthouse" })).toBeInTheDocument();
+
+  // A turn that was stopped holds no place for what will never come.
+  view.rerender(<TurnProducedOutputs calls={[picture, clip, making("generate_speech", {})]} />);
+  expect(view.container).toBeEmptyDOMElement();
+});
+
+it("holds a cell for each version of a picture being drawn", () => {
+  const version = (id: string) => ({
+    ...call("generate_image", undefined, { status: "running" }),
+    id,
+  });
+  const { container } = render(
+    <TurnProducedOutputs live calls={[version("one"), version("two")]} />,
+  );
+  expect(container.querySelectorAll("[data-media-frame]")).toHaveLength(2);
+  for (const button of screen.getAllByRole("button")) expect(button).toBeDisabled();
+});

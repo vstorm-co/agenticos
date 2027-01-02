@@ -52,8 +52,8 @@ describe("ConnectedApps", () => {
     render(<ConnectedApps />);
 
     expect(screen.getByText("Claude Code")).toBeInTheDocument();
-    expect(screen.getByText("1 permission")).toBeInTheDocument();
-    expect(screen.queryByText("Connected by")).not.toBeInTheDocument();
+    expect(screen.getByText(/^1 permission · /)).toBeInTheDocument();
+    expect(screen.queryByText(/ada@example.com/)).not.toBeInTheDocument();
     await userEvent.click(screen.getByRole("button", { name: "Disconnect" }));
     const dialog = await screen.findByRole("dialog");
     await userEvent.click(within(dialog).getByRole("button", { name: "Disconnect" }));
@@ -67,7 +67,7 @@ describe("ConnectedApps", () => {
     useConnectedAppsMock.mockReturnValue(current);
     render(<ConnectedApps />);
 
-    expect(screen.getByText("ada@example.com")).toBeInTheDocument();
+    expect(screen.getByText(/^ada@example.com · /)).toBeInTheDocument();
     await userEvent.click(screen.getByRole("button", { name: "Disconnect" }));
     await userEvent.click(
       within(await screen.findByRole("dialog")).getByRole("button", { name: "Cancel" }),
@@ -78,7 +78,7 @@ describe("ConnectedApps", () => {
   it("tells an empty list from a failed one", async () => {
     useConnectedAppsMock.mockReturnValue(state({ apps: [] }));
     const { rerender } = render(<ConnectedApps />);
-    expect(screen.getByText("No connected applications")).toBeInTheDocument();
+    expect(screen.getByText(/Add AgenticOS to Claude Code/)).toBeInTheDocument();
 
     const refetch = vi.fn();
     useConnectedAppsMock.mockReturnValue(state({ apps: [], error: new Error("502"), refetch }));

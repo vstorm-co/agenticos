@@ -33,18 +33,19 @@ import { useAuthStore } from "@/stores/auth-store";
 const TITLE_MAX = 160;
 
 /**
- * A message handed to somebody in the room or to an agent. An agent starts at once,
+ * New work, or a message, handed to somebody in the room or to an agent. An agent starts at once,
  * with the access of whoever hands it over, and its result comes back to them.
  */
 export function MakeTaskDialog({
   roomId,
   messageId,
-  said,
+  said = "",
   onClose,
 }: {
   roomId: string;
-  messageId: string;
-  said: string;
+  /** The message it is about; without one its title is posted as a message. */
+  messageId?: string;
+  said?: string;
   onClose: () => void;
 }) {
   const t = useTranslations("rooms.task");
@@ -82,10 +83,10 @@ export function MakeTaskDialog({
       <DialogContent className={DIALOG_CONFIRM}>
         <form onSubmit={submit} className="space-y-4">
           <DialogHeader>
-            <DialogTitle>{t("title")}</DialogTitle>
+            <DialogTitle>{t(messageId === undefined ? "new" : "title")}</DialogTitle>
             <DialogDescription>{t(kind === "agent" ? "agentHint" : "hint")}</DialogDescription>
           </DialogHeader>
-          <div className="space-y-1.5">
+          <div className="space-y-2">
             <Label htmlFor="room-task-title">{t("what")}</Label>
             <Input
               id="room-task-title"
@@ -95,7 +96,7 @@ export function MakeTaskDialog({
               onChange={(event) => setTitle(event.target.value)}
             />
           </div>
-          <div className="space-y-1.5">
+          <div className="space-y-2">
             <Label htmlFor="room-task-who">{t("who")}</Label>
             <Select value={who} onValueChange={setWho}>
               <SelectTrigger id="room-task-who">
@@ -110,7 +111,7 @@ export function MakeTaskDialog({
                       value={`person:${person.user_id}`}
                       textValue={person.name}
                     >
-                      <span className="flex min-w-0 items-center gap-2.5">
+                      <span className="flex min-w-0 items-center gap-2">
                         <PersonFace person={person} className="size-6 shrink-0 text-[9px]" />
                         <span className="truncate">{person.name}</span>
                       </span>
@@ -122,7 +123,7 @@ export function MakeTaskDialog({
                     <SelectLabel>{t("agents")}</SelectLabel>
                     {runnable.map((agent) => (
                       <SelectItem key={agent.id} value={`agent:${agent.id}`} textValue={agent.name}>
-                        <span className="flex min-w-0 items-center gap-2.5">
+                        <span className="flex min-w-0 items-center gap-2">
                           <AgentAvatar
                             agentId={agent.id}
                             slug={agent.slug}

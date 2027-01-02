@@ -64,9 +64,7 @@ function CardBody({
         <div className="min-w-0">
           <h3 className="text-base font-semibold tracking-tight wrap-anywhere">{person.name}</h3>
           {status && (
-            <p className="text-muted-foreground mt-0.5 text-[13px] leading-5 wrap-anywhere">
-              {status}
-            </p>
+            <p className="text-muted-foreground mt-0.5 text-sm leading-5 wrap-anywhere">{status}</p>
           )}
         </div>
       </div>
@@ -77,19 +75,17 @@ function CardBody({
           </span>
         </Badge>
         {person.job_title && (
-          <span className="text-muted-foreground text-[13px] wrap-anywhere">
-            {person.job_title}
-          </span>
+          <span className="text-muted-foreground text-sm wrap-anywhere">{person.job_title}</span>
         )}
       </div>
       {localTime && (
-        <p className="text-muted-foreground flex items-center gap-2 text-[13px] tabular-nums">
+        <p className="text-muted-foreground flex items-center gap-2 text-sm tabular-nums">
           <Clock3 className="size-3.5 shrink-0" aria-hidden />
           {t("localTime", { time: localTime })}
         </p>
       )}
       <MessagePerson userId={person.user_id} />
-      <div className="border-border space-y-1.5 border-t pt-3">
+      <div className="border-border space-y-2 border-t pt-3">
         <p className="text-muted-foreground text-xs font-medium">{t("sharedProjects")}</p>
         {person.shared_projects.length === 0 ? (
           <p className="text-muted-foreground">{t("noSharedProjects")}</p>

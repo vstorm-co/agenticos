@@ -27,6 +27,7 @@ import type {
   WorkflowGraph,
 } from "@/lib/workflows/types";
 import { useWorkflowEditorStore } from "@/stores/workflow-editor-store";
+import { EmptyNote } from "@/components/ui/empty-note";
 
 /** The steps whose answer a model writes - `MODEL_STEPS` in `workflow_evals.py`. */
 export const MODEL_STEPS: ReadonlySet<string> = new Set([
@@ -71,7 +72,7 @@ export function StepEvals({
   const results = new Map(latest?.results.map((result) => [result.eval_id, result]) ?? []);
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-6">
       <div className="space-y-1">
         <p className="text-muted-foreground text-xs">{t("intro")}</p>
       </div>
@@ -93,9 +94,7 @@ export function StepEvals({
       )}
 
       {isLoading ? null : cases.length === 0 ? (
-        <p className="text-muted-foreground rounded-lg border border-dashed p-4 text-center text-sm">
-          {t("none")}
-        </p>
+        <EmptyNote>{t("none")}</EmptyNote>
       ) : (
         <ul className="divide-border divide-y rounded-lg border">
           {cases.map((one) => (
@@ -193,7 +192,7 @@ function CaseRow({
               result?.passed === null
                 ? "text-muted-foreground h-4 w-4 animate-spin"
                 : result?.passed
-                  ? "h-4 w-4 text-emerald-600"
+                  ? "text-success h-4 w-4"
                   : "text-destructive h-4 w-4"
             }
           />
@@ -209,7 +208,7 @@ function CaseRow({
             {t("said", { actual: result.actual || t("nothing") })}
           </p>
         )}
-        {result?.reason != null && <p className="text-destructive text-xs">{result.reason}</p>}
+        {result?.reason != null && <p className="text-destructive-ink text-xs">{result.reason}</p>}
         {result?.workflow_run_id != null && (
           <Link
             href={ROUTES.WORKFLOW_RUN_DETAIL(workflowId, result.workflow_run_id)}
@@ -251,7 +250,7 @@ function CaseForm({
   return (
     <div className="space-y-3 rounded-lg border p-3">
       <p className="text-muted-foreground text-xs">{t("fromLastTest")}</p>
-      <div className="space-y-1.5">
+      <div className="space-y-2">
         <Label htmlFor="eval-name">{t("name")}</Label>
         <Input
           id="eval-name"
@@ -262,7 +261,7 @@ function CaseForm({
         />
       </div>
       <div className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
-        <div className="space-y-1.5">
+        <div className="space-y-2">
           <Label htmlFor="eval-field">{t("field")}</Label>
           <Input
             id="eval-field"
@@ -273,7 +272,7 @@ function CaseForm({
             onChange={(event) => setField(event.target.value)}
           />
         </div>
-        <div className="space-y-1.5">
+        <div className="space-y-2">
           <Label htmlFor="eval-kind">{t("kindLabel")}</Label>
           <Select value={kind} onValueChange={(next) => setKind(next as EvalExpectation["kind"])}>
             <SelectTrigger id="eval-kind">
@@ -289,7 +288,7 @@ function CaseForm({
           </Select>
         </div>
       </div>
-      <div className="space-y-1.5">
+      <div className="space-y-2">
         <Label htmlFor="eval-value">{t("value")}</Label>
         <Input
           id="eval-value"

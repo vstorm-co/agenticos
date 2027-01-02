@@ -109,7 +109,7 @@ export function AcceptedChanges({
       )}
       {tested.map((hunk, index) =>
         report ? (
-          <article key={hunk.id} className="space-y-3 border-b pb-5 last:border-0 last:pb-0">
+          <article key={hunk.id} className="space-y-3 border-b pb-6 last:border-0 last:pb-0">
             {tested.length > 1 && (
               <h3 className="text-sm font-medium">
                 {t("workspace.change", { number: index + 1 })}

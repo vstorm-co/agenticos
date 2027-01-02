@@ -1,8 +1,8 @@
 "use client";
 
-import { Fragment, useEffect, useEffectEvent, useRef, useState } from "react";
+import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
-import { AlertTriangle } from "lucide-react";
+import { AlertTriangle, ChevronDown } from "lucide-react";
 import { toast } from "sonner";
 import { Button, Label } from "@/components/ui";
 import {
@@ -19,7 +19,7 @@ import type { CellValue, ColumnDef, RecordRead } from "@/types/tables";
 import { ColumnTypeIcon } from "./column-type-icon";
 import { TableDirectiveFences } from "./directives/directive-fences";
 import { RecordDraftTarget } from "./directives/agent-draft";
-import { DocumentProperties, RecordMetaRows } from "./document-properties";
+import { DocumentProperties } from "./document-properties";
 import { RecordCellEditor } from "./record-cell-editor";
 import { RecordConflictNow } from "./record-conflict-now";
 
@@ -76,7 +76,7 @@ export function useRecordEditing({
     draftedByRunId?: string,
   ) {
     const key = `${targetRecord.id}:${columnId}`;
-    commit(targetRecord, { [columnId]: value }, { inline: true, draftedByRunId }).then(
+    return commit(targetRecord, { [columnId]: value }, { inline: true, draftedByRunId }).then(
       (updated) => {
         clearConflict(targetRecord.id, columnId);
         refuse(key, null);
@@ -195,14 +195,13 @@ export function useRecordEditing({
 export type RecordEditing = ReturnType<typeof useRecordEditing>;
 
 /**
- * A record page's property rows: a quiet label beside a value that reads as text
- * until it is hovered or focused, as a document's properties do - not a form's
- * boxed fields under labels.
+ * A record page's properties: a name and its value on one line, the value reading as
+ * text until it is hovered or focused. What a value has under it - a refusal, a
+ * conflict - keeps to the value's side.
  */
-const PROPERTY_ROW =
-  "grid grid-cols-[7rem_minmax(0,1fr)] items-start gap-x-2 sm:grid-cols-[10rem_minmax(0,1fr)] sm:gap-x-4";
-const PROPERTY_LABEL =
-  "text-muted-foreground flex min-h-9 items-center gap-1.5 text-sm font-normal";
+const PROPERTY_CELL =
+  "grid min-w-0 grid-cols-[8.5rem_minmax(0,1fr)] items-start [&>:nth-child(n+3)]:col-start-2";
+const PROPERTY_LABEL = "text-muted-foreground flex min-h-10 items-center gap-2 text-sm font-normal";
 const QUIET_FIELDS = cn(
   "[&_:is(input,textarea,[role=combobox],[aria-haspopup])]:border-transparent",
   "[&_:is(input,textarea,[role=combobox],[aria-haspopup])]:bg-transparent",
@@ -217,7 +216,11 @@ const QUIET_FIELDS = cn(
   "[&_p[id]]:px-3",
 );
 
-/** One editor per live column, the document last, with each field's refusal and conflict. */
+/**
+ * One editor per live column, the document last, with each field's refusal and conflict.
+ * As `properties`, the fields that were empty when the record opened wait behind one
+ * button: a page of blanks hid the few values it was opened for.
+ */
 export function RecordFieldList({
   tableId,
   columns,
@@ -225,14 +228,17 @@ export function RecordFieldList({
   canEdit,
   editing,
   layout = "form",
+  titled,
 }: {
   tableId: string;
   columns: ColumnDef[];
   record: RecordRead;
   canEdit: boolean;
   editing: RecordEditing;
-  /** `properties` lays the fields out as a page's quiet property rows. */
+  /** `properties` lays the short fields out as a strip, the document below it. */
   layout?: "form" | "properties";
+  /** The column the page already shows as its title, and edits there. */
+  titled?: string;
 }) {
   const properties = layout === "properties";
   const t = useTranslations("tables.sheet");
@@ -248,115 +254,133 @@ export function RecordFieldList({
     .filter((column) => !column.archived)
     .toSorted((a, b) => Number(a.type === "rich_text") - Number(b.type === "rich_text"));
   const documentIndex = detailColumns.findIndex((column) => column.type === "rich_text");
+  const documents = documentIndex < 0 ? [] : detailColumns.slice(documentIndex);
+  const troubled = (id: string) =>
+    conflicts[record.id]?.[id] !== undefined || `${record.id}:${id}` in refused;
+  // A title that was refused has its field back, where the reason is.
+  const short = detailColumns
+    .slice(0, detailColumns.length - documents.length)
+    .filter((column) => column.id !== titled || troubled(column.id));
+  const isEmpty = (column: ColumnDef) => {
+    const value = record.values[column.id];
+    return (
+      value === undefined ||
+      value === null ||
+      value === "" ||
+      (Array.isArray(value) && !value.length)
+    );
+  };
+  const [blank] = useState(() => new Set(short.filter(isEmpty).map((column) => column.id)));
+  const [showBlank, setShowBlank] = useState(false);
+  const hidden =
+    properties && !showBlank
+      ? short.filter((column) => blank.has(column.id) && isEmpty(column) && !troubled(column.id))
+      : [];
+  const field = (column: ColumnDef) => {
+    // Keyed per record *and* field: two fields of the same record can
+    // each be mid-write, and one landing (or one refusing) must not
+    // touch the other's own pending value or banner.
+    const conflict = conflicts[record.id]?.[column.id];
+    const isConflicted = conflict !== undefined;
+    const value = isConflicted
+      ? (conflict.pendingValues[column.id] as CellValue)
+      : (record.values[column.id] ?? null);
+    return (
+      <div
+        key={column.id}
+        className={cn(
+          "min-w-0 [overflow-wrap:anywhere] [&_input]:max-w-full [&_input]:min-w-0 [&>*]:min-w-0",
+          column.type === "rich_text"
+            ? cn("group/document relative space-y-2", properties ? "mt-8" : "border-t pt-6")
+            : properties
+              ? cn(PROPERTY_CELL, QUIET_FIELDS, column.type === "long_text" && "col-span-full")
+              : "grid grid-cols-1 gap-3 space-y-2 sm:grid-cols-[10rem_minmax(0,1fr)] sm:items-start",
+        )}
+      >
+        <Label
+          htmlFor={`cell-${column.id}`}
+          className={cn(
+            "flex items-center gap-2",
+            properties && column.type !== "rich_text" && PROPERTY_LABEL,
+          )}
+        >
+          <ColumnTypeIcon type={column.type} className="text-muted-foreground" />
+          {column.label}
+        </Label>
+        <RecordCellEditor
+          key={`${record.id}:${column.id}`}
+          tableId={tableId}
+          column={column}
+          metadata={record}
+          showDocumentMetadata={false}
+          value={value}
+          links={record.links?.[column.id]}
+          disabled={!canEdit}
+          error={refused[`${record.id}:${column.id}`]}
+          onChange={(next) => commitField(record, column.id, next)}
+        />
+        {isConflicted && (
+          <div className="border-border bg-card space-y-2 rounded-lg border p-2.5 text-xs">
+            <div className="flex items-center gap-2">
+              <AlertTriangle aria-hidden className="text-destructive h-3.5 w-3.5 shrink-0" />
+              <span>{t("conflict")}</span>
+            </div>
+            {comparison !== undefined && <RecordConflictNow column={column} record={comparison} />}
+            <div className="flex gap-2">
+              <Button
+                type="button"
+                variant="link"
+                size="sm"
+                className="h-auto p-0 text-xs"
+                onClick={() => {
+                  const pending = conflict.pendingValues[column.id] as CellValue;
+                  void reloadAndReapply(record, column.id, pending, conflict.draftedByRunId);
+                }}
+              >
+                {t("reloadAndReapply")}
+              </Button>
+              <Button
+                type="button"
+                variant="link"
+                size="sm"
+                className="h-auto p-0 text-xs"
+                onClick={() => void discardConflict(record, column.id)}
+              >
+                {t("discard")}
+              </Button>
+            </div>
+          </div>
+        )}
+      </div>
+    );
+  };
   return (
     <TableDirectiveFences recordId={record.id}>
       <RecordDraftTarget.Provider value={canEdit ? draftTarget : null}>
-        {detailColumns.map((column, index) => {
-          // Keyed per record *and* field: two fields of the same record can
-          // each be mid-write, and one landing (or one refusing) must not
-          // touch the other's own pending value or banner.
-          const conflict = conflicts[record.id]?.[column.id];
-          const isConflicted = conflict !== undefined;
-          const value = isConflicted
-            ? (conflict.pendingValues[column.id] as CellValue)
-            : (record.values[column.id] ?? null);
-          return (
-            <Fragment key={column.id}>
-              {index === documentIndex &&
-                (properties ? (
-                  <RecordMetaRows
-                    metadata={record}
-                    rowClassName={PROPERTY_ROW}
-                    labelClassName={PROPERTY_LABEL}
-                  />
-                ) : (
-                  <DocumentProperties metadata={record} />
-                ))}
-              <div
-                className={cn(
-                  "min-w-0 [overflow-wrap:anywhere] [&_input]:max-w-full [&_input]:min-w-0 [&>*]:min-w-0",
-                  column.type === "rich_text"
-                    ? cn("space-y-2 border-t pt-6", properties && "mt-5")
-                    : properties
-                      ? cn(PROPERTY_ROW, QUIET_FIELDS)
-                      : "grid grid-cols-1 gap-3 space-y-2 sm:grid-cols-[10rem_minmax(0,1fr)] sm:items-start",
-                )}
+        {properties ? (
+          <>
+            <div className="grid gap-x-10 md:grid-cols-2">
+              {short.filter((column) => !hidden.includes(column)).map(field)}
+            </div>
+            {hidden.length > 0 && (
+              <Button
+                type="button"
+                variant="ghost"
+                className="text-muted-foreground -ms-3 px-3 font-normal"
+                onClick={() => setShowBlank(true)}
               >
-                <Label
-                  htmlFor={`cell-${column.id}`}
-                  className={cn(
-                    "flex items-center gap-1.5",
-                    properties && column.type !== "rich_text" && PROPERTY_LABEL,
-                  )}
-                >
-                  <ColumnTypeIcon type={column.type} className="text-muted-foreground" />
-                  {column.label}
-                </Label>
-                <RecordCellEditor
-                  key={`${record.id}:${column.id}`}
-                  tableId={tableId}
-                  column={column}
-                  metadata={record}
-                  showDocumentMetadata={false}
-                  value={value}
-                  links={record.links?.[column.id]}
-                  disabled={!canEdit}
-                  error={refused[`${record.id}:${column.id}`]}
-                  onChange={(next) => commitField(record, column.id, next)}
-                />
-                {isConflicted && (
-                  <div className="bg-destructive/10 text-destructive space-y-1.5 rounded-md p-2 text-xs">
-                    <div className="flex items-center gap-1.5">
-                      <AlertTriangle className="h-3.5 w-3.5 shrink-0" />
-                      <span>{t("conflict")}</span>
-                    </div>
-                    {comparison !== undefined && (
-                      <RecordConflictNow column={column} record={comparison} />
-                    )}
-                    <div className="flex gap-2">
-                      <Button
-                        type="button"
-                        variant="link"
-                        size="sm"
-                        className="h-auto p-0 text-xs"
-                        onClick={() => {
-                          const pending = conflict.pendingValues[column.id] as CellValue;
-                          void reloadAndReapply(
-                            record,
-                            column.id,
-                            pending,
-                            conflict.draftedByRunId,
-                          );
-                        }}
-                      >
-                        {t("reloadAndReapply")}
-                      </Button>
-                      <Button
-                        type="button"
-                        variant="link"
-                        size="sm"
-                        className="h-auto p-0 text-xs"
-                        onClick={() => void discardConflict(record, column.id)}
-                      >
-                        {t("discard")}
-                      </Button>
-                    </div>
-                  </div>
-                )}
-              </div>
-            </Fragment>
-          );
-        })}
-        {documentIndex < 0 &&
-          (properties ? (
-            <RecordMetaRows
-              metadata={record}
-              rowClassName={PROPERTY_ROW}
-              labelClassName={PROPERTY_LABEL}
-            />
-          ) : (
+                <ChevronDown className="size-4" aria-hidden />
+                {t("showEmpty", { count: hidden.length })}
+              </Button>
+            )}
+          </>
+        ) : (
+          <>
+            {short.map(field)}
             <DocumentProperties metadata={record} />
-          ))}
+          </>
+        )}
+        {documents.map(field)}
       </RecordDraftTarget.Provider>
     </TableDirectiveFences>
   );

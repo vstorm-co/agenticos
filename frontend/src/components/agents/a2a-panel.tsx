@@ -68,7 +68,7 @@ function Address({ label, value }: { label: string; value: string }) {
   return (
     <div className="group space-y-1">
       <p className="text-xs font-medium">{label}</p>
-      <div className="bg-foreground/[0.04] flex items-center gap-2 rounded-md px-2.5 py-1.5">
+      <div className="bg-foreground/[0.04] flex items-center gap-2 rounded-md px-3 py-1.5">
         <code className="min-w-0 flex-1 truncate text-xs">{value}</code>
         <CopyButton text={value} className="opacity-100" />
       </div>

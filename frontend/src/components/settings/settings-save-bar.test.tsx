@@ -1,5 +1,5 @@
-import { fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { act, fireEvent, render, screen } from "@testing-library/react";
 import { expect, it, vi } from "vitest";
 
 import { SettingsSaveBar } from "./settings-save-bar";
@@ -84,5 +84,30 @@ it("stays above the keyboard and the phone's safe area", () => {
     .getByRole("region", { name: "Unsaved changes" })
     .closest('[data-slot="settings-save-bar"]');
   expect(screen.getByRole("region", { name: "Unsaved changes" })).toHaveClass("mx-auto", "w-full");
-  expect(bar).toHaveClass("sticky", "bottom-0", "pb-[max(1rem,env(safe-area-inset-bottom))]");
+  expect(bar).toHaveClass("sticky", "bottom-0", "pb-[max(1rem,var(--safe-bottom))]");
+});
+
+it("stays a moment to say the save went through", () => {
+  vi.useFakeTimers();
+  try {
+    const props = { onSave: vi.fn(), onDiscard: vi.fn() };
+    const view = render(<SettingsSaveBar dirty saving {...props} />);
+    view.rerender(<SettingsSaveBar dirty={false} saving={false} {...props} />);
+    expect(screen.getByRole("status")).toHaveTextContent("Saved");
+    const save = screen.getByRole("button", { name: "Save" });
+    expect(save).toHaveAttribute("data-done");
+    fireEvent.click(save);
+    expect(props.onSave).not.toHaveBeenCalled();
+    act(() => void vi.advanceTimersByTime(1500));
+    expect(screen.queryByRole("region")).not.toBeInTheDocument();
+  } finally {
+    vi.useRealTimers();
+  }
+});
+
+it("does not call a refused save saved", () => {
+  const props = { onSave: vi.fn(), onDiscard: vi.fn() };
+  const view = render(<SettingsSaveBar dirty saving {...props} />);
+  view.rerender(<SettingsSaveBar dirty saving={false} failed {...props} />);
+  expect(screen.getByRole("status")).toHaveTextContent("Your changes were not saved. Try again.");
 });

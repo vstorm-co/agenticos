@@ -1,5 +1,5 @@
 ---
-source_sha: "115f2cce8a93"
+source_sha: "9951b6c6630d"
 ---
 
 # Architektur { #architecture }
@@ -805,7 +805,7 @@ return await service.usage(ctx, scope=scope, ...)
     liest und schreibt, sind keine Org-Daten, also schützt sie keine Berechtigung
     und es gibt keine Route, die an die von jemand anderem heranreicht.
     `GET`/`PUT`/`DELETE /me/dashboard-layout` (die gespeicherte
-    Dashboard-Anordnung) und das `/presets`-Regal darunter (die benannten
+    Anordnung einer Dashboard-Ansicht) und das `/presets`-Regal darunter (die benannten
     Anordnungen, zwischen denen eine Person wechselt) sind das Muster:
     `CurrentUser` + `ActiveOrg`, jede Abfrage auf **beide** Ids gefiltert. Der
     zusammengesetzte Schlüssel ist die ganze Tenant-Grenze — ein in einer

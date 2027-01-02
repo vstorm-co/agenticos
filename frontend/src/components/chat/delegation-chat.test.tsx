@@ -91,9 +91,9 @@ describe("the team at work", () => {
       />,
     );
 
-    expect(screen.getByText("Chief of Staff → Finance Analyst")).toBeInTheDocument();
+    expect(screen.getByText("Chief of Staff hands this to Finance Analyst")).toBeInTheDocument();
     expect(screen.getByText("Where does MRR stand?")).toBeInTheDocument();
-    expect(screen.getByText(/working… · 2 actions/)).toBeInTheDocument();
+    expect(screen.getByText(/is already on it · 2 actions/)).toBeInTheDocument();
     expect(container.querySelector(".typing-dots")).not.toBeNull();
     expect(container.querySelector(".blob-hop")).not.toBeNull();
   });
@@ -117,7 +117,7 @@ describe("the team at work", () => {
   it("names the asker plainly when it does not know which agent it is", () => {
     render(<DelegationChat agents={AGENTS} delegations={[delegation()]} />);
 
-    expect(screen.getByText("Agent → Finance Analyst")).toBeInTheDocument();
+    expect(screen.getByText("Agent hands this to Finance Analyst")).toBeInTheDocument();
   });
 
   it("opens a reply at the side, with what the colleague did", async () => {

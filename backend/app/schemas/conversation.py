@@ -874,6 +874,7 @@ class WaitingChatQuestion(BaseSchema):
     run_id: UUID
     conversation_id: UUID
     conversation_title: str | None
+    agent_id: UUID
     agent_name: str
     expires_at: datetime
 

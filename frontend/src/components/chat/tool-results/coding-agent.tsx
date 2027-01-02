@@ -129,7 +129,7 @@ function Report({ report, fileSource }: { report: CodingReport; fileSource?: Tur
   const files = report.files_changed ?? [];
   const refused = report.refused ?? [];
   const names = files.length > 0 && (
-    <div className="flex flex-wrap items-center gap-1.5 text-xs">
+    <div className="flex flex-wrap items-center gap-2 text-xs">
       <span className="text-muted-foreground">{t("filesChanged", { count: files.length })}</span>
       {files.map((file) => (
         <span key={file} className="bg-foreground/[0.06] rounded px-1.5 py-0.5 font-mono">
@@ -151,7 +151,7 @@ function Report({ report, fileSource }: { report: CodingReport; fileSource?: Tur
             "rounded-full px-2 py-0.5 font-medium",
             report.outcome === "completed"
               ? "bg-emerald-500/10 text-emerald-700 dark:text-emerald-400"
-              : "bg-destructive/10 text-destructive",
+              : "bg-destructive-ink/10 text-destructive-ink",
           )}
         >
           {t("outcome", { outcome: report.outcome })}
@@ -206,7 +206,7 @@ function Report({ report, fileSource }: { report: CodingReport; fileSource?: Tur
                   <Icon
                     className={cn(
                       "mt-0.5 size-3.5 shrink-0",
-                      step.failed ? "text-destructive" : "text-muted-foreground",
+                      step.failed ? "text-destructive-ink" : "text-muted-foreground",
                     )}
                     aria-label={t("stepKind", { kind: step.failed ? "failed" : step.kind })}
                   />

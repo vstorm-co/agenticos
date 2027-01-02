@@ -188,6 +188,8 @@ async function serveOnce(path: string): Promise<unknown> {
       total: 12,
     };
   }
+  if (path.startsWith("/skills/s1/versions/"))
+    return { ...version(1), description: "d", content: "c", resources: [] };
   return { items: [], total: 0, categories: [], suggested_categories: [] };
 }
 
@@ -221,7 +223,7 @@ beforeEach(() => {
   vi.clearAllMocks();
   state.runsView = true;
   state.checkedDraft = null;
-  state.tab = null;
+  state.tab = "agents";
   state.show = null;
   skill.canEdit = true;
   skill.error = null;
@@ -274,6 +276,61 @@ describe("SkillPage", () => {
     expect(window.location.href).toBe(before);
     await userEvent.keyboard("{Escape}");
     expect(onClose).toHaveBeenCalledOnce();
+  });
+
+  it("opens on the skill's text, with who uses it and its versions beside", async () => {
+    state.tab = null;
+    await mount();
+
+    expect(await screen.findByRole("tab", { name: "Content" })).toHaveAttribute(
+      "aria-selected",
+      "true",
+    );
+    const users = await screen.findByRole("region", { name: "Used by" });
+    expect(await within(users).findByRole("link", { name: /Support/ })).toHaveAttribute(
+      "href",
+      "/agents/Support",
+    );
+    const versions = screen.getByRole("region", { name: "Versions" });
+    expect(
+      within(versions)
+        .getAllByRole("listitem")
+        .map((row) => row.textContent),
+    ).toEqual([expect.stringContaining("v12"), expect.stringContaining("v11")]);
+
+    await userEvent.click(within(versions).getByRole("button", { name: "History" }));
+    expect(await screen.findByText("Restored from v4")).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("tab", { name: "Content" }));
+    await userEvent.click(
+      within(await screen.findByRole("region", { name: "Used by" })).getByRole("button", {
+        name: "All",
+      }),
+    );
+    expect(await screen.findByText("v12 · main")).toBeInTheDocument();
+  });
+
+  it("names five agents and counts the rest, and says when nobody uses the skill", async () => {
+    state.tab = null;
+    let items = ["A", "B", "C", "D", "E", "F", "G"].map((name) => usage(name, { state: "main" }));
+    vi.mocked(apiClient.get).mockImplementation(async (path: string) =>
+      path === "/skills/s1/agents" ? { ...AGENTS, items } : serveOnce(path),
+    );
+    await mount();
+    expect(await screen.findByText("and 2 more")).toBeInTheDocument();
+    cleanup();
+    items = [];
+    await mount();
+    expect(await screen.findByText("No agent uses it yet.")).toBeInTheDocument();
+  });
+
+  it("says the agents could not be read beside the text", async () => {
+    state.tab = null;
+    vi.mocked(apiClient.get).mockImplementation(async (path: string) => {
+      if (path === "/skills/s1/agents") throw new Error("agents offline");
+      return serveOnce(path);
+    });
+    await mount();
+    expect(await screen.findByText("agents offline")).toBeInTheDocument();
   });
 
   it("lists each agent with the version it is served", async () => {
@@ -382,16 +439,15 @@ describe("SkillPage", () => {
     expect(screen.queryByText("Checks")).toBeNull();
   });
 
-  it("opens the agents tab for an obsolete version-tree bookmark", async () => {
+  it("opens the text for an obsolete version-tree bookmark", async () => {
     state.tab = "tree";
     await mount();
 
     expect(screen.queryByRole("tab", { name: "Version tree" })).toBeNull();
-    expect(await screen.findByRole("tab", { name: "Agents" })).toHaveAttribute(
+    expect(await screen.findByRole("tab", { name: "Content" })).toHaveAttribute(
       "aria-selected",
       "true",
     );
-    expect(await screen.findByText("v12 · main")).toBeInTheDocument();
   });
 
   it("reads what the line shown serves on Content, for main and for a fork", async () => {
@@ -411,7 +467,7 @@ describe("SkillPage", () => {
     // Looked up and asserted in one step: the markdown renderer replaces its
     // loading fallback's paragraph, so an element found earlier can be detached.
     await waitFor(() => expect(screen.getByText("served m12")).toBeInTheDocument());
-    expect(screen.getByText("v12")).toBeInTheDocument();
+    expect(screen.getAllByText("v12").length).toBeGreaterThan(0);
   });
 
   it("reads a fork's own newest version on Content", async () => {
@@ -461,7 +517,8 @@ describe("SkillPage's lines and writes", () => {
       complete: true,
     };
     await mount();
-    expect(await screen.findByText("Sends a credential elsewhere")).toBeVisible();
+    await userEvent.click(await screen.findByText("One passage matches an attack pattern"));
+    expect(screen.getByText("Sends a credential elsewhere")).toBeVisible();
     expect(screen.getByText("references/api.md")).toBeVisible();
 
     cleanup();

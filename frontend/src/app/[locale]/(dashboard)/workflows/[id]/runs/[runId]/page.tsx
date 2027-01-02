@@ -1,5 +1,6 @@
 "use client";
 
+import { ErrorNotice } from "@/components/states/error-notice";
 import { useMoney } from "@/components/providers/currency-provider";
 
 import {
@@ -12,7 +13,6 @@ import { use, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useConsoleRouter as useRouter } from "@/hooks/use-console-router";
 import {
-  AlertTriangle,
   Bug,
   CircleDollarSign,
   Clock,
@@ -46,6 +46,7 @@ import { WorkflowRunApprovals } from "@/components/workflows/runs/run-approvals"
 import { WorkflowRunQuestions } from "@/components/workflows/runs/run-questions";
 import { RunAnswer } from "@/components/workflows/runs/run-answer";
 import { outcomeLabels } from "@/components/workflows/logs/outcome-labels";
+import { RunTimeline } from "@/components/workflows/runs/run-timeline";
 import { StepLogs } from "@/components/workflows/logs/step-logs";
 import { SetAsideSteps } from "@/components/workflows/runs/set-aside-steps";
 import { RunFiles } from "@/components/workflows/runs/run-files";
@@ -78,6 +79,7 @@ import { JsonView } from "@/components/ui/json-view";
 import { isRecord } from "@/components/workflows/property-panel/schema-model";
 import {
   pythonCallOf,
+  rowsAt,
   statusWithPythonCall,
   iterationDataOf,
   iterationOf,
@@ -199,13 +201,26 @@ export default function WorkflowRunPage({ params }: PageProps) {
   // once it had ended is drawn still.
   const [watched, setWatched] = useState(false);
   if (live && !watched) setWatched(true);
-  const overlay = useMemo(() => ({ summaries, live, watched }), [summaries, live, watched]);
-  const nameOf = (nodeId: string) => {
+  // The moment the timeline was taken back to; null is how the run stands.
+  const [moment, setMoment] = useState<number | null>(null);
+  const broken = run?.status === "failed";
+  const overlay = useMemo(
+    () =>
+      moment === null
+        ? { summaries, live, watched, broken }
+        : { summaries: summarizeNodeRuns(rowsAt(nodes, moment)), live: true, watched: false },
+    [summaries, live, watched, broken, moment, nodes],
+  );
+  const stepOf = (nodeId: string) => {
     const instance = graph?.nodes.find((node) => node.id === nodeId);
     const definition = catalog.find(
       (entry) =>
         entry.id === instance?.definition_id && entry.version === instance?.definition_version,
     );
+    return { instance, definition };
+  };
+  const nameOf = (nodeId: string) => {
+    const { instance, definition } = stepOf(nodeId);
     return nodeDisplayName(
       definition?.name ?? instance?.definition_id ?? nodeId,
       nodeId,
@@ -453,11 +468,11 @@ export default function WorkflowRunPage({ params }: PageProps) {
             caption: reusedCount > 0 ? t("runStepsReused", { count: reusedCount }) : undefined,
           },
         ].map(({ icon: Icon, label, value, caption }) => (
-          <div key={label} className="flex min-w-0 items-center gap-3 px-3 py-3 sm:px-5 sm:py-4">
+          <div key={label} className="flex min-w-0 items-center gap-3 px-3 py-3 sm:px-6 sm:py-4">
             <Icon className="text-muted-foreground hidden size-5 shrink-0 sm:block" />
             <div>
               <dt className="text-muted-foreground text-xs">{label}</dt>
-              <dd className="mt-1 flex flex-wrap items-baseline gap-x-3 gap-y-1 text-sm leading-6 font-semibold tabular-nums sm:text-lg">
+              <dd className="mt-1 flex flex-wrap items-baseline gap-x-3 gap-y-1 text-sm leading-6 font-semibold tabular-nums">
                 {value}
                 {caption && (
                   <span className="text-muted-foreground text-xs font-normal">{caption}</span>
@@ -468,13 +483,7 @@ export default function WorkflowRunPage({ params }: PageProps) {
         ))}
       </dl>
 
-      {problem && (
-        <Alert variant="destructive">
-          <AlertTriangle className="h-4 w-4" />
-          <AlertTitle>{problem.code}</AlertTitle>
-          <AlertDescription>{problem.message}</AlertDescription>
-        </Alert>
-      )}
+      {problem && <ErrorNotice title={problem.code}>{problem.message}</ErrorNotice>}
 
       {(unresolvedSteps.size > 0 || cancelledSandbox) && (
         <Alert role="status">
@@ -502,17 +511,26 @@ export default function WorkflowRunPage({ params }: PageProps) {
       )}
 
       <div className={WORKFLOW_RUN_PANELS}>
-        <div className="border-border bg-card min-h-72 overflow-hidden rounded-xl border sm:min-h-[28rem] lg:min-h-0">
-          {graph === null ? (
-            <Skeleton className="h-full w-full" />
-          ) : (
-            <NodeRunOverlayProvider value={overlay}>
-              <WorkflowCanvas workflow={workflow} catalog={catalog} readOnly />
-            </NodeRunOverlayProvider>
-          )}
-          {graph !== null && (
-            <NodeEditorDialog workflowId={id} catalog={catalog} readOnly runData />
-          )}
+        <div className="flex min-w-0 flex-col gap-4">
+          <div className="border-border bg-card min-h-72 flex-1 overflow-hidden rounded-xl border sm:min-h-[28rem] lg:min-h-0">
+            {graph === null ? (
+              <Skeleton className="h-full w-full" />
+            ) : (
+              <NodeRunOverlayProvider value={overlay}>
+                <WorkflowCanvas workflow={workflow} catalog={catalog} readOnly />
+              </NodeRunOverlayProvider>
+            )}
+            {graph !== null && (
+              <NodeEditorDialog workflowId={id} catalog={catalog} readOnly runData />
+            )}
+          </div>
+          <RunTimeline
+            rows={listed}
+            nameOf={nameOf}
+            waits={(nodeId) => stepOf(nodeId).definition?.kind === "waiting"}
+            moment={moment}
+            onMoment={setMoment}
+          />
         </div>
         {/* Size containment: a long step list scrolls in its tab rather than
             growing the row, and the canvas beside it with it. */}
@@ -545,7 +563,7 @@ export default function WorkflowRunPage({ params }: PageProps) {
           )}
           <TabsContent value="steps" className="min-h-0 flex-1 overflow-auto p-4">
             {logsError !== null && (
-              <p role="alert" className="text-destructive pb-2 text-xs">
+              <p role="alert" className="text-destructive-ink pb-2 text-xs">
                 {t("runLogsFailed")}
               </p>
             )}
@@ -759,7 +777,7 @@ function CalledRun({
 /** A step's recorded `WorkflowError`, as its code and its own sentence. */
 function StepProblem({ problem }: { problem: { code: string; message: string } }) {
   return (
-    <p className="text-destructive text-xs">
+    <p className="text-destructive-ink text-xs">
       {problem.code}: {problem.message}
     </p>
   );

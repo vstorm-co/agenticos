@@ -1,5 +1,5 @@
 ---
-source_sha: "05dacfb995cc"
+source_sha: "c8f7fcdfa3cb"
 ---
 
 # Workflows { #workflows }
@@ -24,7 +24,7 @@ abspielt; der Editor selbst hat keine Führung.
 
 Um den Zugriff auf einen bestehenden Workflow zu ändern, öffnen Sie ihn und wählen Sie **More → Settings → Access**. Wählen Sie unter **Allgemeiner Zugriff** (General access) entweder **Nur Personen mit Zugriff** (Only people with access) oder **Alle in der Organisation** (Everyone in the organization). Wenn Sie den Workflow bearbeiten dürfen, können Sie hier auch Personen und Gruppen Zugriff gewähren oder entziehen. Beim Wechsel zu privat bleiben explizite Freigaben erhalten. Rollen, die nur geteilte Workflows erreichen, können den Zugriff verlieren; Rollen mit Zugriff auf alle Workflows behalten ihn. Die Freigabe gilt auch für bisherige Runs; sie pausiert keine Zeitpläne und deaktiviert keine Webhooks.
 
-Der Katalog zeigt Karten und Suche in einem gemeinsamen Panel. **Filter** (Filters) öffnet Status, Tags und Sortierung und zählt aktive Filter. Bei Ladefehlern erscheint **Erneut versuchen** (Retry) statt eines leeren Katalogs. Der Import beginnt mit der Dateiauswahl; **Oder füge hier das JSON der Datei ein** (Or paste the file's JSON here) öffnet ein beschriftetes Textfeld.
+Der Katalog zeigt Karten und Suche in einem gemeinsamen Panel. **Filter** (Filters) öffnet Status, Tags und Sortierung und zählt aktive Filter. Bei Ladefehlern erscheint **Erneut versuchen** (Retry) statt eines leeren Katalogs. Der Import nimmt eine ausgewählte oder auf den Dialog gezogene Datei an.
 
 Die Liste zeigt jeden Workflow, den Sie sehen können, als Karte: seinen Status,
 wer ihn erreichen kann, ob eine Version live ist und wann er zuletzt bearbeitet
@@ -71,7 +71,7 @@ Pause, Korrektur, Abbruch und Fristregeln bei.
 
 Die Run-Historie füllt den verfügbaren Seitenbereich automatisch, ohne zusätzlichen Vergrößerungsknopf. Der Katalog füllt den verfügbaren Seitenbereich. Seitennavigation erscheint nur bei weiteren Seiten. Der Dateiimport bietet einen beschrifteten Bereich zum Auswählen oder Ablegen einer JSON-Datei.
 
-Die Seitennavigation der Run-Historie steht am unteren Panelrand. Run-Details bieten eine kompakte Zusammenfassung, eine Canvas über den Arbeitsbereich und ein Seitenpanel für Steps, Output und verfügbare Dateien. Ein Klick auf einen Schritt öffnet seine gespeicherten Daten. Dateiimport und eingefügtes JSON haben eigene Tabs; das JSON-Codefeld bietet Formatierung und behält ungültige Eingaben bei einer Fehlermeldung.
+Die Seitennavigation der Run-Historie steht am unteren Panelrand. Run-Details bieten eine kompakte Zusammenfassung, eine Canvas über den Arbeitsbereich und ein Seitenpanel für Steps, Output und verfügbare Dateien. Ein Klick auf einen Schritt öffnet seine gespeicherten Daten.
 
 Wählen Sie in beiden Verlaufsansichten **Run abbrechen** in der Zeile eines aktiven Runs. Wer den Workflow bearbeiten darf, kann jeden seiner Runs abbrechen. Wer den Run gestartet hat, kann ihn abbrechen, solange die Berechtigung zum Ausführen des Workflows besteht. Öffnen Sie im Editor **Aktive Runs**, um vor dem Klick auf **Run abbrechen** die ID und Quelle jedes abbrechbaren Runs zu sehen. Das gilt auch für extern gestartete Runs und nach dem Schließen der Einblendung auf der Canvas.
 
@@ -83,10 +83,9 @@ Der Tab kann eine Übertragung nach dem Neuladen für dieselbe angemeldete Perso
 
 ### Workflows finden, benennen und stilllegen { #finding-naming-and-retiring-a-workflow }
 
-Jede Karte sagt, was den Workflow startet und wie viele Schritte er hat und wie und wann
-sein letzter Lauf ausging - bis zum ersten Lauf das Datum der Bearbeitung. Der Ring um
-sein Symbol ist grün, wenn er live ist, bernsteinfarben bei einem Entwurf und
-gestrichelt, wenn er archiviert ist; der Statusfilter zeigt dieselben Farben.
+Auf breiten Bildschirmen beginnt jede Karte mit den ersten Schritten des Workflows,
+höchstens vier. Der Punkt neben dem Status ist grün, wenn er live ist, bernsteinfarben
+bei einem Entwurf und grau, wenn er archiviert ist; der Statusfilter zeigt dieselben Farben.
 
 Über den Karten findet eine Suche einen Workflow nach Name, Beschreibung oder Tags,
 ein Tag-Filter grenzt die Liste auf einen Tag ein, und sortiert wird nach letzter
@@ -97,7 +96,7 @@ Neuladen oder ein geteilter Link dieselbe Liste zeigt.
 
 Die App-Auswahl zeigt MCP-Katalogserver bereits vor dem Verbinden; der allgemeine Eintrag Call an MCP tool ist ausgeblendet, und Dienste, die niemand verbunden hat, warten unter **Apps zum Verbinden** am Ende ihres Abschnitts. Verbinde einen Dienst direkt und wähle anschließend eines seiner erkannten Werkzeuge. Die Werkzeug-Freigabeliste bleibt wirksam.
 
-Farbige Schritte und Minimap sind standardmäßig aktiv. Auf einem Telefon öffnet sich der Canvas mit dem ganzen Ablauf im Blick und ausgeblendeter Minimap; **Zeichenflächenoptionen** (Canvas options) blendet sie wieder ein.
+Farbige Schritte und Minimap sind standardmäßig aktiv. Auf einem Telefon öffnet sich der Canvas bei den ersten Schritten des Ablaufs, mit ausgeblendeter Minimap; **Zeichenflächenoptionen** (Canvas options) blendet sie wieder ein.
 
 KI-Modellschritte zeigen Anweisungen, Temperatur und Reasoning-Aufwand; leere Einstellungen behalten die Anbieterstandards. **Decisions**-Schritte, die das Entscheidungsmodell Jev beantwortet, zeigen Modell, Frage und Konfidenzschwelle. Send an email verwendet den Plattformabsender oder verbindet Gmail beziehungsweise Outlook und wechselt nach Bestätigung zum tatsächlichen MCP-Werkzeug des Postfachs. Dabei werden inkompatible Eingabezuordnungen entfernt; der Wechsel lässt sich rückgängig machen.
 
@@ -153,8 +152,7 @@ wird es nicht angezeigt.
 Die Zeichenfläche öffnet in einer Größe, in der ihre Karten lesbar sind. Ein Ablauf,
 der dabei nicht ganz passt, öffnet an seinem Anfang - dem Auslöser und den Schritten
 danach, die passen - und der Rest ist einen Schwenk entfernt; **An Ansicht anpassen** zeigt
-alles. Auf einem Telefon zeigt der erste Blick den ganzen Ablauf, und Zoomen mit zwei
-Fingern macht ihn lesbar.
+alles. Ein Telefon öffnet sie ebenso, meist beim ersten Schritt oder den ersten beiden.
 
 Jeder Knoten ist eine Karte mit dem Symbol des Schritts, seinem Namen und einer Zeile
 darunter: was er tun soll - eine Bedingung, eine URL, die Zahl der zugeordneten
@@ -302,7 +300,9 @@ Ein Schritt, dessen einziger Ausgang noch nirgends hinführt, endet mit einer
 Zeile **Schritt hinzufügen** (Add step), die die Schrittauswahl öffnet und den
 gewählten Schritt dahinter verbindet. Verbindungen laufen rechtwinklig mit gerundeten
 Ecken und enden in einer Pfeilspitze; eine Verzweigung erkennt man an der Beschriftung
-ihrer Linie.
+ihrer Linie. Nach einem If steht dort die Bedingung selbst - **über 5000** (over 5000) -
+und auf der anderen Seite **sonst** (otherwise). Beim Zeigen auf eine Verbindung
+erscheint in ihrer Mitte ein **+**, das einen Schritt dazwischensetzt.
 
 Die Zeile unter dem Namen beginnt mit dem, womit der Schritt arbeitet - Agent, Modell,
 Tabelle - und fährt fort mit dem, was er tun soll, wie in **gpt-4.1-mini · 3
@@ -894,7 +894,7 @@ oder fehlschlägt. Einen Schritt verschieben und angeheftete Testdaten sind kein
 
 ## Workflow-Einstellungen { #workflow-settings }
 
-**Einstellungen** gruppiert Zeitsteuerung und Fehlerbehandlung, Verlauf und Aufbewahrung sowie Limits in aufklappbare Bereiche. Bereiche mit geänderten Werten sind zunächst offen. Die Run-Seite beginnt mit dem Verlauf; **Leistung veröffentlichter Versionen** (Live performance) zeigt Statistiken veröffentlichter Runs. Runs und Logs halten weitere Steuerelemente unter **Filter**. Ein abgelehnter Run-Filter aus einem Link öffnet sein Feld samt Fehlermeldung automatisch.
+**Einstellungen** gruppiert Zeitsteuerung und Fehlerbehandlung, Verlauf und Aufbewahrung sowie Limits in aufklappbare Bereiche. Bereiche mit geänderten Werten sind zunächst offen. Die Run-Seite beginnt mit einer Karte je Workflow - die letzten 30 Tage als eine Kachel pro Tag, der Anteil der abgeschlossenen Runs und der letzte Run - über dem Verlauf; **Leistung veröffentlichter Versionen** (Live performance) zeigt Statistiken veröffentlichter Runs. Runs und Logs halten weitere Steuerelemente unter **Filter**. Ein abgelehnter Run-Filter aus einem Link öffnet sein Feld samt Fehlermeldung automatisch.
 
 Im Verlauf aller Workflows und im Verlauf eines einzelnen Workflows siehst du
 eine kurze Run-ID. Wähle sie aus, um den Run zu öffnen. Über die Kopierschaltfläche
@@ -1066,6 +1066,8 @@ Kosten und die fünf aktivsten. Darüber zählt sie die Runs, die gerade auf ein
 warten - eine Freigabe oder einen Schritt, der Aufmerksamkeit braucht -, egal wann sie
 begonnen haben. Über die API ist es
 `GET /api/v1/workflows/summary?from=2026-10-01&to=2026-10-31`.
+Die Zahlen pro Tag hinter den Karten der Run-Seite liefert
+`GET /api/v1/workflows/run-days?days=30`.
 
 Ein Run öffnet mit seiner Dauer, seinen Kosten (eine Ausgabe unter $0.0001 steht als `<$0.0001`, nicht als null) und der Zahl erledigter Schritte,
 dann mit dem Fehler, mit dem er endete, falls es einen gab. Daneben steht der Graph,
@@ -1073,6 +1075,12 @@ den er ausgeführt hat, so gezeichnet, wie der Editor einen Run zeichnet: das Ba
 jedes Schritts, seine Versuche und sein Fehler, und die Schritte, die er nie erreicht
 hat, blass. Nur eine Seite, die offen war, während der Run lief, bewegt sich; eine
 später geöffnete bleibt still. **Schleifenkörper öffnen** (Open loop body) zeigt die Iterationen einer Schleife auf dieselbe Weise.
+
+Unter dem Graphen zeichnet der **Zeitverlauf** (Timeline) jeden Schritt als Balken dort,
+wo er wirklich lief, sodass man sieht, was Zeit gekostet hat; Warten ist schraffiert, ein
+wiederholter Schritt bernsteinfarben, ein fehlgeschlagener rot. Mit **Zeitpunkt des Laufs**
+(Moment of the run) zeigt der Graph den Stand von damals. In einem fehlgeschlagenen Run
+tritt der gescheiterte Schritt hervor, die anderen treten zurück.
 
 Die Antwort des Runs - sein Text, sein strukturiertes Ergebnis, die Passagen, auf
 die er sich stützte, und wie viele Dateien er erzeugt hat, mit dem JSON selbst unter
@@ -1108,7 +1116,7 @@ Aufruf nicht von selbst. Prüfen Sie seine Wirkung, bevor Sie den Run wiederhole
 Unter **Dateien** laden Sie herunter, was der Run gespeichert hat, etwa eine gerenderte Seite oder die Ausgabe eines Skripts.
 
 Wenn ein Agent in einem Workflow Ihnen eine Frage stellt, wählen Sie unter
-**Alle** oder **Dringend** im [Posteingang](console.md#the-inbox) **Antworten**.
+**Alle** oder **Wartet auf dich** im [Posteingang](console.md#the-inbox) **Antworten**.
 Der Link öffnet den Run und setzt den Fokus auf das Antwortformular des
 wartenden Schritts. Wenn mehrere Schritte warten, hat jeder einen eigenen
 Eintrag. Sie werden auch benachrichtigt: Die Person, der eine Frage gestellt
@@ -1244,7 +1252,7 @@ Ein Workflow hat bis zu 25 Regeln, und ein Schalter an jeder pausiert sie.
 **Wer informiert wird** (Who is told) ist der **Eigentümer** des Workflows, womit eine neue Regel beginnt, die
 **Admins** der Organisation oder **bestimmte Personen**, die Sie wählen; wer die
 Organisation verlassen hat, wird übersprungen. Jede von ihnen erhält eine Benachrichtigung
-in der Glocke und eine E-Mail, soweit ihre eigenen
+im Posteingang und eine E-Mail, soweit ihre eigenen
 [Benachrichtigungseinstellungen](governance.md#alerts) es erlauben; wer den Workflow nicht
 mehr ansehen darf, sieht sie nicht mehr. Die Benachrichtigung nennt, wie viele Zeilen
 passten, und ihr Link öffnet die Logs-Seite, gefiltert auf Schritt und Ergebnisse der

@@ -20,6 +20,8 @@ export interface NodeRunSummary {
    * list in its output. Null when an output holds no list, or more than one.
    */
   items: number | null;
+  /** The first words its latest row handed on, for the card; null when its output holds none. */
+  said: string | null;
   /** How long its rows took, summed: from each one's start to its end. */
   durationMs: number | null;
   /** When the row running now started, by the server's clock: a running step's timer. */
@@ -48,6 +50,18 @@ function took(row: WorkflowNodeRunRead): number | null {
 export function listSize(output: Record<string, unknown> | null): number | null {
   const lists = Object.values(output ?? {}).filter((value) => Array.isArray(value));
   return lists.length === 1 ? (lists[0] as unknown[]).length : null;
+}
+
+/** How much of a step's words its card can show. */
+const SAID_CHARS = 160;
+
+/** The first piece of text among an output's fields, on one line. */
+export function firstWords(output: Record<string, unknown> | null): string | null {
+  for (const value of Object.values(output ?? {})) {
+    const words = typeof value === "string" ? value.replace(/\s+/g, " ").trim() : "";
+    if (words !== "") return words.slice(0, SAID_CHARS);
+  }
+  return null;
 }
 
 /** The order a node's summary takes its status by: what a reader has to see first. */
@@ -83,6 +97,7 @@ export function summarizeNodeRuns(
         attempts: row.attempts,
         problem: row.error,
         items: listSize(row.output),
+        said: firstWords(row.output),
         durationMs: took(row),
         startedAt: row.status === "running" ? row.started_at : null,
         standIn: row.stand_in ?? null,
@@ -99,6 +114,7 @@ export function summarizeNodeRuns(
       succeeded: current.succeeded + (row.status === "succeeded" ? 1 : 0),
       attempts: current.attempts + row.attempts,
       problem: current.problem ?? row.error,
+      said: firstWords(row.output) ?? current.said,
       items: current.items === null || items === null ? null : current.items + items,
       // Unknown until some row has both ends; a row without them adds nothing.
       durationMs:
@@ -221,6 +237,8 @@ export interface RunOverlay {
    * state, and no wire into or out of them does.
    */
   hidden?: ReadonlySet<string>;
+  /** The run ended because a step broke: every other step steps back from it. */
+  broken?: boolean;
 }
 
 const NodeRunOverlayContext = createContext<RunOverlay | null>(null);
@@ -241,17 +259,23 @@ export function useIsRunView(): boolean {
 }
 
 /** How this step reads on a run's canvas, and whether to move; null on the editor's. */
-export function useNodeRunState(
-  nodeId: string,
-): { state: NodeRunState; summary: NodeRunSummary | null; watched: boolean } | null {
+export function useNodeRunState(nodeId: string): {
+  state: NodeRunState;
+  summary: NodeRunSummary | null;
+  watched: boolean;
+  /** Not the step that broke the run, on one that broke. */
+  aside: boolean;
+} | null {
   const overlay = useContext(NodeRunOverlayContext);
   const off = useSwitchedOff();
   if (overlay === null || overlay.hidden?.has(nodeId) === true) return null;
   const summary = overlay.summaries.get(nodeId) ?? null;
+  const state = nodeRunState(summary, overlay.live, off.has(nodeId));
   return {
-    state: nodeRunState(summary, overlay.live, off.has(nodeId)),
+    state,
     summary,
     watched: overlay.watched,
+    aside: overlay.broken === true && state !== "failed" && state !== "attention",
   };
 }
 

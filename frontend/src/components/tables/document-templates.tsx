@@ -144,7 +144,7 @@ function TemplateLibrary({
           <DialogDescription>{t("libraryHint")}</DialogDescription>
         </DialogHeader>
         {(error || loadError) && (
-          <p role="alert" className="text-destructive text-sm">
+          <p role="alert" className="text-destructive-ink text-sm">
             {error ?? getErrorMessage(loadError, errors)}
           </p>
         )}
@@ -157,7 +157,7 @@ function TemplateLibrary({
             }}
             className="space-y-4"
           >
-            <div className="space-y-1.5">
+            <div className="space-y-2">
               <Label htmlFor="document-template-name">{t("templateName")}</Label>
               <Input
                 id="document-template-name"
@@ -168,7 +168,7 @@ function TemplateLibrary({
                 ref={nameField}
               />
             </div>
-            <div className="space-y-1.5">
+            <div className="space-y-2">
               <Label htmlFor="document-template-body">{t("templateBody")}</Label>
               <Textarea
                 id="document-template-body"

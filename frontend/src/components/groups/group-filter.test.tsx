@@ -54,19 +54,19 @@ describe("GroupFilter", () => {
     const onChange = vi.fn();
     const { rerender } = render(<GroupFilter value={null} onChange={onChange} />);
 
-    await userEvent.click(screen.getByRole("combobox", { name: "Filter by group" }));
+    await userEvent.click(screen.getByRole("combobox", { name: "Group" }));
     await userEvent.click(screen.getByRole("option", { name: "Sales" }));
     expect(onChange).toHaveBeenLastCalledWith("sales");
 
     rerender(<GroupFilter value="sales" onChange={onChange} />);
-    await userEvent.click(screen.getByRole("combobox", { name: "Filter by group" }));
+    await userEvent.click(screen.getByRole("combobox", { name: "Group" }));
     await userEvent.click(screen.getByRole("option", { name: "Every group" }));
     expect(onChange).toHaveBeenLastCalledWith(null);
   });
 
   it("stays while a filter is on, so it can be taken off", () => {
     render(<GroupFilter value="gone" onChange={vi.fn()} />);
-    expect(screen.getByRole("combobox", { name: "Filter by group" })).toBeInTheDocument();
+    expect(screen.getByRole("combobox", { name: "Group" })).toBeInTheDocument();
   });
 });
 

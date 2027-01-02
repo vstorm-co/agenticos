@@ -110,18 +110,15 @@ test("a run opened from the dataset's Evals tab returns to that tab, and its bre
 }) => {
   const { dataset, run } = seeded;
   await page.goto(`/datasets/${dataset}`);
-  await page.getByRole("tab", { name: "Results", exact: true }).click();
-  await page.getByRole("tab", { name: "Test runs", exact: true }).click();
+  await page.getByRole("button", { name: "More actions", exact: true }).click();
+  await page.getByRole("menuitem", { name: "Test runs", exact: true }).click();
   await expect(page).toHaveURL(new RegExp(`/datasets/${dataset}\\?tab=evals$`));
   await page.locator(`a[href*="/evals/${run}"]`).first().click();
   await expect(page).toHaveURL(new RegExp(`/evals/${run}$`));
 
   await page.goBack();
   await expect(page).toHaveURL(new RegExp(`/datasets/${dataset}\\?tab=evals$`));
-  await expect(page.getByRole("tab", { name: "Results", exact: true })).toHaveAttribute(
-    "aria-selected",
-    "true",
-  );
+  await expect(page.getByRole("region", { name: "Test runs", exact: true })).toBeVisible();
 
   await page.goForward();
   await page
@@ -131,17 +128,16 @@ test("a run opened from the dataset's Evals tab returns to that tab, and its bre
   await expect(page).toHaveURL(new RegExp(`/datasets/${dataset}$`));
 });
 
-test("a case opened from its dataset is a step Back closes", async ({ page }) => {
+test("a case opened from its dataset is a step Back takes out of the address", async ({ page }) => {
   const { dataset, question } = seeded;
   await page.goto(`/datasets/${dataset}`);
-  await page.getByRole("button", { name: new RegExp(question) }).click();
-  await expect(page.getByRole("dialog", { name: "Case" })).toBeVisible();
+  await page.getByRole("button", { name: new RegExp(`^${question}`) }).click();
+  await expect(page.getByRole("complementary", { name: "Case" })).toBeVisible();
   await expect(page).toHaveURL(/[?&]case=/);
 
   await page.goBack();
-  await expect(page.getByRole("dialog")).toBeHidden();
   await expect(page).toHaveURL(new RegExp(`/datasets/${dataset}$`));
-  await expect(page.getByRole("tab", { name: "Cases" })).toHaveAttribute("aria-selected", "true");
+  await expect(page.getByRole("region", { name: "Cases", exact: true })).toBeVisible();
 });
 
 test("Back closes Improve over the agent’s Evals tab", async ({ page }) => {

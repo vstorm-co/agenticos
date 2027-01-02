@@ -93,7 +93,7 @@ function CopilotFlow({
       {challenge && (
         <div className="space-y-2">
           <p className="text-sm">{t("approveOwnCode")}</p>
-          <p className="font-mono text-lg" aria-label={t("code")}>
+          <p className="font-mono text-2xl" aria-label={t("code")}>
             {challenge.user_code}
           </p>
           <a
@@ -122,7 +122,7 @@ function CopilotFlow({
         </div>
       )}
       {error && (
-        <p role="alert" className="text-destructive text-xs">
+        <p role="alert" className="text-destructive-ink text-xs">
           {getErrorMessage(error, errors)}
         </p>
       )}

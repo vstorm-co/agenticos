@@ -137,7 +137,7 @@ export function TimelineBar({
         aria-label={label}
         data-timeline-bar={placed.item.record.id}
         className={cn(
-          "absolute top-1.5 bottom-1.5 overflow-hidden rounded-md px-2.5 text-left text-xs font-medium",
+          "absolute top-1.5 bottom-1.5 overflow-hidden rounded-md px-3 text-left text-xs font-medium",
           "focus-visible:ring-ring focus-visible:ring-2 focus-visible:outline-none",
           tone,
           canEdit && "cursor-grab touch-none",

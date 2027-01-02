@@ -1,72 +1,56 @@
 "use client";
 
-import Link from "next/link";
-import { ChevronRight } from "lucide-react";
-import { AppIcon as PanelsTopLeft } from "@/components/icons/product-icons";
 import { useLocale, useTranslations } from "next-intl";
 
-import { LiveBadge } from "@/components/artifacts/live-badge";
+import { ArtifactThumbnail, PageSketch } from "@/components/artifacts/artifact-thumbnail";
 import { useArtifacts } from "@/hooks/use-artifacts";
+import { seedPastel } from "@/lib/avatar-blob";
 import { ROUTES } from "@/lib/constants";
 import { timeAgo } from "@/lib/utils";
+import { ThumbGrid } from "../primitives/thumb-grid";
 import { WidgetFrame } from "../widget-frame";
-import { WidgetEmptyBody, WidgetErrorBody, WidgetSkeleton } from "../widget-states";
+import { WidgetEmpty, WidgetErrorBody, WidgetSkeleton } from "../widget-states";
 import type { DashboardWidgetProps } from "./types";
 
-/** How many a card lists; the page behind "see all" has the rest. */
-const SHOWN = 5;
-
-/**
- * The pages agents published most recently that the caller may open - the
- * report a schedule refreshed this morning, one place to find it. The same
- * listing the Artifacts page reads, first page only.
- */
-export function ArtifactsWidget({ title, hint, seeAll, options }: DashboardWidgetProps) {
+/** The apps published last that the caller may open, as the pages they are. */
+export function ArtifactsWidget({ title, seeAll, options }: DashboardWidgetProps) {
   const t = useTranslations("dashboard.widgets.artifacts");
   const tTime = useTranslations("time");
   const locale = useLocale();
-  const { artifacts, isLoading, error, refetch } = useArtifacts({ limit: SHOWN });
+  const { artifacts, isLoading, error, refetch } = useArtifacts({ limit: 3 });
 
   return (
-    <WidgetFrame title={title} hint={hint} seeAll={seeAll} options={options}>
+    <WidgetFrame title={title} seeAll={seeAll} seeAllLabel={t("all")} options={options} bare>
       {isLoading ? (
-        <WidgetSkeleton />
+        <WidgetSkeleton shape="thumb" />
       ) : error ? (
-        <WidgetErrorBody onRetry={() => refetch()} />
+        <WidgetErrorBody onRetry={() => void refetch()} />
       ) : artifacts.length === 0 ? (
-        <WidgetEmptyBody
-          icon={PanelsTopLeft}
-          title={t("empty.title")}
-          description={t("empty.description")}
-        />
+        <WidgetEmpty widget="artifacts" />
       ) : (
-        <ul className="space-y-1">
-          {artifacts.map((artifact) => (
-            <li key={artifact.id}>
-              <Link
-                href={ROUTES.ARTIFACT_DETAIL(artifact.id)}
-                className="hover:bg-muted/60 focus-visible:ring-ring flex items-center gap-3 rounded-lg px-1 py-2.5 outline-none focus-visible:ring-2"
-              >
-                <span
-                  className="bg-foreground/[0.04] text-muted-foreground flex size-8 shrink-0 items-center justify-center rounded-lg"
-                  aria-hidden
-                >
-                  <PanelsTopLeft className="size-4" />
-                </span>
-                <span className="min-w-0 flex-1">
-                  <span className="text-foreground block truncate text-sm font-medium">
-                    {artifact.title}
-                  </span>
-                  <span className="text-muted-foreground block text-xs">
-                    {timeAgo(artifact.published_at, tTime, locale)}
-                  </span>
-                </span>
-                {artifact.live && <LiveBadge />}
-                <ChevronRight className="text-muted-foreground size-4 shrink-0" aria-hidden />
-              </Link>
-            </li>
-          ))}
-        </ul>
+        <ThumbGrid
+          next="artifacts"
+          thumbs={artifacts.map((artifact) => ({
+            id: artifact.id,
+            href: ROUTES.ARTIFACT_DETAIL(artifact.id),
+            title: artifact.title,
+            sub: timeAgo(artifact.published_at, tTime, locale),
+            tint: seedPastel(artifact.id),
+            picture: (
+              <span className="bg-card absolute inset-x-5 top-5 bottom-0 overflow-hidden rounded-t-lg">
+                {artifact.current_version ? (
+                  <ArtifactThumbnail
+                    artifactId={artifact.id}
+                    title={artifact.title}
+                    versionId={artifact.current_version.id}
+                  />
+                ) : (
+                  <PageSketch />
+                )}
+              </span>
+            ),
+          }))}
+        />
       )}
     </WidgetFrame>
   );

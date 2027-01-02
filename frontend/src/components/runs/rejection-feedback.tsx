@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { MessageSquareText } from "lucide-react";
+import { MessageSquareText, Pencil } from "lucide-react";
 import { useTranslations } from "next-intl";
 
 import { Button, Textarea } from "@/components/ui";
@@ -26,11 +26,19 @@ export function RejectionFeedback({
   disabled,
   onReject,
   compact = false,
+  label,
+  open,
+  onOpenChange,
 }: {
   requests: { id: string; label?: string }[];
   disabled: boolean;
   onReject: (notes: (string | undefined)[]) => void;
   compact?: boolean;
+  /** Names the way out for what would be changed; the card then draws it as a second action. */
+  label?: string;
+  /** Opened from a menu instead of by a button of its own. */
+  open?: boolean;
+  onOpenChange?: (open: boolean) => void;
 }) {
   const t = useTranslations("approvalFeedback");
   const common = useTranslations("common");
@@ -39,22 +47,25 @@ export function RejectionFeedback({
   const batch = requests.length > 1;
 
   return (
-    <Dialog>
-      <DialogTrigger asChild>
-        <Button
-          type="button"
-          size={compact ? "icon-sm" : "sm"}
-          variant="ghost"
-          disabled={disabled}
-          aria-label={compact ? t("trigger") : undefined}
-          title={compact ? t("trigger") : undefined}
-        >
-          {compact ? <MessageSquareText aria-hidden /> : t("trigger")}
-        </Button>
-      </DialogTrigger>
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      {open === undefined && (
+        <DialogTrigger asChild>
+          <Button
+            type="button"
+            size={compact ? "icon-sm" : "sm"}
+            variant={label && !compact ? "secondary" : "ghost"}
+            disabled={disabled}
+            aria-label={compact ? (label ?? t("trigger")) : undefined}
+            title={compact ? (label ?? t("trigger")) : undefined}
+          >
+            {label ? <Pencil aria-hidden /> : compact ? <MessageSquareText aria-hidden /> : null}
+            {!compact && (label ?? t("trigger"))}
+          </Button>
+        </DialogTrigger>
+      )}
       <DialogContent mobilePresentation="sheet" className={cn(DIALOG_FORM, DIALOG_SCROLL)}>
         <DialogHeader>
-          <DialogTitle>{t("trigger")}</DialogTitle>
+          <DialogTitle>{label ?? t("trigger")}</DialogTitle>
           <DialogDescription>{t(batch ? "batchHint" : "hint")}</DialogDescription>
         </DialogHeader>
         <form
@@ -65,7 +76,7 @@ export function RejectionFeedback({
           }}
         >
           {requests.map(({ id, label }, index) => (
-            <label key={id} className="block space-y-1.5 text-sm font-medium">
+            <label key={id} className="block space-y-2 text-sm font-medium">
               <span>
                 {batch ? t("call", { number: index + 1, action: label ?? "" }) : t("comment")}
               </span>

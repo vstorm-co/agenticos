@@ -16,7 +16,7 @@
   border-radius: 8px;
   padding: 8px 10px;
   color: var(--color-muted-foreground);
-  font-size: 11px;
+  font-size: 0.75rem;
 }
 .variantPicker button[aria-pressed="true"] {
   background: var(--color-control-active);
@@ -31,12 +31,12 @@
   gap: 12px;
 }
 .journeyIntro strong {
-  font-size: 15px;
+  font-size: 1rem;
   font-weight: 550;
 }
 .journeyIntro p,
 .journeyTeam p {
-  font-size: 12px;
+  font-size: 0.75rem;
   line-height: 1.6;
   color: var(--color-muted-foreground);
   margin-block-start: 5px;
@@ -60,7 +60,7 @@
   inline-size: 100%;
   padding: 12px;
   border-radius: 10px;
-  font-size: 12px;
+  font-size: 0.75rem;
   color: var(--color-muted-foreground);
 }
 .journey nav button > span:nth-child(2) {
@@ -78,7 +78,7 @@
   background: var(--color-muted);
 }
 .stepNumber {
-  font-size: 10px;
+  font-size: 0.75rem;
   font-variant-numeric: tabular-nums;
 }
 .journeyTeam {
@@ -102,13 +102,13 @@
 }
 .connectionHint {
   max-inline-size: 660px;
-  font-size: 14px;
+  font-size: 0.875rem;
   line-height: 1.7;
   color: var(--color-muted-foreground);
   margin-block-end: 24px;
 }
 .connectionFootnote {
-  font-size: 12px;
+  font-size: 0.75rem;
   line-height: 1.65;
   color: var(--color-muted-foreground);
   margin-block-start: 20px;
@@ -136,7 +136,7 @@
   margin-block: 6px 12px;
 }
 .agentCard p {
-  font-size: 13px;
+  font-size: 0.875rem;
   line-height: 1.8;
   color: var(--color-muted-foreground);
 }
@@ -150,14 +150,14 @@
   block-size: 96px;
 }
 .eyebrow {
-  font-size: 11px;
+  font-size: 0.75rem;
   color: var(--color-muted-foreground);
 }
 .launchLink {
   display: inline-flex;
   align-items: center;
   gap: 10px;
-  font-size: 13px;
+  font-size: 0.875rem;
   font-weight: 550;
   border-radius: 12px;
   padding: 12px 16px;
@@ -384,7 +384,7 @@
 }
 .helper {
   max-inline-size: 620px;
-  font-size: 14px;
+  font-size: 0.875rem;
   line-height: 1.7;
   color: var(--color-muted-foreground);
   margin-block: 0 28px;
@@ -466,7 +466,7 @@
     align-items: center;
     gap: 18px;
     padding-block: 4px 12px;
-    font-size: 12px;
+    font-size: 0.75rem;
     color: var(--color-muted-foreground);
   }
   .mobileProgress > div {
@@ -594,7 +594,7 @@
   display: grid;
   justify-items: center;
   gap: 12px;
-  font-size: 12px;
+  font-size: 0.75rem;
   font-weight: 550;
 }
 .teammates > span > span {

@@ -1,3 +1,4 @@
+import { openRowActions } from "@/test-utils/row-actions";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
@@ -93,6 +94,7 @@ it.each(["context", "skill", "secret"] as const)(
         return { items: [row], total: 1 };
       if (path === "/context/r1" || path === "/skills/r1") return row;
       if (path.startsWith("/skills/r1/usage")) return USAGE;
+      if (path.startsWith("/skills/r1/versions/")) return { ...row, number: 1 };
       return { items: [], total: 0 };
     });
     await renderPage(kind);
@@ -103,14 +105,16 @@ it.each(["context", "skill", "secret"] as const)(
           : await screen.findByText("Granted resource"),
       );
       expect(await screen.findByRole("button", { name: /^Save/ })).toBeInTheDocument();
+      // A context file opens as a page, whose actions sit behind the page's own menu.
       await userEvent.click(
-        screen.getByRole("button", { name: "More actions for Granted resource" }),
+        screen.getByRole("button", {
+          name: kind === "skill" ? "More actions for Granted resource" : "More actions",
+        }),
       );
       expect(await screen.findByRole("menuitem", { name: /Delete/ })).toBeInTheDocument();
     } else {
-      expect(
-        await screen.findByRole("button", { name: "Delete Granted resource" }),
-      ).toBeInTheDocument();
+      const menu = await openRowActions("Granted resource");
+      expect(menu.getByRole("menuitem", { name: "Delete" })).toBeInTheDocument();
     }
   },
 );
@@ -147,11 +151,14 @@ it.each(["context", "skill", "secret"] as const)(
         return { items: [row], total: 1 };
       if (path === "/context/r1" || path === "/skills/r1") return row;
       if (path.startsWith("/skills/r1/usage")) return USAGE;
+      if (path.startsWith("/skills/r1/versions/")) return { ...row, number: 1 };
       return { items: [], total: 0 };
     });
     await renderPage(kind);
     expect((await screen.findAllByText("Read-only resource")).length).toBeGreaterThan(0);
-    expect(screen.queryByRole("button", { name: "Delete Read-only resource" })).toBeNull();
+    expect(
+      screen.queryByRole("button", { name: "More actions for Read-only resource" }),
+    ).toBeNull();
     if (kind !== "secret") {
       await userEvent.click(
         kind === "skill"

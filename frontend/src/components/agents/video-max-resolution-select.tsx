@@ -50,7 +50,7 @@ export function VideoMaxResolutionSelect({
   const shown = typeof value === "string" && ceilings.includes(value) ? value : ANY;
 
   return (
-    <div className="space-y-1.5">
+    <div className="space-y-2">
       <Label htmlFor="video-max-resolution">{t("videoMaxResolution")}</Label>
       <Select
         value={shown}

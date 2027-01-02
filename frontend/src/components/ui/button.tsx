@@ -1,9 +1,10 @@
 import * as React from "react";
 import { Slot } from "@radix-ui/react-slot";
 import { cva, type VariantProps } from "class-variance-authority";
+import { Check } from "lucide-react";
 import { Spinner } from "./spinner";
 import { IconTooltip } from "./tooltip";
-import { CONTROL_DISABLED, CONTROL_FOCUS, SECONDARY_CONTROL } from "./control-styles";
+import { CONTROL_DISABLED, CONTROL_FOCUS } from "./control-styles";
 import { cn } from "@/lib/utils";
 
 const buttonVariants = cva(
@@ -19,17 +20,20 @@ const buttonVariants = cva(
         destructive:
           "bg-destructive text-destructive-foreground hover:bg-destructive/90 active:bg-destructive/80",
         "destructive-ghost":
-          "text-destructive-ink hover:bg-destructive/10 hover:text-destructive-ink active:bg-destructive/15",
-        outline: ["border", SECONDARY_CONTROL],
+          "text-foreground hover:bg-accent hover:text-accent-foreground active:bg-accent/75",
+        // An edge and no fill, as the search field and filters beside it; a phone's
+        // round buttons keep the fill that makes them easy to see.
+        outline:
+          "border border-field-border bg-transparent text-foreground hover:bg-control-hover active:bg-control-active max-md:border-control-edge max-md:bg-control",
         secondary:
           "border border-transparent bg-control text-foreground hover:bg-control-hover active:bg-control-active",
         ghost: "text-foreground hover:bg-accent hover:text-accent-foreground active:bg-accent/75",
         link: "text-brand underline-offset-4 hover:text-brand-hover hover:underline",
       },
       size: {
-        default: "h-(--control-height) px-3.5 py-1.5 text-(length:--control-text)",
-        sm: "h-8 px-3.5 text-[13px]",
-        lg: "h-10 px-5 text-sm",
+        default: "h-(--control-height) px-3 py-1.5 text-(length:--control-text)",
+        sm: "h-8 px-3 text-sm",
+        lg: "h-10 px-4 text-sm",
         icon: "pressable-icon h-(--control-height) w-(--control-height) text-sm",
         "icon-sm": "pressable-icon h-8 w-8 text-sm [&_svg]:size-3.5",
         "icon-lg": "pressable-icon h-10 w-10 text-sm",
@@ -39,7 +43,11 @@ const buttonVariants = cva(
     // and set at 13px, so a row of them reads as controls beside the content
     // rather than a second toolbar above it.
     compoundVariants: [
-      { variant: "outline", size: "sm", class: "h-8 gap-1.5 px-3 text-[13px] [&_svg]:size-3.5" },
+      {
+        variant: "outline",
+        size: "sm",
+        class: "h-8 gap-2 px-3 text-sm [&_svg]:size-3.5",
+      },
     ],
     defaultVariants: {
       variant: "default",
@@ -54,6 +62,8 @@ export interface ButtonProps
   asChild?: boolean;
   /** Keep the action label and dimensions while preventing repeated submissions. */
   loading?: boolean;
+  /** The action just succeeded: for a moment the button closes into a tick, where it stands. */
+  done?: boolean;
   /**
    * What an icon-only button's tooltip says: its `title`, else its
    * `aria-label`, unless given here. False for a button whose name is already
@@ -72,6 +82,7 @@ const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
       size,
       asChild = false,
       loading = false,
+      done = false,
       disabled,
       children,
       onClick,
@@ -104,12 +115,16 @@ const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
         // A layout can align by the drawn edge: a ghost button's text sits
         // its padding in from where its box starts.
         data-variant={variant ?? "default"}
-        className={cn(buttonVariants({ variant, size, className }), loading && "relative")}
+        className={cn(
+          buttonVariants({ variant, size, className }),
+          (loading || done) && "relative",
+        )}
         ref={ref}
         disabled={asChild ? undefined : unavailable}
         aria-disabled={asChild && unavailable ? true : props["aria-disabled"]}
         aria-busy={loading || props["aria-busy"]}
         data-loading={loading || undefined}
+        data-done={done || undefined}
         onClick={onClick}
         onClickCapture={
           asChild && unavailable
@@ -120,12 +135,16 @@ const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
             : props.onClickCapture
         }
       >
-        {loading && !asChild ? (
+        {(loading || done) && !asChild ? (
           <>
             <span className="inline-flex items-center justify-center gap-[inherit] opacity-0">
               {children}
             </span>
-            <Spinner className="absolute size-4" aria-hidden="true" />
+            {done ? (
+              <Check data-drawn-tick className="absolute" aria-hidden="true" />
+            ) : (
+              <Spinner className="absolute size-4" aria-hidden="true" />
+            )}
           </>
         ) : (
           children

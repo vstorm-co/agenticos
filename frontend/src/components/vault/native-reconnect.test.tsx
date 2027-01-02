@@ -1,3 +1,4 @@
+import { chooseRowAction } from "@/test-utils/row-actions";
 import { TooltipProvider } from "@radix-ui/react-tooltip";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
@@ -209,7 +210,7 @@ it("shows a poll failure, repairs that account, and clears the target before sta
   }
   render(<Inventory />, { wrapper: TooltipProvider });
   expect(screen.getByText(/Polling failed/)).toBeInTheDocument();
-  await userEvent.click(screen.getByRole("button", { name: "Reconnect mailbox@example.com" }));
+  await chooseRowAction("Work", "Reconnect");
   await submitApplication();
   expect(application.mock.calls[0]?.[0].connection_id).toBe(account.id);
   await userEvent.keyboard("{Escape}");

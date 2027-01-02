@@ -1,8 +1,9 @@
 "use client";
 
-import { Children, type ReactNode } from "react";
-import { ChevronRight, type LucideIcon } from "lucide-react";
+import type { ReactNode } from "react";
+import type { LucideIcon } from "lucide-react";
 import { useTranslations } from "next-intl";
+import { cn } from "@/lib/utils";
 import { ListCardFootRow } from "@/components/ui";
 import { PageNavigation, PaginationFooter } from "@/components/ui/pagination-bar";
 
@@ -16,7 +17,7 @@ export function MemoryRow({
 }: {
   title: string;
   icon: LucideIcon;
-  /** What the icon stands for, when it is the only place the row says so. */
+  /** What the icon stands for, said beside it. */
   iconLabel?: string;
   children?: ReactNode;
   onOpen: () => void;
@@ -27,31 +28,23 @@ export function MemoryRow({
       <button
         type="button"
         onClick={onOpen}
-        className="group hover:bg-foreground/4 focus-visible:ring-ring active:bg-foreground/6 flex w-full items-center gap-3 rounded-lg px-3 py-3 text-left transition-colors duration-150 outline-none focus-visible:ring-2 focus-visible:ring-inset"
+        className="bg-card hover:border-foreground/25 focus-visible:ring-ring flex h-full min-h-36 w-full flex-col items-start gap-4 rounded-2xl border p-5 text-start transition-colors outline-none focus-visible:ring-2"
       >
         <span
-          title={iconLabel}
-          className="text-muted-foreground/70 flex size-8 shrink-0 items-center justify-center self-start pt-1"
-        >
-          <Icon className="size-4" aria-hidden />
-          {iconLabel && <span className="sr-only">{iconLabel}</span>}
-        </span>
-        <span className="min-w-0 flex-1 space-y-1.5">
-          <span
-            className={`line-clamp-2 max-w-4xl text-sm leading-6 font-normal ${muted ? "text-muted-foreground" : "text-foreground"}`}
-          >
-            {title}
-          </span>
-          {Children.toArray(children).length > 0 && (
-            <span className="text-muted-foreground flex flex-wrap items-center gap-x-3 gap-y-1 text-xs">
-              {children}
-            </span>
+          className={cn(
+            "line-clamp-4 text-base leading-6 break-words",
+            muted && "text-muted-foreground",
           )}
+        >
+          {title}
         </span>
-        <ChevronRight
-          className="text-muted-foreground/50 size-4 shrink-0 transition-opacity sm:opacity-0 sm:group-hover:opacity-100 sm:group-focus-visible:opacity-100"
-          aria-hidden
-        />
+        <span className="text-muted-foreground mt-auto flex w-full min-w-0 flex-wrap items-center gap-x-3 gap-y-1 text-xs">
+          <span className="inline-flex items-center gap-1.5">
+            <Icon className="size-3.5 shrink-0" aria-hidden />
+            {iconLabel}
+          </span>
+          {children}
+        </span>
       </button>
     </li>
   );

@@ -217,7 +217,7 @@ export function ConversationFilters({
               }))}
               onChange={onViewChange}
             />
-            <div className="space-y-1.5">
+            <div className="space-y-2">
               {/* "Answered in", not "belongs to". The picker can be changed
                 mid-thread, so a thread can match two agents - which is why the
                 hint says what the filter means rather than leaving a reader to
@@ -259,7 +259,7 @@ export function ConversationFilters({
               )}
             </div>
             {onWorkStatusChange && (
-              <div className="space-y-1.5">
+              <div className="space-y-2">
                 <Label htmlFor="conversation-status" className="text-muted-foreground text-xs">
                   {tStatus("label")}
                 </Label>
@@ -290,7 +290,7 @@ export function ConversationFilters({
                 </Select>
               </div>
             )}
-            <div className="space-y-1.5">
+            <div className="space-y-2">
               <Label htmlFor="conversation-sort" className="text-muted-foreground text-xs">
                 {t("sortLabel")}
               </Label>
@@ -315,7 +315,7 @@ export function ConversationFilters({
                 </SelectContent>
               </Select>
             </div>
-            <div className="space-y-3 border-t pt-3 text-[13px]">
+            <div className="space-y-3 border-t pt-3 text-sm">
               {/* How the list is laid out, beside what narrows it: a header icon of
               its own made five controls over one column of titles. */}
               <label className="flex items-center justify-between gap-4">

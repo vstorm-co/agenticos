@@ -7,9 +7,8 @@ import { useOrgMcpConnections } from "@/hooks";
 import { timeAgo } from "@/lib/utils";
 import { StatusList } from "../primitives/status-list";
 import { WidgetFrame } from "../widget-frame";
-import { Plug } from "lucide-react";
 
-import { WidgetEmptyBody, WidgetErrorBody, WidgetSkeleton } from "../widget-states";
+import { WidgetEmpty, WidgetErrorBody, WidgetSkeleton } from "../widget-states";
 import type { DashboardWidgetProps } from "./types";
 
 /**
@@ -17,27 +16,24 @@ import type { DashboardWidgetProps } from "./types";
  * answering quietly takes its tools from every agent using it - which is why
  * this sits under "needs attention" rather than on a settings page alone.
  */
-export function McpHealthWidget({ title, hint, seeAll, options }: DashboardWidgetProps) {
+export function McpHealthWidget({ title, seeAll, options }: DashboardWidgetProps) {
   const t = useTranslations("dashboard.widgets.mcp-health");
   const tTime = useTranslations("time");
   const locale = useLocale();
   const { connections, isLoading, error, refresh } = useOrgMcpConnections();
 
   return (
-    <WidgetFrame title={title} hint={hint} seeAll={seeAll} options={options}>
+    <WidgetFrame title={title} seeAll={seeAll} options={options}>
       {isLoading ? (
         <WidgetSkeleton />
       ) : error ? (
         <WidgetErrorBody onRetry={() => void refresh()} />
       ) : connections.length === 0 ? (
-        <WidgetEmptyBody
-          icon={Plug}
-          title={t("empty.title")}
-          description={t("empty.description")}
-        />
+        <WidgetEmpty widget="mcp-health" />
       ) : (
         <StatusList
-          rows={connections.map((connection) => ({
+          next="mcp-health"
+          rows={connections.slice(0, 5).map((connection) => ({
             id: connection.id,
             icon: (
               <McpServerIcon

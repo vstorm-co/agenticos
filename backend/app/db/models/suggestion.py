@@ -31,6 +31,7 @@ from sqlalchemy.orm import Mapped, column_property, mapped_column
 
 from app.db.base import Base, TimestampMixin
 from app.db.models.outcome import Outcome
+from app.db.models.watch import Watch
 
 
 class SuggestionKind(enum.StrEnum):
@@ -110,6 +111,13 @@ class Suggestion(Base, TimestampMixin):
             Outcome.user_id == user_id,
         )
         .correlate_except(Outcome)
+        .scalar_subquery()
+    )
+    # The agent whose watch found it, read with the row for the same reason.
+    agent_id: Mapped[uuid.UUID | None] = column_property(
+        select(Watch.agent_id)
+        .where(Watch.id == watch_id, Watch.organization_id == organization_id)
+        .correlate_except(Watch)
         .scalar_subquery()
     )
     # When a finding went out in a morning briefing; each is in one briefing only.

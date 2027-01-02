@@ -5,7 +5,7 @@ import { cn } from "@/lib/utils";
 const badgeVariants = cva(
   // Pills, in a quiet register: a badge is metadata, and metadata set in bold
   // accent chips competes with the content it annotates.
-  "inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border px-2.5 py-0.5 text-xs font-medium transition-colors focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2",
+  "inline-flex items-center gap-2 whitespace-nowrap rounded-full border px-3 py-0.5 text-xs font-medium transition-colors focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2",
   {
     variants: {
       variant: {
@@ -13,9 +13,9 @@ const badgeVariants = cva(
         secondary: "border-transparent bg-secondary text-secondary-foreground",
         // Status text has its own light/dark ink; action-fill colors are too
         // dark to serve as small text on a tinted surface.
-        destructive: "border-transparent bg-destructive/12 text-destructive-ink",
+        destructive: "border-transparent bg-foreground/12 text-foreground",
         warning: "border-transparent bg-warning/12 text-warning-ink",
-        success: "border-transparent bg-success/12 text-success-ink",
+        success: "border-transparent bg-foreground/6 text-muted-foreground",
         outline: "text-foreground",
       },
     },

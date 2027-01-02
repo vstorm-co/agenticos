@@ -1,46 +1,31 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { beforeEach, expect, it, vi } from "vitest";
-import { ProjectRows } from "./project-rows";
+import { NewProjectButton, ProjectRows } from "./project-rows";
 
-let canUse = true;
-let moving = false;
+const can = vi.fn<(permission: string) => boolean>();
 vi.mock("next/navigation", () => ({ usePathname: () => "/chat" }));
-vi.mock("@/hooks/use-permissions", () => ({ usePermissions: () => ({ can: () => true }) }));
+vi.mock("@/hooks/use-permissions", () => ({ usePermissions: () => ({ can }) }));
 vi.mock("@/hooks/use-projects", () => ({
-  useProjects: () => ({
-    projects: [
-      {
-        id: "sales",
-        name: "Sales",
-        can_use: canUse,
-        workspace_move: moving ? { status: "running" } : null,
-      },
-    ],
-  }),
+  useProjects: () => ({ projects: [{ id: "sales", name: "Sales" }] }),
 }));
-beforeEach(() => {
-  canUse = true;
-  moving = false;
-});
-it("starts a project chat directly from the general sidebar and closes mobile navigation", () => {
+beforeEach(() => can.mockReturnValue(true));
+
+it("opens a recent project and closes mobile navigation", () => {
   const navigate = vi.fn();
-  render(<ProjectRows collapsed={false} onNavigate={navigate} />);
-  const link = screen.getByRole("link", { name: "New chat in Sales" });
-  expect(link).toHaveAttribute("href", "/chat?project=sales");
+  render(<ProjectRows onNavigate={navigate} />);
+  const link = screen.getByRole("link", { name: "Sales" });
+  expect(link).toHaveAttribute("href", "/projects/sales");
   fireEvent.click(link);
   expect(navigate).toHaveBeenCalledOnce();
 });
-it("keeps project navigation but hides chat creation from readers", () => {
-  canUse = false;
-  render(<ProjectRows collapsed={false} />);
-  expect(screen.getByRole("link", { name: "Sales" })).toBeInTheDocument();
-  expect(screen.queryByRole("link", { name: "New chat in Sales" })).not.toBeInTheDocument();
-});
-it("does not offer chat creation while a project workspace is moving or on the collapsed rail", () => {
-  moving = true;
-  const view = render(<ProjectRows collapsed={false} />);
-  expect(screen.queryByRole("link", { name: "New chat in Sales" })).not.toBeInTheDocument();
-  moving = false;
-  view.rerender(<ProjectRows collapsed />);
-  expect(screen.queryByRole("link", { name: "New chat in Sales" })).not.toBeInTheDocument();
+
+it("starts a project from the heading, only for a role that may create one", () => {
+  const { rerender } = render(<NewProjectButton />);
+  expect(screen.getByRole("link", { name: "New project" })).toHaveAttribute(
+    "href",
+    "/projects?new=1",
+  );
+  can.mockReturnValue(false);
+  rerender(<NewProjectButton key="reader" />);
+  expect(screen.queryByRole("link")).toBeNull();
 });

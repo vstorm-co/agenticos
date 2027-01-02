@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { act, render, screen, waitFor, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { ReactNode } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -24,6 +24,7 @@ vi.mock("@/lib/api-client", async () => {
 vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
 
 const ORG_ID = "org-1";
+let spentByDay: { day: string; cost_usd: string }[] = [];
 
 function wrapper({ children }: { children: ReactNode }) {
   const client = new QueryClient({
@@ -71,7 +72,15 @@ function serve(role: OrgRole, monthToDate = "12.5", currency?: Promise<CurrencyC
       };
     }
     if (path === "/providers/currencies" && currency) return currency;
-    if (path === "/spend") return { period_days: 30, month_to_date_usd: monthToDate, by_agent: [] };
+    if (path === "/spend")
+      return {
+        period_days: 30,
+        from_date: "2026-12-01T00:00:00Z",
+        to_date: "2026-12-04T23:59:59Z",
+        month_to_date_usd: monthToDate,
+        by_agent: [],
+        by_day: spentByDay,
+      };
     if (path === "/orgs") return { items: [org()], total: 1 };
     throw new Error(`unexpected GET ${path}`);
   });
@@ -79,11 +88,40 @@ function serve(role: OrgRole, monthToDate = "12.5", currency?: Promise<CurrencyC
 
 beforeEach(() => {
   vi.clearAllMocks();
+  spentByDay = [];
   useUnsavedChangesStore.setState({ sources: {}, prompt: null, saving: false });
   useOrgStore.setState({ activeOrgId: ORG_ID });
 });
 
 describe("OrgSpendingLimit", () => {
+  it("shows on the chart which days a limit would have stopped, and is dragged there", async () => {
+    serve("owner");
+    spentByDay = [
+      { day: "2026-12-01", cost_usd: "10" },
+      { day: "2026-12-03", cost_usd: "30" },
+      { day: "2026-12-04", cost_usd: "20" },
+    ];
+    const { container } = render(<OrgSpendingLimit org={org()} />, { wrapper });
+    const line = await screen.findByRole("slider", { name: "Monthly limit on the chart" });
+    expect(container.querySelectorAll("[data-stopped]")).toHaveLength(0);
+    expect(screen.getByText(/Drag the line down/)).toBeInTheDocument();
+
+    fireEvent.change(line, { target: { value: "25" } });
+    expect(
+      screen.getByText(/stopped on December 3 and stood still for 2 days/),
+    ).toBeInTheDocument();
+    expect(container.querySelectorAll("[data-stopped]")).toHaveLength(2);
+    expect(screen.getByLabelText(/^Limit/)).toHaveValue("25");
+
+    fireEvent.change(line, { target: { value: "70" } });
+    expect(screen.getByText(/would have fit under this limit/)).toBeInTheDocument();
+
+    // Typed past the top of the chart, the line still has somewhere to be.
+    const box = screen.getByLabelText(/^Limit/);
+    fireEvent.change(box, { target: { value: "500" } });
+    expect(line).toHaveValue("500");
+  });
+
   it("keeps the pending cap when Save and leave is refused", async () => {
     serve("owner");
     vi.mocked(apiClient.patch).mockRejectedValue(new ApiError(409, "Changed elsewhere"));

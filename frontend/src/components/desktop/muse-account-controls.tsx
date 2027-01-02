@@ -69,11 +69,7 @@ export function MuseAccountControls({ id, keyOnly }: { id: string; keyOnly: bool
           <p className="text-muted-foreground">{t("waiting")}</p>
         </div>
       )}
-      {(action.error || cancel.error) && (
-        <p role="alert" className="text-destructive">
-          {t("failed")}
-        </p>
-      )}
+      {(action.error || cancel.error) && <p role="alert">{t("failed")}</p>}
     </div>
   );
 }

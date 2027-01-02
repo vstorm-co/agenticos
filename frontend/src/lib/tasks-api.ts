@@ -3,6 +3,19 @@ import { apiClient } from "@/lib/api-client";
 export type TaskScope = "private" | "agent" | "project" | "group" | "organization" | "room";
 export type TaskStatus =
   "planned" | "in_progress" | "waiting_for_user" | "blocked" | "done" | "cancelled";
+const TASK_STATUSES: readonly unknown[] = [
+  "planned",
+  "in_progress",
+  "waiting_for_user",
+  "blocked",
+  "done",
+  "cancelled",
+] satisfies TaskStatus[];
+
+export function isTaskStatus(value: unknown): value is TaskStatus {
+  return TASK_STATUSES.includes(value);
+}
+
 export interface TaskBoard {
   id: string;
   scope_kind: TaskScope;

@@ -202,11 +202,13 @@ export function useOrganizations() {
     async (
       id: string,
       patch: Partial<Pick<Organization, "name" | "avatar_url" | "avatar_color">>,
+      /** Quiet where the field itself says it was saved. */
+      { quiet = false }: { quiet?: boolean } = {},
     ) => {
       try {
         const updated = await apiClient.patch<Organization>(`/orgs/${id}`, patch);
         writeCache((prev) => prev.map((o) => (o.id === id ? updated : o)));
-        toast.success(t("updated"));
+        if (!quiet) toast.success(t("updated"));
         return updated;
       } catch {
         toast.error(t("failedUpdate"));

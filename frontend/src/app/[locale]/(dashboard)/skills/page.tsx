@@ -1,20 +1,27 @@
 "use client";
 
-import { FILTER_CONTROL } from "@/components/ui/control-styles";
-
+import { useListSize } from "@/hooks/use-list-size";
 import { useState } from "react";
-import type { ReactNode } from "react";
-import { BookOpen, ChevronDown, Library, ListFilter, Lock, Plus } from "lucide-react";
+import {
+  BookOpen,
+  FolderGit2,
+  Library,
+  Lock,
+  Plus,
+  Upload,
+  ArrowDownWideNarrow,
+  Shapes,
+} from "lucide-react";
 
 import { ListFilters } from "@/components/ui/list-filters";
 import { PageHeader } from "@/components/dashboard/page-header";
 import { ProposedChanges } from "@/components/skills/proposed-changes";
-import { BrandIcon } from "@/components/icons/brand-icon";
 import { ImportGitHubDialog } from "@/components/skills/import-github-dialog";
 import { ImportSkillPackageDialog } from "@/components/skills/import-skill-package-dialog";
 import { CreateSkillDialog } from "@/components/skills/create-skill-dialog";
 import { SkillGalleryDialog } from "@/components/skills/skill-gallery-dialog";
 import { SkillDetailDialog } from "@/components/skills/skill-detail-dialog";
+import { LabelFilter } from "@/components/agents/label-filter";
 import { ArrangeMenu, parseArrangement } from "@/components/skills/arrange-menu";
 import { SkillGrid } from "@/components/skills/skill-grid";
 import { SkillSections } from "@/components/skills/skill-sections";
@@ -23,17 +30,16 @@ import { CatalogLoading } from "@/components/states/catalog-loading";
 import { EmptyState, ErrorState } from "@/components/states";
 import {
   Button,
-  DropdownMenu,
-  DropdownMenuCheckboxItem,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
   ListCard,
   ListCardEmpty,
   PAGE_SIZE,
   Pager,
   SearchInput,
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
   useDebounced,
 } from "@/components/ui";
 import { GroupFilter, NothingSharedWithGroup } from "@/components/groups/group-filter";
@@ -41,48 +47,13 @@ import { usePermissions, useSkillSections, useSkills, useUrlState } from "@/hook
 import { useUrlOverlay } from "@/hooks/use-url-state";
 import type { SkillSort } from "@/hooks/use-skills";
 import { getErrorMessage } from "@/lib/api-error";
-import { cn } from "@/lib/utils";
 import { Perm } from "@/types/permissions";
 import { useTranslations } from "next-intl";
-
-/**
- * One pressed-or-not control, used for the sort.
- *
- * The category filter used to share this shape, but it grew into a
- * multi-select menu; the sort stays a two-chip row because "pick one of two"
- * is exactly what a chip says.
- */
-function Chip({
-  active,
-  onClick,
-  children,
-}: {
-  active: boolean;
-  onClick: () => void;
-  children: ReactNode;
-}) {
-  return (
-    <button
-      type="button"
-      aria-pressed={active}
-      onClick={onClick}
-      className={cn(
-        "touch:min-h-10 touch-manipulation rounded-full border px-2.5 py-1 text-xs font-medium transition-colors",
-        // Ink for the chosen chip, same register as the primary button - the
-        // accent stays out of filter chrome.
-        active
-          ? "bg-primary text-primary-foreground border-transparent"
-          : "text-muted-foreground hover:bg-accent hover:text-foreground border-border",
-      )}
-    >
-      {children}
-    </button>
-  );
-}
 
 export default function SkillsPage() {
   const [selectedSkill, skillView] = useUrlOverlay("skill");
   const t = useTranslations("pages.skills");
+  const tSkills = useTranslations("skills");
   const tPackage = useTranslations("skills.package");
   const tGitHub = useTranslations("skills.github");
   const tc = useTranslations("common");
@@ -132,14 +103,8 @@ export default function SkillsPage() {
   const isSearching = search.trim() !== "";
   const isFiltering = isSearching || selectedCategories.length > 0 || groupId !== null;
 
-  function toggleCategory(entry: string) {
-    setSelectedCategories((picked) =>
-      picked.includes(entry) ? picked.filter((one) => one !== entry) : [...picked, entry],
-    );
-    setPage(0);
-  }
-
   const isBusy = isLoading || isLoadingPermissions;
+  useListSize("skill", isBusy || error || isFiltering ? undefined : total);
 
   const header = (
     <PageHeader
@@ -147,25 +112,27 @@ export default function SkillsPage() {
       description={t("skillKnowHowWritten")}
       secondaryActions={
         canCreate ? (
-          <>
-            <Button variant="outline" data-tour="skills-import" onClick={() => setImportOpen(true)}>
-              {tPackage("title")}
-            </Button>
-            <Button variant="outline" data-tour="skills-github" onClick={() => setGitHubOpen(true)}>
-              <BrandIcon name="github" mono className="h-4 w-4" />
-              {tGitHub("import")}
-            </Button>
-            <Button
-              variant="outline"
-              data-tour="skills-gallery"
-              onClick={() => setGalleryOpen(true)}
-            >
-              <Library className="h-4 w-4" />
-              {tGallery("browse")}
-            </Button>
-          </>
+          <Button variant="outline" data-tour="skills-gallery" onClick={() => setGalleryOpen(true)}>
+            <Library className="h-4 w-4" />
+            {tGallery("browse")}
+          </Button>
         ) : undefined
       }
+      menu={[
+        canCreate && {
+          kind: "item",
+          icon: Upload,
+          label: tPackage("title"),
+          onSelect: () => setImportOpen(true),
+        },
+        canCreate && {
+          kind: "item",
+          icon: FolderGit2,
+          label: tGitHub("import"),
+          onSelect: () => setGitHubOpen(true),
+        },
+      ]}
+      menuTour="skills-import"
       actions={
         canCreate ? (
           <Button data-phone-create data-tour="skills-new" onClick={() => setCreateOpen(true)}>
@@ -207,113 +174,56 @@ export default function SkillsPage() {
         className="min-w-0 flex-1 md:w-56 md:flex-none max-md:[&_input]:h-11"
       />
       <ListFilters
-        compact
-        mobilePopover
-        active={selectedCategories.length + Number(groupId !== null) + Number(sort !== "name")}
-        desktopInline={{
-          active: Number(arrange !== "none"),
-          controls: (
-            <div className="contents max-md:flex max-md:flex-col max-md:gap-1">
-              <span className="text-muted-foreground text-xs md:hidden" aria-hidden>
-                {t("arrangeBy")}
-              </span>
-              <ArrangeMenu
-                fullLabel
-                value={arrange}
-                onChange={(next) => {
-                  setArrangeParam(next === "none" ? null : next);
-                  setPage(0);
-                }}
-              />
-            </div>
-          ),
-        }}
+        active={
+          selectedCategories.length +
+          Number(groupId !== null) +
+          Number(sort !== "name") +
+          Number(arrange !== "none")
+        }
       >
-        <div className="flex w-full flex-col gap-3 sm:w-auto sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
-          {/* A menu of checkboxes rather than a chip row: shelves are
-                  additive - "devops or data" is a sensible question - and a
-                  row of twenty chips is a wall where a count is a summary.
-                  It appears only once somebody has categorized something -
-                  a filter over one shelf filters nothing. */}
-          <div className="grid w-full grid-cols-1 gap-2 sm:flex sm:w-auto sm:flex-wrap sm:items-center max-sm:[&>button]:w-full max-sm:[&>button]:justify-between">
-            {categories.length > 0 && (
-              <DropdownMenu>
-                <DropdownMenuTrigger asChild>
-                  {/* Drawn like every other filter in the console - the
-                          agents' label filters and the selects beside them. */}
-                  <Button variant="outline" className={FILTER_CONTROL}>
-                    <ListFilter
-                      className="size-3.5 shrink-0 opacity-70"
-                      strokeWidth={1.75}
-                      aria-hidden
-                    />
-                    {selectedCategories.length === 0
-                      ? t("allCategories")
-                      : selectedCategories.length === 1
-                        ? categoryLabel(selectedCategories[0]!)
-                        : t("categoryCount", { count: selectedCategories.length })}
-                    <ChevronDown className="h-4 w-4 opacity-60" />
-                  </Button>
-                </DropdownMenuTrigger>
-                <DropdownMenuContent align="start">
-                  {categories.map((entry) => (
-                    <DropdownMenuCheckboxItem
-                      key={entry}
-                      checked={selectedCategories.includes(entry)}
-                      onCheckedChange={() => toggleCategory(entry)}
-                      // Picking several is the point; the menu staying open
-                      // is what makes it a multi-select rather than a detour.
-                      onSelect={(event) => event.preventDefault()}
-                    >
-                      {categoryLabel(entry)}
-                    </DropdownMenuCheckboxItem>
-                  ))}
-                  {selectedCategories.length > 0 && (
-                    <>
-                      <DropdownMenuSeparator />
-                      <DropdownMenuItem
-                        onSelect={() => {
-                          setSelectedCategories([]);
-                          setPage(0);
-                        }}
-                      >
-                        {t("clearFilter")}
-                      </DropdownMenuItem>
-                    </>
-                  )}
-                </DropdownMenuContent>
-              </DropdownMenu>
-            )}
-            <GroupFilter
-              value={groupId}
-              onChange={(next) => {
-                setGroupId(next);
-                setPage(0);
-              }}
-            />
-          </div>
-          <div className="flex flex-wrap items-center gap-1.5">
-            <span className="text-muted-foreground text-xs">{t("sort")}</span>
-            <Chip
-              active={sort === "name"}
-              onClick={() => {
-                setSort("name");
-                setPage(0);
-              }}
-            >
-              {t("name")}
-            </Chip>
-            <Chip
-              active={sort === "updated"}
-              onClick={() => {
-                setSort("updated");
-                setPage(0);
-              }}
-            >
-              {t("recentlyUpdated")}
-            </Chip>
-          </div>
-        </div>
+        <ArrangeMenu
+          value={arrange}
+          onChange={(next) => {
+            setArrangeParam(next === "none" ? null : next);
+            setPage(0);
+          }}
+        />
+        <LabelFilter
+          icon={Shapes}
+          options={categories}
+          selected={selectedCategories}
+          onChange={(next) => {
+            setSelectedCategories(next);
+            setPage(0);
+          }}
+          labelOf={categoryLabel}
+          ariaLabel={tSkills("category")}
+          allLabel={t("allCategories")}
+          countLabel={(count) => t("categoryCount", { count })}
+          clearLabel={t("clearFilter")}
+        />
+        <GroupFilter
+          value={groupId}
+          onChange={(next) => {
+            setGroupId(next);
+            setPage(0);
+          }}
+        />
+        <Select
+          value={sort}
+          onValueChange={(value) => {
+            setSort(value as typeof sort);
+            setPage(0);
+          }}
+        >
+          <SelectTrigger icon={ArrowDownWideNarrow} aria-label={t("sort")}>
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="name">{t("name")}</SelectItem>
+            <SelectItem value="updated">{t("recentlyUpdated")}</SelectItem>
+          </SelectContent>
+        </Select>
       </ListFilters>
     </div>
   );
@@ -332,14 +242,11 @@ export default function SkillsPage() {
         data-tour="skills-list"
         namedByPage
         title={t("skills")}
-        // The count is a claim about the organization, and a failed request has
-        // made none - so an error draws the skeleton, not "0 skills".
-        counted={isBusy || error ? null : t("skillCount", { count: total })}
         controls={controls}
       >
         <div className="space-y-4">
           {isBusy ? (
-            <CatalogLoading kind="document" />
+            <CatalogLoading kind="skill" />
           ) : error ? (
             // Not the empty state: "no skills yet" and "the request failed" are
             // different facts, and only one of them offers a create button.

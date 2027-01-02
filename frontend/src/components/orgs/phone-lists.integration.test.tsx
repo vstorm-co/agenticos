@@ -1,3 +1,4 @@
+import { chooseRowAction } from "@/test-utils/row-actions";
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
@@ -45,9 +46,9 @@ describe("organization lists on a phone", () => {
     };
     const { rerender } = render(<GroupList {...props} canManage />);
     const user = userEvent.setup();
-    await user.click(screen.getByRole("button", { name: "Edit Finance" }));
+    await chooseRowAction("Finance", "Edit");
     expect(props.onEdit).toHaveBeenCalledWith(group);
-    await user.click(screen.getByRole("button", { name: "Remove Finance" }));
+    await chooseRowAction("Finance", "Remove");
     expect(props.onDelete).toHaveBeenCalledWith(group);
 
     rerender(<GroupList {...props} canManage={false} />);
@@ -98,10 +99,10 @@ describe("organization lists on a phone", () => {
     const details = within(screen.getByRole("dialog", { name: /auditors/ }));
     expect(details.getByText("Invoice reviewer")).toBeVisible();
     expect(details.getByText("Finance")).toBeVisible();
-    expect(details.queryByRole("button", { name: "Remove auditors" })).toBeNull();
+    expect(details.queryByRole("button", { name: /More actions/ })).toBeNull();
 
     rerender(<DirectoryMappingList {...props} canEdit />);
-    await userEvent.click(details.getByRole("button", { name: "Remove auditors" }));
+    await chooseRowAction("auditors", "Remove");
     expect(props.onDelete).toHaveBeenCalledWith(mapping);
   });
 });

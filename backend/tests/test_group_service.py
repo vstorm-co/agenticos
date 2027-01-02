@@ -74,6 +74,26 @@ class TestGroupServiceRefusals:
         groups.list_for_org.assert_not_called()
 
     @pytest.mark.security
+    async def test_a_key_without_the_directory_scope_sees_nobody_in_a_group(self):
+        ctx = AuthContext(
+            user_id=CALLER, organization_id=ORG, role="member", key_scopes=frozenset()
+        )
+        with patch("app.services.group.group_repo") as groups:
+            assert await GroupService(_db()).first_members(ctx, [uuid.uuid4()]) == {}
+
+        groups.first_members.assert_not_called()
+
+    async def test_a_reader_sees_the_first_people_of_each_group(self):
+        ctx = AuthContext(user_id=CALLER, organization_id=ORG, role="member")
+        group_id, person = uuid.uuid4(), MagicMock()
+        with patch("app.services.group.group_repo") as groups:
+            groups.first_members = AsyncMock(return_value={group_id: [person]})
+            shown = await GroupService(_db()).first_members(ctx, [group_id])
+
+        assert shown == {group_id: [person]}
+        assert groups.first_members.await_args.kwargs == {"group_ids": [group_id], "limit": 5}
+
+    @pytest.mark.security
     @pytest.mark.parametrize("role", ["member", "viewer", "builder", "operator"])
     async def test_a_role_without_members_manage_changes_no_group(self, role):
         with (

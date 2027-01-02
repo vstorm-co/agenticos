@@ -6,6 +6,7 @@ import { Braces, Check, ChevronRight, SquareFunction } from "lucide-react";
 import { useTranslations } from "next-intl";
 
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui";
+import { CHOICE_LIST, CommandSearch } from "@/components/ui/choice-panel";
 import { COMMAND_ITEM_FOCUS, MENU_ROW } from "@/components/ui/control-styles";
 import { plainType } from "@/lib/workflows/plain-types";
 import type { Uuid } from "@/lib/workflows/types";
@@ -107,7 +108,7 @@ export function DataSourceMenu({
         title={label}
         disabled={disabled}
         className={cn(
-          "text-muted-foreground hover:bg-accent hover:text-foreground focus-visible:ring-ring flex h-6 items-center gap-1 rounded-md px-1.5 text-[11px] font-medium outline-none focus-visible:ring-2 disabled:opacity-50",
+          "text-muted-foreground hover:bg-accent hover:text-foreground focus-visible:ring-ring flex h-6 items-center gap-1 rounded-md px-1.5 text-xs font-medium outline-none focus-visible:ring-2 disabled:opacity-50",
           pressed && "bg-accent text-foreground",
         )}
       >
@@ -267,14 +268,8 @@ function SourcePicker({
   }
   return (
     <Command shouldFilter={false} loop>
-      <Command.Input
-        value={query}
-        onValueChange={setQuery}
-        aria-label={t("dataSourceSearch")}
-        placeholder={t("dataSourceSearch")}
-        className="placeholder:text-muted-foreground h-9 w-full border-b bg-transparent px-3 text-sm outline-none"
-      />
-      <Command.List className="max-h-72 scrollbar-thin overflow-y-auto overscroll-contain p-1">
+      <CommandSearch label={t("dataSourceSearch")} value={query} onValueChange={setQuery} />
+      <Command.List className={cn(CHOICE_LIST, "max-h-72")}>
         {filtered.rows.length === 0 ? (
           <p className="text-muted-foreground px-3 py-4 text-center text-xs">
             {t("dataSourceNoMatch")}

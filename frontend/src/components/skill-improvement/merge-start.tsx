@@ -90,7 +90,7 @@ export function MergeStart({
   // A catch-up runs on the fork itself; a move to main names the fork it takes from.
   const fork = (quote.source_fork ?? quote.line).name;
   return (
-    <section className="space-y-5 rounded-xl border p-6" data-tour="skill-merge-start">
+    <section className="space-y-6 rounded-xl border p-6" data-tour="skill-merge-start">
       <h2 className="font-medium">{t(`title.${kind}`, { fork })}</h2>
       <p className="text-sm">{t(`what.${kind}`, { fork, version: quote.base_version.number })}</p>
       <p className="text-sm">{t("conflicts", { count: quote.conflicts })}</p>
@@ -101,7 +101,7 @@ export function MergeStart({
         </p>
       )}
       <p className="text-sm">{t("price", { cost: money.cost(quote.total_usd, locale) })}</p>
-      <div className="max-w-xs space-y-1.5">
+      <div className="max-w-xs space-y-2">
         <Label htmlFor="skill-merge-limit">{t("limit", { currency: money.currency ?? "—" })}</Label>
         <MonetaryInput
           id="skill-merge-limit"
@@ -118,7 +118,7 @@ export function MergeStart({
         </p>
       )}
       {refusal !== null && (
-        <p role="alert" className="text-destructive text-sm">
+        <p role="alert" className="text-destructive-ink text-sm">
           {refusal}
         </p>
       )}

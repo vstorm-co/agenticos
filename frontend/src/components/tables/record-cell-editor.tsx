@@ -316,7 +316,7 @@ export function RecordCellEditor({
     error === undefined ? {} : { "aria-invalid": true as const, "aria-describedby": errorId };
 
   return (
-    <div className="space-y-1.5">
+    <div className="space-y-2">
       {PRINCIPAL_COLUMN_TYPES.has(column.type) && (
         <PrincipalCell
           tableId={tableId}
@@ -519,7 +519,7 @@ export function RecordCellEditor({
       )}
 
       {error !== undefined && (
-        <p id={errorId} className="text-destructive text-xs">
+        <p id={errorId} className="text-destructive-ink text-xs">
           {error}
         </p>
       )}

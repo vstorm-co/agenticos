@@ -67,12 +67,19 @@ for (const reducedMotion of ["no-preference", "reduce"] as const) {
     await page.emulateMedia({ reducedMotion });
     await openAgent(page, DRAFT_AGENT_NAME);
     const toolbox = page.getByRole("tab", { name: "Toolbox", exact: true });
+    // One panel crossfades into the next, and the page is marked while it does.
+    await page.evaluate(() => {
+      const root = document.documentElement;
+      new MutationObserver(() => {
+        const swap = root.getAttribute("data-page-swap");
+        if (swap) root.dataset.sawSwap = swap;
+      }).observe(root, { attributes: true, attributeFilter: ["data-page-swap"] });
+    });
     await toolbox.click();
     const panel = page.getByRole("tabpanel", { name: "Toolbox", exact: true });
     await expect(panel).toBeVisible();
-    await expect(panel).toHaveCSS(
-      "animation-name",
-      reducedMotion === "reduce" ? "none" : "tab-panel-enter",
+    expect(await page.evaluate(() => document.documentElement.dataset.sawSwap ?? null)).toBe(
+      reducedMotion === "reduce" ? null : "fade",
     );
     await expect(toolbox).toBeFocused();
     await page.keyboard.press("ArrowLeft");

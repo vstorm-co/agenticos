@@ -5,6 +5,7 @@ import {
   DRAFT_AGENT_NAME,
   FAKE_KEY_LABEL,
   SEEDED_SECRET_NAME,
+  chooseRowAction,
   expectNoRenderedSecret,
   gotoRoleMatrix,
   openAgent,
@@ -66,7 +67,7 @@ test.describe("Refusals", () => {
     // Rotation is the one dialog opened against an existing row, so it is the
     // one with a stored value in reach. It prints four characters of it and
     // must print nothing more.
-    await page.getByRole("button", { name: `Rotate ${SEEDED_SECRET_NAME}` }).click();
+    await chooseRowAction(page, SEEDED_SECRET_NAME, "Rotate");
     await expectNoRenderedSecret(page);
     await page.getByRole("dialog").getByRole("button", { name: "Cancel" }).click();
     await expect(page.getByRole("dialog")).toHaveCount(0);

@@ -28,6 +28,7 @@ from app.db.models.announcement import Announcement
 from app.db.models.knowledge_base import KnowledgeBase
 from app.db.models.notification import (
     CHAT_NOTIFICATION_CHANNELS,
+    InboxPart,
     Notification,
     NotificationChannel,
     NotificationEventType,
@@ -87,6 +88,15 @@ LEGACY_EMAIL_COLUMN: dict[NotificationEventType, NotificationPreference] = {
 }
 
 _ESCALATION_ROLES = {OrgRoleName.OWNER.value, OrgRoleName.ADMIN.value}
+
+
+def _belongs(row: Notification, gate: _Gate, part: InboxPart | None) -> bool:
+    """An approval is news only to a reader who has none to decide in their Inbox."""
+    return (
+        part not in (InboxPart.NEWS, InboxPart.DONE)
+        or row.event_type != NotificationEventType.APPROVAL_REQUESTED.value
+        or gate.strip_context_url
+    )
 
 
 def absolute_context_url(context_url: str | None) -> str:
@@ -980,7 +990,12 @@ class NotificationCenterService:
     # -- reads, all gate-aware (Decision 7) ------------------------------
 
     async def list_inbox(
-        self, ctx: AuthContext, *, after: tuple[datetime, uuid.UUID] | None, limit: int
+        self,
+        ctx: AuthContext,
+        *,
+        after: tuple[datetime, uuid.UUID] | None,
+        limit: int,
+        part: InboxPart | None = None,
     ) -> tuple[list[Notification], dict[uuid.UUID, _Gate], tuple[datetime, uuid.UUID] | None]:
         """A page of the inbox. Returns the visible rows, each one's `_Gate` -
         what to withhold or override when serializing it - and a resume
@@ -989,6 +1004,9 @@ class NotificationCenterService:
         `_MAX_INBOX_FETCH_ROUNDS` cut a gate-heavy scan short - a caller that
         instead inferred "no more" from `len(rows) < limit` would drop every
         row past the round cap rather than page to it.
+
+        `part` narrows it to one part of the Inbox; without one it is everything
+        that has not been put away.
         """
         user_id = self._require_caller(ctx)
         visible: list[Notification] = []
@@ -1002,13 +1020,14 @@ class NotificationCenterService:
                 is_app_admin=ctx.is_app_admin,
                 after=cursor,
                 limit=limit,
+                part=part,
             )
             if not batch:
                 return visible, gates, None
             cache = await self._build_gate_cache(ctx, batch)
             for row in batch:
                 gate = await self.gate_for(ctx, row, cache)
-                if gate.visible:
+                if gate.visible and _belongs(row, gate, part):
                     visible.append(row)
                     gates[row.id] = gate
                     if len(visible) == limit:
@@ -1024,6 +1043,7 @@ class NotificationCenterService:
         user_id: uuid.UUID,
         *,
         after: tuple[datetime, uuid.UUID] | None = None,
+        part: InboxPart | None = None,
     ) -> _UnreadScan:
         """One bounded walk of the caller's unread rows, starting after `after`.
 
@@ -1047,6 +1067,7 @@ class NotificationCenterService:
                 is_app_admin=ctx.is_app_admin,
                 after=cursor,
                 cap=_UNREAD_CANDIDATE_CAP,
+                part=part,
             )
             if not batch:
                 return _UnreadScan(visible=visible, truncated=False, resume=None)
@@ -1054,7 +1075,7 @@ class NotificationCenterService:
             cache = await self._build_gate_cache(ctx, batch)
             for row in batch:
                 gate = await self.gate_for(ctx, row, cache)
-                if gate.visible:
+                if gate.visible and _belongs(row, gate, part):
                     visible.append(row.id)
             if len(batch) < _UNREAD_CANDIDATE_CAP:
                 return _UnreadScan(visible=visible, truncated=False, resume=None)
@@ -1070,6 +1091,7 @@ class NotificationCenterService:
             is_app_admin=ctx.is_app_admin,
             after=cursor,
             cap=1,
+            part=part,
         )
         return _UnreadScan(visible=visible, truncated=bool(beyond), resume=cursor)
 
@@ -1118,7 +1140,11 @@ class NotificationCenterService:
             await cancel_pending_case_calls(self.db, outcome_id, at=datetime.now(UTC))
 
     async def mark_all_read(
-        self, ctx: AuthContext, *, after: tuple[datetime, uuid.UUID] | None = None
+        self,
+        ctx: AuthContext,
+        *,
+        after: tuple[datetime, uuid.UUID] | None = None,
+        part: InboxPart | None = None,
     ) -> MarkAllRead:
         """Mark the unread rows the caller can see, from `after` onwards.
 
@@ -1132,9 +1158,11 @@ class NotificationCenterService:
         and each sweep covers a window the last one did not. `marked` is what
         the update actually changed, so two overlapping sweeps do not both claim
         the same rows.
+
+        `part` marks only that part of the Inbox, and leaves what waits unread.
         """
         user_id = self._require_caller(ctx)
-        scan = await self._unread_scan(ctx, user_id, after=after)
+        scan = await self._unread_scan(ctx, user_id, after=after, part=part)
         marked = await notification_repo.mark_ids_read(
             self.db, ids=scan.visible, read_at=datetime.now(UTC)
         )

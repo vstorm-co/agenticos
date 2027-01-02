@@ -10,7 +10,7 @@ and its caller already use.
 
 from collections.abc import Sequence
 from dataclasses import dataclass
-from datetime import datetime, timedelta
+from datetime import date, datetime, timedelta
 from decimal import Decimal
 from typing import Any, NamedTuple
 from uuid import UUID, uuid4
@@ -41,6 +41,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import aliased, load_only
 
 from app.core.permissions import Scope
+from app.core.resource_icons import ResourceIconName
 from app.db.locks import LockScope, hold_subject
 from app.db.models.agent_run import AgentRun, ApprovalStatus, RunStatus, RunSurface, ToolApproval
 from app.db.models.background_task_kind import BackgroundTaskKind
@@ -800,6 +801,57 @@ async def runs_by_workflow(
         WorkflowRunSummary(identifier, name, status, int(count), Decimal(cost))
         for identifier, name, status, count, cost in result.all()
     ]
+
+
+class WorkflowRunDay(NamedTuple):
+    workflow_id: UUID
+    name: str
+    icon: ResourceIconName | None
+    day: date
+    status: str
+    runs: int
+    cost: Decimal
+    last_run_at: datetime
+
+
+async def run_days_by_workflow(
+    db: AsyncSession,
+    *,
+    organization_id: UUID,
+    user_id: UUID,
+    view_scope: Scope,
+    shared_ids: list[UUID],
+    since: datetime,
+) -> list[WorkflowRunDay]:
+    """Every visible workflow's real runs since `since`, counted by UTC day and status."""
+    visible = _visible_workflows(
+        organization_id=organization_id,
+        user_id=user_id,
+        view_scope=view_scope,
+        shared_ids=shared_ids,
+    )
+    day = func.date(func.timezone("UTC", WorkflowRun.created_at))
+    result = await db.execute(
+        select(
+            WorkflowRun.workflow_id,
+            Workflow.name,
+            Workflow.icon,
+            day,
+            WorkflowRun.status,
+            func.count(),
+            func.coalesce(func.sum(WorkflowRun.spent_cost), 0),
+            func.max(WorkflowRun.created_at),
+        )
+        .join(Workflow, Workflow.id == WorkflowRun.workflow_id)
+        .where(
+            WorkflowRun.organization_id == organization_id,
+            WorkflowRun.workflow_id.in_(visible),
+            WorkflowRun.mode == "real",
+            WorkflowRun.created_at >= since,
+        )
+        .group_by(WorkflowRun.workflow_id, Workflow.name, Workflow.icon, day, WorkflowRun.status)
+    )
+    return [WorkflowRunDay(*row) for row in result.all()]
 
 
 async def count_waiting_on_people(

@@ -5,7 +5,10 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { ApiError } from "@/lib/api-error";
 import { datasetFixture } from "@/test-utils/datasets";
+import { arm, evalRun } from "@/test-utils/eval-runs";
 import { DEFAULT_SCORING } from "@/lib/scoring";
+import { draftOf } from "@/components/datasets/case-form";
+import * as copies from "@/lib/unsaved-copies";
 import DatasetPage from "./page";
 
 const state = vi.hoisted(() => ({
@@ -28,6 +31,14 @@ const state = vi.hoisted(() => ({
   runsView: true,
   agentsRun: true,
   findTwin: vi.fn(),
+  runs: [] as unknown[],
+  versions: [] as unknown[],
+  answers: new Map<string, unknown>(),
+}));
+vi.mock("@/hooks/use-agents", async (original) => ({
+  ...(await original<typeof import("@/hooks/use-agents")>()),
+  useAgents: () => ({ agents: [], isLoading: false, error: null }),
+  useCapabilityCatalog: () => ({ capabilities: [] }),
 }));
 vi.mock("next/navigation", async (original) => ({
   ...(await original<typeof import("next/navigation")>()),
@@ -39,6 +50,57 @@ vi.mock("next/navigation", async (original) => ({
       ...(state.linked === null ? {} : { case: state.linked }),
     }),
   usePathname: () => "/datasets/d1",
+}));
+vi.mock("@/hooks/use-eval-runs", async (original) => ({
+  ...(await original<typeof import("@/hooks/use-eval-runs")>()),
+  useDatasetEvalRuns: () => ({ runs: state.runs }),
+  useEvalCases: () => ({ cases: [] }),
+}));
+vi.mock("@/components/dashboard/agent-face", () => ({ AgentFace: () => null }));
+vi.mock("@/hooks/use-latest-answers", async (original) => ({
+  ...(await original<typeof import("@/hooks/use-latest-answers")>()),
+  useLatestAnswers: () => state.answers,
+  useAnswersBy: () => [],
+}));
+vi.mock("@/components/datasets/from-conversations", () => ({
+  ConversationPicker: ({
+    onPick,
+    onScratch,
+  }: {
+    onPick: (chat: unknown) => void;
+    onScratch?: () => void;
+  }) => (
+    <section aria-label="From real conversations">
+      <button onClick={() => onPick({ id: "chat-1" })}>a chat</button>
+      {onScratch && <button onClick={onScratch}>from scratch</button>}
+    </section>
+  ),
+  ConversationQuestion: ({
+    onClose,
+    onKept,
+    onCorrect,
+  }: {
+    onClose: () => void;
+    onKept: () => void;
+    onCorrect: (taken: unknown) => void;
+  }) => (
+    <aside aria-label="The chat">
+      <button onClick={onClose}>close chat</button>
+      <button onClick={onKept}>keep</button>
+      <button onClick={() => onCorrect({ input: "Taken", counter_example: "Wrong" })}>
+        correct
+      </button>
+    </aside>
+  ),
+}));
+vi.mock("@/components/evals/start-eval-dialog", () => ({
+  StartEvalDialog: ({
+    caseIds,
+    onOpenChange,
+  }: {
+    caseIds: string[];
+    onOpenChange: (open: boolean) => void;
+  }) => <button onClick={() => onOpenChange(false)}>asking {caseIds.join()}</button>,
 }));
 vi.mock("@/hooks/use-datasets", () => ({
   useDataset: () => ({
@@ -59,7 +121,7 @@ vi.mock("@/hooks/use-datasets", () => ({
     update: { mutateAsync: vi.fn(), isPending: false },
     remove: { mutateAsync: state.remove, isPending: false },
   }),
-  useDatasetVersions: () => ({ versions: [], isLoading: false }),
+  useDatasetVersions: () => ({ versions: state.versions, isLoading: false }),
   useDatasetCase: () => ({
     kase: state.linkedCase,
     isLoading: false,
@@ -97,7 +159,6 @@ vi.mock("@/components/evals/dataset-evals-panel", () => ({
   DatasetEvalsPanel: ({ datasetId }: { datasetId: string }) => <p>evals of {datasetId}</p>,
   DatasetRunEvalsButton: () => <button>run evals</button>,
 }));
-vi.mock("@/hooks/use-agents", () => ({ useCapabilityCatalog: () => ({ capabilities: [] }) }));
 vi.mock("@/components/datasets/grading-panel", () => ({
   GradingPanel: ({ onDirtyChange }: { onDirtyChange: (dirty: boolean) => void }) => (
     <button type="button" onClick={() => onDirtyChange(true)}>
@@ -136,6 +197,12 @@ const CASE = {
   created_by_user_id: null,
   created_at: "2026-10-13T00:00:00Z",
 };
+
+/** Opens one of the dataset's other views, or does one of its rarer actions. */
+async function choose(item: string) {
+  await userEvent.click(screen.getByRole("button", { name: "More actions" }));
+  await userEvent.click(await screen.findByRole("menuitem", { name: item }));
+}
 
 const PARAMS = Promise.resolve({ id: "d1" });
 
@@ -176,28 +243,26 @@ describe("the dataset page", () => {
     state.remove.mockReset();
   });
 
-  it("reserves the dataset header, tabs and cases surface before metadata resolves", async () => {
+  it("reserves the dataset header and the cases surface before metadata resolves", async () => {
     state.metadataLoading = true;
     const refresh = await mount();
     expect(screen.getByRole("status")).toHaveAttribute("aria-busy", "true");
-    expect(screen.getByText("Cases", { selector: "button" })).toBeInTheDocument();
-    expect(screen.getByText("Results", { selector: "button" })).toBeInTheDocument();
-    expect(screen.getByText("Settings", { selector: "button" })).toBeInTheDocument();
     state.metadataLoading = false;
     await refresh();
     expect(screen.getByRole("heading", { name: "refunds" })).toBeVisible();
   });
 
-  it("uses the case table while case rows load instead of a card grid", async () => {
+  it("keeps the list and the open question in place while they load", async () => {
     state.casesLoading = true;
     const refresh = await mount();
-    expect(screen.getByRole("table")).toHaveAttribute("aria-busy", "true");
-    expect(screen.getByRole("columnheader", { name: "Question" })).toBeVisible();
+    expect(screen.getByRole("list", { name: "Cases" })).toHaveAttribute("aria-busy", "true");
+    expect(screen.getByRole("complementary", { name: "Case" })).toBeVisible();
     state.casesLoading = false;
     state.cases = [CASE];
     state.total = 1;
     await refresh();
-    expect(screen.getByRole("table")).not.toHaveAttribute("aria-busy");
+    expect(screen.getByRole("list", { name: "Cases" })).not.toHaveAttribute("aria-busy");
+    expect(screen.getByRole("complementary", { name: "Case" })).toHaveTextContent("30 days");
   });
 
   it("keeps both creation buttons mounted and disabled while reading a pinned version", async () => {
@@ -205,13 +270,13 @@ describe("the dataset page", () => {
     state.total = 1;
     const refresh = await mount();
     const add = screen.getByRole("button", { name: "Add case" });
-    const more = screen.getByRole("button", { name: "More ways to add" });
+    const more = screen.getByRole("button", { name: "Generate cases" });
     expect(add).toBeEnabled();
     expect(more).toBeEnabled();
     state.version = "2";
     refresh();
     expect(screen.getByRole("button", { name: "Add case" })).toBe(add);
-    expect(screen.getByRole("button", { name: "More ways to add" })).toBe(more);
+    expect(screen.getByRole("button", { name: "Generate cases" })).toBe(more);
     expect(add).toBeDisabled();
     expect(more).toBeDisabled();
     await userEvent.click(add);
@@ -237,11 +302,6 @@ describe("the dataset page", () => {
     refresh();
     expect(state.skips.at(-1)).toBe(0);
   });
-
-  async function choose(item: string) {
-    await userEvent.click(screen.getByRole("button", { name: "More actions" }));
-    await userEvent.click(await screen.findByRole("menuitem", { name: item }));
-  }
 
   it("offers the first case from the empty list to somebody who may add one", async () => {
     await mount();
@@ -313,10 +373,10 @@ describe("the dataset page", () => {
     expect(state.remove).toHaveBeenCalled();
   });
 
-  it("keeps the tab in the address, so Back to the dataset opens it again", async () => {
+  it("keeps the view in the address, so Back to the dataset opens it again", async () => {
     window.history.replaceState({}, "", "/datasets/d1");
     await mount();
-    await userEvent.click(screen.getByRole("tab", { name: /Settings/ }));
+    await choose("Settings");
     expect(new URL(window.location.href).searchParams.get("tab")).toBe("settings");
   });
 
@@ -327,8 +387,8 @@ describe("the dataset page", () => {
     const refresh = await mount();
     const length = window.history.length;
 
-    await userEvent.click(screen.getByRole("button", { name: /How long is the return window/ }));
-    expect(screen.getByRole("dialog", { name: "Case" })).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: /^How long is the return window/ }));
+    expect(screen.getByRole("heading", { name: "Case" })).toBeInTheDocument();
     expect(window.history.length).toBe(length + 1);
     expect(new URL(window.location.href).searchParams.get("case")).toBe("c1");
 
@@ -337,7 +397,9 @@ describe("the dataset page", () => {
     refresh();
     state.linked = null;
     refresh();
-    expect(screen.queryByRole("dialog")).toBeNull();
+    // The question read last stays beside the list, with nothing to close.
+    const panel = screen.getByRole("complementary", { name: "Case" });
+    expect(within(panel).queryByRole("button", { name: "Close" })).toBeNull();
   });
 
   it("opens the case a link names, once, and edits it from there", async () => {
@@ -349,6 +411,7 @@ describe("the dataset page", () => {
     expect(dialog).toHaveTextContent("How long is the return window?");
     await userEvent.click(within(dialog).getByRole("button", { name: "Edit" }));
     expect(screen.getByRole("button", { name: "Save case" })).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Other checks" }));
     expect(screen.getByText("keys of c1")).toBeInTheDocument();
     await userEvent.click(screen.getByRole("button", { name: "Cancel" }));
     expect(screen.queryByRole("dialog")).toBeNull();
@@ -413,13 +476,16 @@ describe("the dataset page", () => {
     expect(state.retryCase).toHaveBeenCalled();
   });
 
-  it("marks the Grading tab while a change there is unsaved", async () => {
+  it("marks Settings in the menu while a change there is unsaved", async () => {
     state.tab = "grading";
     await mount();
-    expect(screen.queryByRole("img", { name: "Unsaved" })).toBeNull();
-
     await userEvent.click(screen.getByRole("button", { name: "grading" }));
+    await userEvent.click(screen.getByRole("button", { name: "More actions" }));
 
+    expect(await screen.findByRole("menuitem", { name: /Settings/ })).toHaveAttribute(
+      "aria-current",
+      "page",
+    );
     expect(screen.getByRole("img", { name: "Unsaved" })).toBeInTheDocument();
   });
 
@@ -433,7 +499,10 @@ describe("the dataset page", () => {
   it("shows no eval runs to who may not read runs, and leaves the start to its button", async () => {
     state.runsView = false;
     await mount();
-    expect(screen.queryByRole("tab", { name: "Evals" })).toBeNull();
+    await userEvent.click(screen.getByRole("button", { name: "More actions" }));
+    expect(await screen.findByRole("menuitem", { name: "Key coverage" })).toBeInTheDocument();
+    expect(screen.queryByRole("menuitem", { name: "Test runs" })).toBeNull();
+    await userEvent.keyboard("{Escape}");
     // The button says why it is disabled, or hides itself; the page does not decide.
     expect(screen.getByRole("button", { name: "run evals" })).toBeInTheDocument();
   });
@@ -442,57 +511,45 @@ describe("the dataset page", () => {
     state.runsView = false;
     state.tab = "evals";
     await mount();
-    expect(screen.getByRole("tab", { name: "Cases" })).toHaveAttribute("aria-selected", "true");
+    expect(screen.getByRole("region", { name: "Cases" })).toBeVisible();
+  });
+});
+
+describe("the views of a dataset", () => {
+  beforeEach(() => {
+    state.runsView = true;
   });
 
-  it("opens the tab the address names, in reading order", async () => {
+  it.each([
+    ["generated", "Cases"],
+    ["grading", "Settings"],
+    ["evals", "Test runs"],
+    ["review", "Review answers"],
+    ["coverage", "Key coverage"],
+  ])("keeps the %s deep link inside %s", async (route, section) => {
+    state.tab = route;
+    await mount();
+    expect(screen.getByRole("region", { name: section })).toBeVisible();
+  });
+
+  it("opens each view in place of the questions, and goes back to them", async () => {
     state.tab = "review";
     await mount();
-    expect(screen.getByText("review")).toBeInTheDocument();
-    expect(screen.queryByText("Your dataset, step by step")).toBeNull();
-    expect(
-      within(screen.getByRole("tablist", { name: "refunds" }))
-        .getAllByRole("tab")
-        .map((tab) => tab.textContent),
-    ).toEqual(["Cases", "Results", "Settings"]);
+    expect(screen.getByText("review")).toBeVisible();
+    expect(screen.queryByRole("region", { name: "Cases" })).toBeNull();
+    await choose("Test runs");
+    expect(new URL(window.location.href).searchParams.get("tab")).toBe("evals");
+    await userEvent.click(screen.getByRole("button", { name: "Back to cases" }));
+    expect(new URL(window.location.href).searchParams.get("tab")).toBeNull();
   });
-});
 
-it.each([
-  ["generated", "Cases"],
-  ["grading", "Settings"],
-  ["evals", "Results"],
-  ["review", "Results"],
-  ["coverage", "Results"],
-])("keeps the %s deep link inside %s", async (route, section) => {
-  state.tab = route;
-  await mount();
-  expect(screen.getByRole("tab", { name: section })).toHaveAttribute("aria-selected", "true");
-});
-
-it("offers run history and answer review under one Results section", async () => {
-  state.tab = "review";
-  await mount();
-  expect(screen.getByRole("tab", { name: "Results" })).toHaveAttribute("aria-selected", "true");
-  expect(screen.getByText("review")).toBeVisible();
-  await userEvent.click(screen.getByRole("tab", { name: "Test runs" }));
-  expect(new URL(window.location.href).searchParams.get("tab")).toBe("evals");
-});
-
-it("offers key coverage under Results, to a reader who may not read runs too", async () => {
-  state.runsView = false;
-  state.tab = "review";
-  await mount();
-  expect(screen.queryByRole("tab", { name: "Test runs" })).toBeNull();
-
-  await userEvent.click(screen.getByRole("tab", { name: "Key coverage" }));
-
-  expect(new URL(window.location.href).searchParams.get("tab")).toBe("coverage");
-  expect(screen.getByText("coverage of d1")).toBeVisible();
-  expect(screen.getByRole("tab", { name: "Key coverage" })).toHaveAttribute(
-    "aria-selected",
-    "true",
-  );
+  it("offers key coverage to a reader who may not read runs too", async () => {
+    state.runsView = false;
+    state.tab = "review";
+    await mount();
+    await choose("Key coverage");
+    expect(new URL(window.location.href).searchParams.get("tab")).toBe("coverage");
+  });
 });
 
 it.each([403, 404])("shows a no-access view for an unreadable dataset (%s)", async (status) => {
@@ -516,32 +573,191 @@ it("offers recovery for a failed dataset read", async () => {
   expect(state.retryDataset).toHaveBeenCalledOnce();
 });
 
-it("uses the shared accessible result tabs and keyboard navigation without switching the parent", async () => {
-  state.datasetError = null;
-  state.runsView = true;
-  state.tab = "review";
-  await mount();
-  const list = screen.getByRole("tablist", { name: "Results" });
-  expect(within(list).getAllByRole("tab")).toHaveLength(3);
-  const selected = within(list).getByRole("tab", { name: "Review answers" });
-  expect(selected).toHaveAttribute("aria-selected", "true");
-  const panelId = selected.getAttribute("aria-controls");
-  if (!panelId) throw new Error("The tab must name its panel");
-  expect(document.getElementById(panelId)).toHaveAttribute("role", "tabpanel");
-  expect(document.getElementById(panelId)).toHaveTextContent("review");
-  selected.focus();
-  await userEvent.keyboard("{ArrowRight}");
-  expect(within(list).getByRole("tab", { name: "Key coverage" })).toHaveFocus();
-  expect(screen.getByRole("tab", { name: "Results" })).toHaveAttribute("aria-selected", "true");
-});
-
 it("lets dataset settings use the full width of the workspace", async () => {
   state.datasetError = null;
   state.tab = "settings";
   await mount();
-  const panelId = screen.getByRole("tab", { name: "Settings" }).getAttribute("aria-controls");
-  if (!panelId) throw new Error("The tab must name its panel");
-  const panel = document.getElementById(panelId);
-  expect(panel).toHaveClass("w-full", "min-w-0");
-  expect(panel).not.toHaveClass("max-w-5xl");
+  expect(screen.getByRole("region", { name: "Settings" })).toHaveClass("w-full", "min-w-0");
+});
+
+describe("what testing found", () => {
+  beforeEach(() => {
+    state.datasetError = null;
+    state.runsView = true;
+    state.tab = null;
+    state.cases = [CASE];
+    state.total = 1;
+    state.runs = [];
+    state.versions = [];
+  });
+
+  it("leads with the last result, and shows each version as a step", async () => {
+    state.runs = [
+      evalRun(),
+      evalRun({
+        id: "run-0",
+        created_at: "2026-10-12T10:00:00Z",
+        arms: [arm({ version_number: 6 })],
+      }),
+    ];
+    await mount();
+    expect(screen.getByText("An agent you cannot see answers 3 of 4 questions well")).toBeVisible();
+    await userEvent.click(screen.getByRole("tab", { name: "By version" }));
+    expect(new URL(window.location.href).searchParams.get("tab")).toBe("versions");
+    expect(screen.queryByRole("progressbar")).toBeNull();
+  });
+
+  it("follows a run as it answers, and says how it came out once it ends", async () => {
+    state.runs = [evalRun({ status: "running", first_done: 1 })];
+    const refresh = await mount();
+    expect(screen.getByRole("progressbar")).toHaveTextContent("25%");
+    expect(screen.getByText("Checking 4 questions")).toBeVisible();
+    state.runs = [evalRun()];
+    refresh();
+    expect(screen.queryByRole("progressbar")).toBeNull();
+    expect(screen.getByRole("link", { name: "Done. 1 question to fix." })).toHaveAttribute(
+      "href",
+      "/agents/agent-1/evals/run-1",
+    );
+    state.runs = [evalRun({ status: "cancelled" })];
+    refresh();
+    expect(screen.queryByText(/^Done/)).toBeNull();
+  });
+
+  it("brings the versions out only when they are asked for", async () => {
+    state.versions = [
+      { id: "v3", number: 3, change: "edit", changed_cases: 1 },
+      { id: "v2", number: 2, change: "add", changed_cases: 1 },
+    ];
+    await mount();
+    expect(screen.queryByRole("combobox", { name: "Version" })).toBeNull();
+    await choose("Version");
+    expect(screen.getByRole("combobox", { name: "Version" })).toBeInTheDocument();
+  });
+});
+
+describe("the questions beside the one that is open", () => {
+  const SECOND = {
+    ...CASE,
+    id: "r2",
+    case_id: "c2",
+    input: "Who pays?",
+    reference_answer: "We do",
+  };
+  const panel = () => screen.getByRole("complementary", { name: "Case" });
+  beforeEach(() => {
+    window.history.replaceState({}, "", "/datasets/d1");
+    state.datasetError = null;
+    state.canEdit = true;
+    state.agentsRun = true;
+    state.linked = null;
+    state.linkedCase = undefined;
+    state.linkedError = null;
+    state.version = null;
+    state.tab = null;
+    state.cases = [CASE, SECOND];
+    state.total = 2;
+    state.runs = [];
+    state.answers = new Map();
+  });
+
+  it("opens the first question, steps to the next, and edits it in place", async () => {
+    state.answers = new Map([["c2", { agentId: "a1", passed: true, answer: "Us", error: null }]]);
+    await mount();
+    expect(panel()).toHaveTextContent("30 days");
+    await userEvent.click(within(panel()).getByRole("button", { name: "Next question" }));
+    expect(panel()).toHaveTextContent("We do");
+    expect(panel()).toHaveTextContent("What the agent said");
+    await userEvent.click(within(panel()).getByRole("button", { name: "Edit" }));
+    expect(within(panel()).getByLabelText("Reference answer")).toHaveValue("We do");
+    await userEvent.click(within(panel()).getByRole("button", { name: "Cancel" }));
+    expect(within(panel()).queryByRole("button", { name: "Save case" })).toBeNull();
+    expect(panel()).toHaveTextContent("We do");
+  });
+
+  it("edits the question that stands open before anything is picked", async () => {
+    await mount();
+    await userEvent.click(within(panel()).getByRole("button", { name: "Edit" }));
+    await userEvent.type(within(panel()).getByLabelText("Reference answer"), " at most");
+    expect(within(panel()).getByLabelText("Reference answer")).toHaveValue("30 days at most");
+  });
+
+  it("restores an unsaved edit of the question that already stands open", async () => {
+    state.linkedCase = CASE;
+    vi.spyOn(copies, "readCopies").mockReturnValueOnce([
+      {
+        key: "kept",
+        place: "case:c1",
+        base: 3,
+        savedAt: "2026-12-30T10:00:00Z",
+        value: { draft: { ...draftOf(CASE as never), input: "How long for shoes?" }, json: null },
+      },
+    ]);
+    await mount();
+    await userEvent.click(screen.getByRole("button", { name: "Restore" }));
+    await waitFor(() =>
+      expect(within(panel()).getByLabelText(/^User message/)).toHaveValue("How long for shoes?"),
+    );
+  });
+
+  it("asks one question again", async () => {
+    await mount();
+    await userEvent.click(within(panel()).getByRole("button", { name: "Ask it again" }));
+    await userEvent.click(screen.getByRole("button", { name: "asking c1" }));
+    expect(screen.queryByRole("button", { name: "asking c1" })).toBeNull();
+  });
+
+  it("writes a new question beside the conversations it may come from", async () => {
+    await mount();
+    await userEvent.click(screen.getByRole("button", { name: "Add another question" }));
+    const form = () => screen.getByRole("complementary", { name: "Add case" });
+    expect(form()).toBeInTheDocument();
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(screen.queryByRole("button", { name: "from scratch" })).toBeNull();
+    await userEvent.click(screen.getByRole("button", { name: "a chat" }));
+    await userEvent.click(screen.getByRole("button", { name: "close chat" }));
+    expect(form()).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "a chat" }));
+    await userEvent.click(screen.getByRole("button", { name: "correct" }));
+    expect(within(form()).getByLabelText(/^User message/)).toHaveValue("Taken");
+    expect(within(form()).getByLabelText("Counter-example")).toHaveValue("Wrong");
+    await userEvent.click(screen.getByRole("button", { name: "a chat" }));
+    await userEvent.click(screen.getByRole("button", { name: "from scratch" }));
+    expect(within(form()).getByLabelText(/^User message/)).toHaveValue("");
+    await userEvent.click(screen.getByRole("button", { name: "a chat" }));
+    await userEvent.click(screen.getByRole("button", { name: "keep" }));
+    expect(panel()).toHaveTextContent("30 days");
+  });
+
+  it("goes from the window of a first question to the conversations and back", async () => {
+    state.cases = [];
+    state.total = 0;
+    await mount();
+    await userEvent.click(screen.getAllByRole("button", { name: "Add case" }).at(-1)!);
+    const dialog = screen.getByRole("dialog", { name: "Add case" });
+    await userEvent.click(within(dialog).getByRole("button", { name: "From real conversations" }));
+    expect(screen.queryByRole("dialog")).toBeNull();
+    await userEvent.click(screen.getByRole("button", { name: "from scratch" }));
+    expect(screen.getByRole("dialog", { name: "Add case" })).toBeInTheDocument();
+  });
+
+  it("gives the versions the page until a question is opened", async () => {
+    state.tab = "versions";
+    state.runs = [
+      evalRun(),
+      evalRun({
+        id: "run-0",
+        created_at: "2026-10-12T10:00:00Z",
+        arms: [arm({ version_number: 6 })],
+      }),
+    ];
+    await mount();
+    expect(screen.queryByRole("complementary")).toBeNull();
+    await userEvent.click(screen.getByText("Who pays?"));
+    expect(panel()).toHaveTextContent("We do");
+    await userEvent.click(within(panel()).getByRole("button", { name: "Close" }));
+    expect(screen.queryByRole("complementary")).toBeNull();
+    await userEvent.click(screen.getByRole("tab", { name: "Questions" }));
+    expect(new URL(window.location.href).searchParams.get("tab")).toBeNull();
+  });
 });

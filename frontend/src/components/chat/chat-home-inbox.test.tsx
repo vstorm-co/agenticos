@@ -1,10 +1,10 @@
-import { fireEvent, render, screen, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, expect, it, vi } from "vitest";
 import type { ToolApproval } from "@/types/runs";
 import type { WorkflowApprovalRead } from "@/lib/workflows/types";
 import type { Suggestion } from "@/lib/suggestions-api";
-import { ChatHomeInbox } from "./chat-home-inbox";
+import { ChatHomeInbox, TURN_MS } from "./chat-home-inbox";
 
 const state = vi.hoisted(() => ({
   items: [] as Suggestion[],
@@ -39,6 +39,14 @@ vi.mock("@/hooks/use-pending-approvals", () => ({
     refetch: state.refetchPending,
   }),
 }));
+const setup = vi.hoisted(() => ({
+  steps: [] as { id: string; title: string; icon: () => null; href: string; later: () => void }[],
+}));
+vi.mock("@/components/inbox/setup-steps", () => ({
+  useSetupSteps: () => setup.steps,
+  useSetupLaterLabel: () => "Remind me tomorrow",
+  SetupAction: ({ step }: { step: { href: string } }) => <a href={step.href}>Go</a>,
+}));
 vi.mock("./suggestion-actions", async (importOriginal) => ({
   ...(await importOriginal<typeof import("./suggestion-actions")>()),
   useSuggestionSource: () => ({ sourceOf: () => ({ name: "Notion" }) }),
@@ -48,6 +56,7 @@ vi.mock("./suggestion-actions", async (importOriginal) => ({
   ),
 }));
 beforeEach(() => {
+  setup.steps = [];
   state.items = [];
   state.loading = false;
   state.error = null;
@@ -96,9 +105,9 @@ it("lines up approvals before suggestions in one sideways track with a counter",
     "Item 4 of 4",
   ]);
   const [step, call, urgent, regular] = entries();
-  expect(step).toHaveAttribute("title", "Publishing");
+  expect(step).toHaveTextContent("Publishing");
   expect(step).toHaveTextContent("Check the summary");
-  expect(call).toHaveAttribute("title", "QA agent");
+  expect(call).toHaveTextContent("QA agent");
   expect(call).toHaveTextContent("Send channel message");
   expect(urgent).toHaveTextContent("Topic urgent");
   expect(within(urgent!).getByText("Urgent")).toBeVisible();
@@ -110,7 +119,7 @@ it("sends an approval to where its arguments are shown before deciding", () => {
   state.pending = 1;
   state.tools = [tool];
   const { unmount } = render(<ChatHomeInbox agentId={null} onDiscuss={vi.fn()} />);
-  expect(within(entries()[0]!).getByRole("link", { name: "Review" })).toHaveAttribute(
+  expect(screen.getByRole("link", { name: "Review" })).toHaveAttribute(
     "href",
     "/runs?tab=approvals&run=run%201",
   );
@@ -143,16 +152,31 @@ it("decides a suggestion in place and asks about it in the chat from its title",
   const discuss = vi.fn();
   render(<ChatHomeInbox agentId={null} onDiscuss={discuss} />);
   const [entry] = entries();
-  expect(entry).toHaveAttribute("title", expect.stringMatching(/^Notion · /));
-  await userEvent.click(within(entry!).getByRole("button", { name: "Done" }));
+  expect(within(entry!).getByText(/^Notion · /)).toBeVisible();
+  await userEvent.click(screen.getByRole("button", { name: "Done" }));
   expect(state.take).toHaveBeenCalledExactlyOnceWith(state.items[0]);
-  await userEvent.click(within(entry!).getByRole("button", { name: "Not now" }));
+  await userEvent.click(screen.getByRole("button", { name: "Not now" }));
   expect(state.notNow).toHaveBeenCalledExactlyOnceWith(state.items[0]);
   expect(discuss).not.toHaveBeenCalled();
   await userEvent.click(within(entry!).getByRole("button", { name: /Topic latest/ }));
   expect(discuss).toHaveBeenCalledExactlyOnceWith(
     "Help me handle this finding and identify the next steps: Topic latest\n\nA summary",
   );
+});
+
+it("leaves only the shown item's buttons in reach", () => {
+  state.items = [suggestion("a"), suggestion("b")];
+  render(<ChatHomeInbox agentId={null} onDiscuss={vi.fn()} />);
+  const piles = () =>
+    screen
+      .getAllByRole("button", { name: "Done", hidden: true })
+      .map((button) => button.parentElement?.hasAttribute("inert"));
+  expect(piles()).toEqual([false, true]);
+  const track = screen.getByRole("list");
+  Object.defineProperty(track, "clientWidth", { value: 200 });
+  track.scrollLeft = 200;
+  fireEvent.scroll(track);
+  expect(piles()).toEqual([true, false]);
 });
 
 it("prefills the generated actionable request when the title is chosen", async () => {
@@ -247,8 +271,81 @@ it("turns the track one whole item with the arrows, each disabled at its end", a
   expect(scrollBy).toHaveBeenLastCalledWith({ left: -300 });
 });
 
+it("turns to the next item by itself, waits under a pointer and stops once turned by hand", () => {
+  vi.useFakeTimers();
+  try {
+    state.items = [suggestion("a"), suggestion("b")];
+    render(<ChatHomeInbox agentId={null} onDiscuss={vi.fn()} />);
+    const list = track();
+    const line = list.closest("section")!;
+    Object.defineProperty(list, "clientWidth", { value: 300 });
+    const scrollTo = vi.fn(({ left }: { left: number }) => {
+      list.scrollLeft = left;
+      fireEvent.scroll(list);
+    });
+    list.scrollTo = scrollTo as never;
+    const wait = () => act(() => void vi.advanceTimersByTime(TURN_MS));
+    wait();
+    expect(screen.getByText("2 / 2")).toBeVisible();
+    wait();
+    expect(screen.getByText("1 / 2")).toBeVisible();
+
+    fireEvent.pointerEnter(line);
+    fireEvent.focus(line);
+    wait();
+    expect(scrollTo).toHaveBeenCalledTimes(2);
+    fireEvent.blur(line);
+    fireEvent.pointerLeave(line);
+    list.style.direction = "rtl";
+    wait();
+    expect(scrollTo).toHaveBeenLastCalledWith({ left: -300 });
+
+    vi.spyOn(document, "hidden", "get").mockReturnValueOnce(true);
+    wait();
+    expect(scrollTo).toHaveBeenCalledTimes(3);
+
+    fireEvent.touchMove(list);
+    fireEvent.wheel(list);
+    wait();
+    wait();
+    expect(scrollTo).toHaveBeenCalledTimes(3);
+  } finally {
+    vi.useRealTimers();
+  }
+});
+
 it("offers no arrows for a single item", () => {
   state.items = [suggestion("only")];
   render(<ChatHomeInbox agentId={null} onDiscuss={vi.fn()} />);
   expect(screen.queryByRole("button", { name: "Next item" })).not.toBeInTheDocument();
+});
+
+it("ends with the one next setup step, leaving the model and the first task to this page", async () => {
+  const later = vi.fn();
+  const step = (id: string) => ({
+    id,
+    title: `Step ${id}`,
+    icon: () => null,
+    href: `/${id}`,
+    later,
+  });
+  setup.steps = [step("task"), step("connect"), step("team")];
+  state.items = [suggestion("a")];
+  render(<ChatHomeInbox agentId={null} onDiscuss={vi.fn()} />);
+  expect(entries()).toHaveLength(2);
+  expect(entries()[1]).toHaveTextContent("Step connect");
+  await userEvent.click(screen.getByRole("button", { name: "Remind me tomorrow" }));
+  expect(later).toHaveBeenCalledOnce();
+});
+
+it("marks a line that holds a setup step alone, which a phone gives up for the starters", () => {
+  setup.steps = [
+    { id: "connect", title: "Step connect", icon: () => null, href: "/", later: vi.fn() },
+  ];
+  const line = () => document.querySelector("[data-chat-home-inbox]");
+  const { rerender } = render(<ChatHomeInbox agentId={null} onDiscuss={vi.fn()} />);
+  expect(line()).toHaveAttribute("data-setup-only");
+  state.items = [suggestion("a")];
+  rerender(<ChatHomeInbox agentId={null} onDiscuss={vi.fn()} />);
+  expect(line()).not.toHaveAttribute("data-setup-only");
 });

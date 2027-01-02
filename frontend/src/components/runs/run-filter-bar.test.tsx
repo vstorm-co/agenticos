@@ -65,6 +65,7 @@ function renderBar(
   agentId: string | null = "agent-1",
   filters = DEFAULT_RUN_FILTERS,
   onChange = vi.fn(),
+  onAgentChange = vi.fn(),
 ) {
   render(
     <NextIntlClientProvider locale="en" messages={messages}>
@@ -73,7 +74,7 @@ function renderBar(
         period={PERIOD}
         onChange={onChange}
         agentId={agentId}
-        onAgentChange={vi.fn()}
+        onAgentChange={onAgentChange}
       />
     </NextIntlClientProvider>,
   );
@@ -85,15 +86,7 @@ describe("the filter bar's gates", () => {
     org.activeOrgId = "org-1";
     renderBar();
 
-    for (const name of [
-      "Filter by status",
-      "Filter by surface",
-      "Filter by kind",
-      "Filter by rating",
-      "Filter by agent",
-      "Filter by person",
-      "Filter by version",
-    ]) {
+    for (const name of ["Status", "Surface", "Kind", "Rating", "Agent", "Person", "Version"]) {
       expect(screen.getByRole("combobox", { name })).toBeVisible();
     }
   });
@@ -103,9 +96,9 @@ describe("the filter bar's gates", () => {
     org.activeOrgId = "org-1";
     renderBar();
 
-    expect(screen.queryByRole("combobox", { name: "Filter by agent" })).toBeNull();
-    expect(screen.queryByRole("combobox", { name: "Filter by version" })).toBeNull();
-    expect(screen.getByRole("combobox", { name: "Filter by status" })).toBeVisible();
+    expect(screen.queryByRole("combobox", { name: "Agent" })).toBeNull();
+    expect(screen.queryByRole("combobox", { name: "Version" })).toBeNull();
+    expect(screen.getByRole("combobox", { name: "Status" })).toBeVisible();
   });
 
   it("withholds the person select with no organization to list members of", () => {
@@ -113,7 +106,7 @@ describe("the filter bar's gates", () => {
     org.activeOrgId = null;
     renderBar();
 
-    expect(screen.queryByRole("combobox", { name: "Filter by person" })).toBeNull();
+    expect(screen.queryByRole("combobox", { name: "Person" })).toBeNull();
   });
 
   it("withholds the version select when no agent narrows the history", () => {
@@ -121,7 +114,7 @@ describe("the filter bar's gates", () => {
     org.activeOrgId = "org-1";
     renderBar(null);
 
-    expect(screen.queryByRole("combobox", { name: "Filter by version" })).toBeNull();
+    expect(screen.queryByRole("combobox", { name: "Version" })).toBeNull();
   });
 });
 
@@ -144,7 +137,7 @@ describe("the model facet", () => {
     };
     renderBar();
 
-    await userEvent.click(screen.getByRole("combobox", { name: "Filter by model" }));
+    await userEvent.click(screen.getByRole("combobox", { name: "Model" }));
 
     expect(await screen.findByRole("option", { name: "gpt-4o-mini" })).toBeInTheDocument();
     expect(screen.getByRole("option", { name: "claude-sonnet-5" })).toBeInTheDocument();
@@ -156,7 +149,7 @@ describe("the model facet", () => {
     usage.value = { by_model: [{ model_label: "gpt-4o-mini", runs: 3 }] };
     renderBar();
 
-    expect(screen.queryByRole("combobox", { name: "Filter by model" })).toBeNull();
+    expect(screen.queryByRole("combobox", { name: "Model" })).toBeNull();
   });
 
   it("keeps a model the window has no runs of, when a link narrowed to it", async () => {
@@ -165,7 +158,7 @@ describe("the model facet", () => {
     usage.value = { by_model: [{ model_label: "gpt-4o-mini", runs: 3 }] };
     renderBar("agent-1", { ...DEFAULT_RUN_FILTERS, model: "claude-sonnet-5" });
 
-    await userEvent.click(screen.getByRole("combobox", { name: "Filter by model" }));
+    await userEvent.click(screen.getByRole("combobox", { name: "Model" }));
 
     expect(await screen.findByRole("option", { name: "claude-sonnet-5" })).toBeInTheDocument();
     expect(screen.getByRole("option", { name: "Any model" })).toBeInTheDocument();
@@ -181,7 +174,7 @@ describe("the group filter", () => {
   it("is offered only where the organization has groups", () => {
     renderBar();
 
-    expect(screen.queryByRole("combobox", { name: "Filter by group" })).toBeNull();
+    expect(screen.queryByRole("combobox", { name: "Group" })).toBeNull();
   });
 
   it("narrows to one group and back to everybody", async () => {
@@ -189,14 +182,14 @@ describe("the group filter", () => {
     const onChange = vi.fn();
     renderBar(null, { ...DEFAULT_RUN_FILTERS, status: "failed" }, onChange);
 
-    await userEvent.click(screen.getByRole("combobox", { name: "Filter by group" }));
+    await userEvent.click(screen.getByRole("combobox", { name: "Group" }));
     await userEvent.click(screen.getByRole("option", { name: "Sales" }));
     const narrowed = { ...DEFAULT_RUN_FILTERS, status: "failed", groupId: "group-1" } as const;
     expect(onChange).toHaveBeenLastCalledWith(narrowed);
 
     cleanup();
     renderBar(null, narrowed, onChange);
-    await userEvent.click(screen.getByRole("combobox", { name: "Filter by group" }));
+    await userEvent.click(screen.getByRole("combobox", { name: "Group" }));
     await userEvent.click(screen.getByRole("option", { name: "Every group" }));
     expect(onChange).toHaveBeenLastCalledWith({ ...narrowed, groupId: "all" });
   });
@@ -227,7 +220,7 @@ describe("the kind filter", () => {
         />
       </NextIntlClientProvider>,
     );
-    await userEvent.click(screen.getByRole("combobox", { name: "Filter by kind" }));
+    await userEvent.click(screen.getByRole("combobox", { name: "Kind" }));
     expect(screen.getByRole("option", { name: "Any kind" })).toBeInTheDocument();
     expect(screen.getByRole("option", { name: "Text" })).toBeInTheDocument();
     await userEvent.click(screen.getByRole("option", { name: "Voice calls" }));
@@ -236,7 +229,7 @@ describe("the kind filter", () => {
 });
 
 describe("the surface filter", () => {
-  const surfaceFilter = () => screen.getByRole("combobox", { name: "Filter by surface" });
+  const surfaceFilter = () => screen.getByRole("combobox", { name: "Surface" });
 
   it("offers an agent's work on its own under two names, and none for both", async () => {
     renderBar();
@@ -260,7 +253,7 @@ describe("the source filter", () => {
     const filters = { ...DEFAULT_RUN_FILTERS, source: "platform_work", work: "other" } as const;
     renderBar("agent-1", filters, onChange);
 
-    await userEvent.click(screen.getByRole("combobox", { name: "Filter by source" }));
+    await userEvent.click(screen.getByRole("combobox", { name: "Source" }));
     await userEvent.click(screen.getByRole("option", { name: "Agent work" }));
 
     expect(onChange).toHaveBeenCalledWith({ ...DEFAULT_RUN_FILTERS, source: "conversation" });
@@ -277,4 +270,16 @@ describe("test runs (#2074)", () => {
 
     expect(onChange).toHaveBeenCalledWith(expect.objectContaining({ test: "only" }));
   });
+});
+
+it("lets go of the agent for a kind of model call, which belongs to none", async () => {
+  const onChange = vi.fn();
+  const onAgentChange = vi.fn();
+  renderBar("agent-1", { ...DEFAULT_RUN_FILTERS, test: "only" }, onChange, onAgentChange);
+
+  await userEvent.click(screen.getByRole("combobox", { name: "Type" }));
+  await userEvent.click(await screen.findByRole("option", { name: "Page recognition" }));
+
+  expect(onAgentChange).toHaveBeenCalledExactlyOnceWith(null);
+  expect(onChange).toHaveBeenCalledExactlyOnceWith({ ...DEFAULT_RUN_FILTERS, type: "vision" });
 });

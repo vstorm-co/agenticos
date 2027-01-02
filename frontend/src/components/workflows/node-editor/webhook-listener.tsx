@@ -33,7 +33,7 @@ export function WebhookListener({
 
   if (listening === null || capture?.state === "expired") {
     return (
-      <div className="space-y-1.5">
+      <div className="space-y-2">
         {capture?.state === "expired" && (
           <p className="text-muted-foreground text-xs">{t("webhookTestExpired")}</p>
         )}
@@ -50,7 +50,7 @@ export function WebhookListener({
     );
   }
   return (
-    <div className="border-border space-y-2 rounded-lg border px-3 py-2.5">
+    <div className="border-border space-y-2 rounded-lg border px-3 py-3">
       <p className="flex items-center gap-2 text-sm font-medium">
         <Spinner className="size-3.5" />
         {t("webhookTestWaiting")}

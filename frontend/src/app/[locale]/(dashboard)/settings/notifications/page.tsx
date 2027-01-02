@@ -133,7 +133,7 @@ export default function NotificationsSettingsPage() {
               <p className="text-foreground text-sm font-medium [overflow-wrap:anywhere]">
                 {t(email.words)}
               </p>
-              <p className="text-muted-foreground text-[13px] leading-5">
+              <p className="text-muted-foreground text-sm leading-5">
                 {t(`${email.words}Trigger`)}
               </p>
             </li>

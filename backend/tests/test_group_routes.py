@@ -20,6 +20,7 @@ from app.api import deps
 from app.core.config import settings
 from app.core.exceptions import AuthorizationError
 from app.core.permissions import AuthContext, OrgRoleName
+from app.db.models.user import User
 from app.main import app
 from app.schemas.group import (
     GroupDownRatedAnswer,
@@ -90,6 +91,8 @@ class TestGroupRoutes:
     ) -> None:
         finance = _group()
         groups.list_groups = AsyncMock(return_value=[(finance, 3)])
+        lead = User(id=uuid4(), email="ada@example.com", full_name="Ada", avatar_color=2)
+        groups.first_members = AsyncMock(return_value={finance.id: [lead]})
 
         resp = await client.get(f"{V1}/orgs/{ORG}/groups")
 
@@ -98,6 +101,10 @@ class TestGroupRoutes:
         assert body["total"] == 1
         assert body["items"][0]["name"] == "Finance"
         assert body["items"][0]["member_count"] == 3
+        assert body["items"][0]["first_members"] == [
+            {"user_id": str(lead.id), "name": "Ada", "has_avatar": False, "avatar_color": 2}
+        ]
+        assert groups.first_members.await_args.args[1] == [finance.id]
         (ctx,) = groups.list_groups.await_args.args
         assert (ctx.organization_id, ctx.user_id) == (ORG, CALLER.id)
 

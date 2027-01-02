@@ -5,15 +5,14 @@ import Link from "next/link";
 import { useLocale, useTranslations } from "next-intl";
 
 import { useAgents, useRecentFailures } from "@/hooks";
-import { ROUTES } from "@/lib/constants";
-import { heldFigures } from "@/lib/query-freshness";
-import { cardRunsHref } from "@/lib/runs/filter-params";
 import { timeAgo } from "@/lib/utils";
 import { AgentFace } from "../agent-face";
 import { WidgetFrame } from "../widget-frame";
-import { TriangleAlert } from "lucide-react";
 
-import { WidgetEmptyBody, WidgetErrorBody, WidgetSkeleton } from "../widget-states";
+import { WidgetEmpty, WidgetErrorBody, WidgetSkeleton } from "../widget-states";
+import { Button } from "@/components/ui";
+import { cardRunsHref } from "@/lib/runs/filter-params";
+import { CardRows } from "../primitives/card-rows";
 import type { DashboardWidgetProps } from "./types";
 import type { PartialReason } from "@/types/runs";
 
@@ -21,7 +20,7 @@ import type { PartialReason } from "@/types/runs";
 const FAILURE_CANDIDATES = 25;
 
 /** How many grouped rows the card draws. */
-const SHOWN_GROUPS = 5;
+const SHOWN_GROUPS = 4;
 
 /** One agent failing the same way, however many times it did it. */
 interface FailureGroup {
@@ -105,7 +104,7 @@ function headline(message: string): string {
  * What needs a look, newest first: every run that did not do its job, as Activity's
  * Problems lists them, and every answer that is only part of what was asked.
  */
-export function RecentFailuresWidget({ title, hint, period, options }: DashboardWidgetProps) {
+export function RecentFailuresWidget({ title, period, options }: DashboardWidgetProps) {
   const t = useTranslations("dashboard.widgets.recent-failures");
   const tTime = useTranslations("time");
   const locale = useLocale();
@@ -136,7 +135,6 @@ export function RecentFailuresWidget({ title, hint, period, options }: Dashboard
   return (
     <WidgetFrame
       title={title}
-      hint={hint}
       seeAll={cardRunsHref({
         period,
         card: options,
@@ -144,47 +142,43 @@ export function RecentFailuresWidget({ title, hint, period, options }: Dashboard
         filters: { status: "attention", source: "all" },
       })}
       options={options}
+      isStale={isStale}
     >
       {isLoading ? (
         <WidgetSkeleton />
       ) : error ? (
         <WidgetErrorBody onRetry={() => refetch()} />
       ) : failures.length === 0 ? (
-        <WidgetEmptyBody
-          icon={TriangleAlert}
-          title={t("empty.title")}
-          description={t("empty.description")}
-        />
+        <WidgetEmpty widget="recent-failures" />
       ) : (
-        <ul {...heldFigures(isStale, "space-y-2")}>
-          {groups.map((group) => (
-            <li key={group.key} className="flex items-center gap-3 text-sm">
-              <AgentFace agentId={group.agentId} className="size-8" />
-              <span className="min-w-0 flex-1">
-                <span className="text-foreground block truncate font-medium">
-                  {names.get(group.agentId) ?? t("unknownAgent")}
-                </span>
-                {/* How many times sits in the line that says what happened, as
-                    words: a red pill beside the agent's name shouted an alarm
-                    over a row the card already files under failures. */}
-                <span
-                  className="text-muted-foreground block truncate text-xs"
-                  title={group.message}
+        <CardRows
+          rows={groups.map((group) => ({
+            id: group.key,
+            mark: <AgentFace agentId={group.agentId} className="size-8" />,
+            title: names.get(group.agentId) ?? t("unknownAgent"),
+            sub: [
+              headline(group.message),
+              group.count > 1 ? t("timesFailed", { count: group.count }) : null,
+              group.startedAt ? timeAgo(group.startedAt, tTime, locale) : null,
+            ]
+              .filter(Boolean)
+              .join(" · "),
+            end: (
+              <Button asChild size="sm" variant="secondary">
+                <Link
+                  href={cardRunsHref({
+                    period,
+                    card: options,
+                    agentId: group.agentId,
+                    filters: { status: "attention", source: "all" },
+                  })}
                 >
-                  {headline(group.message)}
-                  {group.count > 1 ? ` · ${t("timesFailed", { count: group.count })}` : ""}
-                  {group.startedAt ? ` · ${timeAgo(group.startedAt, tTime, locale)}` : ""}
-                </span>
-              </span>
-              <Link
-                href={`${ROUTES.RUNS}?run=${group.runId}`}
-                className="text-muted-foreground hover:text-foreground shrink-0 text-xs"
-              >
-                {t("open")}
-              </Link>
-            </li>
-          ))}
-        </ul>
+                  {t("open")}
+                </Link>
+              </Button>
+            ),
+          }))}
+        />
       )}
     </WidgetFrame>
   );

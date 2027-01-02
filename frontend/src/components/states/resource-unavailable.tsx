@@ -1,12 +1,13 @@
 "use client";
 
 import type { ComponentProps } from "react";
-import { FileQuestion, LockKeyhole } from "lucide-react";
+import { LockKeyhole } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useConsoleRouter as useRouter } from "@/hooks/use-console-router";
 import { useOrganizationList } from "@/hooks/use-organizations";
 import { ROUTES } from "@/lib/constants";
 import { EmptyState } from "./empty-state";
+import { LostNumber } from "./lost-number";
 
 /** A deliberately ambiguous missing/private resource, with a way back and a tenant hint. */
 export function ResourceUnavailable({
@@ -47,7 +48,7 @@ export function PageNotFound() {
   const router = useRouter();
   return (
     <UnavailableFrame
-      icon={FileQuestion}
+      illustration={<LostNumber />}
       title={t("title")}
       description={t("description")}
       cta={{ label: tNav("dashboard"), href: ROUTES.DASHBOARD }}
@@ -58,7 +59,7 @@ export function PageNotFound() {
 
 function UnavailableFrame(props: ComponentProps<typeof EmptyState>) {
   return (
-    <div className="border-border bg-card flex min-h-0 w-full flex-1 flex-col items-center justify-center rounded-xl border px-5 py-8">
+    <div className="flex min-h-0 w-full flex-1 flex-col items-center justify-center px-6 py-8">
       <EmptyState className="border-0 bg-transparent p-0 sm:p-0" {...props} />
     </div>
   );

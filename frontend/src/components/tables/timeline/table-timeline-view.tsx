@@ -217,7 +217,7 @@ export function TableTimelineView({
         onToday={() => setAnchor(new Date())}
       />
       {data?.capped && (
-        <p className="text-muted-foreground border-b px-3 py-1.5 text-xs sm:px-5">{t("capped")}</p>
+        <p className="text-muted-foreground border-b px-3 py-1.5 text-xs sm:px-6">{t("capped")}</p>
       )}
       {conflict && (
         <DatedConflictAlert
@@ -260,7 +260,7 @@ export function TableTimelineView({
                     key={tick.key}
                     data-timeline-tick={tick.key}
                     className={cn(
-                      "text-muted-foreground absolute flex items-center text-[11px] tabular-nums",
+                      "text-muted-foreground absolute flex items-center text-xs tabular-nums",
                       config.scale === "week" ? "justify-center" : "border-l pl-1.5",
                     )}
                     style={{
@@ -311,7 +311,7 @@ export function TableTimelineView({
             </div>
             {rows.length === 0 && (
               <p
-                className="text-muted-foreground sticky left-0 px-5 py-10 text-sm"
+                className="text-muted-foreground sticky left-0 px-6 py-10 text-sm"
                 style={{ width: SIDE + 240 }}
               >
                 {t("empty")}
@@ -328,7 +328,7 @@ export function TableTimelineView({
                     type="button"
                     aria-expanded={!row.collapsed}
                     onClick={() => toggle(row.key)}
-                    className="bg-muted/40 sticky left-0 z-10 flex shrink-0 items-center gap-1.5 border-r px-3 text-left text-xs font-medium"
+                    className="bg-muted/40 sticky left-0 z-10 flex shrink-0 items-center gap-2 border-r px-3 text-left text-xs font-medium"
                     style={{ width: SIDE }}
                   >
                     {row.collapsed ? (
@@ -440,7 +440,7 @@ export function TableTimelineView({
                     markerEnd={`url(#timeline-arrow-${viewId})`}
                     className={cn(
                       arrow.violated
-                        ? "text-destructive stroke-destructive"
+                        ? "text-destructive stroke-destructive-ink"
                         : "text-muted-foreground stroke-muted-foreground",
                     )}
                   />

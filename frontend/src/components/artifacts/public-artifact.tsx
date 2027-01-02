@@ -52,7 +52,7 @@ export function OpenedArtifact({
   return (
     <main className="bg-background h-app-view flex flex-col gap-3 p-4 pb-[max(1rem,var(--safe-bottom))]">
       <header className="flex flex-wrap items-baseline justify-between gap-2">
-        <h1 className="text-foreground max-w-full min-w-0 text-lg font-medium wrap-anywhere">
+        <h1 className="text-foreground max-w-full min-w-0 text-base font-medium wrap-anywhere">
           {artifact.title}
         </h1>
         <div className="flex min-w-0 flex-wrap items-center gap-3">
@@ -158,7 +158,7 @@ function PasswordGate({ publicKey }: { publicKey: string }) {
       >
         <div className="space-y-1 text-center">
           <Lock className="text-muted-foreground mx-auto h-5 w-5" aria-hidden />
-          <h1 className="text-foreground text-lg font-semibold">{t("passwordTitle")}</h1>
+          <h1 className="text-foreground text-2xl font-semibold">{t("passwordTitle")}</h1>
           <p className="text-muted-foreground text-sm">{t("passwordWhy")}</p>
         </div>
         <FormField htmlFor="public-artifact-password" label={t("linkPassword")} error={refusal}>

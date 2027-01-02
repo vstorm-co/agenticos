@@ -4,7 +4,7 @@ import type { ReactNode } from "react";
 import { useTranslations } from "next-intl";
 
 import { AgentAvatar } from "@/components/agents/agent-avatar";
-import { AvatarFace } from "@/components/ui/avatar-face";
+import { AvatarFace, type AvatarMood } from "@/components/ui/avatar-face";
 import {
   useAgents,
   useAllAgentVersions,
@@ -61,10 +61,13 @@ export function resourcePin(instance: NodeInstance): ResourcePin | null {
 export function AgentTile({
   agentId,
   fallback,
+  mood,
   className = "size-8",
 }: {
   agentId: string;
   fallback: ReactNode;
+  /** What its run is doing, on a canvas that watches it. */
+  mood?: AvatarMood;
   /** The tile's size, matching the icon tile it stands in for. */
   className?: string;
 }) {
@@ -78,6 +81,7 @@ export function AgentTile({
       hasAvatar={agent.has_avatar}
       colorSlot={agent.avatar_color}
       size="sm"
+      mood={mood}
       className={className}
     />
   );
@@ -86,42 +90,51 @@ export function AgentTile({
 /** An agent configured in a step, as the face its name draws - nothing to fetch. */
 export function InlineAgentTile({
   name,
+  mood,
   className = "size-8",
 }: {
   name: string;
+  mood?: AvatarMood;
   className?: string;
 }) {
   return (
     <span className={`${className} shrink-0`} aria-hidden>
-      <AvatarFace seed={name} />
+      <AvatarFace seed={name} mood={mood} />
     </span>
   );
+}
+
+/** The name of the agent a step runs, or `fallback` for one the caller cannot see. */
+export function AgentName({ agentId, fallback }: { agentId: string; fallback: string }) {
+  const { agents } = useAgents();
+  return agents.find((candidate) => candidate.id === agentId)?.name ?? fallback;
 }
 
 type Fallback = { fallback: string | null };
 
 function AgentLine({
   pin,
+  called,
   fallback,
   agentVersion,
 }: {
   pin: Extract<ResourcePin, { kind: "agent" }>;
+  called?: string;
   agentVersion: number | null;
 } & Fallback) {
   const t = useTranslations("workflows");
   const { agents } = useAgents();
   const { versions } = useAllAgentVersions(pin.id);
   const agent = agents.find((candidate) => candidate.id === pin.id);
-  if (agent === undefined) return fallback;
+  if (agent === undefined) return called ?? fallback;
+  const name = called ?? agent.name;
   if (pin.followLive === true) {
     return agentVersion === null
-      ? t("cardAgentLive", { name: agent.name })
-      : t("cardAgentLiveVersion", { name: agent.name, version: agentVersion });
+      ? t("cardAgentLive", { name })
+      : t("cardAgentLiveVersion", { name, version: agentVersion });
   }
   const version = versions.find((candidate) => candidate.id === pin.versionId);
-  return version === undefined
-    ? agent.name
-    : t("cardAgentVersion", { name: agent.name, version: version.version });
+  return version === undefined ? name : t("cardAgentVersion", { name, version: version.version });
 }
 
 function ModelLine({ id, fallback }: { id: string } & Fallback) {
@@ -148,16 +161,19 @@ function WorkflowLine({ id, fallback }: { id: string } & Fallback) {
  */
 export function ResourceLine({
   pin,
+  called,
   fallback,
   agentVersion = null,
 }: {
   pin: ResourcePin;
+  /** What stands in for an agent's name where the card is already titled by it. */
+  called?: string;
   /** The version a run's agent used, for an agent that follows the live version. */
   agentVersion?: number | null;
 } & Fallback) {
-  if (pin.kind === "inline_agent") return pin.name;
+  if (pin.kind === "inline_agent") return called ?? pin.name;
   if (pin.kind === "agent") {
-    return <AgentLine pin={pin} fallback={fallback} agentVersion={agentVersion} />;
+    return <AgentLine pin={pin} called={called} fallback={fallback} agentVersion={agentVersion} />;
   }
   if (pin.kind === "model") return <ModelLine id={pin.id} fallback={fallback} />;
   if (pin.kind === "table") return <TableLine id={pin.id} fallback={fallback} />;

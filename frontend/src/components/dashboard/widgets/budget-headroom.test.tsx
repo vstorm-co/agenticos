@@ -5,6 +5,8 @@ import { BudgetHeadroomWidget } from "./budget-headroom";
 
 const PERIOD = { preset: "30d", from: "2026-09-12", to: "2026-10-11" } as const;
 
+let held: string[] = [];
+
 const agent = (id: string, name: string, cap: number | null) => ({
   id,
   name,
@@ -12,12 +14,14 @@ const agent = (id: string, name: string, cap: number | null) => ({
   budget_monthly_usd: cap,
 });
 
-let held: string[] = [];
-
+vi.mock("@/hooks/use-permissions", () => ({
+  usePermissions: () => ({ can: () => true }),
+}));
+vi.mock("@/hooks/use-agents", () => ({ useAgents: () => ({ agents: [] }) }));
 vi.mock("@/hooks", () => ({
   usePermissions: () => ({ can: (permission: string) => held.includes(permission) }),
   useOrganizationList: () => ({
-    data: [{ id: "o-1", monthly_budget_usd: "100" }],
+    data: [{ id: "o-1", name: "Northwind", monthly_budget_usd: "100" }],
     isLoading: false,
   }),
   useSpend: () => ({
@@ -56,8 +60,7 @@ describe("the budget headroom card", () => {
     "links %s to the tab that holds the cap",
     (permission) => {
       held = [permission];
-      render(<BudgetHeadroomWidget title="Budget headroom" hint="" period={PERIOD} />);
-
+      render(<BudgetHeadroomWidget title="Budget headroom" period={PERIOD} />);
       expect(screen.getByRole("link", { name: /See all/ })).toHaveAttribute(
         "href",
         "/orgs/o-1/members?tab=governance",
@@ -67,22 +70,21 @@ describe("the budget headroom card", () => {
 
   it("offers no link to a reader who cannot open that tab", () => {
     held = ["runs:view"];
-    render(<BudgetHeadroomWidget title="Budget headroom" hint="" period={PERIOD} />);
-
-    expect(screen.getByText("40%")).toBeInTheDocument();
+    render(<BudgetHeadroomWidget title="Budget headroom" period={PERIOD} />);
+    expect(screen.getByText("Northwind")).toBeInTheDocument();
     expect(screen.queryByRole("link", { name: /See all/ })).toBeNull();
   });
 
-  it("shows the agents closest to their cap, and how many more it left out", () => {
-    render(<BudgetHeadroomWidget title="Budget headroom" hint="" period={PERIOD} />);
+  it("shows the agents closest to their cap", () => {
+    render(<BudgetHeadroomWidget title="Budget headroom" period={PERIOD} />);
 
-    expect(document.querySelectorAll("[data-agent-avatar]")).toHaveLength(2);
-    expect(screen.getByText("40%")).toBeInTheDocument();
+    // The organization and the three agents nearest their cap.
+    expect(screen.getAllByRole("listitem")).toHaveLength(4);
+    expect(screen.getByText("Northwind")).toBeInTheDocument();
+    expect(screen.getByText("$40.00 of $100.00")).toBeInTheDocument();
     expect(screen.getByText("Near")).toBeInTheDocument();
     expect(screen.getByText("Half")).toBeInTheDocument();
-    // Third closest, and the card holds two: counted, not drawn off its edge.
-    expect(screen.queryByText("Low")).toBeNull();
-    expect(screen.getByText("1 more agent with a cap")).toBeInTheDocument();
+    expect(screen.getByText("Low")).toBeInTheDocument();
     expect(screen.queryByText("Uncapped")).toBeNull();
   });
 });

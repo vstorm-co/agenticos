@@ -15,7 +15,7 @@ export function KnowledgeFindings({ findings }: { findings: KnowledgeFinding[] }
   return (
     <div className="mt-2 space-y-1 text-xs">
       <p className="text-muted-foreground font-medium">{t("foundInKnowledge")}</p>
-      <ul className="space-y-1.5">
+      <ul className="space-y-2">
         {findings.map((finding, index) => (
           <li key={index} className="border-l-2 pl-2">
             <p className="text-foreground font-medium break-words">

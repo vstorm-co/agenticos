@@ -1,5 +1,6 @@
 "use client";
 
+import { useListSize } from "@/hooks/use-list-size";
 import { useState } from "react";
 import { ImportResourceDialog } from "@/components/portability/resource-import-dialog";
 import { Upload, Lock, Plus } from "lucide-react";
@@ -20,7 +21,7 @@ import {
   SearchInput,
   useDebounced,
 } from "@/components/ui";
-import { usePermissions } from "@/hooks";
+import { usePermissions, useUrlState } from "@/hooks";
 import { useProjects } from "@/hooks/use-projects";
 import { getErrorMessage } from "@/lib/api-error";
 import { ROUTES } from "@/lib/constants";
@@ -43,7 +44,10 @@ export default function ProjectsPage() {
   const [query, setQuery] = useState("");
   const [page, setPage] = useState(0);
   const search = useDebounced(query);
-  const [createOpen, setCreateOpen] = useState(false);
+  // In the address, so the sidebar's "+" opens the form from any page.
+  const [asked, setAsked] = useUrlState("new");
+  const createOpen = asked !== null;
+  const setCreateOpen = (open: boolean) => setAsked(open ? "1" : null);
   const { projects, total, isLoading, error, refetch } = useProjects({
     search,
     skip: page * PAGE_SIZE,
@@ -52,6 +56,7 @@ export default function ProjectsPage() {
   const { can, isLoading: isLoadingPermissions } = usePermissions();
   const canCreate = can(Perm.projectsCreate);
   const isSearching = search.trim() !== "";
+  useListSize("project", isLoading || error || isSearching ? undefined : total);
 
   const header = (
     <PageHeader
@@ -99,10 +104,9 @@ export default function ProjectsPage() {
         data-tour="projects-list"
         namedByPage
         title={t("title")}
-        counted={error || isLoading ? null : t("projectCount", { count: total })}
         empty={!isLoading && !error && !isSearching && total === 0}
         controls={
-          isSearching || total > 0 ? (
+          isLoading || isSearching || total > 0 ? (
             <SearchInput
               phoneDock
               value={query}
@@ -157,7 +161,7 @@ export default function ProjectsPage() {
       </ListCard>
 
       <CreateProjectDialog
-        open={createOpen}
+        open={createOpen && canCreate}
         onOpenChange={setCreateOpen}
         onCreated={(project) => {
           setCreateOpen(false);

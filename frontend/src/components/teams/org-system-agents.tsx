@@ -1,12 +1,13 @@
 "use client";
 
+import { Spinner } from "@/components/ui/spinner";
 import { MonetaryInput } from "@/components/money/monetary-input";
 import { useMonetaryInputs } from "@/hooks/use-monetary-inputs";
 import { canonicalUsd } from "@/lib/money";
 import { useMoney } from "@/components/providers/currency-provider";
 
 import { useState } from "react";
-import { Loader2, Wallet } from "lucide-react";
+import { Wallet } from "lucide-react";
 import { useFormatter, useLocale, useTranslations } from "next-intl";
 import { toast } from "sonner";
 
@@ -230,7 +231,7 @@ function Profile({ agent, org }: { agent: SystemAgent; org: Organization }) {
         {t(`roles.${agent.role}.what`)}
       </p>
       {agent.unavailable && (
-        <p role="status" className="text-destructive text-sm">
+        <p role="status" className="text-destructive-ink text-sm">
           {t("starterAgentMissing")}
         </p>
       )}
@@ -242,7 +243,7 @@ function Profile({ agent, org }: { agent: SystemAgent; org: Organization }) {
             label={t("model")}
             description={
               errors[MODEL_FIELD] ? (
-                <span className="text-destructive">{errors[MODEL_FIELD]}</span>
+                <span>{errors[MODEL_FIELD]}</span>
               ) : form.enabled && form.modelId === null ? (
                 briefing ? (
                   proactive("waitingForModel")
@@ -291,7 +292,7 @@ function Profile({ agent, org }: { agent: SystemAgent; org: Organization }) {
       </div>
       {!inBar && (
         <Button onClick={() => void save()} disabled={!changed || busy || pending > 0}>
-          {busy ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
+          {busy ? <Spinner className="mr-2 h-4 w-4" /> : null}
           {t("save")}
         </Button>
       )}
@@ -353,7 +354,7 @@ function History({ agent }: { agent: SystemAgent }) {
           <Badge variant={run.status === "completed" ? "outline" : "destructive"}>
             {run.status}
           </Badge>
-          {run.error ? <span className="text-destructive basis-full">{run.error}</span> : null}
+          {run.error ? <span className="text-destructive-ink basis-full">{run.error}</span> : null}
         </li>
       ))}
     </ul>

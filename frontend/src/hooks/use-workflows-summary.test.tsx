@@ -6,11 +6,16 @@ import { describe, expect, it, vi } from "vitest";
 import * as api from "@/lib/workflows/workflows-api";
 import type { WorkflowApprovalsSummary, WorkflowsSummary } from "@/lib/workflows/types";
 
-import { useWorkflowApprovalsSummary, useWorkflowsSummary } from "./use-workflows-summary";
+import {
+  useWorkflowApprovalsSummary,
+  useWorkflowRunDays,
+  useWorkflowsSummary,
+} from "./use-workflows-summary";
 
 vi.mock("@/lib/workflows/workflows-api", () => ({
   getWorkflowsSummary: vi.fn(),
   getWorkflowApprovalsSummary: vi.fn(),
+  listWorkflowRunDays: vi.fn(),
 }));
 
 function wrapper({ children }: { children: ReactNode }) {
@@ -43,5 +48,18 @@ describe("useWorkflowApprovalsSummary", () => {
     expect(result.current.summary).toBeNull();
     await waitFor(() => expect(result.current.summary?.requests).toBe(6));
     expect(api.getWorkflowApprovalsSummary).toHaveBeenCalledWith("2026-10-01", "2026-10-07");
+  });
+});
+
+describe("useWorkflowRunDays", () => {
+  it("reads how each workflow ran by day, and none until it arrives", async () => {
+    vi.mocked(api.listWorkflowRunDays).mockResolvedValue({
+      items: [{ workflow_id: "w-1", days: [] }],
+    } as unknown as Awaited<ReturnType<typeof api.listWorkflowRunDays>>);
+    const { result } = renderHook(() => useWorkflowRunDays(14), { wrapper });
+
+    expect(result.current.workflows).toEqual([]);
+    await waitFor(() => expect(result.current.workflows).toHaveLength(1));
+    expect(api.listWorkflowRunDays).toHaveBeenCalledWith(14);
   });
 });

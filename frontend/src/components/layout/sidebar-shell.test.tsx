@@ -2,7 +2,6 @@ import { fireEvent, render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { SidebarShell } from "./sidebar-shell";
-import { version } from "../../../package.json";
 
 const auth = vi.hoisted(() => ({ user: { is_app_admin: false } }));
 vi.mock("@/stores/auth-store", () => ({
@@ -12,10 +11,6 @@ beforeEach(() => {
   auth.user.is_app_admin = false;
 });
 
-vi.mock("@/components/settings/console-navigation-dialog", () => ({
-  ConsoleNavigationDialog: () => <button type="button">Customize sidebar</button>,
-}));
-
 /**
  * The blocks are stubbed because this is a test about arrangement, not about
  * their contents - each of those is asserted where it lives. What can go wrong
@@ -23,19 +18,11 @@ vi.mock("@/components/settings/console-navigation-dialog", () => ({
  * full: a long nav that scrolls the organization out of reach, or pushes
  * signing out past the bottom of the screen.
  */
-vi.mock("./sidebar-promotions", () => ({
-  SidebarPromotions: () => null,
-  SidebarDesktopOffer: () => null,
-}));
-vi.mock("@/hooks/use-sidebar-promotions", () => ({ useSidebarPromotions: () => ({}) }));
 vi.mock("@/hooks/use-release-update", () => ({
   useReleaseUpdate: () => ({ data: { latest: null } }),
 }));
 vi.mock("@/components/layout/sidebar-search", () => ({
   SidebarSearch: () => <button>the search row</button>,
-}));
-vi.mock("@/components/layout/notification-bell", () => ({
-  NotificationBell: () => <button>the bell</button>,
 }));
 vi.mock("@/components/layout/sidebar-user", () => ({
   SidebarUser: ({ compact }: { compact?: boolean }) => (
@@ -91,20 +78,21 @@ describe("SidebarShell", () => {
     expect(screen.queryByRole("button", { name: "the search row" })).toBeNull();
   });
 
-  it("places navigation customization beside notifications", () => {
+  it("puts the settings on the person's own row", () => {
     renderShell();
-    expect(screen.getByRole("button", { name: "the bell" }).parentElement).toContainElement(
-      screen.getByRole("button", { name: "Customize sidebar" }),
+    const row = screen.getByRole("link", { name: "Settings" }).parentElement;
+    expect(row).toContainElement(screen.getByRole("button", { name: "the account menu" }));
+    expect(screen.getByRole("link", { name: "Settings" })).toHaveAttribute(
+      "href",
+      "/settings/profile",
     );
+    expect(row).toContainElement(screen.getByRole("link", { name: "Settings" }));
   });
 
-  it("puts the account last", () => {
-    renderShell();
-
-    const account = screen.getByRole("button", { name: "the account menu" });
-    for (const before of ["the bell"]) {
-      expect(follows(screen.getByRole("button", { name: before }), account)).toBe(true);
-    }
+  it("leaves the settings to the full column, so the rail's foot is the account", () => {
+    renderShell({ collapsed: true });
+    expect(screen.getByRole("button", { name: "the account avatar" })).toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "Settings" })).toBeNull();
   });
 
   it("scrolls the destinations without taking the pinned controls with them", () => {
@@ -118,41 +106,6 @@ describe("SidebarShell", () => {
     expect(scroller).not.toContainElement(
       screen.getByRole("button", { name: "the organization switcher" }),
     );
-  });
-
-  it("keeps the actions out of the destination list", () => {
-    // Search is an action and the bell is a notice; neither is a place to be,
-    // so neither belongs among the links that say where you are.
-    renderShell();
-
-    const nav = screen.getByRole("navigation");
-    for (const outside of ["the bell"]) {
-      expect(nav).not.toContainElement(screen.getByRole("button", { name: outside }));
-    }
-  });
-
-  it("keeps the bell at both widths", () => {
-    // They are the footer's only two controls now - the language and the theme
-    // are named rows in the account menu, where somebody looks for a setting.
-    for (const collapsed of [false, true]) {
-      const view = renderShell({ collapsed });
-      expect(screen.queryByRole("button", { name: "the search row" })).toBeNull();
-      expect(screen.getByRole("button", { name: "the bell" })).toBeInTheDocument();
-      expect(
-        screen.queryByRole("button", { name: "the language switcher" }),
-      ).not.toBeInTheDocument();
-      expect(screen.queryByRole("button", { name: "the theme toggle" })).not.toBeInTheDocument();
-      view.unmount();
-    }
-  });
-
-  it("leaves the bell to the phone's top bar in the drawer", () => {
-    renderShell({ drawer: true });
-    expect(screen.getByRole("link", { name: /Guided setup/ })).toHaveAttribute(
-      "href",
-      "/onboarding",
-    );
-    expect(screen.queryByRole("button", { name: "the bell" })).not.toBeInTheDocument();
   });
 
   it("hands the account its compact shape on the rail", () => {
@@ -184,19 +137,6 @@ describe("SidebarShell", () => {
 
     expect(screen.queryByRole("button", { name: "the collapse control" })).not.toBeInTheDocument();
   });
-});
-
-it("keeps the running console version out of the column when nothing is newer", () => {
-  // Since round 3 the number is the account menu's last line; the column only
-  // shows an update waiting (console-version.test.tsx).
-  auth.user.is_app_admin = true;
-  renderShell();
-  expect(screen.queryByText(`v${version}`)).toBeNull();
-});
-
-it("leaves the running console version out of a member's column", () => {
-  renderShell();
-  expect(screen.queryByLabelText(`Console version ${version}`)).toBeNull();
 });
 
 it.each([false, true])(

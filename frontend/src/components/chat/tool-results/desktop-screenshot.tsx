@@ -1,5 +1,6 @@
 "use client";
 import { generatedMediaUrl, SESSION_SURFACE, type MediaSurface } from "@/lib/generated-media";
+import { FramedImage } from "@/components/ui/media-frame";
 import { Monitor } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useChatWorkspace } from "../chat-workspace-context";
@@ -50,15 +51,7 @@ export function DesktopScreenshotResult({ data }: { data: DesktopScreenshotPaylo
     );
   }
 
-  const image = (
-    // Authenticated generated media uses the same-origin proxy, not next/image.
-    // eslint-disable-next-line @next/next/no-img-element
-    <img
-      src={data.url}
-      alt={data.caption}
-      className="border-foreground/10 max-h-[28rem] w-auto rounded-xl border"
-    />
-  );
+  const image = <FramedImage src={data.url} alt={data.caption} ratio={16 / 10} />;
   return (
     <figure className="py-1">
       {workspace?.environmentPanels.includes("desktop") ? (
@@ -66,12 +59,12 @@ export function DesktopScreenshotResult({ data }: { data: DesktopScreenshotPaylo
           type="button"
           aria-label={data.caption || workspaceText("desktop")}
           onClick={(event) => workspace.openEnvironment("desktop", event.currentTarget)}
-          className="focus-visible:ring-ring block cursor-pointer rounded-xl text-left focus-visible:ring-2 focus-visible:outline-none"
+          className="focus-visible:ring-ring block w-full cursor-pointer rounded-xl text-left focus-visible:ring-2 focus-visible:outline-none"
         >
           {image}
         </button>
       ) : (
-        <a href={data.url} target="_blank" rel="noopener noreferrer">
+        <a href={data.url} target="_blank" rel="noopener noreferrer" className="block">
           {image}
         </a>
       )}

@@ -301,7 +301,7 @@ describe("BackgroundWork", () => {
 
   it("says nothing has run when nothing has", () => {
     render(<BackgroundWork agentId="a1" canViewRuns />);
-    expect(screen.getByText("Nothing has run on its own yet")).toBeInTheDocument();
+    expect(screen.getByText("Nothing has run on its own yet.")).toBeInTheDocument();
     expect(screen.queryByRole("region", { name: "Needs attention" })).toBeNull();
   });
 

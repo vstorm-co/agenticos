@@ -1,3 +1,4 @@
+import { chooseRowAction, openRowActions } from "@/test-utils/row-actions";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -205,7 +206,7 @@ describe("the sandboxes page", () => {
       .mockResolvedValueOnce(undefined);
     render(<SandboxesPage />);
 
-    await userEvent.click(screen.getByRole("button", { name: "Delete Local Docker" }));
+    await chooseRowAction("Local Docker", "Delete");
     expect(await screen.findByText("2 sandboxes are still on the provider")).toBeVisible();
     await userEvent.click(
       screen.getByRole("button", { name: "I deleted them, delete the connection" }),
@@ -223,17 +224,18 @@ describe("the sandboxes page", () => {
     );
     render(<SandboxesPage />);
 
-    await userEvent.click(screen.getByRole("button", { name: "Delete Local Docker" }));
+    await chooseRowAction("Local Docker", "Delete");
 
     expect(toastError).toHaveBeenCalledTimes(1);
   });
-  it("does not offer edit or delete controls to a connection reader", () => {
+  it("does not offer edit or delete controls to a connection reader", async () => {
     state.canManage = false;
     state.connections = [connection()];
     render(<SandboxesPage />);
     expect(screen.getByText("Local Docker")).toBeVisible();
-    expect(screen.queryByRole("button", { name: "Edit Local Docker" })).toBeNull();
-    expect(screen.queryByRole("button", { name: "Delete Local Docker" })).toBeNull();
+    const menu = await openRowActions("Local Docker");
+    expect(menu.getAllByRole("menuitem")).toHaveLength(1);
+    expect(menu.queryByRole("menuitem", { name: /Edit|Delete/ })).toBeNull();
   });
   it("does not request a list without connection read permission", () => {
     state.canManage = false;

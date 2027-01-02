@@ -3,7 +3,9 @@
 import { useRef, useState } from "react";
 import { Check, ChevronDown } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { Button, Input, Popover, PopoverContent, PopoverTrigger } from "@/components/ui";
+import { Button, Popover, PopoverContent, PopoverTrigger } from "@/components/ui";
+import { cn } from "@/lib/utils";
+import { CHOICE_LIST, CHOICE_ROW, ChoiceSearch } from "@/components/ui/choice-panel";
 import {
   useTablePrincipals,
   useTableAssignees,
@@ -27,7 +29,7 @@ function Chosen({
 }) {
   const t = useTranslations("tables.principals");
   return (
-    <span className="flex min-w-0 flex-wrap gap-x-3 gap-y-1.5">
+    <span className="flex min-w-0 flex-wrap gap-x-3 gap-y-2">
       {ids.map((id) => (
         <RecordSourceBadge
           key={id}
@@ -147,17 +149,16 @@ function PrincipalInput({
       </PopoverTrigger>
       <PopoverContent
         align="start"
-        className="flex max-h-[min(24rem,var(--radix-popover-content-available-height))] w-80 flex-col gap-2 overflow-hidden p-2"
+        className="flex max-h-[min(24rem,var(--radix-popover-content-available-height))] w-80 flex-col overflow-hidden p-0"
         onOpenAutoFocus={(event) => {
           event.preventDefault();
           searchField.current?.focus();
         }}
       >
-        <Input
-          value={search}
-          onChange={(event) => setSearch(event.target.value)}
-          aria-label={t("search")}
-          placeholder={t("search")}
+        <ChoiceSearch
+          label={t("search")}
+          query={search}
+          onQuery={setSearch}
           ref={searchField}
           onKeyDown={(event) => {
             if (event.key === "ArrowDown") {
@@ -167,11 +168,11 @@ function PrincipalInput({
           }}
         />
         {isLoading ? (
-          <p className="text-muted-foreground p-2 text-sm" role="status">
+          <p className="text-muted-foreground p-4 text-sm" role="status">
             {t("loading")}
           </p>
         ) : error ? (
-          <p className="text-destructive p-2 text-sm" role="alert">
+          <p className="text-destructive-ink p-4 text-sm" role="alert">
             {t("loadError")}
           </p>
         ) : (
@@ -193,7 +194,7 @@ function PrincipalInput({
             tabIndex={-1}
             aria-label={label}
             aria-multiselectable={multiple}
-            className="max-h-64 min-h-0 touch-pan-y overflow-y-auto overscroll-contain"
+            className={cn(CHOICE_LIST, "max-h-64 min-h-0 touch-pan-y")}
           >
             {matches.map((item) => (
               <button
@@ -203,7 +204,7 @@ function PrincipalInput({
                 aria-selected={selected.includes(item.id ?? "")}
                 type="button"
                 onClick={() => choose(item)}
-                className="hover:bg-accent flex w-full items-center justify-between gap-2 rounded-md px-2 py-2 text-left disabled:opacity-50"
+                className={cn(CHOICE_ROW, "justify-between disabled:opacity-50")}
               >
                 <span className="min-w-0">
                   <RecordSourceBadge source={item} />
@@ -226,7 +227,7 @@ function PrincipalInput({
             type="button"
             variant="ghost"
             size="sm"
-            className="w-full"
+            className="m-2 mt-0"
             onClick={() => onChange(null)}
           >
             {t("clear")}

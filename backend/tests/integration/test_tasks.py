@@ -14,6 +14,7 @@ from app.db.models.group import Group, GroupMember
 from app.db.models.organization import Organization, OrganizationMember
 from app.db.models.task_board import TaskBoard, TaskLink
 from app.db.models.user import User
+from app.repositories import task as task_repo
 from app.schemas.task import BoardEnsure, TaskCopy, TaskCreate, TaskUpdate
 from app.schemas.virtual_table import ColumnInput, RecordUpdate, SchemaUpdate, TableUpdate
 from app.services.authz import PrincipalService
@@ -110,6 +111,33 @@ async def test_a_project_board_is_named_after_the_project_without_an_id(
     )
     table = await VirtualTableService(db).describe_table(data.contexts[0], board.table_id)
     assert table.name == "Q3 launch Tasks"
+
+
+async def test_project_progress_counts_its_own_board_without_cancelled_tasks(
+    db: AsyncSession,
+) -> None:
+    from app.db.models.project import Project
+
+    data = await world(db)
+    projects = [
+        Project(organization_id=data.org.id, owner_user_id=data.users[0].id, name=name)
+        for name in ("Launch", "Quiet")
+    ]
+    db.add_all(projects)
+    await db.flush()
+    launch, quiet = projects
+    service = TaskService(db)
+    for status in ("done", "planned", "waiting_for_user", "blocked", "cancelled"):
+        await service.create(
+            data.contexts[0],
+            TaskCreate(title=status, status=status, scope="project", scope_id=launch.id),
+        )
+    await service.create(data.contexts[0], TaskCreate(title="Mine", status="done"))
+    ids = [launch.id, quiet.id]
+    counts = await task_repo.project_progress(db, organization_id=data.org.id, project_ids=ids)
+    assert counts == {launch.id: (4, 1, 2)}
+    assert await task_repo.project_progress(db, organization_id=uuid4(), project_ids=ids) == {}
+    assert await task_repo.project_progress(db, organization_id=data.org.id, project_ids=[]) == {}
 
 
 async def test_group_membership_controls_table_and_task_access_live(db: AsyncSession) -> None:
@@ -1425,7 +1453,7 @@ async def test_generic_record_writes_reject_invalid_managed_task_fields(db):
     assert board is not None
     record.values = {**record.values, board.column_ids["title"]: None}
     with pytest.raises(BadRequestError, match="Invalid task fields"):
-        await tasks.TaskLifecycle(db).changed(data.contexts[0], record)
+        await tasks.TaskLifecycle(db).changed(data.contexts[0], record, board)
 
 
 async def test_intact_managed_schema_remains_editable_and_missing_tables_cannot_list_tasks(db):

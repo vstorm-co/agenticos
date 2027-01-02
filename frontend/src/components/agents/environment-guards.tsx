@@ -41,7 +41,7 @@ export function EnvironmentGuards({
   return (
     <div className="space-y-2">
       <p className="text-muted-foreground text-xs">{t("guardsHelp", { name: environment.name })}</p>
-      <ul className="space-y-1.5">
+      <ul className="space-y-2">
         {suites.map((suite) => {
           // A guard is pinned to a dataset version, so one on a dataset with none cannot be set.
           const empty =

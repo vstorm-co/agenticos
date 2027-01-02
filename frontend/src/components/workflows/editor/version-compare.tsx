@@ -74,10 +74,9 @@ export function VersionComparison({
                   <span className="truncate">{names.get(id)}</span>
                   <span
                     className={cn(
-                      "shrink-0 rounded px-1.5 text-[10px] font-medium tracking-wide uppercase",
-                      step.change === "added" &&
-                        "bg-emerald-500/10 text-emerald-700 dark:text-emerald-400",
-                      step.change === "removed" && "bg-destructive/10 text-destructive",
+                      "shrink-0 rounded px-1.5 text-xs font-medium tracking-wide uppercase",
+                      step.change === "added" && "text-success bg-emerald-500/10",
+                      step.change === "removed" && "bg-destructive/10 text-destructive-ink",
                       step.change === "changed" && "bg-muted text-foreground",
                     )}
                   >

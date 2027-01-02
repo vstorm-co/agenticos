@@ -19,7 +19,7 @@ export function DropboxAuthorized({ held }: { held: DropboxHeld }) {
   return (
     <div className="space-y-3 rounded-lg border p-3">
       <p className="flex items-center gap-2 text-sm font-medium">
-        <CircleCheck className="size-4 text-green-600" aria-hidden />
+        <CircleCheck className="text-success size-4" aria-hidden />
         {t("dropboxAuthorizedTitle")}
       </p>
       <p className="text-muted-foreground text-xs">{t("dropboxAuthorizedBody")}</p>

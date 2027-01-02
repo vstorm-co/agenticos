@@ -1,5 +1,5 @@
 ---
-source_sha: "05dacfb995cc"
+source_sha: "c8f7fcdfa3cb"
 ---
 
 # Workflows { #workflows }
@@ -24,7 +24,7 @@ sí no tiene recorrido.
 
 Para cambiar el acceso a un workflow existente, ábrelo y elige **More → Settings → Access**. En **General access**, selecciona **Only people with access** o **Everyone in the organization**. Si puedes editar el workflow, también puedes conceder o revocar el acceso a personas y grupos desde aquí. Al cambiarlo a privado, se mantienen los permisos explícitos. Los roles limitados a workflows compartidos pueden perder el acceso; los que abarcan todos los workflows lo conservan. El acceso también se aplica a los runs anteriores; no pausa las programaciones ni desactiva los webhooks.
 
-El catálogo reúne las tarjetas y la búsqueda en un panel. **Filters** muestra estado, etiquetas y orden, junto al número de filtros activos. Un fallo de carga ofrece **Retry** en lugar de un catálogo vacío. La importación empieza eligiendo un archivo; **Or paste the file's JSON here** abre un campo de texto con etiqueta.
+El catálogo reúne las tarjetas y la búsqueda en un panel. **Filters** muestra estado, etiquetas y orden, junto al número de filtros activos. Un fallo de carga ofrece **Retry** en lugar de un catálogo vacío. La importación acepta un archivo elegido o soltado en el diálogo.
 
 La lista muestra cada workflow que puedes ver como una tarjeta: su estado, quién
 puede alcanzarlo, si tiene una versión en vivo y cuándo se editó por última vez.
@@ -68,7 +68,7 @@ de coincidencia, pausa, corrección, cancelación y plazo.
 
 El historial ocupa automáticamente el espacio disponible de la página, sin un control para ampliarlo. El catálogo ocupa el espacio disponible. Solo muestra paginación si hay más páginas. La importación ofrece una zona etiquetada para seleccionar o soltar un archivo JSON.
 
-La paginación del historial está al pie del panel. Los detalles de un run tienen un resumen compacto, una canvas que ocupa el espacio de trabajo y un panel lateral con Steps, Output y archivos disponibles. Pulsa un paso para consultar sus datos guardados. Importar un archivo y pegar JSON tienen pestañas separadas; el campo de código JSON ofrece formato y conserva el contenido si no es válido.
+La paginación del historial está al pie del panel. Los detalles de un run tienen un resumen compacto, una canvas que ocupa el espacio de trabajo y un panel lateral con Steps, Output y archivos disponibles. Pulsa un paso para consultar sus datos guardados.
 
 En ambos historiales, elige **Cancelar run** en la fila de un run activo. Quien puede editar el workflow puede cancelar cualquiera de sus runs. Quien inició el run puede cancelarlo mientras conserve el permiso para ejecutar el workflow. En el editor, abre **Runs activos** para ver el ID y el origen de cada run que puedes cancelar antes de seleccionar **Cancelar run**. Esto también funciona con runs iniciados fuera del editor y después de cerrar la vista superpuesta en la canvas.
 
@@ -85,10 +85,9 @@ con un paso que este despliegue no tiene se rechaza, y no se crea nada.
 
 ### Encontrar, nombrar y retirar un workflow { #finding-naming-and-retiring-a-workflow }
 
-Cada tarjeta dice qué inicia el workflow y cuántos pasos tiene, y cómo y cuándo fue su
-última ejecución - la fecha de edición hasta que se ejecute. El anillo alrededor de su
-icono es verde cuando está en vivo, ámbar si es un borrador y discontinuo si está
-archivado; el filtro de estado muestra los mismos colores.
+En una pantalla ancha, cada tarjeta empieza con los primeros pasos del workflow, cuatro
+como máximo. El punto junto al estado es verde cuando está en vivo, ámbar si es un
+borrador y gris si está archivado; el filtro de estado muestra los mismos colores.
 
 Sobre las tarjetas, una búsqueda encuentra un workflow por su nombre, descripción o
 etiquetas, un filtro de etiquetas acota la lista a una, y el orden es la última edición,
@@ -99,7 +98,7 @@ un enlace compartido muestran la misma lista.
 
 El selector muestra servidores del catálogo MCP antes de conectarlos; la entrada genérica Call an MCP tool está oculta, y los que nadie ha conectado esperan bajo **apps para conectar** al final de su sección. Conecta un servicio y elige una de sus herramientas descubiertas. Se mantiene la lista de herramientas permitidas.
 
-Los pasos de colores y el minimapa están activos por defecto. En el teléfono, el lienzo se abre con todo el flujo a la vista y el minimapa oculto; **Canvas options** lo vuelve a mostrar.
+Los pasos de colores y el minimapa están activos por defecto. En el teléfono, el lienzo se abre por los primeros pasos del flujo, con el minimapa oculto; **Canvas options** lo vuelve a mostrar.
 
 Los pasos de modelos muestran instrucciones, temperatura y esfuerzo; los ajustes vacíos conservan los valores del proveedor. Los pasos de **Decisions**, que responde el modelo de decisión Jev, muestran modelo, pregunta y umbral de confianza. Send an email usa el remitente de la plataforma o conecta Gmail u Outlook y, tras confirmar, cambia a la herramienta MCP real del buzón. El cambio elimina asignaciones incompatibles y se puede deshacer.
 
@@ -154,8 +153,7 @@ de ancho no se muestra.
 El lienzo se abre a un tamaño en el que sus tarjetas se pueden leer. Un flujo
 demasiado largo para caber a ese tamaño se abre por su inicio - el disparador y los
 pasos siguientes que caben - y el resto queda a un desplazamiento; **Fit to view** lo
-encuadra entero. En un teléfono, la primera vista muestra todo el flujo y se lee
-ampliando con dos dedos.
+encuadra entero. Un teléfono lo abre igual, normalmente por el primer paso o los dos primeros.
 
 Cada nodo es una tarjeta con el icono del paso, su nombre y una línea debajo: lo que
 está configurado para hacer - una condición, una URL, el número de campos mapeados -
@@ -292,7 +290,9 @@ comparar versiones.
 Un paso cuya única salida aún no lleva a ninguna parte termina con
 una fila **Add step**, que abre el selector de pasos y conecta detrás el paso elegido.
 Las conexiones van en ángulo recto con esquinas redondeadas y terminan en una punta de
-flecha; una rama se distingue por la etiqueta de su línea.
+flecha; una rama se distingue por la etiqueta de su línea. Tras un If, la
+etiqueta es la propia condición - **over 5000** - y **otherwise** en el otro lado. Al
+señalar una conexión aparece en su centro un **+** que pone un paso en medio.
 
 La línea bajo el nombre empieza por aquello con lo que trabaja el paso - el agente, el
 modelo, la tabla - y sigue con lo que está configurado para hacer, como en
@@ -847,7 +847,7 @@ cuando va lento o falla. Mover un paso y los datos de prueba fijados no son camb
 
 ## Ajustes del workflow { #workflow-settings }
 
-**Settings** agrupa tiempos y errores, historial y retención, y límites en secciones desplegables. Las secciones con valores modificados empiezan abiertas. La página de ejecuciones comienza por el historial; **Live performance** despliega estadísticas de ejecuciones publicadas. Runs y Logs reúnen los controles secundarios en **Filters**. Un filtro de ejecución rechazado desde un enlace abre automáticamente su campo y su error.
+**Settings** agrupa tiempos y errores, historial y retención, y límites en secciones desplegables. Las secciones con valores modificados empiezan abiertas. La página de ejecuciones comienza con una tarjeta por workflow - sus últimos 30 días, un cuadro por día, la proporción terminada y la última ejecución - sobre el historial; **Live performance** despliega estadísticas de ejecuciones publicadas. Runs y Logs reúnen los controles secundarios en **Filters**. Un filtro de ejecución rechazado desde un enlace abre automáticamente su campo y su error.
 
 Tanto el historial de todos los workflows como el de uno solo muestran un ID
 corto para cada run. Selecciónalo para abrir el run. Usa el botón de copia de
@@ -1010,6 +1010,8 @@ ver, en el periodo al que está ajustado el dashboard: runs, fallos, coste y los
 más activos. Encima cuenta los runs que esperan ahora a una persona - una aprobación o
 un paso que necesita atención -, empezaran cuando empezaran. Por la API es
 `GET /api/v1/workflows/summary?from=2026-10-01&to=2026-10-31`.
+Los recuentos por día de las tarjetas de la página de ejecuciones son
+`GET /api/v1/workflows/run-days?days=30`.
 
 Un run se abre con su duración, su coste (un gasto por debajo de $0.0001 se muestra como `<$0.0001`, no como cero) y cuántos pasos dio, y luego con el error
 con el que terminó, si lo hubo. Junto a ellos está el grafo que ejecutó, dibujado
@@ -1017,6 +1019,11 @@ como el editor dibuja un run: la píldora de cada paso, sus intentos y su error,
 pasos a los que nunca llegó atenuados. Solo se mueve una página abierta mientras el run
 seguía; una abierta después queda quieta. **Open loop body** muestra las iteraciones de un bucle de
 la misma manera.
+
+Bajo el grafo, **Timeline** dibuja cada paso como una barra donde corrió de verdad, así
+se ve qué se llevó el tiempo; la espera va rayada, un paso reintentado en ámbar y uno
+fallido en rojo. Mueve **Moment of the run** para ver el grafo como estaba entonces. En
+un run fallido destaca el paso que falló y los demás quedan en segundo plano.
 
 La respuesta del run - su texto, su resultado estructurado, los pasajes en que se
 apoyó y cuántos archivos creó, con el JSON en sí bajo **Raw output** - y cada paso
@@ -1048,7 +1055,7 @@ efecto antes de reintentar.
 En **Archivos** puedes descargar lo que guardó el run, como una página renderizada o la salida de un script.
 
 Cuando un agente de workflow te haga una pregunta, elige **Answer** en
-**Todo** o **Urgente** en la [bandeja de entrada](console.md#the-inbox). El
+**All** o **Waiting for you** en la [bandeja de entrada](console.md#the-inbox). El
 enlace abre el run y pone el foco en el formulario del paso que espera. Si
 varios pasos esperan una respuesta, cada uno tiene su propia fila. También se te
 avisa: la persona a la que se dirige la pregunta recibe una notificación
@@ -1176,7 +1183,7 @@ cada una la pausa.
 
 **Who is told** es el **propietario** del workflow, con el que empieza una regla nueva,
 los **administradores** de la organización o **personas concretas** que elijas; quien ha
-dejado la organización se omite. Cada una recibe una notificación en la campana y un
+dejado la organización se omite. Cada una recibe una notificación en la bandeja y un
 correo, según sus propias [preferencias de notificación](governance.md#alerts), y quien ya
 no puede ver el workflow deja de verla. La notificación dice cuántas líneas coincidieron y
 su enlace abre la página Logs filtrada por el paso y los resultados de la regla.

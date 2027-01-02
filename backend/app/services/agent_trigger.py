@@ -104,6 +104,7 @@ from app.repositories import routine_device_wait as device_wait_repo
 from app.repositories.monetary import set_terms as set_monetary_terms
 from app.schemas.agent_trigger import (
     _EVENT_CONFIG_MODELS,
+    ActivationOutcome,
     GithubFilteredEvent,
     GithubTriggerConfig,
     TriggerActivationRead,
@@ -181,6 +182,19 @@ logger = logging.getLogger(__name__)
 # How often a running fire re-stamps its in-flight marker - a third of
 # `agent_trigger_repo.FIRE_LEASE`, so a renewal has two more chances to land
 # before the lease would free the marker under a run that is still executing.
+RECENT_ACTIVATIONS = 14
+"""How many of its latest activations a listed routine says the end of."""
+
+_ACTIVATION_OUTCOMES: dict[str, ActivationOutcome] = {
+    RunStatus.COMPLETED.value: "ok",
+    RunStatus.CANCELLED.value: "skipped",
+    "blocked": "skipped",
+    RunStatus.RUNNING.value: "open",
+    RunStatus.AWAITING_APPROVAL.value: "open",
+    RunStatus.AWAITING_ANSWER.value: "open",
+}
+"""Every other ending - a failure, a stop by the budget or a guardrail - reads as failed."""
+
 _LEASE_RENEW_SECONDS = int(agent_trigger_repo.FIRE_LEASE.total_seconds() / 3)
 
 
@@ -544,6 +558,7 @@ class AgentTriggerService:
             read.can_manage = can_run and (can_edit or trigger.created_by_user_id == ctx.subject_id)
             reads.append(read)
         await self._mark_spend(list(zip(reads, rows, strict=True)))
+        await self._mark_recent(reads)
         await self._name_creators(ctx, reads)
         return reads
 
@@ -663,6 +678,7 @@ class AgentTriggerService:
         await self._mark_spend(list(zip(reads, rows, strict=True)))
         creators: dict[UUID | None, AuthContext | None] = {}
         answers: list[TriggerReadiness] = []
+        agents = routine_readiness.RunnableAgents(self.db)
         for read, trigger in zip(reads, rows, strict=True):
             if trigger.created_by_user_id not in creators:
                 creators[trigger.created_by_user_id] = await PrincipalService(
@@ -689,6 +705,7 @@ class AgentTriggerService:
                             else None
                         ),
                         paused_for_budget=read.paused_for_budget,
+                        agents=agents,
                     ),
                 )
             )
@@ -774,6 +791,7 @@ class AgentTriggerService:
             )
             triggers.append(read)
         await self._mark_spend(list(zip(triggers, [row for row, _ in rows], strict=True)))
+        await self._mark_recent(triggers)
         await self._name_creators(ctx, triggers)
         return triggers, total
 
@@ -4348,6 +4366,16 @@ class AgentTriggerService:
             routine_kind="trigger",
         )
         return False
+
+    async def _mark_recent(self, reads: list[TriggerRead]) -> None:
+        """Put on each read how its latest activations ended."""
+        recent = await agent_trigger_repo.recent_statuses(
+            self.db, trigger_ids=[read.id for read in reads], per_trigger=RECENT_ACTIVATIONS
+        )
+        for read in reads:
+            read.recent_outcomes = [
+                _ACTIVATION_OUTCOMES.get(status, "failed") for status in recent.get(read.id, [])
+            ]
 
     async def _mark_spend(self, reads: list[tuple[TriggerRead, AgentTrigger]]) -> None:
         """Say, on each read that has a budget, what it has spent and whether that is all of it."""

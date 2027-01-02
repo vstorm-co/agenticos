@@ -31,14 +31,14 @@ export function NextSteps({ steps, onPick }: { steps: string[]; onPick: (step: s
     <div
       role="group"
       aria-label={t("nextSteps")}
-      className="flex scrollbar-none gap-1.5 overflow-x-auto px-1 pb-2"
+      className="flex scrollbar-none gap-2 overflow-x-auto px-1 pb-2"
     >
       {steps.map((step) => (
         <button
           key={step}
           type="button"
           onClick={() => onPick(step)}
-          className="group bg-background border-border hover:bg-muted focus-visible:ring-ring text-foreground inline-flex shrink-0 items-center gap-1.5 rounded-full border px-3 py-1.5 text-[13px] transition-colors outline-none focus-visible:ring-2"
+          className="group bg-background border-border hover:bg-muted focus-visible:ring-ring text-foreground inline-flex shrink-0 items-center gap-2 rounded-full border px-3 py-1.5 text-sm transition-colors outline-none focus-visible:ring-2"
         >
           {step}
           <ArrowUpRight

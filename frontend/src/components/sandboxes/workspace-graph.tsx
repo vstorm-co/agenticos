@@ -1,85 +1,42 @@
 "use client";
-import { useMemo, useState, type ReactNode } from "react";
-import { useQueryClient } from "@tanstack/react-query";
-import { Panel } from "@xyflow/react";
-import { useTranslations } from "next-intl";
-import { FileViewer } from "@/components/files";
-import { usePhoneLayout } from "@/hooks/use-phone-layout";
-import { useWikiGraph } from "@/hooks/use-wiki-graph";
-import { useWorkspaceFullscreen } from "@/hooks/use-workspace-fullscreen";
-import { textKey, bytesKey, workspaceFileAccess, type FileSource } from "@/lib/workspace-files";
-import { wikiColour, wikiGroup, wikiGroups, type WikiGrouping } from "@/lib/wiki-flow";
-import type { WikiGraph } from "@/lib/wiki-graph";
-import { cn } from "@/lib/utils";
-import { WikiCanvas } from "./wiki-canvas";
-import { WikiToolbar } from "./wiki-toolbar";
-import { WikiInspector } from "./wiki-inspector";
-import { filterWikiPages, inWikiFolder } from "@/lib/wiki-navigation";
-import { WikiNavigator } from "./wiki-navigator";
-import { WikiGroups } from "./wiki-groups";
-import { WikiDiagnostics } from "./wiki-diagnostics";
-import { FULLSCREEN_SAFE } from "@/lib/safe-area";
 
-const EMPTY_GRAPH: WikiGraph = {
-  pages: [],
-  edges: [],
-  unresolved: [],
-  relationshipsTruncated: false,
-  metadataTruncated: false,
-};
+import { useState, type ReactNode } from "react";
+import { useQueryClient } from "@tanstack/react-query";
+import { ArrowLeft, Network, Search } from "lucide-react";
+import { useTranslations } from "next-intl";
+
+import { FileViewer } from "@/components/files";
+import { Button, IconButton, Input, Skeleton } from "@/components/ui";
+import { ListCardEmpty } from "@/components/ui/list-card-empty";
+import { useWikiGraph } from "@/hooks/use-wiki-graph";
+import { matchesWikiPage } from "@/lib/wiki-areas";
+import { bytesKey, textKey, workspaceFileAccess, type FileSource } from "@/lib/workspace-files";
+import { WikiAreas } from "./wiki-areas";
+import { WikiDiagnostics } from "./wiki-diagnostics";
+import { WikiFocus } from "./wiki-focus";
+
+/**
+ * How a set of files hangs together: folders as areas with their files inside,
+ * and behind each file the ones it is connected to.
+ */
 export function WorkspaceGraph({
   source,
   renderEditor,
-  onClose,
 }: {
   source: FileSource;
   renderEditor?: (path: string) => ReactNode;
-  onClose: () => void;
 }) {
   const t = useTranslations("wikiGraph");
   const query = useWikiGraph(source);
   const client = useQueryClient();
-  // Always the whole screen on a phone, where a graph inside the page had no
-  // room to pan; the toolbar's close is the way back.
-  const { ref, expanded } = useWorkspaceFullscreen(true);
   const [search, setSearch] = useState("");
-  const [notesOpen, setNotesOpen] = useState(false);
-  const [selected, setSelected] = useState<string | null>(null);
+  const [focused, setFocused] = useState<string | null>(null);
   const [opened, setOpened] = useState<string | null>(null);
-  const snapshot = query.error ? undefined : query.data;
-  const graph = snapshot ?? EMPTY_GRAPH;
-  const [grouping, setGrouping] = useState<WikiGrouping>("folder");
-  const [hiddenGroups, setHiddenGroups] = useState<ReadonlySet<string>>(new Set());
-  const [folder, setFolder] = useState<string | null>(null);
-  const phone = usePhoneLayout();
-  const [groupsChoice, setGroupsOpen] = useState<boolean | null>(null);
-  const groupsOpen = groupsChoice ?? !phone;
-  const pages = useMemo(
-    () => filterWikiPages(graph.pages, search, folder, hiddenGroups, grouping),
-    [graph, search, folder, hiddenGroups, grouping],
-  );
-  const visible = useMemo(() => new Set(pages.map((page) => page.path)), [pages]);
-  const groups = useMemo(() => wikiGroups(graph.pages, grouping), [graph, grouping]);
-  const select = (path: string) => {
-    const note = graph.pages.find((entry) => entry.path === path);
-    if (!note) {
-      void open(path);
-      return;
-    }
-    if (phone) {
-      setNotesOpen(false);
-      setGroupsOpen(false);
-    }
-    setSelected(path);
-    setSearch("");
-    if (!inWikiFolder(path, folder)) setFolder(null);
-    setHiddenGroups((previous) => {
-      const next = new Set(previous);
-      next.delete(wikiGroup(note, grouping));
-      return next;
-    });
-  };
-  const page = graph.pages.find((entry) => entry.path === selected && visible.has(entry.path));
+  // A refresh that fails may have lost access: what was read before goes too.
+  const graph = query.error ? undefined : query.data;
+  const page = graph?.pages.find((entry) => entry.path === focused);
+  const found = graph?.pages.filter((entry) => matchesWikiPage(entry, search)) ?? [];
+
   const open = async (path: string) => {
     await Promise.all([
       client.invalidateQueries({ queryKey: textKey(source, path) }),
@@ -87,159 +44,89 @@ export function WorkspaceGraph({
     ]);
     setOpened(path);
   };
+
   return (
-    <div
-      ref={ref}
-      data-expanded={expanded}
-      className={cn(
-        "bg-background relative min-h-[36rem] min-w-0 flex-1 overflow-hidden rounded-2xl border",
-        expanded && "fixed inset-0 z-40 h-dvh min-h-0 rounded-none border-0",
-        expanded && FULLSCREEN_SAFE,
-      )}
-    >
-      <WikiCanvas
-        graph={graph}
-        visible={visible}
-        selected={page?.path ?? null}
-        onSelect={setSelected}
-        grouping={grouping}
-      >
-        <Panel position="top-left" className="!right-3 !left-3 !m-0 !mt-3 sm:!right-auto">
-          <WikiToolbar
-            search={search}
-            onSearch={(value) => {
-              setSearch(value);
-              if (value) {
-                setNotesOpen(true);
-                if (phone) {
-                  setGroupsOpen(false);
-                  setSelected(null);
-                }
-              }
-            }}
-            count={graph.pages.length}
-            links={graph.edges.length}
-            busy={query.isFetching}
-            notesOpen={notesOpen}
-            onNotes={() => {
-              setNotesOpen(!notesOpen);
-              if (!notesOpen) {
-                setSelected(null);
-                if (phone) setGroupsOpen(false);
-              } else if (phone) setSearch("");
-            }}
-            groupsOpen={groupsOpen && !page}
-            onGroups={() => {
-              setNotesOpen(false);
-              setSearch("");
-              if (page) {
-                setSelected(null);
-                setGroupsOpen(true);
-              } else setGroupsOpen(!groupsOpen);
-            }}
-            onRefresh={() => void query.refetch()}
-            onClose={onClose}
-          />
-        </Panel>
-        {(notesOpen || search) && (
-          <Panel
-            position="top-left"
-            className={cn("!top-28 !left-3 !m-0 sm:!top-20", page && "!hidden md:!block")}
+    <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-3">
+      {page ? (
+        <div className="flex min-h-9 flex-wrap items-center gap-2">
+          <IconButton aria-label={t("allFiles")} onClick={() => setFocused(null)}>
+            <ArrowLeft aria-hidden />
+          </IconButton>
+          <h2 className="text-muted-foreground min-w-0 flex-1 text-sm">
+            {t.rich("connectedTo", {
+              file: page.title,
+              name: (name) => (
+                <span className="text-foreground text-base font-semibold">{name}</span>
+              ),
+            })}
+          </h2>
+          {/\.md$/i.test(page.path) && renderEditor?.(page.path)}
+          <Button
+            variant="outline"
+            size="sm"
+            className="max-sm:hidden"
+            onClick={() => void open(page.path)}
           >
-            <WikiNavigator
-              files={snapshot?.files ?? []}
-              pages={graph.pages}
-              groups={groups}
-              grouping={grouping}
-              search={search}
-              folder={folder}
-              selected={opened ?? selected}
-              onSelect={select}
-              onFolder={setFolder}
-            />
-          </Panel>
-        )}
-        {(page || groupsOpen) && (
-          <Panel
-            position="top-right"
-            className={cn(
-              "!top-auto !right-3 !bottom-24 !left-3 !m-0 md:!top-20 md:!bottom-auto md:!left-auto md:!w-80",
-              !page && (notesOpen || search) && "!hidden md:!block",
-            )}
+            {t("open")}
+          </Button>
+        </div>
+      ) : (
+        graph &&
+        graph.pages.length > 0 && (
+          <form
+            className="flex items-center gap-3"
+            onSubmit={(event) => {
+              event.preventDefault();
+              if (search.trim() && found[0]) setFocused(found[0].path);
+            }}
           >
-            {page ? (
-              <WikiInspector
-                page={page}
-                colour={wikiColour(wikiGroup(page, grouping), groups)}
-                graph={graph}
-                onSelect={select}
-                onOpen={(path) => void open(path)}
-                onClose={() => setSelected(null)}
-                renderEditor={renderEditor}
+            <div className="relative w-full sm:w-72">
+              <Search
+                className="text-muted-foreground absolute top-1/2 left-3 size-4 -translate-y-1/2"
+                aria-hidden
               />
-            ) : (
-              <WikiGroups
-                onClose={() => setGroupsOpen(false)}
-                pages={graph.pages}
-                groups={groups}
-                grouping={grouping}
-                hidden={hiddenGroups}
-                visible={pages.length}
-                onGrouping={(mode) => {
-                  setGrouping(mode);
-                  setHiddenGroups(new Set());
-                }}
-                onToggle={(group) =>
-                  setHiddenGroups((previous) => {
-                    const next = new Set(previous);
-                    if (!next.delete(group)) next.add(group);
-                    return next;
-                  })
-                }
-                onReset={() => {
-                  setHiddenGroups(new Set());
-                  setFolder(null);
-                  setSearch("");
-                }}
+              <Input
+                aria-label={t("search")}
+                placeholder={t("search")}
+                value={search}
+                onChange={(event) => setSearch(event.target.value)}
+                className="pl-9"
               />
-            )}
-          </Panel>
-        )}
-        <Panel
-          position="bottom-left"
-          className="!pointer-events-none !right-3 !bottom-20 !left-3 !m-0 sm:!right-44 sm:!bottom-3"
-        >
-          <div className="bg-card/95 pointer-events-auto max-h-36 max-w-lg space-y-2 overflow-auto rounded-xl border px-3 py-2 text-xs shadow-lg backdrop-blur-xl max-sm:[&:not(:has(details,p:not([role=status]),[role=alert],[data-loading]))]:sr-only">
-            <p
-              role="status"
-              className="text-muted-foreground text-[10px]"
-              data-loading={query.isFetching || undefined}
-            >
-              {query.isFetching ? t("loading") : t("automatic")}
-            </p>
-            {query.error ? (
-              <p role="alert" className="text-destructive">
-                {t("failed")}
-              </p>
-            ) : snapshot && graph.pages.length === 0 ? (
-              <p>{t("empty")}</p>
-            ) : null}
-            <div className="hidden flex-wrap gap-x-3 gap-y-1 sm:flex">
-              {groups.slice(0, 6).map((group) => (
-                <span key={group} className="flex items-center gap-1.5 text-[10px]">
-                  <span
-                    className="size-2 rounded-full"
-                    style={{ background: wikiColour(group, groups) }}
-                  />
-                  {group === "/" ? t(grouping === "folder" ? "rootFolder" : "untagged") : group}
-                </span>
-              ))}
             </div>
-            {snapshot && <WikiDiagnostics graph={snapshot} />}
-          </div>
-        </Panel>
-      </WikiCanvas>
-      {opened && snapshot?.files.some((entry) => entry.path === opened && !entry.is_dir) && (
+            {found.length === 0 && (
+              <p role="status" className="text-muted-foreground text-sm">
+                {t("noMatches")}
+              </p>
+            )}
+          </form>
+        )
+      )}
+      {query.error ? (
+        <ListCardEmpty
+          title={t("failed")}
+          error={query.error}
+          onRetry={() => void query.refetch()}
+        />
+      ) : !graph ? (
+        <div role="status" className="flex min-h-[26rem] flex-1 items-center justify-center gap-8">
+          <span className="sr-only">{t("loading")}</span>
+          <Skeleton className="size-64 rounded-full max-sm:size-48" />
+          <Skeleton className="size-52 rounded-full max-sm:hidden" />
+        </div>
+      ) : graph.pages.length === 0 ? (
+        <ListCardEmpty icon={Network} title={t("emptyTitle")} description={t("empty")} />
+      ) : page ? (
+        <WikiFocus
+          graph={graph}
+          page={page}
+          onFocus={setFocused}
+          onOpen={(path) => void open(path)}
+        />
+      ) : (
+        <WikiAreas graph={graph} search={search} onOpen={setFocused} />
+      )}
+      {graph && !page && <WikiDiagnostics graph={graph} />}
+      {opened && graph?.files.some((entry) => entry.path === opened && !entry.is_dir) && (
         <FileViewer
           key={opened}
           file={{ name: opened.split("/").at(-1) ?? opened, path: opened }}

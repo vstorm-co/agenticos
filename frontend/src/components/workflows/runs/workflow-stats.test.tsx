@@ -243,7 +243,9 @@ describe("WorkflowStats", () => {
     expect(toggle).toHaveAttribute("aria-pressed", "true");
     expect(names()).toEqual(["Run an agent", "Classify", "A step no longer in the workflow"]);
     const rows = screen.getAllByRole("row").slice(1);
-    expect(within(rows[0]!).getAllByRole("cell")[2]).toHaveClass("text-destructive");
+    expect(within(rows[0]!).getAllByRole("cell")[2]!.firstElementChild).toHaveClass(
+      "text-destructive",
+    );
     expect(within(rows[0]!).getAllByRole("cell")[3]).toHaveTextContent("-");
     expect(within(rows[2]!).getAllByRole("cell")[4]).toHaveTextContent("$0.00");
   });
@@ -254,7 +256,7 @@ describe("WorkflowStats", () => {
 
     expect(screen.getByText("$2.00+")).toBeVisible();
     expect(screen.getByText("$0.50 of $0.50 this month, test runs included")).toHaveClass(
-      "text-destructive",
+      "text-destructive-ink",
     );
   });
 
@@ -306,7 +308,9 @@ describe("WorkflowStats", () => {
     expect(
       within(rows[0]!)
         .getAllByRole("columnheader")
-        .map((cell) => cell.textContent),
+        .map((cell) => cell.textContent)
+        // The last cell holds the columns menu alone.
+        .filter(Boolean),
     ).toEqual([
       "Step",
       "Requests",

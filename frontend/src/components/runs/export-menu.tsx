@@ -5,7 +5,13 @@ import { Download } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { toast } from "sonner";
 
-import { Button } from "@/components/ui";
+import {
+  Button,
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui";
 import { getErrorMessage } from "@/lib/api-error";
 import { usePermissions } from "@/hooks";
 import { apiClient } from "@/lib/api-client";
@@ -18,9 +24,8 @@ export interface RangeParams {
   to: string;
 }
 
-interface ExportMenuProps {
-  /** The permission the tab is gated on. Without it the control is not rendered. */
-  permission: Permission;
+/** One CSV a tab can hand over. */
+export interface ExportFile {
   /** The export endpoint, e.g. `/runs/export`. */
   endpoint: string;
   /** The download's filename prefix, when the server sends none. */
@@ -29,6 +34,13 @@ interface ExportMenuProps {
    * is on screen. Pairs allow a repeated key - the approvals export takes
    * `status` several times. */
   params?: Record<string, string> | [string, string][];
+}
+
+interface ExportMenuProps extends ExportFile {
+  /** The permission the tab is gated on. Without it the control is not rendered. */
+  permission: Permission;
+  /** The files to choose from, where the table's rows need more than one. */
+  choices?: (ExportFile & { label: string })[];
   /** What this endpoint names the window's start and end. */
   rangeParams: RangeParams;
   /** The page's window, as instants - the mandatory range the endpoint demands. */
@@ -55,6 +67,7 @@ export function ExportMenu({
   endpoint,
   kind,
   params,
+  choices,
   rangeParams,
   range,
 }: ExportMenuProps) {
@@ -65,18 +78,18 @@ export function ExportMenu({
 
   if (!can(permission)) return null;
 
-  const download = async () => {
+  const download = async (file: ExportFile) => {
     setBusy(true);
     try {
       const window: [string, string][] = [
         [rangeParams.from, range.from],
         [rangeParams.to, range.to],
       ];
-      const query = Array.isArray(params)
-        ? [...params, ...window]
-        : { ...params, ...Object.fromEntries(window) };
-      const response = await apiClient.raw(endpoint, { params: query });
-      saveBlob(await response.blob(), downloadName(response, `${kind}_export.csv`));
+      const query = Array.isArray(file.params)
+        ? [...file.params, ...window]
+        : { ...file.params, ...Object.fromEntries(window) };
+      const response = await apiClient.raw(file.endpoint, { params: query });
+      saveBlob(await response.blob(), downloadName(response, `${file.kind}_export.csv`));
     } catch (error) {
       toast.error(getErrorMessage(error, tErrors, t("exportFailed")));
     } finally {
@@ -84,19 +97,32 @@ export function ExportMenu({
     }
   };
 
-  return (
+  const button = (
     <Button
       variant="outline"
       size="sm"
       // The icon alone on a phone, beside the filters: full width it was a row
       // of its own under a toolbar that already wrapped.
-      className="h-9 shrink-0 gap-1.5 max-sm:w-9 max-sm:px-0"
+      className="h-9 shrink-0 gap-2 max-sm:size-11 max-sm:rounded-full max-sm:px-0"
       title={t("exportCsv")}
       disabled={busy}
-      onClick={() => void download()}
+      onClick={choices ? undefined : () => void download({ endpoint, kind, params })}
     >
       <Download className="size-3.5" aria-hidden />
       <span className="max-sm:sr-only">{t("exportCsv")}</span>
     </Button>
+  );
+  if (!choices) return button;
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>{button}</DropdownMenuTrigger>
+      <DropdownMenuContent align="end">
+        {choices.map((file) => (
+          <DropdownMenuItem key={file.endpoint} onClick={() => void download(file)}>
+            {file.label}
+          </DropdownMenuItem>
+        ))}
+      </DropdownMenuContent>
+    </DropdownMenu>
   );
 }

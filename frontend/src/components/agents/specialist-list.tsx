@@ -29,6 +29,7 @@ import { cn } from "@/lib/utils";
 import type { CapabilityBindingSpec, CapabilityCatalogEntry, SpecialistSpec } from "@/types/agents";
 import { Perm } from "@/types/permissions";
 import { useTranslations } from "next-intl";
+import { EmptyNote } from "@/components/ui/empty-note";
 
 interface SpecialistListProps {
   specialists: SpecialistSpec[];
@@ -101,12 +102,10 @@ export function SpecialistList({
       </div>
 
       {specialist === undefined ? (
-        <p className="text-muted-foreground border-border rounded-lg border border-dashed px-3 py-4 text-xs">
-          {t("noSpecialistsYet")}
-        </p>
+        <EmptyNote>{t("noSpecialistsYet")}</EmptyNote>
       ) : (
         <div className="space-y-3">
-          <div className="flex flex-wrap gap-1.5">
+          <div className="flex flex-wrap gap-2">
             {specialists.map((entry, at) => (
               <button
                 key={at}
@@ -114,7 +113,7 @@ export function SpecialistList({
                 onClick={() => setChosen(at)}
                 aria-current={at === index ? "true" : undefined}
                 className={cn(
-                  "rounded-md border px-2.5 py-1 text-xs",
+                  "rounded-md border px-3 py-1 text-xs",
                   at === index ? "border-foreground/25 bg-accent" : "hover:bg-accent/50",
                 )}
               >
@@ -222,7 +221,7 @@ function SpecialistEditor({
           size="sm"
           disabled={disabled}
           onClick={onRemove}
-          className="text-muted-foreground hover:text-destructive shrink-0"
+          className="text-muted-foreground hover:text-foreground shrink-0"
         >
           <Trash2 className="h-3.5 w-3.5" />
           {t("removeSpecialist")}
@@ -230,7 +229,7 @@ function SpecialistEditor({
       </div>
 
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-        <div className="space-y-1.5">
+        <div className="space-y-2">
           <Label htmlFor="specialist-name">{t("specialistName")}</Label>
           <Input
             id="specialist-name"
@@ -245,15 +244,15 @@ function SpecialistEditor({
               onChange({ name: event.target.value });
             }}
           />
-          {showNameError && <p className="text-destructive text-xs">{t(nameKey)}</p>}
+          {showNameError && <p className="text-destructive-ink text-xs">{t(nameKey)}</p>}
           {nameKey === null && clash && (
-            <p className="text-destructive text-xs">
+            <p className="text-destructive-ink text-xs">
               {t("specialistNameClash", { name: specialist.name })}
             </p>
           )}
         </div>
 
-        <div className="space-y-1.5">
+        <div className="space-y-2">
           <Label htmlFor="specialist-max-steps">{t("specialistMaxSteps")}</Label>
           <Input
             id="specialist-max-steps"
@@ -270,7 +269,7 @@ function SpecialistEditor({
         </div>
       </div>
 
-      <div className="space-y-1.5">
+      <div className="space-y-2">
         <Label htmlFor="specialist-description">{t("specialistDescription")}</Label>
         <Textarea
           id="specialist-description"
@@ -282,7 +281,7 @@ function SpecialistEditor({
         <p className="text-muted-foreground text-xs">{t("specialistDescriptionDetail")}</p>
       </div>
 
-      <div className="space-y-1.5">
+      <div className="space-y-2">
         <Label htmlFor="specialist-instructions">{t("specialistInstructions")}</Label>
         <Textarea
           id="specialist-instructions"
@@ -372,7 +371,7 @@ function SpecialistResources({
         onChange={(capabilities) => onChange({ capabilities })}
       />
 
-      <div className="space-y-1.5">
+      <div className="space-y-2">
         <Label>{t("specialistCollections")}</Label>
         <CollectionPicker
           collections={collections}
@@ -383,7 +382,7 @@ function SpecialistResources({
         />
       </div>
 
-      <div className="space-y-1.5">
+      <div className="space-y-2">
         <Label>{t("specialistSkills")}</Label>
         <SkillGallery
           skills={skills}
@@ -434,11 +433,11 @@ function SpecialistCapabilities({
       <p className="text-muted-foreground text-xs font-medium tracking-wide uppercase">
         {t("specialistCapabilities")}
       </p>
-      <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-2">
+      <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
         {grantable.map((entry) => (
           <div
             key={entry.id}
-            className="border-border flex items-center justify-between gap-2 rounded-md border px-2.5 py-1.5"
+            className="border-border flex items-center justify-between gap-2 rounded-md border px-3 py-1.5"
           >
             <span className="truncate text-sm">{entry.name}</span>
             <Switch

@@ -63,6 +63,8 @@ const QUALITY = {
   down_rated: [],
 };
 
+let agents: Record<string, unknown>[] = [];
+
 /** The test catalog's roles, plus `runs:view` where a test reads spend. */
 function serve(
   role: string,
@@ -75,6 +77,7 @@ function serve(
     granted.permissions = [...granted.permissions, { permission: "runs:view", scope: "all" }];
   vi.mocked(apiClient.get).mockImplementation((url: string) => {
     if (url === "/tasks/boards") return Promise.resolve([]);
+    if (url === "/agents") return Promise.resolve({ items: agents, total: agents.length });
     if (url === "/roles/catalog") return Promise.resolve(ROLE_CATALOG);
     if (url.startsWith("/me/permissions")) return Promise.resolve(granted);
     if (url === "/orgs/org-1/groups")
@@ -112,8 +115,15 @@ beforeEach(() => {
   vi.clearAllMocks();
   useOrgStore.setState({ activeOrgId: "org-1", refusedOrgIds: [] });
   shared = [];
+  agents = [];
   financeMembers = [];
 });
+
+/** The group's form, from the page's "…" menu. */
+async function openEditor() {
+  await userEvent.click(await screen.findByRole("button", { name: "More actions" }));
+  await userEvent.click(screen.getByRole("menuitem", { name: "Edit group" }));
+}
 
 describe("the groups page", () => {
   it("lists the departments, each opening its own page", async () => {
@@ -191,7 +201,7 @@ describe("the groups page", () => {
     vi.mocked(apiClient.patch).mockResolvedValue(FINANCE);
     await mount(<GroupPage params={Promise.resolve({ id: "g-fin" })} />);
 
-    await userEvent.click(await screen.findByRole("button", { name: "Edit group" }));
+    await openEditor();
     const budget = screen.getByLabelText("Monthly budget (USD)");
     expect(budget).toHaveValue("50");
     await userEvent.clear(budget);
@@ -203,7 +213,7 @@ describe("the groups page", () => {
       ),
     );
 
-    await userEvent.click(await screen.findByRole("button", { name: "Edit group" }));
+    await openEditor();
     await userEvent.clear(screen.getByLabelText("Monthly budget (USD)"));
     await userEvent.type(screen.getByLabelText("Monthly budget (USD)"), "80");
     await userEvent.click(screen.getByRole("button", { name: "Save" }));
@@ -265,6 +275,29 @@ describe("one group's page", () => {
     expect(screen.queryByRole("button", { name: "Edit group" })).toBeNull();
   });
 
+  it("draws its agents as cards that open a chat, or the agent itself where it cannot run", async () => {
+    serve("owner");
+    const base = { kind: "agent", status: "published", visibility: "org", has_avatar: false };
+    agents = [
+      { ...base, id: "a1", name: "Accounts payable", slug: "ap", can_run: true },
+      { ...base, id: "a2", name: "Closer", slug: "closer", can_run: false },
+    ];
+    shared = [
+      { kind: "agent", id: "a1", name: "Accounts payable", level: "use" },
+      { kind: "agent", id: "a2", name: "Closer", level: "read" },
+    ];
+    await mount(<GroupPage params={Promise.resolve({ id: "g-fin" })} />);
+
+    expect(
+      await screen.findByRole("link", { name: "Start a chat with Accounts payable" }),
+    ).toHaveAttribute("href", "/chat?with=a1");
+    expect(screen.getByRole("link", { name: "Open Closer" })).toHaveAttribute("href", "/agents/a2");
+    await userEvent.click(
+      screen.getByRole("button", { name: "Agent, app, skill or knowledge base" }),
+    );
+    expect(await screen.findByRole("dialog")).toBeInTheDocument();
+  });
+
   it("says how to give a department something when it has nothing", async () => {
     serve("owner");
     await mount(<GroupPage params={Promise.resolve({ id: "g-fin" })} />);
@@ -275,7 +308,7 @@ describe("one group's page", () => {
     await userEvent.click(adds[adds.length - 1]!);
     expect(await screen.findByRole("dialog")).toBeInTheDocument();
     await userEvent.keyboard("{Escape}");
-    await userEvent.click(screen.getByRole("button", { name: "Edit group" }));
+    await openEditor();
     expect(await screen.findByRole("dialog")).toBeInTheDocument();
     await userEvent.click(screen.getByRole("button", { name: "Cancel" }));
     await userEvent.click(screen.getByRole("button", { name: "2 members" }));
@@ -289,7 +322,6 @@ describe("one group's page", () => {
 
     expect(await screen.findByText("$41.50")).toBeInTheDocument();
     expect(screen.getByText("of the $50.00 monthly cap - $8.50 left")).toBeInTheDocument();
-    expect(screen.getByText("12 runs")).toBeInTheDocument();
     await userEvent.click(screen.getByRole("button", { name: "Export CSV" }));
     await waitFor(() =>
       expect(saveBlob).toHaveBeenCalledWith(expect.anything(), "Finance-spend.csv"),
@@ -343,20 +375,22 @@ describe("one group's page", () => {
 
 it("puts shared resources before the department's usage panels", async () => {
   serve("owner", { seesSpend: true });
+  shared = [{ kind: "skill", id: "s1", name: "month-end-close", level: "use" }];
   await mount(<GroupPage params={Promise.resolve({ id: "g-fin" })} />);
-  const resources = await screen.findByText("Shared with this group");
+  const resources = await screen.findByText("Agents for this group");
   const usage = await screen.findByText("This month");
   expect(resources.compareDocumentPosition(usage) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
 });
 
 it("retries a failed department read without labelling it not found", async () => {
   serve("owner", { groupsFailed: true });
+  shared = [{ kind: "skill", id: "s1", name: "month-end-close", level: "use" }];
   await mount(<GroupPage params={Promise.resolve({ id: "g-fin" })} />);
   expect(await screen.findByRole("button", { name: "Retry" })).toBeVisible();
   expect(screen.queryByText("Group not found")).toBeNull();
   serve("owner");
   await userEvent.click(screen.getByRole("button", { name: "Retry" }));
-  expect(await screen.findByText("Shared with this group")).toBeVisible();
+  expect(await screen.findByText("Agents for this group")).toBeVisible();
 });
 
 it("clears an unmatched group search from the shared empty state", async () => {

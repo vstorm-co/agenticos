@@ -34,6 +34,12 @@ const ACTION: ActionRequest = {
   args: { to: "customer@example.com" },
 };
 
+/** Whether any button would say yes, whatever words the call gives it. */
+const offersApproval = () =>
+  screen
+    .queryAllByRole("button")
+    .some((button) => !/^(Reject|Don’t|Adjust|Details)/.test(button.textContent ?? ""));
+
 async function mount(permissions: Permission[]) {
   vi.mocked(apiClient.get).mockImplementation(async (path: string) => {
     if (path === "/me/permissions")
@@ -71,7 +77,7 @@ describe("who may decide a parked tool call from the conversation", () => {
   it("offers the decision to a caller holding approvals:decide", async () => {
     await mount([Perm.agentsRun, Perm.approvalsDecide]);
 
-    expect(screen.getByRole("button", { name: "Approve" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Send email" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Reject" })).toBeInTheDocument();
     expect(screen.queryByText(/permission you do not hold/)).toBeNull();
   });
@@ -81,12 +87,12 @@ describe("who may decide a parked tool call from the conversation", () => {
     // not decide the approval it parked on.
     await mount([Perm.agentsRun]);
 
-    expect(screen.queryByRole("button", { name: "Approve" })).toBeNull();
+    expect(offersApproval()).toBe(false);
     expect(screen.queryByRole("button", { name: "Reject" })).toBeNull();
     // What is not a write stays: the banner and the arguments are how the reader
     // knows why the answer stopped, and they arrived over their own socket.
     expect(screen.getByRole("group", { name: "Tool approval required" })).toBeInTheDocument();
-    expect(screen.getByText("Allow Send email?")).toBeInTheDocument();
+    expect(screen.getByText("Send email?")).toBeInTheDocument();
     // Read, not edited: the arguments were a textarea whose contents were diffed
     // into an `edit` decision the backend never offered.
     expect(screen.queryByRole("textbox")).toBeNull();

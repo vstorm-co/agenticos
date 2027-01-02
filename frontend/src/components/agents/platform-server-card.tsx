@@ -10,7 +10,6 @@ import { useBranding } from "@/components/branding/branding-provider";
 import { CardStatus, McpServerCard } from "@/components/mcp/mcp-server-card";
 import { ErrorState } from "@/components/states";
 import {
-  Badge,
   Button,
   Dialog,
   DialogContent,
@@ -79,7 +78,9 @@ export function PlatformServerCard({
         mark={<BrandMark size={24} />}
         url={null}
         description={t("platformServerDescription")}
-        badge={<Badge variant="outline">{t("platformServerBadge")}</Badge>}
+        badge={
+          <span className="text-muted-foreground shrink-0 text-xs">{t("platformServerBadge")}</span>
+        }
         headerAction={
           <Switch
             checked={isOn}

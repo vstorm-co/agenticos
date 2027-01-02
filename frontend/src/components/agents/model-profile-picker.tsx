@@ -23,6 +23,7 @@ import { hasKey, runsAgents } from "@/lib/model-profiles";
 import { cn } from "@/lib/utils";
 import type { ModelProfile } from "@/types/providers";
 import { useTranslations } from "next-intl";
+import { EmptyNote } from "@/components/ui/empty-note";
 
 interface ModelProfilePickerProps {
   /** Edit saved defaults for background roles that have no agent spec overrides. */
@@ -238,12 +239,12 @@ export function ModelProfilePicker({
         <Badge variant="destructive">{t("notAChatModel")}</Badge>
       )}
       {purpose === "chat" && !runsAgents(selected) && (
-        <p role="alert" className="text-destructive basis-full text-xs">
+        <p role="alert" className="text-destructive-ink basis-full text-xs">
           {t("notAChatModelHint", { model: selected.model })}
         </p>
       )}
       {requireOrganizationKey && runsAgents(selected) && !hasKey(selected) && (
-        <p role="alert" className="text-destructive basis-full text-xs">
+        <p role="alert" className="text-destructive-ink basis-full text-xs">
           {t("modelHasNoKeyHint")}
         </p>
       )}
@@ -277,14 +278,9 @@ export function ModelProfilePicker({
       // at publish: an agent with no model is refused there, and the only ways to
       // one are a permission they lack or an admin who holds it.
       return (
-        <div className="border-border rounded-lg border border-dashed p-6 text-center">
-          <KeyRound className="text-muted-foreground mx-auto h-5 w-5" />
-          <p className="text-muted-foreground mt-2 text-sm">{t("organizationHasNoModels")}</p>
-          <p className="text-muted-foreground mx-auto mt-1 max-w-sm text-xs">
-            {t("noModelAskAdmin")}
-          </p>
-          <div className="mt-2 flex justify-center">{refresh}</div>
-        </div>
+        <EmptyNote icon={KeyRound} title={t("organizationHasNoModels")} action={refresh}>
+          {t("noModelAskAdmin")}
+        </EmptyNote>
       );
     }
     if (compact) {
@@ -469,7 +465,7 @@ function SavedModelFields({
   return (
     // The Builder's proportions, with refresh after the fields so both labels sit level.
     <div className="grid items-end gap-3 @md:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)_auto]">
-      <div className="space-y-1.5">
+      <div className="space-y-2">
         <Label htmlFor={`${fieldId}-provider`}>{t("provider")}</Label>
         <Select value={provider} onValueChange={setPicked} disabled={disabled}>
           <SelectTrigger id={`${fieldId}-provider`}>
@@ -484,7 +480,7 @@ function SavedModelFields({
           </SelectContent>
         </Select>
       </div>
-      <div className="space-y-1.5">
+      <div className="space-y-2">
         <Label htmlFor={`${fieldId}-model`}>{t("model")}</Label>
         <Select
           // Another provider's model is not one of these: the field waits for a choice.
@@ -575,7 +571,7 @@ function ProfileRow({
       >
         <ModelIcon model={model} provider={provider} />
         <span className="min-w-0 flex-1">
-          <span className="flex flex-wrap items-center gap-1.5">
+          <span className="flex flex-wrap items-center gap-2">
             <span className="truncate text-sm font-medium">{title}</span>
             {noKey && <Badge variant="destructive">{t("noKey2")}</Badge>}
             {notChat && <Badge variant="destructive">{t("notAChatModel")}</Badge>}

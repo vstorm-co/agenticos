@@ -1,12 +1,15 @@
 "use client";
-import { useRef, useState, type ReactNode } from "react";
-import { Camera, Loader2 } from "lucide-react";
+import { Spinner } from "@/components/ui/spinner";
+import { useEffect, useEffectEvent, useRef, useState, type ReactNode } from "react";
+import { Camera } from "lucide-react";
 import { toast } from "sonner";
 import { useTranslations } from "next-intl";
 import { AvatarColorPicker, Button, Input } from "@/components/ui";
+import { SavedTick } from "@/components/ui/saved-tick";
 import { useOrganizations } from "@/hooks";
 import { usePermissions } from "@/hooks/use-permissions";
 import { useUnsavedChanges } from "@/hooks/use-unsaved-changes";
+import { useJustSaved } from "@/hooks/use-just-saved";
 import { useChanged } from "@/hooks/use-changed";
 import { avatarInitials, avatarPalette } from "@/lib/avatar-color";
 import { getErrorMessage } from "@/lib/api-error";
@@ -14,6 +17,9 @@ import { cn, MAX_AVATAR_SIZE_BYTES } from "@/lib/utils";
 import type { Organization } from "@/types";
 import { Perm } from "@/types/permissions";
 import styles from "./organization-profile-settings.module.css";
+/** How long after the last key the name is saved. */
+const NAME_SETTLES_MS = 900;
+
 export function OrganizationProfileSettings({
   org,
   onContinue,
@@ -44,17 +50,30 @@ export function OrganizationProfileSettings({
   // During render, so the old name is never shown in the field.
   if (useChanged(`${org?.id}|${org?.name}`) && org) setName(org.name);
 
+  const [nameFailed, setNameFailed] = useState(false);
+  const nameSaved = useJustSaved(savingName, nameFailed);
   const handleSaveName = async () => {
     const trimmed = name.trim();
     if (!trimmed) return false;
     if (trimmed === org.name) return true;
     setSavingName(true);
     try {
-      return (await patchOrg(org.id, { name: trimmed })) !== null;
+      const kept = (await patchOrg(org.id, { name: trimmed }, { quiet: !onContinue })) !== null;
+      setNameFailed(!kept);
+      return kept;
     } finally {
       setSavingName(false);
     }
   };
+
+  // The name keeps itself once its owner stops typing; a refusal waits for the next edit.
+  const waiting = canManage && !onContinue && !savingName && !nameFailed && !!name.trim();
+  const keepName = useEffectEvent(() => void handleSaveName());
+  useEffect(() => {
+    if (!waiting || name.trim() === org.name) return;
+    const timer = setTimeout(keepName, NAME_SETTLES_MS);
+    return () => clearTimeout(timer);
+  }, [waiting, name, org.name]);
 
   useUnsavedChanges(`org-profile:${org.id}`, {
     dirty: canManage && !onContinue && name.trim() !== org.name,
@@ -121,7 +140,7 @@ export function OrganizationProfileSettings({
       data-tour="org-profile"
       data-guided={!!onContinue}
       className={cn(
-        "border-border bg-card @container flex flex-wrap items-start gap-5 rounded-xl border p-5 sm:p-6",
+        "border-border bg-card @container flex flex-wrap items-start gap-6 rounded-xl border p-6 sm:p-6",
         onContinue && styles.guided,
         inDialog && "border-0 bg-transparent p-0 sm:p-0",
       )}
@@ -156,7 +175,7 @@ export function OrganizationProfileSettings({
         {canManage && (
           <span className="absolute inset-0 flex items-center justify-center bg-black/45 opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100">
             {avatarUploading ? (
-              <Loader2 className="h-5 w-5 animate-spin text-white" />
+              <Spinner className="h-5 w-5 text-white" />
             ) : (
               <Camera className="h-5 w-5 text-white" />
             )}
@@ -197,17 +216,17 @@ export function OrganizationProfileSettings({
             aria-label={t("workspaceName")}
             type="text"
             value={name}
-            onChange={(e) => setName(e.target.value)}
-            disabled={!canManage || savingName}
+            onChange={(e) => {
+              setName(e.target.value);
+              setNameFailed(false);
+            }}
+            disabled={!canManage || (!!onContinue && savingName)}
+            readOnly={savingName}
             className="min-w-0 flex-1"
             placeholder={t("workspaceName")}
             maxLength={255}
           />
-          {!onContinue && canManage && name.trim() !== org.name && name.trim() !== "" && (
-            <Button onClick={handleSaveName} disabled={savingName}>
-              {savingName ? <Loader2 className="h-4 w-4 animate-spin" /> : tc("save")}
-            </Button>
-          )}
+          {!onContinue && canManage && <SavedTick saved={nameSaved} />}
         </div>
         {!canManage && <p className="text-muted-foreground text-xs">{t("onlyOwnersAdminsCan")}</p>}
         {!onContinue && colors}

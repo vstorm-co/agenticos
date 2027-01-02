@@ -8,12 +8,14 @@ import {
   Badge,
   Button,
   Checkbox,
-  Input,
   Label,
   Popover,
   PopoverContent,
   PopoverTrigger,
 } from "@/components/ui";
+import { cn } from "@/lib/utils";
+import { MENU_ROW } from "@/components/ui/control-styles";
+import { CHOICE_LIST, ChoiceSearch } from "@/components/ui/choice-panel";
 import { useTable } from "@/hooks";
 import { qk } from "@/lib/query-keys";
 import { queryRecords } from "@/lib/tables-api";
@@ -107,21 +109,16 @@ export function LinkCell({
           )}
         </Button>
       </PopoverTrigger>
-      <PopoverContent className="w-72 space-y-2" align="start">
-        <Input
-          value={search}
-          onChange={(event) => setSearch(event.target.value)}
-          placeholder={t("findRecord")}
-          aria-label={t("findRecord")}
-        />
-        <div className="max-h-64 space-y-1 overflow-y-auto">
+      <PopoverContent className="w-72 overflow-hidden p-0" align="start">
+        <ChoiceSearch label={t("findRecord")} query={search} onQuery={setSearch} />
+        <div className={cn(CHOICE_LIST, "max-h-64")}>
           {isLoading ? (
-            <p className="text-muted-foreground py-2 text-sm">{t("finding")}</p>
+            <p className="text-muted-foreground p-2 text-sm">{t("finding")}</p>
           ) : (data?.items ?? []).length === 0 ? (
-            <p className="text-muted-foreground py-2 text-sm">{t("noRecordsFound")}</p>
+            <p className="text-muted-foreground p-2 text-sm">{t("noRecordsFound")}</p>
           ) : (
             (data?.items ?? []).map((record) => (
-              <div key={record.id} className="flex items-center gap-2 py-0.5">
+              <div key={record.id} className={MENU_ROW}>
                 <Checkbox
                   id={`${id}-${record.id}`}
                   checked={value.includes(record.id)}

@@ -1,5 +1,5 @@
 ---
-source_sha: "115f2cce8a93"
+source_sha: "9951b6c6630d"
 ---
 
 # Architektura { #architecture }
@@ -779,7 +779,7 @@ return await service.usage(ctx, scope=scope, ...)
     Wiersz o zasięgu `(user_id, organization_id)`, który czyta i zapisuje
     wyłącznie jego właściciel, nie jest danymi organizacji, więc nie bramkuje go
     żadne uprawnienie i nie ma route'a sięgającego do cudzego.
-    `GET`/`PUT`/`DELETE /me/dashboard-layout` (zapisany układ dashboardu)
+    `GET`/`PUT`/`DELETE /me/dashboard-layout` (zapisany układ jednego widoku dashboardu)
     i leżąca pod nim półka `/presets` (nazwane układy, między którymi ktoś się
     przełącza) są tym wzorcem: `CurrentUser` + `ActiveOrg`, każde zapytanie
     filtrowane po **obu** id. Klucz złożony jest całą granicą tenanta — układ albo

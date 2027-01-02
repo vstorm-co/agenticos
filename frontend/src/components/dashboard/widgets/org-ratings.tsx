@@ -6,32 +6,29 @@ import { surfaceLabel } from "@/components/runs/surface-icon";
 import { useRatingsSummary } from "@/hooks";
 import { RatingsTrend } from "../primitives/ratings-trend";
 import { WidgetFrame } from "../widget-frame";
-import { ThumbsUp } from "lucide-react";
 
-import { WidgetEmptyBody, WidgetErrorBody, WidgetSkeleton } from "../widget-states";
+import { WidgetEmpty, WidgetErrorBody, WidgetSkeleton } from "../widget-states";
 import type { SurfaceRatings } from "@/types/stats";
+import { useEverRan } from "./usage-body";
 import type { DashboardWidgetProps } from "./types";
 
 /** The only card on the page that answers "is any of it good" for the org. */
-export function OrgRatingsWidget({ title, hint, period, seeAll, options }: DashboardWidgetProps) {
+export function OrgRatingsWidget({ title, period, seeAll, options }: DashboardWidgetProps) {
   const t = useTranslations("dashboard.widgets.org-ratings");
+  const ran = useEverRan(period);
   const { ratings, isLoading, isStale, error, refetch } = useRatingsSummary({
     from: period.from,
     to: period.to,
   });
 
   return (
-    <WidgetFrame title={title} hint={hint} seeAll={seeAll} options={options} isStale={isStale}>
+    <WidgetFrame title={title} seeAll={seeAll} options={options} isStale={isStale}>
       {isLoading ? (
-        <WidgetSkeleton variant="chart" />
+        <WidgetSkeleton shape="bars" />
       ) : error ? (
         <WidgetErrorBody onRetry={() => refetch()} />
       ) : !ratings || ratings.total_ratings === 0 ? (
-        <WidgetEmptyBody
-          icon={ThumbsUp}
-          title={t("empty.title")}
-          description={t("empty.description")}
-        />
+        <WidgetEmpty widget="org-ratings" period={ran} options={options} />
       ) : (
         <>
           <RatingsTrend

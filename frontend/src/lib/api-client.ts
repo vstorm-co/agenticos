@@ -4,6 +4,7 @@
  * This keeps the backend URL hidden from the browser.
  */
 
+import { isPageLeaving } from "@/lib/page-leaving";
 import { clientUuid } from "@/lib/ids";
 import { accessTokenIdentity, type AccessTokenIdentity } from "@/lib/access-token-identity";
 import { ApiError, SessionChangedError, parseErrorMessage } from "@/lib/api-error";
@@ -486,7 +487,14 @@ class ApiClient {
               },
               onProgress,
             )
-          : fetch(url, { ...fetchOptions, headers, body: payload, signal: requestSignal });
+          : fetch(url, {
+              ...fetchOptions,
+              headers,
+              body: payload,
+              signal: requestSignal,
+              // Without it the browser drops what is asked for as the page closes.
+              ...(isPageLeaving() && { keepalive: true }),
+            });
 
       const path = endpoint.replace(/\?[\s\S]*/, "");
       const serverRefreshing = SERVER_REFRESHING.has(path);

@@ -373,6 +373,24 @@ class TestGroupService:
 
         assert [(group.name, count) for group, count in listed] == [("Alpha", 0), ("Zeta", 1)]
 
+    async def test_the_listing_shows_a_few_people_of_each_group_leads_first(self, db):
+        org, owner = await _org(db)
+        reader = AuthContext(user_id=owner.id, organization_id=org.id, role=OrgRoleName.OWNER)
+        crowded, empty = await _group(db, org), await _group(db, org, name="Empty")
+        people = [await _member(db, org) for _ in range(6)]
+        for person in people:
+            db.add(
+                GroupMember(group_id=crowded.id, user_id=person.id, is_lead=person is people[-1])
+            )
+        await db.flush()
+
+        shown = await GroupService(db).first_members(reader, [crowded.id, empty.id])
+
+        assert list(shown) == [crowded.id]
+        assert len(shown[crowded.id]) == 5
+        assert shown[crowded.id][0].id == people[-1].id
+        assert await GroupService(db).first_members(reader, []) == {}
+
     @pytest.mark.security
     async def test_only_members_of_the_organization_join_its_groups(self, db):
         org, owner = await _org(db)

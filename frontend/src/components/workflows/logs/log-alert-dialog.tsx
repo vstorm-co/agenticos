@@ -198,7 +198,7 @@ export function LogAlertDialog({
             />
           </FormField>
 
-          <div className="space-y-1.5">
+          <div className="space-y-2">
             <Label htmlFor="log-alert-step">{t("alertStep")}</Label>
             <Select
               value={step}
@@ -224,7 +224,7 @@ export function LogAlertDialog({
             </Select>
             <p className="text-muted-foreground text-xs">{t("alertStepHint")}</p>
             {shown.node_instance_id !== undefined && (
-              <p role="alert" className="text-destructive text-xs">
+              <p role="alert" className="text-destructive-ink text-xs">
                 {shown.node_instance_id}
               </p>
             )}
@@ -235,7 +235,7 @@ export function LogAlertDialog({
             <p className="text-muted-foreground text-xs">{t("alertOutcomesHint")}</p>
             <div className="grid gap-x-6 gap-y-2 sm:grid-cols-2">
               {portOptions.map((port) => (
-                <div key={port} className="flex items-center gap-2.5">
+                <div key={port} className="flex items-center gap-2">
                   <Checkbox
                     id={`log-alert-outcome-${port}`}
                     checked={outcomes.includes(port)}
@@ -251,7 +251,7 @@ export function LogAlertDialog({
               ))}
             </div>
             {shown.outcomes !== undefined && (
-              <p role="alert" className="text-destructive text-xs">
+              <p role="alert" className="text-destructive-ink text-xs">
                 {shown.outcomes}
               </p>
             )}
@@ -294,7 +294,7 @@ export function LogAlertDialog({
                 }}
               />
             </FormField>
-            <div className="space-y-1.5">
+            <div className="space-y-2">
               <Label htmlFor="log-alert-window">{t("alertWindow")}</Label>
               <Select value={windowMinutes} onValueChange={setWindowMinutes}>
                 <SelectTrigger id="log-alert-window" aria-label={t("alertWindow")}>
@@ -310,7 +310,7 @@ export function LogAlertDialog({
               </Select>
               <p className="text-muted-foreground text-xs">{t("alertWindowHint")}</p>
               {shown.window_minutes !== undefined && (
-                <p role="alert" className="text-destructive text-xs">
+                <p role="alert" className="text-destructive-ink text-xs">
                   {shown.window_minutes}
                 </p>
               )}
@@ -322,7 +322,7 @@ export function LogAlertDialog({
             <p className="text-muted-foreground text-xs">{t("alertAudienceHint")}</p>
             <div className="grid gap-x-6 gap-y-2 sm:grid-cols-3">
               {AUDIENCES.map((who) => (
-                <div key={who} className="flex items-center gap-2.5">
+                <div key={who} className="flex items-center gap-2">
                   <Checkbox
                     id={`log-alert-audience-${who}`}
                     checked={audience.includes(who)}
@@ -347,7 +347,7 @@ export function LogAlertDialog({
               />
             )}
             {(shown.audience ?? shown.user_ids) !== undefined && (
-              <p role="alert" className="text-destructive text-xs">
+              <p role="alert" className="text-destructive-ink text-xs">
                 {shown.audience ?? shown.user_ids}
               </p>
             )}

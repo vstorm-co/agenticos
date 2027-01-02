@@ -1,9 +1,10 @@
 "use client";
 
 import dynamic from "next/dynamic";
+import { useAgent } from "@/hooks/use-agents";
 import { useQuickAccess } from "@/hooks/use-quick-access";
 import { useEffect, useEffectEvent, useState } from "react";
-import { Bell, BellOff, FileClock, FileX, GitPullRequest, History, Info } from "lucide-react";
+import { FileClock, FileX, GitPullRequest, History, Info } from "lucide-react";
 import { usePathname, useRouter } from "@/lib/locale-navigation";
 import { useTranslations } from "next-intl";
 
@@ -12,6 +13,8 @@ import {
   ArchivedArtifactNotice,
   DeleteArtifactDialog,
 } from "@/components/artifacts/artifact-archive";
+import { useAppDiscussion } from "@/components/artifacts/app-discussion";
+import { CommentBubble } from "@/components/artifacts/comment-thread";
 import { AppTaskBar } from "@/components/app-tasks/app-task-bar";
 import { ArtifactFrame, type DataBridge } from "@/components/artifacts/artifact-frame";
 import { AgentRunCards } from "@/components/artifacts/agent-run-cards";
@@ -27,17 +30,14 @@ import {
   LiveRefreshButton,
   ViewerNotice,
 } from "@/components/artifacts/live-data-controls";
-import {
-  ArtifactThemeToggle,
-  useArtifactTheme,
-} from "@/components/artifacts/artifact-theme-toggle";
+import { useResolvedTheme } from "@/hooks/use-resolved-theme";
 import { OtherOrganizations } from "@/components/artifacts/other-organizations";
 import { ArtifactShareDialog } from "@/components/artifacts/artifact-share-dialog";
 import { ArtifactViewerBar } from "@/components/artifacts/artifact-viewer-bar";
 import { VersionPicker } from "@/components/artifacts/version-picker";
 import { PreviewSkeleton } from "@/components/ui/preview-skeleton";
 import { EmptyState, ErrorState } from "@/components/states";
-import { Button, IconButton } from "@/components/ui";
+import { Button } from "@/components/ui";
 import { useOpenAppTask, useRefreshAppTask } from "@/hooks/use-app-tasks";
 import { useArtifactRequestActions, useArtifactRequests } from "@/hooks/use-artifact-requests";
 import { useArtifact } from "@/hooks/use-artifacts";
@@ -55,6 +55,7 @@ import type { ArtifactShareRequest } from "@/types/artifact";
  */
 const AppWorkspace = dynamic(() => import("./app-workspace").then((m) => m.AppWorkspace));
 const AppReview = dynamic(() => import("./app-review").then((m) => m.AppReview));
+const AppChat = dynamic(() => import("./app-chat").then((m) => m.AppChat));
 const VIEWER = "flex min-h-0 flex-1 flex-col";
 
 interface ArtifactViewerProps {
@@ -97,7 +98,7 @@ export function ArtifactViewer({
   const [activeThread, setActiveThread] = useState(commentLink);
   const [compose, setCompose] = useState(0);
   const [quote, setQuote] = useState("");
-  const [theme, setTheme] = useArtifactTheme();
+  const theme = useResolvedTheme();
   const [versionId, setVersionId] = useState(initialVersionId);
   const [sharing, setSharing] = useState(false);
   const [openingRequests, setOpeningRequests] = useState(openRequests);
@@ -131,6 +132,17 @@ export function ArtifactViewer({
     changeOwner,
     rename,
   } = useArtifact(artifactId);
+  // Changing the app by asking is offered to whoever may change it and may reach its agent.
+  const { agent } = useAgent(
+    artifact?.can_edit && artifact.archived_at === null ? artifact.agent_id : null,
+  );
+  const mayDiscuss = !!artifact?.discussion && artifact.discussion !== "hidden";
+  const { discussion } = useAppDiscussion(
+    artifactId,
+    versionId ?? artifact?.current_version?.id ?? null,
+    mayDiscuss && !!artifact.current_version && !artifact.archived_at && !editing,
+  );
+  const [chat, setChat] = useState<"never" | "open" | "closed">("never");
   const shortcuts = useQuickAccess();
   const markVisited = useEffectEvent((id: string) => shortcuts.visit(`app:${id}`));
   useEffect(() => {
@@ -287,6 +299,7 @@ export function ArtifactViewer({
       <AppWorkspace
         key={[viewerOrg, viewerSession, artifact.id].join(":")}
         app={artifact}
+        agent={agent}
         showDiscussion={!!commentLink || !!quote}
         onPublished={() => {
           setEditing(false);
@@ -295,6 +308,15 @@ export function ArtifactViewer({
           setQuote("");
           void refetch();
         }}
+        onView={
+          artifact.current_version
+            ? () => {
+                setEditing(false);
+                setReview(false);
+                setQuote("");
+              }
+            : undefined
+        }
         initialQuote={quote}
         draftLink={draftLink === "1"}
         threadId={commentLink}
@@ -318,7 +340,6 @@ export function ArtifactViewer({
   }
 
   const served = artifact.current_version;
-  const mayDiscuss = !!artifact.discussion && artifact.discussion !== "hidden";
   const reviewVersionId = reviewing?.version_id ?? null;
   // Closing the review puts the frame back where it was, off the audience's version.
   function closeReview() {
@@ -357,11 +378,24 @@ export function ArtifactViewer({
         onEdit={artifact.discussion === "edit" && current ? () => setEditing(true) : undefined}
         onComments={
           mayDiscuss && (current || artifact.can_edit)
-            ? () => setReview((open) => !open)
+            ? () => {
+                setChat((was) => (was === "open" ? "closed" : was));
+                setReview((open) => !open);
+              }
+            : undefined
+        }
+        comments={discussion?.comments.filter((one) => !one.parent_id && !one.resolved).length}
+        onAsk={
+          agent && current
+            ? () => {
+                setReview(false);
+                setChat((was) => (was === "open" ? "closed" : "open"));
+              }
             : undefined
         }
         onShare={() => setSharing(true)}
         onArchive={() => setArchiving(true)}
+        onFollow={() => follow.mutate(!artifact.following)}
         onDelete={() => setConfirming(true)}
         onWithdrawConsent={() => setWithdrawing(true)}
         onChangeOwner={() => setChangingOwner(true)}
@@ -369,7 +403,6 @@ export function ArtifactViewer({
         onRequests={() => setSharing(true)}
         onRename={(title) => rename.mutateAsync(title)}
       >
-        <ArtifactThemeToggle showLabel theme={theme} onChange={setTheme} />
         {live && bridge !== null && (
           <LiveRefreshButton key={artifact.id} artifactId={artifact.id} bridge={bridge} />
         )}
@@ -385,15 +418,6 @@ export function ArtifactViewer({
           }}
           live={artifact.live}
         />
-        <IconButton
-          aria-label={t(artifact.following ? "unfollow" : "follow")}
-          aria-pressed={artifact.following}
-          disabled={follow.isPending}
-          onClick={() => follow.mutate(!artifact.following)}
-        >
-          {artifact.following ? <BellOff aria-hidden /> : <Bell aria-hidden />}
-          <span className="md:hidden">{t(artifact.following ? "unfollow" : "follow")}</span>
-        </IconButton>
         {!artifact.live && restore}
       </ArtifactViewerBar>
       {artifact.consent !== null && (
@@ -488,7 +512,7 @@ export function ArtifactViewer({
         </ViewerNotice>
       )}
       <div className="relative flex min-h-0 flex-1">
-        <div className="relative flex min-h-0 min-w-0 flex-1 flex-col">
+        <div className="relative flex min-h-0 min-w-0 flex-1 flex-col md:mx-2 md:mb-2 md:overflow-hidden md:rounded-2xl">
           <ArtifactFrame
             discussion={
               mayDiscuss
@@ -504,10 +528,16 @@ export function ArtifactViewer({
                       setCompose((n) => n + 1);
                       setReview(true);
                     },
-                    show: (id) => {
-                      setActiveThread(id);
-                      setReview(true);
-                    },
+                    thread: (id, at, close) => (
+                      <CommentBubble
+                        id={artifact.id}
+                        version={versionId ?? served.id}
+                        threadId={id}
+                        at={at}
+                        onClose={close}
+                        edit={artifact.can_edit && current ? () => setEditing(true) : undefined}
+                      />
+                    ),
                   }
                 : undefined
             }
@@ -535,6 +565,15 @@ export function ArtifactViewer({
             threadId={activeThread}
             compose={compose}
             edit={artifact.can_edit && current ? () => setEditing(true) : undefined}
+          />
+        )}
+        {agent && chat !== "never" && (
+          <AppChat
+            key={artifact.id}
+            artifact={artifact}
+            agent={agent}
+            open={chat === "open" && !review}
+            onClose={() => setChat("closed")}
           />
         )}
       </div>

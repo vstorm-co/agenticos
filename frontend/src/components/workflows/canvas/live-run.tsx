@@ -71,8 +71,8 @@ export function LiveRun({
     (drift.changed.size > 0 || drift.removed || (run?.tested_step == null && addedInBranch > 0));
   // Started from the editor and watched as it goes.
   const overlay = useMemo(
-    () => ({ summaries, live, watched: true, hidden }),
-    [summaries, live, hidden],
+    () => ({ summaries, live, watched: true, hidden, broken: run?.status === "failed" }),
+    [summaries, live, hidden, run?.status],
   );
 
   const done = [...summaries.values()].reduce((count, summary) => count + summary.succeeded, 0);

@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, type PointerEvent } from "react";
+import { useCallback, useState, type PointerEvent } from "react";
 
 import { useBlobGaze } from "@/hooks/use-blob-gaze";
 import { useReducedMotion } from "@/hooks/use-reduced-motion";
@@ -10,8 +10,8 @@ import {
   BLOB_LEFT_EYE,
   BLOB_RIGHT_EYE,
   BLOB_SHEEN,
+  BLOB_SMILING_EYES,
   EYE_SIZE_TRANSFORM,
-  THINKING_EYES,
   blobLook,
   blobTransform,
   eyeShiftTransform,
@@ -22,7 +22,38 @@ import { cn } from "@/lib/utils";
 import styles from "./avatar-face.module.css";
 
 /** What an agent's run is doing for the person looking, drawn as a pose or a motion. */
-export type AvatarMood = "working" | "waiting" | "stopped" | "done";
+export type AvatarMood =
+  | "thinking"
+  | "reading"
+  | "writing"
+  | "working"
+  | "waiting"
+  /** A step went wrong and the agent goes on by itself. */
+  | "retrying"
+  /** The device has no network. */
+  | "offline"
+  /** Stopped by the person: it sits and waits. */
+  | "stopped"
+  | "failed"
+  /** Out of budget: a pause, not a failure. */
+  | "asleep"
+  | "done";
+
+/** The moods of a run still going, which move on their own rather than under the pointer. */
+const MOVING: ReadonlySet<AvatarMood> = new Set([
+  "thinking",
+  "reading",
+  "writing",
+  "working",
+  "waiting",
+  "retrying",
+  "offline",
+]);
+
+/** Drawn only for the moods that wear them, in the body's own 100-unit box. */
+const CLOSED_EYES = "M38.5 45q5.5 6 11 0M56 45q5.5 6 11 0";
+const SIGNAL = ["M80 24a9 9 0 0 1 9 9", "M80 16a17 17 0 0 1 17 17", "M80 8a25 25 0 0 1 25 25"];
+const SNORES = ["M76 22h8l-8 9h8", "M88 8h6l-6 7h6"];
 
 export interface AvatarFaceProps {
   /** The stable id the face is generated from, so one entity keeps its face. */
@@ -31,7 +62,7 @@ export interface AvatarFaceProps {
   colorSlot?: number | null;
   /** Draws the face mid-thought, for an agent that is working right now. */
   thinking?: boolean;
-  /** Working, waiting on the person, stopped, or done with an unopened result. */
+  /** Which step a run is at, waiting on the person, stopped, or done. */
   mood?: AvatarMood;
   /** Omit the backdrop for compact agent portraits in chat. */
   background?: boolean;
@@ -44,6 +75,9 @@ export interface AvatarFaceProps {
   alive?: boolean;
   className?: string;
 }
+
+/** How a drawn-on pair of eyes is stroked. */
+const LINE = { fill: "none", stroke: BLOB_INK, strokeLinecap: "round" } as const;
 
 /** A small squash-and-stretch hop, the landing's, played once per click. */
 const HOP: Keyframe[] = [
@@ -90,6 +124,11 @@ export function AvatarFace({
   const look = blobLook(seed, colorSlot);
   const gaze = useBlobGaze<SVGSVGElement>(alive);
   const reduced = useReducedMotion();
+  // A hiccup or a yawn is played for whoever saw it happen. A face that is drawn
+  // already failed - an old answer read back - takes the pose and holds still.
+  const [drawnWith] = useState(mood);
+  const [seen, setSeen] = useState(alive);
+  if (!seen && mood !== drawnWith) setSeen(true);
   const hop = useCallback(
     (event: PointerEvent<SVGSVGElement>) => {
       const body = event.currentTarget.querySelector(".mo-root");
@@ -107,6 +146,12 @@ export function AvatarFace({
               <path d={BLOB_LEFT_EYE} />
               <path d={BLOB_RIGHT_EYE} />
             </g>
+            {mood === "done" && (
+              <path className={styles.smile} d={BLOB_SMILING_EYES} strokeWidth={4.5} {...LINE} />
+            )}
+            {mood === "asleep" && (
+              <path className={styles.closed} d={CLOSED_EYES} strokeWidth={4} {...LINE} />
+            )}
           </g>
         </g>
       </g>
@@ -123,8 +168,9 @@ export function AvatarFace({
         "mo-avatar h-full w-full",
         styles.face,
         thinking && cn(styles.thinking, "mo-always"),
-        mood && cn(styles[mood], (mood === "working" || mood === "waiting") && "mo-always"),
+        mood && cn(styles[mood], MOVING.has(mood) && "mo-always"),
         alive && styles.alive,
+        seen && styles.seen,
         className,
       )}
     >
@@ -134,13 +180,32 @@ export function AvatarFace({
           <path d={BLOB_BODY} style={{ fill: look.body }} />
           <path d={BLOB_SHEEN} fill="#fff" fillOpacity={0.4} />
           {/* Thinking looks up and to the side, the pose of somebody working
-              something out, on a creature already moving. */}
-          {thinking ? (
-            <g className="mo-expr" transform={THINKING_EYES}>
-              {eyes}
+              something out. The group stays for every mood, so the eyes glide
+              from one to the next. */}
+          <g
+            className={cn(
+              styles.expression,
+              (thinking || mood === "thinking") && cn("mo-expr", styles.lookUp),
+            )}
+          >
+            {eyes}
+          </g>
+          {mood === "asleep" && (
+            <>
+              <ellipse className={styles.yawn} cx="52" cy="64" rx="5" ry="6.5" fill={BLOB_INK} />
+              <g className={styles.snores} stroke={look.body} strokeWidth={3} fill="none">
+                {SNORES.map((d) => (
+                  <path key={d} d={d} strokeLinejoin="round" strokeLinecap="round" />
+                ))}
+              </g>
+            </>
+          )}
+          {mood === "offline" && (
+            <g className={styles.signal} stroke={look.body} strokeWidth={3.5} fill="none">
+              {SIGNAL.map((d) => (
+                <path key={d} d={d} strokeLinecap="round" />
+              ))}
             </g>
-          ) : (
-            eyes
           )}
         </g>
       </g>

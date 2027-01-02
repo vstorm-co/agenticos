@@ -93,7 +93,7 @@ export function PersonalModelConnection({
         />
       </div>
       {save.isError && (
-        <p role="alert" className="text-destructive text-xs">
+        <p role="alert" className="text-destructive-ink text-xs">
           {getErrorMessage(save.error, errors)}
         </p>
       )}

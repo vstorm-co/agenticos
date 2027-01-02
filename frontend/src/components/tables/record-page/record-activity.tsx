@@ -64,12 +64,7 @@ export function RecordActivity({
   };
 
   return (
-    <ListCard
-      bare
-      title={t("title")}
-      counted={isLoading ? null : t("count", { count: revisions.length })}
-      empty={!!error || (!isLoading && revisions.length === 0)}
-    >
+    <ListCard bare title={t("title")} empty={!!error || (!isLoading && revisions.length === 0)}>
       {error ? (
         <ListCardEmpty error={error} onRetry={() => void refetch()} />
       ) : !isLoading && revisions.length === 0 ? (
@@ -81,7 +76,7 @@ export function RecordActivity({
               .map((key) => byId.get(key))
               .filter((column): column is ColumnDef => column !== undefined);
             return (
-              <li key={revision.revision} className="space-y-1.5 px-4 py-3 text-sm sm:px-6">
+              <li key={revision.revision} className="space-y-2 px-(--card-pad) py-3 text-sm">
                 <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
                   <RecordSourceBadge source={revision.actor} fallback={t("unknown")} />
                   {revision.actor?.drafted_by_name && (
@@ -104,7 +99,7 @@ export function RecordActivity({
                 {revision.operation !== "create" && changed.length > 0 && (
                   <ul className="text-muted-foreground space-y-0.5 text-xs">
                     {changed.map((column) => (
-                      <li key={column.id} className="flex min-w-0 flex-wrap items-center gap-1.5">
+                      <li key={column.id} className="flex min-w-0 flex-wrap items-center gap-2">
                         <span className="text-foreground font-medium">{column.label}</span>
                         {!UNQUOTED.has(column.type) && (
                           <>
@@ -143,7 +138,7 @@ export function RecordActivity({
             );
           })}
           {hasMore && (
-            <li className="px-4 py-3 sm:px-6">
+            <li className="px-(--card-pad) py-3">
               <Button
                 variant="link"
                 size="sm"

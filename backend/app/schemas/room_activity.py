@@ -42,6 +42,14 @@ class RoomMarkSet(BaseSchema):
     text: str | None = Field(default=None, max_length=MARK_TEXT_MAX)
 
 
+class RoomDecisionCreate(BaseSchema):
+    """What was agreed, said in the room and kept at once."""
+
+    text: Annotated[
+        str, StringConstraints(strip_whitespace=True, min_length=1, max_length=MARK_TEXT_MAX)
+    ]
+
+
 class RoomMarkRead(RoomMessageRef):
     kind: RoomMarkKind
     text: str

@@ -1,5 +1,6 @@
 "use client";
 
+import { ErrorNotice } from "@/components/states/error-notice";
 import { compareUsd, sumUsd } from "@/lib/money";
 import { useMoney } from "@/components/providers/currency-provider";
 
@@ -10,7 +11,7 @@ import { useLocale, useTranslations } from "next-intl";
 
 import { DatasetIcon } from "@/components/datasets/dataset-chip";
 import { cn } from "@/lib/utils";
-import { Badge, Button, Card, CardContent, Progress } from "@/components/ui";
+import { Badge, Button, Card, CardContent } from "@/components/ui";
 import { ROUTES } from "@/lib/constants";
 import { formatDateTime } from "@/lib/utils";
 import type { EvalComparison, EvalRun, EvalRunArm } from "@/types/eval-runs";
@@ -18,6 +19,7 @@ import { InvalidReason } from "./invalid-reason";
 import { SuiteCheckVerdict } from "./suite-check-verdict";
 import { EvalStatusBadge } from "./eval-status-badge";
 import { ResultOverview } from "./result-overview";
+import { LiveCheck } from "./live-check";
 import { sideName } from "./names";
 import { percent } from "./format";
 import { SendToReviewButton } from "./send-to-review-button";
@@ -85,11 +87,6 @@ export function VerdictHeader({
   const live = run.status === "queued" || run.status === "running";
   const reruns = run.attempts_total - run.first_total;
   const compares = run.paired || comparison?.baseline != null;
-  const confirming = run.first_total > 0 && run.first_done === run.first_total && reruns > 0;
-  const [doneNow, ofNow] = confirming
-    ? [run.attempts_done - run.first_done, reruns]
-    : [run.first_done, run.first_total];
-  const done = ofNow === 0 ? 0 : (doneNow / ofNow) * 100;
   const broke =
     comparison && comparison.verdict !== "invalid"
       ? comparison.regressions_confirmed + comparison.regressions_unconfirmed
@@ -99,8 +96,8 @@ export function VerdictHeader({
   const undecided = candidate ? undecidedOf(candidate) : 0;
   const setupFailed = !live && candidate?.failed_alike != null;
   return (
-    <Card data-tour="eval-verdict" className={cn(setupFailed && "border-destructive/25")}>
-      <CardContent className="space-y-3 p-4 sm:p-5">
+    <Card data-tour="eval-verdict" className={cn(setupFailed && "border-destructive-ink/25")}>
+      <CardContent className="space-y-3 p-(--card-pad)">
         {!live && candidate && comparison && !setupFailed && (
           <ResultOverview comparison={comparison} candidate={candidate} />
         )}
@@ -186,12 +183,7 @@ export function VerdictHeader({
                       <p className="text-muted-foreground max-w-3xl text-sm leading-relaxed">
                         {t("executionFailure.body")}
                       </p>
-                      <div
-                        role="alert"
-                        className="bg-destructive/5 text-destructive-ink border-destructive/15 max-w-4xl rounded-lg border px-4 py-3 text-sm leading-relaxed break-words"
-                      >
-                        {candidate.failed_alike}
-                      </div>
+                      <ErrorNotice className="max-w-4xl">{candidate.failed_alike}</ErrorNotice>
                     </div>
                   </div>
                 )}
@@ -217,7 +209,7 @@ export function VerdictHeader({
                     <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
                       <div>
                         <p className="text-muted-foreground text-xs">{t("arms.passRate")}</p>
-                        <p className="text-3xl font-semibold tracking-tight tabular-nums">
+                        <p className="text-2xl font-semibold tracking-tight tabular-nums">
                           {comparison.baseline && (
                             <span className="text-muted-foreground font-normal">
                               {percent(comparison.baseline_summary?.pass_rate ?? null, locale)}{" "}
@@ -290,15 +282,7 @@ export function VerdictHeader({
 
             {live ? (
               <div className="space-y-2">
-                <Progress value={done} aria-label={t("progress")} />
-                <p className="text-muted-foreground text-xs">
-                  {confirming
-                    ? t("live.confirming", { done: doneNow, total: ofNow })
-                    : t(compares ? "live.answering" : "live.answeringSingle", {
-                        done: doneNow,
-                        total: ofNow,
-                      })}
-                </p>
+                <LiveCheck run={run} />
                 {compares && (
                   <p className="text-muted-foreground text-xs">{t("live.comparisonLater")}</p>
                 )}

@@ -59,12 +59,12 @@ export default async function SharedConversationPage({ params }: SharedConversat
 
   if (!data?.conversation) {
     return (
-      <main id="main" className="min-h-app-view grid place-items-center px-5 py-12">
+      <main id="main" className="min-h-app-view grid place-items-center px-6 py-12">
         <section className="bg-card border-border w-full max-w-sm rounded-2xl border p-6 text-center sm:p-8">
           <span className="bg-muted text-muted-foreground mx-auto grid size-11 place-items-center rounded-xl">
             <ChatIcon className="size-5" aria-hidden />
           </span>
-          <h1 className="mt-4 text-xl font-semibold tracking-tight">{t("shareLinkNotFound")}</h1>
+          <h1 className="mt-4 text-2xl font-semibold tracking-tight">{t("shareLinkNotFound")}</h1>
           <p className="text-muted-foreground mt-2 text-sm leading-6">{t("shareLinkExpired")}</p>
         </section>
       </main>
@@ -80,15 +80,15 @@ export default async function SharedConversationPage({ params }: SharedConversat
   return (
     <main id="main" className="bg-background text-foreground min-h-app-view">
       <header className="border-border border-b">
-        <div className="mx-auto flex w-full max-w-3xl items-start gap-3 px-5 py-6 sm:gap-4 sm:px-8 sm:py-9">
+        <div className="mx-auto flex w-full max-w-3xl items-start gap-3 px-6 py-6 sm:gap-4 sm:px-8 sm:py-9">
           <span className="bg-muted text-muted-foreground grid size-10 shrink-0 place-items-center rounded-xl sm:size-12">
             <ChatIcon className="size-4 sm:size-5" aria-hidden />
           </span>
           <div className="min-w-0 space-y-2">
-            <h1 className="text-xl leading-tight font-semibold tracking-tight wrap-anywhere sm:text-3xl">
+            <h1 className="text-2xl leading-tight font-semibold tracking-tight wrap-anywhere">
               {title}
             </h1>
-            <p className="text-muted-foreground flex items-center gap-1.5 text-xs sm:text-sm">
+            <p className="text-muted-foreground flex items-center gap-2 text-xs sm:text-sm">
               <Lock className="size-3 shrink-0" aria-hidden />
               {t("sharedConversationReadOnly")}
             </p>
@@ -104,7 +104,7 @@ export default async function SharedConversationPage({ params }: SharedConversat
               return (
                 <li
                   key={msg.id}
-                  className={cn("flex min-w-0 flex-col gap-2.5", isUser && "items-end")}
+                  className={cn("flex min-w-0 flex-col gap-2", isUser && "items-end")}
                 >
                   <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
                     {isUser ? (
@@ -128,7 +128,7 @@ export default async function SharedConversationPage({ params }: SharedConversat
                   {msg.content?.trim() && (
                     <div
                       className={cn(
-                        "max-w-full min-w-0 text-[15px] leading-relaxed wrap-anywhere",
+                        "max-w-full min-w-0 text-base leading-relaxed wrap-anywhere",
                         isUser
                           ? "bg-muted w-fit rounded-2xl rounded-se-sm px-4 py-3 whitespace-pre-wrap max-sm:max-w-[90%] sm:max-w-[85%]"
                           : "w-full",

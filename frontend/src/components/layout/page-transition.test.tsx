@@ -20,12 +20,6 @@ function rootClasses(path: string): string {
 }
 
 describe("the page transition wrapper", () => {
-  it("keeps the last dashboard widget above the floating period control", () => {
-    expect(rootClasses("/en/dashboard")).toContain("var(--phone-dock-height)");
-    expect(rootClasses("/dashboard/")).toContain("var(--phone-dock-bottom)");
-    expect(rootClasses("/en/agents")).not.toContain("var(--phone-dock-height)");
-  });
-
   it("animates consecutive phone routes once each and skips a drawer or a reduced-motion transition", () => {
     const root = document.documentElement;
     const cancel = vi.fn();
@@ -57,6 +51,26 @@ describe("the page transition wrapper", () => {
       delete root.dataset.edgeDrawer;
       delete root.dataset.motion;
     }
+  });
+
+  it("raises a page on a wide screen, unless a swap is drawing it already", () => {
+    const root = document.documentElement;
+    const animate = vi.fn((_: Keyframe[]) => ({ cancel: vi.fn() }));
+    pathname = "/agents";
+    const view = render(<PageTransition>Agents</PageTransition>);
+    Object.defineProperty(view.container.firstElementChild!, "animate", { value: animate });
+    pathname = "/tables";
+    view.rerender(<PageTransition>Tables</PageTransition>);
+    expect(animate.mock.calls[0]![0][0]).toEqual({ opacity: 0.35, transform: "none" });
+    window.dispatchEvent(new PopStateEvent("popstate"));
+    pathname = "/agents";
+    view.rerender(<PageTransition>Agents</PageTransition>);
+    expect(animate.mock.calls[1]![0][0]).toEqual({ opacity: 0.35, transform: "none" });
+    root.dataset.pageSwap = "slide";
+    pathname = "/skills";
+    view.rerender(<PageTransition>Skills</PageTransition>);
+    delete root.dataset.pageSwap;
+    expect(animate).toHaveBeenCalledTimes(2);
   });
 
   it("preserves the shared layout DOM and unsaved input when the path changes", () => {
@@ -128,13 +142,14 @@ describe("the page transition wrapper", () => {
     expect(rootClasses("/room")).not.toContain("pb-");
   });
 
-  it("constrains Activity so the history and inspector fill the viewport", () => {
-    expect(rootClasses("/en/runs")).toContain("min-h-0");
+  it("constrains Activity on a wide screen only, where the history and inspector fill it", () => {
+    expect(rootClasses("/en/runs").split(" ")).toContain("md:min-h-0");
+    expect(rootClasses("/en/runs").split(" ")).not.toContain("min-h-0");
     expect(rootClasses("/en/runs")).not.toContain("pb-");
   });
 
   it("constrains memory so the list scrolls under its tabs and search", () => {
-    expect(rootClasses("/en/settings/memory")).toContain("min-h-0");
+    expect(rootClasses("/en/settings/memory").split(" ")).toContain("md:min-h-0");
     expect(rootClasses("/en/settings/profile")).not.toContain("min-h-0");
   });
 
@@ -147,20 +162,22 @@ describe("the page transition wrapper", () => {
 });
 
 it("bounds paged admin lists without constraining organization detail pages", () => {
-  expect(rootClasses("/en/admin/users")).toContain("min-h-0");
-  expect(rootClasses("/pl/admin/organizations")).toContain("min-h-0");
+  expect(rootClasses("/en/admin/users").split(" ")).toContain("md:min-h-0");
+  expect(rootClasses("/pl/admin/organizations").split(" ")).toContain("md:min-h-0");
   expect(rootClasses("/en/admin/organizations/org-id")).not.toContain("min-h-0");
 });
 
 it("bounds the permission matrix while keeping other organization forms scrollable", () => {
-  expect(rootClasses("/orgs/org-id/roles")).toContain("min-h-0");
-  expect(rootClasses("/pl/orgs/org-id/roles")).toContain("min-h-0");
+  // The phone page grows, so its foot scrolls clear of the navigation bar.
+  expect(rootClasses("/orgs/org-id/roles").split(" ")).not.toContain("min-h-0");
+  expect(rootClasses("/orgs/org-id/roles")).toContain("md:min-h-0");
+  expect(rootClasses("/pl/orgs/org-id/roles")).toContain("md:min-h-0");
   expect(rootClasses("/orgs/org-id/retention")).not.toContain("min-h-0");
   expect(rootClasses("/orgs/org-id/directory")).not.toContain("min-h-0");
 });
 
 it("bounds a knowledge base's page so its documents scroll inside their card", () => {
-  expect(rootClasses("/en/rag/kb-1")).toContain("min-h-0");
-  expect(rootClasses("/pl/rag/kb-1/")).toContain("min-h-0");
+  expect(rootClasses("/en/rag/kb-1").split(" ")).toContain("md:min-h-0");
+  expect(rootClasses("/pl/rag/kb-1/").split(" ")).toContain("md:min-h-0");
   expect(rootClasses("/en/rag")).not.toContain("min-h-0");
 });

@@ -20,7 +20,6 @@ import { VisualDownload } from "./visual-download";
 import { VisualFrame } from "./visual-frame";
 import { VisualWorkspace } from "./visual-workspace";
 import { ChatWorkspaceFrame } from "./chat-workspace-frame";
-import { ChatWorkspaceTabs } from "./chat-workspace-tabs";
 import { useSourcesPanelStore } from "@/stores/sources-panel-store";
 import {
   ChatWorkspaceBoundary,
@@ -101,7 +100,10 @@ function SharedPanes() {
   return (
     <>
       <button onClick={() => workspace.openPanel("files")}>Open files</button>
+      <button onClick={() => workspace.openPanel("browser")}>Open browser</button>
+      <button onClick={() => workspace.openPanel("visuals")}>Open visuals</button>
       <button onClick={workspace.close}>Hide workspace</button>
+      <output aria-label="Panel">{workspace.activePanel}</output>
       <ChatWorkspaceFrame>
         <input aria-label="Browser state" defaultValue="initial page" />
       </ChatWorkspaceFrame>
@@ -224,8 +226,10 @@ describe("a visual workspace", () => {
     const source = within(workspace).getByRole("code");
     expect(source).toBeVisible();
     expect(source.textContent).toBe(SVG);
-    expect(frame).not.toBeVisible();
+    // Under the code and out of reach, so the two can fade across.
+    expect(frame.closest('[role="tabpanel"]')).toHaveAttribute("inert");
     await user.click(screen.getByRole("tab", { name: "Preview" }));
+    expect(frame.closest('[role="tabpanel"]')).not.toHaveAttribute("inert");
     expect(screen.queryByRole("button", { name: "Full screen" })).toBeNull();
     await user.click(screen.getByRole("button", { name: "Close visual" }));
     expect(trigger).toHaveFocus();
@@ -377,81 +381,62 @@ describe("a visual workspace", () => {
   });
 });
 
-describe("shared workspace tabs", () => {
-  it("retains the same visual, browser and file nodes across tabs and hiding", async () => {
+describe("panels sharing one place", () => {
+  it("retains the same visual, browser and file nodes from panel to panel and hiding", async () => {
     useBrowserPanelStore.getState().open("browse");
     render(<Harness shared />);
     const user = userEvent.setup();
     const browser = screen.getByRole("textbox", { name: "Browser state" });
     await user.type(browser, " kept");
-    await user.click(screen.getByRole("tab", { name: "Files" }));
+    await user.click(screen.getByRole("button", { name: "Back" }));
+    await waitFor(() => expect(screen.getByRole("complementary", { name: "Files" })).toHaveFocus());
     const file = screen.getByRole("textbox", { name: "File state" });
     await user.type(file, " kept");
     await user.click(screen.getByRole("button", { name: "Open one" }));
     const frame = screen.getByTitle("one") as HTMLIFrameElement;
     const context = frame.contentWindow!;
     Reflect.set(context, "scenario", "retained");
-    const visuals = screen.getByRole("tab", { name: "Visuals" });
-    expect(visuals).toHaveAttribute("aria-selected", "true");
-    expect(screen.getByRole("tabpanel", { name: "Visuals" })).toHaveAttribute(
-      "id",
-      visuals.getAttribute("aria-controls"),
-    );
+    expect(screen.getByRole("region", { name: /^Visual:/ })).toBeVisible();
     expect(screen.queryByRole("button", { name: "Expand workspace" })).toBeNull();
     expect(screen.getAllByRole("button", { name: "Close workspace" })).toHaveLength(1);
-    await user.click(screen.getByRole("tab", { name: "Browser" }));
+    await user.click(screen.getByRole("button", { name: "Open browser" }));
     expect(screen.getByRole("textbox", { name: "Browser state" })).toBe(browser);
     expect(browser).toHaveValue("initial page kept");
-    await user.click(screen.getByRole("tab", { name: "Files" }));
+    await user.click(screen.getByRole("button", { name: "Back" }));
     expect(screen.getByRole("textbox", { name: "File state" })).toBe(file);
     expect(file).toHaveValue("initial file kept");
     expect(browser.closest("aside")).toHaveAttribute("inert");
     await user.click(screen.getByRole("button", { name: "Hide workspace" }));
-    expect(screen.queryByRole("tabpanel", { name: /^(Visuals|Browser|Files)$/ })).toBeNull();
+    expect(screen.queryByRole("complementary", { name: /^(Visuals|Browser|Files)$/ })).toBeNull();
     await user.click(screen.getByRole("button", { name: "Open files" }));
-    await user.click(screen.getByRole("tab", { name: "Visuals" }));
+    await user.click(screen.getByRole("button", { name: "Open visuals" }));
     expect(screen.getByTitle("one")).toBe(frame);
     expect(frame.contentWindow).toBe(context);
     expect(Reflect.get(context, "scenario")).toBe("retained");
     expect(useBrowserPanelStore.getState().openCallId).toBe("browse");
   });
 
-  it("hides unavailable tabs and supports keyboard selection without losing focus", async () => {
+  it("goes back to the list of everything from a panel, and has nothing behind that list", async () => {
     render(<Harness shared />);
     const user = userEvent.setup();
-    await user.click(screen.getByRole("button", { name: "Open files" }));
-    expect(screen.queryByRole("tab", { name: "Visuals" })).not.toBeInTheDocument();
-    expect(screen.queryByRole("tab", { name: "Browser" })).not.toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "Open one" }));
-    screen.getByRole("tab", { name: "Visuals" }).focus();
-    await user.keyboard("{ArrowRight}");
-    await waitFor(() => expect(screen.getByRole("tab", { name: "Files" })).toHaveFocus());
-    await user.keyboard("{ArrowLeft}");
-    await waitFor(() => expect(screen.getByRole("tab", { name: "Visuals" })).toHaveFocus());
-    await user.keyboard("{End}");
-    await waitFor(() => expect(screen.getByRole("tab", { name: "Files" })).toHaveFocus());
-    await user.keyboard("{Home}");
-    await waitFor(() => expect(screen.getByRole("tab", { name: "Visuals" })).toHaveFocus());
-    // The rail runs down the panel, so Up and Down move along it too.
-    await user.keyboard("{ArrowDown}");
-    await waitFor(() => expect(screen.getByRole("tab", { name: "Files" })).toHaveFocus());
-    await user.keyboard("{ArrowUp}");
-    await waitFor(() => expect(screen.getByRole("tab", { name: "Visuals" })).toHaveFocus());
-    await user.keyboard("x");
-    expect(screen.getByRole("tab", { name: "Visuals" })).toHaveAttribute("aria-selected", "true");
+    await user.click(screen.getByRole("button", { name: "Back" }));
+    expect(screen.getByLabelText("Panel")).toHaveTextContent("files");
+    await waitFor(() => expect(screen.getByRole("complementary", { name: "Files" })).toHaveFocus());
+    expect(screen.queryByRole("button", { name: "Back" })).toBeNull();
   });
 
-  it("opens explicit browser requests but leaves the selected tab alone for automatic activity", () => {
+  it("opens explicit browser requests but leaves the open panel alone for automatic activity", () => {
     render(<Harness shared />);
     act(() => useBrowserPanelStore.getState().open("browse", true));
-    expect(screen.getByRole("tab", { name: "Browser" })).toHaveAttribute("aria-selected", "true");
-    fireEvent.click(screen.getByRole("tab", { name: "Files" }));
+    expect(screen.getByLabelText("Panel")).toHaveTextContent("browser");
+    fireEvent.click(screen.getByRole("button", { name: "Back" }));
     act(() => useBrowserPanelStore.getState().open("next", true));
-    expect(screen.getByRole("tab", { name: "Files" })).toHaveAttribute("aria-selected", "true");
+    expect(screen.getByLabelText("Panel")).toHaveTextContent("files");
     act(() => useBrowserPanelStore.getState().open("next"));
-    expect(screen.getByRole("tab", { name: "Browser" })).toHaveAttribute("aria-selected", "true");
+    expect(screen.getByLabelText("Panel")).toHaveTextContent("browser");
     act(() => useBrowserPanelStore.getState().close());
-    expect(screen.queryByRole("tabpanel", { name: /^(Visuals|Browser|Files)$/ })).toBeNull();
+    expect(screen.queryByRole("complementary", { name: /^(Visuals|Browser|Files)$/ })).toBeNull();
   });
 
   it("coordinates sources and leaves them open for background browser activity", () => {
@@ -462,19 +447,14 @@ describe("shared workspace tabs", () => {
         .open([{ index: 1, type: "web", title: "Source", url: "https://example.org" }]);
     fireEvent.click(screen.getByRole("button", { name: "Open files" }));
     act(sources);
-    expect(screen.queryByRole("tabpanel", { name: /^(Visuals|Browser|Files)$/ })).toBeNull();
+    expect(screen.queryByRole("complementary", { name: /^(Visuals|Browser|Files)$/ })).toBeNull();
     act(() => useBrowserPanelStore.getState().open("browse", true));
     expect(useSourcesPanelStore.getState().isOpen).toBe(true);
     act(() => useBrowserPanelStore.getState().open("browse"));
-    expect(screen.getByRole("tab", { name: "Browser" })).toHaveAttribute("aria-selected", "true");
+    expect(screen.getByLabelText("Panel")).toHaveTextContent("browser");
     expect(useSourcesPanelStore.getState().isOpen).toBe(false);
     act(sources);
     fireEvent.click(screen.getByRole("button", { name: "Open one" }));
     expect(useSourcesPanelStore.getState().isOpen).toBe(false);
-  });
-
-  it("renders no shared tab strip outside its host", () => {
-    const view = render(<ChatWorkspaceTabs panel="files" />);
-    expect(view.container).toBeEmptyDOMElement();
   });
 });

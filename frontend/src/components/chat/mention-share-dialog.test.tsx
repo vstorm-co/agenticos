@@ -165,7 +165,7 @@ describe("people from @", () => {
       project_id: null,
       user_ids: ["u-tom"],
     });
-    expect(screen.queryByRole("alertdialog")).toBeNull();
+    expect(screen.queryByRole("dialog")).toBeNull();
   });
 
   it("asks a new chat's question about the project it starts in", async () => {
@@ -190,7 +190,7 @@ describe("people from @", () => {
     renderHarness("c-1", [TOM, RITA]);
     await userEvent.click(screen.getByRole("button", { name: "send" }));
 
-    const dialog = await screen.findByRole("alertdialog");
+    const dialog = await screen.findByRole("dialog");
     expect(dialog).toHaveTextContent("1 person can't open this chat");
     expect(within(dialog).getByRole("list")).toHaveTextContent("Tom");
     expect(within(dialog).getByRole("list")).not.toHaveTextContent("Rita");
@@ -199,7 +199,7 @@ describe("people from @", () => {
     await userEvent.click(screen.getByRole("button", { name: "Share and send" }));
 
     expect(await sent()).toEqual([{ ...TOM, share: "edit" }, RITA]);
-    expect(screen.queryByRole("alertdialog")).toBeNull();
+    expect(screen.queryByRole("dialog")).toBeNull();
   });
 
   it("offers no share where the author may not make one, and sends as written", async () => {
@@ -207,7 +207,7 @@ describe("people from @", () => {
     renderHarness("c-1", [TOM]);
     await userEvent.click(screen.getByRole("button", { name: "send" }));
 
-    const dialog = await screen.findByRole("alertdialog");
+    const dialog = await screen.findByRole("dialog");
     expect(dialog).toHaveTextContent("Only the chat's owner can share it");
     expect(within(dialog).getByText("Can't be shared with")).toBeInTheDocument();
     expect(within(dialog).queryByRole("button", { name: "Share and send" })).toBeNull();

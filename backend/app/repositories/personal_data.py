@@ -569,7 +569,7 @@ async def notifications_of(db: AsyncSession, user_id: UUID) -> list[Notification
 
     A row hidden by a channel opt-out (`in_app_visible=false`) is still a row
     this deployment holds about them, and an art. 15 answer that returned only
-    what the bell happens to render would be a partial answer that does not
+    what the Inbox happens to render would be a partial answer that does not
     say so.
     """
     result = await db.execute(

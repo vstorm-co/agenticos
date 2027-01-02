@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { UploadCloud } from "lucide-react";
 import { useTranslations } from "next-intl";
 
@@ -31,6 +31,7 @@ import {
   withTableDrift,
 } from "@/components/workflows/validation";
 import { ApiError, fieldProblems } from "@/lib/api-error";
+import { PublishButton } from "@/components/ui/publish-button";
 import { DIALOG_FORM, DIALOG_SCROLL } from "@/lib/dialog-sizes";
 import { cn } from "@/lib/utils";
 import type {
@@ -107,11 +108,13 @@ interface PublishDialogProps {
  */
 export function PublishDialog({ workflow, catalog, publish }: PublishDialogProps) {
   const t = useTranslations("workflows");
+  // The version that has just gone live, while the button says so.
+  const [released, setReleased] = useState<number | null>(null);
   const graph = useWorkflowEditorStore((state) => state.graph);
   const { live, changed } = useLiveChanges(workflow, graph);
   // Newest first: a publish makes the one after it, whichever version is live.
   const { versions } = useWorkflowVersions(workflow.id);
-  const next = (versions[0]?.version ?? 0) + 1;
+  const next = released ?? (versions[0]?.version ?? 0) + 1;
   const expectedRevision = useWorkflowEditorStore((state) => state.expectedRevision);
   const isDirty = useWorkflowEditorStore((state) => state.isDirty);
   const focusNode = useWorkflowEditorStore((state) => state.focusNode);
@@ -125,6 +128,10 @@ export function PublishDialog({ workflow, catalog, publish }: PublishDialogProps
   const [open, setOpen] = useState(false);
   const [note, setNote] = useState("");
   const [submitting, setSubmitting] = useState(false);
+  const finish = useCallback(() => {
+    setReleased(null);
+    setOpen(false);
+  }, []);
   const [serverProblems, setServerProblems] = useState<ValidationProblem[]>([]);
   const [webhooks, setWebhooks] = useState<{ url: string; secret: string }[]>([]);
   const webhook = webhooks[0] ?? null;
@@ -213,7 +220,7 @@ export function PublishDialog({ workflow, catalog, publish }: PublishDialogProps
         note: note.trim() || null,
         expected_revision: expectedRevision,
       });
-      setOpen(false);
+      setReleased(published.version);
       setNote("");
       const revealed = (published.exposures ?? []).flatMap((exposure) => {
         const secret = published.trigger_secrets?.[exposure.node_instance_id];
@@ -289,7 +296,7 @@ export function PublishDialog({ workflow, catalog, publish }: PublishDialogProps
           <p className="text-muted-foreground text-xs">
             {trigger === null ? t("publishStartsByHand") : t("publishTrigger", { trigger })}
           </p>
-          {live !== null && !changed && (
+          {live !== null && !changed && released === null && (
             <p className="bg-muted text-muted-foreground rounded-md px-3 py-2 text-xs">
               {t("publishNothingChanged", { version: live })}
             </p>
@@ -322,16 +329,26 @@ export function PublishDialog({ workflow, catalog, publish }: PublishDialogProps
           <ProblemsFooter problems={problems} names={names} onSelectNode={openStep} defaultOpen />
 
           <DialogFooter>
-            <Button variant="outline" onClick={() => setOpen(false)} disabled={submitting}>
+            <Button
+              variant="outline"
+              onClick={() => setOpen(false)}
+              disabled={submitting || released !== null}
+            >
               {t("publishCancel")}
             </Button>
-            <Button onClick={() => void confirm()} disabled={blocked || submitting || isDirty}>
+            <PublishButton
+              publishing={submitting}
+              live={released}
+              onSettled={finish}
+              onClick={() => void confirm()}
+              disabled={blocked || isDirty}
+            >
               {t("publishConfirm")}
-            </Button>
+            </PublishButton>
           </DialogFooter>
         </DialogContent>
       </Dialog>
-      {webhook !== null && (
+      {webhook !== null && released === null && (
         <WebhookSecretDialog
           url={webhook.url}
           secret={webhook.secret}

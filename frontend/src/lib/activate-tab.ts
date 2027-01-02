@@ -24,18 +24,21 @@ export function activateTab(
   { moveFocus = true }: { moveFocus?: boolean } = {},
 ): void {
   const isTab = trigger.getAttribute("role") === "tab";
-  // driver.js adds disclosure attributes to highlighted links and tabs. Links
-  // still need a click to open their section, even when marked as expanded.
-  if (!isTab && !trigger.matches("a[href]") && trigger.hasAttribute("aria-expanded")) {
-    if (trigger.getAttribute("aria-expanded") !== "true") trigger.click();
+  // driver.js marks whatever it highlights as an expanded dialog, so Radix's own state
+  // says whether a popover or a menu is open. Links and menu items still need a click
+  // to open their section, even when marked as expanded.
+  const state = trigger.getAttribute("data-state") ?? trigger.getAttribute("aria-expanded");
+  if (!isTab && !trigger.matches('a[href], [role="menuitem"]') && /^(open|true)$/.test(state ?? ""))
     return;
-  }
   // Only a Radix tab selects on a press. A popover's trigger - the chat's settings,
   // whose stops sit inside it - or a wizard's step button opens on a click, and
   // pressing one left the walk waiting out its timeout for a section that never
   // opened. driver.js marks a tab it highlights `aria-haspopup`, so the role, not
   // that attribute, says which this is.
+  // A dropdown menu is the third kind: it opens on the pointer going down, which a
+  // popover ignores, and does nothing on the click.
   if (!isTab) {
+    trigger.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true, button: 0 }));
     trigger.click();
     return;
   }

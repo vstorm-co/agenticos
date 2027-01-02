@@ -408,8 +408,8 @@ CALLS: tuple[Call, ...] = (
     # named in the query - a role gate refused the Viewer whose one run grant is
     # exactly what lets them create the trigger there.
     Call("GET", "/runs", Perm.RUNS_VIEW),
+    Call("GET", "/runs/feed", Perm.RUNS_VIEW),
     Call("GET", "/watches", Perm.RUNS_VIEW),
-    Call("GET", "/runs/rag", Perm.RUNS_VIEW),
     Call(
         "GET",
         "/runs/rag/export",
@@ -575,6 +575,7 @@ CALLS: tuple[Call, ...] = (
     Call("POST", "/workflows/check-expression", Perm.WORKFLOWS_VIEW, body={"expression": "source"}),
     Call("GET", "/workflows/node-catalog", Perm.WORKFLOWS_VIEW),
     Call("GET", "/workflows/summary", Perm.WORKFLOWS_VIEW, query="?from=2020-01-01&to=2020-01-07"),
+    Call("GET", "/workflows/run-days", Perm.WORKFLOWS_VIEW),
     Call("GET", "/workflows", Perm.WORKFLOWS_VIEW),
     Call("POST", "/workflows", Perm.WORKFLOWS_CREATE, body={"name": "Import orders"}),
     Call(
@@ -626,6 +627,7 @@ CALLS: tuple[Call, ...] = (
     # Gated the same way and for the same reason: it is the Builder's picker, and
     # "OpenAI draws through the Responses API" is not a secret.
     Call("GET", "/agents/mcp-servers", Perm.AGENTS_VIEW),
+    Call("GET", "/providers/local-models", Perm.MODELS_MANAGE),
     Call("GET", "/providers/image-models", Perm.AGENTS_VIEW),
     Call("GET", "/providers/speech-to-text-models", Perm.AGENTS_VIEW),
     Call("GET", "/providers/text-to-speech-models", Perm.AGENTS_VIEW),
@@ -2025,6 +2027,7 @@ class TestStatsScopeIsDecidedInTheService:
             ),
             ("window_totals", (0, Decimal(0), Decimal(0), Decimal(0), Decimal(0))),
             ("runs_by_bin", []),
+            ("first_run_started_at", None),
             ("window_spend_by_provider", []),
             (
                 "window_breakdown",

@@ -143,12 +143,14 @@ export default defineConfig({
         "src/components/dashboard/widgets/department-quality.tsx",
         "src/components/groups/department-quality.tsx",
         "src/components/groups/department-budget.tsx",
-        // The dashboard's start checklist (#2072).
-        "src/components/dashboard/start-checklist.tsx",
-        "src/components/dashboard/me-opening.tsx",
-        // What the platform can do that is easy to miss, and a quiet group said once.
-        "src/components/dashboard/discover-tips.tsx",
-        "src/components/dashboard/quiet-group.tsx",
+        // The dashboard before anything ran: the first steps, tips and what will be here.
+        "src/components/dashboard/start-card.tsx",
+        "src/components/dashboard/tip-card.tsx",
+        "src/components/dashboard/nothing-yet.tsx",
+        // What waits, answered on the card, and the day's tasks.
+        "src/components/dashboard/waiting-rows.tsx",
+        "src/components/dashboard/day-tasks.tsx",
+        "src/components/dashboard/widget-states.tsx",
         "src/components/artifacts/**/*.tsx",
         // Organization API keys (#1794): the list, and the dialog that shows a key once.
         "src/components/settings/api-keys-manager.tsx",

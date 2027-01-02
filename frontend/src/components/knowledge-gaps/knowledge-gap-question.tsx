@@ -26,7 +26,7 @@ export function KnowledgeGapQuestionItem({ question }: { question: KnowledgeGapQ
       : question.top_similarity.toLocaleString(locale, { maximumFractionDigits: 2 });
 
   return (
-    <li className="space-y-1.5 py-4 text-sm">
+    <li className="space-y-2 py-4 text-sm">
       {question.test_question && (
         <p className="text-muted-foreground text-xs font-medium">{t("testQuestion")}</p>
       )}
@@ -58,7 +58,7 @@ export function KnowledgeGapQuestionItem({ question }: { question: KnowledgeGapQ
         </p>
       </NativeDisclosure>
       {question.down_rating_comment && (
-        <p className="text-muted-foreground flex items-start gap-1.5 text-xs">
+        <p className="text-muted-foreground flex items-start gap-2 text-xs">
           <ThumbsDown className="mt-0.5 h-3 w-3 shrink-0" aria-hidden />
           {t("ratedDown", { comment: question.down_rating_comment })}
         </p>

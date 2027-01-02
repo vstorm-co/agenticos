@@ -1,0 +1,20 @@
+.fill {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.fill > span {
+  position: absolute;
+  inset: 0;
+  background: color-mix(in oklab, var(--color-foreground) 6%, transparent);
+  transform-origin: 0 50%;
+}
+
+.fill:dir(rtl) > span {
+  transform-origin: 100% 50%;
+}
+
+:global(:root:not([data-motion="reduce"])) .fill > span {
+  transition: transform 600ms var(--ease-out);
+}

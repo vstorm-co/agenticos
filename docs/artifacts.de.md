@@ -1,5 +1,5 @@
 ---
-source_sha: "cdc670b75370"
+source_sha: "f22a08404485"
 ---
 
 # Apps { #artifacts }
@@ -53,8 +53,8 @@ Version.
 
 ### Dokumente und Folien { #documents-and-slides }
 
-Mit den Symbolen für Stift und Auge wechseln Sie zwischen Bearbeitung und
-Vorschau des Entwurfs. Die aktuelle Folie bleibt ausgewählt. Die veröffentlichte
+Mit **Vorschau (Preview)** und **Bearbeiten (Edit)** oben wechseln Sie zwischen Lesen
+und Ändern der App. Die aktuelle Folie bleibt ausgewählt. Die veröffentlichte
 Version bleibt unverändert.
 
 **Dokument** speichert den Text als Markdown. Formatieren Sie Überschriften,
@@ -101,13 +101,21 @@ einen Agenten bei Anpassungen nur die JSON-Daten in `agenticos-slides`
 ändern. Für andere HTML-Seiten, darunter eigene Browserpräsentationen,
 gibt es keinen PPTX-Export.
 
-Klicken Sie im **HTML**-Editor auf Text in der Vorschau oder wählen Sie ihn in der
-Liste aus. Ändern Sie Text, Farbe und Schriftgröße, ohne die Seite neu aufzubauen.
-Bei HTML-Folien mit `data-slide` oder der Klasse `slide` können Sie die Foliennummer
-wählen. Der Agent wählt Komponenten und Layout. Für verschachtelte Elemente, Stile
-und Skripte öffnen Sie **Quelltext**. Die Entwurfsvorschau blockiert App-Skripte und
-externe Anfragen. Testen Sie Interaktionen mit einer privat veröffentlichten Version.
-Für DOCX und PPTX ist `artifacts:view` erforderlich.
+Klicken Sie im **HTML**-Editor auf ein Element der Seite. Die Leiste daneben ändert
+Schriftgröße und Farbe. **Text bearbeiten (Edit text)** öffnet einen Bereich mit allen
+Texten der Karte oder Zeile, sodass Sie Titel, Preis und Schaltfläche zusammen ändern.
+Er bietet drei Größen und die Farben der Seite an. Klicken Sie erneut auf die gewählte
+Größe, um zur Vorgabe der Seite zurückzukehren.
+
+Sie können die Änderung auch beschreiben: Wählen Sie **Fragen (Ask)** mit dem Namen
+des Agenten, der die App erstellt hat. Sein Vorschlag erscheint neben dem Element.
+**Übernehmen (Use it)** setzt ihn in den Entwurf ein.
+
+Eine Folie wählen Sie per Nummer, wenn das HTML `data-slide` oder die Klasse `slide`
+verwendet. Verschachteltes Markup, Stylesheets und Skripte ändern Sie unter **Quelltext
+(Source)**. Die Entwurfsvorschau blockiert App-Skripte und externe Anfragen. Testen Sie
+Interaktionen in einer privat veröffentlichten Version. Die Konvertierung von DOCX und
+PPTX erfordert `artifacts:view`.
 
 Für DOCX und PPTX gelten zusammen 6 Importversuche pro Mitglied und 30 pro
 Organisation in einer Minute. Für Exporte gelten dieselben Grenzen mit
@@ -200,8 +208,9 @@ der Rolle. Ein öffentlicher Link gewährt keinen Zugriff auf die Diskussion.
 Markieren Sie Text im Editor oder auf einer veröffentlichten Seite und wählen Sie
 **Kommentar hinzufügen**. Die Auswahl erscheint als Zitat beim Eingabefeld.
 In der Vorschau sind Textstellen mit offenen Threads hervorgehoben, wenn sie
-nur einmal vorkommen. Jeder Kommentar und jede Antwort zeigt Datum und Ortszeit.
-Zeigen Sie auf die Uhrzeit, um die Sekunden und die Zeitzone zu sehen.
+nur einmal vorkommen. Der Avatar des Autors daneben öffnet den Thread an dieser Stelle.
+Bei jedem Kommentar und jeder Antwort steht, wie lange sie her sind. Zeigen Sie auf die
+Zeit, um das genaue Datum und die Zeitzone zu sehen.
 
 Mit **Enter** senden Sie einen Kommentar oder eine Antwort.
 **Umschalt+Enter** fügt einen Zeilenumbruch ein.
@@ -209,8 +218,8 @@ Wählen Sie im geöffneten `@`-Menü mit den Pfeiltasten eine Person oder einen
 Agenten aus. **Enter** oder **Tab** fügt den Namen ein. **Esc** schließt das Menü.
 
 Der Editor öffnet die Kommentare nur über einen direkten Link zu einem Thread.
-Klicken Sie im Dokument auf einen Avatar neben dem Text, um den Thread zu öffnen. Der
-Zurück-Pfeil führt zur Liste oder zum ursprünglichen Chat.
+Klicken Sie auf einen Avatar neben dem Text, um dessen Thread zu öffnen, oder auf
+**Kommentare**, um alle zu sehen. Der Zurück-Pfeil führt zur Liste oder zum ursprünglichen Chat.
 
 Kommentare bleiben bei ihrer veröffentlichten Version. Notizen unter
 **Nur für Personen mit Bearbeitungsrechten (Editors only)** bleiben nach
@@ -224,7 +233,8 @@ Sie einen Agenten, den Sie ausführen dürfen, beschreiben Sie die Änderung
 und klicken Sie auf **Einen Agenten fragen (Ask an agent)**. Die Anweisung
 und die Auswahl erscheinen in der Diskussion und gehen an den Agenten.
 Prüfen Sie das Ergebnis zunächst privat. Wählen Sie **Vorschlag teilen
-(Share suggestion)** für jeden Vorschlag, den Sie zeigen möchten.
+(Share suggestion)** für jeden Vorschlag, den Sie zeigen möchten. Im Editor teilt
+**Übernehmen (Use it)** den Vorschlag und nimmt ihn sofort an.
 
 Ein Bearbeiter nimmt jeden Vorschlag einzeln an oder lehnt ihn ab.
 Die Annahme ändert nur den Entwurf. Die ursprüngliche Textstelle muss im
@@ -240,8 +250,7 @@ HTML-Markup bearbeiten Sie im Quelltexteditor.
 
 Die Chatvorschau, die Vollansicht und öffentliche Links übernehmen das **helle**
 oder **dunkle** Design des Lesers. Bei **System** folgen sie der Geräteeinstellung.
-In der Vollansicht und auf einer öffentlichen Seite können Sie das Design über
-die Schaltfläche nur für die geöffnete App ändern. Die Leseposition, das
+Auf einer öffentlichen Seite können Sie das Design über die Schaltfläche nur für die geöffnete App ändern. Die Leseposition, das
 Konsolendesign und die gespeicherten Versionen bleiben erhalten.
 
 Markdown-Berichte und die mitgelieferten HTML-Vorlagen unterstützen beide Modi.

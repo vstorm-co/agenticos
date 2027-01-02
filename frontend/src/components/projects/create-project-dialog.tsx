@@ -192,7 +192,7 @@ export function CreateProjectDialog({
               enabled={open}
               error={errors.sandbox_connection_id}
             />
-            <div className="space-y-1.5">
+            <div className="space-y-2">
               <Label>{t("whoWorksInIt")}</Label>
               <AudiencePicker value={audience} onChange={setAudience} />
             </div>

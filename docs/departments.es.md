@@ -1,5 +1,5 @@
 ---
-source_sha: "9d1f1fd46d6d"
+source_sha: "c2cc5651dc7b"
 ---
 
 # Departamentos y grupos { #departments-and-groups }
@@ -86,8 +86,12 @@ servidores MCP - con el nivel al que se compartió cada uno. Quien lee solo ve l
 modos, así que un miembro de Ventas que lee la página de Finanzas no se entera de
 lo que guarda Finanzas.
 
-Los recursos compartidos aparecen antes que los paneles de uso y calidad. En el
-móvil, abre las acciones adicionales de la página para editar el grupo. Mientras
+Los agents del grupo son tarjetas, y uno publicado que puedas ejecutar inicia un chat
+desde la suya. Lo demás se lista por tipo. El botón de miembros de la cabecera nombra a
+sus personas.
+
+Los recursos compartidos aparecen antes que los paneles de uso y calidad. El grupo se
+edita desde las acciones adicionales de la cabecera. Mientras
 se guarda un cambio de miembros o permisos, los controles y el cierre están
 bloqueados; si se rechaza, la selección se conserva para reintentar.
 

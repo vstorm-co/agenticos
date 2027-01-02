@@ -19,6 +19,484 @@ Two things are versioned separately from this file and worth knowing about:
 
 ## [Unreleased]
 
+### Added
+
+- Chat shows which service an agent worked in: its logo stands on every step of an MCP
+  server and of the built-in connections such as Gmail, Google Calendar, Slack or Excel,
+  on the folded line above them and while the step runs. Built-in connections say what
+  they did and to what ("Gmail · Send message"), not only "Read" or "Wrote".
+- Pictures, videos, speech and charts hold their place in the answer from the moment the
+  agent starts making them, with a skeleton that becomes the finished result. A video
+  waits on a picture from the clip instead of black, and a clip's player no longer changes shape.
+- Charts use one checked set of series colours with its own steps in dark themes, pie
+  charts write each share in the legend, and two area charts in one answer no longer
+  borrow each other's fill.
+- Result cards in chat show what happened: a new row slides into its table, filled
+  cells are written one by one, tasks can be dragged between columns, an evaluation
+  leads with its decision and compares the broken answer word by word, and tests are
+  a row of squares. A chart switches to its table or one number, a diagram's block
+  can be asked about, several images stand in a grid, and a new version of an app
+  flashes the part that changed. Cards move only when they have just been made.
+- A workflow's checklist gives each step one row with the number of things left to set,
+  instead of repeating the step for each of them.
+- A workflow run has a timeline: each step is a bar where it really ran, and a slider
+  takes the diagram back to any moment of the run.
+- Chat: a run of tool calls closes into named stages, such as "Looked into it"
+  and "Made changes", each opening onto its steps. Several approvals wait as a
+  stack answered one at a time or all at once, the button names what it does, and
+  a changed value shows the old one beside the new. The marks at the side list
+  your questions. While you read further up, a pill shows the agent that is
+  answering.
+- Each routine shows how its last 14 runs ended, one dot a run: finished, failed,
+  skipped or still going. `GET /triggers` returns them as `recent_outcomes`.
+- Rooms: a voice call is a pill at the top of the room with a wave beside whoever
+  speaks, somebody typing appears as their face and three dots, and an agent's
+  answer says whose question it answers.
+- Settings that save themselves, and the Save button, answer with a tick where you
+  changed them. An organization's name is saved as you stop typing.
+- Dashboard: runs are split between agents on one bar instead of a ring; point at
+  a part or tap it to read its share.
+- Tables: drag over numbers in a column, or use Shift with a click or the arrow
+  keys, to read their sum and average.
+- The monthly spending limit is drawn over what the last 30 days cost. Drag the
+  line to see on which day agents would have stopped, and for how long.
+- Integrations opens with what is already connected and who uses it; the rest of
+  the catalog is a compact shelf of logos.
+- On a phone, an answer still being written shows as a pill at the top of every
+  other page, with the way back to its chat.
+- A voice call shows the agent's face, which leans in while you speak. A new chat
+  gets its name quietly once the first answer is written.
+- When an agent creates or changes something on the platform, the chat answer
+  shows the object itself: an agent, routine, table, records, tasks, workflow,
+  knowledge base, skill, project or who has access. Changed records show the old
+  and the new value and can be put back; a routine can be paused, run or edited
+  there, and tasks ticked off. Each card shows what the object is now, and only
+  the actions you may take.
+- The chat also shows what an agent ran or read: a workflow run with its steps and
+  a retry from the failed one, an eval run with the answers that changed, this
+  month's costs against the limit, numbers a Python script printed as bars, the
+  quoted passage beside its page, and a published app running in the answer.
+- Approvals in chat ask in the words of what they change: a cell with its old and
+  new value, the people an invitation goes to, who gets into what. A write you can
+  take back is one line, with a checkbox to stop asking about that tool in the
+  chat; an invitation, a share or a publish says what happens right away; a plan
+  marks which steps your approval covers. Inbox and **Activity** ask the same way.
+- AgenticOS without a model asks for one in the chat: sign in to a subscription,
+  paste a key that is tried first, or pick a model from the Ollama it finds. A
+  message sent before that waits and starts by itself once the model is there. A
+  member who cannot connect one gets a ready request to an available administrator.
+- A voice call in the chat has a bar as wide as the composer: the agent's face and
+  name, what it is doing and for how long, a waveform, Mute and End. What you say
+  appears as your own message while you speak, with the words that may still
+  change in grey.
+- `GET /providers/local-models` lists the chat models of an Ollama near the
+  deployment, and `POST /rooms/direct` can carry the first message.
+- On phones, a bar at the bottom opens Chat, Inbox, a new chat, Rooms and the
+  full menu. It steps aside in an open conversation and while you type.
+- The first run takes two steps: a model and connecting it. The chat then opens by
+  itself with work to try, two example offers to compare among it. What is left
+  waits in a short **Finish setup** list on the new-chat page.
+- **Settings → Profile → Reading and writing** sets the size of the chat's text,
+  whether Enter sends or starts a new line, and whether the chat follows an answer
+  while it is written. Ctrl+Enter (⌘+Enter on a Mac) always sends.
+- An approval shows the text of a message about to be sent, without opening its
+  details.
+- **Explore**'s search also takes a task in your own words and shows the agents that
+  match it best. What nobody does can go to AgenticOS.
+- After you publish an agent, a dialog offers to share it, run it every Monday or
+  check its answers.
+- When an agent answers about several agents or routines, the chat lists them with
+  their state, schedule and last run. An agent can be asked from there, and a
+  routine switched off or given a larger budget.
+- Every entry in **Inbox** has the same row: the agent's face, what it asks, the
+  fact that decides it and two buttons in fixed places. Pressing a row opens the
+  rest in place, one at a time. On phones the buttons sit under your thumb.
+  `GET /conversations/waiting-questions` and `GET /suggestions` name the agent as
+  `agent_id`.
+- Cards on wide screens show what they hold: an agent's face and status, a
+  table's first rows, the kinds of file and number of documents in a knowledge
+  base, and a workflow's first steps. Phones keep the plain rows.
+- `GET /tables?previews=true` returns each table's first columns and newest
+  records. Knowledge bases list their `file_types`, and workflows their
+  `first_steps`.
+- **Overview** opens on **Me**: what waits for your decision, your period, today's
+  routines and your tasks, your latest chats, projects and agents, what they are
+  working on and what they made last. Every view - Me, the organization, a group and
+  the deployment - has **Customize** and keeps an arrangement of its own.
+- Opening a document, a routine, an eval case or a table record
+  shows it beside the list, so the next one is a click away. On a narrow window and
+  on phones it opens over the list.
+- A project opens on **Home**, with its board's progress, its latest chats and files.
+  Projects, groups, datasets, evals, remote agents and subscriptions have cards that
+  say how they stand.
+- A dataset shows how the last run answered each question, and the answer itself
+  under the question. An app has a chat with the agent that made it beside the page.
+- On phones, **Routines** has the next seven days across its top, the menu's everyday
+  pages are tiles, and an agent's settings are a list saying what each is set to.
+- Deleting a document, chat, dataset, context file, eval suite, routine, slash
+  command, log alert or record comment no longer asks first: its row turns into
+  **Undo** for four seconds, then the delete is sent. Closing the page sends it too.
+  Deletes that cannot be taken in so quickly, such as an organization, an agent or a
+  vault key, still ask.
+- While an agent fills a table's column, its cursor with its face and name is on the
+  cell it is filling. `GET /tables/{id}/columns/{column}/fill` names that record as
+  `asking_record_id`.
+- On phones, a request in **Inbox** can be swiped: right approves, left rejects.
+- **New task** and **New decision** in a room's panel start one without a message
+  first; what you write is posted and kept. `POST /rooms/{id}/tasks` and
+  `POST /rooms/{id}/decisions` do the same over the API.
+
+### Changed
+
+- The Inbox and the notification bell are one place. **Waiting for you** holds what
+  needs an answer, now also failed runs, spent budgets, requests, reports, broken
+  imports and servers, each with its two buttons; **New** holds what only informs,
+  with several alike in a row stacked into one entry; **Done** holds both. A matter
+  settled by somebody else leaves by itself. The bell is gone from the sidebar and
+  the phone. `GET /notifications` and `POST /notifications/mark-all-read` take `part`.
+- A chat's side panel lists the latest visuals, apps and sources right away. Visuals
+  opens on a list, and one opened from it leads back.
+- **Send now** moves a waiting message into the conversation instead of redrawing it.
+- The file graph shows folders as areas with their files inside. Choosing a file puts it
+  in the middle, with the files that mention it on the left and the ones it uses on the
+  right, each with the line that explains the link. A PDF or a spreadsheet a note links to
+  is on the graph too. Grouping by tag, hiding groups and moving dots by hand are gone.
+- Editing an HTML app happens on the page. Pressing an element puts its size, colour
+  and text beside it, the panel edits a whole card at once with plain names, and the
+  agent that made the app can be asked for a change to that one element. Comments open
+  beside the text they are about, and a proposal is taken in one press. **Preview**
+  and **Edit** stand in the same place in both views.
+- **Datasets**: the questions are a list with the open one beside it, so reading the
+  next takes one click. A new question is written the way a chat reads, or taken from
+  one of your real conversations; the other expectations open only when needed.
+  **Ask it again** checks one question, and **By version** shows which version of the
+  agent got each question right.
+- An agent's **History** says in plain words what each published version changed, with
+  the old and the new value, and puts a version back from the same line.
+- The chat names what the agent is doing now instead of a general line, keeps its place
+  when you leave and return, and shows waiting messages as bubbles you can reorder.
+- A dropped connection in a chat comes back by itself, also after the server restarts,
+  without a yellow notice. A notice appears only when nothing can be recovered.
+- Side panels share one form: a rounded card beside the page. A chat's panels are
+  switched from a row of icons at its foot, and none opens empty.
+- Marks and buttons no longer use green and red: a finished thing is grey, a failure or
+  a deletion takes the text colour. Red stays for error text and removed lines.
+- A routine's runs open the chat they wrote; the routine panel is one quiet list.
+- An agent's Evals tab is one readable list: a ring says how many answers were right
+  and the model carries its maker's mark. A knowledge base opens a document in a wider
+  panel, names the parser only where files differ, and shows its checkboxes on hover.
+- The dialogs that connect a service carry its logo and keep the instructions behind
+  the "?", and the browser beside a chat stands on one rounded surface.
+- An empty project shows the same parts as a full one, each with the way to its first
+  item. Its **Files** actions stand beside the tabs behind **Add files**, ticked files
+  can be deleted together, and an empty **Resources** tab suggests by name the agents,
+  workflows, apps and tables that can be linked.
+- **Datasets** is a grid of cards, each with a ring of its last result or a note that it
+  still needs grading.
+- An agent's **Limits** opens on the month: what is spent, what is left, where the pace
+  leads and what a run costs. The limit itself is changed in a dialog.
+- A file sent in a chat or a room opens in a window over the conversation, whatever its
+  kind, instead of in the side panel.
+- Importing takes a chosen or dropped file; pasting the configuration as text is gone.
+- Built-in integrations use the same cards as the servers on an agent's **MCP** tab,
+  whose search and **Connect server** now stand on one line above them.
+- A context file opens as a page, like a skill. Proposed updates to skills and context
+  files wait folded in one line, and so do passages that match attack patterns.
+- Rows of every list start at the page's edge, in line with its title and tabs.
+- **Deployment → Identity** no longer draws a preview of the sign-in page.
+- An agent's face says what is going on: it reads, writes and works as it does, and
+  looks different when a run failed, is tried again, was stopped, lost its connection,
+  waits for an approval, spent its budget or has just finished. The "page not found"
+  screens have one too, and the line about a lost connection says when it is back.
+- Adding a key where it is needed no longer asks for its name: the key is called after
+  its service, and a second one gets a number. The Vault still asks.
+- What an agent says between its steps stays on the screen while it works, one under
+  another, and folds into one line with the steps once the answer comes.
+- Lists to pick from look like the **+** menu everywhere: the agent and approval
+  pickers, people, models, time zones, tasks and column menus. The chat's **⋯** button
+  is off when it has nothing to show, and the model window stands still between its tabs.
+- What stands beside a chat or a room is one panel with one header: who answers on top,
+  then its browser, computer, sources and files, a section under another instead of
+  tabs. It no longer opens by itself when an answer ends. Clicking an agent's face above
+  its answer opens it about that agent, and a section with nothing in it is left out.
+- Capabilities on an agent's Toolbox have new pictures: one object each on a quiet
+  ground, with the logo of the product where there is one, such as Gmail, Slack or
+  Odoo. A mention of such a capability shows the logo too.
+- Charts, files and the pages an agent visited no longer blink when its answer ends.
+- The marks at the side of a chat stay out of sight until the pointer comes near them,
+  and are gone from rooms. Every copy button turns into a tick drawn in its place.
+- The dashboard's period stays where it is between the organization's and a group's
+  view. **Inbox preferences** is one switch.
+- The **+** menu of a chat and of a room lists the agent's skills, connections and
+  knowledge, each to search and put in the message, and the services you have not
+  connected yet. The chat's **⋯** menu is a list like it, and waits for the first
+  message. The model picker is read ahead, so it opens on its lists.
+- The filters of a list are a menu like the **+**: each row names a filter and what it
+  is set to, and its choices open beside it. Projects are searched right there.
+- The sidebar starts with Overview, Inbox, Explore, Chat and Rooms. A room's bell
+  beside its name mutes it, and its other controls stand in the header instead of a menu.
+- Your own messages are plain bubbles, without your name and picture over
+  them, an answer keeps one distance between all its blocks, starting prompts are
+  a list, and page titles are lighter.
+- Settings pages that are one list - reports, account activity, slash commands,
+  API keys and browser sign-ins - lie on the page like every other list, without a second frame
+  and title. An organization's search and invitations show on its Members tab alone.
+- **Skills** keeps its two imports in the **⋯** menu, beside **Skill gallery** and
+  **New skill**. A knowledge base's card names the agents that use it in full width.
+- **Datasets** are quieter. The list is one line a dataset with its last result, and
+  answers waiting for a review come first, with a **Start** button. A dataset opens on
+  its cases under one header; test runs, answers to review, key coverage, settings and
+  versions moved from tabs to its **⋯** menu. The table leaves out the source and tags
+  when every case has the same.
+- A test run is watched as it answers: a square per question turns green or red. Tested
+  versions are drawn as steps instead of a line chart, and a finished review says how
+  many answers were good and leads to the ones to fix.
+- A workflow's connections say when they are taken - **over 5000**, **otherwise** -
+  and take a new step in their middle. A failed run puts the step that broke forward.
+- A thread and what a room keeps share one place beside the messages. The panel
+  covers the thread and leads back to it, slides in, and only its content changes
+  after that. A thread no longer opens over the whole window.
+- Sending a message is one calm movement, in chats and in rooms: the conversation
+  glides up with the message in it. The first message of a chat fades in where it
+  stays while the composer slides down to its place.
+- Errors look the same everywhere: a small red mark, what went wrong and what you
+  can do, without a red box. Under an answer they have no frame at all.
+- An answer in a chat reads more calmly: a narrower column, headings the size of the
+  text, and links that are only a colour and the site's mark, named in full on hover.
+  While it is written, words fade in at an even pace instead of in bursts.
+- **Work in a project** in the **+** menu opens the projects beside it, with a search
+  and **New project**, instead of a window over the chat.
+- What waits over the message box of a new chat turns to the next item by itself,
+  until you turn it.
+- After an answer in **Inbox**, **Approved** and **Undo** stand where the buttons
+  were. **Remembered tool approvals** shows only when there are any.
+- Every heading of a table is a menu that knows its column: it sorts in words that fit
+  ("Newest first", "Needs attention first"), filters by the values the column really
+  holds, groups by them and hides the column. Headings and faces are larger, statuses
+  are a dot and a word, and what is active shows as one line of chips above the rows.
+  On a phone the same choices open from the bottom of the screen. The separate filter
+  and column buttons of members, background jobs, the run history and a workflow's runs
+  and logs moved into the headings.
+- On a phone a list scrolls with its page and the page numbers stand after the last
+  row instead of covering the rows; the next page opens at its first row. The period,
+  filters and export of **Activity**, and the filters of knowledge bases, memory and a
+  workflow's logs, no longer take a line of their own.
+- **Chat**, **Rooms** and **Inbox** in the navigation show a blinking dot instead of
+  a number; pointing at it says how many wait.
+- Going from **Me** to **Organization**, **Group** or **Deployment** on the dashboard
+  keeps the cards' frames: they glide to their new size while only what is in them
+  changes. A view opened before is there at once.
+- Going from one room to the next keeps the screen still: only the name and the
+  messages change.
+- **Explore** groups its cards by kind: agents, apps, projects and tables. Its filters,
+  and every plain choice list on a desktop browser that allows it, open in the same
+  menu as the rest of the console.
+- A table record's page starts with what the record holds: the title is edited in
+  place, empty fields wait behind one button, and the document's tools appear while
+  you write.
+- A file being added to a knowledge base has its row in the list from the start, and
+  the row fills as it is uploaded and read. While its pages are read they are drawn
+  in the row, with the page being read.
+- **Publish** fills while the version is published and ends with "Version 13 is
+  live" on the button itself, with no separate message.
+- The send button becomes Stop with a running ring, then a tick. In the list of chats the ring closes into a
+  tick, and the finished chat glides to the top.
+- Pulling a page down on a phone brings the agent out from behind its edge; it reads
+  while the page is refreshed.
+- An answer to a request in **Inbox**, **Activity** or a workflow run can be taken
+  back for four seconds: **Undo** fills up where the buttons were, and only then is
+  the decision sent. The answered row closes up and the next one is outlined.
+- An agent's eyes show the step it is at: it looks up while it thinks, runs along
+  lines while it reads, looks down while it writes, looks at you when it waits for
+  you, and smiles when it is done.
+- On a list with nothing on it yet, an agent looks over the edge of the card.
+- While a page loads it already has its own shape: the same cards, header, tabs and
+  rows, in the size and number they will have, on a desktop and on a phone. A
+  project or a dataset opened from a list shows its name and tabs at once, and
+  content fades in where its placeholder was, without moving the page.
+- Lists no longer say how many things they hold above the first one; a list of
+  several pages still says which part you see.
+- **Workflow runs** opens with a card per workflow: its last 30 days, one tile a day,
+  the share that finished and the last run. The same counts are at
+  `GET /api/v1/workflows/run-days`.
+- An eval result lists the questions beside the answer being read, and narrows them to
+  the ones that got worse, got better or are still wrong.
+- A skill opens on its text, with the agents that use it, its files, latest versions and
+  test questions beside it. A group shows its agents as cards that start a chat.
+- A record's page shows its fields as one strip above the document, and a task can be
+  marked done there.
+- Tables, menus, filters, dialogs, badges, meters and empty places are the same parts
+  on every page. What can be done to a row or card is always behind the **⋯** at its
+  end, deleting last and in red, and every question before a deletion looks alike.
+- A page's title, search, filters and actions share one line.
+- An agent's **Background** tab lays out its routines, watches and latest runs as
+  three matching cards, with the buttons that start one in the card's header.
+- The sidebar lists every page under its heading, with **Knowledge**, **Monitoring**
+  and **Connections** folded until you open them. The version, and a newer one when
+  there is one, moved to the menu under your avatar.
+- A project's **Tasks** opens on its board right away, and **Home** leads to the first
+  chat, task and file instead of saying that there are none.
+- Opening a chat keeps the message box in its final place and size. Your access is
+  checked in the background and mentioned only when you cannot write there.
+- An app switches between **Edit** and **Preview**; **Publish** shows only when there is
+  something to publish.
+- Direct messages in **Rooms** stay where they are when you open one.
+- The collapsed sidebar keeps the everyday pages and the page you are on, and one
+  **More** menu holds the rest. Search, recent projects and sidebar settings show
+  when it is open.
+- What setup still needs is in the **Inbox** and over a new chat: only the steps
+  that are missing and that your role may do, each with one button and a reminder
+  for later. The **Finish setup** list and the row in the sidebar are gone.
+- **Explore** is one list of agents and apps under one line of tabs, search and
+  filters.
+- A retrieval or summary call in **Activity** opens in the same panel as an agent's
+  run, beside the list, with the same figures and tabs and a link of its own.
+- On phones, the menu opens and pages change faster. The menu lists your agents and
+  chats on **Rooms** too, and the line over a new chat swipes only its text while
+  the button stays in place.
+- On phones, **Explore** is a list of cards, **Rooms** has the title, search and rows
+  of the other lists, a workflow opens on its first steps at a readable size, and
+  the dashboard's period sits beside the greeting. What's new after an update opens
+  on a computer only.
+- Going back opens a page where it was left, on every page rather than on lists
+  alone, and tapping the open tab of the phone's bar returns to the top.
+- On phones, a notice in a chat shows all its buttons, Integrations has its add
+  button beside the title, and a message to one person is addressed by name.
+- The chat's agent picker finds an agent by its department in the search field
+  instead of a filter of its own.
+- The dashboard is new on all four views. **Me** starts with what waits for you,
+  answered on its row, then today's tasks, latest results and recent chats, agents,
+  apps and tables. The organization and group views lead with runs, results and costs
+  over one chart; the deployment view with background jobs and services.
+- **Customize** works on the dashboard's cards themselves: drag to move, pull a corner
+  for the width, open a card's settings for its period, agent, person or style. **Add
+  widget** shows each card as it will look, in groups. Cards take the height of what
+  they hold, so saved layouts no longer keep a height.
+- Before the first run the dashboard says what to do first and what is ready to use. A
+  card with little data keeps its size and offers the next step.
+- The dashboard's list of settings that keep a default is gone; Inbox holds the setup
+  steps.
+- **Admin → System** names the first two late schedules and counts the others.
+- **Vault**, **Event sources** and **Background work** draw their list on the page,
+  without a frame around it, like the other lists.
+- A batch of table records, and an import, reads the table's shape, its record
+  count and the organization's stored bytes once instead of once per row.
+- The routines list asks about an agent once, however many routines it has.
+- An open console page asks the server less often while it sits idle, because the
+  live connection already carries runs, approvals and questions. Opening a chat no
+  longer reads its lists, projects and details twice, and people without a photo
+  no longer cost a failed request each.
+- The **Chat board** keeps a column per status and moves a chat by dragging its
+  card. Chats waiting for you, with an agent at work or unread stand first in
+  their column and say so on the card.
+- Naming somebody with `@` in a room they are not in offers the room's owner to
+  add them, above the composer.
+- **Activity → Runs** is one table: agent runs and the model calls for search,
+  indexing and summaries, newest first or sorted by time, cost or tokens. **Type**
+  under Filters narrows it to one kind, and the CSV export offers a file for each.
+- **Activity** no longer spends a column on the status: a mark on the face of what
+  ran shows it, and the word stands beside the name only where something failed,
+  waits or was stopped. The agent and what it was asked lead each row.
+- The console keeps to four text sizes and to even spacing on every page. Your own
+  **Overview** opens with what waits for your decision, and **Spend** with what the
+  period cost, each drawn larger than the figures beside it. The bars that float
+  over a phone's page let it show through.
+- The chat list says who on the left and when on the right, and an agent with
+  nothing under way takes one line. **Routines** is a plain list like the other
+  pages, and what stops a routine still stands under it in red. A project's export is
+  in its "…" menu, and its task tracker is on the **Tasks** tab. Every card has the
+  same margin.
+- One page turns into the next instead of cutting to it: it slides the way its entry
+  lies in the menu, and a tab crossfades in place. A page that loads at once no
+  longer flashes grey placeholders first, and changing a tab in your settings no
+  longer nudges the header. Opening another conversation or room keeps the one you
+  are leaving on screen until the next is ready, instead of emptying the page first.
+  Nothing moves with reduced motion on.
+- A routine shows its state beside its name, and no longer repeats on every row that
+  it acts as its creator; its settings say so.
+- An open app shows **Edit**, **Comments** and **Share**. Following it and the page's
+  tips moved to the **⋯** menu, as did history, linked data and the source view in
+  the editor. The app follows the console's theme; its own light and dark switch is
+  left only on public links.
+- Requests in **Inbox** are plain rows with the question first and the answers in
+  one place at the right: each answer has its own column down the list, in Inbox
+  and **Activity** alike. The approval card in the chat reads as what it sends:
+  a mail shows To, Subject and its text, with the service's own mark.
+- Integration cards put the logo and **Connect** on one line above the name and
+  what the server does. Selecting a card opens its accounts or its settings.
+- Projects and datasets have the cards agents and tables have, and a routine's
+  edit, access and delete buttons appear when you point at its row.
+- **Apps** open with the page itself on a coloured band, then who may open them.
+- **Activity → Approvals** keeps the period and the export inside the frame of its
+  list, where **Runs** and **Spend** have them.
+- A knowledge base's documents have an **Open** button in their row.
+- Skills and context files have the cards agents, tables and knowledge bases have:
+  the first lines on a coloured band, then who may use them and which agents do.
+- Tables and lists share one look: the same header everywhere, text that starts
+  under the page's title, and a rounded highlight on the row you point at. Filters
+  and secondary buttons have a visible edge.
+- The console has a calmer look in light and dark: neutral greys instead of tints,
+  smaller titles and controls, thin edges instead of shadows, and a rounded page
+  beside the sidebar. **New chat** in the sidebar is a light button, so each page
+  has one dark button for its main step. The other palettes and styles remain in
+  **Appearance**; **Contrast** keeps strong outlines on every control.
+- Titles, controls and agent replies are all set in Inter, in every language but
+  Chinese.
+- On phones, page search takes the full line under the title, and the create
+  button sits beside the title.
+- An agent's **Availability** lists each connected chat app on one line and keeps its
+  settings folded under **Settings for this app**. In **Limits**, the steps a run may
+  take and the hourly share of the budget are rows beside the other run rules.
+- An agent's **Evals** and a dataset's **Test runs** draw the pass-rate trend from the
+  third measured run; before that the page is just the run history.
+- A remote agent whose only skill carries its own name no longer repeats it as a tag.
+- A dataset case emptied by an erasure says in the table that eval runs leave it out
+  until you rewrite or remove it.
+- On phones the members list shows each role with a capital letter, or the custom
+  role's own name, and no longer touches the search field.
+
+### Fixed
+
+- Agents' faces no longer show over a table's pinned header while its rows scroll.
+- A chat's side panel no longer blinks when switching between Sources and the agent,
+  and a drawing changes between Preview and Code without the whole chat moving.
+- Agents' faces load once: a skeleton stands in their place instead of another colour.
+- Restoring an unsaved edit of a dataset case opens it with the edit again, also
+  when the case already stood open beside the list.
+- A voice call started from the **+** menu keeps the keyboard's focus in its bar.
+- An unread chat on a project's Home no longer washes the whole page blue: the
+  halo of its small dot spread over everything around it.
+- Changing the Overview's view slides the tab marker and keeps the header still.
+- **Stay** in the unsaved-changes question keeps you on the tab you were editing;
+  the question no longer comes straight back.
+- A group's **This month** card no longer shows $0.00 while its spend is read.
+- On phones, the first tap after typing is no longer lost: Save, Cancel or Revoke
+  answered only to a second one while the navigation bar was coming back.
+- On phones, the foot of an organization's **Roles** page scrolls clear of the
+  navigation bar.
+- On a 1024 px wide screen, files, apps and the browser open beside the chat
+  again instead of covering it.
+- Trying another API key in the model setup never replaces the value of a key the
+  vault held already.
+- On phones, Integrations keeps its add button in the search row, and the IMAP
+  mark is visible in the dark theme.
+- A budget stop in chat is worded in the reader's language, with whose budget
+  ran out and how much was spent.
+- The completed share no longer rounds up to 100% while some runs failed, and
+  dashboard numbers follow the console's language.
+- Setup finished without an AI model says so instead of **Setup complete**.
+- On **Activity**, approvals keep their count, text and buttons apart beside an
+  open run. The current page in the sidebar is no longer hidden under its lower
+  edge.
+
+### Upgrading
+
+- `GET /stats/usage` answers with `first_run_at`, and each bucket of its `timeline`
+  with `failed`. Both are additions.
+- Migration `0528_dashboard_layout_view` adds a view to saved dashboard arrangements.
+  Existing ones stay the organization view's. `/me/dashboard-layout` takes an
+  optional `view`, the organization's when left out.
+
 ## [1.139.0] - 2027-01-02
 
 ### Added

@@ -1,6 +1,6 @@
 /**
  * API client for the notification inbox itself (#1598) - the list, the
- * unread count, the two mark-read actions and the two that clear. The channel
+ * unread count, the two mark-read actions and the one that clears a row. The channel
  * preferences this feature also exposes live in
  * `notification-preferences-api.ts`, a separate resource with its own page.
  *
@@ -48,6 +48,8 @@ export interface Notification {
   } | null;
   /** The shared outcome this row is one delivery of, when it is something to act on (#2575). */
   outcome_id?: string | null;
+  /** The request or report it asks its reader to answer. */
+  request_id?: string | null;
   /** An approval request's or a budget limit's named values, for the reader's own wording. */
   params?: Record<string, string> | null;
   /** Versioned wording; legacy consoles ignore this and retain the stored summary. */
@@ -71,10 +73,21 @@ export interface NotificationPage {
 
 const ROOT = "/notifications";
 
-export async function listNotifications(cursor?: string): Promise<NotificationPage> {
-  return apiClient.get<NotificationPage>(ROOT, {
-    params: cursor ? { cursor } : undefined,
-  });
+/**
+ * Where a notification stands in the Inbox: it waits for its reader, is only news,
+ * is done, or has no entry because the Inbox lists the matter itself elsewhere.
+ */
+export type InboxPart = "waiting" | "news" | "done" | "elsewhere";
+
+function query(cursor?: string, part?: InboxPart) {
+  return cursor || part ? { ...(cursor && { cursor }), ...(part && { part }) } : undefined;
+}
+
+export async function listNotifications(
+  cursor?: string,
+  part?: InboxPart,
+): Promise<NotificationPage> {
+  return apiClient.get<NotificationPage>(ROOT, { params: query(cursor, part) });
 }
 
 export interface UnreadCount {
@@ -111,11 +124,14 @@ export interface MarkAllReadResult {
   next_cursor: string | null;
 }
 
-export async function markAllNotificationsRead(cursor?: string): Promise<MarkAllReadResult> {
+export async function markAllNotificationsRead(
+  cursor?: string,
+  part?: InboxPart,
+): Promise<MarkAllReadResult> {
   const data = await apiClient.post<Partial<MarkAllReadResult>>(
     `${ROOT}/mark-all-read`,
     undefined,
-    { params: cursor ? { cursor } : undefined },
+    { params: query(cursor, part) },
   );
   return {
     marked: data.marked ?? 0,
@@ -129,9 +145,4 @@ export async function dismissNotification(id: string): Promise<void> {
   // this clears may be one whose link the click is already following, and an
   // ordinary fetch does not survive the document starting to unload.
   await apiClient.delete<void>(`${ROOT}/${id}`, { keepalive: true });
-}
-
-export async function clearNotifications(): Promise<number> {
-  const data = await apiClient.delete<{ cleared: number }>(ROOT);
-  return data.cleared;
 }

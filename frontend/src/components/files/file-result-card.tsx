@@ -1,7 +1,8 @@
 "use client";
 
+import { Spinner } from "@/components/ui/spinner";
 import { useState } from "react";
-import { Download, FileX2, LoaderCircle } from "lucide-react";
+import { Download, FileX2 } from "lucide-react";
 import { useTranslations } from "next-intl";
 
 import { Button } from "@/components/ui";
@@ -58,7 +59,7 @@ export function FileResultCard({
     <FileIcon name={file.name} className="size-[18px]" />
   );
   const actions = checking ? (
-    <LoaderCircle
+    <Spinner
       aria-hidden
       className="text-muted-foreground mx-2 size-4 shrink-0 motion-safe:animate-spin"
     />
@@ -97,7 +98,7 @@ export function FileResultCard({
   }
 
   return (
-    <div className="border-foreground/12 flex items-center gap-3 rounded-xl border p-2.5">
+    <div className="border-foreground/12 flex items-center gap-3 rounded-xl border p-3">
       <span className="bg-foreground/5 text-foreground/60 flex size-9 shrink-0 items-center justify-center rounded-lg">
         {icon}
       </span>
@@ -118,7 +119,7 @@ function FileResultActions({ file, access, docked }: FilePreview & { docked: boo
   return (
     <>
       {error !== null && (
-        <span role="alert" className="text-destructive max-w-[40%] text-xs">
+        <span role="alert" className="text-destructive-ink max-w-[40%] text-xs">
           {error}
         </span>
       )}

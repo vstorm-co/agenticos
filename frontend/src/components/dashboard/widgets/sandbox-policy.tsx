@@ -2,15 +2,18 @@
 
 import { useTranslations } from "next-intl";
 
-import { Badge } from "@/components/ui";
 import { useSandboxConnections, useSandboxPolicy } from "@/hooks";
 import { holdsSessions, primaryConnection } from "@/lib/dashboard/sandbox";
 import type { SandboxPolicy } from "@/lib/sandbox-connections-api";
 import { WidgetFrame } from "../widget-frame";
-import { Boxes } from "lucide-react";
 
-import { WidgetEmptyBody, WidgetErrorBody, WidgetSkeleton } from "../widget-states";
+import { WidgetEmpty, WidgetErrorBody, WidgetSkeleton } from "../widget-states";
+import { Box } from "lucide-react";
+import { CardRows } from "../primitives/card-rows";
+import { Tile } from "../primitives/status-list";
 import type { DashboardWidgetProps } from "./types";
+
+const SHOWN = 4;
 
 /**
  * What the host allows: the runtimes an agent may ask for, and the ceilings.
@@ -26,7 +29,7 @@ import type { DashboardWidgetProps } from "./types";
  * put against them; naming them host-wide is the honest rendering, and the
  * capacity card draws the one fraction that does divide cleanly.
  */
-export function SandboxPolicyWidget({ title, hint, seeAll, options }: DashboardWidgetProps) {
+export function SandboxPolicyWidget({ title, seeAll, options }: DashboardWidgetProps) {
   const t = useTranslations("dashboard.widgets.sandbox-policy");
   const { connections, isLoading, error, refresh } = useSandboxConnections();
   const host = primaryConnection(connections);
@@ -36,23 +39,15 @@ export function SandboxPolicyWidget({ title, hint, seeAll, options }: DashboardW
   const policy = useSandboxPolicy(asked);
 
   return (
-    <WidgetFrame title={title} hint={hint} seeAll={seeAll} options={options}>
+    <WidgetFrame title={title} seeAll={seeAll} options={options}>
       {isLoading ? (
         <WidgetSkeleton />
       ) : error !== null ? (
         <WidgetErrorBody onRetry={() => void refresh()} />
       ) : host === null ? (
-        <WidgetEmptyBody
-          icon={Boxes}
-          title={t("empty.title")}
-          description={t("empty.description")}
-        />
+        <WidgetEmpty widget="sandbox-policy" />
       ) : asked === null ? (
-        <WidgetEmptyBody
-          icon={Boxes}
-          title={t("elsewhere.title")}
-          description={t("elsewhere.description")}
-        />
+        <p className="text-muted-foreground text-sm">{t("elsewhere.title")}</p>
       ) : policy.error !== null ? (
         <WidgetErrorBody onRetry={policy.refetch} />
       ) : policy.policy === null ? (
@@ -67,55 +62,28 @@ export function SandboxPolicyWidget({ title, hint, seeAll, options }: DashboardW
   );
 }
 
-/** Which ceilings this service publishes, in the order a reader needs them. */
-function ceilingsOf(policy: SandboxPolicy): { key: string; value: number }[] {
-  return [
-    { key: "perOrganization", value: policy.max_sessions_per_tenant },
-    { key: "hostResident", value: policy.max_sessions },
-    { key: "hostOpen", value: policy.max_open_sessions },
-  ].filter((row): row is { key: string; value: number } => row.value !== null);
-}
-
 function PolicyBody({ policy }: { policy: SandboxPolicy }) {
   const t = useTranslations("dashboard.widgets.sandbox-policy");
-  const ceilings = ceilingsOf(policy);
-
+  if (policy.runtimes.length === 0) {
+    return <p className="text-destructive-ink text-sm">{t("noRuntime")}</p>;
+  }
   return (
-    <div className="flex h-full flex-col gap-3">
-      {ceilings.length > 0 ? (
-        <dl className="grid grid-cols-3 gap-x-3 text-xs">
-          {ceilings.map((row) => (
-            <div key={row.key}>
-              <dt className="text-muted-foreground truncate">{t(`ceilings.${row.key}`)}</dt>
-              <dd className="text-foreground font-medium tabular-nums">{row.value}</dd>
-            </div>
-          ))}
-        </dl>
-      ) : null}
-      {policy.runtimes.length === 0 ? (
-        // Not an empty state: a service allowing no runtime is a service on which
-        // no agent can run code at all.
-        <p className="text-destructive text-xs">{t("noRuntime")}</p>
-      ) : (
-        <ul className="min-h-0 flex-1 space-y-1.5 overflow-auto">
-          {policy.runtimes.map((runtime) => (
-            <li key={runtime.alias} className="flex items-center gap-2 text-xs">
-              <span className="text-foreground shrink-0 font-mono">{runtime.alias}</span>
-              {runtime.alias === policy.default_runtime ? (
-                <Badge variant="secondary" className="shrink-0">
-                  {t("default")}
-                </Badge>
-              ) : null}
-              <span className="text-muted-foreground min-w-0 flex-1 truncate">
-                {runtime.description}
-              </span>
-              <span className="text-foreground shrink-0 tabular-nums">
-                {runtime.mem_limit ?? t("noMemoryCeiling")}
-              </span>
-            </li>
-          ))}
-        </ul>
-      )}
-    </div>
+    <CardRows
+      rows={policy.runtimes.slice(0, SHOWN).map((runtime) => ({
+        id: runtime.alias,
+        mark: (
+          <Tile>
+            <Box aria-hidden />
+          </Tile>
+        ),
+        title: runtime.alias,
+        sub: runtime.description,
+        end: runtime.mem_limit
+          ? t("upTo", { memory: runtime.mem_limit })
+          : runtime.alias === policy.default_runtime
+            ? t("default")
+            : null,
+      }))}
+    />
   );
 }

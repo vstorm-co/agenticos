@@ -5,6 +5,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { Mentionable } from "@/types/mention";
 import { ChatInput } from "./chat-input";
 import { messageOf } from "./composer-editor";
+import { MainChatContext } from "./main-chat-context";
 
 const DRIVE: Mentionable = { kind: "mcp", id: "gdrive", name: "Google Drive", detail: "gdrive_*" };
 const REVIEWER: Mentionable = { kind: "agent", id: "a-review", name: "Reviewer", slug: "reviewer" };
@@ -34,6 +35,30 @@ vi.mock("@/hooks/use-mentionables", () => ({
   useMentionables: (agentId: string | null) =>
     agentId === null ? { items: [], isLoading: false, isError: false } : offered(),
 }));
+const services = vi.hoisted(() => ({
+  servers: [] as unknown[],
+  connections: [] as unknown[],
+  connect: vi.fn(),
+}));
+vi.mock("@/hooks/use-mcp-servers", () => ({
+  useMcpCatalog: () => ({ servers: services.servers }),
+}));
+vi.mock("@/hooks/use-mcp-connections", () => ({
+  useMcpConnections: () => ({ connections: services.connections, isLoading: false }),
+}));
+vi.mock("@/components/agents/connect-server-dialog", () => ({
+  useConnectEntry:
+    (_scope: string, { openForm }: { openForm: (entry: unknown) => void }) =>
+    (entry: { auth: string }) =>
+      entry.auth === "oauth" ? services.connect(entry) : openForm(entry),
+  ConnectOwnServerDialog: ({ entry }: { entry: { name: string } | null }) =>
+    entry && <p>Connect form for {entry.name}</p>,
+}));
+const phone = vi.hoisted(() => vi.fn(() => false));
+vi.mock("@/hooks/use-phone-layout", async (original) => ({
+  ...(await original<typeof import("@/hooks/use-phone-layout")>()),
+  usePhoneLayout: phone,
+}));
 vi.mock("@/components/agents/agent-avatar", () => ({ AgentAvatar: () => <span /> }));
 
 function composer(props: Partial<React.ComponentProps<typeof ChatInput>> = {}) {
@@ -61,6 +86,7 @@ function setText(box: HTMLElement, text: string) {
 
 beforeEach(() => {
   vi.clearAllMocks();
+  phone.mockReturnValue(false);
   offered.mockReturnValue({
     items: [DRIVE, SEARCH, REVIEWER, CONTRACTS],
     isLoading: false,
@@ -383,5 +409,130 @@ describe("a person from @", () => {
 
     expect(confirmMentions).not.toHaveBeenCalled();
     expect(onSend).toHaveBeenCalledWith("@Google Drive go", undefined, undefined, [DRIVE]);
+  });
+});
+
+describe("what the agent has, in the `+` menu", () => {
+  const menu = async () => {
+    const chat = render(
+      <MainChatContext.Provider value>
+        <ChatInput onSend={vi.fn()} agentId="a-chat" />
+      </MainChatContext.Provider>,
+    );
+    const box = screen.getByRole("textbox");
+    await userEvent.click(screen.getByRole("button", { name: "Add to message" }));
+    return { box, chat };
+  };
+
+  it("lists its connections beside the menu and puts the pick where the caret was", async () => {
+    const { box } = await menu();
+    // A kind the agent has nothing of has no row.
+    expect(screen.queryByRole("button", { name: "Skills" })).toBeNull();
+
+    await userEvent.click(screen.getByRole("button", { name: "Connections" }));
+    await userEvent.type(screen.getByRole("textbox", { name: "Search" }), "goo");
+    await userEvent.click(screen.getByRole("button", { name: "Google Drive" }));
+
+    expect(messageOf(box)).toBe("@Google Drive ");
+    expect(screen.queryByRole("dialog")).toBeNull();
+  });
+
+  it("keeps what was typed, with a space before the name", async () => {
+    const { box } = await menu();
+    await userEvent.keyboard("{Escape}");
+    box.focus();
+    setText(box, "check");
+    await userEvent.click(screen.getByRole("button", { name: "Add to message" }));
+    await userEvent.click(screen.getByRole("button", { name: "Knowledge" }));
+    await userEvent.click(screen.getByRole("button", { name: "Contracts" }));
+
+    expect(messageOf(box)).toBe("check @Contracts ");
+  });
+
+  it("says so when nothing matches", async () => {
+    await menu();
+    await userEvent.click(screen.getByRole("button", { name: "Connections" }));
+    await userEvent.type(screen.getByRole("textbox", { name: "Search" }), "zzz");
+
+    expect(screen.getByText("Nothing this agent can use matches.")).toBeInTheDocument();
+  });
+
+  it("offers the services the person has not connected, and connects one instead of naming it", async () => {
+    const service = (key: string, name: string, auth: string) => ({ key, name, auth, url: null });
+    services.servers = [
+      service("gdrive", "Google Drive", "oauth"),
+      service("notion", "Notion", "oauth"),
+      service("linear", "Linear", "oauth"),
+      service("stripe", "Stripe", "token"),
+    ];
+    services.connections = [{ catalog_key: "linear", is_enabled: true, authorized: true }];
+    const { box } = await menu();
+    await userEvent.click(screen.getByRole("button", { name: "Connections" }));
+
+    expect(screen.getByText("Not connected")).toBeVisible();
+    // The agent's own, and one the person already holds, are not offered again.
+    expect(screen.getAllByRole("button", { name: /Google Drive/ })).toHaveLength(1);
+    expect(screen.queryByRole("button", { name: /Linear/ })).toBeNull();
+    await userEvent.click(screen.getByRole("button", { name: /Notion/ }));
+    expect(services.connect).toHaveBeenCalledWith(expect.objectContaining({ key: "notion" }));
+
+    await userEvent.click(screen.getByRole("button", { name: /Stripe/ }));
+    expect(screen.getByText("Connect form for Stripe")).toBeVisible();
+    expect(messageOf(box)).toBe("");
+  });
+
+  const SCOUT: Mentionable = { kind: "participant", id: "a-scout", name: "Scout", slug: "scout" };
+  const room = (roomAgent: { id: string; answers: boolean }, onSend = vi.fn()) => {
+    render(
+      <MainChatContext.Provider value>
+        <ChatInput onSend={onSend} roomMentions roomAgent={roomAgent} participants={[SCOUT]} />
+      </MainChatContext.Provider>,
+    );
+    return { box: screen.getByRole("textbox"), onSend };
+  };
+  const pickContracts = async () => {
+    await userEvent.click(screen.getByRole("button", { name: "Add to message" }));
+    await userEvent.click(screen.getByRole("button", { name: "Knowledge" }));
+    await userEvent.click(screen.getByRole("button", { name: "Contracts" }));
+  };
+
+  it("names a room's agent with the first thing of its that is picked", async () => {
+    const { box, onSend } = room({ id: "a-scout", answers: false });
+    await pickContracts();
+    expect(messageOf(box)).toBe("@Scout @Contracts ");
+
+    await userEvent.click(screen.getByRole("button", { name: /send/i }));
+    expect(onSend.mock.calls[0]?.[3]).toEqual([SCOUT, CONTRACTS]);
+  });
+
+  it("asks nobody for an agent's things once the agent is taken out of the message", async () => {
+    const { box, onSend } = room({ id: "a-scout", answers: false });
+    await pickContracts();
+    setText(box, "see @Contracts ");
+    await userEvent.click(screen.getByRole("button", { name: /send/i }));
+    expect(onSend.mock.calls[0]?.[3]).toBeUndefined();
+  });
+
+  it("names no agent in the thread of one, which answers there", async () => {
+    const { box } = room({ id: "a-scout", answers: true });
+    await pickContracts();
+    expect(messageOf(box)).toBe("@Contracts ");
+  });
+
+  it("offers nothing of an agent the person cannot ask", async () => {
+    room({ id: "a-hidden", answers: false });
+    await userEvent.click(screen.getByRole("button", { name: "Add to message" }));
+    expect(screen.queryByRole("button", { name: "Knowledge" })).toBeNull();
+  });
+
+  it("opens the list inside a phone's sheet, with a way back", async () => {
+    phone.mockReturnValue(true);
+    const { box } = await menu();
+    await userEvent.click(screen.getByRole("button", { name: "Connections" }));
+    await userEvent.click(screen.getByRole("button", { name: "Back" }));
+    await userEvent.click(screen.getByRole("button", { name: "Knowledge" }));
+    await userEvent.click(screen.getByRole("button", { name: "Contracts" }));
+
+    expect(messageOf(box)).toBe("@Contracts ");
   });
 });

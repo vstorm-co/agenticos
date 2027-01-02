@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { pageIsLeaving } from "@/lib/page-leaving";
 import { ApiError, apiClient, forceSignOut } from "./api-client";
 import { SessionChangedError } from "./api-error";
 import { markRefreshed } from "./auth-lock";
@@ -106,6 +107,16 @@ describe("apiClient", () => {
     await apiClient.get("/runs", { params: { agent_id: "a1", days: "7" } });
 
     expect(fetchMock.mock.calls[0]![0]).toBe("/api/runs?agent_id=a1&days=7");
+  });
+
+  it("lets a request made as the page closes outlive it", async () => {
+    await apiClient.delete("/agents/a1");
+    expect(init(0).keepalive).toBeUndefined();
+    pageIsLeaving(() => undefined);
+    window.dispatchEvent(new Event("pagehide"));
+    await apiClient.delete("/agents/a1");
+    expect(init(1).keepalive).toBe(true);
+    window.dispatchEvent(new Event("pageshow"));
   });
 
   it("carries the active organization on every request", async () => {

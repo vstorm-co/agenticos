@@ -21,15 +21,13 @@ const dismissedHere = (id: string) =>
 export function ImportOutcome({ item }: { item: TableImport }) {
   const t = useTranslations("tables.import");
   return (
-    <div className="space-y-1.5 text-sm">
+    <div className="space-y-2 text-sm">
       <p>{t("created", { count: item.created })}</p>
       {item.updated > 0 && <p>{t("updated", { count: item.updated })}</p>}
-      {item.stop_reason !== null && (
-        <p className="text-destructive">{t(`stopped.${item.stop_reason}`)}</p>
-      )}
+      {item.stop_reason !== null && <p>{t(`stopped.${item.stop_reason}`)}</p>}
       {item.refused > 0 && (
-        <div className="space-y-1.5">
-          <p className="text-destructive">{t("failed", { count: item.refused })}</p>
+        <div className="space-y-2">
+          <p>{t("failed", { count: item.refused })}</p>
           <ul className="border-border max-h-60 space-y-1 overflow-y-auto rounded-lg border p-2 text-xs">
             {/* A refused row's reason is the server's account of that line, not a caught error. */}
             {item.failures.map((row) => (
@@ -83,7 +81,7 @@ export function TableImportsStrip({ tableId, canEdit }: { tableId: string; canEd
   if (imports.isError && data === undefined) {
     return (
       <div
-        className="text-destructive flex flex-wrap items-center gap-x-2 gap-y-1 px-4 pt-2.5 text-xs"
+        className="text-destructive-ink flex flex-wrap items-center gap-x-2 gap-y-1 px-4 pt-3 text-xs"
         data-table-imports
         role="alert"
       >
@@ -108,7 +106,7 @@ export function TableImportsStrip({ tableId, canEdit }: { tableId: string; canEd
   };
 
   return (
-    <div className="space-y-2 px-4 pt-2.5" data-table-imports>
+    <div className="space-y-2 px-4 pt-3" data-table-imports>
       {shown.map((item) => {
         const running = unfinished(item);
         const percent =
@@ -116,7 +114,7 @@ export function TableImportsStrip({ tableId, canEdit }: { tableId: string; canEd
             ? (item.received_bytes / item.size_bytes) * 100
             : (item.offset / item.size_bytes) * 100;
         return (
-          <div key={item.id} className="text-muted-foreground space-y-1.5 text-xs">
+          <div key={item.id} className="text-muted-foreground space-y-2 text-xs">
             <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
               <FileUp
                 aria-hidden="true"
@@ -182,7 +180,7 @@ export function TableImportsStrip({ tableId, canEdit }: { tableId: string; canEd
         );
       })}
       {stop.error && (
-        <p className="text-destructive text-xs">{getErrorMessage(stop.error, tErrors)}</p>
+        <p className="text-destructive-ink text-xs">{getErrorMessage(stop.error, tErrors)}</p>
       )}
     </div>
   );

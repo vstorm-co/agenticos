@@ -1,15 +1,32 @@
 "use client";
 
-import { ClipboardCheck, ListChecks, Settings2 } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { PageHeader } from "@/components/dashboard/page-header";
-import { ListCard, Skeleton, Tabs, TabsList, TabsTrigger } from "@/components/ui";
+import { ListCard, Skeleton } from "@/components/ui";
+import { SidePanel, SplitView, useStackedLayout } from "@/components/ui/side-panel";
 import { ROUTES } from "@/lib/constants";
+import { cn } from "@/lib/utils";
+import { CaseListLoading } from "./case-list";
 
-/** Keep the dataset header, workspace tabs and full-height cases surface while metadata loads. */
+/** The open question while the list beside it is still being read. */
+export function CaseLoading({ className }: { className?: string }) {
+  const t = useTranslations("datasets");
+  return (
+    <SidePanel title={t("case")} className={className}>
+      <div aria-hidden className="space-y-7 py-2">
+        <Skeleton className="ms-auto h-11 w-3/5 rounded-2xl" />
+        <Skeleton className="h-20 w-full rounded-2xl" />
+        <Skeleton className="h-28 w-11/12 rounded-2xl" />
+      </div>
+    </SidePanel>
+  );
+}
+
+/** Keep the dataset header and the full-height cases surface while metadata loads. */
 export function DatasetLoading() {
   const t = useTranslations("datasets");
   const states = useTranslations("states");
+  const stacked = useStackedLayout();
   return (
     <div
       className="flex flex-1 flex-col gap-4"
@@ -21,29 +38,15 @@ export function DatasetLoading() {
         <PageHeader
           title={<Skeleton className="h-7 w-56 max-w-full" />}
           breadcrumbs={[{ label: t("title"), href: ROUTES.DATASETS }, { label: states("loading") }]}
-          actions={<Skeleton className="size-9 rounded-lg" />}
+          actions={["w-28", "w-8", "w-28", "w-9"].map((width, index) => (
+            <Skeleton key={index} className={cn("h-8 rounded-lg max-md:hidden", width)} />
+          ))}
         />
-        <Tabs value="cases" className="flex flex-1 flex-col gap-4">
-          <TabsList>
-            <TabsTrigger disabled value="cases">
-              <ListChecks className="size-4" />
-              {t("cases")}
-            </TabsTrigger>
-            <TabsTrigger disabled value="results">
-              <ClipboardCheck className="size-4" />
-              {t("workspace.results")}
-            </TabsTrigger>
-            <TabsTrigger disabled value="settings">
-              <Settings2 className="size-4" />
-              {t("settingsTab")}
-            </TabsTrigger>
-          </TabsList>
-          <ListCard fill namedByPage title={t("cases")} counted={null}>
-            <div className="flex min-h-72 flex-1 items-center justify-center">
-              <Skeleton className="size-6 rounded-full" />
-            </div>
-          </ListCard>
-        </Tabs>
+        <ListCard fill namedByPage title={t("cases")}>
+          <SplitView panel={!stacked && <CaseLoading className="w-[55%] xl:w-[58%] 2xl:w-[58%]" />}>
+            <CaseListLoading />
+          </SplitView>
+        </ListCard>
       </div>
     </div>
   );

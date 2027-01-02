@@ -1,9 +1,9 @@
 "use client";
 
+import { Spinner } from "@/components/ui/spinner";
 import { createContext, useId, useState } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
-import { Loader2 } from "lucide-react";
 import { MarkdownContent } from "@/components/chat/markdown-content";
 import {
   Button,
@@ -142,16 +142,16 @@ export function AgentDraftDialog({
           </section>
         ) : pending ? (
           <p role="status" className="text-muted-foreground flex items-center gap-2 py-6 text-sm">
-            <Loader2 className="size-4 animate-spin" aria-hidden />
+            <Spinner className="size-4" aria-hidden />
             {t("writing", { agent: chosen?.name ?? "" })}
           </p>
         ) : readFailed ? (
-          <p role="alert" className="text-destructive py-6 text-sm">
+          <p role="alert" className="text-destructive-ink py-6 text-sm">
             {problem}
           </p>
         ) : (
           <div className="space-y-4">
-            <div className="space-y-1.5">
+            <div className="space-y-2">
               <Label htmlFor={`${id}-agent`}>{t("agent")}</Label>
               {runnable.length || isLoading ? (
                 <NativeSelect
@@ -172,7 +172,7 @@ export function AgentDraftDialog({
                 </p>
               )}
             </div>
-            <div className="space-y-1.5">
+            <div className="space-y-2">
               <Label htmlFor={`${id}-instruction`}>{t("instruction")}</Label>
               <Textarea
                 id={`${id}-instruction`}
@@ -184,7 +184,7 @@ export function AgentDraftDialog({
               />
             </div>
             {failed && (
-              <p role="alert" className="text-destructive text-sm">
+              <p role="alert" className="text-destructive-ink text-sm">
                 {problem}
               </p>
             )}

@@ -55,6 +55,8 @@ export function RagStatusBadge({
       title={message ?? undefined}
       className={cn(
         "border-border gap-1 font-normal",
+        // Most documents are done: a pill on each of them drew more than the few that are not.
+        tone === "success" && "border-transparent px-0",
         tone === "failure" ? "text-destructive" : "text-muted-foreground",
         className,
       )}

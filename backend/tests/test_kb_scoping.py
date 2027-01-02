@@ -2119,11 +2119,12 @@ class TestCollectionCounts:
         """
         read = _with_counts(
             _readable_kb("half_broken"),
-            CollectionCounts(documents=12, chunks=340, indexed=8),
+            CollectionCounts(documents=12, chunks=340, indexed=8, failed=3),
         )
 
         assert read.document_count == 12
         assert read.indexed_count == 8
+        assert read.failed_count == 3
         assert read.chunk_count == 340
 
     @pytest.mark.anyio
@@ -2144,7 +2145,11 @@ class TestCollectionCounts:
             patch(
                 "app.repositories.rag_document_repo.counts_by_scope",
                 new=AsyncMock(
-                    return_value={filled.id: CollectionCounts(documents=3, chunks=90, indexed=3)}
+                    return_value={
+                        filled.id: CollectionCounts(
+                            documents=3, chunks=90, indexed=3, file_types=("docx", "pdf")
+                        )
+                    }
                 ),
             ),
         ):
@@ -2153,6 +2158,7 @@ class TestCollectionCounts:
         assert listing.total == 2
         assert [item.document_count for item in listing.items] == [0, 3]
         assert [item.chunk_count for item in listing.items] == [0, 90]
+        assert [item.file_types for item in listing.items] == [[], ["docx", "pdf"]]
 
 
 @pytest.mark.anyio

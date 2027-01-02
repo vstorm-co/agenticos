@@ -1,10 +1,10 @@
 /**
  * The completed-share arithmetic shared by the Activity version strip and the
- * dashboard's Outcomes donut.
+ * dashboard's Outcomes card.
  *
  * Both surfaces answer one question under one word - what share of a window's
  * runs completed - and the way two screens drift apart on it is the
- * denominator: a donut that reads `cancelled` as "not a failure" and a strip
+ * denominator: a card that reads `cancelled` as "not a failure" and a strip
  * that reads it as "not completed" are each defensible and disagree on the same
  * rows. So the rule this module fixes, and `run-outcomes.test.ts` enforces, is
  * that nothing is excluded: `cancelled` and `budget_exceeded` sit in the
@@ -12,7 +12,6 @@
  * `docs/design/activity-plan.md` §8a.4.
  */
 
-import { isProblem } from "@/lib/runs/filter-params";
 import type { StatusCount, TimeBucket, VersionUsageRow } from "@/types/stats";
 
 /** Runs that completed, over every run in the window with nothing excluded. */
@@ -32,7 +31,7 @@ export function completedShare({ completed, total }: RunTally): number | null {
 }
 
 /**
- * The donut's tally: the clean `completed` count over the sum of every status.
+ * The card's tally: the clean `completed` count over the sum of every status.
  * `partialRuns` is the window's `partial_runs`, of the runs counted `completed`.
  *
  * Summed here rather than read off `total_runs` so numerator and denominator
@@ -75,17 +74,15 @@ export function versionTally(
 /**
  * A completed share as a locale-formatted whole-number percent, or a dash for
  * an empty window. Shared so the two surfaces print one string for one number.
+ * Rounding never claims a clean sheet or an empty one: ten failures in three
+ * thousand runs read 99%, not 100%.
  */
 export function formatCompletedShare(share: number | null, locale?: string): string {
   if (share === null) return "—";
+  const shown = share > 0 && share < 1 ? Math.min(0.99, Math.max(0.01, share)) : share;
   return new Intl.NumberFormat(locale, { style: "percent", maximumFractionDigits: 0 }).format(
-    share,
+    shown,
   );
-}
-
-/** Runs that ended without doing their job, as Activity's Problems lists them. */
-export function problemCount(byStatus: readonly StatusCount[]): number {
-  return byStatus.reduce((sum, row) => sum + (isProblem(row.status) ? row.runs : 0), 0);
 }
 
 /**

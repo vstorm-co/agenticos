@@ -44,8 +44,9 @@ interface UseWebSocketOptions {
 // failed-reconnect throttle which then blocks every subsequent attempt locally
 // before it even reaches the server). A dropped connection (1006) or an
 // internal server error (1011+) is worth retrying; an auth close (4001) or a
-// normal close (1000) is not.
-const NO_RETRY_CLOSE_CODES = new Set([1000, 1001, 1005, 1008, 4001, 4003, 4401, 4403, 4404]);
+// normal close (1000) is not. "Going away" (1001) is a server restarting or a proxy
+// recycling its connections: the next handshake finds the new one.
+const NO_RETRY_CLOSE_CODES = new Set([1000, 1005, 1008, 4001, 4003, 4401, 4403, 4404]);
 
 /** What identifies the socket this hook is holding.
  *

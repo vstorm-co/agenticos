@@ -102,7 +102,7 @@ export function WhatsAppLateTemplateField({
         <p className="text-muted-foreground mt-1.5 text-xs">{t("whatsappLateTemplateLoading")}</p>
       )}
       {isError && (
-        <p role="alert" className="text-destructive mt-1.5 text-xs">
+        <p role="alert" className="text-destructive-ink mt-1.5 text-xs">
           {t("whatsappLateTemplateFailed")}
         </p>
       )}

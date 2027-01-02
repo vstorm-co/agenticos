@@ -76,7 +76,7 @@ function WorkspaceSkeleton({ workspaceCount }: { workspaceCount?: number }) {
     <div className={layout.workspaceChoice}>
       <div className={layout.workspaceStudio}>
         <div className={`${layout.createWorkspace} ${styles.workspaceCard}`}>
-          <Skeleton className="mb-5 size-6" />
+          <Skeleton className="mb-6 size-6" />
           <Skeleton className="mb-4 h-5 w-56 max-w-full" />
           <Lines />
           <div className="my-6 grid gap-3">
@@ -148,7 +148,7 @@ function TasksSkeleton() {
   return (
     <div className={workbench.workbench}>
       <div className="space-y-3">
-        <Skeleton className="mb-5 h-4 w-40" />
+        <Skeleton className="mb-6 h-4 w-40" />
         {[0, 1, 2].map((i) => (
           <div key={i} className="flex min-h-24 gap-3 rounded-xl p-3">
             <Skeleton className="size-5 shrink-0" />
@@ -252,7 +252,7 @@ function QuestionAnswers({ view, question }: { view: StartLoadingView; question?
           </div>
         ))}
       </div>
-      {question === "destination" && <Skeleton className="mt-5 h-20 w-full rounded-2xl" />}
+      {question === "destination" && <Skeleton className="mt-6 h-20 w-full rounded-2xl" />}
     </>
   );
 }

@@ -26,10 +26,10 @@ describe("the dashboard preset client", () => {
 
   it("creates a preset under a name-and-entries body", async () => {
     vi.mocked(apiClient.post).mockResolvedValue({ id: "p1", name: "Monday review", entries: [] });
-    await createPreset("Monday review", [{ widget: "runs", span: "s8", rows: "r3" }]);
+    await createPreset("Monday review", [{ widget: "runs", span: "s8" }]);
     expect(apiClient.post).toHaveBeenCalledWith("/me/dashboard-layout/presets", {
       name: "Monday review",
-      entries: [{ widget: "runs", span: "s8", rows: "r3" }],
+      entries: [{ widget: "runs", span: "s8" }],
     });
   });
 

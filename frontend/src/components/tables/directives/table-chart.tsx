@@ -101,7 +101,7 @@ export function TableChart({ directive }: { directive: ChartDirective }) {
   if (unreadable(error) || unreadable(records.error)) return <DirectivePlaceholder />;
   if (error || !table)
     return (
-      <p role="alert" className="text-destructive my-4 text-sm">
+      <p role="alert" className="text-destructive-ink my-4 text-sm">
         {getErrorMessage(error, tErrors)}
       </p>
     );
@@ -136,7 +136,7 @@ export function TableChart({ directive }: { directive: ChartDirective }) {
       {!group || (directive.value && !value) ? (
         <p className="text-muted-foreground px-3 py-4 text-sm">{t("columnGone")}</p>
       ) : records.error ? (
-        <p role="alert" className="text-destructive px-3 py-4 text-sm">
+        <p role="alert" className="text-destructive-ink px-3 py-4 text-sm">
           {getErrorMessage(records.error, tErrors)}
         </p>
       ) : records.isLoading ? (

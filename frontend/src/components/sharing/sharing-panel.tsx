@@ -1,5 +1,6 @@
 "use client";
 
+import { ErrorNotice } from "@/components/states/error-notice";
 import { Building2, Lock } from "lucide-react";
 import { useTranslations } from "next-intl";
 
@@ -110,25 +111,28 @@ export function SharingPanel({
   );
 
   const readFailure = error ? (
-    <div role="alert" className="border-destructive/25 space-y-2 rounded-xl border p-3 text-sm">
-      <p>{getErrorMessage(error, tErrors, t("failedLoadShares"))}</p>
-      <Button type="button" variant="outline" onClick={() => void refetch()}>
-        {tc("retry")}
-      </Button>
-    </div>
+    <ErrorNotice
+      action={
+        <Button type="button" size="sm" variant="outline" onClick={() => void refetch()}>
+          {tc("retry")}
+        </Button>
+      }
+    >
+      {getErrorMessage(error, tErrors, t("failedLoadShares"))}
+    </ErrorNotice>
   ) : null;
   const accessRefused = error instanceof ApiError && [401, 403, 404].includes(error.status);
   if (error && (!sharing || accessRefused)) return readFailure;
 
   if (isLoading || !sharing)
     return (
-      <div className="space-y-5" role="status" aria-label={ts("loading")}>
+      <div className="space-y-6" role="status" aria-label={ts("loading")}>
         {canManage && <Skeleton className="h-10 w-full" />}
         <section className="space-y-2" aria-hidden>
           <Skeleton className="h-5 w-32" />
           <ul className="divide-border divide-y rounded-xl border">
             {[0, 1, 2].map((person) => (
-              <li key={person} className="flex items-center gap-3 px-3 py-2.5">
+              <li key={person} className="flex items-center gap-3 px-3 py-3">
                 <Skeleton className="size-8 shrink-0 rounded-full" />
                 <Skeleton className="h-5 flex-1" />
                 <Skeleton className="h-5 w-16" />
@@ -163,7 +167,7 @@ export function SharingPanel({
   const AccessIcon = sharing.visibility === "private" ? Lock : Building2;
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-6">
       {readFailure}
       {payloadNotice && audienceNotice}
       {canManage && (
@@ -180,18 +184,19 @@ export function SharingPanel({
         <h3 className="text-sm font-medium">{t("peopleWithAccess")}</h3>
         <ul className="divide-border divide-y rounded-xl border">
           {owner && (
-            <li className="flex items-center gap-3 px-3 py-2.5">
+            <li className="flex items-center gap-3 px-3 py-3">
               <EntityAvatar
                 seed={owner.user_id}
                 name={owner.full_name || owner.email}
                 imageSrc={`/api/users/avatar/${owner.user_id}`}
+                hasImage={!!owner.avatar_url}
                 className="size-8 shrink-0"
                 ariaHidden
               />
               <span className="min-w-0 flex-1 truncate text-sm">
                 {owner.full_name || owner.email}
               </span>
-              <span className="text-muted-foreground px-2.5 text-sm">{t("owner")}</span>
+              <span className="text-muted-foreground px-3 text-sm">{t("owner")}</span>
             </li>
           )}
           {sharing.grants.map((grant) => (
@@ -207,16 +212,14 @@ export function SharingPanel({
             />
           ))}
           {!owner && sharing.grants.length === 0 && (
-            <li className="text-muted-foreground px-3 py-2.5 text-sm">
-              {t("notSharedWithAnyone")}
-            </li>
+            <li className="text-muted-foreground px-3 py-3 text-sm">{t("notSharedWithAnyone")}</li>
           )}
         </ul>
       </section>
 
       <section className="space-y-2">
         <h3 className="text-sm font-medium">{t("generalAccess")}</h3>
-        <div className="flex items-start gap-3 rounded-xl border px-3 py-2.5">
+        <div className="flex items-start gap-3 rounded-xl border px-3 py-3">
           <span className="bg-muted flex size-8 shrink-0 items-center justify-center rounded-full">
             <AccessIcon className="size-4" aria-hidden />
           </span>
@@ -228,7 +231,7 @@ export function SharingPanel({
             >
               <SelectTrigger
                 aria-label={t("generalAccess")}
-                className="touch-hit -ml-2.5 h-10 w-auto gap-1.5 border-transparent bg-transparent px-2.5 font-medium shadow-none"
+                className="touch-hit -ml-2.5 h-10 w-auto gap-2 border-transparent bg-transparent px-3 font-medium shadow-none"
               >
                 <SelectValue />
               </SelectTrigger>

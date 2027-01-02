@@ -576,7 +576,8 @@ describe("OutputPane", () => {
       b: { output: null, error: { code: "BAD", message: "It broke" }, runId: "r" },
     });
     renderOutput();
-    expect(screen.getByText("BAD: It broke")).toBeTruthy();
+    expect(screen.getByRole("alert")).toHaveTextContent("BAD");
+    expect(screen.getByRole("alert")).toHaveTextContent("It broke");
     expect(screen.queryByText(/No output yet/)).toBeNull();
   });
 

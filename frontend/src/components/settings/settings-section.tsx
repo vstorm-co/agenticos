@@ -66,11 +66,7 @@ export function SectionCard({
     return (
       <section
         data-slot="settings-card"
-        className={cn(
-          "bg-card min-w-0 rounded-xl border",
-          danger ? "border-destructive/25" : "border-border",
-          className,
-        )}
+        className={cn("bg-card border-border min-w-0 rounded-xl border", className)}
       >
         <header
           data-tour={tour}
@@ -80,12 +76,7 @@ export function SectionCard({
             children ? "pb-4" : "pb-(--card-pad)",
           )}
         >
-          <CardHeading
-            title={title}
-            description={description}
-            status={status}
-            tone={danger ? "danger" : "default"}
-          />
+          <CardHeading title={title} description={description} status={status} />
           {action && <div className={HEADER_ACTION}>{action}</div>}
         </header>
         {children && (
@@ -97,7 +88,7 @@ export function SectionCard({
   return (
     <section className={cn("border-border min-w-0 border-b", className)}>
       <header data-tour={tour} className={cn(HEADER_WITH_ACTION, "py-4 sm:items-center")}>
-        <div className="flex min-w-0 flex-1 items-center gap-2.5">
+        <div className="flex min-w-0 flex-1 items-center gap-2">
           {Icon && (
             <span className="text-muted-foreground grid size-5 shrink-0 place-items-center">
               <Icon className="size-[18px]" strokeWidth={1.75} aria-hidden />
@@ -113,7 +104,7 @@ export function SectionCard({
         </div>
         {action && <div className={HEADER_ACTION}>{action}</div>}
       </header>
-      {children && <div className={cn("py-5", contentClassName)}>{children}</div>}
+      {children && <div className={cn("py-6", contentClassName)}>{children}</div>}
     </section>
   );
 }
@@ -138,7 +129,7 @@ export const SETTINGS_ROWS =
   "divide-border divide-y [&>*:not(:first-child)]:pt-4 [&>*:not(:last-child)]:pb-4";
 
 export const SETTINGS_ROW_GRID =
-  "grid gap-x-10 gap-y-5 @3xl:grid-cols-2 [&>[data-slot=settings-row]]:border-0! [&>[data-slot=settings-row]]:p-0!";
+  "grid gap-x-10 gap-y-6 @3xl:grid-cols-2 [&>[data-slot=settings-row]]:border-0! [&>[data-slot=settings-row]]:p-0!";
 
 export function SettingsRow({
   label,
@@ -182,7 +173,7 @@ export function SettingsRow({
               <p className="text-foreground text-sm leading-5 font-medium">{label}</p>
             )}
             {description && (
-              <p id={descriptionId} className="text-muted-foreground mt-0.5 text-[13px] leading-5">
+              <p id={descriptionId} className="text-muted-foreground mt-0.5 text-sm leading-5">
                 {description}
               </p>
             )}
@@ -214,7 +205,7 @@ interface SettingsSectionProps {
   description?: string;
   /** Right-aligned action (e.g. "Save changes" button). */
   action?: ReactNode;
-  /** Subdued danger styling for destructive sections. */
+  /** The section ends or deletes something: a card of its own, its description in view. */
   danger?: boolean;
   children: ReactNode;
   className?: string;
@@ -248,9 +239,7 @@ export function SettingsSection({
       data-tour={tour}
       className={cn(
         "min-w-0",
-        danger
-          ? "border-destructive/30 bg-destructive/[0.03] rounded-xl border p-4 sm:p-5"
-          : "border-border border-b py-5",
+        danger ? "border-border rounded-xl border p-(--card-pad)" : "border-border border-b py-6",
         className,
       )}
     >
@@ -263,12 +252,7 @@ export function SettingsSection({
       >
         <div className="min-w-0 flex-1">
           <div className="flex items-center gap-1">
-            <h2
-              className={cn(
-                "console-section-title",
-                danger ? "text-destructive" : "text-foreground",
-              )}
-            >
+            <h2 className="console-section-title text-foreground">
               {collapsible ? (
                 <button
                   id={`${panelId}-toggle`}
@@ -363,10 +347,8 @@ export function SettingsFold({
           className="hover:bg-foreground/[0.03] focus-visible:outline-ring flex w-full items-center gap-4 rounded-xl px-(--card-pad) py-3.5 text-start transition-colors focus-visible:outline-2 focus-visible:-outline-offset-2"
         >
           <span className="min-w-0 flex-1">
-            <span className="text-foreground block text-[15px] leading-6 font-semibold">
-              {title}
-            </span>
-            <span className="text-muted-foreground block text-[13px] leading-5">{summary}</span>
+            <span className="text-foreground block text-base leading-6 font-semibold">{title}</span>
+            <span className="text-muted-foreground block text-sm leading-5">{summary}</span>
           </span>
           <ChevronDown
             aria-hidden

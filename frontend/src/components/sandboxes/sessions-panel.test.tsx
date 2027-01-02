@@ -130,7 +130,7 @@ function log(items: SandboxOperation[], total = items.length, operations: string
 describe("SessionsPanel", () => {
   it("reserves the actual session columns before the host list is available", () => {
     render(<SessionsPanelLoading />);
-    expect(screen.getByRole("status")).toHaveAttribute("aria-busy", "true");
+    expect(screen.getByRole("status")).toHaveTextContent("Loading");
     expect(screen.getAllByRole("columnheader")).toHaveLength(7);
     expect(screen.getAllByRole("row")).toHaveLength(7);
     expect(screen.queryByText(/no container connection/i)).not.toBeInTheDocument();
@@ -138,8 +138,7 @@ describe("SessionsPanel", () => {
 
   it("explains that nothing can be listed without a container connection", () => {
     const { container } = render(<SessionsPanel connections={[]} />);
-    expect(container.firstElementChild).toHaveClass("flex", "flex-1", "flex-col", "min-h-0");
-
+    expect(container.firstElementChild).toHaveClass("md:flex-1");
     expect(screen.getByText("No container connection registered")).toBeVisible();
     // A tab that opens onto nothing is worse than silence, so the empty state
     // says where to register one.
@@ -284,6 +283,7 @@ describe("SessionsPanel", () => {
       render(<SessionsPanel connections={[connection()]} />);
 
       await userEvent.click(screen.getByRole("button", { name: "Idle" }));
+      await userEvent.click(screen.getByRole("menuitemcheckbox", { name: "Longest first" }));
 
       const rows = screen.getAllByRole("row").slice(1);
       expect(within(rows[0]!).getByText("xc-stale")).toBeVisible();
@@ -295,6 +295,7 @@ describe("SessionsPanel", () => {
       render(<SessionsPanel connections={[connection()]} />);
 
       await userEvent.click(screen.getByRole("button", { name: "Session" }));
+      await userEvent.click(screen.getByRole("menuitemcheckbox", { name: "Z to A" }));
 
       const rows = screen.getAllByRole("row").slice(1);
       expect(within(rows[0]!).getByText("xc-b")).toBeVisible();
@@ -316,6 +317,7 @@ describe("SessionsPanel", () => {
       render(<SessionsPanel connections={[connection()]} />);
 
       await userEvent.click(screen.getByRole("button", { name: "Memory" }));
+      await userEvent.click(screen.getByRole("menuitemcheckbox", { name: "Highest first" }));
 
       const rows = screen.getAllByRole("row").slice(1);
       expect(within(rows[0]!).getByText("xc-big")).toBeVisible();
@@ -663,7 +665,7 @@ describe("SessionsPanel", () => {
       const rows = within(screen.getByRole("dialog")).getAllByRole("row").slice(1);
 
       expect(rows[0]).toHaveTextContent("execute");
-      expect(rows[0]).toHaveTextContent("5s ago");
+      expect(rows[0]).toHaveTextContent(/\ds ago/);
       expect(rows[1]).toHaveTextContent("2m ago");
       expect(rows[2]).toHaveTextContent("1h ago");
       expect(rows[3]).toHaveTextContent("3d ago");
@@ -690,7 +692,7 @@ describe("SessionsPanel", () => {
       // grey box (#140).
       expect(screen.getByRole("columnheader", { name: "Operation" })).toBeVisible();
       expect(screen.getByText("exit 1")).toBeVisible();
-      expect(screen.getByText("execute")).toHaveClass("text-destructive");
+      expect(screen.getByText("execute")).toHaveClass("text-destructive-ink");
     });
   });
 });

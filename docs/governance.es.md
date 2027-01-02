@@ -1,5 +1,5 @@
 ---
-source_sha: "5235b9fbf7a5"
+source_sha: "d76f08b2c3ff"
 ---
 
 # Governance { #governance }
@@ -1285,8 +1285,8 @@ Esa tarjeta nunca señala como inactivo a un agent de `agents_on_duty`: sobre é
 vigilancia activa de alguien, o es **AgenticOS**, bajo el que la plataforma registra su
 propio trabajo.
 
-El invariante que sobrevive en cualquier caso: los segmentos del donut de desenlaces
-siguen sumando `total_runs`, y su segmento `awaiting_approval` sigue contando los
+El invariante que sobrevive en cualquier caso: las partes de la tarjeta de desenlaces
+siguen sumando `total_runs`, y su parte `awaiting_approval` sigue contando los
 mismos runs aparcados que la tarjeta de aprobaciones, porque esos tres vienen del
 mismo lado del interruptor.
 
@@ -1344,9 +1344,9 @@ la regla de esta página de principio a fin:
 | `background_usd` | La parte de `cost_usd` que fue trabajo de la plataforma. Está dentro de `cost_usd`, nunca se le suma |
 | `month_to_date_usd` | Su **propio** mes natural, filas delegadas y trabajo de la plataforma **incluidos** — el gasto del que su `monthly_cap_usd` es tope. No suma el mes de la organización y no se dibuja como si lo hiciera |
 
-**By agent**, en la pestaña **Spend**, muestra las dos partes de `cost_usd` una junto a
-otra. **Runs**, **Share** y **Cost** son los runs propios del agent, y **Platform work**
-tiene su propia columna. **Cost per run** y **Spending the most** tampoco cuentan el
+**By agent**, en la pestaña **Spend**, muestra las dos partes de `cost_usd` por
+separado. El número de runs, el importe y la barra de una tarjeta son los runs propios del
+agent, y **Platform work** tiene debajo su propia línea. La media por run tampoco cuenta el
 trabajo de la plataforma. La API mantiene las cifras completas y dice cuánto de cada una
 fue trabajo de la plataforma: `background_usd` de `cost_usd`, `background_run_count` de
 `run_count` y `background_partial_run_count` de `partial_run_count`.
@@ -2141,6 +2141,8 @@ La tarjeta de aprobación también ofrece permitir esta herramienta en este chat
 
 Las elecciones se guardan en el servidor. **Chat controls → Preferences → Remembered tool approvals → Ask again** revoca una elección sin borrar la aprobación original. Antes de cada aprobación automática se vuelven a comprobar la pertenencia, el permiso de aprobación y la política de la organización. El modo de preguntar por todo tiene prioridad sobre las elecciones guardadas. Cada aprobación automática sigue registrando quién consintió y los argumentos reales de la llamada.
 
+Una respuesta dada en Inbox, en **Actividad** o en la página de un run de workflow se puede deshacer durante cuatro segundos: **Deshacer** ocupa el lugar de los botones y la decisión solo se envía cuando se agota ese tiempo. Al salir de la página se envía de inmediato. Una aprobación dentro de una respuesta del chat surte efecto al instante.
+
 La cola de aprobaciones es de la organización, pero algunas llamadas citan lo que lee la persona de su run: el hecho que compartiría `share_memory`. Esa cita solo la ve quien puede ver el run: la persona para la que corrió, o un miembro que lee todos los runs y puede ver el agent. Los demás ven la herramienta, la audiencia y un aviso de que el contenido está oculto. Una llamada que pregunta siempre solo la aprueba quien puede leer lo que cita: cualquier otra persona puede rechazarla, y su aprobación se rechaza.
 
 Cuando un delegado pide una herramienta con aprobación, la tarjeta del chat lo nombra («Asked by …»), igual que la pestaña Approvals y la página del run. Un delegado publicado enlaza a su agente si la persona puede ver agentes; un especialista inline se etiqueta como tal.
@@ -2650,7 +2652,7 @@ que alguien sabe de ello es cuando pregunta por qué el agent se ha callado.
 ### En la aplicación, junto con el correo { #in-app-alongside-email }
 
 Cada alerta de esta sección escribe dos cosas: el correo que se describe más
-abajo, y una fila en **la campana** de [la consola](console.md#the-bell) — el
+abajo, y una fila en **la bandeja** de [la consola](console.md#the-bell) — el
 propio buzón de la consola, no una copia del correo. La fila _es_ la entrega
 en la aplicación; no hace falta que nada más tenga éxito para que aparezca. El
 correo es un segundo canal, reintentado de forma independiente a partir de la
@@ -2736,7 +2738,7 @@ de correo no envía una fila que ya lo haya superado, así que un worker que se
 recupera de una caída larga no puede mandar una notificación camino de su
 borrado.
 
-[Limpiar](console.md#the-bell) es lo otro, y no lo mismo: una persona saca una
+[Retirarla](console.md#the-bell) es lo otro, y no lo mismo: una persona saca una
 fila de su propia lista al instante, y la fila en sí se conserva hasta que este
 barrido llega a ella.
 
@@ -2754,10 +2756,10 @@ lleva consigo.
 
 Una aprobación en espera, una ejecución fallida y un hallazgo de una vigilancia son cosas que alguien
 tiene que atender, así que cada una es un **resultado**: un elemento por persona y causa, sin importar
-cuántos lugares lo cuenten (#2575). La tarjeta sobre el chat de donde viene, la fila de la campana, el
+cuántos lugares lo cuenten (#2575). La tarjeta sobre el chat de donde viene, la fila de la bandeja, el
 push y el correo son entregas de ese único resultado, no cuatro elementos.
 
-Un resultado se confirma, se resuelve o se silencia una vez, desde la tarjeta del chat o la campana, y
+Un resultado se confirma, se resuelve o se silencia una vez, desde la tarjeta del chat o la bandeja, y
 cada lugar lo sigue. Confirmar lo marca como leído y cancela el push y el correo que aún esperan para
 salir; resolver y silenciar además lo despejan. Una entrega que un worker ya tiene se revisa de nuevo
 justo antes de enviarse, así que la cerrada entre tanto no sale. `POST /outcomes/{id}/settle` recibe
@@ -2765,7 +2767,7 @@ la acción y `GET /outcomes` lista los resultados propios de quien llama, opcion
 
 Decidir la última aprobación pendiente de una ejecución resuelve su resultado. Una causa silenciada sigue silenciada. En otras notificaciones, una causa resuelta o confirmada puede reabrirse cuando vuelve; un hallazgo repetido conserva su estado anterior.
 
-Cada hallazgo de una vigilancia, incluso sin aviso urgente en la campana, comparte un caso con su fila de Inbox y su tarjeta en el chat de origen. **Hecho** resuelve ese caso; descartar el hallazgo lo silencia. Ambas acciones cancelan las entregas externas pendientes. Confirmar detiene los avisos y los futuros anuncios del informe diario, pero mantiene el hallazgo pendiente en Inbox con el estado **Confirmado**. Eliminar la vigilancia resuelve sus casos pendientes antes de borrar los hallazgos. Las decisiones afectan solo a la persona propietaria dentro de la misma organización.
+Cada hallazgo de una vigilancia, incluso sin aviso urgente, comparte un caso con su fila de Inbox y su tarjeta en el chat de origen. **Hecho** resuelve ese caso; descartar el hallazgo lo silencia. Ambas acciones cancelan las entregas externas pendientes. Confirmar detiene los avisos y los futuros anuncios del informe diario, pero mantiene el hallazgo pendiente en Inbox con el estado **Confirmado**. Eliminar la vigilancia resuelve sus casos pendientes antes de borrar los hallazgos. Las decisiones afectan solo a la persona propietaria dentro de la misma organización.
 
 Solo **Restaurar** explícitamente un hallazgo descartado reabre el mismo caso. No repite los avisos ni las entregas anteriores. La migración `0264_finding_outcome_state.py` vincula los hallazgos existentes con sus casos, crea casos para los no urgentes, conserva identificadores y decisiones anteriores de Inbox y cancela entregas obsoletas pendientes. Un downgrade elimina el vínculo, pero no revierte decisiones ni recupera mensajes aceptados por el proveedor; conserve una copia anterior a la actualización.
 
@@ -2785,7 +2787,7 @@ sordo al segundo.
 El log de un workflow tiene alertas propias, que se fijan en la página Logs del workflow
 y no en una spec; ver [Alertas](workflows.md#log-alerts). Se disparan cuando las líneas
 coincidentes de una regla alcanzan su umbral dentro de su ventana, y van al propietario
-del workflow salvo que la regla diga otra cosa. Siguen las mismas preferencias de campana
+del workflow salvo que la regla diga otra cosa. Siguen las mismas preferencias en la aplicación
 y correo que el resto de esta sección, en **Workflow log alerts**.
 
 Una audiencia es una lista de roles, no de direcciones:

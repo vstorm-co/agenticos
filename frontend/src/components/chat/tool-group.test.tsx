@@ -104,13 +104,13 @@ it("animates an executing batch and restores its object icon after completion", 
       Details
     </ToolGroup>,
   );
-  expect(view.container.querySelector("summary .lucide-loader-circle")).toBeInTheDocument();
+  expect(view.container.querySelector("summary .animate-spin")).toBeInTheDocument();
   expect(screen.getByText("Running")).toBeInTheDocument();
   view.rerender(
     <ToolGroup calls={calls.map((call) => ({ ...call, status: "completed" }))} mcpServers={[]}>
       Details
     </ToolGroup>,
   );
-  expect(view.container.querySelector(".lucide-loader-circle")).toBeNull();
+  expect(view.container.querySelector(".animate-spin")).toBeNull();
   expect(view.container.querySelector("summary .lucide-table-2")).toBeInTheDocument();
 });

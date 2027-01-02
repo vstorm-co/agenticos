@@ -1,5 +1,6 @@
 "use client";
 
+import type { ColumnValue } from "@/components/ui/data-table-model";
 import { useCallback, useMemo } from "react";
 import Link from "next/link";
 import { ChatIcon as MessageSquare } from "@/components/icons/product-icons";
@@ -10,7 +11,6 @@ import { RunningFor } from "@/components/chat/conversation-sidebar";
 import { PersonFace } from "@/components/chat/person-face";
 import { Presence } from "@/components/presence/presence";
 import { ErrorState, LoadingState } from "@/components/states";
-import { ChevronRight } from "lucide-react";
 import { Button, DataTable, ListCard, ListCardEmpty, type Column } from "@/components/ui";
 import { useProjectChats } from "@/hooks/use-projects";
 import { getErrorMessage } from "@/lib/api-error";
@@ -39,7 +39,7 @@ export function ProjectChats({ project }: { project: Project }) {
     (chat: ProjectChat) => router.push(`${ROUTES.CHAT}?id=${chat.id}`),
     [router],
   );
-  const columns = useChatColumns(open);
+  const columns = useChatColumns(!hasMore);
 
   return (
     <ListCard
@@ -64,7 +64,6 @@ export function ProjectChats({ project }: { project: Project }) {
           {/* Drawn as the console's other page lists are (users, organizations). */}
           <DataTable<ProjectChat>
             fillHeight
-            className="rounded-none border-0 bg-transparent"
             columns={columns}
             rows={chats}
             getRowKey={(chat) => chat.id}
@@ -83,24 +82,22 @@ export function ProjectChats({ project }: { project: Project }) {
   );
 }
 
-/** A column as wide as its widest cell, on one line. */
-const FIT = "w-px whitespace-nowrap";
-
-function useChatColumns(open: (chat: ProjectChat) => void): Column<ProjectChat>[] {
+/** `whole`: every chat is loaded, so the table may sort and filter what it holds. */
+function useChatColumns(whole: boolean): Column<ProjectChat>[] {
   const t = useTranslations("projects");
   const tChat = useTranslations("chat");
   const tTime = useTranslations("time");
   const locale = useLocale();
   return useMemo<Column<ProjectChat>[]>(() => {
-    const all: Column<ProjectChat>[] = [
+    const held = (value: (chat: ProjectChat) => ColumnValue) => (whole ? value : undefined);
+    return [
       {
         key: "title",
+        kind: "text",
+        value: held((chat) => chat.title || t("untitledChat")),
         header: t("columnChat"),
-        // The title takes whatever the other columns leave: they fit their
-        // contents, so a wide page shows more of the title, not a gap on the right.
-        className: "w-full max-w-0 pl-3 sm:pl-5",
-        sortable: true,
-        sortValue: (chat) => (chat.title || "").toLowerCase(),
+        className: "w-1/2 max-w-0",
+
         cell: (chat) => (
           <Link
             title={chat.title || t("untitledChat")}
@@ -108,7 +105,7 @@ function useChatColumns(open: (chat: ProjectChat) => void): Column<ProjectChat>[
             className="flex min-w-0 items-center gap-3"
             onClick={(event) => event.stopPropagation()}
           >
-            <span className="bg-muted text-muted-foreground relative grid size-8 shrink-0 place-items-center rounded-lg">
+            <span className="bg-muted text-muted-foreground relative grid size-9.5 shrink-0 place-items-center rounded-lg">
               <MessageSquare className="size-4" aria-hidden />
               {chat.unread === true && (
                 <span
@@ -139,9 +136,10 @@ function useChatColumns(open: (chat: ProjectChat) => void): Column<ProjectChat>[
       },
       {
         key: "agents",
+        kind: "text",
+        value: held((chat) => (chat.agents ?? []).map((agent) => agent.name).join(", ")),
         header: t("columnAgents"),
         hideBelow: "lg",
-        className: FIT,
         cell: (chat) =>
           (chat.agents ?? []).length > 0 || chat.coding_agents?.length ? (
             <ConversationAgents agents={chat.agents ?? []} codingAgents={chat.coding_agents} />
@@ -149,15 +147,15 @@ function useChatColumns(open: (chat: ProjectChat) => void): Column<ProjectChat>[
       },
       {
         key: "activity",
+        kind: "date",
+        value: held((chat) => chat.updated_at ?? chat.created_at),
         header: t("columnActivity"),
-        className: FIT,
-        sortable: true,
-        sortValue: (chat) => new Date(chat.updated_at ?? chat.created_at).getTime(),
+
         cell: (chat) =>
           chat.working ? (
             // Who is at work in it, before how long: in a shared project the
             // question is whether somebody is already on it.
-            <span className="flex items-center gap-1.5 text-xs">
+            <span className="flex items-center gap-2 text-xs">
               <PersonFace person={chat.working} className="h-4 w-4 shrink-0 text-[7px]" />
               <span className="text-foreground">{t("isWorking", { name: chat.working.name })}</span>
               {chat.running_since && (
@@ -176,34 +174,10 @@ function useChatColumns(open: (chat: ProjectChat) => void): Column<ProjectChat>[
         key: "people",
         header: t("columnPeople"),
         hideBelow: "sm",
-        className: FIT,
         cell: (chat) => <SeenBy readers={chat.seen_by} here={chat.here} />,
       },
     ];
-    return [
-      ...all,
-      {
-        key: "open",
-        header: "",
-        align: "right",
-        className: "w-0 px-1 sm:pe-5",
-        cell: (chat) => (
-          <Button
-            variant="ghost"
-            size="icon"
-            tabIndex={-1}
-            aria-label={t("openChat", { title: chat.title || t("untitledChat") })}
-            onClick={(event) => {
-              event.stopPropagation();
-              open(chat);
-            }}
-          >
-            <ChevronRight className="rtl:rotate-180" aria-hidden />
-          </Button>
-        ),
-      },
-    ];
-  }, [t, tChat, tTime, locale, open]);
+  }, [whole, t, tChat, tTime, locale]);
 }
 
 /** Faces shown before the rest of the people fold into a count. */

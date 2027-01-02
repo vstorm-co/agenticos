@@ -9,6 +9,7 @@ import { useCapabilityGuide } from "@/hooks/use-capability-guide";
 import { useOrganizationList } from "@/hooks/use-organizations";
 import { useOrgStore } from "@/stores";
 import { cn } from "@/lib/utils";
+import { Badge } from "@/components/ui/badge";
 
 /**
  * The platform MCP tool that drafts an agent, as the run calls it.
@@ -65,7 +66,7 @@ export function AgentDraftProposal({ draft }: { draft: DraftArgs }) {
         <div className="min-w-0">
           <p className="text-foreground font-medium">{draft.name}</p>
           {draft.description && (
-            <p className="text-muted-foreground text-[13px] leading-snug">{draft.description}</p>
+            <p className="text-muted-foreground text-sm leading-snug">{draft.description}</p>
           )}
           <p className="text-muted-foreground mt-1 text-xs">
             {organization === null
@@ -81,8 +82,8 @@ export function AgentDraftProposal({ draft }: { draft: DraftArgs }) {
           </p>
           <ul className="mt-1.5 flex flex-wrap gap-1">
             {draft.capabilities.map((id) => (
-              <li key={id} className="bg-muted rounded-md px-2 py-0.5 text-xs">
-                {guide(id)?.name ?? id}
+              <li key={id}>
+                <Badge variant="secondary">{guide(id)?.name ?? id}</Badge>
               </li>
             ))}
           </ul>
@@ -96,7 +97,7 @@ export function AgentDraftProposal({ draft }: { draft: DraftArgs }) {
             until somebody wants all of them. */}
         <p
           className={cn(
-            "text-foreground/85 mt-1 text-[13px] leading-relaxed whitespace-pre-line",
+            "text-foreground/85 mt-1 text-sm leading-relaxed whitespace-pre-line",
             !instructionsOpen && "line-clamp-4",
           )}
         >

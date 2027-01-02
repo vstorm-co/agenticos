@@ -6,8 +6,9 @@ import { prefersReducedMotion } from "@/lib/motion";
 
 /** How long a frame waits before painting more text: ~30 fps, enough to read as flow. */
 const FRAME_MS = 32;
-/** Local setup replies are the only messages intentionally played back. */
-const CATCH_UP = 0.1;
+/** The share of what is waiting that each paint adds: a reply played back reads slower. */
+const REPLAY_SHARE = 0.1;
+const LIVE_SHARE = 0.25;
 const LONGEST_WORD = 16;
 
 export function wordCut(text: string, cut: number): number {
@@ -23,7 +24,8 @@ function safeCut(text: string, length: number): number {
 }
 
 /**
- * Coalesce live deltas for a paint. A restored answer is visible immediately,
+ * Even out a live answer: a provider sends it in bursts, and each paint adds
+ * whole words until it has caught up. A restored answer is visible immediately,
  * and a gap in the stream must never hide the last word or keep a timer alive.
  */
 export function useSmoothText(text: string, streaming: boolean, replay = false): string {
@@ -43,8 +45,9 @@ export function useSmoothText(text: string, streaming: boolean, replay = false):
         lastPaint.current = now;
         const value = target.current;
         setShown((current) => {
-          if (!replay || current >= value.length) return value.length;
-          const next = current + Math.ceil((value.length - current) * CATCH_UP);
+          if (current >= value.length) return value.length;
+          const share = replay ? REPLAY_SHARE : LIVE_SHARE;
+          const next = current + Math.ceil((value.length - current) * share);
           return safeCut(value, wordCut(value, next));
         });
       }

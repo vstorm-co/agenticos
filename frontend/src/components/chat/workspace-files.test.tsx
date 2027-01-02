@@ -67,7 +67,7 @@ async function asList() {
 
 async function openPanel() {
   await userEvent.click(await screen.findByRole("button", { name: /^Show the files/ }));
-  await waitFor(() => expect(screen.getByRole("tabpanel", { name: "Files" })).toBeVisible());
+  await waitFor(() => expect(screen.getByRole("complementary", { name: "Files" })).toBeVisible());
 }
 
 function workspace(overrides: Record<string, unknown> = {}) {
@@ -129,10 +129,10 @@ describe("the workspace panel", () => {
       />,
     );
     await openPanel();
-    expect(screen.getByRole("tabpanel", { name: "Files" })).toHaveStyle({
+    expect(screen.getByRole("complementary", { name: "Files" })).toHaveStyle({
       "--browser-panel-width": "55%",
     });
-    const panel = screen.getByRole("tabpanel", { name: "Files" });
+    const panel = screen.getByRole("complementary", { name: "Files" });
     expect(panel).toHaveClass("md:absolute");
     await userEvent.click(screen.getByRole("button", { name: "Close workspace" }));
     expect(panel).not.toBeVisible();
@@ -149,7 +149,7 @@ describe("the workspace panel", () => {
       />,
     );
     await openPanel();
-    const panel = screen.getByRole("tabpanel", { name: "Files" });
+    const panel = screen.getByRole("complementary", { name: "Files" });
     expect(panel).toHaveClass("absolute");
     expect(panel).not.toHaveClass("fixed");
     expect(within(panel).queryByRole("separator")).toBeNull();
@@ -174,7 +174,7 @@ describe("the workspace panel", () => {
     const button = screen.getByRole("button", { name: /^Show the files/ });
     expect(button).toBeDisabled();
     await userEvent.click(button);
-    expect(screen.queryByRole("tabpanel", { name: "Files" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("complementary", { name: "Files" })).not.toBeInTheDocument();
     expect(apiClient.get).not.toHaveBeenCalled();
     view.rerender(
       <QueryClientProvider client={client}>
@@ -531,7 +531,7 @@ describe("the workspace panel", () => {
     );
 
     await userEvent.click(screen.getByRole("button", { name: "Show the files" }));
-    expect(screen.getByRole("tabpanel", { name: "Files" })).toHaveClass("fixed");
+    expect(screen.getByRole("complementary", { name: "Files" })).toHaveClass("fixed");
   });
 
   it("does not list a directory as a file", async () => {
@@ -778,6 +778,41 @@ describe("the workspace panel", () => {
     expect(await screen.findByRole("button", { name: /report\.csv/ })).toBeVisible();
   });
 
+  it("puts an open file away for the panel's home, and for another reader", async () => {
+    vi.mocked(apiClient.get).mockImplementation(async (path: string) =>
+      path.includes("/file")
+        ? { path: "/report.csv", content: "month,total", truncated: false }
+        : workspace(),
+    );
+    function Home() {
+      return <button onClick={useRequiredChatWorkspace().openHome}>Panel home</button>;
+    }
+    draw(
+      <>
+        <Home />
+        <WorkspaceFiles
+          buttonSlot={document.body}
+          conversationId="c1"
+          attachments={[]}
+          revision={0}
+        />
+      </>,
+    );
+    await openPanel();
+    const opens = async () => {
+      await userEvent.click(await screen.findByRole("button", { name: /report\.csv/ }));
+      expect(await screen.findByRole("heading", { name: "report.csv" })).toBeVisible();
+    };
+
+    await opens();
+    await userEvent.click(screen.getByRole("button", { name: "Panel home" }));
+    expect(screen.queryByRole("heading", { name: "report.csv" })).toBeNull();
+
+    await opens();
+    act(() => useAuthStore.setState({ sessionOwnerId: "another-reader" }));
+    expect(screen.queryByRole("heading", { name: "report.csv" })).toBeNull();
+  });
+
   it("says when the file changed, which only the listing knows (#500)", async () => {
     // The viewer's header read `MD · 3 B` and stopped: `ViewerFile.modifiedAt`
     // existed and the header rendered it, but the workspace listing had no time
@@ -799,7 +834,7 @@ describe("the workspace panel", () => {
     await openPanel();
     await userEvent.click(await screen.findByRole("button", { name: /report\.csv/ }));
 
-    const dialog = await screen.findByRole("tabpanel", { name: "Files" });
+    const dialog = await screen.findByRole("complementary", { name: "Files" });
     await waitFor(() => expect(within(dialog).getByText(/modified/i)).toBeVisible());
   });
 
@@ -1014,7 +1049,7 @@ describe("the workspace panel", () => {
     expect(toggle).toBeVisible();
     expect(toggle).toHaveAttribute("aria-expanded", "true");
     await userEvent.click(toggle);
-    await waitFor(() => expect(screen.queryByRole("tabpanel", { name: "Files" })).toBeNull());
+    await waitFor(() => expect(screen.queryByRole("complementary", { name: "Files" })).toBeNull());
     expect(screen.getByRole("button", { name: /^Show the files/ })).toHaveAttribute(
       "aria-expanded",
       "false",
@@ -1119,6 +1154,27 @@ describe("the workspace panel", () => {
       expect(vi.mocked(apiClient.raw).mock.calls.at(-1)?.[0]).toBe(
         "/conversations/c1/workspace/archive?path=uploads%2Faaaaaaaa-repo",
       );
+    });
+
+    it("folds a folder of the list and opens it again", async () => {
+      vi.mocked(apiClient.get).mockResolvedValue(repo());
+      draw(
+        <WorkspaceFiles
+          buttonSlot={document.body}
+          conversationId="c1"
+          attachments={[]}
+          revision={0}
+        />,
+      );
+      await openPanel();
+      await asList();
+      const folder = await screen.findByTitle("uploads/aaaaaaaa-repo");
+      const row = folder.closest("[role=treeitem]");
+      expect(row).toHaveAttribute("aria-expanded", "true");
+      await userEvent.click(folder);
+      expect(row).toHaveAttribute("aria-expanded", "false");
+      await userEvent.click(folder);
+      expect(row).toHaveAttribute("aria-expanded", "true");
     });
 
     it("offers the whole workspace as one zip", async () => {
@@ -1569,6 +1625,29 @@ it("groups duplicate file names under their actual folders and opens the full pa
   );
 });
 
+it("closes Files from an open file's own button", async () => {
+  vi.mocked(apiClient.get).mockImplementation(async (path: string) =>
+    path.includes("/workspace/file?")
+      ? { content: "location,value\ncloud,1", truncated: false }
+      : workspace({
+          items: [{ path: "/report.csv", size: 30, is_dir: false, modified_at: null }],
+        }),
+  );
+  draw(
+    <WorkspaceFiles
+      buttonSlot={document.body}
+      conversationId="conv-close"
+      attachments={[]}
+      revision={0}
+    />,
+  );
+  await openPanel();
+  await userEvent.click(await screen.findByRole("button", { name: /report.csv/ }));
+  expect(await screen.findByRole("heading", { name: "report.csv" })).toBeVisible();
+  await userEvent.click(screen.getByRole("button", { name: "Close workspace" }));
+  await waitFor(() => expect(screen.queryByRole("complementary", { name: "Files" })).toBeNull());
+});
+
 it("retains the listing node, scroll position and collapsed folders behind the reader", async () => {
   const entries = ["report.csv", "folder/child.csv"].map((path) => ({
     path,
@@ -1613,7 +1692,7 @@ it("switches between files and sources without keeping both panels open", async 
       .getState()
       .open([{ index: 1, type: "web", title: "Source", url: "https://example.org" }]),
   );
-  await waitFor(() => expect(screen.queryByRole("tabpanel", { name: "Files" })).toBeNull());
+  await waitFor(() => expect(screen.queryByRole("complementary", { name: "Files" })).toBeNull());
   await openPanel();
   expect(useSourcesPanelStore.getState().isOpen).toBe(false);
 });
@@ -1658,7 +1737,7 @@ describe("files produced in the transcript", () => {
     );
     expect(card).toHaveAttribute("aria-expanded", "false");
     await userEvent.click(card);
-    const panel = await screen.findByRole("tabpanel", { name: "Files" });
+    const panel = await screen.findByRole("complementary", { name: "Files" });
     expect(card).toHaveAttribute("aria-controls", panel.id);
     expect(await within(panel).findByText("# Report")).toBeVisible();
     expect(vi.mocked(apiClient.get).mock.calls.map(([url]) => url)).toContain(
@@ -1671,10 +1750,17 @@ describe("files produced in the transcript", () => {
     expect(await screen.findByRole("heading", { name: "report.md" })).toBeVisible();
     await userEvent.click(screen.getByRole("button", { name: "Back to all files" }));
     expect(screen.queryByRole("heading", { name: "report.md" })).toBeNull();
-    expect(screen.getByRole("tabpanel", { name: "Files" })).toBeVisible();
+    expect(screen.getByRole("complementary", { name: "Files" })).toBeVisible();
+
+    // An answer's file takes the place of one read from the list.
+    await userEvent.click(await within(panel).findByRole("button", { name: /^report\.md/ }));
+    expect(await screen.findByRole("heading", { name: "report.md" })).toBeVisible();
+    await userEvent.click(card);
+    await userEvent.click(screen.getByRole("button", { name: "Back to all files" }));
+    expect(screen.queryByRole("heading", { name: "report.md" })).toBeNull();
   });
 
-  it("switches between a project file and an attachment with the same name", async () => {
+  it("keeps the project file open while an attachment with the same name is read", async () => {
     const attachment = {
       id: "first",
       filename: "plan.md",
@@ -1718,17 +1804,15 @@ describe("files produced in the transcript", () => {
     );
     const card = await screen.findByRole("button", { name: "Open plan.md" });
     await userEvent.click(card);
-    const panel = await screen.findByRole("tabpanel", { name: "Files" });
+    const panel = await screen.findByRole("complementary", { name: "Files" });
     expect(await within(panel).findByText("# Project")).toBeVisible();
     expect(vi.mocked(apiClient.raw).mock.calls[0]?.[0]).toBe(
       "/projects/p-1/files/raw?path=Quotes%2Fplan.md",
     );
+    // A sent file opens in its own window and leaves the panel's file alone.
     act(() => useFilePreviewStore.getState().open(attachment));
-    expect(await within(panel).findByText("# Attached")).toBeVisible();
-    expect(card).toHaveAttribute("aria-expanded", "false");
-    await userEvent.click(card);
-    expect(await within(panel).findByText("# Project")).toBeVisible();
-    expect(useFilePreviewStore.getState().openId).toBeNull();
+    expect(within(panel).getByText("# Project")).toBeVisible();
+    expect(card).toHaveAttribute("aria-expanded", "true");
     act(() => useAuthStore.setState({ sessionOwnerId: "another-reader" }));
     expect(screen.queryByRole("heading", { name: "plan.md" })).toBeNull();
   });
@@ -1766,7 +1850,7 @@ describe("files produced in the transcript", () => {
       </>,
     );
     await userEvent.click(screen.getByRole("button", { name: "site/a.md" }));
-    const panel = within(await screen.findByRole("tabpanel", { name: "Files" }));
+    const panel = within(await screen.findByRole("complementary", { name: "Files" }));
     expect(panel.getByRole("heading", { name: "a.md" })).toBeVisible();
     expect(panel.getByRole("status")).toHaveClass("skeleton-sheen");
     await userEvent.click(panel.getByRole("button", { name: "Next file" }));
@@ -1775,84 +1859,22 @@ describe("files produced in the transcript", () => {
   });
 });
 
-it("opens transcript attachments in Files, retains the reader across tabs and supports paging", async () => {
-  const first = {
-    id: "first",
-    filename: "first.md",
-    mime_type: "text/markdown",
-    file_type: "text",
-  };
-  const second = { ...first, id: "second", filename: "second.md" };
-  useFilePreviewStore.getState().setAvailable([first, second]);
-  vi.stubGlobal(
-    "fetch",
-    vi.fn().mockResolvedValue({ ok: true, text: async () => "# Attached file" }),
-  );
-  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-  function Files({ conversationId }: { conversationId: string | null }) {
-    return (
-      <QueryClientProvider client={client}>
-        <ChatWorkspaceProvider shared conversationId={conversationId}>
-          <WorkspaceFiles
-            buttonSlot={document.body}
-            conversationId={conversationId}
-            attachments={[first, second]}
-            revision={0}
-          />
-        </ChatWorkspaceProvider>
-      </QueryClientProvider>
-    );
-  }
-  const view = render(<Files conversationId={null} />);
-  act(() => useFilePreviewStore.getState().open(first));
-  expect(await screen.findByRole("heading", { name: "first.md" })).toBeVisible();
-  view.rerender(<Files conversationId="created" />);
-  expect(screen.getByRole("heading", { name: "first.md" })).toBeVisible();
-  await userEvent.click(screen.getByRole("button", { name: "Source" }));
-  const source = await screen.findByText(
-    (_, element) => element?.tagName === "PRE" && element.textContent === "# Attached file",
-  );
-  await userEvent.click(screen.getByRole("button", { name: "Close workspace" }));
-  await openPanel();
-  expect(
-    screen.getByText(
-      (_, element) => element?.tagName === "PRE" && element.textContent === "# Attached file",
-    ),
-  ).toBe(source);
-  expect(source).toHaveTextContent("# Attached file");
-  await userEvent.click(screen.getByRole("button", { name: "Next file" }));
-  expect(await screen.findByRole("heading", { name: "second.md" })).toBeVisible();
-  await userEvent.click(screen.getByRole("button", { name: "Back to all files" }));
-  expect(await screen.findByRole("button", { name: /first.md/ })).toBeVisible();
-  // Its message is taken back while it is read; opened again, it is another conversation's end.
-  act(() => useFilePreviewStore.getState().open(first));
-  expect(await screen.findByRole("heading", { name: "first.md" })).toBeVisible();
-  act(() => useFilePreviewStore.getState().setAvailable([second]));
-  expect(screen.queryByRole("heading", { name: "first.md" })).toBeNull();
-  act(() => useFilePreviewStore.getState().open(first));
-  expect(await screen.findByRole("heading", { name: "first.md" })).toBeVisible();
-  view.rerender(<Files conversationId="other" />);
-  expect(screen.queryByRole("heading", { name: "first.md" })).toBeNull();
-  expect(screen.queryByRole("tabpanel", { name: "Files" })).toBeNull();
-  vi.unstubAllGlobals();
-});
-
 it("ignores a stale attachment request and lets Escape close Files after nested dialogs", async () => {
   draw(
     <WorkspaceFiles buttonSlot={document.body} conversationId="c1" attachments={[]} revision={0} />,
   );
-  act(() => useFilePreviewStore.setState({ openId: "not-in-this-conversation", openRequest: 99 }));
-  expect(screen.queryByRole("tabpanel", { name: "Files" })).toBeNull();
+  act(() => useFilePreviewStore.setState({ openId: "not-in-this-conversation" }));
+  expect(screen.queryByRole("complementary", { name: "Files" })).toBeNull();
   await openPanel();
   const dialog = document.createElement("div");
   dialog.setAttribute("role", "dialog");
   document.body.append(dialog);
   fireEvent.keyDown(dialog, { key: "Escape" });
-  expect(screen.getByRole("tabpanel", { name: "Files" })).toBeVisible();
+  expect(screen.getByRole("complementary", { name: "Files" })).toBeVisible();
   dialog.remove();
   fireEvent.keyDown(window, { key: "x" });
   fireEvent.keyDown(window, { key: "Escape" });
-  expect(screen.queryByRole("tabpanel", { name: "Files" })).toBeNull();
+  expect(screen.queryByRole("complementary", { name: "Files" })).toBeNull();
   expect(screen.getByRole("button", { name: /^Show the files/ })).toHaveFocus();
 });
 
@@ -1884,7 +1906,7 @@ it("closes the old file selection when navigating to another conversation", asyn
     ),
   );
   view.rerender(content("c2"));
-  expect(screen.queryByRole("tabpanel", { name: "Files" })).toBeNull();
+  expect(screen.queryByRole("complementary", { name: "Files" })).toBeNull();
   await openPanel();
   expect(vi.mocked(apiClient.get).mock.calls.map(([url]) => url)).not.toContain(
     "/conversations/c2/workspace/file?path=%2Freport.csv",
@@ -2042,9 +2064,9 @@ it("closes a standalone files panel and returns focus to its own opener", async 
   const opener = await screen.findByRole("button", { name: /^Show the files/ });
   await userEvent.click(opener);
   expect(screen.queryByRole("button", { name: "Expand workspace" })).toBeNull();
-  await userEvent.click(await screen.findByRole("button", { name: "Close the file panel" }));
-  expect(opener).toHaveFocus();
-  expect(screen.queryByRole("tabpanel", { name: "Files" })).not.toBeInTheDocument();
+  await userEvent.click(await screen.findByRole("button", { name: "Close workspace" }));
+  await waitFor(() => expect(opener).toHaveFocus());
+  expect(screen.queryByRole("complementary", { name: "Files" })).not.toBeInTheDocument();
 });
 
 it("uses the shared workspace tab as its Files heading and keeps ownership visible", async () => {
@@ -2052,7 +2074,7 @@ it("uses the shared workspace tab as its Files heading and keeps ownership visib
     <WorkspaceFiles buttonSlot={document.body} conversationId="c1" attachments={[]} revision={0} />,
   );
   await openPanel();
-  const panel = screen.getByRole("tabpanel", { name: "Files" });
+  const panel = screen.getByRole("complementary", { name: "Files" });
   expect(within(panel).getAllByText("Files")).toHaveLength(1);
   expect(within(panel).getByText(/This conversation/)).toBeVisible();
 });
@@ -2100,59 +2122,3 @@ it("selects a newly created workspace after a terminal turn instead of reporting
   ).not.toBeInTheDocument();
   expect(apiClient.get).toHaveBeenCalledWith("/sandbox-workspaces/created-space/files");
 });
-
-it.each(["environment", "tool call"] as const)(
-  "does not reopen an old attachment when a browser %s opens",
-  async (source) => {
-    const file = {
-      id: "first",
-      filename: "first.md",
-      mime_type: "text/markdown",
-      file_type: "text",
-    };
-    vi.stubGlobal(
-      "fetch",
-      vi.fn().mockResolvedValue({ ok: true, text: async () => "Attached file" }),
-    );
-    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-    function BrowserActivity() {
-      const workspace = useRequiredChatWorkspace();
-      return (
-        <>
-          <button
-            onClick={() => {
-              if (source === "environment") workspace.openEnvironment("browser");
-              else useBrowserPanelStore.getState().open("new-browser-call");
-            }}
-          >
-            Open browser activity
-          </button>
-          <output data-testid="active-workspace-panel">{workspace.activePanel}</output>
-        </>
-      );
-    }
-    render(
-      <QueryClientProvider client={client}>
-        <ChatWorkspaceProvider shared conversationId="c1" environmentPanels={["browser"]}>
-          <BrowserActivity />
-          <WorkspaceFiles
-            buttonSlot={document.body}
-            conversationId="c1"
-            attachments={[file]}
-            revision={0}
-          />
-        </ChatWorkspaceProvider>
-      </QueryClientProvider>,
-    );
-    act(() => useFilePreviewStore.getState().open(file));
-    expect(await screen.findByRole("heading", { name: "first.md" })).toBeVisible();
-    await userEvent.click(screen.getByRole("button", { name: "Open browser activity" }));
-    expect(screen.getByTestId("active-workspace-panel")).toHaveTextContent("browser");
-    expect(screen.queryByRole("tabpanel", { name: "Files" })).toBeNull();
-    // A new explicit attachment request still opens the retained reader.
-    act(() => useFilePreviewStore.getState().open(file));
-    expect(await screen.findByRole("heading", { name: "first.md" })).toBeVisible();
-    expect(screen.getByTestId("active-workspace-panel")).toHaveTextContent("files");
-    vi.unstubAllGlobals();
-  },
-);

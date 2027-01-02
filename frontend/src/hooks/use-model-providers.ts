@@ -25,6 +25,7 @@ import { keepPersisted, persistedQuery } from "@/lib/persisted-query";
 import { qk } from "@/lib/query-keys";
 import { useOrgStore } from "@/stores/org-store";
 import type {
+  LocalModelSearch,
   TokenPricing,
   ModelApi,
   ModelProfile,
@@ -149,7 +150,12 @@ export function useModelProfiles({ enabled = true }: { enabled?: boolean } = {})
     retry: (failureCount, cause) =>
       !(cause instanceof ApiError && cause.status === 403) && failureCount < 1,
   });
-  return { profiles: query.data?.items ?? [], loaded: query.isSuccess };
+  return {
+    profiles: query.data?.items ?? [],
+    loaded: query.isSuccess,
+    /** This caller may not read them: an answer, where a failed request is not. */
+    withheld: query.error instanceof ApiError && query.error.status === 403,
+  };
 }
 
 export function useModelProviders({ silentCreate = false }: { silentCreate?: boolean } = {}) {
@@ -298,7 +304,7 @@ interface ProviderModelList {
   source: "live" | "curated" | "unlisted";
 }
 
-function requestProviderModels(
+export function requestProviderModels(
   providerId: string,
   baseUrl: string | undefined,
   secretId: string | undefined,
@@ -314,6 +320,20 @@ function requestProviderModels(
   if (refresh) params.set("refresh", "true");
   const query = params.size > 0 ? `?${params.toString()}` : "";
   return apiClient.get<ProviderModelList>(`/providers/${providerId}/models${query}`);
+}
+
+/** The Ollama this deployment reaches: at `address`, or wherever one usually is. */
+export function useLocalModels(address: string | null) {
+  return useQuery({
+    queryKey: qk.providers.localModels(address),
+    queryFn: () =>
+      apiClient.get<LocalModelSearch>(
+        `/providers/local-models${address ? `?${new URLSearchParams({ base_url: address })}` : ""}`,
+      ),
+    // A server started a moment ago has to be found by asking again.
+    staleTime: 0,
+    retry: false,
+  });
 }
 
 /** Listings that follow a signed-in account, read afresh every time. */

@@ -39,7 +39,7 @@ export function SessionTopic({
       {others.length > 0 && (
         <ul
           aria-label={t("topicQuestions")}
-          className="text-muted-foreground list-disc space-y-1 pl-5 text-xs break-words"
+          className="text-muted-foreground list-disc space-y-1 pl-6 text-xs break-words"
         >
           {others.map((example) => (
             <li key={example}>{example}</li>

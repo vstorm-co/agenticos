@@ -32,6 +32,10 @@ vi.mock("@/hooks/use-projects", () => ({
 }));
 const waiting = vi.fn<() => { id: string }[]>(() => []);
 vi.mock("@/hooks/use-suggestions", () => ({ useSuggestions: () => ({ suggestions: waiting() }) }));
+const matters = vi.fn<() => number>(() => 0);
+vi.mock("@/hooks/use-notifications", () => ({
+  useNotificationInbox: () => ({ notifications: Array.from({ length: matters() }) }),
+}));
 const approvals = vi.fn<() => number>(() => 0);
 vi.mock("@/hooks/use-pending-approvals", () => ({
   usePendingApprovals: () => ({ count: approvals() }),
@@ -66,6 +70,24 @@ beforeEach(() => {
 function renderNav() {
   return render(<SidebarNav />);
 }
+
+/** The column of a person who picked their own entries: every group, as it was picked. */
+const ownColumn = () => (
+  <ConsolePresentationContext.Provider
+    value={{
+      navigation: null,
+      ownNavigation: true,
+      dashboardDefault: null,
+      pending: false,
+      desktopInstallPrompt: false,
+      productNotices: false,
+      problem: false,
+    }}
+  >
+    <SidebarNav />
+  </ConsolePresentationContext.Provider>
+);
+const renderOwn = () => render(ownColumn());
 
 describe("isActive", () => {
   it("lights the entry for the page you are on", () => {
@@ -122,14 +144,14 @@ describe("SidebarNav", () => {
     can.mockReturnValue(true);
     const { rerender } = render(<SidebarNav chatOnly />);
     expect(screen.getAllByRole("link").map((link) => link.getAttribute("href"))).toEqual([
+      "/inbox",
       "/chat",
       "/room",
-      "/inbox",
     ]);
     rerender(<SidebarNav chatOnly embeddedChats />);
     expect(screen.getAllByRole("link").map((link) => link.getAttribute("href"))).toEqual([
-      "/room",
       "/inbox",
+      "/room",
     ]);
     rerender(<SidebarNav chatOnly={false} />);
     expect(screen.getByRole("link", { name: "agents" })).toBeVisible();
@@ -149,11 +171,34 @@ describe("SidebarNav", () => {
     can.mockReturnValue(true);
     sidebar.openGroups = ["knowledge", "monitoring"];
 
-    renderNav();
+    renderOwn();
 
     for (const label of ["dashboard", "chat", "agents", "skills", "activity", "routines"]) {
       expect(screen.getByRole("link", { name: label })).toBeInTheDocument();
     }
+  });
+
+  it("lists every section under its heading, the rarer ones folded, with no More", () => {
+    can.mockReturnValue(true);
+    sidebar.openGroups = [];
+    renderNav();
+    expect(screen.getByRole("link", { name: "agents" })).toBeVisible();
+    expect(screen.getByRole("link", { name: "datasets" })).toBeVisible();
+    for (const name of ["knowledge", "monitoring", "connections"])
+      expect(screen.getByRole("button", { name })).toHaveAttribute("aria-expanded", "false");
+    expect(screen.queryByRole("button", { name: "more" })).toBeNull();
+  });
+
+  it("opens the section holding the page you are on", () => {
+    can.mockReturnValue(true);
+    currentPath.mockReturnValue("/vault");
+    renderNav();
+    expect(screen.getByRole("button", { name: "connections" })).toHaveAttribute(
+      "aria-expanded",
+      "true",
+    );
+    expect(screen.getByRole("link", { name: "vault" })).toHaveAttribute("aria-current", "page");
+    currentPath.mockReturnValue("/dashboard");
   });
 
   it("hides what the caller's role does not allow", () => {
@@ -163,7 +208,7 @@ describe("SidebarNav", () => {
       (permission) => permission !== "skills:view" && permission !== "event_sources:view",
     );
 
-    renderNav();
+    renderOwn();
 
     expect(screen.queryByRole("link", { name: "skills" })).not.toBeInTheDocument();
     expect(screen.queryByRole("link", { name: "eventSources" })).not.toBeInTheDocument();
@@ -177,7 +222,7 @@ describe("SidebarNav", () => {
     can.mockImplementation((permission) => permission === "secrets:view");
     sidebar.openGroups = ["connections"];
 
-    renderNav();
+    renderOwn();
 
     expect(screen.getByRole("link", { name: "vault" })).toBeInTheDocument();
   });
@@ -186,7 +231,7 @@ describe("SidebarNav", () => {
     can.mockImplementation((permission) => permission === "connections:manage");
     sidebar.openGroups = ["connections"];
 
-    renderNav();
+    renderOwn();
 
     expect(screen.queryByRole("link", { name: "vault" })).not.toBeInTheDocument();
   });
@@ -239,10 +284,9 @@ describe("SidebarNav", () => {
     currentPath.mockReturnValue("/dashboard");
     sidebar.openGroups = [];
 
-    renderNav();
+    renderOwn();
 
     expect(screen.queryByRole("link", { name: "mcpServers" })).not.toBeInTheDocument();
-    // Folded, the group is a "⋯" button rather than a rule.
     expect(screen.getByRole("button", { name: "connections" })).toHaveAttribute(
       "aria-expanded",
       "false",
@@ -257,7 +301,7 @@ describe("SidebarNav", () => {
     currentPath.mockReturnValue("/channels");
     sidebar.openGroups = [];
 
-    renderNav();
+    renderOwn();
 
     expect(screen.getByRole("link", { name: "channels" })).toHaveAttribute("aria-current", "page");
     expect(screen.getByRole("button", { name: "connections" })).toBeDisabled();
@@ -334,46 +378,59 @@ describe("SidebarNav", () => {
     expect(screen.getByRole("link", { name: "allProjects" })).toBeInTheDocument();
     unmount();
     render(<SidebarNav collapsed />);
-    expect(screen.getByRole("link", { name: "Newest · unread" })).toBeInTheDocument();
-    expect(screen.getByRole("img", { name: "unread" })).toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: /Newest/ })).toBeNull();
+    expect(
+      within(screen.getByRole("link", { name: "allProjects" })).getByRole("img", {
+        name: "unread",
+      }),
+    ).toBeInTheDocument();
     recentProjects.mockReturnValue([]);
   });
 
-  it("draws the rail as the same list without its words", () => {
-    // Folded groups stay folded, so the rail offers what the column does and
-    // its fold control opens the same group; a project is named by its title.
+  it("keeps the daily pages on the rail and everything else under one More", async () => {
     can.mockReturnValue(true);
-    currentPath.mockReturnValue("/projects");
-    sidebar.openGroups = [];
-    recentProjects.mockReturnValue([{ id: "p-1", name: "Q3 launch" }]);
+    currentPath.mockReturnValue("/dashboard");
+    // A group left open in the column adds nothing to the rail.
+    sidebar.openGroups = ["connections"];
 
     render(<SidebarNav collapsed />);
 
-    expect(screen.queryByRole("link", { name: "mcpServers" })).not.toBeInTheDocument();
-    // Folded, the group is a "⋯" button rather than a rule.
-    expect(screen.getByRole("button", { name: "connections" })).toHaveAttribute(
-      "aria-expanded",
-      "false",
-    );
-    expect(screen.getByRole("button", { name: "connections" }).querySelector("svg")).not.toBeNull();
-    fireEvent.click(screen.getByRole("button", { name: "connections" }));
-    expect(sidebar.toggleGroup).toHaveBeenCalledWith("connections");
-    expect(screen.getByRole("link", { name: "Q3 launch" })).toHaveAttribute("title", "Q3 launch");
+    expect(screen.getAllByRole("link").map((link) => link.getAttribute("title"))).toEqual([
+      "dashboard",
+      "inbox",
+      "explore",
+      "chat",
+      "rooms",
+      "allProjects",
+      "agents",
+    ]);
+    await userEvent.click(screen.getByRole("button", { name: "more" }));
+    for (const name of ["workflows", "knowledgeBases", "mcpServers"])
+      expect(await screen.findByRole("menuitem", { name })).toBeInTheDocument();
+    expect(screen.queryByRole("menuitem", { name: "agents" })).not.toBeInTheDocument();
+    sidebar.openGroups = [];
+  });
+
+  it("shows the page you are on while the rail otherwise leaves it to More", async () => {
+    can.mockReturnValue(true);
+    currentPath.mockReturnValue("/vault");
+    render(<SidebarNav collapsed />);
+    expect(screen.getByRole("link", { name: "vault" })).toHaveAttribute("aria-current", "page");
+    await userEvent.click(screen.getByRole("button", { name: "more" }));
+    expect(await screen.findByRole("menuitem", { name: "mcpServers" })).toBeInTheDocument();
+    expect(screen.queryByRole("menuitem", { name: "vault" })).not.toBeInTheDocument();
+    currentPath.mockReturnValue("/dashboard");
+  });
+
+  it("lights Projects on the rail inside a project, whose own row is not there", () => {
+    can.mockReturnValue(true);
+    currentPath.mockReturnValue("/projects/p-1");
+    render(<SidebarNav collapsed />);
     expect(screen.getByRole("link", { name: "allProjects" })).toHaveAttribute(
       "aria-current",
       "page",
     );
-    recentProjects.mockReturnValue([]);
-  });
-
-  it("draws a group that never folds as a rule on the rail", () => {
-    can.mockReturnValue(true);
     currentPath.mockReturnValue("/dashboard");
-
-    render(<SidebarNav collapsed />);
-
-    expect(screen.queryByText("build")).not.toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "agents" })).toBeInTheDocument();
   });
 
   it("runs the caller's callback on navigation, so the drawer can close", () => {
@@ -428,10 +485,10 @@ describe("the navigation definition", () => {
     // will refuse them.
     const open = new Set([
       "dashboard",
+      "inbox",
+      "explore",
       "chat",
       "rooms",
-      "explore",
-      "inbox",
       "backgroundWork",
       "organizations",
       "groups",
@@ -447,30 +504,28 @@ describe("the navigation definition", () => {
 });
 
 describe("the inbox count (#2301)", () => {
-  it("says how many wait, as a number in the column and a dot on the rail", () => {
+  it("marks what waits with a dot, never a number, in the column and on the rail", () => {
     can.mockReturnValue(true);
     waiting.mockReturnValue([{ id: "s1" }, { id: "s2" }]);
     const { unmount } = render(<SidebarNav />);
-    expect(screen.getByLabelText("inboxCount")).toHaveTextContent("2");
+    expect(screen.getByLabelText("inboxCount")).toBeEmptyDOMElement();
     unmount();
 
     render(<SidebarNav collapsed />);
     expect(screen.getByLabelText("inboxCount")).toBeEmptyDOMElement();
   });
 
-  it("counts questions and approvals waiting on the reader with everything else", () => {
+  it.each([
+    ["an approval", approvals],
+    ["a question", questions],
+    ["a workflow's question", workflowQuestions],
+  ])("is marked by %s waiting on the reader alone", (_, source) => {
     can.mockReturnValue(true);
-    waiting.mockReturnValue([{ id: "s1" }]);
-    approvals.mockReturnValue(2);
-    questions.mockReturnValue(1);
-    workflowQuestions.mockReturnValue(3);
-    const { unmount } = render(<SidebarNav />);
-    expect(screen.getByLabelText("inboxCount")).toHaveTextContent("7");
-    unmount();
-
     waiting.mockReturnValue([]);
-    render(<SidebarNav collapsed />);
+    source.mockReturnValue(1);
+    render(<SidebarNav />);
     expect(screen.getByLabelText("inboxCount")).toBeInTheDocument();
+    source.mockReturnValue(0);
   });
 
   it("shows nothing when nothing waits", () => {
@@ -488,12 +543,13 @@ describe("daily-work navigation", () => {
     sidebar.openGroups = [];
     renderNav();
     const hrefs = screen.getAllByRole("link").map((link) => link.getAttribute("href"));
-    expect(hrefs.slice(0, 10)).toEqual([
+    expect(hrefs.slice(0, 11)).toEqual([
       "/dashboard",
+      "/inbox",
+      "/explore",
       "/chat",
       "/room",
-      "/explore",
-      "/inbox",
+      "/projects?new=1",
       "/projects",
       "/agents",
       "/workflows",
@@ -501,14 +557,6 @@ describe("daily-work navigation", () => {
       "/event-sources",
     ]);
     expect(screen.queryByRole("link", { name: "backgroundWork" })).not.toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "monitoring" })).toHaveAttribute(
-      "aria-expanded",
-      "false",
-    );
-    expect(screen.getByRole("button", { name: "knowledge" })).toHaveAttribute(
-      "aria-expanded",
-      "false",
-    );
     expect(screen.queryByRole("button", { name: "build" })).not.toBeInTheDocument();
   });
 
@@ -516,7 +564,7 @@ describe("daily-work navigation", () => {
     can.mockReturnValue(true);
     currentPath.mockReturnValue("/chat");
     sidebar.openGroups = [];
-    const { rerender } = renderNav();
+    const { rerender } = renderOwn();
     expect(screen.getByRole("button", { name: "knowledge" })).toHaveAttribute(
       "aria-expanded",
       "false",
@@ -525,12 +573,12 @@ describe("daily-work navigation", () => {
     const hiddenLink = screen.getByRole("link", { name: "skills", hidden: true });
     expect(hiddenLink.closest("[inert]")).toHaveAttribute("aria-hidden", "true");
     sidebar.openGroups = ["knowledge"];
-    rerender(<SidebarNav />);
+    rerender(ownColumn());
     expect(screen.getByRole("link", { name: "skills" })).toBe(hiddenLink);
     expect(hiddenLink.closest("[inert]")).toBeNull();
     sidebar.openGroups = [];
     currentPath.mockReturnValue("/skills");
-    rerender(<SidebarNav />);
+    rerender(ownColumn());
     expect(screen.getByRole("link", { name: "skills" })).toBe(hiddenLink);
     expect(screen.getByRole("button", { name: "knowledge" })).toBeDisabled();
   });
@@ -553,15 +601,19 @@ it("keeps the active destination in view when collapsing the navigation", () => 
 it("keeps the current page in view as late rows push it down, until the reader scrolls", () => {
   // Round 3: projects and the setup card arrive after the first render.
   let grew: ResizeObserverCallback = () => undefined;
+  const observe = vi.fn();
   const Observer = vi.fn(function (this: unknown, callback: ResizeObserverCallback) {
     grew = callback;
-    return { observe: vi.fn(), unobserve: vi.fn(), disconnect: vi.fn() };
+    return { observe, unobserve: vi.fn(), disconnect: vi.fn() };
   });
   vi.stubGlobal("ResizeObserver", Observer);
   can.mockReturnValue(true);
   currentPath.mockReturnValue("/agents");
   render(<SidebarNav />);
   const active = screen.getByRole("link", { name: "agents" });
+  // The setup card sits under the scroller and shrinks it without resizing the list.
+  const list = screen.getByRole("navigation", { name: "primary" });
+  expect(observe).toHaveBeenCalledWith(list.parentElement);
   vi.mocked(scrollWithin).mockClear();
   grew([], {} as ResizeObserver);
   expect(scrollWithin).toHaveBeenCalledWith(active, "nearest", "instant");

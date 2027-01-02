@@ -289,7 +289,8 @@ Two of them are shaped differently on purpose:
 Four things people go looking for and do not find on their own:
 
 - **Put it on a website, a hosted page, a WebSocket or the public API** - the
-  agent's **Availability** tab. The Builder points there after the first publish.
+  agent's **Availability** tab. After a publish, the Builder also offers
+  to share the agent, run it every Monday or check its answers.
 - **Connect a tool with your own account** - each person their own GitHub, Gmail
   or Notion - from the server's card on **MCP servers**. See
   [MCP](mcp.md#personal-or-organization-wide).

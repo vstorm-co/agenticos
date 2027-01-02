@@ -1,7 +1,8 @@
 "use client";
 
+import { Spinner } from "@/components/ui/spinner";
 import { useId, useState } from "react";
-import { Loader2, SearchCheck } from "lucide-react";
+import { SearchCheck } from "lucide-react";
 import { useTranslations } from "next-intl";
 
 import { EmptyState, ErrorState, LoadingState } from "@/components/states";
@@ -38,10 +39,10 @@ export function KeyCoveragePanel({ datasetId }: { datasetId: string }) {
     return <EmptyState icon={SearchCheck} title={t("noAgents")} description={t("noAgentsHint")} />;
   }
   return (
-    <ListCard title={t("title")}>
-      <div className="space-y-4 p-4">
+    <ListCard namedByPage title={t("title")}>
+      <div className="space-y-4">
         <p className="text-muted-foreground text-sm">{t("hint")}</p>
-        <div className="max-w-sm space-y-1.5">
+        <div className="max-w-sm space-y-2">
           <Label htmlFor={pickerId}>{t("agent")}</Label>
           <NativeSelect
             id={pickerId}
@@ -70,7 +71,7 @@ function AgentCoverage({ datasetId, agent }: { datasetId: string; agent: Agent }
   if (loading) return <LoadingState variant="pending" />;
   if (error) {
     return (
-      <p className="text-destructive text-sm" role="alert">
+      <p className="text-destructive-ink text-sm" role="alert">
         {t("unreadable")}
       </p>
     );
@@ -80,7 +81,7 @@ function AgentCoverage({ datasetId, agent }: { datasetId: string; agent: Agent }
       {agent.can_edit && (
         <Button size="sm" onClick={start} disabled={starting || running}>
           {starting || running ? (
-            <Loader2 className="size-4 animate-spin" aria-hidden />
+            <Spinner className="size-4" aria-hidden />
           ) : (
             <SearchCheck className="size-4" aria-hidden />
           )}
@@ -103,14 +104,14 @@ function Report({ report }: { report: KeyCoverageReport }) {
   if (report.status === "running") {
     return (
       <p className="text-muted-foreground flex items-center gap-2 text-sm" role="status">
-        <Loader2 className="size-4 animate-spin" aria-hidden />
+        <Spinner className="size-4" aria-hidden />
         {t("running")}
       </p>
     );
   }
   if (report.status === "failed") {
     return (
-      <p className="text-destructive text-sm" role="alert">
+      <p className="text-destructive-ink text-sm" role="alert">
         {t("failed", { error: report.error ?? "" })}
       </p>
     );
@@ -149,10 +150,10 @@ function Report({ report }: { report: KeyCoverageReport }) {
               <span
                 className={
                   item.verdict === "not_covered"
-                    ? "text-destructive"
+                    ? "text-destructive-ink"
                     : item.verdict === "unsure"
                       ? "text-muted-foreground"
-                      : "text-emerald-700 dark:text-emerald-400"
+                      : "text-success"
                 }
               >
                 {t(`verdict.${item.verdict}`)}

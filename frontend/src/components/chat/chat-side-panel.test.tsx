@@ -1,7 +1,8 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, expect, it, vi } from "vitest";
-import { ChatSidePanel, ChatPanelHeader } from "./chat-side-panel";
+import { ChatPanelHeader } from "./chat-panel-parts";
+import { ChatSidePanel } from "./chat-side-panel";
 
 afterEach(() => vi.restoreAllMocks());
 function panel(onClose = vi.fn(), contained = false) {
@@ -9,7 +10,6 @@ function panel(onClose = vi.fn(), contained = false) {
     <ChatSidePanel label="Files" panelId="test-panel" contained={contained} onClose={onClose}>
       <ChatPanelHeader
         title="Files"
-        icon={<span aria-hidden />}
         closeLabel="Close files"
         onClose={onClose}
         actions={<button>Download</button>}
@@ -81,7 +81,7 @@ it("does not take focus back after the reader moved elsewhere", () => {
 it("keeps an embedded panel within its conversation and permits a bare header", () => {
   const view = render(
     <ChatSidePanel label="Sources" contained onClose={vi.fn()}>
-      <ChatPanelHeader title="Sources" icon={null} closeLabel="Close sources" onClose={vi.fn()} />
+      <ChatPanelHeader title="Sources" closeLabel="Close sources" onClose={vi.fn()} />
     </ChatSidePanel>,
   );
   expect(view.container.querySelector("aside")).toHaveClass("absolute");

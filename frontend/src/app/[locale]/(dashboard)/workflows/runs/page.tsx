@@ -4,10 +4,11 @@ import { useTranslations } from "next-intl";
 
 import { PageHeader } from "@/components/dashboard/page-header";
 import { RunHistory } from "@/components/workflows/runs/run-history";
+import { WorkflowRunDays } from "@/components/workflows/runs/workflow-run-days";
 import { ROUTES } from "@/lib/constants";
 
 /**
- * Every workflow's runs the caller may see, newest first: one place to find
+ * How each workflow ran this month, then every run the caller may see, newest first: one place to find
  * what failed overnight across all of them, filtered by state, version and what
  * started each run. A row opens the run on its own workflow's page.
  */
@@ -20,7 +21,10 @@ export default function AllWorkflowRunsPage() {
         description={t("allRunsDescription")}
         breadcrumbs={[{ label: t("title"), href: ROUTES.WORKFLOWS }, { label: t("allRunsTitle") }]}
       />
-      <RunHistory />
+      <WorkflowRunDays />
+      <div className="flex min-h-[32rem] flex-1 flex-col">
+        <RunHistory />
+      </div>
     </div>
   );
 }

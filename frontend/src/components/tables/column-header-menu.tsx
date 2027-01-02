@@ -72,7 +72,7 @@ export function ColumnHeaderMenu({
   return (
     <DropdownMenu>
       <DropdownMenuTrigger
-        className="group/header hover:text-foreground data-[state=open]:text-foreground inline-flex items-center gap-1.5 normal-case outline-none"
+        className="group/header hover:text-foreground data-[state=open]:text-foreground inline-flex items-center gap-2 normal-case outline-none"
         aria-label={t("open", { column: column.label })}
       >
         <ColumnTypeIcon type={column.type} />
@@ -142,10 +142,7 @@ export function ColumnHeaderMenu({
         {actions.onArchive && (
           <>
             <DropdownMenuSeparator />
-            <DropdownMenuItem
-              className="text-destructive"
-              onSelect={() => actions.onArchive?.(column)}
-            >
+            <DropdownMenuItem onSelect={() => actions.onArchive?.(column)}>
               <Archive className="size-4" /> {t("archive")}
             </DropdownMenuItem>
           </>

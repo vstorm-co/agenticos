@@ -36,6 +36,19 @@ function filterParams(filter: UsageFilter | undefined): Record<string, string> {
   return params;
 }
 
+/** The composed answer as a query, for a page to ask before the view that reads it opens. */
+export function usageStatsQuery(period: UsagePeriod, scope: UsageScope, filter?: UsageFilter) {
+  return {
+    queryKey: qk.stats.usage(scope, period.from, period.to, filter),
+    queryFn: () =>
+      apiClient.get<UsageStats>("/stats/usage", {
+        params: { from: period.from, to: period.to, scope, ...filterParams(filter) },
+      }),
+    staleTime: DASHBOARD_FRESHNESS.staleTime,
+    gcTime: DASHBOARD_FRESHNESS.gcTime,
+  };
+}
+
 /**
  * The composed usage answer for one window.
  *
@@ -51,13 +64,9 @@ export function useUsageStats(
   const scope = options?.scope ?? "org";
   const filter = options?.filter;
   const { data, isLoading, isPlaceholderData, error, refetch } = useQuery({
-    queryKey: qk.stats.usage(scope, period.from, period.to, filter),
-    queryFn: () =>
-      apiClient.get<UsageStats>("/stats/usage", {
-        params: { from: period.from, to: period.to, scope, ...filterParams(filter) },
-      }),
-    enabled: options?.enabled ?? true,
     ...DASHBOARD_FRESHNESS,
+    ...usageStatsQuery(period, scope, filter),
+    enabled: options?.enabled ?? true,
   });
   // `isPlaceholderData` is "this is the previous window's answer, still on
   // screen" - which the caller shows as stale rather than as loading. It is

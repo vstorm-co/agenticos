@@ -23,6 +23,7 @@ import {
 } from "./voice-approval-card";
 import type { VoiceEndingCopy } from "./voice-call-strip";
 import { VoiceCallSummary } from "./voice-call-summary";
+import { VoiceFace } from "./voice-face";
 import { VoiceCaptions, type LiveTurn } from "./voice-captions";
 
 export { callActive, useVoiceCallHint, VoiceCallBar } from "./voice-call-bar";
@@ -126,7 +127,7 @@ export function VoiceCallFeed({
         <AgentRow flush={flush}>
           <span
             role="status"
-            className="bg-foreground/[0.04] inline-flex items-center gap-1.5 rounded-full py-1 pr-3.5 pl-1.5"
+            className="bg-foreground/[0.04] inline-flex items-center gap-2 rounded-full py-1 pr-3.5 pl-1.5"
           >
             <ThinkingOrb state="breathing" size={20} className="h-7 w-7" />
             <span className="text-muted-foreground text-xs">{t("thinking")}</span>
@@ -137,7 +138,7 @@ export function VoiceCallFeed({
         <AgentRow flush={flush}>
           <div
             aria-busy="true"
-            className="bg-card flex items-center gap-2.5 rounded-xl border px-3 py-2 text-[13px]"
+            className="bg-card flex items-center gap-2 rounded-xl border px-3 py-2 text-sm"
           >
             <span className="bg-muted text-muted-foreground grid h-[26px] w-[26px] shrink-0 place-items-center rounded-lg">
               <Wrench className="h-3.5 w-3.5" aria-hidden />
@@ -146,7 +147,7 @@ export function VoiceCallFeed({
               <span className="voice-call-shimmer font-medium">
                 {toolCaption(call.tool, tTools)}
               </span>{" "}
-              <code className="bg-muted rounded px-1 font-mono text-[11.5px]">{call.tool}</code>
+              <code className="bg-muted rounded px-1 font-mono text-xs">{call.tool}</code>
             </span>
             <Spinner className="text-muted-foreground h-3.5 w-3.5" />
           </div>
@@ -185,6 +186,9 @@ export function VoiceCallFeed({
             onEndCall={onContinueInText}
           />
         </AgentRow>
+      )}
+      {live && agent && approval === null && questions === null && !call.approvalUnavailable && (
+        <VoiceFace agent={agent} view={view} />
       )}
       {/* There from the call's start, so the summary landing in it is announced. */}
       <div role="status" aria-live="polite" data-testid="voice-call-end">

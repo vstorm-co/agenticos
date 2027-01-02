@@ -42,7 +42,7 @@ function Builder() {
 function mount(client = new QueryClient({ defaultOptions: { queries: { retry: false } } })) {
   return render(
     <QueryClientProvider client={client}>
-      <AgentAccessPage agentId={card.id}>
+      <AgentAccessPage agentId={card.id} loading={<p>Loading the Builder</p>}>
         <Builder />
       </AgentAccessPage>
     </QueryClientProvider>,

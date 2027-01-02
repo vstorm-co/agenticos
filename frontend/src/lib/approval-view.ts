@@ -177,6 +177,13 @@ export function destinationArgs(args: Record<string, unknown>): [string, string]
   );
 }
 
+/** Whether a call sends a message with a subject, which reads as a mail: to whom, about what, the text. */
+export function isMail(args: Record<string, unknown>): boolean {
+  return (
+    typeof args.subject === "string" && args.subject.trim() !== "" && outgoingText(args) !== null
+  );
+}
+
 /**
  * The arguments that hold what a call sends or writes, the plain text of a message
  * before its HTML.
@@ -209,6 +216,27 @@ export function outgoingText(args: Record<string, unknown>): OutgoingText | null
     }
   }
   return null;
+}
+
+/** Who a message goes to: with one of these, the call's text is what they will read. */
+const RECIPIENTS = [
+  "to",
+  "cc",
+  "bcc",
+  "recipient",
+  "recipients",
+  "email",
+  "channel",
+  "channel_id",
+  "chat_id",
+];
+
+/** The words a call would send to somebody, or null when they go to nobody in particular. */
+export function messageText(args: Record<string, unknown>): string | null {
+  const outgoing = outgoingText(args);
+  if (outgoing === null) return null;
+  const scope = outgoing.path.length > 1 ? args[outgoing.path[0]!] : args;
+  return isRecord(scope) && RECIPIENTS.some((name) => name in scope) ? outgoing.text : null;
 }
 
 /** The arguments without the text shown on its own, so nothing is read twice. */
@@ -245,6 +273,15 @@ export function callSummary(
   if (value === null) return null;
   const line = value.trim().split("\n")[0]!.trim();
   return line.length > SUMMARY_LENGTH ? `${line.slice(0, SUMMARY_LENGTH - 1)}…` : line;
+}
+
+/**
+ * The argument `summary` came from, where the call's destinations are drawn as
+ * named rows: beside them a bare value ("member") says nothing about itself.
+ */
+export function summaryArgument(args: Record<string, unknown>, summary: string | null) {
+  if (summary === null || destinationArgs(spokenArgs(args)).length === 0) return undefined;
+  return Object.entries(args).find(([, value]) => value === summary)?.[0];
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {

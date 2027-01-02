@@ -42,10 +42,10 @@ export function PlanStrip({ plan, live }: { plan: PlanProgress | null; live: boo
         type="button"
         aria-expanded={open}
         onClick={() => setChoice(!open)}
-        className="hover:bg-muted focus-visible:ring-ring flex w-full items-center gap-2.5 px-3 py-2 text-left transition-colors outline-none focus-visible:ring-2 focus-visible:ring-inset"
+        className="hover:bg-muted focus-visible:ring-ring flex w-full items-center gap-2 px-3 py-2 text-left transition-colors outline-none focus-visible:ring-2 focus-visible:ring-inset"
       >
         <ListChecks className="text-muted-foreground h-3.5 w-3.5 shrink-0" />
-        <span className="text-foreground/85 min-w-0 flex-1 truncate text-[13px]">{headline}</span>
+        <span className="text-foreground/85 min-w-0 flex-1 truncate text-sm">{headline}</span>
         <PlanMeter completed={plan.completed} total={plan.total} percent={plan.percent} />
         <ChevronDown
           className={cn(
@@ -55,7 +55,7 @@ export function PlanStrip({ plan, live }: { plan: PlanProgress | null; live: boo
         />
       </button>
       {open && (
-        <div className="border-border max-h-56 scrollbar-thin overflow-y-auto overscroll-contain border-t px-3 py-2.5">
+        <div className="border-border max-h-56 scrollbar-thin overflow-y-auto overscroll-contain border-t px-3 py-3">
           <PlanChecklist steps={plan.steps} live={live} />
         </div>
       )}

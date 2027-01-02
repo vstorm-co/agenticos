@@ -39,6 +39,13 @@ vi.mock("@/hooks/use-permissions", () => ({
   usePermissions: () => ({ can: () => holdsRunsView.value, isLoading: false }),
 }));
 
+const org = vi.hoisted(() => ({
+  value: { id: "o1", name: "Acme", monthly_budget_usd: null as string | null },
+}));
+vi.mock("@/hooks/use-organizations", () => ({
+  useOrganizations: () => ({ orgs: [org.value], activeOrgId: "o1" }),
+}));
+
 const PERIOD: Period = { preset: "30d", from: "2026-07-16", to: "2026-08-14" };
 
 function wrapper({ children }: { children: ReactNode }) {
@@ -86,20 +93,20 @@ function serve(spend: Partial<CostSummary>) {
   });
 }
 
-/** The table row holding `label`, so a figure is read against its own subject. */
+/** The table row or card holding `label`, so a figure is read against its own subject. */
 function row(label: string): HTMLElement {
-  // `getAllByText`, because the Spending-the-most card names an agent too: the
-  // one inside a `tr` is the breakdown's own row.
   const found = screen
     .getAllByText(label)
-    .map((node) => node.closest<HTMLElement>("tr"))
+    .map((node) => node.closest<HTMLElement>("tr, li"))
     .find((node) => node !== null);
   if (found === undefined || found === null) throw new Error(`no spend row for ${label}`);
   return found;
 }
 
 function cells(label: string): (string | null)[] {
-  return [...row(label).querySelectorAll("td")].slice(1).map((cell) => cell.textContent);
+  return [...row(label).querySelectorAll("td:not([aria-hidden])")]
+    .slice(1)
+    .map((cell) => cell.textContent);
 }
 
 async function facet(name: string) {
@@ -342,7 +349,7 @@ describe("the unpriced-runs caveat over the whole window", () => {
 
     render(<Tab />, { wrapper });
 
-    expect(await screen.findByText("Where the money went")).toBeVisible();
+    expect(await screen.findByText("Nothing spent yet.")).toBeVisible();
     expect(screen.queryByText(/could not be priced/)).toBeNull();
   });
 });
@@ -363,6 +370,35 @@ function agentRow(overrides: Partial<CostByAgent> = {}): CostByAgent {
     ...overrides,
   };
 }
+
+describe("a breakdown read as a whole", () => {
+  it.each([
+    ["By provider", "openai"],
+    ["By key", "Production key"],
+  ])("gives each row of %s its share, and the columns their totals", async (name, label) => {
+    const user = userEvent.setup();
+    serve({
+      by_provider: [
+        { provider: "openai", cost_usd: "1.5000", run_count: 12 },
+        { provider: "anthropic", cost_usd: "0.5000", run_count: 3 },
+      ],
+      by_key: [
+        { secret_id: "s1", label: "Production key", cost_usd: "1.5000", run_count: 12 },
+        { secret_id: "s2", label: "Spare key", cost_usd: "0.5000", run_count: 3 },
+      ],
+    });
+    render(<Tab />, { wrapper });
+    await facet(name);
+
+    await screen.findByText(label);
+    expect(row(label)).toHaveTextContent("75%");
+    await user.click(screen.getByRole("button", { name: "Runs" }));
+    expect(screen.getByRole("menu")).toHaveTextContent("Total15");
+    await user.keyboard("{Escape}");
+    await user.click(screen.getByRole("button", { name: "Cost" }));
+    expect(screen.getByRole("menu")).toHaveTextContent("Total$2.00");
+  });
+});
 
 describe("the agent facet, which is the tab's opening view", () => {
   it("draws the picture and the colour each agent was given, in both tables", async () => {
@@ -556,6 +592,18 @@ describe("the platform work facet", () => {
   });
 
   it.each([
+    ["Runs", "65"],
+    ["Cost", "$1.35"],
+  ])("adds up the %s column in its menu", async (heading, total) => {
+    serve({ by_platform_work: KINDS });
+    render(<Tab />, { wrapper });
+    await facet("Platform work");
+
+    await userEvent.click(screen.getByRole("button", { name: heading }));
+    expect(screen.getByRole("menu")).toHaveTextContent(total);
+  });
+
+  it.each([
     [undefined, {}],
     ["group-1", { group_id: "group-1" }],
   ])("opens the runs a row counts, for the group %s", async (opensOn, group) => {
@@ -594,11 +642,6 @@ describe("the platform work facet", () => {
   });
 });
 
-/** The summary tile called `label`: its figure and the line under it. */
-function tile(label: string): HTMLElement | null {
-  return screen.getByTitle(label).parentElement;
-}
-
 describe("platform work on the agent facet", () => {
   const clerk = agentRow({
     cost_usd: "1.2500",
@@ -615,51 +658,16 @@ describe("platform work on the agent facet", () => {
     background_run_count: 40,
   });
 
-  it("is a column of its own, and is in no other figure of the row", async () => {
+  it("is a line of its own, and is in no other figure of the card", async () => {
     serve({ by_agent: [clerk] });
 
     render(<Tab />, { wrapper });
 
-    expect(await screen.findByRole("columnheader", { name: "Platform work" })).toBeVisible();
-    expect(cells("Billing clerk")).toEqual(["5", "100%", "$1.00", "$0.25"]);
+    await screen.findByText("Billing clerk");
+    expect(row("Billing clerk")).toHaveTextContent("5 runs");
+    expect(row("Billing clerk")).toHaveTextContent("$1.00");
+    expect(row("Billing clerk")).toHaveTextContent("Platform work$0.25");
     expect(screen.getByText(/^Platform work is counted apart from the cost\./)).toBeVisible();
-  });
-
-  it("takes the room of the share on a tablet, on this facet alone", async () => {
-    serve({
-      by_agent: [clerk],
-      by_provider: [{ provider: "openai", cost_usd: "1", run_count: 1 }],
-    });
-
-    render(<Tab />, { wrapper });
-
-    expect(await screen.findByRole("columnheader", { name: "Share" })).toHaveClass("lg:table-cell");
-    await facet("By provider");
-    expect(screen.getByRole("columnheader", { name: "Share" })).toHaveClass("sm:table-cell");
-  });
-
-  it("breaks its heading on a phone, where a long translation would push the amount off", async () => {
-    serve({ by_agent: [clerk] });
-
-    render(<Tab />, { wrapper });
-
-    expect(await screen.findByRole("columnheader", { name: "Platform work" })).toHaveClass(
-      "max-sm:whitespace-normal",
-    );
-  });
-
-  it.each<[SpendFacet, number]>([
-    ["agent", 5],
-    ["provider", 4],
-  ])("has its place held while the %s facet loads", (slice, columns) => {
-    vi.mocked(apiClient.get).mockReturnValue(new Promise(() => {}));
-
-    render(
-      <SpendTab period={PERIOD} onGroupChange={vi.fn()} facet={slice} onFacetChange={vi.fn()} />,
-      { wrapper },
-    );
-
-    expect(screen.getAllByRole("columnheader")).toHaveLength(columns);
   });
 
   it("is left out of the average, and never makes an agent the dearest", async () => {
@@ -668,25 +676,12 @@ describe("platform work on the agent facet", () => {
     render(<Tab />, { wrapper });
 
     await screen.findByText("Starter");
-    expect(tile("Cost per run")).toHaveTextContent("$0.20");
-    expect(tile("Cost per run")).toHaveTextContent(
-      "Over 5 runs in this window, without platform work.",
-    );
-    expect(tile("Spending the most")).toHaveTextContent("Billing clerk");
-    expect(tile("Spending the most")).toHaveTextContent("$1.00");
-    expect(tile("Spend")).toHaveTextContent("$4.25");
-  });
-
-  it("puts the agent whose own runs cost the most first", async () => {
-    serve({ by_agent: [starter, clerk] });
-
-    render(<Tab />, { wrapper });
-
-    await screen.findByText("Starter");
-    const names = screen.getAllByRole("row").map((line) => line.textContent);
-    expect(names[1]).toContain("Billing clerk");
-    expect(names[2]).toContain("Starter");
-    expect(cells("Starter")).toEqual(["0", "0%", "$0.00", "$3.00"]);
+    expect(screen.getByText("$0.20 per run on average")).toBeVisible();
+    expect(screen.getByText("$4.25")).toBeVisible();
+    const names = screen.getAllByRole("link", { name: /^(Starter|Billing clerk)$/ });
+    expect(names.map((link) => link.textContent)).toEqual(["Billing clerk", "Starter"]);
+    expect(row("Starter")).toHaveTextContent("0 runs");
+    expect(row("Starter")).toHaveTextContent("$0.00");
   });
 
   it("leaves nothing to average when it is all there was", async () => {
@@ -695,28 +690,15 @@ describe("platform work on the agent facet", () => {
     render(<Tab />, { wrapper });
 
     await screen.findByText("Starter");
-    expect(tile("Cost per run")).toHaveTextContent("\u2014");
-    expect(tile("Spending the most")).toHaveTextContent(
-      "No agent has cost anything beyond platform work.",
-    );
+    expect(screen.queryByText(/per run on average/)).toBeNull();
     // The bill is still the whole of it, for a server that sends no total of its own.
-    expect(tile("Spend")).toHaveTextContent("$3.00");
-  });
-
-  it("is not blamed where nothing has cost anything", async () => {
-    serve({ by_agent: [agentRow({ cost_usd: "0", background_usd: "0" })] });
-
-    render(<Tab />, { wrapper });
-
-    await screen.findByText("Billing clerk");
-    expect(tile("Spending the most")).toHaveTextContent("No agent has cost anything yet.");
+    expect(screen.getAllByText("$3.00").length).toBeGreaterThan(1);
   });
 
   it("marks the cost that is only a floor, and not the one beside it", async () => {
     serve({
       by_agent: [
         { ...clerk, partial_run_count: 1, background_partial_run_count: 1 },
-        { ...starter, cost_usd: "3.5000", run_count: 41, partial_run_count: 2 },
         {
           ...clerk,
           agent_id: "agent-3",
@@ -729,10 +711,7 @@ describe("platform work on the agent facet", () => {
 
     render(<Tab />, { wrapper });
 
-    await screen.findAllByText("Starter");
-    expect(cells("Billing clerk").slice(2)).toEqual(["$1.00", "$0.25 +"]);
-    expect(cells("Starter").slice(2)).toEqual(["$0.50 +", "$3.00"]);
-    expect(cells("Both").slice(2)).toEqual(["$1.00 +", "$0.25 +"]);
+    await screen.findByText("Both");
     const unpriced = (label: string) =>
       [...row(label).querySelectorAll("button")].map((mark) => mark.getAttribute("aria-label"));
     expect(unpriced("Billing clerk")).toEqual([
@@ -749,7 +728,7 @@ describe("platform work on the agent facet", () => {
     serve({ by_agent: [capped, starter] });
     const { unmount } = render(<Tab />, { wrapper });
 
-    expect(await screen.findByText("$1.25 of $10.00 this month")).toBeVisible();
+    expect(await screen.findByText(/\$1\.25 of \$10\.00 this month/)).toBeVisible();
     expect(screen.getByText(/^The month under an agent's name includes/)).toBeVisible();
 
     unmount();
@@ -760,17 +739,15 @@ describe("platform work on the agent facet", () => {
     expect(screen.queryByText(/^The month under an agent's name includes/)).toBeNull();
   });
 
-  it("is a dash, and never $0.00, where the answer does not say", async () => {
+  it("is not mentioned where the answer does not say", async () => {
     serve({ by_agent: [agentRow()] });
 
     render(<Tab />, { wrapper });
 
-    await screen.findAllByText("Billing clerk");
-    expect(cells("Billing clerk")).toEqual(["5", "100%", "$1.25", "\u2014"]);
+    await screen.findByText("Billing clerk");
+    expect(row("Billing clerk")).toHaveTextContent("$1.25");
+    expect(row("Billing clerk")).not.toHaveTextContent("Platform work");
     expect(screen.queryByText(/^Platform work is counted apart/)).toBeNull();
-    // Those five runs may hold platform work, so nothing may say that they do not.
-    expect(tile("Cost per run")).toHaveTextContent("$0.25");
-    expect(tile("Cost per run")).not.toHaveTextContent("without platform work");
   });
 });
 
@@ -802,7 +779,7 @@ describe("the window these figures cover", () => {
     serve({ window_cost_usd: "9.80", by_agent: [agentRow()] });
     render(<Tab />, { wrapper });
     expect(await screen.findByText("$9.80")).toBeVisible();
-    expect(screen.getByText("$0.25")).toBeVisible();
+    expect(screen.getByText("$0.25 per run on average")).toBeVisible();
   });
 
   it("names an explicit range rather than the default number of days", async () => {
@@ -894,8 +871,8 @@ describe("another period on its way", () => {
     const control = <button type="button">Period</button>;
     const view = render(<Tab periodControl={control} />, { wrapper });
     const figures = () => [
-      screen.getByText("Month to date"),
-      screen.getByText("Spend over time"),
+      screen.getByText("$9.00 this month"),
+      screen.getByRole("region", { name: "Spend" }),
       screen.getByRole("note"),
       screen.getByText(/to now\.$/),
       row("Helper"),
@@ -922,8 +899,7 @@ describe("another period on its way", () => {
 
 describe("one group's spend", () => {
   const SALES = { id: "group-1", name: "Sales", icon: null };
-  const NOTE = "Includes platform work, indexing and workflow charges.";
-  const groupFilter = () => screen.findByRole("combobox", { name: "Filter by group" });
+  const groupFilter = () => screen.findByRole("combobox", { name: "Group" });
   const spendCalls = () =>
     vi
       .mocked(apiClient.get)
@@ -964,16 +940,14 @@ describe("one group's spend", () => {
     serveBoth();
     render(<Tab />, { wrapper });
     expect(await screen.findByText("$21.10")).toBeVisible();
-    expect(screen.getByText("Month to date")).toBeVisible();
-    expect(screen.getByText(NOTE)).toBeVisible();
+    expect(screen.getByText("$30.00 this month")).toBeVisible();
 
     await userEvent.click(await groupFilter());
     await userEvent.click(screen.getByRole("option", { name: "Sales" }));
 
     expect(await screen.findByText("$12.33")).toBeVisible();
     expect(screen.queryByText("$21.10")).toBeNull();
-    expect(screen.queryByText("Month to date")).toBeNull();
-    expect(screen.queryByText(NOTE)).toBeNull();
+    expect(screen.queryByText("$30.00 this month")).toBeNull();
     expect(spendCalls()).toEqual([undefined, "group-1"]);
 
     await userEvent.click(await groupFilter());
@@ -1048,16 +1022,6 @@ describe("one group's spend", () => {
       expect(screen.getByText("No runs in this window")).toBeVisible();
       expect(screen.queryByText("Nothing spent yet.")).toBeNull();
     }
-    expect(screen.getByText("Spending the most")).toBeVisible();
-    expect(screen.queryByText("No agent has cost anything yet.")).toBeNull();
-  });
-
-  it("holds places for the figures a group has, and no more", () => {
-    vi.mocked(apiClient.get).mockReturnValue(new Promise(() => {}));
-    render(<Tab opensOn="group-1" />, { wrapper });
-
-    expect(screen.getByText("Cost per run")).toBeInTheDocument();
-    expect(screen.queryByText("Month to date")).toBeNull();
   });
 
   it("lets the reader leave a group that has been deleted", async () => {
@@ -1113,24 +1077,37 @@ describe("the export beside the facets", () => {
   });
 });
 
-it("loads the summary card, the spend chart and the breakdown in their own frames", () => {
+it("says it is loading while the figures are on their way", () => {
   vi.mocked(apiClient.get).mockReturnValue(new Promise(() => {}));
-  const { container } = render(<Tab />, { wrapper });
-  for (const title of ["Spend over time", "Where the money went"]) {
-    expect(screen.getByText(title)).toBeInTheDocument();
-  }
-  expect(container.querySelector(".lg\\:grid-cols-4")?.children).toHaveLength(4);
-  // One summary card holding the four figures, not four boxes of one number.
-  expect(container.querySelectorAll(".bg-card")).toHaveLength(3);
+  render(<Tab />, { wrapper });
+  expect(screen.getByRole("status", { name: "Loading" })).toBeInTheDocument();
 });
 
-it("puts the window in the summary card's toolbar, not among the breakdown's facets", async () => {
+describe("the month against its budget", () => {
+  it("offers to set a budget where there is none, and draws no meter", async () => {
+    serve({ month_to_date_usd: "31.20" });
+    render(<Tab />, { wrapper });
+    expect(await screen.findByText("$31.20 this month")).toBeVisible();
+    expect(screen.queryByRole("meter")).toBeNull();
+    expect(screen.getByRole("link", { name: "Set a budget" })).toBeVisible();
+  });
+
+  it("measures the month against the budget it has", async () => {
+    org.value = { ...org.value, monthly_budget_usd: "100.00" };
+    serve({ month_to_date_usd: "31.20" });
+    render(<Tab />, { wrapper });
+    const meter = await screen.findByRole("meter", { name: "$31.20 of $100.00 this month" });
+    expect(meter).toHaveAttribute("aria-valuenow", "31");
+    org.value = { ...org.value, monthly_budget_usd: null };
+  });
+});
+
+it("puts the window above the figures, beside the export", async () => {
   serve({});
   render(<Tab periodControl={<button type="button">Window</button>} />, {
     wrapper,
   });
-  const window = await screen.findByRole("button", { name: "Window" });
-  const summary = window.closest<HTMLElement>(".bg-card");
-  expect(summary).toHaveTextContent("Month to date");
-  expect(summary).not.toHaveTextContent("Where the money went");
+  const period = await screen.findByRole("button", { name: "Window" });
+  expect(screen.getByRole("region", { name: "Spend" })).not.toContainElement(period);
+  expect(period.parentElement).toContainElement(screen.getByRole("button", { name: "Export CSV" }));
 });

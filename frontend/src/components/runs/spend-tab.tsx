@@ -1,38 +1,36 @@
 "use client";
 
+import { Meter } from "@/components/ui/meter";
+import { PageToolbar } from "@/components/ui/page-toolbar";
 import { useMoney } from "@/components/providers/currency-provider";
 
 import type { ReactNode } from "react";
 
 import { useId } from "react";
-import Link from "next/link";
 import { useLocale, useTranslations } from "next-intl";
 
-import { Activity, KeyRound } from "lucide-react";
+import Link from "next/link";
+import { Activity, Coins, KeyRound } from "lucide-react";
 
 import { getErrorMessage } from "@/lib/api-error";
-import { AgentAvatar } from "@/components/agents/agent-avatar";
 import { GroupFilter } from "@/components/groups/group-filter";
 import { ErrorState } from "@/components/states";
 import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
+  Button,
   ChoiceGroup,
   DataTable,
-  Figure,
   ListCard,
-  ListCardControlsRow,
   ListCardEmpty,
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
+  StepBars,
   type Column,
 } from "@/components/ui";
+import { AgentSpendCards } from "@/components/runs/agent-spend-cards";
+import { CapMeter } from "@/components/runs/cap-meter";
 import { CacheBustsCard } from "@/components/runs/cache-busts-card";
 import { ExportMenu } from "@/components/runs/export-menu";
 import { SpendSkeleton } from "@/components/runs/spend-skeleton";
@@ -43,15 +41,15 @@ import { SpendByPerson } from "@/components/runs/spend-by-person";
 import { SpendInNoRow } from "@/components/runs/spend-in-no-row";
 import { UnpricedMark } from "@/components/runs/unpriced-mark";
 import { ProviderIcon } from "@/components/vault/provider-icon";
-import { usePermissions, useSpend } from "@/hooks";
+import { useOrganizations, usePermissions, useSpend } from "@/hooks";
 import { periodEnd, periodStart, type Period } from "@/lib/dashboard/period";
+import { ROUTES } from "@/lib/constants";
 import { heldFigures } from "@/lib/query-freshness";
-import { cn, formatDate } from "@/lib/utils";
-import { agentSpend, type AgentSpend } from "@/lib/runs/agent-spend";
+import { formatDate } from "@/lib/utils";
+import { agentSpend } from "@/lib/runs/agent-spend";
 import { platformWorkKindLabel } from "@/lib/runs/platform-work-kind";
 import { runsHref, SPEND_FACETS, type SpendFacet } from "@/lib/runs/filter-params";
 import { dailySpend, hasPartialMonthSpend } from "@/lib/spend-series";
-import { TrendChart } from "@/components/dashboard/primitives/trend-chart";
 import { Perm } from "@/types/permissions";
 import type { CostByKey, CostByPlatformWork, CostByProvider, CostSummary } from "@/types/runs";
 
@@ -88,53 +86,22 @@ function windowLabel(
     : t("fromDateToDate", { from, to: formatDate(spend.to_date, locale, "UTC") });
 }
 
-/**
- * An agent's name, which opens the runs its row counts: its own, or the platform's where
- * that is all there was. An agent that is here only for its month has none to open.
- */
-function AgentName({
-  row,
-  period,
-  groupId,
-}: {
-  row: AgentSpend;
-  period: Period;
-  groupId?: string;
-}) {
-  const t = useTranslations("pages.runs");
-  const name = row.agent_name ?? t("deletedAgent");
-  if (row.run_count === 0) return name;
-  const link = { period, agentId: row.agent_id };
-  return (
-    <Link
-      href={
-        row.ownRuns > 0
-          ? runsHref({ ...link, delegated: "hide", filters: { groupId } })
-          : runsHref({ ...link, filters: { groupId, source: "platform_work" } })
-      }
-      className="rounded-sm hover:underline"
-    >
-      {name}
-    </Link>
-  );
-}
-
-/** A right-aligned money cell; `partial` marks a floor the way the run table does. */
+/** A right-aligned money cell. */
 function CostCell({
   cost,
-  partial,
-  title,
+  unpriced = 0,
 }: {
-  cost: string | null;
-  partial?: boolean;
-  title: string;
+  cost: string;
+  /** How many of the runs had no price, which makes the figure a floor. */
+  unpriced?: number;
 }) {
+  const t = useTranslations("pages.runs");
   const locale = useLocale();
   const money = useMoney();
   return (
     <span className="font-mono text-xs whitespace-nowrap tabular-nums">
-      {money.cost(cost, locale)}
-      {partial && <UnpricedMark why={title} />}
+      {money.format(cost, locale)}
+      {unpriced > 0 && <UnpricedMark why={t("unpricedRuns", { count: unpriced })} />}
     </span>
   );
 }
@@ -168,29 +135,24 @@ function CostCell({
  * makes colour the message and the number alone is the division done for them
  * without the picture.
  */
-function ShareCell({ cost, total }: { cost: string | null; total: number }) {
-  const share = total > 0 ? (Number(cost) / total) * 100 : 0;
+function ShareCell({ cost, total }: { cost: string; total: number }) {
+  const share = total > 0 ? Number(cost) / total : 0;
   return (
     <span className="flex items-center justify-end gap-2">
-      <span className="bg-muted hidden h-1.5 w-20 overflow-hidden rounded-full sm:block">
-        <span
-          className="bg-foreground/60 block h-full rounded-full"
-          style={{ width: `${Math.min(100, share)}%` }}
-        />
-      </span>
+      <Meter className="w-20 max-sm:hidden" share={share} />
       <span className="text-muted-foreground w-10 text-right text-xs tabular-nums">
-        {Math.round(share)}%
+        {Math.round(share * 100)}%
       </span>
     </span>
   );
 }
 
+function sumOf<T>(rows: readonly T[], value: (row: T) => number): number {
+  return rows.reduce((sum, row) => sum + value(row), 0);
+}
+
 /** A share column for one breakdown, the total being that breakdown's own sum. */
-function shareColumn<T>(
-  header: string,
-  rows: readonly T[],
-  costOf: (row: T) => string | null,
-): Column<T> {
+function shareColumn<T>(header: string, rows: readonly T[], costOf: (row: T) => string): Column<T> {
   const total = rows.reduce((sum, row) => sum + Number(costOf(row)), 0);
   return {
     key: "share",
@@ -231,6 +193,8 @@ export function SpendTab({
   // is not asked for - the 403 would be drawn as a failure on a tab that never
   // had anything to show them.
   const canView = can(Perm.runsView);
+  const { orgs, activeOrgId } = useOrganizations();
+  const org = orgs.find((entry) => entry.id === activeOrgId);
   const facetLabelId = useId();
   const range = { from: periodStart(period), to: periodEnd(period) };
   const { spend, isLoading, isStale, error, refetch } = useSpend(range, {
@@ -249,112 +213,38 @@ export function SpendTab({
       </ListCard>
     );
   }
-  if (isLoading) return <SpendSkeleton facet={facet} oneGroup={groupId !== undefined} />;
+  if (isLoading) return <SpendSkeleton />;
   const controls = (
-    <ListCardControlsRow>
+    <>
       {periodControl}
       <GroupFilter value={groupId ?? null} onChange={onGroupChange} />
-    </ListCardControlsRow>
+    </>
   );
   // One guard for both absences: a failed request, and the body react-query
   // itself refuses (`undefined` data is an error there, so past this line the
   // answer exists - which is also what narrows the type for everything below).
   if (error || spend === undefined)
     return (
-      <Card>
+      <>
         {/* A link may name a group that has been deleted, and only this takes it off. */}
-        {controls}
+        <PageToolbar compact>
+          <div className="flex items-center gap-2">{controls}</div>
+        </PageToolbar>
         <ErrorState
           title={t("spendCouldNotBeRead")}
           description={getErrorMessage(error, tErrors, t("theMoneyWasStill"))}
           cta={{ label: t("tryAgain"), onClick: () => void refetch() }}
-          className="m-5"
         />
-      </Card>
+      </>
     );
-
-  const agents = agentSpend(spend.by_agent);
-  const agentColumns: Column<AgentSpend>[] = [
-    {
-      key: "agent",
-      header: t("agentColumn"),
-      className: "pl-5",
-      cell: (row) => (
-        <span className="flex items-center gap-2">
-          <span aria-hidden>
-            <AgentAvatar
-              agentId={row.agent_id}
-              slug={row.agent_slug}
-              hasAvatar={row.agent_has_avatar}
-              colorSlot={row.agent_avatar_color}
-              size="sm"
-              className="h-5 w-5"
-            />
-          </span>
-          <span className="min-w-0">
-            <span
-              className={cn("block", row.agent_name === null && "text-muted-foreground italic")}
-            >
-              <AgentName row={row} period={period} groupId={groupId} />
-            </span>
-            {/* Against the calendar month, the period a cap is a cap on - not
-                the window on screen. */}
-            {row.monthly_cap_usd !== null && (
-              <span className="text-muted-foreground block text-xs">
-                {t("monthAgainstCap", {
-                  spent: formatMoney(row.month_to_date_usd, locale),
-                  cap: formatMoney(row.monthly_cap_usd, locale),
-                })}
-              </span>
-            )}
-          </span>
-        </span>
-      ),
-    },
-    {
-      key: "runs",
-      hideBelow: "sm",
-      header: t("runs2"),
-      align: "right",
-      cell: (row) => <span className="font-mono text-xs tabular-nums">{row.ownRuns}</span>,
-    },
-    // An upright tablet has no room for five columns, and this one restates Cost.
-    { ...shareColumn(t("share"), agents, (row) => row.ownCost), hideBelow: "lg" },
-    {
-      key: "cost",
-      header: t("cost"),
-      align: "right",
-      cell: (row) => (
-        <CostCell
-          cost={row.ownCost}
-          partial={row.ownUnpriced > 0}
-          // The count, not just a marker: "3 unpriced" is actionable where a
-          // bare figure a reader has to take on trust is not.
-          title={t("unpricedRuns", { count: row.ownUnpriced })}
-        />
-      ),
-    },
-    {
-      key: "platform",
-      header: t("platformWork"),
-      align: "right",
-      // A phone has no room for the longer translations of this heading on one line.
-      className: "pr-5 max-sm:whitespace-normal",
-      cell: (row) => (
-        <CostCell
-          cost={row.platformCost}
-          partial={row.platformUnpriced > 0}
-          title={t("unpricedRuns", { count: row.platformUnpriced })}
-        />
-      ),
-    },
-  ];
 
   const providerColumns: Column<CostByProvider>[] = [
     {
       key: "provider",
+      kind: "text",
+      value: (row) => row.provider,
       header: t("providerColumn"),
-      className: "pl-5",
+      className: "pl-6",
       cell: (row) =>
         row.provider === null ? (
           <span className="text-muted-foreground italic">{t("notRecorded")}</span>
@@ -367,6 +257,9 @@ export function SpendTab({
     },
     {
       key: "runs",
+      kind: "number",
+      value: (row) => row.run_count,
+      total: (all) => sumOf(all, (row) => row.run_count).toLocaleString(locale),
       hideBelow: "sm",
       header: t("runs2"),
       align: "right",
@@ -375,18 +268,27 @@ export function SpendTab({
     shareColumn(t("share"), spend.by_provider, (row) => row.cost_usd),
     {
       key: "cost",
+      kind: "number",
+      value: (row) => Number(row.cost_usd),
+      total: (all) =>
+        formatMoney(
+          sumOf(all, (row) => Number(row.cost_usd)),
+          locale,
+        ),
       header: t("cost"),
       align: "right",
-      className: "pr-5",
-      cell: (row) => <CostCell cost={row.cost_usd} title={t("theCostIsAFloor")} />,
+      className: "pr-6",
+      cell: (row) => <CostCell cost={row.cost_usd} />,
     },
   ];
 
   const keyColumns: Column<CostByKey>[] = [
     {
       key: "key",
+      kind: "text",
+      value: (row) => row.label,
       header: t("keyColumn"),
-      className: "pl-5",
+      className: "pl-6",
       cell: (row) =>
         row.label === null ? (
           <span className="text-muted-foreground italic">{t("deletedKey")}</span>
@@ -399,6 +301,9 @@ export function SpendTab({
     },
     {
       key: "runs",
+      kind: "number",
+      value: (row) => row.run_count,
+      total: (all) => sumOf(all, (row) => row.run_count).toLocaleString(locale),
       hideBelow: "sm",
       header: t("runs2"),
       align: "right",
@@ -407,10 +312,17 @@ export function SpendTab({
     shareColumn(t("share"), spend.by_key, (row) => row.cost_usd),
     {
       key: "cost",
+      kind: "number",
+      value: (row) => Number(row.cost_usd),
+      total: (all) =>
+        formatMoney(
+          sumOf(all, (row) => Number(row.cost_usd)),
+          locale,
+        ),
       header: t("cost"),
       align: "right",
-      className: "pr-5",
-      cell: (row) => <CostCell cost={row.cost_usd} title={t("theCostIsAFloor")} />,
+      className: "pr-6",
+      cell: (row) => <CostCell cost={row.cost_usd} />,
     },
   ];
 
@@ -419,7 +331,9 @@ export function SpendTab({
     {
       key: "kind",
       header: t("platformWorkKind"),
-      className: "pl-5",
+      kind: "text",
+      value: (row) => platformWorkKindLabel(row.kind, t),
+      className: "pl-6",
       cell: (row) => (
         <Link
           href={runsHref({
@@ -434,6 +348,9 @@ export function SpendTab({
     },
     {
       key: "runs",
+      kind: "number",
+      value: (row) => row.run_count,
+      total: (all) => sumOf(all, (row) => row.run_count).toLocaleString(locale),
       hideBelow: "sm",
       header: t("runs2"),
       align: "right",
@@ -442,16 +359,17 @@ export function SpendTab({
     shareColumn(t("share"), kinds ?? [], (row) => row.cost_usd),
     {
       key: "cost",
+      kind: "number",
+      value: (row) => Number(row.cost_usd),
+      total: (all) =>
+        formatMoney(
+          sumOf(all, (row) => Number(row.cost_usd)),
+          locale,
+        ),
       header: t("cost"),
       align: "right",
-      className: "pr-5",
-      cell: (row) => (
-        <CostCell
-          cost={row.cost_usd}
-          partial={row.partial_run_count > 0}
-          title={t("unpricedRuns", { count: row.partial_run_count })}
-        />
-      ),
+      className: "pr-6",
+      cell: (row) => <CostCell cost={row.cost_usd} unpriced={row.partial_run_count} />,
     },
   ];
 
@@ -460,120 +378,35 @@ export function SpendTab({
   // Only the whole organization's answer has a month, so one group's draws none.
   const { month_to_date_usd: month } = spend;
   const approximate = hasPartialMonthSpend(spend);
-  const agentTotal = agents.reduce((sum, row) => sum + Number(row.cost_usd), 0);
+  const agents = agentSpend(spend.by_agent);
+  const agentTotal = sumOf(agents, (row) => Number(row.cost_usd));
+  const ownTotal = sumOf(agents, (row) => Number(row.ownCost));
+  const runCount = sumOf(agents, (row) => row.ownRuns);
   // One group's bill is what its people's runs cost, and those are the rows.
   const inNoRow = (rows: readonly { cost_usd: string }[]) =>
     groupId === undefined && (
       <SpendInNoRow
         spend={spend}
-        listed={rows.reduce((sum, row) => sum + Number(row.cost_usd), 0)}
+        listed={sumOf(rows, (row) => Number(row.cost_usd))}
         sentence="spentInNoRow"
       />
     );
-  const ownTotal = agents.reduce((sum, row) => sum + Number(row.ownCost), 0);
-  const runCount = agents.reduce((sum, row) => sum + row.ownRuns, 0);
-  const platformWorkUnknown = agents.some((row) => row.platformCost === null);
-  // An agent that spent nothing is nobody's dearest: "$0.00" there named a winner of nothing.
-  const dearest = agents.find((row) => Number(row.ownCost) > 0);
+  const cap = org?.monthly_budget_usd == null ? null : Number(org.monthly_budget_usd);
+  const monthLine =
+    month === null
+      ? null
+      : cap === null
+        ? t("monthSoFar", { spent: formatMoney(month, locale) })
+        : t("monthAgainstCap", {
+            spent: formatMoney(month, locale),
+            cap: formatMoney(cap, locale),
+          });
 
   return (
     <div className="space-y-4">
-      {/* The figures the tab was making a reader compute from its own table: what
-          the window cost, what the month has cost so far, what one run costs on
-          average, and which agent is spending the most. One card, as the
-          dashboard draws its summary, and the window that drives the whole tab
-          in its toolbar - where Runs keeps it - rather than in the third card. */}
-      <Card>
-        {controls}
-        <CardContent
-          {...heldFigures(
-            isStale,
-            cn("grid grid-cols-2 gap-5 p-5", month === null ? "lg:grid-cols-3" : "lg:grid-cols-4"),
-          )}
-        >
-          <Figure
-            label={t("spendWindow")}
-            value={`${approximate ? "≈ " : ""}${formatMoney(spend.window_cost_usd ?? agentTotal, locale)}`}
-            caption={
-              <>
-                {approximate && spend.window_retained_usd
-                  ? `${t("retainedMonthlySpend", {
-                      amount: formatMoney(spend.window_retained_usd, locale),
-                    })} `
-                  : spend.window_cost_usd !== undefined && month !== null
-                    ? `${t("organizationSpendIncludes")} `
-                    : null}
-                <SpendPartsHelp period={period} groupId={groupId} />
-              </>
-            }
-          />
-          {month !== null && <Figure label={t("monthToDate")} value={formatMoney(month, locale)} />}
-          <Figure
-            label={t("perRun")}
-            caption={platformWorkUnknown ? undefined : t("overRunsInWindow", { count: runCount })}
-            value={runCount === 0 ? "\u2014" : formatMoney(ownTotal / runCount, locale)}
-          />
-          <Figure
-            label={t("dearestAgent")}
-            caption={
-              dearest !== undefined
-                ? formatMoney(dearest.ownCost, locale)
-                : agents.some((row) => Number(row.platformCost) > 0)
-                  ? t("onlyPlatformWorkHasSpent")
-                  : groupId === undefined
-                    ? t("noAgentHasSpent")
-                    : undefined
-            }
-            value={dearest?.agent_name ?? "\u2014"}
-          />
-        </CardContent>
-      </Card>
-
-      {/* The bill's shape over the window, a bar a day: when the money went,
-          which the totals above cannot say - a spike on one afternoon and a
-          steady drip read the same as a sum. */}
-      <Card {...heldFigures(isStale)}>
-        <CardHeader className="space-y-1 px-5 pt-4 pb-2">
-          <CardTitle className="text-sm">{t("spendOverTime")}</CardTitle>
-        </CardHeader>
-        <CardContent className="px-3 pb-4">
-          <TrendChart
-            variant="bars"
-            money
-            className="h-44"
-            data={dailySpend(spend.by_day, spend.from_date, spend.to_date, new Date(), (day) =>
-              day.toLocaleDateString(locale, { month: "short", day: "numeric", timeZone: "UTC" }),
-            )}
-          />
-        </CardContent>
-      </Card>
-
-      {/* The one caveat that governs every figure below: how many of the
-          window's run trees could not be fully priced. Saying it once at
-          the top is what stops a reader treating the totals as exact. It marks
-          the provider and key facets without measuring them, and measures the
-          agent facet - see `CostSummary.partial_run_count` for which is which. */}
-      {spend.partial_run_count > 0 && (
-        <p {...heldFigures(isStale, "text-muted-foreground text-sm")} role="note">
-          {t("someRunsCouldNotBePriced", { count: spend.partial_run_count })}
-        </p>
-      )}
-
-      <Card>
-        {/* The same header grammar as the history tab's: what the card is on
-            the left, its export on the right, carrying the page's window. */}
-        <CardHeader className="flex-row items-start justify-between gap-3 space-y-0 border-b px-4 py-4 sm:px-5">
-          <div className="min-w-0 flex-1 space-y-1">
-            <CardTitle className="text-sm">{t("whereTheMoneyWent")}</CardTitle>
-            {/* The window the server chose, said the way it was chosen. There is no
-                `?? 30` here on purpose: `period_days` is null the moment `from` is
-                sent - `runs.py` refuses to answer "30 days" and a range at once -
-                and a default in its place renders "Last 30 days" over a range that
-                is nothing of the sort. Silently, which is what a fallback buys. */}
-            <CardDescription {...heldFigures(isStale, "text-xs")}>
-              {windowLabel(spend, t, locale)}
-            </CardDescription>
-          </div>
+      <PageToolbar compact>
+        <div className="flex items-center gap-2">
+          {controls}
           <ExportMenu
             permission={Perm.runsView}
             endpoint="/spend/export"
@@ -582,116 +415,167 @@ export function SpendTab({
             rangeParams={{ from: "from", to: "to" }}
             range={range}
           />
-        </CardHeader>
-        <CardContent className="p-0">
-          {/* The facet switch lives inside the container it slices, like every
-              list card's filters. One table below, five subjects. */}
-          <ListCardControlsRow>
-            <span id={facetLabelId} className="sr-only">
-              {t("spendFacet")}
-            </span>
-            {/* One choice of five, so one segmented control rather than five
-                buttons of equal weight beside the window. On a phone they
-                wrap onto more lines, so there it is a select. */}
-            <div className="max-sm:hidden">
-              <ChoiceGroup
-                labelledBy={facetLabelId}
-                value={facet}
-                options={SPEND_FACETS.map((id) => ({ value: id, label: t(FACET_LABEL[id]) }))}
-                onChange={onFacetChange}
-              />
-            </div>
-            <div className="min-w-0 flex-1 sm:hidden">
-              <Select
-                value={facet}
-                onValueChange={(value) => {
-                  const next = SPEND_FACETS.find((id) => id === value);
-                  if (next) onFacetChange(next);
-                }}
-              >
-                <SelectTrigger aria-labelledby={facetLabelId} className="h-(--field-height) w-full">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  {SPEND_FACETS.map((id) => (
-                    <SelectItem key={id} value={id}>
-                      {t(FACET_LABEL[id])}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-          </ListCardControlsRow>
-          {facet === "agent" && (
-            <div {...heldFigures(isStale, "space-y-2 pb-4")}>
-              <DataTable<AgentSpend>
-                columns={agentColumns}
-                rows={agents}
-                getRowKey={(row) => row.agent_id}
-                empty={nothingSpent}
-                className="rounded-none border-0 bg-transparent"
-              />
-              {inNoRow(agents)}
-              {agents.some((row) => row.platformCost !== null) && (
-                <PlatformWorkHint period={period} groupId={groupId} />
-              )}
-              {agents.some((row) => row.monthly_cap_usd !== null) && (
-                <p className="text-muted-foreground px-5 text-xs">{t("platformWorkInMonth")}</p>
-              )}
-            </div>
+        </div>
+      </PageToolbar>
+
+      {/* What the window cost, what the month has cost of what it may, and when the
+          money went: a spike on one afternoon and a steady drip add up to the same sum. */}
+      <section
+        aria-label={t("spendWindow")}
+        {...heldFigures(isStale, "bg-card rounded-2xl border p-5")}
+      >
+        <div className="flex flex-wrap items-start justify-between gap-4">
+          <div className="min-w-0">
+            <p className="text-3xl font-semibold tracking-tight tabular-nums">
+              {`${approximate ? "≈ " : ""}${formatMoney(spend.window_cost_usd ?? agentTotal, locale)}`}
+            </p>
+            <p className="text-muted-foreground mt-1 text-sm">
+              {windowLabel(spend, t, locale)} <SpendPartsHelp period={period} groupId={groupId} />
+            </p>
+          </div>
+          {org && groupId === undefined && can(Perm.orgSettings) && (
+            <Button asChild variant="secondary">
+              <Link href={ROUTES.ORG_SETTINGS(org.id)}>
+                {t(cap === null ? "setBudget" : "changeBudget")}
+              </Link>
+            </Button>
           )}
-          {facet === "provider" && (
-            <div {...heldFigures(isStale, "space-y-2 pb-4")}>
-              <DataTable<CostByProvider>
-                columns={providerColumns}
-                rows={spend.by_provider}
-                getRowKey={(row) => row.provider ?? "unrecorded"}
-                empty={nothingSpent}
-                className="rounded-none border-0 bg-transparent"
-              />
-              {inNoRow(spend.by_provider)}
-              {spend.by_provider.length > 0 && (
-                <p className="text-muted-foreground px-5 text-xs max-sm:hidden">
-                  {t("runsOfRowHint")}
-                </p>
-              )}
-            </div>
+        </div>
+        <StepBars
+          className="mt-5 h-32"
+          label={t("spendOverTime")}
+          bars={dailySpend(spend.by_day, spend.from_date, spend.to_date, new Date(), (day) =>
+            day.toLocaleDateString(locale, { month: "short", day: "numeric", timeZone: "UTC" }),
+          ).map((day) => ({
+            key: day.label,
+            value: day.value,
+            said: `${day.label}: ${formatMoney(day.value, locale)}`,
+          }))}
+        />
+        <div className="mt-5 space-y-2 border-t pt-4">
+          <div className="flex flex-wrap justify-between gap-x-6 gap-y-1 text-sm">
+            {monthLine !== null && <span>{monthLine}</span>}
+            {runCount > 0 && (
+              <span className="text-muted-foreground">
+                {t("averageRun", { amount: formatMoney(ownTotal / runCount, locale) })}
+              </span>
+            )}
+          </div>
+          {cap !== null && monthLine !== null && (
+            <CapMeter spent={Number(month)} cap={cap} label={monthLine} />
           )}
-          {facet === "key" && (
-            <div {...heldFigures(isStale, "space-y-2 pb-4")}>
-              <DataTable<CostByKey>
-                columns={keyColumns}
-                rows={spend.by_key}
-                getRowKey={(row) => row.secret_id ?? "deleted"}
-                empty={nothingSpent}
-                className="rounded-none border-0 bg-transparent"
-              />
-              {inNoRow(spend.by_key)}
-              {spend.by_key.length > 0 && (
-                <p className="text-muted-foreground px-5 text-xs max-sm:hidden">
-                  {t("runsOfRowHint")}
-                </p>
-              )}
-            </div>
+          {approximate && spend.window_retained_usd ? (
+            <p className="text-muted-foreground text-sm">
+              {t("retainedMonthlySpend", {
+                amount: formatMoney(spend.window_retained_usd, locale),
+              })}
+            </p>
+          ) : null}
+        </div>
+      </section>
+
+      {/* The one caveat that governs every figure below: how many of the window's
+          runs could not be fully priced. Said once, so nobody takes the totals as exact. */}
+      {spend.partial_run_count > 0 && (
+        <p {...heldFigures(isStale, "text-muted-foreground text-sm")} role="note">
+          {t("someRunsCouldNotBePriced", { count: spend.partial_run_count })}
+        </p>
+      )}
+
+      {/* The same money sliced five ways, one switch over it. */}
+      <div>
+        <span id={facetLabelId} className="sr-only">
+          {t("spendFacet")}
+        </span>
+        <div data-view-switch className="max-sm:hidden">
+          <ChoiceGroup
+            labelledBy={facetLabelId}
+            value={facet}
+            options={SPEND_FACETS.map((id) => ({ value: id, label: t(FACET_LABEL[id]) }))}
+            onChange={onFacetChange}
+          />
+        </div>
+        {/* On a phone they wrapped onto a second line, so there it is a select. */}
+        <div className="sm:hidden">
+          <Select
+            value={facet}
+            onValueChange={(value) => {
+              const next = SPEND_FACETS.find((id) => id === value);
+              if (next) onFacetChange(next);
+            }}
+          >
+            <SelectTrigger aria-labelledby={facetLabelId} className="h-(--field-height) w-full">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {SPEND_FACETS.map((id) => (
+                <SelectItem key={id} value={id}>
+                  {t(FACET_LABEL[id])}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
+      </div>
+      {facet === "agent" && (
+        <div {...heldFigures(isStale, "space-y-2")}>
+          {agents.length === 0 ? (
+            <ListCardEmpty icon={Coins} title={nothingSpent} />
+          ) : (
+            <AgentSpendCards rows={agents} period={period} groupId={groupId} />
           )}
-          {facet === "person" && <SpendByPerson period={period} groupId={groupId} />}
-          {facet === "platform" &&
-            (kinds === undefined ? (
-              <p className="text-muted-foreground p-5 text-sm">{t("spendCouldNotBeRead")}</p>
-            ) : (
-              <div {...heldFigures(isStale, "space-y-2 pb-4")}>
-                <DataTable<CostByPlatformWork>
-                  columns={kindColumns}
-                  rows={kinds}
-                  getRowKey={(row) => row.kind}
-                  empty={t("noPlatformWorkInWindow")}
-                  className="rounded-none border-0 bg-transparent"
-                />
-                {kinds.length > 0 && <PlatformWorkLimits />}
-              </div>
-            ))}
-        </CardContent>
-      </Card>
+          {inNoRow(agents)}
+          {agents.some((row) => row.platformCost !== null) && (
+            <PlatformWorkHint period={period} groupId={groupId} />
+          )}
+          {agents.some((row) => row.monthly_cap_usd !== null) && (
+            <p className="text-muted-foreground px-5 text-xs">{t("platformWorkInMonth")}</p>
+          )}
+        </div>
+      )}
+      {facet === "provider" && (
+        <div {...heldFigures(isStale, "space-y-2")}>
+          <DataTable<CostByProvider>
+            columns={providerColumns}
+            rows={spend.by_provider}
+            getRowKey={(row) => row.provider ?? "unrecorded"}
+            empty={nothingSpent}
+          />
+          {inNoRow(spend.by_provider)}
+          {spend.by_provider.length > 0 && (
+            <p className="text-muted-foreground px-5 text-xs max-sm:hidden">{t("runsOfRowHint")}</p>
+          )}
+        </div>
+      )}
+      {facet === "key" && (
+        <div {...heldFigures(isStale, "space-y-2")}>
+          <DataTable<CostByKey>
+            columns={keyColumns}
+            rows={spend.by_key}
+            getRowKey={(row) => row.secret_id ?? "deleted"}
+            empty={nothingSpent}
+          />
+          {inNoRow(spend.by_key)}
+          {spend.by_key.length > 0 && (
+            <p className="text-muted-foreground px-5 text-xs max-sm:hidden">{t("runsOfRowHint")}</p>
+          )}
+        </div>
+      )}
+      {facet === "person" && <SpendByPerson period={period} groupId={groupId} />}
+      {facet === "platform" &&
+        (kinds === undefined ? (
+          <p className="text-muted-foreground p-5 text-sm">{t("spendCouldNotBeRead")}</p>
+        ) : (
+          <div {...heldFigures(isStale, "space-y-2")}>
+            <DataTable<CostByPlatformWork>
+              columns={kindColumns}
+              rows={kinds}
+              getRowKey={(row) => row.kind}
+              empty={t("noPlatformWorkInWindow")}
+            />
+            {kinds.length > 0 && <PlatformWorkLimits />}
+          </div>
+        ))}
 
       <CacheBustsCard rows={spend.cache_by_agent_model} isStale={isStale} />
     </div>

@@ -22,6 +22,7 @@ from app.api.deps import (
     NotificationDeliverySvc,
     NotificationRouteSvc,
 )
+from app.db.models.notification import InboxPart
 from app.schemas.notification import (
     ClearInboxResult,
     FailedDeliveryList,
@@ -47,10 +48,11 @@ async def list_notifications(
     ctx: Auth,
     cursor: str | None = Query(None, description="Opaque page token from a previous response"),
     limit: int = Query(50, ge=1, le=100, description="Max items to return"),
+    part: InboxPart | None = Query(None, description="Only one part of the Inbox"),
 ) -> Any:
     """The caller's own inbox, newest first, gate-filtered (Decision 7)."""
     after = decode_cursor(cursor) if cursor else None
-    rows, gates, resume = await service.list_inbox(ctx, after=after, limit=limit)
+    rows, gates, resume = await service.list_inbox(ctx, after=after, limit=limit, part=part)
     items = [
         NotificationRead.from_row(
             row,
@@ -175,6 +177,7 @@ async def mark_all_notifications_read(
     service: NotificationCenterSvc,
     ctx: Auth,
     cursor: str | None = Query(None, description="`next_cursor` from a previous, truncated sweep"),
+    part: InboxPart | None = Query(None, description="Only one part of the Inbox"),
 ) -> Any:
     """Mark the caller's visible unread rows, one bounded window at a time.
 
@@ -182,7 +185,9 @@ async def mark_all_notifications_read(
     with where it stopped, and passing that back continues from there rather
     than re-reading the window already covered.
     """
-    result = await service.mark_all_read(ctx, after=decode_cursor(cursor) if cursor else None)
+    result = await service.mark_all_read(
+        ctx, after=decode_cursor(cursor) if cursor else None, part=part
+    )
     return MarkAllReadResult(
         marked=result.marked,
         remaining=result.remaining,

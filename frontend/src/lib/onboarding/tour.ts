@@ -418,19 +418,13 @@ export const TOUR_STEPS: readonly TourStep[] = [
   { id: "dashboard-filters", page: ROUTES.DASHBOARD, target: "dashboard-filters", inTour: true },
   // "?"-only: arranging the dashboard is detail the exhaustive walk covers, not a
   // first-run essential. Ungated — the layout is the reader's own, not org-scoped.
-  // Optional, because only the organization's view is arranged and everybody
-  // opens on their own.
+  // Optional, because a page with nothing on it yet has nothing to arrange.
   {
     id: "dashboard-customize",
     page: ROUTES.DASHBOARD,
     target: "dashboard-customize",
     optional: true,
   },
-  // The bell itself sits in the sidebar, not this page, and is mounted on every
-  // page alike - but a `TourStep` needs a `page` to ever reach `stepsForPage`
-  // (see its own docstring), so it is anchored here the way `dashboard-customize`
-  // is: "?"-only, ungated, because every membership has its own inbox.
-  { id: "notification-bell", page: ROUTES.DASHBOARD, target: "notification-bell" },
   // The AI Architect's corner button, on every page alike and anchored here for
   // the same reason. Optional and gated: it is drawn only for somebody who may
   // run agents, and only once the organization's assistant exists (#2063).
@@ -657,9 +651,8 @@ export const TOUR_STEPS: readonly TourStep[] = [
   {
     id: "agent-mcp",
     page: AGENT_BUILDER,
-    // The card's header, not the card: the picker under it holds the whole server
-    // catalog, so the card is taller than the screen and spotlighting it lit
-    // everything — see the anchor's comment in the builder page.
+    // The picker's search line, not its card: the card holds the whole server
+    // catalog, taller than the screen, and spotlighting it lit everything.
     target: "agent-mcp-intro",
     activate: "agent-tab-mcp",
     permission: Perm.agentsView,
@@ -871,15 +864,15 @@ export const TOUR_STEPS: readonly TourStep[] = [
     id: "skills-import",
     page: ROUTES.SKILLS,
     target: "skills-import",
-    activate: "page-secondary-actions",
     permission: Perm.skillsCreate,
+    optional: true,
   },
   {
     id: "skills-github",
     page: ROUTES.SKILLS,
-    target: "skills-github",
-    activate: "page-secondary-actions",
+    target: "skills-import",
     permission: Perm.skillsCreate,
+    optional: true,
   },
   // The gallery is where a first skill actually comes from - an empty
   // organization has three, and writing one from scratch is the harder path.
@@ -963,7 +956,7 @@ export const TOUR_STEPS: readonly TourStep[] = [
     id: "skill-test-questions",
     page: SKILL_DETAIL,
     target: "skill-test-questions",
-    activate: "skill-agents-tab",
+    activate: "skill-content-tab",
     permission: Perm.skillsView,
   },
   // New fork is drawn only for an editor of this skill, which a role cannot tell.
@@ -1143,7 +1136,7 @@ export const TOUR_STEPS: readonly TourStep[] = [
     id: "datasets-helper-settings",
     page: DATASET_DETAIL,
     target: "datasets-generator-settings",
-    activate: "datasets-settings-tab",
+    activate: ["datasets-menu", "datasets-settings-tab"],
     permission: Perm.datasetsEdit,
   },
   // Workflows — the visual editor's list. Same shape as Agents: a create button
@@ -1473,34 +1466,33 @@ export const TOUR_STEPS: readonly TourStep[] = [
     optional: true,
   },
 
-  // Each tab stop selects its own tab; the review stop anchors on the review filter
+  // Each stop opens its own view from the dataset's menu; the review stop anchors on the review filter
   // because the list below it can hold any number of results.
   {
     id: "dataset-grading",
     page: DATASET_DETAIL,
     target: "datasets-grading",
-    activate: "datasets-settings-tab",
+    activate: ["datasets-menu", "datasets-settings-tab"],
     permission: Perm.datasetsView,
   },
   {
     id: "dataset-judge",
     page: DATASET_DETAIL,
     target: "datasets-grading-judge",
-    activate: "datasets-settings-tab",
+    activate: ["datasets-menu", "datasets-settings-tab"],
     permission: Perm.datasetsView,
   },
   {
     id: "dataset-review",
     page: DATASET_DETAIL,
     target: "datasets-review-filter",
-    activate: "datasets-results-tab",
+    activate: ["datasets-menu", "datasets-review-tab"],
     permission: Perm.datasetsView,
   },
   {
     id: "dataset-key-coverage",
     page: DATASET_DETAIL,
-    target: "datasets-coverage-tab",
-    activate: "datasets-results-tab",
+    target: "datasets-menu",
     permission: Perm.datasetsView,
   },
 
@@ -1843,7 +1835,13 @@ export const TOUR_STEPS: readonly TourStep[] = [
     target: "projects-list",
     permission: Perm.projectsView,
   },
-  { id: "project-tracking", page: PROJECT_DETAIL, target: "project-tracking", optional: true },
+  {
+    id: "project-tracking",
+    page: PROJECT_DETAIL,
+    target: "project-tracking",
+    activate: "project-tab-tasks",
+    optional: true,
+  },
   { id: "project-tabs", page: PROJECT_DETAIL, target: "project-tabs" },
   {
     id: "project-resources",

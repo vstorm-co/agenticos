@@ -1,6 +1,8 @@
 "use client";
 
+import { createElement, useState } from "react";
 import Link from "next/link";
+import { Check } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 
 import { useMoney } from "@/components/providers/currency-provider";
@@ -17,6 +19,7 @@ import {
   type PlanStepProgress,
   type TurnPlan,
 } from "@/lib/operator-plan";
+import { toolIcon } from "@/lib/step-icons";
 import { toolLookupName } from "@/lib/tool-identity";
 import { cn } from "@/lib/utils";
 import type { ToolCall } from "@/types";
@@ -36,6 +39,14 @@ function WeeklyCost({ usd }: { usd: number | null }) {
   );
 }
 
+/** What an uncovered step will ask about, by what its call does. */
+function asksBefore(tool: string): "publish" | "send" | "remove" | "again" {
+  if (tool.startsWith("publish_")) return "publish";
+  if (tool === "invite_member") return "send";
+  if (/^(delete|remove|discard|end)_/.test(tool)) return "remove";
+  return "again";
+}
+
 /**
  * A plan an operator asks to have approved once (#3904), as the person deciding reads it.
  *
@@ -47,50 +58,91 @@ function WeeklyCost({ usd }: { usd: number | null }) {
  * summaries are the model's words, the tool and its arguments are what happens.
  */
 export function OperatorPlanProposal({ plan }: { plan: OperatorPlan }) {
-  const t = useTranslations("chat.operatorPlan");
   return (
     <div className="space-y-2 text-sm">
-      <p className="text-foreground font-medium">{plan.title}</p>
-      <ol className="space-y-2">
+      <p className="text-muted-foreground">{plan.title}</p>
+      <ol className="space-y-1">
         {plan.steps.map((step) => (
-          <li key={step.number} className="flex items-start gap-2.5">
-            <span className="text-muted-foreground w-4 shrink-0 pt-px text-right text-xs tabular-nums">
-              {step.number}
-            </span>
-            <div className="min-w-0 flex-1">
-              <p className="flex flex-wrap items-baseline gap-x-1.5">
-                <span className="bg-muted rounded px-1.5 py-px text-[11px] font-medium">
-                  {t(`operation.${step.operation}`)}
-                </span>
-                <span className="text-muted-foreground text-xs">{step.kind}</span>
-                <span className="text-foreground min-w-0 font-medium break-words">{step.name}</span>
-              </p>
-              {step.summary !== null && (
-                <p className="text-muted-foreground text-[13px] leading-snug">{step.summary}</p>
-              )}
-              {step.tool !== null && step.covered !== null && (
-                <p
-                  className={cn(
-                    "mt-0.5 text-xs",
-                    step.covered ? "text-muted-foreground" : "text-warning-ink",
-                  )}
-                >
-                  {t(step.covered ? "covered" : "asksAgain")}
-                </p>
-              )}
-              {step.covered === true && step.tool !== null && step.arguments !== null && (
-                <ApprovalDetails
-                  toolName={PLATFORM_PREFIX + step.tool}
-                  args={step.arguments}
-                  platformCall
-                />
-              )}
-            </div>
-          </li>
+          <PlanStep key={step.number} step={step} />
         ))}
       </ol>
       <WeeklyCost usd={plan.weeklyCostUsd} />
     </div>
+  );
+}
+
+/** One step as a line; the exact call of one that runs under this approval unfolds from it. */
+function PlanStep({ step }: { step: OperatorPlan["steps"][number] }) {
+  const t = useTranslations("chat.operatorPlan");
+  const [open, setOpen] = useState(false);
+  const waits = step.tool !== null && step.covered === false;
+  const call =
+    step.covered === true && step.tool !== null && step.arguments !== null
+      ? { tool: PLATFORM_PREFIX + step.tool, args: step.arguments }
+      : null;
+  const line = (
+    <>
+      <span aria-hidden className="text-muted-foreground mt-0.5 shrink-0">
+        {createElement(toolIcon(PLATFORM_PREFIX + (step.tool ?? step.kind)), {
+          className: "size-4",
+        })}
+      </span>
+      <span className="min-w-0 flex-1 leading-5 wrap-anywhere">
+        <span className={cn("font-medium", waits && "text-muted-foreground")}>
+          {t("step", {
+            operation: t(`operation.${step.operation}`),
+            kind: step.kind,
+            name: step.name,
+          })}
+        </span>
+        {step.summary !== null && (
+          <span className="text-muted-foreground block text-sm">{step.summary}</span>
+        )}
+      </span>
+      {step.tool !== null && step.covered !== null && (
+        <span
+          className={cn(
+            "mt-0.5 flex shrink-0 items-center text-xs",
+            waits ? "text-warning-ink" : "text-success",
+          )}
+        >
+          {waits ? (
+            t(`asks.${asksBefore(step.tool)}`)
+          ) : (
+            <span title={t("covered")}>
+              <Check className="size-4" aria-hidden />
+              <span className="sr-only">{t("covered")}</span>
+            </span>
+          )}
+        </span>
+      )}
+    </>
+  );
+  const row = "-mx-2 flex items-start gap-2 rounded-lg px-2 py-1 text-left";
+  return (
+    <li>
+      {call ? (
+        <button
+          type="button"
+          aria-expanded={open}
+          onClick={() => setOpen((shown) => !shown)}
+          data-press-feedback="quiet"
+          className={cn(
+            row,
+            "hover:bg-muted/45 focus-visible:ring-ring w-[calc(100%+1rem)] focus-visible:ring-2 focus-visible:outline-none",
+          )}
+        >
+          {line}
+        </button>
+      ) : (
+        <div className={row}>{line}</div>
+      )}
+      {call && open && (
+        <div className="ms-6.5 pb-2">
+          <ApprovalDetails toolName={call.tool} args={call.args} platformCall open />
+        </div>
+      )}
+    </li>
   );
 }
 
@@ -193,7 +245,7 @@ function TableUndo({ created }: { created: CreatedTable }) {
         {t("archiveTable")}
       </Button>
       {archive.isError && (
-        <span className="text-destructive">
+        <span>
           {undoRefusal(archive.error)}{" "}
           <Link
             href={ROUTES.TABLE_DETAIL(created.id)}

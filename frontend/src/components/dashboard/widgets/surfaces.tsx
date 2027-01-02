@@ -1,6 +1,6 @@
 "use client";
 
-import { useLocale, useTranslations } from "next-intl";
+import { useTranslations } from "next-intl";
 
 import { SurfaceIcon, surfaceLabel } from "@/components/runs/surface-icon";
 import { resolveStyle } from "@/lib/dashboard/registry";
@@ -19,38 +19,35 @@ import { UsageBody } from "./usage-body";
  * surface filter draw from - one face per surface across the product, never a
  * second mapping (#144's rule).
  */
-export function SurfacesWidget({ title, hint, period, options }: DashboardWidgetProps) {
+export function SurfacesWidget({ title, period, options }: DashboardWidgetProps) {
   const t = useTranslations("dashboard.widgets.surfaces");
   const tSurfaces = useTranslations("pages.runs");
-  const locale = useLocale();
   const style = resolveStyle("surfaces", options?.style);
 
   return (
     <WidgetFrame
       title={title}
-      hint={hint}
+      suffix={t("byRuns")}
       seeAll={cardRunsHref({ period, card: options })}
       options={options}
     >
-      <UsageBody period={period} emptyKey="surfaces" loadingVariant="bars" options={options}>
+      <UsageBody widget="surfaces" period={period} options={options}>
         {(usage) => {
-          const rows = (usage.by_surface ?? []).map(({ surface_name: name, runs }) => ({
+          const rows = (usage.by_surface ?? []).slice(0, 5).map(({ surface_name: name, runs }) => ({
             label: surfaceLabel(name, tSurfaces),
             value: runs,
-            icon: <SurfaceIcon surface={name} />,
+            icon: (
+              <span className="bg-foreground/[0.05] text-muted-foreground grid size-7 place-items-center rounded-lg">
+                <SurfaceIcon surface={name} className="size-4" />
+              </span>
+            ),
             // The runs behind this bar, over the window this bar counted -
             // the hand-off the p95 figure has had all along, now that
             // Activity's facets travel in the URL (#768).
             href: cardRunsHref({ period, card: options, filters: { surface: name } }),
           }));
-          const total = rows.reduce((sum, row) => sum + row.value, 0);
           return (
-            <Breakdown
-              rows={rows}
-              style={style === "donut" ? "donut" : "bars"}
-              centerLabel={total.toLocaleString(locale)}
-              centerSub={t("unit")}
-            />
+            <Breakdown rows={rows} style={style === "donut" ? "donut" : "bars"} next="surfaces" />
           );
         }}
       </UsageBody>

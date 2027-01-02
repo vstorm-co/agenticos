@@ -1,7 +1,7 @@
 "use client";
 
+import { Spinner } from "@/components/ui/spinner";
 import { useQuery } from "@tanstack/react-query";
-import { Loader2 } from "lucide-react";
 import { useTranslations } from "next-intl";
 
 import { CopyButton } from "@/components/chat/copy-button";
@@ -110,7 +110,7 @@ function ParseState({ error, parsed }: { error: unknown; parsed: KBParsedContent
   if (parsed === undefined)
     return (
       <div className="flex items-center justify-center py-10">
-        <Loader2 className="text-muted-foreground h-6 w-6 animate-spin" />
+        <Spinner className="text-muted-foreground h-6 w-6" />
       </div>
     );
 

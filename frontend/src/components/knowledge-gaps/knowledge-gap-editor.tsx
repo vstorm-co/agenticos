@@ -65,7 +65,7 @@ export function KnowledgeGapEditor({
   return (
     <fieldset disabled={topic.drafting} className="min-w-0 space-y-3">
       {editing ? (
-        <div className="space-y-1.5">
+        <div className="space-y-2">
           <Label htmlFor="knowledge-gap-title">{t("contentTitle")}</Label>
           <Input
             id="knowledge-gap-title"
@@ -75,7 +75,7 @@ export function KnowledgeGapEditor({
           />
         </div>
       ) : (
-        <h3 className="text-lg font-medium break-words">{title || t("contentTitle")}</h3>
+        <h3 className="text-base font-medium break-words">{title || t("contentTitle")}</h3>
       )}
       <MarkdownEditor
         toolbar={
@@ -101,7 +101,7 @@ export function KnowledgeGapEditor({
       {blanks.length > 0 && (
         <div className="space-y-1">
           <p className="text-xs">{t("blanksToFill", { count: blanks.length })}</p>
-          <ul className="flex flex-wrap gap-1.5" aria-label={t("blanks")}>
+          <ul className="flex flex-wrap gap-2" aria-label={t("blanks")}>
             {blanks.map((blank) => (
               <li key={blank}>
                 <Badge variant="warning">{blank}</Badge>
@@ -113,7 +113,7 @@ export function KnowledgeGapEditor({
       {flags.length > 0 && (
         <KnowledgeGapFlags flags={flags} confirmed={confirmed} onConfirmed={setConfirmed} />
       )}
-      <div className="bg-card sticky bottom-0 z-10 flex flex-wrap items-center justify-end gap-2 border-t py-3">
+      <div className="bg-card sticky bottom-0 z-10 flex flex-wrap items-center justify-end gap-2 border-t pt-3 pb-[calc(0.75rem+var(--safe-bottom,0px))]">
         <Button
           variant="outline"
           size="sm"

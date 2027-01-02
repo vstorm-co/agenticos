@@ -94,7 +94,7 @@ export function PublicLineField({
       </FormField>
 
       {line !== undefined && !line.can_turn_on && (
-        <p className="text-destructive text-sm">{t("publicLineNoLimit")}</p>
+        <p className="text-destructive-ink text-sm">{t("publicLineNoLimit")}</p>
       )}
 
       {line !== undefined && (
@@ -107,7 +107,7 @@ export function PublicLineField({
           {line.reaches.length > 0 && (
             <>
               <p className="text-muted-foreground text-xs">{t("publicLineReaches")}</p>
-              <ul className="list-disc space-y-1 pl-5">
+              <ul className="list-disc space-y-1 pl-6">
                 {line.reaches.map((reach) => (
                   <li key={reach.kind}>
                     {t(REACH_KEY[reach.kind], { names: names(reach) })}
@@ -119,7 +119,7 @@ export function PublicLineField({
               </ul>
             </>
           )}
-          <ul className="text-muted-foreground list-disc space-y-1 pl-5 text-xs">
+          <ul className="text-muted-foreground list-disc space-y-1 pl-6 text-xs">
             {line.agent_monthly_usd !== null && (
               <li>{t("publicLineAgentBudget", { amount: usd(line.agent_monthly_usd) })}</li>
             )}

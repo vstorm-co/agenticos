@@ -75,7 +75,7 @@ export function AgentVersionPicker({ value, onChange, disabled, error }: AgentVe
 
   return (
     <div className="space-y-3">
-      <div className="space-y-1.5">
+      <div className="space-y-2">
         <Label>{t("pickerAgentLabel")}</Label>
         <Select
           value={value.agent_id ?? ""}
@@ -125,14 +125,14 @@ export function AgentVersionPicker({ value, onChange, disabled, error }: AgentVe
           <p className="text-muted-foreground text-xs">{t("pickerAgentsEmpty")}</p>
         )}
         {agentOrphaned && (
-          <p className="text-foreground/70 flex items-center gap-1.5 text-xs">
+          <p className="text-foreground/70 flex items-center gap-2 text-xs">
             <AlertTriangle className="h-3.5 w-3.5 shrink-0" />
             {t("pickerAgentOrphaned")} <span className="font-mono break-all">{value.agent_id}</span>
           </p>
         )}
       </div>
 
-      <div className="space-y-1.5">
+      <div className="space-y-2">
         <Label>{t("pickerVersionLabel")}</Label>
         <Select
           value={live ? LIVE_OPTION : (value.version_id ?? "")}
@@ -196,13 +196,13 @@ export function AgentVersionPicker({ value, onChange, disabled, error }: AgentVe
           </Button>
         )}
         {versionMissing && !agentOrphaned && versions.length > 0 && (
-          <p className="text-foreground/70 flex items-center gap-1.5 text-xs">
+          <p className="text-foreground/70 flex items-center gap-2 text-xs">
             <AlertTriangle className="h-3.5 w-3.5 shrink-0" />
             {t("pickerVersionRequired")}
           </p>
         )}
         {versionOrphaned && !agentOrphaned && versions.length > 0 && (
-          <p className="text-foreground/70 flex items-center gap-1.5 text-xs">
+          <p className="text-foreground/70 flex items-center gap-2 text-xs">
             <AlertTriangle className="h-3.5 w-3.5 shrink-0" />
             {t("pickerVersionOrphaned")}{" "}
             <span className="font-mono break-all">{value.version_id}</span>
@@ -210,11 +210,11 @@ export function AgentVersionPicker({ value, onChange, disabled, error }: AgentVe
         )}
       </div>
 
-      {error !== undefined && <p className="text-destructive text-xs">{error}</p>}
+      {error !== undefined && <p className="text-destructive-ink text-xs">{error}</p>}
 
       <Link
         href={ROUTES.AGENTS}
-        className="text-muted-foreground inline-flex items-center gap-1.5 text-xs underline underline-offset-4"
+        className="text-muted-foreground inline-flex items-center gap-2 text-xs underline underline-offset-4"
       >
         <Plus className="h-3.5 w-3.5" />
         {t("pickerAgentCreate")}

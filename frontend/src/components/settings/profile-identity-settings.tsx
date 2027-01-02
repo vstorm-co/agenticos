@@ -200,7 +200,7 @@ export function ProfileIdentitySettings({
               if (await handleSaveProfile()) onContinue?.();
             }}
           >
-            <fieldset disabled={identityFieldsBusy} className="min-w-0 space-y-5">
+            <fieldset disabled={identityFieldsBusy} className="min-w-0 space-y-6">
               <legend className="sr-only">{t("personalInfo")}</legend>
               <div className={cn("space-y-4", onContinue && styles.avatarEditor)}>
                 <div

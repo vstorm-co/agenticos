@@ -140,7 +140,7 @@ function FilingForm({
             ))}
           </SelectContent>
         </Select>
-        <div className="space-y-1.5">
+        <div className="space-y-2">
           <Label htmlFor="filing-project">{t("project")}</Label>
           <Select
             value={rule.project_id || "manual"}
@@ -164,7 +164,7 @@ function FilingForm({
         {rule.project_id && (
           <>
             <div className="grid gap-3 sm:grid-cols-2">
-              <div className="space-y-1.5">
+              <div className="space-y-2">
                 <Label htmlFor="filing-root">{t("folder")}</Label>
                 <Input
                   id="filing-root"
@@ -174,7 +174,7 @@ function FilingForm({
                   onChange={(event) => setRule({ ...rule, root: event.target.value })}
                 />
               </div>
-              <div className="space-y-1.5">
+              <div className="space-y-2">
                 <Label htmlFor="filing-group">{t("groupBy")}</Label>
                 <Input
                   id="filing-group"
@@ -185,7 +185,7 @@ function FilingForm({
                 />
               </div>
             </div>
-            <div className="space-y-1.5">
+            <div className="space-y-2">
               <Label htmlFor="filing-layout">{t("layout")}</Label>
               <Select
                 value={rule.layout}
@@ -202,7 +202,7 @@ function FilingForm({
                 </SelectContent>
               </Select>
             </div>
-            <div className="space-y-1.5">
+            <div className="space-y-2">
               <Label htmlFor="filing-collision">{t("collision")}</Label>
               <Select
                 value={rule.collision}

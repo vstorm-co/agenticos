@@ -60,16 +60,7 @@ export function ImproveSessions({
   const locale = useLocale();
   const money = useMoney();
   return (
-    <ListCard
-      title={t("title")}
-      counted={
-        isLoading
-          ? null
-          : more
-            ? t("countMore", { count: sessions.length })
-            : t("count", { count: sessions.length })
-      }
-    >
+    <ListCard title={t("title")}>
       {error ? (
         <ErrorState description={getErrorMessage(error, tErrors)} />
       ) : isLoading ? (
@@ -88,7 +79,7 @@ export function ImproveSessions({
                 className="flex flex-wrap items-center justify-between gap-2 px-4 py-3"
               >
                 <div className="min-w-0 space-y-0.5">
-                  <p className="flex items-center gap-1.5 text-sm">
+                  <p className="flex items-center gap-2 text-sm">
                     <Sparkles className="text-muted-foreground size-3.5" aria-hidden />
                     {result === "applied" && applied !== null
                       ? t("appliedAs", { version: applied })

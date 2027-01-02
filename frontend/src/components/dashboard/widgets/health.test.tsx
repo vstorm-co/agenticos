@@ -40,7 +40,7 @@ function renderWidget() {
   return render(
     <NextIntlClientProvider locale="en" messages={messages}>
       <TooltipProvider delayDuration={0}>
-        <HealthWidget title="Service health" hint="" period={{ preset: "30d", from: "", to: "" }} />
+        <HealthWidget title="Service health" period={{ preset: "30d", from: "", to: "" }} />
       </TooltipProvider>
     </NextIntlClientProvider>,
   );

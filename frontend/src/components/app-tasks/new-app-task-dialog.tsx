@@ -143,7 +143,7 @@ function NewTaskForm({
           <DialogTitle>{t("newTitle")}</DialogTitle>
           <DialogDescription>{t("newWhy", { app: appTitle })}</DialogDescription>
         </DialogHeader>
-        <div className="space-y-1.5">
+        <div className="space-y-2">
           <Label htmlFor="new-task-title">{t("name")}</Label>
           <Input
             id="new-task-title"
@@ -180,7 +180,7 @@ function NewTaskForm({
         </fieldset>
         {kind === "project" && (
           <div className="grid gap-3 sm:grid-cols-2">
-            <div className="space-y-1.5">
+            <div className="space-y-2">
               <Label htmlFor="new-task-project">{t("project")}</Label>
               <Select value={projectId ?? ""} onValueChange={setProjectId}>
                 <SelectTrigger id="new-task-project">
@@ -200,7 +200,7 @@ function NewTaskForm({
                 <p className="text-muted-foreground text-xs">{t("noUsableProjects")}</p>
               )}
             </div>
-            <div className="space-y-1.5">
+            <div className="space-y-2">
               <Label htmlFor="new-task-folder">{t("folder")}</Label>
               <Input
                 id="new-task-folder"
@@ -246,7 +246,7 @@ function DestinationChoice({
       aria-checked={selected}
       onClick={onSelect}
       className={cn(
-        "flex items-start gap-2.5 rounded-xl border p-3 text-left transition-colors",
+        "flex items-start gap-2 rounded-xl border p-3 text-left transition-colors",
         selected ? "border-foreground/40 bg-foreground/5" : "hover:bg-foreground/3",
       )}
     >

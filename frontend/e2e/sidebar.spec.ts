@@ -2,7 +2,7 @@ import type { Page } from "@playwright/test";
 
 import { expect, test } from "./fixtures";
 
-import { AUTH_STATE, OWNER_EMAIL, readAppearanceAs, submitDialog } from "./helpers";
+import { AUTH_STATE, OWNER_EMAIL, openPhoneMenu, readAppearanceAs, submitDialog } from "./helpers";
 
 /**
  * The column is the whole chrome now.
@@ -41,7 +41,9 @@ test.describe("Sidebar", () => {
     // the account menu below - which is where somebody looks for a preference,
     // and where each one can be named rather than being an unlabelled glyph.
     await expect(sidebar.getByRole("button", { name: "Search" })).toBeVisible();
-    await expect(sidebar.getByRole("button", { name: /notifications/i })).toBeVisible();
+    // Notifications are the Inbox's own rows now, so the column has no bell.
+    await expect(sidebar.getByRole("link", { name: /^Inbox/ })).toBeVisible();
+    await expect(sidebar.getByRole("button", { name: /notifications/i })).toHaveCount(0);
     await expect(sidebar.getByRole("button", { name: ACCOUNT })).toBeVisible();
     await expect(sidebar.getByRole("button", { name: ORGANIZATION })).toBeVisible();
     await expect(sidebar.getByRole("button", { name: "Language" })).toHaveCount(0);
@@ -100,16 +102,15 @@ test.describe("Sidebar", () => {
     test.use({ viewport: { width: 390, height: 844 } });
 
     test("keeps the same controls in the slide-over", async ({ page }) => {
-      // Below `md` the column is a drawer and the header survives to open it.
+      // Below `md` the column is a drawer and the bar at the foot opens it.
       // If the moved controls had not come with it, a phone would have no way
       // to switch organization or sign out at all.
       await page.goto("/dashboard");
 
-      const header = page.getByRole("banner");
-      await expect(header).toBeVisible();
+      await expect(page.locator("[data-phone-nav]")).toBeVisible();
       await expect(visible(page, ACCOUNT)).toHaveCount(0);
 
-      await header.getByRole("button", { name: "Toggle menu" }).click();
+      await openPhoneMenu(page);
 
       // Organization selection and account preferences are both available in the
       // drawer. Search is deliberately not asserted here: the bottom tab

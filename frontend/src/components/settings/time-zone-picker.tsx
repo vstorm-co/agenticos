@@ -2,9 +2,10 @@
 
 import { useId, useState, type ComponentProps } from "react";
 import { Command } from "cmdk";
-import { Check, ChevronDown, Search } from "lucide-react";
+import { Check, ChevronDown } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui";
+import { CHOICE_LIST, CommandSearch } from "@/components/ui/choice-panel";
 import { COMMAND_ITEM_FOCUS, FORM_CONTROL, MENU_ROW } from "@/components/ui/control-styles";
 import { cn } from "@/lib/utils";
 
@@ -51,18 +52,11 @@ export function TimeZonePicker({ value, onChange, ...props }: Props) {
       </PopoverTrigger>
       <PopoverContent align="start" className="w-[var(--radix-popover-trigger-width)] p-0">
         <Command label={t("searchTimeZones")} defaultValue={value || t("noTimeZone")}>
-          <div className="border-border flex items-center gap-2 border-b px-3 py-3">
-            <Search className="text-muted-foreground h-4 w-4 shrink-0" aria-hidden />
-            <Command.Input
-              aria-label={t("searchTimeZones")}
-              placeholder={t("searchTimeZones")}
-              className="placeholder:text-muted-foreground min-w-0 flex-1 bg-transparent text-sm outline-none"
-            />
-          </div>
+          <CommandSearch label={t("searchTimeZones")} />
           <Command.List
             id={listId}
             aria-label={t("timeZone")}
-            className="max-h-64 scrollbar-thin overflow-y-auto overscroll-contain p-1.5"
+            className={cn(CHOICE_LIST, "max-h-64")}
           >
             <Command.Empty className="text-muted-foreground px-3 py-6 text-center text-sm">
               {t("noTimeZones")}

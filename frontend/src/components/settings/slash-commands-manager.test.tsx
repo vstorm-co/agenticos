@@ -1,3 +1,5 @@
+import { chooseRowAction } from "@/test-utils/row-actions";
+import { useRemovalStore } from "@/stores/removal-store";
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { useUnsavedChangesStore } from "@/stores/unsaved-changes-store";
@@ -78,7 +80,7 @@ describe("command editing and removal", () => {
   it("keeps an edited draft on Stay and closes only after an explicit discard", async () => {
     state.records = [savedCommand()];
     render(<SlashCommandsManager />);
-    await userEvent.click(screen.getByRole("button", { name: "Edit /daily-review" }));
+    await chooseRowAction("/daily-review", "Edit");
     await userEvent.type(screen.getByLabelText("Prompt"), " Keep this addition.");
     await userEvent.click(screen.getByRole("button", { name: "Cancel" }));
     expect(useUnsavedChangesStore.getState().prompt).not.toBeNull();
@@ -102,7 +104,7 @@ describe("command editing and removal", () => {
         }),
     );
     render(<SlashCommandsManager />);
-    await userEvent.click(screen.getByRole("button", { name: "Edit /daily-review" }));
+    await chooseRowAction("/daily-review", "Edit");
     await userEvent.type(screen.getByLabelText("Prompt"), " Saved addition.");
     await userEvent.click(screen.getByRole("button", { name: "Save" }));
     expect(screen.getByLabelText("Prompt")).toBeDisabled();
@@ -120,7 +122,7 @@ describe("command editing and removal", () => {
     state.records = [savedCommand()];
     state.updateCustom.mockRejectedValueOnce(new Error("Controlled refusal"));
     render(<SlashCommandsManager />);
-    await userEvent.click(screen.getByRole("button", { name: "Edit /daily-review" }));
+    await chooseRowAction("/daily-review", "Edit");
     await userEvent.type(screen.getByLabelText("Prompt"), " Unsaved.");
     await userEvent.click(screen.getByRole("button", { name: "Cancel" }));
     await act(() => useUnsavedChangesStore.getState().answer("save"));
@@ -131,21 +133,23 @@ describe("command editing and removal", () => {
     );
   });
 
-  it("confirms removal, keeps a refusal open and allows a retry", async () => {
+  it("holds a removal for Undo, and brings the row back when it is refused", async () => {
     state.records = [savedCommand()];
     state.remove.mockRejectedValueOnce(new Error("Cannot remove"));
     render(<SlashCommandsManager />);
-    await userEvent.click(screen.getByRole("button", { name: "Delete /daily-review" }));
+    await chooseRowAction("/daily-review", "Delete");
+    await userEvent.click(screen.getByRole("button", { name: /\/daily-review deleted/ }));
+    act(() => useRemovalStore.getState().flush());
     expect(state.remove).not.toHaveBeenCalled();
-    await userEvent.click(screen.getByRole("button", { name: "Cancel" }));
-    expect(state.remove).not.toHaveBeenCalled();
-    await userEvent.click(screen.getByRole("button", { name: "Delete /daily-review" }));
-    await userEvent.click(screen.getByRole("button", { name: "Delete" }));
-    await waitFor(() => expect(toast.error).toHaveBeenCalledWith("Cannot remove"));
-    expect(screen.getByRole("dialog")).toBeVisible();
-    await userEvent.click(screen.getByRole("button", { name: "Delete" }));
-    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+
+    await chooseRowAction("/daily-review", "Delete");
+    await act(async () => useRemovalStore.getState().flush());
+    expect(toast.error).toHaveBeenCalledWith("Cannot remove");
+    expect(await screen.findByText("/daily-review")).toBeVisible();
+    await chooseRowAction("/daily-review", "Delete");
+    await act(async () => useRemovalStore.getState().flush());
     expect(state.remove).toHaveBeenCalledTimes(2);
+    expect(screen.queryByText("/daily-review")).toBeNull();
   });
 
   it("blocks repeated toggles and conflicting edits until the write settles", async () => {
@@ -163,8 +167,7 @@ describe("command editing and removal", () => {
     const toggle = screen.getByRole("switch", { name: "Enable /daily-review" });
     await userEvent.click(toggle);
     expect(toggle).toBeDisabled();
-    expect(screen.getByRole("button", { name: "Edit /daily-review" })).toBeDisabled();
-    expect(screen.getByRole("button", { name: "Delete /daily-review" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "More actions for /daily-review" })).toBeDisabled();
     await userEvent.click(toggle);
     expect(state.updateCustom).toHaveBeenCalledTimes(1);
     await act(async () => finish());

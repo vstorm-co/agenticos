@@ -3,7 +3,7 @@
 import { PhoneResourceRow } from "@/components/ui/phone-resource-row";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useParams } from "next/navigation";
-import { ChevronRight, Search } from "lucide-react";
+import { ChevronRight, Search, Building2 } from "lucide-react";
 import { OrganizationDetailDrawer } from "@/components/admin/organization-detail-drawer";
 
 import { ErrorState } from "@/components/states";
@@ -44,6 +44,8 @@ const KINDS: { value: AdminOrgKind; labelKey: string }[] = [
   { value: "team", labelKey: "kindTeam" },
 ];
 
+const NEWEST = { by: "created_at", dir: "desc" } as const;
+
 /**
  * Every tenant on the deployment, one row each - its own tab rather than a
  * table at the bottom of the overview, where it competed with the figures for
@@ -64,7 +66,7 @@ export default function AdminOrganizationsPage() {
   const [search, setSearch] = useState("");
   const [kind, setKind] = useState<AdminOrgKind>("all");
   const [page, setPage] = useState(0);
-  const { sort, setSort } = useUrlSort(ADMIN_ORG_SORT_KEYS, { by: "created_at", dir: "desc" });
+  const { sort, setSort } = useUrlSort(ADMIN_ORG_SORT_KEYS, NEWEST);
   // Typing is not a request per keystroke. The delay is on the term the query
   // key is built from rather than on the input, so the field itself stays live
   // - the same 300ms the users tab beside it waits.
@@ -109,8 +111,9 @@ export default function AdminOrganizationsPage() {
     () => [
       {
         key: "name",
+        kind: "text",
         header: t("name"),
-        className: "w-full max-w-0 sm:w-[35%] pl-3 sm:pl-5",
+        className: "w-full max-w-0 sm:w-[35%] pl-3 sm:pl-(--card-pad)",
         sortable: true,
         cell: (org) => (
           <div className="flex min-w-0 items-center gap-3">
@@ -120,9 +123,8 @@ export default function AdminOrganizationsPage() {
               imageSrc={`/api/admin/organizations/${org.id}/avatar`}
               hasImage={org.has_avatar === true}
               colorSlot={org.avatar_color}
-              size="md"
               ariaHidden
-              className="shrink-0"
+              className="size-9.5 shrink-0 text-sm"
             />
             <div className="min-w-0">
               <p title={org.name} className="text-foreground truncate text-sm font-medium">
@@ -142,6 +144,7 @@ export default function AdminOrganizationsPage() {
       },
       {
         key: "owner",
+        kind: "text",
         hideBelow: "sm",
         header: t("owner"),
         // Who to ask about this tenant. An organization whose last owner left
@@ -162,6 +165,7 @@ export default function AdminOrganizationsPage() {
       },
       {
         key: "members",
+        kind: "number",
         hideBelow: "md",
         header: t("members"),
         align: "right",
@@ -170,6 +174,7 @@ export default function AdminOrganizationsPage() {
       },
       {
         key: "agents",
+        kind: "number",
         hideBelow: "md",
         header: t("agents2"),
         align: "right",
@@ -178,6 +183,7 @@ export default function AdminOrganizationsPage() {
       },
       {
         key: "created_at",
+        kind: "date",
         hideBelow: "sm",
         header: t("created"),
         sortable: true,
@@ -191,7 +197,7 @@ export default function AdminOrganizationsPage() {
         key: "open",
         header: "",
         align: "right",
-        className: "w-0 px-1 sm:pe-5",
+        className: "w-0 px-1 sm:pe-6",
         cell: (org) => (
           <Button
             variant="ghost"
@@ -211,12 +217,11 @@ export default function AdminOrganizationsPage() {
   );
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col gap-3">
+    <div className="flex flex-1 flex-col gap-3 md:min-h-0">
       <ListCard
         fill
         namedByPage
         title={t("organizations2")}
-        counted={isLoading && organizations.length === 0 ? null : t("totalCount", { count: total })}
         controls={
           // On a phone the kind is a filter beside search, not a second "All
           // organizations" select under the page's own section picker.
@@ -227,29 +232,19 @@ export default function AdminOrganizationsPage() {
               placeholder={t("searchOrganizations")}
               className="min-w-0 max-sm:flex-1"
             />
-            <ListFilters
-              compact
-              mobilePopover
-              active={0}
-              desktopInline={{
-                active: kind === "all" ? 0 : 1,
-                controls: (
-                  <Select value={kind} onValueChange={(value) => setKind(value as AdminOrgKind)}>
-                    <SelectTrigger className="w-44" aria-label={t("filterByKind")}>
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {KINDS.map((entry) => (
-                        <SelectItem key={entry.value} value={entry.value}>
-                          {t(entry.labelKey)}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                ),
-              }}
-            >
-              {null}
+            <ListFilters active={kind === "all" ? 0 : 1}>
+              <Select value={kind} onValueChange={(value) => setKind(value as AdminOrgKind)}>
+                <SelectTrigger icon={Building2} aria-label={t("filterByKind")}>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {KINDS.map((entry) => (
+                    <SelectItem key={entry.value} value={entry.value}>
+                      {t(entry.labelKey)}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
             </ListFilters>
           </div>
         }
@@ -284,9 +279,10 @@ export default function AdminOrganizationsPage() {
           onRowClick={openOrganization}
           sort={sort}
           onSort={setSort}
+          defaultSort={NEWEST}
           error={
             error ? (
-              <ErrorState description={t("organizationsCouldNotBeRead")} className="m-5" />
+              <ErrorState description={t("organizationsCouldNotBeRead")} className="m-6" />
             ) : null
           }
           empty={
@@ -303,7 +299,7 @@ export default function AdminOrganizationsPage() {
               t("noOrganizationsYet")
             )
           }
-          className="rounded-none border-0 bg-transparent [&_table]:min-w-[36rem]"
+          className="[&_table]:min-w-[36rem]"
         />
 
         {!error && (

@@ -29,8 +29,9 @@ from app.api.public_api import INTERNAL, PUBLIC
 from app.api.responses import csv_response
 from app.api.routes.v1._chat_file_bytes import chat_file_response
 from app.api.routes.v1._run_results import run_result
-from app.core.permissions import Perm
+from app.core.permissions import AuthContext, Perm
 from app.db.models.agent_run import (
+    AgentRun,
     ApprovalStatus,
     PlatformWorkKind,
     ProactiveWork,
@@ -62,13 +63,56 @@ from app.schemas.agent_run import (
     ToolConsentRead,
 )
 from app.schemas.conversation import MessageList, MessageRead
-from app.schemas.rag_activity import RagCallDetail, RagCallList
+from app.schemas.rag_activity import (
+    ActivityCall,
+    ActivityFeed,
+    ActivityRun,
+    RagCallDetail,
+    RagCallRead,
+)
 from app.schemas.run_manifest import RunManifestRead
 from app.schemas.run_outcome import RunOutcomeCreate, RunOutcomeList, RunOutcomeRead
+from app.services.agent_runner import AgentRunnerService
 from app.services.approvals import withhold
 from app.services.channels.handback import continues_in_chat
+from app.services.eval_run import EvalRunService
 
 router = APIRouter(dependencies=[PUBLIC])
+
+
+# routes-helper: Two listings answer the same row, joined from the runner and the eval service.
+async def _run_rows(
+    service: AgentRunnerService, evals: EvalRunService, ctx: AuthContext, items: list[AgentRun]
+) -> list[AgentRunRead]:
+    """A page of runs with what each row says beside its own columns."""
+    down_rated = (
+        await service.down_rated_run_ids(ctx, [run.id for run in items]) if items else set()
+    )
+    # An eval run's answer keeps no conversation to preview; its case's question is it.
+    evaluated = [run.id for run in items if run.surface == RunSurface.EVAL.value]
+    links = await evals.case_links(ctx, evaluated)
+    origins = await service.origins(ctx, evaluated)
+    previews = await service.previews(
+        ctx,
+        [run.id for run in items],
+        questions={run_id: link.case_input for run_id, link in links.items()},
+    )
+    chains = await service.voice_chains(ctx, [run.id for run in items if run.modality == "voice"])
+    channel_runs = [run.id for run in items if run.channel_identity_id is not None]
+    askers = await service.run_chat_askers(ctx, channel_runs) if channel_runs else {}
+    return [
+        AgentRunRead.model_validate(run).model_copy(
+            update={
+                "asked_in_chat": askers.get(run.id),
+                "down_rated": run.id in down_rated,
+                "eval_case": links.get(run.id),
+                "origin": origins.get(run.id),
+                "preview": previews.get(run.id),
+                "voice_chain": chains.get(run.id),
+            }
+        )
+        for run in items
+    ]
 
 
 @router.get("/runs", response_model=AgentRunList, dependencies=[Depends(require(Perm.RUNS_VIEW))])
@@ -243,21 +287,6 @@ async def list_runs(
         skip=skip,
         limit=limit,
     )
-    down_rated = (
-        await service.down_rated_run_ids(ctx, [run.id for run in items]) if items else set()
-    )
-    # An eval run's answer keeps no conversation to preview; its case's question is it.
-    evaluated = [run.id for run in items if run.surface == RunSurface.EVAL.value]
-    links = await evals.case_links(ctx, evaluated)
-    origins = await service.origins(ctx, evaluated)
-    previews = await service.previews(
-        ctx,
-        [run.id for run in items],
-        questions={run_id: link.case_input for run_id, link in links.items()},
-    )
-    chains = await service.voice_chains(ctx, [run.id for run in items if run.modality == "voice"])
-    channel_runs = [run.id for run in items if run.channel_identity_id is not None]
-    askers = await service.run_chat_askers(ctx, channel_runs) if channel_runs else {}
     left_out = None
     if not include_background:
         left_out = RunsLeftOutRead.model_validate(
@@ -270,19 +299,7 @@ async def list_runs(
             )
         )
     return AgentRunList(
-        items=[
-            AgentRunRead.model_validate(run).model_copy(
-                update={
-                    "asked_in_chat": askers.get(run.id),
-                    "down_rated": run.id in down_rated,
-                    "eval_case": links.get(run.id),
-                    "origin": origins.get(run.id),
-                    "preview": previews.get(run.id),
-                    "voice_chain": chains.get(run.id),
-                }
-            )
-            for run in items
-        ],
+        items=await _run_rows(service, evals, ctx, items),
         total=total,
         background_left_out=left_out,
     )
@@ -370,23 +387,64 @@ async def export_runs(
 
 
 @router.get(
-    "/runs/rag",
-    response_model=RagCallList,
+    "/runs/feed",
+    response_model=ActivityFeed,
     openapi_extra=INTERNAL,
     dependencies=[Depends(require(Perm.RUNS_VIEW))],
 )
-async def list_rag_calls(
-    service: KnowledgeBaseSvc,
+async def list_activity(
+    knowledge: KnowledgeBaseSvc,
+    service: AgentRunnerSvc,
+    evals: EvalRunSvc,
     ctx: Auth,
     started_from: datetime | None = None,
     started_to: datetime | None = None,
     operation: RagOperation | None = None,
+    include_background: bool = Query(
+        True, description="`false` leaves platform work out and says how much that is"
+    ),
+    order_by: RunOrder = RunOrder.STARTED_AT,
+    descending: bool = True,
     skip: int = Query(0, ge=0),
     limit: int = Query(50, ge=1, le=100),
 ) -> Any:
-    """List retrieval and summary model calls in Activity without loading prompts, pictures or vectors."""
-    return await service.list_model_calls(
-        ctx, since=started_from, until=started_to, operation=operation, skip=skip, limit=limit
+    """Agent runs beside the model calls for retrieval and summaries, in one order.
+
+    `operation` lists that kind of call alone. Prompts, pictures and vectors stay on
+    the call's own read.
+    """
+    rows, total = await knowledge.activity_page(
+        ctx,
+        since=started_from,
+        until=started_to,
+        operation=operation,
+        include_background=include_background,
+        order_by=order_by,
+        descending=descending,
+        skip=skip,
+        limit=limit,
+    )
+    left_out = None
+    if operation is None and not include_background:
+        left_out = RunsLeftOutRead.model_validate(
+            await service.background_left_out(
+                ctx,
+                filters=RunFilters(
+                    started_from=started_from, started_to=started_to, one_row_per_call=True
+                ),
+            )
+        )
+    runs = await _run_rows(service, evals, ctx, [row for row in rows if isinstance(row, AgentRun)])
+    reads = {run.id: run for run in runs}
+    return ActivityFeed(
+        items=[
+            ActivityRun(run=reads[row.id])
+            if isinstance(row, AgentRun)
+            else ActivityCall(call=RagCallRead.model_validate(row))
+            for row in rows
+        ],
+        total=total,
+        background_left_out=left_out,
     )
 
 

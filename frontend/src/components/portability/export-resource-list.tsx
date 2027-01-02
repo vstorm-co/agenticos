@@ -140,7 +140,7 @@ export function ExportResourceList({
                 const model = item.definition?.model;
                 const rowId = `${id}-${data.bundle.resources.indexOf(item)}`;
                 return (
-                  <div key={item.key} className="min-w-0 px-3 py-2.5">
+                  <div key={item.key} className="min-w-0 px-3 py-3">
                     <div className="flex min-w-0 items-center gap-3">
                       {included ? (
                         <Checkbox

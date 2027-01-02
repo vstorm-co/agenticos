@@ -1,21 +1,16 @@
 "use client";
 
-import { PhoneResourceRow } from "@/components/ui/phone-resource-row";
-import { usePhoneLayout } from "@/hooks/use-phone-layout";
+import { projectMark, splitLeadingEmoji } from "@/components/projects/project-avatar";
+import { FolderPreview, PreviewBand, PreviewChip } from "@/components/ui/preview-band";
+import { seedPastel } from "@/lib/avatar-blob";
 
-import { ProjectAvatar } from "@/components/projects/project-avatar";
-
-import { ChatIcon as MessageSquare } from "@/components/icons/product-icons";
 import { useTranslations } from "next-intl";
 import Link from "next/link";
 
-import { AudienceChip, useAudienceAccess } from "@/components/sharing/audience-chip";
-import {
-  ResourceCard,
-  ResourceCardHeader,
-  ResourceCardDescription,
-  ResourceCardFooter,
-} from "@/components/ui";
+import { AudienceChip } from "@/components/sharing/audience-chip";
+import { ResourceCard, ResourceCardHeader, ResourceCardDescription } from "@/components/ui";
+import { AgentFace } from "@/components/dashboard/agent-face";
+import { ProjectProgress, ProjectStatus } from "@/components/projects/project-progress";
 import { ROUTES } from "@/lib/constants";
 import type { Project } from "@/types/projects";
 
@@ -25,47 +20,49 @@ import type { Project } from "@/types/projects";
  */
 export function ProjectCard({ project }: { project: Project }) {
   const t = useTranslations("projects");
-  const access = useAudienceAccess(project.visibility, project.shared_groups);
-  const avatar = <ProjectAvatar name={project.name} size="lg" />;
-  if (usePhoneLayout()) {
-    return (
-      <PhoneResourceRow
-        href={ROUTES.PROJECT_DETAIL(project.id)}
-        name={project.name}
-        access={access}
-        avatar={avatar}
-      />
-    );
-  }
   return (
     <ResourceCard className="min-h-52 p-0 max-sm:min-h-0">
       <Link
         href={ROUTES.PROJECT_DETAIL(project.id)}
-        className="flex h-full flex-1 flex-col rounded-[inherit] p-3.5 focus-visible:outline-offset-[-2px] sm:p-5"
+        className="flex h-full flex-1 flex-col rounded-[inherit] p-5 focus-visible:outline-offset-[-2px]"
       >
+        <PreviewBand
+          tint={seedPastel(project.id)}
+          chip={
+            project.chat_count > 0 ? (
+              <PreviewChip>{t("chatCount", { count: project.chat_count })}</PreviewChip>
+            ) : undefined
+          }
+        >
+          <FolderPreview mark={projectMark(project.name)} />
+        </PreviewBand>
         <ResourceCardHeader>
-          {avatar}
-          <div className="min-w-0 flex-1 space-y-1.5">
-            <h3 className="line-clamp-2 font-semibold break-words">{project.name}</h3>
+          <div className="min-w-0 flex-1 space-y-2">
+            <h3 className="line-clamp-2 text-base font-semibold break-words">
+              {splitLeadingEmoji(project.name).rest}
+            </h3>
             <AudienceChip visibility={project.visibility} groups={project.shared_groups} />
           </div>
         </ResourceCardHeader>
         {project.description && (
-          <ResourceCardDescription className="my-3 line-clamp-2 sm:my-4">
+          <ResourceCardDescription className="my-3 line-clamp-2 flex-none sm:mb-0">
             {project.description}
           </ResourceCardDescription>
         )}
-        <ResourceCardFooter className="text-muted-foreground border-0 pt-0 text-xs max-sm:mt-3">
-          <span className="flex items-center gap-1">
-            <MessageSquare className="size-3.5" aria-hidden />
-            {t("chatCount", { count: project.chat_count })}
-          </span>
-          {project.default_agent_name && (
-            <span className="min-w-0 truncate">
-              {t("startsWith", { agent: project.default_agent_name })}
-            </span>
-          )}
-        </ResourceCardFooter>
+        <div className="mt-auto space-y-3 pt-4">
+          <ProjectProgress project={project} />
+          <div className="flex min-h-7 items-center justify-between gap-3">
+            <ProjectStatus project={project} />
+            {project.default_agent_id && (
+              <span
+                className="shrink-0"
+                title={t("startsWith", { agent: project.default_agent_name ?? "" })}
+              >
+                <AgentFace agentId={project.default_agent_id} className="size-7" />
+              </span>
+            )}
+          </div>
+        </div>
       </Link>
     </ResourceCard>
   );

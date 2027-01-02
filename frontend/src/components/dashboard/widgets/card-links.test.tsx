@@ -4,7 +4,7 @@ import { describe, expect, it, vi } from "vitest";
 
 import messages from "../../../../messages/en.json";
 import { TooltipProvider } from "@/components/ui";
-import { viewLayout, type WidgetOptions } from "@/lib/dashboard/layouts";
+import { GROUP_WIDGETS, type WidgetOptions } from "@/lib/dashboard/layouts";
 import type { Period } from "@/lib/dashboard/period";
 import type { WidgetId } from "@/lib/dashboard/registry";
 import type { UsageStats } from "@/types/stats";
@@ -60,6 +60,8 @@ const ADA = {
 
 const ANSWERED = { isLoading: false, isStale: false, error: null, refetch: vi.fn() };
 
+vi.mock("@/hooks/use-agents", () => ({ useAgents: () => ({ agents: [], isLoading: false }) }));
+vi.mock("@/hooks/use-permissions", () => ({ usePermissions: () => ({ can: () => true }) }));
 vi.mock("@/hooks", async (original) => ({
   ...(await original<typeof import("@/hooks")>()),
   useUsageStats: () => ({ ...ANSWERED, usage: USAGE }),
@@ -70,6 +72,7 @@ vi.mock("@/hooks", async (original) => ({
     withoutUse: { people: 2, cost_usd: "0.40" },
   }),
   useRecentFailures: () => ({ ...ANSWERED, failures: [] }),
+  useOrganizationList: () => ({ data: [] }),
   useSpend: () => ({ ...ANSWERED, spend: undefined }),
   useProviderCatalog: () => ({ data: undefined }),
   usePermissions: () => ({ can: () => true }),
@@ -89,7 +92,6 @@ vi.mock("@/hooks/use-voice-usage", () => ({
 
 /** Each card's links to the run list, by the kind of work the card counts. */
 const KIND: Partial<Record<WidgetId, "conversation" | "person" | null>> = {
-  summary: "conversation",
   runs: "conversation",
   outcomes: "conversation",
   "activity-rhythm": "conversation",
@@ -113,7 +115,7 @@ function asked(widget: WidgetId, options?: WidgetOptions): URLSearchParams[] {
   render(
     <NextIntlClientProvider locale="en" messages={messages}>
       <TooltipProvider>
-        <Widget title="A card" hint="" period={PERIOD} options={options} />
+        <Widget title="A card" period={PERIOD} options={options} />
       </TooltipProvider>
     </NextIntlClientProvider>,
   );
@@ -203,9 +205,6 @@ describe("the spend a card opens", () => {
 });
 
 it("goes through every card of a group's dashboard", () => {
-  const cards = viewLayout("group", "steward").flatMap((section) =>
-    section.entries.map((entry) => entry.widget),
-  );
-
-  expect([...RUN_CARDS, "spend"]).toEqual(expect.arrayContaining(cards));
+  const others: WidgetId[] = ["spend", "org-ratings", "summary"];
+  expect([...RUN_CARDS, ...others]).toEqual(expect.arrayContaining([...GROUP_WIDGETS]));
 });

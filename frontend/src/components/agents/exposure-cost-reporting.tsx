@@ -42,8 +42,8 @@ export function ExposureCostReporting({
   const t = useTranslations("agents");
   const id = `cost-reporting-${exposureId}`;
   return (
-    <div className="space-y-1.5">
-      <Label htmlFor={id} className="text-xs font-medium">
+    <div className="space-y-2">
+      <Label htmlFor={id} className="text-sm font-medium">
         {t("costReporting")}
       </Label>
       <Select

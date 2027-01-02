@@ -1,17 +1,42 @@
 "use client";
 
-import { clientUuid } from "@/lib/ids";
 import { useTranslations } from "next-intl";
-import { useMemo, useState, useLayoutEffect, useRef, useEffect } from "react";
+import { useEffect, useEffectEvent, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { z } from "zod";
 
-import { Input, Textarea } from "@/components/ui";
-
-import { EditableFile, InsertFile, useFile } from "./app-file";
+import { clientUuid } from "@/lib/ids";
 import type { AppFile } from "@/types/app-file";
-import { htmlFile, inlineFormat, inspectHtml, replaceText } from "./html-editor-source";
-import { ColorPicker } from "./slide-inspector";
+import type { Comment } from "./app-discussion";
+import { EditableFile, InsertFile, useFile } from "./app-file";
+import { CommentPin } from "./comment-thread";
+import { ElementBar, ElementPanel, type AppAgent } from "./html-element-panel";
+import {
+  htmlFile,
+  inlineFormat,
+  inspectHtml,
+  pageColours,
+  replaceText,
+  type Block,
+} from "./html-editor-source";
 
-function InlineMedia({ file, offset, port }: { file: AppFile; offset: number; port: MessagePort }) {
+const place = z.number().min(-1000000).max(1000000);
+/** What the bridge says of the page after a press, a scroll or an edit. */
+const report = z.object({
+  selected: z.int().nonnegative().nullable(),
+  size: z.number().min(0).max(4096),
+  color: z.string().max(64),
+  boxes: z.array(z.tuple([z.int().nonnegative(), place, place, place, place])).max(4096),
+});
+type Report = z.infer<typeof report>;
+
+function hex(color: string): string {
+  const parts = color.match(/\d+/g)?.slice(0, 3) ?? [];
+  return parts.length < 3
+    ? "#000000"
+    : "#" + parts.map((part) => Math.min(255, Number(part)).toString(16).padStart(2, "0")).join("");
+}
+
+function InlineMedia({ file, index, port }: { file: AppFile; index: number; port: MessagePort }) {
   const { data } = useFile(file, file.mime === "application/pdf", true);
   useEffect(() => {
     if (!data) return;
@@ -20,30 +45,63 @@ function InlineMedia({ file, offset, port }: { file: AppFile; offset: number; po
       : data.type.startsWith("audio/")
         ? "audio"
         : "img";
-    port.postMessage({ offset, kind, blob: data });
-  }, [data, offset, port]);
+    port.postMessage({ index, kind, blob: data });
+  }, [data, index, port]);
   return null;
 }
 
+const words = (text: string) => text.trim().replace(/\s+/gu, " ");
+
+/**
+ * The page itself, edited by pressing what should change.
+ *
+ * A press outlines the element and puts a few tools beside it; its text, with
+ * the rest of its card, is in the panel. The frame is written once and then only
+ * told what changed, so typing neither reloads the page nor scrolls it away.
+ */
 export function HtmlEditor({
   value,
   onChange,
   onSelectText,
-  previewing,
+  previewing = false,
+  agent = null,
+  onAsk,
+  threads = [],
+  renderThread,
 }: {
   previewing?: boolean;
   value: string;
   onChange: (next: string) => void;
   onSelectText: (text: string) => void;
+  agent?: AppAgent | null;
+  /** Asks the agent about the text of one element; gives the thread its answer comes in. */
+  onAsk?: (body: string, quote: string) => Promise<string | null>;
+  /** Open comments on a part of the page, pinned where that part is. */
+  threads?: readonly Comment[];
+  renderThread?: (
+    threadId: string,
+    at: { x: number; y: number },
+    close: () => void,
+  ) => React.ReactNode;
 }) {
   const t = useTranslations("appWorkspace");
   const slides = useTranslations("appSlides");
   const layout = useMemo(() => inspectHtml(value), [value]);
+  const colours = useMemo(() => pageColours(value, 5), [value]);
   const [index, setIndex] = useState(0);
   const slide = Math.max(0, Math.min(index, layout.slides.length - 1));
-  const blocks = layout.blocks.filter((block) => block.slide === null || block.slide === slide);
-  const [offset, setOffset] = useState<number | null>(null);
-  const [size, setSize] = useState<string | null>(null);
+  // What the frame was written from. Our own edits are sent to it instead; anything
+  // else - a file, another slide, somebody else's change - writes it anew.
+  const [own, setOwn] = useState(value);
+  const [built, setBuilt] = useState({ source: value, slide });
+  if (value !== own || slide !== built.slide) {
+    setOwn(value);
+    setBuilt({ source: value, slide });
+  }
+  const [picked, setPicked] = useState<number | null>(null);
+  const [panel, setPanel] = useState<"text" | "ask" | null>(null);
+  const [seen, setSeen] = useState<(Report & { height: number }) | null>(null);
+  const [thread, setThread] = useState<string | null>(null);
   const frame = useRef<HTMLIFrameElement>(null);
   // A srcdoc frame also inherits Next's per-request script policy.
   // Only the fixed bridge has this nonce. The projection strips all App scripts.
@@ -67,10 +125,11 @@ export function HtmlEditor({
       current?.close();
       current = e.ports[0];
       current.onmessage = ({ data }: MessageEvent<unknown>) => {
-        if (typeof data === "number" && Number.isSafeInteger(data)) {
-          setOffset(data);
-          setSize(null);
-        }
+        const said = report.safeParse(data);
+        if (!said.success) return;
+        setSeen({ ...said.data, height: frame.current?.clientHeight ?? 0 });
+        setPicked(said.data.selected);
+        if (said.data.selected === null) setPanel(null);
       };
       setPort(current);
     }
@@ -80,77 +139,169 @@ export function HtmlEditor({
       current?.close();
     };
   }, [channel]);
-  const active = blocks.find((block) => block.start.startOffset === offset) ?? blocks[0];
-  const start = active?.start.startOffset;
+  const active =
+    previewing || picked === null
+      ? undefined
+      : layout.blocks.find(
+          (block) => block.index === picked && (block.slide === null || block.slide === slide),
+        );
+  const pins = threads.flatMap((comment) => {
+    const quote = words(comment.quote);
+    const [block, ...others] = layout.blocks.filter(
+      (one) => !one.file && words(one.text).includes(quote),
+    );
+    return block && others.length === 0 ? [{ comment, index: block.index }] : [];
+  });
+  const watched = pins.map((pin) => pin.index).join();
+  // A frame written anew knows nothing of what was chosen in the one before it.
+  const restore = useEffectEvent((to: MessagePort) => to.postMessage({ select: picked }));
   useEffect(() => {
-    if (previewing) port?.postMessage({ preview: true });
-    else if (start !== undefined) port?.postMessage({ offset: start });
-  }, [start, port, previewing]);
-  const format = active && !active.file && inlineFormat(value, active);
-  function replaceFile(block: (typeof blocks)[number], file?: AppFile) {
+    if (!port) return;
+    port.postMessage({ preview: previewing });
+    if (!previewing) restore(port);
+  }, [port, previewing]);
+  useEffect(() => {
+    port?.postMessage({ watch: watched === "" ? [] : watched.split(",").map(Number) });
+  }, [port, watched]);
+  const edited = active?.file ? undefined : active;
+  const { text, style } = edited ?? {};
+  useEffect(() => {
+    if (text !== undefined) port?.postMessage({ index: picked, text, style });
+  }, [port, picked, text, style]);
+  function choose(next: number | null) {
+    setPicked(next);
+    port?.postMessage({ select: next });
+  }
+  function close() {
+    setPanel(null);
+    choose(null);
+  }
+  function write(next: string) {
+    setOwn(next);
+    onChange(next);
+  }
+  const format = edited && inlineFormat(value, edited);
+  const boxOf = (one: number) => {
+    const found = seen?.boxes.find((box) => box[0] === one);
+    return found && { left: found[1], top: found[2], width: found[3], height: found[4] };
+  };
+  const box = active && seen?.selected === active.index ? boxOf(active.index) : undefined;
+  const look = edited && box && seen ? { size: seen.size, color: hex(seen.color) } : null;
+  const setSize = (size: number | null) =>
+    format && write(format.set("font-size", size === null ? null : `${size}px`));
+  const setColor = (color: string) => format && write(format.set("color", color));
+  function replaceFile(block: Block, file?: AppFile) {
     onChange(
       value.slice(0, block.start.startOffset) +
         (file ? htmlFile(file) : "") +
         value.slice(block.after),
     );
+    if (!file) close();
   }
   function insert(file: AppFile) {
-    const pos = layout.insertion(active, slide);
-    onChange(value.slice(0, pos) + htmlFile(file) + value.slice(pos));
-    setOffset(pos);
-    setSize(null);
+    const at = layout.insertion(active, slide);
+    onChange(value.slice(0, at) + htmlFile(file) + value.slice(at));
   }
+  const pin = pins.find((one) => one.comment.id === thread);
+  const pinned = pin && boxOf(pin.index);
   return (
-    <div className="flex min-h-0 min-w-0 flex-1 flex-col md:flex-row">
-      {(!previewing || layout.slides.length > 0) && (
-        <aside className="border-border max-h-1/2 min-w-0 space-y-3 overflow-y-auto border-b p-3 md:max-h-none md:w-72 md:border-e md:border-b-0">
-          <div className="flex items-center justify-between gap-2">
-            <span className="text-sm font-semibold">
-              {layout.slides.length ? slides("slides") : t("html")}
-            </span>
-            {!previewing && <InsertFile onInsert={insert} />}
-          </div>
-          {layout.slides.length > 0 && (
-            <div className="flex gap-1 overflow-x-auto pb-2">
-              {layout.slides.map((end, n) => (
-                <button
-                  type="button"
-                  className="bg-muted/50 hover:bg-muted aria-pressed:bg-primary aria-pressed:text-primary-foreground min-w-9 rounded-lg px-2 py-1.5 text-sm"
-                  aria-label={slides("slide", { n: n + 1 })}
-                  aria-pressed={slide === n}
-                  key={end}
-                  onClick={() => {
-                    setIndex(n);
-                    setOffset(layout.blocks.find((b) => b.slide === n)?.start.startOffset ?? null);
-                    setSize(null);
-                  }}
-                >
-                  {n + 1}
-                </button>
-              ))}
-            </div>
+    <div className="flex min-h-0 min-w-0 flex-1 gap-2">
+      <div className="relative flex min-h-0 min-w-0 flex-1 overflow-hidden md:rounded-2xl">
+        {port &&
+          layout.blocks.map(({ index: at, file, slide: on }) =>
+            file?.display === "embed" && (on === null || on === slide) ? (
+              <InlineMedia key={at + file.src} port={port} file={file} index={at} />
+            ) : null,
           )}
-          {!previewing && active && (
-            <label className="block space-y-1 text-xs font-medium">
-              {t("visual")}
-              <select
-                aria-label={t("visual")}
-                className="border-input bg-background block h-9 w-full rounded-lg border px-2 text-sm"
-                value={active.start.startOffset}
-                onChange={(event) => {
-                  setOffset(Number(event.currentTarget.value));
-                  setSize(null);
+        <iframe
+          title={t("preview")}
+          ref={frame}
+          sandbox="allow-scripts"
+          referrerPolicy="no-referrer"
+          className="min-h-0 min-w-0 flex-1 [background-color:Canvas]"
+          srcDoc={useMemo(
+            () => inspectHtml(built.source).preview(built.slide, nonce, channel),
+            [built, nonce, channel],
+          )}
+        />
+        {pins.map(({ comment, index: at }) => {
+          const spot = boxOf(at);
+          return (
+            spot && (
+              <CommentPin
+                key={comment.id}
+                comment={comment}
+                open={thread === comment.id}
+                style={{ left: Math.max(4, spot.left + spot.width - 16), top: spot.top - 16 }}
+                onClick={() => setThread(thread === comment.id ? null : comment.id)}
+              />
+            )
+          );
+        })}
+        {pin &&
+          pinned &&
+          renderThread?.(
+            pin.comment.id,
+            { x: pinned.left + pinned.width + 24, y: pinned.top - 16 },
+            () => setThread(null),
+          )}
+        {box && look && panel === null && (
+          <ElementBar
+            box={box}
+            height={seen?.height ?? 0}
+            look={look}
+            colours={colours}
+            agent={active?.text.trim() ? agent : null}
+            onWrite={() => setPanel("text")}
+            onAsk={() => setPanel("ask")}
+            onSize={setSize}
+            onColor={setColor}
+            onClose={close}
+          />
+        )}
+        {(!previewing || layout.slides.length > 0) && (
+          <div className="bg-popover absolute bottom-3 left-1/2 flex max-w-[calc(100%-1.5rem)] -translate-x-1/2 items-center gap-1 overflow-x-auto rounded-2xl border p-1 shadow-lg empty:hidden">
+            {!previewing && <InsertFile onInsert={insert} />}
+            {layout.slides.map((end, n) => (
+              <button
+                type="button"
+                className="hover:bg-muted aria-pressed:bg-foreground aria-pressed:text-background focus-visible:ring-ring min-w-8 shrink-0 rounded-xl px-2 py-1.5 text-sm tabular-nums outline-none focus-visible:ring-2"
+                aria-label={slides("slide", { n: n + 1 })}
+                aria-pressed={slide === n}
+                key={end}
+                onClick={() => {
+                  setIndex(n);
+                  close();
                 }}
               >
-                {blocks.map((block, index) => (
-                  <option key={block.start.startOffset} value={block.start.startOffset}>
-                    {`${index + 1}. <${block.tag}> ${block.text.slice(0, 64)}`}
-                  </option>
-                ))}
-              </select>
-            </label>
-          )}
-          {!previewing && active?.file && (
+                {n + 1}
+              </button>
+            ))}
+          </div>
+        )}
+      </div>
+      {active && (panel !== null || active.file) && (
+        <ElementPanel
+          block={active}
+          together={active.file ? [active] : layout.group(active).filter((one) => !one.file)}
+          look={look}
+          colours={colours}
+          agent={active.text.trim() ? agent : null}
+          asking={panel === "ask"}
+          onPick={(block) => choose(block.index)}
+          onWrite={(block, next) => write(replaceText(value, block, next))}
+          onSelectText={onSelectText}
+          onSize={setSize}
+          onColor={setColor}
+          onAsk={async (body) => {
+            const asked = await onAsk?.(body, active.text.trim());
+            if (!asked) return;
+            close();
+            setThread(asked);
+          }}
+          onClose={active.file ? close : () => setPanel(null)}
+        >
+          {active.file && (
             <EditableFile
               key={active.file.src}
               file={active.file}
@@ -158,77 +309,8 @@ export function HtmlEditor({
               remove={() => replaceFile(active)}
             />
           )}
-          {!previewing && active && format && (
-            <>
-              <label className="block space-y-1 text-xs font-medium">
-                {slides("text")}
-                <Textarea
-                  aria-label={slides("text")}
-                  value={active.text}
-                  rows={4}
-                  onChange={(event) =>
-                    onChange(replaceText(value, active, event.currentTarget.value))
-                  }
-                  onSelect={(event) => {
-                    const {
-                      selectionStart: start,
-                      selectionEnd: end,
-                      value: text,
-                    } = event.currentTarget;
-                    if (end > start) onSelectText(text.slice(start, Math.min(end, start + 8000)));
-                  }}
-                />
-              </label>
-              <div className="flex flex-wrap items-center gap-2">
-                <ColorPicker
-                  label={slides("color")}
-                  color={format.color}
-                  onChange={(color) => onChange(format.set("color", color))}
-                />
-                <label className="flex items-center gap-2 text-xs">
-                  {slides("size")}
-                  <Input
-                    aria-label={slides("size")}
-                    type="number"
-                    min={1}
-                    max={512}
-                    // i18n-exempt: CSS uses the pixel unit px in every locale.
-                    placeholder="px"
-                    className="h-8 w-20"
-                    value={size ?? format.size}
-                    onChange={(event) => {
-                      const field = event.currentTarget;
-                      setSize(field.value);
-                      if (field.value && field.validity.valid)
-                        onChange(format.set("font-size", `${field.valueAsNumber}px`));
-                    }}
-                    onBlur={() => setSize(null)}
-                  />
-                </label>
-              </div>
-            </>
-          )}
-        </aside>
+        </ElementPanel>
       )}
-      {port &&
-        blocks.map(({ start, file }) =>
-          file?.display === "embed" ? (
-            <InlineMedia
-              key={start.startOffset + file.src}
-              port={port}
-              file={file}
-              offset={start.startOffset}
-            />
-          ) : null,
-        )}
-      <iframe
-        title={t("preview")}
-        ref={frame}
-        sandbox="allow-scripts"
-        referrerPolicy="no-referrer"
-        className="min-h-0 min-w-0 flex-1 [background-color:Canvas]"
-        srcDoc={layout.preview(slide, nonce, channel)}
-      />
     </div>
   );
 }

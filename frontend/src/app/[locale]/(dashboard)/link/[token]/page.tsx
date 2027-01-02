@@ -1,5 +1,6 @@
 "use client";
 
+import { ErrorNotice } from "@/components/states/error-notice";
 import { ChannelPlatformIcon } from "@/components/channels/channel-platform-icon";
 import { use, useEffect, useState } from "react";
 import Link from "next/link";
@@ -113,15 +114,11 @@ export default function ChannelLinkPage({ params }: { params: Promise<{ token: s
 
       {/* A dead link and a page that failed to load are the same pixels
           otherwise, and only one of them is worth trying again. */}
-      {error !== null && (
-        <Card className="border-destructive/40">
-          <CardContent className="text-destructive p-5 text-sm">{error}</CardContent>
-        </Card>
-      )}
+      {error !== null && <ErrorNotice>{error}</ErrorNotice>}
 
       {error === null && request === null && !linked && (
         <Card>
-          <CardContent className="space-y-3 p-5">
+          <CardContent className="space-y-3 p-6">
             <Skeleton className="h-12 w-full" />
             <Skeleton className="h-10 w-full" />
           </CardContent>
@@ -130,7 +127,7 @@ export default function ChannelLinkPage({ params }: { params: Promise<{ token: s
 
       {awaitingCode && !linked && (
         <Card>
-          <CardContent className="space-y-4 p-5 text-center">
+          <CardContent className="space-y-4 p-6 text-center">
             <p className="font-mono text-4xl font-semibold tracking-[0.3em]">
               {request.confirm_code}
             </p>
@@ -141,7 +138,7 @@ export default function ChannelLinkPage({ params }: { params: Promise<{ token: s
 
       {request !== null && !awaitingCode && !linked && (
         <Card>
-          <CardContent className="space-y-5 p-5">
+          <CardContent className="space-y-6 p-6">
             <div className="border-border flex items-center gap-3 border-b pb-4">
               <ChannelPlatformIcon
                 platform={request.platform}

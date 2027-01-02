@@ -46,7 +46,7 @@ const DATASET = {
   run_needs: [],
   scoring: DEFAULT_SCORING,
   judge_name: null,
-  stats: {},
+  stats: { by_source: {}, top_tags: [] },
   created_at: "2026-10-13T00:00:00Z",
   updated_at: null,
 };
@@ -82,7 +82,10 @@ vi.mock("@/components/evals/dataset-evals-panel", () => ({
 }));
 vi.mock("@/components/datasets/grading-panel", () => ({ GradingPanel: () => null }));
 vi.mock("@/components/datasets/review-panel", () => ({ ReviewPanel: () => null }));
-vi.mock("@/hooks/use-agents", () => ({ useCapabilityCatalog: () => ({ capabilities: [] }) }));
+vi.mock("@/hooks/use-agents", () => ({
+  useCapabilityCatalog: () => ({ capabilities: [] }),
+  useAgents: () => ({ agents: [], isLoading: false, error: null }),
+}));
 
 function wrapper({ children }: { children: ReactNode }) {
   // `app/providers.tsx`'s staleTime: at the library's 0 every rerender refetches,

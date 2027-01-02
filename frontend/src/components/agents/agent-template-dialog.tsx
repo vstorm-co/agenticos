@@ -1,5 +1,6 @@
 "use client";
 
+import { Spinner } from "@/components/ui/spinner";
 import { useState } from "react";
 import { useConsoleRouter as useRouter } from "@/hooks/use-console-router";
 import { useTranslations } from "next-intl";
@@ -12,7 +13,6 @@ import {
   HeartPulse,
   Landmark,
   Library,
-  Loader2,
   Scale,
   ShoppingBag,
   Sparkles,
@@ -219,7 +219,7 @@ function TemplateRow({
         <p className="text-muted-foreground text-sm">{template.description}</p>
 
         {/* Named the way the Toolbox names them, not by registry id. */}
-        <div className="flex flex-wrap gap-1.5">
+        <div className="flex flex-wrap gap-2">
           {template.capabilities.map((id) => (
             <Badge key={id} variant="secondary">
               {guide(id)?.name ?? id}
@@ -233,12 +233,12 @@ function TemplateRow({
           </p>
         ) : null}
         {template.mcp.length > 0 ? (
-          <div className="text-muted-foreground flex flex-wrap items-center gap-x-3 gap-y-1.5 text-xs">
+          <div className="text-muted-foreground flex flex-wrap items-center gap-x-3 gap-y-2 text-xs">
             <span>{t("suggestsMcp")}</span>
             {template.mcp.map((key) => {
               const server = servers.find((entry) => entry.key === key);
               return (
-                <span key={key} className="text-foreground inline-flex items-center gap-1.5">
+                <span key={key} className="text-foreground inline-flex items-center gap-2">
                   <McpServerIcon
                     icon={server?.icon ?? null}
                     name={server?.name ?? key}
@@ -254,7 +254,7 @@ function TemplateRow({
       </div>
 
       {template.installed ? (
-        <span className="text-muted-foreground col-start-2 flex shrink-0 items-center gap-1.5 text-sm sm:col-start-auto">
+        <span className="text-muted-foreground col-start-2 flex shrink-0 items-center gap-2 text-sm sm:col-start-auto">
           <Check className="size-4" />
           {t("alreadyInstalled")}
         </span>
@@ -266,7 +266,7 @@ function TemplateRow({
           disabled={disabled}
           onClick={onInstall}
         >
-          {busy ? <Loader2 className="size-4 animate-spin" /> : t("use")}
+          {busy ? <Spinner className="size-4" /> : t("use")}
         </Button>
       )}
     </TemplateLibraryItem>

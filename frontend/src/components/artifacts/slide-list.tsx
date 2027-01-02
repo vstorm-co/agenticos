@@ -87,7 +87,7 @@ export function SlideList({
               }}
             >
               <Thumbnail page={page} />
-              <span className="absolute start-1.5 bottom-1.5 rounded bg-black/70 px-1 text-[10px] text-white tabular-nums">
+              <span className="absolute start-1.5 bottom-1.5 rounded bg-black/70 px-1 text-xs text-white tabular-nums">
                 {i + 1}
               </span>
             </button>

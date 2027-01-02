@@ -23,7 +23,6 @@ import {
 } from "@/components/ui";
 import { ContextHelp } from "@/components/ui/context-help";
 import { FileEditor } from "@/components/files";
-import { ResourceActions } from "@/components/sharing/resource-actions";
 import { ShareResourceButton } from "@/components/sharing/share-resource-button";
 import { FilePane, FileTree, NewFileForm, UploadButton } from "@/components/skills/skill-files";
 import { CategoryInput } from "@/components/skills/category-input";
@@ -36,6 +35,7 @@ import { useSkill } from "@/hooks";
 import type { SkillEdit } from "@/hooks/use-skills";
 import type { Skill } from "@/types/providers";
 import { useTranslations } from "next-intl";
+import { RowActions } from "@/components/ui/row-actions";
 
 /** The body's place in the tree. A skill is a folder, and this is its manifest. */
 const BODY = "SKILL.md";
@@ -204,7 +204,7 @@ export function SkillWorkbench({
           !metadataOpen && "max-md:hidden",
         )}
       >
-        <div className="min-w-0 flex-1 basis-72 space-y-1.5">
+        <div className="min-w-0 flex-1 basis-72 space-y-2">
           <div className="flex min-h-6 items-center gap-1">
             <Label htmlFor="skill-description">{t("description3")}</Label>
             <ContextHelp>
@@ -219,7 +219,7 @@ export function SkillWorkbench({
             readOnly={!writes}
           />
         </div>
-        <div className="w-full shrink-0 space-y-1.5 md:w-56">
+        <div className="w-full shrink-0 space-y-2 md:w-56">
           <div className="flex min-h-6 items-center gap-1">
             <Label htmlFor="skill-category">{t("category2")}</Label>
             <ContextHelp>{t("groupsListingNeverReaches")}</ContextHelp>
@@ -282,7 +282,7 @@ export function SkillWorkbench({
               }
               aria-current={openId === null && !adding}
               className={cn(
-                "flex w-full items-center gap-1.5 rounded px-2 py-1.5 text-left transition-colors",
+                "flex w-full items-center gap-2 rounded px-2 py-1.5 text-left transition-colors",
                 openId === null && !adding ? "bg-accent text-foreground" : "hover:bg-accent/60",
               )}
             >
@@ -381,13 +381,9 @@ export function SkillWorkbench({
                     </DropdownMenuItem>
                   )}
                   {canEdit && onDelete && (
-                    <DropdownMenuItem
-                      className="text-destructive focus:text-destructive"
-                      disabled={busy}
-                      onSelect={onDelete}
-                    >
+                    <DropdownMenuItem disabled={busy} onSelect={onDelete}>
                       <Trash2 aria-hidden />
-                      {common("deleteNamed", { name: skill.name })}
+                      {common("delete")}
                     </DropdownMenuItem>
                   )}
                 </>
@@ -407,7 +403,19 @@ export function SkillWorkbench({
             </Button>
           )}
           {!phone && canEdit && onDelete && (
-            <ResourceActions name={skill.name} onDelete={onDelete} disabled={busy} />
+            <RowActions
+              name={skill.name}
+              disabled={busy}
+              actions={[
+                {
+                  key: "delete",
+                  label: common("delete"),
+                  icon: Trash2,
+                  destructive: true,
+                  onSelect: onDelete,
+                },
+              ]}
+            />
           )}
         </div>
         <Button variant="outline" onClick={onCancel}>

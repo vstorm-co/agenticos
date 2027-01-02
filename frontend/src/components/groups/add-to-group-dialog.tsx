@@ -130,7 +130,7 @@ export function AddToGroupDialog({
           />
         </div>
         <div className={DIALOG_BODY}>
-          <fieldset disabled={share.isPending} className="min-w-0 space-y-5">
+          <fieldset disabled={share.isPending} className="min-w-0 space-y-6">
             <legend className="sr-only">{t("addToGroupTitle", { name: group.name })}</legend>
             {error ? (
               <ErrorState
@@ -165,7 +165,7 @@ export function AddToGroupDialog({
                         {allPicked ? t("addToGroupNone") : t("addToGroupAll")}
                       </button>
                     </div>
-                    <div className="grid gap-1.5 sm:grid-cols-2">
+                    <div className="grid gap-2 sm:grid-cols-2">
                       {items.map((item) => {
                         const on = picked.has(key(item));
                         return (
@@ -176,7 +176,7 @@ export function AddToGroupDialog({
                             aria-checked={on}
                             onClick={() => toggle(item)}
                             className={cn(
-                              "flex min-h-10 min-w-0 items-center gap-2.5 rounded-xl border px-3 py-2.5 text-left text-sm transition-colors",
+                              "flex min-h-10 min-w-0 items-center gap-2 rounded-xl border px-3 py-3 text-left text-sm transition-colors",
                               on
                                 ? "border-foreground/40 bg-accent"
                                 : "border-border hover:bg-accent/50",

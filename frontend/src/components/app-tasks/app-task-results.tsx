@@ -27,7 +27,7 @@ export function AppTaskResults({ files }: { files: AppTaskFile[] }) {
             {presented !== null ? (
               <PresentedFileCard file={presented} />
             ) : (
-              <div className="text-muted-foreground flex items-center gap-3 rounded-xl border border-dashed p-2.5 text-sm">
+              <div className="text-muted-foreground flex items-center gap-3 rounded-xl border border-dashed p-3 text-sm">
                 <FileX2 className="h-4 w-4 shrink-0" aria-hidden />
                 <span className="min-w-0 flex-1 truncate">{file.filename}</span>
                 <span className="text-xs">{t("resultDeleted")}</span>

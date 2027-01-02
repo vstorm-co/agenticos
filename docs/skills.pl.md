@@ -1,5 +1,5 @@
 ---
-source_sha: "fb503dd901b4"
+source_sha: "d1844566b0bb"
 ---
 
 # Skille { #skills }
@@ -58,7 +58,7 @@ Gdy dodajesz pliki w oknie **Nowy skill** (New skill), konsola wysyła instrukcj
 
 ## Import kompletnego pakietu skilla { #importing-a-package }
 
-W **Skills → Importuj pakiet** wybierz folder lub ZIP z głównym `SKILL.md`, opcjonalnie w jednym folderze nadrzędnym. Podgląd pokazuje nazwę, opis, ścieżki zasobów, formaty binarne/tekstowe i liczbę bajtów. Import tworzy prywatny skill z kompletną, niezmienną pierwszą wersją. Zajęta nazwa powoduje odmowę, bez nadpisywania. Podgląd nie tworzy rekordów; zapis ponownie sprawdza bajty i odcisk podglądu.
+W **Skills → ⋯ → Importuj pakiet** wybierz folder lub ZIP z głównym `SKILL.md`, opcjonalnie w jednym folderze nadrzędnym. Podgląd pokazuje nazwę, opis, ścieżki zasobów, formaty binarne/tekstowe i liczbę bajtów. Import tworzy prywatny skill z kompletną, niezmienną pierwszą wersją. Zajęta nazwa powoduje odmowę, bez nadpisywania. Podgląd nie tworzy rekordów; zapis ponownie sprawdza bajty i odcisk podglądu.
 
 Pakiet może zawierać skrypty, dokumenty, obrazy i szablony binarne. Import wyłącznie zapisuje pliki: nie uruchamia skryptów ani testów i nie pobiera ani nie instaluje zależności. Limity: 100 MiB na plik, 100 MiB na pakiet i 1024 elementy; ZIP sprawdzamy również po dekompresji. Odrzucamy traversal, ścieżki absolutne, linki, pliki specjalne, duplikaty oraz archiwa szyfrowane lub niewspierane.
 
@@ -75,7 +75,7 @@ Forki i Check zachowują frontmatter. Catch-up łączy rozłączne zmiany metada
 
 ## Podążanie za publicznym repozytorium GitHuba { #following-github }
 
-**Skills → Importuj z GitHuba** przyjmuje adres publicznego repozytorium na github.com
+**Skills → ⋯ → Importuj z GitHuba** przyjmuje adres publicznego repozytorium na github.com
 i, jeśli ją podasz, gałąź; w przeciwnym razie czyta gałąź domyślną. Wypisuje znalezione
 skille z nazwą, opisem i plikami oraz commit, z którego je odczytano. Wybierz te, które
 chcesz: nic nie jest zaznaczone z góry, a skill dodany do repozytorium później nie
@@ -928,7 +928,9 @@ samą małą obietnicą, którą składa [katalog MCP](mcp.md#the-catalog): kto�
 
 ## Strona skilla { #a-skills-page }
 
-Otwórz skill z listy, żeby zobaczyć jego stronę. Ma cztery zakładki.
+Otwórz skill z listy, żeby zobaczyć jego stronę. Otwiera się na
+zakładce **Treść**: tekst jako dokument, a obok agenci, którzy używają skilla, jego pliki,
+ostatnie wersje i pytania testowe.
 
 **Agenci** to lista każdego agenta, który używa skilla, z wersją, którą dostaje:
 
@@ -953,7 +955,7 @@ serwuje, i z jakim wynikiem. Wersja, której żadne sprawdzenie nie zmierzyło, 
 korzystały z wcześniejszej wersji - i **jeszcze niesprawdzona** tam, gdzie agent nie
 odpowiadał z żadną inną.
 
-Pod tabelą **Pytania testowe** podają liczbę [pytań testowych](#what-a-check-asks)
+Obok tekstu **Pytania testowe** podają liczbę [pytań testowych](#what-a-check-asks)
 skilla i linkują do ich datasetu albo pozwalają je zacząć. Skill, którego nie używa
 żaden agent, w miejscu tabeli oferuje **Dodaj do agenta**.
 

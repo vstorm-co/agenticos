@@ -46,6 +46,7 @@ from app.repositories import (
 )
 from app.repositories import app_task as app_task_repo
 from app.repositories import background_job as job_repo
+from app.repositories import task as task_repo
 from app.schemas.project import (
     ProjectCreate,
     ProjectFileText,
@@ -76,7 +77,7 @@ from app.services.sandbox_workspace import (
     WorkspaceFlushFailure,
 )
 from app.services.sharing import SharingService
-from app.services.task_access import may_edit_board_table
+from app.services.task_access import may_edit_board_table, reads_boards
 from app.services.workspace_upload import DIRECT_BYTES, WorkspaceChunk, write_workspace_part
 
 logger = logging.getLogger(__name__)
@@ -275,6 +276,15 @@ class ProjectService:
             organization_id=ctx.organization_id,
             project_ids=ids,
         )
+        # A board is read by whoever may see its project, as `scope_allows` decides,
+        # and these projects are already the caller's to see.
+        progress = (
+            await task_repo.project_progress(
+                self.db, organization_id=ctx.organization_id, project_ids=ids
+            )
+            if reads_boards(ctx)
+            else {}
+        )
         groups = await groups_sharing(self.db, ctx, resource_type=PROJECT, resource_ids=ids)
         usable = await accessible_ids(
             self.db, ctx, projects, Perm.PROJECTS_USE, resource_type=PROJECT
@@ -318,6 +328,7 @@ class ProjectService:
         reads = []
         for project in projects:
             count, last = activity.get(project.id, (0, None))
+            tasks = progress.get(project.id, task_repo.BoardProgress(0, 0, 0))
             agent = agents.get(project.default_agent_id) if project.default_agent_id else None
             seen = agent if agent is not None and agent.id in runnable_agents else None
             reads.append(
@@ -332,6 +343,9 @@ class ProjectService:
                         "chat_count": count,
                         "has_unread_chats": project.id in unread,
                         "last_active_at": last,
+                        "task_count": tasks.total,
+                        "tasks_done": tasks.done,
+                        "tasks_waiting": tasks.waiting,
                         "shared_groups": groups[project.id],
                         "can_use": project.id in usable,
                         "can_edit": project.id in editable,

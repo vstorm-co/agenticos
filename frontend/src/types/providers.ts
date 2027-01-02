@@ -400,3 +400,17 @@ export interface TemplateInstallResult {
   attach: string[];
   suggested_mcp: string[];
 }
+
+/** One model on an Ollama of the organization's own. */
+export interface LocalModel {
+  id: string;
+  /** What it takes on disk, where the server says. */
+  size_bytes: number | null;
+  /** Whether it can call tools; null where the server does not say. */
+  tools: boolean | null;
+}
+
+/** `GET /providers/local-models`: the Ollama the deployment reaches, or none. */
+export interface LocalModelSearch {
+  server: { base_url: string; models: LocalModel[] } | null;
+}

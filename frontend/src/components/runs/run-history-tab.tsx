@@ -4,7 +4,7 @@ import type { ReactNode } from "react";
 
 import { useMemo, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
-import { Activity, Columns3, ThumbsDown } from "lucide-react";
+import { Activity, ThumbsDown } from "lucide-react";
 import { useConsoleRouter as useRouter } from "@/hooks/use-console-router";
 
 import { getErrorMessage } from "@/lib/api-error";
@@ -12,29 +12,18 @@ import { ChosenGroup } from "@/components/groups/group-filter";
 import { ExportMenu } from "@/components/runs/export-menu";
 import { PlatformWorkLine } from "@/components/runs/platform-work-line";
 import { RunFilterBar } from "@/components/runs/run-filter-bar";
+import { PageToolbar } from "@/components/ui/page-toolbar";
 import { ListFilters } from "@/components/ui/list-filters";
 import { activeFilterCount } from "@/lib/runs/filter-params";
-import { RunTable, type RunSort, type RunDetailColumn } from "@/components/runs/run-table";
+import { RunTable, type RunSort } from "@/components/runs/run-table";
 import { VersionStrip } from "@/components/runs/version-strip";
-import { ErrorState, LoadingState } from "@/components/states";
-import {
-  Card,
-  CardContent,
-  CardHeader,
-  CardTitle,
-  ChosenFilter,
-  ListCardEmpty,
-  ListCardFootRow,
-  PaginationBar,
-  Button,
-  DropdownMenu,
-  DropdownMenuTrigger,
-  DropdownMenuContent,
-  DropdownMenuCheckboxItem,
-} from "@/components/ui";
+import { ErrorState } from "@/components/states";
+import { ChosenFilter, ListCardEmpty, ListCardFootRow, PaginationBar } from "@/components/ui";
 import { ROUTES } from "@/lib/constants";
-import { useAgents, useMembers, usePermissions, useRuns } from "@/hooks";
+import { useAgents, useMembers, usePermissions } from "@/hooks";
 import { useJudges } from "@/hooks/use-agents";
+import { useActivityRows } from "@/hooks/use-rag-activity";
+import { activityRowKey, openCallId } from "@/types/rag-activity";
 import { useOrgStore } from "@/stores";
 import { formatPeriodParam, periodEnd, periodStart, type Period } from "@/lib/dashboard/period";
 import {
@@ -42,11 +31,12 @@ import {
   DEFAULT_RUN_FILTERS,
   isNarrowed,
   offersPlatformWork,
+  typeOperation,
   type RunFilters,
 } from "@/lib/runs/filter-params";
 import { heldFigures } from "@/lib/query-freshness";
 import { platformWorkKindLabel } from "@/lib/runs/platform-work-kind";
-import { activityQuery, runListParams } from "@/lib/runs/run-query";
+import { runListParams } from "@/lib/runs/run-query";
 import { setUrlParam } from "@/lib/utils";
 import { Perm } from "@/types/permissions";
 
@@ -66,6 +56,10 @@ const PAGE_SIZE = 50;
  * offered only to a caller who may read runs at all - a control that would 403
  * is not rendered - and a filtered-empty list says it was the filter, not that
  * nothing has ever run.
+ *
+ * Unnarrowed, the table is everything that happened: runs beside the model calls
+ * for retrieval and summaries. An agent, or any filter that describes a run, lists
+ * runs alone.
  *
  * `period` is the page's window - the one control every tab shares - and
  * `initialDurationSort` is how the dashboard's p95 figure hands over: it links
@@ -114,11 +108,6 @@ export function RunHistoryTab({
   focusedRunId?: string | null;
   initialDurationSort?: boolean;
 }) {
-  const [detailColumns, setDetailColumns] = useState<RunDetailColumn[]>([
-    "user",
-    "surface",
-    "model",
-  ]);
   const tErrors = useTranslations("errors");
   const t = useTranslations("pages.runs");
   const router = useRouter();
@@ -148,7 +137,11 @@ export function RunHistoryTab({
   // The version narrowing belongs to one agent's history: carried across a
   // change of agent it would silently empty the next agent's list.
   const changeAgent = (next: string | null) => {
-    onFiltersChange({ ...filters, versionId: "all" });
+    onFiltersChange({
+      ...filters,
+      type: typeOperation(filters.type) ? "all" : filters.type,
+      versionId: "all",
+    });
     onAgentChange(next);
   };
 
@@ -179,25 +172,33 @@ export function RunHistoryTab({
   }
   const page = paging.key === narrowingKey ? paging.page : 0;
 
-  const query = activityQuery(filters, period, platformWorkShown, delegatedShown);
-  const { runs, total, backgroundLeftOut, isStale, isLoading, error, refetch } = useRuns(
-    agentId ?? undefined,
-    {
-      ...query,
-      orderBy: sort.by,
-      descending: sort.dir === "desc",
-      skip: page * PAGE_SIZE,
-      // Not asked without the permission: `GET /runs` refuses that caller, so the
-      // request would be a predictable 403 drawn as a failure card below.
-      enabled: canView,
-    },
-  );
+  const {
+    rows,
+    total,
+    backgroundLeftOut,
+    isStale,
+    isLoading,
+    error,
+    refetch,
+    operation,
+    showsCalls,
+    query,
+  } = useActivityRows(agentId, filters, period, {
+    platformWorkShown,
+    delegatedShown,
+    orderBy: sort.by,
+    descending: sort.dir === "desc",
+    skip: page * PAGE_SIZE,
+    // Not asked without the permission: `GET /runs` refuses that caller, so the
+    // request would be a predictable 403 drawn as a failure card below.
+    enabled: canView,
+  });
   const narrowed = isNarrowed(filters);
   const platformWorkToggle = useRef<HTMLButtonElement>(null);
   const filtersButton = useRef<HTMLButtonElement>(null);
   const groupId = chosenGroup(filters);
   // An empty list held over from the last question says nothing about what this one will find.
-  const awaitingRows = isStale && runs.length === 0;
+  const awaitingRows = isStale && rows.length === 0;
   // The pages of one question share its count, and another question starts from its first page.
   const countIsStale = isStale && page === 0;
   // A list that got shorter can end before the page being read.
@@ -205,31 +206,88 @@ export function RunHistoryTab({
   if (page > lastPage && !isLoading && !isStale && !error)
     setPaging({ key: narrowingKey, page: lastPage });
 
+  // Two files for a table of both, because a run and a call have different columns.
+  const runsFile = {
+    label: t("rag.agentRuns"),
+    endpoint: "/runs/export",
+    kind: "runs",
+    params: runListParams(agentId ?? undefined, query),
+  };
+  const callsFile = {
+    label: t("rag.title"),
+    endpoint: "/runs/rag/export",
+    kind: "model_calls",
+    params: operation && { operation },
+  };
+
+  const nothing =
+    backgroundLeftOut && backgroundLeftOut.run_count > 0 ? (
+      <ListCardEmpty
+        icon={Activity}
+        title={t("onlyPlatformWork")}
+        description={t("onlyPlatformWorkHint")}
+        cta={{
+          label: t("showPlatformWork"),
+          onClick: () => {
+            onPlatformWorkChange(true);
+            // The rows replace this button, and the line above keeps its own.
+            platformWorkToggle.current?.focus();
+          },
+        }}
+      />
+    ) : filters.rated === "down" ? (
+      <ListCardEmpty
+        icon={ThumbsDown}
+        title={t("noRunsRatedDown")}
+        description={t("nothingHereWasRatedDown")}
+      />
+    ) : narrowed ? (
+      // The filters emptied it, not the organization: "no runs"
+      // over a narrowed list reads as a history that never happened.
+      <ListCardEmpty
+        icon={Activity}
+        title={t("noRunsMatch")}
+        description={t("loosenAFilterAbove")}
+      />
+    ) : (
+      // The window is always a narrowing too - an organization
+      // whose runs are all older than it must not be told nothing
+      // has ever run.
+      <ListCardEmpty
+        icon={Activity}
+        title={t("noRunsInWindow")}
+        description={t("widenTheWindowAbove")}
+        cta={{ label: t("askAnAgent"), onClick: () => router.push(ROUTES.CHAT) }}
+      />
+    );
+
   return (
-    // A column that fills the height its caller gives it: the filters and the
-    // pager stay put and the rows scroll under pinned headers, because the
-    // alternative - scrolling the page - takes all three off screen and leaves a
-    // wall of unlabelled numbers beside the run detail.
-    <div className="flex min-h-0 flex-1 flex-col gap-4">
+    // From a tablet up, a column that fills the height its caller gives it: the
+    // filters and the pager stay put and the rows scroll under pinned headers,
+    // because scrolling the page there takes all three off screen and leaves a wall
+    // of unlabelled numbers beside the run detail. A phone's rows carry their own
+    // labels, so there the page scrolls and the pager ends the list.
+    <div className="flex flex-1 flex-col gap-4 md:min-h-0">
       {/* Narrowed to an agent, a per-version summary sits above the table - the
           builder's "did v4 behave better than v3" answered where the evidence
           is. Its completed share is the shared `completedShare`, so it reads as
-          the same figure the dashboard's Outcomes donut shows (§8a.4). A version is
+          the same figure the dashboard's Outcomes card shows (§8a.4). A version is
           measured over everybody's runs, so one group's page has no such summary. */}
       {agentId !== null && canView && groupId === undefined && (
         <VersionStrip agentId={agentId} period={period} delegatedShown={delegatedShown} />
       )}
-      <Card className="flex min-h-0 flex-1 flex-col">
-        <CardHeader className="shrink-0 gap-3 space-y-0 border-b px-4 py-3 sm:px-5">
-          <CardTitle className="sr-only">{t("runHistory2")}</CardTitle>
-          <div className="flex flex-wrap items-center gap-2">
+      <section
+        aria-label={t("runHistory2")}
+        data-list-frame="page"
+        className="flex flex-1 flex-col md:min-h-0"
+      >
+        <PageToolbar compact>
+          <div className="flex shrink-0 flex-wrap items-center gap-2">
             {canView && (
               <>
                 {periodControl}
                 <ListFilters
                   ref={filtersButton}
-                  compact
-                  mobilePopover
                   active={activeFilterCount(filters) + (agentId === null ? 0 : 1)}
                 >
                   <RunFilterBar
@@ -259,95 +317,54 @@ export function RunHistoryTab({
                     }}
                   />
                 )}
-                <DropdownMenu>
-                  <DropdownMenuTrigger asChild>
-                    {/* Not on a phone, where the row folds to status and cost
-                        and there are no detail columns to choose. */}
-                    <Button variant="outline" size="sm" className="h-9 gap-1.5 max-sm:hidden">
-                      <Columns3 className="size-3.5" aria-hidden />
-                      {t("visibleColumns")}
-                    </Button>
-                  </DropdownMenuTrigger>
-                  <DropdownMenuContent align="end">
-                    {(
-                      [
-                        ["user", "personColumn"],
-                        ["surface", "surface"],
-                        ["model", "model"],
-                        ["tokens", "tokens"],
-                      ] as const
-                    ).map(([key, label]) => (
-                      <DropdownMenuCheckboxItem
-                        key={key}
-                        checked={detailColumns.includes(key)}
-                        onCheckedChange={(checked) => {
-                          setDetailColumns((current) =>
-                            checked
-                              ? [...current, key]
-                              : current.filter((column) => column !== key),
-                          );
-                          if (!checked && key === "tokens" && sort.by === "tokens")
-                            changeSort({ by: "started_at", dir: "desc" });
-                        }}
-                      >
-                        {t(label)}
-                      </DropdownMenuCheckboxItem>
-                    ))}
-                  </DropdownMenuContent>
-                </DropdownMenu>
               </>
             )}
-            <div className="ml-auto">
-              {canView && (
-                <ExportMenu
-                  permission={Perm.runsView}
-                  endpoint="/runs/export"
-                  kind="runs"
-                  params={runListParams(agentId ?? undefined, query)}
-                  rangeParams={{ from: "started_from", to: "started_to" }}
-                  range={{ from: periodStart(period), to: periodEnd(period) }}
-                />
-              )}
-            </div>
+            {canView && (
+              <ExportMenu
+                permission={Perm.runsView}
+                {...(operation ? callsFile : runsFile)}
+                choices={showsCalls && !operation ? [runsFile, callsFile] : undefined}
+                rangeParams={{ from: "started_from", to: "started_to" }}
+                range={{ from: periodStart(period), to: periodEnd(period) }}
+              />
+            )}
           </div>
-          {agentId !== null && (
-            <div className="min-w-0">
-              <p className="text-muted-foreground text-xs">
-                {t(delegatedShown ? "narrowedToOneAgent" : "narrowedToDirectRuns")}{" "}
-                {!delegatedShown && (
-                  <>
-                    <button
-                      type="button"
-                      onClick={onShowDelegated}
-                      className="underline underline-offset-4"
-                    >
-                      {t("showDelegatedRuns")}
-                    </button>
-                    {" · "}
-                  </>
-                )}
+        </PageToolbar>
+        {agentId !== null && (
+          <p className="text-muted-foreground min-w-0 shrink-0 py-2.5 text-xs">
+            {t(delegatedShown ? "narrowedToOneAgent" : "narrowedToDirectRuns")}{" "}
+            {!delegatedShown && (
+              <>
                 <button
                   type="button"
-                  onClick={() => changeAgent(null)}
+                  onClick={onShowDelegated}
                   className="underline underline-offset-4"
                 >
-                  {t("showEveryAgent")}
+                  {t("showDelegatedRuns")}
                 </button>
-              </p>
-            </div>
-          )}
-          {canView && offersPlatformWork(filters) && (
-            <PlatformWorkLine
-              ref={platformWorkToggle}
-              shown={platformWorkShown}
-              leftOut={backgroundLeftOut}
-              loading={isLoading}
-              isStale={countIsStale}
-              onShownChange={onPlatformWorkChange}
-            />
-          )}
-        </CardHeader>
-        <CardContent className="flex min-h-0 flex-1 flex-col p-0">
+                {" · "}
+              </>
+            )}
+            <button
+              type="button"
+              onClick={() => changeAgent(null)}
+              className="underline underline-offset-4"
+            >
+              {t("showEveryAgent")}
+            </button>
+          </p>
+        )}
+        {canView && offersPlatformWork(filters) && operation === undefined && (
+          <PlatformWorkLine
+            ref={platformWorkToggle}
+            shown={platformWorkShown}
+            leftOut={backgroundLeftOut}
+            loading={isLoading}
+            isStale={countIsStale}
+            onShownChange={onPlatformWorkChange}
+          />
+        )}
+        <div className="flex flex-1 flex-col md:min-h-0">
           {
             <>
               {!canView ? (
@@ -359,88 +376,54 @@ export function RunHistoryTab({
                   title={t("noAccessToRuns")}
                   description={t("runsViewIsMissing")}
                 />
-              ) : isLoading || awaitingRows ? (
-                <LoadingState variant="skeleton-table" columns={7} rows={6} className="m-5" />
-              ) : error ? (
-                <ErrorState
-                  title={t("runHistoryCouldNot")}
-                  description={getErrorMessage(error, tErrors, t("theseRunsHappenedThe"))}
-                  cta={{ label: t("tryAgain"), onClick: () => void refetch() }}
-                  className="m-5"
-                />
-              ) : runs.length === 0 ? (
-                backgroundLeftOut && backgroundLeftOut.run_count > 0 ? (
-                  <ListCardEmpty
-                    icon={Activity}
-                    title={t("onlyPlatformWork")}
-                    description={t("onlyPlatformWorkHint")}
-                    cta={{
-                      label: t("showPlatformWork"),
-                      onClick: () => {
-                        onPlatformWorkChange(true);
-                        // The rows replace this button, and the line above keeps its own.
-                        platformWorkToggle.current?.focus();
-                      },
-                    }}
-                  />
-                ) : filters.rated === "down" ? (
-                  <ListCardEmpty
-                    icon={ThumbsDown}
-                    title={t("noRunsRatedDown")}
-                    description={t("nothingHereWasRatedDown")}
-                  />
-                ) : narrowed ? (
-                  // The filters emptied it, not the organization: "no runs"
-                  // over a narrowed list reads as a history that never happened.
-                  <ListCardEmpty
-                    icon={Activity}
-                    title={t("noRunsMatch")}
-                    description={t("loosenAFilterAbove")}
-                  />
-                ) : (
-                  // The window is always a narrowing too - an organization
-                  // whose runs are all older than it must not be told nothing
-                  // has ever run.
-                  <ListCardEmpty
-                    icon={Activity}
-                    title={t("noRunsInWindow")}
-                    description={t("widenTheWindowAbove")}
-                    cta={{ label: t("askAnAgent"), onClick: () => router.push(ROUTES.CHAT) }}
-                  />
-                )
               ) : (
                 <>
                   <div {...heldFigures(isStale, "flex min-h-0 flex-1 flex-col")}>
                     <RunTable
-                      detailColumns={detailColumns}
+                      loading={isLoading || awaitingRows}
+                      error={
+                        error ? (
+                          <ErrorState
+                            title={t("runHistoryCouldNot")}
+                            description={getErrorMessage(error, tErrors, t("theseRunsHappenedThe"))}
+                            cta={{ label: t("tryAgain"), onClick: () => void refetch() }}
+                          />
+                        ) : null
+                      }
+                      empty={nothing}
                       fillHeight
-                      runs={runs}
+                      runs={rows}
                       sort={sort}
                       onSort={changeSort}
                       // The open row closes rather than reopening itself: a row
                       // that is already the panel's subject is the one somebody
                       // clicks to put the panel away.
-                      onOpen={(run) => onFocusRun(run.id === focusedRunId ? null : run.id)}
-                      openRunId={focusedRunId}
+                      onOpen={(row) => {
+                        const key = activityRowKey(row);
+                        onFocusRun(key === focusedRunId ? null : key);
+                      }}
+                      openRunId={focusedRunId && (openCallId(focusedRunId) ?? focusedRunId)}
                       agentsById={canAgents ? agentsById : undefined}
                       membersById={membersById}
                     />
                   </div>
-                  <ListCardFootRow {...heldFigures(countIsStale, "shrink-0")}>
-                    <PaginationBar
-                      page={page}
-                      pageSize={PAGE_SIZE}
-                      total={total}
-                      isLoading={isLoading}
-                      onPage={(next) => setPaging({ key: narrowingKey, page: next })}
-                    />
-                  </ListCardFootRow>
+                  {rows.length > 0 && !error && (
+                    <ListCardFootRow {...heldFigures(countIsStale, "shrink-0")}>
+                      <PaginationBar
+                        page={page}
+                        pageSize={PAGE_SIZE}
+                        total={total}
+                        isLoading={isLoading}
+                        onPage={(next) => setPaging({ key: narrowingKey, page: next })}
+                      />
+                    </ListCardFootRow>
+                  )}
                 </>
               )}
             </>
           }
-        </CardContent>
-      </Card>
+        </div>
+      </section>
     </div>
   );
 }

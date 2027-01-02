@@ -32,7 +32,7 @@ export function ActiveSwitch({
 
   if (!canEdit) {
     return (
-      <span className="text-muted-foreground inline-flex items-center gap-1.5 text-sm">
+      <span className="text-muted-foreground inline-flex items-center gap-2 text-sm">
         <span
           aria-hidden="true"
           className={cn("size-2 rounded-full", active ? "bg-success" : "bg-muted-foreground/40")}

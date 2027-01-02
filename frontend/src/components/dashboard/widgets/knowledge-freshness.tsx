@@ -7,33 +7,29 @@ import { ragStatus } from "@/lib/rag-status";
 import { timeAgo } from "@/lib/utils";
 import { StatusList } from "../primitives/status-list";
 import { WidgetFrame } from "../widget-frame";
-import { RefreshCw } from "lucide-react";
 
-import { WidgetEmptyBody, WidgetErrorBody, WidgetSkeleton } from "../widget-states";
+import { WidgetEmpty, WidgetErrorBody, WidgetSkeleton } from "../widget-states";
 import type { DashboardWidgetProps } from "./types";
 
 /** Sync sources and how fresh their collections are. */
-export function KnowledgeFreshnessWidget({ title, hint, seeAll, options }: DashboardWidgetProps) {
+export function KnowledgeFreshnessWidget({ title, seeAll, options }: DashboardWidgetProps) {
   const t = useTranslations("dashboard.widgets.knowledge-freshness");
   const tTime = useTranslations("time");
   const locale = useLocale();
   const { sources, isLoading, error, refetch } = useSyncSources();
 
   return (
-    <WidgetFrame title={title} hint={hint} seeAll={seeAll} options={options}>
+    <WidgetFrame title={title} seeAll={seeAll} options={options}>
       {isLoading ? (
         <WidgetSkeleton />
       ) : error ? (
         <WidgetErrorBody onRetry={() => refetch()} />
       ) : sources.length === 0 ? (
-        <WidgetEmptyBody
-          icon={RefreshCw}
-          title={t("empty.title")}
-          description={t("empty.description")}
-        />
+        <WidgetEmpty widget="knowledge-freshness" />
       ) : (
         <StatusList
-          rows={sources.map((source) => {
+          next="knowledge-freshness"
+          rows={sources.slice(0, 4).map((source) => {
             const failing = ragStatus(source.last_sync_status ?? "").tone === "failure";
             return {
               id: source.id,

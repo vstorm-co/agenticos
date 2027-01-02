@@ -52,7 +52,7 @@ function tone(run: EvalRun, comparison: EvalComparison): string {
   const status = run.suite_check?.status;
   if (!status && comparison.verdict === "invalid") return "text-muted-foreground";
   if (status === "failed" || (!status && comparison.regressions_confirmed > 0)) {
-    return "border-destructive/40 text-destructive-ink";
+    return "border-destructive-ink/40 text-destructive-ink";
   }
   if (status === "passed" || (!status && comparison.verdict === "better")) {
     return "border-success/40 text-success-ink";
@@ -115,7 +115,7 @@ export function CheckResult({ agentId, runId }: { agentId: string; runId: string
         {checkSentence(run, comparison, t, locale)}
       </Link>
       {run.suite_check && run.suite_check.reasons.length > 0 && (
-        <ul className="text-muted-foreground list-disc pl-5 text-xs">
+        <ul className="text-muted-foreground list-disc pl-6 text-xs">
           {run.suite_check.reasons.map((reason) => (
             <li key={reason.code}>{reasonText(reason, tSuites, locale)}</li>
           ))}

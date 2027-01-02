@@ -64,7 +64,7 @@ export function CalendarEntry({
       {...dragProps}
       data-calendar-entry={entry.key}
       className={cn(
-        "relative flex min-w-0 items-center gap-1.5",
+        "relative flex min-w-0 items-center gap-2",
         roomy ? "rounded-lg px-3 py-2 text-sm" : "rounded-md px-1.5 py-0.5 text-xs",
         tone,
         entry.source !== "record" && "text-muted-foreground border-border border border-dashed",

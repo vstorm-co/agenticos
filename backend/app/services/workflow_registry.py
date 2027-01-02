@@ -217,6 +217,35 @@ def _entry_and_size(draft: dict[str, Any]) -> tuple[str | None, int]:
     return (entry if isinstance(entry, str) else None), len(nodes)
 
 
+_FIRST_STEPS = 4
+
+
+def _first_steps(draft: dict[str, Any]) -> list[str]:
+    """The node types a stored draft opens with, breadth first from its entry.
+
+    Read off the stored dict for `_entry_and_size`'s reason; a draft whose wires
+    lead nowhere, or back to a step already met, simply shows fewer.
+    """
+    nodes, edges = draft.get("nodes"), draft.get("edges")
+    types = {
+        node.get("id"): node.get("definition_id")
+        for node in (nodes if isinstance(nodes, list) else [])
+        if isinstance(node, dict) and isinstance(node.get("definition_id"), str)
+    }
+    follows: dict[object, list[object]] = {}
+    for edge in edges if isinstance(edges, list) else []:
+        if isinstance(edge, dict):
+            follows.setdefault(edge.get("source_node_id"), []).append(edge.get("target_node_id"))
+    met = [draft.get("entry_node_id")]
+    for node_id in met:
+        met.extend(
+            target for target in dict.fromkeys(follows.get(node_id, [])) if target not in met
+        )
+        if len(met) >= _FIRST_STEPS:
+            break
+    return [types[node_id] for node_id in met if node_id in types][:_FIRST_STEPS]
+
+
 def _read(
     workflow: Workflow,
     *,
@@ -242,6 +271,7 @@ def _read(
         draft_revision=workflow.draft_revision,
         entry_node=entry_node,
         step_count=step_count,
+        first_steps=_first_steps(workflow.draft_graph or {}),
         last_run=None
         if last_run is None
         else WorkflowLastRun(

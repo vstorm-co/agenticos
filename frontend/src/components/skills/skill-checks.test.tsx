@@ -68,7 +68,6 @@ describe("SkillChecks", () => {
     };
     render(<SkillChecks skillId="s-1" forkId={null} canDecide onEdit={vi.fn()} />);
 
-    expect(screen.getByText("2 checks")).toBeInTheDocument();
     expect(screen.getByText("Over v3 · 2 agents")).toBeInTheDocument();
     expect(screen.getByText(/· Nobody better/)).toBeInTheDocument();
     expect(screen.getByText("Discarded")).toBeInTheDocument();

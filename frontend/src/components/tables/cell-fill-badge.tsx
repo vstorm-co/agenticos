@@ -16,7 +16,7 @@ const STATE = {
 
 /**
  * The mark on a cell an agent filled: how sure it was, and on opening, why and
- * where from. A cell marked for review is amber, one it could not fill red; a
+ * where from. A cell marked for review is amber, one it could not fill dark; a
  * person who edits the cell takes it over, and the mark goes with the edit.
  *
  * Sources are links the agent named, checked on the server to be web addresses.
@@ -41,7 +41,7 @@ export function CellFillBadge({ meta, className }: { meta: CellMeta; className?:
         {meta.sources.length > 0 && <span className="tabular-nums">{meta.sources.length}</span>}
       </PopoverTrigger>
       <PopoverContent align="end" className="w-72 space-y-2 text-sm">
-        <p className={cn("flex items-center gap-1.5 font-medium", tone)}>
+        <p className={cn("flex items-center gap-2 font-medium", tone)}>
           <Icon className="size-4" aria-hidden /> {label}
         </p>
         {meta.note && <p className="text-muted-foreground">{meta.note}</p>}

@@ -11,7 +11,7 @@ export function SuggestionPriority({ className }: { className?: string }) {
     <Badge
       data-suggestion-priority
       variant="warning"
-      className={cn("shrink-0 px-2 py-0 text-[11px]", className)}
+      className={cn("shrink-0 px-2 py-0 text-xs", className)}
     >
       {t("urgent")}
     </Badge>

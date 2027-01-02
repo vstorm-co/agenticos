@@ -15,7 +15,9 @@ export function FieldTable({ rows, showLocation }: { rows: FieldRow[]; showLocat
           <details key={JSON.stringify([row.location, row.name])}>
             <summary className="min-h-11 cursor-pointer py-3 text-sm wrap-anywhere">
               <code>{row.name}</code>
-              {row.required && <span className="text-destructive ms-1">{t("requiredMark")}</span>}
+              {row.required && (
+                <span className="text-destructive-ink ms-1">{t("requiredMark")}</span>
+              )}
             </summary>
             <dl className="[&_dt]:text-muted-foreground grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-2 pb-3 text-xs wrap-anywhere">
               {showLocation && (
@@ -53,7 +55,9 @@ export function FieldTable({ rows, showLocation }: { rows: FieldRow[]; showLocat
             <tr key={`${row.location ?? "body"}-${row.name}`} className="border-b last:border-0">
               <td className="py-1.5 pr-3 align-top font-mono whitespace-nowrap">
                 {row.name}
-                {row.required && <span className="text-destructive ml-1">{t("requiredMark")}</span>}
+                {row.required && (
+                  <span className="text-destructive-ink ml-1">{t("requiredMark")}</span>
+                )}
               </td>
               {showLocation && (
                 <td className="text-muted-foreground py-1.5 pr-3 align-top">{row.location}</td>

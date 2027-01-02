@@ -52,7 +52,7 @@ When you attach files in **New skill**, the console sends the instructions and f
 
 ## Import a complete skill package { #importing-a-package }
 
-In **Skills → Import package**, choose a folder or a ZIP containing a root `SKILL.md`, optionally inside one enclosing folder. The preview shows the skill name, description, resource paths, binary/text formats and byte totals. **Import skill** creates a private skill and its complete immutable first version; an existing name is refused rather than overwritten. Preview creates no rows. Applying reparses the original bytes and verifies the preview fingerprint.
+In **Skills → ⋯ → Import package**, choose a folder or a ZIP containing a root `SKILL.md`, optionally inside one enclosing folder. The preview shows the skill name, description, resource paths, binary/text formats and byte totals. **Import skill** creates a private skill and its complete immutable first version; an existing name is refused rather than overwritten. Preview creates no rows. Applying reparses the original bytes and verifies the preview fingerprint.
 
 The package may contain scripts, reference documents, images and binary templates. Import only stores files: it never executes scripts or tests, downloads dependencies or installs packages. Limits are 100 MiB per file, 100 MiB per package and 1,024 members; ZIP limits apply before and after decompression. Traversal, absolute paths, links, special files, duplicates and unsupported/encrypted archives are refused.
 
@@ -70,7 +70,7 @@ Fork and Check snapshots retain frontmatter. Catch-up merges unchanged or disjoi
 
 ## Follow a public GitHub repository { #following-github }
 
-**Skills → Import from GitHub** takes the address of a public repository on
+**Skills → ⋯ → Import from GitHub** takes the address of a public repository on
 github.com and, if you name one, a branch; otherwise it reads the default branch. It
 lists the skills it finds with their name, description and files, and the commit it
 read them at. Choose the ones you want: nothing is chosen for you, and a skill added
@@ -901,7 +901,9 @@ promise the [MCP catalog](mcp.md#the-catalog) makes: somebody looked at it.
 
 ## A skill's page
 
-Open a skill from the list to see its page. It has four tabs.
+Open a skill from the list to see its page. It opens on **Content**: the text as a
+document, and beside it the agents that use the skill, its files, its latest
+versions and its test questions.
 
 **Agents** lists every agent that uses the skill, and the version it is served:
 
@@ -925,7 +927,7 @@ and how it did. A version no check measured is **unknown** where a change reache
 the agent unchecked - its answers used an earlier version - and **not checked yet**
 where the agent never answered with another.
 
-Under it, **Test questions** counts the skill's own
+Beside the text, **Test questions** counts the skill's own
 [test questions](#what-a-check-asks) and links to their dataset, or starts them.
 A skill no agent uses offers **Add to an agent** in place of the table.
 

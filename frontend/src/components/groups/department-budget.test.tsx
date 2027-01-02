@@ -20,7 +20,6 @@ describe("DepartmentBudget", () => {
     const group = { id: "g1", name: "Finance", monthly_budget_usd: cap } as Group;
     render(<DepartmentBudget orgId="o1" group={group} />);
 
-    expect(screen.getByText("15 runs")).toBeVisible();
     expect(screen.getByText("$9.33")).toBeVisible();
     expect(screen.getByText(/^This figure leaves out/)).toHaveTextContent(sentence);
     expect(

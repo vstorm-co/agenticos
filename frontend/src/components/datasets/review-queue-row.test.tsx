@@ -78,7 +78,7 @@ const score = caseScore({
   outcome: true,
 });
 it("keeps the corrected run and suite results beside the decided answer", async () => {
-  render(<ReviewQueueRow score={score} busy={false} linksRuns />);
+  render(<ReviewQueueRow onClosed={vi.fn()} score={score} busy={false} linksRuns />);
   await userEvent.click(screen.getByRole("button", { name: score.question }));
   expect(screen.getByText(/Re-evaluated after review by Ada/)).toBeInTheDocument();
   expect(screen.getByText("Run: better")).toBeInTheDocument();
@@ -90,18 +90,20 @@ it("keeps the corrected run and suite results beside the decided answer", async 
 });
 it("explains a missing run and never replaces a failure with a successful result", async () => {
   state.error = true;
-  const { rerender } = render(<ReviewQueueRow score={score} busy={false} linksRuns />);
+  const { rerender } = render(
+    <ReviewQueueRow onClosed={vi.fn()} score={score} busy={false} linksRuns />,
+  );
   await userEvent.click(screen.getByRole("button", { name: score.question }));
   expect(screen.getByText(/updated run could not be read/)).toBeInTheDocument();
   expect(screen.queryByText("Run: better")).not.toBeInTheDocument();
   state.error = false;
   state.loading = true;
-  rerender(<ReviewQueueRow score={score} busy={false} linksRuns />);
+  rerender(<ReviewQueueRow onClosed={vi.fn()} score={score} busy={false} linksRuns />);
   expect(screen.getByText("Refreshing the result…")).toBeInTheDocument();
 });
 it("labels an undone review without revealing an identity that no longer resolves", async () => {
   state.undo = true;
-  render(<ReviewQueueRow score={score} busy={false} linksRuns />);
+  render(<ReviewQueueRow onClosed={vi.fn()} score={score} busy={false} linksRuns />);
   await userEvent.click(screen.getByRole("button", { name: score.question }));
   expect(
     screen.getByText(/Re-evaluated after review was undone by a reviewer/),
@@ -111,18 +113,27 @@ it("labels an undone review without revealing an identity that no longer resolve
 
 it("distinguishes a completed unpaired run from a run that did not finish", async () => {
   state.noComparison = true;
-  const { rerender } = render(<ReviewQueueRow score={score} busy={false} linksRuns />);
+  const { rerender } = render(
+    <ReviewQueueRow onClosed={vi.fn()} score={score} busy={false} linksRuns />,
+  );
   await userEvent.click(screen.getByRole("button", { name: score.question }));
   expect(screen.getByText("Run: no baseline comparison was requested.")).toBeInTheDocument();
   state.failed = true;
-  rerender(<ReviewQueueRow score={score} busy={false} linksRuns />);
+  rerender(<ReviewQueueRow onClosed={vi.fn()} score={score} busy={false} linksRuns />);
   expect(
     screen.getByText("The run did not complete. Open its check for the reason."),
   ).toBeInTheDocument();
   expect(screen.queryByText("Refreshing the result…")).not.toBeInTheDocument();
 });
 it("says where an answer came from in its card, the table's source column saying it closed", async () => {
-  render(<ReviewQueueRow score={{ ...score, human_passed: null }} busy={false} linksRuns />);
+  render(
+    <ReviewQueueRow
+      onClosed={vi.fn()}
+      score={{ ...score, human_passed: null }}
+      busy={false}
+      linksRuns
+    />,
+  );
   expect(screen.queryByText("Eval run")).toBeNull();
 
   await userEvent.click(screen.getByRole("button", { name: score.question }));

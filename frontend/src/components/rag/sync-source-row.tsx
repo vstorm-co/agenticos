@@ -37,7 +37,7 @@ export function SyncSourceRow({
   const lastSync = source.last_sync_at ? formatDateTime(source.last_sync_at, locale) : t("never");
   return (
     <li className="overflow-hidden">
-      <div className="hover:bg-accent flex items-center gap-3 px-4 py-3 transition-colors">
+      <div className="list-row flex items-center gap-3 py-3">
         <ConnectorIcon type={source.connector_type} size="sm" />
         <div className="min-w-0 flex-1">
           <div className="flex items-center gap-2">
@@ -53,7 +53,7 @@ export function SyncSourceRow({
             )}
           </div>
           {source.credential_refused_at && (
-            <p className="text-destructive mt-1 text-xs">
+            <p className="text-destructive-ink mt-1 text-xs">
               {source.secret_hint
                 ? t("credentialRefused", {
                     hint: source.secret_hint,

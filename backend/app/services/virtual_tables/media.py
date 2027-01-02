@@ -62,6 +62,11 @@ class PictureCopies:
     loads: int = 0
 
 
+def names_picture(values: Mapping[str, CellValue]) -> bool:
+    """Whether writing `values` may copy a document picture into the table."""
+    return any(isinstance(text, str) and PICTURE_REFERENCE.search(text) for text in values.values())
+
+
 async def place_pictures(
     db: AsyncSession,
     ctx: AuthContext,

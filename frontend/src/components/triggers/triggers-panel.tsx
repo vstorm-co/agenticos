@@ -7,8 +7,7 @@ import { useTranslations } from "next-intl";
 import { NewEventTriggerDialog } from "@/components/triggers/new-event-trigger-dialog";
 import { TriggerFormDialog } from "@/components/triggers/trigger-form-dialog";
 import { TriggerRow } from "@/components/triggers/trigger-row";
-import { LoadingState } from "@/components/states";
-import { Button, Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui";
+import { Button, ListCard, ListCardNote } from "@/components/ui";
 import { useTriggers } from "@/hooks/use-triggers";
 import { useRoutinesReadiness } from "@/hooks/use-routine-readiness";
 import { WatchesCard, useCanWatch } from "@/components/watches/watches-card";
@@ -41,12 +40,11 @@ interface TriggersPanelProps {
  * default. The rows are the shared `TriggerRow`, so a pause here behaves exactly
  * as it does in the sidebar and on the Routines page; this panel adds only the
  * create buttons, which are hidden - not merely disabled - for a caller who may
- * not manage them. "New schedule" opens the cadence form; "New event trigger"
+ * not manage them. Watching an account is offered on the watches' own card. "New schedule" opens the cadence form; "New event trigger"
  * opens the portal grid, the default path to an event trigger.
  */
 export function TriggersPanel({ agentId, canCreate, reachesPersonal = false }: TriggersPanelProps) {
   const t = useTranslations("triggers");
-  const tw = useTranslations("watches");
   const canWatch = useCanWatch();
   const { triggers, isLoading } = useTriggers(agentId);
   const readiness = useRoutinesReadiness(triggers);
@@ -54,47 +52,51 @@ export function TriggersPanel({ agentId, canCreate, reachesPersonal = false }: T
   const [creatingEvent, setCreatingEvent] = useState(false);
   const [creatingWatch, setCreatingWatch] = useState(false);
 
-  if (isLoading) return <LoadingState variant="pending" />;
-
   return (
     <div className="space-y-4">
-      <Card>
-        <CardHeader>
-          <CardTitle>{t("panelTitle")}</CardTitle>
-          <CardDescription>{t("panelDescription")}</CardDescription>
-        </CardHeader>
-        <CardContent className="space-y-3">
-          {triggers.length === 0 && <p className="text-muted-foreground text-sm">{t("empty")}</p>}
-
-          {reachesPersonal && triggers.length > 0 && (
-            <p className="bg-muted/50 text-muted-foreground rounded-lg px-3 py-2 text-xs leading-relaxed">
-              {t("personalReachHint")}
-            </p>
-          )}
-
-          {triggers.map((trigger) => (
-            <TriggerRow key={trigger.id} trigger={trigger} blockers={readiness(trigger)} />
-          ))}
-
-          {canCreate && (
-            <div className="flex flex-wrap gap-2 border-t pt-3">
+      <ListCard
+        title={t("panelTitle")}
+        className="overflow-hidden"
+        contentClassName="p-0"
+        action={
+          canCreate && (
+            <>
               <Button variant="outline" size="sm" onClick={() => setCreatingSchedule(true)}>
-                <CalendarClock className="mr-2 h-4 w-4" />
+                <CalendarClock className="h-4 w-4" aria-hidden />
                 {t("newSchedule")}
               </Button>
               <Button variant="outline" size="sm" onClick={() => setCreatingEvent(true)}>
-                <Zap className="mr-2 h-4 w-4" />
+                <Zap className="h-4 w-4" aria-hidden />
                 {t("newEvent")}
               </Button>
-              {canWatch && (
-                <Button variant="outline" size="sm" onClick={() => setCreatingWatch(true)}>
-                  {tw("watchAndInform")}
-                </Button>
-              )}
-            </div>
-          )}
-        </CardContent>
-
+            </>
+          )
+        }
+      >
+        {isLoading ? (
+          <ListCardNote />
+        ) : triggers.length === 0 ? (
+          <ListCardNote>{t("empty")}</ListCardNote>
+        ) : (
+          <>
+            {reachesPersonal && (
+              <p className="text-muted-foreground border-b px-(--card-pad) py-3 text-xs leading-relaxed">
+                {t("personalReachHint")}
+              </p>
+            )}
+            <ul className="list-rows p-1.5">
+              {triggers.map((trigger) => (
+                <li key={trigger.id}>
+                  <TriggerRow
+                    trigger={trigger}
+                    blockers={readiness(trigger)}
+                    className="list-row py-3"
+                  />
+                </li>
+              ))}
+            </ul>
+          </>
+        )}
         {creatingSchedule && (
           <TriggerFormDialog
             agentId={agentId}
@@ -107,7 +109,7 @@ export function TriggersPanel({ agentId, canCreate, reachesPersonal = false }: T
         {creatingEvent && (
           <NewEventTriggerDialog open onOpenChange={(next) => !next && setCreatingEvent(false)} />
         )}
-      </Card>
+      </ListCard>
       <WatchesCard
         agentId={agentId}
         onNew={canCreate && canWatch ? () => setCreatingWatch(true) : undefined}

@@ -5,17 +5,12 @@ import { useLocale, useTranslations } from "next-intl";
 
 import { ErrorState } from "@/components/states";
 import {
-  Badge,
   Button,
   DataTable,
-  ListCardControlsRow,
   ListCardFootRow,
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
+  StatusText,
   type Column,
+  type StatusTone,
 } from "@/components/ui";
 import { useChanged } from "@/hooks/use-changed";
 import { PageNavigation } from "@/components/ui/pagination-bar";
@@ -25,14 +20,13 @@ import { timeAgo } from "@/lib/utils";
 import type { BackgroundJob, JobPool, JobStatus } from "@/types/background-jobs";
 
 const POOLS: readonly JobPool[] = ["agent", "eval", "ingest", "system", "workflow"];
-const ALL = "all";
 
-const BADGE: Record<JobStatus, "default" | "secondary" | "destructive" | "outline"> = {
-  queued: "outline",
-  running: "secondary",
-  succeeded: "secondary",
+const TONE: Record<JobStatus, StatusTone> = {
+  queued: "neutral",
+  running: "running",
+  succeeded: "success",
   dead: "destructive",
-  cancelled: "outline",
+  cancelled: "neutral",
 };
 
 /** The queue, newest first: filter by pool, retry what died, withdraw what has not started. */
@@ -73,13 +67,14 @@ export function JobsTable({
     () => [
       {
         key: "kind",
+        kind: "text",
         className: "w-full max-w-0 sm:w-auto sm:max-w-none",
         header: t("kind"),
         cell: (job) => (
           <div className="min-w-0">
             <p className="font-mono text-xs font-medium break-all">{job.kind}</p>
             <div className="mt-1 flex flex-wrap items-center gap-2 text-xs sm:hidden">
-              <Badge variant={BADGE[job.status]}>{t(`status.${job.status}`)}</Badge>
+              <StatusText tone={TONE[job.status]}>{t(`status.${job.status}`)}</StatusText>
               <span className="text-muted-foreground">
                 {t("attemptsOf", { attempts: job.attempts, max: job.max_attempts })}
               </span>
@@ -94,12 +89,14 @@ export function JobsTable({
       },
       {
         key: "status",
+        kind: "status",
         hideBelow: "sm",
         header: t("statusColumn"),
-        cell: (job) => <Badge variant={BADGE[job.status]}>{t(`status.${job.status}`)}</Badge>,
+        cell: (job) => <StatusText tone={TONE[job.status]}>{t(`status.${job.status}`)}</StatusText>,
       },
       {
         key: "attempts",
+        kind: "number",
         hideBelow: "sm",
         header: t("attempts"),
         align: "right",
@@ -109,9 +106,21 @@ export function JobsTable({
           </span>
         ),
       },
-      { key: "pool", header: t("pool"), hideBelow: "md", cell: (job) => t(`pools.${job.pool}`) },
+      {
+        key: "pool",
+        kind: "choice",
+        header: t("pool"),
+        hideBelow: "md",
+        cell: (job) => t(`pools.${job.pool}`),
+        filter: {
+          options: POOLS.map((value) => ({ value, label: t(`pools.${value}`) })),
+          value: pool ? [pool] : [],
+          onChange: ([next]) => onPool(next as JobPool | undefined),
+        },
+      },
       {
         key: "created_at",
+        kind: "date",
         header: t("queued"),
         align: "right",
         hideBelow: "sm",
@@ -125,7 +134,7 @@ export function JobsTable({
         key: "actions",
         header: <span className="sr-only">{t("actions")}</span>,
         align: "right",
-        className: "w-0 pr-3 sm:pr-5",
+        className: "w-0 pr-3 sm:pr-(--card-pad)",
         cell: (job) =>
           job.status === "dead" && job.retry_refusal ? (
             <span className="text-muted-foreground max-w-64 text-xs">{job.retry_refusal}</span>
@@ -140,29 +149,11 @@ export function JobsTable({
           ) : null,
       },
     ],
-    [t, tTime, locale, retry, cancel],
+    [t, tTime, locale, retry, cancel, pool, onPool],
   );
 
   return (
     <QueueSection title={t("jobs")} count={t("newestFirst")}>
-      <ListCardControlsRow>
-        <Select
-          value={pool ?? ALL}
-          onValueChange={(value) => onPool(value === ALL ? undefined : (value as JobPool))}
-        >
-          <SelectTrigger className="w-40" aria-label={t("filterByPool")}>
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value={ALL}>{t("allPools")}</SelectItem>
-            {POOLS.map((entry) => (
-              <SelectItem key={entry} value={entry}>
-                {t(`pools.${entry}`)}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-      </ListCardControlsRow>
       <DataTable<BackgroundJob>
         columns={columns}
         rows={rows}
@@ -170,10 +161,10 @@ export function JobsTable({
         loading={jobs.isPending}
         skeletonRows={5}
         error={
-          jobs.error ? <ErrorState description={t("jobsCouldNotBeRead")} className="m-5" /> : null
+          jobs.error ? <ErrorState description={t("jobsCouldNotBeRead")} className="m-6" /> : null
         }
         empty={t("noJobs")}
-        className="rounded-none border-0 bg-transparent [&_table]:min-w-0 sm:[&_table]:min-w-[40rem]"
+        className="[&_table]:min-w-0 sm:[&_table]:min-w-[40rem]"
       />
       {!jobs.error && (
         <ListCardFootRow>

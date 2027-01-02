@@ -8,6 +8,7 @@ import { usePhoneLayout } from "@/hooks/use-phone-layout";
 import { PhoneResourceIcon } from "@/components/ui/phone-resource-row";
 import { PhoneSheetGrip } from "@/components/ui/phone-sheet-grip";
 import { Button } from "@/components/ui/button";
+import { offerPageToolbar } from "@/components/ui/page-toolbar-slot";
 
 import { PageMenuDropdown, PageMenuRows, presentEntries, type PageMenuEntries } from "./page-menu";
 
@@ -152,11 +153,11 @@ export function PageHeader({
           aria-label={t("breadcrumb")}
           className={cn("mb-1 sm:mb-2", back?.href && backSlot && "max-md:hidden")}
         >
-          <ol className="text-muted-foreground flex flex-wrap items-center gap-1.5 text-xs">
+          <ol className="text-muted-foreground flex flex-wrap items-center gap-2 text-xs">
             {breadcrumbs.map((c, i) => {
               const last = i === breadcrumbs.length - 1;
               return (
-                <li key={`${c.label}-${i}`} className="flex items-center gap-1.5">
+                <li key={`${c.label}-${i}`} className="flex items-center gap-2">
                   {c.href && !last ? (
                     <Link
                       href={c.href}
@@ -231,11 +232,11 @@ export function PageHeader({
           // line to the name alone.
           <div
             data-page-summary
-            className="order-2 -mt-1 flex basis-full items-center gap-1.5 sm:-mt-2"
+            className="order-2 -mt-1 flex basis-full items-center gap-2 sm:-mt-2"
           >
             <p
               className={cn(
-                "text-muted-foreground min-w-0 text-[13px] leading-5",
+                "text-muted-foreground min-w-0 text-sm leading-5",
                 !summaryOpen && "line-clamp-1 cursor-pointer",
               )}
               title={summaryOpen || typeof description !== "string" ? undefined : description}
@@ -253,6 +254,11 @@ export function PageHeader({
             "page-actions relative order-1 flex w-auto max-w-full min-w-0 flex-wrap items-center gap-2 md:justify-end",
           )}
         >
+          <div
+            ref={offerPageToolbar}
+            data-page-toolbar
+            className="flex min-w-0 flex-wrap items-center justify-end gap-2 empty:hidden"
+          />
           {folded &&
             (phone ? (
               <PhonePageActions entries={menuEntries}>{secondaryActions}</PhonePageActions>

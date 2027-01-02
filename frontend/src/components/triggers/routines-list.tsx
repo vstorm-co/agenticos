@@ -5,9 +5,9 @@ import { PhoneResourceIcon } from "@/components/ui/phone-resource-row";
 import { PhoneResourceDetails } from "@/components/ui/phone-resource-details";
 import { usePhoneLayout } from "@/hooks/use-phone-layout";
 import { cadenceText } from "@/lib/trigger-format";
-import { AlertTriangle, Eye, CalendarClock, Search } from "lucide-react";
+import { AlertTriangle, Eye, CalendarClock, Search, UserRound } from "lucide-react";
 import { useSearchParams } from "next/navigation";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { toast } from "sonner";
 import { ErrorState, LoadingState } from "@/components/states";
 import {
@@ -40,7 +40,18 @@ import type { OthersWatch, Watch } from "@/lib/watches-api";
 import { useAuthStore } from "@/stores";
 import { Perm } from "@/types/permissions";
 import type { Trigger } from "@/types/triggers";
+import { SplitView } from "@/components/ui/side-panel";
+import { RoutinePanel, type OpenedRuns } from "./routine-panel";
+import { RoutineSwitch } from "./routine-switch";
 import { TriggerMark, TriggerRow } from "./trigger-row";
+
+/** What runs soonest first, then what waits for an event, then what is paused. */
+function byNextRun(a: Trigger, b: Trigger): number {
+  if (a.is_active !== b.is_active) return a.is_active ? -1 : 1;
+  const at = (trigger: Trigger) =>
+    trigger.next_fire_at ? Date.parse(trigger.next_fire_at) : Number.MAX_SAFE_INTEGER;
+  return at(a) - at(b);
+}
 
 type Routine =
   | { kind: "task"; row: Trigger }
@@ -89,6 +100,11 @@ function RoutineResults({
   agentId,
 }: RoutinesListProps & { routineId: string | null; agentId: string | null }) {
   const phone = usePhoneLayout();
+  const time = new Intl.DateTimeFormat(useLocale(), {
+    hour: "2-digit",
+    minute: "2-digit",
+    hourCycle: "h23",
+  });
   const t = useTranslations("triggers");
   const tw = useTranslations("watches");
   const ownerOf = useRoutineOwner();
@@ -108,6 +124,8 @@ function RoutineResults({
   const others = useWatchesOfOthers({ enabled: readsOthers });
   const { connections } = useMcpConnections();
   const [editing, setEditing] = useState<Watch | null>(null);
+  const [beside, setBeside] = useState<{ id: string; opened: OpenedRuns } | null>(null);
+  const openedRoutine = tasks.triggers.find((row) => row.id === beside?.id);
   const filtered = routineId !== null || agentId !== null;
   const taskRows = tasks.triggers.filter(
     (row) =>
@@ -117,11 +135,13 @@ function RoutineResults({
     routineId === null
       ? monitoring.watches.filter((row) => agentId === null || row.agent_id === agentId)
       : [];
+  // A phone reads the list as what comes next; a desk has the week beside it.
+  const ordered = phone ? [...taskRows].sort(byNextRun) : taskRows;
   const othersRows = readsOthers
     ? others.watches.filter((row) => agentId === null || row.agent_id === agentId)
     : [];
   const items: Routine[] = [
-    ...taskRows.map((row): Routine => ({ kind: "task", row })),
+    ...ordered.map((row): Routine => ({ kind: "task", row })),
     ...watchRows.map((row): Routine => ({ kind: "monitor", row })),
     ...othersRows.map((row): Routine => ({ kind: "others", row })),
   ];
@@ -151,25 +171,32 @@ function RoutineResults({
     }
   };
   return (
-    <>
+    <SplitView
+      panel={
+        beside &&
+        openedRoutine && (
+          <RoutinePanel
+            key={openedRoutine.id}
+            trigger={openedRoutine}
+            opened={beside.opened}
+            onClose={() => setBeside(null)}
+          />
+        )
+      }
+    >
       <ListCard
         fill
         namedByPage
-        layout="grid"
         title={t("activityTitle")}
-        contentClassName="p-0"
-        counted={loading || error ? null : t("routineCount", { count: items.length })}
         controls={
-          <div
-            data-phone-search={!filtered || undefined}
-            className="flex min-w-0 flex-1 items-center gap-2 md:flex-none"
-          >
+          <>
             {!filtered ? (
               <SearchInput
+                phoneDock
                 value={list.query}
                 onChange={list.setQuery}
                 placeholder={t("searchRoutines")}
-                className="min-w-0 flex-1 md:w-56 md:flex-none max-md:[&_input]:h-11"
+                className="sm:w-56"
               />
             ) : (
               <Button
@@ -183,36 +210,26 @@ function RoutineResults({
                 {ui("clearFilters")}
               </Button>
             )}
-            {routineId === null && (
-              <ListFilters
-                compact
-                mobilePopover
-                active={0}
-                desktopInline={{
-                  active: Number(mine),
-                  controls: (
-                    <Select
-                      value={mine ? "mine" : "everyone"}
-                      onValueChange={(value) => {
-                        setWhose(value === "mine" ? "mine" : null);
-                        list.setPage(0);
-                      }}
-                    >
-                      <SelectTrigger size="sm" className="w-36" aria-label={t("whose.label")}>
-                        <SelectValue />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="everyone">{t("whose.everyone")}</SelectItem>
-                        <SelectItem value="mine">{t("whose.mine")}</SelectItem>
-                      </SelectContent>
-                    </Select>
-                  ),
-                }}
-              >
-                {null}
+            {routineId === null && (mine || loading || error || items.length > 0) && (
+              <ListFilters active={Number(mine)}>
+                <Select
+                  value={mine ? "mine" : "everyone"}
+                  onValueChange={(value) => {
+                    setWhose(value === "mine" ? "mine" : null);
+                    list.setPage(0);
+                  }}
+                >
+                  <SelectTrigger icon={UserRound} aria-label={t("whose.label")}>
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="everyone">{t("whose.everyone")}</SelectItem>
+                    <SelectItem value="mine">{t("whose.mine")}</SelectItem>
+                  </SelectContent>
+                </Select>
               </ListFilters>
             )}
-          </div>
+          </>
         }
       >
         {error ? (
@@ -226,10 +243,13 @@ function RoutineResults({
                 if (readsOthers) void others.refetch();
               },
             }}
-            className="m-5"
+            className="my-6"
           />
         ) : loading ? (
-          <LoadingState variant="skeleton-list" rows={4} />
+          <LoadingState
+            rows={7}
+            className="max-md:[&>div]:bg-card max-md:space-y-2 max-md:divide-y-0 max-md:[&>div]:min-h-18 max-md:[&>div]:rounded-2xl max-md:[&>div]:px-4 md:[&>div]:min-h-20"
+          />
         ) : items.length === 0 ? (
           <ListCardEmpty
             icon={CalendarClock}
@@ -249,7 +269,7 @@ function RoutineResults({
                 cta={{ label: t("clearSearch"), onClick: () => list.setQuery("") }}
               />
             ) : (
-              <ul className="space-y-2 md:space-y-3">
+              <ul className={phone ? "space-y-2" : "list-rows"}>
                 {list.visible.map((item) => {
                   if (item.kind === "others") {
                     const watch = item.row;
@@ -258,7 +278,7 @@ function RoutineResults({
                         <OthersWatchRow
                           key={`others:${watch.id}`}
                           watch={watch}
-                          className="border-foreground/8 bg-card rounded-xl border"
+                          className="list-row"
                         />
                       );
                     }
@@ -290,7 +310,7 @@ function RoutineResults({
                     const watch = item.row;
                     const entry = (
                       <WatchRow
-                        className={phone ? "p-0" : "border-foreground/8 bg-card rounded-xl border"}
+                        className={phone ? "p-0" : "list-row"}
                         key={`monitor:${watch.id}`}
                         watch={watch}
                         lapsed={connections.some(
@@ -340,6 +360,10 @@ function RoutineResults({
                       trigger={trigger}
                       showAgent={agentId === null}
                       blockers={blockers}
+                      onOpenRuns={
+                        phone ? undefined : (opened) => setBeside({ id: trigger.id, opened })
+                      }
+                      className={phone ? undefined : "list-row py-3"}
                     />
                   );
                   const issue = blockers.find((b) => b.severity === "blocked") ?? blockers[0];
@@ -353,16 +377,28 @@ function RoutineResults({
                       : cadenceText(trigger, t);
                   const owner = ownerOf(trigger);
                   return (
-                    <li key={`task:${trigger.id}`} className="list-none">
+                    <li
+                      key={`task:${trigger.id}`}
+                      className="list-none"
+                      data-open={beside?.id === trigger.id || undefined}
+                    >
                       {phone ? (
                         <PhoneResourceDetails
                           name={trigger.name || trigger.agent_name || trigger.prompt}
+                          trailing={<RoutineSwitch trigger={trigger} />}
                           subtitle={standing}
                           detail={owner ?? undefined}
                           avatar={
                             <PhoneResourceIcon>
                               {issue && issue.severity !== "unknown" ? (
                                 <AlertTriangle className="text-warning-ink" />
+                              ) : trigger.is_active && trigger.next_fire_at ? (
+                                <time
+                                  dateTime={trigger.next_fire_at}
+                                  className="text-xs font-semibold tabular-nums"
+                                >
+                                  {time.format(new Date(trigger.next_fire_at))}
+                                </time>
                               ) : (
                                 <TriggerMark trigger={trigger} />
                               )}
@@ -399,6 +435,6 @@ function RoutineResults({
           }}
         />
       )}
-    </>
+    </SplitView>
   );
 }

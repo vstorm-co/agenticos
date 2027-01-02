@@ -100,7 +100,7 @@ describe("the canvas toolbar", () => {
   it("adds a step from Add step, and opens the settings of one that has any", async () => {
     seed(node("a"));
     render(<WorkflowCanvas workflow={WORKFLOW} catalog={CATALOG} />);
-    expect(screen.getByText("No problems")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: /problem/ })).toBeNull();
 
     await userEvent.click(screen.getByRole("button", { name: "Add step" }));
     await userEvent.click(await screen.findByRole("option", { name: /Merge/ }));
@@ -196,7 +196,6 @@ describe("the canvas toolbar", () => {
     seed(node("a"));
     render(<WorkflowCanvas workflow={WORKFLOW} catalog={CATALOG} readOnly />);
     expect(screen.queryByRole("button", { name: "Add step" })).toBeNull();
-    expect(screen.queryByText("No problems")).toBeNull();
   });
 });
 
@@ -406,9 +405,11 @@ describe("arranging and reading the canvas", () => {
     useWorkflowNodeStyleStore.setState({ style: "colour" });
     seed(node("a"));
     const { container } = render(<WorkflowCanvas workflow={WORKFLOW} catalog={CATALOG} />);
-    // The family's ink lives in the card's header now: its glyph and its label.
+    // The family's ink lives in the step's own icon.
     const ink = () =>
-      container.querySelector("[data-node-id='a'] [data-slot='node-header'] span")?.className;
+      container
+        .querySelector("[data-node-id='a'] [data-slot='node-tile'] svg")
+        ?.getAttribute("class");
     expect(ink()).toContain("--family-data-ink");
 
     await userEvent.click(screen.getByRole("button", { name: "Canvas options" }));

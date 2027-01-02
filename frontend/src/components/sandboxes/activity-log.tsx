@@ -103,8 +103,9 @@ export function ActivityLog({ sessionId }: ActivityLogProps) {
     () => [
       {
         key: "when",
+        kind: "date",
         header: t("sessions.when"),
-        className: "pl-5",
+        className: "pl-6",
         cell: (row) => (
           <span className="text-muted-foreground font-mono text-xs whitespace-nowrap">
             {t("sessions.ago", { time: ago(row.at) })}
@@ -125,14 +126,17 @@ export function ActivityLog({ sessionId }: ActivityLogProps) {
         key: "op",
         header: t("sessions.operation"),
         cell: (row) => (
-          <span className={cn("font-mono text-xs", !row.ok && "text-destructive")}>{row.op}</span>
+          <span className={cn("font-mono text-xs", !row.ok && "text-destructive-ink")}>
+            {row.op}
+          </span>
         ),
       },
       {
         key: "target",
+        kind: "text",
         header: t("sessions.target"),
         cell: (row) => (
-          <span className={cn("font-mono text-xs break-all", !row.ok && "text-destructive")}>
+          <span className={cn("font-mono text-xs break-all", !row.ok && "text-destructive-ink")}>
             {row.target}
           </span>
         ),
@@ -141,6 +145,7 @@ export function ActivityLog({ sessionId }: ActivityLogProps) {
         // The two facts the service's own log could never carry, and the two
         // somebody auditing a sandbox actually came for.
         key: "agent",
+        kind: "text",
         header: t("sessions.byAgent"),
         cell: (row) => (
           <span className="text-muted-foreground text-xs">
@@ -150,18 +155,22 @@ export function ActivityLog({ sessionId }: ActivityLogProps) {
       },
       {
         key: "detail",
+        kind: "text",
         header: t("sessions.detail"),
         cell: (row) => (
-          <span className={cn("text-xs", row.ok ? "text-muted-foreground" : "text-destructive")}>
+          <span
+            className={cn("text-xs", row.ok ? "text-muted-foreground" : "text-destructive-ink")}
+          >
             {row.detail}
           </span>
         ),
       },
       {
         key: "duration",
+        kind: "duration",
         header: t("sessions.duration"),
         align: "right",
-        className: "pr-5",
+        className: "pr-6",
         cell: (row) => (
           <span className="text-muted-foreground text-xs">{`${row.duration_ms}ms`}</span>
         ),
@@ -170,7 +179,7 @@ export function ActivityLog({ sessionId }: ActivityLogProps) {
     [t],
   );
 
-  if (error !== null) return <p className="text-destructive text-sm">{error}</p>;
+  if (error !== null) return <p className="text-destructive-ink text-sm">{error}</p>;
   // A null log is the first fetch and nothing else: paging keeps the previous page
   // on screen, so a later request never empties this. Reading it before the
   // filters is also what keeps the three fields below from needing fallbacks that

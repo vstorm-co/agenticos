@@ -10,6 +10,7 @@
  * used to sit there counted the pages fetched so far, so "Active 8 · Archived 2"
  * was what a deployment holding hundreds reported.
  */
+import { useRemovalStore } from "@/stores/removal-store";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
@@ -25,8 +26,6 @@ import { MainChatContext } from "./main-chat-context";
 import { ResponsiveChatShell } from "@/components/layout/responsive-chat-shell";
 import { ConversationSidebar } from "./conversation-sidebar";
 import { apiClient } from "@/lib/api-client";
-import { UNDO_MS } from "@/hooks/use-deferred-delete";
-import { useConversationPendingStore } from "@/stores/conversation-pending-store";
 import { ChatWorkspaceProvider, useRequiredChatWorkspace } from "./chat-workspace-context";
 import { useSourcesPanelStore } from "@/stores/sources-panel-store";
 import { useChatListPreferencesStore } from "@/stores/chat-sidebar-store";
@@ -197,7 +196,6 @@ function list(): HTMLElement {
 afterEach(() => vi.useRealTimers());
 
 beforeEach(() => {
-  useConversationPendingStore.getState().reset();
   vi.clearAllMocks();
   useAuthStore.setState({ user: null });
   useAgentSelectionStore.setState({ selectedAgentId: null });
@@ -356,6 +354,8 @@ describe("a sidebar that leaves while refreshing", () => {
 
   it("does not restore a linked transcript after unmount during invalidation", async () => {
     window.history.replaceState({}, "", "/chat?id=c-late");
+    // The first read of a list refreshes nothing; the organization resolving does.
+    useOrgStore.setState({ activeOrgId: null });
     let finish = () => {};
     const pending = new Promise<void>((resolve) => {
       finish = resolve;
@@ -620,6 +620,7 @@ describe("what the sidebar says about the list", () => {
           }
         : serveList(path, options),
     );
+    useOrgStore.setState({ activeOrgId: "fallback" });
     const grouped = mount();
     expect(await within(list()).findByRole("heading", { name: "Agents" })).toBeVisible();
     expect(within(list()).queryByRole("region", { name: "Rooms" })).toBeNull();
@@ -1178,17 +1179,19 @@ describe("the favourites band", () => {
       const myMenu = within(screen.getByRole("menu"));
       expect(myMenu.getByRole("menuitem", { name: "Rename" })).toBeVisible();
       expect(myMenu.getByRole("menuitem", { name: archiveAction })).toBeVisible();
-      vi.useFakeTimers({ shouldAdvanceTime: true });
-      try {
-        await userEvent.click(myMenu.getByRole("menuitem", { name: "Delete" }));
-        // Sent once the Undo window has passed (#4567), and gone from the list at once.
-        expect(within(list()).queryByRole("button", { name: "My plan" })).toBeNull();
-        expect(apiClient.delete).not.toHaveBeenCalled();
-        await act(async () => vi.advanceTimersByTimeAsync(UNDO_MS));
-        expect(apiClient.delete).toHaveBeenCalledWith("/conversations/mine", expect.anything());
-      } finally {
-        vi.useRealTimers();
-      }
+      await userEvent.click(myMenu.getByRole("menuitem", { name: "Delete" }));
+      // Held where the row was, and only then sent.
+      const undo = await within(list()).findByRole("button", { name: /My plan deleted/ });
+      expect(apiClient.delete).not.toHaveBeenCalled();
+      await userEvent.click(undo);
+      expect(within(list()).getByRole("button", { name: "My plan" })).toBeVisible();
+      act(() => useRemovalStore.getState().flush());
+      expect(apiClient.delete).not.toHaveBeenCalled();
+
+      await userEvent.click(within(myRow).getByRole("button", { name: "Conversation actions" }));
+      await userEvent.click(screen.getByRole("menuitem", { name: "Delete" }));
+      await act(async () => useRemovalStore.getState().flush());
+      expect(apiClient.delete).toHaveBeenCalledWith("/conversations/mine");
     },
   );
 

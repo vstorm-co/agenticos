@@ -102,7 +102,7 @@ export function ChangeTypeDialog({
             onChange({ ...change, ...clearing([summary], consent) });
           }}
         >
-          <div className="space-y-1.5">
+          <div className="space-y-2">
             <Label htmlFor="change-column-type">{t("newType")}</Label>
             <Select
               value={type ?? ""}
@@ -128,7 +128,9 @@ export function ChangeTypeDialog({
           </div>
           {preview.isFetching && <p className="text-muted-foreground text-xs">{t("reading")}</p>}
           {preview.error != null && (
-            <p className="text-destructive text-xs">{getErrorMessage(preview.error, tErrors)}</p>
+            <p className="text-destructive-ink text-xs">
+              {getErrorMessage(preview.error, tErrors)}
+            </p>
           )}
           {summary && (
             <TypeChangeSummary
@@ -138,7 +140,7 @@ export function ChangeTypeDialog({
             />
           )}
           {error != null && (
-            <p className="text-destructive text-xs">{getErrorMessage(error, tErrors)}</p>
+            <p className="text-destructive-ink text-xs">{getErrorMessage(error, tErrors)}</p>
           )}
           <DialogFooter>
             <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>

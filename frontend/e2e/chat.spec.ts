@@ -102,7 +102,8 @@ test.describe("Chat", () => {
     // Cleared, so the transcript assertion below cannot be satisfied by the box
     // the text was typed into.
     await expect(input).toHaveText("");
-    await expect(page.getByText(message)).toBeVisible();
+    // The chat list names the new chat after its message as soon as it reads it.
+    await expect(page.getByText(message).first()).toBeVisible();
 
     // The title is derived server-side from the first message, so a conversation
     // listed under it is the proof that the message reached the backend rather

@@ -1,4 +1,5 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { ConversationTask } from "@/hooks/use-conversation-tasks";
 import WorkPage from "./page";
@@ -26,6 +27,13 @@ vi.mock("@/hooks/use-conversation-tasks", async (original) => ({
     stop: { isPending: false, mutate: state.stop },
   }),
 }));
+function mount() {
+  render(
+    <QueryClientProvider client={new QueryClient()}>
+      <WorkPage />
+    </QueryClientProvider>,
+  );
+}
 beforeEach(() => {
   state.can = true;
   state.stop.mockClear();
@@ -33,39 +41,23 @@ beforeEach(() => {
 afterEach(() => vi.restoreAllMocks());
 
 describe("WorkPage", () => {
-  it("draws its views as the page's tabs above the card, keeping the task counts", async () => {
-    render(<WorkPage />);
-    expect(screen.getByRole("tablist", { name: "Background work" })).toHaveAttribute(
-      "data-tab-indicator",
-      "line",
-    );
-    const active = screen.getByRole("tab", { name: /In progress/ });
-    const history = screen.getByRole("tab", { name: /History/ });
-    expect(active).toHaveAttribute("aria-selected", "true");
-    expect(active).toHaveTextContent("1");
-    expect(history).toHaveTextContent("1");
-    fireEvent.mouseDown(history);
-    await waitFor(() => expect(history).toHaveAttribute("aria-selected", "true"));
-    expect(active).toHaveAttribute("aria-selected", "false");
-    expect(screen.getByRole("tabpanel")).toHaveTextContent("Research result");
-  });
-  it("separates ongoing tasks from results while preserving stop and conversation links", () => {
-    render(<WorkPage />);
-    expect(screen.queryByRole("button", { name: "New task" })).toBeNull();
-    expect(screen.getByRole("link", { name: "Task active" })).toHaveAttribute(
+  it("shows the tasks under way apart from what came back, and stops one", () => {
+    mount();
+    const active = within(screen.getByRole("region", { name: "In progress" }));
+    const finished = within(screen.getByRole("region", { name: "Finished" }));
+    expect(active.getByRole("link", { name: "Task active" })).toHaveAttribute(
       "href",
       "/chat?id=chat%2Factive",
     );
-    expect(screen.queryByText("Task done")).toBeNull();
-    fireEvent.click(screen.getByRole("button", { name: /Stop.*Task active/ }));
+    expect(active.queryByText("Task done")).toBeNull();
+    expect(finished.getByRole("link", { name: "Task done" })).toBeVisible();
+    expect(finished.getByText("Research result")).toBeVisible();
+    fireEvent.click(active.getByRole("button", { name: /Stop.*Task active/ }));
     expect(state.stop).toHaveBeenCalledWith("active");
-    fireEvent.mouseDown(screen.getByRole("tab", { name: /History/ }));
-    expect(screen.getByText("Research result")).toBeInTheDocument();
-    expect(screen.queryByText("Task active")).toBeNull();
   });
   it("hides routine management from members without agent access", () => {
     state.can = false;
-    render(<WorkPage />);
+    mount();
     expect(screen.queryByRole("link", { name: /Routines/ })).toBeNull();
   });
 });

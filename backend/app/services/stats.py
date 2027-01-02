@@ -274,6 +274,9 @@ class StatsService:
             self.db, organization_id=org, start=prev_start, end=prev_end, where=where
         )
         total = current.total
+        first_run_at = await agent_run_repo.first_run_started_at(
+            self.db, organization_id=org, where=where
+        )
 
         # Day, surface, status and model group the same window's same rows four
         # ways; one GROUPING SETS scan reads them together (#949).
@@ -389,6 +392,7 @@ class StatsService:
             scope=scope,
             total_runs=total,
             previous_total_runs=previous_total,
+            first_run_at=first_run_at,
             by_day=by_day,
             timeline=timeline,
             by_surface=by_surface,
@@ -420,8 +424,8 @@ class StatsService:
         """The window's runs at the step `plan_timeline` chooses, zero-filled."""
         plan = plan_timeline(window, first_run, datetime.now(UTC))
         rows = {
-            bin_start: (runs, completed, cost, partial)
-            for bin_start, runs, completed, cost, partial in await agent_run_repo.runs_by_bin(
+            bin_start: (runs, completed, cost, partial, failed)
+            for bin_start, runs, completed, cost, partial, failed in await agent_run_repo.runs_by_bin(
                 self.db,
                 organization_id=org,
                 start=plan.start,
@@ -433,13 +437,14 @@ class StatsService:
         buckets: list[TimeBucket] = []
         bin_start = plan.start
         while bin_start < plan.end:
-            runs, completed, cost, partial = rows.get(bin_start, (0, 0, Decimal(0), 0))
+            runs, completed, cost, partial, failed = rows.get(bin_start, (0, 0, Decimal(0), 0, 0))
             buckets.append(
                 TimeBucket(
                     start=bin_start,
                     runs=runs,
                     completed=completed,
                     partial=partial,
+                    failed=failed,
                     cost_usd=cost,
                 )
             )

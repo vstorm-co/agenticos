@@ -4,11 +4,12 @@ import { PhoneResourceIcon } from "@/components/ui/phone-resource-row";
 import { PhoneResourceDetails } from "@/components/ui/phone-resource-details";
 import { usePhoneLayout } from "@/hooks/use-phone-layout";
 import { useState } from "react";
-import { KeyRound, Network, RefreshCw, Trash2 } from "lucide-react";
+import { Network } from "lucide-react";
 import { toast } from "sonner";
 import { useTranslations } from "next-intl";
 
-import { Badge, ConfirmDialog, IconButton } from "@/components/ui";
+import { ConfirmDialog } from "@/components/ui";
+import { RemoteAgentCard } from "./remote-agent-card";
 import { getErrorMessage } from "@/lib/api-error";
 import type { ExternalAgent } from "@/types/external-agents";
 
@@ -58,71 +59,24 @@ export function RemoteAgentList({
 
   return (
     <>
-      <ul className="md:divide-border max-md:space-y-2 md:divide-y">
+      <ul className={phone ? "space-y-2" : "grid gap-3 md:grid-cols-2 xl:grid-cols-3"}>
         {agents.map((agent) => {
+          const host = hostOf(agent.endpoint_url);
           const card = (
-            <div className="flex items-start gap-3 max-md:flex-wrap md:px-5 md:py-4">
-              <span className="bg-foreground/[0.06] mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-lg">
-                <Network className="text-muted-foreground size-4" aria-hidden />
-              </span>
-              <div className="min-w-0 flex-1 space-y-1">
-                <div className="flex flex-wrap items-center gap-2">
-                  <span className="text-sm font-medium">{agent.name}</span>
-                  <span className="text-muted-foreground font-mono text-xs">{agent.slug}</span>
-                  {agent.secret_id !== null && (
-                    <Badge variant="outline" className="gap-1">
-                      <KeyRound className="size-3" aria-hidden />
-                      {t("withKey")}
-                    </Badge>
-                  )}
-                </div>
-                {agent.description && (
-                  <p className="text-muted-foreground text-sm">{agent.description}</p>
-                )}
-                <p className="text-muted-foreground text-xs">
-                  {t("answersOn", { host: hostOf(agent.endpoint_url) })}
-                </p>
-                {agent.skills.length > 0 && (
-                  <div className="flex flex-wrap gap-1.5 pt-1">
-                    {agent.skills.map((skill) => (
-                      <span
-                        key={skill.id}
-                        title={skill.description}
-                        className="bg-foreground/[0.06] rounded-full px-2 py-0.5 text-xs"
-                      >
-                        {skill.name}
-                      </span>
-                    ))}
-                  </div>
-                )}
-              </div>
-              {agent.can_manage && (
-                <div className="flex shrink-0 items-center max-md:w-full max-md:justify-end">
-                  <IconButton
-                    aria-label={t("refreshNamed", { name: agent.name })}
-                    title={t("refresh")}
-                    disabled={busy === agent.id}
-                    onClick={() => void refresh(agent)}
-                  >
-                    <RefreshCw className="size-4" />
-                  </IconButton>
-                  <IconButton
-                    aria-label={t("removeNamed", { name: agent.name })}
-                    title={t("remove")}
-                    onClick={() => setRemoving(agent)}
-                  >
-                    <Trash2 className="size-4" />
-                  </IconButton>
-                </div>
-              )}
-            </div>
+            <RemoteAgentCard
+              agent={agent}
+              host={host}
+              refreshing={busy === agent.id}
+              onRefresh={() => void refresh(agent)}
+              onRemove={() => setRemoving(agent)}
+            />
           );
           return (
             <li key={agent.id}>
               {phone ? (
                 <PhoneResourceDetails
                   name={agent.name}
-                  subtitle={hostOf(agent.endpoint_url)}
+                  subtitle={host}
                   avatar={
                     <PhoneResourceIcon>
                       <Network />

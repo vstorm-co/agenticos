@@ -1,7 +1,8 @@
+import userEvent from "@testing-library/user-event";
 import { createRef } from "react";
-import { render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import { Tabs, TabsList, TabsTrigger } from "./tabs";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "./tabs";
 
 beforeEach(() => {
   vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(function (
@@ -95,4 +96,100 @@ it("keeps a selected tab's label out of the scroll affordance fade", async () =>
   list.style.scrollPaddingRight = "32px";
   view.rerender(<Strip value="settings" />);
   await waitFor(() => expect(list.scrollLeft).toBe(172));
+});
+
+it("keeps its own selection when nobody controls it, and says what was picked", async () => {
+  const picked = vi.fn();
+  const ref = createRef<HTMLDivElement>();
+  render(
+    <Tabs ref={ref} defaultValue="one" onValueChange={picked}>
+      <TabsList>
+        <TabsTrigger value="one">One</TabsTrigger>
+        <TabsTrigger value="two">Two</TabsTrigger>
+      </TabsList>
+      <TabsContent value="one">First</TabsContent>
+      <TabsContent value="two">Second</TabsContent>
+    </Tabs>,
+  );
+  expect(ref.current).toContainElement(screen.getByRole("tablist"));
+  await userEvent.click(screen.getByRole("tab", { name: "Two" }));
+  expect(screen.getByText("Second")).toBeVisible();
+  expect(picked).toHaveBeenCalledExactlyOnceWith("two");
+});
+
+it("starts one crossfade for a press, though the press and its focus both ask", async () => {
+  const start = vi.fn((update: () => void) => {
+    void Promise.resolve().then(update);
+    return {
+      ready: Promise.resolve(),
+      finished: Promise.resolve(),
+      skipTransition: vi.fn(),
+    };
+  });
+  Object.defineProperty(document, "startViewTransition", { configurable: true, value: start });
+  try {
+    render(
+      <main id="main">
+        <Tabs defaultValue="one">
+          <TabsList>
+            <TabsTrigger value="one">One</TabsTrigger>
+            <TabsTrigger value="two">Two</TabsTrigger>
+          </TabsList>
+          <TabsContent value="two">Second</TabsContent>
+        </Tabs>
+      </main>,
+    );
+    const tab = screen.getByRole("tab", { name: "Two" });
+    fireEvent.mouseDown(tab, { button: 0 });
+    fireEvent.focus(tab);
+    expect(start).toHaveBeenCalledOnce();
+    expect(await screen.findByText("Second")).toBeVisible();
+  } finally {
+    Reflect.deleteProperty(document, "startViewTransition");
+  }
+});
+
+it("does not ask again for a tab when a dialog hands focus back to it", async () => {
+  const onValueChange = vi.fn();
+  render(
+    <>
+      <Tabs value="cases" onValueChange={onValueChange}>
+        <TabsList>
+          <TabsTrigger value="cases">Cases</TabsTrigger>
+          <TabsTrigger value="settings">Settings</TabsTrigger>
+        </TabsList>
+      </Tabs>
+      <button>Stay</button>
+    </>,
+  );
+  const settings = screen.getByRole("tab", { name: "Settings" });
+  screen.getByRole("button", { name: "Stay" }).focus();
+  settings.focus();
+  expect(onValueChange).not.toHaveBeenCalled();
+  screen.getByRole("tab", { name: "Cases" }).focus();
+  await userEvent.keyboard("{ArrowRight}");
+  await waitFor(() => expect(onValueChange).toHaveBeenCalledWith("settings"));
+});
+
+it("reveals the selected tab again once a count that arrived later has widened it", async () => {
+  const observed = new Map<Element, () => void>();
+  vi.stubGlobal(
+    "ResizeObserver",
+    class {
+      constructor(private readonly resized: () => void) {}
+      observe(element: Element) {
+        observed.set(element, this.resized);
+      }
+      unobserve() {}
+      disconnect() {}
+    },
+  );
+  render(<Strip value="settings" />);
+  const strip = screen.getByRole("tablist");
+  strip.scrollLeft = 0;
+
+  observed.get(screen.getByRole("tab", { name: "Settings" }))?.();
+
+  expect(strip.scrollLeft).toBe(140);
+  vi.unstubAllGlobals();
 });

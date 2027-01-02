@@ -1,12 +1,14 @@
 "use client";
 
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { useLocale, useTranslations } from "next-intl";
-import { Table2, X } from "lucide-react";
+import { Plus, Table2, X } from "lucide-react";
 
+import { ROOM_PANEL_ICONS } from "@/components/chat/chat-panel-rail";
 import { ChatWorkspaceFrame } from "@/components/chat/chat-workspace-frame";
 import { useRequiredChatWorkspace, type RoomPanel } from "@/components/chat/chat-workspace-context";
-import { Button } from "@/components/ui";
+import { PanelEmpty } from "@/components/chat/panel-empty";
+import { Button, IconButton, IconTooltip } from "@/components/ui";
 import {
   useOpenRoomBoard,
   useRoomActivity,
@@ -18,6 +20,8 @@ import { Perm } from "@/types/permissions";
 import type { Room } from "@/types/room";
 import type { RoomMark } from "@/types/room-activity";
 
+import { DecisionDialog } from "./decision-dialog";
+import { MakeTaskDialog } from "./make-task-dialog";
 import { MessageRefRow } from "./message-ref-row";
 import { RoomTaskBoard } from "./room-task-board";
 
@@ -27,6 +31,9 @@ import { RoomTaskBoard } from "./room-task-board";
  */
 export function RoomKeepsPanel({ room }: { room: Room }) {
   const t = useTranslations("rooms.keeps");
+  const taskText = useTranslations("rooms.task");
+  const decisionText = useTranslations("rooms.decision");
+  const [adding, setAdding] = useState<"task" | "decision" | null>(null);
   const locale = useLocale();
   const workspace = useRequiredChatWorkspace();
   const {
@@ -72,21 +79,25 @@ export function RoomKeepsPanel({ room }: { room: Room }) {
       <Tab
         panel="tasks"
         count={tasks.length}
+        add={
+          writable && canEditTasks
+            ? { label: taskText("new"), onClick: () => setAdding("task") }
+            : undefined
+        }
         action={
           writable &&
-          (!room.direct || tasks.length > 0) &&
+          tasks.length > 0 &&
           can(Perm.tablesCreate) && (
-            <Button
-              type="button"
-              variant="ghost"
-              size="sm"
-              disabled={board.isPending}
-              onClick={() => board.mutate()}
-              className="text-muted-foreground -my-1 h-7 gap-1.5 px-2 text-xs"
-            >
-              <Table2 className="size-3.5" aria-hidden />
-              {t("openBoard")}
-            </Button>
+            <IconTooltip label={t("openBoard")}>
+              <IconButton
+                className="touch-hit -my-1 size-8"
+                aria-label={t("openBoard")}
+                disabled={board.isPending}
+                onClick={() => board.mutate()}
+              >
+                <Table2 />
+              </IconButton>
+            </IconTooltip>
           )
         }
       >
@@ -97,7 +108,15 @@ export function RoomKeepsPanel({ room }: { room: Room }) {
           onOpenMessage={uncover}
         />
       </Tab>
-      <Tab panel="decisions" count={decisions.length}>
+      <Tab
+        panel="decisions"
+        count={decisions.length}
+        add={
+          writable
+            ? { label: decisionText("new"), onClick: () => setAdding("decision") }
+            : undefined
+        }
+      >
         {marks(decisions)}
       </Tab>
       <Tab panel="pins" count={pins.length}>
@@ -131,34 +150,67 @@ export function RoomKeepsPanel({ room }: { room: Room }) {
           ))}
         </ul>
       </Tab>
+      {adding === "task" && <MakeTaskDialog roomId={room.id} onClose={() => setAdding(null)} />}
+      {adding === "decision" && <DecisionDialog roomId={room.id} onClose={() => setAdding(null)} />}
     </>
   );
 }
 
-/** One tab of the panel; an empty one says how something gets there. */
+/** One tab of the panel; an empty one says how something gets there, with its button. */
 function Tab({
   panel,
   count,
+  add,
   action,
   children,
 }: {
   panel: RoomPanel;
   count: number;
+  /** Starts a new one from here, where one can start without a message. */
+  add?: { label: string; onClick: () => void };
   action?: ReactNode;
   children: ReactNode;
 }) {
   const t = useTranslations("rooms.keeps");
   return (
-    <ChatWorkspaceFrame panel={panel}>
-      <div className="border-foreground/10 flex shrink-0 items-center gap-2 border-b px-4 py-3">
-        <h2 className="text-sm font-semibold">{t(`tab.${panel}`)}</h2>
-        {count > 0 && <span className="text-muted-foreground text-xs tabular-nums">{count}</span>}
-        <span className="flex-1" />
-        {action}
-      </div>
+    <ChatWorkspaceFrame
+      panel={panel}
+      title={
+        <h2 className="truncate text-sm font-semibold">
+          {t(`tab.${panel}`)}{" "}
+          {count > 0 && (
+            <span className="text-muted-foreground font-normal tabular-nums">{count}</span>
+          )}
+        </h2>
+      }
+      actions={
+        <>
+          {action}
+          {add && count > 0 && (
+            <Button type="button" variant="secondary" size="sm" onClick={add.onClick}>
+              <Plus aria-hidden />
+              {add.label}
+            </Button>
+          )}
+        </>
+      }
+    >
       <div className="min-h-0 flex-1 scrollbar-thin overflow-y-auto p-4">
-        {panel !== "tasks" && count === 0 ? (
-          <p className="text-muted-foreground text-sm">{t(`empty.${panel}`)}</p>
+        {count === 0 ? (
+          <PanelEmpty
+            icon={ROOM_PANEL_ICONS[panel]}
+            title={t(`emptyTitle.${panel}`)}
+            action={
+              add && (
+                <Button type="button" size="sm" onClick={add.onClick}>
+                  <Plus aria-hidden />
+                  {add.label}
+                </Button>
+              )
+            }
+          >
+            {t(`empty.${panel}`)}
+          </PanelEmpty>
         ) : (
           children
         )}

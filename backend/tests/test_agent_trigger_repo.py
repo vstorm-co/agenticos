@@ -370,3 +370,28 @@ class TestListingTriggersForAPolledSource:
 
         assert set(_filters(session).values()) >= {organization_id, "gmail", "event"}
         assert "is_active" in _sql(session)
+
+
+class TestRecentStatuses:
+    async def test_reads_the_last_activations_of_each_trigger_in_order(self):
+        first, second = uuid.uuid4(), uuid.uuid4()
+        rows = MagicMock()
+        rows.all.return_value = [(first, "completed"), (first, "blocked"), (second, "failed")]
+        session = _RecordingSession(rows)
+
+        found = await agent_trigger_repo.recent_statuses(
+            session, trigger_ids=[first, second], per_trigger=14
+        )
+
+        assert found == {first: ["completed", "blocked"], second: ["failed"]}
+        sql = _sql(session)
+        assert "union all" in sql
+        assert "partition by" in sql
+        assert 14 in _filters(session).values()
+
+    async def test_asks_nothing_for_no_triggers(self):
+        session = _RecordingSession()
+        assert (
+            await agent_trigger_repo.recent_statuses(session, trigger_ids=[], per_trigger=14) == {}
+        )
+        assert session.statements == []

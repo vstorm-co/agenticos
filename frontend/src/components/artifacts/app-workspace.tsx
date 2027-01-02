@@ -45,9 +45,14 @@ import { Perm } from "@/types/permissions";
 import { useCreateAppDraft } from "@/hooks/use-create-app-draft";
 import { getErrorMessage } from "@/lib/api-error";
 import { ROUTES } from "@/lib/constants";
+import { cn } from "@/lib/utils";
 import type { ArtifactDetail } from "@/types/artifact";
+import { AccessBadge } from "./artifact-viewer-bar";
 import { AppHistory } from "./app-history";
-import { AppReview, useAppDiscussion } from "./app-review";
+import { useAppDiscussion, useDiscussionActions } from "./app-discussion";
+import { AppReview } from "./app-review";
+import { CommentBubble } from "./comment-thread";
+import type { AppAgent } from "./html-element-panel";
 import { LinkData, ValueList, useAppValues } from "./app-values";
 import { parseDeck } from "./slide-format";
 
@@ -61,9 +66,16 @@ const HtmlEditor = dynamic(() => import("./html-editor").then((m) => m.HtmlEdito
 
 type Panel = "share" | "history" | "publish" | "link";
 interface Props {
-  app: Pick<ArtifactDetail, "id" | "title" | "can_edit" | "current_version">;
+  app: Pick<
+    ArtifactDetail,
+    "id" | "title" | "can_edit" | "current_version" | "public_url" | "visibility"
+  >;
+  /** Who made it, asked for a change to one element; absent when it cannot be reached. */
+  agent?: AppAgent | null;
   showDiscussion: boolean;
   onPublished: () => void;
+  /** Back to the page itself; absent while nothing of it is published. */
+  onView?: () => void;
   initialQuote: string;
   threadId: string | null;
   backHref: string;
@@ -71,8 +83,10 @@ interface Props {
 }
 export function AppWorkspace({
   app,
+  agent,
   showDiscussion,
   onPublished,
+  onView,
   initialQuote,
   threadId,
   backHref,
@@ -143,13 +157,12 @@ export function AppWorkspace({
   const linked = !!data.links.length;
   const invalid = !!(failure || draft?.outdated);
   const unavailable = invalid || offline;
-  const locked =
-    unavailable ||
-    !text.trim() ||
-    (linked ? data.rendered === null || data.unchanged : draft?.published && !dirty);
+  /** The working copy says what the published page says, so there is nothing to publish. */
+  const settled = !!(linked ? data.unchanged : draft?.published && !dirty);
+  const locked = unavailable || !text.trim() || (linked && data.rendered === null) || settled;
   const published = app.current_version?.id ?? null;
   const version = privateReview ? null : published;
-  const { discussion } = useAppDiscussion(app.id, version, markdown && !raw && !review);
+  const { discussion } = useAppDiscussion(app.id, version, !!draft && !raw);
   const threads = useMemo(
     () =>
       discussion && discussion.access !== "hidden"
@@ -157,6 +170,27 @@ export function AppWorkspace({
         : [],
     [discussion],
   );
+  const work = { draft: draft ?? undefined, refresh, savedRevision };
+  const { mutateAsync: discuss } = useDiscussionActions(app.id, null, work);
+  async function ask(body: string, quote: string) {
+    setPrivateReview(true);
+    try {
+      return await discuss({
+        type: "post",
+        note: {
+          body,
+          quote,
+          replacement: null,
+          parent_id: null,
+          agent_id: agent?.id ?? null,
+          mentions: [],
+        },
+      });
+    } catch {
+      // The mutation has already said why.
+      return null;
+    }
+  }
   // Opening the dialog is safe during an autosave. Pin the saved revision only
   // if the exact snapshot and base version survived that write.
   if (
@@ -212,10 +246,59 @@ export function AppWorkspace({
   };
   const status = offline ? "offline" : working || dirty ? "saving" : "saved";
   const showSource = raw;
+  const mode = draft && (
+    <AppMode
+      preview={previewing}
+      change={(next) => {
+        // With nothing changed, what it would show is the page itself.
+        if (next && settled && !working && onView) {
+          onView();
+          return;
+        }
+        setRaw(false);
+        setPreviewing(next);
+      }}
+    />
+  );
+  const publishing = !(draft && settled && !dirty) && (
+    <Button
+      className="max-md:h-10 max-md:rounded-full max-md:px-3"
+      size="sm"
+      disabled={!draft || locked}
+      onClick={() => {
+        if (draft) {
+          setSnapshot({
+            revision: dirty ? null : draft.revision,
+            base: draft.base_version_id,
+            source: text,
+            rendered: data.rendered,
+            values: data.values,
+          });
+          setPanel("publish");
+        }
+      }}
+    >
+      {t(phone ? "publishShort" : "publish")}
+    </Button>
+  );
+  const saved = (
+    <div role="status" className="text-muted-foreground flex shrink-0 items-center gap-1 text-xs">
+      {/* Nothing to publish is nothing to tell: the page is what it says. */}
+      {draft && !invalid && !(settled && status === "saved") && (
+        <>
+          {status === "saved" && <Check className="size-3 max-md:hidden" aria-hidden />}
+          {/* No room for it beside the title on a phone, where only a save under way is news. */}
+          <span className={cn("whitespace-nowrap", status === "saved" && "max-md:sr-only")}>
+            {t(status)}
+          </span>
+        </>
+      )}
+    </div>
+  );
   return (
     <FileApp value={app.id}>
       <div className="bg-background relative flex min-h-0 min-w-0 flex-1 flex-col">
-        <header className="flex shrink-0 items-center gap-1 border-b px-2 py-1.5 md:flex-wrap md:gap-2 md:px-3 md:py-2">
+        <header className="flex shrink-0 items-center gap-1 px-2 py-1.5 max-md:min-h-15 max-md:border-b md:min-h-12 md:gap-2 md:px-3">
           <IconButton
             className="max-md:size-11 max-md:rounded-full"
             aria-label={t("back")}
@@ -224,139 +307,77 @@ export function AppWorkspace({
           >
             <ArrowLeft />
           </IconButton>
-          <div className="min-w-0 flex-1">
-            <h1 className="truncate text-sm font-semibold">{app.title}</h1>
-            <div role="status" className="text-muted-foreground flex items-center gap-1 text-xs">
-              <span className="hidden sm:inline">{t("workingCopy")}</span>
-              {draft && !invalid && (
-                <>
-                  {status === "saved" ? <Check className="size-3" /> : <span>·</span>}
-                  {t(status)}
-                </>
-              )}
-            </div>
+          <div className="flex min-w-0 flex-1 gap-x-3 max-md:flex-col md:basis-0 md:items-center">
+            <h1 className="min-w-0 truncate text-sm font-semibold">{app.title}</h1>
+            {phone ? saved : <AccessBadge artifact={app} />}
           </div>
-          <div className="flex -space-x-1.5 max-md:hidden">
-            {editors.slice(0, 5).map((u, index) => (
-              <Avatar
-                key={u.id}
-                title={u.name}
-                className={"ring-background size-7 ring-2" + (index > 1 ? " hidden md:flex" : "")}
-              >
-                {u.avatar_url && <AvatarImage alt={u.name} src={u.avatar_url} />}
-                <AvatarFallback className="text-xs">
-                  {u.name.slice(0, 2).toUpperCase()}
-                </AvatarFallback>
-              </Avatar>
-            ))}
-            {editors.length > 5 && <span className="ps-2 text-xs">+{editors.length - 5}</span>}
-          </div>
-          {draft && (
-            <AppMode
-              preview={previewing}
-              change={(next) => {
-                setRaw(false);
-                setPreviewing(next);
-              }}
-            />
-          )}
-          {phone ? (
-            <>
-              <IconButton
-                className="aria-pressed:bg-accent size-11 rounded-full"
-                disabled={!draft}
-                aria-label={t("comments")}
-                aria-pressed={review}
-                onClick={() => setReview(!review)}
-              >
-                <MessageSquare />
-              </IconButton>
-              <DropdownMenu>
-                <DropdownMenuTrigger asChild>
-                  <IconButton
-                    className="size-11 rounded-full"
-                    aria-label={controls("viewerControls")}
-                    disabled={!draft}
-                  >
-                    <Ellipsis />
-                  </IconButton>
-                </DropdownMenuTrigger>
-                <DropdownMenuContent data-phone-actions align="end">
-                  <DropdownMenuItem onSelect={sourceMode}>
-                    {showSource ? <Eye /> : <Code2 />}
-                    {t(showSource ? "visual" : "source")}
-                  </DropdownMenuItem>
-                  <DropdownMenuItem onSelect={() => setPanel("history")}>
-                    <History /> {t("history")}
-                  </DropdownMenuItem>
-                  {(markdown || slides) && (
-                    <DropdownMenuItem disabled={previewing} onSelect={() => setPanel("link")}>
-                      <Database /> {t("link")}
-                    </DropdownMenuItem>
-                  )}
-                  <DropdownMenuItem onSelect={() => setPanel("share")}>
-                    <Share2 /> {t("share")}
-                  </DropdownMenuItem>
-                </DropdownMenuContent>
-              </DropdownMenu>
-            </>
-          ) : (
-            <div className="[&_button[aria-pressed=true]]:bg-accent flex items-center gap-1 [&_button]:rounded-full">
-              <IconButton
-                disabled={!draft}
-                aria-label={t("history")}
-                onClick={() => setPanel("history")}
-              >
-                <History />
-              </IconButton>
-              {(markdown || slides) && (
-                <IconButton
-                  aria-label={t("link")}
-                  disabled={previewing}
-                  onClick={() => setPanel("link")}
+          {mode}
+          <div className="flex items-center gap-1 md:flex-1 md:basis-0 md:justify-end">
+            {!phone && saved}
+            <div className="flex -space-x-1.5 max-md:hidden">
+              {editors.slice(0, 5).map((u, index) => (
+                <Avatar
+                  key={u.id}
+                  title={u.name}
+                  className={"ring-background size-7 ring-2" + (index > 1 ? " hidden md:flex" : "")}
                 >
-                  <Database />
-                </IconButton>
-              )}
-              <IconButton
-                disabled={!draft}
-                aria-label={t("comments")}
-                aria-pressed={review}
-                onClick={() => setReview(!review)}
-              >
-                <MessageSquare />
-              </IconButton>
-              <IconButton aria-label={t("share")} onClick={() => setPanel("share")}>
-                <Share2 />
-              </IconButton>
-              <IconButton
-                aria-label={t(showSource ? "visual" : "source")}
-                aria-pressed={raw}
-                onClick={sourceMode}
-              >
-                {showSource ? <Eye /> : <Code2 />}
-              </IconButton>
+                  {u.avatar_url && <AvatarImage alt={u.name} src={u.avatar_url} />}
+                  <AvatarFallback className="text-xs">
+                    {u.name.slice(0, 2).toUpperCase()}
+                  </AvatarFallback>
+                </Avatar>
+              ))}
+              {editors.length > 5 && <span className="ps-2 text-xs">+{editors.length - 5}</span>}
             </div>
-          )}
-          <Button
-            className="rounded-full px-4 max-md:h-10 max-md:px-3"
-            size="sm"
-            disabled={!draft || locked}
-            onClick={() => {
-              if (draft) {
-                setSnapshot({
-                  revision: dirty ? null : draft.revision,
-                  base: draft.base_version_id,
-                  source: text,
-                  rendered: data.rendered,
-                  values: data.values,
-                });
-                setPanel("publish");
-              }
-            }}
-          >
-            {t(phone ? "publishShort" : "publish")}
-          </Button>
+            {/* Before the rest, so what stays keeps its place when this comes and goes. */}
+            {!phone && publishing}
+            <Button
+              size="sm"
+              variant="ghost"
+              className="aria-pressed:bg-accent max-md:size-11 max-md:rounded-full max-md:p-0"
+              disabled={!draft}
+              aria-label={t("comments")}
+              aria-pressed={review}
+              onClick={() => setReview(!review)}
+            >
+              <MessageSquare aria-hidden />
+              <span className="max-md:hidden">{t("comments")}</span>
+              {threads.length > 0 && (
+                <span className="text-muted-foreground tabular-nums" aria-hidden>
+                  {threads.length}
+                </span>
+              )}
+            </Button>
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <IconButton
+                  className="rounded-full max-md:size-11"
+                  aria-label={controls("viewerControls")}
+                  disabled={!draft}
+                >
+                  <Ellipsis />
+                </IconButton>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent data-phone-actions={phone || undefined} align="end">
+                <DropdownMenuItem onSelect={() => setPanel("share")}>
+                  <Share2 /> {t("share")}
+                </DropdownMenuItem>
+                <DropdownMenuItem onSelect={() => setPanel("history")}>
+                  <History /> {t("history")}
+                </DropdownMenuItem>
+                {(markdown || slides) && (
+                  <DropdownMenuItem disabled={previewing} onSelect={() => setPanel("link")}>
+                    <Database /> {t("link")}
+                  </DropdownMenuItem>
+                )}
+                <DropdownMenuItem onSelect={sourceMode}>
+                  {showSource ? <Eye /> : <Code2 />}
+                  {t(showSource ? "visual" : "source")}
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
+            {phone && publishing}
+          </div>
         </header>
         {invalid && (
           <div
@@ -392,12 +413,12 @@ export function AppWorkspace({
             <div
               ref={host}
               data-app-file-target
-              className="relative flex min-h-0 min-w-0 flex-1 flex-col"
+              className="relative flex min-h-0 min-w-0 flex-1 flex-col md:px-2 md:pb-2"
             >
               {showSource ? (
                 <textarea
                   ref={field}
-                  className="min-h-0 w-full flex-1 resize-none overflow-auto bg-transparent p-5 font-mono text-base leading-6 outline-none md:text-sm"
+                  className="min-h-0 w-full flex-1 resize-none overflow-auto bg-transparent p-6 font-mono text-base leading-6 outline-none md:text-sm"
                   spellCheck={false}
                   aria-label={t("source")}
                   value={text}
@@ -428,7 +449,23 @@ export function AppWorkspace({
               ) : slides ? (
                 <SlideEditor {...props} parsed={slides} />
               ) : (
-                <HtmlEditor {...props} />
+                <HtmlEditor
+                  {...props}
+                  agent={agent}
+                  onAsk={ask}
+                  threads={review ? [] : threads}
+                  renderThread={(threadId, at, close) => (
+                    <CommentBubble
+                      id={app.id}
+                      version={version}
+                      threadId={threadId}
+                      at={at}
+                      onClose={close}
+                      disabled={unavailable || (working && !dirty)}
+                      {...work}
+                    />
+                  )}
+                />
               )}
               <EditorCommentAction host={host} open={comment} />
             </div>
@@ -439,10 +476,8 @@ export function AppWorkspace({
                 key={privateReview ? "draft" : published}
                 id={app.id}
                 version={version}
-                draft={draft}
-                refresh={refresh}
                 disabled={unavailable || (working && !dirty)}
-                savedRevision={savedRevision}
+                {...work}
                 threadId={selectedThread}
                 compose={compose}
                 toggle={

@@ -3,7 +3,8 @@
 import { ProjectAvatar } from "@/components/projects/project-avatar";
 
 import { FileIcon } from "@/components/files/file-icon";
-import { BookOpen, Database, Wrench } from "lucide-react";
+import { Wrench } from "lucide-react";
+import { KnowledgeIcon, SkillIcon } from "@/components/icons/product-icons";
 import { ChatIcon as MessageSquare } from "@/components/icons/product-icons";
 
 import { AgentAvatar } from "@/components/agents/agent-avatar";
@@ -11,7 +12,9 @@ import { EntityAvatar } from "@/components/ui/entity-avatar";
 import { BrandMark } from "@/components/branding/brand-mark";
 import { McpServerIcon } from "@/components/mcp/mcp-server-icon";
 import { readableLink, richSegments } from "@/lib/rich-text";
-import { CAPABILITY_HUE } from "@/components/agents/capability-art/art.generated";
+import { BrandIcon } from "@/components/icons/brand-icon";
+import { CAPABILITY_BRAND } from "@/components/agents/capability-art/brand-tile";
+import { CAPABILITY_HUE } from "@/components/agents/capability-art/capability-hue";
 import { STEP_ICONS } from "@/lib/step-icons";
 import { toolEntry } from "@/lib/tool-catalog";
 import { cn } from "@/lib/utils";
@@ -50,6 +53,8 @@ export function MentionMark({ item, className }: { item: Mentionable; className?
       />
     );
   if (item.kind === "capability") {
+    const brand = CAPABILITY_BRAND[item.id]?.[0];
+    if (brand) return <BrandIcon name={brand} className={size} />;
     // The capability's own hue, as its Toolbox card has it, behind the icon of
     // what it does - one glance from the menu to the card it came from.
     const entry = item.icon ? toolEntry(item.icon) : null;
@@ -87,7 +92,7 @@ export function MentionMark({ item, className }: { item: Mentionable; className?
         className={cn(size, "text-[8px]")}
       />
     );
-  const Icon = item.kind === "collection" ? Database : BookOpen;
+  const Icon = item.kind === "collection" ? KnowledgeIcon : SkillIcon;
   return <Icon className={cn(size, "text-muted-foreground")} aria-hidden />;
 }
 
@@ -98,7 +103,7 @@ export function MentionMark({ item, className }: { item: Mentionable; className?
 export function MentionChip({ item }: { item: Mentionable }) {
   return (
     <span
-      className="bg-foreground/[0.06] text-foreground inline-flex h-7 max-w-56 items-center gap-1.5 rounded-full px-2 text-xs font-medium"
+      className="bg-foreground/[0.06] text-foreground inline-flex h-7 max-w-56 items-center gap-2 rounded-full px-2 text-xs font-medium"
       title={item.detail ?? item.name}
     >
       <MentionMark item={item} />

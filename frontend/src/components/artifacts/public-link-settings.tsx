@@ -131,7 +131,7 @@ export function PublicLinkSettings({
         link.expires_at ||
         link.pinned_version ||
         link.embed_origins.length > 0) && (
-        <div className="flex flex-wrap gap-1.5">
+        <div className="flex flex-wrap gap-2">
           {link.password_protected && <Badge variant="secondary">{t("passwordProtected")}</Badge>}
           {link.expires_at && (
             <Badge variant="outline">
@@ -152,7 +152,7 @@ export function PublicLinkSettings({
       )}
       <NativeDisclosure className="group/link-options border-t pt-3">
         <summary
-          className="text-muted-foreground hover:text-foreground focus-visible:ring-ring touch:min-h-10 flex min-h-9 cursor-pointer list-none items-center gap-2 rounded-md text-[13px] font-medium outline-none focus-visible:ring-2 aria-disabled:cursor-wait [&::-webkit-details-marker]:hidden"
+          className="text-muted-foreground hover:text-foreground focus-visible:ring-ring touch:min-h-10 flex min-h-9 cursor-pointer list-none items-center gap-2 rounded-md text-sm font-medium outline-none focus-visible:ring-2 aria-disabled:cursor-wait [&::-webkit-details-marker]:hidden"
           aria-disabled={saving || undefined}
           onClick={(event) => {
             if (saving) event.preventDefault();
@@ -317,7 +317,7 @@ export function EmbedSnippet({ link }: { link: ArtifactPublicLink }) {
   }
   const snippet = `<iframe src="${link.embed_url}" width="100%" height="600" style="border:0" loading="lazy"></iframe>`;
   return (
-    <div className="space-y-1.5">
+    <div className="space-y-2">
       <p className="text-sm font-medium">{t("embedSnippet")}</p>
       <div className="flex items-start gap-2">
         <code className="bg-muted block flex-1 rounded p-2 font-mono text-xs break-all">

@@ -1,4 +1,5 @@
 "use client";
+import { ErrorNotice } from "@/components/states/error-notice";
 import type { ToolCall } from "@/types";
 import { MarkdownContent } from "../markdown-content";
 import { CollapsibleBlock } from "../collapsible-block";
@@ -91,9 +92,9 @@ export function RunPythonResult({
       )}
 
       {error && (
-        <div className="border-destructive/30 bg-destructive/[0.06] text-foreground rounded-lg border p-3 font-mono text-xs leading-relaxed wrap-anywhere whitespace-pre-wrap">
-          {error}
-        </div>
+        <ErrorNotice>
+          <span className="font-mono text-xs whitespace-pre-wrap">{error}</span>
+        </ErrorNotice>
       )}
 
       {outputText && (

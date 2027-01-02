@@ -55,9 +55,6 @@
     "noConversationsFound": "暂无对话。",
     "owner": "所有者",
     "permanentlyRemovesUserTheir": "将永久删除该用户、其对话和额度余额。此操作无法撤销。",
-    "grantAdmin": "授予部署管理员权限",
-    "revokeAdmin": "撤销部署管理员权限",
-    "adminChangeHint": "这会更改 {email} 在整个部署中的权限并结束该账户的会话。请输入你自己的密码进行确认。",
     "grantAdminCli": "要授予部署管理员权限，请在服务器上运行以下命令。",
     "revokeAdminCli": "要撤销部署管理员权限，请在服务器上运行以下命令。",
     "adminCliEmail": "将 EMAIL 替换为此账号的电子邮件地址。",
@@ -99,7 +96,10 @@
     "markEmailUnconfirmedNamed": "将 {email} 标记为未确认？",
     "markEmailUnconfirmedHint": "此人接下来打开的登录链接将被视为对该地址的首次确认。该确认会暂停以该账户身份运行的例行任务、触发器、监视和 MCP 连接，直到此人逐一审核。",
     "emailMarkedConfirmed": "地址已标记为已确认",
-    "emailMarkedUnconfirmed": "地址已标记为未确认"
+    "emailMarkedUnconfirmed": "地址已标记为未确认",
+    "grantAdmin": "授予部署管理员权限",
+    "revokeAdmin": "撤销部署管理员权限",
+    "adminChangeHint": "这会更改 {email} 在整个部署中的权限并结束该账户的会话。请输入你自己的密码进行确认。"
   },
   "environmentConnection": {
     "needsSandbox": "请在该 agent 的 sandbox 设置中选择服务连接和桌面运行时。",
@@ -139,10 +139,10 @@
       "voice": "通话{calls, select, on {已开启} other {已关闭}} · 听写{dictation, select, on {已开启} other {已关闭}}",
       "starters": "{enabled, select, false {建议已隐藏} other {{count, plural, =0 {默认建议} other {# 条首条消息}}}}",
       "reviewers": "{count, plural, =0 {没有额外的审核者} =1 {1 位审核者} other {# 位审核者}}",
-      "toolCallJudge": "{state, select, on {{count, plural, =0 {评审除读取外的所有调用} =1 {评审 1 个工具} other {评审 # 个工具}}} other {已关闭}}",
       "alerts": "{count, plural, =0 {通知已关闭} =1 {已启用 1 项通知} other {已启用 # 项通知}}",
       "tracing": "{project, select, custom {自定义项目} other {部署项目}} · {content, select, none {不含内容} other {完整追踪}}",
-      "approvalReviewer": "{state, select, on {批准 {count, plural, =0 {暂无工具} =1 {1 个工具} other {# 个工具}}} other {关闭}}"
+      "approvalReviewer": "{state, select, on {批准 {count, plural, =0 {暂无工具} =1 {1 个工具} other {# 个工具}}} other {关闭}}",
+      "toolCallJudge": "{state, select, on {{count, plural, =0 {评审除读取外的所有调用} =1 {评审 1 个工具} other {评审 # 个工具}}} other {已关闭}}"
     },
     "voiceUnreportedTokenUsage": "此 provider 不报告 token 费用。设有支出 budget 时无法发起通话。系统只记录音频成本，因此实际成本可能更高。",
     "accentColour": "强调色",
@@ -411,7 +411,6 @@
     "modelIdProviderHint": "按 provider 的命名填写。可自由输入，因为它们发布新模型的速度比这里的任何列表更新得都快。",
     "modelsCouldNotBeListed": "无法列出模型",
     "modelsCouldNotBeListedHint": "此面板为空，是因为获取此组织模型的请求没有响应，而不是因为没有模型。",
-    "moreActionsFor": "{name} 的更多操作",
     "name": "名称",
     "name2": "名称",
     "name4": "名称",
@@ -431,7 +430,6 @@
     "noKey2": "无密钥",
     "noMembersChooseFrom": "没有可选的成员——此组织只有你一个人。",
     "noModelAskAdmin": "模型由管理连接的成员在 Builder 中添加。添加后即可在此选择。",
-    "noNote": "无备注",
     "noProviderKeyAddOneHere": "vault 中还没有 {provider} 密钥。在此添加后，将存储给此组织中的所有 agent 使用。",
     "proxyKeyOptional": "仅当你的 {provider} 需要校验密钥时：在此添加，将存储给此组织中的所有 agent 使用。",
     "noProviderKeyAskSomebody": "vault 中还没有 {provider} 密钥，而存储密钥需要你不具备的权限。需要由能管理此组织 vault 的人添加后，此模型才能运行。",
@@ -506,7 +504,6 @@
     "promote": "晋升",
     "promoteSpecialist": "晋升为草稿 agent",
     "promoteSpecialistDetail": "根据此专家创建一个草稿 agent。它不会被发布，也不会作为委派对象被固定，此专家仍保留在原处。",
-    "promoteVersionTo": "将 v{version} 晋升到…",
     "promoted": "已晋升",
     "provider": "Provider",
     "providerPublishesNoList": "此 provider 在此不提供列表。请按 provider 的命名输入模型 id。",
@@ -522,7 +519,6 @@
     "publishCallerMoveGone": "将 {name} 移到 v{version}——它固定的版本已不存在",
     "publishCallerLocked": "你无权重新发布 {name}，因此它保持原有固定版本。",
     "publishCallersHidden": "{count, plural, other {另有 # 个你看不到的 agent 也委派给此 agent，并保持其固定版本。}}",
-    "publishedVersionWithCallers": "已发布 v{version}，并将 {callers} 移到该版本",
     "publishFirstCreatesProduction": "这是首次发布，因此会在 v{version} 上创建 production——agent 需要有可运行的地方。",
     "publishFreezesDraft": "草稿被冻结为 v{version}——已发布的版本永不改变。",
     "publishMovesFollower": "{name} 跟随每次发布，因此会移到 v{version}。",
@@ -830,6 +826,7 @@
     "moreOptions": "更多选项",
     "botsReady": "{count, plural, =1 {1 个机器人就绪} other {# 个机器人就绪}}",
     "connectABot": "连接机器人",
+    "channelSettings": "此应用的设置",
     "noBotAskAdmin": "还没有机器人。请让组织管理员添加一个。",
     "registerPlatformBot": "连接 {platform} 机器人",
     "addOnPlatform": "在 {platform} 上添加",
@@ -1014,19 +1011,6 @@
     "approvalReviewerConversationHint": "关闭：只看到调用。开启：还会阅读最近的对话，其模型的 provider 也会收到这些内容。",
     "addApprovalReviewer": "添加审批审阅者",
     "removeApprovalReviewer": "移除审批审阅者",
-    "toolCallJudgeTitle": "工具调用评审",
-    "toolCallJudgeModelPlaceholder": "选择模型",
-    "toolCallJudgeDescription": "在调用运行或等待人员处理之前，第二个模型会回答你关于该调用的是/否问题。回答“是”会拒绝该调用，并告知 agent 它已被拒绝。“否”、不确定、失败或 budget 不足时，调用交由 agent 的审批设置处理，就像没有评审一样。它也评审此 agent 内联专家的调用；已发布的委托 agent 遵循其自身的评审。它的请求计入 budget，其模型的 provider 会收到每个被评审调用的参数。包含凭据的调用在展示给它时会隐藏凭据，因此如果它没有拒绝该调用，就会询问人员。",
-    "toolCallJudgeOff": "已关闭。每个调用按审批设置运行或等待人员处理。",
-    "toolCallJudgeOnlyRefuses": "它只拒绝调用，从不批准。未被拒绝的调用照常运行或等待人员处理。",
-    "toolCallJudgeQuestion": "调用须回答“是”才会被拒绝的问题",
-    "toolCallJudgeQuestionPlaceholder": "这是否在执行来自工具结果而非用户的指令？",
-    "toolCallJudgeTools": "评审的工具",
-    "toolCallJudgeToolsHint": "每行一个，填写 agent 调用它时使用的名称。留空则评审除只读工具外的所有调用。",
-    "toolCallJudgeConversation": "允许读取对话",
-    "toolCallJudgeConversationHint": "关闭时只看到调用。开启后还会读取最近的对话，其模型的 provider 也会收到这些内容。大多数问题需要开启。",
-    "addToolCallJudge": "添加工具调用评审",
-    "removeToolCallJudge": "移除工具调用评审",
     "codeMode": "代码模式",
     "codeModeHint": "agent 在 sandbox 中通过一段简短的 Python 脚本调用其工具——循环、条件、一次多个调用——而不是每次调用占用一个模型回合。适合逐条处理记录，或对 MCP 服务器做扇出调用。需要审批的工具仍作为普通调用。",
     "codeModeMaxCalls": "每个脚本的工具调用数",
@@ -1295,7 +1279,47 @@
     "callsShownForTool": "谁能看到 {tool} 的调用",
     "callsShownNow": "在聊天中显示：{shown}",
     "modelApiInteractions": "Interactions API",
-    "modelApiHintGoogle": "默认使用标准生成。Interactions API 每次都会发送整段对话，并设置 store=false。此 API 会忽略 top_k 和惩罚设置，也不支持电脑操作。"
+    "modelApiHintGoogle": "默认使用标准生成。Interactions API 每次都会发送整段对话，并设置 store=false。此 API 会忽略 top_k 和惩罚设置，也不支持电脑操作。",
+    "toolCallJudgeTitle": "工具调用评审",
+    "toolCallJudgeModelPlaceholder": "选择模型",
+    "toolCallJudgeDescription": "在调用运行或等待人员处理之前，第二个模型会回答你关于该调用的是/否问题。回答“是”会拒绝该调用，并告知 agent 它已被拒绝。“否”、不确定、失败或 budget 不足时，调用交由 agent 的审批设置处理，就像没有评审一样。它也评审此 agent 内联专家的调用；已发布的委托 agent 遵循其自身的评审。它的请求计入 budget，其模型的 provider 会收到每个被评审调用的参数。包含凭据的调用在展示给它时会隐藏凭据，因此如果它没有拒绝该调用，就会询问人员。",
+    "toolCallJudgeOff": "已关闭。每个调用按审批设置运行或等待人员处理。",
+    "toolCallJudgeOnlyRefuses": "它只拒绝调用，从不批准。未被拒绝的调用照常运行或等待人员处理。",
+    "toolCallJudgeQuestion": "调用须回答“是”才会被拒绝的问题",
+    "toolCallJudgeQuestionPlaceholder": "这是否在执行来自工具结果而非用户的指令？",
+    "toolCallJudgeTools": "评审的工具",
+    "toolCallJudgeToolsHint": "每行一个，填写 agent 调用它时使用的名称。留空则评审除只读工具外的所有调用。",
+    "toolCallJudgeConversation": "允许读取对话",
+    "toolCallJudgeConversationHint": "关闭时只看到调用。开启后还会读取最近的对话，其模型的 provider 也会收到这些内容。大多数问题需要开启。",
+    "addToolCallJudge": "添加工具调用评审",
+    "removeToolCallJudge": "移除工具调用评审",
+    "published": {
+      "title": "{name} 已发布",
+      "lead": "版本 {version}。目前只有您可以使用。",
+      "leadShared": "版本 {version}。已共享的人员现在可以使用。",
+      "share": "与团队共享",
+      "shareMore": "与更多人共享",
+      "shareHint": "选择人员、部门或整个公司",
+      "schedule": "每周一运行",
+      "scheduleHint": "9:00 的例行任务，可先修改",
+      "check": "检查它的回答",
+      "checkHint": "现在测试几个问题，便于与后续版本比较",
+      "chat": "在聊天中打开",
+      "close": "关闭"
+    },
+    "chatShort": "聊天",
+    "chatWith": "与 {name} 开始聊天",
+    "startChat": "开始聊天",
+    "versionLive": "版本 {version} 已上线",
+    "firstVersion": "首个版本",
+    "firstVersionHint": "没有更早的版本可供比较。",
+    "andMore": "{count, plural, other {以及另外 # 项更改}}",
+    "agentVersion": "版本 {version}",
+    "unpublishedChanges": "{count, plural, other {# 项更改尚未发布}}",
+    "seeChanges": "查看更改",
+    "compareVersions": "比较版本",
+    "promoteEnvironment": "将 {name} 从 v{from} 移至 v{to}",
+    "changesUnread": "无法读取此处的更改。"
   },
   "auth": {
     "mfa": {
@@ -1528,11 +1552,6 @@
     "sandboxPreparing": "正在准备 sandbox。更新后的首次 run 会构建它，可能需要几分钟…",
     "compactingCount": "上下文中的消息 · {count, number}",
     "compactionImpossible": "上下文管理已关闭：指令和工具占用了 {window, number} token 窗口中的 {overhead, number}。请在工具箱中调高窗口或比例。",
-    "requestFiltered": "与模型的连接被网络过滤器拦截。请尝试换一种说法重发上一条消息；如果持续出现，请联系管理员。",
-    "historyShelved": {
-      "filtered": "已搁置 {count, plural, other {# 个}}较早的步骤，以便对话继续。助手仍可在需要时查看。",
-      "threshold": "对话较长：已搁置 {count, plural, other {# 个}}较早的步骤。助手仍可在需要时查看。"
-    },
     "personalServices": {
       "intro": "此 agent 通过你自己的账户在这些服务中工作。请先连接它们，然后再问一次。",
       "dismiss": "忽略",
@@ -1562,7 +1581,9 @@
       "gap": {
         "not_connected": "连接你自己的 {name} 账户，agent 就会用它继续。",
         "unauthorized": "你的 {name} 连接需要重新授权。请授权后继续。"
-      }
+      },
+      "connected": "{name} 已连接",
+      "carriesOn": "智能体将从这里继续。"
     },
     "controls": {
       "approvalMode": "审批模式",
@@ -1729,8 +1750,6 @@
       }
     },
     "conversationArchived": "此对话已归档",
-    "conversationDeleted": "对话已删除",
-    "undo": "撤销",
     "conversationRenamed": "对话已重命名",
     "conversationRestored": "对话已恢复",
     "conversationShared": "对话已分享",
@@ -1766,8 +1785,9 @@
       "talkedWith": "已与 {names} 讨论过",
       "exchangeCount": "{count, plural, =1 {1 次交流} other {# 次交流}}",
       "openExchanges": "打开与团队的交流",
-      "askedBy": "{from} → {to}",
-      "actions": "操作"
+      "actions": "操作",
+      "handsOver": "{from} 转交给 {to}",
+      "onIt": "{name} 已开始处理"
     },
     "delete": "删除",
     "describeIssue": "描述问题…（可选）",
@@ -1851,7 +1871,9 @@
       "retry": "重试",
       "showList": "以列表显示",
       "showTiles": "以平铺显示",
-      "allFolders": "全部"
+      "allFolders": "全部",
+      "roomEmptyTitle": "还没有文件",
+      "roomEmpty": "房间里附加的文件和智能体在此创建的文件会显示在这里。"
     },
     "helpful": "有帮助",
     "input": {
@@ -2002,7 +2024,7 @@
       "statusCancelled": "已取消",
       "statusBlocked": "已受阻"
     },
-    "queuedSendsAfterCurrent": "等待回答",
+    "queuedSendsAfterCurrent": "此回答结束后发送",
     "rating": {
       "unknownError": "未知错误"
     },
@@ -2137,19 +2159,13 @@
       "madeVideo": "生成了一段视频",
       "madeSpeech": "生成了一段录音",
       "starting": "正在弄清你的需求",
-      "workingOutAnswer": "正在整理答案",
-      "partialText": "最后更新 · 无最终回答"
+      "thinking": "正在思考",
+      "partialText": "最后更新 · 无最终回答",
+      "goal": "{goal, select, look {查找信息} make {整理结果} compute {计算} ask {询问其他智能体} other {执行操作}}"
     },
     "stopNotSent": "无法发送停止请求，连接已关闭。",
     "stopUnconfirmed": "停止请求未得到确认。请在聊天中查看 run 的状态。",
     "stopFollowingNotSent": "无法发送停止跟随的请求，连接已关闭。",
-    "turnInterrupted": "回答中途连接中断。请在此聊天中查看 run 的状态以及已保存的回复。",
-    "turnRecentSteps": "最近的步骤 · 结果不可用",
-    "turnChecked": "已检查保存的对话。",
-    "turnCheckFailed": "无法检查对话，请重试。",
-    "turnInterruptedRecheck": "检查一下",
-    "turnStillArriving": "较早的回答可能会出现在你刚提出的问题下方。",
-    "turnLeftRunning": "你离开时 agent 仍在回答。它会完成本轮并将结果保存在这里。",
     "thankYouFeedback": "感谢你的反馈！",
     "thinking": "正在思考…",
     "thoughtAboutIt": "已思考",
@@ -2442,7 +2458,6 @@
       "approveUpdateRecord": "更改 {table} 中的一条记录",
       "approveCorrectMemory": "将“{before}”更正为“{after}”",
       "approveShareMemory": "分享给{audience, select, organization {整个组织} other {该项目}}：“{claim}”",
-      "approveUploadFile": "将 {file} 发送到 {destination}",
       "approveUpsertRecord": "创建或更新 {table} 中的一条记录",
       "recordsChecking": "正在检查记录",
       "recordsCreating": "正在添加记录",
@@ -2511,8 +2526,6 @@
       "presentingFile": "正在显示文件…",
       "presentedFile": "文件已显示",
       "openingPicture": "正在打开图片",
-      "readingDocument": "正在阅读文档",
-      "documentText": "文档正文",
       "documentPicture": "文档图片",
       "documentPictureFrom": "{document}，第 {page} 页",
       "resultHidden": "结果已隐藏",
@@ -2524,11 +2537,21 @@
       "readRoom": "已阅读房间",
       "openingRoomFile": "正在打开房间中的文件",
       "openedRoomFile": "已打开房间中的文件",
+      "readingDocument": "正在阅读文档",
+      "documentText": "文档正文",
       "recallingToolCall": "正在回看较早的步骤",
-      "earlierStep": "较早的步骤"
+      "earlierStep": "较早的步骤",
+      "imageVersion": "第 {version} 张图片，共 {count} 张",
+      "chartReading": {
+        "chart": "图表",
+        "table": "表格",
+        "figure": "单个数字"
+      },
+      "approveUploadFile": "将 {file} 发送到 {destination}"
     },
     "turnWasStopped": "已停止",
     "unfavourite": "取消收藏",
+    "budgetSpent": "{scope, select, agent {此 agent 的每月 budget} hour {此 agent 的每小时 budget} group {某部门的每月 budget} department {{department} 部门的每月 budget} organization {组织的每月 budget} run {本次运行的 budget} other {某项支出上限}}已用尽（已支出 {spent}，上限 {limit}）",
     "unknownError": "未知错误",
     "usage": {
       "agentBudget": "此 agent 的 budget",
@@ -2576,20 +2599,20 @@
       "agent": "agent",
       "answering": "{count, plural, =1 {{name} 正在回复} other {{name} 正在回复}}",
       "placeholder": "{name, select, none {向房间发送消息，输入 @ 可提及} other {向 #{name} 发送消息，输入 @ 可提及}}",
+      "directPlaceholder": "向 {name} 发送消息",
       "waitsFor": "正在等待 {name} 回应。",
       "approved": "{named, select, no {已批准} other {{name} 已批准}}",
-      "rejected": "{named, select, no {已拒绝} other {{name} 已拒绝}}"
+      "rejected": "{named, select, no {已拒绝} other {{name} 已拒绝}}",
+      "answers": "回复 {name}"
     },
     "rail": {
-      "label": "跳转到某条消息",
-      "previous": "上一条消息",
-      "next": "下一条消息",
-      "jumpTo": "跳转到 {author} 的消息",
-      "you": "你",
+      "label": "已提出的问题",
+      "jumpTo": "前往：{text}",
       "formerMember": "前成员",
-      "someone": "此聊天中的某人",
+      "empty": "此消息没有文本",
+      "you": "你",
       "agent": "Agent",
-      "empty": "此消息没有文本"
+      "someone": "此聊天中的某人"
     },
     "browserHeading": "浏览器",
     "browserClose": "关闭浏览器面板",
@@ -2610,9 +2633,6 @@
     },
     "conversationActions": "对话操作",
     "imageNotLoaded": "图片（未加载）",
-    "whileWorking": {
-      "steersWaiting": "已发送到任务中，它会在下一步读取"
-    },
     "restricted": "受限",
     "anyoneWithLink": "任何拥有链接的人都可以查看",
     "days": {
@@ -2640,7 +2660,7 @@
     "browserLineBrowsed": "已浏览 {host}",
     "browserLineBrowsedWeb": "已浏览网页",
     "browserVisitSite": "访问网站",
-    "approvalAsk": "允许{action}吗？",
+    "approvalAsk": "{action}？",
     "approvalAgentSays": "agent 说：",
     "passageCount": "{count, plural, =1 {1 个段落} other {# 个段落}}",
     "openOriginal": "打开原件",
@@ -2701,6 +2721,7 @@
       "close": "关闭 workspace",
       "desktop": "桌面",
       "open": "打开 workspace",
+      "allVisuals": "全部 {count} 个",
       "pinDesktop": "固定桌面",
       "unpinDesktop": "取消固定桌面"
     },
@@ -2953,7 +2974,9 @@
           "turns": "{count, plural, =0 {没有保存任何回合。} =1 {1 个回合已保存为消息。} other {# 个回合已保存为消息。}}",
           "newCall": "开始新通话"
         },
-        "mediaFailed": "<strong>通话音频无法传输，</strong>因此通话已结束。可能是网络阻止了它。此前说过的所有内容都已保存在上方。"
+        "mediaFailed": "<strong>通话音频无法传输，</strong>因此通话已结束。可能是网络阻止了它。此前说过的所有内容都已保存在上方。",
+        "youNow": "你，正在说话",
+        "speaking": "正在说话"
       },
       "openBuilder": "在 Agent Builder 中打开",
       "askEditor": "请联系有权编辑此 agent 的人来设置。",
@@ -3052,7 +3075,6 @@
     "backgroundTasks": {
       "empty": "向具有后台主题功能的 agent 提问，即可在你继续交谈的同时委派工作。",
       "stop": "停止 {title}",
-      "returnInterrupted": "结果交付被中断",
       "status": {
         "queued": "排队中",
         "running": "处理中",
@@ -3073,7 +3095,8 @@
       "agent": "Agent",
       "workflow": "工作流",
       "skill": "Skill",
-      "context": "上下文文件"
+      "context": "上下文文件",
+      "knowledge": "知识库"
     },
     "drafts": {
       "versions": "此草稿的各个版本",
@@ -3090,7 +3113,6 @@
     "approvalRememberAgent": "始终为此 agent 允许此工具",
     "approvalNeedsTheRun": "只有能看到此 run 的人才能批准。你可以拒绝。",
     "approvalRememberedTitle": "已记住的工具审批",
-    "approvalRememberedEmpty": "没有已记住的审批。",
     "approvalRememberForget": "再次询问",
     "approvalRememberFailed": "无法忘记此审批，请重试。",
     "approvalRememberRetry": "重试",
@@ -3118,27 +3140,32 @@
     "accessChanged": "访问权限已更改",
     "failedToChangeAccess": "无法更改访问权限",
     "accessLevelFor": "{name} 的访问级别",
-    "accessChecking": "正在检查对话访问权限…",
     "accessFailed": "无法验证对此对话的访问权限",
     "accessRetry": "重试",
     "forking": "正在派生对话…",
     "modelSetup": {
-      "eyebrow": "离你的第一个回答只差一步",
-      "title": "给我一个可用的模型",
-      "description": "连接你想使用的 AI。你的 workspace 和此对话都保留在这里。",
-      "optionsLabel": "连接模型的方式",
-      "subscription": "使用我的订阅",
-      "subscriptionHint": "Claude、ChatGPT 或 Gemini，以你的身份登录",
-      "apiKey": "添加 API 密钥",
-      "apiKeyHint": "OpenAI、Anthropic、OpenRouter 等",
-      "local": "运行本地模型",
-      "localHint": "Ollama、LM Studio 或网络中的任意服务器",
-      "notice": "设置响应 · 未调用任何 AI 模型，也未产生 provider 用量费用。",
       "ownerHint": "你的 workspace 管理员可以为团队连接 AI。你无需提供自己的密钥。",
       "contact": "联系管理员",
       "contactSubject": "请在 {organization} 中连接 AI 模型",
-      "memberTitle": "正在等待 AI 模型",
-      "memberDescription": "在为此 workspace 连接 AI 模型之前，我无法回答。"
+      "almostReady": "即将就绪",
+      "almostReadyNamed": "即将就绪，{name}",
+      "almostReadyLead": "提问之前，请告诉我从哪里获取模型。",
+      "waiting": "你的请求正在等待，无需重新输入。",
+      "connected": "模型已连接",
+      "connectedNamed": "{name} 已连接",
+      "starting": "正在处理你的请求",
+      "begin": "开始我的请求",
+      "askName": "向 {name} 请求模型",
+      "owner": "组织所有者",
+      "admin": "组织管理员",
+      "request": "你好 {name}，我在 AgenticOS 中的请求正在等待 AI 模型：“{command}”。能帮忙连接一个吗？大约需要一分钟：打开与 {agent} 的聊天并选择模型来源。",
+      "requestPlain": "你好 {name}，AgenticOS 中还没有 AI 模型。能帮忙连接一个吗？大约需要一分钟：打开与 {agent} 的聊天并选择模型来源。",
+      "send": "发送请求",
+      "edit": "修改内容",
+      "somebodyElse": "换个人",
+      "sent": "请求已发送",
+      "openChat": "打开对话",
+      "startsWhenReady": "模型就绪后我就开始。"
     },
     "runFailedTitle": "Run 未完成",
     "runFailedHint": "没有生成最终答案。你可以查看上方的工作过程。",
@@ -3244,7 +3271,21 @@
       "moveTo": "移动到",
       "moveNamed": "移动 {title}",
       "newest": "最新的 {shown} 个，共 {total} 个",
-      "shared": "与你共享"
+      "shared": "与你共享",
+      "groups": {
+        "waiting": "等待您处理",
+        "working": "智能体处理中",
+        "review": "待查看",
+        "in_progress": "进行中",
+        "todo": "待办",
+        "done": "已完成",
+        "none": "无状态"
+      },
+      "more": "显示更多",
+      "actions": {
+        "review": "审核",
+        "answer": "回答"
+      }
     },
     "runFailedNoAnswer": "agent 没有回答。",
     "viewRun": "查看 run",
@@ -3252,7 +3293,6 @@
       "heading": "Agent",
       "thinking": "正在思考",
       "waitingApproval": "需要你的审批",
-      "waitingOthers": "需由其他人审批",
       "waitingAnswer": "有问题要问你",
       "stopped": "已停止",
       "done": "答案已就绪",
@@ -3297,13 +3337,15 @@
       "watch": "观看屏幕",
       "draft": "草稿",
       "ready": "就绪",
-      "lastActive": "活跃于 {when}"
+      "lastActive": "活跃于 {when}",
+      "waitingOthers": "需由其他人审批"
     },
     "markdown": {
       "drawing": "正在绘制…",
       "diagram": "图表",
       "showSource": "显示源码",
-      "openSource": "在来源中打开"
+      "openSource": "在来源中打开",
+      "askAbout": "请详细说明此图中的“{name}”。"
     },
     "moderation": {
       "report": "举报",
@@ -3351,8 +3393,7 @@
         "reuse": "复用",
         "remove": "移除"
       },
-      "covered": "批准计划后无需再次询问即可运行",
-      "asksAgain": "运行时会再次询问",
+      "covered": "包含在本次批准中",
       "receipt": "已批准的计划",
       "step": "{operation} {kind}：{name}",
       "reused": "复用 {kind}：{name}",
@@ -3365,7 +3406,13 @@
       "changedSince": "此表创建后发生了更改，因此未归档。",
       "openTable": "打开后归档",
       "stopped": "{name} 已停止：{reason}",
-      "rowsRefused": "被拒绝的行：{refused} / {total}"
+      "rowsRefused": "被拒绝的行：{refused} / {total}",
+      "asks": {
+        "publish": "发布前会询问",
+        "send": "发送前会询问",
+        "remove": "移除前会询问",
+        "again": "会再次询问"
+      }
     },
     "reactions": {
       "label": "回应",
@@ -3389,8 +3436,7 @@
       "close": "关闭讨论串",
       "placeholder": "在讨论串中回复，输入 @ 可提及",
       "waiting": "等待审批",
-      "fullScreen": "全屏打开",
-      "exitFullScreen": "退出全屏"
+      "back": "返回话题"
     },
     "answerMedia": {
       "code": "代码",
@@ -3405,7 +3451,248 @@
       "unavailable": "此设备无法朗读这条消息。",
       "play": "播放",
       "seek": "播放位置"
-    }
+    },
+    "resultCards": {
+      "loading": "正在加载结果",
+      "untitled": "未命名",
+      "unavailable": "{name} 已被移除，或你已无权访问。",
+      "failed": "无法加载 {name}。",
+      "retry": "重试",
+      "open": "打开",
+      "undo": "撤销",
+      "draft": "草稿",
+      "published": "已发布",
+      "publish": "发布",
+      "tryIt": "试用",
+      "usedByNobody": "还没有智能体使用",
+      "usedBy": "{count, plural, other {# 个智能体在使用}}",
+      "audience": {
+        "private": "仅有权限的人可见",
+        "team": "已与团队共享",
+        "org": "组织内所有人可见"
+      },
+      "agent": {
+        "tools": "工具",
+        "noTools": "无",
+        "firstAndMore": "{more, plural, =0 {{first}} other {{first} +#}}",
+        "knowledge": "知识",
+        "bases": "{count, plural, =0 {无} other {# 个知识库}}",
+        "budget": "预算",
+        "noLimit": "无上限",
+        "perMonth": "每月 {amount}",
+        "open": "在编辑器中打开"
+      },
+      "table": {
+        "columns": "{count, plural, other {表格，# 列}}",
+        "open": "打开表格",
+        "empty": "还没有记录",
+        "more": "最前面的记录，其余在表格中。"
+      },
+      "record": {
+        "added": "{count, plural, other {已添加 # 条记录}}",
+        "changed": "{count, plural, other {已更改 # 条记录}}",
+        "both": "更改 {changed} 条，添加 {added} 条",
+        "new": "新增",
+        "emptied": "空",
+        "undone": "{count, plural, other {已恢复 # 条记录}}",
+        "show": "显示行",
+        "hide": "隐藏行"
+      },
+      "task": {
+        "title": "任务",
+        "count": "{count, plural, other {# 个任务}}",
+        "countOn": "{count, plural, other {# 个任务，{board} 看板}}",
+        "open": "打开看板",
+        "markDone": "将“{title}”标为已完成"
+      },
+      "workflow": {
+        "steps": "{count, plural, other {# 个步骤}}",
+        "open": "在编辑器中打开"
+      },
+      "knowledge": {
+        "files": "{count, plural, other {知识库，# 个文件}}",
+        "more": "{count, plural, other {还有 # 个文件}}",
+        "open": "打开知识库"
+      },
+      "skill": {
+        "version": "版本 {version}",
+        "open": "打开技能"
+      },
+      "project": {
+        "kind": "项目",
+        "open": "打开项目",
+        "files": "文件",
+        "unknown": "不可用",
+        "chats": "对话",
+        "agent": "智能体",
+        "anyAgent": "任意",
+        "instructions": "给此项目中智能体的说明"
+      },
+      "routine": {
+        "untitled": "例行任务",
+        "active": "运行 {name}",
+        "on": "已启用",
+        "next": "下次，{time}",
+        "agent": "执行者",
+        "answer": "回答发送到",
+        "answerTo": {
+          "run_log": "运行历史",
+          "primary": "与智能体的对话",
+          "conversation": "选定的对话"
+        },
+        "spent": "本月费用",
+        "spentOf": "{spent} / {limit}",
+        "change": "更改",
+        "runs": "历史运行",
+        "nextWhen": "下次：{when} {time}"
+      },
+      "access": {
+        "title": "谁可以访问 {name}",
+        "untitled": "谁可以访问",
+        "count": "{count, plural, other {# 个人员和群组}}",
+        "new": "新增",
+        "more": "{count, plural, other {还有 # 个。}}"
+      },
+      "usedByOne": "{name} 正在使用",
+      "run": {
+        "open": "打开运行"
+      },
+      "eval": {
+        "asked": "{count, plural, other {{dataset} 中的 # 个问题}}",
+        "answered": "合格回答",
+        "fixed": "已修复",
+        "broken": "变差",
+        "cost": "费用 {cost}",
+        "open": "查看全部回答",
+        "before": "之前",
+        "now": "现在",
+        "moved": "{count} 个问题中修复 {fixed} 个，变差 {broken} 个",
+        "say": {
+          "better": "更好了，可以保留新版本。",
+          "unclear": "尚无定论，请增加问题。",
+          "no_difference": "没有差别，保留你更喜欢的版本即可。",
+          "worse": "{count, plural, other {变差了，请先修复 # 个问题。}}",
+          "mixed": "{count, plural, other {好坏参半：# 个问题变差。}}"
+        }
+      },
+      "spend": {
+        "title": "本月支出",
+        "of": "{spent} / {limit}",
+        "near": "接近上限",
+        "over": "已达上限",
+        "rest": "其他",
+        "open": "打开费用",
+        "ofLimit": "占每月限额"
+      },
+      "python": {
+        "title": "用 Python 计算",
+        "show": "显示代码",
+        "hide": "隐藏代码"
+      },
+      "passage": {
+        "where": "第 {page} 页，{base}",
+        "open": "在文档中查看"
+      },
+      "agents": {
+        "title": "智能体",
+        "ask": "提问",
+        "askNamed": "向 {name} 提问",
+        "openNamed": "打开 {name}",
+        "of": "{shown} / {total} 个智能体",
+        "all": "显示全部"
+      },
+      "routines": {
+        "title": "例行任务",
+        "count": "{off, plural, =0 {{on} 个已开启} other {{on} 个已开启，{off} 个已关闭}}",
+        "of": "{shown} / {total} 个例行任务",
+        "all": "显示全部",
+        "next": "下次 {when}",
+        "succeeded": "上次运行成功，{when}",
+        "failed": "上次运行失败，{when}",
+        "raiseBudget": "提高预算"
+      },
+      "hidePeek": "由 {name} 创建。隐藏",
+      "tests": {
+        "title": "测试",
+        "passed": "{count} 项中通过 {passed} 项"
+      }
+    },
+    "approvals": {
+      "askForChange": "调整",
+      "changePlan": "更改计划",
+      "rememberHere": "在此聊天中不再询问此工具",
+      "reaches": "将可访问“{name}”",
+      "invite": {
+        "askNamed": "邀请 {email} 担任{role}？",
+        "ask": "{count, plural, other {邀请 {count} 人加入组织？}}",
+        "approve": "邀请",
+        "reject": "不邀请",
+        "effect": "邀请会立即发出。之后可以收回访问权限。"
+      },
+      "publishAgent": {
+        "ask": "{count, plural, other {发布 {count} 个 agent？}}",
+        "effect": "此 agent 应答的所有位置会立即切换到新版本。较早的版本保留在历史记录中。",
+        "approve": "发布",
+        "reject": "不发布"
+      },
+      "publishWorkflow": {
+        "ask": "{count, plural, other {发布 {count} 个 workflow？}}",
+        "effect": "其触发器会立即生效。较早的版本保留在历史记录中。",
+        "approve": "发布",
+        "reject": "不发布"
+      },
+      "share": {
+        "ask": "{count, plural, other {授予 {count} 项访问权限？}}",
+        "approve": "共享",
+        "reject": "不共享",
+        "effect": "访问权限立即生效。之后可以收回。"
+      },
+      "visibility": {
+        "ask": "{count, plural, other {更改 {count} 项内容的可见范围？}}",
+        "effect": "更改立即生效。之后可以改回。",
+        "approve": "更改",
+        "reject": "保持不变"
+      },
+      "publicLink": {
+        "ask": "{count, plural, other {创建 {count} 个公开链接？}}",
+        "approve": "创建链接",
+        "effect": "任何拿到链接的人都能打开此应用，包括组织外的人。",
+        "reject": "不创建"
+      },
+      "role": {
+        "ask": "{count, plural, other {更改 {count} 人的角色？}}",
+        "effect": "新角色会立即在整个组织中生效。",
+        "approve": "更改",
+        "reject": "保持不变"
+      },
+      "plan": {
+        "ask": "{count, plural, other {现在执行 {count} 个步骤？}}",
+        "askAll": "同意此计划？",
+        "approve": "{count, plural, other {执行 {count} 个步骤}}"
+      },
+      "cell": {
+        "where": "表格 {table}。可在记录的历史中撤销。",
+        "change": "更改“{record}”？",
+        "before": "之前：",
+        "after": "之后：",
+        "empty": "空"
+      },
+      "allowAll": "全部批准（{count}）",
+      "place": "{place}/{count}",
+      "allowed": "已批准：{action}",
+      "refused": "已拒绝：{action}"
+    },
+    "requestFiltered": "与模型的连接被网络过滤器拦截。请尝试换一种说法重发上一条消息；如果持续出现，请联系管理员。",
+    "historyShelved": {
+      "filtered": "已搁置 {count, plural, other {# 个}}较早的步骤，以便对话继续。助手仍可在需要时查看。",
+      "threshold": "对话较长：已搁置 {count, plural, other {# 个}}较早的步骤。助手仍可在需要时查看。"
+    },
+    "notes": {
+      "all": "全部 {count} 个来源"
+    },
+    "answerComing": "正在回答",
+    "newAnswer": "新回答",
+    "undo": "撤销"
   },
   "approvalFeedback": {
     "savedApproval": "已批准：{action}",
@@ -3465,12 +3752,10 @@
     "moreInformation": "更多信息",
     "details": "详情",
     "resourceActions": "{name} 的更多操作",
-    "copyFailed": "复制失败"
+    "copyFailed": "复制失败",
+    "remove": "移除"
   },
   "dashboard": {
-    "actions": {
-      "newChat": "新建聊天"
-    },
     "activeSessions": "活动会话",
     "allOtherSessionsRevoked": "已撤销所有其他会话",
     "breadcrumb": "面包屑导航",
@@ -3479,9 +3764,8 @@
     "current": "当前",
     "devicesCurrentlySignedYour": "当前已登录你账户的设备。",
     "errors": {
-      "description": "请求失败。页面的其余部分不受影响，每张卡片都是独立失败的。",
-      "retry": "重试",
-      "title": "无法加载此内容"
+      "title": "无法加载此内容",
+      "retry": "重试"
     },
     "everyDeviceSignedYour": "除当前设备外，所有已登录你账户的设备都将退出登录。",
     "failedRevokeSession": "无法撤销会话",
@@ -3503,107 +3787,89 @@
     "revokeAllOthers": "撤销所有其他会话",
     "revokeSession": "撤销会话",
     "revokeSession2": "撤销会话",
-    "sections": {
-      "attention": "需要关注",
-      "deployment": "部署",
-      "people": "人员与质量",
-      "sandboxes": "agent 运行代码的位置",
-      "usage": "用量与成本",
-      "workspace": "你的 workspace"
-    },
     "seeAll": "查看全部",
     "sessionRevoked": "会话已撤销",
     "states": {
-      "loading": "加载中"
+      "loading": "加载中",
+      "noneFromAgent": "此 agent 暂无内容",
+      "noneFromPerson": "此人暂无内容",
+      "widen": "显示 90 天",
+      "none": {
+        "1d": "今天暂无内容",
+        "7d": "过去 7 天暂无内容",
+        "30d": "过去 30 天暂无内容",
+        "90d": "过去 90 天暂无内容",
+        "tm": "本月暂无内容",
+        "lm": "上月没有内容",
+        "custom": "这些天没有内容"
+      }
     },
     "title": "仪表盘",
-    "whatThisShows": "{title} 显示的内容",
     "unknownDevice": "未知设备",
     "widgets": {
       "summary": {
-        "title": "本周期概览",
-        "description": "run 数量、结束情况、成本，以及使用的人数。",
-        "runs": "Run",
-        "completed": "已完成",
-        "spend": "支出",
-        "people": "活跃人数",
-        "ofMembers": "{total, plural, =1 {共 1 位成员} other {共 # 位成员}}",
-        "delta": "较上一周期",
+        "title": "Run、结果和成本",
         "empty": {
-          "title": "本周期内没有运行任何内容",
-          "description": "请选择更宽的时间范围，或运行一个 agent。"
-        },
-        "spendLabel": "已支出 {amount}"
+          "title": "首次聊天后开始显示数字"
+        }
       },
       "active-users": {
         "empty": {
-          "description": "推广始于第一个人的第一次 run。",
-          "title": "没有人运行过任何内容"
+          "title": "还没有人活跃"
         },
         "subline": "在本周期内运行过 agent",
         "title": "活跃人数",
-        "description": "团队中本周期有多少人运行过 agent。",
-        "ofMembers": "{total, plural, =1 {共 1 位成员} other {共 # 位成员}}",
-        "ran": "运行过 agent",
-        "didNot": "未运行"
+        "ofMembers": "{total, plural, =1 {共 1 人} other {共 # 人}}"
       },
       "agents": {
         "empty": {
-          "description": "此组织尚未发布任何内容。",
-          "title": "没有已发布的 agent"
+          "title": "还没有 agent",
+          "action": "新建 agent"
         },
-        "idle": "已发布但本周期闲置：",
-        "idleInGroup": "已发布但本周期在此群组中闲置：",
-        "title": "Agent：被采用的与被遗忘的",
-        "description": "哪些 agent 被采用，哪些被遗忘。"
+        "idle": "{count, plural, other {# 个已发布的 agent 未运行}}",
+        "title": "Agent",
+        "all": "所有 agent",
+        "byRuns": "按 run 数"
       },
       "approvals": {
         "empty": {
-          "description": "所有审批都已处理。",
-          "title": "没有待处理项"
+          "title": "没有等待决定的事项"
         },
-        "more": "队列中还有 {count} 项",
         "review": "审核",
         "title": "等待决定",
         "waiting": "等待中 · {ago}",
-        "description": "在工具调用上暂停、等待决定的 run。",
         "someAgent": "某个 agent",
         "forPerson": "为 {email} · 等待中 · {ago}",
         "forChatAccount": "为 {name}（未验证{hasHandle, select, yes {，{handle}} other {}}）· 等待中 · {ago}"
       },
       "budget-headroom": {
         "empty": {
-          "description": "在组织上设置一个，余量会先于 budget_exceeded 显示在这里。",
-          "title": "未设置月度上限"
+          "title": "还没有预算",
+          "action": "设置预算"
         },
-        "headline": "占每月 {cap} 上限的比例，剩余 {left}",
-        "title": "Budget 余量",
-        "description": "组织以及设有自己上限的 agent 当月 budget 还剩多少。环形图中的 budget_exceeded 是症状，这里是原因。",
-        "moreCapped": "{count, plural, =1 {另有 1 个设有上限的 agent} other {另有 # 个设有上限的 agent}}"
+        "title": "预算",
+        "ofCap": "{used} / {cap}"
       },
       "conversations": {
-        "continue": "继续",
         "empty": {
-          "description": "从 agent 卡片开始一个对话，它会在这里等你。",
-          "title": "还没有对话"
+          "title": "还没有聊天",
+          "action": "新建聊天"
         },
-        "title": "从上次离开的地方继续",
+        "title": "最近聊天",
         "untitled": "未命名对话",
-        "description": "从上次离开的地方继续最近的聊天。"
+        "all": "所有聊天"
       },
       "health": {
         "empty": {
-          "description": "健康探测尚未响应。",
-          "title": "没有服务上报"
+          "title": "还没有服务响应"
         },
         "status": {
           "healthy": "正常",
           "not_checked": "未检查",
-          "unconfigured": "未配置",
-          "unhealthy": "已宕机"
+          "unconfigured": "未设置",
+          "unhealthy": "已停止"
         },
-        "title": "服务健康状况",
-        "description": "数据库、队列和向量库是否在正常响应。",
+        "title": "服务",
         "services": {
           "database": "数据库",
           "redis": "Redis",
@@ -3611,48 +3877,59 @@
           "model_access": "模型访问",
           "scheduler": "计划任务",
           "map_tiles": "街道地图瓦片"
-        }
+        },
+        "setUpModels": "设置模型"
       },
       "knowledge-freshness": {
         "empty": {
-          "description": "从 Drive 或 S3 同步的集合会在这里报告其新鲜度。",
-          "title": "没有同步源"
+          "title": "还没有同步文件夹",
+          "action": "连接文件夹"
         },
         "failing": "失败",
         "fresh": "最新",
         "neverSynced": "从未同步",
         "synced": "同步时间：{ago}",
-        "title": "知识同步",
-        "description": "哪些知识集合已停止同步。"
+        "title": "知识更新"
       },
       "latency": {
         "empty": {
-          "description": "延迟统计至少需要一个已完成的 run。",
-          "title": "没有已完成的 run"
+          "title": "还没有完成的 run"
         },
-        "p50": "中位数（p50）",
-        "p95": "最慢的 5%（p95）",
-        "title": "延迟",
-        "viewSlowest": "打开这些 run，最慢的在前",
-        "description": "run 的耗时，包括中位数和尾部。",
-        "tail": "最慢的 5% 耗时是中位数的 {ratio}×"
+        "p50": "通常",
+        "p95": "最慢的 5%",
+        "title": "响应时间",
+        "viewSlowest": "查看最慢的",
+        "typical": "一次普通 run"
       },
       "mcp-health": {
         "checked": "检查时间：{ago}",
         "down": "已宕机",
         "downSince": "宕机始于：{ago}",
         "empty": {
-          "description": "从目录中连接一个，其健康状况会显示在这里。",
-          "title": "未连接 MCP 服务器"
+          "title": "还没有连接",
+          "action": "连接一项服务"
         },
-        "title": "集成",
-        "unchecked": "尚未探测",
-        "description": "已连接的 MCP 服务器是否仍在响应。一个悄悄停止的服务器，会让所有使用它的 agent 失去其工具。"
+        "title": "连接",
+        "unchecked": "尚未探测"
+      },
+      "reachable": {
+        "title": "现在可联系",
+        "empty": {
+          "title": "目前只有你",
+          "action": "邀请成员"
+        },
+        "states": {
+          "available": "有空",
+          "meeting": "会议中",
+          "focus": "专注",
+          "away": "离开",
+          "offline": "离线"
+        }
       },
       "members": {
         "empty": {
-          "description": "邀请一些人：推广需要人。",
-          "title": "只有你"
+          "title": "目前只有你",
+          "action": "邀请成员"
         },
         "roles": {
           "admin": "管理员",
@@ -3663,189 +3940,155 @@
           "viewer": "查看者"
         },
         "title": "成员",
-        "description": "组织中的人员，按角色统计。",
-        "unit": "{count, plural, =1 {位成员} other {位成员}}"
+        "unit": "{count, plural, =1 {人} other {人}}",
+        "manage": "管理"
       },
       "model-mix": {
         "empty": {
-          "description": "第一次 run 之后会显示模型分布。",
-          "title": "本周期没有 run"
+          "title": "还没有使用过模型",
+          "action": "设置模型"
         },
         "modelRepaired": "{model} · 已修复 {repaired}",
         "notRecorded": "未记录",
-        "title": "run 背后的模型",
-        "description": "run 背后使用了哪些模型，以每次 run 自己记录的为准。",
+        "title": "模型",
         "unit": "个 run"
       },
       "my-activity": {
         "empty": {
-          "description": "运行任意 agent，你自己的历史会显示在这里，且只有你能看到。",
-          "title": "你还没有 run"
+          "title": "你的活动从首次聊天开始"
         },
         "pending": "你的 run 中有 {count, plural, other {# 个}}正在等待他人的决定",
         "title": "你的活动",
-        "unit": "你在本周期内的 run",
-        "description": "你自己的 run，以及等待决定的内容。"
+        "unit": "个 run"
       },
       "my-agents": {
         "empty": {
-          "description": "还没有任何内容与你共享：请联系构建者，或创建你自己的。",
-          "title": "还没有 agent"
+          "title": "你还没有创建 agent",
+          "action": "新建 agent"
         },
-        "openChat": "打开聊天",
-        "runs": "{count} 个 run",
+        "openChat": "聊天",
+        "runs": "{count, plural, =1 {1 个 run} other {# 个 run}}",
         "shared": "已共享",
-        "sharedTitle": "与你共享的 agent",
         "title": "你的 agent",
-        "description": "你构建的 agent，以及与你共享的 agent。"
+        "openChatWith": "与 {agent} 聊天"
       },
       "my-quality": {
         "empty": {
-          "description": "用“赞”或“踩”给回答评分，你自己的趋势会显示在这里。",
-          "title": "还没有已评分的回答"
+          "title": "你还没有评价过回答"
         },
         "subline": "占你对话中 {count} 条已评分回答的比例",
-        "title": "你聊天中的回答质量",
-        "description": "你自己聊天中的回答评分情况。"
+        "title": "你的评分"
       },
       "my-top-agents": {
         "empty": {
-          "description": "运行任意 agent，你常用的会显示在这里。",
-          "title": "你还没有 run"
+          "title": "你使用的 agent 会显示在这里",
+          "action": "浏览 agent"
         },
-        "subline": "你在本周期内自己的 run，不含他人的。",
-        "title": "你最常用的 agent",
-        "description": "你最常用的 agent。"
+        "title": "最近的 agent",
+        "all": "所有 agent"
       },
       "org-ratings": {
         "empty": {
-          "description": "对回答的“赞”或“踩”会显示在这里。",
           "title": "还没有评分"
         },
         "subline": "本周期 {count} 条已评分回答中好评的比例",
-        "title": "回答质量",
-        "description": "整个组织中回答的评分情况。",
+        "title": "评分",
         "bySurface": "{surface}：好评 {percent}%"
       },
       "outcomes": {
-        "attention": "本周期 {total, plural, =1 {1 个 run} other {# 个 run}}中有 {count} 个需要关注",
         "completed": "已完成",
         "empty": {
-          "description": "第一次 run 之后会显示结果分布。",
-          "title": "本周期没有 run"
+          "title": "还没有 run"
         },
         "status": {
-          "awaiting_approval": "等待审批",
-          "budget_exceeded": "Budget 已超出",
           "completed": "已完成",
-          "partial": "部分回答",
           "failed": "失败",
+          "partial": "部分回答",
+          "budget_exceeded": "budget 已用尽",
+          "awaiting_approval": "等待决定",
           "other": "运行中或已取消"
         },
-        "title": "结果",
-        "description": "run 的结束情况：已完成、失败、超出 budget、等待中。"
+        "title": "结果"
       },
       "platform": {
         "active24h": "24 小时内 {count} 个活跃",
         "agents": "Agent",
         "conversations": "对话",
         "empty": {
-          "description": "全新的部署：除初始化外没有组织，没有 run。",
           "title": "这里还没有内容"
         },
         "organizations": "组织",
-        "title": "平台概览",
+        "title": "所有组织",
         "users": "用户",
-        "description": "整个部署的统计数：组织、人员、agent、对话。",
         "messages": "{count, plural, =1 {1 条消息} other {# 条消息}}"
       },
       "platform-ratings": {
         "empty": {
-          "description": "部署中还没有任何人评价过回答。",
           "title": "还没有评分"
         },
         "subline": "好评 · 所有组织共 {count} 条评分",
-        "title": "回答质量（整个部署）",
-        "description": "整个部署中回答的评分情况。"
+        "title": "评分，所有组织"
       },
       "recent-failures": {
         "budgetExceeded": "run 中途 budget 已超出",
         "empty": {
-          "description": "本周期内的所有 run 都顺利结束。",
-          "title": "没有失败"
+          "title": "没有失败的 run"
         },
         "failed": "失败",
         "partial": "部分回答",
-        "open": "打开 run",
-        "title": "最近的失败",
+        "open": "打开",
+        "title": "失败的 run",
         "unknownAgent": "未知 agent",
-        "description": "失败的、被 budget、guardrail 或循环上限停止的，以及只给出部分回答的 run，最近的在前。",
         "timesFailed": "{count, plural, other {# 次}}"
       },
       "runs": {
-        "delta": "较上一周期",
         "empty": {
-          "description": "发布 agent 后，它的 run 会显示在这里。",
-          "title": "本周期没有 run"
+          "title": "还没有 run"
         },
-        "title": "run 随时间的变化",
-        "unit": "个 run",
-        "description": "本周期内 run 的数量，按天统计。"
+        "title": "Run",
+        "unit": "个 run"
       },
       "sandbox-capacity": {
         "elsewhere": "运行在 Daytona 上：这些 sandbox 计入该账户，不在此处统计。",
         "empty": {
-          "description": "注册一个后，agent 运行代码的剩余空间会显示在这里。",
-          "title": "未注册 sandbox 主机"
+          "title": "Agent 还不能运行代码",
+          "action": "设置机器"
         },
-        "hostUncounted": "此处无法显示主机本身有多满：如果本卡片还有余量却被拒绝，说明其他人占满了主机。",
         "openOfTenantLimit": "{used} / {limit}",
         "openUncapped": "{count, plural, =1 {1 个已打开} other {# 个已打开}}",
-        "title": "Sandbox 容量",
-        "description": "sandbox 容量的使用情况：已打开的 sandbox 与适用于此组织的上限之比，即返回 429 所依据的数值。"
+        "title": "运行代码"
       },
       "sandbox-policy": {
-        "ceilings": {
-          "hostOpen": "已打开，全主机",
-          "hostResident": "常驻，全主机",
-          "perOrganization": "此组织"
-        },
         "default": "默认",
         "elsewhere": {
-          "description": "Daytona 本身不发布允许列表：它允许什么由该账户上的设置决定。",
           "title": "sandbox 运行在 Daytona 上"
         },
         "empty": {
-          "description": "注册一个后，它允许的运行时会显示在这里。",
-          "title": "未注册 sandbox 主机"
+          "title": "还没有环境",
+          "action": "设置机器"
         },
-        "noMemoryCeiling": "无上限",
         "noRuntime": "该服务不允许任何运行时，因此没有 agent 能在其上运行代码。",
-        "title": "Sandbox 运行时",
-        "description": "sandbox 主机允许 agent 运行的内容。这些是服务启动时设定的上限，而非使用中的数量，只有每个组织的上限可以按比例绘制。"
+        "title": "允许的环境",
+        "upTo": "最多 {memory}"
       },
       "sandbox-sessions": {
         "activityOf": "显示 sandbox {id} 中的操作记录",
         "elsewhere": {
-          "description": "在那里打开的会话显示在该账户自己的仪表盘中，而不是这里。",
           "title": "sandbox 运行在 Daytona 上"
         },
         "empty": {
-          "description": "注册一个后，你的 agent 打开的 sandbox 会显示在这里。",
-          "title": "未注册 sandbox 主机"
+          "title": "没有打开的环境"
         },
         "hideActivity": "隐藏",
-        "idle": {
-          "hours": "空闲 {count} 小时",
-          "minutes": "空闲 {count} 分钟",
-          "seconds": "空闲 {count} 秒"
-        },
         "memoryOfLimit": "{used} / {limit}",
         "noActivity": "此 sandbox 暂无记录。",
-        "nothingRunning": "没有正在运行的内容。agent 首次运行代码时会打开 sandbox。",
         "runningOn": "位于 {name}",
         "sampleUsage": "内存",
         "sampleUsageHint": "采样内存和 CPU，每个 sandbox 需要与主机往返一次",
+        "showActivity": "活动",
+        "title": "打开的环境",
+        "tookMs": "{ms} ms",
+        "unattributed": "未记录 agent",
         "scope": {
           "agent": "整个 agent 共享",
           "channel": "在一个渠道内共享",
@@ -3854,80 +4097,69 @@
           "unknown": "此版本无法识别的范围",
           "user": "由一个人独享"
         },
-        "showActivity": "活动",
-        "title": "已打开的 sandbox",
-        "tookMs": "{ms} ms",
-        "unattributed": "未记录 agent",
-        "description": "当前正在运行的 sandbox 会话。"
+        "idle": {
+          "hours": "空闲 {count} 小时",
+          "minutes": "空闲 {count} 分钟",
+          "seconds": "空闲 {count} 秒"
+        }
       },
       "shared-with-you": {
         "agents": "Agent",
         "collections": "集合",
         "empty": {
-          "description": "有人分享 agent、集合或 skill 后，会在这里计数。",
-          "title": "尚无分享内容"
+          "title": "还没有人与你共享内容"
         },
         "skills": "Skill",
-        "title": "与你共享",
-        "description": "与你共享的 agent、知识和 skill。"
+        "title": "与你共享"
       },
       "spend": {
-        "delta": "较上一周期",
         "empty": {
-          "description": "模型成本会按 run 逐次记录在这里。",
-          "title": "尚无支出"
+          "title": "尚无支出",
+          "action": "设置预算"
         },
-        "monthToDate": "本月累计：{amount}",
         "notRecorded": "未记录",
-        "title": "支出",
-        "unit": "本周期内",
-        "description": "本周期的成本。对整个组织还显示本自然月累计成本；该数字与账单对账，因此不受周期筛选影响。",
-        "split": "Agent 工作 {agents}{evals, select, none {} other { · 评估 {evals}}}{improving, select, none {} other { · 改进 {improving}}}{platform, select, none {} other { · 平台工作 {platform}}}{ingestion, select, none {} other { · 索引 {ingestion}}}",
-        "spentLabel": "已支出 {amount}"
+        "title": "成本",
+        "ofCap": "本月上限 {cap}",
+        "thisMonth": "本月",
+        "capUsed": "本月已用预算",
+        "priciest": "成本最高的 agent",
+        "inPeriod": "本周期内"
       },
       "surfaces": {
         "empty": {
-          "description": "Playground、网页聊天、API、Slack、Telegram、Mattermost 和嵌入式 widget 的 run 会显示在这里。",
-          "title": "本周期没有 run"
+          "title": "还没有 run"
         },
-        "title": "run 的来源",
-        "description": "run 的来源：网页聊天、API、渠道。",
-        "unit": "个 run"
+        "title": "工作从哪里开始",
+        "unit": "个 run",
+        "byRuns": "按 run 数"
       },
       "top-orgs": {
         "agents": "Agent",
         "empty": {
-          "description": "目前只有初始组织。",
-          "title": "尚无组织"
+          "title": "尚无组织",
+          "action": "新建组织"
         },
         "members": "成员",
         "organization": "组织",
-        "title": "热门组织",
-        "description": "此部署中最活跃的组织。",
+        "title": "组织",
         "owner": "所有者",
         "noOwner": "无所有者"
       },
       "top-people": {
-        "columns": {
-          "cost": "成本",
-          "lastUsed": "最近使用",
-          "person": "人员",
-          "runs": "Run"
-        },
         "empty": {
-          "description": "第一个人的第一次 run 会让名字出现在这里。",
-          "title": "还没有人运行过任何内容"
+          "title": "还没有人使用过 agent",
+          "action": "邀请成员"
         },
-        "others": "{count, plural, =1 {另有 1 人运行过至少一个 agent} other {另有 # 人运行过至少一个 agent}}",
+        "title": "人员",
+        "active": "{total} 人中 {active} 人活跃",
+        "all": "全部成员",
+        "runs": "{count, plural, =0 {还没有 run} =1 {1 个 run} other {# 个 run}}",
         "platformWork": "+{amount} 平台工作",
-        "withoutUse": "{count, plural, =1 {1 人没有使用 agent，但为其完成的工作花费了 {amount}} other {# 人没有使用 agent，但为他们完成的工作花费了 {amount}}}",
-        "title": "谁在使用",
-        "description": "使用最多的人，按 run 数排序，并附上成本。构建者和运维人员也能看到此列表，不仅限于所有者和管理员。"
+        "withoutUse": "{count, plural, =1 {1 人没有使用 agent，但为其完成的工作花费了 {amount}} other {# 人没有使用 agent，但为他们完成的工作花费了 {amount}}}"
       },
       "version-compare": {
         "empty": {
-          "description": "发布新版本后，两个版本在本周期内都有 run 时会显示对比。",
-          "title": "只有一个版本运行过"
+          "title": "Agent 有第二个版本后即可比较"
         },
         "metric": {
           "completed": "成功率",
@@ -3937,19 +4169,19 @@
           "runs": "Run"
         },
         "subline": "{agent} - {current}（当前）与 {previous} 对比，仅统计执行过各版本的 run",
-        "title": "版本对比",
-        "description": "agent 的新版本是否比上一版表现更好。"
+        "title": "新版本与上一版本"
       },
       "event-sources": {
         "title": "事件源",
-        "description": "查看有多少 webhook 源处于活跃或暂停状态。",
-        "empty": "尚无事件源",
+        "empty": {
+          "title": "尚无事件源",
+          "action": "新建来源"
+        },
         "active": "活跃",
         "paused": "已暂停"
       },
       "routines": {
         "title": "例行任务",
-        "description": "无人值守时运行的任务，按时间由近到远排列，以及上一次的结果。",
         "unnamed": "未命名例行任务",
         "cost": "{cost}",
         "nextFire": "下次 {at}（{zone}）",
@@ -3983,13 +4215,13 @@
           "actions_need_approval": "需审批后继续"
         },
         "empty": {
-          "title": "尚无自动运行的内容",
-          "description": "计划按时间运行 agent，触发器在有事件到达时运行 agent。"
-        }
+          "title": "还没有例行任务",
+          "action": "新建例行任务"
+        },
+        "all": "全部例行任务"
       },
       "channels": {
         "title": "渠道",
-        "description": "agent 可通过哪些消息渠道联系，以及各渠道入口是否开放。",
         "platforms": {
           "telegram": "Telegram",
           "slack": "Slack",
@@ -4009,8 +4241,8 @@
         "disconnected": "已断开",
         "unknown": "连接状态未知",
         "empty": {
-          "title": "尚无渠道",
-          "description": "注册机器人后，其 agent 即可通过 Slack、Telegram 或 Mattermost 联系。"
+          "title": "在团队聊天的地方与 agent 对话",
+          "action": "连接渠道"
         },
         "publicLine": "公开线路",
         "publicLinePill": "{mode} · {flag}",
@@ -4018,19 +4250,16 @@
       },
       "knowledge": {
         "title": "知识",
-        "description": "已上传内容中，实际已建立索引且可检索的比例。",
-        "collections": "集合",
-        "documents": "文档",
-        "chunks": "分块",
-        "notIndexed": "{count, plural, =1 {1 项未索引} other {# 项未索引}}",
+        "notIndexed": "{count, plural, =1 {1 个未就绪} other {# 个未就绪}}",
         "empty": {
-          "title": "尚无集合",
-          "description": "创建一个并上传文档后，agent 能读取的内容会显示在这里。"
-        }
+          "title": "给 agent 提供可参考的文档",
+          "action": "添加文档"
+        },
+        "documentCount": "{count, plural, =1 {1 份文档} other {# 份文档}}",
+        "ready": "就绪"
       },
       "activity-rhythm": {
-        "title": "工作发生的时间",
-        "description": "按星期和小时统计的 run（UTC），可看出空闲时段。",
+        "title": "Agent 的工作时间",
         "weekdays": {
           "0": "周日",
           "1": "周一",
@@ -4041,275 +4270,198 @@
           "6": "周六"
         },
         "cell": "{day} {hour}:00 UTC · {count, plural, =1 {1 个 run} other {# 个 run}}",
-        "hourTick": "{hour} 时",
+        "hourTick": "{hour}:00",
         "empty": {
-          "title": "本周期没有运行任何内容",
-          "description": "有 run 可呈现后，这里会显示节奏图。"
-        }
+          "title": "首批 run 之后显示繁忙时段"
+        },
+        "few": "约 {count} 个 run 之后"
       },
       "notifications": {
         "title": "通知",
-        "description": "你最近的通知。",
         "empty": {
-          "title": "这里还没有内容",
-          "description": "通知会显示在这里。"
+          "title": "没有通知"
         }
       },
       "artifacts": {
-        "title": "应用",
-        "description": "agent 最近发布的应用。",
+        "title": "最近的应用",
         "empty": {
-          "title": "尚未发布任何内容",
-          "description": "agent 发布的报告和仪表盘会显示在这里。"
-        }
+          "title": "Agent 制作的应用会显示在这里",
+          "action": "新建应用"
+        },
+        "all": "全部应用"
       },
       "review-queue": {
-        "title": "等待审核",
-        "description": "已评分、等待人工决定的回答。",
-        "waiting": "{count, plural, =1 {1 条结果} other {# 条结果}}等待决定",
+        "title": "待检查的回答",
         "empty": {
-          "title": "没有待审核内容",
-          "description": "由评估 run 或 dataset 评分送审的回答会显示在这里。"
+          "title": "没有待检查的回答"
         },
         "outcome": {
           "failed": "{count} 项未通过",
           "unscored": "{count} 项未评分",
           "passed": "{count} 项通过"
-        }
+        },
+        "check": "检查"
       },
       "datasets": {
         "title": "Dataset",
-        "description": "最近更改的 dataset，以及其用例的测试对象。",
-        "cases": "{count, plural, =1 {1 个用例} other {# 个用例}} · v{version}",
+        "cases": "{count, plural, =1 {1 个用例} other {# 个用例}}",
         "empty": {
           "title": "尚无 dataset",
-          "description": "你为评估收集的测试用例会显示在这里。"
+          "action": "新建 dataset"
         },
-        "toAccept": "{count, plural, =1 {1 条草稿待接受} other {# 条草稿待接受}}",
-        "stat": {
-          "reference": "{count, plural, =1 {1 个参考答案} other {# 个参考答案}}",
-          "counter": "{count, plural, =1 {1 个反例} other {# 个反例}}",
-          "toolCalls": "{count, plural, =1 {1 个含工具调用} other {# 个含工具调用}}",
-          "checks": "{count, plural, =1 {1 个含检查} other {# 个含检查}}"
-        },
-        "source": {
-          "conversation": "{count} 个来自聊天",
-          "import": "{count} 个为导入",
-          "manual": "{count} 个为手动添加",
-          "synthetic": "{count} 个为生成"
-        },
-        "waiting": "{count, plural, =1 {1 项待审核} other {# 项待审核}}"
+        "toAccept": "{count, plural, =1 {1 条草稿待接受} other {# 条草稿待接受}}"
       },
       "knowledge-gaps": {
-        "title": "知识缺口",
-        "description": "agent 最常在知识库中找不到答案的问题。",
+        "title": "没有答案的问题",
         "asked": "{count, plural, =1 {被问过 1 次} other {被问过 # 次}}",
         "empty": {
-          "title": "尚无知识缺口",
-          "description": "当 agent 搜索知识库却找不到与问题接近的内容时，该问题会和类似问题归为一组显示在这里。缺口每 15 分钟归组一次。"
-        },
-        "breakdown": "各知识库的主题数",
-        "perCollection": "{name} · {count}"
+          "title": "每个问题都找到了答案"
+        }
       },
       "department-spend": {
-        "title": "各部门支出",
-        "description": "各部门成员本月的运行支出及其上限。同时属于两个部门的人会在两个部门中都计入。",
+        "title": "各群组成本",
         "ofCap": "{spent} / {cap}",
         "empty": {
-          "title": "尚无部门",
-          "description": "在“部门”页面创建部门后，即可按团队查看支出。"
-        }
+          "title": "还没有群组",
+          "action": "新建群组"
+        },
+        "all": "全部群组"
       },
       "department-quality": {
-        "title": "各部门回答质量",
-        "description": "各部门成员本周期对回答的评分，按有用程度从低到高排列。同时属于两个部门的人会在两个部门中都计入。",
-        "row": "{percent}% 有帮助 · {total, plural, =1 {1 条评分} other {# 条评分}}",
+        "title": "各群组评分",
         "empty": {
-          "title": "尚无部门评分",
-          "description": "部门成员对回答评分后，这里会按部门显示回答的有用程度。"
-        }
+          "title": "还没有来自群组的评分"
+        },
+        "all": "全部群组"
       },
       "my-summary": {
-        "title": "你的本周期",
-        "description": "你的 run、已完成数量、等待决定的事项及其成本。",
-        "runs": "你的 run",
-        "finished": "已完成",
-        "waiting": "需要你审核",
-        "spent": "已支出",
-        "spentLabel": "已支出 {amount}",
-        "waitingLabel": {
-          "approvals": "待批准的操作",
-          "questions": "待回答的问题",
-          "suggestions": "agent 的建议"
-        },
-        "review": "去审核"
+        "title": "你的数据",
+        "empty": {
+          "title": "你的数据从首次聊天开始",
+          "action": "新建聊天"
+        }
       },
       "eval-runs": {
-        "title": "评估 run",
-        "description": "agent 在各自 dataset 上的最新 run 及通过率。",
+        "title": "评估",
         "empty": {
-          "title": "尚无评估 run",
-          "description": "从 agent 的“评估”标签页发起的 run 会显示在这里。"
-        },
-        "count": {
-          "running": "{count} 个运行中",
-          "completed": "{count} 个已完成",
-          "failed": "{count} 个失败",
-          "budget_exceeded": "{count} 个超出 budget"
+          "title": "还没有评估",
+          "action": "运行评估"
         }
       },
       "projects": {
         "title": "项目",
-        "description": "你的项目，按最近更改时间排序。",
         "empty": {
           "title": "尚无项目",
-          "description": "项目保存其中所有聊天共用的说明和文件。"
+          "action": "新建项目"
         }
       },
       "recent-visuals": {
         "title": "最近的视觉内容",
-        "description": "agent 最近为你绘制的图表、讲解图和场景。",
-        "app": "应用",
         "empty": {
-          "title": "尚未绘制任何内容",
-          "description": "让具备“视觉内容”能力的 agent 绘制图表、讲解图或 3D 场景，结果会显示在这里。"
+          "title": "聊天中的图表会显示在这里"
         }
       },
       "background-jobs": {
         "title": "后台任务",
-        "description": "任务队列在过去 24 小时内完成了什么，以及其中有多少失败。",
         "empty": {
-          "title": "尚无完成的任务",
-          "description": "过去 24 小时内没有后台任务完成。"
-        }
+          "title": "过去 24 小时没有后台任务"
+        },
+        "window": "过去 24 小时",
+        "finished": "已完成",
+        "failed": "失败",
+        "said": "{count, plural, =1 {1 个已完成} other {# 个已完成}}，{failed} 个失败"
       },
       "voice-minutes": {
-        "title": "语音分钟数",
-        "description": "本周期的通话分钟数，以及由哪些 agent 使用。",
+        "title": "语音通话",
         "minutes": "{minutes} 分钟",
-        "calls": "{count, plural, other {# 通电话}}",
+        "calls": "{count, plural, other {共 # 次通话}}",
         "empty": {
           "title": "尚无语音通话",
-          "description": "成员或访客呼叫 agent 后，分钟数会显示在这里。"
+          "action": "开启语音"
         },
         "deletedAgent": "已删除的 agent"
       },
       "tables": {
-        "title": "表",
-        "description": "你的表，按最近重命名或调整结构的时间排序。",
+        "title": "最近的表",
         "empty": {
           "title": "尚无表",
-          "description": "创建后会显示在这里。"
-        }
+          "action": "新建表"
+        },
+        "all": "所有表"
       },
       "workflows": {
         "title": "工作流",
-        "description": "工作流的真实 run 在本周期内的表现，最活跃的排在前面，以及当前有多少 run 在等人处理。",
         "empty": {
-          "title": "本周期没有工作流 run",
-          "description": "发布并启动工作流后，其 run 会显示在这里。"
+          "title": "还没有工作流",
+          "action": "新建工作流"
         },
         "needsYou": "{count, plural, other {# 个 run 在等你处理}}",
-        "runs": "Run",
-        "succeeded": "{count, number} 个成功",
-        "failed": "失败",
-        "cost": "成本",
-        "row": "{runs, plural, other {# 个 run}}",
-        "rowFailed": "{runs, plural, other {# 个 run}}，{failed, number} 个失败"
+        "row": "{runs, plural, =1 {1 个 run} other {# 个 run}}",
+        "all": "全部工作流",
+        "failedCount": "{count} 个失败"
       },
       "approval-outcomes": {
-        "title": "审批结果",
-        "description": "本周期内，工作流向人们发起的审批是如何被决定的：按提议批准、已编辑、被拒绝，以及耗时。",
+        "title": "工作流中的决定",
         "empty": {
-          "title": "本周期没有审批请求",
-          "description": "带有审批步骤的工作流在有人被请求审批后会在此报告。"
+          "title": "工作流中还没有决定"
         },
-        "unchanged": "按提议批准",
-        "edited": "已编辑",
-        "editedCaption": "更改幅度中位数 {ratio}",
-        "decideTime": "决定耗时",
-        "notMeasured": "未衡量更改",
-        "rowRequests": "{requests, plural, other {# 个请求}}",
-        "row": "{requests, plural, other {# 个请求}}，{rate} 按提议批准"
+        "unchanged": "已批准",
+        "edited": "修改后批准",
+        "decideTime": "通常等待时间",
+        "rejected": "已拒绝"
       },
       "workflow-logs": {
         "title": "工作流日志",
-        "description": "工作流写入日志的最新行，以及过去 24 小时新增了多少行，仅统计真实 run。",
         "empty": {
-          "title": "尚无日志行",
-          "description": "带有 Quick Log 的工作流步骤每次运行时都会写入这里。"
+          "title": "还没有工作流写入日志"
         },
-        "lastDay": "行数，过去 24 小时",
-        "errors": "错误"
+        "errorCount": "{count, plural, =1 {1 个错误} other {# 个错误}}"
       },
       "eval-suites": {
         "title": "评估套件",
-        "description": "agent 需要通过的 dataset，以及各自上次的结果。",
-        "empty": "尚无套件。请在 agent 的“评估”标签页中设置。",
-        "never": "尚无结果",
-        "row": "{suite} · {agent}",
-        "count": {
-          "failing": "{count} 个失败",
-          "passing": "{count} 个通过",
-          "waiting": "{count} 个等待首次 run",
-          "paused": "{count} 个已暂停",
-          "inconclusive": "{count} 个无定论"
-        }
+        "empty": {
+          "title": "还没有评估套件",
+          "action": "新建套件"
+        },
+        "never": "尚无结果"
       },
       "suggestions": {
-        "title": "简报",
-        "description": "监视项的发现和夜间巡检的建议，无法等待的排在最前。",
+        "title": "建议",
         "empty": {
-          "title": "尚无建议",
-          "description": "监视项的发现和夜间建议会显示在这里。",
-          "descriptionOff": "你的组织已关闭主动建议。"
+          "title": "目前没有建议"
         },
-        "counts": "{instructions, plural, =0 {} =1 {1 项指令更改} other {# 项指令更改}}{tools, plural, =0 {} other { · {tools, plural, =1 {1 项工具更改} other {# 项工具更改}}}}{fields, plural, =0 {} other { · {fields, plural, =1 {1 项设置更改} other {# 项设置更改}}}}",
-        "skillChanges": "Skill · {count, plural, =1 {1 项更改} other {# 项更改}}",
-        "contextChanges": "上下文文件 · {count, plural, =1 {1 项更改} other {# 项更改}}",
-        "newSkills": "{count, plural, =1 {建议了 1 个新 skill} other {建议了 # 个新 skill}}",
-        "skills": "{count, plural, =1 {1 项 skill 更改} other {# 项 skill 更改}}待审核",
-        "more": "{count, plural, =1 {收件箱中还有 1 项} other {收件箱中还有 # 项}}",
         "seeAll": "收件箱",
         "turnOn": "在设置中开启"
       },
       "needs-attention": {
-        "title": "需要关注的 agent",
-        "description": "已发布版本在本周期内有回答被踩或 run 失败，或评估套件失败的 agent，点一下即可着手改进。",
+        "title": "需要关注",
         "empty": {
-          "title": "没有需要关注的内容",
-          "description": "本周期内没有已发布版本出现被踩的回答或失败的 run，所有套件均已通过。"
+          "title": "没有需要关注的内容"
         },
         "improve": "改进"
       },
       "authoring-suggestions": {
-        "title": "待处理的建议",
-        "description": "创作助手为你的 agent、skill 和上下文文件提出的、等待你决定的建议。",
+        "title": "建议的更改",
         "empty": {
-          "title": "没有待处理内容",
-          "description": "打开“评估”，根据真实结果改进 agent。"
+          "title": "没有建议的更改"
         },
         "counts": "{instructions, plural, =0 {} =1 {1 项指令更改} other {# 项指令更改}}{tools, plural, =0 {} other { · {tools, plural, =1 {1 项工具更改} other {# 项工具更改}}}}{fields, plural, =0 {} other { · {fields, plural, =1 {1 项设置更改} other {# 项设置更改}}}}",
         "skillChanges": "Skill · {count, plural, =1 {1 项更改} other {# 项更改}}",
         "contextChanges": "上下文文件 · {count, plural, =1 {1 项更改} other {# 项更改}}",
-        "newSkills": "{count, plural, =1 {建议了 1 个新 skill} other {建议了 # 个新 skill}}",
-        "skills": "{count, plural, =1 {1 项 skill 更改} other {# 项 skill 更改}}待审核"
+        "newSkills": "{count, plural, =1 {建议了 1 个新 skill} other {建议了 # 个新 skill}}"
       },
       "github-skills": {
         "title": "来自 GitHub 的 skill",
-        "description": "跟随 GitHub 且需要有人处理的 skill：有更新待审核、检查失败或自动发布已暂停。",
         "empty": {
-          "title": "没有需要关注的内容",
-          "description": "待审核的更新、失败的检查和已暂停的自动发布会列在这里。"
+          "title": "还没有来自 GitHub 的 skill",
+          "action": "从 GitHub 添加"
         },
-        "more": "另有 {count} 个，已在 skill 页面上标出。"
+        "all": "全部 skill"
       },
       "improvements-waiting": {
-        "title": "等你处理的改进",
-        "description": "等待你进行下一步或做出决定的改进会话、skill 检查和建议的 skill 更改。",
+        "title": "待审阅的改进",
         "empty": {
-          "title": "没有待处理内容",
-          "description": "改进会在读完问题所在后、写入更改后以及结果就绪时在此暂停。已固定的 agent，以及主线已领先的分叉，也会列在这里。"
+          "title": "没有待审核内容"
         },
         "open": "打开",
         "what": {
@@ -4336,123 +4488,105 @@
       },
       "phone-calls": {
         "title": "电话",
-        "description": "近期的电话呼叫意图及其状态；渠道管理员可查看组织的路由回执。",
         "empty": {
-          "title": "尚无电话",
-          "description": "请在“通知”中配置电话同意，并在“渠道”中配置 Twilio 路由。"
+          "title": "还没有电话",
+          "action": "设置号码"
         }
       },
       "background-tasks": {
-        "title": "后台主题",
-        "description": "你委派的工作及其结果"
-      },
-      "reachable": {
-        "title": "谁可以联系",
-        "description": "查看组织里当前可以联系的人，以及其他人的状态。",
-        "unit": "{count, plural, other {人当前在线可联系}}",
-        "nobody": "目前没有其他人可以联系。",
+        "title": "正在工作",
         "empty": {
-          "title": "只有你",
-          "description": "邀请其他人，看看现在可以联系谁。"
-        },
-        "states": {
-          "available": "有空",
-          "meeting": "会议中",
-          "focus": "专注",
-          "away": "离开",
-          "offline": "离线"
+          "title": "现在没有 agent 在工作"
         }
       },
       "rooms": {
         "title": "房间",
-        "description": "你的房间。提及你和未读消息最多的房间排在前面。",
         "empty": {
-          "title": "还没有房间",
-          "description": "在聊天中创建房间或加入公开房间。"
+          "title": "你还没有加入任何房间",
+          "action": "新建房间"
+        },
+        "all": "所有房间"
+      },
+      "my-waiting": {
+        "title": "等待你处理",
+        "empty": {
+          "title": "没有等待你处理的事项"
+        }
+      },
+      "my-day": {
+        "title": "今天",
+        "empty": {
+          "title": "今天没有任务",
+          "action": "添加任务"
+        }
+      },
+      "my-work": {
+        "title": "最新结果",
+        "empty": {
+          "title": "完成的工作会显示在这里",
+          "action": "给 agent 一个任务"
         }
       }
     },
     "edit": {
       "customize": "自定义",
       "addWidget": "添加 widget",
-      "saveAsPreset": "另存为…",
-      "addTitle": "添加 widget",
-      "addDescription": "选择一张卡片，它会放入你的仪表盘，可拖到合适位置。悬停在某一行上可用实时数据预览，同一张卡片可以添加多次。",
-      "searchPlaceholder": "搜索 widget…",
       "searchLabel": "搜索 widget",
       "noResults": "没有与“{query}”匹配的 widget。",
       "groups": {
-        "platform": "平台",
-        "attention": "需要关注",
-        "usage": "用量与分析",
+        "all": "全部",
+        "you": "与您相关",
+        "usage": "用量和成本",
+        "quality": "质量",
+        "automation": "自动化",
+        "data": "数据",
         "people": "人员",
-        "sandboxes": "Sandbox",
-        "workspace": "你的 workspace"
+        "system": "系统"
       },
-      "sizeBadge": "{cols} × {rows}",
-      "preview": "实时预览",
-      "previewHint": "悬停在卡片上即可在此预览。",
-      "reset": "恢复默认",
+      "reset": "使用默认布局",
       "cancel": "取消",
       "save": "保存",
       "addSection": "添加分区",
-      "addToSection": "添加到分区",
-      "topSection": "顶部",
-      "newSection": "新分区",
       "untitledSection": "未命名分区",
       "sectionLabel": "分区名称",
       "sectionPlaceholder": "分区名称",
       "removeSection": "移除分区",
       "collapse": "折叠 {title}",
       "expand": "展开 {title}",
-      "accents": {
-        "neutral": "无颜色",
-        "violet": "紫色",
-        "blue": "蓝色",
-        "green": "绿色",
-        "amber": "琥珀色",
-        "rose": "玫红色"
-      },
-      "customColour": "自定义颜色",
-      "hide": "隐藏 {title}",
-      "moveUp": "上移 {title}",
-      "moveDown": "下移 {title}",
-      "moveSectionUp": "上移分区 {title}",
-      "moveSectionDown": "下移分区 {title}",
-      "narrower": "缩窄 {title}",
-      "wider": "加宽 {title}",
-      "shorter": "缩矮 {title}",
-      "taller": "加高 {title}",
-      "emptySection": "将卡片拖到这里，或向此分区添加一张。",
-      "emptyDraft": "还没有卡片，请添加一张，或取消以保留当前仪表盘。",
+      "moveUp": "上移",
+      "moveDown": "下移",
       "emptyTitle": "你的仪表盘是空的",
-      "emptyDescription": "你已隐藏所有卡片。可以重新添加一些，或恢复默认布局。",
       "saveFailed": "无法保存仪表盘，请重试。",
       "resetFailed": "无法重置仪表盘，请重试。",
       "tempSaveTitle": "要永久保留此布局吗？",
-      "tempSaveDescription": "保存后，此布局会成为你当前的仪表盘，但并不是已保存的模板。恢复默认或应用其他布局会将其替换，此排布将会丢失。请另存为永久模板以保留它，并可随时切换回来。",
-      "tempSaveAsTemplate": "另存为模板",
-      "tempSaveKeep": "仅暂时应用",
-      "alreadyPlaced": "{count, plural, =1 {已在页面上} other {已在页面上 ×#}}",
+      "tempSaveDescription": "其他布局会替换它。请命名保存，以便随时返回。",
+      "tempSaveAsTemplate": "命名保存",
+      "tempSaveKeep": "仅使用",
       "optionsFor": "{title} 的设置",
-      "sectionColour": "{title} 的颜色"
+      "title": "自定义仪表盘",
+      "addHere": "在此添加 widget",
+      "added": "新增",
+      "kinds": "Widget 类型",
+      "moveBack": "前移",
+      "moveForward": "后移",
+      "remove": "移除",
+      "collapseSection": "收起",
+      "expandSection": "展开"
     },
     "presets": {
       "menu": "布局",
-      "heading": "已保存的仪表盘",
-      "default": "默认布局",
-      "newBlank": "新建空白布局",
-      "empty": "尚无已保存的仪表盘。排布好一个后，点“另存为…”即可保存在这里。",
-      "saveTitle": "保存此仪表盘",
-      "saveDescription": "以一个名称保存当前排布，之后可随时切换回来。",
+      "default": "默认",
+      "newBlank": "从空白开始",
+      "saveTitle": "保存此布局",
+      "saveDescription": "为它命名，以便随时返回。",
       "nameLabel": "名称",
       "namePlaceholder": "周一回顾",
       "saved": "已保存“{name}”。",
-      "saveFailed": "无法保存此仪表盘，名称可能已被占用。",
-      "applyFailed": "无法切换到该仪表盘，请重试。",
+      "saveFailed": "无法保存此布局。名称可能已被使用。",
       "delete": "删除 {name}",
       "deleted": "已删除“{name}”。",
-      "deleteFailed": "无法删除该仪表盘，请重试。"
+      "deleteFailed": "无法删除该布局。请重试。",
+      "saveCurrent": "保存此布局"
     },
     "ratings": {
       "likes": "有帮助",
@@ -4461,77 +4595,46 @@
       "dislikesCount": "{count, plural, =1 {1 个没帮助} other {# 个没帮助}}"
     },
     "styles": {
-      "area": "面积图",
+      "area": "折线",
       "bars": "条形图",
-      "donut": "环形图",
-      "list": "列表",
-      "meter": "仪表",
-      "table": "表格",
-      "tiles": "磁贴"
+      "donut": "单条",
+      "meter": "条形"
     },
     "options": {
-      "window": "时间范围",
-      "style": "样式",
+      "width": "宽度",
+      "widths": {
+        "s4": "⅓",
+        "s6": "½",
+        "s8": "⅔",
+        "s12": "全量"
+      },
+      "style": "显示为",
+      "period": "周期",
+      "samePeriod": "与页面相同",
       "agent": "Agent",
+      "allAgents": "全部",
       "person": "人员",
-      "followPage": "页面筛选",
-      "allAgents": "所有 agent",
       "everyone": "所有人",
       "oneAgent": "单个 agent",
-      "onePerson": "单个人员",
-      "reset": "重新跟随页面"
+      "onePerson": "单个人员"
     },
     "pageStatus": "状态",
     "morePageActions": "更多页面操作",
-    "startChecklist": {
-      "title": "开始使用",
-      "progress": "已完成 {done} / {total}",
-      "next": "下一步",
-      "dismiss": "隐藏清单",
-      "steps": {
-        "agent": "构建 agent",
-        "publish": "发布它",
-        "knowledge": "为它配置知识库",
-        "channel": "把 agent 放到团队聊天的地方",
-        "profile": "让 agent 了解你",
-        "chat": "开始一次对话",
-        "routine": "设置例行任务",
-        "connection": "连接一项服务"
-      },
-      "agentAsk": "帮我构建第一个 agent，先问问我希望它做什么。",
-      "hints": {
-        "profile": "你的角色和工作，让回答更贴合你。",
-        "chat": "可以向 AgenticOS 询问任何与工作有关的问题。",
-        "routine": "让 agent 按计划执行任务。",
-        "connection": "用你自己的账户连接邮件、日历或文件。",
-        "agent": "AgenticOS 会陪你一起构建。",
-        "publish": "这样大家就能在聊天和渠道中使用它。",
-        "knowledge": "它用来回答问题的文档。",
-        "channel": "Slack、Teams、Telegram、Mattermost、Discord、Matrix 或 WhatsApp。"
-      },
-      "left": "{count, plural, =1 {还剩 1 步} other {还剩 # 步}}",
-      "start": "开始",
-      "showAll": "显示所有步骤（{count}）",
-      "showLess": "显示较少步骤"
-    },
     "views": {
       "label": "仪表盘视图",
       "me": {
-        "label": "我",
-        "description": "你的 agent、你的对话，以及等你处理的事项。"
+        "label": "我"
       },
       "org": {
-        "label": "组织",
-        "description": "组织如何使用 agent：运行了什么、花了多少成本、哪些需要关注。"
+        "label": "组织"
       },
       "group": {
         "label": "群组",
-        "description": "某个群组如何使用 agent：成员的 run、支出和使用习惯。",
         "pick": "选择群组"
       },
       "deployment": {
         "label": "部署",
-        "description": "整个部署：所有组织、各项服务和回答质量。"
+        "title": "所有组织"
       }
     },
     "greeting": {
@@ -4543,89 +4646,71 @@
       "morningNamed": "早上好，{name}",
       "afternoonNamed": "下午好，{name}",
       "eveningNamed": "晚上好，{name}",
-      "ran": "{runs, plural, =0 {本周期内，你<b>没有亲自运行</b>任何 agent。} =1 {本周期内，你运行了 <b>1 次</b> agent。} other {本周期内，你运行了 <b># 次</b> agent。}}",
-      "automatic": "{count, plural, =1 {有 1 个 run 以你的名义自动启动。} other {有 # 个 run 以你的名义自动启动。}}",
-      "automaticList": "{total, plural, =1 {<link>查看</link>。} other {<link>查看全部（#）</link>。}}",
-      "nothingWaiting": "没有等你处理的事项。",
-      "runsWaiting": "你的 run 中有 {count, plural, other {# 个}}正在等待他人的决定。",
-      "waitingOn": "你有 <b>{items}</b>。",
-      "waiting": {
-        "questions": "{count, plural, other {# 个问题待回答}}",
-        "approvals": "{count, plural, other {# 项操作待批准}}",
-        "review": "{count, plural, =1 {1 条回答待审核} other {# 条回答待审核}}",
-        "suites": "{count, plural, =1 {1 个失败的套件} other {# 个失败的套件}}",
-        "suggestions": "{count, plural, other {收件箱中有 # 条建议}}"
-      },
-      "summary": "本周期内，你的 agent <b>{runs, plural, =0 {没有运行} =1 {运行了 1 次} other {运行了 # 次}}</b>。{waiting, plural, =0 {没有等你处理的事项。} =1 {有 <b>1 项</b>待你决定。} other {有 <b>#</b> 项待你决定。}}",
-      "help": "一览你的一天：agent 做了什么、哪些事项在等你，以及还有哪些待设置。标签页可在个人工作、组织和部署之间切换。"
+      "automatic": "{count, plural, =1 {有 1 个 run 以你的名义自动启动。} other {有 # 个 run 以你的名义自动启动。}}"
     },
     "discover": {
-      "title": "探索 AgenticOS",
-      "subtitle": "使用你自己的模型，接入你的工具，把一次聊天变成有用的成果。",
-      "previous": "上一组提示",
-      "next": "更多提示",
-      "dismissAll": "隐藏提示",
+      "next": "下一条提示",
       "dismiss": "隐藏提示“{title}”",
       "tips": {
         "mentions": {
-          "title": "用 @ 指向 agent",
-          "body": "在聊天中输入 @，即可把 agent 的某个服务器、capability、skill 或队友交给它。它会显示为标签，agent 将严格按此使用。",
-          "cta": "在聊天中试试"
+          "title": "在聊天中输入 @",
+          "body": "选择要使用的 agent、文件或服务。",
+          "cta": "试用"
         },
         "commands": {
-          "title": "用 / 使用快捷命令",
-          "body": "在聊天中输入 /，可使用总结、解释、重新开始等命令，也可以在“设置 → 斜杠命令”中编写自己的命令。",
-          "cta": "打开聊天"
+          "title": "在聊天中输入 /",
+          "body": "使用命令，或在设置中编写自己的命令。",
+          "cta": "试用"
         },
         "mcp": {
-          "title": "在 Claude Code 或 Cursor 中使用",
-          "body": "AgenticOS 也是一个 MCP 服务器：连接 Claude Code、Codex 或 Cursor 后，无需离开它们即可构建 agent、运行 agent 并查看结果。",
-          "cta": "连接应用"
+          "title": "从 Claude Code 使用 AgenticOS",
+          "body": "连接 Claude Code、Codex 或 Cursor。",
+          "cta": "连接"
         },
         "subagents": {
-          "title": "让 agent 像团队一样协作",
-          "body": "为 agent 配置 Subagents 后，它会把工作的一部分交给同事，例如研究员、审核员，你可以看着它们一起讨论完成。",
+          "title": "让 agent 协同工作",
+          "body": "一个 agent 可以把部分工作交给其他 agent。",
           "cta": "打开 agent"
         },
         "sandbox": {
-          "title": "给 agent 一台自己的电脑",
-          "body": "有了 Sandbox，agent 可以写文件、运行代码，并在多次对话之间保留工作成果，同时与你的系统安全隔离。",
-          "cta": "开启"
+          "title": "让 agent 运行代码",
+          "body": "它有自己的安全空间来存放文件和程序。",
+          "cta": "打开 agent"
         },
         "apps": {
           "title": "把回答变成应用",
-          "body": "agent 可以把报告、仪表盘和小工具发布为应用，大家通过链接打开，数据变化时还能更新。",
-          "cta": "查看你的应用"
+          "body": "通过链接分享报告或小工具。",
+          "cta": "查看应用"
         },
         "routines": {
-          "title": "让 agent 按计划运行",
-          "body": "例行任务可以在每天早上、收到 webhook 或邮件到达时启动 agent，并把结果发送到团队阅读的地方。",
-          "cta": "创建例行任务"
+          "title": "让 agent 按计划工作",
+          "body": "每周一自动生成报告。",
+          "cta": "设置"
         },
         "channels": {
-          "title": "在团队聊天的地方与他们见面",
-          "body": "把 agent 放进 Slack、Teams、Telegram、Mattermost、Discord、Matrix 或 WhatsApp，大家就能直接在已有的话题中向它提问。",
-          "cta": "添加聊天应用"
+          "title": "在 Slack 或 Teams 中与 agent 对话",
+          "body": "它们在团队聊天的地方回答。",
+          "cta": "连接"
         },
         "browser": {
           "title": "让 agent 使用浏览器",
-          "body": "有了网页浏览器，agent 可以点击、填写表单，并读取需要登录的页面，你也可以随时接管。",
-          "cta": "给它一个浏览器"
+          "body": "它会打开网页并为你阅读。",
+          "cta": "打开 agent"
         },
         "knowledge": {
           "title": "依据你的文档作答",
-          "body": "上传手册、合同或整个云盘后，agent 会依据其中内容作答，并标明每个答案来自哪一页。",
-          "cta": "添加知识"
+          "body": "添加文件，agent 会引用它们。",
+          "cta": "添加文档"
         },
         "skills": {
-          "title": "教会 agent 你们的工作方式",
-          "body": "Skill 是写好的操作指南，例如方案模板、入职清单，agent 在任务需要时会加载它。",
-          "cta": "编写 skill"
+          "title": "教 agent 了解你的工作方式",
+          "body": "写成一个 skill，即可用于任何 agent。",
+          "cta": "打开 skill"
         },
         "subscriptions": {
           "title": "使用你的 Claude 或 Codex 账户",
-          "body": "连接受支持的 Claude Code、ChatGPT（Codex）或 Antigravity 账户后，即可在你自己的聊天中选用其模型。",
-          "cta": "连接订阅"
+          "body": "连接一次，即可用自己的套餐运行 agent。",
+          "cta": "连接"
         },
         "firstTask": {
           "title": "从一个真实任务开始",
@@ -4633,55 +4718,104 @@
           "cta": "试试第一个任务"
         },
         "connectedTools": {
-          "title": "接入你的日常工具",
-          "body": "连接 GitHub、Notion 或 Google Workspace，让 agent 使用你允许的服务和访问权限。",
-          "cta": "连接你的工具"
+          "title": "连接你的邮箱和日历",
+          "body": "Agent 以你的身份在其中读取和操作。",
+          "cta": "连接"
         },
         "projects": {
           "title": "把项目放在一起",
-          "body": "把相关的聊天、文件和说明放进同一个项目，新对话可以沿用相同的上下文。",
+          "body": "项目中的聊天共享相同的文件和指令。",
           "cta": "打开项目"
         },
         "personalMemory": {
-          "title": "掌控你的个人上下文",
-          "body": "查看 agent 记住了关于你的哪些内容，并在你自己的记忆设置中更正或删除已保存的事实。",
-          "cta": "查看你的记忆"
+          "title": "告诉 agent 要记住什么",
+          "body": "你可以查看和编辑它们保存的所有内容。",
+          "cta": "打开记忆"
         }
-      }
-    },
-    "quietGroup": {
-      "title": "{name} 在本周期内没有运行任何内容",
-      "body": "{count, plural, =0 {还没有人在其中，请添加成员并向它共享一个 agent。} =1 {它唯一的成员还没有运行过 agent。向该群组共享一个 agent 后，它会出现在成员的聊天中。} other {它的 # 位成员都没有运行过 agent。向该群组共享一个 agent 后，它会出现在成员的聊天中。}}",
-      "cost": "不过，本周期内为该群组完成的工作仍花费了 {amount}。",
-      "openGroup": "打开群组",
-      "widen": "显示最近 90 天"
+      },
+      "tip": "提示"
     },
     "appSession": "AgenticOS {platform} 版 {version}",
     "pushOn": "推送",
     "pushOnHint": "此设备会接收推送通知",
-    "finishSetup": {
-      "title": "完成设置",
-      "hide": "隐藏列表",
-      "items": {
-        "ai": "连接 AI",
-        "aiHint": "连接模型后，agent 才能作答",
-        "team": "邀请你的团队",
-        "teamHint": "同事通过邀请加入此组织",
-        "access": "决定谁可以加入",
-        "accessHint": "当前：仅限邀请",
-        "mfa": "要求双重验证",
-        "mfaHint": "适用于此组织中的所有人",
-        "budget": "设置每月 budget",
-        "budgetHint": "agent 可支出金额的上限",
-        "branding": "添加你的品牌",
-        "brandingHint": "此部署的名称、徽标和颜色"
-      },
-      "progress": "已完成 {done} / {total}"
-    },
     "moreActions": "更多操作",
-    "finishedFigure": {
-      "ofRuns": "{total, plural, =1 {共 1 个 run} other {共 # 个 run}}",
-      "ofRunsFailed": "{total, plural, =1 {共 1 个 run} other {共 # 个 run}} · <link>{failed} 个失败</link>"
+    "myDay": {
+      "openInbox": "打开收件箱",
+      "today": "今天",
+      "dueToday": "今天",
+      "allTasks": "全部任务",
+      "noTasks": "今天没有任务",
+      "tick": "将 {task} 标记为完成",
+      "addTask": "添加任务",
+      "taskPlaceholder": "需要做什么？"
+    },
+    "usageTabs": {
+      "label": "图表显示的内容",
+      "runs": "Run",
+      "finished": "已完成",
+      "spent": "成本",
+      "outOf": "{count} / {total}",
+      "unit": "{count, plural, =1 {个 run} other {个 run}}",
+      "filling": "随每个 run 逐渐填满",
+      "said": {
+        "runs": "{count, plural, =1 {1 个 run} other {# 个 run}}",
+        "finished": "{count} 个已完成",
+        "failed": "{count} 个失败"
+      }
+    },
+    "start": {
+      "title": "开始使用",
+      "hide": "隐藏",
+      "progress": "{done} / {total}",
+      "done": "（已完成）",
+      "agentsToTry": "值得一试的 agent",
+      "allAgents": "所有 agent",
+      "steps": {
+        "chat": {
+          "title": "开始聊天",
+          "hint": "可以向 AgenticOS 询问任何与工作有关的问题。",
+          "action": "新建聊天"
+        },
+        "about": {
+          "title": "让 agent 了解你",
+          "hint": "你的角色和工作，让回答更贴合你。",
+          "action": "添加"
+        },
+        "connect": {
+          "title": "连接一项服务",
+          "hint": "用你自己的账户连接邮件、日历或文件。",
+          "action": "连接"
+        },
+        "routine": {
+          "title": "设置例行任务",
+          "hint": "让 agent 按计划执行任务。",
+          "action": "设置"
+        },
+        "agent": {
+          "title": "构建 agent",
+          "hint": "AgenticOS 会陪你一起构建。",
+          "action": "创建"
+        }
+      }
+    },
+    "nothingYet": {
+      "newChat": "新建聊天",
+      "ready": "可以使用",
+      "chat": "聊天",
+      "chatWith": "与 {name} 聊天",
+      "webChat": "网页聊天",
+      "org": {
+        "title": "还没有 run",
+        "body": "Run、结果和成本会在首次聊天后显示。"
+      },
+      "group": {
+        "title": "此群组还没有 run",
+        "body": "分享一个 agent，群组的数据就会显示在这里。",
+        "share": "分享 agent",
+        "open": "打开群组",
+        "noRuns": "还没有 run",
+        "noAgents": "没有与此群组分享的 agent"
+      }
     }
   },
   "errors": {
@@ -4756,7 +4890,8 @@
     },
     "selectAll": "全选",
     "selectNamed": "选择 {name}",
-    "selectedCount": "已选（{count}）"
+    "selectedCount": "已选（{count}）",
+    "mediaFailed": "无法显示此文件"
   },
   "hosted": {
     "placeholder": "提问…",
@@ -5051,7 +5186,6 @@
     "integrationDetails": "连接 / 计划",
     "integrationsDescription": "可复用的源为你的知识库提供数据。服务连接是集合使用的嵌入和 OCR 端点。",
     "integrationsEmpty": "尚无集成",
-    "integrationsCount": "{count, plural, other {# 个集成}}",
     "reusableIntegrations": "集成",
     "save": "保存",
     "saving": "正在保存…",
@@ -5367,7 +5501,9 @@
       "pausedCount": "已暂停 {count}",
       "refusedCount": "已拒绝 {count}",
       "untitled": "聊天 {id}",
-      "unreachable": "无法连接服务器。显示的是此设备在 {time} 保存的内容。"
+      "unreachable": "无法连接服务器。显示的是此设备在 {time} 保存的内容。",
+      "reconnecting": "你已离线。正在尝试重新连接。",
+      "back": "已恢复联网。"
     },
     "staleRead": "此页面的部分内容已停止更新，可能已过期。{reason}",
     "install": {
@@ -5380,10 +5516,7 @@
     "sessionUnavailableHint": "服务器暂时不可用。已保留你保存的会话。连接恢复后请重试。",
     "retrySession": "重试",
     "desktopInstall": {
-      "title": "在桌面上使用 AgenticOS",
-      "description": "快速提问、语音和本地工具，一个快捷键即可调用。",
-      "download": "获取桌面应用",
-      "dismiss": "14 天后提醒我"
+      "download": "获取桌面应用"
     },
     "signInAgain": "重新登录"
   },
@@ -5474,7 +5607,7 @@
     "connected": "已连接",
     "connectedForOrg": "{name} 现已可供此组织的 agent 使用。",
     "connectedForYou": "{name} 已为你的助手连接。",
-    "connectionState": "连接状态",
+    "connectionState": "连接",
     "couldNotDisconnect": "无法断开连接",
     "couldNotSaveServer": "无法保存服务器",
     "couldNotSaveTool": "无法保存工具选择",
@@ -5607,11 +5740,14 @@
     "oauthRequiredClient": "Google Cloud OAuth 客户端",
     "googleOAuthClientHint": "创建 Web 应用类型的 OAuth 客户端，选择“Use this client for an AI-powered agent”，并添加下方准确的重定向 URL。",
     "showServerPages": "在聊天中显示服务器自带的页面",
-    "sendMemberIdentity": "告知服务器请求者的身份",
-    "sendMemberIdentityHint": "通过签名断言发送成员的 ID、已验证的电子邮件地址和显示名称。需要使用 HTTPS 的 Streamable HTTP 或 SSE 端点。",
     "showServerPagesHint": "部分工具附带交互式页面（MCP Apps），例如图表或仪表盘。开启后，页面会显示在网页聊天的回答下方，并可使用此服务器的工具，且仍受 agent 的工具和审批约束。默认关闭：页面是服务器运营方的代码。",
     "serverPageDomains": "允许的页面来源",
-    "serverPageDomainsHint": "每行一个 HTTPS 来源，例如 https://viewer.diagrams.net。已批准的来源可以接收页面数据；留空则阻止外部资源。"
+    "serverPageDomainsHint": "每行一个 HTTPS 来源，例如 https://viewer.diagrams.net。已批准的来源可以接收页面数据；留空则阻止外部资源。",
+    "sendMemberIdentity": "告知服务器请求者的身份",
+    "sendMemberIdentityHint": "通过签名断言发送成员的 ID、已验证的电子邮件地址和显示名称。需要使用 HTTPS 的 Streamable HTTP 或 SSE 端点。",
+    "more": "更多可连接",
+    "onlyYou": "仅限您本人",
+    "sharedAccount": "共享账户，尚无智能体使用"
   },
   "members": {
     "emailPlaceholder": "colleague@example.com",
@@ -5622,7 +5758,6 @@
     "failedRole": "更新角色失败",
     "joined": "已加入",
     "memberRemoved": "成员已移除",
-    "ownershipTransferred": "所有权已转移",
     "pendingInvitations": "待处理的邀请",
     "revoke": "撤销",
     "revokeSuccess": "邀请已撤销",
@@ -5630,7 +5765,8 @@
     "sendInvite": "发送邀请",
     "sending": "正在发送…",
     "title": "成员",
-    "you": "（你）"
+    "you": "（你）",
+    "ownershipTransferred": "所有权已转移"
   },
   "explore": {
     "title": "探索",
@@ -5641,25 +5777,25 @@
     "mine": "我的部门",
     "organization": "全组织",
     "search": "搜索 agent 和应用",
-    "types": "全部类型",
-    "agents": "Agent",
-    "apps": "应用",
-    "department": "全部部门",
-    "category": "全部分类",
-    "tag": "全部标签",
+    "types": "类型",
+    "department": "部门",
+    "category": "分类",
+    "tag": "标签",
     "clear": "清除筛选",
     "failed": "无法加载目录。",
     "noPins": "固定一个 agent 或应用，它就会显示在这里和侧边栏中。",
     "empty": "没有匹配项",
-    "agent": "Agent",
-    "app": "应用",
     "pin": "固定 {name}",
     "unpin": "取消固定 {name}",
-    "appFallback": "已发布的应用",
-    "chat": "开始聊天",
-    "open": "打开",
-    "direct": "个人访问",
-    "searchAgents": "搜索 agent"
+    "searchAgents": "搜索 agent",
+    "askAgenticOS": "询问 AgenticOS",
+    "kinds": {
+      "agent": "智能体",
+      "app": "应用",
+      "project": "项目",
+      "table": "表格"
+    },
+    "every": "全部"
   },
   "nav": {
     "rooms": "房间",
@@ -5757,8 +5893,6 @@
     "mobileApp": "手机应用",
     "consoleVersion": "控制台版本 {version}",
     "updateAvailable": "版本 {version} 可用",
-    "updateTitle": "有可用更新",
-    "updateDescription": "你正在使用 {current}。AgenticOS {latest} 已发布。",
     "viewRelease": "查看发布说明",
     "whatsNewTitle": "{version} 中的新功能",
     "whatsNewDescription": "你正在使用的版本中的最近更改。",
@@ -5771,7 +5905,14 @@
     "more": "更多",
     "reports": "报表",
     "developer": "开发者",
-    "drawerMode": "导航模式"
+    "drawerMode": "导航模式",
+    "island": {
+      "works": "正在准备回答",
+      "waits": "等待您",
+      "andMore": "{said}，另有 {count, plural, other {# 个}}",
+      "agent": "智能体",
+      "open": "打开对话"
+    }
   },
   "navigation": {
     "dashboard": "仪表盘",
@@ -5931,10 +6072,6 @@
         "title": "让第二个模型批准部分调用",
         "body": "在你添加之前保持关闭。对于你列出的工具，第二个模型会就每个调用回答你的风险问题；回答“否”即批准，其他任何回答都交由人工。必须由人工决定的调用始终等待。"
       },
-      "agent-tool-call-judge": {
-        "title": "让第二个模型拒绝有风险的调用",
-        "body": "添加前保持关闭。调用运行前，第二个模型会回答你关于它的问题；回答“是”会拒绝该调用，其他回答则交由常规审批设置处理。"
-      },
       "agent-mcp": {
         "title": "还有整套工具",
         "body": "在 capability 下方可以附加 MCP 服务器，也就是现成的工具集，如 GitHub 或 Slack，为组织连接一次，即可在多个 agent 间复用。"
@@ -6021,11 +6158,11 @@
       },
       "dashboard-customize": {
         "title": "打造专属仪表盘",
-        "body": "“自定义”会打开编辑器：拖动卡片可在分区之间移动，拖动边缘可从行的四分之一到整行宽度调整大小，隐藏你从不看的卡片，并用“添加小组件”添加目录中的其余内容，如果想按 agent 查看，同一张卡片可以添加多次。分区可以重命名、着色、折叠和新增。“保存”保留更改，“取消”放弃更改，“恢复默认”会还原你最初的布局。“布局”可保存多套这样的布局并在它们之间切换，这样周一看的那套不必是出状况时看的那套。这一切都按个人保存，其他人看不到你的布局。"
+        "body": "“自定义”可以移动卡片、调整宽度、选择每张卡片显示的内容，并从 widget 列表添加更多。“布局”以各自的名称保存多个版面。其他人看不到你的版面。"
       },
       "dashboard-filters": {
-        "title": "选择时间段",
-        "body": "此页面上的每个数字都跟随你在这里选择的时间段。它保存在 URL 中，所以刷新后仍然保留，也可随链接传递。"
+        "title": "选择要查看的内容",
+        "body": "在你自己的页面、组织和群组之间切换。组织和群组页面还可以选择时间段。"
       },
       "finish": {
         "title": "一切就绪",
@@ -6227,10 +6364,6 @@
         "title": "里面有什么",
         "body": "集合中的每个文档，以及各自在解析和索引时的状态。可在这里添加更多文档，或预览、移除已有的文档。"
       },
-      "kb-versions": {
-        "title": "文档的版本",
-        "body": "无论名称如何，文件都可以是同一文档的版本。搜索只读取当前版本。可以在下方列表中手动分组，也可以按名称分组。"
-      },
       "kb-header": {
         "title": "集合内部",
         "body": "集合的名称、范围和控件位于顶部：刷新、拖入文件、更改读取方式，或移除它。"
@@ -6278,10 +6411,6 @@
       "mcp-filter": {
         "title": "查找服务器",
         "body": "搜索目录，或按分类以及你是否已连接来缩小范围。"
-      },
-      "notification-bell": {
-        "title": "随时掌握动态",
-        "body": "失败的 run、等你处理的审批、即将用完的 budget、部署管理员发来的消息，都会汇集在这里；可在“设置”中为可关闭的类型分别开关应用内通知和邮件。"
       },
       "org-assistant": {
         "title": "AI 架构师",
@@ -6526,7 +6655,7 @@
       },
       "flow-dataset-next": {
         "title": "下一步：评分，然后评估",
-        "body": "在“设置”中选择回答的评分方式。然后让 agent 在此 dataset 上运行，并在“结果”中查看它的回答。"
+        "body": "在“设置”中选择回答的评分方式。然后让 agent 在此 dataset 上运行，并在“复核答案”中查看它的回答。"
       },
       "dataset-grading": {
         "title": "用例如何评分",
@@ -6646,7 +6775,7 @@
       },
       "chat-workspace-tabs": {
         "title": "聊天旁的统一 workspace",
-        "body": "在这里切换 Visuals、浏览器和文件。切换标签页时，所选的页面和文件会保持打开。关闭 workspace 即可返回对话。"
+        "body": "回答者、其浏览器和计算机、读过的来源以及所有文件，都在一个面板中。打开任意一项，用箭头返回。关闭面板即可返回对话。"
       },
       "chat-visual-workspace": {
         "title": "聊天旁的页面",
@@ -7377,6 +7506,14 @@
         "title": "打开编辑器",
         "body": "选择“新建应用”。在你分享之前，只有你能看到草稿。"
       },
+      "agent-tool-call-judge": {
+        "title": "让第二个模型拒绝有风险的调用",
+        "body": "添加前保持关闭。调用运行前，第二个模型会回答你关于它的问题；回答“是”会拒绝该调用，其他回答则交由常规审批设置处理。"
+      },
+      "kb-versions": {
+        "title": "文档的版本",
+        "body": "无论名称如何，文件都可以是同一文档的版本。搜索只读取当前版本。可以在下方列表中手动分组，也可以按名称分组。"
+      },
       "skills-github": {
         "title": "从 GitHub 导入",
         "body": "从公开仓库中选择 skill。它们会继续跟随该仓库：那里的每次更改都会连同改动内容在此等待，直到有人批准。"
@@ -7429,14 +7566,13 @@
       "newWorkflow": "新建工作流",
       "catalog": "工作流",
       "shownCount": "{count, plural, =1 {1 个工作流} other {# 个工作流}}",
-      "shownOfTotal": "已显示 {visible} / {total}",
       "noWorkflowsYet": "还没有工作流",
       "createFirst": "创建工作流，将各步骤串联成自动化。",
       "nobodyHasShared": "还没有工作流与你共享。",
       "nothingMatches": "没有符合的内容",
       "noWorkflowHereMatches": "这里没有处于该状态的工作流。",
       "clearFilter": "清除筛选",
-      "filterByStatus": "按状态筛选",
+      "filterByStatus": "状态",
       "filter": {
         "all": "任意状态",
         "draft": "草稿",
@@ -7448,7 +7584,6 @@
         "published": "已发布",
         "archived": "已归档"
       },
-      "duplicateWorkflow": "复制 {name}",
       "copyOfName": "{name}（副本）",
       "createDialogTitle": "新建工作流",
       "useTemplate": "使用",
@@ -7489,7 +7624,6 @@
       },
       "neverPublished": "未发布",
       "editedWhen": "{when}编辑",
-      "runsFor": "{name} 的 run",
       "runStarted": "Run 已启动",
       "runCancelled": "Run 已取消",
       "runStatus": {
@@ -7559,7 +7693,6 @@
         "outlook": "Outlook",
         "app": "页面"
       },
-      "runsCount": "{count, plural, other {# 个 run}}",
       "runsEmpty": "还没有 run",
       "runsEmptyDetail": "启动一次 run 来试用草稿，或者发布并让它被触发。",
       "runTestDescription": "草稿在启动时状态的测试 run。",
@@ -7725,16 +7858,15 @@
       "archivedToast": "工作流已归档，其触发器已暂停。",
       "restoredToast": "工作流已恢复。",
       "deletedToast": "工作流已删除。",
-      "moreFor": "{name} 的更多操作",
       "archive": "归档",
       "restore": "恢复",
       "delete": "删除",
       "deleteTitle": "删除 {name}？",
       "deleteDescription": "其版本、run 和分享将一并删除，且无法撤销。仍有 run 在进行的工作流不会被删除。",
       "searchPlaceholder": "搜索工作流",
-      "filterByTag": "按标签筛选",
+      "filterByTag": "标签",
       "allTags": "所有标签",
-      "sortBy": "工作流排序",
+      "sortBy": "排序",
       "sort": {
         "edited": "最近编辑",
         "name": "名称",
@@ -7748,10 +7880,6 @@
       "runModeStep": "步骤测试",
       "runModeStepNamed": "步骤测试 · {step}",
       "runModeReal": "已发布",
-      "runFilterAnyStatus": "任意状态",
-      "runFilterAnyMode": "任意版本",
-      "runFilterAnyTrigger": "任意触发器",
-      "runFilterAnySince": "任意时间",
       "runStepsOf": "{done} / {count}",
       "runAnswerEmpty": "此 run 已结束，但没有给出答案。",
       "runAnswerSources": "{count, plural, other {# 个来源}}",
@@ -7761,14 +7889,8 @@
       "runAnswerRaw": "原始输出",
       "settingsTimezoneNow": "当地现在是 {time}。",
       "settingsTimezoneUnknown": "此浏览器不识别 {zone} 这个时区。",
-      "runFilterStatus": "状态",
-      "runFilterMode": "版本",
-      "runFilterTrigger": "启动者",
-      "runsNoMatch": "没有匹配的 run",
-      "runsNoMatchDetail": "清除筛选条件可查看更多 run。",
       "logsTitle": "日志",
       "logsDescription": "此工作流的快速日志在各次 run 中写入的内容，最新的在前。",
-      "logsCount": "{count, plural, =0 {没有日志行} other {# 行}}",
       "logColumns": {
         "time": "时间",
         "step": "步骤",
@@ -7780,12 +7902,7 @@
       "logFilterRun": "Run：粘贴 ID 或其开头部分",
       "logShowOnlyRun": "仅显示此 run",
       "logClearRun": "清除 run 筛选",
-      "logFilterStep": "步骤",
       "logFilterAnyStep": "任意步骤",
-      "logFilterOutcome": "结果",
-      "logFilterAnyOutcome": "任意结果",
-      "logFilterSince": "写入时间",
-      "logFilterAnySince": "任意时间",
       "logIncludeTest": "测试 run",
       "logTest": "测试",
       "logPinned": "已固定",
@@ -7797,7 +7914,6 @@
       "logsFailedDetail": "请检查网络连接后重试。",
       "logsRetry": "重试",
       "alertsTitle": "告警",
-      "alertsCount": "{count, plural, =0 {没有告警} other {# 条告警}}",
       "alertsFailed": "无法加载告警",
       "alertsFailedDetail": "告警规则未能加载，没有任何内容丢失，请重试。",
       "alertsEmptyDetail": "添加告警，当此工作流的日志中某件事发生得过于频繁时通知相关人员，例如 15 分钟内失败 5 次。",
@@ -7844,9 +7960,6 @@
       "alertToggle": "告警 {name} 已启用",
       "alertEditNamed": "编辑告警 {name}",
       "alertDeleteNamed": "删除告警 {name}",
-      "alertDeleteTitle": "删除此告警？",
-      "alertDeleteDetail": "{name} 将不再就此工作流的日志通知相关人员。已发出的通知会保留。",
-      "alertDelete": "删除告警",
       "runRetry": "从失败的步骤重试",
       "runRetried": "已开始重试",
       "runStepResolve": "处理",
@@ -7894,9 +8007,7 @@
       "exportWorkflow": "导出工作流",
       "importWorkflow": "导入",
       "importTitle": "导入工作流",
-      "importDescription": "选择 .workflow.json 文件，或直接粘贴内容。它会成为新的草稿，不会发布任何内容。",
-      "importFile": "工作流文件",
-      "importPaste": "或在此粘贴文件的 JSON",
+      "importDescription": "选择 .workflow.json 文件。它会成为新的草稿，不会发布任何内容。",
       "importAction": "导入",
       "importClose": "关闭",
       "importOpen": "打开工作流",
@@ -7905,7 +8016,6 @@
       "importUnresolved": "文件不包含其他部署的 agent、表、密钥或成员。发布前，请在编辑器中选择这些内容：",
       "importNothingToChoose": "文件没有遗漏任何内容。发布前，编辑器会标出步骤仍然需要的内容。",
       "automationsHeading": "自动化",
-      "runFilterSince": "启动时间",
       "runSince": {
         "1h": "最近 1 小时",
         "24h": "最近 24 小时",
@@ -7989,22 +8099,18 @@
       "alertNameHint": "你会在列表和通知中看到的名称",
       "alertStepHint": "监视某个步骤，或所有写日志的步骤",
       "alertWindowHint": "在多长时间内",
-      "alertAudienceHint": "谁会收到铃铛提醒和邮件",
-      "importJson": "工作流 JSON",
+      "alertAudienceHint": "谁会收到通知和邮件",
       "settingsExecution": "时间与错误处理",
       "settingsHistory": "run 历史与保留",
-      "importReadError": "无法读取此文件。请重新选择，或粘贴其 JSON。",
+      "importReadError": "无法读取此文件。请重新选择。",
       "detailsName": "工作流名称",
       "detailsDescription": "描述",
       "detailsTags": "标签",
       "detailsAutosave": "离开字段时会保存对这些详情的更改。",
       "startRunEntry": "启动方式",
       "importChooseFile": "选择工作流文件",
-      "importDropHint": "将 .workflow.json 文件拖到此处，或点击浏览",
       "templatesNeedTables": "需要创建和编辑表的权限。",
       "cardNoDescription": "暂无描述。",
-      "importPasteTab": "粘贴 JSON",
-      "importFormat": "格式化 JSON",
       "testSkeletonVerified": "仅测试了工作流的骨架，没有执行任何集成操作。",
       "testVerificationScope": "测试 run：请检查每个步骤的结果，确认它是否按预期执行。",
       "templateLibrary": "工作流模板",
@@ -8063,7 +8169,23 @@
       "logLastRun": "仅最近一次 run",
       "logLastRunValue": "最近一次 run",
       "runReusedFrom": "复用自 <run>{id}</run>",
-      "runStepsReused": "{count, plural, other {复用了 # 个步骤}}"
+      "runStepsReused": "{count, plural, other {复用了 # 个步骤}}",
+      "runDays": {
+        "label": "各工作流的运行情况",
+        "window": "最近 {count} 天",
+        "outcome": "{succeeded} 次完成，{failed} 次失败",
+        "last": "上次运行 {when}",
+        "day": "{day}：{outcome}",
+        "quiet": "无运行",
+        "all": "显示全部 {count} 个"
+      },
+      "timeline": "时间线",
+      "timelineMoment": "运行时刻",
+      "timelineWaited": "等待",
+      "timelineRetried": "已重试",
+      "timelineDone": "已完成",
+      "timelineWorking": "正在运行",
+      "stepOpenBroken": "查看此步骤"
     },
     "retention": {
       "organizations": "组织",
@@ -8167,7 +8289,6 @@
         "sourceLabel": "来源",
         "recorded": "记录时间",
         "count": "{count, plural, other {# 条记忆}}",
-        "noteCount": "{count, plural, other {# 条笔记}}",
         "kind": {
           "all": "所有类型",
           "fact": "事实",
@@ -8361,7 +8482,6 @@
       "noUsersYet": "还没有用户。",
       "organizations": "组织",
       "organizations2": "组织",
-      "overallStatus": "整体状态",
       "personal": "个人",
       "resultCount": "{count, plural, =1 {1 个结果} other {# 个结果}}",
       "searchByEmailName": "按邮箱或名称搜索…",
@@ -8383,7 +8503,6 @@
       "stateUnconfigured": "未配置",
       "stateUnhealthy": "异常",
       "suspended": "已停用",
-      "totalCount": "共 {count, number} 个",
       "tryAgain": "重试",
       "user": "用户",
       "view": "查看",
@@ -8460,7 +8579,7 @@
       "impersonationNoticeToggle": "管理员以其身份操作时，向其发送邮件",
       "impersonationNoticeToggleHint": "在代入开始时发送一次，并写明管理员是谁。关闭后，审计记录是唯一的记录。",
       "searchOrganizations": "按名称、slug 或所有者搜索…",
-      "filterByKind": "按类型筛选",
+      "filterByKind": "类型",
       "kindAll": "所有组织",
       "kindPersonal": "个人",
       "kindTeam": "团队",
@@ -8498,7 +8617,8 @@
       "limitsSingleHint": "设置为 1–100 MiB，或留空。服务器的上限仍然适用。项目和知识库允许每个文件 {upload} MiB，聊天允许 {chat} MiB。超过 100 MiB 的文件会直接发送到已连接的 sandboxd 容器，并计入项目或聊天的总量。",
       "limitsStorage": "“文件”模式下，每个 workspace 最多存储 {size} MiB 的编码数据。大型文件夹请选择容器。Shell 写入取决于主机的磁盘配额。",
       "limitsLinked": "使用项目的限制",
-      "defaultOrganizationCustomRole": "自定义角色"
+      "defaultOrganizationCustomRole": "自定义角色",
+      "checkAgain": "再次检查"
     },
     "agentDetail": {
       "perMonth": "每月 {amount}"
@@ -8514,7 +8634,6 @@
         "published": "已发布"
       },
       "agentAposSBehaviour": "agent 的行为在这里定义，而不是写在代码里。请具体说明它该做什么、该拒绝什么，以及如何引用来源。支持 Markdown，模型能读懂其中的结构：标题和列表能让较长的 prompt 更易遵循，因此预览中能看到渲染效果正是它的意义所在。",
-      "agentAposSOwn": "此 agent 的月度支出上限。组织的上限仍然在此基础上适用。",
       "agentCannotBePublished": "此 agent 暂时无法发布",
       "fixUseStateWorkspace": "将 workspace 切换为“文件”",
       "fixStopSharingUnbound": "停止共享此 agent 无法共享的内容",
@@ -8541,11 +8660,10 @@
       "deletePermanently": "永久删除",
       "draftAsStandsWhat": "草稿的当前状态：哪些内容会到达此 agent，它又会调用哪些内容。虚线框表示没有任何东西连接到的部分。",
       "duplicate": "复制",
-      "eachPublishFreezesSpec": "每次发布都会冻结一份 spec。run 会记录版本，因此即使之后又改了很多次，上周二 agent 做了什么仍然可以追溯。恢复会基于旧版本复制并发布一个新版本，时间线会显示发生过回滚，而不是假装那个有问题的版本从未存在。",
       "environments": "环境",
-      "filterByStatus": "按状态筛选",
-      "filterByCategory": "按分类筛选",
-      "filterByTag": "按标签筛选",
+      "filterByStatus": "状态",
+      "filterByCategory": "分类",
+      "filterByTag": "标签",
       "allCategories": "所有分类",
       "categoryCount": "{count, plural, =1 {1 个分类} other {# 个分类}}",
       "allTags": "所有标签",
@@ -8614,10 +8732,8 @@
       "replaceAvatar": "更换头像",
       "replaceAvatar2": "更换头像",
       "restore": "恢复",
-      "runLimits": "Run 限制",
       "saving": "正在保存…",
       "searchAgents2": "搜索 agent",
-      "shownOfTotal": "显示 {visible} / {total}",
       "spendsWithoutCeilingIts": "自身没有支出上限",
       "squareImagesLookBest": "方形图片效果最好。最大 2 MB。",
       "stopsAnsweringEverywhereAvailable": "它将在所有可用的位置停止应答。其版本、run 和历史会保留，并且可以恢复。",
@@ -8646,7 +8762,6 @@
       "thisPlatformMcp": "AgenticOS（本平台）",
       "testPanelOpen": "测试",
       "testPanelShortcut": "在构建器旁测试（T）",
-      "firstPublishNext": "设立基线：用几个问题测试此版本，并以此检查今后的更改。",
       "inCategoryUse": "已在使用的分类",
       "inTagUse": "已在使用的标签",
       "mcpToolLoad": "这些 MCP 服务器会在每次请求时向模型提供 {count} 个工具，在任何人输入之前就约占 {tokens, number} 个 token，工具数量也超出了模型能很好取舍的范围。工具搜索会让它们先不占用空间，直到 agent 需要时再去查找。",
@@ -8661,7 +8776,6 @@
       "goToModel": "前往“模型”",
       "draftAsTested": "该 run 测试时所用的草稿",
       "improveSession": "改进",
-      "setBaseline": "设立基线",
       "improveFromGaps": "改进",
       "continueConversation": "继续我的对话",
       "modelCredentialMode": "模型访问",
@@ -8677,7 +8791,20 @@
       "discardVersionChanged": "已发布了更新的版本。放弃草稿前请先查看。",
       "speechUseOrganizationDefaults": "使用组织默认值",
       "speechOrganizationDefaultsHint": "一并继承组织的 provider、模型、语音和密钥。关闭后可为此 agent 配置自己的语音。",
-      "background": "后台"
+      "background": "后台",
+      "monthlySpend": "本月支出",
+      "sections": "分区",
+      "spendLeft": "剩余",
+      "spendPace": "按此速度",
+      "spendRuns": "运行次数",
+      "spendPerRun": "每次运行",
+      "monthlyLimit": "每月限额",
+      "setLimit": "设置限额",
+      "changeLimit": "更改限额",
+      "limitDone": "完成",
+      "spendByDay": "每日支出",
+      "spentOfThisMonth": "本月上限 {cap}",
+      "spentThisMonth": "本月"
     },
     "auth": {
       "backSign": "返回登录",
@@ -8769,7 +8896,6 @@
       "connectionDown": "未连接",
       "credentialStored": "已保存。留空则保持不变。",
       "credentialUnset": "未设置。",
-      "editBot": "编辑 {bot}",
       "editChannel": "编辑渠道",
       "editChannelDescription": "更改此机器人的名称，或替换它的某项凭据。凭据不会被回显，因此留空的字段会保留已存储的值。",
       "mattermostServerUrl": "服务器 URL",
@@ -8866,13 +8992,11 @@
       "googleChatServiceAccountKey": "服务账号密钥（JSON）",
       "googleChatEndpoint": "HTTP 端点 URL",
       "googleChatEndpointHint": "在 Google Chat API 的“配置”中，将连接方式选为 HTTP 端点 URL，粘贴此地址，并将 Authentication Audience 设为 HTTP endpoint URL。然后将应用添加到空间，或直接向其发消息。",
-      "mapDiscordRoles": "{bot} 的 Discord 角色",
       "discordGuilds": "已批准的 Discord 服务器 ID",
       "discordGuildsHint": "请在 Discord 中启用开发者模式，并复制每个已批准的服务器 ID。多个 ID 用逗号或空格分隔。列表为空时仅允许私信；服务器消息仍会被拦截。",
       "discordGuildsInvalid": "请输入十进制服务器 ID，用逗号或空格分隔（最多 2,500 个服务器）。",
       "emailAddress": "邮箱地址",
       "diagnostics": {
-        "open": "检查 {bot}",
         "title": "就绪情况：{bot}",
         "description": "个人检查针对你当前登录的账户。已保存的连接不会向其 provider 发起测试。",
         "loading": "正在检查配置…",
@@ -8911,42 +9035,6 @@
       "whatsappStepLive": "将应用切换到 Live 模式。",
       "whatsappSendDown": "无法发送回复",
       "whatsappStepToken": "使用永久的 System User 访问 token。",
-      "botTokenHintFeishu": "飞书 / Lark 开发者后台「凭证与基础信息」里的 App Secret。静态加密保存，之后不再显示。",
-      "feishuTransport": "连接方式",
-      "feishuSocketRecommended": "WebSocket 长连接（推荐）",
-      "feishuSocketHint": "由本机主动建立连接，无需公网地址。",
-      "feishuWebhookHint": "需要公网 HTTPS 地址、Encrypt Key 和 Verification Token。",
-      "feishuSocketSetup": "机器人连接成功后，请在开发者后台的「事件配置」和「回调配置」中分别选择长连接。连接成功不代表已订阅。",
-      "feishuSocketCallback": "在「回调配置」中通过长连接订阅「卡片回传交互」（card.action.trigger）。",
-      "feishuSwitch": "保存后请同步修改开发者后台的事件和回调订阅方式。切换至长连接会清除 Webhook 凭证。",
-      "feishuSocket": "WebSocket",
-      "feishuAppSecret": "App Secret",
-      "feishuReplaceAppSecret": "更换 App Secret",
-      "feishuRegion": "版本",
-      "feishuRegionCn": "飞书（中国）",
-      "feishuRegionCnHint": "应用创建在 open.feishu.cn。",
-      "feishuRegionIntl": "Lark（国际版）",
-      "feishuRegionIntlHint": "应用创建在 open.larksuite.com。",
-      "feishuRegionFixed": "机器人注册后不能更改版本：一个应用只存在于其中一个版本。",
-      "feishuAppId": "App ID",
-      "feishuAppIdHint": "开发者后台「凭证与基础信息」里的 App ID，以 cli_ 开头。",
-      "feishuEncryptKey": "Encrypt Key",
-      "feishuEncryptKeyHint": "来自「事件与回调」的加密策略。所有事件都用它加密并签名，请先在后台设置。",
-      "feishuVerificationToken": "Verification Token",
-      "feishuVerificationTokenHint": "来自「事件与回调」的加密策略。每个事件都会带着它。",
-      "feishuEndpoint": "请求地址",
-      "feishuEndpointHint": "同时填为事件订阅和回调订阅的请求地址。保存时飞书 / Lark 会校验它。",
-      "feishuSetupSteps": "在开发者后台：",
-      "feishuStepEvents": "在「事件与回调」订阅「接收消息」（im.message.receive_v1）。",
-      "feishuStepCallback": "在「回调配置」用同一地址订阅「卡片回传交互」（card.action.trigger）。",
-      "feishuStepPermissions": "启用机器人，并授予读取和发送消息、读取和上传文件的权限。",
-      "feishuStepPublish": "发布应用版本，修改才会生效。",
-      "feishuChina": "飞书",
-      "feishuInternational": "Lark",
-      "feishuTenantKey": "租户标识（Tenant key）",
-      "feishuTenantKeyHint": "填写自建应用所属企业的租户标识。更换租户需要新建机器人。",
-      "feishuConfigured": "已配置，尚未验证连通性。请核对两项订阅、发布应用，再私聊发送 /link。",
-      "feishuIncomplete": "请检查应用、租户标识、Encrypt Key 和公网 HTTPS 请求地址。",
       "whatsappLateTemplate": "延迟回复模板",
       "whatsappLateTemplateHint": "当答案在客户的 24 小时窗口关闭后才就绪时使用。每条延迟回复都会作为模板消息发送，Meta 会对此收费。",
       "whatsappLateTemplateNone": "无",
@@ -8957,7 +9045,6 @@
       "whatsappLateTemplateUnlisted": "{name} · {language}（Meta 已不再将其列为可用）",
       "whatsappNoLateTemplate": "无延迟回复模板",
       "whatsappNoLateTemplateHint": "尚未设置延迟回复模板。在客户的 24 小时窗口关闭后才就绪的答案，会保留到客户再次发消息时再发送。",
-      "registeredCount": "{count, plural, =1 {已注册 1 个渠道} other {已注册 # 个渠道}}",
       "publicLineSwitch": "回复没有账户的用户",
       "publicLineHint": "尚未关联账户的客户会得到 agent 本身的回复，而不是以同事身份回复。仅限 WhatsApp 私聊。",
       "publicLineNoLimit": "此线路需要先设置支出上限：为 agent 设置每月 budget，或为组织设置每月上限。",
@@ -9005,7 +9092,6 @@
       "bindingRequestNote": "备注：{note}",
       "approve": "批准",
       "decline": "拒绝",
-      "customersOf": "{bot} 的客户",
       "customersTitle": "{bot} 的客户",
       "customerSearch": "按电话号码搜索",
       "customerSearchButton": "搜索",
@@ -9039,7 +9125,46 @@
       "botTokenHintZalo": "创建机器人时 Zalo Bot Creator 在 Zalo 中发给你的 token。保存后，打开机器人的设置并注册 webhook。",
       "zaloWebhookHint": "Zalo 会把消息发送到此部署的公开地址。请在保存机器人后注册，更换 token 后需重新注册。Zalo 会立即测试该地址：防火墙或 CDN 必须放行它的请求。",
       "zaloRegisterWebhook": "注册 Zalo webhook",
-      "webhookRegistered": "Webhook 已注册"
+      "webhookRegistered": "Webhook 已注册",
+      "botTokenHintFeishu": "飞书 / Lark 开发者后台「凭证与基础信息」里的 App Secret。静态加密保存，之后不再显示。",
+      "feishuTransport": "连接方式",
+      "feishuSocketRecommended": "WebSocket 长连接（推荐）",
+      "feishuSocketHint": "由本机主动建立连接，无需公网地址。",
+      "feishuWebhookHint": "需要公网 HTTPS 地址、Encrypt Key 和 Verification Token。",
+      "feishuSocketSetup": "机器人连接成功后，请在开发者后台的「事件配置」和「回调配置」中分别选择长连接。连接成功不代表已订阅。",
+      "feishuSocketCallback": "在「回调配置」中通过长连接订阅「卡片回传交互」（card.action.trigger）。",
+      "feishuSwitch": "保存后请同步修改开发者后台的事件和回调订阅方式。切换至长连接会清除 Webhook 凭证。",
+      "feishuSocket": "WebSocket",
+      "feishuAppSecret": "App Secret",
+      "feishuReplaceAppSecret": "更换 App Secret",
+      "feishuRegion": "版本",
+      "feishuRegionCn": "飞书（中国）",
+      "feishuRegionCnHint": "应用创建在 open.feishu.cn。",
+      "feishuRegionIntl": "Lark（国际版）",
+      "feishuRegionIntlHint": "应用创建在 open.larksuite.com。",
+      "feishuRegionFixed": "机器人注册后不能更改版本：一个应用只存在于其中一个版本。",
+      "feishuAppId": "App ID",
+      "feishuAppIdHint": "开发者后台「凭证与基础信息」里的 App ID，以 cli_ 开头。",
+      "feishuEncryptKey": "Encrypt Key",
+      "feishuEncryptKeyHint": "来自「事件与回调」的加密策略。所有事件都用它加密并签名，请先在后台设置。",
+      "feishuVerificationToken": "Verification Token",
+      "feishuVerificationTokenHint": "来自「事件与回调」的加密策略。每个事件都会带着它。",
+      "feishuEndpoint": "请求地址",
+      "feishuEndpointHint": "同时填为事件订阅和回调订阅的请求地址。保存时飞书 / Lark 会校验它。",
+      "feishuSetupSteps": "在开发者后台：",
+      "feishuStepEvents": "在「事件与回调」订阅「接收消息」（im.message.receive_v1）。",
+      "feishuStepCallback": "在「回调配置」用同一地址订阅「卡片回传交互」（card.action.trigger）。",
+      "feishuStepPermissions": "启用机器人，并授予读取和发送消息、读取和上传文件的权限。",
+      "feishuStepPublish": "发布应用版本，修改才会生效。",
+      "feishuChina": "飞书",
+      "feishuInternational": "Lark",
+      "feishuTenantKey": "租户标识（Tenant key）",
+      "feishuTenantKeyHint": "填写自建应用所属企业的租户标识。更换租户需要新建机器人。",
+      "feishuConfigured": "已配置，尚未验证连通性。请核对两项订阅、发布应用，再私聊发送 /link。",
+      "feishuIncomplete": "请检查应用、租户标识、Encrypt Key 和公网 HTTPS 请求地址。",
+      "customers": "客户",
+      "inspect": "检查",
+      "discordRoles": "Discord 角色"
     },
     "invitations": {
       "acceptInvitation": "接受邀请",
@@ -9104,6 +9229,7 @@
       "overridden": "已覆盖",
       "parsedWith": "解析方式",
       "parsedWithOverrides": "接下来添加的文件以及重试的失败文件，将按此集合设置中的 <strong>{count, plural, =1 {1 项更改} other {# 项更改}}</strong>进行解析，并会注明这一点。",
+      "openDocument": "打开",
       "previewFile": "预览文件",
       "processing": "处理中…",
       "refresh": "刷新",
@@ -9111,8 +9237,6 @@
       "refreshFailedTitle": "无法刷新此知识库",
       "remove": "移除",
       "removeDocument": "移除文档",
-      "removeDocumentTitle": "移除 {filename}？",
-      "removeDocumentWarning": "该文件及其所有已索引的内容都将从此知识库中移除。",
       "removeSource": "移除来源",
       "removeSource2": "移除来源",
       "retry": "重试",
@@ -9153,7 +9277,17 @@
       "retryDocumentHint": "使用当前知识库设置和待生效的上传更改重试。可能产生 provider 费用。",
       "credentialRefused": "凭据 ··{hint} 已于 {date} 被拒绝。请在 vault 中修复。",
       "credentialRefusedNoHint": "凭据已于 {date} 被拒绝。请在 vault 中修复。",
-      "credentialRefusedVault": "打开 vault"
+      "credentialRefusedVault": "打开 vault",
+      "fileFailedNamed": "无法读取 {name}，因此智能体回答时不会使用它。",
+      "filesFailed": "{count, plural, other {# 个文件失败}}",
+      "filesFailedWhy": "{count, plural, other {有 # 个文件无法读取，因此智能体回答时不会使用它们。}}",
+      "filesReading": "{count, plural, other {正在读取 # 个文件}}",
+      "filesReady": "已是最新",
+      "fullView": "完整视图",
+      "keepInSync": "保持文件同步",
+      "keepInSyncWhy": "连接 Drive、SharePoint 或网站，新文件会自动到达。",
+      "showFailed": "显示这些文件",
+      "readingPage": "正在阅读第 {page, number} 页，共 {total, number} 页"
     },
     "mcp-servers": {
       "integrations": "集成",
@@ -9237,13 +9371,8 @@
       "serverDidNotReturn": "服务器未返回角色目录。请尝试刷新页面。",
       "shareableLink": "可分享链接",
       "shared": "共享的",
-      "storedCount": "{count, plural, =1 {1 个组织} other {# 个组织}}",
       "switch": "切换",
       "switchBetweenWorkspacesManage": "在组织之间切换、管理成员，并创建新组织，与团队协作。",
-      "transferOwnership": "转移所有权",
-      "transferOwnershipConfirm": "将所有权转移给 {name}？",
-      "transferOwnershipHint": "{email} 将成为此组织的所有者，你将成为管理员。只有新所有者可以将所有权转回给你。",
-      "transferOwnershipNamed": "将所有权转移给 {name}…",
       "uploadFailed": "上传失败",
       "usedOfMax": "已使用 {used} / {max}",
       "waitingOnResponse": "{count, plural, =1 {1 个等待回复} other {# 个等待回复}}",
@@ -9255,9 +9384,6 @@
       "yourRoleHere": "你在此的角色是 <badge>{role}</badge>",
       "tabAssistant": "AI 与服务",
       "editWorkspace": "编辑 workspace",
-      "deleteOrganization": "删除组织",
-      "deleteOrganizationTitle": "要删除 {name} 吗？",
-      "deleteOrganizationDescription": "这会为所有成员永久删除该组织：智能体、聊天、房间、文件、知识库、表格和已保存的密钥。此操作无法撤销。",
       "workspaceAppearanceHint": "此 workspace 的名称、头像和颜色。",
       "searchMembers": "搜索成员…",
       "filterRole": "按角色筛选",
@@ -9351,7 +9477,14 @@
       "deleteCustomRole": "删除角色",
       "customRoleCreated": "已创建角色",
       "customRoleSaved": "已保存角色",
-      "customRoleDeleted": "已删除角色"
+      "customRoleDeleted": "已删除角色",
+      "transferOwnership": "转移所有权",
+      "transferOwnershipConfirm": "将所有权转移给 {name}？",
+      "transferOwnershipHint": "{email} 将成为此组织的所有者，你将成为管理员。只有新所有者可以将所有权转回给你。",
+      "transferOwnershipNamed": "将所有权转移给 {name}…",
+      "deleteOrganization": "删除组织",
+      "deleteOrganizationTitle": "要删除 {name} 吗？",
+      "deleteOrganizationDescription": "这会为所有成员永久删除该组织：智能体、聊天、房间、文件、知识库、表格和已保存的密钥。此操作无法撤销。"
     },
     "rag": {
       "active": "活跃",
@@ -9405,8 +9538,8 @@
       "aParkedRunIsStill": "暂挂的 run 仍处于暂挂状态。未做出任何决定，也没有任何内容过期。",
       "activity": "活动",
       "activity2": "活动",
-      "agentColumn": "Agent",
-      "agentFilter": "按 agent 筛选",
+      "agentOrTask": "智能体或任务",
+      "agentFilter": "智能体",
       "agentsAreRunningWithout": "需要你决定的请求将显示在此处。",
       "answered": "对方已回答",
       "anyAgent": "全部 agent",
@@ -9418,7 +9551,6 @@
       "anyVersion": "任意版本",
       "approvalCount": "{count, plural, =1 {1 个请求} other {# 个请求}}",
       "approvals": "审批",
-      "approvalsCounted": "{waiting, plural, =0 {无等待中} =1 {1 个等待中} other {# 个等待中}} · {decided, plural, =1 {此时间窗口内已处理 1 个} other {此时间窗口内已处理 # 个}}",
       "approvalsTitle": "审批",
       "approve": "批准",
       "argumentSchema": "参数 schema",
@@ -9435,11 +9567,9 @@
       "contextCarriedHint": "本轮随历史一同发送所占用的 token 数（已计入压缩之后）",
       "cost": "成本",
       "currentVersion": "当前",
-      "dearestAgent": "支出最多",
       "decidedByStandingConsent": "已为此对话预先豁免",
       "decidedByPlan": "随计划一并批准",
       "decidedByReviewer": "由审核者 {name} 批准",
-      "decidedByJudge": "已被工具调用评审 {name} 拒绝",
       "decisionApproved": "已批准",
       "decisionExpired": "已过期",
       "decisionPending": "待处理",
@@ -9468,18 +9598,14 @@
       "messagesCount": "{count, plural, =1 {1 条消息} other {# 条消息}}",
       "milliseconds": "{ms} ms",
       "model": "模型",
-      "modelFilter": "按模型筛选",
+      "modelFilter": "模型",
       "modelRunHadNo": "此 run 中有模型没有价格，因此实际成本可能更高",
       "toolArgsRepaired": "{count, plural, =1 {修复了 1 次工具调用的格式错误参数，而不是重试} other {修复了 # 次工具调用的格式错误参数，而不是重试}}",
       "cacheSplit": "输入中有 {read, number} 个读取自 provider 的缓存，{write, number} 个写入缓存——两者与其余部分分开计价",
       "modelSettings": "模型设置",
-      "monthToDate": "本月至今",
       "narrowedToOneAgent": "已限定为单个 agent，包含其作为他人代理所执行的操作。",
-      "narrowedToDirectRuns": "已限定为单个 agent，不包含其作为他人代理所执行的操作。",
       "nextRun": "下一个 run",
       "noAccessToRuns": "无权查看 run 活动",
-      "noAgentHasSpent": "尚无 agent 产生成本。",
-      "onlyPlatformWorkHasSpent": "除平台工作外，尚无 agent 产生成本。",
       "noInstructionsSent": "此 run 未发送任何指令。",
       "noRequestsRecorded": "此 run 未发起模型请求。",
       "noRunsInWindow": "此时间窗口内没有 run",
@@ -9495,40 +9621,18 @@
       "nothingRecordedForThisRun": "此 run 没有任何记录",
       "nothingSpentYet": "尚无支出。",
       "nothingWaiting": "没有待处理的审批",
-      "approvalsOfEveryGroup": "这是整个组织的队列。所选群组不会缩小其范围。",
       "openTheAgent": "打开 agent",
       "openTheChatBehind": "打开此 run 所在的聊天",
       "openTheRunItCame": "打开其来源的 run",
       "openTheTraceInLogfire": "在 Logfire 中打开追踪",
-      "peopleNotListed": "{count, plural, =1 {另有 1 人未列出} other {另有 # 人未列出}}",
-      "nothingNew": "没有新发现",
-      "platformWork": "平台工作",
-      "platformWorkHint": "平台工作与成本分开计算。它是平台主动为人们做的事，例如准备夜间建议、整理他们的记忆和推荐后续问题。没有新发现的监视检查也算作平台工作。",
-      "platformWorkInMonth": "agent 名称下方的本月金额包含平台工作，因为它的每月 budget 也计入这部分。",
-      "platformWorkLimits": "每日简报、记忆维护和全部监视可在 <services>{tab}</services> 中限制或关闭，单个监视在 <routines>{page}</routines> 中设置，后续问题和渠道参与决策在各个 <agents>agent</agents> 的设置中调整。",
-      "platformWorkByKind": "<link>按类型查看平台工作</link>。",
-      "platformWorkKind": "工作类型",
-      "platformWorkWatchChecks": "没有新发现的监视检查",
-      "platformWorkOther": "其他平台工作",
-      "noPlatformWorkInWindow": "此时间窗口内没有平台工作",
-      "platformWorkLeftOutCount": "已隐藏平台工作和没有新发现的监视检查：{count, plural, =1 {1 个 run} other {# 个 run}}，{amount}。<toggle>显示</toggle>。",
-      "platformWorkLeftOut": "已隐藏平台工作和没有新发现的监视检查。<toggle>显示</toggle>。",
-      "platformWorkIncluded": "已显示平台工作和没有新发现的监视检查。<toggle>隐藏</toggle>。",
-      "onlyPlatformWork": "这里只有平台工作",
-      "onlyPlatformWorkHint": "此列表不显示平台主动为人们做的事，也不显示没有新发现的监视检查。没有其他符合条件的 run。",
-      "showPlatformWork": "显示平台工作",
-      "overRunsInWindow": "此时间窗口内共 {count, plural, =0 {没有 run} =1 {1 个 run} other {# 个 run}}，不含平台工作。",
       "perPersonDisclosure": "除所有者和管理员外，构建者和运维人员也能看到此列表。",
-      "perRun": "每个 run 的成本",
       "perVersionCompleted": "已完成",
       "perVersionCostPerRun": "每个 run",
       "perVersionLatency": "p95",
       "personColumn": "人员",
-      "visibleColumns": "列",
-      "personFilter": "按人员筛选",
+      "personFilter": "人员",
       "previousRun": "上一个 run",
       "problemsOnly": "有问题",
-      "problemsAndPartial": "有问题或部分回答",
       "partialOnly": "部分回答",
       "wholeOnly": "完整完成",
       "providerColumn": "Provider",
@@ -9536,7 +9640,7 @@
       "ratedDown": "差评",
       "ratedDownCount": "{count, plural, =1 {被差评 1 次} other {被差评 # 次}}",
       "ratedUp": "好评",
-      "ratingFilter": "按评价筛选",
+      "ratingFilter": "评价",
       "reasoning": "推理",
       "recordWasTrimmed": "此记录因超出大小限制而被裁剪，消息（可能还有参数 schema）已被丢弃。",
       "reject": "拒绝",
@@ -9563,7 +9667,6 @@
       "resumeFailed": "无法恢复 run。",
       "resumeRun": "恢复",
       "runCouldNotBeRead": "无法读取该 run",
-      "runNeedsPermission": "读取 run 需要 runs:view 权限，此账户没有该权限。请联系此组织的管理员。",
       "runCount": "{count, plural, =1 {1 个 run} other {# 个 run}}",
       "runDetail": "Run 详情",
       "runHistory2": "Run 历史",
@@ -9573,7 +9676,6 @@
       "runs2": "Run",
       "runsViewIsMissing": "读取 run 历史和支出需要 runs:view 权限，此账户没有该权限。没有出错——页面并未发起请求。",
       "settingPair": "{key} {value}",
-      "showDelegatedRuns": "也显示这些操作",
       "showEveryAgent": "显示所有 agent",
       "showingTheNewestOf": "{shown, plural, =1 {显示此时间窗口内已处理的 {total} 个中最新的 1 个} other {显示此时间窗口内已处理的 {total} 个中最新的 # 个}}。导出 CSV 可获取完整记录。",
       "someRunsCouldNotBePriced": "{count, plural, =1 {此时间窗口内有 1 个 run 无法计价，因此实际金额可能高于下方数字} other {此时间窗口内有 # 个 run 无法计价，因此实际金额可能高于下方数字}}",
@@ -9581,23 +9683,17 @@
       "spend": "支出",
       "spendCouldNotBeRead": "无法读取支出",
       "spendFacet": "支出分组依据",
-      "organizationSpendIncludes": "包含平台工作、索引和工作流的费用。",
       "retainedMonthlySpend": "包含已删除 run 在整月范围内的 {amount}。所选时间段的实际费用可能更低。",
       "spendWindow": "支出",
-      "spentOnNobodyListed": "上方支出中有 {amount} 不属于此表中的任何人，例如评估、改进、索引以及与没有账户的人的 WhatsApp 私聊。",
-      "spentOnNobodyListedInGroup": "上方支出中有 {amount} 不属于此表中的任何人，例如评估和改进。",
-      "spentInNoRow": "上方支出中有 {amount} 不在此表的任何一行中，例如索引、工作流费用和已删除的 run。",
-      "automaticRuns": "自动",
-      "runsOfPersonHint": "“Run”只计此人自己发起的 run。“自动”计入未经其操作、以其名义执行的 run，例如例行任务、监视、工作流和渠道中的回复。没有账户的人使用此人发布的页面或 widget，或使用此人添加到渠道的 agent 时产生的 run，也计入其中。成本包含两者。",
-      "runsOfRowHint": "“Run”计入所有 run，包括平台工作以及一个 agent 交给另一个 agent 的任务。",
-      "nobodyInGroupUsedAnAgent": "此时间窗口内，该群组中没有人使用 agent",
       "started": "开始时间",
       "status": "状态",
-      "statusFilter": "按状态筛选",
+      "statusFilter": "状态",
+      "typeFilter": "类型",
+      "anyType": "全部",
       "surface": "渠道",
       "surfaceApi": "HTTP API",
       "surfaceEmbed": "Widget",
-      "surfaceFilter": "按渠道筛选",
+      "surfaceFilter": "渠道",
       "surfaceMattermost": "Mattermost",
       "surfaceA2a": "A2A",
       "surfaceTeams": "Microsoft Teams",
@@ -9612,7 +9708,6 @@
       "surfaceTrigger": "触发器",
       "surfaceWeb": "网页聊天",
       "systemPrompt": "系统 prompt",
-      "theCostIsAFloor": "这些 run 中有模型没有价格，因此此 agent 的实际成本可能更高",
       "theMoneyWasStill": "支出依然发生了。这是报表出了问题，不是计量出了问题。",
       "theRunNamedIn": "此链接所指的 run 不在本组织中，或已被删除。",
       "theseRunsHappenedThe": "run 照常发生了。这是列表出了问题，不是记录出了问题。",
@@ -9631,13 +9726,12 @@
       "turnsInRun": "{count, plural, =1 {1 轮} other {# 轮}}",
       "unpricedRuns": "此金额中有 {count, plural, =1 {1 个 run} other {# 个 run}}无法计价，实际金额可能更高。",
       "version": "版本",
-      "versionFilter": "按版本筛选",
+      "versionFilter": "版本",
       "versionStripCouldNot": "无法读取各版本汇总",
       "versionsCaption": "所选时间段，不含评估、平台工作和渠道中的自动回复，因此某个版本显示的 run 可能少于下表。重新连接过的通话在表中是一行，而这里每次连接都算作一个 run。“已完成”统计所有状态，不排除任何项，因此与仪表盘“结果”环形图的读数一致。{delegated, select, no {Run 不包含此版本作为被委派方所执行的部分。} other {Run 包含此版本作为被委派方所执行的部分。}}表格的其他筛选条件在此不适用。",
       "versionsTitle": "按版本",
       "whatWentIn": "输入内容",
       "whatYourAgentsDid2": "agent 做了什么、花了多少成本，以及哪些在等待人工处理。",
-      "whereTheMoneyWent": "支出去向",
       "whoIsSpendingCouldNotBeRead": "无法读取支出情况。",
       "widenTheWindowAbove": "上方时间窗口内没有任何 run。请放宽窗口，或运行一个 agent。",
       "askAnAgent": "向 agent 提问",
@@ -9648,20 +9742,6 @@
       "toolState": "{status, select, completed {已完成} error {失败} running {运行中} pending {运行中} unfinished {未完成} awaiting_approval {等待审批} awaiting_answer {等待回答} other {未知}}",
       "wantsTo": "<strong>{actor}</strong> 想要 <strong>{tool}</strong>",
       "askedFor": "代表 {email}",
-      "approvalOutgoing": "将发送或写入的文本",
-      "approvalShowAll": "显示全部文本（{count} 个字符）",
-      "approvalShowLess": "收起",
-      "approvableByApprovers": "任何有权决定审批的人都可以批准。",
-      "approvableByYou": "只有你可以批准。",
-      "approvableByEither": "此操作所代表的人，或任何有权决定审批的人，都可以批准。",
-      "undecidedCall": "如果在 {when} 之前无人决定，则不会执行该调用，run 随即结束。",
-      "undecidedPageAction": "如果在 {when} 之前无人决定，则不会执行该操作。",
-      "waitsForTitle": "此 run 在等待什么",
-      "waitsForApproval": "等待审批：{action}",
-      "openTheRequest": "打开请求",
-      "waitsForResume": "所有请求均已决定。恢复 run 以继续。",
-      "waitsForSomebodyElse": "正在等待有权决定审批的人批准。",
-      "waitsForUnread": "无法读取此 run 在等待什么。",
       "contentHidden": "此调用从其 run 中引用的内容，只对能查看该 run 的人显示。",
       "approveNeedsTheRun": "只有能查看该 run 的人才能批准。你可以拒绝。",
       "approveNeedsItsPerson": "只有此 run 所代表的人才能批准。你可以拒绝。",
@@ -9690,13 +9770,12 @@
         "missedTokens": "未命中的缓存 token"
       },
       "modalityVoice": "语音通话",
-      "modalityFilter": "按类型筛选",
+      "modalityFilter": "类型",
       "anyModality": "任意类型",
       "modalityText": "文本",
       "modalityVoiceCalls": "语音通话",
       "reconnected": "{count, plural, other {重新连接 # 次}}",
       "stepApprovalsTitle": "等你处理的工作流步骤",
-      "stepApprovalsCounted": "{count, plural, other {# 个等待中}}",
       "stepApprovalExpires": "{at} 过期",
       "stepApprovalNamed": "{count, plural, other {# 位指定审批人}}",
       "stepApprovalReview": "审阅提案",
@@ -9711,8 +9790,6 @@
       "stepApprovalLength": "{count, number} / {max, number} 个字符",
       "stepApprovalNotYours": "只有此步骤指定的人可以决定。",
       "stepApprovalEdited": "已编辑",
-      "surfaceWatchCheck": "监视检查",
-      "surfaceChannelReply": "渠道回复",
       "surfaceTable": "表",
       "standaloneRequest": "模型请求",
       "standaloneResponse": "模型响应",
@@ -9726,10 +9803,9 @@
       "evalCaseGradedTitle": "为评估 run 中某个用例打分的评审",
       "evalCaseGradedBody": "此 run 是评审，为评估 run 中的一个答案打分，该评估不保留对话。答案、评分和评审理由见该评估 run。",
       "grading": "评审：{input}",
-      "sourceFilter": "按来源筛选",
+      "sourceFilter": "来源",
       "anySource": "任意来源",
       "sourceConversations": "Agent 工作",
-      "sourcePerson": "由人启动",
       "sourceEvaluation": "改进与评估",
       "sourceSystem": "系统 agent",
       "source": {
@@ -9803,16 +9879,12 @@
       "inputTokenHint": "所有已记录模型请求的合计。缓存 token 已包含在输入中，不会额外叠加。",
       "systemRoleChannelDecision": "渠道参与决策（系统）",
       "approveNeedsItsAdminPerson": "只有此 run 所代表的人，且以部署管理员身份登录时，才能批准。你可以拒绝。",
-      "spendOverTimeHint": "窗口内每天的成本，按 UTC 日计算。",
       "undeliveredWindowNoTemplate": "未送达：超出 WhatsApp 的 24 小时窗口，且未设置延迟回复模板。",
       "undeliveredWindowTemplateFailed": "未送达：超出 WhatsApp 的 24 小时窗口，且延迟回复模板发送失败。",
       "undeliveredOther": "此答案未送达。",
       "surfaceWhatsapp": "WhatsApp",
-      "surfaceFeishu": "飞书 / Lark",
       "rag": {
         "title": "RAG 与摘要",
-        "operation": "操作",
-        "all": "全部操作",
         "embedding": "文档嵌入",
         "search_embedding": "搜索嵌入",
         "image_description": "图片描述",
@@ -9822,16 +9894,78 @@
         "query_filters": "查询筛选",
         "topic_embedding": "主题嵌入",
         "success": "已完成",
-        "empty": "此时间段内没有调用",
-        "hint": "索引、搜索、embedding 测试和对话摘要会显示在这里。",
         "loadError": "无法加载模型调用",
         "truncated": "此次交互的一部分超出了 16 MiB 的记录上限。",
         "agentRuns": "Agent run",
         "context_summary": "对话摘要",
-        "accounting": "摘要的费用已计入 run 总额。破折号表示用量或价格未知。"
+        "inRunCost": "已计入该次运行的费用"
       },
       "surfaceZalo": "Zalo",
+      "decidedByJudge": "已被工具调用评审 {name} 拒绝",
+      "surfaceFeishu": "飞书 / Lark",
+      "argument": {
+        "to": "收件人",
+        "cc": "抄送",
+        "bcc": "密送",
+        "email": "电子邮件",
+        "recipients": "收件人",
+        "subject": "主题",
+        "channel": "频道",
+        "body": "消息"
+      },
+      "averageRun": "平均每次运行 {amount}",
+      "changeBudget": "更改预算",
+      "monthSoFar": "本月 {spent}",
+      "readWhole": "阅读完整消息",
+      "setBudget": "设置预算",
+      "undoAnswer": "撤销",
+      "runNeedsPermission": "读取 run 需要 runs:view 权限，此账户没有该权限。请联系此组织的管理员。",
+      "narrowedToDirectRuns": "已限定为单个 agent，不包含其作为他人代理所执行的操作。",
+      "approvalsOfEveryGroup": "这是整个组织的队列。所选群组不会缩小其范围。",
+      "peopleNotListed": "{count, plural, =1 {另有 1 人未列出} other {另有 # 人未列出}}",
+      "nothingNew": "没有新发现",
+      "platformWork": "平台工作",
+      "platformWorkHint": "平台工作与成本分开计算。它是平台主动为人们做的事，例如准备夜间建议、整理他们的记忆和推荐后续问题。没有新发现的监视检查也算作平台工作。",
+      "platformWorkInMonth": "agent 名称下方的本月金额包含平台工作，因为它的每月 budget 也计入这部分。",
+      "platformWorkLimits": "每日简报、记忆维护和全部监视可在 <services>{tab}</services> 中限制或关闭，单个监视在 <routines>{page}</routines> 中设置，后续问题和渠道参与决策在各个 <agents>agent</agents> 的设置中调整。",
+      "platformWorkByKind": "<link>按类型查看平台工作</link>。",
+      "platformWorkKind": "工作类型",
+      "platformWorkWatchChecks": "没有新发现的监视检查",
+      "platformWorkOther": "其他平台工作",
+      "noPlatformWorkInWindow": "此时间窗口内没有平台工作",
+      "platformWorkLeftOutCount": "已隐藏平台工作和没有新发现的监视检查：{count, plural, =1 {1 个 run} other {# 个 run}}，{amount}。<toggle>显示</toggle>。",
+      "platformWorkLeftOut": "已隐藏平台工作和没有新发现的监视检查。<toggle>显示</toggle>。",
+      "platformWorkIncluded": "已显示平台工作和没有新发现的监视检查。<toggle>隐藏</toggle>。",
+      "onlyPlatformWork": "这里只有平台工作",
+      "onlyPlatformWorkHint": "此列表不显示平台主动为人们做的事，也不显示没有新发现的监视检查。没有其他符合条件的 run。",
+      "showPlatformWork": "显示平台工作",
+      "problemsAndPartial": "有问题或部分回答",
+      "showDelegatedRuns": "也显示这些操作",
+      "spentOnNobodyListed": "上方支出中有 {amount} 不属于此表中的任何人，例如评估、改进、索引以及与没有账户的人的 WhatsApp 私聊。",
+      "spentOnNobodyListedInGroup": "上方支出中有 {amount} 不属于此表中的任何人，例如评估和改进。",
+      "spentInNoRow": "上方支出中有 {amount} 不在此表的任何一行中，例如索引、工作流费用和已删除的 run。",
+      "automaticRuns": "自动",
+      "runsOfPersonHint": "“Run”只计此人自己发起的 run。“自动”计入未经其操作、以其名义执行的 run，例如例行任务、监视、工作流和渠道中的回复。没有账户的人使用此人发布的页面或 widget，或使用此人添加到渠道的 agent 时产生的 run，也计入其中。成本包含两者。",
+      "runsOfRowHint": "“Run”计入所有 run，包括平台工作以及一个 agent 交给另一个 agent 的任务。",
+      "nobodyInGroupUsedAnAgent": "此时间窗口内，该群组中没有人使用 agent",
+      "surfaceWatchCheck": "监视检查",
+      "surfaceChannelReply": "渠道回复",
+      "sourcePerson": "由人启动",
       "surfaceImessage": "iMessage",
+      "approvalOutgoing": "将发送或写入的文本",
+      "approvalShowAll": "显示全部文本（{count} 个字符）",
+      "approvalShowLess": "收起",
+      "approvableByApprovers": "任何有权决定审批的人都可以批准。",
+      "approvableByYou": "只有你可以批准。",
+      "approvableByEither": "此操作所代表的人，或任何有权决定审批的人，都可以批准。",
+      "undecidedCall": "如果在 {when} 之前无人决定，则不会执行该调用，run 随即结束。",
+      "undecidedPageAction": "如果在 {when} 之前无人决定，则不会执行该操作。",
+      "waitsForTitle": "此 run 在等待什么",
+      "waitsForApproval": "等待审批：{action}",
+      "openTheRequest": "打开请求",
+      "waitsForResume": "所有请求均已决定。恢复 run 以继续。",
+      "waitsForSomebodyElse": "正在等待有权决定审批的人批准。",
+      "waitsForUnread": "无法读取此 run 在等待什么。",
       "spendParts": {
         "mark": "这是什么？",
         "label": "支出的各部分分别是什么",
@@ -9849,7 +9983,6 @@
       "agentsCanStillKeep": "没有连接时，agent 也会保存文件。当 agent 需要真正的 shell 时再添加连接。",
       "noSandboxConnectionsYet": "暂无 sandbox 连接",
       "pageDescription": "agent 保存文件和运行代码的地方，与其他一切隔离。标准部署会自行配置 sandbox；仅当要在别处运行时，才在此添加连接。每个连接的密钥都保存在 vault 中。",
-      "registeredCount": "{count, plural, =1 {1 个连接} other {# 个连接}}",
       "sandboxConnections": "Sandbox 连接",
       "sandboxes2": "Sandbox",
       "tabConnections": "连接",
@@ -10135,7 +10268,6 @@
       "accessTo": "{name} 的访问权限",
       "addKey": "添加密钥",
       "pageDescription": "此组织存储的所有密钥。已加密，绑定到此组织，且无法再次读取——密钥可以替换，但无法查看。",
-      "storedCount": "{count, plural, =1 {已存储 1 个密钥} other {已存储 # 个密钥}}",
       "vault": "Vault",
       "whoCanBindKey": "谁可以把此密钥绑定到 agent，谁可以轮换或删除它。没有人能访问的密钥，意味着没有人能配置的 capability。",
       "connectedAccounts": {
@@ -10283,8 +10415,6 @@
       "addSomethingYourAgents": "添加简短的参考资料，例如术语表、品牌语气或团队政策。将它附加到 agent，既可作为常驻上下文，也可作为按需读取的文件。",
       "nobodyHasAddedContext": "还没有人为此组织添加上下文文件。",
       "newContext2": "新建上下文文件",
-      "nameHowItIsReferred": "名称是引用此文件的方式，无法更改。这里的其他内容都可以修改。",
-      "agentsBoundContextWill": "绑定到此文件的 agent 将从下一次 run 起在没有它的情况下运行。此操作无法撤销。",
       "delete": "删除"
     },
     "maintenance": {
@@ -10350,8 +10480,6 @@
       "cancel": "取消",
       "jobs": "任务",
       "newestFirst": "最新优先",
-      "filterByPool": "按池筛选",
-      "allPools": "所有池",
       "jobsCouldNotBeRead": "无法读取任务。",
       "noJobs": "这里没有任务。",
       "loadMore": "加载更多",
@@ -10379,7 +10507,6 @@
         "week": "7 天"
       },
       "finishedFigure": "已完成",
-      "finishedCaption": "{window, select, day {过去 24 小时内} other {过去 7 天内}}",
       "deadFigure": "已终止",
       "deadShare": "占已完成的 {share}",
       "noneDead": "无",
@@ -10388,7 +10515,6 @@
       "waitNone": "没有到期任务在等待",
       "slowestFigure": "最慢领取（p95）",
       "byKind": "按类型",
-      "kindsCount": "{count, plural, =0 {没有类型} =1 {1 种类型} other {# 种类型}}",
       "columns": {
         "finished": "已完成",
         "dead": "已终止",
@@ -10423,7 +10549,7 @@
       "catalog": "表",
       "shownCount": "{count, plural, =1 {1 个表} other {# 个表}}",
       "searchPlaceholder": "搜索表…",
-      "shownFilter": "显示哪些表",
+      "shownFilter": "显示",
       "shown": {
         "live": "活跃的表",
         "all": "包含已归档"
@@ -10585,7 +10711,7 @@
         "restore": "恢复"
       },
       "home": {
-        "tabsLabel": "谁的表",
+        "tabsLabel": "所有者",
         "scope": {
           "all": "所有表",
           "mine": "我的",
@@ -10694,8 +10820,6 @@
           "delete": "删除",
           "edited": "已编辑",
           "deleteTitle": "删除此评论？",
-          "deleteThread": "其回复也会一并删除。",
-          "deleteOne": "此操作无法撤销。",
           "unreached": "未通知，因其无法打开此表：{names}",
           "answering": "{agent} 正在回答…",
           "notAnswered": "{agent} 无法回答。",
@@ -10711,7 +10835,8 @@
           "through": "{table} · {column}",
           "project": "项目",
           "more": "链接到此处的内容多于显示的数量。"
-        }
+        },
+        "markDone": "标记为完成"
       }
     },
     "adminApns": {
@@ -11161,7 +11286,7 @@
     "sortByModified": "按修改时间",
     "sortByName": "按名称",
     "sortBySize": "按大小",
-    "sortFiles": "排序文件",
+    "sortFiles": "排序",
     "table": {
       "actions": "操作",
       "address": "地址",
@@ -11177,9 +11302,9 @@
       "off": "关闭",
       "serviceSOwn": "服务自带的",
       "whatAllows": "它允许的内容",
-      "whatNamedAllows": "{name} 允许的内容",
       "e2bCloud": "E2B 云",
-      "boxdCloud": "boxd 云"
+      "boxdCloud": "boxd 云",
+      "theirApi": "服务自带的 API"
     },
     "turningOffRefusesNew": "关闭后将拒绝在此创建新 sandbox，但不会删除 agent 在其上操作的记录。",
     "whatAgentAuthorsWill": "agent 作者选择主机时会看到的内容。",
@@ -11191,7 +11316,6 @@
       "allFiles": "所有文件",
       "bytesStored": "· 已存储 {size}",
       "container": "容器",
-      "conversation": "对话",
       "fileCount": "{count, plural, =0 {} =1 {1 个文件} other {# 个文件}}",
       "files": "文件",
       "folderEmpty": "此文件夹为空。",
@@ -11214,11 +11338,15 @@
       "source": "来源",
       "stored": "已存储",
       "untitledChat": "未命名聊天",
-      "whoPutItThere": "谁放在那里的",
-      "openFolder": "打开文件夹",
-      "moreInFolder": "{count, plural, =1 {文件夹中还有 1 个} other {文件夹中还有 # 个}}",
-      "recent": "最近",
-      "workspace": "Workspace"
+      "whoPutItThere": "添加者",
+      "workspace": "Workspace",
+      "shelf": {
+        "all": "全部",
+        "documents": "文档",
+        "images": "图片",
+        "label": "文件类型",
+        "sheets": "电子表格"
+      }
     }
   },
   "settingsSaveBar": {
@@ -11227,7 +11355,8 @@
     "failed": "更改未保存。请重试。",
     "discard": "放弃",
     "save": "保存",
-    "invalid": "部分更改尚无效。请更正后再保存。"
+    "invalid": "部分更改尚无效。请更正后再保存。",
+    "saved": "已保存"
   },
   "settings": {
     "builtCommands": "内置",
@@ -11237,7 +11366,6 @@
     "createOneSendLong": "创建一个，即可用几次按键发送很长的 prompt。",
     "delete": "删除",
     "delete2": "删除",
-    "disableAnyYouDon": "停用你不想在面板中看到的命令。",
     "edit": "编辑",
     "enabled": "已启用",
     "failedDelete3": "删除失败",
@@ -11257,8 +11385,6 @@
     "toggleCommand": "启用 /{name}",
     "commandCreated": "/{name} 已创建。",
     "commandUpdated": "/{name} 已更新。",
-    "commandDeleted": "/{name} 已删除。",
-    "confirmDeleteCommand": "这会移除该命令及其保存的 prompt。现有对话会保留。",
     "noCustomCommandsYet": "还没有自定义命令",
     "prompt": "Prompt",
     "promptCannotBeEmpty": "Prompt 不能为空。",
@@ -11551,7 +11677,6 @@
             "cancelled": "已结束",
             "stopped": "已停止，未做更改"
           },
-          "countMore": "最新 {count} 个",
           "more": "显示更早的会话"
         }
       },
@@ -11630,8 +11755,7 @@
           "agent": "Agent",
           "loads": "加载次数",
           "files": "已读文件",
-          "last": "最近使用",
-          "label": "各 agent 的使用情况"
+          "last": "最近使用"
         },
         "never": "尚未",
         "probable": "可能：在 {count, plural, =1 {1 个 run} other {# 个 run}} 中提到了它的文件夹",
@@ -11693,7 +11817,15 @@
         }
       },
       "skillDetails": "Skill 详情",
-      "openFullView": "打开完整视图"
+      "openFullView": "打开完整视图",
+      "aside": {
+        "usedBy": "使用者",
+        "all": "全部",
+        "nobody": "尚无智能体使用。",
+        "more": "{count, plural, other {另外 # 个}}",
+        "versions": "版本",
+        "history": "历史记录"
+      }
     },
     "check": {
       "title": "在每个使用它的 agent 上检查此更改",
@@ -11860,20 +11992,8 @@
         "description": "来自 GitHub 的更新会停止，skill 将可在此编辑。它的版本、对应的提交以及使用它的 agent 都会保留。之后无法重新关联；如有需要，请重新导入。",
         "done": "已取消与 GitHub 的关联"
       }
-    }
-  },
-  "artifactFindings": {
-    "title": "{count, plural, =1 {有 1 段文字匹配攻击模式} other {有 # 段文字匹配攻击模式}}",
-    "intro": "agent 会读取这段文字。匹配某个模式并不代表定论：请确认每段文字确实应当出现在这里。不会阻止任何内容。",
-    "incomplete": "只检查了部分文字，或未列出所有匹配项。",
-    "threat": {
-      "injection": "要求模型忽略其指令",
-      "role_override": "为模型指定新角色",
-      "exfiltration": "将凭据发送到别处",
-      "html_comment": "渲染时隐藏的 HTML 注释",
-      "invisible_unicode": "不可见字符",
-      "custom": "自定义模式"
-    }
+    },
+    "builtIn": "内置"
   },
   "states": {
     "loading": "加载中"
@@ -12061,7 +12181,6 @@
       "enabled": "运行此角色",
       "model": "模型",
       "modelHint": "需明确选择，不设默认值：此角色会产生没人在当下要求的支出。",
-      "waitingForModel": "记忆维护已开启，但在等待模型。在选定模型之前结束的聊天不会被读取，之后也不会。",
       "budget": "每月 budget（{currency}）",
       "noBudget": "无独立上限",
       "invalid": "请输入大于等于零的数字。",
@@ -12082,7 +12201,8 @@
           "what": "对已结束的聊天只读取一次，并在该对话自己的范围内记录其中持久的事实、偏好和决定。关闭或未设置模型时不会运行。"
         }
       },
-      "starterAgentMissing": "此角色目前不起作用：其所属的 AgenticOS 起始 agent 已缺失、未发布或已被重命名。请以 agenticos 句柄重新发布。"
+      "starterAgentMissing": "此角色目前不起作用：其所属的 AgenticOS 起始 agent 已缺失、未发布或已被重命名。请以 agenticos 句柄重新发布。",
+      "waitingForModel": "记忆维护已开启，但在等待模型。在选定模型之前结束的聊天不会被读取，之后也不会。"
     },
     "agentsPerChat": "一次聊天中的 agent 数",
     "agentsPerChatDescription": "人们最多可以用 @ 把多少个 agent 拉进同一次聊天（含开启聊天时的那个）。每个 agent 以自己的身份回答，并阅读其他 agent 说过的内容。",
@@ -12110,7 +12230,13 @@
     "attachmentReaderDescription": "把聊天中附加的 PDF、Word 文件或电子表格转换为 agent 可读取的文本。",
     "attachmentReaderHint": "解析服务器在后台读取，文件读取完成前“发送”会一直等待。agent 可以在自己的设置中选择自己的读取器。",
     "attachmentReaderSaved": "聊天附件读取器已保存。",
-    "attachmentReaderFailed": "无法保存聊天附件读取器。"
+    "attachmentReaderFailed": "无法保存聊天附件读取器。",
+    "limitChart": {
+      "slider": "图表上的每月限额",
+      "none": "过去 30 天的累计支出。向下拖动线条即可设置限额。",
+      "fits": "过去 30 天的支出不会超出此限额。",
+      "stops": "按此限额，智能体会在 {date}停止，并停工 {count, plural, other {# 天}}。"
+    }
   },
   "theme": {
     "darkMode": "深色模式",
@@ -12135,6 +12261,8 @@
     "minutesAgo": "{count, plural, other {# 分钟前}}"
   },
   "ui": {
+    "dropFile": "拖放到此处或点击浏览",
+    "replaceFile": "点击或拖放其他文件以替换",
     "selectEmpty": "暂无可选项",
     "clearFilters": "清除筛选",
     "cancel": "取消",
@@ -12200,6 +12328,43 @@
     "pageNotFound": {
       "title": "页面未找到",
       "description": "此地址没有对应的页面。它可能已移动，或链接输入有误。"
+    },
+    "undoRemoval": "撤销",
+    "removedNamed": "已删除 {name}",
+    "table": {
+      "none": "无",
+      "any": "任意",
+      "sort": {
+        "az": "从 A 到 Z",
+        "za": "从 Z 到 A",
+        "first": "{value}优先",
+        "highest": "从高到低",
+        "lowest": "从低到高",
+        "longest": "从长到短",
+        "shortest": "从短到长",
+        "newest": "最新优先",
+        "oldest": "最早优先",
+        "attention": "需要关注的优先"
+      },
+      "range": {
+        "today": "今天",
+        "week": "最近 7 天",
+        "month": "最近 30 天"
+      },
+      "contains": "包含",
+      "containsIn": "{column}：包含",
+      "group": "按此列分组",
+      "grouped": "分组方式",
+      "ungroup": "取消分组",
+      "hide": "隐藏列",
+      "columns": "列",
+      "reset": "重置表格",
+      "clear": "清除",
+      "clearOne": "清除：{column}",
+      "nothingMatches": "没有匹配项",
+      "total": "合计",
+      "sortAndFilter": "排序和筛选",
+      "allColumns": "所有列"
     }
   },
   "vault": {
@@ -12235,7 +12400,6 @@
     "hideKey": "隐藏密钥",
     "key": "密钥",
     "kind": "类型",
-    "manageAccessTo": "管理对 {name} 的访问",
     "name": "名称",
     "nameCurrentlyEnds": "{name} · 当前结尾为",
     "namingServiceWhatLets": "为服务命名，才能让模型选择器提供它，也让 capability 请求正确的密钥。",
@@ -12245,7 +12409,6 @@
     "noteOptional": "备注（可选）",
     "onlyMe": "仅我自己",
     "openVault": "打开 Vault",
-    "openVault2": "打开 Vault",
     "pasteHere": "粘贴到这里",
     "purposeConnector": "文档来源",
     "purposeConnectorHint": "Google Drive、S3",
@@ -12269,7 +12432,7 @@
     "showKey": "显示密钥",
     "shownNextPickerWhich": "显示在选择器旁：这是哪个账户、属于谁，以及下一个人需要知道的任何信息。",
     "storeSecret": "存储密钥",
-    "storedOrganizationAposS": "存储在此组织的 vault 中，已加密，且不会再次显示。",
+    "storedOrganizationAposS": "加密存储，不会再次显示。",
     "storingNeedsPermission": "存储密钥需要你没有的权限。需要有权管理此组织 vault 的人来添加。",
     "usedBy": "使用方",
     "visibilityOrg": "组织",
@@ -12320,7 +12483,6 @@
     "dropboxAuthorizedBody": "请命名并保存以保留此授权。取消会放弃它，并请求 Dropbox 撤销。它会保留 15 分钟。",
     "dropboxAuthorizedTitle": "已通过 Dropbox 授权",
     "dropboxAuthorize": "使用 Dropbox 授权",
-    "dropboxAuthorizeAgainNamed": "重新授权 {name}",
     "dropboxAuthorizeHelp": "请先在 Dropbox App Console 中创建应用，在其 Permissions 标签页勾选 files.metadata.read、files.content.read 和 account_info.read，并添加下方显示的重定向 URI。然后在这里输入 App key 和 App secret 并授权。",
     "dropboxAuthorizeNeeds": "请先输入 App key、App secret 和名称。",
     "dropboxPasteInstead": "改为粘贴 refresh token",
@@ -12340,7 +12502,8 @@
     "dropboxUnreachable": "无法连接 Dropbox 以完成授权。请重新开始。",
     "dropboxPreviousKept": "此前的 Dropbox 授权保持有效，因为这里的另一个凭据在使用它。",
     "dropboxPreviousRevoking": "AgenticOS 正在请求 Dropbox 撤销此前的授权。如果 Dropbox 未确认，会通知此组织的管理员到 Dropbox 中结束它。",
-    "secretDeletedDropbox": "密钥已删除。使用它的 agent 下次 run 时会失败。除非这里的另一个凭据在使用，否则 AgenticOS 会请求 Dropbox 撤销此授权。"
+    "secretDeletedDropbox": "密钥已删除。使用它的 agent 下次 run 时会失败。除非这里的另一个凭据在使用，否则 AgenticOS 会请求 Dropbox 撤销此授权。",
+    "authorizeAgain": "重新授权"
   },
   "context": {
     "created": "已创建 {name}",
@@ -12433,7 +12596,6 @@
     "runAsMeEventHint": "每次 run 都会像你自己的聊天一样，使用你的记忆和你自己的连接。它会读取你的笔记但从不保存，因为事件携带的内容来自外部；它从不搜索你过去的对话。关闭后，它以 agent 的身份运行：只有 agent 自己的访问权限，不涉及你的任何内容。",
     "runAsCreatorOthersHint": "每次 run 都会使用他们的记忆和他们自己的连接。只有他们本人可以开启此项；更改消息、环境、筛选条件或 Teams 渠道会将其关闭。",
     "limitsCreatorOnly": "此例行任务以创建者的身份运行期间，只有创建者可以恢复它、更改其结束日期或提高其限额。请先取消勾选“以创建者的身份运行”再进行这些操作。",
-    "actsAsCreator": "以其创建者身份",
     "personalReachHint": "此 agent 使用记忆、对话搜索或个人连接。计划或事件只有在以创建者的身份运行时才能触及记忆和个人连接，并且永远无法触及其对话。",
     "cadence": {
       "everyMinutes": "{count, plural, =1 {每分钟} other {每 # 分钟}}",
@@ -12479,7 +12641,6 @@
       "odoo": "Odoo"
     },
     "panelTitle": "例行任务",
-    "panelDescription": "此 agent 自行运行的时机：按计划，或在事件到来时。",
     "empty": "此 agent 只在有人给它发消息时运行。",
     "paused": "已暂停",
     "created": "触发器已创建",
@@ -12593,8 +12754,6 @@
     "fireCount": "{count, plural, =0 {没有 run} =1 {1 个 run} other {# 个 run}}",
     "fireStarting": "正在启动…",
     "fireNotStarted": "此请求已结束，但历史记录中没有可用的 run。",
-    "fireSummary": "{status} · {cost}",
-    "openRun": "打开 run",
     "fireStatus": {
       "completed": "成功",
       "failed": "失败",
@@ -12614,11 +12773,6 @@
     "activityTitle": "例行任务",
     "activityEmptyTitle": "还没有 agent 例行任务",
     "searchRoutines": "搜索例行任务",
-    "whose": {
-      "label": "谁的例行任务",
-      "everyone": "所有人",
-      "mine": "我的"
-    },
     "noRoutineMatches": "没有匹配的例行任务。",
     "routineCount": "{count, plural, =1 {1 个例行任务} other {# 个例行任务}}",
     "schedulePreview": "计划：{cadence}",
@@ -12647,7 +12801,6 @@
     "createdSecretNote": "请立即复制，之后将不再显示。提供方会用它为每次投递签名。",
     "done": "完成",
     "deleteTitle": "删除此触发器？",
-    "deleteConfirm": "agent 将不再自行运行。此操作无法撤销。",
     "linearSecretRotation": "如果 Linear 更改了签名密钥，请用新密钥创建新的触发器，并更新 Linear 中的 webhook URL。",
     "rotateSecretTitle": "签名密钥",
     "rotateSecretHelp": "轮换会替换用于验证投递的密钥。轮换后，旧密钥立即失效。",
@@ -12720,7 +12873,6 @@
     "routineLoadError": "无法加载此例行任务。",
     "retryRoutine": "重试",
     "routineUnavailable": "此例行任务已不可用。",
-    "nextActivation": "下次激活：{at}",
     "versionPolicy": "版本策略",
     "followPublishedVersion": "跟随已发布版本",
     "pinPublishedVersion": "固定某个已发布版本",
@@ -12856,6 +13008,19 @@
       "label": "发布到房间",
       "hint": "房间里的每个人都会看到回答。只要您在房间中就会发布。",
       "none": "不发布"
+    },
+    "changeRoutine": "更改此例程",
+    "everyRun": "所有运行",
+    "keepRunning": "继续运行“{name}”",
+    "lastAnswer": "上次回答",
+    "nextDays": "未来七天",
+    "nothingThatDay": "当天没有运行。",
+    "readWhole": "阅读全文",
+    "recentRuns": "{count, plural, other {最近 # 次运行}}，{failed} 次失败",
+    "whose": {
+      "label": "谁的例行任务",
+      "everyone": "所有人",
+      "mine": "我的"
     }
   },
   "portals": {
@@ -13630,16 +13795,8 @@
     "markAllRead": "全部标为已读",
     "loadMore": "加载更多",
     "failedLoad": "无法加载通知",
-    "unreadCount": "{count, plural, =1 {1 条未读通知} other {# 条未读通知}}",
     "rowUnread": "未读",
     "rowRead": "已读",
-    "empty": {
-      "title": "暂无通知",
-      "description": "budget 提醒、审批、run 失败等内容会显示在这里。"
-    },
-    "clearAll": "全部清除",
-    "dismissRow": "忽略",
-    "triggerLabel": "通知{count, plural, =0 {} other {，# 条未读}}",
     "outcome": {
       "improvement": {
         "ready": "你对 {agent} 的改进已可以审核。",
@@ -13703,8 +13860,8 @@
         "not_completed": "检查未成功完成；请查看“活动”。",
         "budget_paused": "检查已达到 run 上限；请查看“活动”及其 budget。",
         "delivery_unavailable": "其来源聊天不可用。请检查其投递目标。",
-        "finding_not_saved": "它发现了内容，但未能保存。请自行查看其来源。",
-        "watch_auto_stopped": "已因 {failures, plural, other {# 次检查未成功}}自动暂停。请查看“活动”，准备好后再恢复。"
+        "watch_auto_stopped": "已因 {failures, plural, other {# 次检查未成功}}自动暂停。请查看“活动”，准备好后再恢复。",
+        "finding_not_saved": "它发现了内容，但未能保存。请自行查看其来源。"
       },
       "capabilityRequested": "{requester} 在 {agent} 中申请了 {capability}：{reason}",
       "suggestionsReady": "AgenticOS 为你准备了 {count, plural, other {# 条新建议}}。",
@@ -13781,8 +13938,7 @@
       "memoryDeadlineChange": "{name} · {change, select, changed {截止日期已更改} cancelled {截止日期已取消} other {截止日期需要审核}} · {before} → {after} · {source, select, gmail {Gmail} webhook {已签名的 webhook} other {已审核的记忆}}",
       "briefingNeedsModel": "建议已开启，但尚未选择模型。请在“AI 与服务”中选择。"
     },
-    "needsAttention": "需要处理",
-    "repeated": "已重复 {count} 次"
+    "needsAttention": "需要处理"
   },
   "workflows": {
     "pickerWebhookCredentials": "Webhook 凭据",
@@ -14204,7 +14360,6 @@
     "pickerAppToConnect": "连接",
     "pickerBack": "所有步骤",
     "toolbarAddStep": "添加步骤",
-    "toolbarReady": "没有问题",
     "toolbarProblemsHint": "选择一项以打开对应的步骤。",
     "toolbarTablesChanged": "{count, plural, other {# 个步骤读取的表的列已更改。}}更新会保留所有仍存在的已选列。",
     "toolbarRebindTables": "更新到当前 schema",
@@ -14781,7 +14936,12 @@
     "exprOutput": "用 @ 表示输出，或输入路径。可以使用 + - * / %。",
     "exprWrapper": "@ 指代包装对象。用 {root} 表示绑定的数据。",
     "exprUnknown": "在可用数据中找不到该路径",
-    "exprUnavailable": "无法检查表达式。"
+    "exprUnavailable": "无法检查表达式。",
+    "wireOtherwise": "否则",
+    "wireOver": "大于 {value}",
+    "wireAtLeast": "{value} 或更多",
+    "wireUnder": "小于 {value}",
+    "wireAtMost": "{value} 或更少"
   },
   "artifacts": {
     "title": "应用",
@@ -14862,7 +15022,7 @@
     "openWorkflow": "打开工作流",
     "liveOnlyCurrent": "实时数据仅在当前版本可用。",
     "openCurrent": "打开当前版本",
-    "filterByAgent": "按 agent 筛选",
+    "filterByAgent": "智能体",
     "everyAgent": "所有 agent",
     "environmentBadge": "从此环境发布",
     "actions": {
@@ -14920,7 +15080,7 @@
     "unarchive": "恢复",
     "archivedBadge": "已归档",
     "statusPublished": "已发布",
-    "shownFilter": "显示哪些应用",
+    "shownFilter": "显示",
     "shown": {
       "live": "活跃应用",
       "all": "包含已归档"
@@ -15215,7 +15375,26 @@
     "formSending": "正在提交表单：{values}",
     "formSent": "已提交表单：{values}",
     "formNotSent": "提交失败：{values}",
-    "formClose": "关闭"
+    "formClose": "关闭",
+    "chat": {
+      "close": "关闭聊天",
+      "explain": {
+        "prompt": "用几句话说明应用“{app}”显示了什么。",
+        "title": "说明它显示的内容"
+      },
+      "fix": {
+        "prompt": "检查应用“{app}”是否有错误，在做任何更改之前先告诉我你的发现。",
+        "title": "检查错误"
+      },
+      "label": "与 {agent} 聊天",
+      "lead": "{agent} 制作了此应用，并能看到你打开的页面。新版本会在此处替换它。",
+      "open": "请求更改",
+      "restyle": {
+        "prompt": "让应用“{app}”更易阅读，并发布新版本。",
+        "title": "让它更易阅读"
+      },
+      "title": "要更改什么？"
+    }
   },
   "tables": {
     "cells": {
@@ -15352,7 +15531,8 @@
       "deleteConflict": "自你打开以来，有人更改了此记录，因此已保留。请检查后重试。",
       "added": "添加于 {when}",
       "changed": "更改于 {when}",
-      "openAsPage": "以页面打开"
+      "openAsPage": "以页面打开",
+      "showEmpty": "{count, plural, other {显示 # 个空字段}}"
     },
     "kanban": {
       "moveTo": "移动到",
@@ -15814,7 +15994,8 @@
       "link": "插入链接",
       "image": "插入图片",
       "video": "插入视频",
-      "updatedBy": "更新者"
+      "updatedBy": "更新者",
+      "placeholder": "写点什么，或输入 / 插入内容块"
     },
     "defaults": {
       "value": "默认值",
@@ -16033,7 +16214,6 @@
   "groups": {
     "title": "群组",
     "organizations": "组织",
-    "members": "成员",
     "intro": "群组是一组成员，你可以一步将 agent、skill、集合和 vault 中的密钥共享给他们。群组中的每个人都获得该共享所给予的访问权限，其角色不会有任何变化。目录映射也可以在人们登录时将他们加入群组。",
     "newGroup": "新建群组",
     "editGroup": "编辑群组",
@@ -16049,10 +16229,8 @@
     "deleted": "群组已删除",
     "memberAdded": "已添加到群组",
     "memberRemoved": "已从群组中移除",
-    "groupCount": "{count, plural, =0 {没有群组} =1 {1 个群组} other {# 个群组}}",
     "membersOf": "{name} 的成员",
     "memberCount": "{count, plural, =1 {1 位成员} other {# 位成员}}",
-    "editNamed": "编辑 {name}",
     "emptyTitle": "还没有群组",
     "emptyBody": "创建群组，即可一次共享给多人。",
     "deleteTitle": "删除 {name}？",
@@ -16076,8 +16254,6 @@
     "icon": "图标",
     "groupNotFound": "未找到群组",
     "groupNotFoundWhy": "它可能已被删除，或属于其他组织。",
-    "whatItHas": "共享给此群组的内容",
-    "resourceCount": "{count, plural, =1 {1 项} other {# 项}}",
     "nothingSharedYet": "尚未向 {name} 共享任何内容",
     "nothingSharedYetWhy": "创建 agent、skill、知识库或上下文文件时选择此群组，或在你已有内容的共享面板中添加它。",
     "resourceAgents": "Agent",
@@ -16160,12 +16336,8 @@
     "exportCsv": "导出 CSV",
     "noCapSpent": "本月已支出，无月度上限",
     "ofCap": "月度上限 {cap}，剩余 {left}",
-    "spendLeavesOut": "此金额不包含例行任务、监视和大部分平台工作，因为每月 budget 不限制它们。",
-    "spendLeavesOutNoCap": "此金额不包含例行任务、监视和大部分平台工作。",
-    "fullSpend": "在群组的仪表板上查看全部支出",
     "quality": {
       "title": "回答质量",
-      "ratingCount": "{count, plural, =0 {没有评分} =1 {1 个评分} other {# 个评分}} · 30 天",
       "emptyTitle": "这里还没有人给回答评分",
       "emptyWhy": "{name} 中的成员用点赞或点踩给 agent 的回答评分后，回答的有用程度和被点踩的回答会显示在这里。",
       "noRatings": "过去 30 天没有评分",
@@ -16180,12 +16352,12 @@
       "openRun": "run"
     },
     "filter": {
-      "label": "按群组筛选",
+      "label": "群组",
       "every": "所有群组",
-      "remove": "移除筛选条件 {name}",
-      "unknown": "未知群组",
       "nothingShared": "尚未向 {name} 共享这里的任何内容",
-      "nothingSharedHint": "在群组的“共享”面板中向其共享内容，或在群组页面中一次添加多项。"
+      "nothingSharedHint": "在群组的“共享”面板中向其共享内容，或在群组页面中一次添加多项。",
+      "remove": "移除筛选条件 {name}",
+      "unknown": "未知群组"
     },
     "addToGroupAll": "全选",
     "addToGroupNone": "清除",
@@ -16195,7 +16367,11 @@
     "clearSearch": "清除搜索",
     "formDescription": "选择名称和图标。添加简短描述，让大家知道这里属于什么。",
     "budgetOptions": "budget 上限",
-    "membersHeader": "成员"
+    "agentsFor": "此群组的智能体",
+    "addTile": "智能体、应用、技能或知识库",
+    "spendLeavesOut": "此金额不包含例行任务、监视和大部分平台工作，因为每月 budget 不限制它们。",
+    "spendLeavesOutNoCap": "此金额不包含例行任务、监视和大部分平台工作。",
+    "fullSpend": "在群组的仪表板上查看全部支出"
   },
   "directory": {
     "searchMappings": "搜索映射…",
@@ -16210,7 +16386,6 @@
     "notYours": "目录映射仅供成员管理者使用",
     "askAnAdmin": "查看它们需要管理成员的权限。请联系此组织的管理员。",
     "listTitle": "映射",
-    "mappingCount": "{count, plural, =0 {没有映射} =1 {1 条映射} other {# 条映射}}",
     "externalGroup": "目录群组",
     "externalGroupHint": "LDAP 群组 DN，或 OIDC provider 的 groups claim 中的某个值。不区分大小写。",
     "role": "角色",
@@ -16235,7 +16410,6 @@
   "apiKeys": {
     "personalMcpWhy": "个人 MCP 委托不包含在任何预设中。若要让此密钥或应用在外部 agent run 中使用你自己的 MCP 连接，请在“自定义”下选择 mcp:personal:use 和 agents:run。持有该凭据的任何人都能以你的身份使用这些连接。它不会开放个人记忆、聊天历史或已登录的浏览器会话。",
     "title": "API 密钥",
-    "why": "密钥让脚本和 MCP 客户端能以你的身份调用此组织的 API。",
     "createTitle": "创建密钥",
     "createWhy": "按用途为其命名，以便知道该撤销哪一个。",
     "createdTitle": "复制你的密钥",
@@ -16284,7 +16458,6 @@
     "noMatches": "没有匹配的 API 密钥",
     "searchHint": "试试密钥名称、前缀或签发者的邮箱。",
     "clearSearch": "清除搜索",
-    "keyCount": "{count, plural, =1 {1 个密钥} other {# 个密钥}}",
     "permissionSearch": "查找权限",
     "permissionPlaceholder": "搜索权限…",
     "noPermissions": "没有匹配此搜索的权限。",
@@ -16302,17 +16475,12 @@
     "expiredWhy": "请从引导你来到这里的应用重新发起连接。",
     "connectedTitle": "已连接的应用",
     "connectedWhy": "你用此账户登录过的应用，例如 Claude Code。每个应用都以你的身份操作，范围仅限于你允许的内容。",
-    "application": "应用",
-    "access": "访问权限",
-    "connectedBy": "连接者",
-    "since": "连接时间",
     "scopeCount": "{count, plural, =1 {1 项权限} other {# 项权限}}",
     "disconnect": "断开连接",
     "disconnectTitle": "断开 {client}？",
     "disconnectWhy": "它的访问权限会立即结束，其持有的所有 token 也一并失效。它必须重新申请才能再次连接。",
     "disconnected": "应用已断开连接",
     "couldNotLoad": "无法加载已连接的应用",
-    "emptyTitle": "没有已连接的应用",
     "emptyWhy": "将 AgenticOS 添加到 Claude Code 或其他 MCP 客户端并登录后，它会显示在这里。",
     "deploymentAdminTitle": "管理整个安装",
     "deploymentAdminHint": "允许所选组织之外的部署设置和更新。只有部署管理员才能授予 deployment:admin。组织预设不包含此权限。",
@@ -16478,8 +16646,6 @@
     "organization": "面向组织",
     "openBuilder": "在 Agent Builder 中打开",
     "suggestions": {
-      "title": "自动建议",
-      "description": "选择 AgenticOS 是否为你准备自动建议。请在收件箱中查看建议并恢复已忽略的项目。",
       "forMe": "每晚为我生成建议",
       "orgOff": "你的组织已关闭每晚建议，因此暂时不会生成建议。",
       "turnedOn": "已为你开启每晚建议",
@@ -18440,7 +18606,6 @@
     "title": "远程 agent",
     "pageDescription": "你的 agent 可通过 A2A 把工作交给的其他厂商的 agent。",
     "listTitle": "已注册的远程 agent",
-    "registeredCount": "{count, plural, =1 {已注册 1 个} other {已注册 # 个}}",
     "emptyTitle": "还没有远程 agent",
     "emptyDescription": "通过其 A2A agent card 地址注册。",
     "register": "注册 agent",
@@ -18459,14 +18624,13 @@
     "registered": "已注册 {name}",
     "refreshed": "已重新读取 {name} 的 card",
     "refresh": "重新读取 card",
-    "refreshNamed": "重新读取 {name} 的 card",
     "remove": "移除",
-    "removeNamed": "移除 {name}",
     "removeTitle": "移除 {name}？",
     "removeDescription": "委托给它的 agent，在不再指名它之前无法再次发布，其已发布的版本在尝试调用时会让 run 失败。",
     "withKey": "发送密钥",
     "answersOn": "在 {host} 上应答",
-    "failedToLoad": "无法加载远程 agent。"
+    "failedToLoad": "无法加载远程 agent。",
+    "onlyWhatYouSend": "它们只能看到你发送的内容。你的文件、表格和聊天留在这里。"
   },
   "projects": {
     "title": "项目",
@@ -18501,7 +18665,6 @@
     "chats": "聊天",
     "files": "文件",
     "untitledChat": "未命名聊天",
-    "openChat": "打开 {title}",
     "columnChat": "聊天",
     "columnAgents": "agent",
     "columnActivity": "最近活动",
@@ -18512,6 +18675,7 @@
     "seenBy": "已读：{names}",
     "moreReaders": "+{count}",
     "isWorking": "{name} 正在工作",
+    "noTasksYet": "还没有任务",
     "noChatsYet": "此项目中还没有聊天",
     "noChatsHint": "开始一个：它会读取项目的说明，并在项目的文件中工作。",
     "noChatsViewer": "你可以阅读此项目的文件和说明，但不能在其中聊天。",
@@ -18545,6 +18709,8 @@
     "noAppsYet": "此项目中还没有创建应用",
     "noAppsHint": "agent 在项目的某个聊天中发布的应用（如报告、仪表盘）会显示在这里。",
     "uploadFailed": "上传失败",
+    "addFiles": "添加文件",
+    "removeManyTitle": "移除所选项目（{count}）？",
     "noFilesYet": "此项目中还没有内容",
     "noFilesHint": "把文件或整个文件夹拖到这里，或上传它们。项目中的每个聊天都会读取并使用这些文件。",
     "noFilesViewer": "添加到项目的文件会显示在这里。",
@@ -18681,11 +18847,14 @@
       "openTracker": "跟踪 agent"
     },
     "initialSetup": "说明和默认值",
-    "newChatIn": "在 {name} 中新建聊天",
     "resources": {
       "title": "资源",
       "search": "搜索资源",
-      "add": "添加现有资源",
+      "add": "添加资源",
+      "addOne": "添加",
+      "addNamed": "添加 {name}",
+      "browse": "浏览全部",
+      "purpose": "关联此项目使用的智能体、工作流、应用和表格。它们保留在原处，项目中的每个人都能在这里找到。",
       "hint": "链接保留各自的权限。移除链接不会影响资源本身。",
       "empty": "没有已链接的资源",
       "agent": "Agent",
@@ -18739,7 +18908,20 @@
       "inputCleaned": "已清理",
       "answers": "{count, plural, =0 {没有已保存的答案。} other {# 个已保存的答案。}}",
       "results": "结果"
-    }
+    },
+    "addFile": "添加文件",
+    "allChats": "所有聊天",
+    "allTasksDone": "所有任务已完成",
+    "fileCount": "{count, plural, =0 {尚无文件} other {# 个文件}}",
+    "home": "主页",
+    "lastActive": "活跃于 {when}",
+    "newAnswers": "聊天中的新回答",
+    "openBoard": "打开看板",
+    "openFiles": "打开文件",
+    "tasksDone": "已完成 {done}/{total}",
+    "tasksWaiting": "{count, plural, other {# 个任务等待人工处理}}",
+    "project": "项目",
+    "filterEvery": "全部"
   },
   "voiceGlow": {
     "title": "语音光效",
@@ -18800,6 +18982,19 @@
       "soft": "柔和",
       "contrast": "高对比",
       "classic": "经典"
+    },
+    "reading": {
+      "title": "阅读与输入",
+      "textSize": "文字大小",
+      "sizes": {
+        "small": "小",
+        "standard": "标准",
+        "large": "大"
+      },
+      "enterSends": "按 Enter 发送消息",
+      "enterSendsHint": "关闭后，Enter 换行，Ctrl+Enter（Mac 上为 ⌘+Enter）发送。",
+      "follow": "回答生成时自动滚动",
+      "followHint": "关闭后，聊天停留在回答开头，由你自行滚动。"
     }
   },
   "answerFormat": {
@@ -18984,17 +19179,10 @@
     "signInAgain": "重新登录",
     "count": "{count, plural, =1 {1 项监视} other {# 项监视}}",
     "findings": "监视的发现",
-    "offTitle": "监视已关闭",
-    "noConnectionsTitle": "连接账户后即可监视",
     "connect": "打开 MCP 服务器",
-    "emptyTitle": "还没有监视",
     "emptyDescription": "选择一个账户，并说明要查看什么。监视的发现会进入你的收件箱，紧急事项会立即通知你。",
     "rowLooked": "{cadence} · 上次查看：{when}",
     "rowFirst": "{cadence} · 一分钟内首次查看",
-    "rowNeverLooked": "{cadence} · 尚无已完成的查看",
-    "ownedBy": "所有者：{name}",
-    "onlyOwnerChanges": "只有所有者可以更改或停止它。",
-    "active": "已启用",
     "waiting": "{count, plural, =1 {收件箱中有 1 项} other {收件箱中有 # 项}}",
     "accountNamed": "{server}（{account}）",
     "createdWhere": "它位于“例行任务”下，其发现会进入你的收件箱。",
@@ -19019,13 +19207,16 @@
     "versionFollowing": "跟随已发布版本",
     "environmentSelected": "所选环境",
     "nextCheck": "下次检查：{at}",
-    "watchAndInform": "监控并通知",
     "reviewSources": "重新批准已附加的来源",
     "reviewSourcesHint": "重新批准已连接的账户，包括该 agent 当前的知识和上下文。重新连接账户后必须执行。关闭则保留现有的来源批准。",
     "reportMode": "报告时机",
     "reportModeHint": "读取失败或不可用时，始终显示为失败。",
     "changesOnly": "仅在相关内容有变化时",
-    "everyCheck": "每次检查后，包括没有变化时"
+    "everyCheck": "每次检查后，包括没有变化时",
+    "rowNeverLooked": "{cadence} · 尚无已完成的查看",
+    "ownedBy": "所有者：{name}",
+    "onlyOwnerChanges": "只有所有者可以更改或停止它。",
+    "active": "已启用"
   },
   "inbox": {
     "title": "收件箱",
@@ -19033,10 +19224,9 @@
     "filterLabel": "显示",
     "filter": {
       "all": "全部",
-      "urgent": "紧急",
-      "watches": "例行任务结果",
-      "suggestions": "建议",
-      "done": "已完成"
+      "done": "已完成",
+      "waiting": "等待您处理",
+      "new": "新消息"
     },
     "empty": {
       "title": "这里没有待办事项",
@@ -19055,7 +19245,6 @@
       "personal": "个人建议"
     },
     "discuss": "与 agent 讨论",
-    "moreActions": "{title} 的更多操作",
     "chatDraft": {
       "agent": "帮我为这个需求创建一个 agent：{text}",
       "routine": "帮我设置这个例行任务：{text}",
@@ -19084,11 +19273,66 @@
       "source": "{agent} · 过期时间：{expiry}",
       "failed": "无法加载等待中的问题。",
       "retry": "重试",
-      "loadMore": "显示更多问题"
+      "loadMore": "显示更多问题",
+      "answer": "回答"
     },
     "approvals": {
       "title": "审批请求",
-      "open": "打开审批"
+      "more": "{count, plural, other {还有 # 项审批}}"
+    },
+    "card": {
+      "agentWaits": "智能体正在等待您的回复",
+      "workflowWaits": "工作流正在等待您的回复",
+      "answer": "回答",
+      "discuss": "讨论",
+      "open": "打开"
+    },
+    "setup": {
+      "label": "设置",
+      "steps": {
+        "model": "连接 AI 模型",
+        "task": "给智能体第一个任务",
+        "connect": "连接邮箱或文件",
+        "team": "邀请团队"
+      },
+      "action": {
+        "resume": "继续",
+        "model": "连接",
+        "task": "开始",
+        "connect": "连接",
+        "team": "邀请"
+      },
+      "later": "稍后"
+    },
+    "newEmpty": "没有新消息",
+    "andMore": "还有 {count} 条",
+    "matter": {
+      "run_failed": "运行失败",
+      "budget_exceeded": "已达预算上限",
+      "capability_requested": "功能请求",
+      "artifact_share_requested": "应用请求",
+      "channel_binding_requested": "渠道请求",
+      "content_reported": "被举报的消息",
+      "table_cells_review": "待检查的单元格",
+      "memory_deadline_change": "截止日期已更改",
+      "ingestion_failed": "文件未添加",
+      "mcp_server_down": "服务器无响应",
+      "eval_suite_failed": "评估未通过",
+      "workflow_log_alert": "工作流日志告警",
+      "background_task_paused": "后台任务已暂停"
+    },
+    "step": {
+      "open": "打开",
+      "raise": "提高",
+      "review": "查看",
+      "reconnect": "重新连接",
+      "logs": "打开日志",
+      "resume": "恢复",
+      "done": "已处理",
+      "dismiss": "忽略",
+      "decline": "拒绝",
+      "approve": "批准",
+      "reject": "拒绝"
     }
   },
   "datasets": {
@@ -19394,8 +19638,6 @@
       "order_mode": "预期调用的匹配方式"
     },
     "hint": {
-      "input": "写下 agent 应回答的用户消息。",
-      "reference_answer": "正确答案，或答案必须包含的事实。",
       "counter_example": "agent 必须避免重复的错误答案。",
       "note": "为评审此测试用例的人补充背景。",
       "history": "之前的对话轮次，最早的在前。单条消息请留空。",
@@ -19473,9 +19715,6 @@
     "generate": "生成",
     "importRowProblem": "第 {row} 行：{message}",
     "importRowFieldProblem": "第 {row} 行，{field}：{message}",
-    "checkCount": "{count, plural, =1 {1 项检查} other {# 项检查}}",
-    "hasNote": "备注",
-    "anonymised": "删除后已匿名化",
     "anonymisedHint": "此用例所取自的人员已被删除，因此其文本已移除。评估 run 会跳过它，直到你重写或移除它。",
     "anonymisedInput": "已移除：此用例所取自的人员已被删除。",
     "editDetails": "编辑详情",
@@ -19563,7 +19802,6 @@
     "improvementSplit": {
       "share": "留作验证的新问题占比（%）",
       "shareHint": "拆分在每个问题上只分配一次。此设置只影响新问题；已有问题在编辑和版本之间保持其所属部分。改进至少需要留出五个可评分的问题。",
-      "counts": "{train} 个训练 · {holdout} 个留出",
       "train": "用于编写更改",
       "holdout": "留作验证",
       "shareInvalid": "请输入 0 到 100 之间的百分比，步长 0.1。"
@@ -19643,7 +19881,6 @@
     "table": {
       "question": "问题",
       "source": "来源",
-      "expectations": "预期结果",
       "tags": "标签",
       "actions": "操作",
       "number": "用例编号"
@@ -19666,17 +19903,15 @@
     "importJsonlHint": "JSONL：每行一个 JSON 对象。history、expected_tool_calls、checks 和 tags 使用数组。上传 .jsonl 文件，而不是 JSON 数组。",
     "settingsTab": "设置",
     "caseSection": {
-      "tools": "工具预期",
+      "tools": "使用工具",
       "checks": "其他检查",
       "labels": "标签和备注",
-      "history": "对话上下文",
-      "counter": "反例"
+      "history": "之前的消息",
+      "counter": "不能说"
     },
-    "optionalField": "可选",
     "historyMessagePlaceholder": "之前的消息，保持发送时的原样…",
     "placeholder": {
       "input": "例如：我的退款什么时候到账？",
-      "reference_answer": "例如：退款会在 5 个工作日内到账。",
       "counter_example": "例如：退款总是需要 30 天。",
       "note": "例如：防止给出旧的退款期限。"
     },
@@ -19695,14 +19930,7 @@
     "viewSourceMessages": "查看来源消息",
     "sourceUserMessage": "用户消息",
     "sourceAgentAnswer": "Agent 的答案",
-    "moreSources": "更多添加方式",
     "conversationTitle": "对话",
-    "editor": {
-      "conversation": "对话",
-      "conversationHint": "agent 收到的消息和上下文。",
-      "expectations": "预期行为",
-      "expectationsHint": "好答案应包含的内容，以及如何检查。"
-    },
     "journey": {
       "next": {
         "grading": "设置评分",
@@ -19724,10 +19952,7 @@
       "realAnswers": "已经有有用的对话了吗？",
       "reviewAction": "查看结果"
     },
-    "openCase": "打开用例",
-    "caseActions": "用例操作",
     "workspace": {
-      "results": "结果",
       "backToCases": "返回用例",
       "testRuns": "测试 run",
       "reviewAnswers": "复核答案",
@@ -19744,12 +19969,53 @@
       "source": "来源",
       "version": "v{number}"
     },
-    "skillTestSet": "Skill 的测试问题"
+    "skillTestSet": "Skill 的测试问题",
+    "answer": {
+      "next": "下一个问题",
+      "nothing": "没有给出回答。",
+      "previous": "上一个问题",
+      "right": "正确",
+      "said": "{name} 的回答",
+      "theAgent": "智能体",
+      "undecided": "未判定",
+      "wrong": "错误"
+    },
+    "result": {
+      "worse": "变差"
+    },
+    "questionCount": "{count, plural, other {# 个问题}}",
+    "standing": "{agent} 答对了 {cases} 个问题中的 {passed} 个",
+    "reviewFirst": {
+      "title": "{count, plural, other {# 个回答等待您审核}}",
+      "time": "大约 {minutes, plural, other {# 分钟}}",
+      "start": "开始"
+    },
+    "reviewDone": {
+      "summary": "{total} 个回答中有 {good} 个是好的",
+      "fix": "修正 {count, plural, other {# 个问题}}",
+      "close": "关闭"
+    },
+    "addAnother": "再添加一个问题",
+    "fromConversations": "来自真实对话",
+    "noConversations": "你还没有对话。",
+    "untitledConversation": "无标题",
+    "writeFromScratch": "从头编写",
+    "chooseQuestion": "选择一个值得再问的问题",
+    "correctIt": "更正",
+    "keepAnswer": "回答不错，保留",
+    "someoneWrites": "有人写道",
+    "whatShouldItSay": "Agent 应该怎样回答？",
+    "askAgain": "再问一次",
+    "versions": {
+      "questions": "问题",
+      "byVersion": "按版本",
+      "notAsked": "未提问",
+      "right": "正确回答"
+    }
   },
   "knowledgeGaps": {
     "tab": "知识缺口",
     "title": "知识缺口",
-    "topicCount": "{count, plural, =0 {没有主题} =1 {1 个主题} other {# 个主题}}",
     "descriptionCollection": "agent 在此知识库中搜索却没有找到相关内容、或在不知道答案的情况下作答的问题，按主题分组。",
     "descriptionAgent": "此 agent 在其知识库中搜索却没有找到相关内容、或在不知道答案的情况下作答的问题，按主题分组。",
     "nothingAutomatic": "不会自动向知识库添加任何内容。某个主题需要文档时，由人来添加。",
@@ -20049,8 +20315,6 @@
         "crashed": "{confirmed, select, true {出错：agent 失败} other {出错一次：agent 失败}}"
       },
       "dot": "{side}：{state, select, passed {通过} failed {未通过} undecided {未决定} incomplete {未完成} other {待处理}}",
-      "brokenFirst": "显示 {total} 个出错用例中的前 {count} 个。",
-      "brokenOnly": "{count, plural, =1 {显示出错的那个用例。} other {显示出错的 # 个用例。}}",
       "showAll": "显示所有用例",
       "corrected": "已由人工更正",
       "askedOnly": "显示你打开的那一个用例。",
@@ -20066,7 +20330,15 @@
         "undecided": "未评分",
         "incomplete": "无法完成",
         "pending": "等待中"
-      }
+      },
+      "changes": "回答有何变化",
+      "change": {
+        "all": "全部 {count}",
+        "worse": "变差 {count}",
+        "better": "变好 {count}",
+        "wrong": "仍然错误 {count}"
+      },
+      "changedFirst": "显示 {total} 个问题中的前 {count} 个。"
     },
     "case": {
       "firstAnswer": "答案",
@@ -20134,10 +20406,10 @@
       "tooFewInStage": "此阶段留出的问题太少，无法单独判断。检查会把 agent 所有阶段合在一起评判。"
     },
     "live": {
-      "answering": "已收到 {done}/{total} 个首次回答。结果有变化的用例随后会重新运行以确认。",
       "comparisonLater": "两边都完成后会显示比较结果。",
       "confirming": "所有首次回答均已收到。正在确认有变化的用例：已完成 {done}/{total} 次重跑。",
-      "answeringSingle": "已收到 {done}/{total} 个回答。"
+      "checking": "正在检查 {count, plural, other {# 个问题}}",
+      "finished": "{count, plural, =0 {已完成。所有回答都很好。} other {已完成。有 # 个问题需要修正。}}"
     },
     "answers": "{cases, plural, =1 {1 个用例} other {# 个用例}} · {first, plural, =1 {1 个回答} other {# 个回答}}{reruns, plural, =0 {} =1 { + 1 次确认重跑} other { + # 次确认重跑}}",
     "actions": {
@@ -20149,23 +20421,6 @@
       "showBrokenOnce": "{count, plural, =1 {显示至少变差过一次的用例} other {显示至少变差过一次的 # 个用例}}"
     },
     "group": "{name} · {count, plural, =1 {1 个 run} other {# 个 run}}",
-    "trend": {
-      "label": "各 run 的通过率",
-      "soFar": "目前共 {count, plural, other {# 个 run}}。趋势至少需要三个 run；{count, plural, other {请再运行几次以查看。}}",
-      "legend": "每个点是一次 run，最早的在最左；悬停可查看运行了什么、对比了谁、何时运行，点击可打开该 run。",
-      "range": "显示的 run",
-      "last": "最近 {count} 个",
-      "all": "全部",
-      "comparedWith": "与 {name} 对比",
-      "rate": "通过率 {rate}",
-      "verdict": "{verdict, select, better {修复了用例} worse {破坏了用例} mixed {部分用例变差，部分用例修复} no_difference {没有可复现的变化} invalid {无法比较} other {首个结果}}",
-      "key": {
-        "worse": "破坏了用例",
-        "better": "修复了用例",
-        "mixed": "混合",
-        "draft": "草稿"
-      }
-    },
     "chip": {
       "pending": "待处理",
       "first": "首个结果",
@@ -20186,7 +20441,6 @@
       "checkStage": "skill 检查阶段 · {title}"
     },
     "dataset": {
-      "counted": "{runs, plural, =0 {还没有 run} =1 {1 个 agent 的 1 个 run} other {# 个 run，涉及 {agents, plural, =1 {1 个 agent} other {# 个 agent}}}}",
       "emptyTitle": "还没有 agent 在此 dataset 上测试过",
       "emptyBody": "让 agent 运行这些用例，即可看到它通过了哪些、与早期版本相比如何，以及成本多少。",
       "unnamedAgent": "你无权查看的 agent"
@@ -20285,7 +20539,6 @@
       "resume": "继续",
       "delete": "删除",
       "deleteTitle": "删除此套件？",
-      "deleteConfirm": "将移除 {name} 及其结果。它启动的评估 run 会保留。",
       "resultsCouldNotBeRead": "无法读取结果。",
       "noResults": "还没有结果。套件下次运行时会出现结果。",
       "resultCount": "{count, plural, =1 {1 条结果} other {# 条结果}}",
@@ -20442,7 +20695,6 @@
       "undecidedCount": "{count} 个未判定"
     },
     "resultTitle": "评估结果",
-    "trendTitle": "通过率趋势",
     "executionFailure": {
       "title": "需要检查设置",
       "body": "所有用例都因同一个错误而停止。这些结果无法衡量回答质量。请修复设置，然后重新运行评估。",
@@ -20487,7 +20739,6 @@
       "unstable": "部分回答在多次测试之间不一致，其改进尚未得到确认。",
       "details": "测试详情",
       "actions": "更多操作",
-      "expectation": "预期回答与检查规则",
       "notCompared": "暂无可用的比较",
       "before": "之前",
       "after": "之后",
@@ -20501,6 +20752,14 @@
       "details": "测试方式 · 标准、成本和 run 详情",
       "answers": "复核回答",
       "answersHint": "打开一个问题，查看回复内容，以及它为何通过或需要关注。"
+    },
+    "card": {
+      "answers": "查看回答",
+      "open": "{dataset}，{when}"
+    },
+    "startAgain": "再次检查",
+    "steps": {
+      "title": "逐版本对比"
     }
   },
   "authoring": {
@@ -21782,50 +22041,32 @@
   },
   "wikiGraph": {
     "title": "图谱视图",
-    "files": "文件视图",
-    "search": "查找笔记、别名或标签",
-    "refresh": "刷新",
     "loading": "正在读取 Markdown 笔记…",
-    "automatic": "可见时每 30 秒刷新一次",
     "failed": "无法读取此 workspace。请重试或检查你的访问权限。",
-    "counts": "{pages, plural, =1 {1 条笔记} other {# 条笔记}} · {links, plural, =1 {1 个链接} other {# 个链接}}",
     "partial": "此图谱不完整",
     "limits": "扫描最多读取 200 条笔记，每个文件 256 KiB，总计 8 MiB，每条笔记最多 256 个关系，整个图谱最多 2048 个。编辑后请刷新，或缩小文件范围。别名和标签共用一个上限：每条笔记 128 项，整个图谱 4096 项。",
     "skipped": "已跳过：{path}",
     "unreadable": "无法读取：{path}",
     "invalidFrontmatter": "YAML frontmatter 无效。这些笔记的元数据被忽略：{paths}",
-    "empty": "添加带有 wiki 链接、Markdown 链接或 frontmatter 关系的 Markdown 笔记，即可生成图谱。",
-    "open": "打开笔记",
-    "notes": "笔记",
-    "noMatches": "没有匹配的笔记",
-    "outgoing": "链接到",
-    "backlinks": "反向链接",
-    "none": "无",
     "unresolved": "未解析的链接",
     "missing": "{target} — 本次扫描中缺失",
     "ambiguous": "{target} — 有多条匹配的笔记",
-    "zoomIn": "放大",
-    "zoomOut": "缩小",
-    "reset": "重置视图",
-    "overview": "图谱概览",
-    "details": "笔记详情",
-    "closeDetails": "关闭笔记详情",
-    "showLabels": "显示全部节点名称",
-    "showArrows": "显示方向箭头",
-    "fileBrowser": "文件",
     "allFiles": "所有文件",
-    "clearFolder": "清除文件夹筛选",
-    "filterFolder": "将图谱筛选到 {path}",
-    "fileBrowserHint": "只有已建立索引的 Markdown 笔记会出现在图谱中。其他文件会在文件查看器中打开。",
-    "groups": "分组",
-    "resetFilters": "重置筛选",
-    "groupBy": "分组方式",
-    "folders": "文件夹",
-    "tags": "标签",
-    "toggleGroup": "切换分组 {group}",
     "rootFolder": "根文件夹",
-    "untagged": "无标签",
-    "visibleNotes": "共 {total} 条笔记，显示 {visible} 条"
+    "search": "查找文件",
+    "open": "打开文件",
+    "empty": "将 Markdown 文件互相链接，或链接到其他文件，链接就会显示在这里。",
+    "emptyTitle": "还没有相互链接的文件",
+    "connectedTo": "<name>{file}</name> 及其关联文件",
+    "mentionedIn": "提及它的文件",
+    "uses": "使用的文件",
+    "mentionsIt": "提到了它",
+    "usedHere": "在此使用",
+    "noLinks": "尚未链接到其他文件",
+    "views": "文件显示方式",
+    "listView": "列表",
+    "graphView": "图谱",
+    "noMatches": "没有匹配的文件"
   },
   "workspaceHome": {
     "newChat": "新建聊天",
@@ -21841,10 +22082,8 @@
     "prompt": "接下来做什么？",
     "lead": "提问、创作，或把任务交给你的 agent。",
     "active": "进行中",
-    "history": "历史",
-    "stop": "停止",
-    "noHistory": "还没有后台工作",
-    "historyDescription": "已完成的任务及其结果会显示在这里。"
+    "waiting": "{count, plural, other {有 # 件事等待您处理。}}",
+    "finished": "已完成"
   },
   "starterIcons": {
     "message": "消息",
@@ -21906,8 +22145,7 @@
       "user": "下一步：人",
       "agent": "下一步：agent"
     },
-    "taskTable": "任务表",
-    "startBoard": "创建任务表"
+    "taskTable": "任务表"
   },
   "setupHints": {
     "title": "可进行的设置",
@@ -21986,12 +22224,7 @@
       "devin": "Devin",
       "meta": "Meta AI"
     },
-    "localReturnHelp": "此登录会返回到你电脑上的 localhost，而不是 AgenticOS 网站。网站无法读取该标签页，也无法在该本地端口上显示页面。地址栏中仍包含完成连接所需的结果。",
-    "tableProvider": "Provider",
-    "tableStatus": "状态",
-    "tableActions": "操作",
-    "search": "搜索订阅…",
-    "noMatches": "没有符合搜索的订阅。"
+    "localReturnHelp": "此登录会返回到你电脑上的 localhost，而不是 AgenticOS 网站。网站无法读取该标签页，也无法在该本地端口上显示页面。地址栏中仍包含完成连接所需的结果。"
   },
   "mirage": {
     "folders": "文件夹",
@@ -22040,14 +22273,10 @@
       "pickModel": "请从下方目录中选择一个模型。"
     },
     "sidebarReminder": {
-      "title": "完成设置",
-      "snooze": "明天再提醒我",
-      "saveFailed": "无法隐藏提醒。请重试。",
       "manualTitle": "引导式设置",
       "manualHint": "即使关闭了提醒，也可以随时回到设置。",
       "manualAction": "打开设置",
-      "snoozeDays": "{days, plural, other {# 天后提醒我}}",
-      "progress": "{done} / {total}"
+      "snoozeDays": "{days, plural, other {# 天后提醒我}}"
     },
     "administration": {
       "title": "为你的团队准备好组织",
@@ -22208,8 +22437,6 @@
     "checkAgain": "再次检查",
     "lastResult": "继续上次完成的聊天",
     "tour": "探索应用",
-    "offerTitle": "从有用的事情开始",
-    "offerHint": "试试现成的示例，之后也可以回来继续。",
     "openStart": "开始使用",
     "later": "稍后",
     "extrasTitle": "接下来想做什么？",
@@ -22249,7 +22476,6 @@
     "invite": "邀请队友",
     "loadHint": "请检查连接，或选择你所属的其他组织。检查失败不会移除你的数据。",
     "choiceNotSaved": "你的选择未保存，请重试。",
-    "snooze": "隐藏 24 小时",
     "guided": {
       "guideLabel": "你的设置向导",
       "back": "返回",
@@ -22459,7 +22685,6 @@
         "role": "侧重点",
         "ai": "AI",
         "tools": "工具",
-        "task": "聊天",
         "access": "注册",
         "mfa": "两步登录",
         "landing": "新成员",
@@ -22476,15 +22701,12 @@
         "role": "最后一个问题：你在这里主要做什么？",
         "ai": "接下来是重点：你的 agent 应如何接入模型？",
         "tools": "你的 agent 需要接入 GitHub、Linear 或 Notion 等工具吗？此项为可选。",
-        "task": "完成了，谢谢。AgenticOS 正在聊天中等你。",
         "skipped": "暂时跳过",
         "typing": "AgenticOS 正在输入",
         "access": "谢谢。谁可以在这里创建账户？",
         "mfa": "是否要求所有人登录时增加第二步验证，比如使用验证器应用？",
         "landing": "新成员加入时应从哪里开始？",
         "team": "现在要邀请团队吗？",
-        "greeting": "你好！我会通过几个简单的问题和你一起完成设置。",
-        "greetingNamed": "你好，{name}！我会通过几个简单的问题和你一起完成设置。",
         "name": "队友和 agent 该怎么称呼你？",
         "job": "介绍一下你自己吧。你的角色是什么？",
         "work": "你最近在忙什么？一两句话就够了。",
@@ -22562,17 +22784,6 @@
         "skip": "暂时跳过",
         "continue": "继续，已选 {count, plural, other {# 个工具}}"
       },
-      "task": {
-        "hint": "随便问点什么，或告诉它你想完成什么。它已经知道你是谁以及你的工作时间。",
-        "later": "谁可以加入、两步验证、budget 和品牌设置，都在仪表盘的“完成设置”清单中。",
-        "laterTeam": "两步验证和 budget 在仪表盘的“完成设置”清单中。",
-        "invitationOnly": "在你于那里更改之前，新账户只能通过邀请加入。",
-        "preparing": "正在准备 AgenticOS…",
-        "noModel": "还缺一样东西：尚未连接 AI 模型，AgenticOS 无法回答。聊天中会说明如何连接：你自己的订阅、provider 密钥或本地模型。",
-        "ownModel": "你的 {model} 订阅用于回答你自己的聊天。队友的 agent 需要共享模型；请在仪表盘的“完成设置”中添加。",
-        "failed": "出错了：{reason}",
-        "openChat": "前往聊天"
-      },
       "chapters": {
         "deployment": "部署",
         "organization": "组织",
@@ -22621,6 +22832,7 @@
       "summary": {
         "title": "你的设置",
         "done": "设置完成",
+        "unfinished": "缺少 AI 模型",
         "intro": "一切就绪。以下是我们的选择，可随意更改。",
         "change": "更改",
         "notSet": "未设置",
@@ -22729,6 +22941,50 @@
         "chat": "前往聊天",
         "failed": "出错了：{reason}"
       }
+    },
+    "first": {
+      "title": "设置 {app}",
+      "steps": {
+        "source": "模型",
+        "connect": "连接"
+      },
+      "company": {
+        "ask": "您的公司叫什么名字？",
+        "hint": "您的团队将加入以此命名的工作区。",
+        "label": "公司名称",
+        "placeholder": "Northwind",
+        "next": "下一步",
+        "alone": "仅供我自己使用"
+      },
+      "source": {
+        "ask": "智能体从哪里获取 AI 模型？",
+        "hint": "以后可以添加更多，并为每个智能体选择不同的模型。",
+        "next": "下一步",
+        "skip": "暂时跳过"
+      },
+      "task": {
+        "compare": {
+          "title": "对比文档",
+          "hint": "并排对比两份报价：价格、条款和注意事项。",
+          "prompt": "用一张简短的表格对比这些文档：价格、条款和重要差异。然后说明您会选择哪一份以及原因。",
+          "offers": {
+            "a": "Harbor Office Services（示例报价）\n办公室清洁，600 平方米，每周五天\n价格：每月 1,450 欧元\n合同：24 个月，提前 3 个月通知\n价格调整：每年最多 8%\n包含：清洁用品，每年两次擦窗\n投诉：3 个工作日内答复",
+            "b": "Lumen Clean（示例报价）\n办公室清洁，600 平方米，每周五天\n价格：每月 1,590 欧元\n合同：12 个月，提前 1 个月通知\n价格调整：第一年固定\n不包含：清洁用品，每月约 90 欧元\n投诉：下一个工作日答复"
+          }
+        },
+        "research": {
+          "title": "上网查资料",
+          "hint": "欧盟《人工智能法案》对使用 AI 的公司有何要求，附来源。",
+          "prompt": "欧盟《人工智能法案》对只使用而不开发 AI 工具的公司有什么要求？请查阅最新来源，列出最重要的五点，并为每一点附上链接。"
+        },
+        "plan": {
+          "title": "拆解项目",
+          "hint": "六周内搬迁办公室：任务、顺序和风险。",
+          "prompt": "我们将在六周内搬迁一个 25 人的办公室。请按周拆解计划：任务、通常由谁负责，以及三大风险。"
+        }
+      },
+      "connected": "已连接 {name}",
+      "invitationOnly": "在您更改之前，新账号只能通过邀请加入。"
     }
   },
   "skillImprovement": {
@@ -32479,7 +32735,7 @@
     "importCompleteHint": "你的私有草稿已可供审阅。没有发布或运行任何内容。",
     "importTitle": "导入 agent",
     "mappingHint": "选择要创建、复用或排除的内容。现有资源绝不会被覆盖。",
-    "importDescription": "上传 AgenticOS ZIP 包、YAML 或 JSON 配置，或在下方粘贴配置。",
+    "importDescription": "上传 AgenticOS ZIP 包，或 YAML 或 JSON 配置。",
     "fileTooLarge": "配置文件不得超过 4 MiB。",
     "readError": "无法读取该文件。请重新选择。",
     "importCounts": "已创建：{created} · 已复用：{reused} · 已跳过：{skipped}",
@@ -32490,7 +32746,6 @@
     "newName": "新副本的名称",
     "skipHint": "指向此资源的绑定将从导入的草稿中移除。",
     "chooseFile": "选择 ZIP、YAML 或 JSON 文件",
-    "pasteConfiguration": "或粘贴配置",
     "openDraft": "打开草稿",
     "back": "返回",
     "working": "处理中…",
@@ -32654,7 +32909,6 @@
     "title": "近期安全活动",
     "description": "登录、密码更改以及你账户上被撤销的内容。如果其中有不是你本人的操作，请撤销上方的全部内容并更改密码。",
     "membersTitle": "成员的账户活动",
-    "membersDescription": "此组织成员账户上的登录、密码更改和撤销操作。仅所有者可见。",
     "none": "暂无记录。",
     "failedLoad": "无法加载活动。",
     "byAdministrator": "由管理员操作",
@@ -32726,8 +32980,7 @@
     "issuesTitle": "需要关注",
     "unnamedRoutine": "未命名的例行任务",
     "recentTitle": "最近的后台 run",
-    "recentEmpty": "尚无自动运行的内容",
-    "recentEmptyHint": "此 agent 的例行任务和监视产生的 run 会显示在这里。",
+    "recentEmpty": "尚无自动运行的内容。",
     "routineRun": "例行任务 run",
     "issue": {
       "routineStopped": "{name} 因反复失败而自行停止",
@@ -32741,7 +32994,6 @@
   },
   "moderation": {
     "reportsTitle": "被举报的消息",
-    "reportsDescription": "成员举报为不当内容的消息。移除消息会对所有人删除它，也可以驳回举报。",
     "statusLabel": "状态",
     "status": {
       "open": "待处理",
@@ -32779,7 +33031,6 @@
       "spam": "垃圾信息",
       "other": "其他"
     },
-    "reportCount": "{count, plural, other {# 条举报}}",
     "emptyHint": "成员举报消息后，会显示在这里。",
     "retry": "重试",
     "noteQuoted": "“{note}”",
@@ -32937,8 +33188,7 @@
     "settingsHint": "更改房间的名称、描述以及谁可以找到它。",
     "archive": "归档房间",
     "header": {
-      "counts": "{people, plural, =1 {1 人} other {# 人}}{agents, plural, =0 {} =1 {，1 个 agent} other {，# 个 agent}}",
-      "addAgent": "添加 agent"
+      "counts": "{people, plural, =1 {1 人} other {# 人}}{agents, plural, =0 {} =1 {，1 个 agent} other {，# 个 agent}}"
     },
     "intro": {
       "room": "这个房间从这里开始。",
@@ -32948,9 +33198,10 @@
       "openBoard": "打开任务看板",
       "panel": "任务、决定和文件",
       "empty": {
-        "decisions": "还没有决定。可从消息菜单中保存。",
-        "pins": "还没有置顶内容。可从消息菜单中置顶。",
-        "scheduled": "没有等待发送的消息。"
+        "tasks": "把任务交给房间里的人或智能体。任何消息也都可以从其菜单变成任务。",
+        "decisions": "记下房间达成的一致。消息也可以从其菜单保存为决定。",
+        "pins": "打开消息的菜单并在房间中置顶，方便随时查看。",
+        "scheduled": "写一条消息，然后在 + 下选择稍后发送。发出之前只有你能看到。"
       },
       "count": {
         "pins": "{count, plural, other {# 条置顶}}",
@@ -32973,14 +33224,21 @@
       "decision": "决定",
       "pinned": "已置顶",
       "pin": "在房间中置顶",
-      "unpin": "取消置顶"
+      "unpin": "取消置顶",
+      "emptyTitle": {
+        "tasks": "还没有任务",
+        "decisions": "还没有决定",
+        "pins": "没有置顶内容",
+        "scheduled": "没有等待发送的消息"
+      }
     },
     "decision": {
       "title": "保留为决定",
       "hint": "写下达成的共识。房间里的每个人以后都能找到。",
       "label": "达成的共识",
       "save": "保留",
-      "undo": "不再是决定"
+      "undo": "不再是决定",
+      "new": "新决定"
     },
     "task": {
       "title": "创建任务",
@@ -33000,7 +33258,8 @@
         "blocked": "受阻",
         "done": "已完成",
         "cancelled": "已取消"
-      }
+      },
+      "new": "新任务"
     },
     "poll": {
       "title": "发起投票",
@@ -33084,7 +33343,12 @@
       "lastRead": "最近在此：{when}"
     },
     "addRoom": "添加房间",
-    "resizeList": "调整房间列表宽度"
+    "resizeList": "调整房间列表宽度",
+    "mentionInvite": {
+      "heading": "待添加的人",
+      "absent": "{count, plural, other {{names} 不在此房间中，未收到通知。}}",
+      "add": "添加到房间"
+    }
   },
   "appWorkspace": {
     "edit": "编辑草稿",
@@ -33101,7 +33365,7 @@
     "publishShort": "发布",
     "publish": "发布更改",
     "saving": "正在保存…",
-    "saved": "已保存",
+    "saved": "所有更改已保存",
     "offline": "连接已断开",
     "copy": "保存副本",
     "preview": "预览",
@@ -33145,7 +33409,6 @@
     "agentWorking": "正在准备建议…",
     "shareSuggestion": "分享建议",
     "changes": "更改",
-    "workingCopy": "工作副本",
     "confirm": "确认",
     "cancel": "取消",
     "anonymous": "前成员",
@@ -33154,7 +33417,34 @@
     "selectHint": "选择文本以提出修改建议。",
     "dataHint": "将引用粘贴到文本框或图表值中。",
     "copied": "引用已复制",
-    "currentValues": "当前值"
+    "currentValues": "当前值",
+    "useIt": "采用",
+    "resolved": "已解决",
+    "replyTo": "回复…",
+    "otherColour": "其他颜色",
+    "pixels": "{size} px",
+    "elementTools": "修改此元素",
+    "editText": "编辑文字",
+    "askAgent": "询问 {name}",
+    "element": "元素",
+    "sayWhat": "或者说明要改什么…",
+    "fields": {
+      "heading": "标题",
+      "price": "价格",
+      "link": "链接",
+      "button": "按钮",
+      "cell": "单元格",
+      "item": "列表项",
+      "text": "文字"
+    },
+    "sizes": {
+      "small": "小",
+      "medium": "中",
+      "large": "大",
+      "smallShort": "S",
+      "mediumShort": "M",
+      "largeShort": "L"
+    }
   },
   "appDocuments": {
     "hideKeyboard": "隐藏键盘",
@@ -33270,6 +33560,80 @@
     "sources": "数据来源",
     "retrieved": "获取时间 {time}"
   },
+  "modelSource": {
+    "label": "模型来源",
+    "change": "更换来源",
+    "existing": "使用 {model}",
+    "existingHint": "已在此组织中连接",
+    "subscription": {
+      "title": "订阅",
+      "hint": "Claude、ChatGPT 或 Gemini 账号",
+      "note": "无额外费用",
+      "ask": "订阅：你想用哪个账号登录？",
+      "then": "登录后即可开始书写。",
+      "signIn": "登录",
+      "signedIn": "已登录",
+      "personal": "该账号仅供个人使用：只在你自己的聊天中生效。",
+      "more": "其他账号",
+      "pick": "{name}：由哪个模型回答？",
+      "plan": {
+        "claude": "Pro 或 Max 方案",
+        "codex": "Plus、Pro 或 Business 方案",
+        "antigravity": "带 AI 方案的 Google 账号"
+      }
+    },
+    "key": {
+      "title": "API 密钥",
+      "hint": "OpenAI、Anthropic、OpenRouter 等",
+      "note": "按使用量付费",
+      "ask": "粘贴服务商提供的密钥",
+      "cost": "服务商会就每次回答向密钥所有者收费。",
+      "provider": "服务商",
+      "other": "其他服务商",
+      "use": "使用保管库中的 {name}",
+      "paste": "{provider} 密钥",
+      "connect": "连接",
+      "where": "在哪里获取",
+      "refused": "{provider} 未确认此密钥。请检查是否完整复制且仍然有效。",
+      "noModels": "{provider} 未为此密钥提供聊天模型。",
+      "useAnyway": "仍然使用",
+      "shared": "密钥会加密保存在保管库中，AgenticOS 将用它为整个组织作答。"
+    },
+    "local": {
+      "title": "本地模型",
+      "hint": "Ollama 或你网络中的其他服务器",
+      "note": "数据留在你这里",
+      "looking": "正在服务器网络中查找 Ollama…",
+      "found": "已找到 Ollama。由哪个模型回答？",
+      "empty": "Ollama 正在运行，但还没有聊天模型",
+      "nothing": "没有 Ollama 响应",
+      "nothingHint": "请填写其运行地址。AgenticOS 服务器必须能访问它，而不仅是你的电脑。",
+      "nothingAt": "该地址没有响应。请检查端口以及服务器是否在网络上监听。",
+      "models": "此服务器上的模型",
+      "recommended": "推荐",
+      "chatOnly": "仅对话",
+      "noTools": "此模型无法使用工具，而 AgenticOS 依赖工具工作，回答可能会失败。",
+      "address": "Ollama 服务器地址",
+      "find": "检查",
+      "use": "使用 {model}",
+      "another": "其他地址",
+      "other": "其他类型的服务器",
+      "private": "发给此模型的问题和文件不会离开你的网络。"
+    }
+  },
+  "artifactFindings": {
+    "title": "{count, plural, =1 {有 1 段文字匹配攻击模式} other {有 # 段文字匹配攻击模式}}",
+    "intro": "agent 会读取这段文字。匹配某个模式并不代表定论：请确认每段文字确实应当出现在这里。不会阻止任何内容。",
+    "incomplete": "只检查了部分文字，或未列出所有匹配项。",
+    "threat": {
+      "injection": "要求模型忽略其指令",
+      "role_override": "为模型指定新角色",
+      "exfiltration": "将凭据发送到别处",
+      "html_comment": "渲染时隐藏的 HTML 注释",
+      "invisible_unicode": "不可见字符",
+      "custom": "自定义模式"
+    }
+  },
   "editions": {
     "summary": "{count, plural, =1 {1 个文档有多个版本} other {# 个文档有多个版本}}",
     "waitingCount": "{count, plural, =1 {1 个文件尚未分组} other {# 个文件尚未分组}}",
@@ -33339,7 +33703,6 @@
     "filterCurrent": "仅当前版本",
     "filterOlder": "仅较旧版本",
     "filterUngrouped": "未分组",
-    "editPatterns": "{count, plural, =1 {1 个名称模式} other {# 个名称模式}}",
     "versionBadge": "v{number}",
     "currentHint": "普通搜索会读取此文件。",
     "older": "较旧版本",
@@ -33382,5 +33745,29 @@
     "passagesHint": "搜索返回多少个段落，从 1 到 {most}。如果没有另行设置，agent 会请求 5 个。",
     "enabled": "文档版本",
     "enabledHint": "将同一文档的各个版本文件分到一组，让搜索和 agent 读取当前版本。关闭后会搜索每个文件；您的分组会保留，重新打开后即可使用。"
+  },
+  "specChanges": {
+    "nothing": "没有任何更改。",
+    "instructions": "更改了指令",
+    "model": "更改了模型",
+    "modelTo": "改用 {name}",
+    "limitTo": "将每月限额设为 {amount}",
+    "limitRemoved": "取消了每月限额",
+    "capability": {
+      "added": "现在可以使用 {name}",
+      "removed": "不再使用 {name}",
+      "asks": "使用 {name} 前会询问",
+      "acts": "使用 {name} 前不再询问",
+      "settings": "更改了 {name} 的使用方式"
+    },
+    "linked": {
+      "collection_ids": "更改了知识库",
+      "skill_ids": "更改了技能",
+      "context_ids": "更改了上下文文件",
+      "table_bindings": "更改了表格",
+      "mcp_servers": "更改了 MCP 服务器",
+      "subagents": "更改了可询问的智能体"
+    },
+    "other": "{count, plural, other {还更改了 # 项设置}}"
   }
 }

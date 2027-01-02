@@ -117,7 +117,7 @@ export function InviteMemberDialog({ open, onOpenChange, orgId }: InviteMemberDi
                 ? t("inviteEmailed", { email: sent.email ?? "" })
                 : t("inviteNotEmailed", { email: sent.email ?? "" })}
             </p>
-            <div className="space-y-1.5">
+            <div className="space-y-2">
               <Label htmlFor="invite-link">{t("inviteLinkLabel")}</Label>
               <div className="flex items-center gap-2">
                 <Input
@@ -151,10 +151,10 @@ export function InviteMemberDialog({ open, onOpenChange, orgId }: InviteMemberDi
                 data-initial-focus
               />
             </FormField>
-            <div className="space-y-1.5">
+            <div className="space-y-2">
               <Label htmlFor="invite-role">{t("role")}</Label>
               {rolesError ? (
-                <p className="text-destructive text-sm">{t("rolesUnavailable")}</p>
+                <p className="text-destructive-ink text-sm">{t("rolesUnavailable")}</p>
               ) : (
                 <Select value={role} onValueChange={setChosen}>
                   <SelectTrigger id="invite-role" className="capitalize">

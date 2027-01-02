@@ -187,7 +187,7 @@ describe("WatchesCard", () => {
   it("says the organization has watches off, and still lists what is stopped by it", () => {
     state.orgOn = undefined;
     render(<WatchesCard onNew={onNew} />);
-    expect(screen.getByText("Watches are off")).toBeInTheDocument();
+    expect(screen.getByText(/has not turned watches on/)).toBeInTheDocument();
 
     state.watches = [watch({ stopped: "watches_off" })];
     render(<WatchesCard onNew={onNew} />);
@@ -204,7 +204,7 @@ describe("WatchesCard", () => {
 
     state.watchableAccounts = [nativeAccount];
     render(<WatchesCard onNew={onNew} />);
-    expect(screen.getByText("No watches yet", { selector: "p" })).toBeInTheDocument();
+    expect(screen.getByText(/say what to look for/)).toBeInTheDocument();
     await userEvent.click(screen.getByRole("button", { name: "Monitor and inform" }));
     expect(onNew).toHaveBeenCalled();
   });
@@ -231,7 +231,6 @@ describe("WatchesCard", () => {
     ];
     render(<WatchesCard onNew={onNew} />);
 
-    expect(screen.getByText("3 watches")).toBeInTheDocument();
     expect(screen.getAllByText("GitHub")).toHaveLength(1);
     expect(screen.getByText("Every hour · looked just now")).toBeInTheDocument();
     expect(screen.getByText("Our wiki")).toBeInTheDocument();
@@ -239,11 +238,11 @@ describe("WatchesCard", () => {
     expect(screen.getByText("GitHub (Work)")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "2 in your inbox" })).toHaveAttribute(
       "href",
-      "/inbox?filter=watches",
+      "/inbox?filter=waiting",
     );
     expect(screen.getByRole("link", { name: "What they found" })).toHaveAttribute(
       "href",
-      "/inbox?filter=watches",
+      "/inbox?filter=waiting",
     );
     expect(screen.getByText("Urgent at once")).toBeInTheDocument();
     // A paused watch is not "stopped by the organization": it is paused.

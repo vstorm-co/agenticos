@@ -1,13 +1,14 @@
 "use client";
 
+import { StatusText, type StatusTone } from "@/components/ui";
 import { KeyRound } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 
-import { Badge, Button } from "@/components/ui";
+import { Button } from "@/components/ui";
 import { formatDate } from "@/lib/utils";
 import type { ApiKey, ApiKeyStatus } from "@/types/api-keys";
 
-export const STATUS_VARIANT: Record<ApiKeyStatus, "success" | "warning" | "destructive"> = {
+export const STATUS_TONE: Record<ApiKeyStatus, StatusTone> = {
   active: "success",
   expired: "warning",
   revoked: "destructive",
@@ -28,7 +29,7 @@ export function ApiKeyCard({
   const t = useTranslations("apiKeys");
   const locale = useLocale();
   return (
-    <li className="min-w-0 rounded-xl border p-4">
+    <article className="mb-3 min-w-0 rounded-xl border p-4">
       <div className="flex items-start gap-3">
         <span className="bg-muted text-muted-foreground grid size-9 shrink-0 place-items-center rounded-lg">
           <KeyRound className="size-4" aria-hidden />
@@ -39,7 +40,7 @@ export function ApiKeyCard({
         </div>
       </div>
       <div className="mt-3 flex flex-wrap items-center gap-2">
-        <Badge variant={STATUS_VARIANT[key.status]}>{t(`state.${key.status}`)}</Badge>
+        <StatusText tone={STATUS_TONE[key.status]}>{t(`state.${key.status}`)}</StatusText>
         <span className="text-muted-foreground text-xs">
           {t("scopeCount", { count: key.scopes.length })}
         </span>
@@ -65,6 +66,6 @@ export function ApiKeyCard({
           {t("revoke")}
         </Button>
       )}
-    </li>
+    </article>
   );
 }

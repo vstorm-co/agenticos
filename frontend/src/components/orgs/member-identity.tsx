@@ -6,6 +6,8 @@ export interface IdentifiedMember {
   user_id: string;
   email: string;
   full_name?: string | null;
+  /** Null when they have no photo; absent when the list does not say, so it is asked for. */
+  avatar_url?: string | null;
   /** The colour picked in their profile (1..10); absent or null lets the id choose. */
   avatar_color?: number | null;
 }
@@ -49,12 +51,13 @@ export function MemberIdentity({
   const name = displayName(member);
 
   return (
-    <span className={cn("flex min-w-0 items-center gap-2.5", className)}>
+    <span className={cn("flex min-w-0 items-center gap-2", className)}>
       <EntityAvatar
         seed={member.user_id}
         colorSlot={member.avatar_color}
         name={member.full_name || member.email}
         imageSrc={`/api/users/avatar/${member.user_id}`}
+        hasImage={member.avatar_url !== null}
         size="sm"
         className="shrink-0"
       />

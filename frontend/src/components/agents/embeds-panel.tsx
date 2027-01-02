@@ -2,7 +2,8 @@
 
 import { ContextHelp } from "@/components/ui/context-help";
 import { useState } from "react";
-import { Check, Code2, Copy, Pencil, Trash2 } from "lucide-react";
+import { Code2, Pencil, Trash2 } from "lucide-react";
+import { CopyIcon } from "@/components/ui/copy-icon";
 import { useTranslations } from "next-intl";
 
 import { EmbedForm } from "@/components/agents/embed-form";
@@ -171,7 +172,7 @@ function Integration({
           {value}
         </code>
         <Button variant="outline" size="sm" onClick={() => copy(value)} aria-label={copyLabel}>
-          {copied ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}
+          <CopyIcon copied={copied} className="h-4 w-4" />
         </Button>
       </div>
     </div>
@@ -271,10 +272,10 @@ function EmbedRow({
       )}
 
       {embed.kind !== "page" && (
-        <p className="text-muted-foreground mt-2 flex items-center gap-1.5 text-xs">
+        <p className="text-muted-foreground mt-2 flex items-center gap-2 text-xs">
           <Code2 className="h-3 w-3 shrink-0" />
           <span
-            className={cn("truncate", embed.allowed_origins.length === 0 && "text-destructive")}
+            className={cn("truncate", embed.allowed_origins.length === 0 && "text-destructive-ink")}
           >
             {embed.allowed_origins.length === 0
               ? t("noSitesAllowedWidget")

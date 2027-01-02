@@ -32,7 +32,7 @@ export function GradingCard({
   const t = useTranslations("datasets.scoring");
   return (
     <section className="bg-card flex min-w-0 flex-col overflow-hidden rounded-xl border">
-      <header className="flex items-start gap-3 border-b p-4 sm:p-5">
+      <header className="flex items-start gap-3 border-b p-(--card-pad)">
         <DatasetIcon tone={tone} icon={Icon} className="size-9" />
         <div className="min-w-0 flex-1 space-y-1">
           <h3 className="text-sm font-medium">{title}</h3>
@@ -44,7 +44,7 @@ export function GradingCard({
           </Badge>
         )}
       </header>
-      <div className="flex-1 space-y-4 p-4 sm:p-5" data-tour={tour}>
+      <div className="flex-1 space-y-4 p-(--card-pad)" data-tour={tour}>
         {children}
       </div>
     </section>

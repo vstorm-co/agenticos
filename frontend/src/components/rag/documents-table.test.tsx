@@ -115,6 +115,18 @@ describe("stored knowledge content", () => {
     expect(onPreview).toHaveBeenCalledWith(doc);
   });
 
+  it("opens a document from a button in its row, and offers none where there is nothing to open", async () => {
+    const { onPreview } = show({
+      documents: [
+        stored,
+        { ...stored, id: "gone", filename: "gone.pdf", has_file: false, has_parsed_content: false },
+      ],
+    });
+    await userEvent.click(screen.getByRole("button", { name: `Open ${stored.filename}` }));
+    expect(onPreview).toHaveBeenCalledWith(stored);
+    expect(screen.queryByRole("button", { name: "Open gone.pdf" })).toBeNull();
+  });
+
   it("previews a parsed-only snapshot without offering a missing original or indexing", async () => {
     const props = show({ documents: [{ ...stored, has_file: false }] });
     await userEvent.click(screen.getByRole("button", { name: "handbook.pdf" }));
@@ -346,13 +358,20 @@ describe("paging", () => {
   });
 });
 
+describe("the parser column", () => {
+  it("is left out while every file was read by the same one", () => {
+    show({});
+    expect(screen.queryByRole("columnheader", { name: /Parsed with/ })).toBeNull();
+  });
+});
+
 describe("document column menus", () => {
   const open = (name: RegExp) =>
     userEvent.click(within(screen.getByRole("columnheader", { name })).getByRole("button"));
   it("combines a name, parser and status with the existing sort", async () => {
     const onQuery = vi.fn();
     const query = { sort_by: "filename", direction: "asc", status: "processing" } as const;
-    show({ onQuery, query });
+    show({ onQuery, query, documentsTotal: 45 });
     await open(/Name/);
     await userEvent.type(screen.getByRole("searchbox"), "  A_&% B{Enter}");
     expect(onQuery).toHaveBeenLastCalledWith({ ...query, name_contains: "A_&% B" });

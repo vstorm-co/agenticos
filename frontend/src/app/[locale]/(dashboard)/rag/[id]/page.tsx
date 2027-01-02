@@ -1,5 +1,7 @@
 "use client";
 
+import { ErrorNotice } from "@/components/states/error-notice";
+import { useRemovalStore } from "@/stores/removal-store";
 import { RefreshCw, Search, SearchX } from "lucide-react";
 import { DocumentIcon as Files } from "@/components/icons/product-icons";
 
@@ -8,18 +10,7 @@ import { useConsoleRouter as useRouter } from "@/hooks/use-console-router";
 
 import { ROUTES } from "@/lib/constants";
 import { Perm } from "@/types/permissions";
-import {
-  Alert,
-  AlertDescription,
-  AlertTitle,
-  Badge,
-  Button,
-  ConfirmDialog,
-  Tabs,
-  TabsContent,
-  TabsList,
-  TabsTrigger,
-} from "@/components/ui";
+import { Button, ConfirmDialog, Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui";
 import { SyncSourceWizard } from "@/components/rag/sync-source-wizard";
 import { ErrorState } from "@/components/states";
 import { KBDetailSkeleton } from "@/components/rag/kb-detail-skeleton";
@@ -30,6 +21,8 @@ import { listedFile, type GroupingTarget } from "@/components/rag/document-group
 import { DocumentsTable } from "@/components/rag/documents-table";
 import { EditionsBar } from "@/components/rag/editions-bar";
 import { SyncSourcesSection } from "@/components/rag/sync-sources-section";
+import { SplitView } from "@/components/ui/side-panel";
+import { KBDocumentPanel } from "@/components/kb/document-panel";
 import { KBDocumentViewer } from "@/components/kb/document-viewer";
 import { KBSearchTab } from "@/components/rag/search-tab";
 import { EditKBDialog } from "@/components/kb/edit-kb-dialog";
@@ -43,7 +36,9 @@ import { useUrlOverlay } from "@/hooks/use-url-state";
 import { overrideSize } from "@/lib/ingestion-config";
 import type { SyncSourceRead } from "@/lib/rag-api";
 import type { IngestionOverride, KBDocument, KnowledgeBaseUpdateInput } from "@/types";
+import { getErrorMessage } from "@/lib/api-error";
 import { useTranslations } from "next-intl";
+import { toast } from "sonner";
 
 interface KBDetailPageProps {
   params: Promise<{ id: string }>;
@@ -60,6 +55,7 @@ function parseTab(value: string | null, maySeeGaps: boolean): KBTab {
 
 export default function KBDetailPage({ params }: KBDetailPageProps) {
   const t = useTranslations("pages.kb");
+  const tErrors = useTranslations("errors");
   const tGaps = useTranslations("knowledgeGaps");
   const router = useRouter();
   const { id } = use(params);
@@ -139,6 +135,10 @@ export default function KBDetailPage({ params }: KBDetailPageProps) {
   // dismissed and reopened does not close the newer one.
   const wizardSession = useRef(0);
   const [viewerDoc, setViewerDoc] = useState<KBDocument | null>(null);
+  // The panel beside the list shows the file; the window shows what became of it.
+  const [fullView, setFullView] = useState(false);
+  const [retryingFailed, setRetryingFailed] = useState(false);
+  const [groupingByName, setGroupingByName] = useState(false);
   const [groupingTarget, setGroupingTarget] = useState<GroupingTarget | null>(null);
   const [editOpen, setEditOpen] = useState(false);
   const [overrideOpen, setOverrideOpen] = useState(false);
@@ -153,7 +153,7 @@ export default function KBDetailPage({ params }: KBDetailPageProps) {
    * either, until #395 started reading a call's arguments.
    */
   const [deletingCollection, setDeletingCollection] = useState(false);
-  const [removingDocument, setRemovingDocument] = useState<KBDocument | null>(null);
+  const undoable = useRemovalStore((state) => state.remove);
   const [disconnectingSource, setDisconnectingSource] = useState<SyncSourceRead | null>(null);
   /**
    * Whether a granted one is still in the air. One flag for all three, because
@@ -260,6 +260,20 @@ export default function KBDetailPage({ params }: KBDetailPageProps) {
       }),
   };
 
+  const failedCount = kb.failed_count ?? 0;
+  const loadedFailed = documents.filter((doc) => doc.status === "error" && doc.has_file);
+  const retryFailed = async () => {
+    setRetryingFailed(true);
+    try {
+      for (const doc of loadedFailed) await retryDocument(doc.id, uploadOverride);
+      void refresh();
+    } catch (failure) {
+      toast.error(getErrorMessage(failure, tErrors));
+    } finally {
+      setRetryingFailed(false);
+    }
+  };
+
   return (
     <FileDropZone
       collectionName={kb.name}
@@ -290,27 +304,25 @@ export default function KBDetailPage({ params }: KBDetailPageProps) {
           onUploadWithSettings={() => setOverrideOpen(true)}
           onChooseFiles={() => fileInputRef.current?.click()}
           onDelete={() => setDeletingCollection(true)}
+          onGroupByName={kb.editions_enabled ? () => setGroupingByName(true) : undefined}
         />
       </div>
 
       {/* Reached only with a `kb` in hand, so this is a refresh that failed, with
           the sections below still showing the last good answer. */}
       {error && (
-        <Alert
-          variant="destructive"
-          className="mb-6 flex flex-wrap items-center justify-between gap-3"
+        <ErrorNotice
+          className="mb-6"
+          title={t("refreshFailedTitle")}
+          action={
+            <Button variant="outline" size="sm" onClick={() => refresh()} disabled={isLoading}>
+              {t("retry")}
+            </Button>
+          }
         >
-          <div>
-            <AlertTitle>{t("refreshFailedTitle")}</AlertTitle>
-            <AlertDescription className="text-destructive/80">
-              {t("refreshFailedDescription")}
-              <p className="mt-1 text-xs opacity-75">{error}</p>
-            </AlertDescription>
-          </div>
-          <Button variant="outline" size="sm" onClick={() => refresh()} disabled={isLoading}>
-            {t("retry")}
-          </Button>
-        </Alert>
+          <p>{t("refreshFailedDescription")}</p>
+          <p className="text-xs">{error}</p>
+        </ErrorNotice>
       )}
 
       {/*
@@ -357,7 +369,9 @@ export default function KBDetailPage({ params }: KBDetailPageProps) {
         </div>
       )}
 
-      {staged.items.length === 0 && <UploadProgressList uploads={uploadProgress} />}
+      {staged.items.length === 0 && tab !== "documents" && (
+        <UploadProgressList uploads={uploadProgress} />
+      )}
 
       {/* One `Tabs` root around the strip *and* the panels: a trigger points at
           its panel with `aria-controls`, so a root that closed after the list
@@ -368,10 +382,7 @@ export default function KBDetailPage({ params }: KBDetailPageProps) {
         onValueChange={(next) => setTab(next as KBTab)}
         className="flex min-h-0 flex-1 flex-col"
       >
-        <TabsList
-          className="max-sm:grid max-sm:shrink-0 max-sm:grid-cols-2 max-md:[&_svg]:hidden max-sm:[&>button]:min-w-0 max-sm:[&>button]:[overflow-wrap:anywhere] max-sm:[&>button]:whitespace-normal!"
-          data-tour="kb-tabs"
-        >
+        <TabsList className="shrink-0 max-md:[&_svg]:hidden" data-tour="kb-tabs">
           <TabsTrigger
             aria-description={t("documentCount", { count: collectionTotal })}
             value="documents"
@@ -379,15 +390,12 @@ export default function KBDetailPage({ params }: KBDetailPageProps) {
           >
             <Files className="size-4 shrink-0" aria-hidden />
             {t("documents")}
-            <Badge variant="secondary" aria-hidden className="shrink-0 px-1.5 tabular-nums">
-              {collectionTotal}
-            </Badge>
           </TabsTrigger>
           <TabsTrigger value="search" data-tour="kb-tab-search">
             <Search className="size-4 shrink-0" aria-hidden />
             {t("search")}
           </TabsTrigger>
-          <TabsTrigger value="sync" data-tour="kb-tab-sync" className="max-sm:last:col-span-2">
+          <TabsTrigger value="sync" data-tour="kb-tab-sync">
             <RefreshCw className="size-4 shrink-0" aria-hidden />
             {t("syncSources")}
           </TabsTrigger>
@@ -404,6 +412,8 @@ export default function KBDetailPage({ params }: KBDetailPageProps) {
             <EditionsBar
               kbId={id}
               mayEdit={mayEdit}
+              byName={groupingByName}
+              onByName={setGroupingByName}
               filter={documentQuery?.versions}
               onFilter={(versions) => void goToDocumentsPage(0, { ...documentQuery, versions })}
               target={groupingTarget}
@@ -411,27 +421,78 @@ export default function KBDetailPage({ params }: KBDetailPageProps) {
               onOpenFile={setViewerDoc}
             />
           )}
-          <DocumentsTable
-            key={`${id}:${documentsPage}`}
-            onParse={parseDocuments}
-            kbId={id}
-            documents={documents}
-            documentsTotal={documentsTotal}
-            query={documentQuery}
-            onQuery={(next) => void goToDocumentsPage(0, next)}
-            page={documentsPage}
-            pageSize={documentsPageSize}
-            isLoading={isLoading}
-            mayEdit={mayEdit}
-            onPage={(page) => void goToDocumentsPage(page)}
-            onPreview={setViewerDoc}
-            onRemove={setRemovingDocument}
-            onRetry={(doc) =>
-              retryDocument(doc.id, doc.status === "done" ? "pictures" : uploadOverride)
+          {failedCount > 0 && documentQuery?.status !== "error" && (
+            <div
+              role="status"
+              className="mb-2 flex min-h-9 flex-wrap items-center gap-x-3 gap-y-2 text-sm"
+            >
+              <span aria-hidden className="bg-destructive size-2 shrink-0 rounded-full" />
+              <p className="min-w-0 flex-1">
+                {loadedFailed.length === 1 && failedCount === 1
+                  ? t("fileFailedNamed", { name: loadedFailed[0]!.filename })
+                  : t("filesFailedWhy", { count: failedCount })}
+              </p>
+              {/* One file has its own Retry in its row. */}
+              {mayEdit && loadedFailed.length === failedCount ? (
+                failedCount > 1 && (
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    disabled={retryingFailed}
+                    onClick={() => void retryFailed()}
+                  >
+                    <RefreshCw className="size-3.5" aria-hidden />
+                    {t("retry")}
+                  </Button>
+                )
+              ) : (
+                <Button
+                  size="sm"
+                  variant="outline"
+                  onClick={() => void goToDocumentsPage(0, { ...documentQuery, status: "error" })}
+                >
+                  {t("showFailed")}
+                </Button>
+              )}
+            </div>
+          )}
+          <SplitView
+            panel={
+              viewerDoc?.has_file &&
+              !fullView && (
+                <KBDocumentPanel
+                  key={viewerDoc.id}
+                  kbId={kb.id}
+                  doc={documents.find((doc) => doc.id === viewerDoc.id) ?? viewerDoc}
+                  onOpenFull={() => setFullView(true)}
+                  onClose={() => setViewerDoc(null)}
+                />
+              )
             }
-            onChooseFiles={() => fileInputRef.current?.click()}
-            {...(kb.editions_enabled ? versionActions : {})}
-          />
+          >
+            <DocumentsTable
+              key={`${id}:${documentsPage}`}
+              onParse={parseDocuments}
+              kbId={id}
+              uploads={staged.items.length === 0 ? uploadProgress : []}
+              documents={documents}
+              documentsTotal={documentsTotal}
+              query={documentQuery}
+              onQuery={(next) => void goToDocumentsPage(0, next)}
+              page={documentsPage}
+              pageSize={documentsPageSize}
+              isLoading={isLoading}
+              mayEdit={mayEdit}
+              onPage={(page) => void goToDocumentsPage(page)}
+              onPreview={setViewerDoc}
+              onRemove={(doc) => undoable(`document:${doc.id}`, () => deleteDocument(doc.id))}
+              onRetry={(doc) =>
+                retryDocument(doc.id, doc.status === "done" ? "pictures" : uploadOverride)
+              }
+              onChooseFiles={() => fileInputRef.current?.click()}
+              {...(kb.editions_enabled ? versionActions : {})}
+            />
+          </SplitView>
         </TabsContent>
 
         <TabsContent value="search" className="flex min-h-0 flex-1 flex-col">
@@ -509,30 +570,6 @@ export default function KBDetailPage({ params }: KBDetailPageProps) {
         }}
       />
 
-      {removingDocument && (
-        <ConfirmDialog
-          open
-          onOpenChange={() => setRemovingDocument(null)}
-          title={t("removeDocumentTitle", { filename: removingDocument.filename })}
-          description={t("removeDocumentWarning")}
-          confirmLabel={t("remove")}
-          destructive
-          loading={confirmBusy}
-          onConfirm={async () => {
-            setConfirmBusy(true);
-            // `finally`, though `deleteDocument` toasts rather than throwing:
-            // the day it stops swallowing, the alternative is a dialog with
-            // both buttons dead and an unhandled rejection behind it.
-            try {
-              await deleteDocument(removingDocument.id);
-            } finally {
-              setConfirmBusy(false);
-              setRemovingDocument(null);
-            }
-          }}
-        />
-      )}
-
       {disconnectingSource && (
         <ConfirmDialog
           open
@@ -554,15 +591,19 @@ export default function KBDetailPage({ params }: KBDetailPageProps) {
         />
       )}
 
-      {viewerDoc !== null && (
+      {viewerDoc !== null && (fullView || !viewerDoc.has_file) && (
         <KBDocumentViewer
           kbId={kb.id}
           kbName={kb.name}
           doc={viewerDoc}
-          onClose={() => setViewerDoc(null)}
+          onClose={() => {
+            setFullView(false);
+            setViewerDoc(null);
+          }}
           mayEdit={mayEdit}
           onOpenSettings={mayEdit ? () => setEditOpen(true) : undefined}
           onIndexed={() => {
+            setFullView(false);
             setViewerDoc(null);
             void refresh();
             void refreshIngestion();

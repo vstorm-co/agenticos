@@ -117,16 +117,10 @@ describe("Button component", () => {
   });
 });
 
-it("keeps quiet destructive actions red before hover without changing button geometry", () => {
+it("keeps quiet destructive actions neutral without changing button geometry", () => {
   render(<Button variant="destructive-ghost" size="icon" aria-label="Delete item" />);
   const button = screen.getByRole("button", { name: "Delete item" });
-  expect(button).toHaveClass(
-    "text-destructive-ink",
-    "hover:bg-destructive/10",
-    "h-(--control-height)",
-    "w-(--control-height)",
-  );
-  expect(button).not.toHaveClass("text-foreground", "text-muted-foreground");
+  expect(button).toHaveClass("text-foreground", "h-(--control-height)", "w-(--control-height)");
 });
 
 it("uses the shared responsive button dimensions in pages and dialogs", () => {

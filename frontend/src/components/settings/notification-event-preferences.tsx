@@ -137,9 +137,7 @@ export function NotificationEventPreferences() {
                 locked={locked}
                 onApply={(channel, enabled) => void apply(channel, enabled)}
               />
-              <p className="text-muted-foreground text-[13px] leading-5">
-                {t("channelAlwaysNote")}
-              </p>
+              <p className="text-muted-foreground text-sm leading-5">{t("channelAlwaysNote")}</p>
               <LoadingForm loading={isLoading}>
                 {list.visible.length === 0 ? (
                   <ListCardEmpty
@@ -161,7 +159,7 @@ export function NotificationEventPreferences() {
                           <h3 className="text-sm font-medium [overflow-wrap:anywhere]">
                             {t(event.words)}
                           </h3>
-                          <p className="text-muted-foreground text-[13px] leading-5">
+                          <p className="text-muted-foreground text-sm leading-5">
                             {t(`${event.words}Trigger`)}
                           </p>
                         </div>

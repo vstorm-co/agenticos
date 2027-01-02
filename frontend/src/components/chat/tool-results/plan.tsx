@@ -32,7 +32,7 @@ export function PlanToolResult({
 
   if (steps === null) {
     return (
-      <p className="text-foreground/80 py-1 text-[13px] leading-relaxed whitespace-pre-wrap">
+      <p className="text-foreground/80 py-1 text-sm leading-relaxed whitespace-pre-wrap">
         {resultText === "" ? emptyResult(toolCall.status) : resultText}
       </p>
     );

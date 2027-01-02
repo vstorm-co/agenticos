@@ -1,12 +1,12 @@
 "use client";
 
+import { ErrorNotice } from "@/components/states/error-notice";
 import { useId, useState, type FormEvent } from "react";
 import { Coffee, Focus } from "lucide-react";
 import { useTranslations } from "next-intl";
 
 import { endInput, endInstant } from "@/components/triggers/ends-at-field";
 import {
-  Alert,
   Button,
   ChoiceGroup,
   Dialog,
@@ -87,7 +87,7 @@ function CustomStatusForm({ userId, onDone }: { userId: string; onDone: () => vo
   };
 
   return (
-    <form onSubmit={submit} className="space-y-5">
+    <form onSubmit={submit} className="space-y-6">
       <DialogHeader>
         <DialogTitle>{t("dialogTitle")}</DialogTitle>
         <DialogDescription>{t("dialogDescription")}</DialogDescription>
@@ -134,7 +134,7 @@ function CustomStatusForm({ userId, onDone }: { userId: string; onDone: () => vo
           onChange={(event) => setText(event.target.value)}
         />
       </FormField>
-      {failure && <Alert variant="destructive">{failure}</Alert>}
+      {failure && <ErrorNotice>{failure}</ErrorNotice>}
       <DialogFooter>
         <Button type="submit" disabled={set.isPending}>
           {t("submit")}

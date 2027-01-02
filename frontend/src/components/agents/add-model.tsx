@@ -1,8 +1,9 @@
 "use client";
 
+import { Spinner } from "@/components/ui/spinner";
 import { isChatGPTSignInKind, type SecretPurpose } from "@/types/secrets";
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
-import { ExternalLink, Loader2, Plus, Save } from "lucide-react";
+import { ExternalLink, Plus, Save } from "lucide-react";
 
 import { ROUTES } from "@/lib/constants";
 import { canonicalJson } from "@/lib/canonical-json";
@@ -894,7 +895,7 @@ export function AddModel({
               {t("updateModel")}
             </Button>
           )}
-        {failure.toast !== null && <p className="text-destructive text-xs">{failure.toast}</p>}
+        {failure.toast !== null && <p className="text-destructive-ink text-xs">{failure.toast}</p>}
       </div>
     );
 
@@ -965,7 +966,7 @@ export function AddModel({
           />
         </FormField>
         {showKey && (
-          <div className="col-span-full min-w-0 space-y-1.5">
+          <div className="col-span-full min-w-0 space-y-2">
             <div className="flex min-h-6 items-center justify-between gap-2">
               <Label htmlFor={`${fieldId}-add-model-key`}>{t("key")}</Label>
               <a
@@ -1019,7 +1020,7 @@ export function AddModel({
         </div>
       )}
       {listingError && (
-        <p role="alert" className="text-destructive text-xs">
+        <p role="alert" className="text-destructive-ink text-xs">
           {listingMessage(
             listingError,
             t("keyNotStoredForEndpoint"),
@@ -1045,7 +1046,7 @@ export function AddModel({
         onOpenChange={setConnectionOpen}
       >
         {provider !== undefined && !personal && !showKey && !listError && (
-          <div className="space-y-1.5">
+          <div className="space-y-2">
             {loadingKeys ? (
               <p className="text-muted-foreground text-xs">{t("readingVault")}</p>
             ) : (
@@ -1100,7 +1101,7 @@ export function AddModel({
               which is the state in which this block is a sentence rather than a
               select. */}
             {failure.fields.secret_id !== undefined && (
-              <p className="text-destructive text-xs">{failure.fields.secret_id}</p>
+              <p className="text-destructive-ink text-xs">{failure.fields.secret_id}</p>
             )}
           </div>
         )}
@@ -1144,7 +1145,7 @@ export function AddModel({
         )}
 
         {provider !== undefined && apiFromModel && (
-          <div className="space-y-1.5">
+          <div className="space-y-2">
             <Label>{t("modelApi")}</Label>
             <p className="text-sm">
               {api === null
@@ -1292,7 +1293,7 @@ export function AddModel({
           the only place a refusal could land; now that all three name their own
           field, leaving it there would say the model was wrong when the answer
           was a 403. */}
-      {failure.toast !== null && <p className="text-destructive text-xs">{failure.toast}</p>}
+      {failure.toast !== null && <p className="text-destructive-ink text-xs">{failure.toast}</p>}
 
       {/* Said before the button rather than after the save: the change reaches
           every agent on this model, not only the one being built. */}
@@ -1344,8 +1345,8 @@ export function AddModel({
           </Button>
         )}
         {busy && (
-          <span className="text-muted-foreground inline-flex h-8 items-center gap-1.5 text-sm">
-            <Loader2 className="h-4 w-4 animate-spin" aria-hidden />
+          <span className="text-muted-foreground inline-flex h-8 items-center gap-2 text-sm">
+            <Spinner className="h-4 w-4" aria-hidden />
             {t("savingModel")}
           </span>
         )}

@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { render, screen, waitFor, within } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { ReactNode } from "react";
 import { toast } from "sonner";
@@ -8,6 +8,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ConversationBoard } from "./conversation-board";
 import { mayChangeStatus } from "@/hooks/use-conversation-board";
 import { apiClient, ApiError } from "@/lib/api-client";
+import type { PresenceRun } from "@/lib/agent-presence-api";
 import { useAuthStore } from "@/stores/auth-store";
 import type { Conversation, User, WorkStatus } from "@/types";
 
@@ -16,8 +17,10 @@ vi.mock("@/lib/api-client", async () => {
   return { ...actual, apiClient: { get: vi.fn(), patch: vi.fn() } };
 });
 vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
-const layout = vi.hoisted(() => ({ phone: false }));
-vi.mock("@/hooks/use-phone-layout", () => ({ usePhoneLayout: () => layout.phone }));
+const presence = vi.hoisted(() => ({ runs: [] as Partial<PresenceRun>[] }));
+vi.mock("@/hooks/use-agent-presence", () => ({
+  useAgentPresence: () => ({ data: { items: [{ runs: presence.runs }] } }),
+}));
 
 const ME = "u-me";
 
@@ -66,7 +69,7 @@ function lane(name: string) {
 
 beforeEach(() => {
   vi.clearAllMocks();
-  layout.phone = false;
+  presence.runs = [];
   useAuthStore.setState({ user: { id: ME } as User });
   own = [];
   shared = [];
@@ -77,12 +80,68 @@ afterEach(() => {
   useAuthStore.setState({ user: null });
 });
 
+const open = (group: string) =>
+  within(lane(group))
+    .getAllByRole("link", { name: /^Open/ })
+    .map((link) => link.getAttribute("aria-label"));
+
 describe("ConversationBoard", () => {
-  it("shows each status as a column, with own and shared chats once each, newest first", async () => {
+  it("keeps every chat in its status, what needs somebody first and said on its card", async () => {
+    own = [
+      chat("quiet", "todo", { updated_at: "2026-12-05T10:00:00Z" }),
+      chat("answered", "todo", { unread: true }),
+      chat("works", "todo"),
+      chat("resumed", "todo", { running_since: "2026-12-01T10:00:00Z" }),
+      chat("asks", "todo"),
+      chat("wonders", "in_progress"),
+      chat("finished", "done"),
+    ];
+    presence.runs = [
+      { conversation_id: null, state: "working" },
+      { conversation_id: "finished", state: "resting" as PresenceRun["state"] },
+      { conversation_id: "works", state: "working", approvals: [], questions: [] },
+      {
+        conversation_id: "asks",
+        state: "waiting",
+        waiting_for: "approval",
+        questions: [],
+        approvals: [{ tool_name: "agenticos_invite_member" }] as PresenceRun["approvals"],
+      },
+      {
+        conversation_id: "wonders",
+        state: "waiting",
+        waiting_for: "answer",
+        approvals: [],
+        questions: [{ questions: [{ question: "Which quarter?" }] }] as PresenceRun["questions"],
+      },
+    ];
+    renderBoard();
+
+    await screen.findByRole("link", { name: "Open Chat asks" });
+    expect(
+      screen.getAllByRole("region").map((region) => region.getAttribute("aria-label")),
+    ).toEqual(["No status", "To do", "In progress", "Done"]);
+    expect(open("To do")).toEqual([
+      "Open Chat asks",
+      "Open Chat works",
+      "Open Chat resumed",
+      "Open Chat answered",
+      "Open Chat quiet",
+    ]);
+    const cards = within(lane("To do")).getAllByRole("listitem");
+    // What it asks for in the approval card's own words, not the tool's name.
+    expect(cards[0]).toHaveTextContent("Invite this person to the organization?");
+    expect(within(cards[0]!).getByText("Review")).toHaveAttribute("href", "/chat?id=asks");
+    expect(cards[1]).toHaveTextContent("Agent at work");
+    expect(cards[3]).toHaveTextContent("To read");
+    expect(lane("In progress")).toHaveTextContent("Which quarter?");
+    expect(within(lane("In progress")).getByText("Answer")).toBeInTheDocument();
+  });
+
+  it("shows own and shared chats once each, newest first", async () => {
     own = [
       chat("a", "todo", { updated_at: "2026-12-02T10:00:00Z" }),
       chat("both", "todo", { updated_at: "2026-12-01T09:00:00Z" }),
-      chat("c", "done"),
     ];
     shared = [
       chat("b", "todo", {
@@ -93,53 +152,99 @@ describe("ConversationBoard", () => {
       chat("both", "todo", { share_permission: "view" }),
     ];
     renderBoard();
-
-    const todo = lane("To do");
-    await waitFor(() =>
-      expect(
-        within(todo)
-          .getAllByRole("link")
-          .map((link) => link.textContent),
-      ).toHaveLength(3),
-    );
-    expect(
-      within(todo)
-        .getAllByRole("link")
-        .map((link) => link.getAttribute("aria-label")),
-    ).toEqual(["Open Chat b", "Open Chat a", "Open Chat both"]);
-    expect(within(todo).getByRole("heading")).toHaveTextContent("4");
-    expect(within(lane("Done")).getByRole("link", { name: "Open Chat c" })).toHaveAttribute(
-      "href",
-      "/chat?id=c",
-    );
-    expect(within(lane("In progress")).getByText("No chats")).toBeInTheDocument();
+    await screen.findByRole("link", { name: "Open Chat a" });
+    expect(open("To do")).toEqual(["Open Chat b", "Open Chat a", "Open Chat both"]);
   });
 
-  it("orders the lanes as work goes, the chats with no status last", () => {
+  it("says a lane is empty and still takes a card there", async () => {
     renderBoard();
-    expect(
-      screen.getAllByRole("region").map((region) => region.getAttribute("aria-label")),
-    ).toEqual(["To do", "In progress", "Done", "No status"]);
+    await waitFor(() => expect(screen.getAllByText("No chats")).toHaveLength(4));
+    for (const region of screen.getAllByRole("region"))
+      expect(region).toHaveAttribute("data-kanban-accepts", "true");
   });
 
-  it("shows one lane at a time under tabs on a phone", async () => {
-    layout.phone = true;
-    own = [chat("a", "todo"), chat("c", "done")];
+  it("opens a long lane with its first cards and counts the ones it did not read", async () => {
+    own = Array.from({ length: 21 }, (_, index) => chat(`n${index}`, "done"));
+    const read = vi.mocked(apiClient.get).getMockImplementation()!;
+    vi.mocked(apiClient.get).mockImplementation(async (url: string) => {
+      const page = (await read(url)) as { items: Conversation[]; total: number };
+      return page.items.length ? { ...page, total: 140 } : page;
+    });
     renderBoard();
-    expect(screen.getAllByRole("region")).toHaveLength(1);
-    expect(await within(lane("To do")).findByRole("link", { name: "Open Chat a" })).toBeVisible();
-    // The tabs carry the counts the lane headings carry at a desk.
-    await waitFor(() =>
-      expect(screen.getByRole("tab", { name: /Done/ })).toHaveTextContent("Done1"),
-    );
-    expect(screen.getByRole("tab", { name: /In progress/ })).toHaveTextContent("In progress0");
-    await userEvent.click(screen.getByRole("tab", { name: /Done/ }));
-    expect(screen.queryByRole("region", { name: "To do" })).not.toBeInTheDocument();
-    expect(await within(lane("Done")).findByRole("link", { name: "Open Chat c" })).toBeVisible();
+    await screen.findByRole("link", { name: "Open Chat n0" });
+    expect(open("Done")).toHaveLength(20);
+    expect(lane("Done")).toHaveTextContent("140");
+    await userEvent.click(within(lane("Done")).getByRole("button", { name: "Show more" }));
+    expect(open("Done")).toHaveLength(21);
+    expect(lane("Done")).toHaveTextContent("The newest 21 of 140");
   });
 
-  it("moves a card from its menu, at once, and asks the server to keep it", async () => {
-    own = [chat("a", null)];
+  describe("dragging", () => {
+    const over = vi.fn<(x: number, y: number) => Element | null>();
+    beforeEach(() => {
+      document.elementFromPoint = over;
+    });
+    afterEach(() => {
+      Reflect.deleteProperty(document, "elementFromPoint");
+    });
+
+    function drag(name: string, target: string) {
+      const card = screen.getByRole("link", { name });
+      over.mockReturnValue(lane(target));
+      fireEvent.pointerDown(card, { pointerId: 1, button: 0, clientX: 10, clientY: 10 });
+      fireEvent.pointerMove(card, { pointerId: 1, clientX: 90, clientY: 30 });
+      return card;
+    }
+
+    it("moves a chat to the lane its card is dropped in", async () => {
+      own = [chat("a", "todo")];
+      vi.mocked(apiClient.patch).mockImplementation(async () => {
+        own = [chat("a", "done")];
+        return own[0];
+      });
+      renderBoard();
+      await screen.findByRole("link", { name: "Open Chat a" });
+
+      const card = drag("Open Chat a", "Done");
+      expect(document.querySelector("[data-kanban-drag-preview]")).toHaveTextContent("Chat a");
+      expect(lane("Done")).toHaveAttribute("data-drag-over", "true");
+      fireEvent.pointerUp(card, { pointerId: 1, clientX: 90, clientY: 30 });
+
+      await waitFor(() => expect(open("Done")).toEqual(["Open Chat a"]));
+      expect(apiClient.patch).toHaveBeenCalledExactlyOnceWith("/conversations/a", {
+        work_status: "done",
+      });
+      expect(document.querySelector("[data-kanban-drag-preview]")).toBeNull();
+    });
+
+    it("clears the status in the lane without one, and leaves a card dropped where it was", async () => {
+      own = [chat("a", "todo"), chat("b", null)];
+      vi.mocked(apiClient.patch).mockResolvedValue(chat("a", null));
+      renderBoard();
+      await screen.findByRole("link", { name: "Open Chat a" });
+
+      fireEvent.pointerUp(drag("Open Chat b", "No status"), { pointerId: 1 });
+      expect(apiClient.patch).not.toHaveBeenCalled();
+      fireEvent.pointerUp(drag("Open Chat a", "No status"), { pointerId: 1 });
+      await waitFor(() =>
+        expect(apiClient.patch).toHaveBeenCalledExactlyOnceWith("/conversations/a", {
+          work_status: null,
+        }),
+      );
+    });
+
+    it("does not lift a chat its reader may not change", async () => {
+      shared = [chat("v", "todo", { user_id: "u-olga", share_permission: "view" })];
+      renderBoard();
+      await screen.findByRole("link", { name: "Open Chat v" });
+      fireEvent.pointerUp(drag("Open Chat v", "Done"), { pointerId: 1 });
+      expect(document.querySelector("[data-kanban-drag-preview]")).toBeNull();
+      expect(apiClient.patch).not.toHaveBeenCalled();
+    });
+  });
+
+  it("moves a chat from its menu, at once, and asks the server to keep it", async () => {
+    own = [chat("a", "todo")];
     vi.mocked(apiClient.patch).mockImplementation(async () => {
       own = [chat("a", "in_progress")];
       return own[0];
@@ -148,76 +253,50 @@ describe("ConversationBoard", () => {
     renderBoard();
 
     await user.click(await screen.findByRole("button", { name: "Move Chat a" }));
-    await user.click(screen.getByRole("menuitem", { name: "In progress" }));
+    await user.click(screen.getByRole("menuitemradio", { name: "In progress" }));
 
     expect(apiClient.patch).toHaveBeenCalledExactlyOnceWith("/conversations/a", {
       work_status: "in_progress",
     });
-    expect(
-      await within(lane("In progress")).findByRole("link", { name: "Open Chat a" }),
-    ).toBeInTheDocument();
-    expect(within(lane("No status")).queryByRole("link")).not.toBeInTheDocument();
+    await waitFor(() => expect(open("In progress")).toEqual(["Open Chat a"]));
+    expect(lane("To do")).toHaveTextContent("No chats");
   });
 
-  it("puts the card back with the server's reason when the move is refused", async () => {
+  it("puts the chat back with the server's reason when the move is refused", async () => {
     own = [chat("a", "todo")];
     vi.mocked(apiClient.patch).mockRejectedValue(new ApiError(404, "Conversation not found"));
     const user = userEvent.setup();
     renderBoard();
 
     await user.click(await screen.findByRole("button", { name: "Move Chat a" }));
-    await user.click(screen.getByRole("menuitem", { name: "Done" }));
+    await user.click(screen.getByRole("menuitemradio", { name: "Done" }));
 
     await waitFor(() => expect(toast.error).toHaveBeenCalledWith("Conversation not found"));
-    expect(within(lane("To do")).getByRole("link", { name: "Open Chat a" })).toBeInTheDocument();
-    expect(within(lane("Done")).queryByRole("link")).not.toBeInTheDocument();
-  });
-
-  it("moves a card while a column it is not going to could not be read", async () => {
-    own = [chat("a", null)];
-    serve();
-    const read = vi.mocked(apiClient.get).getMockImplementation()!;
-    vi.mocked(apiClient.get).mockImplementation(async (url: string) => {
-      if (columnOf(url) === "done") throw new ApiError(500, "Database unavailable");
-      return read(url);
-    });
-    vi.mocked(apiClient.patch).mockImplementation(async () => {
-      own = [chat("a", "todo")];
-      return own[0];
-    });
-    const user = userEvent.setup();
-    renderBoard();
-    expect(await within(lane("Done")).findByRole("alert")).toHaveTextContent(
-      "Database unavailable",
-    );
-
-    await user.click(await screen.findByRole("button", { name: "Move Chat a" }));
-    await user.click(screen.getByRole("menuitem", { name: "To do" }));
-
-    expect(
-      await within(lane("To do")).findByRole("link", { name: "Open Chat a" }),
-    ).toBeInTheDocument();
-    expect(within(lane("Done")).getByRole("alert")).toBeInTheDocument();
+    expect(open("To do")).toEqual(["Open Chat a"]);
   });
 
   it("lets a chat shared to view be opened and not moved", async () => {
     shared = [chat("v", "todo", { user_id: "u-olga", share_permission: "view" })];
     renderBoard();
 
-    const card = await within(lane("To do")).findByRole("link", { name: "Open Chat v" });
-    expect(card.closest("[data-board-card]")).toHaveAttribute("draggable", "false");
+    expect(await screen.findByRole("link", { name: "Open Chat v" })).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Move Chat v" })).not.toBeInTheDocument();
   });
 
-  it("offers a retry when a column cannot be read", async () => {
-    vi.mocked(apiClient.get).mockRejectedValue(new ApiError(500, "Database unavailable"));
+  it("shows what it could read beside the failure, and a retry", async () => {
+    own = [chat("a", "todo")];
+    const read = vi.mocked(apiClient.get).getMockImplementation()!;
+    vi.mocked(apiClient.get).mockImplementation(async (url: string) => {
+      if (columnOf(url) === "done") throw new ApiError(500, "Database unavailable");
+      return read(url);
+    });
     renderBoard();
 
-    const done = lane("Done");
-    expect(await within(done).findByRole("alert")).toHaveTextContent("Database unavailable");
+    expect(await screen.findByRole("alert")).toHaveTextContent("Database unavailable");
+    expect(open("To do")).toEqual(["Open Chat a"]);
     serve();
-    await userEvent.setup().click(within(done).getByRole("button", { name: "Retry" }));
-    await waitFor(() => expect(within(done).queryByRole("alert")).not.toBeInTheDocument());
+    await userEvent.click(screen.getByRole("button", { name: "Retry" }));
+    await waitFor(() => expect(screen.queryByRole("alert")).not.toBeInTheDocument());
   });
 });
 

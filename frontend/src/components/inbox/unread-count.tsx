@@ -6,6 +6,7 @@ import { useTranslations } from "next-intl";
 import { useRooms } from "@/hooks/use-rooms";
 import { apiClient } from "@/lib/api-client";
 import { qk } from "@/lib/query-keys";
+import { pollBehindFeed } from "@/stores/live-feed-store";
 import { useOrgStore } from "@/stores/org-store";
 
 import { NavCount } from "./nav-count";
@@ -21,7 +22,7 @@ export function UnreadChatsCount({ collapsed }: { collapsed: boolean }) {
         organizationId: org,
         signal,
       }),
-    refetchInterval: 60_000,
+    refetchInterval: pollBehindFeed(60_000),
   });
   const count = data?.count ?? 0;
   return <NavCount count={count} label={t("unreadChats", { count })} collapsed={collapsed} />;

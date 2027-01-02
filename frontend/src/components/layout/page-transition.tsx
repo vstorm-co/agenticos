@@ -1,12 +1,14 @@
 "use client";
 
 import { usePathname } from "next/navigation";
-import { useLayoutEffect, useRef } from "react";
+import { useEffect, useLayoutEffect, useRef } from "react";
 
 import { PHONE_QUERY } from "@/hooks/use-phone-layout";
 import { stripLocale } from "@/lib/active-route";
 import { directionFor } from "@/lib/navigation-direction";
 import { PAGE_CLEARANCE } from "@/lib/page-clearance";
+import { isSwapping, pageArrived, swapOnClick } from "@/lib/page-swap";
+import { settleSkeletons } from "@/lib/settle";
 import { cn } from "@/lib/utils";
 
 /**
@@ -18,12 +20,18 @@ import { cn } from "@/lib/utils";
  * on its own root does NOT stop this box's min-content from growing to the
  * transcript's height. The workflow editor needs it for the same reason: its
  * palette and property panel scroll inside a workspace that fills the window.
- * Memory's list scrolls under its tabs and search, which stay in view. A
- * knowledge base's page scrolls its documents inside their card, keeping the
- * tabs above and the pager below in view.
  */
-const OWN_SCROLL_PANE =
-  /\/(?:chat|room|runs|projects\/[^/]+)(?:\/|$)|\/admin\/(?:users|organizations)\/?$|\/workflows\/[^/]+$|\/orgs\/[^/]+\/roles\/?$|\/settings\/memory\/?$|\/rag\/[^/]+\/?$/;
+const OWN_SCROLL_PANE = /\/(?:chat|room|projects\/[^/]+)(?:\/|$)|\/workflows\/[^/]+$/;
+
+/**
+ * Those that do so only on a wide screen, where the tabs above a list and the pager
+ * below it stay in view. On a phone they and the title took half the window from the
+ * rows, so the page scrolls as one and the pager stands after the last row. A box
+ * that does not grow with its content would also leave the last card under the
+ * navigation bar with nothing left to scroll.
+ */
+const WIDE_SCROLL_PANE =
+  /\/runs(?:\/|$)|\/admin\/(?:users|organizations)\/?$|\/settings\/memory\/?$|\/rag\/[^/]+\/?$|\/orgs\/[^/]+\/roles\/?$/;
 
 /**
  * Routes that place their own room under themselves, lower down.
@@ -39,6 +47,9 @@ const OWN_SCROLL_PANE =
  */
 const OWN_BOTTOM_ROOM = /\/(?:chat|room|runs|projects\/[^/]+)(?:\/|$)|\/workflows\/[^/]+$/;
 
+/** Of those, the ones that end on the edge without asking for the phone bar's room themselves. */
+const EDGE_PANE = /\/projects\/[^/]+(?:\/|$)|\/workflows\/[^/]+$/;
+
 // Keep shared layouts mounted: keying the frame by pathname also reset their
 // forms, scroll positions and queries, even when only a sibling tab changed.
 export function PageTransition({ children }: { children: React.ReactNode }) {
@@ -49,17 +60,26 @@ export function PageTransition({ children }: { children: React.ReactNode }) {
   const frame = useRef<HTMLDivElement>(null);
   const direction = directionFor(pathname);
 
+  // On the window, ahead of every listener on the document: they see the click once,
+  // when the swap lets it through.
+  useEffect(() => {
+    window.addEventListener("click", swapOnClick, true);
+    return () => window.removeEventListener("click", swapOnClick, true);
+  }, []);
+
+  useEffect(() => (frame.current ? settleSkeletons(frame.current) : undefined), []);
+
+  // The entrance of a page no swap is drawing: one opened from code or by Back,
+  // one that took too long, or a browser without view transitions.
   // The shared layout survives navigation. A CSS entrance alone would only play
   // on the first mount and when switching direction, skipping consecutive links.
   useLayoutEffect(() => {
     const node = frame.current;
     const root = document.documentElement;
+    pageArrived();
     if (
       !node?.animate ||
-      !(
-        root.matches('[data-shell="ios"], [data-shell="android"]') ||
-        window.matchMedia(PHONE_QUERY).matches
-      ) ||
+      isSwapping() ||
       root.dataset.motion === "reduce" ||
       root.hasAttribute("data-phone-pop") ||
       root.hasAttribute("data-edge-drawer") ||
@@ -67,15 +87,19 @@ export function PageTransition({ children }: { children: React.ReactNode }) {
     )
       return;
 
+    const phone =
+      root.matches('[data-shell="ios"], [data-shell="android"]') ||
+      window.matchMedia(PHONE_QUERY).matches;
+    const aside = direction === "back" ? "translateX(-12px)" : "translateX(18px)";
     const motion = node.animate(
       [
-        {
-          opacity: 0.88,
-          transform: direction === "back" ? "translateX(-12px)" : "translateX(18px)",
-        },
+        phone
+          ? { opacity: 0.88, transform: aside }
+          : // The page before it is gone already: from nothing, this read as a blink.
+            { opacity: 0.35, transform: "none" },
         { opacity: 1, transform: "none" },
       ],
-      { duration: 260, easing: "cubic-bezier(0.2, 0.75, 0.18, 1)" },
+      { duration: phone ? 260 : 180, easing: "cubic-bezier(0.2, 0.75, 0.18, 1)" },
     );
     return () => motion.cancel();
   }, [pathname, direction]);
@@ -90,12 +114,12 @@ export function PageTransition({ children }: { children: React.ReactNode }) {
     // padding here is painted after the last element.
     <div
       ref={frame}
+      data-own-foot={(EDGE_PANE.test(pathname) && !workflowRunPage) || undefined}
       className={cn(
         "page-enter flex flex-1 flex-col",
         OWN_SCROLL_PANE.test(pathname) && !workflowRunPage && "min-h-0",
+        WIDE_SCROLL_PANE.test(pathname) && !workflowRunPage && "md:min-h-0",
         (!OWN_BOTTOM_ROOM.test(pathname) || workflowRunPage) && PAGE_CLEARANCE,
-        /^\/dashboard\/?$/.test(stripLocale(pathname)) &&
-          "max-md:pb-[calc(var(--phone-dock-bottom)+var(--phone-dock-height)+1rem)]",
       )}
     >
       {children}

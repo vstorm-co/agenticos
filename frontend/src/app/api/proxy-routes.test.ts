@@ -123,6 +123,7 @@ import * as workflowApprovals from "./workflow-approvals/[[...path]]/route";
 import * as workflowLogs from "./workflow-logs/[[...path]]/route";
 import * as presence from "./presence/route";
 import * as person from "./people/[userId]/route";
+import * as myAgenda from "./me/agenda/route";
 import * as myStatus from "./me/status/route";
 import * as workflowRuns from "./workflow-runs/[[...path]]/route";
 import * as workflows from "./workflows/[[...path]]/route";
@@ -293,6 +294,12 @@ describe("the proxied route mounts", () => {
         method: "PUT",
       }),
     );
+    expect(response.status).toBe(401);
+  });
+  it("limits a person's agenda to session-authenticated reads", async () => {
+    const { NextRequest } = await import("next/server");
+    expect(Object.keys(myAgenda)).toEqual(["GET"]);
+    const response = await myAgenda.GET(new NextRequest("http://localhost/api/me/agenda"));
     expect(response.status).toBe(401);
   });
   it("reads everybody else's watches and never writes them", async () => {

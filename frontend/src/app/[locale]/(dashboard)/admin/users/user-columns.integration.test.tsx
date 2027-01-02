@@ -93,11 +93,12 @@ describe("the admin users table", () => {
     expect(screen.getByText("0")).toBeInTheDocument();
   });
 
-  it("asks the server to sort on that count when its header is pressed", async () => {
+  it("asks the server to sort on that count from its header's menu", async () => {
     render(<AdminUsersPage />, { wrapper });
     await screen.findByText("kacper@example.com");
 
     await userEvent.click(screen.getByRole("button", { name: /conversations/i }));
+    await userEvent.click(screen.getByRole("menuitemcheckbox", { name: "Highest first" }));
 
     await waitFor(() => {
       expect(requested(vi.mocked(apiClient.get).mock.calls.length - 1)).toContain(

@@ -57,8 +57,8 @@ interface WorkflowSummaryProps {
  * and description, a checklist of what stands between the draft and a publish, and
  * its details - where it stands, what starts it, its steps and its runs.
  *
- * A column of the editor rather than a layer over the canvas, so the canvas narrows
- * for it and nothing on the canvas - the zoom bar included - goes under it. Wide
+ * A card in a column of the editor rather than a layer over the canvas, so the canvas
+ * narrows for it and nothing on the canvas - the zoom bar included - goes under it. Wide
  * screens only; folded to a rail, it stays folded in this browser.
  */
 export function WorkflowSummary({ workflow, catalog, editing }: WorkflowSummaryProps) {
@@ -71,10 +71,7 @@ export function WorkflowSummary({ workflow, catalog, editing }: WorkflowSummaryP
 
   if (collapsed) {
     return (
-      <aside
-        aria-label={t("summaryLabel")}
-        className="border-border hidden shrink-0 border-l p-2 xl:block"
-      >
+      <aside aria-label={t("summaryLabel")} className="mt-20 mr-4 hidden shrink-0 xl:block">
         <Button
           size="icon"
           variant="ghost"
@@ -92,10 +89,10 @@ export function WorkflowSummary({ workflow, catalog, editing }: WorkflowSummaryP
   return (
     <aside
       aria-label={t("summaryLabel")}
-      className="border-border hidden w-80 shrink-0 flex-col gap-6 overflow-y-auto border-l p-4 text-[13px] xl:flex"
+      className="bg-card mt-20 mr-4 mb-4 hidden w-80 shrink-0 flex-col gap-6 self-start overflow-y-auto rounded-2xl border p-4 text-sm xl:flex xl:max-h-[calc(100%-6rem)]"
     >
       <header className="space-y-2">
-        <div className="flex items-center gap-2.5">
+        <div className="flex items-center gap-2">
           <ResourceIcon
             kind="workflow"
             icon={workflow.icon}
@@ -154,10 +151,11 @@ function Checklist({ workflow, catalog }: { workflow: WorkflowDetail; catalog: N
     focusNode(nodeId);
     editNode(nodeId);
   };
-  const problemRow = (problem: ValidationProblem, index: number) => (
+  const problemRow = ({ problem, count }: StepProblems, index: number) => (
     <ProblemRow
       key={`${problem.code}-${problem.nodeId}-${index}`}
       problem={problem}
+      count={count}
       name={problem.nodeId === null ? null : (triggers.all.get(problem.nodeId) ?? null)}
       revealed={revealed}
       onOpen={open}
@@ -167,12 +165,12 @@ function Checklist({ workflow, catalog }: { workflow: WorkflowDetail; catalog: N
   return (
     <section aria-labelledby="workflow-summary-checklist" className="space-y-2">
       <div>
-        <h3 id="workflow-summary-checklist" className="flex items-center gap-1.5 font-medium">
+        <h3 id="workflow-summary-checklist" className="flex items-center gap-2 font-medium">
           {t("summaryChecklist")}{" "}
           {problems.length > 0 && (
             <span
               className={cn(
-                "rounded px-1.5 text-[11px] leading-4 font-medium",
+                "rounded px-1.5 text-xs leading-4 font-medium",
                 revealed ? "bg-warning/15 text-warning" : "bg-muted text-muted-foreground",
               )}
             >
@@ -188,11 +186,11 @@ function Checklist({ workflow, catalog }: { workflow: WorkflowDetail; catalog: N
         {triggers.names.length > 0 && onTrigger.length === 0 && (
           <ReadyRow>{t("summaryStartsWith", { trigger: triggers.names.join(", ") })}</ReadyRow>
         )}
-        {onTrigger.map(problemRow)}
+        {byStep(onTrigger).map(problemRow)}
         {elsewhere.length === 0 ? (
           <ReadyRow>{t("summaryStepsReady")}</ReadyRow>
         ) : (
-          elsewhere.map(problemRow)
+          byStep(elsewhere).map(problemRow)
         )}
         {workflow.current_version_id === null ? (
           <PendingRow>{tStatus("statusNeverPublished")}</PendingRow>
@@ -210,7 +208,25 @@ function Checklist({ workflow, catalog }: { workflow: WorkflowDetail; catalog: N
   );
 }
 
-const ROW = "flex items-start gap-2.5 px-3 py-2.5 leading-5";
+interface StepProblems {
+  problem: ValidationProblem;
+  count: number;
+}
+
+/** One row per step, its first problem speaking for the rest: opening the step shows them all. */
+function byStep(problems: ValidationProblem[]): StepProblems[] {
+  const rows: StepProblems[] = [];
+  for (const problem of problems) {
+    const same = rows.find(
+      (row) => problem.nodeId !== null && row.problem.nodeId === problem.nodeId,
+    );
+    if (same) same.count += 1;
+    else rows.push({ problem, count: 1 });
+  }
+  return rows;
+}
+
+const ROW = "flex items-start gap-2 px-3 py-3 leading-5";
 
 function ReadyRow({ children }: { children: ReactNode }) {
   return (
@@ -233,11 +249,14 @@ function PendingRow({ children }: { children: ReactNode }) {
 
 function ProblemRow({
   problem,
+  count,
   name,
   revealed,
   onOpen,
 }: {
   problem: ValidationProblem;
+  /** How many problems the step has, this one among them. */
+  count: number;
   name: string | null;
   /**
    * Whether a run or a publish has been tried. Until then a problem is setup still
@@ -261,6 +280,11 @@ function ProblemRow({
         )}
         <span className="text-muted-foreground">{problem.message}</span>
       </span>
+      {count > 1 && (
+        <span className="text-muted-foreground ms-auto shrink-0 ps-2 text-xs leading-5 tabular-nums">
+          {count}
+        </span>
+      )}
     </>
   );
   const { nodeId } = problem;
@@ -314,7 +338,7 @@ function Details({ workflow, catalog }: { workflow: WorkflowDetail; catalog: Nod
       </h3>
       <dl className="grid grid-cols-[7rem_minmax(0,1fr)] gap-x-3 gap-y-2.5 leading-5">
         <Detail term={t("summaryStatus")}>
-          <span className="inline-flex items-center gap-1.5">
+          <span className="inline-flex items-center gap-2">
             <span aria-hidden="true" className={cn("size-1.5 rounded-full", statusTone)} />
             {status}
           </span>
@@ -329,7 +353,7 @@ function Details({ workflow, catalog }: { workflow: WorkflowDetail; catalog: Nod
           ) : (
             <Link
               href={ROUTES.WORKFLOW_RUN_DETAIL(workflow.id, last.id)}
-              className="hover:text-foreground inline-flex items-center gap-1.5 underline-offset-2 hover:underline"
+              className="hover:text-foreground inline-flex items-center gap-2 underline-offset-2 hover:underline"
             >
               <span
                 aria-hidden="true"

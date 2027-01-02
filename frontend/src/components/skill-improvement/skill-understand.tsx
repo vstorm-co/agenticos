@@ -53,7 +53,7 @@ function Problem({ problem }: { problem: SkillProblem }) {
   );
   const example = problem.examples.find((item) => item.quote);
   return (
-    <li className="space-y-1.5 rounded-xl border p-4">
+    <li className="space-y-2 rounded-xl border p-4">
       <p className="text-sm font-medium">{problem.title}</p>
       <p className="text-sm">{problem.summary}</p>
       <p className="text-muted-foreground text-xs">

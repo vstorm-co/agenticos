@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 
@@ -40,7 +40,14 @@ function environment(
 describe("the publish dialog", () => {
   it("says the first publish creates production and goes live at once", () => {
     render(
-      <PublishDialog open onOpenChange={vi.fn()} version={1} environments={[]} onConfirm={vi.fn()}>
+      <PublishDialog
+        open
+        onOpenChange={vi.fn()}
+        onPublished={vi.fn()}
+        version={1}
+        environments={[]}
+        onConfirm={vi.fn()}
+      >
         <p>what the evals said</p>
       </PublishDialog>,
     );
@@ -61,6 +68,7 @@ describe("the publish dialog", () => {
         onOpenChange={vi.fn()}
         version={2}
         environments={null}
+        onPublished={vi.fn()}
         onConfirm={vi.fn()}
       />,
     );
@@ -83,6 +91,7 @@ describe("the publish dialog", () => {
           environment("dev", 12, false, true),
           environment("client-a", 9, false),
         ]}
+        onPublished={vi.fn()}
         onConfirm={vi.fn()}
       />,
     );
@@ -102,6 +111,7 @@ describe("the publish dialog", () => {
         onOpenChange={onOpenChange}
         version={2}
         environments={[environment("production", 1, true)]}
+        onPublished={vi.fn()}
         onConfirm={onConfirm}
       />,
     );
@@ -121,12 +131,52 @@ describe("the publish dialog", () => {
         version={2}
         environments={[]}
         publishing
+        onPublished={vi.fn()}
         onConfirm={vi.fn()}
       />,
     );
 
-    expect(screen.getByRole("button", { name: "…" })).toBeDisabled();
+    const publish = screen.getByRole("button", { name: "Publish" });
+    expect(publish).toBeDisabled();
+    expect(publish).toHaveAttribute("aria-busy", "true");
     expect(screen.getByRole("button", { name: "Cancel" })).toBeDisabled();
+  });
+
+  it("says which version is live on the button, then moves on", async () => {
+    const onPublished = vi.fn();
+    const onOpenChange = vi.fn();
+    const props = { onOpenChange, onPublished, environments: null, onConfirm: async () => true };
+    const { rerender } = render(<PublishDialog open version={13} {...props} />);
+    await userEvent.click(screen.getByRole("button", { name: "Publish" }));
+    expect(await screen.findByRole("status")).toHaveTextContent("Version 13 is live");
+
+    // The next version is another one already; this dialog is still about the one just out.
+    rerender(<PublishDialog open version={14} {...props} />);
+    expect(screen.getByRole("dialog", { name: /13/ })).toBeVisible();
+    expect(onPublished).not.toHaveBeenCalled();
+    await waitFor(() => expect(onPublished).toHaveBeenCalledWith(13), { timeout: 3000 });
+    expect(onOpenChange).toHaveBeenCalledWith(false);
+  });
+
+  it("moves on at once when it is closed on the tick, and stays when it was refused", async () => {
+    const onPublished = vi.fn();
+    const onConfirm = vi.fn().mockResolvedValueOnce(false).mockResolvedValue(true);
+    render(
+      <PublishDialog
+        open
+        version={2}
+        environments={null}
+        onOpenChange={vi.fn()}
+        onConfirm={onConfirm}
+        onPublished={onPublished}
+      />,
+    );
+    await userEvent.click(screen.getByRole("button", { name: "Publish" }));
+    expect(screen.queryByRole("status")).toBeNull();
+    await userEvent.click(screen.getByRole("button", { name: "Publish" }));
+    await screen.findByRole("status");
+    await userEvent.keyboard("{Escape}");
+    expect(onPublished).toHaveBeenCalledExactlyOnceWith(2);
   });
 });
 
@@ -141,6 +191,7 @@ it("says guarded followers wait for their suites, while unguarded followers move
         environment("dev", 2, false, true),
       ]}
       guardNames={{ "suite-1": "Smoke" }}
+      onPublished={vi.fn()}
       onConfirm={vi.fn()}
     />,
   );
@@ -161,6 +212,7 @@ it("offers testing as the primary action when the last draft test broke cases", 
       environments={null}
       draftBreaks
       onTest={onTest}
+      onPublished={vi.fn()}
       onConfirm={onConfirm}
     />,
   );
@@ -182,6 +234,7 @@ it("states the guard count when suite names are unavailable", () => {
       environments={[
         { ...environment("production", 2, true, true), guard_suite_ids: ["one", "two"] },
       ]}
+      onPublished={vi.fn()}
       onConfirm={vi.fn()}
     />,
   );
@@ -212,6 +265,7 @@ describe("the callers a publish can move", () => {
         version={3}
         environments={null}
         callers={{ status: "ready", list: callers }}
+        onPublished={vi.fn()}
         onConfirm={onConfirm}
       />,
     );
@@ -250,6 +304,7 @@ describe("the callers a publish can move", () => {
         version={3}
         environments={null}
         callers={{ status: "ready", list: { items: callers.items.slice(2), hidden: 0 } }}
+        onPublished={vi.fn()}
         onConfirm={vi.fn()}
       />,
     );
@@ -263,6 +318,7 @@ describe("the callers a publish can move", () => {
         version={3}
         environments={null}
         callers={{ status: "ready", list: { items: [], hidden: 0 } }}
+        onPublished={vi.fn()}
         onConfirm={vi.fn()}
       />,
     );
@@ -277,6 +333,7 @@ describe("the callers a publish can move", () => {
         version={3}
         environments={null}
         callers={{ status: "ready", list: { items: [], hidden: 1 } }}
+        onPublished={vi.fn()}
         onConfirm={vi.fn()}
       />,
     );
@@ -292,6 +349,7 @@ describe("the callers a publish can move", () => {
       version: 3,
       environments: null,
       callers: { status: "ready", list: callers } as const,
+      onPublished: vi.fn(),
       onConfirm: vi.fn(),
     };
     const { rerender } = render(<PublishDialog open {...props} />);
@@ -311,6 +369,7 @@ describe("the callers a publish can move", () => {
         version={3}
         environments={null}
         callers={{ status: "loading" }}
+        onPublished={vi.fn()}
         onConfirm={vi.fn()}
       />,
     );
@@ -323,6 +382,7 @@ describe("the callers a publish can move", () => {
         version={3}
         environments={null}
         callers={{ status: "failed" }}
+        onPublished={vi.fn()}
         onConfirm={vi.fn()}
       />,
     );
@@ -351,6 +411,7 @@ describe("the callers a publish can move", () => {
         version={3}
         environments={null}
         callers={{ status: "ready", list: { items: many, hidden: 0 } }}
+        onPublished={vi.fn()}
         onConfirm={onConfirm}
       />,
     );

@@ -88,7 +88,7 @@ export function LocalAgentSettings() {
       </ul>
       <p className="text-muted-foreground mt-3 text-xs">{t("terminalNote")}</p>
       {error && (
-        <p role="alert" className="text-destructive mt-3 text-sm">
+        <p role="alert" className="text-destructive-ink mt-3 text-sm">
           {getErrorMessage(error, tErrors)}
         </p>
       )}

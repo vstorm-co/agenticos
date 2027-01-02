@@ -5,12 +5,11 @@ point — `next/font/google` resolved the same families against `fonts.gstatic.c
 `next build` ran, so a 404 from the CDN failed the build on branches that had not touched
 the frontend at all (#572). A vendored file cannot 404.
 
-Each family has **latin**, **latin-ext** and **vietnamese** files. Inter and Geist
-Mono also have a
-**cyrillic** subset. The faces declared in `layout.tsx` share one `font-family`
-per typeface and use the Google Fonts `unicode-range` for each subset. The
-browser only fetches an extra subset when it renders a matching glyph.
-Ukrainian and Bulgarian headings use Inter because Bricolage Grotesque lacks Cyrillic.
+Inter draws the interface, titles included, and agent replies. Its four files -
+**latin**, **latin-ext**, **cyrillic** and **vietnamese** - cover every language the
+console ships except Chinese, so no page mixes two faces. Geist Mono has the same four
+subsets. `layout.tsx` declares each by `unicode-range`, and the browser only fetches a
+subset when it renders a matching glyph.
 Chinese (`zh-hans`, `zh-hant`) ships no font file: a CJK face is several megabytes per weight,
 so the Chinese glyphs come from `system-ui` (PingFang, Microsoft YaHei, Noto Sans CJK),
 which the browser picks by the page's `lang`.
@@ -21,24 +20,23 @@ declaration about which weights the face may serve, not a property of the file �
 outside it is clamped, not synthesized. Widening one is a one-line edit to `layout.tsx`,
 with nothing to re-download.
 
-| File                                  | Family              | Declared | Axis in the file | Google Fonts version |
-| ------------------------------------- | ------------------- | -------- | ---------------- | -------------------- |
-| `bricolage-grotesque-latin.woff2`     | Bricolage Grotesque | 700–800  | 200–800          | v9                   |
-| `bricolage-grotesque-latin-ext.woff2` | Bricolage Grotesque | 700–800  | 200–800          | v9                   |
-| `inter-cyrillic.woff2`                | Inter               | 400–700  | 100–900          | v20                  |
-| `inter-latin.woff2`                   | Inter               | 400–700  | 100–900          | v20                  |
-| `inter-latin-ext.woff2`               | Inter               | 400–700  | 100–900          | v20                  |
-| `geist-mono-cyrillic.woff2`           | Geist Mono          | 400–500  | 100–900          | v6                   |
-| `geist-mono-latin.woff2`              | Geist Mono          | 400–500  | 100–900          | v6                   |
-| `geist-mono-latin-ext.woff2`          | Geist Mono          | 400–500  | 100–900          | v6                   |
-| `bricolage-grotesque-vietnamese.woff2` | Bricolage Grotesque | 700–800 | 200–800 | v9 |
-| `inter-vietnamese.woff2` | Inter | 400–700 | 100–900 | v20 |
-| `geist-mono-vietnamese.woff2` | Geist Mono | 400–500 | 100–900 | v6 |
+| File                          | Family     | Declared | Axis in the file | Version          |
+| ----------------------------- | ---------- | -------- | ---------------- | ---------------- |
+| `inter-cyrillic.woff2`        | Inter      | 400–700  | 100–900          | Google Fonts v20 |
+| `inter-latin.woff2`           | Inter      | 400–700  | 100–900          | Google Fonts v20 |
+| `inter-latin-ext.woff2`       | Inter      | 400–700  | 100–900          | Google Fonts v20 |
+| `inter-vietnamese.woff2`      | Inter      | 400–700  | 100–900          | Google Fonts v20 |
+| `geist-mono-cyrillic.woff2`   | Geist Mono | 400–500  | 100–900          | Google Fonts v6  |
+| `geist-mono-latin.woff2`      | Geist Mono | 400–500  | 100–900          | Google Fonts v6  |
+| `geist-mono-latin-ext.woff2`  | Geist Mono | 400–500  | 100–900          | Google Fonts v6  |
+| `geist-mono-vietnamese.woff2` | Geist Mono | 400–500  | 100–900          | Google Fonts v6  |
 
-All three are SIL Open Font License 1.1 — see `OFL.txt`, which carries the copyright
+Both are SIL Open Font License 1.1 — see `OFL.txt`, which carries the copyright
 notice of each.
 
 ## Refreshing one
+
+Both families come from Google Fonts.
 
 Ask the CSS API for the family with a browser user agent (it serves `.ttf` to anything it
 does not recognise), take the URLs from the corresponding subset blocks and download each under the same name. Ask for the family's full axis — any range returns

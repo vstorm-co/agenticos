@@ -1,6 +1,8 @@
 "use client";
+import { Spinner } from "@/components/ui/spinner";
 import { useRoomsEnabled } from "@/hooks/use-organizations";
 import { SidebarPins } from "@/components/explore/catalog";
+import { PhoneDestinations } from "@/components/layout/phone-destinations";
 
 /**
  * The primary navigation: a column on the left, present at all times.
@@ -31,16 +33,9 @@ import { scrollWithin } from "@/lib/scroll-within";
 import Link, { useLinkStatus } from "next/link";
 import { usePathname } from "next/navigation";
 import { useTranslations } from "next-intl";
-import {
-  Check,
-  ChevronRight,
-  Ellipsis,
-  Loader2,
-  PanelLeftClose,
-  PanelLeftOpen,
-} from "lucide-react";
+import { Check, ChevronRight, PanelLeftClose, PanelLeftOpen } from "lucide-react";
 
-import { ProjectRows } from "@/components/layout/project-rows";
+import { NewProjectButton, ProjectRows, ProjectsUnreadDot } from "@/components/layout/project-rows";
 import { SidebarMore } from "@/components/layout/sidebar-more";
 
 import { BrandLink } from "@/components/layout/brand-link";
@@ -50,6 +45,7 @@ import { SIDEBAR_NAV_LINK } from "@/components/ui/control-styles";
 import { SidebarSearch } from "@/components/layout/sidebar-search";
 import { SidebarShell } from "@/components/layout/sidebar-shell";
 import { useResponsiveChatShell } from "./responsive-chat-shell";
+import { useNavMarker } from "./use-nav-marker";
 import { useMounted } from "@/hooks/use-mounted";
 import { usePhoneLayout } from "@/hooks/use-phone-layout";
 import { useMotionReady } from "@/hooks/use-motion-ready";
@@ -79,7 +75,9 @@ function NavLink({
 }) {
   const pathname = usePathname();
   const t = useTranslations("nav");
-  const active = item.exact ? stripLocale(pathname) === item.href : isActive(pathname, item.href);
+  // The rail has no row per project, so there the entry stands for them all.
+  const active =
+    item.exact && !collapsed ? stripLocale(pathname) === item.href : isActive(pathname, item.href);
   const label = t(item.labelKey);
 
   return (
@@ -95,9 +93,7 @@ function NavLink({
       aria-label={collapsed ? label : undefined}
       className={cn(
         SIDEBAR_NAV_LINK,
-        // One row height in both states, so collapsing the column moves no icon
-        // up or down - the rail is the same list with its words taken away.
-        collapsed ? "touch:min-w-10 w-9 justify-center" : "gap-2.5 px-2.5",
+        collapsed ? "touch:min-w-10 w-10.5 justify-center" : "gap-2 px-3",
       )}
     >
       <NavIcon icon={item.icon} />
@@ -105,6 +101,7 @@ function NavLink({
       {item.count === "inbox" && <InboxCount collapsed={collapsed} />}
       {item.count === "chat" && <UnreadChatsCount collapsed={collapsed} />}
       {item.count === "rooms" && <UnreadRoomsCount collapsed={collapsed} />}
+      {collapsed && item.labelKey === "allProjects" && <ProjectsUnreadDot />}
       {active && !collapsed && <Check className="phone-choice-check hidden" aria-hidden />}
     </Link>
   );
@@ -117,7 +114,7 @@ function NavLink({
 function NavIcon({ icon: Icon }: { icon: NavItem["icon"] }) {
   const { pending } = useLinkStatus();
   return pending ? (
-    <Loader2 className="size-[18px] shrink-0 animate-spin motion-reduce:animate-none" aria-hidden />
+    <Spinner className="size-[18px] shrink-0" aria-hidden />
   ) : (
     <Icon className="h-[18px] w-[18px] shrink-0" strokeWidth={1.75} aria-hidden />
   );
@@ -140,6 +137,7 @@ export function SidebarNav({
 }) {
   const nav = useRef<HTMLElement>(null);
   const pathname = usePathname();
+  useNavMarker(nav, pathname);
   useEffect(() => {
     const list = nav.current;
     if (!list) return;
@@ -152,12 +150,14 @@ export function SidebarNav({
     keep();
     // Projects and the setup card arrive after the first render and push the
     // lower groups down, past the current page on a short screen. Keep that page
-    // in view as the list grows, until the person scrolls or clicks in it.
+    // in view as the list grows - or as the card under it takes room from the
+    // scroller - until the person scrolls or clicks in it.
     const stop = () => {
       touched = true;
     };
     const grows = new ResizeObserver(keep);
     grows.observe(list);
+    if (list.parentElement) grows.observe(list.parentElement);
     const events = ["wheel", "touchstart", "pointerdown", "keydown"] as const;
     for (const name of events) list.addEventListener(name, stop, { passive: true });
     return () => {
@@ -169,7 +169,10 @@ export function SidebarNav({
   const roomsEnabled = useRoomsEnabled();
   const t = useTranslations("nav");
 
-  const { navigation, problem, retry } = useConsolePresentation();
+  const phone = usePhoneLayout();
+  const mounted = useMounted();
+  const openGroups = useSidebarStore((state) => state.openGroups);
+  const { navigation, ownNavigation = false, problem, retry } = useConsolePresentation();
   const experience = useTranslations("consoleExperience.presentation");
   const common = useTranslations("common");
   if (problem)
@@ -195,6 +198,24 @@ export function SidebarNav({
       ),
     }))
     .filter((group) => !group.switcherOnly && !group.adminOnly && group.items.length > 0);
+  // The page you are on is never hidden behind a folded heading. The stored
+  // choice is read only after mount, for the same hydration reason as the rail.
+  const isOpen = (group: NavGroup) =>
+    !group.collapsible ||
+    group.items.some((item) => isActive(pathname, item.href)) ||
+    (mounted && openGroups.includes(group.labelKey ?? "main"));
+  // The rail is the short list: the daily destinations and the page you are on.
+  // Everything else waits in its one More menu, under the column's headings.
+  const onRail = (item: NavItem) => item.rail === true || isActive(pathname, item.href);
+  const shown = groups.flatMap((group) => group.items).filter(onRail);
+  const rest = groups.flatMap((group) => group.items).filter((item) => !onRail(item));
+  // More on a phone: the pages as tiles, since the bar already holds the daily three.
+  if (phone && !collapsed && !chatOnly)
+    return (
+      <nav ref={nav} aria-label={t("primary")} className="px-3 py-3">
+        <PhoneDestinations groups={groups} everything={ownNavigation} onNavigate={onNavigate} />
+      </nav>
+    );
 
   return (
     <nav
@@ -203,91 +224,65 @@ export function SidebarNav({
       // On a touch screen a folded heading is already a 40px row; the gap on
       // top of it spaced headings 54px apart against 42px links.
       className={cn(
-        "touch:gap-0 flex flex-col gap-3",
+        "touch:gap-0 relative flex flex-col gap-3",
         chatOnly ? "shrink-0 pb-2" : "py-3",
         collapsed ? "items-center px-2" : "px-3",
       )}
     >
-      {groups.map((group) => (
-        <NavGroupBlock
-          key={group.labelKey ?? "main"}
-          group={group}
-          onNavigate={onNavigate}
-          collapsed={collapsed}
-        />
-      ))}
-      {!chatOnly && <SidebarMore onNavigate={onNavigate} collapsed={collapsed} />}
+      {collapsed ? (
+        <div className="flex flex-col items-center gap-0.5">
+          {shown.map((item) => (
+            <NavLink key={item.href} item={item} onNavigate={onNavigate} collapsed />
+          ))}
+          <SidebarMore
+            onNavigate={onNavigate}
+            collapsed
+            waiting={rest.map((item) => item.labelKey)}
+          />
+        </div>
+      ) : (
+        <>
+          {groups.map((group) => (
+            <NavGroupBlock
+              key={group.labelKey ?? "main"}
+              group={group}
+              open={isOpen(group)}
+              onNavigate={onNavigate}
+            />
+          ))}
+          {/* Only for somebody who hid pages themselves: every other one is under its heading. */}
+          {!chatOnly && <SidebarMore onNavigate={onNavigate} />}
+        </>
+      )}
     </nav>
   );
 }
 
 function NavGroupBlock({
   group,
+  open,
   onNavigate,
-  collapsed,
 }: {
   group: NavGroup;
+  open: boolean;
   onNavigate?: () => void;
-  collapsed: boolean;
 }) {
   const t = useTranslations("nav");
   const pathname = usePathname();
-  const mounted = useMounted();
-  const openGroups = useSidebarStore((state) => state.openGroups);
   const toggleGroup = useSidebarStore((state) => state.toggleGroup);
   const key = group.labelKey ?? "main";
-  // The page you are on is never hidden behind a folded heading. The stored
-  // choice is read only after mount, for the same hydration reason as the rail.
   const holdsActive = group.items.some((item) => isActive(pathname, item.href));
-  // The rail folds too: a group closed in the column is closed on the rail, so
-  // the two show the same destinations rather than the rail every one of them.
-  const folds = !!group.collapsible;
-  const open = !folds || holdsActive || (mounted && openGroups.includes(key));
 
   return (
-    <div className={cn("flex flex-col gap-0.5", collapsed && "w-full items-center")}>
+    <div className="flex flex-col gap-0.5">
       {group.labelKey &&
-        // The heading is what tells the groups apart, and on the rail there is
-        // no room for the word. A rule does the same job: it says "a different
-        // kind of thing starts here" without claiming to say which, which an
-        // abbreviation would do badly. A folding group's rule is its fold
-        // control, at the height the heading has in the column.
-        (collapsed ? (
-          folds ? (
-            // Open, the fold is the same rule every other group draws, and a
-            // click on it folds the group; folded, the rule gives way to "⋯",
-            // the group's destinations waiting behind it. A rule with a
-            // chevron hanging off it read as a stray dash and a stray letter.
-            <button
-              type="button"
-              onClick={() => toggleGroup(key)}
-              disabled={holdsActive}
-              aria-expanded={open}
-              aria-label={t(group.labelKey)}
-              title={t(group.labelKey)}
-              className="text-muted-foreground hover:text-foreground hover:bg-foreground/5 group/fold touch-hit flex h-6 w-8 items-center justify-center rounded-md disabled:cursor-default disabled:hover:bg-transparent"
-            >
-              {open ? (
-                <span
-                  aria-hidden
-                  className="bg-border group-hover/fold:bg-foreground/40 h-px w-5"
-                />
-              ) : (
-                <Ellipsis className="size-4" aria-hidden />
-              )}
-            </button>
-          ) : (
-            <div aria-hidden className="flex h-6 items-center">
-              <span className="bg-border h-px w-5" />
-            </div>
-          )
-        ) : folds ? (
+        (group.collapsible ? (
           <button
             type="button"
             onClick={() => toggleGroup(key)}
             disabled={holdsActive}
             aria-expanded={open}
-            className="text-muted-foreground hover:text-foreground disabled:hover:text-muted-foreground touch:min-h-10 flex h-7 items-center gap-1 rounded-md px-2.5 text-left text-xs font-medium transition-colors disabled:cursor-default"
+            className="text-muted-foreground hover:text-foreground disabled:hover:text-muted-foreground touch:min-h-10 flex h-7 items-center gap-1 rounded-md px-3 text-left text-xs font-medium transition-colors disabled:cursor-default"
           >
             <span className="flex-1">{t(group.labelKey)}</span>
             <ChevronRight
@@ -299,27 +294,23 @@ function NavGroupBlock({
             />
           </button>
         ) : (
-          <div className="text-muted-foreground touch:min-h-10 flex h-7 items-center px-2.5 text-xs font-medium">
-            {t(group.labelKey)}
+          <div className="text-muted-foreground touch:min-h-10 flex h-7 items-center pr-1 pl-3 text-xs font-medium">
+            <span className="flex-1">{t(group.labelKey)}</span>
+            {key === "projects" && <NewProjectButton onNavigate={onNavigate} />}
           </div>
         ))}
-      {key === "projects" && <ProjectRows onNavigate={onNavigate} collapsed={collapsed} />}
+      {key === "projects" && <ProjectRows onNavigate={onNavigate} />}
       <div
         className="sidebar-group-content"
         data-open={open || undefined}
         inert={!open}
         aria-hidden={!open || undefined}
       >
-        <div
-          className={cn(
-            "sidebar-group-links flex min-h-0 flex-col gap-0.5",
-            collapsed && "items-center",
-          )}
-        >
+        <div className="sidebar-group-links flex min-h-0 flex-col gap-0.5">
           {group.items.map((item) => (
-            <NavLink key={item.href} item={item} onNavigate={onNavigate} collapsed={collapsed} />
+            <NavLink key={item.href} item={item} onNavigate={onNavigate} />
           ))}
-          {!collapsed && group.items.some((item) => item.labelKey === "explore") && (
+          {group.items.some((item) => item.labelKey === "explore") && (
             <SidebarPins onNavigate={onNavigate} />
           )}
         </div>
@@ -409,7 +400,7 @@ export function AppSidebar() {
       className={cn(
         "bg-sidebar hidden shrink-0 md:flex md:flex-col",
         motionReady && !automatic && "sidebar-width-motion",
-        collapsed ? "w-14" : "w-[240px]",
+        collapsed ? "w-17" : "w-64",
       )}
     >
       {/* Native macOS window controls need their own draggable row, including
@@ -419,7 +410,8 @@ export function AppSidebar() {
           it to head instead, and the collapse control sits beside it: the one
           control that is about the column rather than about anything in it,
           on the column's own title bar - where every editor and console with a
-          collapsible panel puts one. Search shares this title bar; notifications stay by the account. */}
+          collapsible panel puts one. Search shares this title bar and leaves the
+          rail, where its shortcut still opens it. */}
       {/* In the desktop app this row also drags the window. "deep", so its
           empty space drags and its controls still click -
           Tauri's drag script skips buttons and links on its own. */}
@@ -428,25 +420,18 @@ export function AppSidebar() {
         data-tauri-drag-region="deep"
         className={cn(
           "flex shrink-0 items-center",
-          collapsed ? "flex-col gap-1 px-2 py-2" : "h-14 gap-1 px-3",
+          collapsed ? "justify-center px-2 py-2" : "h-14 gap-1 px-3",
         )}
       >
-        {collapsed ? null : (
-          <div className="min-w-0 flex-1">
-            <BrandLink />
-          </div>
-        )}
-        {collapsed ? (
+        {!collapsed && (
           <>
-            {collapseControl}
+            <div className="min-w-0 flex-1">
+              <BrandLink />
+            </div>
             <SidebarSearch />
           </>
-        ) : (
-          <>
-            <SidebarSearch />
-            {collapseControl}
-          </>
         )}
+        {collapseControl}
       </div>
       <SidebarShell collapsed={collapsed}>
         <SidebarNav collapsed={collapsed} />

@@ -51,7 +51,7 @@ export function RatingsTrend({
               ["dislikes", "var(--series-4)"],
             ] as const
           ).map(([key, color]) => (
-            <li key={key} className="flex items-center gap-1.5">
+            <li key={key} className="flex items-center gap-2">
               <span
                 className="size-2.5 shrink-0 rounded-[3px]"
                 style={{ background: color }}

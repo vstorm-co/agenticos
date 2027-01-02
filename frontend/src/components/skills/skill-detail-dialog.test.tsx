@@ -95,7 +95,8 @@ describe("the catalog editor", () => {
       ),
     });
 
-    expect(await screen.findByText("HTML comment hidden when rendered")).toBeVisible();
+    await userEvent.click(await screen.findByText("One passage matches an attack pattern"));
+    expect(screen.getByText("HTML comment hidden when rendered")).toBeVisible();
     expect(screen.getByRole("button", { name: "Save" })).toBeVisible();
   });
 });

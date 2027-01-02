@@ -3,7 +3,13 @@
 import { ListTodo, PanelRight } from "lucide-react";
 import { useTranslations } from "next-intl";
 
-import { isRoomPanel, useRequiredChatWorkspace } from "@/components/chat/chat-workspace-context";
+import { ROOM_PANEL_ICONS } from "@/components/chat/chat-panel-rail";
+import { PanelRow, PanelRows } from "@/components/chat/chat-panel-parts";
+import {
+  isRoomPanel,
+  ROOM_PANELS,
+  useRequiredChatWorkspace,
+} from "@/components/chat/chat-workspace-context";
 import { useRoomActivity } from "@/hooks/use-room-activity";
 import { cn } from "@/lib/utils";
 import type { Room } from "@/types/room";
@@ -23,6 +29,7 @@ function useKept(room: Room) {
     ] as const
   ).filter(([, count]) => count > 0);
   return {
+    kept,
     first: kept[0]?.[0],
     total: kept.reduce((sum, [, count]) => sum + count, 0),
     said: kept.map(([what, count]) => t(what, { count })).join(" · "),
@@ -31,7 +38,7 @@ function useKept(room: Room) {
 
 /**
  * The one way from a room's header to all that lives beside its messages: its
- * tasks, decisions, pins and files, as tabs of the panel it opens and closes.
+ * tasks, decisions, pins and files, listed in the panel it opens and closes.
  */
 export function RoomPanelButton({ room }: { room: Room }) {
   const t = useTranslations("rooms.keeps");
@@ -47,13 +54,10 @@ export function RoomPanelButton({ room }: { room: Room }) {
       onClick={(event) =>
         open
           ? close()
-          : openPanel(
-              lastPanel === "files" || isRoomPanel(lastPanel) ? lastPanel : "tasks",
-              event.currentTarget,
-            )
+          : openPanel(isRoomPanel(lastPanel) ? lastPanel : "files", event.currentTarget)
       }
       className={cn(
-        "text-muted-foreground hover:bg-control hover:text-foreground focus-visible:ring-ring flex h-9 min-w-9 shrink-0 items-center justify-center gap-1.5 rounded-lg px-2.5 text-xs transition-colors focus-visible:ring-2 focus-visible:outline-none",
+        "text-muted-foreground hover:bg-control hover:text-foreground focus-visible:ring-ring flex h-9 min-w-9 shrink-0 items-center justify-center gap-2 rounded-lg px-3 text-xs transition-colors focus-visible:ring-2 focus-visible:outline-none",
         open && "bg-control text-foreground",
       )}
     >
@@ -67,6 +71,30 @@ export function RoomPanelButton({ room }: { room: Room }) {
   );
 }
 
+/** What the room keeps, a row each, at the top of its panel. */
+export function RoomKeepsRows({ room }: { room: Room }) {
+  const t = useTranslations("rooms.keeps");
+  const { openPanel } = useRequiredChatWorkspace();
+  const counts = new Map<string, number>(useKept(room).kept);
+  return (
+    <PanelRows>
+      {ROOM_PANELS.map((panel) => {
+        const Icon = ROOM_PANEL_ICONS[panel];
+        const count = counts.get(panel);
+        return (
+          <PanelRow
+            key={panel}
+            mark={<Icon aria-hidden />}
+            name={t(`tab.${panel}`)}
+            count={count}
+            onOpen={() => openPanel(panel)}
+          />
+        );
+      })}
+    </PanelRows>
+  );
+}
+
 /** On a phone, a quiet line under the room's name; nothing where the room keeps nothing. */
 export function RoomKeepsLine({ room }: { room: Room }) {
   const { openPanel } = useRequiredChatWorkspace();
@@ -77,7 +105,7 @@ export function RoomKeepsLine({ room }: { room: Room }) {
       <button
         type="button"
         onClick={(event) => openPanel(first, event.currentTarget)}
-        className="text-muted-foreground active:bg-control focus-visible:ring-ring flex min-h-11 min-w-0 items-center gap-1.5 rounded-lg px-2.5 text-xs focus-visible:ring-2 focus-visible:outline-none"
+        className="text-muted-foreground active:bg-control focus-visible:ring-ring flex min-h-11 min-w-0 items-center gap-2 rounded-lg px-3 text-xs focus-visible:ring-2 focus-visible:outline-none"
       >
         <ListTodo className="size-4 shrink-0" aria-hidden />
         <span className="truncate">{said}</span>

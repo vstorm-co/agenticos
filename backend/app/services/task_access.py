@@ -19,6 +19,15 @@ from app.repositories import task as task_repo
 from app.services.authz import PrincipalService
 
 
+def reads_boards(ctx: AuthContext) -> bool:
+    """Whether the caller reads boards at all, before asking about any one of them."""
+    return (
+        ctx.user_id is not None
+        and not ctx.subject_is_publisher_fallback
+        and PrincipalService.key_allows(ctx, Perm.TABLES_VIEW)
+    )
+
+
 async def scope_allows(
     db: AsyncSession, ctx: AuthContext, kind: str, scope_id: UUID, *, edit: bool
 ) -> bool:

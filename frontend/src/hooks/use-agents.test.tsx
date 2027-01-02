@@ -1009,7 +1009,7 @@ describe("useAgent mutations", () => {
     expect(toast.error).toHaveBeenCalledWith(expect.stringContaining("saving is paused"));
   });
 
-  it("names the version it published", async () => {
+  it("publishes with a note, quietly", async () => {
     vi.mocked(apiClient.get).mockResolvedValue({ id: "a1" });
     vi.mocked(apiClient.post).mockResolvedValue({ version: 4 });
     const { result } = renderHook(() => useAgent("a1"), { wrapper });
@@ -1017,13 +1017,11 @@ describe("useAgent mutations", () => {
     await result.current.publish.mutateAsync({ note: "A note" });
 
     expect(apiClient.post).toHaveBeenCalledWith("/agents/a1/publish", { note: "A note" });
-    expect(toast.success).toHaveBeenCalledWith("Published v4", {
-      position: "bottom-center",
-      duration: 3000,
-    });
+    // The Publish button says it is live; nothing says it twice.
+    expect(toast.success).not.toHaveBeenCalled();
   });
 
-  it("names the republished callers and invalidates their environments", async () => {
+  it("moves the callers asked for and invalidates their environments", async () => {
     vi.mocked(apiClient.get).mockResolvedValue({ id: "a1" });
     vi.mocked(apiClient.post).mockResolvedValue({
       version: 4,
@@ -1045,10 +1043,6 @@ describe("useAgent mutations", () => {
     expect(apiClient.post).toHaveBeenCalledWith("/agents/a1/publish", {
       note: null,
       update_callers: ["lead", "qa"],
-    });
-    expect(toast.success).toHaveBeenCalledWith("Published v4 and moved Lead, QA onto it", {
-      position: "bottom-center",
-      duration: 3000,
     });
     for (const key of affected) expect(context.client.getQueryState(key)?.isInvalidated).toBe(true);
     expect(context.client.getQueryState(unrelated)?.isInvalidated).toBe(false);

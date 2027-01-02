@@ -78,7 +78,7 @@ export function NotificationRoutes() {
               </SelectContent>
             </Select>
             {selected && !selected.available && (
-              <p className="text-muted-foreground mt-1 text-[13px]">{t("unavailable")}</p>
+              <p className="text-muted-foreground mt-1 text-sm">{t("unavailable")}</p>
             )}
           </FormField>
         );
@@ -110,7 +110,7 @@ export function NotificationRoutes() {
           )}
           {remaining.length > 0 && (
             <MoreOptions label={t("platformOptions")}>
-              <p className="text-muted-foreground text-[13px] leading-5">{t("connect")}</p>
+              <p className="text-muted-foreground text-sm leading-5">{t("connect")}</p>
               {renderChannels(remaining)}
             </MoreOptions>
           )}

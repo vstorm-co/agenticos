@@ -208,19 +208,16 @@ beforeEach(() => {
 });
 
 describe("ProjectCard", () => {
-  it("names the departments on a phone link without repeating the chat count", ({
-    onTestFinished,
-  }) => {
+  it("names the departments on a phone link", ({ onTestFinished }) => {
     const phone = vi.spyOn(layout, "usePhoneLayout").mockReturnValue(true);
     onTestFinished(() => phone.mockRestore());
     wrap(<ProjectCard project={aProject({ shared_groups: ["HR", "Sales", "Finance"] })} />);
-    const row = screen.getByRole("link", { name: "Launch" });
+    const row = screen.getByRole("link", { name: /Launch/ });
     expect(row).toHaveAttribute("href", "/projects/p-1");
-    expect(row).toHaveAccessibleDescription(/HR, Sales \+1/);
-    expect(screen.queryByText("2 chats")).toBeNull();
+    expect(row).toHaveTextContent(/HR, Sales \+1/);
   });
 
-  it("names the project, its chats, the agent it starts with and who it reaches", () => {
+  it("names the project and counts its chats", () => {
     wrap(
       <ProjectCard
         project={aProject({
@@ -230,10 +227,9 @@ describe("ProjectCard", () => {
       />,
     );
     expect(screen.getByRole("link")).toHaveAttribute("href", "/projects/p-1");
-    expect(screen.getByText("L")).toHaveAttribute("aria-hidden", "true");
+    expect(screen.getByText("L").closest("[aria-hidden]")).not.toBeNull();
     expect(screen.getByText("2 chats")).toBeInTheDocument();
-    expect(screen.getByText("Starts with Writer")).toBeInTheDocument();
-    expect(screen.queryByText(/Active/)).toBeNull();
+    expect(screen.getByText(/^Active/)).toBeInTheDocument();
   });
 
   it("leaves out what a bare project does not have", () => {
@@ -405,10 +401,10 @@ describe("ProjectChats", () => {
       "href",
       "/chat?id=c-1",
     );
-    // As the users list: who started it sits under the title, and a chevron opens it.
+    // As the users list: who started it sits under the title, and the row opens it.
     const row = screen.getByRole("row", { name: /Press release/ });
     expect(row).toHaveTextContent("Kacper");
-    expect(within(row).getByRole("button", { name: "Open Press release" })).toBeInTheDocument();
+    expect(within(row).queryByRole("button")).toBeNull();
     expect(screen.getByText("Untitled chat")).toBeInTheDocument();
     expect(screen.queryByText("2 chats")).not.toBeInTheDocument();
     const table = screen.getByRole("table");
@@ -456,37 +452,19 @@ describe("ProjectChats", () => {
     await userEvent.click(screen.getByRole("row", { name: /Budget/ }));
     expect(push).toHaveBeenCalledWith("/chat?id=c-1");
 
-    for (const column of ["Chat", "Last activity"]) {
-      await userEvent.click(screen.getByRole("button", { name: column }));
-      const once = order();
-      await userEvent.click(screen.getByRole("button", { name: column }));
-      expect(order()).not.toEqual(once);
+    for (const [column, one, other] of [
+      ["Chat", "A to Z", "Z to A"],
+      ["Last activity", "Newest first", "Oldest first"],
+    ] as const) {
+      const sortBy = async (name: string) => {
+        await userEvent.click(screen.getByRole("button", { name: column }));
+        await userEvent.click(screen.getByRole("menuitemcheckbox", { name }));
+        await userEvent.keyboard("{Escape}");
+        return order();
+      };
+      const once = await sortBy(one);
+      expect(await sortBy(other)).not.toEqual(once);
     }
-  });
-
-  it("opens a chat from its row's arrow once, an untitled one by its fallback name", async () => {
-    chats.mockReturnValue({
-      chats: [
-        {
-          id: "c-2",
-          title: "",
-          created_at: "2026-10-03T00:00:00Z",
-          updated_at: null,
-          owner: null,
-          seen_by: [],
-          working: null,
-          here: [],
-        },
-      ],
-      total: 1,
-      isLoading: false,
-      error: null,
-    });
-    wrap(<ProjectChats project={aProject()} />);
-
-    await userEvent.click(screen.getByRole("button", { name: "Open Untitled chat" }));
-    expect(push).toHaveBeenCalledTimes(1);
-    expect(push).toHaveBeenCalledWith("/chat?id=c-2");
   });
 
   it("offers the next page while there is one", async () => {
@@ -611,24 +589,28 @@ describe("ProjectChats", () => {
 });
 
 describe("ProjectFiles", () => {
-  it("keeps folder creation available through the phone's More menu", async () => {
+  /** Everything that adds to a project stands behind one button. */
+  const add = async (item: string) => {
+    await userEvent.click(screen.getByRole("button", { name: "Add files" }));
+    await userEvent.click(screen.getByRole("menuitem", { name: item }));
+  };
+
+  it("makes a folder from the Add files menu", async () => {
     files.addFolder.mutateAsync.mockResolvedValue({ path: "phone" });
     wrap(<ProjectFiles project={aProject()} />);
-    await userEvent.click(screen.getByRole("button", { name: "More" }));
-    await userEvent.click(screen.getByRole("menuitem", { name: "New folder" }));
+    await add("New folder");
     await userEvent.type(screen.getByLabelText("Folder name"), "phone");
     await userEvent.click(screen.getByRole("button", { name: "Create" }));
     expect(files.addFolder.mutateAsync).toHaveBeenCalledWith("phone");
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
   });
 
-  it("opens the folder picker from the phone's More menu", async () => {
+  it("opens the folder picker from the Add files menu", async () => {
     const { container } = wrap(<ProjectFiles project={aProject()} />);
     const picker = container.querySelector<HTMLInputElement>("input[webkitdirectory]");
     if (!picker) throw new Error("Expected the folder picker");
     const click = vi.spyOn(picker, "click");
-    await userEvent.click(screen.getByRole("button", { name: "More" }));
-    await userEvent.click(screen.getByRole("menuitem", { name: "Upload folder" }));
+    await add("Upload folder");
     expect(click).toHaveBeenCalledOnce();
   });
 
@@ -644,8 +626,7 @@ describe("ProjectFiles", () => {
     fireEvent.drop(screen.getByRole("tree"), { dataTransfer: { types: ["Files"], files: [file] } });
     expect(files.upload.mutate).toHaveBeenCalledTimes(3);
 
-    await userEvent.click(screen.getByRole("button", { name: "Upload files" }));
-    await userEvent.click(screen.getByRole("button", { name: "Upload folder" }));
+    await add("Upload files");
   });
 
   it("ignores a picker closed with nothing chosen", async () => {
@@ -659,7 +640,7 @@ describe("ProjectFiles", () => {
   it("makes a folder by name", async () => {
     files.addFolder.mutateAsync.mockResolvedValue({ path: "docs" });
     wrap(<ProjectFiles project={aProject()} />);
-    await userEvent.click(screen.getByRole("button", { name: "New folder" }));
+    await add("New folder");
     await userEvent.type(screen.getByLabelText("Folder name"), " docs ");
     await userEvent.click(screen.getByRole("button", { name: "Create" }));
     expect(files.addFolder.mutateAsync).toHaveBeenCalledWith("docs");
@@ -668,7 +649,7 @@ describe("ProjectFiles", () => {
 
   it("closes the folder dialog on cancel", async () => {
     wrap(<ProjectFiles project={aProject()} />);
-    await userEvent.click(screen.getByRole("button", { name: "New folder" }));
+    await add("New folder");
     await userEvent.click(screen.getByRole("button", { name: "Cancel" }));
     expect(files.addFolder.mutateAsync).not.toHaveBeenCalled();
   });
@@ -768,7 +749,11 @@ describe("ProjectFiles", () => {
     wrap(<ProjectFiles project={aProject()} />);
     expect(screen.getByText("Nothing in this project yet")).toBeInTheDocument();
     expect(screen.queryByPlaceholderText("Search every folder")).not.toBeInTheDocument();
+    const picker = vi.spyOn(HTMLInputElement.prototype, "click").mockImplementation(() => {});
     await userEvent.click(screen.getByRole("button", { name: "Upload files" }));
+    await userEvent.click(screen.getByRole("button", { name: "Upload folder" }));
+    expect(picker).toHaveBeenCalledTimes(2);
+    picker.mockRestore();
   });
 
   it("tells a reader of an empty project that files will appear", () => {
@@ -778,9 +763,33 @@ describe("ProjectFiles", () => {
     expect(screen.queryByRole("button", { name: "Upload files" })).not.toBeInTheDocument();
   });
 
+  it("puts its actions in the page's heading, and removes everything ticked at once", async () => {
+    files.remove.mutateAsync.mockClear().mockResolvedValue(undefined);
+    const listing = files.listing();
+    files.listing.mockReturnValue({
+      ...listing,
+      items: [...listing.items, { ...listing.items[0], path: "plan.md" }],
+      total: 2,
+    });
+    const heading = document.createElement("div");
+    document.body.append(heading);
+    wrap(<ProjectFiles project={aProject()} actionsSlot={heading} />);
+    expect(within(heading).getByRole("button", { name: "Add files" })).toBeVisible();
+    expect(within(heading).getByRole("group", { name: "Show files as" })).toBeVisible();
+    const boxes = screen.getAllByRole("checkbox");
+    await userEvent.click(boxes[1] as HTMLElement);
+    await userEvent.click(boxes[2] as HTMLElement);
+    await userEvent.click(screen.getByRole("button", { name: "Delete" }));
+    expect(files.remove.mutateAsync).not.toHaveBeenCalled();
+    expect(screen.getByText("Remove the selected items (2)?")).toBeVisible();
+    await userEvent.click(screen.getByRole("button", { name: "Remove" }));
+    await waitFor(() => expect(files.remove.mutateAsync).toHaveBeenCalledTimes(2));
+    heading.remove();
+  });
+
   it("offers no writes to a reader who cannot work in it", () => {
     wrap(<ProjectFiles project={aProject({ can_use: false })} />);
-    expect(screen.queryByRole("button", { name: "Upload files" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Add files" })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Remove brief.md" })).not.toBeInTheDocument();
   });
 });
@@ -1108,7 +1117,7 @@ it("keeps files readable and explains why changes pause during a workspace trans
   expect(screen.getByRole("status")).toHaveTextContent(
     "New runs and file changes resume when the transfer finishes",
   );
-  expect(screen.queryByRole("button", { name: "Upload files" })).not.toBeInTheDocument();
+  expect(screen.queryByRole("button", { name: "Add files" })).not.toBeInTheDocument();
   expect(screen.getByRole("button", { name: "brief.md" })).toBeInTheDocument();
 });
 
@@ -1121,10 +1130,10 @@ it("keeps shared files clear of native setup until Computer is selected", async 
     "true",
   );
   expect(screen.queryByRole("button", { name: "Approve folder" })).not.toBeInTheDocument();
-  expect(screen.getByRole("button", { name: "Upload files" })).toBeVisible();
+  expect(screen.getByRole("button", { name: "Add files" })).toBeVisible();
   await userEvent.click(screen.getByRole("button", { name: "This computer" }));
   expect(screen.getByRole("button", { name: "Approve folder" })).toBeVisible();
-  expect(screen.queryByRole("button", { name: "Upload files" })).not.toBeInTheDocument();
+  expect(screen.queryByRole("button", { name: "Add files" })).not.toBeInTheDocument();
   expect(screen.getByText(/To share a file, choose Shared project files/)).toBeVisible();
   expect(files.upload.mutate).not.toHaveBeenCalled();
 });

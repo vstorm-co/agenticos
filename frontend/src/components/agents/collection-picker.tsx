@@ -21,6 +21,7 @@ import { cn } from "@/lib/utils";
 import { useOrgStore } from "@/stores/org-store";
 import type { KnowledgeBase } from "@/types/knowledge-base";
 import { useTranslations } from "next-intl";
+import { EmptyNote } from "@/components/ui/empty-note";
 
 interface CollectionPickerProps {
   collections: KnowledgeBase[];
@@ -103,17 +104,20 @@ export function CollectionPicker({
 
   if (offered.length === 0) {
     return (
-      <div className="border-border rounded-lg border border-dashed p-6 text-center">
-        <Database className="text-muted-foreground mx-auto h-6 w-6" />
-        <p className="text-muted-foreground mt-2 text-sm">{t("organizationHasNoCollections")}</p>
-        <Link
-          href={ROUTES.RAG}
-          className="mt-3 inline-flex items-center gap-1.5 text-sm underline underline-offset-4"
-        >
-          <Plus className="h-3.5 w-3.5" />
-          {t("createOne")}
-        </Link>
-      </div>
+      <EmptyNote
+        icon={Database}
+        action={
+          <Link
+            href={ROUTES.RAG}
+            className="inline-flex items-center gap-2 text-sm underline underline-offset-4"
+          >
+            <Plus className="h-3.5 w-3.5" />
+            {t("createOne")}
+          </Link>
+        }
+      >
+        {t("organizationHasNoCollections")}
+      </EmptyNote>
     );
   }
 
@@ -143,7 +147,7 @@ export function CollectionPicker({
                 disabled={disabled}
                 onClick={() => onToggle(collection.id)}
                 className={cn(
-                  "focus-visible:outline-ring flex min-h-12 w-full min-w-0 items-start gap-3 rounded-lg px-3 py-2.5 text-left transition-colors focus-visible:outline-2 focus-visible:outline-offset-[-2px]",
+                  "focus-visible:outline-ring flex min-h-12 w-full min-w-0 items-start gap-3 rounded-lg px-3 py-3 text-left transition-colors focus-visible:outline-2 focus-visible:outline-offset-[-2px]",
                   MENU_BUTTON_HOVER,
                   disabled && "cursor-not-allowed opacity-60",
                 )}

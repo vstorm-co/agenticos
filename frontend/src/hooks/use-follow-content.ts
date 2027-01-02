@@ -14,11 +14,15 @@ import { useEffect } from "react";
  * `paused` is asked on each resize, not captured: the reader scrolled up to
  * read something and should be left there, or there is nothing to follow yet -
  * an empty conversation's welcome reads from its top.
+ *
+ * `stop` is the element the following ends at: once its top reaches the top of
+ * the scroller it stays there, however much is still written under it.
  */
 export function useFollowContent(
   scroller: React.RefObject<HTMLElement | null>,
   content: React.RefObject<HTMLElement | null>,
   paused?: () => boolean,
+  stop?: () => HTMLElement | null,
 ): void {
   useEffect(() => {
     const scrolling = scroller.current;
@@ -26,7 +30,16 @@ export function useFollowContent(
     if (scrolling === null || growing === null || typeof ResizeObserver === "undefined") return;
     const observer = new ResizeObserver(() => {
       if (paused?.()) return;
-      scrolling.scrollTop = scrolling.scrollHeight;
+      const end = stop?.();
+      const bottom = scrolling.scrollHeight - scrolling.clientHeight;
+      scrolling.scrollTop = end
+        ? Math.min(
+            bottom,
+            scrolling.scrollTop +
+              end.getBoundingClientRect().top -
+              scrolling.getBoundingClientRect().top,
+          )
+        : scrolling.scrollHeight;
     });
     observer.observe(growing);
     // And the scroller itself, which shrinks when a phone's keyboard opens: the
@@ -34,5 +47,5 @@ export function useFollowContent(
     // keyboard while the reader was following along (#2066).
     observer.observe(scrolling);
     return () => observer.disconnect();
-  }, [scroller, content, paused]);
+  }, [scroller, content, paused, stop]);
 }

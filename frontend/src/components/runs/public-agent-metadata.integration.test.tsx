@@ -94,7 +94,7 @@ describe("operational results without agent configuration access", () => {
     expect(await screen.findByText("Current")).toBeVisible();
     expect(screen.getByText("Recorded result")).toBeVisible();
     expect(screen.getByText("4 runs")).toBeVisible();
-    expect(screen.queryByRole("combobox", { name: "Filter by version" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("combobox", { name: "Version" })).not.toBeInTheDocument();
     expect(apiClient.get).toHaveBeenCalledExactlyOnceWith(`/agents/${card.id}/card`);
   });
 
@@ -106,7 +106,7 @@ describe("operational results without agent configuration access", () => {
       throw new Error(`Unexpected request: ${url}`);
     });
     mount();
-    expect(await screen.findByRole("combobox", { name: "Filter by version" })).toBeVisible();
+    expect(await screen.findByRole("combobox", { name: "Version" })).toBeVisible();
     await waitFor(() =>
       expect(apiClient.get).toHaveBeenCalledWith(`/agents/${card.id}/versions`, {
         params: { skip: "0", limit: "100" },
@@ -120,7 +120,7 @@ describe("operational results without agent configuration access", () => {
     mount();
     expect(screen.getByText("Recorded result")).toBeVisible();
     expect(screen.getByText("4 runs")).toBeVisible();
-    expect(screen.queryByRole("combobox", { name: "Filter by version" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("combobox", { name: "Version" })).not.toBeInTheDocument();
     expect(apiClient.get).toHaveBeenCalledExactlyOnceWith(`/agents/${card.id}/card`);
   });
 

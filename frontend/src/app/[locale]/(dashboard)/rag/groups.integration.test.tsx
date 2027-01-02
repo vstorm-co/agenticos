@@ -102,7 +102,7 @@ describe("knowledge bases grouped by department", () => {
     render(<RAGPage />, { wrapper });
     expect(await screen.findByText("Calls")).toBeInTheDocument();
 
-    await userEvent.click(await screen.findByRole("combobox", { name: "Filter by group" }));
+    await userEvent.click(await screen.findByRole("combobox", { name: "Group" }));
     await userEvent.click(screen.getByRole("option", { name: "Finance" }));
 
     await waitFor(() => expect(screen.queryByText("Calls")).toBeNull());

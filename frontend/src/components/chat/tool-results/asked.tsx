@@ -67,23 +67,23 @@ export function AskedResult({ asked }: { asked: AskedQuestion[] }) {
   return (
     <ol className="space-y-3 py-1">
       {asked.map((item, index) => (
-        <li key={`${item.header}-${index}`} className="space-y-1.5">
+        <li key={`${item.header}-${index}`} className="space-y-2">
           {item.header !== "" && (
-            <p className="text-muted-foreground font-mono text-[11px] tracking-[0.08em] uppercase">
+            <p className="text-muted-foreground font-mono text-xs tracking-[0.08em] uppercase">
               {item.header}
             </p>
           )}
-          <p className="text-foreground text-[13px] font-medium">{item.question}</p>
+          <p className="text-foreground text-sm font-medium">{item.question}</p>
           {item.answer === null ? (
-            <p className="text-muted-foreground text-[13px]">{t("notAnsweredYet")}</p>
+            <p className="text-muted-foreground text-sm">{t("notAnsweredYet")}</p>
           ) : item.answer.length === 0 ? (
             <p className="text-muted-foreground text-sm">{ui("skipped")}</p>
           ) : (
-            <div className="flex flex-wrap gap-1.5">
+            <div className="flex flex-wrap gap-2">
               {item.answer.map((label) => (
                 <span
                   key={label}
-                  className="bg-muted text-foreground rounded-md px-2 py-0.5 text-[13px] font-medium"
+                  className="bg-muted text-foreground rounded-md px-2 py-0.5 text-sm font-medium"
                 >
                   {label}
                 </span>

@@ -25,7 +25,7 @@ export function RunInputSummary({ manifest }: { manifest: RunManifest }) {
       {Object.keys(manifest.settings).length > 0 && (
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h4 className="text-sm font-medium">{t("modelSettings")}</h4>
-          <div className="flex flex-wrap gap-1.5">
+          <div className="flex flex-wrap gap-2">
             {Object.entries(manifest.settings).map(([key, value]) => (
               <Badge key={key} variant="secondary" className="font-mono text-xs">
                 {t("settingPair", { key, value: String(value) })}

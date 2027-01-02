@@ -100,7 +100,7 @@ export function PageFields({
       <p className="text-muted-foreground text-xs">{t("hostedLinkProtection")}</p>
 
       {unreachable.length > 0 && (
-        <p className="text-destructive text-xs">
+        <p className="text-destructive-ink text-xs">
           {t("hostedRequiredNotUrlSafe", { names: unreachable.join(", ") })}
         </p>
       )}

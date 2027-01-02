@@ -163,7 +163,7 @@ export function StartEvalFields({
 
   return (
     <div className="space-y-4">
-      <div className="space-y-1.5">
+      <div className="space-y-2">
         <Label>{t("dataset")}</Label>
         <Select
           value={datasetId}
@@ -204,7 +204,7 @@ export function StartEvalFields({
 
       <MoreOptions label={t("advanced")}>
         <div className="space-y-4">
-          <div className="space-y-1.5">
+          <div className="space-y-2">
             <Label>{t("environment")}</Label>
             <Select
               value={request.environment_id ?? NO_ENVIRONMENT}
@@ -230,7 +230,7 @@ export function StartEvalFields({
             label={t("fromRecordings")}
             hint={t("fromRecordingsHint")}
           />
-          <div className="space-y-1.5">
+          <div className="space-y-2">
             <Label>{t("reruns")}</Label>
             <Select
               value={String(request.reruns ?? DEFAULT_RERUNS)}

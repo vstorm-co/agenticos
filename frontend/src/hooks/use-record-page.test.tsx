@@ -7,6 +7,7 @@ const api = vi.hoisted(() => ({
   createRecordComment: vi.fn(),
   deleteRecordComment: vi.fn(),
   dismissRecordCommentAnswer: vi.fn(),
+  getRecord: vi.fn(),
   getRecordLinkedFrom: vi.fn(),
   listRecordCommentAnswers: vi.fn(),
   listRecordComments: vi.fn(),
@@ -20,7 +21,13 @@ const toast = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn(), warning: vi.
 vi.mock("sonner", () => ({ toast }));
 vi.mock("next-intl", () => ({ useTranslations: () => (key: string) => key }));
 
-import { useRecordCommentAnswers, useRecordComments, useRecordRevisions } from "./use-record-page";
+import {
+  useChangedRecords,
+  useRecordCommentAnswers,
+  useRecordComments,
+  useRecordRevisions,
+  useUndoRecordChanges,
+} from "./use-record-page";
 
 function wrapper({ children }: { children: ReactNode }) {
   const client = new QueryClient({
@@ -67,5 +74,32 @@ describe("a refused write on a record's page", () => {
       await result.current.post.mutateAsync("req-1").catch(() => {});
     });
     await waitFor(() => expect(toast.error).toHaveBeenCalledWith("Already answered"));
+  });
+});
+
+describe("the changes one turn made to a record", () => {
+  it("reads on until it has the first of them", async () => {
+    api.listRecordRevisions
+      .mockResolvedValueOnce({ items: [{ revision: 5 }, { revision: 4 }], has_more: true })
+      .mockResolvedValueOnce({ items: [{ revision: 3 }, { revision: 2 }], has_more: true });
+    api.getRecord.mockResolvedValue({ id: "r-1", revision: 6 });
+    const changes = [{ id: "r-1", from: 3, to: 5 }];
+    const { result } = renderHook(() => useChangedRecords("t-1", changes), { wrapper });
+
+    await waitFor(() =>
+      expect(result.current.items[0]?.revisions.map((item) => item.revision)).toEqual([5, 4, 3]),
+    );
+    expect(api.listRecordRevisions.mock.calls.map((call) => call[2])).toEqual([1, 3]);
+  });
+
+  it("says why they could not be undone", async () => {
+    api.restoreRecordRevision.mockRejectedValue(new Error("Changed since"));
+    const { result } = renderHook(() => useUndoRecordChanges("t-1"), { wrapper });
+
+    await act(async () => {
+      await result.current.mutateAsync([{ id: "r-1", from: 3, to: 5 }]).catch(() => {});
+    });
+    await waitFor(() => expect(toast.error).toHaveBeenCalledWith("Changed since"));
+    expect(api.restoreRecordRevision).toHaveBeenCalledWith("t-1", "r-1", 2, 5);
   });
 });

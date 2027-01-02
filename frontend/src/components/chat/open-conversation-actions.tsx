@@ -1,10 +1,11 @@
 "use client";
 
-import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import {
   Archive,
   ArchiveRestore,
   ChevronDown,
+  ChevronRight,
   Ellipsis,
   Pencil,
   Share2,
@@ -13,6 +14,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { useTranslations } from "next-intl";
+import { toast } from "sonner";
 
 import {
   Dialog,
@@ -29,6 +31,7 @@ import { NativeDisclosure } from "@/components/ui/native-disclosure";
 import { useConversations } from "@/hooks";
 import { BOARD_COLUMNS, useSetWorkStatus } from "@/hooks/use-conversation-board";
 import { cn } from "@/lib/utils";
+import { conversationRemoval, REMOVAL_UNDO_MS, useRemovalStore } from "@/stores/removal-store";
 import type { Conversation, WorkStatus } from "@/types";
 import { RenameConversationForm } from "./conversation-sidebar";
 import { ShareDialog } from "./share-dialog";
@@ -120,36 +123,25 @@ export function OpenConversationActions({
   const t = useTranslations("chat");
   const { setFavourite, archiveConversation, unarchiveConversation, deleteConversation } =
     useConversations();
+  const tUi = useTranslations("ui");
+  const remove = useRemovalStore((state) => state.remove);
+  const undo = useRemovalStore((state) => state.undo);
   const favourite = conversation.is_favourite === true;
   const setStatus = useSetWorkStatus();
   const status = conversation.work_status ?? null;
-  const grid = useRef<HTMLDivElement>(null);
-  const [wide, setWide] = useState(!phone);
-  // One row only while no name has to break; measured, because the names are
-  // translated and a fixed breakpoint would be right for one language.
-  useLayoutEffect(() => {
-    const element = grid.current;
-    if (phone || !element) return;
-    // Always measured as one row of unbroken names, whatever is drawn now.
-    const measure = () => {
-      const drawn = element.dataset.columns;
-      element.dataset.columns = "6";
-      element.dataset.measuring = "true";
-      const labels = element.querySelectorAll<HTMLElement>("[data-tile-label]");
-      const fits = Array.from(labels).every((label) => label.scrollWidth <= label.clientWidth);
-      if (drawn !== undefined) element.dataset.columns = drawn;
-      delete element.dataset.measuring;
-      setWide(fits);
-    };
-    measure();
-    const observer = new ResizeObserver(measure);
-    observer.observe(element);
-    return () => observer.disconnect();
-  }, [phone, status, conversation.is_archived, conversation.project_id]);
 
   const act = (run: () => void) => () => {
     onDone?.();
     run();
+  };
+  // Its row may be out of sight, on a phone or with the list closed: undone from here too.
+  const removeConversation = () => {
+    const key = conversationRemoval(conversation.id);
+    remove(key, () => deleteConversation(conversation.id));
+    toast(tUi("removedNamed", { name: conversation.title || t("newConversation") }), {
+      duration: REMOVAL_UNDO_MS,
+      action: { label: tUi("undoRemoval"), onClick: () => undo(key) },
+    });
   };
   const statusName = status ? t(`workStatus.${status}`) : t("workStatus.label");
 
@@ -167,10 +159,15 @@ export function OpenConversationActions({
           className="chat-conversation-action"
         >
           <WorkStatusIcon status={status} className="chat-conversation-action-icon" />
-          <span data-tile-label>{statusName}</span>
+          <span>{statusName}</span>
+          <ChevronRight className="text-muted-foreground ms-auto size-4 shrink-0" aria-hidden />
         </button>
       </DropdownMenuTrigger>
-      <DropdownMenuContent align={phone ? "start" : "center"}>
+      <DropdownMenuContent
+        side={phone ? undefined : "right"}
+        align="start"
+        sideOffset={phone ? undefined : 12}
+      >
         <DropdownMenuRadioGroup
           value={status ?? "none"}
           onValueChange={(next) => {
@@ -182,7 +179,7 @@ export function OpenConversationActions({
           }}
         >
           {BOARD_COLUMNS.map((column) => (
-            <DropdownMenuRadioItem key={column} value={column} indicator="check">
+            <DropdownMenuRadioItem key={column} value={column}>
               <WorkStatusIcon status={column === "none" ? null : column} />
               {t(`workStatus.${column}`)}
             </DropdownMenuRadioItem>
@@ -213,12 +210,7 @@ export function OpenConversationActions({
           onClick={act(() => void archiveConversation(conversation.id))}
         />
       )}
-      <Tile
-        icon={Trash2}
-        label={t("delete")}
-        destructive
-        onClick={act(() => void deleteConversation(conversation.id))}
-      />
+      <Tile icon={Trash2} label={t("delete")} onClick={act(removeConversation)} />
     </>
   );
 
@@ -243,12 +235,7 @@ export function OpenConversationActions({
   }
 
   return (
-    <div
-      ref={grid}
-      data-open-conversation-actions
-      data-columns={wide ? 6 : 3}
-      className="chat-conversation-actions"
-    >
+    <div data-open-conversation-actions className="chat-conversation-actions">
       {rename}
       {share}
       {statusAction}
@@ -263,24 +250,22 @@ function Tile({
   label,
   onClick,
   pressed,
-  destructive = false,
 }: {
   icon: LucideIcon;
   iconClassName?: string;
   label: string;
   onClick: () => void;
   pressed?: boolean;
-  destructive?: boolean;
 }) {
   return (
     <button
       type="button"
       onClick={onClick}
       aria-pressed={pressed}
-      className={cn("chat-conversation-action", destructive && "text-destructive-ink")}
+      className="chat-conversation-action"
     >
       <Icon aria-hidden className={cn("chat-conversation-action-icon", iconClassName)} />
-      <span data-tile-label>{label}</span>
+      <span>{label}</span>
     </button>
   );
 }

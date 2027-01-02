@@ -31,8 +31,7 @@ export function MyNotes({
       fill
       title={view("notes")}
       namedByPage
-      counted={isLoading || !page ? null : view("noteCount", { count: page.total })}
-      contentClassName="p-0"
+      contentClassName="p-0 max-md:pt-2"
       headerTour="my-memory"
       onClickCapture={(event) => {
         if (!note || !(event.target instanceof Element)) return;
@@ -57,7 +56,13 @@ export function MyNotes({
         }
       }}
       controls={
-        <SearchInput value={q} onChange={setQ} maxLength={200} placeholder={view("searchNotes")} />
+        <SearchInput
+          phoneDock
+          value={q}
+          onChange={setQ}
+          maxLength={200}
+          placeholder={view("searchNotes")}
+        />
       }
     >
       {isLoading ? (
@@ -73,7 +78,7 @@ export function MyNotes({
           description={view(q ? "tryFilters" : "emptyNotesHint")}
         />
       ) : (
-        <ul className="divide-foreground/5 relative min-h-0 flex-1 divide-y overflow-auto overscroll-contain px-2">
+        <ul className="relative grid min-h-0 flex-1 content-start gap-3 overflow-auto overscroll-contain md:grid-cols-2 xl:grid-cols-3">
           {page.items.map((item) => (
             <MemoryRow
               key={item.id}
@@ -82,7 +87,7 @@ export function MyNotes({
               muted={Boolean(item.deactivated_at)}
               onOpen={() => setSelected(item.id)}
             >
-              <span className="inline-flex items-center gap-1.5">
+              <span className="inline-flex items-center gap-2">
                 <MemoryAgentAvatar agent={agents.find((agent) => agent.id === item.agent_id)} />
                 {item.agent_name ?? t("anAgent")}
               </span>

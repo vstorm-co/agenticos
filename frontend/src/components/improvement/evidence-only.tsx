@@ -1,5 +1,6 @@
 "use client";
 
+import { ErrorNotice } from "@/components/states/error-notice";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
 
@@ -26,11 +27,14 @@ export function evidenceOnlyDataset(error: unknown): string | null {
 export function EvidenceOnly({ datasetId }: { datasetId: string }) {
   const t = useTranslations("improvement.evidenceOnly");
   return (
-    <div role="alert" className="border-destructive/30 space-y-3 rounded-xl border p-4">
-      <p className="text-sm">{t("body")}</p>
-      <Button asChild variant="outline" size="sm">
-        <Link href={ROUTES.DATASET_DETAIL(datasetId)}>{t("addQuestions")}</Link>
-      </Button>
-    </div>
+    <ErrorNotice
+      action={
+        <Button asChild variant="outline" size="sm">
+          <Link href={ROUTES.DATASET_DETAIL(datasetId)}>{t("addQuestions")}</Link>
+        </Button>
+      }
+    >
+      {t("body")}
+    </ErrorNotice>
   );
 }

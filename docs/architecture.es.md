@@ -1,5 +1,5 @@
 ---
-source_sha: "115f2cce8a93"
+source_sha: "9951b6c6630d"
 ---
 
 # Arquitectura { #architecture }
@@ -791,7 +791,7 @@ return await service.usage(ctx, scope=scope, ...)
     Una fila con scope `(user_id, organization_id)` que solo su dueño lee y escribe
     no son datos de la organización, así que ningún permiso la protege y no hay
     ruta que llegue a la de otra persona. `GET`/`PUT`/`DELETE
-    /me/dashboard-layout` (la disposición guardada del dashboard) y su estantería
+    /me/dashboard-layout` (la disposición guardada de una vista del dashboard) y su estantería
     de `/presets` por debajo (las disposiciones con nombre entre las que alguien
     cambia) son el patrón: `CurrentUser` + `ActiveOrg`, con cada consulta filtrada
     por **los dos** ids. La clave compuesta es toda la frontera del tenant — una

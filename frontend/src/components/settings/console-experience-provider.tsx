@@ -34,6 +34,8 @@ interface ConsolePresentationView {
    * presentation (tests, embedded surfaces): nothing is hidden there.
    */
   hiddenNavigation?: readonly string[];
+  /** The person picked their own sidebar entries, so the column shows every one of them. */
+  ownNavigation?: boolean;
   desktopInstallPrompt: boolean;
   productNotices: boolean;
 }
@@ -106,6 +108,7 @@ export function ConsoleExperienceProvider({ children }: { children: ReactNode })
             navigation: data.presentation.navigation,
             settingsInSearch: data.presentation.settings_in_search ?? true,
             hiddenNavigation: hiddenNavigation(data.presentation),
+            ownNavigation: Array.isArray(data.presentation.preferences.navigation),
             dashboardDefault: data.presentation.dashboard_default?.entries ?? null,
             desktopInstallPrompt: data.presentation.desktop_install_prompt,
             productNotices: data.presentation.product_notices,

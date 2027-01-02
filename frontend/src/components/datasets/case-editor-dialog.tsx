@@ -1,23 +1,16 @@
 "use client";
 
-import { NativeDisclosure } from "@/components/ui/native-disclosure";
-
 import { useId, useState, type ReactNode } from "react";
 import { useTranslations } from "next-intl";
 import { toast } from "sonner";
 import {
-  CheckCheck,
+  ChevronDown,
+  ChevronUp,
   Code2,
-  GitCompareArrows,
-  History,
-  ListChecks,
-  MessageSquare,
+  MessagesSquare,
   Pencil,
+  RotateCcw,
   Save,
-  Tags,
-  ThumbsDown,
-  Wrench,
-  type LucideIcon,
 } from "lucide-react";
 
 import {
@@ -29,33 +22,26 @@ import {
   DialogHeader,
   DialogTitle,
   FormField,
-  Input,
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
+  IconButton,
   Sheet,
   SheetContent,
   SheetHeader,
   SheetTitle,
   SheetClose,
-  Textarea,
 } from "@/components/ui";
+import { SidePanel, useStackedLayout } from "@/components/ui/side-panel";
 import { ErrorState } from "@/components/states";
 import { RemoteChangeBanner } from "@/components/live-updates/remote-change-banner";
 import { CodeArea } from "@/components/ui/code-area";
 import { useRemoteDraft } from "@/hooks/use-remote-draft";
 import { useUnsavedChanges } from "@/hooks/use-unsaved-changes";
 import { getErrorMessage, submitFailure } from "@/lib/api-error";
-import { DIALOG_BODY, DIALOG_BROAD, DIALOG_COLUMN } from "@/lib/dialog-sizes";
+import { DIALOG_BODY, DIALOG_COLUMN, DIALOG_WIDE } from "@/lib/dialog-sizes";
 import { cn } from "@/lib/utils";
 import { useUnsavedChangesStore } from "@/stores/unsaved-changes-store";
-import type { DatasetCase, DatasetCaseContent, ToolOrderMode } from "@/types/datasets";
+import type { DatasetCase, DatasetCaseContent } from "@/types/datasets";
 import type { DatasetScoring } from "@/types/scoring";
-import { DatasetChip } from "./dataset-chip";
-import { CaseCallsEditor } from "./case-calls-editor";
-import { CaseChecksEditor } from "./case-checks-editor";
+import { CaseComposer } from "./case-composer";
 import { KeyDraftPanel } from "./key-draft-panel";
 import { CaseGradedBy } from "./case-graded-by";
 import { CaseTwinNotice } from "./case-twin-notice";
@@ -69,7 +55,6 @@ import {
   type CaseDraft,
   type CaseField,
 } from "./case-form";
-import { CaseHistoryEditor } from "./case-history-editor";
 import { CaseView } from "./case-view";
 
 interface CaseEditorDialogProps {
@@ -81,6 +66,24 @@ interface CaseEditorDialogProps {
   onSave?: (content: DatasetCaseContent) => Promise<unknown>;
   /** A stored case, opened to be read first; absent for a new case, opened to be written. */
   viewing?: DatasetCaseContent;
+  /** Read and written beside the list it was opened from, where there is room. */
+  beside?: {
+    /** What the agent answered last, under what it should say. */
+    answer?: ReactNode;
+    /** Where the case came from. */
+    source?: ReactNode;
+    onPrevious?: () => void;
+    onNext?: () => void;
+    /** Ask an agent this one question again. */
+    onAskAgain?: () => void;
+    /** The panel stands open on its own, so reading a case has no close. */
+    resting?: boolean;
+    /** Writing has begun: what stands beside the list is now this case. */
+    onEdit?: () => void;
+    className?: string;
+  };
+  /** Leaves the empty form to take the question from a conversation. */
+  onFromConversation?: () => void;
   title: string;
   /** What saving does, when it is not "a new version of the dataset". */
   description?: string;
@@ -125,99 +128,6 @@ export interface CaseCopy {
   json: string | null;
 }
 
-const GROUP_ICONS: Record<string, LucideIcon> = {
-  history: History,
-  counter: ThumbsDown,
-  tools: Wrench,
-  checks: ListChecks,
-  labels: Tags,
-};
-
-const ORDER_MODES: ToolOrderMode[] = ["any", "in_order", "exact"];
-
-type TextField = "input" | "reference_answer" | "counter_example" | "note";
-type Slot =
-  | { field: TextField; rows: number }
-  | "history"
-  | "expected_tool_calls"
-  | "checks"
-  | "tags"
-  | "order_mode";
-
-/**
- * The fields in the groups a person thinks in, each a `data-tour` the guided
- * creation stops on: what is asked, what a good and a bad answer are, the tools,
- * the checks, and the labels.
- */
-const GROUPS: { group: string; slots: Slot[] }[] = [
-  {
-    group: "question",
-    slots: [{ field: "input", rows: 6 }],
-  },
-  {
-    group: "answers",
-    slots: [{ field: "reference_answer", rows: 6 }],
-  },
-  { group: "history", slots: ["history"] },
-  { group: "counter", slots: [{ field: "counter_example", rows: 3 }] },
-  { group: "tools", slots: ["expected_tool_calls", "order_mode"] },
-  { group: "checks", slots: ["checks"] },
-  { group: "labels", slots: ["tags", { field: "note", rows: 2 }] },
-];
-
-/** A structured field, edited as a list of rows under its label. */
-function ListField({
-  field,
-  error,
-  children,
-}: {
-  field: "history" | "expected_tool_calls" | "checks";
-  error?: string;
-  children: ReactNode;
-}) {
-  const t = useTranslations("datasets");
-  return (
-    <fieldset className="space-y-2">
-      <legend className="text-sm font-medium">{t(`field.${field}`)}</legend>
-      <p className="text-muted-foreground text-xs">{t(`hint.${field}`)}</p>
-      {children}
-      {error && <p className="text-destructive-ink text-xs">{error}</p>}
-    </fieldset>
-  );
-}
-
-function CaseGroup({
-  group,
-  children,
-  expanded,
-}: {
-  group: string;
-  children: ReactNode;
-  expanded: boolean;
-}) {
-  const t = useTranslations("datasets");
-  const Icon = GROUP_ICONS[group];
-  if (group === "question" || group === "answers")
-    return (
-      <section data-tour={`case-group-${group}`} className="min-w-0 space-y-4">
-        {children}
-      </section>
-    );
-  return (
-    <NativeDisclosure
-      data-tour={`case-group-${group}`}
-      open={expanded || undefined}
-      className="group min-w-0 border-t"
-    >
-      <summary className="text-muted-foreground hover:text-foreground flex cursor-pointer list-none items-center gap-2 py-3 text-sm font-medium [&::-webkit-details-marker]:hidden">
-        {Icon && <Icon className="size-4" aria-hidden />}
-        {t(`caseSection.${group}`)}
-      </summary>
-      <div className="space-y-4 pb-4">{children}</div>
-    </NativeDisclosure>
-  );
-}
-
 /**
  * One case, read or written.
  *
@@ -231,6 +141,8 @@ export function CaseEditorDialog({
   initial,
   onSave,
   viewing,
+  beside,
+  onFromConversation,
   title,
   description,
   saveLabel,
@@ -282,6 +194,11 @@ export function CaseEditorDialog({
     />
   ) : null;
   const readOnly = onSave === undefined || !editing;
+  const stacked = useStackedLayout();
+  const startEditing = () => {
+    beside?.onEdit?.();
+    setEditing(true);
+  };
   const changed =
     !readOnly && (json !== null || JSON.stringify(draft) !== JSON.stringify(baseline));
   const missing =
@@ -391,6 +308,57 @@ export function CaseEditorDialog({
     }
   }
 
+  if (!editing && viewing !== undefined && beside !== undefined) {
+    return (
+      <SidePanel
+        title={title}
+        subtitle={onSave === undefined ? t("caseReadOnly") : undefined}
+        onClose={beside.resting && !stacked ? undefined : close}
+        className={beside.className}
+        actions={
+          <>
+            <IconButton
+              aria-label={t("answer.previous")}
+              disabled={beside.onPrevious === undefined}
+              onClick={beside.onPrevious}
+            >
+              <ChevronUp />
+            </IconButton>
+            <IconButton
+              aria-label={t("answer.next")}
+              disabled={beside.onNext === undefined}
+              onClick={beside.onNext}
+            >
+              <ChevronDown />
+            </IconButton>
+          </>
+        }
+        footer={
+          (onSave !== undefined || beside.onAskAgain || beside.source) && (
+            <>
+              <div className="min-w-0 flex-1">{beside.source}</div>
+              {onSave !== undefined && (
+                <Button size="sm" variant="ghost" data-tour="case-edit" onClick={startEditing}>
+                  <Pencil className="size-3.5" aria-hidden />
+                  {t("editCase")}
+                </Button>
+              )}
+              {beside.onAskAgain && (
+                <Button size="sm" variant="outline" onClick={beside.onAskAgain}>
+                  <RotateCcw className="size-3.5" aria-hidden />
+                  {t("askAgain")}
+                </Button>
+              )}
+            </>
+          )
+        }
+      >
+        {remoteFailure}
+        <CaseView content={{ ...viewing, ...(contentOf(draft).content ?? {}) }} />
+        {beside.answer}
+      </SidePanel>
+    );
+  }
   if (!editing && viewing !== undefined) {
     return (
       <Sheet
@@ -409,12 +377,7 @@ export function CaseEditorDialog({
             </div>
             <div className="flex shrink-0 items-center gap-2">
               {onSave !== undefined && (
-                <Button
-                  size="sm"
-                  variant="outline"
-                  data-tour="case-edit"
-                  onClick={() => setEditing(true)}
-                >
+                <Button size="sm" variant="outline" data-tour="case-edit" onClick={startEditing}>
                   <Pencil className="size-3.5" />
                   {t("editCase")}
                 </Button>
@@ -432,321 +395,161 @@ export function CaseEditorDialog({
       </Sheet>
     );
   }
+  const saves =
+    description ??
+    (onSave === undefined
+      ? t("caseReadOnly")
+      : nextVersion === undefined
+        ? t("caseSavesVersion")
+        : t("caseSavesVersionN", { number: nextVersion }));
+  const body = (
+    <>
+      {onFromConversation && (
+        <Button variant="outline" className="mb-4 w-full" onClick={onFromConversation}>
+          <MessagesSquare className="size-4" aria-hidden />
+          {t("fromConversations")}
+        </Button>
+      )}
+      {remoteFailure}
+      {!remoteError && elsewhere.conflict && (
+        <RemoteChangeBanner
+          change={elsewhere.conflict}
+          onReload={elsewhere.reload}
+          onKeepMine={elsewhere.keepMine}
+        />
+      )}
+      <fieldset disabled={saving} className="min-w-0">
+        <legend className="sr-only">{title}</legend>
+        {json !== null ? (
+          <FormField
+            htmlFor="case-json"
+            label={t("caseJson")}
+            description={t("caseJsonHint")}
+            error={jsonProblem ? t("caseJsonInvalid") : undefined}
+          >
+            <CodeArea
+              id="case-json"
+              name="case.json"
+              aria-label={t("caseJson")}
+              className="border-input h-96 rounded-md border max-sm:h-72"
+              value={json}
+              invalid={jsonProblem}
+              describedBy={jsonProblem ? "case-json-err" : "case-json-desc"}
+              onChange={(next) => {
+                setJson(next);
+                setJsonProblem(false);
+              }}
+            />
+          </FormField>
+        ) : (
+          <CaseComposer
+            draft={draft}
+            errors={errors}
+            edit={edit}
+            readOnly={readOnly}
+            knownTools={knownTools}
+            keys={
+              keyDraft && (
+                <KeyDraftPanel
+                  datasetId={keyDraft.datasetId}
+                  caseId={keyDraft.caseId}
+                  savedReference={viewing?.reference_answer ?? null}
+                  editedReference={draft.reference_answer}
+                  onUse={(keys) => edit("checks", withKeys(draft.checks, keys))}
+                />
+              )
+            }
+          />
+        )}
+        {json === null &&
+          scoring !== undefined &&
+          draft.input.trim() !== "" &&
+          expectsSomething(draft) && (
+            <div className="mt-4">
+              <CaseGradedBy scoring={scoring} draft={draft} />
+            </div>
+          )}
+        {twin !== null && (
+          <CaseTwinNotice
+            twin={twin.found}
+            busy={saving}
+            onOpen={twin.open}
+            onAddAnyway={twin.addAnyway}
+          />
+        )}
+      </fieldset>
+    </>
+  );
+  const buttons = (
+    <>
+      {!readOnly && (
+        <Button
+          variant="ghost"
+          size={beside && !stacked ? "icon-sm" : "sm"}
+          className="text-muted-foreground mr-auto"
+          aria-label={json === null ? t("editAsJson") : t("editAsForm")}
+          title={json === null ? t("editAsJson") : t("editAsForm")}
+          onClick={toggleJson}
+          disabled={saving}
+        >
+          <Code2 className="size-4" aria-hidden />
+          {!(beside && !stacked) && (json === null ? t("editAsJson") : t("editAsForm"))}
+        </Button>
+      )}
+      {!readOnly && missing !== null && (
+        <p
+          className="text-muted-foreground min-w-0 text-xs max-md:basis-full max-md:text-center"
+          role="status"
+        >
+          {t(missing)}
+        </p>
+      )}
+      <Button
+        variant={beside && !stacked ? "ghost" : "outline"}
+        size={beside && !stacked ? "sm" : undefined}
+        onClick={close}
+        disabled={saving}
+      >
+        {t(readOnly ? "close" : "cancel")}
+      </Button>
+      {!readOnly && (
+        <Button
+          data-tour="case-save"
+          size={beside && !stacked ? "sm" : undefined}
+          loading={saving}
+          onClick={() => void save(onSave)}
+          disabled={saving || missing !== null || held}
+        >
+          <Save className="size-4" aria-hidden />
+          {saveLabel ?? t("saveCase")}
+        </Button>
+      )}
+    </>
+  );
+  if (beside !== undefined && !stacked)
+    return (
+      <SidePanel
+        title={title}
+        subtitle={saves}
+        onClose={close}
+        className={beside.className}
+        footer={buttons}
+      >
+        {body}
+      </SidePanel>
+    );
   return (
     <Dialog open={open} onOpenChange={close}>
       <DialogContent
         dismissible={!saving}
-        className={cn(DIALOG_BROAD, DIALOG_COLUMN, "max-sm:h-[var(--dialog-available-height)]")}
+        className={cn(DIALOG_WIDE, DIALOG_COLUMN, "max-sm:h-[var(--dialog-available-height)]")}
       >
         <DialogHeader>
           <DialogTitle>{title}</DialogTitle>
-          <DialogDescription>
-            {description ??
-              (onSave === undefined
-                ? t("caseReadOnly")
-                : nextVersion === undefined
-                  ? t("caseSavesVersion")
-                  : t("caseSavesVersionN", { number: nextVersion }))}
-          </DialogDescription>
+          <DialogDescription>{saves}</DialogDescription>
         </DialogHeader>
-        <div className={DIALOG_BODY}>
-          {remoteFailure}
-          {!remoteError && elsewhere.conflict && (
-            <RemoteChangeBanner
-              change={elsewhere.conflict}
-              onReload={elsewhere.reload}
-              onKeepMine={elsewhere.keepMine}
-            />
-          )}
-          <fieldset disabled={saving} className="min-w-0">
-            <legend className="sr-only">{title}</legend>
-            {editing && json !== null && (
-              <FormField
-                htmlFor="case-json"
-                label={t("caseJson")}
-                description={t("caseJsonHint")}
-                error={jsonProblem ? t("caseJsonInvalid") : undefined}
-              >
-                <CodeArea
-                  id="case-json"
-                  name="case.json"
-                  aria-label={t("caseJson")}
-                  className="border-input h-96 rounded-md border max-sm:h-72"
-                  value={json}
-                  invalid={jsonProblem}
-                  describedBy={jsonProblem ? "case-json-err" : "case-json-desc"}
-                  onChange={(next) => {
-                    setJson(next);
-                    setJsonProblem(false);
-                  }}
-                />
-              </FormField>
-            )}
-            {editing && json === null && (
-              <div className="grid items-start gap-5 lg:grid-cols-2">
-                {[
-                  {
-                    title: "conversation",
-                    groups: GROUPS.filter(({ group }) =>
-                      ["question", "history", "labels"].includes(group),
-                    ),
-                  },
-                  {
-                    title: "expectations",
-                    groups: GROUPS.filter(({ group }) =>
-                      ["answers", "counter", "tools", "checks"].includes(group),
-                    ),
-                  },
-                ].map(({ title: column, groups }) => (
-                  <section
-                    key={column}
-                    aria-label={t(`editor.${column}`)}
-                    className="bg-background/40 min-w-0 rounded-xl border"
-                  >
-                    <header className="border-b px-4 py-3">
-                      <h3 className="flex items-center gap-2 text-sm font-semibold">
-                        <DatasetChip
-                          tone={column === "conversation" ? "blue" : "green"}
-                          icon={column === "conversation" ? MessageSquare : CheckCheck}
-                        >
-                          {t(`editor.${column}`)}
-                        </DatasetChip>
-                      </h3>
-                      <p className="text-muted-foreground mt-1 text-xs leading-relaxed">
-                        {t(`editor.${column}Hint`)}
-                      </p>
-                    </header>
-                    <div className="space-y-4 p-4">
-                      {groups.map(({ group, slots }) => (
-                        <CaseGroup
-                          key={group}
-                          group={group}
-                          expanded={
-                            group === "history"
-                              ? draft.history.length > 0 || errors.history !== undefined
-                              : group === "counter"
-                                ? draft.counter_example.length > 0 ||
-                                  errors.counter_example !== undefined
-                                : group === "tools"
-                                  ? draft.expected_tool_calls.length > 0 ||
-                                    errors.expected_tool_calls !== undefined
-                                  : group === "checks"
-                                    ? draft.checks.length > 0 || errors.checks !== undefined
-                                    : group === "labels"
-                                      ? draft.tags.length > 0 ||
-                                        draft.note.length > 0 ||
-                                        errors.tags !== undefined ||
-                                        errors.note !== undefined
-                                      : false
-                          }
-                        >
-                          {slots.map((slot) => {
-                            if (slot === "tags") {
-                              return (
-                                <FormField
-                                  key={slot}
-                                  htmlFor="case-tags"
-                                  label={t("field.tags")}
-                                  description={t("hint.tags")}
-                                  error={errors.tags}
-                                >
-                                  <Input
-                                    readOnly={readOnly}
-                                    placeholder={t("tagsPlaceholder")}
-                                    value={draft.tags}
-                                    onChange={(event) => edit("tags", event.target.value)}
-                                  />
-                                </FormField>
-                              );
-                            }
-                            if (slot === "history") {
-                              return (
-                                <ListField key={slot} field={slot} error={errors.history}>
-                                  <CaseHistoryEditor
-                                    turns={draft.history}
-                                    onChange={(history) => edit("history", history)}
-                                  />
-                                </ListField>
-                              );
-                            }
-                            if (slot === "expected_tool_calls") {
-                              return (
-                                <ListField
-                                  key={slot}
-                                  field={slot}
-                                  error={errors.expected_tool_calls}
-                                >
-                                  <CaseCallsEditor
-                                    calls={draft.expected_tool_calls}
-                                    onChange={(calls) => edit("expected_tool_calls", calls)}
-                                    knownTools={knownTools}
-                                  />
-                                </ListField>
-                              );
-                            }
-                            if (slot === "checks") {
-                              return (
-                                <ListField key={slot} field={slot} error={errors.checks}>
-                                  {keyDraft && (
-                                    <KeyDraftPanel
-                                      datasetId={keyDraft.datasetId}
-                                      caseId={keyDraft.caseId}
-                                      savedReference={viewing?.reference_answer ?? null}
-                                      editedReference={draft.reference_answer}
-                                      onUse={(keys) => edit("checks", withKeys(draft.checks, keys))}
-                                    />
-                                  )}
-                                  <CaseChecksEditor
-                                    checks={draft.checks}
-                                    onChange={(checks) => edit("checks", checks)}
-                                  />
-                                </ListField>
-                              );
-                            }
-                            if (slot === "order_mode") {
-                              return (
-                                <FormField
-                                  key={slot}
-                                  htmlFor="case-order-mode"
-                                  label={t("field.order_mode")}
-                                  description={t(`orderMode.${draft.order_mode}Hint`)}
-                                >
-                                  <Select
-                                    disabled={readOnly}
-                                    value={draft.order_mode}
-                                    onValueChange={(next) =>
-                                      edit("order_mode", next as ToolOrderMode)
-                                    }
-                                  >
-                                    <SelectTrigger id="case-order-mode">
-                                      <SelectValue />
-                                    </SelectTrigger>
-                                    <SelectContent>
-                                      {ORDER_MODES.map((mode) => (
-                                        <SelectItem
-                                          key={mode}
-                                          value={mode}
-                                          textValue={t(`orderMode.${mode}`)}
-                                        >
-                                          <DatasetChip
-                                            tone={
-                                              mode === "any"
-                                                ? "blue"
-                                                : mode === "in_order"
-                                                  ? "purple"
-                                                  : "yellow"
-                                            }
-                                            icon={GitCompareArrows}
-                                          >
-                                            {t(`orderMode.${mode}`)}
-                                          </DatasetChip>
-                                        </SelectItem>
-                                      ))}
-                                    </SelectContent>
-                                  </Select>
-                                </FormField>
-                              );
-                            }
-                            const { field, rows } = slot;
-                            return (
-                              <FormField
-                                key={field}
-                                htmlFor={`case-${field}`}
-                                label={
-                                  <span className="inline-flex flex-wrap items-center gap-2">
-                                    {t(`field.${field}`)}
-                                    {field !== "input" && (
-                                      <span
-                                        aria-hidden
-                                        className="text-muted-foreground text-xs font-normal"
-                                      >
-                                        {t("optionalField")}
-                                      </span>
-                                    )}
-                                  </span>
-                                }
-                                description={t(`hint.${field}`)}
-                                error={errors[field]}
-                                required={field === "input"}
-                              >
-                                <Textarea
-                                  rows={rows}
-                                  className={
-                                    field === "input" || field === "reference_answer"
-                                      ? "max-sm:h-28"
-                                      : undefined
-                                  }
-                                  placeholder={t(`placeholder.${field}`)}
-                                  aria-label={t(`field.${field}`)}
-                                  readOnly={readOnly}
-                                  value={draft[field]}
-                                  onChange={(event) => edit(field, event.target.value)}
-                                />
-                              </FormField>
-                            );
-                          })}
-                        </CaseGroup>
-                      ))}
-                    </div>
-                  </section>
-                ))}
-              </div>
-            )}
-            {editing &&
-              json === null &&
-              scoring !== undefined &&
-              draft.input.trim() !== "" &&
-              expectsSomething(draft) && (
-                <div className="mt-4">
-                  <CaseGradedBy scoring={scoring} draft={draft} />
-                </div>
-              )}
-            {twin !== null && (
-              <CaseTwinNotice
-                twin={twin.found}
-                busy={saving}
-                onOpen={twin.open}
-                onAddAnyway={twin.addAnyway}
-              />
-            )}
-          </fieldset>
-        </div>
-        <DialogFooter className="items-center border-t">
-          {!readOnly && (
-            <Button
-              variant="link"
-              size="sm"
-              className="mr-auto px-0"
-              onClick={toggleJson}
-              disabled={saving}
-            >
-              <Code2 className="size-4" aria-hidden />
-              {json === null ? t("editAsJson") : t("editAsForm")}
-            </Button>
-          )}
-          {!readOnly && missing !== null && (
-            <p
-              className="text-muted-foreground text-xs max-md:basis-full max-md:text-center"
-              role="status"
-            >
-              {t(missing)}
-            </p>
-          )}
-          <Button variant="outline" onClick={close} disabled={saving}>
-            {t(readOnly ? "close" : "cancel")}
-          </Button>
-          {!readOnly && (
-            <Button
-              data-tour="case-save"
-              loading={saving}
-              onClick={() => void save(onSave)}
-              disabled={saving || missing !== null || held}
-            >
-              <Save className="size-4" aria-hidden />
-              {saveLabel ?? t("saveCase")}
-            </Button>
-          )}
-        </DialogFooter>
+        <div className={DIALOG_BODY}>{body}</div>
+        <DialogFooter className="items-center border-t">{buttons}</DialogFooter>
       </DialogContent>
     </Dialog>
   );

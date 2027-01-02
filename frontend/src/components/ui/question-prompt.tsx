@@ -130,7 +130,7 @@ function QuestionPromptRound({
       )}
     >
       {total > 1 && (
-        <div className="flex items-center justify-between gap-3 px-3.5 pt-2.5 pb-1.5">
+        <div className="flex items-center justify-between gap-3 px-3.5 pt-3 pb-1.5">
           <div className="flex items-center gap-2">
             {step > 0 && (
               <button

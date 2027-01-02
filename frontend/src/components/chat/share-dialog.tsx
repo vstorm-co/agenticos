@@ -1,7 +1,9 @@
 "use client";
 
+import { Spinner } from "@/components/ui/spinner";
 import { useEffect, useMemo, useState } from "react";
-import { ArrowLeft, Check, Copy, Globe, Loader2, Lock, X } from "lucide-react";
+import { ArrowLeft, Globe, Lock, X } from "lucide-react";
+import { CopyIcon } from "@/components/ui/copy-icon";
 import { useTranslations } from "next-intl";
 import { toast } from "sonner";
 
@@ -221,7 +223,7 @@ export function ShareDialog({
     : null;
 
   const content = (
-    <div className={cn(DIALOG_BODY, "space-y-5")}>
+    <div className={cn(DIALOG_BODY, "space-y-6")}>
       <div className="space-y-2">
         <div className="grid grid-cols-2 items-center gap-2 sm:grid-cols-[minmax(0,1fr)_auto_auto]">
           <div className="col-span-2 min-w-0 sm:col-span-1 [&>button]:min-h-10 [&>button]:w-full [&>button]:justify-start pointer-coarse:[&>button]:min-h-9">
@@ -264,7 +266,7 @@ export function ShareDialog({
             disabled={isLoading || isSharing || chosen === undefined}
             className="shrink-0"
           >
-            {isSharing && <Loader2 className="h-4 w-4 animate-spin" aria-hidden />}
+            {isSharing && <Spinner className="h-4 w-4" aria-hidden />}
             {tSharing("share")}
           </Button>
         </div>
@@ -272,7 +274,7 @@ export function ShareDialog({
                 members request that failed would otherwise leave it empty and
                 disabled with no explanation and nothing to press. */}
         {membersError !== null && (
-          <p className="text-destructive flex flex-wrap items-center gap-2 text-xs">
+          <p className="text-destructive-ink flex flex-wrap items-center gap-2 text-xs">
             {t("membersCouldNotBeRead")}
             <Button variant="ghost" size="sm" onClick={() => fetchMembers()}>
               {tc("retry")}
@@ -282,7 +284,7 @@ export function ShareDialog({
       </div>
 
       {error != null && (
-        <div role="alert" className="text-destructive space-y-1 text-sm">
+        <div role="alert" className="text-destructive-ink space-y-1 text-sm">
           <p>{error}</p>
           <Button variant="ghost" size="sm" onClick={() => void fetchShares(conversationId)}>
             {tc("retry")}
@@ -293,7 +295,7 @@ export function ShareDialog({
         <h3 className="text-sm font-medium">{tSharing("peopleWithAccess")}</h3>
         {isLoading && people.length === 0 ? (
           <p role="status" className="text-muted-foreground flex items-center gap-2 text-sm">
-            <Loader2 className="size-4 animate-spin motion-reduce:animate-none" aria-hidden />
+            <Spinner className="size-4" aria-hidden />
             {tc("loading")}
           </p>
         ) : error != null && people.length === 0 ? null : people.length === 0 ? (
@@ -329,10 +331,10 @@ export function ShareDialog({
                   size="icon"
                   onClick={() => handleRevoke(share)}
                   disabled={changingId !== null || revokingId !== null}
-                  className="text-muted-foreground hover:text-destructive touch-hit size-10 shrink-0"
+                  className="text-muted-foreground hover:text-foreground touch-hit size-10 shrink-0"
                   aria-label={t("revokeAccess")}
                 >
-                  {revokingId === share.id ? <Loader2 className="animate-spin" /> : <X />}
+                  {revokingId === share.id ? <Spinner /> : <X />}
                 </IconButton>
               </li>
             ))}
@@ -426,7 +428,7 @@ function CopyLinkButton({ url, label }: { url: string; label: string }) {
         if (!(await copy(url))) toast.error(tc("copyFailed"));
       }}
     >
-      {copied ? <Check className="size-4" aria-hidden /> : <Copy className="size-4" aria-hidden />}
+      <CopyIcon copied={copied} className="size-4" />
       {copied ? tCopy("copied") : label}
     </Button>
   );

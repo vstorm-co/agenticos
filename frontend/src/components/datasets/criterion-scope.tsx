@@ -34,7 +34,7 @@ export function CriterionScope({ tags, groups, total, disabled, onChange }: Crit
       </label>
       <div className="flex flex-wrap gap-3">
         {available.map((tag) => (
-          <label key={tag} className="flex items-center gap-1.5 text-xs">
+          <label key={tag} className="flex items-center gap-2 text-xs">
             <Checkbox
               checked={tags.includes(tag)}
               disabled={disabled}

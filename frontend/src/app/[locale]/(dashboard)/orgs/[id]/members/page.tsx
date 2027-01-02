@@ -1,10 +1,13 @@
 "use client";
-import { ListFilters } from "@/components/ui/list-filters";
+import {
+  onboardingStatus,
+  type OnboardingStatus,
+} from "@/components/onboarding/onboarding-status-cell";
 import { PhoneResourceRow } from "@/components/ui/phone-resource-row";
 
 import { OnboardingStatusCell } from "@/components/onboarding/onboarding-status-cell";
 
-import { use, useEffect, useMemo, useState } from "react";
+import { use, useCallback, useEffect, useMemo, useState } from "react";
 import { ChevronRight, Link2, MailPlus, Plus, UserPlus, Users } from "lucide-react";
 
 import { getErrorMessage } from "@/lib/api-error";
@@ -42,11 +45,6 @@ import {
   ListCard,
   SearchInput,
   ListCardEmpty,
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
   type Column,
 } from "@/components/ui";
 import {
@@ -76,8 +74,11 @@ interface PageProps {
   params: Promise<{ id: string }>;
 }
 
+/** From the widest authority to the narrowest; an organization's own roles follow. */
+const ROLE_ORDER = ["owner", "admin", "builder", "operator", "member", "viewer"];
+
 /** A label over a run of cards on one tab, quieter than the cards' own titles. */
-const GROUP_HEADING = "text-muted-foreground pt-2 text-[13px] font-medium first:pt-0";
+const GROUP_HEADING = "text-muted-foreground pt-2 text-sm font-medium first:pt-0";
 
 import { useLocale, useTranslations } from "next-intl";
 export default function OrgMembersPage({ params }: PageProps) {
@@ -110,7 +111,6 @@ export default function OrgMembersPage({ params }: PageProps) {
   const [removingBusy, setRemovingBusy] = useState(false);
   const [linkOpen, setLinkOpen] = useState(false);
   const [memberQuery, setMemberQuery] = useState("");
-  const [roleFilter, setRoleFilter] = useState("all");
 
   useEffect(() => {
     fetchMembers();
@@ -139,19 +139,26 @@ export default function OrgMembersPage({ params }: PageProps) {
     !org.is_personal;
   const visibleMembers = members.filter((member) => {
     const needle = memberQuery.trim().toLocaleLowerCase(locale);
-    return (
-      (roleFilter === "all" || heldRoleKey(member) === roleFilter) &&
-      `${member.full_name ?? ""} ${member.email}`.toLocaleLowerCase(locale).includes(needle)
-    );
+    return `${member.full_name ?? ""} ${member.email}`.toLocaleLowerCase(locale).includes(needle);
   });
   const pendingInvitations = invitations.filter((i) => i.status === "pending");
 
   const showMfaStatus = canSettings === true;
+  // A built-in role's label is its lower-case key.
+  const roleWord = useCallback(
+    (key: string) => {
+      const label = roleLabel(key);
+      return label.charAt(0).toLocaleUpperCase(locale) + label.slice(1);
+    },
+    [roleLabel, locale],
+  );
   const columns = useMemo<Column<OrganizationMember>[]>(() => {
     const cols: Column<OrganizationMember>[] = [
       {
         key: "member",
-        className: "pl-5 @max-md/table:w-full @max-md/table:pe-14 @max-md/table:pb-1",
+        kind: "text",
+        value: (m) => m.full_name || m.email,
+        className: "pl-6 @max-md/table:w-full @max-md/table:pe-14 @max-md/table:pb-1",
         header: t("member"),
         cell: (m) => {
           const isSelf = m.user_id === user?.id;
@@ -163,7 +170,7 @@ export default function OrgMembersPage({ params }: PageProps) {
                 imageSrc={`/api/users/avatar/${m.user_id}`}
                 hasImage={!!m.avatar_url}
                 colorSlot={m.avatar_color}
-                className="h-8 w-8 shrink-0 text-[11px]"
+                className="size-9.5 shrink-0 text-sm"
                 ariaHidden
               />
               <div className="max-w-28 min-w-0 sm:max-w-xs @max-md/table:max-w-none">
@@ -191,12 +198,20 @@ export default function OrgMembersPage({ params }: PageProps) {
       },
       {
         key: "role",
+        kind: "choice",
+        value: heldRoleKey,
+        order: ROLE_ORDER,
+        optionLabel: roleWord,
         header: t("role2"),
-        className: "@max-md/table:flex-1 @max-md/table:pl-5 @max-md/table:pt-1",
+        className: "@max-md/table:flex-1 @max-md/table:pl-6 @max-md/table:pt-1",
         cell: (member) => <MemberRole member={member} />,
       },
       {
         key: "onboarding",
+        kind: "status",
+        value: onboardingStatus,
+        order: ["notStarted", "inProgress", "completed", "unknown"],
+        optionLabel: (value) => onboarding(value as OnboardingStatus),
         header: onboarding("header"),
         cell: (member) => (
           <OnboardingStatusCell
@@ -208,6 +223,10 @@ export default function OrgMembersPage({ params }: PageProps) {
       },
       {
         key: "lastAction",
+        stackedLabel: t("lastAction"),
+        kind: "date",
+        value: (member) => member.last_action_at,
+        missingLabel: t("noRecordedAction"),
         header: <span title={t("lastActionHint")}>{t("lastAction")}</span>,
         cell: (member) => (
           <span
@@ -227,6 +246,17 @@ export default function OrgMembersPage({ params }: PageProps) {
     if (showMfaStatus) {
       cols.push({
         key: "mfa",
+        kind: "status",
+        order: ["none", "totp", "oidc"],
+        value: (m) => (m.totp_enabled ? "totp" : m.oidc_mfa_verified_at ? "oidc" : "none"),
+        optionLabel: (value) =>
+          mfa(
+            value === "totp"
+              ? "totpStatus"
+              : value === "oidc"
+                ? "oidcStatus"
+                : "unconfiguredStatus",
+          ),
         header: mfa("columnHeading"),
         cell: (m) => <MfaStatusBadge totp={m.totp_enabled} oidcVerified={m.oidc_mfa_verified_at} />,
       });
@@ -237,7 +267,7 @@ export default function OrgMembersPage({ params }: PageProps) {
       header: "",
       align: "right",
       className:
-        "w-0 pr-5 @max-md/table:absolute @max-md/table:end-2 @max-md/table:top-2 @max-md/table:w-auto @max-md/table:p-0",
+        "w-0 pr-6 @max-md/table:absolute @max-md/table:end-2 @max-md/table:top-2 @max-md/table:w-auto @max-md/table:p-0",
       cell: (member) => (
         <Button
           variant="ghost"
@@ -251,238 +281,210 @@ export default function OrgMembersPage({ params }: PageProps) {
     });
 
     return cols;
-  }, [showMfaStatus, mfa, user?.id, t, tAdmin, locale, onboarding]);
+  }, [showMfaStatus, mfa, user?.id, t, tAdmin, locale, onboarding, roleWord]);
 
   if (tab === "members" && permissionsError)
     return <ErrorState description={getErrorMessage(permissionsError, tErrors)} />;
 
   return (
     <div className="flex flex-1 flex-col space-y-4">
-      <section
-        hidden={tab !== "members" || (!canView && !permissionsLoading)}
-        aria-label={t("members")}
-        className="flex min-h-0 min-w-0 flex-1 flex-col gap-4"
-      >
-        {/* The table draws its own skeleton from the same column definitions, so
+      {/* Mounted on its own tab only: its search and buttons sit in the page's header. */}
+      {tab === "members" && (
+        <section
+          hidden={!canView && !permissionsLoading}
+          aria-label={t("members")}
+          className="flex min-h-0 min-w-0 flex-1 flex-col gap-4"
+        >
+          {/* The table draws its own skeleton from the same column definitions, so
           the header and every column width are already right while it loads -
           a stand-in list could only approximate them. The shared list card
           keeps the page's shape whether it is empty, loading or full. */}
-        <ListCard
-          fill
-          data-tour="org-members"
-          title={t("membersCard")}
-          namedByPage
-          action={
-            canManage && (
-              <>
-                {/* The same two invitation options share one add button on phones. */}
-                <Button
-                  variant="outline"
-                  className="max-md:hidden"
-                  onClick={() => setLinkOpen(true)}
-                >
-                  <Link2 aria-hidden />
-                  {t("inviteLink")}
-                </Button>
-                <Button className="max-md:hidden" onClick={() => setInviteOpen(true)}>
-                  <UserPlus aria-hidden />
-                  {t("inviteTeammate")}
-                </Button>
-                <DropdownMenu>
-                  <DropdownMenuTrigger asChild>
-                    <Button
-                      data-phone-create
-                      type="button"
-                      size="icon"
-                      className="md:hidden"
-                      aria-label={t("inviteTeammate")}
-                    >
-                      <Plus aria-hidden />
-                    </Button>
-                  </DropdownMenuTrigger>
-                  <DropdownMenuContent data-phone-actions align="end">
-                    <DropdownMenuItem onSelect={() => setInviteOpen(true)}>
-                      <UserPlus aria-hidden />
-                      {t("inviteTeammate")}
-                    </DropdownMenuItem>
-                    <DropdownMenuItem onSelect={() => setLinkOpen(true)}>
-                      <Link2 aria-hidden />
-                      {t("inviteLink")}
-                    </DropdownMenuItem>
-                  </DropdownMenuContent>
-                </DropdownMenu>
-              </>
-            )
-          }
-          controls={
-            <div data-phone-search className="flex min-w-0 flex-1 items-center gap-2 md:contents">
-              <SearchInput
-                className="min-w-0 max-md:flex-1"
-                value={memberQuery}
-                onChange={setMemberQuery}
-                placeholder={t("searchMembers")}
-              />
-              <ListFilters
-                compact
-                mobilePopover
-                active={0}
-                desktopInline={{
-                  active: Number(roleFilter !== "all"),
-                  controls: (
-                    <Select value={roleFilter} onValueChange={setRoleFilter}>
-                      <SelectTrigger
-                        className="w-auto min-w-36 capitalize"
-                        aria-label={t("filterRole")}
+          <ListCard
+            fill
+            data-tour="org-members"
+            title={t("membersCard")}
+            namedByPage
+            action={
+              canManage && (
+                <>
+                  {/* The same two invitation options share one add button on phones. */}
+                  <Button
+                    variant="outline"
+                    className="max-md:hidden"
+                    onClick={() => setLinkOpen(true)}
+                  >
+                    <Link2 aria-hidden />
+                    {t("inviteLink")}
+                  </Button>
+                  <Button className="max-md:hidden" onClick={() => setInviteOpen(true)}>
+                    <UserPlus aria-hidden />
+                    {t("inviteTeammate")}
+                  </Button>
+                  <DropdownMenu>
+                    <DropdownMenuTrigger asChild>
+                      <Button
+                        data-phone-create
+                        type="button"
+                        size="icon"
+                        className="md:hidden"
+                        aria-label={t("inviteTeammate")}
                       >
-                        <SelectValue />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="all">{t("allRoles")}</SelectItem>
-                        {Array.from(new Set(members.map(heldRoleKey)))
-                          .sort()
-                          .map((role) => (
-                            <SelectItem key={role} value={role} className="capitalize">
-                              {roleLabel(role)}
-                            </SelectItem>
-                          ))}
-                      </SelectContent>
-                    </Select>
-                  ),
-                }}
-              >
-                {null}
-              </ListFilters>
-            </div>
-          }
-          counted={
-            isLoading || permissionsLoading || error
-              ? null
-              : t("memberCount", { count: visibleMembers.length })
-          }
-          contentClassName="p-0"
-        >
-          {rolesError && !error && (
-            <p className="text-destructive px-5 pt-4 text-sm">{t("rolesUnavailable")}</p>
-          )}
-          {error ? (
-            // Every organization has at least its owner, so "no members yet"
-            // over a failed read is a sentence that cannot be true (#32).
-            <ErrorState description={getErrorMessage(error, tErrors)} className="m-5" />
-          ) : !isLoading && !permissionsLoading && members.length === 0 ? (
-            <ListCardEmpty
-              icon={Users}
-              title={t("noMembersYet")}
-              description={t("inviteTeammatesByEmail")}
-              cta={
-                canManage
-                  ? { label: t("inviteTeammate"), onClick: () => setInviteOpen(true) }
-                  : undefined
-              }
-            />
-          ) : (
-            <DataTable<OrganizationMember>
-              fillHeight
-              clientPagination
-              stackOnNarrow
-              columns={columns}
-              phoneRow={(member) => (
-                <PhoneResourceRow
-                  name={member.full_name || member.email}
-                  label={t("memberDetails", { name: member.full_name || member.email })}
-                  subtitle={[member.user_id === user?.id && t("you"), member.role]
-                    .filter(Boolean)
-                    .join(" · ")}
-                  avatar={
-                    <EntityAvatar
-                      seed={member.user_id}
-                      name={member.full_name || member.email}
-                      imageSrc={`/api/users/avatar/${member.user_id}`}
-                      hasImage={!!member.avatar_url}
-                      colorSlot={member.avatar_color}
-                      className="size-10 shrink-0 text-sm"
-                      ariaHidden
-                    />
-                  }
-                  aria-haspopup="dialog"
-                  onOpen={() => setSelectedId(member.user_id)}
+                        <Plus aria-hidden />
+                      </Button>
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent data-phone-actions align="end">
+                      <DropdownMenuItem onSelect={() => setInviteOpen(true)}>
+                        <UserPlus aria-hidden />
+                        {t("inviteTeammate")}
+                      </DropdownMenuItem>
+                      <DropdownMenuItem onSelect={() => setLinkOpen(true)}>
+                        <Link2 aria-hidden />
+                        {t("inviteLink")}
+                      </DropdownMenuItem>
+                    </DropdownMenuContent>
+                  </DropdownMenu>
+                </>
+              )
+            }
+            controls={
+              <div data-phone-search className="flex min-w-0 flex-1 items-center gap-2 md:contents">
+                <SearchInput
+                  className="min-w-0 max-md:flex-1"
+                  value={memberQuery}
+                  onChange={setMemberQuery}
+                  placeholder={t("searchMembers")}
                 />
-              )}
-              rows={visibleMembers}
-              // Keep the 2FA column stable while the organization permissions load.
-              loading={isLoading || permissionsLoading}
-              skeletonRows={4}
-              getRowKey={(m) => m.id}
-              empty={t("noMatchingMembers")}
-              className="rounded-none border-0 bg-transparent [&_tbody>tr]:relative"
-            />
-          )}
-        </ListCard>
-
-        {pendingInvitations.length > 0 && (
-          <SectionCard
-            framed
-            className="shrink-0"
-            title={t("pendingInvitations")}
-            description={t("waitingOnResponse", { count: pendingInvitations.length })}
-            contentClassName="px-0 pb-1"
+              </div>
+            }
+            contentClassName="p-0"
           >
-            <ul className="divide-border border-border max-h-52 divide-y overflow-auto border-t">
-              {pendingInvitations.map((inv) => (
-                <li
-                  key={inv.id}
-                  className="flex flex-wrap items-center gap-3 px-(--card-pad) py-3.5"
-                >
-                  <span className="bg-muted text-muted-foreground inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg">
-                    <MailPlus className="h-4 w-4" />
-                  </span>
-                  <div className="min-w-0 flex-1">
-                    <p className="text-foreground truncate text-sm font-medium">
-                      {inv.email ?? t("shareableLink")}
-                    </p>
-                    <p className="text-muted-foreground mt-0.5 truncate text-[13px]">
-                      {/* A link is not waiting on one person, so "invited" is the
+            {rolesError && !error && (
+              <p className="text-destructive-ink px-6 pt-4 text-sm">{t("rolesUnavailable")}</p>
+            )}
+            {error ? (
+              // Every organization has at least its owner, so "no members yet"
+              // over a failed read is a sentence that cannot be true (#32).
+              <ErrorState description={getErrorMessage(error, tErrors)} className="m-6" />
+            ) : !isLoading && !permissionsLoading && members.length === 0 ? (
+              <ListCardEmpty
+                icon={Users}
+                title={t("noMembersYet")}
+                description={t("inviteTeammatesByEmail")}
+                cta={
+                  canManage
+                    ? { label: t("inviteTeammate"), onClick: () => setInviteOpen(true) }
+                    : undefined
+                }
+              />
+            ) : (
+              <DataTable<OrganizationMember>
+                fillHeight
+                clientPagination
+                stackOnNarrow
+                columns={columns}
+                phoneRow={(member) => (
+                  <PhoneResourceRow
+                    name={member.full_name || member.email}
+                    label={t("memberDetails", { name: member.full_name || member.email })}
+                    subtitle={[
+                      member.user_id === user?.id && t("you"),
+                      member.custom_role_name ?? roleWord(member.role),
+                    ]
+                      .filter(Boolean)
+                      .join(" · ")}
+                    avatar={
+                      <EntityAvatar
+                        seed={member.user_id}
+                        name={member.full_name || member.email}
+                        imageSrc={`/api/users/avatar/${member.user_id}`}
+                        hasImage={!!member.avatar_url}
+                        colorSlot={member.avatar_color}
+                        className="size-10 shrink-0 text-sm"
+                        ariaHidden
+                      />
+                    }
+                    aria-haspopup="dialog"
+                    onOpen={() => setSelectedId(member.user_id)}
+                  />
+                )}
+                rows={visibleMembers}
+                query={memberQuery}
+                // Keep the 2FA column stable while the organization permissions load.
+                loading={isLoading || permissionsLoading}
+                skeletonRows={4}
+                getRowKey={(m) => m.id}
+                empty={t("noMatchingMembers")}
+                className="[&_tbody>tr]:relative"
+              />
+            )}
+          </ListCard>
+
+          {pendingInvitations.length > 0 && (
+            <SectionCard
+              framed
+              className="shrink-0"
+              title={t("pendingInvitations")}
+              description={t("waitingOnResponse", { count: pendingInvitations.length })}
+              contentClassName="px-0 pb-1"
+            >
+              <ul className="divide-border border-border max-h-52 divide-y overflow-auto border-t">
+                {pendingInvitations.map((inv) => (
+                  <li
+                    key={inv.id}
+                    className="flex flex-wrap items-center gap-3 px-(--card-pad) py-3.5"
+                  >
+                    <span className="bg-muted text-muted-foreground inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg">
+                      <MailPlus className="h-4 w-4" />
+                    </span>
+                    <div className="min-w-0 flex-1">
+                      <p className="text-foreground truncate text-sm font-medium">
+                        {inv.email ?? t("shareableLink")}
+                      </p>
+                      <p className="text-muted-foreground mt-0.5 truncate text-sm">
+                        {/* A link is not waiting on one person, so "invited" is the
                         wrong word for it and its limits are what matter. */}
-                      {inv.email === null ? (
-                        <>
-                          {/* The sum, because that is what the ceiling compares:
+                        {inv.email === null ? (
+                          <>
+                            {/* The sum, because that is what the ceiling compares:
                             registering through a link spends a use, since joining
                             needs a session and happens later. */}
-                          {t("usedOfMax", {
-                            used: (inv.used_count ?? 0) + (inv.reserved_count ?? 0),
-                            max: inv.max_uses ?? "∞",
-                          })}
-                          {inv.reserved_count ? (
-                            <> · {t("awaitingSignup", { count: inv.reserved_count })}</>
-                          ) : null}
-                          {inv.email_domain && (
-                            <> · {t("domainOnly", { domain: inv.email_domain })}</>
-                          )}
-                        </>
-                      ) : (
-                        <>{t("invitedOn", { date: formatDate(inv.created_at, locale) })}</>
-                      )}
-                      {inv.expires_at && (
-                        <> · {t("expiresOn", { date: formatDate(inv.expires_at, locale) })}</>
-                      )}
-                    </p>
-                  </div>
-                  <MemberRoleBadge role={inv.role} name={inv.custom_role_name} />
-                  {canManage && (
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      className="text-muted-foreground hover:text-destructive"
-                      onClick={() => revokeInvitation(inv.id)}
-                    >
-                      {t("revoke")}
-                    </Button>
-                  )}
-                </li>
-              ))}
-            </ul>
-          </SectionCard>
-        )}
-      </section>
+                            {t("usedOfMax", {
+                              used: (inv.used_count ?? 0) + (inv.reserved_count ?? 0),
+                              max: inv.max_uses ?? "∞",
+                            })}
+                            {inv.reserved_count ? (
+                              <> · {t("awaitingSignup", { count: inv.reserved_count })}</>
+                            ) : null}
+                            {inv.email_domain && (
+                              <> · {t("domainOnly", { domain: inv.email_domain })}</>
+                            )}
+                          </>
+                        ) : (
+                          <>{t("invitedOn", { date: formatDate(inv.created_at, locale) })}</>
+                        )}
+                        {inv.expires_at && (
+                          <> · {t("expiresOn", { date: formatDate(inv.expires_at, locale) })}</>
+                        )}
+                      </p>
+                    </div>
+                    <MemberRoleBadge role={inv.role} name={inv.custom_role_name} />
+                    {canManage && (
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        className="text-muted-foreground hover:text-foreground"
+                        onClick={() => revokeInvitation(inv.id)}
+                      >
+                        {t("revoke")}
+                      </Button>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            </SectionCard>
+          )}
+        </section>
+      )}
       <section
         data-tour="org-governance"
         hidden={tab !== "governance"}

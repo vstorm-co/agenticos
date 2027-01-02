@@ -34,11 +34,11 @@ export function TestPanelPrompts({
   };
 
   return (
-    <div className="flex flex-wrap items-center gap-1.5">
+    <div className="flex flex-wrap items-center gap-2">
       {pinned.map((entry) => (
         <span
           key={entry}
-          className="bg-muted flex max-w-full items-center gap-1 rounded-full py-0.5 pr-1 pl-2.5 text-xs"
+          className="bg-muted flex max-w-full items-center gap-1 rounded-full py-0.5 pr-1 pl-3 text-xs"
         >
           <button
             type="button"

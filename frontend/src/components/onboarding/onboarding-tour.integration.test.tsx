@@ -159,7 +159,7 @@ beforeEach(() => {
 });
 
 describe("OnboardingTour", () => {
-  it("opens Files before spotlighting workspace tabs from a closed chat workspace", async () => {
+  it("opens the panel before spotlighting what it holds from a closed chat workspace", async () => {
     servePermissions(OWNER);
     nav.pathname = "/chat";
     useOnboardingStore.setState({
@@ -190,10 +190,13 @@ describe("OnboardingTour", () => {
         </ChatWorkspaceProvider>,
         { wrapper },
       );
-      expect(await screen.findByRole("tabpanel", { name: "Files" })).toBeVisible();
-      const tabs = screen.getByRole("tablist", { name: "Workspace" });
-      await waitFor(() => expect(light.focus).toHaveBeenCalledWith(tabs));
-      expect(screen.getByRole("tab", { name: "Files" })).toHaveAttribute("aria-selected", "true");
+      const panel = await screen.findByRole("complementary", { name: "Files" });
+      expect(panel).toBeVisible();
+      await waitFor(() =>
+        expect(light.focus).toHaveBeenCalledWith(
+          panel.querySelector('[data-tour="chat-workspace-tabs"]'),
+        ),
+      );
     } finally {
       vi.mocked(waitForElement).mockImplementation(async () => ({}) as Element);
       vi.mocked(activateTab).mockReset();
@@ -263,7 +266,7 @@ describe("OnboardingTour", () => {
     expect(localeRouter.push).toHaveBeenCalledWith("/dashboard", { locale: "pl" });
 
     act(() => shownStep().popover?.onNextClick?.(undefined, {} as DriveStep, {} as never));
-    await waitFor(() => expect(shownStep().popover?.title).toBe("Pick the period"));
+    await waitFor(() => expect(shownStep().popover?.title).toBe("Choose what you look at"));
     expect(shownStep().popover?.onPopoverRender).toBeUndefined();
   });
 
@@ -318,7 +321,7 @@ describe("OnboardingTour", () => {
     await waitFor(() => expect(shownStep().popover?.title).toBe("Welcome to AgenticOS"));
 
     act(() => shownStep().popover?.onNextClick?.(undefined, {} as DriveStep, {} as never));
-    await waitFor(() => expect(shownStep().popover?.title).toBe("Pick the period"));
+    await waitFor(() => expect(shownStep().popover?.title).toBe("Choose what you look at"));
     expect(shownStep().popover?.progressText).toBe(`Step 2 of ${OWNER_LAUNCH}`);
   });
 

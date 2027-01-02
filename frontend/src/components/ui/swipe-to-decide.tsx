@@ -121,6 +121,11 @@ export function SwipeToDecide({
     else onReject();
   };
 
+  // Grows with the finger, and past the point where letting go decides by a little more.
+  const mark = {
+    transform: `scale(${Math.min(1.4, 0.5 + (0.7 * Math.abs(offset)) / SWIPE_THRESHOLD).toFixed(2)})`,
+  };
+
   return (
     <div className="relative overflow-hidden">
       <div
@@ -135,13 +140,13 @@ export function SwipeToDecide({
       >
         {offset > 0 ? (
           <span className="inline-flex items-center gap-2">
-            <CheckCircle2 className="h-5 w-5" />
+            <CheckCircle2 className="size-5" style={mark} />
             {approveLabel}
           </span>
         ) : (
           <span className="inline-flex items-center gap-2">
             {rejectLabel}
-            <XCircle className="h-5 w-5" />
+            <XCircle className="size-5" style={mark} />
           </span>
         )}
       </div>

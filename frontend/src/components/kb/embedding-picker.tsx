@@ -168,7 +168,7 @@ export function EmbeddingProviderFields({
 
   return (
     <>
-      <div className="space-y-1.5">
+      <div className="space-y-2">
         <Label htmlFor={`${idPrefix}-provider`}>{t("embeddingProvider")}</Label>
         <Select
           value={provider}
@@ -197,7 +197,7 @@ export function EmbeddingProviderFields({
         </Select>
       </div>
       {provider === "openrouter" && (can(Perm.connectionsManage) || baseUrl !== "") && (
-        <div className="space-y-1.5">
+        <div className="space-y-2">
           <div className="flex items-center gap-1">
             <Label htmlFor={`${idPrefix}-url`}>{t("embeddingEndpoint")}</Label>
             <ContextHelp>{t("embeddingEndpointHint")}</ContextHelp>
@@ -213,7 +213,7 @@ export function EmbeddingProviderFields({
         </div>
       )}
       {viaConnection ? (
-        <div className="space-y-1.5">
+        <div className="space-y-2">
           <div className="flex items-center gap-1">
             <Label htmlFor={`${idPrefix}-server`}>{t("server")}</Label>
             {!anyModel && (
@@ -245,7 +245,7 @@ export function EmbeddingProviderFields({
             <InlineServiceConnection kind="embedding" provider={style} onCreated={onEndpointId} />
           )}
           {anyModel && allowFreeModel && (
-            <div className="space-y-1.5 pt-2">
+            <div className="space-y-2 pt-2">
               <Label htmlFor={`${idPrefix}-custom-model`}>{t("customModel")}</Label>
               <Input
                 id={`${idPrefix}-custom-model`}
@@ -258,7 +258,7 @@ export function EmbeddingProviderFields({
           )}
         </div>
       ) : !deploymentOnly ? (
-        <div className="space-y-1.5">
+        <div className="space-y-2">
           <div className="flex items-center gap-1">
             <Label htmlFor={`${idPrefix}-key`}>{t("key")}</Label>
             <ContextHelp>{t("keyRequiredHere")}</ContextHelp>

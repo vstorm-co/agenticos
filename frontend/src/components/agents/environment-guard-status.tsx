@@ -56,7 +56,9 @@ export function EnvironmentGuardStatus({
       </p>
       {gate.guards.map((guard) => (
         <div key={guard.suite_id} className="space-y-1">
-          <span className={guard.state === "failed" ? "text-destructive" : "text-muted-foreground"}>
+          <span
+            className={guard.state === "failed" ? "text-destructive-ink" : "text-muted-foreground"}
+          >
             {t("guardStatus", { name: guard.suite_name, status: t(`state.${guard.state}`) })}
           </span>
           {guard.result && (

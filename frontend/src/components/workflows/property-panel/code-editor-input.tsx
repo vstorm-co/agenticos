@@ -10,7 +10,7 @@ import {
 import { cn } from "@/lib/utils";
 
 // Match the console's 16px phone textarea on every layer.
-const FONT = "p-3 font-mono text-[16px] leading-5 min-[768px]:text-xs";
+const FONT = "p-3 font-mono text-base leading-5 min-[768px]:text-xs";
 
 type CodeEditorInputProps = {
   area: RefObject<HTMLTextAreaElement | null>;

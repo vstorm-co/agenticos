@@ -11,11 +11,11 @@ import { useDraftCorrectionsStore } from "./draft-corrections-store";
 import { useFilePreviewStore } from "./file-preview-store";
 import { useOnboardingStore } from "./onboarding-store";
 import { useOrgStore } from "./org-store";
+import { useRemovalStore } from "./removal-store";
 import { useRoomCallStore } from "./room-call-store";
 import { useStepUpStore } from "./step-up-store";
 import { useSourcesPanelStore } from "./sources-panel-store";
 import { useTableViewStore } from "./table-view-store";
-import { useConversationPendingStore } from "./conversation-pending-store";
 import { resetVisualState } from "./visual-stream-store";
 import { useUnsavedChangesStore } from "./unsaved-changes-store";
 import { useWorkOnStore } from "./work-on-store";
@@ -37,6 +37,8 @@ import { useWorkingStore } from "./working-store";
 export function resetTenantState(): void {
   // A sensitive action belongs to the context in which the person requested it.
   useStepUpStore.getState().settle(false);
+  // Sent now it would ask the new organization to delete the old one's things.
+  useRemovalStore.getState().reset();
   // Nobody keeps listening to one organization's room from inside another.
   useRoomCallStore.getState().leave();
   useConversationStore.getState().reset();
@@ -68,8 +70,6 @@ export function resetTenantState(): void {
   // A conflict banner names a record id and holds its values, both of another
   // tenant's table once the switch has happened.
   useTableViewStore.getState().reset();
-  // A chat hidden for a pending delete belongs to the organization that asked.
-  useConversationPendingStore.getState().reset();
   // Visuals' pictures and saved apps are keyed by the provider's call id, which
   // another tenant's thread may reuse.
   resetVisualState();

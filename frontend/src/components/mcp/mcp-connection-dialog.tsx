@@ -18,6 +18,7 @@ import {
   Switch,
   Textarea,
 } from "@/components/ui";
+import { ServerMark } from "@/components/mcp/mcp-server-mark";
 import { ContextHelp } from "@/components/ui/context-help";
 import { cn } from "@/lib/utils";
 import { needsGoogleOAuthClient } from "@/lib/mcp-oauth";
@@ -236,7 +237,7 @@ function ConnectionForm({
             id="mcp-label-hint"
             className={cn(
               "mt-1 text-xs",
-              labelMissing ? "text-destructive" : "text-muted-foreground",
+              labelMissing ? "text-destructive-ink" : "text-muted-foreground",
             )}
           >
             {t("secondAccountNeedsLabel")}
@@ -313,7 +314,7 @@ function ConnectionForm({
     <div>
       <Label>{t("authentication")}</Label>
       <div
-        className="mt-1.5 flex flex-wrap gap-1.5"
+        className="mt-1.5 flex flex-wrap gap-2"
         role="radiogroup"
         aria-label={t("authentication2")}
       >
@@ -351,7 +352,8 @@ function ConnectionForm({
 
   return (
     <>
-      <DialogHeader>
+      <DialogHeader className="flex-row items-center gap-3 space-y-0">
+        <ServerMark row={draft.row} className="size-11" />
         <DialogTitle>
           {draft.existing
             ? t("editNamed", { name: draft.existing.name })
@@ -401,12 +403,12 @@ function ConnectionForm({
                       draft.existing !== null && "cursor-not-allowed opacity-60",
                     )}
                   >
-                    <span className="flex max-w-full items-center gap-1.5">
+                    <span className="flex max-w-full items-center gap-2">
                       <Icon className="size-3.5 shrink-0" aria-hidden />
                       <span className="leading-tight">{t(SCOPE_LABEL[option])}</span>
                     </span>
                     {option === recommended && draft.row.entry !== null && (
-                      <span className="text-muted-foreground text-[0.6875rem] leading-4 font-normal">
+                      <span className="text-muted-foreground text-xs leading-4 font-normal">
                         {t("recommended")}
                       </span>
                     )}

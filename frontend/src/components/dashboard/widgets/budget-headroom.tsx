@@ -4,22 +4,20 @@ import { useMoney } from "@/components/providers/currency-provider";
 
 import { useLocale, useTranslations } from "next-intl";
 
-import { AgentAvatar } from "@/components/agents/agent-avatar";
-import { Figure } from "@/components/ui";
-
 import { useAgents, useOrganizationList, usePermissions, useSpend } from "@/hooks";
 import { useOrgStore } from "@/stores";
 import { ROUTES } from "@/lib/constants";
-import { MARK_CLASS, QUIET_SURFACE } from "@/lib/dashboard/system";
-import { cn } from "@/lib/utils";
 import { Perm } from "@/types/permissions";
 
+import { EntityAvatar } from "@/components/ui";
 import { WidgetFrame } from "../widget-frame";
-import { WidgetEmptyBody, WidgetErrorBody, WidgetSkeleton } from "../widget-states";
+import { WidgetEmpty, WidgetErrorBody, WidgetSkeleton } from "../widget-states";
+import { AgentFace } from "../agent-face";
+import { CapMeter } from "./spend";
 import type { DashboardWidgetProps } from "./types";
 
 /**
- * How close the month is to its caps - the cause the outcomes donut only
+ * How close the month is to its caps - the cause the outcomes card only
  * shows the symptom of. Both figures are calendar-month by design (a cap is
  * monthly), so this card deliberately ignores the period filter. Per-agent
  * bars appear for agents whose published spec carries its own cap.
@@ -30,9 +28,9 @@ import type { DashboardWidgetProps } from "./types";
  * this is navigation, not a budget-request flow.
  */
 /** As many capped agents as a two-row card holds under the organization's bar. */
-const SHOWN_AGENTS = 2;
+const SHOWN_AGENTS = 3;
 
-export function BudgetHeadroomWidget({ title, hint, options }: DashboardWidgetProps) {
+export function BudgetHeadroomWidget({ title, options }: DashboardWidgetProps) {
   const t = useTranslations("dashboard.widgets.budget-headroom");
   const locale = useLocale();
   const { format: formatMoney } = useMoney();
@@ -67,91 +65,59 @@ export function BudgetHeadroomWidget({ title, hint, options }: DashboardWidgetPr
   return (
     <WidgetFrame
       title={title}
-      hint={hint}
       seeAll={organization && opensCap ? ROUTES.ORG_SETTINGS(organization.id) : undefined}
       options={options}
     >
       {isLoading || organizations.isLoading ? (
-        <WidgetSkeleton variant="chart" />
+        <WidgetSkeleton shape="bars" />
       ) : error ? (
         <WidgetErrorBody onRetry={() => refetch()} />
       ) : cap === null ? (
-        <WidgetEmptyBody title={t("empty.title")} description={t("empty.description")} />
+        <WidgetEmpty widget="budget-headroom" />
       ) : (
-        <div className="flex h-full flex-col justify-between gap-3">
-          <div>
-            <Figure
-              value={`${Math.round((used / cap) * 100)}%`}
-              caption={t("headline", {
-                cap: formatMoney(cap, locale),
-                left: formatMoney(Math.max(cap - used, 0), locale),
-              })}
-            />
-            <HeadroomBar used={used} cap={cap} className="mt-3" />
-          </div>
-          {shown.length > 0 ? (
-            <div className="space-y-2">
-              {shown.map((agent) => {
-                const agentCap = agent.budget_monthly_usd ?? 0;
-                const agentUsed = perAgentUsed.get(agent.id) ?? 0;
-                return (
-                  <div key={agent.id} className="text-xs">
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="text-muted-foreground flex min-w-0 items-center gap-2">
-                        <AgentAvatar
-                          agentId={agent.id}
-                          slug={agent.slug}
-                          hasAvatar={agent.has_avatar}
-                          colorSlot={agent.avatar_color}
-                          size="sm"
-                        />
-                        <span className="truncate">{agent.name}</span>
-                      </span>
-                      <span className="text-foreground shrink-0 tabular-nums">
-                        {formatMoney(agentUsed, locale)} / {formatMoney(agentCap, locale)}
-                      </span>
-                    </div>
-                    <HeadroomBar used={agentUsed} cap={agentCap} className="mt-1" />
-                  </div>
-                );
-              })}
-              {capped.length > shown.length && (
-                <p className="text-muted-foreground text-xs">
-                  {t("moreCapped", { count: capped.length - shown.length })}
-                </p>
-              )}
-            </div>
-          ) : null}
-        </div>
+        <ul>
+          {[
+            {
+              id: "organization",
+              name: organization?.name ?? "",
+              used,
+              cap,
+              mark: organization ? (
+                <EntityAvatar
+                  seed={organization.id}
+                  name={organization.name}
+                  imageSrc={`/api/orgs/${organization.id}/avatar?v=${organization.updated_at ?? ""}`}
+                  hasImage={!!organization.avatar_url}
+                  colorSlot={organization.avatar_color}
+                  className="size-7 text-xs"
+                  ariaHidden
+                />
+              ) : null,
+            },
+            ...shown.map((agent) => ({
+              id: agent.id,
+              name: agent.name,
+              used: perAgentUsed.get(agent.id) ?? 0,
+              cap: agent.budget_monthly_usd ?? 0,
+              mark: <AgentFace agentId={agent.id} className="size-7" />,
+            })),
+          ].map((row) => (
+            <li key={row.id} className="py-2">
+              <div className="flex min-h-9 items-center gap-3 text-sm">
+                {row.mark}
+                <span className="min-w-0 flex-1 truncate font-medium">{row.name}</span>
+                <span className="text-muted-foreground shrink-0 tabular-nums">
+                  {t("ofCap", {
+                    used: formatMoney(row.used, locale),
+                    cap: formatMoney(row.cap, locale),
+                  })}
+                </span>
+              </div>
+              <CapMeter used={row.used} cap={row.cap} label={row.name} className="mt-1" />
+            </li>
+          ))}
+        </ul>
       )}
     </WidgetFrame>
-  );
-}
-
-/**
- * A meter, not a bar in a list: its fill changes hue as the month fills up, so
- * the track stays the neutral quiet surface. A track in the fill's own hue is
- * the rule where the fill has one hue - it would fight a red fill here.
- */
-export function HeadroomBar({
-  used,
-  cap,
-  className,
-}: {
-  used: number;
-  cap: number;
-  className?: string;
-}) {
-  const share = cap > 0 ? Math.min(used / cap, 1) : 0;
-  return (
-    <div className={cn("h-2 overflow-hidden rounded-r-sm", QUIET_SURFACE, className)}>
-      <div
-        className={cn(
-          "h-full rounded-r-sm",
-          share >= 0.9 ? "bg-destructive" : share >= 0.7 ? "bg-warning" : MARK_CLASS,
-        )}
-        style={{ width: `${share * 100}%` }}
-      />
-    </div>
   );
 }

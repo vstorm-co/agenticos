@@ -217,7 +217,7 @@ describe("the sandbox capacity card", () => {
       listing: { sessions: [session(), session(), session()], tenant_limit: 8 },
     });
 
-    render(<SandboxCapacityWidget title="Sandbox capacity" hint="" period={PERIOD} />);
+    render(<SandboxCapacityWidget title="Sandbox capacity" period={PERIOD} />);
 
     expect(await screen.findByText("3 of 8")).toBeInTheDocument();
     expect(screen.getByText("sandboxd-eu")).toBeInTheDocument();
@@ -233,7 +233,7 @@ describe("the sandbox capacity card", () => {
     });
 
     const { container } = render(
-      <SandboxCapacityWidget title="Sandbox capacity" hint="" period={PERIOD} />,
+      <SandboxCapacityWidget title="Sandbox capacity" period={PERIOD} />,
     );
 
     expect(await screen.findByText("2 open")).toBeInTheDocument();
@@ -249,25 +249,10 @@ describe("the sandbox capacity card", () => {
     expect(tracks(container)).toEqual([]);
   });
 
-  it("says on screen that how full the host is cannot be shown, and what that means", async () => {
-    // The figure a reader needs is absent, and absence is not self-explaining.
-    // Without this sentence, being refused a sandbox while the card shows room
-    // to spare reads as the card being wrong.
-    deployment({
-      connection: connection(),
-      listing: { sessions: [session()], tenant_limit: 8 },
-    });
-
-    render(<SandboxCapacityWidget title="Sandbox capacity" hint="" period={PERIOD} />);
-
-    expect(await screen.findByText(/How full a host itself is cannot be shown here/)).toBeVisible();
-    expect(screen.getByText(/somebody else filled the host/)).toBeVisible();
-  });
-
   it("says one sandbox is open rather than building the plural from English", async () => {
     deployment({ connection: connection(), listing: { sessions: [session()] } });
 
-    render(<SandboxCapacityWidget title="Sandbox capacity" hint="" period={PERIOD} />);
+    render(<SandboxCapacityWidget title="Sandbox capacity" period={PERIOD} />);
 
     expect(await screen.findByText("1 open")).toBeInTheDocument();
   });
@@ -289,13 +274,13 @@ describe("the sandbox capacity card", () => {
     );
 
     const { container } = render(
-      <SandboxCapacityWidget title="Sandbox capacity" hint="" period={PERIOD} />,
+      <SandboxCapacityWidget title="Sandbox capacity" period={PERIOD} />,
     );
 
     await screen.findByText("1 of 8");
     await waitFor(() => expect(tracks(container)).toHaveLength(3));
     const [calm, busy, full] = tracks(container);
-    expect(calm).toContain("bg-chart");
+    expect(calm).toContain("bg-foreground");
     expect(busy).toContain("bg-warning");
     expect(full).toContain("bg-destructive");
   });
@@ -306,7 +291,7 @@ describe("the sandbox capacity card", () => {
       fails: "The sandbox service did not answer: connection refused",
     });
 
-    render(<SandboxCapacityWidget title="Sandbox capacity" hint="" period={PERIOD} />);
+    render(<SandboxCapacityWidget title="Sandbox capacity" period={PERIOD} />);
 
     expect(await screen.findByText(/connection refused/)).toBeInTheDocument();
     // The failure that #129 calls an empty view and a dead host being the same
@@ -317,7 +302,7 @@ describe("the sandbox capacity card", () => {
   it("tells a Daytona connection apart from an idle host, and asks it nothing", async () => {
     deployment({ connection: connection({ kind: "daytona", base_url: null }) });
 
-    render(<SandboxCapacityWidget title="Sandbox capacity" hint="" period={PERIOD} />);
+    render(<SandboxCapacityWidget title="Sandbox capacity" period={PERIOD} />);
 
     expect(await screen.findByText(/counted in that account/)).toBeInTheDocument();
     expect(sessionsAskedFor()).toEqual([]);
@@ -329,7 +314,7 @@ describe("the sandbox capacity card", () => {
       { connection: connection({ id: "gone", name: "Retired", is_active: false }) },
     );
 
-    render(<SandboxCapacityWidget title="Sandbox capacity" hint="" period={PERIOD} />);
+    render(<SandboxCapacityWidget title="Sandbox capacity" period={PERIOD} />);
 
     await screen.findByText("Live");
     expect(screen.queryByText("Retired")).not.toBeInTheDocument();
@@ -339,21 +324,21 @@ describe("the sandbox capacity card", () => {
   it("says no host is registered rather than showing an empty list", async () => {
     deployment();
 
-    render(<SandboxCapacityWidget title="Sandbox capacity" hint="" period={PERIOD} />);
+    render(<SandboxCapacityWidget title="Sandbox capacity" period={PERIOD} />);
 
-    expect(await screen.findByText("No sandbox host registered")).toBeInTheDocument();
+    expect(await screen.findByText("Agents can't run code yet")).toBeInTheDocument();
   });
 
   it("says the listing failed, and asks again when told to", async () => {
     vi.mocked(apiClient.get).mockRejectedValue(new ApiError(502, "Bad Gateway"));
 
-    render(<SandboxCapacityWidget title="Sandbox capacity" hint="" period={PERIOD} />);
+    render(<SandboxCapacityWidget title="Sandbox capacity" period={PERIOD} />);
 
     expect(await screen.findByText("Couldn't load this")).toBeInTheDocument();
     expect(screen.queryByText("No sandbox host registered")).not.toBeInTheDocument();
 
     deployment({ connection: connection({ name: "Back up" }), listing: { sessions: [session()] } });
-    screen.getByRole("button", { name: "Retry" }).click();
+    screen.getByRole("button", { name: "Try again" }).click();
 
     expect(await screen.findByText("Back up")).toBeInTheDocument();
   });
@@ -361,7 +346,7 @@ describe("the sandbox capacity card", () => {
 
 describe("the open-sandboxes card", () => {
   function card() {
-    return <SandboxSessionsWidget title="Open sandboxes" hint="" period={PERIOD} />;
+    return <SandboxSessionsWidget title="Open sandboxes" period={PERIOD} />;
   }
 
   it("names the agent, what shares the sandbox, its runtime, state and idle time", async () => {
@@ -493,7 +478,7 @@ describe("the open-sandboxes card", () => {
     await userEvent.click(await screen.findByRole("button", { name: /Show what was done/ }));
     await screen.findByText("run");
 
-    const failed = container.querySelectorAll("li.text-destructive");
+    const failed = container.querySelectorAll("li.text-destructive-ink");
     expect(failed).toHaveLength(1);
   });
 
@@ -532,9 +517,7 @@ describe("the open-sandboxes card", () => {
     render(card());
 
     expect(await screen.findByText(/connection refused/)).toBeInTheDocument();
-    expect(
-      screen.queryByText("Nothing is running. A sandbox opens the first time an agent runs code."),
-    ).not.toBeInTheDocument();
+    expect(screen.queryByText("No environment is open")).not.toBeInTheDocument();
   });
 
   it("says nothing is running when the host answers with an empty listing", async () => {
@@ -542,11 +525,7 @@ describe("the open-sandboxes card", () => {
 
     render(card());
 
-    expect(
-      await screen.findByText(
-        "Nothing is running. A sandbox opens the first time an agent runs code.",
-      ),
-    ).toBeInTheDocument();
+    expect(await screen.findByText("No environment is open")).toBeInTheDocument();
   });
 
   it("reads only the default host, since capacity is the card covering them all", async () => {
@@ -578,7 +557,7 @@ describe("the open-sandboxes card", () => {
 
     render(card());
 
-    expect(await screen.findByText("No sandbox host registered")).toBeInTheDocument();
+    expect(await screen.findByText("No environment is open")).toBeInTheDocument();
   });
 
   it("says the connection listing failed, and asks again when told to", async () => {
@@ -589,7 +568,7 @@ describe("the open-sandboxes card", () => {
     expect(await screen.findByText("Couldn't load this")).toBeInTheDocument();
 
     deployment({ connection: connection(), listing: { sessions: [session()] } });
-    await userEvent.click(screen.getByRole("button", { name: "Retry" }));
+    await userEvent.click(screen.getByRole("button", { name: "Try again" }));
 
     expect(await screen.findByText("Support triage")).toBeInTheDocument();
   });
@@ -597,40 +576,8 @@ describe("the open-sandboxes card", () => {
 
 describe("the sandbox runtimes card", () => {
   function card() {
-    return <SandboxPolicyWidget title="Sandbox runtimes" hint="" period={PERIOD} />;
+    return <SandboxPolicyWidget title="Sandbox runtimes" period={PERIOD} />;
   }
-
-  it("names the host's ceilings as ceilings, never as a fraction", async () => {
-    // This is where `max_sessions` and `max_open_sessions` belong: they are the
-    // whole host's, so there is no count of ours to divide them by.
-    deployment({
-      connection: connection(),
-      allows: {
-        runtimes: [runtime()],
-        max_sessions_per_tenant: 8,
-        max_sessions: 40,
-        max_open_sessions: 20,
-      },
-    });
-
-    render(card());
-
-    expect(await screen.findByText("Resident, host-wide")).toBeInTheDocument();
-    expect(screen.getByText("Open, host-wide")).toBeInTheDocument();
-    expect(screen.getByText("This organization")).toBeInTheDocument();
-    expect(screen.getByText("40")).toBeInTheDocument();
-    expect(screen.queryByText("0 of 40")).not.toBeInTheDocument();
-  });
-
-  it("names only the ceilings the service publishes", async () => {
-    deployment({ connection: connection(), allows: { runtimes: [runtime()] } });
-
-    render(card());
-
-    await screen.findByText("python");
-    expect(screen.queryByText("Resident, host-wide")).not.toBeInTheDocument();
-    expect(screen.queryByText("This organization")).not.toBeInTheDocument();
-  });
 
   it("lists each allowed runtime with the memory ceiling behind it", async () => {
     deployment({
@@ -644,18 +591,20 @@ describe("the sandbox runtimes card", () => {
     render(card());
 
     expect(await screen.findByText("python")).toBeInTheDocument();
-    expect(screen.getByText("512m")).toBeInTheDocument();
+    expect(screen.getByText("Up to 512m")).toBeInTheDocument();
     expect(screen.getByText("node")).toBeInTheDocument();
-    expect(screen.getByText("1g")).toBeInTheDocument();
-    expect(screen.getByText("default")).toBeInTheDocument();
+    expect(screen.getByText("Up to 1g")).toBeInTheDocument();
   });
 
-  it("says a runtime the host caps nothing on has no ceiling", async () => {
-    deployment({ connection: connection(), allows: { runtimes: [runtime({ mem_limit: null })] } });
+  it("marks the default runtime where the host caps no memory", async () => {
+    deployment({
+      connection: connection(),
+      allows: { runtimes: [runtime({ mem_limit: null })], default_runtime: "python" },
+    });
 
     render(card());
 
-    expect(await screen.findByText("no ceiling")).toBeInTheDocument();
+    expect(await screen.findByText("Default")).toBeInTheDocument();
   });
 
   it("treats a service allowing no runtime as a fault, not as an empty card", async () => {
@@ -680,7 +629,7 @@ describe("the sandbox runtimes card", () => {
     expect(await screen.findByText("Couldn't load this")).toBeInTheDocument();
 
     deployment({ connection: connection(), allows: { runtimes: [runtime({ alias: "ruby" })] } });
-    await userEvent.click(screen.getByRole("button", { name: "Retry" }));
+    await userEvent.click(screen.getByRole("button", { name: "Try again" }));
 
     expect(await screen.findByText("ruby")).toBeInTheDocument();
   });
@@ -699,7 +648,7 @@ describe("the sandbox runtimes card", () => {
 
     render(card());
 
-    expect(await screen.findByText("No sandbox host registered")).toBeInTheDocument();
+    expect(await screen.findByText("No environments yet")).toBeInTheDocument();
     expect(policiesAskedFor()).toEqual([]);
   });
 
@@ -712,7 +661,7 @@ describe("the sandbox runtimes card", () => {
     expect(screen.queryByText("No sandbox host registered")).not.toBeInTheDocument();
 
     deployment({ connection: connection(), allows: { runtimes: [runtime({ alias: "go" })] } });
-    await userEvent.click(screen.getByRole("button", { name: "Retry" }));
+    await userEvent.click(screen.getByRole("button", { name: "Try again" }));
 
     expect(await screen.findByText("go")).toBeInTheDocument();
   });

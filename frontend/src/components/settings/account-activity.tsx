@@ -5,7 +5,6 @@ import { useLocale, useTranslations } from "next-intl";
 
 import { ShieldCheck } from "lucide-react";
 import { Badge, Button, DetailSection, ListCard } from "@/components/ui";
-import { ContextHelp } from "@/components/ui/context-help";
 import { LoadingState } from "@/components/states";
 import { SectionCard } from "@/components/settings/settings-section";
 import { useMemberAccountActivity, useSecurityActivity } from "@/hooks/use-account-activity";
@@ -66,9 +65,9 @@ export function AccountActivityRows({
     <div>
       <ul className="divide-border divide-y text-sm">
         {shown.map(({ item, count }) => (
-          <li key={item.id} className="flex items-start gap-3 py-2.5 first:pt-0">
+          <li key={item.id} className="flex items-start gap-3 py-3 first:pt-0">
             <div className="min-w-0 flex-1">
-              <p className="flex flex-wrap items-center gap-x-1.5 gap-y-1">
+              <p className="flex flex-wrap items-center gap-x-2 gap-y-1">
                 <span className="font-medium">{t(`action.${item.action}`)}</span>
                 {item.method !== null && (
                   <span className="text-muted-foreground">
@@ -77,7 +76,7 @@ export function AccountActivityRows({
                 )}
                 {item.by_administrator && <Badge variant="outline">{t("byAdministrator")}</Badge>}
               </p>
-              <p className="text-muted-foreground mt-0.5 flex flex-wrap gap-x-1.5 text-xs">
+              <p className="text-muted-foreground mt-0.5 flex flex-wrap gap-x-2 text-xs">
                 {showPerson && <span className="wrap-anywhere">{item.user_email}</span>}
                 {item.ip_address !== null && <span className="font-mono">{item.ip_address}</span>}
                 {count > 1 && <span>{t("repeated", { count })}</span>}
@@ -111,7 +110,7 @@ export function SecurityActivitySection() {
   return (
     <SectionCard framed title={t("title")} description={t("description")}>
       {activity.isError ? (
-        <p role="alert" className="text-destructive text-sm">
+        <p role="alert" className="text-destructive-ink text-sm">
           {t("failedLoad")}
         </p>
       ) : activity.data ? (
@@ -135,7 +134,7 @@ export function MemberAccountActivitySection({
   const t = useTranslations("accountActivity");
   const activity = useMemberAccountActivity(organizationId, memberId);
   const body = activity.isError ? (
-    <p role="alert" className="text-destructive text-sm">
+    <p role="alert" className="text-destructive-ink text-sm">
       {t("failedLoad")}
     </p>
   ) : activity.data ? (
@@ -151,12 +150,7 @@ export function MemberAccountActivitySection({
     );
   }
   return (
-    <ListCard
-      fill
-      title={t("membersTitle")}
-      controls={<ContextHelp>{t("membersDescription")}</ContextHelp>}
-      contentClassName="px-4 py-4 sm:px-5"
-    >
+    <ListCard fill namedByPage title={t("membersTitle")}>
       {body}
     </ListCard>
   );

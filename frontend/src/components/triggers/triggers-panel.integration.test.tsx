@@ -1,5 +1,6 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { render, screen, waitFor, within } from "@testing-library/react";
+import { useRemovalStore } from "@/stores/removal-store";
+import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { ReactNode } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -28,8 +29,11 @@ vi.mock("@/components/triggers/new-event-trigger-dialog", () => ({
 const watchState = vi.hoisted(() => ({ allowed: false }));
 vi.mock("@/components/watches/watches-card", () => ({
   useCanWatch: () => watchState.allowed,
-  WatchesCard: ({ agentId }: { agentId: string }) => (
-    <div data-testid="agent-watches">{agentId}</div>
+  WatchesCard: ({ agentId, onNew }: { agentId: string; onNew?: () => void }) => (
+    <div data-testid="agent-watches">
+      {agentId}
+      {onNew && <button onClick={onNew}>Monitor and inform</button>}
+    </div>
   ),
 }));
 vi.mock("@/components/watches/watch-dialog", () => ({
@@ -203,7 +207,7 @@ describe("TriggersPanel", () => {
     await mount({ canCreate: true });
 
     await waitFor(() => expect(screen.getByText("Every 15 minutes")).toBeVisible());
-    expect(screen.queryByRole("button", { name: "Pause" })).toBeNull();
+    expect(screen.queryByRole("switch", { checked: true })).toBeNull();
   });
 
   it("pauses a trigger through its row action", async () => {
@@ -212,7 +216,7 @@ describe("TriggersPanel", () => {
     vi.mocked(apiClient.patch).mockResolvedValue(trigger({ is_active: false }));
     await mount();
 
-    await user.click(await screen.findByRole("button", { name: "Pause" }));
+    await user.click(await screen.findByRole("switch", { checked: true }));
 
     expect(apiClient.patch).toHaveBeenCalledWith(`/agents/${AGENT_ID}/triggers/t1`, {
       is_active: false,
@@ -238,18 +242,17 @@ describe("TriggersPanel", () => {
     expect(apiClient.post).toHaveBeenCalledWith(`/agents/${AGENT_ID}/triggers/t1/run`, {});
   });
 
-  it("removes a trigger, but only after the delete is confirmed", async () => {
+  it("removes a trigger, but only once it can no longer be undone", async () => {
     const user = userEvent.setup();
     serve([trigger()]);
     vi.mocked(apiClient.delete).mockResolvedValue(undefined);
     await mount();
 
     await user.click(await screen.findByRole("button", { name: "Delete" }));
-    // A destructive one-click delete is a trap; the row asks first.
+    expect(await screen.findByRole("button", { name: /Undo/ })).toBeVisible();
     expect(apiClient.delete).not.toHaveBeenCalled();
-    const dialog = await screen.findByRole("dialog");
-    await user.click(within(dialog).getByRole("button", { name: "Delete" }));
 
+    act(() => useRemovalStore.getState().flush());
     await waitFor(() =>
       expect(apiClient.delete).toHaveBeenCalledWith(`/agents/${AGENT_ID}/triggers/t1`),
     );
@@ -467,7 +470,6 @@ describe("TriggersPanel", () => {
     vi.mocked(apiClient.patch).mockResolvedValue(trigger());
     await mount();
 
-    expect(await screen.findByText("As its creator")).toBeInTheDocument();
     await user.click(await screen.findByRole("button", { name: "Edit" }));
     const dialog = await screen.findByRole("dialog");
     const box = within(dialog).getByRole("checkbox", { name: /Runs as the person who made it/ });
@@ -496,8 +498,8 @@ describe("TriggersPanel", () => {
     ]);
     await mount();
 
-    expect(await screen.findByRole("button", { name: "Pause" })).toBeInTheDocument();
-    expect(screen.getAllByRole("button", { name: "Resume" })).toHaveLength(1);
+    expect(await screen.findByRole("switch", { checked: true })).toBeInTheDocument();
+    expect(screen.getAllByRole("switch", { checked: false })).toHaveLength(1);
   });
 
   it("lets somebody else only tighten the limits until running as its creator is cleared", async () => {
@@ -564,8 +566,10 @@ describe("TriggersPanel", () => {
     ]);
     await mount();
 
-    await screen.findByText("As its creator");
-    expect(screen.queryByRole("button", { name: "Resume" })).toBeNull();
+    expect(
+      await screen.findByRole("button", { name: "See what this trigger has done" }),
+    ).toHaveAccessibleDescription(/Paused/);
+    expect(screen.queryByRole("switch", { checked: false })).toBeNull();
   });
 
   it("locks the end for somebody else until running as its creator is cleared", async () => {

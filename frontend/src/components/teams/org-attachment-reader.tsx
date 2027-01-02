@@ -95,7 +95,7 @@ function AttachmentReader({ org }: { org: Organization }) {
         </Select>
       }
     >
-      <p className="text-muted-foreground text-[13px] leading-5">{t("attachmentReaderHint")}</p>
+      <p className="text-muted-foreground text-sm leading-5">{t("attachmentReaderHint")}</p>
     </ServiceCard>
   );
 }

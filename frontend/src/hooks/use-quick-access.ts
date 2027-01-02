@@ -5,7 +5,7 @@ import { persist } from "zustand/middleware";
 import { useAuthStore } from "@/stores/auth-store";
 import { useOrgStore } from "@/stores/org-store";
 
-export type ResourceKey = `agent:${string}` | `app:${string}`;
+export type ResourceKey = `${"agent" | "app" | "project" | "table"}:${string}`;
 type Choices = { pinned: ResourceKey[]; recent: ResourceKey[] };
 const empty: Choices = { pinned: [], recent: [] };
 

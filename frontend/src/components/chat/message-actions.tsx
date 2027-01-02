@@ -34,13 +34,13 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { PHONE_QUERY } from "@/hooks/use-phone-layout";
 import { useCopyToClipboard } from "@/hooks/use-copy-to-clipboard";
 
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { removeRoomMessage } from "@/lib/rooms-api";
 import { removeFromRoom } from "@/lib/room-removal";
 import { cn } from "@/lib/utils";
+import { CopyIcon } from "@/components/ui/copy-icon";
 import { useChatStore, useConversationStore } from "@/stores";
 import type { ChatMessage, ChatPerson, TurnUsage } from "@/types";
 import type { Agent } from "@/types/agents";
@@ -139,10 +139,10 @@ export function useMessageActions({
       : null,
   );
 
-  // After a menu closes there is no button left to confirm the copy.
-  const copyAnswer = async (inline: boolean) => {
+  // A button that stays turns into a tick; a menu that closed has no button left to say it.
+  const copyAnswer = async (fromMenu: boolean) => {
     if (!(await copy(copyText))) toast.error(tCommon("copyFailed"));
-    else if (!inline) toast.success(t("copy.copiedToClipboard"));
+    else if (fromMenu) toast.success(t("copy.copied"));
   };
   const actions: MessageAction[] = [];
   if (copyText) {
@@ -150,7 +150,7 @@ export function useMessageActions({
       id: "copy",
       label: t(copied ? "copy.copied" : "copy.copy"),
       icon: copied ? Check : Copy,
-      onSelect: () => void copyAnswer(false),
+      onSelect: () => void copyAnswer(true),
     });
   }
   const reader = useContext(ReaderContext);
@@ -248,7 +248,6 @@ export function useMessageActions({
         id: "delete",
         icon: Trash2,
         label: t("input.deleteForEveryone"),
-        destructive: true,
         disabled: removing,
         onSelect: () => setConfirmRemoval(true),
       });
@@ -299,7 +298,7 @@ export function useMessageActions({
     actions,
     reply,
     quotePassage,
-    copyInline: () => void copyAnswer(window.matchMedia?.(PHONE_QUERY).matches === true),
+    copyInline: () => void copyAnswer(false),
     dialogs: (
       <>
         {confirmRemoval && (
@@ -346,7 +345,7 @@ export function MessageMeta({
   return (
     <span
       className={cn(
-        "text-muted-foreground flex items-center gap-1.5 text-xs tabular-nums",
+        "text-muted-foreground flex items-center gap-2 text-xs tabular-nums",
         className,
       )}
     >
@@ -456,7 +455,7 @@ export function MessageToolbar({
           aria-label={copy.label}
           className={cn(TURN_ACTION, "rounded-full")}
         >
-          <copy.icon className={copy.icon === Check ? "max-md:text-success" : undefined} />
+          <CopyIcon copied={copy.icon === Check} />
         </button>
       )}
       {listen && (
@@ -510,7 +509,6 @@ export function MessageToolbar({
                 key={action.id}
                 onSelect={action.onSelect}
                 disabled={action.disabled}
-                className={cn(action.destructive && "text-destructive focus:text-destructive")}
               >
                 <action.icon aria-hidden />
                 {action.label}

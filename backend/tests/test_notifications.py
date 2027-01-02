@@ -2830,10 +2830,15 @@ class TestMcpServerOutages:
                 f"{MODULE}.agent_repo.binding_mcp_connections",
                 new=AsyncMock(return_value={server.id: []}),
             ),
+            patch(f"{MODULE}.notification_repo.dismiss_occurrence", new=AsyncMock()) as closed,
         ):
             await NotificationService(MagicMock()).mcp_server_recovered(
                 server, organization_id=org_id, since=began
             )
+
+        # The alert of that outage waits in an inbox no longer.
+        assert closed.call_args.kwargs["event_type"] is NotificationEventType.MCP_SERVER_DOWN
+        assert closed.call_args.kwargs["occurrence"] == f"{server.id}:{began.isoformat()}"
 
         (call,) = written.calls
         assert call["event_type"] is NotificationEventType.MCP_SERVER_RECOVERED

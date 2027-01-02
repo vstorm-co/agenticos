@@ -18,6 +18,10 @@ import { RecentFailuresWidget } from "./recent-failures";
 
 const useRecentFailuresMock = vi.fn();
 
+vi.mock("@/hooks/use-permissions", () => ({
+  usePermissions: () => ({ can: () => true }),
+}));
+vi.mock("@/hooks/use-agents", () => ({ useAgents: () => ({ agents: [] }) }));
 vi.mock("@/hooks", () => ({
   useRecentFailures: (...args: unknown[]) => useRecentFailuresMock(...args),
   useAgents: () => ({
@@ -51,7 +55,7 @@ function renderWidget(state: Record<string, unknown>) {
   render(
     <NextIntlClientProvider locale="en" messages={messages}>
       <TooltipProvider>
-        <RecentFailuresWidget title="Recent failures" hint="" period={PERIOD} />
+        <RecentFailuresWidget title="Recent failures" period={PERIOD} />
       </TooltipProvider>
     </NextIntlClientProvider>,
   );
@@ -108,10 +112,12 @@ describe("the recent failures widget", () => {
     expect(useRecentFailuresMock).toHaveBeenCalledWith(PERIOD, 25);
   });
 
-  it("opens the newest run of a group", () => {
+  it("opens the agent's failures and partial answers of the period", () => {
     renderWidget({ failures: [failure("r-2"), failure("r-1")] });
 
-    expect(screen.getByRole("link", { name: "Open run" })).toHaveAttribute("href", "/runs?run=r-2");
+    expect(screen.getByRole("link", { name: "Open" }).getAttribute("href")).toMatch(
+      /^\/runs\?status=attention&agent=[^&]+&period=30d$/,
+    );
   });
 
   it("opens the failures and the partial answers of the same period, which it lists", () => {
@@ -126,7 +132,7 @@ describe("the recent failures widget", () => {
   it("marks the last period's failures while the next ones load", () => {
     renderWidget({ failures: [failure("r-1")], isStale: true });
 
-    expect(screen.getByRole("list")).toHaveAttribute("aria-busy", "true");
+    expect(screen.getByRole("list").closest("[aria-busy='true']")).not.toBeNull();
   });
 
   it("asks again when the list did not load", async () => {

@@ -1,0 +1,60 @@
+.row {
+  display: grid;
+  grid-template-rows: 1fr;
+}
+.fold {
+  min-inline-size: 0;
+  min-block-size: 0;
+}
+/* Gone from the list before the server says so, taking the list's gap with it. */
+.row[data-sent] {
+  grid-template-rows: 0fr;
+  margin-block-end: var(--held-gap, -0.5rem);
+  opacity: 0;
+}
+.row[data-sent] .fold {
+  overflow: hidden;
+}
+
+/* As tall as the button beside it, so the row it stands in keeps its size. */
+.said {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.375rem;
+  min-inline-size: 0;
+  font-size: 0.875rem;
+  font-weight: 500;
+}
+.said > svg {
+  flex: none;
+  inline-size: 1.125rem;
+  block-size: 1.125rem;
+}
+
+.mark {
+  fill: none;
+  stroke: var(--color-card);
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+:global(:root:not([data-motion="reduce"])) .row {
+  transition:
+    grid-template-rows 280ms var(--ease-out),
+    margin-block-end 280ms var(--ease-out),
+    opacity 200ms ease-out;
+}
+:global(:root:not([data-motion="reduce"])) .mark {
+  stroke-dasharray: 1;
+  animation: held-mark 320ms ease-out 80ms both;
+}
+@keyframes held-mark {
+  from {
+    stroke-dashoffset: 1;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}

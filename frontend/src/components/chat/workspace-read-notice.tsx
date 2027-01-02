@@ -46,7 +46,7 @@ export function WorkspaceReadNotice({
       role={failed ? "alert" : "status"}
       className="border-border bg-muted/40 rounded-xl border p-4"
     >
-      <div className="flex items-start gap-2.5">
+      <div className="flex items-start gap-2">
         <Info className="text-muted-foreground mt-0.5 size-4 shrink-0" aria-hidden />
         <div className="min-w-0 space-y-2">
           <p className="text-sm font-medium">

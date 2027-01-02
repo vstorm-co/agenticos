@@ -1690,7 +1690,15 @@ class TestATurnThatDidNotFinish:
         assert _frame_types(session) == ["user_prompt", "error"]
         assert _sent_events(session)[-1] == (
             "error",
-            {"message": "Organization monthly budget exhausted: $20.01 spent of $20.00 limit"},
+            {
+                "message": "Organization monthly budget exhausted: $20.01 spent of $20.00 limit",
+                "budget": {
+                    "scope": "organization",
+                    "subject": None,
+                    "spent_usd": "20.0100",
+                    "limit_usd": "20.00",
+                },
+            },
         )
 
     async def test_a_guardrail_block_says_its_safe_reason_not_a_generic_failure(self, caplog):
@@ -5230,7 +5238,7 @@ class TestPeopleMentions:
     async def test_share_uses_the_sockets_verified_session(self, verified: bool | None) -> None:
         session = _session()
         session._auth_token = "test-session"
-        service, tom = self._people(MentionDelivery(told=[], unreached=[]))
+        service, tom = self._people(MentionDelivery(told=[], unreached={}))
         auth = AsyncMock(return_value=(session.user, verified))
         if verified is None:
             auth.side_effect = AuthenticationError(message="Session ended")
@@ -5254,7 +5262,7 @@ class TestPeopleMentions:
 
     async def test_a_person_is_shown_told_and_kept_from_the_model(self):
         session = _session()
-        service, tom = self._people(MentionDelivery(told=[uuid4()], unreached=[]))
+        service, tom = self._people(MentionDelivery(told=[uuid4()], unreached={}))
         drive = Mentionable(kind="mcp", id="gdrive", name="Google Drive")
         run = AsyncMock(return_value=_finished_turn())
         saved = uuid4()
@@ -5288,7 +5296,8 @@ class TestPeopleMentions:
     async def test_the_author_hears_who_could_not_be_told(self):
         session = _session()
         session._auth_token = "test-session"
-        service, tom = self._people(MentionDelivery(told=[], unreached=["Tom Teammate"]))
+        tom_id = uuid4()
+        service, tom = self._people(MentionDelivery(told=[], unreached={tom_id: "Tom Teammate"}))
         run = AsyncMock(return_value=_finished_turn())
 
         with (
@@ -5302,13 +5311,15 @@ class TestPeopleMentions:
                 _message("@Tom Teammate", mentions=[{"kind": "member", "id": tom.id}])
             )
 
-        assert ("mentions_unreached", {"names": ["Tom Teammate"]}) in _sent_events(session)
+        [heard] = [data for kind, data in _sent_events(session) if kind == "mentions_unreached"]
+        assert heard["names"] == ["Tom Teammate"]
+        assert heard["people"] == [{"id": str(tom_id), "name": "Tom Teammate"}]
         auth.assert_not_awaited()
         run.assert_awaited_once()
 
     async def test_a_turn_that_was_not_saved_tells_nobody(self):
         session = _session()
-        service, tom = self._people(MentionDelivery(told=[], unreached=[]))
+        service, tom = self._people(MentionDelivery(told=[], unreached={}))
 
         with (
             _chat(AsyncMock(return_value=_finished_turn()), prompt_message_id=None),
@@ -5536,7 +5547,7 @@ class TestStarterSetupReply:
             patch("app.services.agent_session.persist_assistant_turn", AsyncMock()) as persist,
             pytest.raises(RuntimeError, match="requires a persisted conversation"),
         ):
-            await session._reply_with_model_setup(uuid4(), "Architect", connects=False)
+            await session._reply_with_model_setup(uuid4(), connects=False)
         persist.assert_not_awaited()
         assert [kind for kind, _ in _sent_events(session)] == ["model_setup_required"]
 
@@ -5565,26 +5576,27 @@ class TestStarterSetupReply:
 
     @pytest.mark.anyio
     @pytest.mark.parametrize(
-        "locale, greeting",
+        "locale, opening",
         [
-            ("pl", "Cześć"),
-            ("de", "Hallo"),
-            ("tr", "Merhaba"),
-            ("fr", "Bonjour"),
-            ("nl", "Hallo"),
-            ("pt", "Olá"),
-            ("uk", "Вітаю!"),
-            ("vi", "Chào bạn"),
-            ("zh-hans", "你好"),
-            ("zh-hant", "你好"),
-            ("it", "Ciao"),
-            ("ro", "Salut"),
-            ("es", "Hi"),
+            ("pl", "Mam Twoje polecenie"),
+            ("de", "Ich habe deine Anfrage"),  # codespell:ignore deine
+            ("tr", "İsteğin bende"),
+            ("fr", "J'ai bien votre demande"),
+            ("nl", "Ik heb je opdracht"),
+            ("pt", "Tenho o seu pedido"),
+            ("uk", "Ваш запит у мене"),  # noqa: RUF001 - Ukrainian
+            ("vi", "Tôi đã nhận yêu cầu"),
+            ("zh-hans", "你的请求我已收到"),
+            ("zh-hant", "你的請求我已收到"),
+            ("bg", "Получих заявката ви"),
+            ("it", "Ho la tua richiesta"),
+            ("ro", "Am cererea ta"),
+            ("es", "I have your request"),
         ],
     )
     @pytest.mark.parametrize("saved", ["saved", None])
     async def test_first_message_gets_a_persisted_setup_card_without_running_a_draft(
-        self, locale, greeting, saved
+        self, locale, opening, saved
     ):
         session = _session()
         session.user.locale = locale
@@ -5647,8 +5659,7 @@ class TestStarterSetupReply:
             "message_saved" if saved else "error",
             "complete",
         ]
-        assert greeting in events[2][1]["text"]
-        assert "Architect" in events[2][1]["text"]
+        assert events[2][1]["text"].startswith(opening)
         if saved is None:
             assert events[3][1]["code"] == "message_save_failed"
 
@@ -5703,27 +5714,19 @@ class TestStarterSetupReply:
 
         text = reply.await_args.args[1]
         if connects:
-            assert "Connect one in one of the ways below" in text
+            assert "Where should I get one?" in text
             assert "administrator" not in text
         else:
-            assert "Your workspace administrator can connect one for the team" in text
-            assert "Connect one" not in text
+            assert "An administrator connects it here" in text
+            assert "Where should I" not in text
         # Neither asks for a provider key or to publish, nor names the Builder.
         for word in ("provider key", "publish", "Builder"):
             assert word not in text
 
-    @pytest.mark.parametrize("connects", [True, False])
-    async def test_every_language_has_both_setup_replies_naming_the_agent(self, connects):
-        replies = (
-            agent_session_module._SETUP_REPLY_CONNECT
-            if connects
-            else agent_session_module._SETUP_REPLY_ASK_ADMIN
-        )
+    async def test_every_language_has_both_setup_replies(self):
         assert set(agent_session_module._SETUP_REPLY_CONNECT) == set(
             agent_session_module._SETUP_REPLY_ASK_ADMIN
         )
-        for text in replies.values():
-            assert "Ada" in text.format(name="Ada")
 
 
 @pytest.mark.security

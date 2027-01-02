@@ -1,11 +1,11 @@
 "use client";
 
+import { ErrorNotice } from "@/components/states/error-notice";
 import { useId, useRef, useState } from "react";
 import { toast } from "sonner";
 import { useUnsavedChanges } from "@/hooks/use-unsaved-changes";
 import { useSettingsDraft } from "@/components/settings/settings-drafts";
 import { getErrorMessage } from "@/lib/api-error";
-import { AlertTriangle } from "lucide-react";
 
 import { Button, Input, NativeSelect } from "@/components/ui";
 import {
@@ -145,12 +145,11 @@ export function RetentionForm({ policy, isSaving, saved, onSave }: RetentionForm
     >
       {policy.conflicts.length > 0 ? (
         <SettingsRow>
-          <p className="border-destructive/40 text-destructive flex items-start gap-2 rounded-md border p-3 text-xs">
-            <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />
+          <ErrorNotice>
             {t("conflictingBounds", {
               classes: policy.conflicts.map((name) => t(`classes.${name}`)).join(", "),
             })}
-          </p>
+          </ErrorNotice>
         </SettingsRow>
       ) : null}
       {RETENTION_CLASSES.map((name) => {
@@ -186,7 +185,7 @@ export function RetentionForm({ policy, isSaving, saved, onSave }: RetentionForm
                   id={id}
                   aria-describedby={`${id}-effective`}
                   disabled={isSaving}
-                  className="max-w-full max-md:min-h-11 md:w-44"
+                  className="max-w-full max-md:min-h-11 md:w-52"
                   value={choice}
                   onChange={(event) => choose(name, event.target.value)}
                 >
@@ -208,21 +207,20 @@ export function RetentionForm({ policy, isSaving, saved, onSave }: RetentionForm
       })}
       <SettingsRow>
         <div className="flex flex-wrap items-center gap-x-4 gap-y-3">
-          {(!inBar || (saved && !dirty)) && (
+          {/* The settings page's bar says it was saved; without one the form does. */}
+          {!inBar && (
             <div className="flex items-center gap-3">
-              {!inBar && (
-                <Button type="submit" disabled={isSaving || !dirty}>
-                  {isSaving ? t("saving") : t("save")}
-                </Button>
-              )}
+              <Button type="submit" disabled={isSaving || !dirty}>
+                {isSaving ? t("saving") : t("save")}
+              </Button>
               {saved && !dirty ? (
-                <span role="status" className="text-muted-foreground text-[13px]">
+                <span role="status" className="text-muted-foreground text-sm">
                   {t("saved")}
                 </span>
               ) : null}
             </div>
           )}
-          <p className="text-muted-foreground max-w-2xl flex-1 basis-64 text-[13px] leading-5">
+          <p className="text-muted-foreground max-w-2xl flex-1 basis-64 text-sm leading-5">
             {t("hardDeleteNotice")}
           </p>
         </div>

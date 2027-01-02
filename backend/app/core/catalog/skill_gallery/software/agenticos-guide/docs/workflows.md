@@ -19,7 +19,7 @@ no walkthrough.
 
 To change who can access an existing workflow, open it and choose **More → Settings → Access**. Under **General access**, choose **Only people with access** or **Everyone in the organization**. If you can edit the workflow, you can also add or remove grants for people and groups here. Switching to private keeps explicit grants. People whose role only reaches shared workflows can lose access; roles that reach all workflows retain it. Sharing also controls access to past runs; it does not pause schedules or disable webhooks.
 
-The catalog keeps its cards and search inside one panel. **Filters** reveals status, tags and sorting, with a count of active filters. Failed loading offers **Retry** instead of an empty catalog. Importing starts with a file picker; **Or paste the file's JSON here** reveals a labelled text field.
+The catalog keeps its cards and search inside one panel. **Filters** reveals status, tags and sorting, with a count of active filters. Failed loading offers **Retry** instead of an empty catalog. Importing takes a file you choose or drop on the dialog.
 
 The list shows every workflow you can see as a card: its status, who can reach
 it, whether a version is live, and when it was last edited. **Filter by status**
@@ -63,7 +63,7 @@ keeps matching, pause/correction, cancellation and deadline semantics.
 
 Run history fills the available page area by default, without an expansion control. The catalog fills the available page area. Pagination appears only when there is another page. File import has a labelled upload area that accepts a file picker or a dropped JSON file.
 
-Run history keeps pagination at the bottom of its panel. A run detail uses a compact summary, a canvas that fills the workspace and one side panel with Steps, Output and available files. Click a step to inspect its recorded data. File and pasted-JSON imports have separate tabs; pasted JSON has a code field and a format action that reports invalid JSON without discarding it.
+Run history keeps pagination at the bottom of its panel. A run detail uses a compact summary, a canvas that fills the workspace and one side panel with Steps, Output and available files. Click a step to inspect its recorded data.
 
 Use **Cancel run** on an active row in either run history. A workflow editor can cancel any of its runs. The person who started the run can cancel it while they still have permission to run the workflow. In the editor, open **Active runs** to see each eligible run’s ID and source before choosing **Cancel run**. This works for runs started outside the editor and after you close the canvas overlay.
 
@@ -75,10 +75,9 @@ The tab can restore a transfer after a page refresh for the same signed-in perso
 
 ### Finding, naming and retiring a workflow { #finding-naming-and-retiring-a-workflow }
 
-Each card says what starts the workflow and how many steps it has, and how its last run
-went and when - its edit date until it has run. The ring round its icon is green when it
-is live, amber for a draft and dashed when it is archived; the status filter shows the
-same colours.
+On a wide screen each card opens with the workflow's first steps, up to four. The dot
+beside its status is green when it is live, amber for a draft and grey when it is
+archived; the status filter shows the same colours.
 
 Above the cards, a search finds a workflow by its name, description or tags, a tag
 filter narrows the list to one tag, and the order is the last edit, the name or the
@@ -89,7 +88,7 @@ the same list.
 
 The app picker includes catalog MCP servers before they are connected; its generic Call an MCP tool entry is hidden, and those nobody has connected wait under **more apps to connect** at the end of their section. Connect a service in place, then choose one of its discovered tools. The connection's allowlist remains enforced.
 
-The canvas starts with colored steps and a minimap. On a phone it opens with the whole flow in view and the minimap hidden; **Canvas options** shows it again.
+The canvas starts with colored steps and a minimap. On a phone it opens on the flow's first steps with the minimap hidden; **Canvas options** shows it again.
 
 AI model steps expose instructions, temperature and reasoning effort; unset controls retain provider defaults. **Decisions** steps, answered by the Jev decision model, expose their model, question and confidence threshold. Send an email uses the platform sender, or connects Gmail or Outlook and switches to that mailbox's actual MCP tool after confirmation. Switching clears incompatible input mappings and is undoable.
 
@@ -140,8 +139,8 @@ browser. Below 1280 px wide it is not shown.
 
 The canvas opens at a size its cards can be read at. A flow too long to fit at
 that size opens on its start - the trigger and the steps after it that fit - and
-the rest is a pan away; **Fit to view** frames all of it. On a phone the first look
-shows the whole flow and a pinch reads it.
+the rest is a pan away; **Fit to view** frames all of it. A phone opens
+the same way, usually on the first step or two.
 
 Each node is a card with the step's icon, its name and one line under it: what it
 is set up to do - a condition, a URL, the number of mapped fields - after the
@@ -272,7 +271,9 @@ loop's step count; and **Added**, **Removed** or **Changed** when you compare ve
 A step whose one output leads nowhere yet ends with an **Add step** row, which opens
 the step picker and wires the step you pick after it. Connections run at right angles
 with rounded corners and end in an arrowhead; a branch's wire is told apart by its
-label.
+label. After an If, the label is the condition itself - **over 5000** - and
+**otherwise** on the other side. Pointing at a connection shows a **+** in its middle,
+which puts a step in between.
 
 Under the name, the line starts with what the step works with - the agent, the
 model, the table - and goes on with what it is set to do, as in **gpt-4.1-mini · 3
@@ -800,7 +801,7 @@ changes. **Show this version** goes back to the version alone.
 
 ## Workflow settings { #workflow-settings }
 
-**Settings** groups timing and error handling, run history and retention, and limits into expandable sections. Sections with non-default values start open. The runs page starts with history; **Live performance** expands statistics for published runs. Runs and Logs keep secondary controls under **Filters**. A refused run filter in a link opens its field and error automatically.
+**Settings** groups timing and error handling, run history and retention, and limits into expandable sections. Sections with non-default values start open. The runs page starts with a card per workflow - its last 30 days as one tile a day, the share that finished and the last run - above the history; **Live performance** expands statistics for published runs. Runs and Logs keep secondary controls under **Filters**. A refused run filter in a link opens its field and error automatically.
 
 Both the history across all workflows and the history for a single workflow
 show a short run ID. Select it to open the run. Use the copy button in a history
@@ -951,12 +952,18 @@ The dashboard's **Workflows** card adds the same up across every workflow you ca
 see, over the period the dashboard is set to: runs, failures, cost and the five
 busiest. Above them it counts the runs waiting for a person now - an approval or a
 step that needs attention - whenever they started. Over the API it is
-`GET /api/v1/workflows/summary?from=2026-10-01&to=2026-10-31`.
+`GET /api/v1/workflows/summary?from=2026-10-01&to=2026-10-31`. The day-by-day counts
+behind the cards on the runs page are `GET /api/v1/workflows/run-days?days=30`.
 
 A run opens on its duration, its cost (a spend under $0.0001 reads `<$0.0001`, not zero) and how many steps it took, then the error it
 ended with, if any. Beside them is the graph it executed, drawn as the editor draws
 a run: each step's pill, its tries and its error, and the steps it never reached
 faded. Only a page open while the run went on moves; one opened later is still. **Open loop body** shows a loop's iterations the same way.
+
+Under the graph, a **Timeline** draws each step as a bar where it really ran, so you see
+what took the time; waiting is hatched, a retried step amber and a failed one red. Drag
+**Moment of the run** to see the graph as it stood then. In a run that failed, the step
+that broke stands out and the others step back.
 
 The run's answer - its text, its structured result, the passages it drew on and how
 many files it made, with the JSON itself under **Raw output** - and every step it
@@ -986,7 +993,7 @@ retry.
 Use **Files** to download what the run stored, such as a rendered page or a script's output.
 
 When a workflow agent asks you a question, open **Answer** from
-[Inbox](https://vstorm-co.github.io/agenticos/console/#the-inbox) under **All** or **Urgent**. The link opens the run
+[Inbox](https://vstorm-co.github.io/agenticos/console/#the-inbox) under **All** or **Waiting for you**. The link opens the run
 and focuses the waiting step's answer form. If several steps are waiting, each
 has its own entry. You are also notified: the person a question is put to gets a
 **Workflow approvals and questions** notification that names the agent and the
@@ -1102,7 +1109,7 @@ holds up to 25 rules, and a switch on each pauses one.
 
 **Who is told** is the workflow's **owner**, which a new rule starts with, the
 organization's **admins**, or **specific people** you pick; a person who has left the
-organization is skipped. Each of them gets a notification in the bell and an email, as
+organization is skipped. Each of them gets a notification in the Inbox and an email, as
 their own [notification preferences](https://vstorm-co.github.io/agenticos/governance/#alerts) allow, and one who can no
 longer view the workflow no longer sees it. The notification says how many lines
 matched, and its link opens the Logs page filtered to the rule's step and outcomes. A

@@ -109,7 +109,7 @@ export function VoiceConversationFields(props: VoiceConversationProps) {
           <p className="text-muted-foreground text-xs">{t("voiceConversationEnabledHint")}</p>
           {/* Said, not left as a switch that will not move. */}
           {block === null && isError && (
-            <p role="alert" className="text-destructive text-xs">
+            <p role="alert" className="text-destructive-ink text-xs">
               {t("voiceConversationCatalogFailed")}
             </p>
           )}
@@ -225,7 +225,7 @@ function BlockFields({
       {/* The same editor as the agent's instructions, which this adds to: Markdown,
           with a preview, rather than a bare box under a name nobody could read.
           The label and the Source/Preview toggle share one row. */}
-      <div className="space-y-1.5">
+      <div className="space-y-2">
         <div className="flex items-center justify-between gap-2">
           <Label htmlFor="agent-voice-call-note">{t("voiceConversationNote")}</Label>
           <MarkdownModeToggle mode={noteMode} onChange={setNoteMode} />
@@ -302,7 +302,7 @@ function VoiceField({
 }: PartProps & { model: RealtimeModel; agentId?: string }) {
   const t = useTranslations("agents");
   return (
-    <div className="space-y-1.5">
+    <div className="space-y-2">
       <Label htmlFor="agent-voice-call-voice">{t("voiceConversationVoice")}</Label>
       <div id="agent-voice-call-voice-row" className="flex items-center gap-2">
         <Select
@@ -325,10 +325,7 @@ function VoiceField({
         </Select>
         {agentId !== undefined && <VoicePreviewButton agentId={agentId} block={block} />}
       </div>
-      <p
-        id="agent-voice-call-voice-desc"
-        className="text-muted-foreground text-[13px] leading-relaxed"
-      >
+      <p id="agent-voice-call-voice-desc" className="text-muted-foreground text-sm leading-relaxed">
         {t("voiceConversationVoiceHint")}
       </p>
     </div>

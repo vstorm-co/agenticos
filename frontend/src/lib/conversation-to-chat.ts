@@ -341,6 +341,7 @@ export function conversationMessageToChatMessage(msg: RawMessage): ChatMessage {
       "budget_exceeded",
       "loop_stopped",
     ].includes(msg.run_status ?? ""),
+    runLive: (msg.role === "user" && msg.run_status === "running") || undefined,
     runStartedAt: msg.run_started_at ? new Date(msg.run_started_at) : undefined,
     runWaitingFor:
       msg.run_status === "awaiting_approval"
@@ -352,6 +353,7 @@ export function conversationMessageToChatMessage(msg: RawMessage): ChatMessage {
     // still going has no answer on screen to mark.
     wasStopped: msg.run_status === "cancelled",
     runFailed: isProblem(msg.run_status),
+    runOverBudget: msg.run_status === "budget_exceeded" || undefined,
     runStepNames: msg.run_step_names?.length ? msg.run_step_names : undefined,
     runError: msg.run_status === "failed" ? (msg.run_error ?? undefined) : undefined,
     runWaitingReason:

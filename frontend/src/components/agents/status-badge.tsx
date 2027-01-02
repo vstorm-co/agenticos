@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { useTranslations } from "next-intl";
 
 import { Badge } from "@/components/ui";
@@ -87,6 +88,60 @@ export const RUN_LABEL: Record<RunStatus, string> = {
   cancelled: "runCancelled",
   failed: "runFailed",
 };
+
+/** The states somebody scans a history for; the rest is work that went as it should. */
+const RUN_WORD: Partial<Record<RunStatus, string>> = {
+  running: "text-muted-foreground",
+  awaiting_approval: "text-warning-ink",
+  awaiting_answer: "text-warning-ink",
+  budget_exceeded: "text-warning-ink",
+  guardrail_blocked: "text-warning-ink",
+  loop_stopped: "text-warning-ink",
+  cancelled: "text-muted-foreground",
+  failed: "text-destructive",
+};
+
+/**
+ * A run's status on the corner of what ran it, so a history needs no column of
+ * the word "Completed". The word is there for a screen reader and on hover.
+ */
+export function RunStatusMark({
+  status,
+  title,
+  children,
+}: {
+  status: RunStatus;
+  /** Why, where that is known: the error of a call that failed. */
+  title?: string;
+  children: ReactNode;
+}) {
+  const t = useTranslations("agents");
+  const word = t(RUN_LABEL[status]);
+  return (
+    <span className="relative inline-flex shrink-0" title={title ?? word}>
+      {children}
+      <span
+        aria-hidden
+        className={cn(
+          "ring-card absolute end-0 bottom-0 size-2.5 rounded-full ring-2",
+          RUN_DOT[status],
+        )}
+      />
+      {/* Said once: beside the name where it is written out, else here. */}
+      {RUN_WORD[status] === undefined && <span className="sr-only">{word}</span>}
+    </span>
+  );
+}
+
+/** The status in words, only where it is worth stopping at. */
+export function RunStatusWord({ status }: { status: RunStatus }) {
+  const t = useTranslations("agents");
+  const tone = RUN_WORD[status];
+  if (tone === undefined) return null;
+  return (
+    <span className={cn("shrink-0 text-xs whitespace-nowrap", tone)}>{t(RUN_LABEL[status])}</span>
+  );
+}
 
 export function RunStatusBadge({ status }: { status: RunStatus }) {
   const t = useTranslations("agents");

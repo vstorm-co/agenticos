@@ -21,7 +21,8 @@ import { AppTaskResults } from "@/components/app-tasks/app-task-results";
 import { AppTaskStatusBadge } from "@/components/app-tasks/app-task-status";
 import { AppTaskUnsaved } from "@/components/app-tasks/app-task-unsaved";
 import { NewAppTaskDialog } from "@/components/app-tasks/new-app-task-dialog";
-import { Badge, Button, Input, Popover, PopoverContent, PopoverTrigger } from "@/components/ui";
+import { Badge, Button, Popover, PopoverContent, PopoverTrigger } from "@/components/ui";
+import { CHOICE_LIST, CHOICE_ROW, ChoiceSearch } from "@/components/ui/choice-panel";
 import type { OpenTask } from "@/hooks/use-artifact-actions";
 import { useAppTasks } from "@/hooks/use-app-tasks";
 import { ROUTES } from "@/lib/constants";
@@ -58,8 +59,8 @@ export function AppTaskBar({
   const task = open?.task ?? null;
 
   return (
-    <div className="bg-muted/25 flex shrink-0 flex-wrap items-center justify-between gap-x-4 gap-y-1.5 border-b px-3 py-1.5 text-sm">
-      <div className="flex min-w-0 flex-wrap items-center gap-1.5">
+    <div className="bg-muted/25 flex shrink-0 flex-wrap items-center justify-between gap-x-4 gap-y-2 border-b px-3 py-1.5 text-sm">
+      <div className="flex min-w-0 flex-wrap items-center gap-2">
         <TaskPicker
           artifactId={artifactId}
           taskId={taskId}
@@ -82,7 +83,7 @@ export function AppTaskBar({
           <span className="text-muted-foreground hidden text-xs sm:inline">{t("noneWhy")}</span>
         )}
       </div>
-      <div className="ms-auto flex items-center gap-1.5">
+      <div className="ms-auto flex items-center gap-2">
         {task?.conversation_id && (
           <Button size="sm" variant="ghost" asChild>
             <Link href={`${ROUTES.CHAT}?id=${encodeURIComponent(task.conversation_id)}`}>
@@ -150,15 +151,9 @@ function TaskPicker({
           <ChevronsUpDown className="text-muted-foreground h-3.5 w-3.5 shrink-0" aria-hidden />
         </Button>
       </PopoverTrigger>
-      <PopoverContent align="start" className="w-80 space-y-2 p-2">
-        <Input
-          value={search}
-          onChange={(event) => setSearch(event.target.value)}
-          placeholder={t("findTask")}
-          aria-label={t("findTask")}
-          className="h-8"
-        />
-        <div className="max-h-64 space-y-0.5 overflow-y-auto">
+      <PopoverContent align="start" className="w-80 overflow-hidden p-0">
+        <ChoiceSearch label={t("findTask")} query={search} onQuery={setSearch} />
+        <div className={cn(CHOICE_LIST, "max-h-64")}>
           {!searching && (
             <TaskOption selected={taskId === null} onClick={() => choose(null)}>
               {t("none")}
@@ -182,7 +177,7 @@ function TaskPicker({
           )}
         </div>
         {total > tasks.length && (
-          <p className="text-muted-foreground px-2 text-xs">
+          <p className="text-muted-foreground px-4 pb-3 text-xs">
             {t("moreTasks", { count: total - tasks.length })}
           </p>
         )}
@@ -208,14 +203,11 @@ function TaskOption({
       type="button"
       onClick={onClick}
       aria-current={selected ? "true" : undefined}
-      className={cn(
-        "hover:bg-accent flex w-full items-center gap-2 rounded-sm px-2 py-1.5 text-left",
-        selected && "font-medium",
-      )}
+      className={CHOICE_ROW}
     >
-      <Check className={cn("h-3.5 w-3.5 shrink-0", !selected && "invisible")} aria-hidden />
       <span className="min-w-0 flex-1 truncate">{children}</span>
       {status !== undefined && <AppTaskStatusBadge status={status} />}
+      {selected && <Check aria-hidden />}
     </button>
   );
 }
@@ -240,7 +232,7 @@ function ResultsButton({ task, projectName }: { task: AppTask; projectName?: str
         {task.project_id !== null && task.folder !== null ? (
           <Link
             href={`${ROUTES.PROJECT_DETAIL(task.project_id)}?tab=runs`}
-            className="text-muted-foreground hover:text-foreground flex min-w-0 items-start gap-1.5 text-xs hover:underline"
+            className="text-muted-foreground hover:text-foreground flex min-w-0 items-start gap-2 text-xs hover:underline"
           >
             <FolderOpen className="size-3.5 shrink-0" aria-hidden />
             <span className="wrap-anywhere">
@@ -248,7 +240,7 @@ function ResultsButton({ task, projectName }: { task: AppTask; projectName?: str
             </span>
           </Link>
         ) : (
-          <p className="text-muted-foreground flex items-center gap-1.5 text-xs">
+          <p className="text-muted-foreground flex items-center gap-2 text-xs">
             <Lock className="size-3.5 shrink-0" aria-hidden />
             {t("personalShort")}
           </p>

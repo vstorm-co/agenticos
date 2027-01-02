@@ -201,7 +201,7 @@ function OAuthDivider() {
   return (
     <div className="flex items-center gap-3">
       <span className="bg-border h-px flex-1" />
-      <span className="text-muted-foreground text-[11px] font-medium tracking-wider uppercase">
+      <span className="text-muted-foreground text-xs font-medium tracking-wider uppercase">
         {t("or")}
       </span>
       <span className="bg-border h-px flex-1" />

@@ -9,22 +9,20 @@ import { notificationSummary } from "@/lib/notification-summary";
 import { isInAppPath } from "@/lib/notification-link";
 import { cn, timeAgo } from "@/lib/utils";
 import { WidgetFrame } from "../widget-frame";
-import { Bell } from "lucide-react";
 
-import { WidgetEmptyBody, WidgetErrorBody, WidgetSkeleton } from "../widget-states";
+import { WidgetEmpty, WidgetErrorBody, WidgetSkeleton } from "../widget-states";
 import type { DashboardWidgetProps } from "./types";
 
 const SHOWN = 5;
 
 /**
  * The most recent notifications, newest first, unread ones highlighted -
- * the bell's own list, reused rather than a card-only endpoint
+ * the Inbox's own rows, reused rather than a card-only endpoint
  * (`useNotificationInbox` already fetches one page of it). Always enabled:
- * unlike the bell's popover, a dashboard card is on screen the moment the
+ * a dashboard card is on screen the moment the
  * page is.
  */
-export function NotificationsWidget({ title, hint, seeAll, options }: DashboardWidgetProps) {
-  const t = useTranslations("dashboard.widgets.notifications");
+export function NotificationsWidget({ title, seeAll, options }: DashboardWidgetProps) {
   const tNotifications = useTranslations("notifications");
   const tStop = useTranslations("improvement.stop");
   const tTime = useTranslations("time");
@@ -34,17 +32,13 @@ export function NotificationsWidget({ title, hint, seeAll, options }: DashboardW
   const shown = notifications.slice(0, SHOWN);
 
   return (
-    <WidgetFrame title={title} hint={hint} seeAll={seeAll} options={options}>
+    <WidgetFrame title={title} seeAll={seeAll} options={options}>
       {isLoading ? (
         <WidgetSkeleton />
       ) : error ? (
         <WidgetErrorBody onRetry={refetch} />
       ) : shown.length === 0 ? (
-        <WidgetEmptyBody
-          icon={Bell}
-          title={t("empty.title")}
-          description={t("empty.description")}
-        />
+        <WidgetEmpty widget="notifications" />
       ) : (
         <ul className="space-y-1">
           {shown.map((item) => {

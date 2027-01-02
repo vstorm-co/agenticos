@@ -1,6 +1,6 @@
 "use client";
 
-import { Loader2 } from "lucide-react";
+import { Spinner } from "@/components/ui/spinner";
 import { useTranslations } from "next-intl";
 
 import type { VoiceEndingCopy } from "./voice-call-strip";
@@ -40,6 +40,7 @@ export function VoiceCallStatus({
   holding,
   endingCopy,
   compact = false,
+  titled = false,
 }: {
   call: CallState;
   now: number;
@@ -53,6 +54,8 @@ export function VoiceCallStatus({
    * the pill's own ink - no shimmer, which is drawn in the page's ink.
    */
   compact?: boolean;
+  /** `/chat`'s call bar: whose call it is, over what it is doing and its time. */
+  titled?: boolean;
 }) {
   const t = useTranslations("chat.voice");
   const tTools = useTranslations("chat.tools");
@@ -69,6 +72,7 @@ export function VoiceCallStatus({
     else if (pushToTalk) label = t("controls.hold");
     else label = t("state.listening");
   } else if (view === "tool" && call.tool !== null) label = toolCaption(call.tool, tTools);
+  else if (view === "agent" && titled) label = t("view.speaking");
   else label = t(`state.${view}`, { agent: agentName });
 
   const timed = call.startedAt !== null && call.capSeconds !== null;
@@ -89,11 +93,39 @@ export function VoiceCallStatus({
       {noticeKey && <p>{tEnding(`notice.${noticeKey}`)}</p>}
     </div>
   );
+  if (titled) {
+    return (
+      <div className="min-w-0 flex-1 @md:flex-none">
+        <p className="truncate text-base leading-5 font-semibold">{agentName}</p>
+        <p className="text-muted-foreground flex min-w-0 items-center gap-2 text-sm leading-[1.125rem]">
+          {connecting && (
+            <Spinner
+              data-testid="voice-call-connecting"
+              className="size-3.5 shrink-0 motion-safe:animate-spin"
+              aria-hidden
+            />
+          )}
+          <span className="truncate">{label}</span>
+          {timed && (
+            <span
+              className={cn(
+                "shrink-0 tabular-nums",
+                call.warningSecondsLeft !== null && "text-warning font-semibold",
+              )}
+            >
+              {clock((now - (call.startedAt as number)) / 1000)}
+            </span>
+          )}
+        </p>
+        {announcements}
+      </div>
+    );
+  }
   if (compact) {
     return (
-      <div className="flex min-w-0 items-center gap-1.5 text-[13px]">
+      <div className="flex min-w-0 items-center gap-2 text-sm">
         {connecting && (
-          <Loader2
+          <Spinner
             data-testid="voice-call-connecting"
             className="h-3.5 w-3.5 shrink-0 opacity-70 motion-safe:animate-spin"
             aria-hidden
@@ -117,9 +149,9 @@ export function VoiceCallStatus({
   }
   return (
     <div className="flex min-w-0 flex-col gap-0.5">
-      <p className="flex min-w-0 items-center gap-1.5 text-sm font-semibold">
+      <p className="flex min-w-0 items-center gap-2 text-sm font-semibold">
         {connecting && (
-          <Loader2
+          <Spinner
             data-testid="voice-call-connecting"
             className="text-muted-foreground h-3.5 w-3.5 shrink-0 motion-safe:animate-spin"
             aria-hidden

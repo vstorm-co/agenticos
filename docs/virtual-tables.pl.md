@@ -1,5 +1,5 @@
 ---
-source_sha: "48b9b7f8e22f"
+source_sha: "5cf8dfe3047d"
 ---
 
 # Virtual Tables { #virtual-tables }
@@ -40,7 +40,7 @@ Zaznaczanie rekordów pokazuje u dołu tabeli pływający pasek, który jej nie 
 
 Pierwsza kolumna numeruje wiersze; w tabeli, którą możesz edytować, numer wiersza zamienia się w jego pole zaznaczenia, gdy wskażesz wiersz, a gdy zaznaczysz choć jeden, pola widać przy wszystkich. Przycisk otwierania rekordu pozostaje przypięty obok, także po przewinięciu tabeli w poziomie, a na komputerze pojawia się po najechaniu.
 
-Każdy panel rekordu pokazuje daty i autorów utworzenia oraz ostatniej zmiany, wraz z avatarami. Panel boczny rozpoczyna w trybie Preview, a dokument na pełnej stronie w Write. Każdy nagłówek kolumny ma ikonę jej typu, także kolumny systemowe, a wybór widoku pokazuje, ile rekordów widok obejmuje.
+Panel boczny rekordu pokazuje daty i autorów utworzenia oraz ostatniej zmiany, wraz z avatarami. Własna strona rekordu trzyma je w sekcji **Aktywność** (Activity): tytuł zmieniasz w miejscu, pola puste przy otwarciu czekają pod przyciskiem **Pokaż puste pola** (Show empty fields), a narzędzia dokumentu pojawiają się podczas pisania. Dokument z treścią otwiera się w Preview, a pusty w Write. Każdy nagłówek kolumny ma ikonę jej typu, także kolumny systemowe, a wybór widoku pokazuje, ile rekordów widok obejmuje.
 
 Wiersz pod rekordami ma w każdej kolumnie napis **Oblicz**. Z jego menu wybierz, co ma liczyć: **Liczba**, **Puste** i **Wypełnione** dla każdej kolumny, **Zaznaczone** i **Niezaznaczone** dla kolumny tak/nie oraz **Suma**, **Średnia**, **Min** i **Maks** dla liczby, liczby całkowitej albo rollupu, zapisane tak jak komórki tej kolumny.
 
@@ -96,13 +96,16 @@ W widoku **Tabele** Twoja prywatna tabela zadań jest pierwsza, jeśli pasuje do
 wyszukiwania i filtrów. Pozostałe tabele są uporządkowane od ostatnio zmienianych.
 Liczą się też zmiany rekordów. Na każdej karcie widać właściciela, widoki, rozmiar
 tabeli i autora ostatniej zmiany. Jeśli był nim agent, zobaczysz jego nazwę.
+Na szerokim ekranie karta zaczyna się od trzech pierwszych kolumn i najnowszych
+rekordów tabeli.
 Opcja **Filtry** (Filters) pozwala zawęzić listę według właściciela.
 
 Nad znalezionymi tabelami w sekcji **Strony** zobaczysz rekordy o pasujących
 tytułach, od ostatnio zmienianych. Każdy wynik otwiera się jako [strona](#record-page).
 Wyniki pochodzą tylko z tabel z kolumną dokumentu.
 
-Trasy za nią: `GET /tables?scope=` z `sort=home` i licznikami `scopes`,
+Trasy za nią: `GET /tables?scope=` z `sort=home`, licznikami `scopes`
+i `previews=true` dla pierwszych wierszy na kartach,
 `GET /tables/templates`, `POST /tables` z `template` oraz `GET /tables/pages?search=` dla stron po tytule.
 Tytułem strony jest pierwsza kolumna tekstowa jej tabeli; wyszukiwanie czyta 200 tabel,
 które zmieniono ostatnio.
@@ -510,11 +513,12 @@ Odczyt porównania zachowuje niezapisane edycje innych pól i ich pierwotną rew
 **Otwórz jako stronę** u góry panelu rekordu otwiera rekord pod adresem
 `/tables/{table_id}/records/{record_id}`: stronę z własnym adresem, którą można dodać do
 zakładek albo wysłać. Czyta się ją jak dokument: nazwa rekordu jest tytułem (w rekordzie
-numerowanym jego pierwszy tekst, a klucz w okruszkach), pola to ciche wiersze
+numerowanym jego pierwszy tekst, a klucz w okruszkach), pola to pasek
 właściwości, które pokazują pole dopiero po wskazaniu go, a kolumna tekstu
 sformatowanego na końcu jest dokumentem rekordu. Każde pole zapisuje się osobno względem wersji rekordu, tak jak w
 panelu, więc zmiana, którą ktoś zrobił w międzyczasie, pojawia się obok twojej edycji
 zamiast zostać nadpisana. **Otwórz jako wiersz** wraca do tabeli z otwartym panelem.
+Na tablicy zadań, którą możesz edytować, **Oznacz jako zrobione** kończy zadanie z jego strony.
 
 Pod dokumentem **Komentarze** mieszczą rozmowę o rekordzie: **Odpowiedz** trzyma wątek
 razem, a `@` w polu komentarza, na górze wątku, wskazuje członka z tego samego menu co w
@@ -627,7 +631,8 @@ ostatnich przebiegów agenta bez [pracy platformy](governance.md#what-the-dashbo
 **Start** wypełnia puste komórki; **Fill every cell again** nadpisuje
 też komórki poprawione przez ludzi. Wypełnianie może też ruszać samo, gdy dodano rekord,
 gdy zmieni się czytana kolumna, albo w obu przypadkach. Pasek nad tabelą pokazuje postęp,
-koszt i **Zatrzymaj** (Stop).
+koszt i **Zatrzymaj** (Stop). Kursor agenta z jego twarzą i nazwą stoi na komórce, którą właśnie wypełnia;
+API podaje ten rekord jako `asking_record_id`.
 
 Wypełnienie przechodzi przez komórki partiami po najwyżej dwadzieścia, a każdą
 zaczyna nie dłużej niż przez połowę limitu czasu workera; jeśli każda próba partii się nie

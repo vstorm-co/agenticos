@@ -39,7 +39,7 @@ beforeEach(() => {
 });
 
 async function openDialog() {
-  render(<ConsoleNavigationDialog sidebar compact />);
+  render(<ConsoleNavigationDialog />);
   await userEvent.click(screen.getByRole("button", { name: "Customize sidebar" }));
   return screen.getByRole("dialog");
 }
@@ -49,18 +49,15 @@ async function saved(): Promise<unknown> {
   return mutate.mock.calls.at(-1)?.[0];
 }
 
-it("keeps the compact sidebar control named and opens the inherited selection", async () => {
+it("opens the inherited selection from its named control", async () => {
   presentation.mockReturnValue({
     preferences: {},
     organization_navigation: ["chat", "eventSources"],
     navigation_default: ["chat", "eventSources"],
   });
-  render(<ConsoleNavigationDialog sidebar compact />);
+  render(<ConsoleNavigationDialog />);
   const control = screen.getByRole("button", { name: "Customize sidebar" });
-  expect(control).toHaveAttribute("title", "Customize sidebar");
-  expect(control).toHaveAttribute("data-tour", "sidebar-navigation-customize");
-  expect(control).toHaveClass("text-muted-foreground");
-  expect(control).not.toHaveClass("mx-auto");
+  expect(control).toHaveAttribute("data-tour", "personal-console-navigation-open");
   await userEvent.click(control);
   expect(screen.getByRole("dialog")).toBeVisible();
   expect(screen.getByRole("checkbox", { name: "Chat" })).toBeChecked();

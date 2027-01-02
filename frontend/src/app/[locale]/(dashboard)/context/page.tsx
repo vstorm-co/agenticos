@@ -1,8 +1,11 @@
 "use client";
 
+import { UndoRow } from "@/components/ui/undo-row";
+import { useRemovalStore } from "@/stores/removal-store";
+import { useListSize } from "@/hooks/use-list-size";
 import { useState } from "react";
 import type { ReactNode } from "react";
-import { FileText, Lock, Plus, Trash2 } from "lucide-react";
+import { FileText, Lock, Plus, Trash2, ArrowDownWideNarrow } from "lucide-react";
 
 import { toast } from "sonner";
 
@@ -11,7 +14,6 @@ import { ROUTES } from "@/lib/constants";
 import { ListFilters } from "@/components/ui/list-filters";
 import { AddToAgent } from "@/components/agents/add-to-agent";
 import { useUrlOverlay } from "@/hooks/use-url-state";
-import { usePhoneLayout } from "@/hooks/use-phone-layout";
 import { PageHeader } from "@/components/dashboard/page-header";
 import { ContextCard } from "@/components/context/context-card";
 import { ContextEditor } from "@/components/context/context-editor";
@@ -28,17 +30,16 @@ import { CatalogLoading } from "@/components/states/catalog-loading";
 import { EmptyState, ErrorState } from "@/components/states";
 import {
   Button,
-  ConfirmDialog,
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
   ListCard,
   ListCardEmpty,
   PAGE_SIZE,
   Pager,
   SearchInput,
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
   useDebounced,
 } from "@/components/ui";
 import { GroupFilter, NothingSharedWithGroup } from "@/components/groups/group-filter";
@@ -50,38 +51,10 @@ import type { ContextEdit, ContextSort } from "@/hooks/use-context";
 import { getErrorMessage } from "@/lib/api-error";
 import { readsAsText, resolveFileKind } from "@/lib/file-kinds";
 import { clientId } from "@/lib/ids";
-import { cn, formatBytes } from "@/lib/utils";
+import { formatBytes } from "@/lib/utils";
 import { Perm } from "@/types/permissions";
 import type { ContextFileSummary } from "@/types/providers";
 import { useTranslations } from "next-intl";
-import { DIALOG_BROAD, DIALOG_FILL } from "@/lib/dialog-sizes";
-
-/** One pressed-or-not sort control. */
-function Chip({
-  active,
-  onClick,
-  children,
-}: {
-  active: boolean;
-  onClick: () => void;
-  children: ReactNode;
-}) {
-  return (
-    <button
-      type="button"
-      aria-pressed={active}
-      onClick={onClick}
-      className={cn(
-        "touch:min-h-10 touch-manipulation rounded-full border px-2.5 py-1 text-xs font-medium transition-colors",
-        active
-          ? "bg-primary text-primary-foreground border-transparent"
-          : "text-muted-foreground hover:bg-accent hover:text-foreground border-border",
-      )}
-    >
-      {children}
-    </button>
-  );
-}
 
 /**
  * A dropped file bigger than this is not a context file.
@@ -114,14 +87,16 @@ export default function ContextPage() {
   });
   const { can, isLoading: isLoadingPermissions } = usePermissions();
 
-  const phone = usePhoneLayout();
-  const [dialogFile, setDialogFile] = useState<ContextFileSummary | null>(null);
   const [fileId, detail] = useUrlOverlay("file");
   // Only a listed file supplies its access flag. Never infer edit access from a URL.
-  const selected = dialogFile ?? files.find((entry) => entry.id === fileId) ?? null;
+  const selected = files.find((entry) => entry.id === fileId) ?? null;
   const access = useAudienceAccess(selected?.visibility, selected?.shared_groups);
-  const dismiss = () => (dialogFile ? setDialogFile(null) : detail.close());
-  const [pendingDelete, setPendingDelete] = useState<ContextFileSummary | null>(null);
+  const undoable = useRemovalStore((state) => state.remove);
+  // The row it was opened from is where it can be taken back.
+  const removeFile = ({ id }: ContextFileSummary) => {
+    undoable(`context:${id}`, () => remove.mutateAsync(id));
+    detail.close();
+  };
   const {
     file,
     error: fileError,
@@ -143,12 +118,12 @@ export default function ContextPage() {
   const closeEditor = () => {
     useUnsavedChangesStore
       .getState()
-      .leave(dismiss, selected ? [`context-editor:${selected.id}`] : []);
+      .leave(detail.close, selected ? [`context-editor:${selected.id}`] : []);
   };
 
   async function handleSave(edit: ContextEdit) {
     await save.mutateAsync(edit);
-    dismiss();
+    detail.close();
   }
 
   /**
@@ -201,6 +176,7 @@ export default function ContextPage() {
   const draft = dropped[0] ?? null;
 
   const isBusy = isLoading || isLoadingPermissions;
+  useListSize("context", isBusy || error || isFiltering ? undefined : total);
 
   const header = (
     <PageHeader
@@ -230,97 +206,8 @@ export default function ContextPage() {
     );
   }
 
-  if (isBusy) {
-    return (
-      <div className="flex flex-1 flex-col space-y-4">
-        {header}
-        <ListCard layout="grid" fill namedByPage title={t("contextFiles")} counted={null}>
-          <CatalogLoading kind="document" />
-        </ListCard>
-      </div>
-    );
-  }
-
-  const confirmDelete = pendingDelete !== null && (
-    <ConfirmDialog
-      open
-      onOpenChange={() => setPendingDelete(null)}
-      title={tc("deleteNamedConfirm", { name: pendingDelete.name })}
-      description={t("agentsBoundContextWill")}
-      confirmLabel={t("delete")}
-      destructive
-      loading={remove.isPending}
-      onConfirm={async () => {
-        await remove.mutateAsync(pendingDelete.id);
-        if (selected?.id === pendingDelete.id) dismiss();
-        setPendingDelete(null);
-      }}
-    />
-  );
-  const renderHeading =
-    selected && !dialogFile
-      ? (commands: ReactNode) => (
-          <PageHeader
-            breadcrumbs={[
-              { label: t("contextFiles"), href: ROUTES.CONTEXT },
-              { label: selected.name },
-            ]}
-            title={selected.name}
-            phoneIcon={<FileText />}
-            access={access}
-            onPhoneBack={closeEditor}
-            secondaryActions={
-              <>
-                <AddToAgent resource={{ kind: "context", id: selected.id }} name={selected.name} />
-                {commands}
-              </>
-            }
-            menu={[
-              selected.can_edit === true && {
-                kind: "item",
-                icon: Trash2,
-                label: tc("deleteNamed", { name: selected.name }),
-                destructive: true,
-                disabled: save.isPending,
-                onSelect: () => setPendingDelete(selected),
-              },
-            ]}
-          />
-        )
-      : undefined;
-  const editor =
-    selected &&
-    (fileError ? (
-      <ErrorState
-        description={getErrorMessage(fileError, tErrors)}
-        cta={{ label: tc("retry"), onClick: () => void refetchFile() }}
-      />
-    ) : file === undefined ? (
-      <EditorLoading kind="context" canEdit={selected.can_edit === true} />
-    ) : (
-      <ContextEditor
-        key={file.id}
-        file={file}
-        canEdit={selected.can_edit === true}
-        isSaving={save.isPending}
-        onSave={handleSave}
-        onCancel={closeEditor}
-        renderHeading={renderHeading}
-        onDelete={() => setPendingDelete(selected)}
-      />
-    ));
-  if (selected && !dialogFile) {
-    return (
-      <section className="flex min-h-0 flex-1 flex-col gap-3">
-        {(fileError || file === undefined) && renderHeading?.(null)}
-        {editor}
-        {confirmDelete}
-      </section>
-    );
-  }
-
   const controls =
-    isFiltering || total > 0 ? (
+    isBusy || isFiltering || total > 0 ? (
       <div data-phone-search className="flex min-w-0 flex-wrap items-center gap-2">
         <SearchInput
           value={query}
@@ -331,44 +218,98 @@ export default function ContextPage() {
           placeholder={t("searchContext")}
           className="min-w-0 flex-1 md:w-56 md:flex-none max-md:[&_input]:h-11"
         />
-        <ListFilters
-          compact
-          mobilePopover
-          active={Number(groupId !== null) + Number(sort !== "name")}
-        >
-          <div className="flex w-full flex-col gap-3 sm:w-auto sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
-            <GroupFilter
-              value={groupId}
-              onChange={(next) => {
-                setGroupId(next);
-                setPage(0);
-              }}
-            />
-            <div className="flex flex-wrap items-center gap-1.5 sm:ml-auto">
-              <span className="text-muted-foreground text-xs">{t("sort")}</span>
-              <Chip
-                active={sort === "name"}
-                onClick={() => {
-                  setSort("name");
-                  setPage(0);
-                }}
-              >
-                {t("name")}
-              </Chip>
-              <Chip
-                active={sort === "updated"}
-                onClick={() => {
-                  setSort("updated");
-                  setPage(0);
-                }}
-              >
-                {t("recentlyUpdated")}
-              </Chip>
-            </div>
-          </div>
+        <ListFilters active={Number(groupId !== null) + Number(sort !== "name")}>
+          <GroupFilter
+            value={groupId}
+            onChange={(next) => {
+              setGroupId(next);
+              setPage(0);
+            }}
+          />
+          <Select
+            value={sort}
+            onValueChange={(value) => {
+              setSort(value as typeof sort);
+              setPage(0);
+            }}
+          >
+            <SelectTrigger icon={ArrowDownWideNarrow} aria-label={t("sort")}>
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="name">{t("name")}</SelectItem>
+              <SelectItem value="updated">{t("recentlyUpdated")}</SelectItem>
+            </SelectContent>
+          </Select>
         </ListFilters>
       </div>
     ) : undefined;
+
+  if (isBusy) {
+    return (
+      <div className="flex flex-1 flex-col space-y-4">
+        {header}
+        <ListCard layout="grid" fill namedByPage title={t("contextFiles")} controls={controls}>
+          <CatalogLoading kind="context" />
+        </ListCard>
+      </div>
+    );
+  }
+
+  if (selected) {
+    const renderHeading = (commands: ReactNode) => (
+      <PageHeader
+        breadcrumbs={[{ label: t("contextFiles"), href: ROUTES.CONTEXT }, { label: selected.name }]}
+        title={selected.name}
+        phoneIcon={<FileText />}
+        access={access}
+        onPhoneBack={closeEditor}
+        secondaryActions={
+          <>
+            <AddToAgent resource={{ kind: "context", id: selected.id }} name={selected.name} />
+            {commands}
+          </>
+        }
+        menu={[
+          selected.can_edit === true && {
+            kind: "item",
+            icon: Trash2,
+            label: tc("deleteNamed", { name: selected.name }),
+            destructive: true,
+            disabled: save.isPending,
+            onSelect: () => removeFile(selected),
+          },
+        ]}
+      />
+    );
+    return (
+      <section className="flex min-h-0 flex-1 flex-col gap-3">
+        {file === undefined || fileError ? (
+          <>
+            {renderHeading(null)}
+            {fileError ? (
+              <ErrorState
+                description={getErrorMessage(fileError, tErrors)}
+                cta={{ label: tc("retry"), onClick: () => void refetchFile() }}
+              />
+            ) : (
+              <EditorLoading kind="context" canEdit={selected.can_edit === true} />
+            )}
+          </>
+        ) : (
+          <ContextEditor
+            key={file.id}
+            file={file}
+            canEdit={selected.can_edit === true}
+            isSaving={save.isPending}
+            onSave={handleSave}
+            onCancel={closeEditor}
+            renderHeading={renderHeading}
+          />
+        )}
+      </section>
+    );
+  }
 
   return (
     <div className="flex flex-1 flex-col space-y-4">
@@ -382,7 +323,6 @@ export default function ContextPage() {
         data-tour="context-list"
         namedByPage
         title={t("contextFiles")}
-        counted={error ? null : t("contextCount", { count: total })}
         empty={!error && !isFiltering && total === 0}
         controls={controls}
       >
@@ -433,11 +373,9 @@ export default function ContextPage() {
             <>
               <div className="phone-catalog rise-in grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3">
                 {files.map((entry) => (
-                  <ContextCard
-                    key={entry.id}
-                    file={entry}
-                    onOpen={() => (phone ? detail.open(entry.id) : setDialogFile(entry))}
-                  />
+                  <UndoRow key={entry.id} removalKey={`context:${entry.id}`} name={entry.name}>
+                    <ContextCard file={entry} onOpen={() => detail.open(entry.id)} />
+                  </UndoRow>
                 ))}
               </div>
               <Pager
@@ -452,25 +390,6 @@ export default function ContextPage() {
           )}
         </div>
       </ListCard>
-
-      <Dialog
-        open={selected !== null}
-        onOpenChange={(open) => {
-          if (!open) closeEditor();
-        }}
-      >
-        {selected !== null && (
-          <DialogContent className={cn(DIALOG_FILL, DIALOG_BROAD)}>
-            <DialogHeader>
-              <DialogTitle className="font-mono">{selected.name}</DialogTitle>
-              <DialogDescription className="max-md:sr-only">
-                {t("nameHowItIsReferred")}
-              </DialogDescription>
-            </DialogHeader>
-            {editor}
-          </DialogContent>
-        )}
-      </Dialog>
 
       {/* Keyed on the draft, so a queued file seeds the fields on mount rather
           than being written into a form somebody may already be editing. */}
@@ -499,8 +418,6 @@ export default function ContextPage() {
         title={tCtx("dropToCreate")}
         hint={tCtx("dropWhatIsTaken", { max: formatBytes(MAX_DROP_BYTES) })}
       />
-
-      {confirmDelete}
     </div>
   );
 }

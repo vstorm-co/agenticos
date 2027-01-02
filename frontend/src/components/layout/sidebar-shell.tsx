@@ -4,37 +4,17 @@
  * stay above the scrollable destinations; notifications and account stay below. */
 
 import Link from "next/link";
-import { Compass, SquarePen } from "lucide-react";
+import { Settings, SquarePen } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useRef, type ReactNode } from "react";
 
-import { SidebarDesktopOffer, SidebarPromotions } from "./sidebar-promotions";
-import { useSidebarPromotions } from "@/hooks/use-sidebar-promotions";
-import { ConsoleVersion } from "@/components/layout/console-version";
-
-import { NotificationBell } from "@/components/layout/notification-bell";
-import { useOnboardingResume } from "@/components/onboarding/onboarding-resume-link";
 import { SidebarUser } from "@/components/layout/sidebar-user";
 import { OrganizationSwitcher } from "@/components/layout/organization-switcher";
 import { buttonVariants } from "@/components/ui/button";
 import { SCROLL_FADE_Y, useScrollFade } from "@/components/ui/scroll-fade";
 import { cn } from "@/lib/utils";
-import { ConsoleNavigationDialog } from "@/components/settings/console-navigation-dialog";
-
-function DrawerSetupLink({ onNavigate }: { onNavigate?: () => void }) {
-  const { href } = useOnboardingResume();
-  const t = useTranslations("start.sidebarReminder");
-  return (
-    <Link
-      href={href}
-      onClick={onNavigate}
-      className="hover:bg-control-hover text-muted-foreground flex min-h-11 items-center gap-2.5 rounded-xl px-2 text-sm font-medium"
-    >
-      <Compass className="size-5" aria-hidden />
-      {t("manualTitle")}
-    </Link>
-  );
-}
+import { IconTooltip } from "@/components/ui/tooltip";
+import { ROUTES } from "@/lib/constants";
 
 export function SidebarShell({
   children,
@@ -47,7 +27,7 @@ export function SidebarShell({
   children: ReactNode;
   collapsed?: boolean;
   onNavigate?: () => void;
-  /** Phone navigation has its own heading and a permanent setup link. */
+  /** Phone navigation has its own heading. */
   drawer?: boolean;
   chatOnly?: boolean;
   modeSwitch?: ReactNode;
@@ -57,9 +37,7 @@ export function SidebarShell({
   // says so instead of half an icon peeking out above it.
   const destinations = useRef<HTMLDivElement>(null);
   useScrollFade(destinations, "y");
-  // Read once here for the setup card and the desktop icon: two readers would
-  // be two requests for one decision.
-  const promotions = useSidebarPromotions();
+  const nav = useTranslations("nav");
   return (
     <>
       <div className={cn("shrink-0 pt-1", collapsed ? "flex justify-center px-1 pb-2" : "px-3")}>
@@ -68,7 +46,7 @@ export function SidebarShell({
       <div
         className={cn(
           "flex shrink-0",
-          chatOnly ? "pt-2 pb-1" : "py-3",
+          chatOnly ? "pt-2 pb-1" : "py-2",
           collapsed ? "justify-center px-1" : "px-3",
         )}
       >
@@ -78,8 +56,10 @@ export function SidebarShell({
           aria-label={collapsed ? t("newChat") : undefined}
           title={collapsed ? t("newChat") : undefined}
           className={cn(
-            buttonVariants({ variant: drawer ? "ghost" : "secondary" }),
-            collapsed ? "size-10 p-0" : "w-full justify-start gap-2.5 px-3",
+            buttonVariants({ variant: drawer ? "ghost" : "outline" }),
+            // A page's own action is the one dark button on it.
+            !drawer && "border-border bg-background hover:bg-background hover:border-foreground/25",
+            collapsed ? "size-9 p-0" : "w-full justify-start gap-2 px-3",
           )}
           data-tour="chat-start"
         >
@@ -97,9 +77,6 @@ export function SidebarShell({
         {children}
       </div>
 
-      {!drawer && (
-        <SidebarPromotions promotions={promotions} collapsed={collapsed} onNavigate={onNavigate} />
-      )}
       <div
         className={cn(
           "flex shrink-0 flex-col gap-1 py-2",
@@ -107,25 +84,25 @@ export function SidebarShell({
           collapsed ? "items-center px-1" : "px-3",
         )}
       >
-        {/* The language and the theme used to be
-            here too, which filed "set this once" beside "find something" under
-            four unlabelled glyphs; they are named rows in the account menu
-            below now. */}
-        {!chatOnly && (
-          <div className={cn("flex items-center gap-0.5", collapsed && "flex-col")}>
-            {!drawer && <NotificationBell variant="icon" />}
-            <ConsoleNavigationDialog compact sidebar />
-            <SidebarDesktopOffer promotions={promotions} />
-            <ConsoleVersion collapsed={collapsed} />
+        {drawer && modeSwitch}
+        {/* The person and their settings, which they reach for from anywhere. */}
+        <div className={cn("flex min-w-0 items-center gap-0.5", collapsed && "flex-col-reverse")}>
+          <div className={cn(!collapsed && "min-w-0 flex-1")}>
+            <SidebarUser compact={collapsed} onNavigate={onNavigate} />
           </div>
-        )}
-        {drawer && (
-          <div className="flex flex-wrap items-center justify-between gap-x-1">
-            <DrawerSetupLink onNavigate={onNavigate} />
-            {modeSwitch}
-          </div>
-        )}
-        <SidebarUser compact={collapsed} onNavigate={onNavigate} />
+          {!chatOnly && !collapsed && (
+            <IconTooltip label={nav("settings")}>
+              <Link
+                href={drawer ? ROUTES.SETTINGS : ROUTES.SETTINGS_PROFILE}
+                onClick={onNavigate}
+                aria-label={nav("settings")}
+                className="text-muted-foreground hover:text-foreground hover:bg-control-hover focus-visible:ring-ring touch-hit inline-flex size-9 shrink-0 items-center justify-center rounded-lg transition-colors outline-none focus-visible:ring-2"
+              >
+                <Settings className="size-[18px]" strokeWidth={1.75} aria-hidden />
+              </Link>
+            </IconTooltip>
+          )}
+        </div>
       </div>
     </>
   );

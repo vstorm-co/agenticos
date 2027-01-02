@@ -2,12 +2,21 @@
 
 import type { Delegation } from "@/types";
 
-import { memo, useEffect, useMemo, useRef, useState } from "react";
+import {
+  memo,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+  type CSSProperties,
+} from "react";
 
 import { ModelSetupReply } from "./model-setup-reply";
 import { isMe, MentionChip } from "./mention-chip";
 import { stillMentioned } from "@/lib/mentions";
 import { AgentAvatar } from "@/components/agents/agent-avatar";
+import { seedPastel } from "@/lib/avatar-blob";
 import { cn } from "@/lib/utils";
 import type { ChatMessage, ChatMessageFile, TurnUsage } from "@/types";
 import type { Agent } from "@/types/agents";
@@ -16,6 +25,9 @@ import { buildAssistantParts } from "@/lib/conversation-to-chat";
 import { groupWorkParts } from "@/lib/turn-timeline";
 import { runsOf, TextBubble, TurnParts } from "./turn-parts";
 import type { PinnedPrompts } from "./chat-container";
+import { useAnswerMood } from "@/hooks/use-answer-mood";
+import { useOwnSession } from "@/hooks/use-own-session";
+import { AnswerResults } from "./result-cards/answer-results";
 import { MessageSources } from "./message-sources";
 import { TurnDelegations } from "./turn-delegations";
 import { PartialBadge } from "@/components/runs/partial-badge";
@@ -37,6 +49,9 @@ import { ASK_ALL_OWNER_LOST_CONFIGURATION } from "@/hooks/use-saved-chat-control
 import { useInChatScope } from "@/stores/chat-scope-context";
 import { useSourcesPanelStore } from "@/stores/sources-panel-store";
 import { AnswerContext } from "./answer-context";
+import { FreshAnswer } from "./fresh-answer";
+import { landMessage } from "@/lib/send-motion";
+import { AgentPanelButton } from "./agent-panel-button";
 import { Bot, Mic, MoreHorizontal, OctagonPause, Paperclip, Pause, UserRound } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { useAuthStore } from "@/stores";
@@ -135,6 +150,8 @@ interface MessageItemProps {
   /** The question an answer replied to, when `MessageList` can see it. */
   question?: string;
   earlier?: boolean;
+  /** Whose question an agent in a room answers. */
+  askedBy?: string;
   /** What the person asked for, on the answer that ends the turn: a skill can be made of it. */
   request?: string;
 }
@@ -175,6 +192,7 @@ export const MessageItem = memo(function MessageItem({
   agents = [],
   question,
   earlier = false,
+  askedBy,
   request,
 }: MessageItemProps) {
   // Passing a new object for every answer on each text delta defeated memo.
@@ -184,6 +202,11 @@ export const MessageItem = memo(function MessageItem({
   const tInput = useTranslations("chat.input");
   const tActivity = useTranslations("pages.runs");
   const [sheetOpen, setSheetOpen] = useState(false);
+  const mood = useAnswerMood(message);
+  // Seen being made, so its cards may arrive; an answer opened later is simply there.
+  const [fresh, setFresh] = useState(Boolean(message.isStreaming));
+  if (message.isStreaming && !fresh) setFresh(true);
+  const freshness = useMemo(() => ({ fresh, agent: agent ?? null }), [fresh, agent]);
   // Asked under the answer whether it helped: on the latest answer until it is
   // rated, and on any answer somebody chose "Rate this answer" for. Kept once
   // shown, so the rating's own dialogs are not unmounted by the rating.
@@ -260,6 +283,7 @@ export const MessageItem = memo(function MessageItem({
   // earlier saved segment is still selectable, and Reply quotes that segment.
   const canQuotePassage = !message.isStreaming && hasBody;
   const hasSources = sources.length > 0 && !message.isStreaming;
+  const ownSession = useOwnSession();
   const appCards = useMemo(
     () => (isUser ? [] : appsOfTurn(toolCallsOf(message), message)),
     [isUser, message],
@@ -303,7 +327,9 @@ export const MessageItem = memo(function MessageItem({
     : former
       ? t("rail.formerMember")
       : isUser
-        ? (accountName(account, tActivity) ?? ((flat && authUser?.full_name) || t("rail.you")))
+        ? message.speaking
+          ? t("voice.view.youNow")
+          : (accountName(account, tActivity) ?? ((flat && authUser?.full_name) || t("rail.you")))
         : (agent?.name ?? t("rail.agent"));
   const voice: BubbleVoice = flat
     ? { kind: "room" }
@@ -314,6 +340,8 @@ export const MessageItem = memo(function MessageItem({
         : { kind: "agent" };
   // Which side the person's message sits on: the right is the chat's, never a room's.
   const right = isUser && !flat;
+  // Nobody has to be told which words are theirs: the side and the bubble say it.
+  const plainOwn = right && !teammate && !former && !account && !message.speaking;
   const faceSize = compact ? "h-6 w-6" : right ? "h-7 w-7" : "h-9 w-9";
   const react = useToggleReaction(message);
   const rowRef = useRef<HTMLDivElement>(null);
@@ -344,6 +372,12 @@ export const MessageItem = memo(function MessageItem({
     <MessageMeta timestamp={message.timestamp} usage={isUser ? undefined : footerUsage} />
   );
   const [measured, tall] = useTall(reachable && !isUser);
+  const sentText = isUser ? message.content : null;
+  useLayoutEffect(() => {
+    const row = rowRef.current;
+    const body = row?.querySelector<HTMLElement>(".chat-gesture-body");
+    return sentText !== null && row && body ? landMessage(sentText, row, body) : undefined;
+  }, [sentText]);
   const asking =
     canShowActions &&
     !isUser &&
@@ -393,7 +427,7 @@ export const MessageItem = memo(function MessageItem({
           hasAvatar={agent.has_avatar}
           colorSlot={agent.avatar_color}
           size="md"
-          thinking={Boolean(message.isStreaming)}
+          mood={mood}
           className="h-full w-full border-0"
         />
       ) : (
@@ -408,11 +442,42 @@ export const MessageItem = memo(function MessageItem({
       <span
         data-here
         aria-hidden
-        className="bg-success ring-background absolute right-0 bottom-0 z-10 size-2.5 rounded-full ring-2"
+        className="bg-online ring-background absolute right-0 bottom-0 z-10 size-2.5 rounded-full ring-2"
       />
     </div>
   ) : (
     disc
+  );
+
+  const name = (
+    <span
+      className={cn(
+        "truncate",
+        compact
+          ? "text-muted-foreground text-xs font-medium"
+          : flat
+            ? "text-foreground text-base font-semibold"
+            : "text-muted-foreground text-sm font-normal",
+      )}
+    >
+      {authorName}
+      {!isUser && message.agentVersion !== undefined && (
+        <span className="text-muted-foreground font-normal"> · v{message.agentVersion}</span>
+      )}
+    </span>
+  );
+
+  const sheetButton = reachable && (
+    <button
+      type="button"
+      className="text-muted-foreground active:bg-accent touch:inline-flex -my-2 hidden size-10 shrink-0 items-center justify-center rounded-full"
+      data-short-answer-menu={(!isUser && latest && !tall) || undefined}
+      aria-label={t("actions.title")}
+      aria-haspopup="dialog"
+      onClick={() => setSheetOpen(true)}
+    >
+      <MoreHorizontal aria-hidden className="size-4" />
+    </button>
   );
 
   const words = (
@@ -435,6 +500,7 @@ export const MessageItem = memo(function MessageItem({
       data-room-row={flat || undefined}
       data-room-follow-up={followUp || undefined}
       data-live-answer={(!isUser && message.isStreaming) || undefined}
+      data-fresh={(!isUser && fresh) || undefined}
       data-own-message={own || undefined}
       data-names-me={namesMe || undefined}
       data-chat-message-key={message.clientMessageId ?? message.renderKey ?? message.id}
@@ -444,7 +510,7 @@ export const MessageItem = memo(function MessageItem({
         // width: a column of avatars beside every turn spent a gutter on a face
         // that only needs saying once per turn.
         "group relative flex flex-col overflow-visible",
-        flat ? "gap-0.5" : compact ? "gap-1.5" : "gap-2",
+        flat ? "gap-0.5" : compact ? "gap-2" : "gap-2",
         // Each edge decided once, and never as `py-*` with a `pt-0` over it: two
         // utilities of equal specificity leave which one wins to the order of the
         // generated stylesheet, and a segment reading `py-3 pt-0 pb-0` kept its
@@ -467,6 +533,8 @@ export const MessageItem = memo(function MessageItem({
             : compact || isGrouped
               ? "pb-2"
               : "pb-3",
+        // Its time and actions stand under it, in room kept for them.
+        plainOwn && !continuesTurn && "pb-9",
         right && "items-end",
         // A room's row reaches the edges of its column, so it lights up whole under the pointer.
         flat &&
@@ -493,14 +561,16 @@ export const MessageItem = memo(function MessageItem({
           with whatever is selected now. The version, where the transcript
           recorded one, because this turn was answered by one frozen spec. */}
       {followUp && (
-        <div className="text-muted-foreground touch:opacity-100 absolute top-0.5 left-[var(--chat-content-padding,0.625rem)] w-9 text-center text-[11px] leading-6 tabular-nums opacity-0 group-focus-within:opacity-100 group-hover:opacity-100">
+        <div className="text-muted-foreground absolute top-0.5 left-[var(--chat-content-padding,0.625rem)] w-9 text-center text-xs leading-6 tabular-nums opacity-0 group-focus-within:opacity-100 group-hover:opacity-100">
           <span className="sr-only">{authorName} </span>
           <time dateTime={message.timestamp.toISOString()}>
-            {message.timestamp.toLocaleTimeString(locale, {
-              hour: "2-digit",
-              minute: "2-digit",
-              hourCycle: "h23",
-            })}
+            {/* The gutter has no room for "PM", which the message above already says. */}
+            {new Intl.DateTimeFormat(locale, { hour: "2-digit", minute: "2-digit" })
+              .formatToParts(message.timestamp)
+              .filter((part) => part.type !== "dayPeriod")
+              .map((part) => part.value)
+              .join("")
+              .trim()}
           </time>
           {reachable && (
             <button
@@ -513,7 +583,25 @@ export const MessageItem = memo(function MessageItem({
           )}
         </div>
       )}
-      {!continuesTurn && !followUp && (
+      {!continuesTurn && !followUp && plainOwn && (
+        <div data-message-author className="absolute right-0 bottom-0 z-10 flex h-7 items-center">
+          <span className="sr-only">{authorName}</span>
+          {reachable && (
+            <MessageToolbar
+              actions={actions}
+              reply={reply}
+              react={react}
+              mine={mine}
+              meta={meta}
+              compact={compact}
+              own
+              inline
+            />
+          )}
+          {sheetButton}
+        </div>
+      )}
+      {!continuesTurn && !followUp && !plainOwn && (
         <div
           data-message-author
           className={cn(
@@ -529,31 +617,24 @@ export const MessageItem = memo(function MessageItem({
               {avatar}
             </div>
           ) : (
-            avatar
+            (isUser || !agent) && avatar
           )}
-          <span
-            className={cn(
-              "truncate",
-              compact
-                ? "text-muted-foreground text-xs font-medium"
-                : flat
-                  ? "text-foreground text-[15px] font-semibold"
-                  : "text-muted-foreground text-sm font-normal",
-            )}
-          >
-            {authorName}
-            {!isUser && message.agentVersion !== undefined && (
-              <span className="text-muted-foreground font-normal"> · v{message.agentVersion}</span>
-            )}
-          </span>
+          {agent && !flat && !isUser ? (
+            <AgentPanelButton agentId={agent.id}>
+              {avatar}
+              {name}
+            </AgentPanelButton>
+          ) : (
+            name
+          )}
           {account && (
             <Badge variant="outline" className="shrink-0">
               {tActivity("unverifiedSender")}
             </Badge>
           )}
           {flat && !isUser && (
-            <span className="bg-muted text-muted-foreground rounded px-1.5 py-px text-[11px] leading-4">
-              {t("room.agent")}
+            <span className="text-muted-foreground min-w-0 truncate text-xs">
+              {askedBy ? t("room.answers", { name: askedBy }) : t("room.agent")}
             </span>
           )}
           {flat && (
@@ -564,18 +645,7 @@ export const MessageItem = memo(function MessageItem({
               {message.timestamp.toLocaleTimeString(locale, { hour: "2-digit", minute: "2-digit" })}
             </time>
           )}
-          {reachable && (
-            <button
-              type="button"
-              className="text-muted-foreground active:bg-accent touch:inline-flex -my-2 hidden size-10 shrink-0 items-center justify-center rounded-full"
-              data-short-answer-menu={(!isUser && latest && !tall) || undefined}
-              aria-label={t("actions.title")}
-              aria-haspopup="dialog"
-              onClick={() => setSheetOpen(true)}
-            >
-              <MoreHorizontal aria-hidden className="size-4" />
-            </button>
-          )}
+          {sheetButton}
           {reachable && right && (
             <MessageToolbar
               actions={actions}
@@ -593,18 +663,25 @@ export const MessageItem = memo(function MessageItem({
       <BubbleVoiceProvider value={voice}>
         <div
           ref={measured}
+          style={
+            flat && !isUser
+              ? ({ "--agent-voice": seedPastel(message.agentId ?? message.id) } as CSSProperties)
+              : undefined
+          }
           className={cn(
-            "overflow-hidden",
-            compact ? "space-y-1.5" : "space-y-2",
+            // Room for the round ground of the first action, which hangs past the text.
+            "space-y-2 overflow-clip [overflow-clip-margin:8px]",
             right ? "flex max-w-[85%] flex-col items-end" : "w-full",
             // Under the name, beside the face, as a room's messages are read.
             flat && "max-w-5xl pl-11",
+            // An agent speaks up along a thin edge in its own colour.
+            flat && !isUser && "room-agent-voice",
             !isUser && !compact && "chat-agent-reply",
             "chat-gesture-body",
           )}
         >
           {isUser && unplaced.length > 0 && (
-            <div className={cn("flex flex-wrap gap-1.5", right && "justify-end")}>
+            <div className={cn("flex flex-wrap gap-2", right && "justify-end")}>
               {unplaced.map((item) => (
                 <MentionChip key={`${item.kind}:${item.id}`} item={item} />
               ))}
@@ -721,8 +798,9 @@ export const MessageItem = memo(function MessageItem({
             />
           )}
 
-          {(message.reactions?.length ?? 0) > 0 && (
-            // Under the message, with air above them, as Slack has them.
+          {message.reactions !== undefined && (
+            // Under the message, with air above them, as Slack has them. Kept mounted
+            // while empty, so the first one put on it is seen landing.
             <ReactionChips
               groups={message.reactions ?? []}
               onToggle={react}
@@ -772,8 +850,9 @@ export const MessageItem = memo(function MessageItem({
             // "build me a dashboard", and it used to be one line inside the folded
             // work above the reply.
             <div className="mt-1 w-full space-y-2">
-              {appCards.map((app) => (
+              {appCards.map((app, index) => (
                 <ChatAppCard
+                  live={ownSession && index === appCards.length - 1}
                   key={app.id}
                   app={app}
                   returnTo={
@@ -793,6 +872,13 @@ export const MessageItem = memo(function MessageItem({
             />
           )}
 
+          {!isUser && !message.isStreaming && (
+            <AnswerResults
+              calls={toolCallsOf(message)}
+              sources={sources}
+              answer={message.content}
+            />
+          )}
           {hasSources && !isUser && (
             <div className="mt-1">
               <MessageSources
@@ -830,7 +916,7 @@ export const MessageItem = memo(function MessageItem({
                 {/* A turn spoken in a call (#54), and one the caller talked over -
                 whose text is cut to roughly what was heard. */}
                 {message.turnId !== undefined && (
-                  <span className="text-muted-foreground flex items-center gap-1 text-[11px]">
+                  <span className="text-muted-foreground flex items-center gap-1 text-xs">
                     <Mic className="h-3 w-3" aria-hidden />
                     {t("voice.view.voice")}
                   </span>
@@ -838,7 +924,7 @@ export const MessageItem = memo(function MessageItem({
                 {message.interrupted && (
                   <span
                     title={t("voice.view.interruptedTitle")}
-                    className="text-foreground flex items-center gap-1 text-[11px] font-medium"
+                    className="text-foreground flex items-center gap-1 text-xs font-medium"
                   >
                     <Pause className="text-warning h-3 w-3" aria-hidden />
                     {t("voice.view.interrupted")}
@@ -871,7 +957,7 @@ export const MessageItem = memo(function MessageItem({
           {asking && (
             <div
               className={cn(
-                "text-muted-foreground flex items-center gap-1.5 text-xs",
+                "text-muted-foreground flex items-center gap-2 text-xs",
                 // Asked by the pointer, unless the person asked to rate it from ⋯.
                 // Unseen rather than gone, so Tab still reaches the thumbs; a
                 // phone rates from the message's menu instead.
@@ -940,7 +1026,8 @@ export const MessageItem = memo(function MessageItem({
     </div>
   );
   // A teammate the reader blocked: folded away until the reader asks to see it.
-  return teammate ? <BlockedFold authorId={teammate.user_id}>{row}</BlockedFold> : row;
+  const shown = <FreshAnswer value={freshness}>{row}</FreshAnswer>;
+  return teammate ? <BlockedFold authorId={teammate.user_id}>{shown}</BlockedFold> : shown;
 });
 
 /**
@@ -998,7 +1085,11 @@ function MessageBody({
       {showPlaceholder && <StartingLine elapsedMs={elapsed} />}
 
       {!isUser && message.animateSetupReply && setupPart ? (
-        <ModelSetupReply text={message.content} agentId={setupPart.setupAgentId} />
+        <ModelSetupReply
+          text={message.content}
+          agentId={setupPart.setupAgentId}
+          messageId={message.persistedId ?? message.id}
+        />
       ) : useParts ? (
         /* Ordered timeline: each part in arrival order, with runs of tool
            calls on one rail. The same component the hosted page renders. */
@@ -1024,9 +1115,10 @@ function MessageBody({
       ) : (
         /* Legacy fallback: user / pre-parts messages. */
         <>
-          {(message.content || quote) && (
+          {(message.content || quote || message.speaking) && (
             <TextBubble
               text={message.content}
+              unsettled={message.speaking?.unsettled}
               replyTo={quote}
               replyAgents={agents}
               showCursor={!isUser && Boolean(message.isStreaming)}

@@ -1,4 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { useRemovalStore } from "@/stores/removal-store";
 import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { ReactNode } from "react";
@@ -6,7 +7,7 @@ import { toast } from "sonner";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { apiClient, ApiError } from "@/lib/api-client";
-import { useLiveFeedStore, useOrgStore, useTableViewStore } from "@/stores";
+import { useAuthStore, useLiveFeedStore, useOrgStore, useTableViewStore } from "@/stores";
 import type { TableViewer } from "@/lib/table-viewers-api";
 import type {
   ColumnDef,
@@ -25,7 +26,7 @@ vi.mock("@/lib/api-client", async () => {
   const actual = await vi.importActual<typeof import("@/lib/api-client")>("@/lib/api-client");
   return {
     ...actual,
-    apiClient: { get: vi.fn(), post: vi.fn(), patch: vi.fn(), delete: vi.fn() },
+    apiClient: { get: vi.fn(), post: vi.fn(), patch: vi.fn(), put: vi.fn(), delete: vi.fn() },
   };
 });
 vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn(), warning: vi.fn() } }));
@@ -134,6 +135,8 @@ const linked: RecordLinkedFrom = {
 
 let comments: RecordComment[] = [];
 let viewers: TableViewer[] = [];
+let boards: Record<string, unknown>[] = [];
+let task: Record<string, unknown> = {};
 let answers: Record<string, unknown>[] = [];
 
 function answer(request: Record<string, unknown>, threadId = "k1") {
@@ -159,6 +162,8 @@ function serve(url: string) {
   if (url.startsWith("/tables/t1/records/r1/comments"))
     return Promise.resolve({ items: comments, has_more: false });
   if (url === "/tables/t1/records/r1/linked-from") return Promise.resolve(linked);
+  if (url === "/tasks/boards") return Promise.resolve(boards);
+  if (url === "/tasks") return Promise.resolve({ items: [task], has_more: false });
   if (url === "/tables/t1/viewers") return Promise.resolve({ items: viewers });
   if (url.startsWith("/orgs/o1/members"))
     return Promise.resolve({
@@ -190,6 +195,8 @@ beforeEach(() => {
   comments = [];
   answers = [];
   viewers = [];
+  boards = [];
+  task = { id: "r1", title: "Call", status: "planned", revision: 3 };
   useLiveFeedStore.setState({ viewing: null });
   searchParams.current = new URLSearchParams();
   useTableViewStore.getState().reset();
@@ -211,6 +218,13 @@ function failFirst(failing: string) {
   };
 }
 
+async function rename(name: string) {
+  await userEvent.click(await screen.findByRole("button", { name: "Northwind" }));
+  const field = screen.getByRole("textbox", { name: "Rename Northwind" });
+  await userEvent.clear(field);
+  await userEvent.type(field, `${name}{Enter}`);
+}
+
 describe("namedIn", () => {
   it("keeps only the people whose @name is still in the body, once each", () => {
     const picked = [
@@ -223,14 +237,54 @@ describe("namedIn", () => {
 });
 
 describe("RecordPage", () => {
+  it("finishes a task of a board the reader may edit, and offers nothing once it is done", async () => {
+    useOrgStore.setState({ activeOrgId: "o1" });
+    useAuthStore.setState({ user: { id: "u1" } as never });
+    boards = [{ table_id: "t1", can_edit: true }];
+    vi.mocked(apiClient.put).mockImplementation((async () => {
+      task = { ...task, status: "done", revision: 4 };
+      return task;
+    }) as never);
+    render(<RecordPage tableId="t1" recordId="r1" />, { wrapper });
+
+    await userEvent.click(await screen.findByRole("button", { name: "Mark done" }));
+
+    expect(apiClient.put).toHaveBeenCalledWith(
+      "/tasks/r1",
+      expect.objectContaining({ status: "done", expected_revision: 3 }),
+    );
+    await waitFor(() => expect(screen.queryByRole("button", { name: "Mark done" })).toBeNull());
+    useAuthStore.setState({ user: null });
+  });
+
+  it("gives a phone's title the whole line, the task's step under it", async () => {
+    vi.stubGlobal("matchMedia", (query: string) => ({
+      matches: true,
+      media: query,
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+    }));
+    useOrgStore.setState({ activeOrgId: "o1" });
+    useAuthStore.setState({ user: { id: "u1" } as never });
+    boards = [{ table_id: "t1", can_edit: true }];
+    const { container } = render(<RecordPage tableId="t1" recordId="r1" />, { wrapper });
+    const done = await screen.findByRole("button", { name: "Mark done" });
+    expect(container.querySelector("[data-page-heading]")).not.toContainElement(done);
+    useAuthStore.setState({ user: null });
+    vi.unstubAllGlobals();
+  });
+
   it("names the record by its first column, under its table, with a way back to the row", async () => {
     render(<RecordPage tableId="t1" recordId="r1" />, { wrapper });
     expect(await screen.findByRole("heading", { name: "Northwind" })).toBeTruthy();
     expect(screen.getByRole("link", { name: "Leads" }).getAttribute("href")).toBe("/tables/t1");
-    expect(screen.getByRole("link", { name: /open as row/i }).getAttribute("href")).toBe(
-      "/tables/t1?record=r1",
-    );
-    expect(screen.getByLabelText("Name")).toBeTruthy();
+    // Named in the title, it is not a field of its own as well.
+    expect(screen.queryByLabelText("Name")).toBeNull();
+    await userEvent.click(screen.getByRole("button", { name: "More actions" }));
+    expect(
+      (await screen.findByRole("menuitem", { name: /open as row/i })).getAttribute("href"),
+    ).toBe("/tables/t1?record=r1");
+    await userEvent.keyboard("{Escape}");
     expect(await screen.findByText("Q1 renewal")).toBeTruthy();
   });
 
@@ -356,26 +410,61 @@ describe("RecordPage", () => {
       }),
     );
     render(<RecordPage tableId="t1" recordId="r1" />, { wrapper });
-    const name = await screen.findByLabelText("Name");
-    await userEvent.clear(name);
-    await userEvent.type(name, "Northwind Ltd");
-    name.blur();
+    await rename("Northwind Ltd");
     await waitFor(() => expect(push).toHaveBeenCalledWith("/tables/t1"));
   });
 
   it("commits a field against the record's revision", async () => {
     vi.mocked(apiClient.patch).mockResolvedValue({ ...record, revision: 4 });
     render(<RecordPage tableId="t1" recordId="r1" />, { wrapper });
-    const name = await screen.findByLabelText("Name");
-    await userEvent.clear(name);
-    await userEvent.type(name, "Northwind Ltd");
-    name.blur();
+    await rename("Northwind Ltd");
     await waitFor(() =>
       expect(apiClient.patch).toHaveBeenCalledWith(
         "/tables/t1/records/r1",
         expect.objectContaining({ expected_revision: 3, values: { c1: "Northwind Ltd" } }),
       ),
     );
+  });
+});
+
+describe("the record's fields on its page", () => {
+  const phone: ColumnDef = { ...columns[0]!, id: "c3", label: "Phone" };
+  const wide = { ...table, columns: [...columns, phone] };
+  const serveWide = (url: string) =>
+    (url === "/tables/t1" ? Promise.resolve(wide) : serve(url)) as never;
+
+  it("keeps empty ones behind one button", async () => {
+    vi.mocked(apiClient.get).mockImplementation(serveWide);
+    render(<RecordPage tableId="t1" recordId="r1" />, { wrapper });
+    const more = await screen.findByRole("button", { name: "Show 1 empty field" });
+    expect(screen.queryByLabelText("Phone")).toBeNull();
+    await userEvent.click(more);
+    expect(screen.getByLabelText("Phone")).toBeVisible();
+    expect(screen.queryByRole("button", { name: /empty field/ })).toBeNull();
+  });
+
+  it("brings a refused name's field back with the reason", async () => {
+    vi.mocked(apiClient.patch).mockRejectedValue(
+      new ApiError(409, "stale", {
+        error: { code: "REVISION_CONFLICT", message: "stale", details: null },
+      }),
+    );
+    render(<RecordPage tableId="t1" recordId="r1" />, { wrapper });
+    await rename("Northwind Ltd");
+    expect(await screen.findByLabelText("Name")).toHaveValue("Northwind Ltd");
+    expect(screen.getByText("Someone else changed this field.")).toBeVisible();
+  });
+
+  it("gives a reader the name as text", async () => {
+    vi.mocked(apiClient.get).mockImplementation(
+      (url: string) =>
+        (url === "/tables/t1"
+          ? Promise.resolve({ ...table, can_edit: false })
+          : serve(url)) as never,
+    );
+    render(<RecordPage tableId="t1" recordId="r1" />, { wrapper });
+    await screen.findByRole("heading", { name: "Northwind" });
+    expect(screen.queryByRole("button", { name: "Northwind" })).toBeNull();
   });
 });
 
@@ -806,14 +895,13 @@ describe("RecordComments", () => {
     );
   });
 
-  it("deletes a comment after asking", async () => {
+  it("deletes a comment, its replies with it, once it can no longer be undone", async () => {
     comments = [comment()];
     vi.mocked(apiClient.delete).mockResolvedValue(undefined);
     render(<RecordComments tableId="t1" recordId="r1" />, { wrapper });
     await userEvent.click(await screen.findByRole("button", { name: "Delete" }));
-    const dialog = await screen.findByRole("dialog");
-    expect(within(dialog).getByText(/replies are deleted with it/i)).toBeTruthy();
-    await userEvent.click(within(dialog).getByRole("button", { name: "Delete" }));
+    expect(apiClient.delete).not.toHaveBeenCalled();
+    act(() => useRemovalStore.getState().flush());
     await waitFor(() =>
       expect(apiClient.delete).toHaveBeenCalledWith("/tables/t1/records/r1/comments/k1"),
     );
@@ -878,9 +966,8 @@ describe("RecordComments", () => {
     expect(screen.getAllByRole("combobox", { name: "Comment" })).toHaveLength(1);
 
     await userEvent.click(screen.getAllByRole("button", { name: "Delete" })[1]!);
-    const dialog = await screen.findByRole("dialog");
-    await userEvent.click(within(dialog).getByRole("button", { name: "Cancel" }));
-    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    await userEvent.click(screen.getByRole("button", { name: /Done deleted/ }));
+    act(() => useRemovalStore.getState().flush());
     expect(apiClient.delete).not.toHaveBeenCalled();
   });
 

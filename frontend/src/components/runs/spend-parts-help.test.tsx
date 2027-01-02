@@ -51,7 +51,7 @@ describe("what each part of the spend is", () => {
     expect(hrefs[2]![0]).toContain("source=system");
     expect(hrefs[2]![1]).toBe("/orgs/org-1/members?tab=assistant");
     expect(hrefs[3]![0]).toContain("by=platform");
-    expect(hrefs[4]![0]).toContain("tab=rag");
+    expect(hrefs[4]![0]).toContain("type=embedding");
   });
 
   it("names the page with the limits without a link for a reader who cannot open it", async () => {

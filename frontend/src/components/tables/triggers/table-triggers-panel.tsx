@@ -83,7 +83,7 @@ export function TableTriggersPanel({
                   <p className="text-muted-foreground truncate text-xs">
                     {t("runs", { version: trigger.version_number })}
                   </p>
-                  <p className="text-muted-foreground mt-1 text-[0.6875rem]">
+                  <p className="text-muted-foreground mt-1 text-xs">
                     {t("listensFor", {
                       events: trigger.events.map((event) => t(`events.${event}`)).join(", "),
                     })}
@@ -94,7 +94,7 @@ export function TableTriggersPanel({
                           .join(", "),
                       })}`}
                   </p>
-                  <p className="text-muted-foreground text-[0.6875rem]">
+                  <p className="text-muted-foreground text-xs">
                     {trigger.filters.length === 0
                       ? t("everyRecord")
                       : t("whenFiltered", {

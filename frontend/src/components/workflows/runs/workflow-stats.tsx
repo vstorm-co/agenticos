@@ -1,5 +1,6 @@
 "use client";
 
+import { DataTable } from "@/components/ui/data-table";
 import { useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 
@@ -52,7 +53,7 @@ export function WorkflowStats({ workflowId }: { workflowId: string }) {
               aria-pressed={window === days}
               onClick={() => setDays(window)}
               className={cn(
-                "rounded-md px-2.5 py-1 text-xs",
+                "rounded-md px-3 py-1 text-xs",
                 window === days ? "bg-background shadow-sm" : "text-muted-foreground",
               )}
             >
@@ -143,7 +144,7 @@ function StatsBody({ stats, locale }: { stats: Stats; locale: string }) {
                 aria-pressed={showRemoved}
                 onClick={() => setShowRemoved((shown) => !shown)}
                 className={cn(
-                  "rounded-md border px-2.5 py-1 text-xs",
+                  "rounded-md border px-3 py-1 text-xs",
                   showRemoved ? "bg-muted" : "text-muted-foreground",
                 )}
               >
@@ -154,43 +155,54 @@ function StatsBody({ stats, locale }: { stats: Stats; locale: string }) {
           {steps.length === 0 ? (
             <p className="text-muted-foreground px-4 py-6 text-center text-sm">{t("stepsNone")}</p>
           ) : (
-            <div className="overflow-x-auto">
-              <table className="w-full text-sm">
-                <thead className="text-muted-foreground text-xs">
-                  <tr className="border-b">
-                    <th className="px-4 py-2 text-left font-medium">{t("step")}</th>
-                    <th className="px-4 py-2 text-right font-medium">{t("stepRuns")}</th>
-                    <th className="px-4 py-2 text-right font-medium">{t("stepFailed")}</th>
-                    <th className="px-4 py-2 text-right font-medium">{t("stepTime")}</th>
-                    <th className="px-4 py-2 text-right font-medium">{t("stepCost")}</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {steps.map((step) => (
-                    <tr key={step.node_instance_id} className="border-b last:border-0">
-                      <td className="max-w-64 truncate px-4 py-2">
-                        {step.label ?? typeName(step.definition_id) ?? t("stepGone")}
-                      </td>
-                      <td className="px-4 py-2 text-right tabular-nums">{step.runs}</td>
-                      <td
-                        className={cn(
-                          "px-4 py-2 text-right tabular-nums",
-                          step.failed > 0 && "text-destructive",
-                        )}
-                      >
-                        {step.failed}
-                      </td>
-                      <td className="px-4 py-2 text-right tabular-nums">
-                        {seconds(step.avg_seconds)}
-                      </td>
-                      <td className="px-4 py-2 text-right tabular-nums">
-                        {formatCost(step.cost_usd)}
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
+            <DataTable
+              rows={steps}
+              getRowKey={(step) => step.node_instance_id}
+              columns={[
+                {
+                  key: "step",
+                  kind: "text",
+                  value: (step) => step.label ?? typeName(step.definition_id) ?? t("stepGone"),
+                  header: t("step"),
+                  className: "max-w-64 truncate",
+                  cell: (step) => step.label ?? typeName(step.definition_id) ?? t("stepGone"),
+                },
+                {
+                  key: "runs",
+                  kind: "number",
+                  value: (step) => step.runs,
+                  header: t("stepRuns"),
+                  align: "right",
+                  cell: (step) => step.runs,
+                },
+                {
+                  key: "failed",
+                  kind: "number",
+                  value: (step) => step.failed,
+                  header: t("stepFailed"),
+                  align: "right",
+                  cell: (step) => (
+                    <span className={cn(step.failed > 0 && "text-destructive")}>{step.failed}</span>
+                  ),
+                },
+                {
+                  key: "time",
+                  kind: "duration",
+                  value: (step) => step.avg_seconds,
+                  header: t("stepTime"),
+                  align: "right",
+                  cell: (step) => seconds(step.avg_seconds),
+                },
+                {
+                  key: "cost",
+                  kind: "number",
+                  value: (step) => step.cost_usd,
+                  header: t("stepCost"),
+                  align: "right",
+                  cell: (step) => formatCost(step.cost_usd),
+                },
+              ]}
+            />
           )}
         </CardContent>
       </Card>
@@ -268,43 +280,77 @@ function Approvals({
             />
           </div>
           {approvals.steps.length > 0 && (
-            <div className="overflow-x-auto border-t">
-              <table className="w-full text-sm">
-                <thead className="text-muted-foreground text-xs">
-                  <tr className="border-b">
-                    <th className="px-4 py-2 text-left font-medium">{t("step")}</th>
-                    <th className="px-4 py-2 text-right font-medium">{t("approvalsRequests")}</th>
-                    <th className="px-4 py-2 text-right font-medium">{t("approvalsUnchanged")}</th>
-                    <th className="px-4 py-2 text-right font-medium">{t("approvalsEdited")}</th>
-                    <th className="px-4 py-2 text-right font-medium">{t("approvalsRejected")}</th>
-                    <th className="px-4 py-2 text-right font-medium">{t("approvalsExpired")}</th>
-                    <th className="px-4 py-2 text-right font-medium">{t("approvalsMedianEdit")}</th>
-                    <th className="px-4 py-2 text-right font-medium">{t("approvalsDecideTime")}</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {approvals.steps.map((step) => (
-                    <tr key={step.node_instance_id} className="border-b last:border-0">
-                      <td className="max-w-64 truncate px-4 py-2">
-                        {step.label ?? typeName(step.definition_id) ?? t("stepGone")}
-                      </td>
-                      <td className="px-4 py-2 text-right tabular-nums">{step.requests}</td>
-                      <td className="px-4 py-2 text-right tabular-nums">
-                        {share(step.unchanged_rate, locale)}
-                      </td>
-                      <td className="px-4 py-2 text-right tabular-nums">{step.approved_edited}</td>
-                      <td className="px-4 py-2 text-right tabular-nums">{step.rejected}</td>
-                      <td className="px-4 py-2 text-right tabular-nums">{step.expired}</td>
-                      <td className="px-4 py-2 text-right tabular-nums">
-                        {share(step.edit_ratio_median, locale)}
-                      </td>
-                      <td className="px-4 py-2 text-right tabular-nums">
-                        {seconds(step.decide_p50_seconds)}
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
+            <div className="border-t">
+              <DataTable
+                rows={approvals.steps}
+                getRowKey={(step) => step.node_instance_id}
+                columns={[
+                  {
+                    key: "step",
+                    kind: "text",
+                    value: (step) => step.label ?? typeName(step.definition_id) ?? t("stepGone"),
+                    header: t("step"),
+                    className: "max-w-64 truncate",
+                    cell: (step) => step.label ?? typeName(step.definition_id) ?? t("stepGone"),
+                  },
+                  {
+                    key: "requests",
+                    kind: "number",
+                    value: (step) => step.requests,
+                    header: t("approvalsRequests"),
+                    align: "right",
+                    cell: (step) => step.requests,
+                  },
+                  {
+                    key: "unchanged",
+                    kind: "number",
+                    value: (step) => step.unchanged_rate,
+                    header: t("approvalsUnchanged"),
+                    align: "right",
+                    cell: (step) => share(step.unchanged_rate, locale),
+                  },
+                  {
+                    key: "edited",
+                    kind: "number",
+                    value: (step) => step.approved_edited,
+                    header: t("approvalsEdited"),
+                    align: "right",
+                    cell: (step) => step.approved_edited,
+                  },
+                  {
+                    key: "rejected",
+                    kind: "number",
+                    value: (step) => step.rejected,
+                    header: t("approvalsRejected"),
+                    align: "right",
+                    cell: (step) => step.rejected,
+                  },
+                  {
+                    key: "expired",
+                    kind: "number",
+                    value: (step) => step.expired,
+                    header: t("approvalsExpired"),
+                    align: "right",
+                    cell: (step) => step.expired,
+                  },
+                  {
+                    key: "median",
+                    kind: "number",
+                    value: (step) => step.edit_ratio_median,
+                    header: t("approvalsMedianEdit"),
+                    align: "right",
+                    cell: (step) => share(step.edit_ratio_median, locale),
+                  },
+                  {
+                    key: "time",
+                    kind: "duration",
+                    value: (step) => step.decide_p50_seconds,
+                    header: t("approvalsDecideTime"),
+                    align: "right",
+                    cell: (step) => seconds(step.decide_p50_seconds),
+                  },
+                ]}
+              />
             </div>
           )}
         </CardContent>

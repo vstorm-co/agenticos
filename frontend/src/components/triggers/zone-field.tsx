@@ -2,10 +2,11 @@
 
 import { useId, useState } from "react";
 import { Command } from "cmdk";
-import { Check, ChevronDown, Globe2, Search } from "lucide-react";
+import { Check, ChevronDown, Globe2 } from "lucide-react";
 import { useTranslations } from "next-intl";
 
 import { FormField, Popover, PopoverContent, PopoverTrigger } from "@/components/ui";
+import { CHOICE_LIST, CommandSearch } from "@/components/ui/choice-panel";
 import { COMMAND_ITEM_FOCUS, FORM_CONTROL, MENU_ROW } from "@/components/ui/control-styles";
 import { cn } from "@/lib/utils";
 
@@ -48,7 +49,7 @@ export function ZoneField({
             aria-describedby={valid ? "cron-zone-desc" : "cron-zone-err"}
             className={cn(
               FORM_CONTROL,
-              "flex h-10 w-full items-center gap-2.5 px-3 text-left text-sm",
+              "flex h-10 w-full items-center gap-2 px-3 text-left text-sm",
             )}
           >
             <Globe2 aria-hidden className="text-muted-foreground size-4 shrink-0" />
@@ -75,15 +76,8 @@ export function ZoneField({
                 : 0
             }
           >
-            <div className="flex shrink-0 items-center gap-2 border-b px-3 py-3">
-              <Search aria-hidden className="text-muted-foreground size-4 shrink-0" />
-              <Command.Input
-                aria-label={t("searchTimeZones")}
-                placeholder={t("searchTimeZones")}
-                className="placeholder:text-muted-foreground w-full bg-transparent text-sm outline-none"
-              />
-            </div>
-            <Command.List className="max-h-60 min-h-0 touch-pan-y scrollbar-thin overflow-y-auto overscroll-contain p-1.5">
+            <CommandSearch label={t("searchTimeZones")} />
+            <Command.List className={cn(CHOICE_LIST, "max-h-60 min-h-0 touch-pan-y")}>
               <Command.Empty className="text-muted-foreground px-3 py-6 text-center text-sm">
                 {t("noTimeZones")}
               </Command.Empty>

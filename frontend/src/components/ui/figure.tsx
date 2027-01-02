@@ -105,7 +105,7 @@ export function Figure({
       {label ? (
         <p
           className={cn(
-            "text-muted-foreground flex min-w-0 gap-1.5 text-xs leading-relaxed",
+            "text-muted-foreground flex min-w-0 gap-2 text-xs leading-relaxed",
             wrapLabel ? "items-start" : "items-center",
           )}
           title={label}
@@ -136,7 +136,7 @@ export function Figure({
         <p
           className={cn(
             "mt-1 text-xs",
-            captionTone === "destructive" ? "text-destructive" : "text-muted-foreground",
+            captionTone === "destructive" ? "text-destructive-ink" : "text-muted-foreground",
           )}
         >
           {caption}
@@ -232,7 +232,7 @@ export function FigureCard({
 }: FigureProps & { icon?: LucideIcon }) {
   return (
     <Card className={className}>
-      <CardContent className="p-5">
+      <CardContent className="p-6">
         {Icon ? (
           <div className="flex items-start justify-between gap-2">
             <Figure {...figure} />

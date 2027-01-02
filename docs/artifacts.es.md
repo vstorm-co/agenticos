@@ -1,5 +1,5 @@
 ---
-source_sha: "cdc670b75370"
+source_sha: "f22a08404485"
 ---
 
 # Aplicaciones { #artifacts }
@@ -49,8 +49,7 @@ público fijado a una versión anterior sigue abriendo esa versión.
 
 ### Documentos y diapositivas { #documents-and-slides }
 
-Usa los iconos de lápiz y ojo para alternar entre la edición y la vista previa
-del borrador. Se conserva la diapositiva actual y la versión publicada sigue igual.
+**Preview** y **Edit**, arriba, alternan entre leer y cambiar la aplicación. Se conserva la diapositiva actual y la versión publicada sigue igual.
 
 **Document** guarda el contenido en Markdown. Da formato a títulos, listas,
 citas y texto con el editor visual o modifica el código fuente.
@@ -95,13 +94,20 @@ de `agenticos-slides` y conserve el reproductor. Las demás páginas HTML,
 incluidas las presentaciones personalizadas para el navegador, no admiten
 la exportación a PPTX.
 
-En el editor de **HTML**, haz clic en el texto de la vista previa o selecciónalo en
-la lista. Puedes cambiar el texto, el color y el tamaño de letra sin reconstruir la
-página. Elige la diapositiva por número si el HTML usa `data-slide` o la clase
-`slide`. El agente elige los componentes y el diseño. Abre **Source** para cambiar
-etiquetas anidadas, estilos o scripts. La vista previa del borrador bloquea los
-scripts de la aplicación y las solicitudes externas. Prueba las interacciones en una
-versión privada publicada. La conversión de DOCX y PPTX requiere `artifacts:view`.
+En el editor de **HTML**, haz clic en un elemento de la página. La barra que aparece
+al lado cambia el tamaño de letra y el color. **Edit text** abre un panel con los textos
+de toda la tarjeta o fila, así que el título, el precio y el botón se editan juntos. El
+panel ofrece tres tamaños y los colores de la página. Pulsa otra vez el tamaño elegido
+para volver al que define la página.
+
+También puedes describir el cambio: elige **Ask** con el nombre del agent que creó la
+aplicación. Su propuesta se abre junto al elemento y **Use it** la lleva al borrador.
+
+Elige la diapositiva por número si el HTML usa `data-slide` o la clase `slide`. Abre
+**Source** para cambiar etiquetas anidadas, estilos o scripts. La vista previa del
+borrador bloquea los scripts de la aplicación y las solicitudes externas. Prueba las
+interacciones en una versión privada publicada. La conversión de DOCX y PPTX requiere
+`artifacts:view`.
 
 Los archivos DOCX y PPTX comparten un límite de 6 intentos de importación por
 miembro y 30 por organización cada minuto. Las exportaciones se cuentan por
@@ -192,9 +198,9 @@ a la conversación.
 
 Selecciona texto en el editor o en una página publicada y pulsa **Add a comment**.
 La selección aparece como cita junto al campo de texto. La vista previa resalta
-los pasajes con hilos abiertos si el texto aparece una sola vez. Cada comentario
-y respuesta muestra la fecha y la hora local. Pasa el puntero por la hora para
-ver los segundos y la zona horaria.
+los pasajes con hilos abiertos si el texto aparece una sola vez. El avatar del autor, al
+lado, abre el hilo en ese lugar. Cada comentario y respuesta muestra cuánto hace que se
+escribió. Pasa el puntero por el tiempo para ver la fecha exacta y la zona horaria.
 
 Pulsa **Intro** para enviar un comentario o una respuesta.
 **Mayús+Intro** inserta un salto de línea.
@@ -202,8 +208,8 @@ Con el menú `@` abierto, usa las flechas para elegir una persona o un agente.
 Pulsa **Intro** o **Tab** para insertar el nombre y **Esc** para cerrar el menú.
 
 El editor se abre con los comentarios plegados salvo que sigas un enlace a un hilo.
-Selecciona el avatar junto al texto del documento para abrir el hilo. La flecha de
-retorno vuelve a la lista o al chat de origen.
+Selecciona el avatar junto al texto para abrir su hilo, o **Comments** para verlos
+todos. La flecha de retorno vuelve a la lista o al chat de origen.
 
 Los comentarios permanecen en la versión publicada a la que corresponden.
 Las notas de **Editors only** se conservan en la copia de trabajo tras la
@@ -214,7 +220,8 @@ resolverlo y volver a abrirlo independientemente de la decisión sobre el cambio
 Selecciona texto y escribe `@` en un comentario nuevo. Elige un agent que
 puedas ejecutar, describe el cambio y pulsa **Ask an agent**. La instrucción
 y la selección aparecen en el hilo y se envían al agent. Revisa el resultado
-en privado y pulsa **Share suggestion** en cada propuesta que quieras mostrar.
+en privado y pulsa **Share suggestion** en cada propuesta que quieras mostrar. En el
+editor, **Use it** comparte la propuesta y la acepta al momento.
 
 Un editor acepta o rechaza cada sugerencia por separado. La aceptación solo
 modifica el borrador y exige que el texto original aparezca exactamente una vez
@@ -229,7 +236,7 @@ Los visores públicos de aplicaciones muestran por defecto una insignia flotante
 
 La vista previa del chat, la vista completa y los enlaces públicos siguen el
 tema **claro** u **oscuro** del lector. Con **Sistema**, siguen el tema del
-dispositivo. En la vista completa o en un enlace público, usa el botón de tema
+dispositivo. En un enlace público, usa el botón de tema
 para cambiarlo solo en la app abierta. Se conservan la posición de lectura,
 el tema de la consola y las versiones guardadas.
 

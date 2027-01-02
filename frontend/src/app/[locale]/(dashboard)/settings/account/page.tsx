@@ -9,20 +9,7 @@ import { useState } from "react";
 import { Lock } from "lucide-react";
 import { toast } from "sonner";
 
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-  AlertDialogTrigger,
-  Button,
-  FormField,
-  Input,
-} from "@/components/ui";
+import { Button, FormField, Input } from "@/components/ui";
 import { getErrorMessage } from "@/lib/api-error";
 import { ActiveSessions } from "@/components/dashboard/active-sessions";
 import { ForgetMyself } from "@/components/memory/forget-me";
@@ -35,6 +22,7 @@ import { SectionCard, SettingsFold } from "@/components/settings/settings-sectio
 import { useAuth } from "@/hooks";
 import { apiClient, ApiError } from "@/lib/api-client";
 import { useTranslations } from "next-intl";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 
 export default function AccountSettingsPage() {
   const tErrors = useTranslations("errors");
@@ -150,7 +138,7 @@ export default function AccountSettingsPage() {
                 />
               </FormField>
             </div>
-            <div className="mt-5 flex gap-2">
+            <div className="mt-6 flex gap-2">
               <Button
                 type="submit"
                 loading={saving}
@@ -172,36 +160,28 @@ export default function AccountSettingsPage() {
           title={t("signOutEverywhere")}
           description={t("revokeEveryActiveSession")}
           action={
-            <AlertDialog>
-              <AlertDialogTrigger asChild>
+            <ConfirmDialog
+              trigger={
                 <Button variant="outline" size="sm">
                   <Lock className="mr-2 h-3.5 w-3.5" />
                   {t("signOutEverywhere")}
                 </Button>
-              </AlertDialogTrigger>
-              <AlertDialogContent>
-                <AlertDialogHeader>
-                  <AlertDialogTitle>{t("signOutFromAll")}</AlertDialogTitle>
-                  <AlertDialogDescription>{t("revokesEveryActiveSession")}</AlertDialogDescription>
-                </AlertDialogHeader>
-                <AlertDialogFooter>
-                  <AlertDialogCancel>{t("cancel")}</AlertDialogCancel>
-                  <AlertDialogAction
-                    onClick={async () => {
-                      try {
-                        await apiClient.delete("/sessions");
-                        toast.success(t("signedOutFromAll"));
-                        logout();
-                      } catch {
-                        toast.error(t("failedSignOutEverywhere"));
-                      }
-                    }}
-                  >
-                    {t("signOutEverywhere2")}
-                  </AlertDialogAction>
-                </AlertDialogFooter>
-              </AlertDialogContent>
-            </AlertDialog>
+              }
+              title={t("signOutFromAll")}
+              description={t("revokesEveryActiveSession")}
+              cancelLabel={t("cancel")}
+              confirmLabel={t("signOutEverywhere2")}
+              destructive
+              onConfirm={async () => {
+                try {
+                  await apiClient.delete("/sessions");
+                  toast.success(t("signedOutFromAll"));
+                  logout();
+                } catch {
+                  toast.error(t("failedSignOutEverywhere"));
+                }
+              }}
+            />
           }
         />
 
@@ -230,31 +210,19 @@ export default function AccountSettingsPage() {
         title={t("deleteAccount")}
         description={t("permanentlyRemoveYourAccount")}
         action={
-          <AlertDialog>
-            <AlertDialogTrigger asChild>
+          <ConfirmDialog
+            trigger={
               <Button variant="destructive" size="sm">
                 {t("deleteMyAccount")}
               </Button>
-            </AlertDialogTrigger>
-            <AlertDialogContent>
-              <AlertDialogHeader>
-                <AlertDialogTitle>{t("deleteYourAccount")}</AlertDialogTitle>
-                <AlertDialogDescription>
-                  {t("yourConversationsKnowledgeBase")}
-                </AlertDialogDescription>
-              </AlertDialogHeader>
-              <AlertDialogFooter>
-                <AlertDialogCancel>{t("cancel2")}</AlertDialogCancel>
-                <AlertDialogAction
-                  disabled={deleting}
-                  onClick={handleDeleteAccount}
-                  className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
-                >
-                  {deleting ? t("deleting") : t("yesDeleteMyAccount")}
-                </AlertDialogAction>
-              </AlertDialogFooter>
-            </AlertDialogContent>
-          </AlertDialog>
+            }
+            title={t("deleteYourAccount")}
+            description={t("yourConversationsKnowledgeBase")}
+            cancelLabel={t("cancel2")}
+            confirmLabel={deleting ? t("deleting") : t("yesDeleteMyAccount")}
+            destructive
+            onConfirm={handleDeleteAccount}
+          />
         }
       />
       {/* Erasing what agents noted about you, beside erasing the account itself:

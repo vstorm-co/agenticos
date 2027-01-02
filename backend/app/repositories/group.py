@@ -81,6 +81,42 @@ async def list_for_org(db: AsyncSession, organization_id: UUID) -> list[tuple[Gr
     return [(row[0], int(row[1])) for row in result.all()]
 
 
+async def first_members(
+    db: AsyncSession, *, group_ids: Sequence[UUID], limit: int
+) -> dict[UUID, list[User]]:
+    """The first few people of each group, leads first and then by when they joined.
+
+    One query for a whole page of groups, for a listing that draws who is in each
+    without reading every member of an organization.
+    """
+    if not group_ids:
+        return {}
+    ranked = (
+        select(
+            GroupMember.group_id,
+            GroupMember.user_id,
+            func.row_number()
+            .over(
+                partition_by=GroupMember.group_id,
+                order_by=(GroupMember.is_lead.desc(), GroupMember.created_at, GroupMember.id),
+            )
+            .label("place"),
+        )
+        .where(GroupMember.group_id.in_(group_ids))
+        .subquery()
+    )
+    result = await db.execute(
+        select(ranked.c.group_id, User)
+        .join(User, User.id == ranked.c.user_id)
+        .where(ranked.c.place <= limit)
+        .order_by(ranked.c.group_id, ranked.c.place)
+    )
+    people: dict[UUID, list[User]] = {}
+    for group_id, user in result.all():
+        people.setdefault(group_id, []).append(user)
+    return people
+
+
 async def get_names(
     db: AsyncSession, *, organization_id: UUID, group_ids: list[UUID]
 ) -> dict[UUID, str]:

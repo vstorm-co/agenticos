@@ -38,7 +38,7 @@ export function StaleReadBanner() {
   return (
     <div
       role="alert"
-      className="bg-destructive/10 text-foreground flex flex-wrap items-center gap-x-3 gap-y-1 border-b px-4 py-2 text-sm"
+      className="bg-card text-foreground flex flex-wrap items-center gap-x-3 gap-y-1 border-b px-4 py-2 text-sm"
     >
       <CircleAlert className="text-destructive h-4 w-4 shrink-0" aria-hidden />
       <p className="min-w-0 flex-1">

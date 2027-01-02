@@ -2,7 +2,7 @@
 title: Projekty
 seo_title: Projekty - wspólne pliki i instrukcje czatów
 description: Projekt daje bieżącej pracy jeden kontener plików i jeden zestaw instrukcji, wspólne dla każdego czatu w nim, niezależnie od tego, który agent odpowiada.
-source_sha: "52199ea9dbdf"
+source_sha: "267ac0239496"
 ---
 
 # Projekty { #projects }
@@ -74,7 +74,8 @@ Dwie drogi:
   domyślnym agentem.
 - Menu **+** w polu wiadomości oferuje **Pracuj w projekcie** przed pierwszą
   wiadomością, podobnie jak `@`: wybrany tam projekt zaczyna w nim czat, zamiast
-  wpisywać jego nazwę do wiadomości. Po wyborze **+** ma kropkę, a jego menu
+  wpisywać jego nazwę do wiadomości. Na komputerze projekty otwierają się obok
+  menu: można je tam przeszukać albo utworzyć nowy. Po wyborze **+** ma kropkę, a jego menu
   nazywa projekt; ponowny wybór zmienia projekt albo zaczyna czat poza nim.
 
 Czat zostaje w projekcie, w którym został rozpoczęty. W istniejącym czacie menu
@@ -235,9 +236,11 @@ pracy wybierz trwały zakres. Stare runy bez odniesień nie dostają zmyślonych
 Zakładka **Pliki** projektu to przeglądarka kontenera: drzewo obok podglądu,
 który otwiera Markdown, PDF-y, obrazy, arkusze i kod na miejscu.
 
-- **Prześlij pliki** i **Prześlij folder** wkładają pliki na górę projektu;
+- **Dodaj pliki** obok kart zawiera **Prześlij pliki**, **Prześlij folder**
+  i **Nowy folder**. Przesłane pliki trafiają na górę projektu;
   folder zachowuje swoje drzewo. Każdy plik podlega limitowi wgrywania wdrożenia.
 - **Nowy folder** tworzy pusty folder do wypełnienia przez agenta.
+- Zaznacz kilka plików, żeby przenieść lub usunąć je razem.
 - Menu **…** pliku lub folderu pozwala zmienić nazwę, przenieść lub usunąć.
   Przeciągnij element na folder albo na **Pliki projektu**, aby przenieść go do
   katalogu głównego. Istniejący element docelowy nie zostanie nadpisany.
@@ -379,21 +382,23 @@ czyta każdy, kto może oglądać projekt.
 
 ## Widok grafu { #graph-view }
 
-W eksploratorze plików wybierz **Widok grafu** (Graph view), aby przeglądać powiązane notatki
-Markdown. Widok działa dla współdzielonych plików projektu, workspace sandboxa
-i zatwierdzonego folderu Desktop. Każda lokalizacja ma osobny graf; lokalne
+W eksploratorze plików przełącz **Lista** (List) na **Graf** (Graph), aby zobaczyć, jak
+pliki się ze sobą łączą. Widok działa dla współdzielonych plików projektu, workspace
+sandboxa i zatwierdzonego folderu Desktop. Każda lokalizacja ma osobny graf; lokalne
 notatki nie są wysyłane na serwer.
 
-Graf otwiera się na pełnym ekranie z kolorowymi punktami, cienkimi połączeniami
-i etykietami widocznymi po przybliżeniu lub wybraniu notatki. Strzałki kierunku
-i stałe etykiety można włączyć. Wyszukiwanie, pliki, szczegóły i zoom są w pływających
-panelach. Grupy kolorują notatki domyślnie według folderu, opcjonalnie pierwszego tagu.
-Możesz ukrywać grupy, filtrować folder wraz z podfolderami i resetować filtry.
+Każdy folder to obszar z plikami w środku, a zakrzywiona linia łączy dwa pliki, gdy jeden
+linkuje do drugiego. Im więcej linków ma plik, tym większa jego kropka. Wskaż plik, aby
+wyróżnić jego połączenia. Po ponownym odczycie pliki zostają na swoich miejscach.
 
-Przeglądarka plików używa wspólnego drzewa folderów i ikon. Węzłami są tylko
-zindeksowane notatki Markdown; pozostałe pliki otwierają się we wspólnym podglądzie.
-Przeciąganie punktów zmienia tylko widok, bez zapisywania plików lub linków.
-Przycisk rozwijania lub Escape przywraca widok osadzony, a strzałka wstecz wraca do plików.
+Wybierz plik, aby umieścić go w środku: po lewej są pliki, które o nim wspominają, po
+prawej te, z których korzysta, każdy z linijką wyjaśniającą link. Wybierz jeden z nich, aby
+przejść dalej, albo strzałkę, aby wrócić do wszystkich plików. **Otwórz plik** (Open file)
+pokazuje treść, a współdzielone pliki projektu zachowują kontrolkę **Edytuj plik** (Edit
+file) i dotychczasowe uprawnienia.
+
+Linki są czytane z plików Markdown. PDF, arkusz lub inny plik trafia na graf, gdy linkuje
+do niego plik Markdown; pozostałe zostają na liście.
 
 Łącz notatki przez `[[notes/topic|etykieta]]`, linki Markdown w treści, np.
 `[Temat](topic.md)`, lub relacje we frontmatter:
@@ -413,14 +418,11 @@ pozostają cytowaniami. Wikilinki wskazują dokładną ścieżkę lub unikalną 
 tytuł bądź alias; niejednoznaczne nazwy pozostają nierozwiązane. Linki Markdown są
 względne wobec notatki. Przykłady w kodzie i komentarze HTML są pomijane.
 
-Wyszukuj po tytule, ścieżce, aliasach lub tagach. Wybierz węzeł, aby zobaczyć jego
-linki, linki przychodzące i nierozwiązane odwołania; **Otwórz notatkę** (Open note) otwiera notatkę.
-Współdzielone pliki projektu zachowują kontrolkę **Edytuj plik** (Edit file) i dotychczasowe
-uprawnienia. Przybliżaj przyciskami, przesuwaj graf przez przeciąganie pustego tła;
-lista notatek działa również z klawiatury.
+Szukaj pliku po tytule, ścieżce, aliasie lub tagu; pozostałe bledną, a Enter otwiera
+pierwszy pasujący. Linki, które donikąd nie prowadzą, są wypisane pod plikiem, w którym
+się znajdują. Przybliżaj z paska na dole, a graf przesuwaj, przeciągając puste tło.
 
-Widok odczytuje pliki co 30 sekund, gdy jest otwarty, po powrocie do okna lub
-wybraniu **Odśwież** (Refresh). Agenci aktualizują notatki i linki, bez generowania HTML.
+Widok odczytuje pliki co 30 sekund, gdy jest otwarty, i po powrocie do okna. Agenci aktualizują notatki i linki, bez generowania HTML.
 Apps odświeżają już bindings do Tables i logów workflows, ale nie mają bindingu
 plików workspace; ten graf czyta notatki bezpośrednio. Odświeżenie grafu nie
 uruchamia agenta w celu weryfikacji faktów lub aktualizacji źródeł.
@@ -527,7 +529,7 @@ Usunięcie projektu usuwa również jego wpisy pamięci i pochodne udostępnione
 
 ## Powiązane zasoby { #linked-resources }
 
-Karta **Zasoby** grupuje istniejących agentów, workflowy, aplikacje i tabele bez ich kopiowania. Wybierz **Dodaj istniejące zasoby**, zaznacz jeden lub kilka elementów i opcjonalnie oznacz powiązany workflow jako główny. Zasób może należeć do kilku projektów. Listę można przeszukiwać po nazwie lub opisie; katalogi agentów i workflowów mają też filtr projektu. Nazwy projektów są dostępne w wyszukiwaniu palety poleceń.
+Karta **Zasoby** grupuje istniejących agentów, workflowy, aplikacje i tabele bez ich kopiowania. Pusta karta podpowiada z nazwy, co można podłączyć: naciśnij **Dodaj** przy elemencie albo **Pokaż wszystko**, żeby zaznaczyć kilka, i opcjonalnie oznacz powiązany workflow jako główny. Zasób może należeć do kilku projektów. Listę można przeszukiwać po nazwie lub opisie; katalogi agentów i workflowów mają też filtr projektu. Nazwy projektów są dostępne w wyszukiwaniu palety poleceń.
 
 Powiązania nie nadają dostępu: każdy zasób zachowuje własne uprawnienia, wersje i harmonogramy. Usunięcie powiązania lub projektu pozostawia oryginalny zasób. Usunięcie zasobu usuwa jego powiązania. Oznaczenie głównego workflow nie uruchamia go.
 

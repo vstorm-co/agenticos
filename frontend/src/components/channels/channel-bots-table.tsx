@@ -3,38 +3,19 @@
 import { PhoneResourceIcon } from "@/components/ui/phone-resource-row";
 import { PhoneResourceDetails, PhoneTableDetails } from "@/components/ui/phone-resource-details";
 
-import { Fragment, useMemo, useState, type ReactNode } from "react";
-import {
-  MoreHorizontal,
-  Pause,
-  Pencil,
-  Play,
-  Trash2,
-  Users,
-  Stethoscope,
-  type LucideIcon,
-} from "lucide-react";
+import { useMemo, useState, type ReactNode } from "react";
+import { Pause, Pencil, Play, Trash2, Users, Stethoscope } from "lucide-react";
 
 import { BotAgentCell } from "./bot-agent-cell";
 import type { PublishAnswer } from "./unbind-slot";
 import { ChannelDiagnosticsDialog } from "./channel-diagnostics-dialog";
 import { ChannelPlatformIcon } from "@/components/channels/channel-platform-icon";
-import {
-  ActionTooltip,
-  Badge,
-  Button,
-  DataTable,
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-  TooltipProvider,
-  type Column,
-} from "@/components/ui";
+import { StatusText, DataTable, type Column } from "@/components/ui";
 import { cn } from "@/lib/utils";
 import type { BotAgent, ChannelBot, ChannelPlatform } from "@/types/channels";
 import { useTranslations } from "next-intl";
+
+import { RowActions, type RowAction } from "@/components/ui/row-actions";
 
 const PLATFORM_LABEL: Record<ChannelPlatform, string> = {
   telegram: "Telegram",
@@ -129,16 +110,6 @@ function paused(bot: ChannelBot): string | false {
  * on it, which is about to shout a cost footer into a busy channel - and cards
  * put those answers in a different place on every row.
  */
-/** A row's action: an icon button beside the row on a wide screen, a menu row on a phone. */
-interface BotAction {
-  key: string;
-  label: string;
-  icon: LucideIcon;
-  onSelect: () => void;
-  tour?: string;
-  destructive?: boolean;
-}
-
 /**
  * On a phone a bot is one compact block - its name with "…" at the end, its
  * delivery and the agent answering under it - instead of four labelled rows
@@ -171,12 +142,16 @@ export function ChannelBotsTable({
   const [diagnosticBot, setDiagnosticBot] = useState<ChannelBot | null>(null);
   const rows = useMemo(() => [...bots], [bots]);
 
-  const columns = useMemo<Column<ChannelBot>[]>(
-    () => [
+  const columns = useMemo<Column<ChannelBot>[]>(() => {
+    const transport = (bot: ChannelBot) =>
+      bot.webhook_mode ? t("webhook") : t(bot.platform === "feishu" ? "feishuSocket" : "polling");
+    return [
       {
         key: "bot",
+        kind: "text",
+        value: (bot) => bot.name,
         header: t("columnBot"),
-        className: cn("pl-5", NARROW.bot, NARROW.label),
+        className: cn("pl-6", NARROW.bot, NARROW.label),
         cell: (bot) => (
           <div className={cn("flex items-center gap-3", paused(bot))}>
             <ChannelPlatformIcon platform={bot.platform} />
@@ -198,6 +173,8 @@ export function ChannelBotsTable({
       },
       {
         key: "delivery",
+        kind: "choice",
+        value: transport,
         header: t("columnDelivery"),
         className: cn(NARROW.rest, NARROW.label),
         cell: (bot) => {
@@ -209,39 +186,39 @@ export function ChannelBotsTable({
                 paused(bot),
               )}
             >
-              <Badge variant="outline">
-                {bot.webhook_mode
-                  ? t("webhook")
-                  : t(bot.platform === "feishu" ? "feishuSocket" : "polling")}
-              </Badge>
-              {missing && <Badge variant="secondary">{t(missing)}</Badge>}
+              <span className="text-muted-foreground text-xs">{transport(bot)}</span>
+              {missing && <StatusText tone="warning">{t(missing)}</StatusText>}
               {/* A live WhatsApp bot with no template holds any answer that
                   is ready after the customer's 24-hour window (#2076). */}
               {bot.is_active && bot.platform === "whatsapp" && !bot.whatsapp_late_template && (
-                <Badge variant="secondary">{t("whatsappNoLateTemplate")}</Badge>
+                <StatusText tone="warning">{t("whatsappNoLateTemplate")}</StatusText>
               )}
               {/* Only "down", and only on a live bot. A paused one has no
                   connection by design and already says so on the next line, and
                   an unknown state is not a fault to report. A WhatsApp bot has
                   no socket: its "down" is Meta refusing a send. */}
               {bot.is_active && bot.connection?.state === "down" && (
-                <Badge variant="destructive" title={bot.connection.reason ?? undefined}>
+                <StatusText tone="destructive" title={bot.connection.reason ?? undefined}>
                   {bot.platform === "whatsapp" ? t("whatsappSendDown") : t("connectionDown")}
-                </Badge>
+                </StatusText>
               )}
               {/* Customers with no account are answered here. Whether a spending
                   limit stands behind it is not worked out per row: the edit
                   dialog's warning says so. */}
               {bot.platform === "whatsapp" && bot.access_policy.answer_unlinked_direct === true && (
-                <Badge variant="outline">{t("publicLineBadge")}</Badge>
+                <StatusText>{t("publicLineBadge")}</StatusText>
               )}
-              {!bot.is_active && <Badge variant="secondary">{t("paused")}</Badge>}
+              {!bot.is_active && <StatusText>{t("paused")}</StatusText>}
             </div>
           );
         },
       },
       {
         key: "answering",
+        kind: "text",
+        value: (bot) => bot.agents.map((agent) => agent.name).join(", "),
+        // Named, so the column with the bind button stays when no bot has an agent yet.
+        missingLabel: t("noAgentBound"),
         header: t("columnAnswering"),
         className: cn(NARROW.rest, "@max-md/table:min-w-0 @max-md/table:basis-full", NARROW.label),
         cell: (bot) => (
@@ -259,14 +236,14 @@ export function ChannelBotsTable({
         key: "actions",
         header: t("columnActions"),
         align: "right",
-        className: cn("w-40 pr-5", NARROW.actions, NARROW.label),
+        className: cn("w-14 pr-6", NARROW.actions, NARROW.label),
         cell: (bot) => {
-          const actions: BotAction[] = [
+          const actions: RowAction[] = [
             ...(bot.platform === "whatsapp" && onCustomers
               ? [
                   {
                     key: "customers",
-                    label: t("customersOf", { bot: bot.name }),
+                    label: t("customers"),
                     icon: Users,
                     tour: "channels-customers",
                     onSelect: () => onCustomers(bot),
@@ -275,14 +252,14 @@ export function ChannelBotsTable({
               : []),
             {
               key: "diagnostics",
-              label: t("diagnostics.open", { bot: bot.name }),
+              label: t("inspect"),
               icon: Stethoscope,
               tour: "channels-diagnostics",
               onSelect: () => setDiagnosticBot(bot),
             },
             {
               key: "edit",
-              label: t("editBot", { bot: bot.name }),
+              label: tCommon("edit"),
               icon: Pencil,
               onSelect: () => onEdit(bot),
             },
@@ -290,7 +267,7 @@ export function ChannelBotsTable({
               ? [
                   {
                     key: "roles",
-                    label: t("mapDiscordRoles", { bot: bot.name }),
+                    label: t("discordRoles"),
                     icon: Users,
                     tour: "channels-discord-roles",
                     onSelect: () => onMapRoles(bot),
@@ -307,77 +284,36 @@ export function ChannelBotsTable({
             },
             {
               key: "remove",
-              label: t("removeBot", { bot: bot.name }),
+              label: tCommon("remove"),
               icon: Trash2,
               destructive: true,
               onSelect: () => onDelete(bot),
             },
           ];
           return (
-            <>
-              <TooltipProvider>
-                <div className={cn("flex justify-end gap-1 @max-md/table:hidden", paused(bot))}>
-                  {actions.map(({ key, label, icon: Icon, onSelect, tour, destructive }) => (
-                    <ActionTooltip key={key} label={label} disabled={busy}>
-                      <Button
-                        variant={destructive ? "destructive-ghost" : "ghost"}
-                        size="icon"
-                        disabled={busy}
-                        data-tour={tour}
-                        aria-label={label}
-                        onClick={onSelect}
-                      >
-                        <Icon className="h-4 w-4" />
-                      </Button>
-                    </ActionTooltip>
-                  ))}
-                </div>
-              </TooltipProvider>
-              <DropdownMenu>
-                <DropdownMenuTrigger asChild>
-                  <Button
-                    variant="ghost"
-                    size="icon"
-                    disabled={busy}
-                    className="hidden @max-md/table:inline-flex"
-                    aria-label={tCommon("resourceActions", { name: bot.name })}
-                  >
-                    <MoreHorizontal className="h-4 w-4" />
-                  </Button>
-                </DropdownMenuTrigger>
-                <DropdownMenuContent align="end" data-phone-actions>
-                  {actions.map(({ key, label, icon: Icon, onSelect, destructive }) => (
-                    <Fragment key={key}>
-                      {destructive && <DropdownMenuSeparator />}
-                      <DropdownMenuItem
-                        onSelect={onSelect}
-                        className={destructive ? "text-destructive" : undefined}
-                      >
-                        <Icon className="h-4 w-4" /> {label}
-                      </DropdownMenuItem>
-                    </Fragment>
-                  ))}
-                </DropdownMenuContent>
-              </DropdownMenu>
-            </>
+            <RowActions
+              name={bot.name}
+              actions={actions}
+              disabled={busy}
+              className={paused(bot) || undefined}
+            />
           );
         },
       },
-    ],
-    [
-      busy,
-      onEdit,
-      onToggleActive,
-      onDelete,
-      onMapRoles,
-      onCustomers,
-      onBind,
-      onUnbind,
-      mayPublish,
-      t,
-      tCommon,
-    ],
-  );
+    ];
+  }, [
+    busy,
+    onEdit,
+    onToggleActive,
+    onDelete,
+    onMapRoles,
+    onCustomers,
+    onBind,
+    onUnbind,
+    mayPublish,
+    t,
+    tCommon,
+  ]);
 
   return (
     <>
@@ -390,6 +326,7 @@ export function ChannelBotsTable({
         clientPagination
         empty={empty}
         fillHeight
+        pageList
         columns={columns}
         phoneRow={(bot) => (
           <PhoneResourceDetails
@@ -409,7 +346,6 @@ export function ChannelBotsTable({
         skeletonRows={3}
         stackOnNarrow
         getRowKey={(bot) => bot.id}
-        className="rounded-none border-0 bg-transparent"
       />
     </>
   );

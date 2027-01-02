@@ -165,7 +165,8 @@ describe("ConnectAccountPrompt", () => {
     rerender(<ConnectAccountPrompt request={request()} disabled onRespond={onRespond} />);
 
     expect(onRespond).not.toHaveBeenCalled();
-    expect(screen.getByRole("button", { name: "Continue" })).toBeDisabled();
+    expect(screen.getByText("The agent carries on from here.")).toBeVisible();
+    expect(screen.queryByRole("button", { name: "Continue" })).toBeNull();
   });
 
   it("does not take a list that already said connected as the fix", () => {

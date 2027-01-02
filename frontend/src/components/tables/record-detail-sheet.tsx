@@ -4,21 +4,15 @@ import { useCallback, useState } from "react";
 import Link from "next/link";
 import { useLocale, useTranslations } from "next-intl";
 import { Maximize2, Trash2 } from "lucide-react";
-import {
-  Button,
-  ConfirmDialog,
-  Sheet,
-  SheetClose,
-  SheetContent,
-  SheetHeader,
-  SheetTitle,
-} from "@/components/ui";
+import { Button, ConfirmDialog } from "@/components/ui";
+import { SidePanel } from "@/components/ui/side-panel";
 import { useDeferredDelete } from "@/hooks/use-deferred-delete";
 import { ROUTES } from "@/lib/constants";
 import { TableViewersBar } from "./table-viewers-bar";
 import { recordCellText } from "@/lib/format-cell-value";
 import type { ColumnDef, RecordRead } from "@/types/tables";
 import { RecordFieldList, useRecordEditing } from "./record-fields";
+import { RecordActivity } from "./record-page/record-activity";
 
 /**
  * The one editing surface every view type shares: a full-row form, one
@@ -94,48 +88,28 @@ export function RecordDetailSheet({
   const heading =
     headingRecord && first ? recordCellText(first, headingRecord, boolLabel, locale) : "";
 
-  // The shared sheet owns focus and keyboard dismissal; closing still commits the focused field.
+  if (!open || !record) return null;
+  // Beside the table where there is room, over it where there is not; either way
+  // closing commits the focused field.
   return (
-    <Sheet open={open} onOpenChange={close}>
-      <SheetContent side="right" className="w-full sm:w-[44rem]">
-        <SheetHeader>
-          <SheetTitle className="truncate">{heading || t("title")}</SheetTitle>
-          {record && (
-            <Button
-              variant="ghost"
-              size="sm"
-              className="ml-auto shrink-0 max-sm:size-11 max-sm:rounded-full max-sm:p-0"
-              asChild
-            >
-              <Link href={ROUTES.TABLE_RECORD(tableId, record.id)} onClick={close}>
-                <Maximize2 aria-hidden className="size-4 sm:size-3.5" />{" "}
-                <span className="max-sm:sr-only">{t("openAsPage")}</span>
-              </Link>
-            </Button>
-          )}
-          <SheetClose onClick={close} />
-        </SheetHeader>
-        {record && (
-          <TableViewersBar
-            tableId={tableId}
-            recordId={record.id}
-            columns={columns}
-            className="px-4 pt-3 sm:px-6"
-          />
-        )}
-        {record && (
-          <div className="min-h-0 w-full min-w-0 flex-1 space-y-5 overflow-y-auto overscroll-contain p-4 sm:p-6">
-            <RecordFieldList
-              tableId={tableId}
-              columns={columns}
-              record={record}
-              canEdit={canEdit}
-              editing={editing}
-            />
-          </div>
-        )}
-        {record && canEdit && (
-          <div className="border-border mt-auto border-t px-4 py-3">
+    <SidePanel
+      title={heading || t("title")}
+      onClose={close}
+      actions={
+        <Button variant="ghost" size="icon" className="size-8 max-sm:size-11" asChild>
+          <Link
+            href={ROUTES.TABLE_RECORD(tableId, record.id)}
+            onClick={close}
+            aria-label={t("openAsPage")}
+            title={t("openAsPage")}
+          >
+            <Maximize2 aria-hidden className="size-4" />
+          </Link>
+        </Button>
+      }
+      footer={
+        canEdit && (
+          <>
             <Button variant="destructive-ghost" size="sm" onClick={() => setConfirmingDelete(true)}>
               <Trash2 className="size-3.5" /> {t("delete")}
             </Button>
@@ -148,9 +122,27 @@ export function RecordDetailSheet({
               destructive
               onConfirm={() => deleteRecord(record)}
             />
-          </div>
-        )}
-      </SheetContent>
-    </Sheet>
+          </>
+        )
+      }
+    >
+      <div className="space-y-6">
+        <TableViewersBar tableId={tableId} recordId={record.id} columns={columns} />
+        <RecordFieldList
+          tableId={tableId}
+          columns={columns}
+          record={record}
+          canEdit={canEdit}
+          editing={editing}
+        />
+        <RecordActivity
+          key={record.id}
+          tableId={tableId}
+          record={record}
+          columns={columns}
+          canEdit={canEdit}
+        />
+      </div>
+    </SidePanel>
   );
 }

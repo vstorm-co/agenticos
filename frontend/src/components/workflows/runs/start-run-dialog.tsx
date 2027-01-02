@@ -249,7 +249,7 @@ export function StartRunDialog({
         </DialogHeader>
         {liveNotice}
         <fieldset className="space-y-4" disabled={busy}>
-          <div className="space-y-1.5">
+          <div className="space-y-2">
             <Label htmlFor="run-mode">{t("startRunMode")}</Label>
             <Select
               value={mode}
@@ -282,7 +282,7 @@ export function StartRunDialog({
             </Select>
           </div>
           {entries.length > 1 && (
-            <div className="space-y-1.5">
+            <div className="space-y-2">
               <Label htmlFor="run-entry">{t("startRunEntry")}</Label>
               <Select
                 value={entry?.id}
@@ -341,7 +341,7 @@ export function StartRunDialog({
               ))}
             </div>
           ) : (
-            <div className="space-y-1.5">
+            <div className="space-y-2">
               <div className="flex items-center justify-between gap-3">
                 <Label>{t("startRunInput")}</Label>
                 <JsonFormatButton text={text} onFormat={setText} />
@@ -369,12 +369,18 @@ export function StartRunDialog({
               />
               {parsed === "notJson" && <JsonProblemMessage text={text} />}
               {parsed === "notObject" && (
-                <p className="text-destructive text-xs">{t("startRunInputInvalid.notObject")}</p>
+                <p className="text-destructive-ink text-xs">
+                  {t("startRunInputInvalid.notObject")}
+                </p>
               )}
             </div>
           )}
           {refused.length > 0 && (
-            <ul id="run-input-errors" role="alert" className="text-destructive space-y-1 text-xs">
+            <ul
+              id="run-input-errors"
+              role="alert"
+              className="text-destructive-ink space-y-1 text-xs"
+            >
               {refused.map((problem, index) => (
                 <li key={index} className="break-words">
                   <code>{problem.field}</code>
@@ -402,7 +408,7 @@ export function StartRunDialog({
                   {holdsFiles ? t("startRunKeepInputFiles") : t("startRunKeepInputHint")}
                 </p>
                 {oversize && keep && (
-                  <p role="alert" className="text-destructive text-xs">
+                  <p role="alert" className="text-destructive-ink text-xs">
                     {tw("stepPinTooLarge", { limit: MAX_PINNED_BYTES })}
                   </p>
                 )}

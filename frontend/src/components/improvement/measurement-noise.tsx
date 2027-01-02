@@ -77,7 +77,7 @@ export function NoiseActions({ session }: { session: Improvement }) {
   return (
     <div className="space-y-2">
       <p className="text-sm font-medium">{t("fixTitle")}</p>
-      <ul className="list-disc space-y-1.5 pl-5 text-sm">
+      <ul className="list-disc space-y-2 pl-6 text-sm">
         {fixes.map((fix) => (
           <li key={fix.key}>
             <Link className="underline underline-offset-4" href={fix.href}>
@@ -148,7 +148,7 @@ function Grades({ grades }: { grades: (boolean | null)[] }) {
                 ? "size-3.5"
                 : grade
                   ? "text-success-ink size-3.5"
-                  : "text-destructive-ink size-3.5"
+                  : "text-destructive size-3.5"
             }
           />
         );

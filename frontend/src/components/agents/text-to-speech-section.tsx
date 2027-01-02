@@ -185,7 +185,7 @@ export function TextToSpeechSection({
           />
 
           {resolved.current !== undefined && (
-            <div className="space-y-1.5">
+            <div className="space-y-2">
               <Label htmlFor="speech-voice">{t("speechVoice")}</Label>
               {resolved.current.account_voices ? (
                 <Input
@@ -236,7 +236,7 @@ export function TextToSpeechSection({
           )}
 
           {resolved.current !== undefined && (
-            <div className="space-y-1.5">
+            <div className="space-y-2">
               <Label htmlFor="speech-format">{t("speechFormat")}</Label>
               <Select
                 value={
@@ -271,7 +271,7 @@ export function TextToSpeechSection({
         fields={HAND_ROLLED.filter((field) => field !== "voices")}
       />
 
-      {isError && <p className="text-destructive text-xs">{t("speechProvidersUnavailable")}</p>}
+      {isError && <p className="text-destructive-ink text-xs">{t("speechProvidersUnavailable")}</p>}
       {isLoading && <p className="text-muted-foreground text-xs">{t("speechProvidersLoading")}</p>}
 
       {definition.config_schema && (

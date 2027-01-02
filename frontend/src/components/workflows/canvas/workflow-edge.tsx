@@ -8,6 +8,9 @@ import type { KeyboardEvent, MouseEvent } from "react";
 import { cn } from "@/lib/utils";
 import { useWorkflowEditorStore } from "@/stores/workflow-editor-store";
 
+import { type ConditionOp, parseCondition } from "@/lib/workflows/conditions";
+
+import { conditionSummary } from "./workflow-node";
 import type { EdgeVariant, WorkflowFlowEdge } from "./graph-adapter";
 import { type WireRunState, useNodeRunSummary, useWireRunState, useRunMotion } from "./run-overlay";
 
@@ -17,7 +20,7 @@ import { type WireRunState, useNodeRunSummary, useWireRunState, useRunMotion } f
  */
 const VARIANT_CLASS: Record<EdgeVariant, string> = {
   data: "!stroke-muted-foreground/60 ![stroke-width:1.25]",
-  error: "!stroke-destructive/80 ![stroke-width:1.25]",
+  error: "!stroke-destructive-ink/80 ![stroke-width:1.25]",
   branch: "!stroke-muted-foreground/60 ![stroke-width:1.25]",
 };
 const VARIANT_ARROW: Record<EdgeVariant, string> = {
@@ -31,28 +34,60 @@ const SELECTED_CLASS = "!stroke-primary ![stroke-width:2]";
 const SELECTED_ARROW = "fill-primary";
 
 /**
- * A wire on a run's canvas, by the step it leads into: amber and dashed while
+ * A wire on a run's canvas, by the step it leads into: faint and dashed while
  * that step waits, green dashes moving into the one running, solid green on the
- * path taken, red into a failure, faded down a branch the run never took.
+ * path taken, dark into a failure, faded down a branch the run never took.
  *
  * Widths are important like the strokes: xyflow's stylesheet is unlayered, so its
  * stroke-width beats any utility in a layer.
  */
 const RUN_WIRE: Record<WireRunState, string> = {
-  pending: "!stroke-warning [stroke-dasharray:6_6] ![stroke-width:2]",
+  pending: "!stroke-muted-foreground/45 [stroke-dasharray:4_5] ![stroke-width:1.5]",
   running: "!stroke-success/35 ![stroke-width:2]",
   done: "!stroke-success ![stroke-width:2]",
-  failed: "!stroke-destructive ![stroke-width:2.5]",
+  failed: "!stroke-destructive-ink ![stroke-width:2.5]",
   // Still a visible connection - only the steps it leads to are faded.
   faded: "!stroke-muted-foreground opacity-70 [stroke-dasharray:4_5] ![stroke-width:1.5]",
 };
 const RUN_ARROW: Record<WireRunState, string> = {
-  pending: "fill-warning",
+  pending: "fill-muted-foreground/45",
   running: "fill-success/35",
   done: "fill-success",
   failed: "fill-destructive",
   faded: "fill-muted-foreground opacity-70",
 };
+
+/** What a letter of a wire's label takes, in px, and the fewest a label is cut to. */
+const LETTER = 6;
+const MIN_LETTERS = 12;
+
+/** The comparisons a wire words as a person would: "over 5000" rather than "> 5000". */
+const SAID_AS: Partial<Record<ConditionOp, string>> = {
+  gt: "wireOver",
+  gte: "wireAtLeast",
+  lt: "wireUnder",
+  lte: "wireAtMost",
+};
+
+/**
+ * When a run takes the wire that leaves an If: the condition itself on the one
+ * side and "otherwise" on the other, so neither needs the step opened. Null for
+ * any other wire, and where the condition is an expression no builder wrote.
+ */
+function useBranchWords(source: string, port: string | null): string | null {
+  const t = useTranslations("workflows");
+  const condition = useWorkflowEditorStore((state) => {
+    const step = state.graph?.nodes.find((node) => node.id === source);
+    return step?.definition_id === "logic.if" ? step.config.condition : null;
+  });
+  if (typeof condition !== "string") return null;
+  const parsed = parseCondition(condition, "value");
+  if (parsed === null) return null;
+  if (port === "false") return t("wireOtherwise");
+  const only = parsed.rows.length === 1 ? parsed.rows[0] : undefined;
+  const key = only && SAID_AS[only.op];
+  return key ? t(key, { value: only.value }) : conditionSummary(condition, "value", t);
+}
 
 /** How far the corners of a wire are rounded, in px. */
 const CORNER_RADIUS = 8;
@@ -92,6 +127,7 @@ export function WorkflowEdge({
   targetY,
   sourcePosition,
   targetPosition,
+  sourceHandleId,
   markerEnd,
   selected,
   data,
@@ -116,7 +152,11 @@ export function WorkflowEdge({
   // On a run's canvas, how many items the step before handed along this wire.
   const items = useNodeRunSummary(source)?.items ?? null;
   const counted = items === null ? null : t("edgeItems", { count: items });
-  const label = [data?.label, counted].filter(Boolean).join(" · ") || undefined;
+  const branch = useBranchWords(source, sourceHandleId ?? null) ?? data?.label;
+  // As many letters as the gap between the two cards holds; the whole sentence on hover.
+  const room = Math.max(MIN_LETTERS, Math.floor((Math.abs(targetX - sourceX) - 32) / LETTER));
+  const words = branch && branch.length > room ? `${branch.slice(0, room - 1).trimEnd()}…` : branch;
+  const label = [words, counted].filter(Boolean).join(" · ") || undefined;
 
   // Removing the edge removes the button that holds focus, so hand focus back to the
   // canvas region the shortcuts listen on, or Cmd+Z right after deleting does nothing.
@@ -151,7 +191,10 @@ export function WorkflowEdge({
         label={label ?? undefined}
         labelX={labelX}
         labelY={labelY}
+        labelBgPadding={[8, 4]}
+        labelBgBorderRadius={10}
       />
+      {words !== branch && <title>{branch}</title>}
       {/* Drawn rather than a marker, so it takes the wire's own colour in every state. */}
       <path
         data-edge-arrow
@@ -196,13 +239,18 @@ export function WorkflowEdge({
           <X x={-5} y={-5} width={10} height={10} className="stroke-foreground" />
         </g>
       )}
-      {selected && (
+      {(selected || data?.editable) && (
         <g
           role="button"
-          tabIndex={0}
+          // On every wire, but in the tab order only on the one selected.
+          tabIndex={selected ? 0 : -1}
+          aria-hidden={!selected}
           aria-label={t("insertOnConnection")}
-          transform={`translate(${labelX - 28}, ${buttonY})`}
-          className="pointer-events-auto cursor-pointer"
+          transform={`translate(${selected ? labelX - 28 : labelX}, ${buttonY})`}
+          className={cn(
+            "pointer-events-auto cursor-pointer transition-opacity",
+            !selected && "opacity-0 group-hover/wire:opacity-100",
+          )}
           onClick={(event) => {
             event.stopPropagation();
             beginSplit(id);

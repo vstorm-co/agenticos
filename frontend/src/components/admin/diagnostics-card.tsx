@@ -26,7 +26,7 @@ export function DiagnosticsCard() {
       description={t("hint")}
       action={null}
       status={
-        <span className="flex items-center gap-1.5">
+        <span className="flex items-center gap-2">
           <Badge variant={data?.enabled ? "success" : query.isError ? "destructive" : "secondary"}>
             {query.isPending
               ? t("loading")
@@ -60,7 +60,7 @@ export function DiagnosticsCard() {
           <SettingsRow label={t("lastError")} description={t(data.last_error)} />
         ) : null}
         <SettingsRow label={t("disableTitle")} description={t("disable")}>
-          <pre className="bg-muted/50 rounded-md px-3 py-2.5 font-mono text-xs select-all">
+          <pre className="bg-muted/50 rounded-md px-3 py-3 font-mono text-xs select-all">
             {/* i18n-exempt: literal environment setting, identical in every locale */}
             DIAGNOSTICS_ENABLED=false
           </pre>

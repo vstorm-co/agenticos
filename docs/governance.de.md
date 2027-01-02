@@ -1,5 +1,5 @@
 ---
-source_sha: "5235b9fbf7a5"
+source_sha: "d76f08b2c3ff"
 ---
 
 # Governance { #governance }
@@ -1353,8 +1353,8 @@ Einen Agent aus `agents_on_duty` nennt diese Karte nie ungenutzt: Auf ihm läuft
 Beobachtung einer Person, oder es ist **AgenticOS**, unter dem die Plattform ihre eigene
 Arbeit festhält.
 
-Die Invariante, die so oder so überlebt: Die Segmente des Ausgangs-Donuts
-summieren sich weiterhin auf `total_runs`, und sein Segment `awaiting_approval`
+Die Invariante, die so oder so überlebt: Die Teile der Ergebniskarte
+summieren sich weiterhin auf `total_runs`, und ihr Teil `awaiting_approval`
 zählt weiterhin dieselben geparkten Runs wie die Freigabe-Karte, denn diese drei
 kommen von derselben Seite des Schalters.
 
@@ -1418,10 +1418,9 @@ und das ist die Regel dieser Seite durchgehend:
 | `month_to_date_usd` | Sein **eigener** Kalendermonat, delegierte Zeilen und die Arbeit der Plattform **eingeschlossen** — die Ausgaben, auf die sein `monthly_cap_usd` ein Cap ist. Er addiert sich nicht auf den Monat der Organisation und wird auch nicht so gezeichnet |
 
 **Nach Agent** (By agent) im Tab **Ausgaben** (Spend) zeigt beide Teile von `cost_usd`
-nebeneinander. **Runs**, **Anteil** (Share) und **Kosten** (Cost) sind die eigenen Runs
-des Agents, und die **Arbeit der Plattform** (Platform work) hat eine eigene Spalte. Auch
-**Kosten pro Run** (Cost per run) und **Gibt am meisten aus** (Spending the most) lassen
-die Arbeit der Plattform weg. Die API liefert die vollen Zahlen und sagt, wie viel davon
+getrennt. Die Anzahl der Runs, der Betrag und der Balken einer Karte sind die eigenen Runs
+des Agents, und die **Arbeit der Plattform** (Platform work) hat darunter eine eigene
+Zeile. Auch der Durchschnitt pro Run lässt die Arbeit der Plattform weg. Die API liefert die vollen Zahlen und sagt, wie viel davon
 jeweils Arbeit der Plattform war: `background_usd` von `cost_usd`, `background_run_count`
 von `run_count` und `background_partial_run_count` von `partial_run_count`.
 
@@ -2262,6 +2261,8 @@ Die Freigabekarte bietet auch **Dieses Tool in diesem Chat erlauben** und **Dies
 
 Die Auswahl wird auf dem Server gespeichert. **Chat controls → Preferences → Gespeicherte Tool-Freigaben → Erneut fragen** widerruft eine Zustimmung, ohne die ursprüngliche Entscheidung zu löschen. Vor jeder automatischen Freigabe werden Mitgliedschaft, Freigabeberechtigung und Organisationsrichtlinie erneut geprüft. Der Modus zum Nachfragen bei jeder Aktion hat Vorrang. Jede automatische Freigabe protokolliert weiterhin die zustimmende Person und die tatsächlichen Aufrufargumente.
 
+Eine Antwort im Posteingang, unter **Aktivität** oder auf der Seite eines Workflow-Runs lässt sich vier Sekunden lang zurücknehmen: **Rückgängig** steht dort, wo die Schaltflächen waren, und die Entscheidung wird erst nach Ablauf dieser Zeit gesendet. Beim Verlassen der Seite wird sie sofort gesendet. Eine Freigabe in einer Chat-Antwort gilt sofort.
+
 Die Freigabe-Warteschlange gehört der Organisation, aber manche Aufrufe zitieren, was die Person ihres Runs liest - den Fakt, den `share_memory` teilen würde. Dieses Zitat sieht nur, wer den Run sehen darf: die Person, für die er lief, oder ein Mitglied, das jeden Run liest und den Agent sehen darf. Alle anderen sehen das Tool, den Leserkreis und einen Hinweis, dass der Inhalt verborgen ist. Einen Aufruf, der jedes Mal fragt, gibt nur frei, wer lesen kann, was er zitiert: Alle anderen können ihn ablehnen, und ihre Freigabe wird abgewiesen.
 
 Bittet ein Delegat um ein Tool mit Freigabepflicht, nennt die Chat-Karte ihn („Asked by …“), wie der Tab Approvals und die Run-Seite. Ein veröffentlichter Delegat verlinkt auf seinen Agenten, wenn die Person Agenten ansehen darf; ein Inline-Spezialist wird als solcher gekennzeichnet.
@@ -2800,7 +2801,7 @@ still geworden ist.
 ### In-App, neben E-Mail { #in-app-alongside-email }
 
 Jeder Alert in diesem Abschnitt schreibt zwei Dinge: die unten beschriebene
-E-Mail, und eine Zeile an **der Glocke** in der [Konsole](console.md#the-bell)
+E-Mail, und eine Zeile im **Posteingang** der [Konsole](console.md#the-bell)
 
 - dem eigenen Postfach der Konsole, keine Kopie der Mail. Die Zeile _ist_ die
   In-App-Zustellung; nichts weiter muss gelingen, damit sie erscheint. E-Mail
@@ -2890,7 +2891,7 @@ E-Mail-Sweep versendet keine Zeile, die diese Grenze bereits überschritten hat,
 sodass ein nach langem Ausfall wiederanlaufender Worker keine Benachrichtigung
 auf ihrem Weg in die Löschung verschicken kann.
 
-Das [Leeren](console.md#the-bell) ist das andere und nicht dasselbe: Ein Mensch
+Das [Weglegen](console.md#the-bell) ist das andere und nicht dasselbe: Ein Mensch
 nimmt eine Zeile sofort aus der eigenen Liste, und die Zeile selbst wird
 behalten, bis dieser Sweep sie erreicht.
 
@@ -2910,9 +2911,9 @@ mitnimmt.
 Eine wartende Freigabe, ein fehlgeschlagener Lauf und ein Fund einer Beobachtung sind Dinge, auf die
 jemand reagieren muss, also ist jedes ein **Ergebnis**: ein Eintrag pro Person und Ursache, egal wie
 viele Stellen davon berichten (#2575). Die Karte über dem Chat, aus dem es stammt, die Zeile an der
-Glocke, der Push und die E-Mail sind Zustellungen dieses einen Ergebnisses, nicht vier Einträge.
+Posteingang, der Push und die E-Mail sind Zustellungen dieses einen Ergebnisses, nicht vier Einträge.
 
-Ein Ergebnis wird einmal bestätigt, gelöst oder stummgeschaltet, von der Chat-Karte oder der Glocke
+Ein Ergebnis wird einmal bestätigt, gelöst oder stummgeschaltet, von der Chat-Karte oder dem Posteingang
 aus, und jede Stelle folgt. Bestätigen markiert es als gelesen und storniert Push und E-Mail, die noch
 auf den Versand warten; Lösen und Stummschalten räumen es zusätzlich weg. Eine Zustellung, die ein Worker
 schon hält, wird kurz vor dem Senden erneut geprüft, sodass ein dazwischen erledigtes nicht hinausgeht.
@@ -2921,7 +2922,7 @@ Ergebnisse des Aufrufers, optional für einen Chat.
 
 Die Entscheidung über die letzte offene Freigabe eines Laufs erledigt sein Ergebnis. Eine stummgeschaltete Ursache bleibt stumm. Bei anderen Benachrichtigungen kann eine gelöste oder bestätigte Ursache bei ihrer Rückkehr wieder geöffnet werden; ein wiederholter Fund behält seinen bisherigen Zustand.
 
-Jeder Fund einer Beobachtung, auch ohne dringende Glockenmeldung, teilt einen Fall mit seinem Inbox-Eintrag und seiner Karte im ursprünglichen Chat. **Erledigt** löst diesen Fall; Ablehnen schaltet ihn stumm. Beide Aktionen stornieren ausstehende externe Zustellungen. Bestätigen stoppt Benachrichtigungen und weitere Meldungen im Briefing, lässt den Fund aber mit **Zur Kenntnis genommen** in der Inbox bearbeitbar. Das Löschen einer Beobachtung erledigt ihre offenen Fälle, bevor ihre Funde gelöscht werden. Entscheidungen gelten nur für die besitzende Person innerhalb derselben Organisation.
+Jeder Fund einer Beobachtung, auch ohne dringende Meldung, teilt einen Fall mit seinem Inbox-Eintrag und seiner Karte im ursprünglichen Chat. **Erledigt** löst diesen Fall; Ablehnen schaltet ihn stumm. Beide Aktionen stornieren ausstehende externe Zustellungen. Bestätigen stoppt Benachrichtigungen und weitere Meldungen im Briefing, lässt den Fund aber mit **Zur Kenntnis genommen** in der Inbox bearbeitbar. Das Löschen einer Beobachtung erledigt ihre offenen Fälle, bevor ihre Funde gelöscht werden. Entscheidungen gelten nur für die besitzende Person innerhalb derselben Organisation.
 
 Nur ausdrückliches **Wiederherstellen** eines abgelehnten Fundes öffnet denselben Fall erneut. Alte Benachrichtigungen und Zustellungen werden nicht wiederholt. Die Migration `0264_finding_outcome_state.py` verknüpft vorhandene Funde mit ihren Fällen, erstellt Fälle für nicht dringende Funde, bewahrt IDs und frühere Inbox-Entscheidungen und storniert überholte Zustellungen. Ein Downgrade entfernt die Verknüpfung, kann aber weder Entscheidungen rückgängig machen noch vom Anbieter angenommene Nachrichten zurückrufen; bewahren Sie ein Backup vor dem Upgrade auf.
 
@@ -2942,7 +2943,7 @@ Das Log eines Workflows hat eigene Alerts, die auf der Logs-Seite des Workflows 
 werden statt in einer Spec; siehe [Alerts](workflows.md#log-alerts). Sie lösen aus, wenn
 die passenden Zeilen einer Regel ihren Schwellenwert in ihrem Fenster erreichen, und
 gehen an den Eigentümer des Workflows, sofern die Regel nichts anderes sagt. Es gelten
-dieselben Glocken- und E-Mail-Einstellungen wie im Rest dieses Abschnitts, unter
+dieselben In-App- und E-Mail-Einstellungen wie im Rest dieses Abschnitts, unter
 **Warnungen aus dem Workflow-Protokoll** (Workflow log alerts).
 
 Ein Publikum ist eine Liste von Rollen, nicht von Adressen:

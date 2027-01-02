@@ -17,7 +17,7 @@ const ACTIONS: readonly OutcomeAction[] = ["acknowledge", "resolve", "mute"];
 /**
  * Acknowledge, resolve or mute one outcome from wherever it is shown (#2575).
  *
- * The same three answers in the chat and in the bell: they are one outcome, so
+ * The same three answers in the chat and in the Inbox: they are one outcome, so
  * answering in either closes both, and cancels what was still to be mailed or pushed.
  */
 export function OutcomeActions({
@@ -81,16 +81,19 @@ export function OutcomeCards({
         <li
           key={outcome.id}
           aria-label={outcome.summary}
-          className="border-border bg-card flex flex-col gap-3 rounded-xl border p-3 sm:flex-row sm:items-center"
+          className="border-border bg-card relative flex flex-col gap-3 rounded-xl border p-3 sm:flex-row sm:items-center"
         >
-          <BellRing className="text-muted-foreground size-4 shrink-0" aria-hidden />
-          <div className="min-w-0 flex-1">
+          <BellRing
+            className="text-muted-foreground size-4 shrink-0 max-sm:absolute max-sm:top-3.5"
+            aria-hidden
+          />
+          <div className="min-w-0 flex-1 max-sm:ps-7">
             <p className="text-sm font-medium text-pretty">{outcome.summary}</p>
             {outcome.context_url && (
               <Link
                 href={outcome.context_url}
                 prefetch={false}
-                className="text-muted-foreground text-xs underline-offset-4 hover:underline"
+                className="text-muted-foreground touch-hit text-xs underline-offset-4 hover:underline"
               >
                 {t("open")}
               </Link>

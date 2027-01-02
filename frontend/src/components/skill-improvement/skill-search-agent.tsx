@@ -21,7 +21,7 @@ export function SkillSearchAgentPicker({
   const t = useTranslations("skillImprovement.start.search");
   const chosen = agents.find((agent) => agent.agent_id === value);
   return (
-    <div className="space-y-1.5">
+    <div className="space-y-2">
       <Label htmlFor="skill-search-agent">{t("agent")}</Label>
       {value === null ? (
         <p className="text-muted-foreground text-sm">{t("noAgents")}</p>

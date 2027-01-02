@@ -66,7 +66,7 @@ function ChoiceCards<Value extends string>({
       </div>
       {note && <p className="text-muted-foreground text-xs">{note}</p>}
       {error && (
-        <p role="alert" className="text-destructive text-xs">
+        <p role="alert" className="text-destructive-ink text-xs">
           {error}
         </p>
       )}
@@ -174,7 +174,7 @@ export function FeishuSetup({ bot, webhookMode }: { bot: ChannelBot; webhookMode
       )}
       <div className="space-y-1">
         <p className="text-muted-foreground text-sm">{t("feishuSetupSteps")}</p>
-        <ol className="text-muted-foreground list-decimal space-y-0.5 pl-5 text-sm">
+        <ol className="text-muted-foreground list-decimal space-y-0.5 pl-6 text-sm">
           <li>{t("feishuStepEvents")}</li>
           <li>{t(webhookMode ? "feishuStepCallback" : "feishuSocketCallback")}</li>
           <li>{t("feishuStepPermissions")}</li>

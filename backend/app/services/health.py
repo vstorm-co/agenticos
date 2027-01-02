@@ -352,6 +352,7 @@ async def probe_model_access(db: AsyncSession) -> SystemCheck:
 
 
 _MISSED_HEARTBEATS = 5
+_LATE_SCHEDULES_NAMED = 2
 """How many intervals may pass without a fired schedule before it is a failure.
 
 One missed tick is a slow worker or a restart; five is something stopped.
@@ -415,18 +416,23 @@ async def probe_scheduler(db: AsyncSession) -> SystemCheck:
                 f"no live worker serves the {', '.join(unserved)} pool(s), "
                 "so jobs queued there are not running"
             )
+    late: list[str] = []
     for schedule in schedules:
         if schedule.interval_seconds > 60:
             continue
         if schedule.last_fired_at is None:
-            problems.append(f"the {schedule.name} schedule has never fired")
+            late.append(f"the {schedule.name} schedule has never fired")
             continue
         age = (now - schedule.last_fired_at).total_seconds()
         if age > schedule.interval_seconds * _MISSED_HEARTBEATS:
-            problems.append(
+            late.append(
                 f"the {schedule.name} schedule last fired {age / 60:.0f} min ago "
                 f"(expected every {schedule.interval_seconds}s)"
             )
+    problems.extend(late[:_LATE_SCHEDULES_NAMED])
+    if len(late) > _LATE_SCHEDULES_NAMED:
+        # They stop together when the worker does, so naming each says nothing new.
+        problems.append(f"{len(late) - _LATE_SCHEDULES_NAMED} more schedule(s) are late too")
     if paused:
         problems.append(
             f"paused after repeated worker deaths: {', '.join(paused)} - resume on the "

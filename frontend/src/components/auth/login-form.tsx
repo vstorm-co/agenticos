@@ -1,5 +1,6 @@
 "use client";
 
+import { ErrorNotice } from "@/components/states/error-notice";
 import { useEffect, useId, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
@@ -142,9 +143,9 @@ export function LoginForm() {
   return (
     <div className="space-y-6">
       {invitation && <InvitationBanner invitation={invitation} action="signIn" />}
-      <div className="space-y-1.5">
+      <div className="space-y-2">
         <AuthHeading>{t("signInHeading")}</AuthHeading>
-        <p className="text-muted-foreground text-[13px] leading-5">{t("signInLead")}</p>
+        <p className="text-muted-foreground text-sm leading-5">{t("signInLead")}</p>
       </div>
 
       {unconfirmedSession && (
@@ -160,8 +161,8 @@ export function LoginForm() {
         <DirectoryLoginForm onBack={() => setDirectory(false)} />
       ) : (
         <form method="post" onSubmit={handleSubmit} className="space-y-3">
-          <div className="space-y-1.5">
-            <Label htmlFor="email" className="text-foreground text-[13px] font-medium">
+          <div className="space-y-2">
+            <Label htmlFor="email" className="text-foreground text-sm font-medium">
               {t("email")}
             </Label>
             <Input
@@ -190,9 +191,9 @@ export function LoginForm() {
             )}
           </div>
 
-          <div className="space-y-1.5">
+          <div className="space-y-2">
             <div className="flex items-center justify-between">
-              <Label htmlFor="password" className="text-foreground text-[13px] font-medium">
+              <Label htmlFor="password" className="text-foreground text-sm font-medium">
                 {t("password")}
               </Label>
               <Link
@@ -222,15 +223,7 @@ export function LoginForm() {
             />
           </div>
 
-          {error && (
-            <p
-              id={errorId}
-              role="alert"
-              className="border-destructive/35 bg-destructive/[0.07] text-foreground rounded-lg border px-3 py-2 text-sm"
-            >
-              {error}
-            </p>
-          )}
+          {error && <ErrorNotice id={errorId}>{error}</ErrorNotice>}
 
           <Button type="submit" disabled={isLoading} className="mt-1 w-full md:h-9">
             {isLoading ? t("loggingIn") : t("login")}

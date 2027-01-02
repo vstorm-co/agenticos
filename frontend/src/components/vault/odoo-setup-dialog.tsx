@@ -3,6 +3,7 @@
 import { useId, useState } from "react";
 import type { ConnectedAccount } from "@/types/mirage";
 import { useTranslations } from "next-intl";
+import { ProviderIcon } from "@/components/vault/provider-icon";
 import { Button, Checkbox, Input, Label } from "@/components/ui";
 import { useConnectedAccounts, type AccountOwner } from "@/hooks/use-connected-accounts";
 import { ConnectedAccountDialog } from "./connected-account-dialog";
@@ -29,6 +30,7 @@ export function OdooSetupDialog({
     <ConnectedAccountDialog
       title={t("title", { provider: "Odoo" })}
       description={t("odoo")}
+      icon={<ProviderIcon provider="odoo" brand="odoo" className="size-6" />}
       onClose={onClose}
       primaryAction={
         <Button type="submit" form={formId} disabled={connectOdoo.isPending}>

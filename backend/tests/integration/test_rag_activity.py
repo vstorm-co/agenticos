@@ -1,8 +1,9 @@
 """An original, a vision request and an embedding batch through the Activity API."""
 
 from datetime import UTC, datetime, timedelta
+from decimal import Decimal
 from unittest.mock import AsyncMock, MagicMock, patch
-from uuid import uuid4
+from uuid import UUID, uuid4
 
 import httpx
 import pytest
@@ -14,6 +15,8 @@ from app.agents.capabilities.budget import SpendLedger, metered_by
 from app.api import deps
 from app.core.blocking import run_blocking_settled
 from app.core.permissions import AuthContext
+from app.db.models.agent import Agent
+from app.db.models.agent_run import AgentRun, RunOrder, RunStatus, RunSurface
 from app.db.models.knowledge_base import KnowledgeBase
 from app.db.models.organization import Organization
 from app.db.models.rag_document import RAGDocument
@@ -89,13 +92,14 @@ async def test_private_activity_rechecks_access_and_cascades(
             )
     assert len(ledger.entries) == 2
     path = "/api/v1/runs/rag"
+    feed = "/api/v1/runs/feed"
     async with httpx.AsyncClient(
         transport=httpx.ASGITransport(app=app), base_url="http://test"
     ) as client:
-        listing = await client.get(path)
+        listing = await client.get(feed)
         assert listing.status_code == 200, listing.text[:300]
         assert listing.json()["total"] == 2
-        embedded, picture = listing.json()["items"]
+        embedded, picture = [item["call"] for item in listing.json()["items"]]
         assert "request" not in embedded and "Two bicycles" not in listing.text
         assert embedded["input_count"] == 2 and embedded["input_tokens"] == 9
         assert picture["operation"] == "image_description" and picture["output_tokens"] == 3
@@ -103,22 +107,23 @@ async def test_private_activity_rechecks_access_and_cascades(
         assert picture["document_id"] == str(doc.id)
         start = datetime.now(UTC)
         page = await client.get(
-            path,
+            feed,
             params={
                 "operation": "embedding",
                 "started_from": (start - timedelta(hours=1)).isoformat(),
                 "started_to": start.isoformat(),
             },
         )
-        assert page.json()["items"] == [embedded]
+        assert page.json()["items"] == [{"kind": "call", "call": embedded}]
         export = await client.get(path + "/export", params=page.request.url.params)
         assert export.status_code == 200
         assert export.headers["content-type"].startswith("text/csv")
         assert embedded["id"] in export.text and picture["id"] not in export.text
         assert "request" not in export.text and "fake-test-key" not in export.text
         assert "manual.pdf" in export.text and "input_tokens" in export.text
-        assert (await client.get(path, params={"limit": 1, "skip": 1})).json()["items"] == [picture]
-        assert (await client.get(path, params={"operation": "other"})).status_code == 422
+        second = await client.get(feed, params={"limit": 1, "skip": 1})
+        assert second.json()["items"] == [{"kind": "call", "call": picture}]
+        assert (await client.get(feed, params={"operation": "other"})).status_code == 422
         image_url = path + "/" + picture["id"]
         data = await client.get(image_url)
         assert "fake-test-key" not in data.text
@@ -144,13 +149,13 @@ async def test_private_activity_rechecks_access_and_cascades(
         )
         assert len(own_page) == own_count == 2
         ctx = AuthContext(user_id=user.id, organization_id=uuid4(), role="owner")
-        assert (await client.get(path)).json()["total"] == 0
+        assert (await client.get(feed)).json()["total"] == 0
         assert (await client.get(image_url)).status_code == 404
         ctx = AuthContext(user_id=uuid4(), organization_id=org.id, role="owner")
-        assert (await client.get(path)).json()["total"] == 0
+        assert (await client.get(feed)).json()["total"] == 0
         assert (await client.get(image_url)).status_code == 404
         ctx = AuthContext.anonymous(org.id)
-        assert (await client.get(path)).status_code == 403
+        assert (await client.get(feed)).status_code == 403
         assert (await client.get(image_url)).status_code == 403
     await db.delete(doc)
     await db.flush()
@@ -176,3 +181,107 @@ async def test_run_retention_removes_standalone_calls(db: AsyncSession) -> None:
     sweep = SweepResult(organization_id=org.id)
     await RetentionService(db)._purge("runs", sweep, cutoff=now)
     assert sweep.removed["rag_model_calls"] == 1
+
+
+async def test_runs_and_calls_share_one_order_across_pages(
+    db: AsyncSession, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    user = User(email=f"{uuid4()}@example.com", hashed_password="x", is_active=True)
+    db.add(user)
+    await db.flush()
+    org = Organization(name="Test", slug=f"feed-{uuid4().hex}", created_by_user_id=user.id)
+    other = Organization(name="Other", slug=f"feed-{uuid4().hex}", created_by_user_id=user.id)
+    db.add_all([org, other])
+    await db.flush()
+    ours, theirs = (
+        Agent(organization_id=owner.id, name="Helper", slug="helper") for owner in (org, other)
+    )
+    db.add_all([ours, theirs])
+    await db.flush()
+    start = datetime(2026, 12, 1, 9, tzinfo=UTC)
+
+    def run(
+        agent: Agent, minute: int, seconds: int | None, cost: str, parent: UUID | None = None
+    ) -> AgentRun:
+        began = start + timedelta(minutes=minute)
+        return AgentRun(
+            organization_id=agent.organization_id,
+            agent_id=agent.id,
+            user_id=user.id,
+            parent_run_id=parent,
+            status=(RunStatus.RUNNING if seconds is None else RunStatus.COMPLETED).value,
+            started_at=began,
+            ended_at=None if seconds is None else began + timedelta(seconds=seconds),
+            input_tokens=100,
+            output_tokens=50,
+            cost_usd=Decimal(cost),
+        )
+
+    def call(minute: int, ms: int, cost: str | None, tokens: int | None) -> RagModelCall:
+        return RagModelCall(
+            organization_id=org.id,
+            started_at=start + timedelta(minutes=minute),
+            duration_ms=ms,
+            operation="search_embedding",
+            provider="test",
+            model="mock",
+            input_count=1,
+            input_tokens=tokens,
+            cost_usd=None if cost is None else Decimal(cost),
+            truncated=False,
+            payload=b"",
+        )
+
+    done, going = run(ours, 0, 5, "0.20"), run(ours, 2, None, "0")
+    cheap, unpriced = call(1, 9000, "0.01", 400), call(3, 40, None, None)
+    db.add_all([done, going, cheap, unpriced, run(theirs, 4, 1, "9")])
+    await db.flush()
+    db.add(run(ours, 5, 1, "0.1", parent=done.id))
+    await db.commit()
+    ctx = AuthContext(user_id=user.id, organization_id=org.id, role="owner")
+    monkeypatch.setitem(app.dependency_overrides, deps.get_db_session, lambda: db)
+    monkeypatch.setitem(app.dependency_overrides, deps.get_auth_context, lambda: ctx)
+
+    path = "/api/v1/runs/feed"
+    everything = {str(row.id) for row in (done, going, cheap, unpriced)}
+    # Rows with nothing to sort by come last in both directions, never as zero.
+    falling = {
+        RunOrder.STARTED_AT: [unpriced, going, cheap, done],
+        RunOrder.DURATION: [cheap, done, unpriced],
+        RunOrder.COST: [done, cheap],
+        RunOrder.TOKENS: [cheap, done],
+    }
+    async with httpx.AsyncClient(
+        transport=httpx.ASGITransport(app=app), base_url="http://test"
+    ) as client:
+        for order, rows in falling.items():
+            for descending, expected in ((True, rows), (False, rows[::-1])):
+                seen: list[str] = []
+                for skip in (0, 2):
+                    params = {"order_by": order.value, "descending": str(descending)}
+                    page = await client.get(path, params={**params, "skip": skip, "limit": 2})
+                    assert page.status_code == 200, page.text[:300]
+                    assert page.json()["total"] == 4
+                    seen += [item[item["kind"]]["id"] for item in page.json()["items"]]
+                assert seen[: len(expected)] == [str(row.id) for row in expected]
+                assert set(seen) == everything and len(seen) == 4
+        only = await client.get(path, params={"operation": "vision"})
+        assert only.json() == {"items": [], "total": 0, "background_left_out": None}
+        window = {
+            "started_from": (start + timedelta(minutes=1)).isoformat(),
+            "started_to": (start + timedelta(minutes=2)).isoformat(),
+        }
+        narrowed = await client.get(path, params=window)
+        assert [item["kind"] for item in narrowed.json()["items"]] == ["run", "call"]
+        assert narrowed.json()["background_left_out"] is None
+
+        looked = run(ours, 6, 1, "0.05")
+        looked.surface = RunSurface.FOLLOW_UPS.value
+        db.add(looked)
+        await db.commit()
+        quiet = (await client.get(path, params={"include_background": "false"})).json()
+        assert {item[item["kind"]]["id"] for item in quiet["items"]} == everything
+        assert quiet["total"] == 4
+        assert quiet["background_left_out"]["run_count"] == 1
+        assert Decimal(quiet["background_left_out"]["cost_usd"]) == Decimal("0.05")
+        assert (await client.get(path)).json()["total"] == 5

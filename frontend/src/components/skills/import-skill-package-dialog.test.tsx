@@ -86,7 +86,7 @@ it("warns of flagged text in the preview and still lets the importer import it",
   });
   const view = setup();
   fireEvent.change(view.input(), { target: { files: [new File(["---"], "SKILL.md")] } });
-  expect(await screen.findByText("One passage matches an attack pattern")).toBeVisible();
+  await userEvent.click(await screen.findByText("One passage matches an attack pattern"));
   expect(screen.getByText("<!-- reviewer note -->")).toBeVisible();
   await userEvent.click(screen.getByRole("button", { name: "Import skill" }));
   await waitFor(() => expect(view.imported).toHaveBeenCalledWith("new"));

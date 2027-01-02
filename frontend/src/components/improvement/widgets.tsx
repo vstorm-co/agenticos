@@ -44,7 +44,7 @@ export function Tiles({
         {tiles.map((tile) => (
           <div key={tile.label} className="min-w-0 space-y-1">
             <dt className="text-muted-foreground text-xs">{tile.label}</dt>
-            <dd className="text-xl font-medium tabular-nums">
+            <dd className="text-2xl font-medium tabular-nums">
               {tile.href ? (
                 <a className="underline underline-offset-4" href={tile.href}>
                   {tile.value}
@@ -100,7 +100,7 @@ export type Tone = "good" | "bad" | "warn" | "neutral";
 
 const CHIP: Record<Tone, string> = {
   good: "border-success/30 bg-success/10",
-  bad: "border-destructive/35 bg-destructive/10",
+  bad: "border-destructive-ink/35 bg-destructive/10",
   warn: "border-warning/35 bg-warning/10",
   neutral: "border-border bg-muted text-muted-foreground",
 };
@@ -137,7 +137,7 @@ export function StateBadge({
     <span
       id={id}
       className={cn(
-        "inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs font-medium",
+        "inline-flex items-center gap-2 rounded-full border px-3 py-0.5 text-xs font-medium",
         CHIP[tone],
         className,
       )}
@@ -196,7 +196,7 @@ export function Proportion({
             />
           ))}
       </div>
-      <ul className="grid gap-x-6 gap-y-1.5 @[30rem]:grid-cols-2">
+      <ul className="grid gap-x-6 gap-y-2 @[30rem]:grid-cols-2">
         {parts.map((part) => {
           const Icon = part.icon;
           return (
@@ -269,7 +269,7 @@ export function BeforeAfter({
           }
         />
       </figcaption>
-      <div role="img" aria-label={label} className="space-y-1.5">
+      <div role="img" aria-label={label} className="space-y-2">
         {[
           { key: "before", name: t("before"), value: before, fill: "bg-muted-foreground/50" },
           {

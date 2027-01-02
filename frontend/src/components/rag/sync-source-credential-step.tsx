@@ -65,7 +65,7 @@ export function CredentialStep({
 
   if (connector.secret_kind === "none") {
     return (
-      <div className="border-foreground/10 bg-foreground/[0.03] rounded-xl border p-5 text-center">
+      <div className="border-foreground/10 bg-foreground/[0.03] rounded-xl border p-6 text-center">
         <KeyRound className="text-muted-foreground mx-auto h-6 w-6" />
         <p className="text-foreground/70 mt-3 text-sm">
           {t("credentialNoneNeeded", { name: connector.name })}
@@ -90,7 +90,7 @@ export function CredentialStep({
     return <p className="text-muted-foreground text-sm">{t("credentialLoading")}</p>;
   }
   if (listError) {
-    return <p className="text-destructive text-sm">{t("credentialUnreadable")}</p>;
+    return <p className="text-destructive-ink text-sm">{t("credentialUnreadable")}</p>;
   }
 
   const usable = secrets.filter((secret) => secret.kind === connector.secret_kind);
@@ -100,10 +100,10 @@ export function CredentialStep({
     <div className="space-y-4">
       <p className="text-foreground/65 text-sm">{t("credentialIntro", { name: connector.name })}</p>
 
-      <div className="space-y-1.5">
+      <div className="space-y-2">
         <Label htmlFor="sync-credential">
           {t("credentialLabel")}
-          <span className="text-destructive ml-0.5">*</span>
+          <span className="text-destructive-ink ml-0.5">*</span>
         </Label>
         <Select
           value={chosen}
@@ -131,7 +131,7 @@ export function CredentialStep({
           </SelectContent>
         </Select>
         {error !== undefined && (
-          <p id="sync-credential-error" className="text-destructive text-xs">
+          <p id="sync-credential-error" className="text-destructive-ink text-xs">
             {error}
           </p>
         )}
@@ -196,15 +196,15 @@ function ConnectionTest({ onTest }: { onTest: () => Promise<SyncSourceCheckResul
       <Button type="button" variant="outline" size="sm" onClick={run} disabled={testing}>
         {testing ? t("credentialTesting") : t("credentialTest")}
       </Button>
-      {typeof result === "string" && <p className="text-destructive text-xs">{result}</p>}
+      {typeof result === "string" && <p className="text-destructive-ink text-xs">{result}</p>}
       {result !== null && typeof result !== "string" && result.ok && (
-        <p className="text-foreground/70 flex items-center gap-1.5 text-xs">
+        <p className="text-foreground/70 flex items-center gap-2 text-xs">
           <CheckCircle2 className="h-3.5 w-3.5" />
           {t("credentialTestOk")}
         </p>
       )}
       {result !== null && typeof result !== "string" && !result.ok && (
-        <ul className="text-destructive list-disc space-y-1 pl-4 text-xs">
+        <ul className="text-destructive-ink list-disc space-y-1 pl-4 text-xs">
           {result.findings.map((finding, index) => (
             <li key={index}>{finding}</li>
           ))}

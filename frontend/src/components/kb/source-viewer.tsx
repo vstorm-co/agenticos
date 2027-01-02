@@ -18,11 +18,14 @@ import { qk } from "@/lib/query-keys";
 import { findKBDocument } from "@/lib/rag-api";
 
 import { KBDocumentViewer } from "./document-viewer";
+import { StartPageContext } from "./preview-pages";
 
 /** A cited file: the base it is in, and the name the citation gave it. */
 export interface CitedFile {
   kbId: string;
   filename: string;
+  /** The page the citation stands on, for a file that has pages. */
+  page?: number;
 }
 
 /**
@@ -46,7 +49,9 @@ export function SourceViewer({ cited, onClose }: { cited: CitedFile; onClose: ()
   // A citation is read, not worked on: parsing and indexing belong to the base's page.
   if (found.data)
     return (
-      <KBDocumentViewer kbId={cited.kbId} doc={found.data} mayEdit={false} onClose={onClose} />
+      <StartPageContext value={cited.page ?? null}>
+        <KBDocumentViewer kbId={cited.kbId} doc={found.data} mayEdit={false} onClose={onClose} />
+      </StartPageContext>
     );
 
   return (

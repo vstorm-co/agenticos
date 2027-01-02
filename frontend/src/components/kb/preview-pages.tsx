@@ -1,8 +1,11 @@
 "use client";
 
+import { Spinner } from "@/components/ui/spinner";
 import { useQuery } from "@tanstack/react-query";
 import {
+  createContext,
   useCallback,
+  useContext,
   useEffect,
   useRef,
   useState,
@@ -10,13 +13,14 @@ import {
   type ReactNode,
   type RefObject,
 } from "react";
-import { Clock, ImageIcon, Loader2, Sparkles } from "lucide-react";
+import { Clock, ImageIcon, Sparkles } from "lucide-react";
 import { useTranslations } from "next-intl";
 
 import { MarkdownContent } from "@/components/chat/markdown-content";
 import { useBlobUrl } from "@/hooks/use-file-content";
 import { qk } from "@/lib/query-keys";
 import { readKBDocumentPage, readKBDocumentPicture } from "@/lib/rag-api";
+import { scrollWithin } from "@/lib/scroll-within";
 import { cn } from "@/lib/utils";
 import type { KBDocumentPage, KBParsedPicture } from "@/types";
 
@@ -27,7 +31,7 @@ const PAGE_WIDTH = 1000;
 const DRAW_AHEAD = "1200px 0px";
 
 /** One page of the original as an image URL, fetched once `enabled`. */
-function usePageImage(kbId: string, docId: string, pageNum: number, enabled: boolean) {
+export function usePageImage(kbId: string, docId: string, pageNum: number, enabled: boolean) {
   const { data } = useQuery({
     queryKey: qk.kb.documentPage(kbId, docId, pageNum),
     queryFn: () => readKBDocumentPage(kbId, docId, pageNum, PAGE_WIDTH),
@@ -38,8 +42,11 @@ function usePageImage(kbId: string, docId: string, pageNum: number, enabled: boo
   return useBlobUrl(data ?? null);
 }
 
+/** The page a citation opens the original on; null opens it at the top. */
+export const StartPageContext = createContext<number | null>(null);
+
 /** Whether the element has come within `DRAW_AHEAD` of its scroll container; stays true. */
-function useNear(ref: RefObject<HTMLElement | null>): boolean {
+export function useNear(ref: RefObject<HTMLElement | null>): boolean {
   const [near, setNear] = useState(false);
   useEffect(() => {
     const element = ref.current;
@@ -119,15 +126,20 @@ function OriginalPage({
   const skippedReason = useSkippedReason();
   const ref = useRef<HTMLElement>(null);
   const url = usePageImage(kbId, docId, page.page_num, useNear(ref));
+  const starts = useContext(StartPageContext) === page.page_num;
+  // Each page holds its drawn size before its image arrives, so this lands where it stays.
+  useEffect(() => {
+    if (starts && ref.current) scrollWithin(ref.current, "start", "instant");
+  }, [starts]);
 
   return (
-    <figure ref={ref} data-page={page.page_num} className="space-y-1.5">
+    <figure ref={ref} data-page={page.page_num} className="space-y-2">
       <div
         className="border-border relative w-full overflow-hidden rounded-md border bg-white"
         style={{ aspectRatio: `${page.width} / ${page.height}` }}
       >
         {url === null ? (
-          <Loader2 className="text-muted-foreground absolute top-1/2 left-1/2 h-5 w-5 -translate-1/2 animate-spin" />
+          <Spinner className="text-muted-foreground absolute top-1/2 left-1/2 h-5 w-5 -translate-1/2" />
         ) : (
           // A blob URL of a page drawn by the API: next/image has nothing to optimise.
           // eslint-disable-next-line @next/next/no-img-element
@@ -309,7 +321,7 @@ function StoredPicture({
           className,
         )}
       >
-        {isError ? <ImageIcon className="h-4 w-4" /> : <Loader2 className="h-4 w-4 animate-spin" />}
+        {isError ? <ImageIcon className="h-4 w-4" /> : <Spinner className="h-4 w-4" />}
       </span>
     );
   }

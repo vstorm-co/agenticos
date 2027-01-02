@@ -52,7 +52,7 @@ export function FormulaField({
   };
 
   return (
-    <div className="space-y-1.5">
+    <div className="space-y-2">
       <Label htmlFor={id}>{t("label")}</Label>
       <Textarea
         ref={field}
@@ -78,7 +78,7 @@ export function FormulaField({
         ))}
       </div>
       <p className="text-muted-foreground text-xs">{t("hint")}</p>
-      {error !== undefined && <p className="text-destructive text-xs">{error}</p>}
+      {error !== undefined && <p className="text-destructive-ink text-xs">{error}</p>}
     </div>
   );
 }

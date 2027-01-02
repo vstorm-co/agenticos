@@ -1,5 +1,6 @@
 "use client";
 
+import { ErrorNotice } from "@/components/states/error-notice";
 import { CostCriterionName, CostCriterionReason } from "@/components/money/cost-criterion";
 
 import { useMoney } from "@/components/providers/currency-provider";
@@ -97,15 +98,7 @@ function Attempt({ attempt }: { attempt: EvalAttempt }) {
             <MarkdownContent content={attempt.answer} inertImages />
           </div>
         )}
-        {attempt.error && (
-          <div
-            role="alert"
-            className="bg-destructive/5 text-destructive-ink border-destructive/15 flex items-start gap-2 rounded-lg border p-3 text-sm leading-relaxed"
-          >
-            <AlertTriangle className="mt-0.5 size-4 shrink-0" aria-hidden />
-            <p>{attempt.error}</p>
-          </div>
-        )}
+        {attempt.error && <ErrorNotice>{attempt.error}</ErrorNotice>}
         {attempt.calls.length > 0 && (
           <ul className="space-y-1">
             {scripted(attempt.calls).map(({ call, inner }, index) => (
@@ -133,13 +126,13 @@ function Attempt({ attempt }: { attempt: EvalAttempt }) {
           </Link>
         )}
         {attempt.score && (
-          <ul className="divide-border divide-y rounded-md border text-sm">
+          <ul className="list-rows rounded-lg border p-1 text-sm">
             {attempt.score.results.map((result, index) => {
               const tone = SCORER_TONE[result.status];
               return (
                 <li key={index}>
                   <NativeDisclosure className="group">
-                    <summary className="hover:bg-muted/40 flex min-h-10 cursor-pointer list-none items-center gap-2 px-3 py-2">
+                    <summary className="list-row flex min-h-10 cursor-pointer list-none items-center gap-2 py-2">
                       <VerdictIcon tone={tone} />
                       <span className="text-foreground min-w-0 flex-1 font-semibold">
                         <CostCriterionName result={result} />
@@ -216,7 +209,7 @@ function Expectation({
       {expectation.checks.length > 0 && (
         <div className="space-y-1">
           <p className="text-muted-foreground text-xs">{t("checks")}</p>
-          <ul className="list-disc space-y-0.5 pl-5 text-sm">
+          <ul className="list-disc space-y-0.5 pl-6 text-sm">
             {expectation.checks.map((check, index) => (
               <li key={index}>
                 <CheckSummary check={check} />
@@ -236,8 +229,8 @@ function Expectation({
 }
 
 /**
- * One case answered by every side of the run, next to each other - the draft
- * beside what is live when both ran here - under what the case expects, with
+ * One case answered by every side of the run, one under the other - what is live,
+ * then the draft, when both ran here - under what the case expects, with
  * each answer, its calls and what every scorer said.
  */
 export function CaseDetail({
@@ -264,14 +257,7 @@ export function CaseDetail({
   return (
     <div className="space-y-3">
       {expectation && (
-        <NativeDisclosure className="text-sm">
-          <summary className="text-muted-foreground cursor-pointer">
-            {t("plain.expectation")}
-          </summary>
-          <div className="pt-3">
-            <Expectation expectation={expectation} datasetId={datasetId} caseId={caseId} />
-          </div>
-        </NativeDisclosure>
+        <Expectation expectation={expectation} datasetId={datasetId} caseId={caseId} />
       )}
       {unverified && (
         <p className="bg-warning/10 border-warning/35 flex items-start gap-2 rounded-md border p-3 text-sm">
@@ -279,7 +265,7 @@ export function CaseDetail({
           {tScoring("unverifiedGrade")}
         </p>
       )}
-      <div className={arms.length > 1 ? "grid gap-3 md:grid-cols-2" : "space-y-3"}>
+      <div className="space-y-4">
         {[...arms]
           .sort((a, b) => Number(b.role === "baseline") - Number(a.role === "baseline"))
           .map((arm) => {

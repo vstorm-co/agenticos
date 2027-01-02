@@ -68,7 +68,7 @@ function ConfirmPairing({ code }: { code: string | null }) {
     >
       {!code || failed ? (
         <>
-          <h1 className="text-lg font-semibold">{t("failed")}</h1>
+          <h1 className="text-2xl font-semibold">{t("failed")}</h1>
           <p className="text-muted-foreground max-w-xs text-sm">{t("failedHint")}</p>
           <Button type="button" variant="outline" onClick={() => router.replace("/login")}>
             {auth("backSign")}
@@ -77,7 +77,7 @@ function ConfirmPairing({ code }: { code: string | null }) {
       ) : identity?.code === code ? (
         <>
           <UserRound aria-hidden className="text-muted-foreground size-8" />
-          <h1 className="text-lg font-semibold">{t("confirmTitle")}</h1>
+          <h1 className="text-2xl font-semibold">{t("confirmTitle")}</h1>
           <div className="max-w-sm break-all">
             <p className="font-medium">{identity.user.full_name}</p>
             <p>{identity.user.email}</p>

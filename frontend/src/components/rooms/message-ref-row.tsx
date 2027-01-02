@@ -36,7 +36,7 @@ export function MessageRefRow({
       <Link
         href={roomHref(roomId, of.message_id)}
         onClick={onOpen}
-        className="hover:bg-control focus-visible:ring-ring -ms-2 flex min-h-11 min-w-0 flex-1 items-start gap-2.5 rounded-lg px-2 py-2 focus-visible:ring-2 focus-visible:outline-none"
+        className="hover:bg-control focus-visible:ring-ring -ms-2 flex min-h-11 min-w-0 flex-1 items-start gap-2 rounded-lg px-2 py-2 focus-visible:ring-2 focus-visible:outline-none"
       >
         <span className="mt-0.5 size-6 shrink-0">
           {of.author ? (

@@ -32,7 +32,7 @@ function Condition({ filter, table }: { filter: RecordFilter; table: TableRead }
   // column's formatter reads a whole list, so it is handed a list of one.
   const listed = column !== undefined && LISTS.has(column.type);
   return (
-    <li className="flex flex-wrap items-baseline gap-x-1.5 text-xs">
+    <li className="flex flex-wrap items-baseline gap-x-2 text-xs">
       <span className="text-foreground font-medium">
         {column?.label ?? <span className="font-mono">{filter.column_id}</span>}
       </span>
@@ -57,7 +57,7 @@ export function TableCallQueryView({ query, table }: { query: TableCallQuery; ta
   const sortColumn =
     target === null ? null : "column" in target ? target.column.label : t(target.field);
   return (
-    <div className="space-y-1.5">
+    <div className="space-y-2">
       {query.filters.length === 0 && query.search === null ? (
         <p className="text-muted-foreground text-xs">{t("allRecords")}</p>
       ) : (

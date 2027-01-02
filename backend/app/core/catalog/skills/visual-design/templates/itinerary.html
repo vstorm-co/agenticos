@@ -14,6 +14,16 @@
     .wrap { padding: 4px 0 8px; }
     #trip .aow-country { stroke: var(--ao-border-strong); }
     #trip .aow-country[data-hl] { fill: #8b6be8; fill-opacity: .35; }
+    #trip .aow-route { stroke-dasharray: 1; }
+    #trip .aow-pin { transform-box: fill-box; transform-origin: center; transition: scale .2s; }
+    #trip .aow-pin[data-on] { scale: 1.7; }
+    .stops button[data-on] { border-color: var(--ao-fg); }
+    @media (prefers-reduced-motion: no-preference) {
+      #trip .aow-pin { animation: drop .45s ease-out calc(var(--at) * 350ms) backwards; }
+      #trip .aow-route { animation: travel .6s ease-in-out calc(var(--at) * 350ms + 200ms) backwards; }
+    }
+    @keyframes drop { from { opacity: 0; translate: 0 -24px; } 70% { translate: 0 2px; } }
+    @keyframes travel { from { stroke-dashoffset: 1; } }
     .stops button { font: inherit; color: var(--ao-fg); background: var(--ao-muted); border: 1px solid var(--ao-border-strong); border-radius: 10px; padding: 8px 12px; cursor: pointer; }
     .stops button:focus-visible { outline: 2px solid var(--ao-primary); outline-offset: 3px; }
     .stops { display: flex; flex-wrap: wrap; gap: 8px; list-style: none; padding: 0; }
@@ -38,6 +48,11 @@
       routes: stops.slice(1).map((stop, index) => ({ from: stops[index], to: stop })),
       label: "Warsaw to Berlin via Poznań",
     });
+    const pins = document.querySelectorAll("#trip .aow-pin");
+    document.querySelectorAll("#trip .aow-route").forEach((line, index) => {
+      line.setAttribute("pathLength", "1");
+      line.style.setProperty("--at", index);
+    });
     for (const [index, stop] of stops.entries()) {
       const item = document.createElement("li");
       const button = document.createElement("button");
@@ -46,6 +61,13 @@
       button.addEventListener("click", () => {
         agenticos.followUp(`Help me plan the stop in ${stop.name}.`);
       });
+      // A stop and its pin light up together, whichever one the pointer is on.
+      pins[index].style.setProperty("--at", index);
+      for (const one of [button, pins[index]]) {
+        for (const [event, on] of [["pointerenter", true], ["focus", true], ["pointerleave", false], ["blur", false]]) {
+          one.addEventListener(event, () => [button, pins[index]].forEach((el) => el.toggleAttribute("data-on", on)));
+        }
+      }
       item.appendChild(button);
       document.getElementById("stops").appendChild(item);
     }

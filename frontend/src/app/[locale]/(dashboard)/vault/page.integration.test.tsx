@@ -5,6 +5,7 @@ import { Perm, type Permission } from "@/types/permissions";
 import type { ConnectedAccount } from "@/types/mirage";
 import type { Secret } from "@/types/secrets";
 import { TooltipProvider } from "@radix-ui/react-tooltip";
+import { chooseRowAction, openRowActions } from "@/test-utils/row-actions";
 import VaultPage from "./page";
 
 vi.mock("@/components/vault/integration-providers", () => ({ IntegrationProviders: () => null }));
@@ -209,13 +210,15 @@ describe("authorizing Dropbox again", () => {
   it("offers it on a Dropbox credential and starts the renewal of that one", async () => {
     state.secrets = [dropbox];
     render(<VaultPage />, { wrapper: TooltipProvider });
-    await userEvent.click(screen.getByRole("button", { name: "Authorize Team Dropbox again" }));
+    await chooseRowAction("Team Dropbox", "Authorize again");
     expect(state.reauthorize).toHaveBeenCalledWith("d1", expect.any(Object));
   });
 
-  it("offers it on no other credential", () => {
+  it("offers it on no other credential", async () => {
     render(<VaultPage />, { wrapper: TooltipProvider });
-    expect(screen.queryByRole("button", { name: /again/ })).toBeNull();
+    const menu = await openRowActions("Main key");
+    expect(menu.getByRole("menuitem", { name: "Delete" })).toBeVisible();
+    expect(menu.queryByRole("menuitem", { name: /again/ })).toBeNull();
   });
 });
 
@@ -246,22 +249,24 @@ describe("vault inventory", () => {
     await userEvent.click(screen.getByRole("button", { name: "Connect account" }));
     expect(screen.queryByRole("radio", { name: "Organization account" })).toBeNull();
   });
-  it("respects organization management authority while retaining personal actions", () => {
+  it("respects organization management authority while retaining personal actions", async () => {
     state.permissions.delete(Perm.mcpManage);
     render(<VaultPage />, { wrapper: TooltipProvider });
     expect(
-      screen.queryByRole("button", { name: "Disconnect organization@example.test" }),
+      screen.queryByRole("button", { name: "More actions for organization@example.test" }),
     ).toBeNull();
-    expect(screen.getByRole("button", { name: "Disconnect personal@example.test" })).toBeVisible();
+    const own = await openRowActions("personal@example.test");
+    expect(own.getByRole("menuitem", { name: "Disconnect" })).toBeVisible();
   });
-  it("lists accounts outside the manager's scope without management actions", () => {
+  it("lists accounts outside the manager's scope without management actions", async () => {
     state.organization = [{ ...account("organization"), can_manage: false }];
     render(<VaultPage />, { wrapper: TooltipProvider });
     expect(screen.getByText("organization@example.test")).toBeVisible();
     expect(
-      screen.queryByRole("button", { name: /disconnect organization@example.test/i }),
+      screen.queryByRole("button", { name: "More actions for organization@example.test" }),
     ).toBeNull();
-    expect(screen.getByRole("button", { name: "Disconnect personal@example.test" })).toBeVisible();
+    const own = await openRowActions("personal@example.test");
+    expect(own.getByRole("menuitem", { name: "Disconnect" })).toBeVisible();
   });
   it("opens native setup in the selected owner scope", async () => {
     render(<VaultPage />, { wrapper: TooltipProvider });
@@ -283,9 +288,7 @@ describe("vault inventory", () => {
   });
   it("requires confirmation before disconnecting the selected account", async () => {
     render(<VaultPage />, { wrapper: TooltipProvider });
-    await userEvent.click(
-      screen.getByRole("button", { name: "Disconnect organization@example.test" }),
-    );
+    await chooseRowAction("organization@example.test", "Disconnect");
     expect(state.disconnect).not.toHaveBeenCalled();
     await userEvent.click(screen.getByRole("button", { name: /^Disconnect$/ }));
     expect(state.disconnect).toHaveBeenCalledWith("organization", "organization");
@@ -325,7 +328,7 @@ it("repairs the selected provider account and clears it before creating another"
     { ...account("personal"), provider: "slack", needs_reconnect: false, polling_failed: true },
   ];
   render(<VaultPage />, { wrapper: TooltipProvider });
-  await userEvent.click(screen.getByRole("button", { name: "Reconnect personal@example.test" }));
+  await chooseRowAction("personal@example.test", "Reconnect");
   const setup = screen.getByRole("dialog", { name: "Account setup" });
   expect(setup).toHaveAttribute("data-provider", "slack");
   expect(setup).toHaveAttribute("data-account", "personal");

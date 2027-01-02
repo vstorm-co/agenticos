@@ -28,6 +28,7 @@ import {
  */
 
 const narrowed: RunFilters = {
+  type: "runs",
   status: "failed",
   surface: "mattermost",
   source: "platform_work",
@@ -52,6 +53,13 @@ describe("run filters in the URL", () => {
     const filters = parseRunFilters(new URLSearchParams("surface=every&source=judges"));
 
     expect(filters).toMatchObject({ surface: "all", source: "all" });
+  });
+
+  it("keeps a kind of model call apart from the filters that describe a run", () => {
+    const filters = parseRunFilters(new URLSearchParams("type=vision&status=failed&person=u-1"));
+
+    expect(filters).toEqual({ ...DEFAULT_RUN_FILTERS, type: "vision" });
+    expect(parseRunFilters(new URLSearchParams("type=poems")).type).toBe("all");
   });
 
   it("reads a kind of platform work with its source, and one it does not have as none", () => {
@@ -133,6 +141,8 @@ describe("a link to a slice", () => {
 
     expect(href).toContain("agent=agent-1");
     expect(href).toContain("sort=duration");
+    // The figure measured runs, so the calls listed beside them stay out.
+    expect(href).toContain("type=runs");
   });
 
   it("says when the list leaves out what the agent did for another one", () => {
@@ -176,7 +186,7 @@ describe("a link from a dashboard card", () => {
   it("stays in the group the card is about", () => {
     const href = cardRunsHref({ period, card: { groupId: "group-1" }, sort: "duration" });
 
-    expect(href).toBe("/runs?source=conversation&group=group-1&sort=duration&period=7d");
+    expect(href).toBe("/runs?source=conversation&group=group-1&sort=duration&type=runs&period=7d");
   });
 
   it("opens Spend for the group alone, on the slice with a row for a card's person", () => {

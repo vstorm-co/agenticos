@@ -25,7 +25,9 @@
 
 import { toolLookupName, type ToolIdentity } from "./tool-identity";
 import { callSummary } from "./approval-view";
+import { productAction, productBrand, productSubject, type NodeNames } from "./product-tools";
 
+import type { BrandName } from "@/lib/brand-glyphs.generated";
 import type { DelegationStep } from "@/types";
 
 import { toolCaption, toolDisplayName, type Translate } from "./agent-step-captions";
@@ -39,6 +41,10 @@ export interface ToolStep {
   kind: StepKind;
   /** The MCP server's domain, when the step is one of its tools. */
   logoDomain?: string | null;
+  /** The product's brand, when the step is one of the connections AgenticOS makes itself. */
+  brand?: BrandName | null;
+  /** The label without the service's name, for a line that already shows its logo. */
+  action?: string;
 }
 
 function text(value: unknown): string | null {
@@ -177,7 +183,9 @@ export function titleWords(value: string): string {
 
 function mcpSubject(args: Record<string, unknown> | undefined): string | null {
   const subject = callSummary(args ?? {});
-  return subject !== null && /^[0-9a-f]{8}-[0-9a-f-]{27}$/i.test(subject) ? null : subject;
+  if (subject === null || /^[0-9a-f]{8}-[0-9a-f-]{27}$/i.test(subject)) return null;
+  // A drawing sent as markup or JSON, and an address like `10:4`, are for the server.
+  return /^[<[{]/.test(subject) || !/\p{L}/u.test(subject) ? null : subject;
 }
 
 /**
@@ -194,31 +202,46 @@ export function toolStep(
   t: Translate,
   servers: readonly McpServerRef[] = [],
   identity?: ToolIdentity,
+  tNode?: NodeNames,
 ): ToolStep {
   const lookup = toolLookupName(identity ?? { name });
   const fromMcp = identity?.tool_id == null ? mcpCall(name, servers) : null;
   if (fromMcp !== null) {
+    const action = sentence(actionOf(fromMcp.action, fromMcp.prefix));
     // External service names identify where effects land. Platform operations
     // already have an object mark and the agent's context, so their verb leads.
     return {
       label:
         fromMcp.server === "AgenticOS"
           ? sentence(fromMcp.action)
-          : `${serverLabel(fromMcp.server)} · ${sentence(actionOf(fromMcp.action, fromMcp.prefix))}`,
+          : `${serverLabel(fromMcp.server)} · ${action}`,
       detail: mcpSubject(args),
       kind: "mcp",
       logoDomain: fromMcp.domain,
+      action,
     };
   }
+  const brand = productBrand(lookup);
   if (lookup !== name) {
     return {
       label: titleWords(name),
-      detail: subjectOf(lookup, args, t),
+      detail: brand === null ? subjectOf(lookup, args, t) : productSubject(args),
       kind: toolEntry(lookup)?.kind ?? "tool",
+      brand,
     };
   }
   const entry = toolEntry(name);
   const kind = entry?.kind ?? "tool";
+  const product = tNode === undefined ? null : productAction(name, tNode);
+  if (product !== null) {
+    return {
+      label: `${product.product} · ${product.action}`,
+      detail: productSubject(args),
+      kind,
+      brand,
+      action: product.action,
+    };
+  }
   const verbs = entry?.verbs;
   if (verbs === undefined) {
     // Everything not from the workspace toolset keeps the captions it had: present
@@ -318,8 +341,9 @@ const WORKSPACE_ROOT = /^\/workspace\//;
  * tense while it runs. A delegate's own tool names nothing more, so it is captioned
  * as any tool call is.
  */
-export function delegationStep(step: DelegationStep, t: Translate): ToolStep {
-  if (step.title === null) return toolStep(step.name, undefined, step.ok !== null, t);
+export function delegationStep(step: DelegationStep, t: Translate, tNode?: NodeNames): ToolStep {
+  if (step.title === null)
+    return toolStep(step.name, undefined, step.ok !== null, t, [], undefined, tNode);
   return {
     label: t(step.ok === null ? "codingStepRunning" : "codingStepDone", { kind: step.name }),
     detail: step.title.replace(WORKSPACE_ROOT, ""),

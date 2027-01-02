@@ -22,11 +22,11 @@ export function KnowledgeGapRow({ topic, showKnowledgeBase, onOpen }: KnowledgeG
   const tTime = useTranslations("time");
   const locale = useLocale();
   return (
-    <li className="hover:bg-accent/40 flex items-start gap-2 pr-3">
+    <li className="list-row flex items-start gap-2">
       <button
         type="button"
         onClick={onOpen}
-        className="flex min-w-0 flex-1 flex-col gap-1.5 py-3 pl-4 text-left sm:pl-5"
+        className="flex min-w-0 flex-1 flex-col gap-2 py-3 text-left"
       >
         <span className="text-foreground text-sm font-medium break-words">{topic.label}</span>
         <span className="text-muted-foreground flex flex-wrap items-center gap-x-3 gap-y-1 text-xs">
@@ -45,7 +45,7 @@ export function KnowledgeGapRow({ topic, showKnowledgeBase, onOpen }: KnowledgeG
             </Badge>
           ) : topic.draft_failed ? (
             <Badge variant="outline">
-              <CircleAlert className="text-destructive-ink h-3 w-3" aria-hidden />
+              <CircleAlert className="text-destructive h-3 w-3" aria-hidden />
               {t("draftFailedBadge")}
             </Badge>
           ) : (

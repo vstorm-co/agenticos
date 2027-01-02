@@ -1,6 +1,7 @@
 "use client";
 
-import { Check, Copy } from "lucide-react";
+import { Folder } from "lucide-react";
+import { CopyIcon } from "@/components/ui/copy-icon";
 import { useTranslations } from "next-intl";
 import { useMemo } from "react";
 
@@ -61,22 +62,8 @@ function FileList({ changes }: { changes: CodingTaskChanges }) {
   // A file cut part way, or one past the cut with no part at all.
   const cut = changes.files.some((file) => file.truncated || file.patch === null);
   return (
-    <div className="space-y-1.5">
-      <ul className="space-y-0.5 text-xs">
-        {changes.files.map((file) => (
-          <li key={`${file.old_path ?? ""}:${file.path}`} className="flex min-w-0 gap-2">
-            <span className="text-muted-foreground w-16 shrink-0">
-              {t("changeStatus", { status: file.status })}
-            </span>
-            <span className="min-w-0 flex-1 truncate font-mono">
-              {file.old_path === null
-                ? file.path
-                : t("renamedPath", { from: file.old_path, to: file.path })}
-            </span>
-            <Counts file={file} />
-          </li>
-        ))}
-      </ul>
+    <div className="space-y-2">
+      <FileTree files={changes.files} />
       {cut && <p className="text-muted-foreground text-xs italic">{t("patchCut")}</p>}
       {changes.omitted > 0 && (
         <p className="text-muted-foreground text-xs italic">
@@ -87,18 +74,70 @@ function FileList({ changes }: { changes: CodingTaskChanges }) {
         <Button
           variant="outline"
           size="sm"
-          className="h-7 gap-1.5 text-xs"
+          className="h-7 gap-2 text-xs"
           onClick={() => copy(patch)}
         >
-          {copied ? (
-            <Check className="size-3.5" aria-hidden />
-          ) : (
-            <Copy className="size-3.5" aria-hidden />
-          )}
+          <CopyIcon copied={copied} className="size-3.5" />
           {copied ? t("patchCopied") : t("copyPatch")}
         </Button>
       )}
     </div>
+  );
+}
+
+const DOT: Record<ChangedFile["status"], string> = {
+  added: "bg-emerald-500",
+  modified: "bg-warning",
+  renamed: "bg-warning",
+  deleted: "bg-destructive-ink",
+};
+
+/** The changed files under their folders, each with a dot for what happened to it. */
+function FileTree({ files }: { files: ChangedFile[] }) {
+  const t = useTranslations("chat.tools.codingAgent");
+  const folders = Map.groupBy(files, ({ path }) => path.slice(0, path.lastIndexOf("/") + 1));
+  return (
+    <ul className="space-y-2 text-sm">
+      {[...folders].map(([folder, inside]) => (
+        <li key={folder} className="min-w-0">
+          {folder && (
+            <p className="text-muted-foreground flex min-w-0 items-center gap-2 text-xs">
+              <Folder className="size-3.5 shrink-0" aria-hidden />
+              <span className="truncate font-mono">{folder.slice(0, -1)}</span>
+            </p>
+          )}
+          <ul className={cn(folder && "ml-1.5 border-l pl-3.5")}>
+            {inside.map((file) => (
+              <li
+                key={`${file.old_path ?? ""}:${file.path}`}
+                className="flex min-w-0 items-center gap-2.5 py-1"
+                title={file.path}
+              >
+                <span
+                  role="img"
+                  aria-label={t("changeStatus", { status: file.status })}
+                  data-file-dot
+                  className={cn("size-2 shrink-0 rounded-full", DOT[file.status])}
+                />
+                <span
+                  className={cn(
+                    "min-w-0 flex-1 truncate font-mono text-xs",
+                    file.status === "deleted" && "text-muted-foreground line-through",
+                  )}
+                >
+                  {file.old_path === null
+                    ? file.path.slice(folder.length)
+                    : t("renamedPath", { from: file.old_path, to: file.path })}
+                </span>
+                <span className="text-xs">
+                  <Counts file={file} />
+                </span>
+              </li>
+            ))}
+          </ul>
+        </li>
+      ))}
+    </ul>
   );
 }
 
@@ -107,8 +146,8 @@ function Counts({ file }: { file: ChangedFile }) {
   if (file.binary) return <span className="text-muted-foreground shrink-0">{t("binary")}</span>;
   return (
     <span className="shrink-0 font-mono">
-      <span className="text-emerald-600 dark:text-emerald-400">+{file.additions}</span>{" "}
-      <span className="text-destructive">−{file.deletions}</span>
+      <span className="text-emerald-700 dark:text-emerald-400">+{file.additions}</span>{" "}
+      <span>−{file.deletions}</span>
     </span>
   );
 }
@@ -167,11 +206,12 @@ function HunkRows({ header, lines }: Hunk) {
       {lines.map((line, index) => (
         <tr
           key={index}
+          data-line-added={line.kind === "added" || undefined}
           className={cn(
             line.kind === "context" && "text-muted-foreground",
             line.kind === "note" && "text-muted-foreground italic",
-            line.kind === "added" && "bg-emerald-500/10",
-            line.kind === "removed" && "bg-destructive/10",
+            line.kind === "added" && "bg-emerald-500/12",
+            line.kind === "removed" && "bg-destructive-ink/10",
           )}
         >
           <td className="text-muted-foreground w-6 px-2 py-0.5 text-center select-none">

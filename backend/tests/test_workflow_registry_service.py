@@ -28,6 +28,7 @@ from app.services.workflow_registry import (
     WorkflowArchivedError,
     WorkflowRegistryService,
     WorkflowRevisionConflictError,
+    _first_steps,
     slugify,
 )
 from app.services.workflow_triggers import SwitchedOn
@@ -1103,3 +1104,31 @@ async def test_template_table_is_named_after_the_workflow_without_an_id(taken, e
     # The name is chosen under the lock `create_table` claims names under, so a
     # table created in between cannot take it.
     assert order[0] == f"lock:VIRTUAL_TABLE_NAMES_PER_ORG:{ctx.organization_id}"
+
+
+class TestTheStepsACardShows:
+    @staticmethod
+    def _draft(*wires: str, steps: str = "abcdef") -> dict[str, object]:
+        return {
+            "entry_node_id": "a",
+            "nodes": [{"id": step, "definition_id": f"step.{step}"} for step in steps],
+            "edges": [{"source_node_id": wire[0], "target_node_id": wire[1]} for wire in wires],
+        }
+
+    async def test_it_follows_the_wires_from_the_entry_and_stops_at_four(self):
+        assert _first_steps(self._draft("ca", "ac", "cb", "ce", "bd", "ef")) == [
+            "step.a",
+            "step.c",
+            "step.b",
+            "step.e",
+        ]
+
+    async def test_a_step_no_wire_reaches_is_not_among_them(self):
+        assert _first_steps(self._draft("ab")) == ["step.a", "step.b"]
+
+    @pytest.mark.parametrize(
+        "draft",
+        [{}, {"nodes": "?", "edges": "?"}, {"entry_node_id": "a", "nodes": [1], "edges": [1]}],
+    )
+    async def test_a_draft_that_is_not_a_graph_shows_none(self, draft):
+        assert _first_steps(draft) == []

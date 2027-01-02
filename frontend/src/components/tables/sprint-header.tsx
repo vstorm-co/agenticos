@@ -1,5 +1,6 @@
 "use client";
 
+import { Meter } from "@/components/ui/meter";
 import { useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { toast } from "sonner";
@@ -231,7 +232,7 @@ export function SprintHeader({
       </div>
       <div className="min-w-36">
         <p className="sr-only">{doneLabel}</p>
-        <p aria-hidden className="flex items-baseline gap-1.5">
+        <p aria-hidden className="flex items-baseline gap-2">
           <span className="text-2xl font-semibold tabular-nums">{read.done}</span>
           <span className="text-muted-foreground text-sm tabular-nums">
             / {read.total} {t(read.unit === "points" ? "unitPoints" : "unitRecords")}
@@ -244,7 +245,7 @@ export function SprintHeader({
           value={read.done}
           max={read.total || 1}
           aria-label={doneLabel}
-          className="bg-muted mt-1.5 h-1.5 [&>div]:bg-emerald-500"
+          className="bg-muted [&>div]:bg-success mt-1.5 h-1.5"
         />
       </div>
       <div className="flex items-center gap-3">
@@ -254,9 +255,7 @@ export function SprintHeader({
           <p
             className={cn(
               "tabular-nums",
-              gap > 0
-                ? "text-amber-600 dark:text-amber-400"
-                : "text-emerald-600 dark:text-emerald-400",
+              gap > 0 ? "text-amber-600 dark:text-amber-400" : "text-success",
             )}
           >
             {gap > 0
@@ -268,7 +267,7 @@ export function SprintHeader({
         </div>
       </div>
       {read.assignees.length > 0 && (
-        <ul className="flex flex-wrap gap-x-5 gap-y-2 text-xs" aria-label={t("people")}>
+        <ul className="flex flex-wrap gap-x-6 gap-y-2 text-xs" aria-label={t("people")}>
           {read.assignees.map((share) => (
             <li key={share.user_id ?? "none"} className="min-w-20">
               <p className="flex items-baseline justify-between gap-2">
@@ -277,12 +276,7 @@ export function SprintHeader({
                   {share.done}/{share.total}
                 </span>
               </p>
-              <span aria-hidden className="bg-muted mt-1 block h-1 overflow-hidden rounded-full">
-                <span
-                  className="bg-foreground/70 block h-full rounded-full"
-                  style={{ width: `${share.total > 0 ? (share.done / share.total) * 100 : 0}%` }}
-                />
-              </span>
+              <Meter className="mt-1" share={share.total > 0 ? share.done / share.total : 0} />
             </li>
           ))}
         </ul>

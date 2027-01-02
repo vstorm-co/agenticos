@@ -1,7 +1,9 @@
+import type { QueryClient } from "@tanstack/react-query";
 import { z } from "zod";
 
 import { apiClient } from "@/lib/api-client";
 import { clientUuid } from "@/lib/ids";
+import { qk } from "@/lib/query-keys";
 
 export const START_GOALS = ["meeting", "document", "compare"] as const;
 export type StartGoal = (typeof START_GOALS)[number];
@@ -168,4 +170,16 @@ export function shouldOfferStart(
       !data.has_activity &&
       data.agents.length === 0)
   );
+}
+
+/**
+ * After a chat turn, read the start again while the person had no result yet:
+ * the first one settles the setup steps the Inbox offers. Once there is one, a
+ * turn costs no request.
+ */
+export function refreshStartAfterTurn(client: QueryClient): void {
+  const unsettled = client
+    .getQueriesData<Partial<Onboarding>>({ queryKey: qk.onboarding.all() })
+    .some(([, data]) => data?.has_result === false);
+  if (unsettled) void client.invalidateQueries({ queryKey: qk.onboarding.all() });
 }

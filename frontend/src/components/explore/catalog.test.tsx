@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { act, fireEvent, render, screen, within } from "@testing-library/react";
+import { act, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { it, expect, vi } from "vitest";
 import { ExploreCatalog, SidebarPins } from "./catalog";
@@ -19,6 +19,8 @@ vi.mock("@/hooks/use-permissions", () => ({
 }));
 vi.mock("@/lib/api-client", () => ({ apiClient: { get: (url: string) => get(url) } }));
 vi.mock("@/hooks/use-agents", () => ({ useAgents: () => ({ agents, refetch: retryAgents }) }));
+const ask = vi.hoisted(() => vi.fn());
+vi.mock("@/hooks/use-ask-agenticos", () => ({ useAskAgenticOS: () => ask }));
 vi.mock("@/components/onboarding/page-help", () => ({ PageHelp: () => null }));
 
 const agent: Agent = {
@@ -73,17 +75,33 @@ const app: Artifact = {
     created_at: "",
   },
 };
+const NOTHING = { items: [], total: 0 };
+/** Only the apps listing answers with anything; projects and tables are empty. */
+const listed = (url: string, apps: Artifact[]) =>
+  url.startsWith("/apps") ? { items: apps, total: apps.length } : NOTHING;
+
+/** Radix opens on the keyboard in jsdom, where a pointer cannot be captured. */
+async function pick(filter: string, option: string) {
+  screen.getByRole("combobox", { name: filter }).focus();
+  await userEvent.keyboard("{Enter}");
+  await userEvent.click(await screen.findByRole("option", { name: option }));
+}
+
 it("uses the full authorized catalog, isolates pins and drops revoked entries", async () => {
   useAuthStore.setState({
     user: { id: "viewer", email: "viewer@example.com", is_active: true, created_at: "" },
   });
   useOrgStore.setState({ activeOrgId: "team" });
-  get.mockImplementation(async (url: string) => ({
-    items: url.includes("skip=0")
-      ? [{ ...app, id: "archived", title: "Archived", archived_at: "yesterday" }]
-      : [app],
-    total: 2,
-  }));
+  get.mockImplementation(async (url: string) =>
+    url.startsWith("/apps")
+      ? {
+          items: url.includes("skip=0")
+            ? [{ ...app, id: "archived", title: "Archived", archived_at: "yesterday" }]
+            : [app],
+          total: 2,
+        }
+      : NOTHING,
+  );
   const client = new QueryClient({
     defaultOptions: { queries: { retry: false, staleTime: Infinity } },
   });
@@ -100,17 +118,19 @@ it("uses the full authorized catalog, isolates pins and drops revoked entries", 
   await screen.findByText("Weekly reports");
   expect(screen.queryByText("Archived")).toBeNull();
   expect(screen.queryByText("Restricted")).toBeNull();
-  expect(screen.getAllByRole("article")).toHaveLength(3);
-  await user.selectOptions(screen.getByLabelText("All departments"), "Engineering");
-  expect(screen.getAllByRole("article")).toHaveLength(1);
+  expect(screen.getAllByRole("listitem")).toHaveLength(3);
+  expect(screen.queryByLabelText("Department")).toBeNull();
+  await user.click(screen.getByRole("button", { name: "Filters" }));
+  await pick("Department", "Engineering");
+  expect(screen.getAllByRole("listitem")).toHaveLength(1);
   await user.click(screen.getByRole("button", { name: "Clear filters" }));
-  await user.type(screen.getByPlaceholderText("Search agents and apps"), "product guides");
+  await user.type(screen.getByPlaceholderText("Search everything here"), "product guides");
   await user.click(screen.getByRole("button", { name: "Pin Support assistant" }));
-  await user.click(screen.getByRole("button", { name: "Clear filters" }));
+  await user.clear(screen.getByPlaceholderText("Search everything here"));
   const sidebar = within(screen.getByRole("complementary"));
   expect(sidebar.getByRole("link")).toHaveAttribute("href", "/chat?with=help");
   await user.click(screen.getByRole("button", { name: "Pinned" }));
-  expect(screen.getAllByRole("article")).toHaveLength(1);
+  expect(screen.getAllByRole("listitem")).toHaveLength(1);
   act(() => useOrgStore.setState({ activeOrgId: "other" }));
   expect(sidebar.queryByRole("link")).toBeNull();
   act(() => useOrgStore.setState({ activeOrgId: "team" }));
@@ -134,7 +154,7 @@ it("orders recent visits, unpins from the sidebar and combines filters", async (
     user: { id: "reviewer", email: "another@example.com", is_active: true, created_at: "" },
   });
   useOrgStore.setState({ activeOrgId: "team" });
-  get.mockResolvedValue({ items: [app], total: 1 });
+  get.mockImplementation(async (url: string) => listed(url, [app]));
   const client = new QueryClient({
     defaultOptions: { queries: { retry: false, staleTime: Infinity } },
   });
@@ -150,16 +170,24 @@ it("orders recent visits, unpins from the sidebar and combines filters", async (
   const user = userEvent.setup();
   await screen.findByText("Weekly reports");
   const click = async (name: string) => user.click(screen.getByRole("button", { name }));
+  // Each kind under its own heading, and none for a kind there is nothing of.
+  expect(
+    within(screen.getByRole("region", { name: "Apps" })).getByText("Weekly reports"),
+  ).toBeVisible();
+  expect(screen.getByRole("region", { name: "Agents" })).toBeVisible();
+  expect(screen.queryByRole("region", { name: "Tables" })).toBeNull();
   await click("My departments");
-  expect(screen.getAllByRole("article")).toHaveLength(2);
-  await click("Organization-wide");
-  expect(screen.getAllByRole("article")).toHaveLength(1);
+  expect(screen.getAllByRole("listitem")).toHaveLength(2);
   await click("All available");
-  await user.selectOptions(screen.getByLabelText("All types"), "app");
-  await user.selectOptions(screen.getByLabelText("All categories"), "Operations");
+  await click("Filters");
+  await pick("Department", "Organization-wide");
+  expect(screen.getAllByRole("listitem")).toHaveLength(1);
+  await click("Clear filters");
+  await pick("Type", "Apps");
+  await pick("Category", "Operations");
   expect(screen.getByText("No matches")).toBeVisible();
   await click("Clear filters");
-  await user.selectOptions(screen.getByLabelText("All tags"), "Product");
+  await pick("Tag", "Product");
   expect(screen.queryByText("Weekly reports")).toBeNull();
   await click("Clear filters");
   await user.click(screen.getByRole("link", { name: /Open/ }));
@@ -171,7 +199,7 @@ it("orders recent visits, unpins from the sidebar and combines filters", async (
   await user.click(side.getByRole("button", { name: "Unpin Weekly reports" }));
   await click("Recently used");
   expect(
-    screen.getAllByRole("article").map((card) => within(card).getByRole("heading").textContent),
+    screen.getAllByRole("listitem").map((card) => within(card).getByRole("heading").textContent),
   ).toEqual(["Support assistant", "Weekly reports"]);
 });
 it("retries a failed listing without showing cached entries as successful", async () => {
@@ -211,7 +239,7 @@ it("shows private agents without optional metadata and retries only permissions 
       </QueryClientProvider>
     );
     const { rerender } = render(view());
-    expect(screen.getByText("Personal access")).toBeVisible();
+    expect(screen.getByText("Drafting")).toBeVisible();
     permissionError.mockReturnValue(new Error("Offline"));
     can.mockReturnValue(false);
     retryAgents.mockClear();
@@ -225,11 +253,11 @@ it("shows private agents without optional metadata and retries only permissions 
 
 const viewport = vi.hoisted(() => ({ phone: false }));
 vi.mock("@/hooks/use-phone-layout", () => ({ usePhoneLayout: () => viewport.phone }));
-it("tracks phone swipes and resets the deck when searching", async () => {
+it("lists every card on a phone, with the filters behind one button", async () => {
   viewport.phone = true;
   try {
     can.mockReturnValue(true);
-    get.mockResolvedValue({ items: [app], total: 1 });
+    get.mockImplementation(async (url: string) => listed(url, [app]));
     useAuthStore.setState({
       user: { id: "mobile", email: "mobile@example.com", is_active: true, created_at: "" },
     });
@@ -241,24 +269,42 @@ it("tracks phone swipes and resets the deck when searching", async () => {
       </QueryClientProvider>,
     );
     await screen.findByText("Weekly reports");
-    const track = screen.getAllByRole("article")[0]?.parentElement;
-    if (!track) throw Error("Missing slide track");
-    Object.defineProperty(track, "clientWidth", { value: 350 });
-    fireEvent.scroll(track, { target: { scrollLeft: 700 } });
-    expect(screen.getByRole("button", { name: "Next page" })).toBeDisabled();
-    expect(screen.queryByLabelText("All types")).toBeNull();
-    expect(screen.queryByLabelText("All departments")).toBeNull();
+    expect(screen.getAllByRole("listitem").length).toBeGreaterThan(1);
+    expect(screen.queryByLabelText("Type")).toBeNull();
+    expect(screen.queryByLabelText("Department")).toBeNull();
     await userEvent.click(screen.getByRole("button", { name: "Filters" }));
-    expect(screen.getByLabelText("All departments")).toBeVisible();
-    const apps = screen.getByRole("button", { name: "Apps" });
-    await userEvent.click(apps);
-    expect(apps).toHaveAttribute("aria-pressed", "true");
-    await userEvent.click(screen.getByRole("button", { name: "All types" }));
+    expect(screen.getByLabelText("Department")).toBeVisible();
+    await pick("Type", "Apps");
+    await pick("Type", "All");
     await userEvent.keyboard("{Escape}");
-    await userEvent.type(screen.getByLabelText("Search agents and apps"), "sales");
-    expect(screen.getAllByRole("article")).toHaveLength(1);
-    expect(screen.queryByRole("button", { name: "Next page" })).toBeNull();
+    await userEvent.type(screen.getByLabelText("Search everything here"), "sales");
+    expect(screen.getAllByRole("listitem")).toHaveLength(1);
   } finally {
     viewport.phone = false;
   }
+});
+
+it("finds who does a task in the person's own words, and hands on what nobody does", async () => {
+  can.mockReturnValue(true);
+  permissionError.mockReturnValue(null);
+  get.mockImplementation(async (url: string) => listed(url, [app]));
+  useAuthStore.setState({
+    user: { id: "asker", email: "asker@example.com", is_active: true, created_at: "" },
+  });
+  useOrgStore.setState({ activeOrgId: "team" });
+  render(
+    <QueryClientProvider client={new QueryClient()}>
+      <ExploreCatalog />
+    </QueryClientProvider>,
+  );
+  await screen.findByText("Weekly reports");
+  const search = screen.getByLabelText("Search everything here");
+  await userEvent.type(search, "meetings with a customer");
+  expect(screen.getAllByRole("listitem")).toHaveLength(1);
+  expect(screen.getByRole("heading", { name: "Sales coach" })).toBeVisible();
+  await userEvent.clear(search);
+  await userEvent.type(search, "translate contracts");
+  expect(screen.getByText("No matches")).toBeVisible();
+  await userEvent.click(screen.getByRole("button", { name: "Ask AgenticOS" }));
+  expect(ask).toHaveBeenCalledExactlyOnceWith("translate contracts");
 });

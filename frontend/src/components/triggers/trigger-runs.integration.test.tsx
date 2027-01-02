@@ -50,7 +50,7 @@ it.each(["run", "attempt"])(
         <TriggerRunsView trigger={trigger()} activationId="requested-fire" />
       </QueryClientProvider>,
     );
-    await screen.findByRole("link", { name: "Open run" });
+    await screen.findByRole("link", { name: FIRE });
     expect(screen.getByText("Starting…")).toBeVisible();
     serveRuns(outcome === "run" ? [run({ status: "completed" })] : [], outcome === "run" ? 1 : 0, {
       items: outcome === "attempt" ? [attempt()] : [],
@@ -135,6 +135,8 @@ function serveRuns(
 }
 
 const OPEN = { name: "See what this trigger has done" };
+/** A row of the history, named by how its fire went. */
+const FIRE = /succeeded|failed|running|starting|awaiting|cancelled/;
 
 /**
  * What a trigger has done, as a list of runs.
@@ -177,16 +179,18 @@ describe("TriggerRow run list", () => {
     const summary = screen.getByRole("button", OPEN);
     const article = summary.closest("article");
     expect(article).toHaveClass("@container/routine");
-    expect(summary).toHaveClass("basis-full", "@min-[48rem]/routine:basis-0");
+    expect(summary).toHaveClass("basis-full", "@min-[25rem]/routine:basis-0");
     expect(within(summary).getByText("Weekly planning and priorities")).toBeVisible();
     expect(within(summary).getByText(prompt)).toBeVisible();
-    for (const name of ["Run now", "Edit", "Pause", "Delete"]) {
+    for (const name of ["Run now", "Edit", "Delete"]) {
       const action = screen.getByRole("button", { name });
       expect(action).toBeEnabled();
       expect(summary).not.toContainElement(action);
     }
     await userEvent.click(screen.getByRole("button", { name: "Delete" }));
-    expect(await screen.findByRole("dialog")).toBeVisible();
+    expect(
+      await screen.findByRole("button", { name: /Weekly planning and priorities deleted/ }),
+    ).toBeVisible();
     expect(apiClient.delete).not.toHaveBeenCalled();
     view.unmount();
     useAuthStore.setState({ user: previousUser });
@@ -199,8 +203,8 @@ describe("TriggerRow run list", () => {
     await user.hover(screen.getByRole("button", { name: "Edit" }));
     expect(await screen.findByRole("tooltip")).toHaveTextContent("Edit");
     await user.unhover(screen.getByRole("button", { name: "Edit" }));
-    fireEvent.focus(screen.getByRole("button", { name: "Pause" }));
-    await waitFor(() => expect(screen.getByRole("tooltip")).toHaveTextContent("Pause"));
+    fireEvent.focus(screen.getByRole("button", { name: "Delete" }));
+    await waitFor(() => expect(screen.getByRole("tooltip")).toHaveTextContent("Delete"));
     rerender(<TriggerRow trigger={trigger({ is_active: false })} />);
     expect(screen.getByRole("button", { name: "Run now" })).toBeDisabled();
     await user.hover(screen.getByRole("button", { name: "Run now" }).parentElement!);
@@ -230,7 +234,7 @@ describe("TriggerRow run list", () => {
 
     const dialog = await screen.findByRole("dialog");
     expect(within(dialog).getByText(/stopped: looping/)).toBeVisible();
-    expect(dialog.querySelector(".text-destructive")).not.toBeNull();
+    expect(dialog.querySelector(".lucide-x")).not.toBeNull();
   });
 
   it("marks a fire that completed with a partial answer", async () => {
@@ -251,20 +255,17 @@ describe("TriggerRow run list", () => {
     expect(within(await screen.findByRole("dialog")).getByText(/\$0\.30(?!0)/)).toBeVisible();
   });
 
-  it("links each fire to its own run detail and execution chat", async () => {
-    // The point of listing runs rather than turns: the requests, the tools and
-    // the cost per turn are on that page, and there was no way to reach it.
+  it("opens the chat each fire was held in", async () => {
     serveRuns([run({ id: "r-42", conversation_id: "execution-chat" })]);
     render(<TriggerRow trigger={trigger({ conversation_id: "execution-chat" })} />, { wrapper });
 
     await userEvent.click(screen.getByRole("button", OPEN));
 
-    const link = within(await screen.findByRole("dialog")).getByRole("link", { name: /Open run/ });
-    expect(link).toHaveAttribute("href", "/runs?run=r-42");
-    expect(screen.getByRole("link", { name: "Open chat" })).toHaveAttribute(
-      "href",
-      "/chat?id=execution-chat",
-    );
+    // One way in, and it is the chat.
+    const [link, ...others] = within(await screen.findByRole("dialog")).getAllByRole("link");
+    expect(link).toHaveAccessibleName(/succeeded.*Open chat/);
+    expect(link).toHaveAttribute("href", "/chat?id=execution-chat");
+    expect(others).toEqual([]);
   });
 
   it("asks only for this trigger's own fires", async () => {
@@ -332,7 +333,7 @@ describe("TriggerRow run list", () => {
     vi.mocked(apiClient.patch).mockResolvedValue(trigger({ is_active: false }));
     render(<TriggerRow trigger={trigger()} />, { wrapper });
 
-    await user.click(screen.getByRole("button", { name: "Pause" }));
+    await user.click(screen.getByRole("switch", { checked: true }));
 
     expect(screen.queryByRole("dialog")).toBeNull();
     expect(apiClient.patch).toHaveBeenCalledWith("/agents/a1/triggers/t1", { is_active: false });
@@ -396,7 +397,7 @@ describe("before-run attempts", () => {
     expect(screen.getByText(/Turn on Run as me/)).toBeVisible();
     expect(screen.getByText(/did not start an agent run or incur model charges/)).toBeVisible();
     expect(screen.queryByText("Starting…")).toBeNull();
-    expect(screen.queryByRole("link", { name: "Open run" })).toBeNull();
+    expect(screen.queryByRole("link", { name: FIRE })).toBeNull();
   });
 
   it.each(["source_review_required", "agent_unavailable", "preparation_failed"] as const)(
@@ -578,7 +579,7 @@ it("reopens pending setup from Resume without enabling an unreviewed routine", a
     />,
     { wrapper },
   );
-  await userEvent.click(screen.getByRole("button", { name: "Resume" }));
+  await userEvent.click(screen.getByRole("switch", { checked: false }));
   expect(await screen.findByRole("dialog", { name: "Routine access" })).toBeVisible();
   expect(apiClient.patch).not.toHaveBeenCalled();
   await userEvent.click(screen.getByRole("button", { name: "Finish later" }));
@@ -614,7 +615,7 @@ it("finishes deferred setup before enabling the routine", async () => {
     is_active: true,
   });
   render(<TriggerRow trigger={pending} />, { wrapper });
-  await userEvent.click(screen.getByRole("button", { name: "Resume" }));
+  await userEvent.click(screen.getByRole("switch", { checked: false }));
   await userEvent.click(await screen.findByRole("button", { name: "Save and enable" }));
   await waitFor(() =>
     expect(apiClient.patch).toHaveBeenCalledWith("/agents/a1/triggers/t1", { is_active: true }),
@@ -634,7 +635,7 @@ it.each(["running", "awaiting_approval", "awaiting_answer", "completed", "failed
     const requestedAt = Date.now() - 1000;
     serveRuns([run({ status, started_at: new Date(requestedAt + 100).toISOString() })]);
     render(<TriggerRunsView trigger={trigger()} activationId="requested-fire" />, { wrapper });
-    expect(await screen.findByRole("link", { name: "Open run" })).toBeVisible();
+    expect(await screen.findByRole("link", { name: FIRE })).toBeVisible();
     expect(screen.queryByText("Starting…")).toBeNull();
     if (status === "awaiting_approval" || status === "awaiting_answer") {
       expect(
@@ -656,7 +657,7 @@ it.each(["completed", "running"])(
       }),
     ]);
     render(<TriggerRunsView trigger={trigger()} activationId="requested-fire" />, { wrapper });
-    expect(await screen.findByRole("link", { name: "Open run" })).toBeVisible();
+    expect(await screen.findByRole("link", { name: FIRE })).toBeVisible();
     expect(screen.getByText("Starting…")).toBeVisible();
   },
 );
@@ -676,7 +677,7 @@ it.each([-300_000, 300_000])(
     });
     render(<TriggerRow trigger={trigger({ last_run_id: "previous-run" })} />, { wrapper });
     await userEvent.click(screen.getByRole("button", { name: "Run now" }));
-    expect(await screen.findByRole("link", { name: "Open run" })).toBeVisible();
+    expect(await screen.findByRole("link", { name: FIRE })).toBeVisible();
     expect(screen.queryByText("Starting…")).toBeNull();
   },
 );
@@ -684,7 +685,7 @@ it.each([-300_000, 300_000])(
 it("waits for the new occurrence when a history row has no start timestamp", async () => {
   serveRuns([run({ started_at: null, routine_activation_id: "old-fire" })]);
   render(<TriggerRunsView trigger={trigger()} activationId="requested-fire" />, { wrapper });
-  expect(await screen.findByRole("link", { name: "Open run" })).toBeVisible();
+  expect(await screen.findByRole("link", { name: FIRE })).toBeVisible();
   expect(screen.getByText("Starting…")).toBeVisible();
 });
 
@@ -696,7 +697,7 @@ it("does not mistake an already running fire for another manual dispatch", async
   });
   render(<TriggerRow trigger={trigger({ last_run_id: "older-finished-run" })} />, { wrapper });
   await userEvent.click(screen.getByRole("button", { name: "Run now" }));
-  expect(await screen.findByRole("link", { name: "Open run" })).toBeVisible();
+  expect(await screen.findByRole("link", { name: FIRE })).toBeVisible();
   expect(screen.getByText("Starting…")).toBeVisible();
 });
 
@@ -708,7 +709,7 @@ it("stops dispatch invalidations once the new run is recorded", async () => {
       <TriggerRunsView trigger={trigger()} activationId="requested-fire" />
     </QueryClientProvider>,
   );
-  expect(await screen.findByRole("link", { name: "Open run" })).toBeVisible();
+  expect(await screen.findByRole("link", { name: FIRE })).toBeVisible();
   expect(screen.queryByText("Starting…")).toBeNull();
   const reads = vi.mocked(apiClient.get).mock.calls.length;
   await new Promise((resolve) => setTimeout(resolve, 3200));
@@ -775,10 +776,7 @@ it("does not settle a dispatch from cached rows older than its history snapshot"
   expect(await screen.findByText("Starting…")).toBeVisible();
   releaseHistory?.();
   await waitFor(() =>
-    expect(screen.queryByRole("link", { name: "Open run" })).toHaveAttribute(
-      "href",
-      "/runs?run=previous-run",
-    ),
+    expect(screen.queryByRole("link", { name: FIRE })).toHaveAttribute("href", "/chat?id=c1"),
   );
   expect(screen.getByText("Starting…")).toBeVisible();
 });
@@ -947,8 +945,8 @@ it.each([
         />,
         { wrapper },
       );
-      await screen.findByRole("link", { name: "Open run" });
-      expect(screen.queryByRole("link", { name: "Open chat" }) !== null).toBe(visible);
+      await screen.findByRole("link", { name: FIRE });
+      expect(screen.queryByRole("link", { name: /Open chat/ }) !== null).toBe(visible);
     } finally {
       useAuthStore.setState({ user: previous });
     }

@@ -108,7 +108,7 @@ export function CreateRoomDialog({
             errors={errors}
           >
             {mayInvite && (
-              <div className="space-y-1.5 [&>button]:w-full [&>button]:justify-start">
+              <div className="space-y-2 [&>button]:w-full [&>button]:justify-start">
                 <Label>{t("people")}</Label>
                 <MemberPicker
                   members={candidates}
@@ -124,7 +124,7 @@ export function CreateRoomDialog({
                   scope={t("newRoom")}
                 />
                 {errors.member_ids && (
-                  <p role="alert" className="text-destructive text-xs">
+                  <p role="alert" className="text-destructive-ink text-xs">
                     {errors.member_ids}
                   </p>
                 )}

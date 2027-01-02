@@ -89,7 +89,7 @@ export function ServiceCard({
                 onClick={() => changeOpen(!open)}
                 // The native button's hit area and focus boundary cover the header;
                 // independent status/actions remain above it as sibling controls.
-                className="focus-visible:after:outline-ring flex items-center gap-1.5 text-start outline-none select-none after:absolute after:inset-0 after:cursor-pointer focus-visible:after:outline-2 focus-visible:after:-outline-offset-2"
+                className="focus-visible:after:outline-ring flex items-center gap-2 text-start outline-none select-none after:absolute after:inset-0 after:cursor-pointer focus-visible:after:outline-2 focus-visible:after:-outline-offset-2"
               >
                 <ChevronDown
                   aria-hidden

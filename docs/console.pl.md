@@ -1,5 +1,5 @@
 ---
-source_sha: "d0a11f9fc7d7"
+source_sha: "3eaf4c58f140"
 ---
 
 Selektor modeli utrzymuje nagłówek, karty dostawcy i wyszukiwarkę na miejscu, a listy modeli i dostawców przewijają się niezależnie. Zmiana karty dashboardu zachowuje krótkie przejście; wejście na dashboard ani przywrócenie historii przeglądarki nie animuje całego panelu. Karuzela avatarów pozostaje dostępna także obok wgranego zdjęcia, z wyjaśnieniem, że wybór koloru dotyczy avatara pokazywanego, gdy zdjęcie jest niedostępne.
@@ -18,35 +18,45 @@ Nowe generowane propozycje Inbox zawierają gotową prośbę o konkretne działa
 
 Operator może sprawdzić plan odświeżenia przez `agenticos cmd refresh-inbox --organization-id UUID`, a następnie dodać `--queue`, aby je zakolejkować. Nadal obowiązują skonfigurowany model i dotychczasowe budżety. Tylko otwarte, generowane propozycje są zastępowane po poprawnym odczycie; błąd lub odmowa pozostawia je bez zmian. Zaakceptowane i odrzucone decyzje, findings, powiązane sprawy oraz approval pozostają nietknięte. Decyzja podjęta podczas generowania anuluje zastąpienie propozycji danej osoby.
 
-Domyślne motywy rozróżniają tło strony, sidebar, karty i panele pływające. Niebieski oznacza linki i fokus klawiatury, a włączone przełączniki są zielone. Nawigacja ma zwykłą grubość tekstu i mocniejszą etykietę aktywnej strony. Podsumowania sekcji Buildera pokazują bieżący model, zmienne, stan głosu i pierwsze wiadomości przed otwarciem edytorów. Logowanie i odzyskiwanie konta korzystają ze wspólnego, krótkiego nagłówka i statycznego panelu marki.
+Domyślne motywy rozróżniają tło strony, sidebar, karty i panele pływające. Niebieski oznacza linki i fokus klawiatury, a włączone przełączniki wypełnia kolor tekstu. Nawigacja ma zwykłą grubość tekstu i mocniejszą etykietę aktywnej strony. Podsumowania sekcji Buildera pokazują bieżący model, zmienne, stan głosu i pierwsze wiadomości przed otwarciem edytorów. Logowanie i odzyskiwanie konta korzystają ze wspólnego, krótkiego nagłówka i statycznego panelu marki.
 
-Agregaty użycia i wydatków dashboardu korzystają z tej samej odpowiedzi w pamięci dla tego samego okresu przez maksymalnie 30 minut. Nie są licznikami na żywo: zdarzenia wykonań nie odświeżają agregatów po każdym wykonaniu. Pełne przeładowanie przeglądarki zaczyna od pustego cache i ponownie pyta API. Zapisane presety układu są pobierane wyłącznie w widoku organizacji, gdzie dostępne są kontrolki układu.
+Agregaty użycia i wydatków dashboardu korzystają z tej samej odpowiedzi w pamięci dla tego samego okresu przez maksymalnie 30 minut. Nie są licznikami na żywo: zdarzenia wykonań nie odświeżają agregatów po każdym wykonaniu. Pełne przeładowanie przeglądarki zaczyna od pustego cache i ponownie pyta API.
 
-Jeśli konfiguracja bieżącej organizacji nie jest ukończona, wiersz **Dokończ konfigurację** (Finish setup) u dołu sidebara prowadzi z powrotem do niej: do twojego własnego startu albo do etapu wdrożenia lub organizacji, dopóki któryś z nich jest nieukończony, co mówi jego podpowiedź. Jego × odkłada twój własny start na obowiązujący okres 1, 3 lub 7 dni (domyślnie jeden dzień); wiersze wdrożenia i organizacji nie mają × i zostają do ukończenia swojego etapu. Twój własny wiersz znika też, gdy wyślesz wiadomość w czacie w tej organizacji. Ukończenie i odroczenie są zapisane na serwerze dla twojego członkostwa; ładowanie lub błąd odczytu postępu nie oznacza konfiguracji jako nieukończonej.
+To, czego konfiguracja organizacji jeszcze od ciebie potrzebuje, czeka na końcu **Inboxa**, a następny krok widać też nad polem wiadomości w nowym czacie. Pojawia się tylko to, czego brakuje i na co pozwala twoja rola: podłączenie modelu, pierwsze zadanie, poczta lub pliki oraz zaproszenie zespołu.
 
-Jeśli etap ma więcej niż jeden krok, karta liczy kroki, które masz za sobą, na przykład **2 z 6**, i wypełnia cienki pasek w tej samej proporcji. Etap z jednym krokiem albo krok spoza zwykłej kolejności nie pokazuje licznika.
+Każdy krok ma jeden przycisk, który otwiera właściwą stronę albo czat z wpisanym zadaniem. Zrobiony krok znika sam; zegar odkłada go na obowiązujący okres przypomnień: 1, 3 lub 7 dni (domyślnie jeden dzień).
 
-**Ustawienia → Profil** zawsze zachowują ręczny link do konfiguracji, również po wyłączeniu przypomnień. Przypomnienie to zwykły wiersz: ikona, tytuł i strzałka. Wracasz z własnej inicjatywy: przewodnik nie uruchamia się automatycznie. W tej samej przeglądarce link pamięta ostatni dozwolony krok dla tego konta i organizacji, bez zapisywania wartości formularza.
+Dopóki konfiguracja z przewodnikiem jest nieukończona - twoja, organizacji albo wdrożenia - jedynym krokiem jest powrót do niej; dopóki nie ma modelu, jedynym krokiem jest jego podłączenie. Kroki konfiguracji nie wliczają się do oczekujących spraw ani na stronie, ani w nawigacji.
 
-Propozycje konfiguracji i aplikacji desktopowej dzielą dół sidebara. Serwer zwraca jednocześnie, które z nich przysługują i w jakiej kolejności; konsola pyta o nie po początkowych danych strony i nie pokazuje zaproszenia zastępczego podczas ładowania lub błędu konfiguracji. Obie mają postać tego samego wiersza - ikona, tytuł i strzałka - a dwie propozycje układają się jedna pod drugą w jednej karcie, więc nic nie chowa się w karuzeli. Zwinięty sidebar zostawia tylko propozycję konfiguracji, jako ikonę. Odrzucenie zaproszenia do aplikacji desktopowej odkłada je na czternaście dni dla konta, na wszystkich urządzeniach i w każdej organizacji.
+**Ustawienia → Profil** zawsze zachowują ręczny link do konfiguracji, również po wyłączeniu przypomnień. Wracasz z własnej inicjatywy: przewodnik nie uruchamia się automatycznie. W tej samej przeglądarce link pamięta ostatni dozwolony krok dla tego konta i organizacji, bez zapisywania wartości formularza.
+
+Aplikację desktopową proponuje jedna ikona u dołu sidebara; zwinięty sidebar jej nie pokazuje. Konsola pyta o nią po początkowych danych strony. Odrzucenie zaproszenia odkłada je na czternaście dni dla konta, na wszystkich urządzeniach i w każdej organizacji.
 
 Konfiguracja z przewodnikiem zapisuje bieżący krok i czas aktualizacji dla twojego członkostwa w organizacji. Tabela członków pokazuje stan nierozpoczęty, w trakcie lub ukończony wraz z czytelną nazwą kroku. Postęp dotyczy danego członkostwa; ukończenie konfiguracji w jednej organizacji nie oznacza ukończenia w pozostałych. Wcześniej zapisane ukończenie pozostaje ważne, ale zawartość profilu nigdy nie stanowi dowodu postępu ani ukończenia.
 
 Krok wyświetlony przed wyborem organizacji lub dołączeniem do niej nie jest zapisywany jako postęp członkostwa. Język konta i wygląd zapisują się osobno. W karcie Asystent organizacji Architect i pozostałe usługi asystenta są przed stroną startową czatu, każda pod takim samym nagłówkiem karty jak każda inna karta ustawień.
 
-Inbox zachowuje tę samą ramę listy, odstępy wierszy, oznaczenia źródeł, typografię tytułów i opisów oraz responsywne położenie akcji w zakładkach Wszystkie, Pilne, Wyniki rutyn, Sugestie i Zakończone. Zakończone zachowują status decyzji i przywracanie odrzuconych wpisów; źródło i czas są widoczne także na telefonie. Formularze zgód mają zgodne zewnętrzne odstępy, zachowując wymagane pola i kontrolę uprawnień.
+Każdy wpis w **Inboxie** ma taki sam wiersz, niezależnie od źródła: twarz agenta, pytanie ze źródłem i czasem, fakt, który przesądza o decyzji, dwa przyciski i menu **…**. Naciśnij wiersz, aby otworzyć resztę na miejscu; otwarty jest jeden wpis naraz, a przyciski się nie przesuwają.
 
-Na komputerze panel roboczy zajmuje początkowo 55% szerokości czatu. Przeciągnij krawędź, żeby zmienić szerokość w zakresie od 35% do 65%. Zakładki po prawej przełączają między aplikacjami, wizualizacjami, przeglądarką, pulpitem i plikami. Każdy panel ma własny tytuł, status i narzędzia. Zmiana zakładki zachowuje szerokość panelu i widoczność listy rozmów. Na telefonie panel zajmuje cały ekran, a zakładki są na dole. Dotknij **Czat**, aby wrócić do rozmowy.
+Na telefonie przyciski są pod tekstem, a prośbę można też przesunąć palcem. Menu otwiera uruchomienie albo odrzuca prośbę z notatką dla agenta. Krok z kilkoma możliwościami pokazuje je w otwartym wpisie, a krok z propozycją otwiera ją do przejrzenia. Zakładka zakończonych pokazuje każdą decyzję i pozwala przywrócić odrzucone wpisy.
+
+Na komputerze panel roboczy zajmuje początkowo 55% szerokości czatu. Przeciągnij krawędź, żeby zmienić szerokość w zakresie od 35% do 65%. Pierwsza strona panelu wymienia to, co jest w czacie, i ma stałą szerokość; aplikacja, rysunek, przeglądarka lub komputer otwierają się z niej w szerokości, którą wybierzesz. Na telefonie panel zajmuje cały ekran.
 
 Źródła pozostają osobnym zwartym panelem, a kliknięcie cytatu przewija tylko ich listę, zachowując pozycję konwersacji. Gdy przewiniesz o ponad pół ekranu w górę od najnowszej wiadomości, okrągła strzałka nad polem wiadomości wraca do niej i znów śledzi rozmowę.
 
-Zwinięta do paska ikon nawigacja zostawia na dole dzwonek, ustawienia i twój awatar, a wersję konsoli pokazuje tylko w pełnej kolumnie; dostępna aktualizacja nadal widać jako zieloną strzałkę. Zwinięta grupa to jedno ⋯, które ją rozwija, a rozwinięta - zwykła linia.
+Strony leżą na zaokrąglonym arkuszu obok paska bocznego. **Nowa rozmowa** to ciemny przycisk na górze paska, otwarta strona ma biały wiersz, a Inbox liczy czekające sprawy w fioletowej plakietce.
+
+Zwinięta do paska ikon nawigacja zostawia strony używane na co dzień - Przegląd, Inbox, Odkrywaj, Czat, Pokoje, Projekty i Agenci - oraz stronę, na której jesteś. Jedno menu **Więcej** zbiera wszystkie pozostałe strony pod ich nagłówkami. Na dole zostaje twój awatar; wersja, z której korzystasz, i nowsza, jeśli jest, są w menu pod awatarem. Wyszukiwanie, ostatnie projekty i ustawienia sidebara wracają po jego rozwinięciu, a Cmd lub Ctrl + K otwiera wyszukiwanie w obu widokach.
 
 Lista rozmów w /chat startuje rozwinięta, z przyciskiem zwinięcia, nowym czatem i wyszukiwaniem na górze. Zwinięcie jej do paska jest zapamiętywane dla twojego konta w tej przeglądarce, dopóki znowu jej nie rozwiniesz. Gdy okno się zwęża, najpierw zwija się lista rozmów, a potem nawigacja aplikacji. Rozwinięcie automatycznie zwiniętego paska otwiera szufladę, zachowując miejsce na czat i workspace. Poszerzenie okna przywraca układ bez zmiany zapisanych preferencji.
 
 /chat startuje też z nawigacją aplikacji zwiniętą do ikon, przy każdej szerokości okna, zostawiając szerokość rozmowie. Rozwinięcie jej tutaj jest zapamiętywane tylko dla czatu; inne strony zachowują własne ustawienie.
 
-Panel roboczy jest dostępny od pierwszej wiadomości. Przycisk folderu otwiera lub zamyka panel i zapamiętuje ostatnią zakładkę. Panel można też zamknąć, wybierając aktywną zakładkę lub klikając ikonę zwijania nad zakładkami na komputerze. Jeśli w czacie dostępny jest pulpit, kliknięcie zrzutu ekranu z Computer use otwiera ten panel. Przypięcie zostawia panel Desktop otwarty obok czatu; nadal można zmienić jego szerokość albo go zwinąć. Pulpit lokalnego komputera zostaje w tym panelu między wiadomościami, dopóki dostępny jest ostatni ekran.
+Przycisk panelu działa od pierwszej wiadomości i otwiera lub zamyka jeden panel obok czatu. Na górze jest to, kto odpowiada, model i koszt; niżej przeglądarka, komputer, wizualizacje, aplikacje, źródła i pliki tego czatu, każde dopiero wtedy, gdy coś w nim jest. Kliknięcie twarzy lub nazwy agenta nad jego odpowiedzią otwiera panel o tym agencie.
+
+W pokoju panel zaczyna się od zadań, decyzji, przypiętych wiadomości i wiadomości do wysłania. Otwarta pozycja zastępuje listę, a strzałka w nagłówku wraca do niej. Panel nie otwiera się po skończonej odpowiedzi; otwiera się, gdy agent zaczyna używać przeglądarki, komputera lub aplikacji. Kliknięcie zrzutu ekranu z Computer use otwiera komputer.
+
+Przypięcie zostawia panel Desktop otwarty obok czatu; nadal można zmienić jego szerokość albo go zwinąć. Pulpit lokalnego komputera zostaje w tym panelu między wiadomościami, dopóki dostępny jest ostatni ekran.
 
 Kliknij kartę aplikacji w czacie, żeby otworzyć podgląd. Kliknij ponownie,
 żeby zamknąć panel. Karta pojawia się, gdy agent zaczyna pisać, i zachowuje
@@ -89,9 +99,17 @@ Udostępnianie korzysta z tych samych zwartych pól, menu i wierszy co reszta ko
 
 Apps ustala dostępne cele przewodnika przed pierwszym krokiem, więc licznik nie obejmuje niewidocznych kontrolek. Ostatni widoczny krok proponuje Zakończ. Pomoc pozostaje w stałym nagłówku przeglądarki aplikacji także po zwinięciu pozostałych opcji.
 
-Galeria agentów pokazuje publikację obwódką wokół awatara. Potrzeba uwagi ma mały bursztynowy wskaźnik z powodem dostępnym po najechaniu, fokusie klawiatury lub dotknięciu. Karty workflow skupiają się na nazwie, opisie, dostępie, publikacji i dotychczasowych akcjach; triggery, węzły, tagi i statystyki wykonań pozostają w edytorze, filtrach lub historii. Wprowadzanie tagów używa jednego pola, zachowując obsługę klawiatury i duplikatów.
+Gdy agent utworzy lub zmieni coś na platformie, jego odpowiedź pokazuje ten obiekt jako kartę: agenta, rutynę, tabelę, rekordy, zadania, workflow, bazę wiedzy, skill, projekt albo listę osób z dostępem. Karta pokazuje obecny stan obiektu i tylko te działania, do których masz prawo. Zmienione rekordy mają starą i nową wartość, a **Cofnij** przywraca poprzednią; rekordy dodane przez agenta zostają. W czacie udostępnionym linkiem karty pokazują tylko nazwę i rodzaj obiektu.
 
-Katalogi zasobów mają spokojne odstępy, neutralne metadane i spójne akcje. Projekty, bazy wiedzy i datasety zachowują dostęp, rozmiar i istotne powiązania bez dat na kartach. Karty agentów, workflow, serwerów MCP, aplikacji i datasetów pokazują stan obwódką wokół awatara lub ikony zamiast plakietki: zieloną, gdy zasób jest w użyciu, bursztynową dla szkicu albo czegoś, co wymaga uwagi, i przerywaną, gdy jest zarchiwizowany lub wyłączony. Wskazanie karty pokazuje stan jednym słowem pod obrazkiem, a czytnik ekranu odczytuje to samo słowo. Karty lekko się unoszą po wskazaniu i wciskają po kliknięciu.
+Kartę dostaje też to, co agent uruchomi lub odczyta. Uruchomienie workflow pokazuje kroki i powód błędu, a z karty można je ponowić od nieudanego kroku. Ewaluacja porównuje odsetek dobrych odpowiedzi w obu wersjach i wymienia odpowiedzi, których poprawę lub pogorszenie potwierdziło powtórzone sprawdzenie. Koszty pokazują bieżący miesiąc na tle limitu. Gdy skrypt w Pythonie wypisze wiersze `etykieta: liczba`, karta rysuje z nich słupki, a kod jest pod przyciskiem.
+
+Odpowiedź z bazy wiedzy pokazuje fragment, na którym się opiera, obok jego strony, a **Pokaż w dokumencie** otwiera plik na tej stronie. Ostatnia aplikacja z odpowiedzi działa w czacie albo w panelu bocznym, gdy jest otwarty.
+
+Na szerokim ekranie karty zaczynają się obrazkiem tego, co zawierają: twarzą agenta, pierwszymi wierszami tabeli, rodzajami plików w bazie wiedzy, pierwszymi krokami workflow. Aplikacje zaczynają się samą swoją stroną. Projekty i datasety zaczynają się własnym rysunkiem. Status albo liczba dokumentów lub czatów jest w rogu; na telefonie te listy to zwykłe wiersze, a status pokazuje obwódka wokół awatara lub ikony.
+
+Potrzeba uwagi ma mały bursztynowy wskaźnik z powodem dostępnym po najechaniu, fokusie klawiatury lub dotknięciu. Karty workflow skupiają się na nazwie, opisie, dostępie, publikacji i dotychczasowych akcjach; triggery, węzły, tagi i statystyki wykonań pozostają w edytorze, filtrach lub historii. Wprowadzanie tagów używa jednego pola, zachowując obsługę klawiatury i duplikatów.
+
+Katalogi zasobów mają spokojne odstępy, neutralne metadane i spójne akcje. Projekty, bazy wiedzy i datasety zachowują dostęp, rozmiar i istotne powiązania bez dat na kartach. Karty serwerów MCP pokazują stan obwódką wokół ikony zamiast plakietki: szarą, gdy zasób jest w użyciu, bursztynową dla szkicu albo czegoś, co wymaga uwagi, i przerywaną, gdy jest zarchiwizowany lub wyłączony. Wskazanie karty pokazuje stan jednym słowem pod obrazkiem, a czytnik ekranu odczytuje to samo słowo. Po wskazaniu karty ciemnieje jej krawędź, a karta wciska się po kliknięciu.
 
 Tabele otwierają się na własnej stronie głównej zamiast galerii: jedna lista z filtrem według tego, czyje są, szablony, przypięte tabele z podglądem na żywo i lista ostatnich zmian; zobacz [stronę główną Tabel](virtual-tables.md#tables-home).
 
@@ -109,9 +127,9 @@ Organizacje mają wyszukiwanie po nazwie i slugu członkostwa, z liczbą wynikó
 
 Karta AI Architect służy do włączania asystenta w organizacji i nie zawiera osobnego przycisku Agent Builder. Model, instrukcje i wiedzę nadal edytujesz w Agents. Ustawienia osobiste, organizacji i wdrożenia to jedna kolumna kart w ramkach z takim samym nagłówkiem: tytuł, widoczny opis i opcjonalna akcja po prawej, bez kafelka z ikoną. Wiersze mają etykietę po lewej, a kontrolkę po prawej. W wąskiej karcie większy selektor przechodzi do osobnego wiersza wyrównanego do prawej. Główna akcja strony z listą - **Zaproś współpracownika** (Invite teammate), **Nowa grupa** (New group), **Dodaj mapowanie** (Add mapping), **Nowe polecenie** (New command), **Utwórz klucz** (Create key) - jest po prawej stronie jej nagłówka.
 
-Widok Me zaczyna się od karty podsumowania okresu, a następnie zwartego Briefingu z tytułami, źródłami i akcjami. Pełne opisy propozycji pozostają w Inbox.
+Widok Ja składa się z kart, które możesz układać. Otwiera się tym, co czeka na Twoją decyzję, a dalej pokazuje Twój okres, Twój dzień - rutyny zaplanowane na dziś i otwarte zadania na ten tydzień - ostatnie czaty, projekty i agentów, to, nad czym ci agenci pracują, i to, co ostatnio zrobili. Karty z tym, co czeka, i z pracą w toku znikają ze strony, gdy nic w nich nie ma.
 
-Osobisty dashboard odczytuje onboarding i Briefing razem przed pokazaniem pierwszego wiersza. Jedno zarezerwowane miejsce ładowania zapobiega zmianom układu placeholderów; pozostałe widżety ładują się niezależnie. Błędy odczytu zachowują możliwość ponowienia. Obszar roboczy nie ma przycisku rozszerzania ani na telefonie, ani na komputerze; zmiana rozmiaru okna zachowuje niezapisane pola.
+Części osobistego dashboardu ładują się niezależnie, a nieudany odczyt zachowuje możliwość ponowienia. Obszar roboczy nie ma przycisku rozszerzania ani na telefonie, ani na komputerze; zmiana rozmiaru okna zachowuje niezapisane pola.
 
 Ustawienia kontekstu pokazują zwarte wiersze plików z wyborem sposobu użycia przez agenta. Długie opisy nie rozciągają sąsiednich pozycji, a wyłącznie wstrzykiwany kontekst ma neutralną informację. Dostępność pokazuje logo platformy obok nazwy bota. Udostępnianie aplikacji zaczyna się od adresu i osób z dostępem; wygaśnięcie, przypięcie wersji, osadzanie i hasło są zwinięte w Ustawieniach linku. Aktywne ograniczenia pozostają widoczne jako etykiety, a zwinięcie opcji zachowuje edycję.
 
@@ -150,7 +168,7 @@ Czat używa większych portretów agentów bez obwódek. W głównym czacie przy
 
 Wprowadzenia do stron i objaśnienia ustawień są dostępne pod ikoną informacji obok nagłówka. Bieżące podsumowania i ostrzeżenia o nieodwracalnych działaniach pozostają widoczne.
 
-W Agentach, Skills, Context i historii uruchomień przycisk **Filtry** rozwija dodatkowe opcje niezależnie od rozmiaru ekranu i pokazuje liczbę aktywnych filtrów.
+W Agentach, Skills, Context i historii uruchomień przycisk **Filtry** rozwija dodatkowe opcje niezależnie od rozmiaru ekranu i pokazuje liczbę aktywnych filtrów. Każdy filtr to wiersz z bieżącą wartością, a możliwości wyboru otwierają się obok menu.
 
 Karty agentów pokazują publikację i dostęp bez rozwijania. Karty Skills i Context zachowują podgląd dokumentu, opis, **Używa** (Used by) z portretami agentów i **Dodaj do agenta**. Kategoria i odbiorcy są obok akcji. Aby usunąć skill lub plik kontekstu, otwórz edytor i menu z trzema kropkami obok **Udostępnij** (Share); usunięcie wymaga potwierdzenia i uprawnień edytora.
 
@@ -231,6 +249,8 @@ Metadane linków do plików zapisują dla lokalnych tur tylko niejawny identyfik
 
 Panel testowania w builderze można rozwinąć na cały obszar bez resetowania rozmowy ani niewysłanego tekstu. Porównanie dwóch wersji automatycznie otwiera ten widok; przycisk pełnego ekranu lub Escape przywraca builder. Wybór wersji ma osobny wiersz, dzięki czemu kontrolki testu mieszczą się w wąskim panelu. Na telefonie przełączaj porównywane chaty przyciskami wersji; obie rozmowy nadal działają i zachowują szkice. Wspólny prompt nadal trafia do obu naraz.
 
+Usunięcie jednej rzeczy z listy, na przykład dokumentu, czatu, rutyny albo komentarza, nie wymaga potwierdzenia. Jej wiersz zmienia się na cztery sekundy w **Cofnij** (Undo), a usunięcie jest wysyłane dopiero potem albo od razu, gdy zamkniesz stronę. Usunięcia o większym zasięgu, takie jak organizacja, agent, członek czy klucz w sejfie, nadal wymagają potwierdzenia.
+
 Nawigacja zachowuje wspólne układy stron bez wygaszania treści ani animowania statycznych sekcji ustawień przy wejściu. Górny pasek postępu obejmuje też przejścia uruchamiane przyciskami akcji. Podkreślenie zakładek przesuwa się między rzeczywistymi etykietami; ograniczony ruch pozostawia je statyczne. Widżety czekają na zapisany układ, strony zależne od uprawnień na ich odczyt, a listy administracyjne zaczynają od ładowania zamiast twierdzić, że są puste. Filtry grup i autorów Apps rezerwują miejsce podczas ładowania.
 
 Na telefonach wysłane wiadomości zatrzymują się poniżej pływających przycisków czatu, dzięki czemu avatar użytkownika pozostaje widoczny. Początek rozmowy i miejsce rezerwowane na odpowiedź uwzględniają ten sam odstęp pod przyciskami; desktop i osadzone czaty zachowują mniejszy odstęp.
@@ -281,7 +301,7 @@ Użytkownik może zawęzić ten wybór w **Ustawienia → Profil → Moje menu**
 
 Edytor nie ma własnego podglądu: wynikiem jest sidebar obok. Wypisuje sekcje w jednej kolumnie, z góry na dół jak sidebar, który edytuje, w stopce zostawia tylko Odrzuć i Zapisz, a na telefonie otwiera się jako arkusz od dołu.
 
-Pusta lista celowo ukrywa wszystkie główne pozycje. Strony, które organizacja udostępnia, a wybór ukrywa, zostają o jedno kliknięcie dalej pod **Więcej**, ostatnim wierszem sidebara: otwiera się obok sidebara i obejmuje tylko strony, które ta osoba może otworzyć, pod nagłówkami pełnego sidebara, na zwiniętym pasku to ikona z nazwą w podpowiedzi, pojawia się też w szufladzie na telefonie i znika, gdy nic nie jest ukryte.
+**Wiedza**, **Monitorowanie** i **Połączenia** są na początku zwinięte pod swoimi nagłówkami; nagłówek rozwija i zwija swoje strony, a sekcja ze stroną, na której jesteś, jest zawsze otwarta. Pusta lista celowo ukrywa wszystkie główne pozycje. Strony, które organizacja udostępnia, a wybór ukrywa, zostają o jedno kliknięcie dalej pod **Więcej**, ostatnim wierszem sidebara: otwiera się obok sidebara i obejmuje tylko strony, które ta osoba może otworzyć, pod nagłówkami pełnego sidebara, na zwiniętym pasku to ikona z nazwą w podpowiedzi, pojawia się też w szufladzie na telefonie i znika, gdy nic nie jest ukryte.
 
 Zmiany menu wymagają **Zapisu**, a opuszczenie strony z niezapisanym wyborem wyświetla ostrzeżenie. Ustawienia konta, przełączanie organizacji i dostęp administratora pozostają osiągalne. Ukrycie strony nie odbiera uprawnień: uprawniona osoba nadal otworzy jej URL. Zwykłe sprawdzenie uprawnień działa po filtrowaniu widoku.
 
@@ -295,7 +315,7 @@ Podgląd roli pokazuje menu z uwzględnieniem uprawnień tej roli oraz administr
 
 Ograniczenia katalogu zmieniają odkrywanie funkcji, nie uprawnienia narzędzi. Istniejące dostępne konta pozostają obsługiwane w **Połączone**, a powiązania opublikowanych agentów zachowują dotychczasowe kontrole dostępu. Serwer filtruje wyniki przed liczeniem i stronicowaniem. Prywatna kopia Skill innej osoby nie jest pokazywana jako zainstalowana komuś bez dostępu. Odświeżenie polityki konsoli unieważnia pamięć podręczną galerii.
 
-Aby ustawić **Domyślny dashboard** roli, najpierw ułóż i zapisz własny dashboard, a następnie skopiuj go w ustawieniach roli. Przejrzyj podgląd samego układu i osobno zapisz. Przed udostępnieniem usuń filtry przypięte do konkretnej osoby lub agenta. Zapobiega to rozprowadzaniu prywatnych identyfikatorów w ustawieniach organizacji. Układ zachowuje obsługiwane szerokości, wysokości, sekcje i opcje prezentacji; nie kopiuje wektorów ani danych widżetów.
+Aby ustawić **Domyślny dashboard** roli, najpierw ułóż i zapisz własny dashboard, a następnie skopiuj go w ustawieniach roli. Przejrzyj podgląd samego układu i osobno zapisz. Przed udostępnieniem usuń filtry przypięte do konkretnej osoby lub agenta. Zapobiega to rozprowadzaniu prywatnych identyfikatorów w ustawieniach organizacji. Układ zachowuje obsługiwane szerokości, sekcje i opcje prezentacji; nie kopiuje wektorów ani danych widżetów.
 
 Skonfigurowany układ roli staje się jej stroną główną. Własny zapisany układ użytkownika ma pierwszeństwo, również celowo pusty. Reset własnego układu ponownie dziedziczy ustawienie roli. Brak ustawienia roli zachowuje standardową stronę główną. Uprawnienia widżetów są sprawdzane na końcu dla każdej osoby. Nieudany odczyt układu lub polityki pokazuje błąd i ponowienie zamiast chwilowo wyświetlać inny układ.
 
@@ -307,39 +327,52 @@ Reguła obejmuje ceny odpowiedzi, koszty delegacji, sumy rozmów i procent wykor
 
 ## Dashboard { #the-dashboard }
 
-Strona startowa to **układalna siatka widgetów** i jest odpowiedzią na pytanie
-"co się dzieje" bez otwierania pięciu stron.
+Strona startowa odpowiada na pytanie "co się dzieje" bez otwierania pięciu stron. To
+siatka kart, którą układasz sam.
 
-Istnieje pięćdziesiąt siedem kart. Nie zobaczysz wszystkich: **karta jest
-bramkowana uprawnieniem, którego wymagają jej dane**, więc widget, którego nie
-możesz odczytać, nigdy się nie montuje, a jego zapytania nigdy nie wychodzą —
-poza twoimi własnymi powiadomieniami, niżej, które wymagają tylko tego, żebyś
-był zalogowany. Pusty pas znika razem ze swoim nagłówkiem, zamiast stać tam
-pusty.
+Istnieje sześćdziesiąt sześć kart. Nie zobaczysz wszystkich: **karta jest bramkowana
+uprawnieniem, którego wymagają jej dane**, więc karta, której nie możesz odczytać, nigdy
+się nie montuje, a jej zapytania nigdy nie wychodzą. Twoje własne powiadomienia, niżej,
+wymagają tylko tego, żebyś był zalogowany.
 
-Przełącznik na górze mówi, czyj to dashboard, i oferuje tylko widoki, które
-możesz otworzyć. Każdy zaczyna od widoku **Ja**:
+Zakładki na górze mówią, czyj to dashboard, i oferują tylko widoki, które możesz otworzyć.
+Każdy zaczyna od widoku **Ja** (Me):
 
-| Widok           | Odpowiada na                                                                                                                                                                                                                                                             |
-| --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| **Ja**          | Twój okres, Briefing i wskazówki Discover; ostatnie rozmowy, projekty, Twoi agenci, najczęściej używani agenci i ostatnie wizualizacje. Domyślny widok osobisty pomija karty decyzji, tematów w tle i udostępnionych zasobów.                                            |
-| **Organizacja** | Układalna strona opisana niżej                                                                                                                                                                                                                                           |
-| **Grupa**       | Członkowie jednej [grupy](departments.md) - ich runy, wydatki, modele, kiedy pracują i kto korzysta najwięcej. Grupę wybierasz obok przełącznika. Grupa, której członkowie nic nie uruchomili w okresie, mówi to raz, z przejściem do grupy, zamiast strony pustych kart |
-| **Wdrożenie**   | Tylko dla [admina deploymentu](permissions.md) — sumy platformy, kondycja, najbardziej obciążeni najemcy, oceny                                                                                                                                                          |
+| Widok | Pokazuje |
+| --- | --- |
+| **Ja** | To, co czeka na Ciebie, z odpowiedzią w wierszu; dzisiejsze zadania i wydarzenia; najnowsze wyniki, czaty, agentów, aplikacje i tabele; Twoje liczby |
+| **Organizacja** | Runy, wyniki i koszty na jednym wykresie, to, co wymaga uwagi, agentów i ludzi z największą liczbą runów, koszty, kiedy pracują agenci, gdzie zaczyna się praca, ostatnie aplikacje i tabele |
+| **Grupa** | To samo dla członków jednej [grupy](departments.md). Grupę wybierasz obok zakładek |
+| **Wdrożenie** | Tylko dla [admina deploymentu](permissions.md): zadania w tle, usługi, najbardziej zajęte organizacje i sumy ze wszystkich |
 
-Briefing wyrównuje tytuły i źródła z akcjami. Discover znajduje się bezpośrednio pod nim. Ostatnie wizualizacje mieszczą obrazy w wyśrodkowanych podglądach. Pytanie przestaje oczekiwać na odpowiedź, gdy serwer rozpoczyna przyjętą kontynuację. Kliknięcie zamykanego toastu usuwa go z krótkim wygaszeniem; komunikaty trwających operacji pozostają widoczne.
+**Czeka na Ciebie** (Waiting for you) zbiera zgody na narzędzia, pytania, kroki workflow i
+sugestie. Odpowiadasz w wierszu, a **Cofnij** (Undo) przez kilka sekund wycofuje odpowiedź. Wywołanie z
+kilkoma krótkimi wartościami pokazuje je w jednej linii; dłuższe pokazuje całą prośbę,
+zanim da się ją zatwierdzić. Karta trzyma się tych samych uprawnień co [Inbox](governance.md#approvals).
 
-Karty jakości, w tym **Agenci wymagający uwagi** i **Poprawki czekające na Ciebie**, pozostają w katalogu widoku organizacji pod **Dostosuj** (Customize). Decyzje, uprawnienia i linki do ulepszania agentów działają tak samo. Osobisty licznik oczekujących spraw obejmuje to, co **Inbox** ma dla użytkownika: zgody, o których może zdecydować, pytania bez odpowiedzi i otwarte propozycje. Gdy jego własne uruchomienie czeka na kogoś innego, powitanie mówi o tym osobno.
+**Dzisiaj** (Today) odhacza Twoje zadania i dodaje nowe; odhaczone zadanie zostaje na swoim
+miejscu, więc drugie kliknięcie je przywraca.
 
-Widok organizacji pokazuje karty, które odpowiadają danymi, pogrupowane w pasy.
-Reszta - integracje, kanały, rutyny, synchronizacja wiedzy, działy, członkowie,
-sandboxy - czeka w katalogu, jedno kliknięcie dalej pod **Dostosuj**:
+### Zanim pojawią się dane { #dashboard-start }
 
-| Pas                      | Odpowiada na                                                                                                                                                                     |
-| ------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| _(bez tytułu, na górze)_ | Podsumowanie, runy w czasie i to, jak się skończyły                                                                                                                              |
-| **Wymaga uwagi** (Needs attention)      | Co czeka: [zatwierdzenia](governance.md#approvals), ostatnie błędy, zapas w budżecie, twoje najnowsze [powiadomienia](#the-bell)                                                 |
-| **Użycie i koszty** (Usage & cost)         | Których agentów się używa, wydatki, [minuty rozmów](#voice-calls), kiedy dzieje się praca, skąd przychodzą runy, miks modeli, opóźnienia, jakość odpowiedzi, kto z tego korzysta |
+Dopóki nic nie uruchomisz, widok **Ja** otwiera karta **Pierwsze kroki** (Get started):
+zacznij czat, opowiedz agentom o sobie, podłącz usługę, ustaw rutynę, zbuduj agenta. Każdy
+krok jest odhaczany na podstawie tego, co istnieje, gdziekolwiek go zrobiono, i widzisz
+tylko kroki, które możesz wykonać. **Ukryj** (Hide) chowa kartę. Obok są agenci do
+wypróbowania i po jednej wskazówce; zamknięta wskazówka znika w tej przeglądarce.
+Organizacja albo grupa, w której nikt jeszcze nic nie uruchomił, mówi to raz i pokazuje,
+co jest gotowe do użycia.
+
+Karta z kilkoma wierszami zachowuje swój rozmiar: pokazuje to, co jest, następny krok,
+który możesz wykonać, i zarys miejsca na kolejne. Karta bez danych w wybranym okresie
+proponuje dłuższy. Karta, której nie udało się odczytać, mówi o tym i daje **Spróbuj
+ponownie** (Try again); błąd nigdy nie wygląda jak pusta karta.
+
+### Karty w katalogu { #dashboard-catalog }
+
+Reszta czeka pod **Dostosuj → Dodaj widget** (Customize → Add widget), w grupach z
+wyszukiwarką: między innymi integracje, kanały, rutyny, synchronizacja wiedzy, działy,
+członkowie, sandboxy i karty jakości.
 
 **Runy na tych kartach to praca wykonana przez agentów**: czaty i wywołania API, ale też
 rutyny, obserwacje, kolumny tabel i kroki workflow. Ewaluacje się nie liczą. Nie liczy
@@ -403,23 +436,6 @@ w ciągu ostatnich 24 godzin, w tym błędów. Wpis prowadzi do swojego runu, a 
 workflow do jego strony Logs. Jest pusta, dopóki nie uruchomi się krok z Quick Logiem,
 i nie zważa na okres ustawiony na dashboardzie.
 
-Dashboard otwiera się kartą **Pierwsze kroki**, dopóki nie zrobisz wszystkich jej
-kroków: opowiedzieć agentom o sobie, zacząć rozmowę, podłączyć usługę własnym
-kontem, ustawić rutynę i zbudować agenta - to ostatnie jest pytaniem do
-AgenticOS, który buduje go razem z tobą. Kto buduje agentów, ma po nich kroki
-organizacji: opublikować agenta, dać mu bazę wiedzy, dodać działy, zaprosić kogoś
-z zespołu i - jeśli może - wstawić agenta do komunikatora. Każdy krok jest
-odhaczany na podstawie tego, co istnieje, gdziekolwiek go zrobiono, a nie z
-kliknięcia na karcie; zamknięcie karty ukrywa ją w tej przeglądarce.
-
-Twój własny widok pokazuje też **Odkryj AgenticOS**. Najpierw przedstawia własne
-subskrypcje Claude Code, ChatGPT (Codex) i Antigravity, pierwsze zadanie w czacie
-oraz użycie AgenticOS z dotychczasowego klienta do kodowania. Kolejne kafelki
-obejmują własne połączenia z narzędziami, projekty i pamięć, a dalej sandboxy,
-subagentów, aplikacje, rutyny, kanały, przeglądarkę, wiedzę i skills. Każdy prowadzi
-do konfiguracji lub miejsca pracy; akcje wymagające uprawnień widzą tylko osoby,
-które mogą ich użyć. Zamknij kafelek albo wszystkie; to też zostaje w przeglądarce.
-
 Wykresy w czasie same dobierają krok. Odcinek od pierwszego runu w okresie do
 teraz jest rysowany w najwyżej 48 punktach, najdrobniejszym krokiem, który się
 mieści - minuta, pięć, piętnaście, godzina, trzy albo sześć godzin, dzień,
@@ -428,13 +444,25 @@ tygodniach, zamiast jednego skoku przy prawej krawędzi.
 
 ### Zmiana układu { #rearranging-it }
 
-Przeciągnij kartę, zmień jej rozmiar, ukryj którąś. Układ jest **twój** — przypisany
-do ciebie i organizacji, w której jesteś, a nie do organizacji — więc zmieniając
-go, nie zmieniasz strony nikomu innemu.
+**Dostosuj** (Customize) układa stronę na samych kartach. Przeciągnij kartę, żeby ją
+przenieść, pociągnij za róg, żeby zmienić szerokość, albo otwórz jej ustawienia, żeby ją
+przesunąć, poszerzyć lub usunąć. Zależnie od karty ustawienia mają też jej własny okres,
+jednego agenta, jedną osobę albo inny sposób pokazania. Karta zajmuje jedną trzecią, połowę,
+dwie trzecie albo całą szerokość; wysokość wynika z zawartości. **Dodaj sekcję** (Add
+section) wstawia między karty nagłówek, który można zwinąć. Na telefonie te same ustawienia
+otwierają się pod kartą na liście.
 
-Zapisz układ jako nazwany **preset**, żeby mieć więcej niż jeden i przełączać się
-między nimi. Zduplikowana nazwa zostaje odrzucona, zamiast po cichu nadpisać
-migawkę, którą chciałeś zachować.
+**Dodaj widget** (Add widget) pokazuje każdą kartę tak, jak będzie wyglądać. Naciśnij kartę,
+żeby ją dodać, i jeszcze raz, żeby ją cofnąć. **Zapisz** (Save) zachowuje układ, a
+**Anuluj** (Cancel) zostawia stronę bez zmian.
+
+Układ jest **twój**, w organizacji, w której jesteś, więc zmieniając go, nie zmieniasz
+strony nikomu innemu. Każdy widok ma własny. Wszystkie grupy mają jeden wspólny układ, tylko
+z kart, które da się zawęzić do grupy. Domyślny dashboard roli dotyczy widoku organizacji.
+
+**Układy** (Layouts) zapisują układ pod nazwą, żeby mieć ich kilka i przełączać się między
+nimi, zacząć od pustej strony albo wrócić do domyślnego. Zduplikowana nazwa zostaje
+odrzucona, zamiast nadpisać układ, który chciałeś zachować.
 
 !!! info "Bramka działa na końcu, na tym, co dostanie"
 
@@ -444,13 +472,9 @@ migawkę, którą chciałeś zachować.
 
 ## Twoi agenci w pasku bocznym { #agents-sidebar }
 
-W sekcji **Odkrywaj** znajdziesz agentów dostępnych na czacie i opublikowane
-aplikacje, które możesz otworzyć w tej organizacji. Wyszukuj po nazwie lub
-filtruj według działu, typu, kategorii i tagu. **Moje działy** uwzględniają
-Twoje bieżące członkostwo w grupach. Przypnij kartę do paska bocznego.
-Przypięte i ostatnio używane narzędzia są zapisywane osobno dla każdego konta,
-organizacji i przeglądarki. Na czacie wybór agenta pokazuje je na początku
-listy i pozwala wyszukiwać po nazwie i opisie.
+**Odkrywaj** (Explore) to pełna lista agentów, z którymi możesz rozmawiać, i opublikowanych aplikacji, które możesz otworzyć w tej organizacji: najpierw przypięte i ostatnio używane, potem agenci Twoich działów. Karty są podzielone na sekcje według rodzaju: agenci, aplikacje, projekty i tabele. Szukaj po nazwie albo opisz zadanie: gdy żadna karta nie zawiera tych słów obok siebie, lista pokazuje agentów, których nazwa, opis, tagi lub pierwsze wiadomości najlepiej do niego pasują. Gdy nic nie pasuje, zadanie możesz przekazać AgenticOS. **Filtry** zawężają listę po typie, dziale, kategorii lub tagu albo do tego, co udostępniono całej organizacji.
+
+**Moje działy** korzystają z Twoich obecnych grup. Przypnij kartę, żeby dodać skrót w panelu bocznym. Przypięcia i ostatnie wybory dotyczą Twojego konta, organizacji i przeglądarki. Wybór agenta w czacie pokazuje najpierw przypiętych i ostatnio używanych agentów oraz przeszukuje nazwy, opisy i działy.
 
 Sekcja **Agenci** w pasku bocznym czatu pokazuje agentów, którzy pracują dla ciebie: przypiętych, pięciu ostatnio używanych w ciągu dwóch tygodni, pięciu utworzonych i edytowanych przez ciebie w tym czasie (także szkice) i każdego agenta z runem w twoim imieniu. Najpierw ci, którzy najbardziej potrzebują uwagi: czekający na ciebie, potem czekający na kogoś innego, zatrzymani, pracujący, myślący, z nieotwartą odpowiedzią, a na końcu bezczynni.
 
@@ -458,7 +482,7 @@ Liczą się tylko twoje runy: czaty, które zacząłeś, rutyny i obserwacje, kt
 
 Pokazuje każdego agenta, który pracuje, czeka, zatrzymał się lub ma gotową odpowiedź, każdego przypiętego, a poza nimi pierwszych trzech; reszta czeka pod **Więcej agentów: N**. Sekcja jest widoczna, gdy włączone jest **Grupuj chaty według projektu**; zwykła lista czatów jej nie pokazuje. Aby przenieść ją pod czaty, ukryć albo pokazać nad zwykłą listą, otwórz **Filtruj i sortuj → Układ**. Ta karta ukrywa też **Udostępnione Tobie** i wyłącza nagłówki dni. Jej nagłówek zwija ją jak grupy czatów pod nią, a wybór jest zapamiętywany razem z nimi.
 
-Pierścień wokół twarzy pokazuje stan: łuk w kolorze agenta obraca się, gdy agent myśli lub używa narzędzia, bursztynowy pierścień oddycha, gdy czeka na twoją akceptację lub odpowiedź, czerwony pierścień zostaje, gdy się zatrzymał, a zielony ptaszek siedzi w rogu, dopóki gotowa odpowiedź jest nieotwarta. Bezczynny agent nie ma nic wokół twarzy, a nieopublikowany szkic jest wyszarzony. Przy ograniczonym ruchu łuk jest nieruchomym pierścieniem. Sekcja pyta ponownie, gdy tura czatu się zaczyna lub kończy, więc pierścień od razu nadąża za twoimi czatami.
+Pierścień wokół twarzy pokazuje stan: łuk w kolorze agenta obraca się, gdy agent myśli lub używa narzędzia, bursztynowy pierścień oddycha, gdy czeka na twoją akceptację lub odpowiedź, ciemny pierścień zostaje, gdy się zatrzymał, a ptaszek siedzi w rogu, dopóki gotowa odpowiedź jest nieotwarta. Bezczynny agent nie ma nic wokół twarzy, a nieopublikowany szkic jest wyszarzony. Przy ograniczonym ruchu łuk jest nieruchomym pierścieniem. Sekcja pyta ponownie, gdy tura czatu się zaczyna lub kończy, więc pierścień od razu nadąża za twoimi czatami.
 
 Gdy agent pracuje, po linii pod jego nazwą przesuwa się światło. Zwinięta do paska lista czatów zachowuje te twarze z pierścieniami nad czatami: najechanie na twarz pokazuje nazwę agenta i to, co robi, a kliknięcie otwiera to samo co jego wiersz. Linia pod nazwą mówi, o co run cię prosi albo co z niego wyszło:
 
@@ -524,12 +548,6 @@ Organizacja → AI i usługi pokazuje osobne karty funkcji z przełącznikami i 
 
 Rutyny harmonogramowe, zdarzeniowe i obserwacje korzystają z tej samej ramy modalu: stałego nagłówka i nawigacji oraz przewijanego formularza. Tworzenie obserwacji prowadzi przez konfigurację, wiadomość i częstotliwość; przycisk Wstecz zachowuje wpisane dane. Wybór agenta pokazuje te same avatary co czat. Ustawienia wykonania i dostarczania obserwacji są zebrane w jednym panelu opcji zaawansowanych.
 
-Discover na dashboardzie zaczyna się od własnych kont i codziennych zadań. Najedź na wykres
-w _Your period_, aby zobaczyć przedział i wartość; koszty są kwotami. Projekty
-pokazują opisy, a wiersze agentów używają tych samych avatarów co chat.
-
-Karty dashboardu korzystają ze spójnych, zwartych wierszy, oznaczeń usług i etykiet statusu. Liczniki i wykresy dostosowują się do szerokości karty, również we własnych układach. Placeholdery odpowiadają rodzajowi ładowanej zawartości; niedostępny briefing pokazuje możliwość ponowienia zamiast informacji o braku propozycji.
-
 Nowy chat wita zależnie od lokalnej pory dnia i pokazuje zwarte pole wiadomości. Files unosi się nad historią rozmowy przy każdej szerokości czatu. W wąskim czacie ustawienia znajdują się obok Files; w szerszym ustawienia i tarcza uprawnień pozostają obok modelu. Zużycie kontekstu pozostaje ikoną do chwili otwarcia szczegółów.
 
 Linijka Inboxa w nowym czacie ma osobne stany ładowania, błędu i pustej listy. Dyktowanie i połączenia korzystają z tej samej lekkiej powierzchni co pole wiadomości. Widget Architecta korzysta z tego samego przycisku głównego i kontrolek dyktowania.
@@ -544,16 +562,15 @@ Zapisana rozmowa od razu pokazuje placeholdery historii, bez migania powitania; 
 
 **Inbox**, pod Czatem w pasku bocznym, to to, co platforma przyniosła ci z
 własnej inicjatywy: co twoje [obserwacje](governance.md#proactive-work) znalazły
-na twoich połączeniach i co zaproponował nocny przegląd. Liczba obok mówi, ile
+na twoich połączeniach i co zaproponował nocny przegląd. Kropka obok mówi, że coś
 czeka. Czyta się go jak skrzynkę pocztową: jeden wiersz na rzecz, pilne
 pierwsze, skąd i kiedy przyszła, a odpowiedzi w wierszu. Wiersz pokazuje jedną
 linię opisu, a naciśnięcie jej rozwija resztę; prośba o zatwierdzenie rozwija
 argumenty wywołania z samej prośby, z **Zatwierdź** (Approve) i **Odrzuć** (Reject) na jej wysokości.
-Filtruj po źródle albo
-otwórz **Załatwione**, żeby zobaczyć, co już przyjąłeś lub odrzuciłeś, i
+Otwórz **Załatwione**, żeby zobaczyć, co już przyjąłeś lub odrzuciłeś, i
 przywrócić odrzucone. **Co znalazły** na karcie Obserwacje w Rutynach otwiera go
-zawężonego do obserwacji. Krótsze wiersze otwierają twój dashboard jako
-**Briefing**. Linijka Inboxa w nowym czacie podaje pierwsze z nich, po jednym.
+na **Czeka na Ciebie**. Pierwsze z nich pokazuje na dashboardzie karta
+**Czeka na Ciebie** (Waiting for you). Linijka Inboxa w nowym czacie podaje pierwsze z nich, po jednym.
 
 Prośba o zatwierdzenie pokazuje przed przyciskami, dokąd trafi wywołanie i jaki tekst
 wyśle lub zapisze; długi tekst jest skrócony, a **Pokaż cały tekst** (Show all text)
@@ -562,10 +579,12 @@ zdecyduje na czas, wywołanie nie zostanie wykonane, a run się zakończy. Ta sa
 jest w **Aktywność → Zatwierdzenia**. W **Aktywności** run czekający na zatwierdzenie
 podaje działanie, na które czeka, i prowadzi do prośby.
 
-**Pytania czekające na odpowiedź** pojawiają się w widokach **Wszystkie** i **Pilne**, gdy agent w czacie internetowym czeka na Twoją odpowiedź. Wiersz pokazuje czat, agenta i termin wygaśnięcia. Otwórz go, aby odpowiedzieć w pierwotnym czacie; samo otwarcie nie usuwa wpisu. Pytanie liczy się jako oczekujące, dopóki wykonanie nie zostanie wznowione lub anulowane albo pytanie nie wygaśnie. Wpis w Inbox widzi tylko osoba, do której skierowano pytanie, niezależnie od uprawnień do zatwierdzania.
+W widoku **Wszystkie** Inbox ma dwie części: **Czeka na Ciebie** (Waiting for you), z której sprawa znika dopiero po załatwieniu, i [**Nowe**](#the-bell) (New), z której znika po przeczytaniu. Każda ma własną zakładkę, a **Załatwione** (Done) trzyma to, na co odpowiedziano lub co przeczytano. Kropka przy **Inbox** w pasku bocznym świeci tylko wtedy, gdy coś na Ciebie czeka.
+
+**Pytania czekające na odpowiedź** pojawiają się w widokach **Wszystkie** i **Czeka na Ciebie**, gdy agent w czacie internetowym czeka na Twoją odpowiedź. Wiersz pokazuje czat, agenta i termin wygaśnięcia. Otwórz go, aby odpowiedzieć w pierwotnym czacie; samo otwarcie nie usuwa wpisu. Pytanie liczy się jako oczekujące, dopóki wykonanie nie zostanie wznowione lub anulowane albo pytanie nie wygaśnie. Wpis w Inbox widzi tylko osoba, do której skierowano pytanie, niezależnie od uprawnień do zatwierdzania.
 
 **Pytania z workflow czekające na odpowiedź** pojawiają się w widokach
-**Wszystkie** i **Pilne**, gdy agent w workflow potrzebuje Twojej odpowiedzi.
+**Wszystkie** i **Czeka na Ciebie**, gdy agent w workflow potrzebuje Twojej odpowiedzi.
 Każdy wpis podaje nazwę workflow i krok. Wybierz **Odpowiedz**, aby otworzyć
 formularz tego kroku na stronie runu. Wpis pozostaje w Inbox i w licznikach do
 czasu udzielenia odpowiedzi, wygaśnięcia pytania lub zakończenia runu.
@@ -608,68 +627,26 @@ ekranową; panele boczne zatrzymują fokus wewnątrz i oddają go do elementu, k
 otworzył. W polu wyszukiwania listy Escape najpierw czyści zapytanie, a kolejne
 naciśnięcie zamyka dialog.
 
-## Dzwonek { #the-bell }
+## Co nowego { #the-bell }
 
-U dołu paska bocznego: bieżący licznik tego, czego jeszcze nie
-przeczytałeś, a kliknięcie otwiera samą listę. W przeciwieństwie do widgetu
-powyżej, otwarcie pobiera stronę, na której właśnie jesteś, a nie pięciokartowy
-podgląd — **Wczytaj więcej** (Load more) cofa cię, stronę po stronie, przez organizację, w
-której właśnie jesteś, plus to, co zaadresowano do całego wdrożenia, aż dojdzie
-do tego, co wypadło z zasięgu.
+To, co tylko informuje - zakończony run, wzmianka, coś udostępnionego Tobie, zdarzenie bezpieczeństwa - stoi w Inboxie pod **Nowe** (New), od najnowszych, poniżej **Czeka na Ciebie** (Waiting for you). Dzwonka nie ma: Inbox jest jednym miejscem na jedno i drugie.
 
-Każdy wiersz zaczyna się od tego, czego dotyczy: twarzy agenta z plakietką
-mówiącą, jak poszedł jego run, albo ikony rodzaju zdarzenia — zielonej dla
-ukończonego runu albo serwera MCP, który znów działa, czerwonej dla porażki
-albo wyczerpanego budgetu, bursztynowej dla zatwierdzenia albo ostrzeżenia
-o budgecie.
+- **Wiersz** zaczyna się od tego, czego dotyczy: twarzy agenta albo ikony rodzaju zdarzenia. Naciśnij go, aby przejść tam, gdzie się to stało; to też oznacza go jako przeczytany. Wiersz bez miejsca docelowego, na przykład ogłoszenie, można tylko przeczytać.
+- **Kilka podobnych z rzędu** stoi jako jeden wpis, „i jeszcze 3”, który rozwija się do każdego z nich.
+- **Oznacz wszystkie jako przeczytane** (Mark all read) obejmuje wszystko pod **Nowe** i nic z tego, co czeka na Ciebie.
+- **Załatwione** (Done) trzyma przeczytane razem z tym, na co odpowiedziano, według czasu.
 
-Przełącz organizację, a dzwonek jest jej:
-powiadomienie z organizacji, którą zostawiłeś, nie zniknęło — jest za
-przełącznikiem. Administrator wdrożenia to jedyny wyjątek — jego dzwonka nie
-zawęża organizacja, w której akurat działa, bo audytorium „admins” sięga go bez
-członkostwa, po którym można by zawęzić.
+To, co Cię potrzebuje, stoi pod **Czeka na Ciebie** i ma dwa przyciski: nieudany run, wyczerpany budżet, prośba o możliwość, aplikację lub kanał, zgłoszona wiadomość, komórki tabeli do sprawdzenia, zmieniony termin w pamięci, plik, którego nie udało się dodać, serwer MCP, który przestał odpowiadać, gorsza ewaluacja, alert z logów workflow albo wstrzymane zadania w tle. **Załatwione** odkłada sprawę. Znika też sama, gdy załatwiono ją gdzie indziej: kolega odpowiedział na prośbę, serwer znów odpowiada albo zadania wznowiono.
 
-Wiersz z celem jest linkiem; ten bez celu — najczęściej własne ogłoszenie
-administratora aplikacji — służy tylko do oznaczenia jako przeczytany.
-Oznaczenie jednego wiersza jako przeczytanego albo wszystkich naraz od razu
-aktualizuje licznik; nic tutaj nie czeka na przeładowanie strony. **Oznacz wszystkie jako przeczytane** (Mark all
-read) zbiera partiami nawet pięć tysięcy nieprzeczytanych wierszy, a potem pyta
-o licznik jeszcze raz — więc przy większej zaległości plakietka dalej pokazuje
-to, co wciąż jest nieprzeczytane, a kolejne kliknięcie dokańcza resztę, zamiast
-żeby plakietka ogłaszała skrzynkę, którą przerobiła tylko częściowo.
+Jedna sprawa to jeden wpis. Zatwierdzenie, pytanie, sugestia i znalezisko są na liście same w sobie, więc ich powiadomienie się nie powtarza; otwarcie Inboxa oznacza je jako przeczytane. Znalezisko odrzucone w Slacku znika także tutaj.
 
-Każde kliknięcie zawsze posuwa sprawę dalej, nawet gdy cała partia to wiersze,
-których czytający już nie widzi. Nigdy ich nie oznacza: sprawdzenie dotyczy
-_bieżących_ uprawnień, więc ktoś zdegradowany na tydzień i przywrócony zastałby
-powiadomienia bezpieczeństwa z tego tygodnia już przeczytane. Zamiast tego
-ucięte zamiatanie mówi, gdzie się zatrzymało, a kolejne kliknięcie rusza stamtąd.
+Przełącz organizację, a Inbox jest jej: powiadomienie z organizacji, którą opuszczasz, czeka za przełącznikiem. Wyjątkiem jest administrator wdrożenia, bo powiadomienia dla „administratorów” docierają do niego bez członkostwa, które by je zawęziło.
 
-I licznik, i zamiatanie mówią, kiedy zatrzymały się na tej granicy, a nie na końcu skrzynki
-— `approximate` w `GET /notifications/unread-count` i `remaining` w
-`POST /notifications/mark-all-read` — bo inaczej licznik dokładnie na granicy i
-prawdziwy licznik dokładnie tej samej wielkości to ta sama liczba.
+Oznaczanie wszystkich obejmuje do pięciu tysięcy nieprzeczytanych wierszy, partiami, i pyta ponownie, więc dłuższa zaległość wymaga kolejnego kliknięcia. Nigdy nie oznacza wierszy, których już nie widzisz: decydują _obecne_ uprawnienia, więc osoba zdegradowana na tydzień i przywrócona znajdzie powiadomienia bezpieczeństwa z tego tygodnia nieprzeczytane. `GET /notifications` i `POST /notifications/mark-all-read` przyjmują `part` (`waiting`, `news` lub `done`), aby objąć jedną część; `approximate` i `remaining` mówią, że licznik lub oznaczanie zatrzymało się na swoim limicie.
 
-Przeczytane to nie to samo co usunięte i dostępne jest jedno i drugie.
-Najechanie na wiersz odsłania krzyżyk, który wyjmuje go z listy; **Clear**
-w nagłówku wyjmuje wszystko, co jest aktualnie na liście — przeczytane
-i nieprzeczytane. Wyczyszczenie nieprzeczytanego wiersza oznacza go zarazem
-jako przeczytany, bo wiersz, do którego nic na ekranie już nie sięga, nie może
-dalej liczyć się do plakietki. Tak jak „Mark all read", jedno czyszczenie ma
-granicę — tysiąc wierszy — a dłuższa zaległość wymaga drugiego kliknięcia.
+Odłożony wiersz jest zachowany i już nie czeka, więc następne sprawdzenie budżetu czy ponowienie nie zapisze tego samego faktu drugi raz; _nowy_ fakt nadal przychodzi. Wiersze znikają dziewięćdziesiąt dni po zapisaniu, jeśli je przeczytano, a po roku niezależnie od tego.
 
-Czego wyczyszczony wiersz _nie_ robi, to nie wraca. Powiadomienie zostaje
-zachowane i przestaje być wypisywane, zamiast zostać usunięte, i właśnie to
-sprawia, że tak jest: skrzynka rozpoznaje powtórzenie po fakcie, który opisuje,
-więc usunięty wiersz to taki, który następne sprawdzenie budżetu albo następna
-próba zapisałyby ponownie. Odrzucenie alertu, którym się już zająłeś, jest więc
-ostateczne — dla tego wystąpienia; _nowy_, o nowym fakcie, nadal przyjdzie.
-Wiersze wychodzą też same z siebie: dziewięćdziesiąt dni po zapisaniu, jeśli
-zostały przeczytane, i rok niezależnie od tego.
-
-To, co tu trafia i co można wyłączyć, wyjaśnia [Governance](governance.md#alerts)
-— ta strona to tylko dwa miejsca, w których to czytasz: dzwonek dla tego, co
-się właśnie wydarzyło, karta na dashboardzie dla kilku najnowszych, przy
-następnym otwarciu strony.
+Co tu trafia i co można wyłączyć, wyjaśnia [Governance](governance.md#alerts). Karta na dashboardzie pokazuje kilka najnowszych.
 
 ## Asystent { #the-assistant }
 
@@ -746,7 +723,7 @@ akceptacji i pustej organizacji dymek odzywa się, gdy twój run właśnie się 
 udał, i gdy formularz jest otwarty, niedokończony, od minuty. Nie wspomina o
 nieudanej pracy platformy.
 
-Przed podłączeniem modelu Architect otwiera ten sam czat z kartą konfiguracji. Kto może podłączyć model - `connections:manage` i `agents:edit`, a w przypadku Architecta także `org:settings` - dostaje trzy drogi: własną subskrypcję, klucz dostawcy albo model lokalny. Pozostali dowiadują się, że model podłącza dla zespołu administrator i nie potrzebują własnego klucza, z linkiem do e-maila do właściciela organizacji, a ich dymek nie prosi ich o podłączanie czegokolwiek.
+Przed podłączeniem modelu Architect otwiera ten sam czat z kartą konfiguracji. Kto może podłączyć model - `models:manage` i `agents:edit`, a w przypadku Architecta także `org:settings` - dostaje trzy drogi: własną subskrypcję, klucz dostawcy albo model lokalny. Pozostali mogą poprosić o to administratora, jak opisano przy pierwszym czacie nowej organizacji, a ich dymek nie prosi ich o podłączanie czegokolwiek.
 
 Możesz napisać wiadomość w widżecie lub wybrać szkic Architecta w czacie: zapisze odpowiedź konfiguracyjną i kartę w historii, bez wywołania modelu i bez runu AI. Odpowiedź używa nazwy wybranego agenta i jest sformułowana według tej samej zasady. Po publikacji zwykła rozmowa jest dostępna bez zamykania widżetu.
 
@@ -903,6 +880,12 @@ to własne **pierwsze wiadomości** agenta, ustawiane w Builderze pod jego
 instrukcjami; agent bez nich proponuje cztery własne wiadomości czatu, w tym jedną
 z pytaniem, co potrafi, i jedną z ustawieniem rutyny.
 
+Menu **+** też pokazuje, co ma agent: **Skille**, **Połączenia** i **Wiedzę**.
+Otwórz listę, wyszukaj pozycję, a wybór trafi do tekstu jako to samo `@Nazwa`.
+**Połączenia** pokazują też usługi, których jeszcze nie masz podłączonych, z możliwością podłączenia.
+W pokoju są to listy agenta wskazanego w wiadomości albo tego, który odpowiadał ostatnio;
+wybór z listy tego drugiego wstawia też jego nazwę.
+
 Listy rozmów zachowują głównego agenta i pokazują też Claude Code lub Codex, gdy zapisane raporty zadań potwierdzają ich pracę w danym wątku. Sidebar, czaty projektu, dashboard i historia Quick Ask korzystają z tych samych ikon i etykiet. Każdy coding harness pojawia się raz, pozostaje po odświeżeniu i nie zależy od bieżących ustawień czatu. Sam wybór harnessu bez jego uruchomienia nie dopisuje go do historii.
 
 Panel Files otwiera się na kafelkach z podglądem każdego pliku - obrazem, pierwszymi liniami albo jego rodzajem - z przyciskiem dla każdego folderu najwyższego poziomu; **Pokaż jako listę** przełącza na drzewo, które grupuje pliki według folderów, rozróżniając identyczne nazwy w różnych katalogach. Podgląd HTML wczytuje lokalne arkusze stylów i ich zagnieżdżone zasoby przez ten sam mechanizm dostępu co stronę. Podgląd i Źródło pozostają oddzielne, a skrypty są wyłączone. Jeśli arkusza nie można odczytać, podgląd wskazuje, który plik zawiódł.
@@ -919,7 +902,15 @@ Rozwinięty krok narzędzia pokazuje wynik w czytelnej postaci: wyszukiwanie w s
 
 Pytania pojawiają się wewnątrz rozmowy, poza dolnym obszarem pola wiadomości. Podczas wysyłania odpowiedzi opcje pozostają widoczne i zablokowane do potwierdzenia przez serwer. Potwierdzone pytanie zamienia się w krótkie podsumowanie; jedno rozwinięcie pokazuje wszystkie pytania i odpowiedzi. Przycisk nad polem wiadomości prowadzi do oczekującego pytania. Czytanie wcześniejszych wiadomości zachowuje pozycję, a nowe pytania nie przejmują fokusu.
 
-Zatwierdzenia w czacie pozostają jedną prostą kartą przy polu wiadomości: operacja, jej ikona i tytuł zadania lub obiektu, a dodatkowe argumenty pod Details. Przyciski Approve i Reject są obok żądania, a na wąskim ekranie pod nim. Zakończona aktywność ma spokojny znacznik ukończenia, oczekujące kroki osobny status, a działające kroki zachowują ikonę operacji zamiast osobnej animowanej kuli przy każdym wywołaniu. Gdy delegat prosi o tool z bramką, karta podaje jego nazwę („Asked by …”), tak jak karta Approvals.
+Zgoda w czacie pokazuje tym więcej, im trudniej cofnąć wywołanie. Jeden zapis na platformie, który możesz cofnąć, na przykład komórka rekordu albo zadanie, to wiersz nad polem wiadomości z pytaniem w słowach tabeli, na przykład ze starą i nową wartością. Gdy czat może zapamiętać odpowiedź, pole wyboru wyłącza pytania o to narzędzie w tej rozmowie.
+
+Zaproszenie, udostępnienie, zmiana widoczności lub roli, publikacja i publiczny link mają całą kartę: kto i co z nazwy, co stanie się od razu, oraz przycisk z nazwą czynności. [Plan](governance.md#plan-approval) wymienia kroki, oznacza te objęte zgodą i mówi, które zapytają ponownie.
+
+Każde inne wywołanie pokazuje operację, ikonę, temat i miejsce docelowe.
+
+Wiadomość przed wysłaniem pokazuje na karcie swoją treść. Dokładne argumenty są pod Szczegółami, a **Popraw** odrzuca wywołanie i przekazuje agentowi, co zmienić. O tym, kto może odpowiedzieć i co da się zapamiętać, decydują te same zasady co w kolejce zatwierdzeń.
+
+Zakończona aktywność ma spokojny znacznik ukończenia, oczekujące kroki osobny status, a działające kroki zachowują ikonę operacji zamiast osobnej animowanej kuli przy każdym wywołaniu. Gdy delegat prosi o tool z bramką, karta podaje jego nazwę („Asked by …”), tak jak karta Approvals.
 
 Ponowne otwarcie czatu odtwarza też zatwierdzenia i pytania narzędzi subagenta, których nie ma na osi głównego agenta. W trakcie zatwierdzonego wznowienia przez HTTP wstrzymany subagent jest pokazywany jako pracujący. Zakończony opublikowany subagent zachowuje własny wynik, gdy agent nadrzędny zatrzyma się na kolejnej decyzji.
 
@@ -929,7 +920,7 @@ Rozwinięte szczegóły pracy mają ograniczoną wysokość i własne przewijani
 
 Udane zapisy MCP pokazują karty z linkami do projektów, tabel, zadań, rekordów, agentów, workflow, skilli i Context. Błędy nie tworzą kart sukcesu. Wysłana wiadomość pojawia się blisko góry z miejscem na odpowiedź; ręczne przewijanie zachowuje pozycję. Listy Person i Agent przewijają się w oknie rekordu. Pytania działają także po wznowieniu czatu przez HTTP po zatwierdzeniu operacji.
 
-Powiadomienia o wynikach pojawiają się przy polu wiadomości. Po ponownym otwarciu lub odświeżeniu rozmowy oczekujące zgody na wywołanie narzędzia wracają jako karty ze szczegółami i przyciskami Zatwierdź i Odrzuć dla osób uprawnionych do decyzji. Inbox i dzwonek również pokazują powiadomienia o zgodach. Pojedyncza prośba o zgodę ma formę kompaktowego paska z rozwijanymi szczegółami. W Inboxie rozmowa z agentem pozostaje widoczna, a pozostałe akcje są w menu wiersza. Czat wyróżnia linki do zasobów konsoli, a kod w treści zdania ma osobne neutralne tło.
+Powiadomienia o wynikach pojawiają się przy polu wiadomości. Po ponownym otwarciu lub odświeżeniu rozmowy oczekujące zgody na wywołanie narzędzia wracają jako karty ze szczegółami i przyciskami Zatwierdź i Odrzuć dla osób uprawnionych do decyzji. Inbox również pokazuje powiadomienia o zgodach. Pojedyncza prośba o zgodę ma formę kompaktowego paska z rozwijanymi szczegółami. W Inboxie rozmowa z agentem pozostaje widoczna, a pozostałe akcje są w menu wiersza. Czat wyróżnia linki do zasobów konsoli, a kod w treści zdania ma osobne neutralne tło.
 
 **Pod odpowiedzią.** Agent z [Następnymi krokami](reference/capabilities.md#follow-ups)
 proponuje pod najnowszą odpowiedzią do trzech następnych kroków jako przyciski, a
@@ -1007,7 +998,7 @@ opisuje [Kanały](channels.md).
 
 **Wychodzenie w trakcie odpowiedzi.** Nie musisz czekać. Zamknij kartę, wyjdź z
 aplikacji albo otwórz inną rozmowę, a agent dokończy odpowiedź sam: trafi ona do
-rozmowy, a dzwonek - i e-mail, jeśli zostawiasz je włączone dla runów, które się
+rozmowy, a Inbox - i e-mail, jeśli zostawiasz je włączone dla runów, które się
 kończą albo nie udają - powie Ci, że jest, z linkiem do niej. Tura, która po
 godzinie bez nikogo przy ekranie wciąż trwa, zostaje zatrzymana i dostajesz o tym
 informację ([`CHAT_DETACHED_TURN_MINUTES`](configuration.md#a-chat-turn-left-running)).
@@ -1015,7 +1006,8 @@ Taka, która czeka na zatwierdzenie albo na Twoją odpowiedź na pytanie, powiad
 Cię przez nie.
 Gdy wrócisz, zanim odpowiedź się skończy - do rozmowy, z innej karty, po
 odświeżeniu strony - czat podejmie ją tam, gdzie jest, ze wszystkim, co agent już
-zrobił, i dalej rysuje ją na bieżąco.
+zrobił, i dalej rysuje ją na bieżąco. Zerwane połączenie wraca samo, a odpowiedź się
+uzupełnia.
 
 **Zatrzymaj generowanie** zatrzymuje rozpoczętą przez Ciebie turę także po
 odświeżeniu czatu. Pole wiadomości pokazuje, że żądanie czeka na odpowiedź
@@ -1112,7 +1104,10 @@ Odpowiedź to Markdown, a kilka jego elementów jest rysowanych, a nie wypisywan
 
 - **Diagramy.** Blok kodu `mermaid` staje się diagramem. Na wąskim ekranie zachowuje
   czytelny rozmiar i przewija się w bok. Diagram renderuje się w izolowanej ramce, która dopuszcza tylko osadzone obrazy.
-  Gdy renderer odrzuci diagram, można przeczytać jego źródło.
+  Gdy renderer odrzuci diagram, można przeczytać jego źródło. Kliknięcie bloku wstawia
+  pytanie o niego do pola wiadomości.
+- **Wykresy.** Wykres można w miejscu przełączyć na tabelę albo jedną liczbę. Wskazanie
+  słupka pokazuje dokładną kwotę.
 - **Wzory.** `$$ ... $$` jest składane jako wzór. Pojedynczy `$` zostaje tekstem, więc
   ceny pozostają cenami.
 - **Zmiany.** Blok `diff` pokazuje usunięte wiersze na czerwono, a dodane na zielono,
@@ -1122,6 +1117,9 @@ Odpowiedź to Markdown, a kilka jego elementów jest rysowanych, a nie wypisywan
 - **Cytowania.** Najechanie na numer cytowania pokazuje podgląd źródła, a kliknięcie
   otwiera **Źródła** na tym fragmencie. Na telefonie dotknięcie od razu otwiera
   **Źródła**.
+- **Wyniki.** To, co zrobiła tura, widać na kartach: nowe wiersze w swojej tabeli, stara
+  wartość obok nowej, zadania do odhaczenia lub przeciągnięcia między kolumnami, decyzja
+  ewaluacji z odpowiedzią, która się pogorszyła, i kwadrat na każdy uruchomiony test.
 
 W głównym czacie dotknij miniatury, aby powiększyć obraz. W zamkniętym
 bloku `html` wybierz **Podgląd**, aby zobaczyć prosty tekst ze znacznikami,
@@ -1309,15 +1307,19 @@ najechanie, fokus albo naciśnięcie mówi dlaczego. Ktoś, kto może edytować
 agenta, dostaje **Otwórz w Agent Builderze**, co otwiera jego kartę Głos (Voice)
 na zakładce Rozmowy; każdy inny słyszy, żeby poprosił kogoś, kto może.
 
-W trakcie rozmowy nad kompozytorem, który zostaje taki, jaki był, razem z wersją
-roboczą i załącznikami, unosi się **pigułka**: co robi rozmowa, jej czas, fala
-dźwięku obu głosów, push-to-talk, wyciszenie i **Zakończ rozmowę**. Rozmowę kończy tylko
+W trakcie rozmowy nad kompozytorem stoi **pasek** tej samej szerokości, a sam
+kompozytor zostaje taki, jaki był, razem z wersją roboczą i załącznikami. Pasek
+pokazuje twarz i nazwę agenta, co robi rozmowa, jej czas, falę dźwięku obu głosów,
+push-to-talk, **Wycisz** i **Zakończ**. Na telefonie fali nie ma, a dotknięcie
+twarzy otwiera większy widok z wypowiadanymi słowami.
+
+Rozmowę kończy tylko
 Zakończ rozmowę; otwarcie innej konwersacji albo nowego czatu ją rozłącza. Domyślnie
 mówi się bez trzymania przycisku; **push-to-talk** (przytrzymaj przycisk albo
 Spację) to wybór zapamiętywany w przeglądarce. Przy ograniczonym ruchu falę
 zastępuje schodkowy miernik poziomu.
 
-Rozmowa przechodzi przez stany, które nazywa pigułka: łączenie, słuchanie, ty
+Rozmowa przechodzi przez stany, które nazywa pasek: łączenie, słuchanie, ty
 mówisz, myślenie, agent mówi, przerwanie, praca nad narzędziem, czekanie na twoje
 zatwierdzenie, zatwierdzenie, którego nie możesz udzielić, prawie koniec czasu i
 zakończenie - przez ciebie, przez limit, zerwane połączenie albo awarię.
@@ -1328,6 +1330,10 @@ linię, gdy jest ostateczna, a zapisana wiadomość zajmuje jej miejsce bez
 żadnego przesunięcia, więc rozmowa zostaje potem w historii i możesz dalej
 pisać. Gdy agent myśli albo uruchamia narzędzie, konwersacja mówi o tym tam,
 gdzie pojawi się jego odpowiedź.
+
+Gdy mówisz, twoja wiadomość ma nagłówek **Ty, mówisz teraz**, a jej kilka
+ostatnich słów jest szarych: rozpoznawanie mowy może je jeszcze zmienić. Ciemnieją,
+gdy mówisz dalej, a cała wiadomość ustala się, gdy skończysz.
 
 **Zatwierdzenia** zapadają w rozmowie: karta w konwersacji pokazuje narzędzie,
 jego dokładne argumenty i to, co usłyszano, że powiedziałeś, z odliczaniem 60
@@ -1442,7 +1448,7 @@ Skupienie trwa najwyżej 24 godziny, a Nieobecność najwyżej 30 dni. Gdy trwa 
 
 Udostępnianie jest domyślnie wyłączone. W menu **Status** włącz **Pokazuj spotkania z mojego kalendarza**. Ustawienie dotyczy wszystkich Twoich organizacji. Zajętość z danego kalendarza widzą tylko osoby w organizacji, w której go podłączono.
 
-Czerwona kropka oznacza **Na spotkaniu**: kalendarz Google lub Microsoft podłączony jako Twoje konto w **Integracje** ([Integracje](integrations.md)) mówi, że jesteś zajęty, a inni widzą, do kiedy. Nigdy nie widzą tytułu spotkania, miejsca ani zaproszonych osób. Konsola pyta ten kalendarz mniej więcej co pięć minut, więc spotkanie pojawia się najpóźniej pięć minut po rozpoczęciu. Status ustawiony ręcznie ma pierwszeństwo przed spotkaniem, a spotkanie przed Dostępnością.
+Bursztynowa kropka oznacza **Na spotkaniu**: kalendarz Google lub Microsoft podłączony jako Twoje konto w **Integracje** ([Integracje](integrations.md)) mówi, że jesteś zajęty, a inni widzą, do kiedy. Nigdy nie widzą tytułu spotkania, miejsca ani zaproszonych osób. Konsola pyta ten kalendarz mniej więcej co pięć minut, więc spotkanie pojawia się najpóźniej pięć minut po rozpoczęciu. Status ustawiony ręcznie ma pierwszeństwo przed spotkaniem, a spotkanie przed Dostępnością.
 
 Kliknij twarz osoby, żeby otworzyć jej kartę: imię i nazwisko, czy można się z nią skontaktować, rolę w organizacji, stanowisko, godzinę tam, gdzie jest, i do pięciu projektów, w których oboje pracujecie, z liczbą pozostałych. Projekt jest na liście tylko wtedy, gdy sam możesz go otworzyć.
 
@@ -1458,7 +1464,9 @@ Czat może mieć status: **Do zrobienia**, **W toku** lub **Gotowe**. Ustawisz g
 
 Znak statusu stoi przed tytułem czatu na liście. Gotowe czaty opuszczają pasma dat i trafiają do zwiniętego pasma **Gotowe** na dole listy, więc skończona praca da się znaleźć, a nie zasłania tego, co otwarte. Nieprzeczytane, ulubione i projektowe czaty zostają w swoich pasmach. Płaska lista nie ma pasm, więc gotowy czat zostaje tam na swoim miejscu. Żeby zobaczyć jeden status, wybierz go w **Status** w **Filtruj i sortuj**; **Bez statusu** pokazuje czaty, którym nikt go nie nadał. Pasmo **Udostępnione Tobie** znika, gdy filtr statusu jest włączony.
 
-Przycisk tablicy u góry listy otwiera **Tablicę czatów**: kolumnę na każdy status i jedną na czaty bez statusu, z twoimi czatami i tymi udostępnionymi tobie, od najnowszych. Przeciągnij kartę do innej kolumny, żeby zmienić status, albo użyj **Przenieś do** w menu karty z klawiatury. Czat udostępniony tobie do podglądu otworzysz z tablicy, ale go nie przeniesiesz. Każda kolumna pokazuje 100 najnowszych czatów i podaje, ile ma ich w sumie; zarchiwizowane czaty są pominięte.
+Przycisk tablicy na górze listy otwiera **Tablicę czatów** (Chat board): Twoje czaty i te udostępnione Tobie, w kolumnie na każdy status, od **Bez statusu** do **Zakończone**. W każdej kolumnie najpierw stoją czaty, które kogoś potrzebują, i mówi o tym ich karta. **Czeka na Ciebie** oznacza, że agent prosi o zgodę albo odpowiedź; karta pokazuje, o co prosi, i ma przycisk, który ją otwiera. Dalej są **Agent pracuje** i **Do sprawdzenia**, czyli gotowe odpowiedzi, których jeszcze nie masz otwartych.
+
+Status zmienisz, przeciągając kartę do innej kolumny, albo w menu karty, w sekcji **Przenieś do**. Na telefonie przeciągaj kartę za uchwyt po lewej. Czat udostępniony Ci do podglądu można z tablicy otworzyć, ale nie przenieść. Tablica czyta 100 najnowszych czatów każdego statusu i podaje, ile jest ich razem; zarchiwizowane są pominięte.
 
 ### Pokoje { #rooms }
 
@@ -1471,7 +1479,7 @@ Jedno wyszukiwanie znajduje pokój albo osobę po nazwie. **Filtruj i sortuj** o
 - **Nowy pokój**, pod plusem obok nagłówka, otwiera pokój. Nadaj mu nazwę i wybierz, kto może go znaleźć; opis jest w **Opcjach zaawansowanych**. Pokoje **Otwarte** widzi cała organizacja i każdy może do nich dołączyć; w pokojach **Prywatnych** są tylko osoby, które dodasz. Zostajesz właścicielem. Pokój mogą utworzyć osoby z dowolną rolą wbudowaną poza Viewer. Rola własna wymaga uprawnienia `rooms:create`.
 - **Przeglądaj pokoje**, pod tym samym plusem, pokazuje otwarte pokoje, w których cię nie ma, z opisem i liczbą osób. **Dołącz** dodaje cię do pokoju i go otwiera. Strzałkami pod listą przejdziesz do kolejnych dziesięciu pokojów. Na liście zawsze znajdziesz wszystkie pokoje, do których należysz. Pozycja jest wyłączona, gdy nie ma do czego dołączyć.
 - Menu pokoju na liście ma **Członkowie**: wszystkich w pokoju i **Opuść pokój**. Właściciel dodaje tam i usuwa osoby, a w **Ustawieniach** zmienia nazwę, opis i widoczność albo archiwizuje pokój.
-- **Wycisz powiadomienia** w menu pokoju sprawia, że jego wiadomości nie trafiają na Twój telefon i do przeglądarki. Pokój nadal pokazuje, ile ich nie przeczytano, ale nie dolicza ich do liczby obok **Pokoje**, a o wiadomości, która Cię wymienia, i tak się dowiesz. Pokój **Global** jest na początku wyciszony u wszystkich. Zobacz [push](mobile.md#push).
+- **Wycisz powiadomienia**, dzwonek obok nazwy pokoju, a na telefonie pozycja w jego menu, sprawia, że jego wiadomości nie trafiają na Twój telefon i do przeglądarki. Pokój nadal pokazuje, ile ich nie przeczytano, ale nie dolicza ich do liczby obok **Pokoje**, a o wiadomości, która Cię wymienia, i tak się dowiesz. Pokój **Global** jest na początku wyciszony u wszystkich. Zobacz [push](mobile.md#push).
 
 **Global** to pokój całej organizacji, oznaczony globusem i zawsze na górze listy. Istnieje od pierwszego dnia organizacji i są w nim wszyscy: dołączenie do organizacji dodaje cię do pokoju, a jej opuszczenie z niego usuwa. Organizacja osobista dostaje go razem z drugim członkiem. Nikt nie może sam go opuścić ani zostać z niego usunięty; nie da się go też zmienić na prywatny ani zarchiwizować. Właściciele pokoju, na początku właściciele organizacji, mogą zmienić jego nazwę i opis. Członkostwo i własność pokoju Global nadal odzwierciedlają zmiany w organizacji, gdy pokoje są wyłączone. W tym czasie komunikaty o dołączeniu i opuszczeniu pokoju są wstrzymane.
 
@@ -1483,11 +1491,11 @@ Pokój czytają tylko osoby, które w nim są, niezależnie od roli, więc admin
 
 Po wyjściu ostatniej osoby archiwum staje się prywatne, a nazwę można ponownie wykorzystać. W zapisie uruchomienia osoby spoza pokoju widzą tylko dane operacyjne, takie jak czas i zużycie tokenów. Tylko obecni członkowie pokoju widzą podgląd pytania, mogą przeczytać rozmowę i otworzyć pliki z tego uruchomienia. Jeśli po ponownym połączeniu brakuje potwierdzenia dostarczenia, sprawdź pokój przed ponownym wysłaniem wiadomości. Ponowienie zachowuje jej pierwotny identyfikator.
 
-Otwarty pokój ma nagłówek z nazwą, opisem i liczbą osób i agentów, przy czym agenci to ci, którzy w nim odpowiadali. Twarze otwierają okno **Członkowie**, a **Dodaj agenta** w jego menu wstawia `@` w pole wiadomości, żebyś mógł wskazać agenta, którego chcesz zapytać.
+Otwarty pokój ma nagłówek z nazwą, opisem i liczbą osób i agentów, przy czym agenci to ci, którzy w nim odpowiadali. Twarze otwierają okno **Członkowie**. Aby zapytać agenta, wskaż go przez `@` w polu wiadomości.
 
 W pokojach i wątkach wszystkie wiadomości widać po lewej, także twoje. Gdy jedna osoba pisze kilka razy z rzędu tego samego dnia, w odstępach do pięciu minut, jej imię i zdjęcie pojawiają się tylko raz. Nadal możesz osobno reagować na każdą wiadomość i usuwać ją. Przy nazwie agenta widać oznaczenie **agent**. Kropka przy twarzy, w nagłówku i przy wiadomościach, oznacza osobę, która ma teraz otwarty pokój. Nad polem wiadomości linia mówi, kto pisze i który agent odpowiada.
 
-Osoby w pokoju piszą w nim do siebie. Wiadomość trafia od razu do wszystkich członków i odpowiada na nią agent tylko wtedy, gdy ktoś go wskaże. Wskazanie członka przez `@` powiadamia go przez [dzwonek](#the-bell). Osoba spoza pokoju zostaje tylko wymieniona: nie dostaje powiadomienia, a pokój nie jest jej udostępniany.
+Osoby w pokoju piszą w nim do siebie. Wiadomość trafia od razu do wszystkich członków i odpowiada na nią agent tylko wtedy, gdy ktoś go wskaże. Wskazanie członka przez `@` powiadamia go przez [Inbox](#the-bell). Osoba spoza pokoju zostaje tylko wymieniona: nie dostaje powiadomienia, a pokój nie jest jej udostępniany. Jeśli jesteś właścicielem pokoju, linia nad polem wiadomości proponuje dodanie tej osoby.
 
 Wskazanie agenta przez `@` zadaje mu pytanie. Wybierz agenta, którego możesz uruchomić z modelem organizacji. W pokoju nie można używać agentów wymagających osobistego klucza do modelu. Wszyscy w pokoju czytają odpowiedź na bieżąco. Agent działa jako ty i jego koszt wlicza się do twoich budżetów. Zapamiętuje pokój, a nie ciebie: nie korzysta z twojej pamięci, twoich osobistych kont ani przeglądarki, w której jesteś zalogowany.
 
@@ -1517,7 +1525,7 @@ Jeśli wysłanie wiadomości się nie udało lub brakuje potwierdzenia, kolejne 
 
 Na telefonie górny pasek pokazuje nazwę pokoju. W jego menu możesz dodać agenta, wyświetlić członków, a jako właściciel również zmienić ustawienia. Przy odpowiedzi na starszą wiadomość zobaczysz link do wątku. Otwórz go, aby wczytać wcześniejsze wiadomości.
 
-**Odpowiedz** przy wiadomości w pokoju otwiera jej wątek obok pokoju, a w pokoju możesz dalej pisać, gdy wątek jest otwarty. Wiadomość pokazuje, ile odpowiedzi jest pod nią, kto je napisał i kiedy przyszła ostatnia. Odpowiedź na odpowiedź zostaje w tym samym wątku. Agent odpowiada pod wiadomością, w której go zapytano, a wątek otwiera się osobie, która pytała. Gdy agent czeka na decyzję, pokój mówi o tym pod pytaniem. W wątku pod pytaniem do agenta albo pod jego wiadomością każda odpowiedź znów pyta tego agenta i nie trzeba go wskazywać. W każdym innym wątku, który zaczęła osoba, ludzie piszą do siebie, a agenta pytają, wskazując go przez `@`. **Odpowiedz** przy wiadomości w wątku cytuje ją, więc widać, na którą odpowiadasz. Agent odpowiadający w pokoju zaczyna od wątku, w którym go zapytano, i wcześniejszych wiadomości, a całą resztę może otworzyć sam: całą rozmowę, dowolny wątek i dowolny plik, strona po stronie. Przeciągnij krawędź wątku, aby go poszerzyć, albo otwórz go na całe okno przyciskiem u góry.
+**Odpowiedz** przy wiadomości w pokoju otwiera jej wątek obok pokoju, a w pokoju możesz dalej pisać, gdy wątek jest otwarty. Wiadomość pokazuje, ile odpowiedzi jest pod nią, kto je napisał i kiedy przyszła ostatnia. Odpowiedź na odpowiedź zostaje w tym samym wątku. Agent odpowiada pod wiadomością, w której go zapytano, a wątek otwiera się osobie, która pytała. Gdy agent czeka na decyzję, pokój mówi o tym pod pytaniem. W wątku pod pytaniem do agenta albo pod jego wiadomością każda odpowiedź znów pyta tego agenta i nie trzeba go wskazywać. W każdym innym wątku, który zaczęła osoba, ludzie piszą do siebie, a agenta pytają, wskazując go przez `@`. **Odpowiedz** przy wiadomości w wątku cytuje ją, więc widać, na którą odpowiadasz. Agent odpowiadający w pokoju zaczyna od wątku, w którym go zapytano, i wcześniejszych wiadomości, a całą resztę może otworzyć sam: całą rozmowę, dowolny wątek i dowolny plik, strona po stronie. Przeciągnij krawędź wątku, aby go poszerzyć. To, co pokój zachowuje, otwiera się w tym samym miejscu: wątek czeka pod spodem z pisaną odpowiedzią, a pierwszy przycisk przy kartach panelu do niego wraca.
 
 Przyciskiem **+**, przeciągnięciem lub wklejeniem dodasz do 20 zdjęć, nagrań lub dokumentów. Możesz wysłać same pliki. Agent zapytany w pokoju może otworzyć każdy udostępniony tam plik, także wcześniejszy, o ile obsługuje go jego model lub środowisko pracy. Odpowiedź zobaczą osoby w pokoju. Instrukcje agenta pomijają Twój profil, godziny pracy, adres e-mail i grupy.
 
@@ -1529,19 +1537,19 @@ Ikona buźki w polu wiadomości wstawia emoji. Możesz też wpisać buźkę, na 
 
 Wiersz pokoju na liście liczy wiadomości, których nie przeczytałeś od ostatniego otwarcia, ze znakiem `@`, gdy któraś cię wskazuje; otwarcie pokoju oznacza je jako przeczytane. Telefon z liczbą mówi, ile osób teraz tam rozmawia. Karta **Pokoje** na pulpicie pokazuje pokoje, w których jesteś; na górze te, w których ktoś Cię wspomniał, i te z największą liczbą nieprzeczytanych wiadomości.
 
-**Czat** i **Pokoje** w nawigacji liczą to, czego nie przeczytałeś: czaty z odpowiedzią, której nie otworzyłeś, oraz wiadomości w Twoich pokojach i wiadomościach bezpośrednich. Licznik pokoi wyróżnia się, gdy któraś wiadomość Cię wymienia. Na zwiniętej nawigacji zamiast liczby jest kropka.
+**Czat** i **Pokoje** w nawigacji mają migającą kropkę, dopóki jest coś nieprzeczytanego: czaty z odpowiedzią, której nie otworzyłeś, oraz wiadomości w Twoich pokojach i wiadomościach bezpośrednich. Kropka pokoi robi się fioletowa, gdy któraś wiadomość Cię wymienia. Wskaż kropkę, aby zobaczyć liczbę.
 
 Pokój, do którego wracasz, otwiera się tam, gdzie skończyłeś: linia **Nowe** stoi nad pierwszą nieprzeczytaną wiadomością. Wiadomość, która Cię wskazuje, wyróżnia się w pokoju kolorowym tłem. Małe twarze pod wiadomością pokazują, kto przeczytał pokój do tego miejsca; wybierz je albo **Kto przeczytał** w akcjach wiadomości, aby zobaczyć, kto ją przeczytał, a kto jeszcze nie. Wiadomość, która przyjdzie, gdy konsola jest w karcie schowanej za inną, liczy się jako przeczytana dopiero po Twoim powrocie.
 
 ### Co pokój zachowuje { #room-keeps }
 
-Akcje wiadomości obejmują to, czego pokój nie powinien zgubić. **Przypnij w pokoju** trzyma wiadomość, z jej plikami i linkami, pod ręką. **Zapisz jako decyzję** prosi o jedno zdanie o tym, co ustalono, i zapisuje, kto i kiedy to zachował. **Zrób z tego zadanie** daje wiadomość osobie z pokoju albo agentowi, a wiadomość pokazuje, kto ma zadanie i na jakim jest etapie.
+Akcje wiadomości obejmują to, czego pokój nie powinien zgubić. **Przypnij w pokoju** trzyma wiadomość, z jej plikami i linkami, pod ręką. **Zapisz jako decyzję** prosi o jedno zdanie o tym, co ustalono, i zapisuje, kto i kiedy to zachował. **Zrób z tego zadanie** daje wiadomość osobie z pokoju albo agentowi, a wiadomość pokazuje, kto ma zadanie i na jakim jest etapie. Zadanie i decyzja nie potrzebują wcześniejszej wiadomości: **Nowe zadanie** i **Nowa decyzja** w panelu wysyłają wpisany tekst jako wiadomość i go zachowują.
 
-Wszystko to jest w panelu obok wiadomości, gdzie **Zadania**, **Decyzje**, **Przypięte**, **Do wysłania** i **Pliki** pokoju mają osobne karty. Panel otwiera i zamyka przycisk na końcu nagłówka pokoju, który liczy zachowane rzeczy; na telefonie otworzysz go z menu pokoju albo z linii pod jego nazwą. Każda pozycja prowadzi do swojej wiadomości, a przy każdym pliku widać, kto i kiedy go udostępnił.
+Wszystko to jest w panelu obok wiadomości, gdzie **Zadania**, **Decyzje**, **Przypięte**, **Do wysłania** i **Pliki** pokoju stoją jedno pod drugim. Panel otwiera i zamyka przycisk na końcu nagłówka pokoju, który liczy zachowane rzeczy; na telefonie otworzysz go z menu pokoju albo z linii pod jego nazwą. Każda pozycja prowadzi do swojej wiadomości, a przy każdym pliku widać, kto i kiedy go udostępnił.
 
 Zadanie dane agentowi zaczyna się od razu, z Twoim dostępem i budżetem. Wynik trafia do Ciebie do sprawdzenia. Pokój widzi status, a nie wynik, dopóki go nie udostępnisz. Zadania pokoju są też tablicą w [Tabelach](virtual-tables.md), którą widzą tylko członkowie pokoju.
 
-Karta **Zadania** pokazuje je według statusu, jeden status pod drugim. Przeciągnij zadanie do innego statusu albo zmień status w jego menu. **Otwórz tablicę zadań** prowadzi do tabeli i tworzy ją, jeśli pokój jej nie ma, co wymaga uprawnienia do tworzenia tabel. Każdy w pokoju może przypinać, zapisywać decyzje i zmieniać status zadania.
+**Zadania** pokazuje je według statusu, jeden status pod drugim. Przeciągnij zadanie do innego statusu albo zmień status w jego menu. Gdy pokój ma już zadanie, **Otwórz tablicę zadań** prowadzi do tabeli i tworzy ją, jeśli jej nie ma, co wymaga uprawnienia do tworzenia tabel. Każdy w pokoju może przypinać, zapisywać decyzje i zmieniać status zadania.
 
 - **Zrób głosowanie**, pod **+** w polu wiadomości, prosi pokój o głos. Podaj do dziesięciu odpowiedzi i wybierz, czy można wskazać kilka. Każdy widzi, kto co wybrał, i może zmienić głos, aż głosowanie się skończy. Kończy je osoba, która je zaczęła, albo właściciel pokoju. Agent zapytany w pokoju może umieścić głosowanie pod swoją odpowiedzią. Głos nigdy nie zatwierdza działania.
 - **Wyślij później** pojawia się tam, gdy coś napiszesz. Wiadomość wyjdzie w Twoim imieniu o wybranej porze. Tylko Ty widzisz, że czeka, i do tego czasu możesz ją usunąć. Jeśli do tej pory opuścisz pokój albo zostanie on zarchiwizowany, wiadomość nie zostanie wysłana, a lista powie dlaczego. Wiadomość z plikami albo wymieniająca agenta nie może czekać; dla agenta użyj [rutyny](triggers.md).
@@ -1569,9 +1577,11 @@ Dźwięk idzie bezpośrednio między przeglądarkami. Platforma go nie nagrywa a
 
 ## Aktywność { #activity }
 
-Otwórz widok **Uruchomienia → RAG i podsumowania**, aby zobaczyć wywołania modeli podczas indeksowania, wyszukiwania i testów embeddingów. Wybierz okres i operację, a potem wiersz, aby sprawdzić dane wejściowe, obraz, wygenerowany tekst lub wektory. Wywołania sprzed aktualizacji nie mają osobnych wpisów. Lista wymaga `runs:view` i sprawdza aktualny dostęp do źródłowej bazy wiedzy.
+**Uruchomienia** to jedna tabela ze wszystkim, co się wydarzyło: z pracą agentów oraz wywołaniami modeli przy indeksowaniu, wyszukiwaniu, testach embeddingów i podsumowaniach rozmów. W miejscu nazwy agenta takie wywołanie podaje operację i dokument. **Typ** w **Filtrach** zawęża listę do uruchomień agentów albo do jednego rodzaju wywołań; filtr opisujący uruchomienie, na przykład agent lub status, pokazuje same uruchomienia.
 
-Tu znajdziesz również rozliczone podsumowania rozmów. Z treści żądania i odpowiedzi zapisujemy tylko liczbę wiadomości. Koszt podsumowania jest już wliczony w uruchomienie. Eksport CSV obejmuje wszystkie strony dla wybranego okresu i operacji, bez treści żądań i odpowiedzi.
+Wybierz wywołanie, aby otworzyć je w tym samym panelu co run, z własnym linkiem, i sprawdzić dane wejściowe, obraz, wygenerowany tekst lub wektory. Wywołania sprzed aktualizacji nie mają osobnych wpisów. Lista wymaga `runs:view` i sprawdza aktualny dostęp do źródłowej bazy wiedzy.
+
+Z podsumowań rozmów zapisujemy tylko liczbę wiadomości. Koszt wywołania wykonanego dla uruchomienia jest już wliczony w to uruchomienie, dlatego jest wyszarzony. **Eksport CSV** daje osobny plik dla uruchomień i osobny dla wywołań, każdy dla wybranego okresu i bez treści żądań i odpowiedzi.
 
 **Aktywność** (Activity) wymienia runy w organizacji osobie z `runs:view`:
 rozmowy, agentów organizacji odpowiadających na przypadki ewaluacji i agentów
@@ -1625,10 +1635,10 @@ Nazwa wybranej grupy stoi obok przycisku **Filtry**. Wybierz ją, aby zdjąć fi
 Zakładki **Zatwierdzenia** grupa nigdy nie zawęża: kolejka mówi wtedy, że dotyczy całej
 organizacji, a na zakładce nie ma liczby.
 
-**Wydatki → Według agenta** (Spend → By agent) ma kolumnę **Praca platformy** (Platform
-work) obok kolumny **Koszt** (Cost). Razem to pełny koszt runów agenta. Kwota za miesiąc
+**Wydatki → Według agenta** (Spend → By agent) pokazuje dla każdego agenta kartę z kosztem
+jego własnych runów, a pod nim osobną linię **Praca platformy** (Platform work). Razem to pełny koszt runów agenta. Kwota za miesiąc
 przy budżecie agenta obejmuje obie części, bo budżet liczy obie. Nazwa agenta otwiera
-runy, które liczy jego wiersz. To, co zrobił dla innego agenta, jest w wierszu tamtego
+runy, które liczy jego karta. To, co zrobił dla innego agenta, jest na karcie tamtego
 agenta, więc lista to pomija i o tym mówi, a **Pokaż także to** (Show that too) to dodaje.
 
 Karty **Według wersji** (By version) nad taką listą trzymają się tego samego wyboru: to, co
@@ -1735,8 +1745,8 @@ poszerzyć.
 Kategorie i tagi agenta utrzymujesz na jego stronie szczegółów, obok kontrolek
 avatara, a zmiana działa od razu, bez publikowania nowej wersji.
 
-Zakładka **Historia** agenta zawiera jego opublikowane wersje i nazwane
-środowiska, a dla każdego, kto może czytać jego runy, także **Historię usprawnień**:
+Zakładka **Historia** agenta zawiera jego opublikowane wersje, z opisem zmian
+zwykłymi słowami, i nazwane środowiska, a dla każdego, kto może czytać jego runy, także **Historię usprawnień**:
 każdą sesję Popraw, co zmierzyła, co postanowiono i ile kosztowała. Zakończona
 sesja otwiera kreator tylko do odczytu, z decyzją w ostatnim kroku; zobacz
 [Historię usprawnień](authoring.md#improvement-history).
@@ -1824,13 +1834,13 @@ problem zostaje odczytany jako cisza.
 
 ## Podsumowanie { #recap }
 
-- Dashboard to **pięćdziesiąt siedem widgetów**, które układasz sam, zapisywanych
+- Dashboard to **sześćdziesiąt sześć widgetów**, które układasz sam, zapisywanych
   per osoba i per organizacja — wszystkie poza twoimi własnymi powiadomieniami
   bramkowane uprawnieniem, którego wymagają ich dane.
 - Zapisany układ **może ukrywać i zmieniać kolejność, ale nigdy nie odsłania** —
   bramka działa na końcu.
-- **Dzwonek** to bieżący licznik nieprzeczytanych, z pełną listą o jedno
-  kliknięcie, niezależnie od tego, na której stronie akurat jesteś.
+- **Inbox** trzyma to, co na Ciebie czeka, i to, co nowe, o jedno kliknięcie
+  od strony, na której akurat jesteś.
 - **Chat, Slack i API to ten sam runner**, więc to, co widzisz w konsoli, jest
   tym, co dostaje klient.
 - **Zmiany wprowadzone gdzie indziej docierają same** — przez API, MCP albo
@@ -1840,11 +1850,13 @@ problem zostaje odczytany jako cisza.
 - Strona pokazująca "nic jeszcze nie ma" może być **nieudanym żądaniem**, a nie
   pustym zasobem.
 
-Administratorzy wdrożenia widzą wersję kompilacji konsoli na dole menu konta. Stopka panelu bocznego pokazuje ją tylko wtedy, gdy jest dostępna aktualizacja, a w zwiniętym panelu tę aktualizację sygnalizuje zielona strzałka. Numer pochodzi z wersji pakietu frontendu zapisanej w kompilacji, więc jego odczyt nie wymaga żądania sieciowego. Podpowiedź określa go jako wersję konsoli; osobno aktualizowany proces API może mieć inną wersję.
+Administratorzy wdrożenia widzą wersję kompilacji konsoli na dole menu konta. Stopka panelu bocznego pokazuje ją tylko wtedy, gdy jest dostępna aktualizacja, a w zwiniętym panelu tę aktualizację sygnalizuje strzałka. Numer pochodzi z wersji pakietu frontendu zapisanej w kompilacji, więc jego odczyt nie wymaga żądania sieciowego. Podpowiedź określa go jako wersję konsoli; osobno aktualizowany proces API może mieć inną wersję.
 
-Nowsze stabilne wydanie AgenticOS podświetla ten numer i dodaje zieloną kropkę. Kliknięcie pokazuje uruchomioną i dostępną wersję oraz odnośnik do oficjalnego wydania. Sprawdzenie w tle odbywa się przy otwarciu konsoli, co 30 minut podczas pracy oraz po odzyskaniu fokusu lub połączenia, jeśli dane są nieaktualne. Serwer współdzieli wyniki publicznych sprawdzeń przez pięć minut i nie wysyła do GitHuba danych konta, organizacji ani wdrożenia. Awaria sieci pozostawia numer uruchomionej wersji bez stwierdzenia, że jest najnowsza. Powiadomienie nie przeładowuje strony ani nie instaluje aktualizacji automatycznie.
+Nowsza stabilna wersja AgenticOS pojawia się jako **Dostępna jest wersja …** w menu pod awatarem, nad wersją, z której korzystasz, i otwiera oficjalne wydanie. Sprawdzenie w tle odbywa się przy otwarciu konsoli, co 30 minut podczas pracy oraz po odzyskaniu fokusu lub połączenia, jeśli dane są nieaktualne. Serwer współdzieli wyniki publicznych sprawdzeń przez pięć minut i nie wysyła do GitHuba danych konta, organizacji ani wdrożenia. Awaria sieci pozostawia numer uruchomionej wersji bez stwierdzenia, że jest najnowsza. Powiadomienie nie przeładowuje strony ani nie instaluje aktualizacji automatycznie.
 
-Po zalogowaniu **Co nowego** pokazuje publiczne informacje o zainstalowanej wersji z GitHub Releases, raz dla konta na tym urządzeniu. Okno czeka na zamknięcie onboardingu. Konto założone w ciągu ostatniej doby je pomija i zaczyna od zainstalowanej wersji, bo lista zmian nie jest nowością dla kogoś, kto właśnie dołączył. Zamknięcie oznacza wersję jako przeczytaną; brak opisu lub błąd pobierania nie przerywa sesji. Funkcje nowszej, niezainstalowanej wersji są dostępne tylko z informacji o aktualizacji. Sekcje **Upgrading** i **Notes for operators**, z migracjami i krokami aktualizacji, widzą tylko administratorzy wdrożenia; wydanie, które nie zawiera nic poza nimi, nie otwiera okna nikomu innemu.
+Po zalogowaniu **Co nowego** pokazuje publiczne informacje o zainstalowanej wersji z GitHub Releases, raz dla konta na tym urządzeniu. Okno otwiera się na komputerze, nie na telefonie, i czeka na zamknięcie onboardingu. Konto założone w ciągu ostatniej doby je pomija i zaczyna od zainstalowanej wersji, bo lista zmian nie jest nowością dla kogoś, kto właśnie dołączył.
+
+Zamknięcie oznacza wersję jako przeczytaną; brak opisu lub błąd pobierania nie przerywa sesji. Funkcje nowszej, niezainstalowanej wersji są dostępne tylko z informacji o aktualizacji. Sekcje **Upgrading** i **Notes for operators**, z migracjami i krokami aktualizacji, widzą tylko administratorzy wdrożenia; wydanie, które nie zawiera nic poza nimi, nie otwiera okna nikomu innemu.
 
 Chat controls zapamiętuje model, tryb zatwierdzania i lokalne narzędzia dla konta i organizacji między chatami. Ustawienia plików projektu mają pierwszeństwo. Zgoda na cały komputer dotyczy jednej rozmowy albo jednego agenta, gdy ten agent pracuje na Twoim komputerze. Pomijanie zatwierdzeń wymaga bieżących uprawnień i zgody organizacji. Agent setting (lub Cloud dla plików) jest nieaktywne, jeśli opublikowany agent nie ma tej funkcji; lokalna opcja nie włącza się sama. Kliknięcie wybranej lokalnej opcji wyłącza ją.
 
@@ -1862,7 +1874,19 @@ Konfiguracja ma trzy niezależne zakresy w kolejności: **wdrożenie → organiz
 
 Każdy zakres zapisuje osobny czas ukończenia i ostatni odwiedzony ekran. Odwiedzenie ekranu nie dowodzi zapisania ustawień. Równoczesne ukończenia zachowują pierwszy zapis; późniejsza wizyta nie otwiera ukończenia na nowo. Osobiste odłożenie przypomnienia nie odkłada wspólnej konfiguracji innym administratorom. Aktualizacja wprowadza nieukończone etapy wdrożenia i organizacji także istniejącym administratorom; zachowuje wcześniejsze ukończenia osobiste i odłożenia. Sam zapis ukończenia nie wymaga agenta, wywołania dostawcy, zaproszenia ani opcjonalnej konfiguracji.
 
-W nowej organizacji nowy czat zaczyna się od dostarczonego **AgenticOS**, chyba że oznaczysz gwiazdką innego domyślnego agenta. Dopóki nie ma on modelu czatu, pusty czat i tak otwiera się jak czat: powitanie, proponowane początki rozmowy i pole wiadomości. Pierwsza wiadomość, także proponowany początek, dostaje odpowiedź konfiguracyjną z kartą, zapisane w historii czatu, bez wykonywania draftu ani wywoływania dostawcy AI. Kto może podłączyć model (`connections:manage` i `agents:edit`), dostaje trzy drogi do niego. Pozostali czytają, że model podłącza dla zespołu administrator, z linkiem do e-maila do właściciela organizacji. Zwykłe drafty i zarchiwizowani agenci nadal nie mogą być wykonywani.
+W nowej organizacji nowy czat zaczyna się od dostarczonego **AgenticOS**, chyba że oznaczysz gwiazdką innego domyślnego agenta.
+
+Dopóki nie ma on modelu czatu, widok zależy od tego, czy możesz go podłączyć (`models:manage` i `agents:edit`). Jeśli tak, pusty czat pyta, skąd brać model: z subskrypcji, klucza API czy modelu lokalnego. Pozostali widzą zwykłe powitanie, proponowane początki rozmowy i pole wiadomości.
+
+**Subskrypcja** loguje do konta Claude, ChatGPT lub Gemini i wybiera codzienny model tego konta. Konto pozostaje Twoje: odpowiada tylko w Twoich czatach. **Klucz API** jest najpierw sprawdzany na liście modeli dostawcy, a odrzucony zastępuje następny wklejony. **Model lokalny** szuka Ollamy w sieci serwera i pokazuje jej modele z rozmiarem; możesz podać inny adres.
+
+Podłączony tu klucz lub model lokalny publikuje też AgenticOS dla całej organizacji, jeśli możesz publikować agentów, więc odpowiedzi dostają także inni.
+
+Pierwsza wiadomość wysłana wcześniej czeka. Dostaje odpowiedź konfiguracyjną z tym samym wyborem, zapisaną w historii czatu, bez wykonywania draftu ani wywoływania dostawcy AI. Po podłączeniu modelu agent sam zaczyna od tej wiadomości.
+
+Kto nie może podłączyć modelu, dostaje zamiast tego gotową prośbę: administratora organizacji, najpierw tego, który jest dostępny, i treść, którą można zmienić. Prośba idzie jako wiadomość prywatna w Twoim imieniu i wymaga `members:view` oraz `rooms:create`; bez nich jest link do e-maila do właściciela organizacji. Czekająca wiadomość rusza, gdy model pojawi się przy otwartym czacie, albo później przyciskiem **Zacznij od mojego polecenia** (Start my request).
+
+Zwykłe drafty i zarchiwizowani agenci nadal nie mogą być wykonywani.
 
 Pierwsze zadanie nigdy nie tworzy własnego agenta. Przygotowanie go publikuje dostarczonego AgenticOS na wybranym wspólnym modelu czatu i wymaga `agents:edit` oraz `agents:publish`. Model już ustawiony w jego drafcie zostaje zachowany jako czyjś wybór, już opublikowany AgenticOS jest używany bez zmian, a zarchiwizowanego trzeba najpierw przywrócić w **Agenci**. Publikacja przechodzi zwykłe kontrole modelu, budżetu i zakresów. Zwykłe drafty i niedostępni agenci nie stają się wykonywalni przez onboarding.
 
@@ -1879,73 +1903,41 @@ Start uwzględnia uprawnienia osoby i jej dotychczasową pracę:
 
 | Osoba                                                | Prowadzony start                                                                                   |
 | ---------------------------------------------------- | -------------------------------------------------------------------------------------------------- |
-| Administrator aplikacji                              | Jedna rozmowa konfiguracyjna w trzech rozdziałach: wdrożenie, organizacja i jego własny start.     |
-| Administrator organizacji                            | Ta sama rozmowa od rozdziału organizacji, bez pytań o wdrożenie.                                   |
+| Administrator aplikacji                              | Pierwsze uruchomienie w dwóch krokach: model i jego podłączenie, potem pierwszy czat.               |
+| Administrator organizacji                            | To samo pierwsze uruchomienie, bez pytania o firmę.                                                |
 | Nowe konto członka                                   | Krótka rozmowa: tylko pytania, na które konto jeszcze nie odpowiedziało, a potem czat.             |
 | Istniejące konto dołączające do kolejnej organizacji | Ta sama rozmowa w tej organizacji; zapisane imię i język nie są pytane ponownie.                   |
 
 Kto konfiguruje wdrożenie albo organizację, dopóki jej etap jest nieukończony,
-prowadzi jedną rozmowę z AgenticOS, która wygląda jak `/chat`, w rozdziałach
-zależnych od roli. Pasek pokazuje rozdział i pytanie, na przykład
-**Wdrożenie · Rejestracja** (Deployment · Sign-up).
+przechodzi pierwsze uruchomienie w dwóch krokach. Pasek na górze podaje nazwę kroku.
 
-- **Wdrożenie**, dla administratora aplikacji. Pierwsze pytanie, o ile
-  administrator nie trafił już do organizacji firmowej, brzmi: dla kogo jest
-  ten deployment, **Dla firmy** czy **Tylko dla mnie**. Tylko dla mnie pomija
-  nazwę firmy, rejestrację, logowanie dwuetapowe, nowe osoby i zespół, zostawia
-  osobę w jej własnej przestrzeni i zamyka rejestrację; podsumowanie pozwala
-  później zmienić to na firmę. Nazwa firmy tworzy tę organizację i przełącza do
-  niej. Rejestracja wybiera, kto może założyć konto: tylko zaproszeni, każdy,
-  kto dotrze pod ten adres, albo na razie nikt nowy. Logowanie dwuetapowe
-  wybiera, czy każdy potrzebuje drugiego kroku; wymaganie go najpierw
-  konfiguruje drugi krok samego administratora, jeśli nie jest jeszcze
-  włączony. Nowe osoby wybiera, gdzie zaczynają ludzie dołączający od teraz: w
-  firmie, w firmie i we własnej przestrzeni albo tylko we własnej przestrzeni.
-  Wyjście z rozdziału zapisuje etap wdrożenia jako ukończony.
-- **Organizacja**, od której zaczyna administrator organizacji. AI proponuje
-  trzy drogi do modelu: **Moja subskrypcja** (My subscription), **Klucz API**
-  (API key) albo **Model lokalny** (Local model); model podłączony w tym
-  miejscu sam przesuwa rozmowę dalej. Narzędzia pokazują katalog MCP. Zespół
-  zaprasza ludzi e-mailem albo linkiem, jeśli osoba może zarządzać członkami.
-  Każdy z tych trzech kroków można pominąć. Wyjście z rozdziału zapisuje etap
-  organizacji jako ukończony.
-- **Ty**. O język rozmowa pyta na samym początku, przed pytaniami o wdrożenie,
-  więc każde kolejne pytanie jest już w nim; ustawia język konsoli i
-  odpowiedzi. O imię rozmowa pyta tylko
-  wtedy, gdy konto go nie ma. Rola, czym się zajmujesz i kiedy pracujesz -
-  strefa czasowa, odczytana z przeglądarki, oraz zwykły tydzień, własne dni i
-  godziny albo godziny zmienne - uzupełniają to, co **Settings → Profile** nazywa
-  *What your agents know about you*; rolę i pracę można pominąć. Zakres -
-  korzystanie z agentów, budowanie agentów albo prowadzenie platformy - ustawia
-  sidebar w zakresie, na jaki pozwalają uprawnienia. Ostatnia tura ma jeden
-  przycisk, **Przejdź do czatu** (Go to the chat), który otwiera nowy czat z
-  AgenticOS albo z innym opublikowanym agentem, który może odpowiedzieć, gdy
-  AgenticOS jeszcze nie może.
+- **Model.** Skąd agenci biorą model AI: **Moja subskrypcja**, **Klucz API** albo
+  **Model lokalny**. Administrator aplikacji bez firmy najpierw podaje jej nazwę
+  albo wybiera **Tylko dla mnie**. **Pomiń na razie** prowadzi od razu do czatu,
+  który zapyta o model później.
+- **Podłączenie.** Logowanie, wklejenie klucza albo wybór modelu z lokalnej Ollamy.
+Gdy model odpowiada, czat otwiera się sam. Pierwsze propozycje to praca do
+wypróbowania: porównanie dwóch ofert, z przykładami już w wiadomości, sprawdzenie
+czegoś w sieci albo rozpisanie projektu. Zostają do pierwszej odpowiedzi agenta.
 
-Otwarcie ostatniej tury zapisuje każdy wciąż otwarty etap jako ukończony. Jeśli
-etap wdrożenia był jeszcze otwarty, a rejestracja była otwarta dla wszystkich,
-przełącza się na rejestrację tylko z zaproszeniem. Jeśli nie ma jeszcze agenta,
-a istnieje wspólny model czatu, AgenticOS zostaje opublikowany, a przycisk czeka,
-aż publikacja się skończy; bez modelu tura mówi o tym, a czat pokazuje drogi do
-podłączenia modelu. Budżet i branding mają działające ustawienia domyślne i czekają na
-liście **Dokończ konfigurację** (Finish setup) na dashboardzie.
+Podłączenie modelu albo jego pominięcie zapisuje wszystkie etapy jako ukończone, więc
+wyjście nie zaczyna konfiguracji od nowa. Jeśli każdy mógł się zarejestrować, a etap
+wdrożenia był otwarty, rejestracja przechodzi na same zaproszenia, a czat o tym
+powiadamia. Jeśli nie ma jeszcze agenta, a jest wspólny
+model czatu, publikowany jest AgenticOS; prywatna subskrypcja staje się modelem tylko
+Twoich czatów.
+
+Cała reszta - kto może dołączyć, logowanie dwuetapowe, narzędzia,
+zespół, Twój profil, budżet i branding - zachowuje działające ustawienie domyślne.
+Inbox trzyma pierwsze z nich, dopóki ich nie zrobisz: model, pierwsze
+zadanie, pocztę lub pliki i zespół.
 
 **Pierwsze kroki** (Get started) po ukończonej konfiguracji otwiera podsumowanie w
 wyglądzie rozmowy: każdy rozdział, który osoba może ustawiać, z tym, co
 wybrano, i przyciskiem **Zmień** (Change) przy każdej odpowiedzi. Zmień zadaje
 to jedno pytanie ponownie i wraca do podsumowania. Bez podłączonego modelu
 podsumowanie mówi o tym: jako odpowiedź AI do zmiany dla kogoś, kto może go
-podłączyć, i jako oczekiwanie na administratora dla pozostałych. Linki z listy
-**Dokończ konfigurację** (Finish setup) nadal otwierają pełny formularz etapu.
-
-**Dokończ konfigurację** (Finish setup) pojawia się na dashboardzie dla osoby z
-`org:settings` po ukończeniu startu, poza organizacją osobistą. Każda pozycja -
-podłączenie AI, zaproszenie zespołu, decyzja, kto może dołączyć, wymaganie
-weryfikacji dwuetapowej, budżet i branding - prowadzi tam, gdzie się ją ustawia, i
-liczy się jako zrobiona, gdy ustawienie jest na miejscu albo gdy pozycję otwarto.
-Pozycje o tym, kto może dołączyć, i o brandingu widzi tylko administrator
-aplikacji. Listę można ukryć; to, co otwarto i ukryto, jest zapamiętywane w tej
-przeglądarce.
+podłączyć, i jako oczekiwanie na administratora dla pozostałych.
 
 Start członka to krótsza rozmowa w organizacji, do której dołączył. Pyta o imię
 tylko wtedy, gdy konto go nie ma, o język tylko wtedy, gdy konto nigdy go nie
@@ -2025,8 +2017,6 @@ Wybór okresu znajduje się obok zakładek widoku dashboardu. Ostatnie wizualiza
 
 Wyszukiwanie otwiera przycisk lupy obok zwijania paska bocznego; skrót klawiaturowy nadal działa. Na komputerze obszar roboczy ma zaokrągloną ramę obok paska bocznego. Galerie umieszczają karty zasobów bezpośrednio na stronie.
 
-Dashboard pokazuje wskazówki Discover pod danymi. Briefing używa wierszy z akcjami obok tekstu, gdy pozwala na to szerokość. Wyjaśnienie pustego widżetu rozwija się z jego podsumowania; błędy i przyciski ponowienia pozostają widoczne.
-
 Edytor agenta wyróżnia Test, Otwórz w czacie i Publikuj; Otwórz w czacie i wznowienie rozmowy pojawiają się po opublikowaniu agenta. Więcej akcji zawiera udostępnianie, mapę, wznowienie rozmowy i eksport. Aktywność łączy okres, filtry, wybór kolumn i eksport w jednym pasku. Kolumny mogą pokazywać autora, źródło, model i tokeny; koszt, czas trwania i data pozostają w głównej tabeli.
 
 Na komputerze zakładki nazywają poszczególne widoki. Na telefonie menu sekcji opisuje każdy widok przed jego otwarciem. Sekcje ustawień są kartami w ramkach, a działania nieodwracalne zachowują ramę ostrzeżenia. W czacie kontekst projektu znajduje się nad polem wiadomości, a zużycie w Ustawieniach czatu. Nawigacja zachowuje wspólny układ bez wygaszania treści.
@@ -2037,25 +2027,27 @@ Wybierz **Ustawienia → Profil → Wygląd → Odcienie**. W trybie jasnym i ci
 
 W menu konta wybierz **Wygląd → Czcionka odpowiedzi**. Tę samą opcję znajdziesz w **Ustawienia → Profil → Wygląd**. Domyślnie treść odpowiedzi, kroki agenta i tabele są wyświetlane czcionką **Inter**. Wybierz **Szeryfowa** lub **Mono**, żeby zobaczyć zmianę w otwartym czacie. Przeglądarka pamięta wybór na tym urządzeniu. Bloki kodu i raporty zachowują własne czcionki.
 
+**Czytanie i pisanie**, pod **Wyglądem** w tych samych ustawieniach, ma jeszcze trzy wybory dla tego urządzenia. **Rozmiar tekstu** zmniejsza lub powiększa czat. Gdy **Enter wysyła wiadomość** jest wyłączone, Enter zaczyna nową linię, a wysyła Ctrl+Enter (⌘+Enter na Macu). Gdy **Przewijaj za pisaną odpowiedzią** jest wyłączone, czat zostaje na początku długiej odpowiedzi i przewijasz samodzielnie.
+
 **API i MCP** otwiera się na **Klientach MCP**; **Klucze API** to druga karta, a `?access=api` prowadzi prosto do niej. Konfiguracja telefonu jest w **Konto i bezpieczeństwo**. W **Administracja → Użytkownicy** otwórz użytkownika, aby sprawdzić organizacje, sesje i ostatnie rozmowy w **Przeglądzie**. **Działania na koncie** zawierają reset hasła i zmiany dostępu wraz z opisem skutków każdej akcji.
 
 Profil to jedna kolumna kart - dane osobowe, kontekst agentów, wygląd, strona startowa czatu, konta czatu i kodowania, osobiste klucze modeli oraz zapominanie twojej pamięci - których formularze mają wspólny pasek zapisu. Kontenery list wypełniają dostępną wysokość. Organizacje i grupy otwiera się przez **Zarządzaj organizacjami** (Manage organizations) w przełączniku workspace, bez powielania ich w sidebarze. Puste strony, listy i tabele korzystają ze wspólnej ilustracji. Directory czeka na uprawnienia i dane, zanim pokaże pojedynczą akcję utworzenia mapowania.
 
 Ustawienia osobiste nie mają osobnej zakładki Assistant. Wskazówki stron znajdują się w **Konto i bezpieczeństwo** (Account & security), a stary adres `/settings/assistant` przekierowuje do tej zakładki. **Ustawienia Inbox** (Inbox preferences) zawiera osobisty przełącznik dostarczania nocnych sugestii; historia sugestii i ich przywracanie pozostają w Inbox. Modele organizacji, budżety, utrzymanie pamięci i Voice pozostają w **AI i usługi**. Etykiety formularzy mają wspólną minimalną wysokość, również przy przycisku pomocy. Standardowe pola tekstowe i selecty mają jednakową wysokość oraz większe obszary dotykowe przy niedokładnym wskaźniku. Kompaktowe filtry tabel zachowują własny rozmiar. Konfiguracja MCP ma jedną własną ramkę zamiast dodatkowego obramowanego kontenera.
 
-Selektor stosuje wybór modelu bez powiadomienia o sukcesie. Przycisk **Powrót do modelu agenta** usuwa model wybrany dla rozmowy. W rozmowie konfiguracyjnej **Moja subskrypcja** (My subscription) pokazuje każdą usługę jako kafelek z bezpośrednim przyciskiem **Połącz**; rozmowa członka nie ma kroku subskrypcji. **Settings → Subscriptions** pokazuje osobny wiersz dla każdego konta, wyszukiwanie, paginację i okna limitów zgłoszone przez usługę; brak danych jest jawnie oznaczony.
+Selektor stosuje wybór modelu bez powiadomienia o sukcesie. Przycisk **Powrót do modelu agenta** usuwa model wybrany dla rozmowy. Przy pierwszym uruchomieniu **Moja subskrypcja** (My subscription) pokazuje każdą usługę jako kafelek z bezpośrednim przyciskiem **Połącz**; rozmowa członka nie ma kroku subskrypcji. **Settings → Subscriptions** pokazuje osobny wiersz dla każdego konta, wyszukiwanie, paginację i okna limitów zgłoszone przez usługę; brak danych jest jawnie oznaczony.
 
-Etapy wdrożenia i organizacji mają trzy układy, które można porównać pod adresami `/onboarding?variant=conversation`, `?variant=studio` i `?variant=launchpad`: kolumna rozmowy, studio z boczną ścieżką oraz szeroki launchpad. Korzystają z tych samych formularzy, uprawnień i zapisów. Pierwsze uruchomienie administratora i start członka są rozmowami niezależnie od parametru. Przełącznik układu zachowuje bieżący krok i szkice w zamontowanych formularzach. Wiadomości przewodnika pojawiają się stopniowo; czytnik ekranu otrzymuje pełny komunikat, a ograniczenie animacji wyświetla tekst statycznie.
+Etapy wdrożenia i organizacji mają trzy układy, które można porównać pod adresami `/onboarding?variant=conversation`, `?variant=studio` i `?variant=launchpad`: kolumna rozmowy, studio z boczną ścieżką oraz szeroki launchpad. Korzystają z tych samych formularzy, uprawnień i zapisów. Pierwsze uruchomienie administratora i start członka wyglądają tak samo niezależnie od parametru. Przełącznik układu zachowuje bieżący krok i szkice w zamontowanych formularzach. Wiadomości przewodnika pojawiają się stopniowo; czytnik ekranu otrzymuje pełny komunikat, a ograniczenie animacji wyświetla tekst statycznie.
 
-Rozmowa konfiguracyjna i te układy podłączają model ze zwykłego katalogu dostawców, istniejących kluczy Vault i formularzy podłączeń, a następnie pokazują katalog MCP z kontami prywatnymi i wspólnymi. Członkowie bez uprawnienia do zarządzania połączeniami korzystają z modelu opublikowanego wraz z agentem. Agent startowy bez własnego modelu może użyć modelu zapisanego przez daną osobę. Podłączenie MCP nie udostępnia narzędzi wszystkim agentom.
+Pierwsze uruchomienie i te układy podłączają model ze zwykłego katalogu dostawców, istniejących kluczy Vault i formularzy podłączeń, a następnie pokazują katalog MCP z kontami prywatnymi i wspólnymi. Członkowie bez uprawnienia do zarządzania połączeniami korzystają z modelu opublikowanego wraz z agentem. Agent startowy bez własnego modelu może użyć modelu zapisanego przez daną osobę. Podłączenie MCP nie udostępnia narzędzi wszystkim agentom.
 
 W **AI & services → Konfiguracja dla członków** administrator organizacji może ukryć kroki **Modele** i **Pierwsze zadanie** oraz wybrać opublikowanego, udostępnionego agenta, który otworzy się po zakończeniu konfiguracji u członków mających do niego dostęp. Ścieżka członka już pomija konfigurację narzędzi. Gdy krok **Modele** jest ukryty, startowy AgenticOS używa wskazanego domyślnego modelu czatu, jeśli nie ma opublikowanego modelu.
 
 Administrator może przejrzeć ustawienia zespołu i wdrożenia albo przejść od razu do AgenticOS, a do Architecta tam, gdzie organizacja go włączyła. Otwarcie agenta nie wysyła zapytania do modelu; niedostępny agent zachowuje wskazówki konfiguracji.
 
-Studio jest domyślnym układem tych etapów - otwieranych z pozycji **Dokończ konfigurację** (Finish setup) lub przez administratora organizacji - a pozostałe układy pozostają dostępne przez parametry podglądu. Studio ma jedną kolumnę formularza i krótką ścieżkę z boku, bez powtarzanych dekoracyjnych postaci. Wygląd profilu można wybrać w przesuwanej karuzeli rzeczywistych kolorów avatara konta: przeglądanie nie zapisuje wyboru, a wybranie korzysta z dotychczasowego zapisu konta. Animacje respektują ustawienia aplikacji i systemu.
+Studio jest domyślnym układem tych etapów - otwieranych z Inboxa lub przez administratora organizacji - a pozostałe układy pozostają dostępne przez parametry podglądu. Studio ma jedną kolumnę formularza i krótką ścieżkę z boku, bez powtarzanych dekoracyjnych postaci. Wygląd profilu można wybrać w przesuwanej karuzeli rzeczywistych kolorów avatara konta: przeglądanie nie zapisuje wyboru, a wybranie korzysta z dotychczasowego zapisu konta. Animacje respektują ustawienia aplikacji i systemu.
 
-Studio zachowuje położenie nagłówka i dolnych przycisków podczas zmiany kroku. Galeria avatarów ustawia podgląd na środku po przeciągnięciu lub użyciu strzałek; dopiero wybranie podglądu go zapisuje. Ograniczenie ruchu wyłącza sprężyste przejścia galerii i ruch kroków. Przypomnienie o niedokończonej konfiguracji pozostaje wyłącznie w pasku bocznym, bez drugiego banera nad obszarem pracy.
+Studio zachowuje położenie nagłówka i dolnych przycisków podczas zmiany kroku. Galeria avatarów ustawia podgląd na środku po przeciągnięciu lub użyciu strzałek; dopiero wybranie podglądu go zapisuje. Ograniczenie ruchu wyłącza sprężyste przejścia galerii i ruch kroków. Niedokończona konfiguracja przypomina o sobie w Inboxie i nad nowym czatem, bez banera nad obszarem pracy.
 
 Nowe konta otwierają `/onboarding` po rejestracji hasłem lub pierwszym logowaniu OAuth albo katalogowym, również przy rejestracji z zaproszenia. Tutaj można też sprawdzić i przyjąć zaproszenia. Dołączenie wymaga świadomego wyboru. Język zapisuje się na koncie i trafia do agentów przez `{{language}}` oraz briefing osoby. To rezerwa przy wyborze języka odpowiedzi, a nie nakaz używania języka interfejsu w każdej wiadomości.
 
@@ -2071,7 +2063,7 @@ Nagłówek Chatów oferuje **Ostatnią aktywność (płaską listę)**. Łączy 
 
 Pasek Browser ma jedną ikonę sterowania z podpowiedzią i stanem wciśnięcia. Sam podgląd nie dodaje widocznej etykiety statusu. Kompaktowe linki odwiedzonych stron zawijają się razem przy lewej krawędzi, a composer trzyma Workspace obok agenta zamiast rozsuwać te kontrolki na cały wiersz.
 
-We własnym prywatnym czacie **Workspace** otwiera ostatni dostępny panel jednym kliknięciem. Jeśli wcześniej nic nie wybrano, otwiera działający Browser lub Desktop, a w przeciwnym razie Files. Browser i Desktop są dostępne, gdy wybrany opublikowany agent ma daną capability, a Ty możesz go uruchamiać. Pusty czat projektu można najpierw utworzyć bez wiadomości i bez modelu. Otwarcie panelu nie tworzy środowiska; uruchamia je jawne **Otwórz środowisko** (Open environment). Sparowany lokalny komputer korzysta z tego samego panelu Desktop: żywy ekran zostaje obok czatu, z **Take over** i **Give back**, a panel mówi, gdy ekran się uruchamia, jest rozłączony albo niedostępny.
+We własnym prywatnym czacie panel pokazuje Browser i Desktop nad plikami. Browser i Desktop są dostępne, gdy wybrany opublikowany agent ma daną capability, a Ty możesz go uruchamiać. Pusty czat projektu można najpierw utworzyć bez wiadomości i bez modelu. Otwarcie panelu nie tworzy środowiska; uruchamia je jawne **Otwórz środowisko** (Open environment). Sparowany lokalny komputer korzysta z tego samego panelu Desktop: żywy ekran zostaje obok czatu, z **Take over** i **Give back**, a panel mówi, gdy ekran się uruchamia, jest rozłączony albo niedostępny.
 
 Browser ma też wiersz rzeczywiście otwartych stron, oddzielny od widoków Workspace. Wybór strony zachowuje jej formularze i stan JavaScript. Lista zawiera do ośmiu żywych, zarejestrowanych kart należących do tej rozmowy; linki z historii i obce konteksty przeglądarki nie stają się zakładkami. Metadane stron odświeżają się w istniejącym strumieniu w ciągu pięciu sekund. Przełączenie bezczynnej strony nie wymaga Take over; sterowanie agenta lub dzierżawa wejścia innej osoby blokuje wybór. Obraz czeka na świeżą klatkę wybranej strony przed pokazaniem pikseli i przyjęciem komend.
 
@@ -2091,7 +2083,7 @@ Delegaci zachowują własne widoki aktywności przeglądarki i pulpitu. Delegat 
 
 ## Kontrolki w wąskim czacie i na telefonie { #narrow-chat-controls }
 
-W głównym czacie chip agenta wybiera agenta. Przycisk **Model** obok tarczy pokazuje model i otwiera bibliotekę modeli; w wąskim czacie widać samo logo modelu. Pierścień wokół Wyślij wypełnia się zgodnie z użyciem kontekstu rozmowy i robi się bursztynowy lub czerwony przy limicie.
+W głównym czacie chip agenta wybiera agenta. Przycisk **Model** obok tarczy pokazuje model i otwiera bibliotekę modeli; w wąskim czacie widać samo logo modelu. Pierścień wokół Wyślij wypełnia się zgodnie z użyciem kontekstu rozmowy i robi się bursztynowy blisko limitu i ciemny po jego osiągnięciu.
 
 **Ustawienia czatu** (Chat controls, ⋯) zaczyna się od akcji otwartej rozmowy (udostępnij, zmień nazwę, ulubione, archiwizuj, usuń), potem lokalne narzędzia, powiadomienia i zwinięty wiersz **Użycie** (Usage), który pokazuje zajętość kontekstu i koszt rozmowy, a po rozwinięciu wszystkie odczyty. Na telefonie unosi się nad rozmową obok Files, więc żadna z tych akcji nie wymaga listy rozmów. Pole wiadomości zachowuje załączniki, agenta, tryb zatwierdzania i Wyślij w jednym wierszu. Biblioteka modeli na telefonie umieszcza wybór dostawcy nad listą modeli, zostawiając pełną szerokość na ich nazwy.
 

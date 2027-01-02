@@ -1,5 +1,8 @@
 "use client";
 
+import { Card } from "@/components/ui/card";
+import { Skeleton } from "@/components/ui/skeleton";
+import { PageLoading } from "@/components/states/page-loading";
 import { useEffect, useRef, useState } from "react";
 import { ReviewReevaluationNote } from "@/components/evals/review-reevaluation-note";
 import Link from "next/link";
@@ -33,7 +36,7 @@ import { ApiError, getErrorMessage } from "@/lib/api-error";
 import { ROUTES } from "@/lib/constants";
 import { useAuthStore } from "@/stores/auth-store";
 import { ArmsTable } from "./arms-table";
-import { ALL, CaseTable, FilterSelect } from "./case-table";
+import { ALL, casesChanged, CaseTable, FilterSelect, type CaseChange } from "./case-table";
 import { ImprovementMeasurement } from "./improvement-measurement";
 import { ComparisonCard } from "./comparison-card";
 import { sideName, type SideCheck } from "./names";
@@ -74,6 +77,11 @@ export function EvalRunView({ agentId, runId }: { agentId: string; runId: string
   const [tag, setTag] = useUrlState("tag");
   const [outcomeParam, setOutcome] = useUrlState("outcome");
   const [brokenParam, setBrokenParam] = useUrlState("broken");
+  const [changeParam, setChangeParam] = useUrlState("change");
+  const setChange = (next: CaseChange | null) => {
+    setBrokenParam(null);
+    setChangeParam(next);
+  };
   const [testingAgain, setTestingAgain] = useState(false);
   // `?case=` names one case to open - how Activity hands a case back to its run.
   const params = useSearchParams();
@@ -114,7 +122,7 @@ export function EvalRunView({ agentId, runId }: { agentId: string; runId: string
     router.replace(`${ROUTES.AGENTS}/${owner}/evals/${runId}${query ? `?${query}` : ""}`);
   }, [misplaced, owner, runId, params, router]);
 
-  if (isLoading || misplaced) return <LoadingState variant="pending" />;
+  if (isLoading || misplaced) return <EvalRunLoading />;
   if (error instanceof ApiError && error.status === 403) {
     return <EmptyState icon={Lock} title={t("noAccess.title")} description={t("noAccess.body")} />;
   }
@@ -129,7 +137,14 @@ export function EvalRunView({ agentId, runId }: { agentId: string; runId: string
   }
 
   const comparable = comparison?.verdict !== "invalid";
-  const broken = brokenParam === "1" && comparable;
+  // `?broken=1` is how earlier links asked for the answers that got worse.
+  const change: CaseChange | null = !comparable
+    ? null
+    : brokenParam === "1"
+      ? "worse"
+      : changeParam === "worse" || changeParam === "better" || changeParam === "wrong"
+        ? changeParam
+        : null;
   const tags = [...new Set(run.arms.flatMap((item) => Object.keys(item.by_tag)))].sort();
   const candidate = candidates.find((item) => item.id === focus);
   const check: SideCheck | null | undefined =
@@ -150,9 +165,7 @@ export function EvalRunView({ agentId, runId }: { agentId: string; runId: string
   // A sampled stage leaves the questions it did not ask out, which no change was derived from.
   const notAsked = run.proposal_check?.not_asked ?? 0;
   const fromEvidence = (run.excluded_case_ids?.length ?? 0) - notAsked;
-  const brokenIds = (comparison?.cases ?? [])
-    .filter((item) => item.flip === "regression")
-    .map((item) => item.case_id);
+  const changedIds = change === null ? [] : casesChanged(comparison, change);
 
   return (
     <div className="w-full min-w-0 space-y-4 pb-6">
@@ -193,7 +206,7 @@ export function EvalRunView({ agentId, runId }: { agentId: string; runId: string
         onRetryComparison={!live && comparisonError ? () => void refetchComparison() : undefined}
         onShowFailed={() => {
           setOnly(null);
-          setBrokenParam(null);
+          setChange(null);
           setOutcome("failed");
           setTab(null);
         }}
@@ -201,7 +214,7 @@ export function EvalRunView({ agentId, runId }: { agentId: string; runId: string
           setOnly(null);
           setTab(null);
           setOutcome(null);
-          setBrokenParam("1");
+          setChange("worse");
           cases.current?.scrollIntoView?.({ behavior: "smooth" });
         }}
       />
@@ -243,7 +256,7 @@ export function EvalRunView({ agentId, runId }: { agentId: string; runId: string
         activationMode="manual"
         onValueChange={(value) => {
           setOnly(null);
-          setBrokenParam(null);
+          setChange(null);
           setTab(value === "questions" ? null : value);
         }}
       >
@@ -280,7 +293,7 @@ export function EvalRunView({ agentId, runId }: { agentId: string; runId: string
             )}
           </TabsContent>
           <TabsContent value="criteria" className="pt-3">
-            <section className="bg-card rounded-xl border p-4 sm:p-5">
+            <section className="bg-card rounded-xl border p-(--card-pad)">
               {(comparison?.families?.length ?? 0) > 0 ? (
                 <CriteriaTable criteria={familyRows(comparison?.families ?? [])} />
               ) : (
@@ -350,11 +363,19 @@ export function EvalRunView({ agentId, runId }: { agentId: string; runId: string
               arm={focus}
               comparison={live || !comparable ? undefined : comparison}
               tag={tag}
-              caseIds={only !== null ? [only] : broken ? brokenIds.slice(0, CASE_IDS) : null}
-              brokenTotal={brokenIds.length}
+              caseIds={
+                only !== null ? [only] : change !== null ? changedIds.slice(0, CASE_IDS) : null
+              }
+              changedTotal={changedIds.length}
+              change={change}
+              onChange={(next) => {
+                setOnly(null);
+                setOutcome(null);
+                setChange(next);
+              }}
               opened={only}
               onShowAll={() => {
-                setBrokenParam(null);
+                setChange(null);
                 setOnly(null);
               }}
             />
@@ -362,5 +383,34 @@ export function EvalRunView({ agentId, runId }: { agentId: string; runId: string
         </section>
       </Tabs>
     </div>
+  );
+}
+
+/** The verdict over its two scores, then the questions under it. */
+function EvalRunLoading() {
+  const t = useTranslations("nav");
+  return (
+    <PageLoading
+      section={{ label: t("agents"), href: ROUTES.AGENTS }}
+      actions={0}
+      summary
+      className="w-full min-w-0 space-y-4 pb-6"
+    >
+      <Card className="space-y-5 rounded-2xl p-5">
+        <div className="space-y-3">
+          <Skeleton className="h-4 w-44" />
+          <Skeleton className="h-3.5 w-56" />
+        </div>
+        <div className="grid gap-4 sm:grid-cols-2">
+          <Skeleton className="h-24 w-full rounded-lg" />
+          <Skeleton className="h-24 w-full rounded-lg" />
+        </div>
+        <Skeleton className="h-9 w-28 rounded-lg" />
+        <Skeleton className="h-4 w-24" />
+        <Skeleton className="mt-6 h-4 w-24" />
+      </Card>
+      <Skeleton className="h-16 w-full rounded-2xl" />
+      <LoadingState rows={5} />
+    </PageLoading>
   );
 }

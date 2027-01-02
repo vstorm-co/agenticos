@@ -184,6 +184,7 @@ describe("pageKey", () => {
     expect(pageKey(ROUTES.SETTINGS_SLASH_COMMANDS)).toBe(SETTINGS_DETAIL);
     expect(pageKey("/documents/abc-123")).toBe(WORKSPACE_DETAIL);
     expect(pageKey("/projects/abc-123")).toBe(PROJECT_DETAIL);
+    expect(pageKey(ROUTES.SETTINGS_SUBSCRIPTIONS)).toBe(ROUTES.SETTINGS_SUBSCRIPTIONS);
   });
 
   it("collapses one workflow's runs, but not every workflow's runs, onto its identity", () => {

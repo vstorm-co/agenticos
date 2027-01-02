@@ -35,6 +35,7 @@ import { ExposurePrompt } from "@/components/agents/exposure-prompt";
 import { ExposureCostReporting } from "@/components/agents/exposure-cost-reporting";
 import { ExposureTools } from "@/components/agents/exposure-tools";
 import { ExposureObservation } from "@/components/agents/exposure-observation";
+import { NativeDisclosure } from "@/components/ui/native-disclosure";
 import { ROUTES } from "@/lib/constants";
 import type { ExposureSurface, ExposureTarget } from "@/types/exposures";
 import { Perm } from "@/types/permissions";
@@ -128,7 +129,7 @@ export function ExposuresPanel({
       </CardHeader>
       <CardContent className="space-y-3">
         {exposures.map((exposure) => (
-          <div key={exposure.id} className="space-y-3 rounded-md border p-3">
+          <div key={exposure.id} className="space-y-3 rounded-xl border p-3">
             <div className="flex flex-wrap items-center gap-2">
               <div className="flex min-w-40 flex-1 items-center gap-3">
                 <ChannelPlatformIcon
@@ -215,54 +216,58 @@ export function ExposuresPanel({
               </p>
             )}
 
-            {/* Under the row rather than behind a dialog: it is the one thing
-                about a binding somebody actually wants to change after making
-                it, and a surface's own instructions are worth reading beside
-                the surface they belong to. */}
+            {/* Folded, so a list of places reads as a list; under the row rather
+                than in a dialog, because an app's own instructions are worth
+                reading beside the app they belong to. */}
             {canManage && !personalModel && (
-              <>
-                {/* Under the binding, because that is what the answer belongs
+              <NativeDisclosure className="text-sm">
+                <summary className="text-muted-foreground hover:text-foreground">
+                  {t("channelSettings")}
+                </summary>
+                <div className="space-y-5 pt-4">
+                  {/* Under the binding, because that is what the answer belongs
                     to: the same agent on an internal Mattermost and a customer
                     Slack gets a different answer here, and a switch in the
                     Toolbox would have one for both. */}
-                {canRegister &&
-                  ["mattermost", "slack", "teams", "telegram", "discord"].includes(
-                    exposure.surface,
-                  ) && (
-                    <ExposureObservation
-                      value={exposure.observation}
-                      disabled={setObservation.isPending}
-                      onSave={(observation) =>
-                        setObservation.mutateAsync({ exposureId: exposure.id, observation })
-                      }
-                    />
-                  )}
-                <ExposureCostReporting
-                  exposureId={exposure.id}
-                  value={exposure.usage_reporting}
-                  disabled={setUsageReporting.isPending}
-                  onChange={(usageReporting) =>
-                    setUsageReporting.mutate({ exposureId: exposure.id, usageReporting })
-                  }
-                />
-                <ExposureTools
-                  exposureId={exposure.id}
-                  platform={SURFACE_LABEL[exposure.surface]}
-                  available={exposure.available_tools}
-                  granted={exposure.tools}
-                  disabled={setTools.isPending}
-                  onChange={(tools) => setTools.mutate({ exposureId: exposure.id, tools })}
-                />
-                <ExposurePrompt
-                  botName={exposure.channel_bot_name}
-                  value={exposure.prompt}
-                  defaultPrompt={exposure.default_prompt}
-                  replacesDefaults={exposure.prompt_replaces_defaults}
-                  variables={exposure.available_variables}
-                  disabled={setPrompt.isPending}
-                  onSave={(prompt) => setPrompt.mutate({ exposureId: exposure.id, prompt })}
-                />
-              </>
+                  {canRegister &&
+                    ["mattermost", "slack", "teams", "telegram", "discord"].includes(
+                      exposure.surface,
+                    ) && (
+                      <ExposureObservation
+                        value={exposure.observation}
+                        disabled={setObservation.isPending}
+                        onSave={(observation) =>
+                          setObservation.mutateAsync({ exposureId: exposure.id, observation })
+                        }
+                      />
+                    )}
+                  <ExposureCostReporting
+                    exposureId={exposure.id}
+                    value={exposure.usage_reporting}
+                    disabled={setUsageReporting.isPending}
+                    onChange={(usageReporting) =>
+                      setUsageReporting.mutate({ exposureId: exposure.id, usageReporting })
+                    }
+                  />
+                  <ExposureTools
+                    exposureId={exposure.id}
+                    platform={SURFACE_LABEL[exposure.surface]}
+                    available={exposure.available_tools}
+                    granted={exposure.tools}
+                    disabled={setTools.isPending}
+                    onChange={(tools) => setTools.mutate({ exposureId: exposure.id, tools })}
+                  />
+                  <ExposurePrompt
+                    botName={exposure.channel_bot_name}
+                    value={exposure.prompt}
+                    defaultPrompt={exposure.default_prompt}
+                    replacesDefaults={exposure.prompt_replaces_defaults}
+                    variables={exposure.available_variables}
+                    disabled={setPrompt.isPending}
+                    onSave={(prompt) => setPrompt.mutate({ exposureId: exposure.id, prompt })}
+                  />
+                </div>
+              </NativeDisclosure>
             )}
           </div>
         ))}

@@ -141,7 +141,7 @@ function SprintSettings({
             columns={dates}
             onChange={(value) => update({ ...draft, end_field: value ?? undefined })}
           />
-          <fieldset className="flex flex-col gap-1.5 text-xs">
+          <fieldset className="flex flex-col gap-2 text-xs">
             <legend className="text-muted-foreground mb-1">{t("done")}</legend>
             {lanes.map((option) => {
               const chosen = draft.done_lanes?.includes(option.id) ?? false;

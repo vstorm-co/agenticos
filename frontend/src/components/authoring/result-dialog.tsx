@@ -114,7 +114,7 @@ export function AuthoringResultDialog({
               : t("empty")}
           </DialogDescription>
         </DialogHeader>
-        <div className={`${DIALOG_BODY} space-y-5`}>
+        <div className={`${DIALOG_BODY} space-y-6`}>
           {request.evidence.problem_answers !== undefined && (
             <p className="text-sm font-medium">
               {t("problems", { count: request.evidence.problem_answers })}

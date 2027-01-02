@@ -63,12 +63,13 @@ async def test_get_filters_on_both_the_user_and_the_organization() -> None:
     user_id, org_id = uuid4(), uuid4()
     session = _RecordingSession(_result(None))
 
-    await dashboard_layout_repo.get(session, user_id=user_id, organization_id=org_id)
+    await dashboard_layout_repo.get(session, user_id=user_id, organization_id=org_id, view="me")
 
     # Dropping either half is a cross-tenant read; both bound values must be there.
     values = set(_filters(session).values())
     assert user_id in values
     assert org_id in values
+    assert "me" in values
 
 
 async def test_upsert_is_a_single_atomic_on_conflict_statement() -> None:
@@ -82,13 +83,17 @@ async def test_upsert_is_a_single_atomic_on_conflict_statement() -> None:
     session = _RecordingSession(result)
 
     returned = await dashboard_layout_repo.upsert(
-        session, user_id=user_id, organization_id=org_id, entries=[{"widget": "runs", "span": "s8"}]
+        session,
+        user_id=user_id,
+        organization_id=org_id,
+        view="org",
+        entries=[{"widget": "runs", "span": "s8"}],
     )
 
     assert returned is stored
     assert session.added == []  # no ORM read-then-add; the database resolves the conflict
     compiled = str(session.statements[-1].compile(dialect=postgresql.dialect()))
-    assert "ON CONFLICT ON CONSTRAINT uq_dashboard_layout_user_org DO UPDATE" in compiled
+    assert "ON CONFLICT ON CONSTRAINT uq_dashboard_layout_user_org_view DO UPDATE" in compiled
 
 
 async def test_delete_removes_the_row() -> None:
@@ -104,7 +109,7 @@ async def test_get_for_user_returns_none_when_nothing_saved(monkeypatch) -> None
     monkeypatch.setattr(dashboard_layout_repo, "get", AsyncMock(return_value=None))
     service = DashboardLayoutService(MagicMock())
 
-    assert await service.get_for_user(user_id=uuid4(), organization_id=uuid4()) is None
+    assert await service.get_for_user(user_id=uuid4(), organization_id=uuid4(), view="me") is None
 
 
 async def test_save_stores_the_entries_as_plain_dicts(monkeypatch) -> None:
@@ -115,8 +120,9 @@ async def test_save_stores_the_entries_as_plain_dicts(monkeypatch) -> None:
         entries=[{"widget": "runs", "span": "s8"}, {"widget": "spend", "span": "s6"}]
     )
 
-    await service.save(user_id=uuid4(), organization_id=uuid4(), data=data)
+    await service.save(user_id=uuid4(), organization_id=uuid4(), view="me", data=data)
 
+    assert upsert.call_args.kwargs["view"] == "me"
     assert upsert.call_args.kwargs["entries"] == [
         {"kind": "widget", "widget": "runs", "span": "s8", "rows": None, "options": None},
         {"kind": "widget", "widget": "spend", "span": "s6", "rows": None, "options": None},
@@ -130,7 +136,7 @@ async def test_reset_deletes_an_existing_layout(monkeypatch) -> None:
     monkeypatch.setattr(dashboard_layout_repo, "delete", delete)
     service = DashboardLayoutService(MagicMock())
 
-    await service.reset(user_id=uuid4(), organization_id=uuid4())
+    await service.reset(user_id=uuid4(), organization_id=uuid4(), view="me")
 
     assert delete.call_args.kwargs["db_layout"] is existing
 
@@ -141,7 +147,7 @@ async def test_reset_is_a_no_op_when_nothing_is_saved(monkeypatch) -> None:
     monkeypatch.setattr(dashboard_layout_repo, "delete", delete)
     service = DashboardLayoutService(MagicMock())
 
-    await service.reset(user_id=uuid4(), organization_id=uuid4())
+    await service.reset(user_id=uuid4(), organization_id=uuid4(), view="me")
 
     delete.assert_not_called()
 
@@ -183,6 +189,7 @@ def test_a_read_returns_a_retired_widget_verbatim() -> None:
             id=uuid4(),
             user_id=uuid4(),
             organization_id=uuid4(),
+            view="org",
             entries=[{"widget": "retired-widget", "span": "s6"}],
             created_at=datetime.now(UTC),
         )

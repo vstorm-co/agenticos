@@ -56,7 +56,7 @@ export function VerdictChip({ run }: { run: EvalRun }) {
 }
 
 /** A run that is one stage of a skill's check, with the version its current side read. */
-function stageOf(run: EvalRun): SideCheck | null {
+export function stageOf(run: EvalRun): SideCheck | null {
   const record = run.proposal_check;
   if (record?.kind !== "skill" || !record.skill_check_id) return null;
   const skill = run.arms.find((arm) => arm.role === "candidate")?.skill_ids?.[0];
@@ -93,13 +93,13 @@ export function EvalRunRow({ run, agentName }: { run: EvalRun; agentName?: strin
     <li>
       <Link
         href={`${ROUTES.AGENTS}/${run.agent_id}/evals/${run.id}`}
-        className="hover:bg-accent/40 max-md:active:bg-accent/60 flex flex-wrap items-center justify-between gap-3 rounded-md px-2 py-3 max-md:relative max-md:gap-1.5 max-md:ps-0 max-md:pe-6"
+        className="hover:bg-accent/40 max-md:active:bg-accent/60 flex flex-wrap items-center justify-between gap-3 rounded-md px-2 py-3 max-md:relative max-md:gap-2 max-md:ps-0 max-md:pe-6"
       >
         <span className="max-w-full min-w-0 space-y-1 max-md:flex max-md:w-full max-md:flex-wrap max-md:items-baseline max-md:space-y-0 max-md:gap-x-2">
           <span className="text-foreground block truncate text-sm font-medium max-md:min-w-24 max-md:flex-1">
             {agentName ? t("row.agent", { agent: agentName, title }) : title}
           </span>
-          <span className="text-muted-foreground block text-xs max-md:text-[11px]">
+          <span className="text-muted-foreground block text-xs">
             {formatDateTime(run.created_at, locale)}
           </span>
         </span>

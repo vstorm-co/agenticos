@@ -3,6 +3,7 @@
 @import "./looks.css";
 @import "./palettes.css";
 @import "./desktop.css";
+@import "./motion.css";
 
 /* A device with no pointer that can hover - a phone, a tablet.
  *
@@ -27,18 +28,33 @@
 @custom-variant motion-reduce (&:where([data-motion="reduce"], [data-motion="reduce"] *));
 @custom-variant motion-safe (&:where(:root:not([data-motion="reduce"]) *));
 
+/* Four sizes: 12px for detail, 14 for body, 16 for a section, 22 for a page's title
+   and its figures. The one figure a page leads with is `text-4xl`. Weight and ink
+   carry the hierarchy, so the steps stay small. */
+@theme {
+  --text-2xl: 1.375rem;
+  --text-2xl--line-height: 1.75rem;
+  --text-4xl: 1.75rem;
+  --text-4xl--line-height: 2.125rem;
+  /* Three corners: 8px inside a control, 10 on a control or a row, 14 on a card or a panel. */
+  --radius-xl: 0.625rem;
+  --radius-2xl: 0.875rem;
+  --radius-3xl: 1.125rem;
+}
+
 :root {
   interpolate-size: allow-keywords;
   --control-height: 2.5rem;
-  --field-height: 2.25rem;
+  --field-height: 2.375rem;
   --control-text: 0.875rem;
 }
 
 /* Portalled dialogs and page actions share the same button size. */
 @media (width >= 48rem) {
   :root {
-    --control-height: 2rem;
-    --control-text: 13px;
+    --control-height: 2.125rem;
+    --field-height: 2.125rem;
+    --control-text: 0.875rem;
   }
 }
 
@@ -75,8 +91,130 @@
 /* A page's own list lies on the page: its table, pinned header and footer
    included, takes the page's colour rather than a card's. */
 [data-list-frame="page"] [data-slot="data-table"],
-[data-list-frame="page"] [data-slot="data-table"] :is(thead, tfoot) {
+[data-list-frame="page"] [data-slot="data-table"] :is(thead, tfoot),
+#main
+  [data-slot="data-table"]:not(.border):not(:is([data-ui-card], [data-slot="settings-card"]) *)
+  :is(thead, tfoot) {
   background-color: var(--color-background);
+}
+
+/* Rows of a list - a table's or a plain one's - answer the pointer with one
+   rounded shape, and the lines between them stop where their text does. On the
+   page that text starts under the page's title and only the shape reaches out;
+   in a card the shape keeps a little air from the card's edge. */
+:root {
+  --row-reach: 0.75rem;
+  /* Lighter than a control's fill, so a button in the row still stands out. */
+  --row-hover: color-mix(in oklab, var(--color-foreground) 4%, transparent);
+}
+#main [data-rows="list"]:not(.border):not(:is([data-ui-card], [data-slot="settings-card"]) *) {
+  margin-inline: calc(-1 * var(--row-reach));
+}
+.list-rows > li {
+  position: relative;
+}
+.list-rows > li:not(:last-child)::after {
+  content: "";
+  position: absolute;
+  inset-inline: var(--row-reach);
+  inset-block-end: 0;
+  block-size: 1px;
+  background: var(--color-border);
+  pointer-events: none;
+}
+.list-row {
+  padding-inline: var(--row-reach);
+  border-radius: var(--radius-lg);
+}
+@media (hover: hover) {
+  .list-row {
+    transition: background-color var(--duration-fast) var(--ease-out);
+  }
+  .list-row:hover {
+    background: var(--row-hover);
+  }
+  .list-rows > li:is(:hover, :has(+ li:hover))::after {
+    background: transparent;
+  }
+}
+@media (width >= 40rem) {
+  [data-list-frame="page"] .list-rows {
+    margin-inline: calc(-1 * var(--row-reach));
+  }
+}
+@container table (width >= 28rem) {
+  [data-rows="list"] > div > table {
+    --row-edge: var(--row-reach);
+    border-collapse: separate;
+    border-spacing: 0;
+
+    :is(th, td) {
+      position: relative;
+    }
+    :is(th, td):first-child {
+      --line-from: var(--row-edge);
+      padding-inline-start: var(--row-edge);
+    }
+    :is(th, td):last-child {
+      --line-to: var(--row-edge);
+      padding-inline-end: var(--row-edge);
+    }
+    > tbody > tr,
+    > tbody > tr:is(:hover, :focus-visible) {
+      background: none;
+      box-shadow: none;
+    }
+    > tbody > tr > td {
+      transition: background-color var(--duration-fast) var(--ease-out);
+    }
+    > tbody > tr > td:first-child {
+      border-start-start-radius: var(--radius-lg);
+      border-end-start-radius: var(--radius-lg);
+    }
+    > tbody > tr > td:last-child {
+      border-start-end-radius: var(--radius-lg);
+      border-end-end-radius: var(--radius-lg);
+    }
+    > tbody > tr[data-selected] > td {
+      background: color-mix(in oklab, var(--color-foreground) 4%, transparent);
+    }
+    > tbody > tr[tabindex]:not([data-open]):is(:hover, :focus-visible) > td {
+      background: var(--row-hover);
+    }
+    > tbody > tr[data-open] > td {
+      background: var(--color-control-active);
+    }
+    > thead > tr > th::after,
+    > tbody > tr:not(:last-child) > td::after,
+    > tfoot > tr > td::before {
+      content: "";
+      position: absolute;
+      inset-inline: var(--line-from, 0) var(--line-to, 0);
+      inset-block-end: 0;
+      block-size: 1px;
+      background: var(--color-border);
+      pointer-events: none;
+    }
+    > tfoot > tr > td::before {
+      inset-block: 0 auto;
+    }
+    > tbody > tr:is([tabindex]:hover, [aria-selected="true"]) > td::after,
+    > tbody > tr:has(+ tr:is([tabindex]:hover, [aria-selected="true"])) > td::after {
+      background: transparent;
+    }
+  }
+  /* Inside a card, or in a frame of its own. */
+  :is(
+      :is([data-ui-card], [data-slot="settings-card"]) [data-rows="list"],
+      [data-rows="list"].border
+    )
+    > div {
+    padding-inline: 0.375rem;
+
+    > table {
+      --row-edge: calc(var(--card-pad) - 0.375rem);
+    }
+  }
 }
 
 /* In-flow views start below the status bar padding on the native shell.
@@ -90,11 +228,16 @@
 }
 
 @utility console-page-title {
-  font-size: clamp(1.125rem, 1rem + 0.25vw, 1.25rem);
-  line-height: 1.333;
-  font-weight: 600;
-  letter-spacing: -0.025em;
+  font-size: 1.375rem;
+  line-height: 1.75rem;
+  font-weight: 500;
+  letter-spacing: -0.012em;
   text-wrap: balance;
+  /* A phone's page opens on a large title, as its own apps do. */
+  @media (width < 48rem) {
+    font-size: 1.625rem;
+    line-height: 2rem;
+  }
 }
 
 @utility console-section-title {
@@ -314,6 +457,17 @@
   --color-chart-fill: oklch(66% 0.16 277);
   --color-track: oklch(95% 0.022 277);
 
+  /* Series of a chart after the first, which wears the page's ink. One fixed order,
+     checked as a set for contrast and colour blindness; dark has steps of its own. */
+  --color-series-1: #257de0;
+  --color-series-2: #f47230;
+  --color-series-3: #00b894;
+  --color-series-4: #f2a600;
+  --color-series-5: #ee7fac;
+  --color-series-6: #008a17;
+  --color-series-7: #6a4ce2;
+  --color-series-8: #ec4647;
+
   /* Neutral page chrome. Page, card and floating surfaces have separate roles;
      fields share the raised surface so they stay legible on the page and in dialogs. */
   --color-sidebar: #f4f4f6;
@@ -350,27 +504,35 @@
      was a 1.01:1 difference from the column behind it, which is no difference. */
   --color-accent: #e5e5eb;
   --color-accent-foreground: oklch(22% 0.004 265);
-  /* Washed from `oklch(57.7% 0.245 27.325)`, which was the loudest thing on
-     any page it appeared on. At this chroma the fill still carries white text
-     at 4.85:1 - above the 4.5 a label owes its button - and reads as a refusal
-     rather than an alarm. */
-  --color-destructive: oklch(56% 0.17 25);
-  --color-destructive-foreground: oklch(98.5% 0 0);
+  /* The current page in the sidebar. A shade may lift it off the column instead. */
+  --color-nav-active: var(--color-accent);
+  /* A count that waits for the person: the one coloured mark in the navigation. */
+  --color-badge: #c7b8ff;
+  --color-badge-foreground: #1d172e;
+  /* Controls are told apart by their fill. High contrast draws their edge too. */
+  --color-control-edge: transparent;
+  /* Marks and buttons carry no traffic-light hue: what went wrong or takes
+     something away is drawn in ink, what went well is the quiet grey beside it,
+     and the word next to it says which. Red stays for the text of an error and
+     for a line a diff removed, which is what `destructive-ink` is. */
+  --color-destructive: var(--color-foreground);
+  --color-destructive-foreground: var(--color-background);
   /* Status tones. Off the accent hue on purpose - an accent that also means
      "warning" means neither.
 
      Themed, unlike the single values these replace: a dot and a pill are read
      as text here, and one tone cannot be 4:1 on white and 8:1 on graphite.
-     Light measures success 4.08:1 and warning 3.42:1 on the card; dark 7.47:1
-     and 8.14:1. Both are a third off their old chroma, which is the whole
-     point - a healthy row is the commonest row on the page and should not be
-     the loudest. */
+     Light measures warning 3.42:1 on the card; dark 8.14:1. Success has no hue at
+     all - a healthy row is the commonest row on the page and should not be the
+     loudest. */
   --color-warning: oklch(64% 0.1 72);
-  --color-success: oklch(58% 0.1 155);
+  --color-success: oklch(58% 0 0);
+  /* Somebody is here. The one green left, and only on a face. */
+  --color-online: oklch(66% 0.11 155);
   --color-border: #dedee5;
   --color-destructive-ink: #a52a34;
   --color-warning-ink: #795000;
-  --color-success-ink: #236846;
+  --color-success-ink: #55555e;
   /* One focus colour for everything: ink, as the console has no accent hue.
      Fields and buttons drew `brand` while links and the rest drew grey, so a
      Tab through one form changed colour on the way. 65% of the text colour
@@ -380,7 +542,7 @@
 
   /* Radius */
   --radius: 0.5rem;
-  --radius-card: 0.75rem;
+  --radius-card: 0.875rem;
   --radius-pill: 999px;
 
   /* Elevation, only for what floats (menus, dialogs): a resting card is
@@ -389,8 +551,8 @@
   --shadow-dialog: 0 2px 8px oklch(0% 0 0 / 0.06), 0 24px 64px -16px oklch(0% 0 0 / 0.18);
 
   /* Typography */
-  --font-display: var(--font-display), "Bricolage Grotesque", system-ui, sans-serif;
-  --font-body: var(--font-body), "Inter", system-ui, sans-serif;
+  --font-display: var(--font-body);
+  --font-body: var(--font-inter), "Inter", system-ui, sans-serif;
   --font-mono: var(--font-mono), "Geist Mono", ui-monospace, "SF Mono", Menlo, monospace;
 
   /* Motion */
@@ -407,12 +569,29 @@
    Keep both root dark mappings aligned. */
 @theme inline {
   /* Neutral controls resolve against the current look, not whatever sits behind them. */
-  --color-control: color-mix(in oklab, var(--color-card) 92%, var(--color-foreground));
-  --color-control-hover: color-mix(in oklab, var(--color-card) 87%, var(--color-foreground));
-  --color-control-active: color-mix(in oklab, var(--color-card) 82%, var(--color-foreground));
+  --color-control: var(
+    --control-fill,
+    color-mix(in oklab, var(--color-card) 92%, var(--color-foreground))
+  );
+  --color-control-hover: var(
+    --control-fill-hover,
+    color-mix(in oklab, var(--color-card) 87%, var(--color-foreground))
+  );
+  --color-control-active: var(
+    --control-fill-active,
+    color-mix(in oklab, var(--color-card) 82%, var(--color-foreground))
+  );
   --color-input: color-mix(in oklab, var(--color-card) 82%, var(--color-foreground));
-  --color-field-border: color-mix(in oklab, var(--color-card) 50%, var(--color-foreground));
-  --color-field: color-mix(in oklab, var(--color-card) 94%, var(--color-foreground));
+  --color-field-border: var(
+    --field-edge,
+    color-mix(in oklab, var(--color-card) 50%, var(--color-foreground))
+  );
+  --color-field: var(
+    --field-fill,
+    color-mix(in oklab, var(--color-card) 94%, var(--color-foreground))
+  );
+  /* A panel beside the page: told apart by its tone alone, with no line round it. */
+  --color-panel: color-mix(in oklab, var(--color-foreground) 5%, var(--color-background));
   --color-sidebar-secondary: color-mix(in oklab, var(--color-sidebar) 45%, var(--color-background));
   --color-document-link: oklch(from var(--color-foreground) calc(l * 0.4 + 0.39) 0.13 250);
   /* Dataset accents follow the foreground lightness, keeping their hue visible in both themes. */
@@ -530,11 +709,19 @@
     --shadow-dialog: 0 2px 8px oklch(0% 0 0 / 0.3), 0 24px 64px -16px oklch(0% 0 0 / 0.65);
     --color-destructive-ink: #ffb4b4;
     --color-warning-ink: #f0cc84;
-    --color-success-ink: #99d5b1;
+    --color-success-ink: #b5b5bf;
     --color-chart: oklch(74% 0.14 277);
     --color-chart-fill: oklch(60% 0.16 277);
+    --color-series-1: #338ced;
+    --color-series-2: #e76624;
+    --color-series-3: #00a888;
+    --color-series-4: #d28e05;
+    --color-series-5: #e24d8b;
+    --color-series-6: #0aac23;
+    --color-series-7: #9887ef;
+    --color-series-8: #eb6263;
     --color-track: oklch(31% 0.035 277);
-    --color-success: oklch(74% 0.11 155);
+    --color-success: oklch(68% 0 0);
     --color-warning: oklch(78% 0.1 78);
     --series-1: oklch(66% 0.16 277);
     --series-2: oklch(70% 0.12 178);
@@ -586,11 +773,19 @@
   --shadow-dialog: 0 2px 8px oklch(0% 0 0 / 0.3), 0 24px 64px -16px oklch(0% 0 0 / 0.65);
   --color-destructive-ink: #ffb4b4;
   --color-warning-ink: #f0cc84;
-  --color-success-ink: #99d5b1;
+  --color-success-ink: #b5b5bf;
   --color-chart: oklch(74% 0.14 277);
   --color-chart-fill: oklch(60% 0.16 277);
+  --color-series-1: #338ced;
+  --color-series-2: #e76624;
+  --color-series-3: #00a888;
+  --color-series-4: #d28e05;
+  --color-series-5: #e24d8b;
+  --color-series-6: #0aac23;
+  --color-series-7: #9887ef;
+  --color-series-8: #eb6263;
   --color-track: oklch(31% 0.035 277);
-  --color-success: oklch(74% 0.11 155);
+  --color-success: oklch(68% 0 0);
   --color-warning: oklch(78% 0.1 78);
   --series-1: oklch(66% 0.16 277);
   --series-2: oklch(70% 0.12 178);
@@ -604,10 +799,20 @@
    `.theme-dark` and `.theme-light` work regardless of root theme.
    ========================================================================= */
 
+/* A pinned panel mixes its controls from its own card, not from the page's shade. */
+:is(.theme-light, .theme-dark) {
+  --control-fill: initial;
+  --control-fill-hover: initial;
+  --control-fill-active: initial;
+  --field-edge: initial;
+  --field-fill: initial;
+  --color-nav-active: var(--color-accent);
+}
+
 .theme-light {
   --color-destructive-ink: #a52a34;
   --color-warning-ink: #795000;
-  --color-success-ink: #236846;
+  --color-success-ink: #55555e;
   --color-popover: #ffffff;
   --color-popover-foreground: #242428;
   --color-background: #fafafa;
@@ -636,8 +841,16 @@
   --color-brand-line: var(--brand-300);
   --color-chart: oklch(55% 0.19 277);
   --color-chart-fill: oklch(66% 0.16 277);
+  --color-series-1: #257de0;
+  --color-series-2: #f47230;
+  --color-series-3: #00b894;
+  --color-series-4: #f2a600;
+  --color-series-5: #ee7fac;
+  --color-series-6: #008a17;
+  --color-series-7: #6a4ce2;
+  --color-series-8: #ec4647;
   --color-track: oklch(95% 0.022 277);
-  --color-success: oklch(58% 0.1 155);
+  --color-success: oklch(58% 0 0);
   --color-warning: oklch(64% 0.1 72);
   --series-1: oklch(62% 0.18 277);
   --series-2: oklch(72% 0.13 178);
@@ -654,7 +867,7 @@
 .theme-dark {
   --color-destructive-ink: #ffb4b4;
   --color-warning-ink: #f0cc84;
-  --color-success-ink: #99d5b1;
+  --color-success-ink: #b5b5bf;
   --color-popover: #29292f;
   --color-popover-foreground: #eeeef1;
   --color-sidebar: #1f1f23;
@@ -684,8 +897,16 @@
   --color-brand-line: var(--brand-800);
   --color-chart: oklch(74% 0.14 277);
   --color-chart-fill: oklch(60% 0.16 277);
+  --color-series-1: #338ced;
+  --color-series-2: #e76624;
+  --color-series-3: #00a888;
+  --color-series-4: #d28e05;
+  --color-series-5: #e24d8b;
+  --color-series-6: #0aac23;
+  --color-series-7: #9887ef;
+  --color-series-8: #eb6263;
   --color-track: oklch(31% 0.035 277);
-  --color-success: oklch(74% 0.11 155);
+  --color-success: oklch(68% 0 0);
   --color-warning: oklch(78% 0.1 78);
   --series-1: oklch(66% 0.16 277);
   --series-2: oklch(70% 0.12 178);
@@ -779,7 +1000,7 @@
     padding: 0.55rem 1rem;
     border-radius: 9999px;
     font-family: var(--font-mono);
-    font-size: 0.7rem;
+    font-size: 0.75rem;
     font-weight: 600;
     letter-spacing: 0.08em;
     text-transform: uppercase;
@@ -795,12 +1016,6 @@
 
 :root {
   --font-reading: Charter, Georgia, Cambria, serif;
-}
-
-/* Bricolage Grotesque has no Cyrillic. Inter keeps Ukrainian and Bulgarian headings in one face. */
-html:lang(uk),
-html:lang(bg) {
-  --font-display: var(--font-body);
 }
 
 /* =========================================================================
@@ -850,7 +1065,7 @@ html:lang(bg) {
     padding: 0.3rem 0.75rem;
     border-radius: 9999px;
     font-family: var(--font-mono);
-    font-size: 0.7rem;
+    font-size: 0.75rem;
     font-weight: 600;
     text-transform: uppercase;
     letter-spacing: 0.08em;
@@ -1016,45 +1231,6 @@ html:lang(bg) {
     animation: dash-pop 280ms cubic-bezier(0.2, 0, 0, 1);
   }
 
-  /* Section accents: a divider's colour, carried on one custom property and
-     read by every accented surface below. A named preset sets `--dash-solid`
-     here; a custom colour sets it inline on the element. The tint and line are
-     mixed from it with `color-mix`, so one value drives all three and a custom
-     hex needs no extra variables. Alpha-based on purpose, so one definition
-     reads on both the light and the dark card without a per-theme override. */
-  .dash-accent-violet {
-    --dash-solid: oklch(0.62 0.19 300);
-  }
-  .dash-accent-blue {
-    --dash-solid: oklch(0.62 0.16 250);
-  }
-  .dash-accent-green {
-    --dash-solid: oklch(0.66 0.16 150);
-  }
-  .dash-accent-amber {
-    --dash-solid: oklch(0.76 0.15 78);
-  }
-  .dash-accent-rose {
-    --dash-solid: oklch(0.63 0.2 18);
-  }
-  /* A solid swatch of the accent — the picker dot and the heading marker. */
-  .dash-swatch {
-    background: var(--dash-solid);
-  }
-  /* The section band: a faint tint and a coloured rail down its leading edge. */
-  .dash-section-accent {
-    background: color-mix(in oklab, var(--dash-solid) 7%, transparent);
-    border-inline-start: 3px solid var(--dash-solid);
-    border-radius: 0.5rem;
-  }
-  /* Each card in an accented section wears a thin ring in the accent colour,
-     drawn outside the card (in the grid gap) so an opaque widget cannot hide it. */
-  .dash-tile-accent {
-    outline: 1.5px solid color-mix(in oklab, var(--dash-solid) 50%, transparent);
-    outline-offset: 2px;
-    border-radius: 0.75rem;
-  }
-
   /* Hover lift card */
   .lift {
     transition:
@@ -1079,7 +1255,8 @@ html:lang(bg) {
 /* A conversation with an answer the reader has not seen: a soft blue dot - the
    colour chat apps give "new" - with a slow halo breathing out of it. The one hue
    the neutral list carries, so it is read before anything else on the row. Still,
-   with no halo, under reduced motion. */
+   with no halo, under reduced motion. The dot has to be positioned (`relative` or
+   `absolute`): the halo of one that is not covers the whole page. */
 .unread-dot {
   background: oklch(68% 0.11 245);
 }
@@ -1232,6 +1409,9 @@ html:lang(bg) {
   );
   transform: translateX(-100%);
   animation: skeleton-sheen 1.8s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+}
+.skeleton-sheen[data-leaving]::after {
+  animation: none !important;
 }
 @keyframes skeleton-sheen {
   to {
@@ -1909,7 +2089,7 @@ pre.markdown-text-diagram {
 /* The role row's question, under the languages (#2301). */
 .driver-popover.tour-popover .tour-role-label {
   margin-top: 0.75rem;
-  font-size: 0.8125rem;
+  font-size: 0.875rem;
   color: var(--color-muted-foreground);
 }
 
@@ -1917,7 +2097,7 @@ pre.markdown-text-diagram {
   border-radius: 9999px;
   border: 1px solid var(--color-border);
   padding: 0.2rem 0.7rem;
-  font-size: 0.8125rem;
+  font-size: 0.875rem;
   color: var(--color-muted-foreground);
   background: transparent;
 }
@@ -1967,7 +2147,7 @@ body.driver-active *:not(.driver-overlay, .tour-spotlight, .tour-spotlight *) {
 .driver-popover.tour-popover .driver-popover-footer button {
   border-radius: 9999px;
   padding: 0.3rem 0.85rem;
-  font-size: 0.8125rem;
+  font-size: 0.875rem;
   font-weight: 500;
   text-shadow: none;
   border: 1px solid transparent;
@@ -1999,7 +2179,7 @@ body.driver-active *:not(.driver-overlay, .tour-spotlight, .tour-spotlight *) {
 
 .driver-popover.tour-popover .driver-popover-title {
   color: var(--color-popover-foreground);
-  font-size: 0.9375rem;
+  font-size: 1rem;
   font-weight: 600;
 }
 
@@ -2383,23 +2563,16 @@ body .tour-spotlight {
       0 12px 40px -12px rgb(0 0 0 / 0.3);
   }
   /* The resting version, for a card that sits *in* the page rather than over
-     it - the dashboard's widgets. Same surface, quieter edge, a shadow that
-     lifts rather than throws. */
+     it - the dashboard's widgets. An edge is enough; only what floats has a
+     shadow. */
   .panel-card {
     border: 1px solid var(--color-border);
     background: var(--color-card);
-    box-shadow:
-      0 1px 2px 0 rgb(0 0 0 / 0.04),
-      0 8px 24px -16px rgb(0 0 0 / 0.25);
   }
 }
 
-/* There was a wallpaper here: four fixed radial washes behind everything, so a
-   frosted sidebar and a frosted composer had something to pull colour through.
-   Both are opaque now, so it had nothing left to be *for* - and on its own it
-   was a page whose corners were a different shade from its middle, which is
-   the "why is the background a gradient" every flat console avoids. The page
-   is `--color-background`, one value, everywhere. */
+/* The page is `--color-background`, one value, everywhere: no wallpaper, no tint
+   behind a greeting. Colour is left to what carries meaning. */
 
 /* =========================================================================
    Section hues. The sidebar's five groups - Use (blue),
@@ -2538,7 +2711,7 @@ body .tour-spotlight {
   --family-map-error: var(--color-destructive);
   /* The Error label is 10.5px text and needs 4.5:1: the shared destructive token is
      3.05:1 on the dark card, so the dark blocks below lift it - for this label only. */
-  --family-error-ink: var(--color-destructive);
+  --family-error-ink: var(--color-destructive-ink);
   /* A placeholder in a draft ("[Your Name]"): 14px medium text on the card's
      bg-muted/40, measured 6.05:1 here and 5.84:1 in the dark block below. */
   --draft-placeholder-ink: oklch(50% 0.19 27);
@@ -2548,7 +2721,7 @@ body .tour-spotlight {
     --family-ai: oklch(62% 0.14 300);
     --family-ai-foreground: oklch(16% 0.04 300);
     --family-data-tint: oklch(35% 0.06 178);
-    --family-error-ink: oklch(72% 0.15 25);
+    --family-error-ink: var(--color-destructive-ink);
     --draft-placeholder-ink: oklch(72% 0.15 25);
   }
 }
@@ -2556,7 +2729,7 @@ body .tour-spotlight {
   --family-ai: oklch(62% 0.14 300);
   --family-ai-foreground: oklch(16% 0.04 300);
   --family-data-tint: oklch(35% 0.06 178);
-  --family-error-ink: oklch(72% 0.15 25);
+  --family-error-ink: var(--color-destructive-ink);
   --draft-placeholder-ink: oklch(72% 0.15 25);
 }
 
@@ -2681,28 +2854,6 @@ body .tour-spotlight {
   }
 }
 
-/* A dashboard card answers the pointer with depth rather than movement: it is
-   read, not pressed, and a grid of cards that shifted under the cursor would
-   make the numbers on them hard to hold. */
-.dash-widget {
-  transition:
-    box-shadow var(--duration-base) var(--ease-out),
-    border-color var(--duration-base) var(--ease-out);
-}
-@media (hover: hover) {
-  .dash-widget:hover {
-    border-color: color-mix(in oklch, var(--color-foreground) 16%, transparent);
-    box-shadow: var(--shadow-float);
-  }
-}
-
-.dash-widget[data-widget-surface="plain"],
-.dash-widget[data-widget-surface="plain"]:hover {
-  border-color: transparent;
-  background: transparent;
-  box-shadow: none;
-}
-
 /* A live thumbnail fades in once its frame has painted, rather than popping
    from the placeholder to the page. */
 .peek-frame {
@@ -2771,23 +2922,20 @@ body .tour-spotlight {
     filter: none;
   }
 }
-.stream-in > :not(.stream-cursor) {
+.stream-in > * {
   animation: stream-block-in 220ms var(--ease-out) both;
 }
 
-/* Each word of a streaming answer arriving with an opacity transition, spans from
+/* Each word of a streaming answer fading in as it arrives, spans from
    `rehypeStreamWords`. `backwards`, not `both`: once a word has arrived it
    keeps no animation state, so long answers do not retain compositing layers. */
 @keyframes stream-word-in {
   from {
     opacity: 0;
   }
-  to {
-    opacity: 1;
-  }
 }
 .stream-word {
-  animation: stream-word-in 220ms var(--ease-out) backwards;
+  animation: stream-word-in 420ms var(--ease-out) backwards;
 }
 :root[data-motion="reduce"] .stream-word {
   animation: none;
@@ -2828,7 +2976,8 @@ body .tour-spotlight {
 @keyframes overlay-enter {
   from {
     opacity: var(--tw-enter-opacity, 1);
-    transform: translate3d(var(--tw-enter-translate-x, 0), var(--tw-enter-translate-y, 0), 0);
+    transform: translate3d(var(--tw-enter-translate-x, 0), var(--tw-enter-translate-y, 0), 0)
+      scale(var(--tw-enter-scale, 1));
   }
 }
 @keyframes overlay-exit {
@@ -3063,7 +3212,7 @@ body .tour-spotlight {
     block-size: 2.25rem;
     text-align: center;
     padding-inline: 0.75rem;
-    font-size: 0.8125rem;
+    font-size: 0.875rem;
   }
 
   .page-actions :where(.pressable-icon) {
@@ -3460,30 +3609,25 @@ body .tour-spotlight {
   --keyboard-lift: max(0px, calc(var(--keyboard-rest-height, 0px) - var(--app-height, 100dvh)));
 }
 
-/* Reveal the stationary menu from its leading edge. The page and the
-   exposed width follow the same displacement, including on slow reversals.
-   The sheet is portalled outside the translated page. */
+/* The menu and the page move side by side, by the same distance, including on slow
+   reversals. Both only translate: a phone moves that without painting, where a clip
+   or a changing radius was drawn again for every frame. The sheet is portalled
+   outside the translated page. */
 @keyframes hide-navigation {
-  from {
-    clip-path: inset(0);
-  }
   to {
-    clip-path: inset(0 100% 0 0);
+    translate: -100% 0;
   }
 }
 @keyframes reveal-navigation {
   from {
-    clip-path: inset(0 100% 0 0);
-  }
-  to {
-    clip-path: inset(0);
+    translate: -100% 0;
   }
 }
 @media (max-width: 767px) {
   :root {
     --phone-drawer-width: min(86vw, 384px);
     /* Match SETTLE_MS so the gesture releases when both surfaces arrive. */
-    --drawer-motion: 260ms cubic-bezier(0.23, 0.72, 0.18, 1);
+    --drawer-motion: 220ms cubic-bezier(0.32, 0.72, 0, 1);
   }
   /* A translated page must not widen the visual viewport, even while
      settling back after a cancelled gesture in the full-screen viewer. */
@@ -3501,11 +3645,7 @@ body .tour-spotlight {
     padding-block-start: var(--shell-inset-top, 0px);
     block-size: var(--app-height, 100dvh);
     background-color: var(--color-background);
-    transform-origin: left center;
-    transition:
-      scale var(--drawer-motion),
-      translate var(--drawer-motion),
-      border-radius var(--drawer-motion);
+    transition: translate var(--drawer-motion);
   }
   [data-phone-back-surface] {
     transition:
@@ -3518,6 +3658,10 @@ body .tour-spotlight {
     overflow: hidden;
     isolation: isolate;
     box-shadow: -8px 0 22px rgb(0 0 0 / 16%);
+  }
+  :root:has([data-edge-drawer-panel]) [data-drawer-page],
+  :root[data-edge-drawer] [data-drawer-page] {
+    border-radius: 34px;
   }
   :root[data-edge-back] :is([data-drawer-page], [data-phone-back-surface]) {
     translate: var(--edge-back-offset, 0px) 0;
@@ -3549,10 +3693,10 @@ body .tour-spotlight {
       0 0 0 var(--phone-pop-start) round min(2rem, var(--phone-pop-start)) 0 0
         min(2rem, var(--phone-pop-start))
     );
-    animation: phone-back-out 285ms cubic-bezier(0.22, 0.72, 0.22, 1) both;
+    animation: phone-back-out 240ms cubic-bezier(0.22, 0.72, 0.22, 1) both;
   }
   :root[data-phone-pop]::view-transition-new(root) {
-    animation: phone-back-in 285ms cubic-bezier(0.22, 0.72, 0.22, 1) both;
+    animation: phone-back-in 240ms cubic-bezier(0.22, 0.72, 0.22, 1) both;
   }
   @keyframes phone-back-out {
     to {
@@ -3584,8 +3728,6 @@ body .tour-spotlight {
   :root:has([data-edge-drawer-panel][data-state="open"]) [data-drawer-page],
   :root[data-edge-drawer] [data-drawer-page] {
     translate: calc(var(--phone-drawer-width) + var(--edge-drawer-offset, 0px)) 0;
-    scale: calc(1 - 0.04 * var(--edge-drawer-progress, 1));
-    border-radius: min(34px, calc(110px * var(--edge-drawer-progress, 1)));
   }
   :root[data-edge-drawer="drag"] [data-drawer-page],
   :root[data-motion="reduce"] [data-drawer-page] {
@@ -3593,10 +3735,10 @@ body .tour-spotlight {
   }
   :root[data-edge-drawer] [data-edge-drawer-panel][data-state] {
     animation: none;
-    clip-path: inset(0 calc(-1 * var(--edge-drawer-offset, 0px)) 0 0);
+    translate: var(--edge-drawer-offset, 0px) 0;
   }
   :root[data-edge-drawer="settle"]:not([data-motion="reduce"]) [data-edge-drawer-panel] {
-    transition: clip-path var(--drawer-motion);
+    transition: translate var(--drawer-motion);
   }
   :root [data-edge-drawer-panel][data-edge-settled][data-state="open"],
   :root[data-motion="reduce"] [data-edge-drawer-panel][data-state] {
@@ -3618,8 +3760,8 @@ body .tour-spotlight {
 /* The chat list swaps a rail and a column rather than resizing one element,
    so each arrives from the other's width. */
 /* A workspace panel opening: over the chat it rises into place; docked beside
-   it, it widens from nothing, clipped so its content never spills over the
-   transcript while it grows. */
+   it, it slides in from the edge. The chat takes its new width at once: making it
+   narrower a frame at a time wrapped every message again on each one. */
 @keyframes workspace-rise {
   from {
     opacity: 0;
@@ -3628,11 +3770,12 @@ body .tour-spotlight {
 }
 @keyframes workspace-dock {
   from {
-    width: 0;
-    clip-path: inset(0 0 0 -0.5rem);
+    translate: 100% 0;
   }
-  to {
-    clip-path: inset(0 0 0 -0.5rem);
+}
+@keyframes workspace-swap {
+  from {
+    opacity: 0;
   }
 }
 @keyframes chat-list-open {
@@ -3660,6 +3803,10 @@ body .tour-spotlight {
   .workspace-arrive {
     animation: workspace-rise var(--duration-base) var(--ease-out);
   }
+  /* Another tab: what it holds fades in, the panel and its head stay as they are. */
+  .workspace-swap [data-panel-column] > :not(header) {
+    animation: workspace-swap var(--duration-base) var(--ease-out);
+  }
   .sidebar-group-content {
     transition:
       grid-template-rows var(--duration-base) var(--ease-out),
@@ -3680,11 +3827,194 @@ body .tour-spotlight {
   }
 }
 
+/* `NativeSelect` opened, drawn as `SelectContent` is where the browser allows it. A
+   touch screen keeps its own picker, which is made for a thumb. */
+@supports (appearance: base-select) {
+  @media (hover: hover) and (pointer: fine) {
+    select[data-native-select],
+    select[data-native-select]::picker(select) {
+      appearance: base-select;
+    }
+    select[data-native-select] {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+    select[data-native-select]::picker-icon {
+      content: "";
+      inline-size: 0.5rem;
+      block-size: 0.5rem;
+      margin-inline-start: auto;
+      border: solid currentcolor;
+      border-width: 0 2px 2px 0;
+      opacity: 0.6;
+      translate: 0 -25%;
+      rotate: 45deg;
+    }
+    select[data-native-select]::picker(select) {
+      inset: auto;
+      margin-block: 6px;
+      min-inline-size: anchor-size(self-inline);
+      max-block-size: 24rem;
+      padding: 0.375rem;
+      border: 1px solid var(--color-border);
+      border-radius: 1rem;
+      background: var(--color-popover);
+      color: var(--color-popover-foreground);
+      box-shadow: var(--shadow-lg);
+      scrollbar-width: thin;
+    }
+    select[data-native-select] option {
+      display: flex;
+      align-items: center;
+      min-block-size: 2.25rem;
+      padding: 0.5rem 0.625rem;
+      border-radius: 0.75rem;
+      font-size: 0.875rem;
+    }
+    select[data-native-select] option:is(:hover, :focus-visible) {
+      background: color-mix(in oklab, var(--color-foreground) 9%, transparent);
+      outline: none;
+    }
+    select[data-native-select] option:checked {
+      font-weight: 500;
+    }
+    select[data-native-select] option::checkmark {
+      order: 1;
+      margin-inline-start: auto;
+      padding-inline-start: 0.75rem;
+    }
+  }
+}
+
 .console-toasts [data-sonner-toast][data-removed="true"] {
   transition-duration: 150ms;
 }
 
-/* Panels enter without moving their tab strip or changing retained form state. */
+/* A page or a tab turning into the next one (lib/page-swap.ts). Only the sheet it
+   lies on is captured: without a name of its own the rest of the console stays live
+   under the picture, and takes clicks. What floats over a page is named too, or the
+   page's picture would cover it for as long as it moves. */
+:root[data-page-swap] {
+  view-transition-name: none;
+}
+[data-swap-surface] {
+  view-transition-name: page;
+}
+:root[data-page-swap] [data-phone-nav] {
+  view-transition-name: phone-nav;
+}
+:root[data-page-swap] [data-page-float="assistant"] {
+  view-transition-name: assistant;
+}
+:root[data-page-swap] [data-page-float="window"] {
+  view-transition-name: assistant-window;
+}
+:root[data-page-swap] [data-page-float="bubble"] {
+  view-transition-name: assistant-bubble;
+}
+:root[data-page-swap] [data-page-float="call"] {
+  view-transition-name: room-call;
+}
+:root[data-page-swap]::view-transition {
+  pointer-events: none;
+}
+/* The sheet is where it was; only what it shows changes. */
+:root[data-page-swap]::view-transition-group(*) {
+  animation-duration: 0s;
+}
+:root[data-page-swap]::view-transition-group(page) {
+  overflow: clip;
+}
+:root[data-page-swap="fade"]::view-transition-old(page) {
+  animation: page-swap-out 200ms ease both;
+}
+:root[data-page-swap="fade"]::view-transition-new(page) {
+  animation: page-swap-in 200ms ease both;
+}
+:root[data-page-swap="cut"]::view-transition-old(page),
+:root[data-page-swap="cut"]::view-transition-new(page) {
+  animation: none;
+}
+:root[data-page-swap="cut"]::view-transition-old(page) {
+  display: none;
+}
+:root[data-page-swap="slide"] {
+  --swap-far: 28px;
+}
+:root[data-page-swap="slide"]::view-transition-old(page) {
+  animation: page-slide-out 160ms ease-in both;
+}
+:root[data-page-swap="slide"]::view-transition-new(page) {
+  animation: page-slide-in 300ms var(--ease-out) 60ms both;
+}
+/* A bar the next page does not have leaves with the page before it. Its blur is drawn
+   by the group, so it stayed over the composer for as long as the page moved. */
+:root:not(:has([data-phone-nav]))::view-transition-group(phone-nav) {
+  display: none;
+}
+/* Under a thumb the next page answers the tap; it does not perform. */
+@media (max-width: 767px) {
+  :root[data-page-swap="fade"]::view-transition-old(page),
+  :root[data-page-swap="fade"]::view-transition-new(page) {
+    animation-duration: 120ms;
+  }
+  :root[data-page-swap="slide"] {
+    --swap-far: 16px;
+  }
+  :root[data-page-swap="slide"]::view-transition-old(page) {
+    animation-duration: 80ms;
+  }
+  :root[data-page-swap="slide"]::view-transition-new(page) {
+    animation-duration: 180ms;
+    animation-delay: 0s;
+  }
+}
+@keyframes page-swap-out {
+  to {
+    opacity: 0;
+  }
+}
+@keyframes page-swap-in {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes page-slide-out {
+  to {
+    opacity: 0;
+    transform: translate(
+      calc(var(--swap-x) * var(--swap-far) * -1),
+      calc(var(--swap-y) * var(--swap-far) * -1)
+    );
+  }
+}
+@keyframes page-slide-in {
+  from {
+    opacity: 0;
+    transform: translate(
+      calc(var(--swap-x) * var(--swap-far)),
+      calc(var(--swap-y) * var(--swap-far))
+    );
+  }
+}
+
+/* A page that has its rows within a blink shows no placeholder at all: drawn for a
+   frame or two, it made every first visit jump twice. */
+:root:not([data-motion="reduce"]) .skeleton {
+  animation:
+    skeleton-late 260ms linear,
+    pulse 2s cubic-bezier(0.4, 0, 0.6, 1) 260ms infinite;
+}
+@keyframes skeleton-late {
+  0%,
+  55% {
+    opacity: 0;
+  }
+}
+
+/* Panels enter without moving their tab strip or changing retained form state,
+   in a browser that cannot crossfade them. */
 @keyframes tab-panel-enter {
   from {
     opacity: 0;
@@ -3695,8 +4025,10 @@ body .tour-spotlight {
     transform: translateY(0);
   }
 }
-:root:not([data-motion="reduce"]) .tab-panel[data-state="active"] {
-  animation: tab-panel-enter 160ms var(--ease-out);
+@supports not (view-transition-name: none) {
+  :root:not([data-motion="reduce"]) .tab-panel[data-state="active"] {
+    animation: tab-panel-enter 160ms var(--ease-out);
+  }
 }
 
 /* Command palettes use the same surface on the main and embedded chats. */
@@ -3711,7 +4043,7 @@ body .tour-spotlight {
   padding: 0.5rem 0.625rem;
   border: none;
   font-family: inherit;
-  font-size: 0.6875rem;
+  font-size: 0.75rem;
   letter-spacing: normal;
   text-transform: none;
 }
@@ -3723,7 +4055,7 @@ body .tour-spotlight {
 .chat-command-palette-row p:first-child {
   font-family: inherit;
   font-weight: 500;
-  font-size: 0.8125rem;
+  font-size: 0.875rem;
 }
 @media (prefers-reduced-motion: no-preference) {
   .chat-command-palette {
@@ -3839,18 +4171,17 @@ body .tour-spotlight {
   position: absolute;
   pointer-events: none;
   z-index: -1;
-  bottom: 0;
+  top: 0;
   left: 0;
   width: var(--tab-width);
-  transform: translateX(var(--tab-x));
-  border-bottom: 2px solid var(--color-foreground);
-}
-[data-tab-indicator="pill"][data-indicator-ready]::before {
-  top: 0;
-  bottom: auto;
   height: var(--tab-height);
   transform: translate(var(--tab-x), var(--tab-y));
   border: 1px solid transparent;
+  border-radius: var(--radius-xl);
+  /* Ink over whatever holds the strip: a fixed fill vanished on a popover. */
+  background: color-mix(in oklab, var(--color-foreground) 10%, transparent);
+}
+[data-tab-indicator="pill"][data-indicator-ready]::before {
   border-radius: var(--radius-lg);
   background: var(--color-control-active);
 }
@@ -3862,7 +4193,7 @@ body .tour-spotlight {
     height 220ms ease-out;
 }
 @media (forced-colors: active) {
-  [data-tab-indicator="pill"][data-indicator-ready]::before {
+  [data-tab-indicator][data-indicator-ready]::before {
     border-color: Highlight;
   }
 }
@@ -3906,7 +4237,7 @@ button[data-press-feedback="surface"]:active {
   border: 1px solid var(--color-border);
   background: var(--color-background);
   padding: 0 0.4rem;
-  font-size: 10px;
+  font-size: 0.75rem;
   font-weight: 500;
   line-height: 1rem;
   color: var(--color-foreground);
@@ -3938,8 +4269,13 @@ button[data-press-feedback="surface"]:active {
 }
 
 /* After the motion block above, whose shorthand would otherwise reset it. */
-@container browser-layout (min-width: 900px) {
+@container browser-layout (min-width: 880px) {
   :root:not([data-motion="reduce"]) .workspace-arrive {
+    animation-name: workspace-dock;
+  }
+}
+@container sources-layout (min-width: 680px) {
+  :root:not([data-motion="reduce"]) .workspace-arrive:not([data-workspace-panel]) {
     animation-name: workspace-dock;
   }
 }
@@ -4005,7 +4341,7 @@ button[data-press-feedback="surface"]:active {
     padding: 3px;
     gap: 2px;
     border: 0;
-    border-radius: var(--radius-xl);
+    border-radius: 1.625rem;
     background-color: var(--color-control);
     box-shadow: none;
     scroll-padding-inline: 8px;
@@ -4013,21 +4349,16 @@ button[data-press-feedback="surface"]:active {
   [data-tab-indicator="line"]:not([aria-orientation="vertical"])
     > :is([role="tab"], [aria-pressed]) {
     border: 0;
-    border-radius: var(--radius-lg);
+    border-radius: 1.4375rem;
     min-height: 2.75rem;
     flex: 1 0 auto;
     justify-content: center;
     padding: 0.375rem 0.75rem;
-    font-size: 0.8125rem;
+    font-size: 0.875rem;
     white-space: nowrap;
   }
   [data-tab-indicator="line"]:not([aria-orientation="vertical"])[data-indicator-ready]::before {
-    top: 0;
-    bottom: auto;
-    height: var(--tab-height);
-    transform: translate(var(--tab-x), var(--tab-y));
-    border: 1px solid transparent;
-    border-radius: var(--radius-lg);
+    border-radius: 1.4375rem;
     background-color: var(--color-background);
     box-shadow: 0 1px 3px #0001;
   }
@@ -4228,34 +4559,44 @@ button[data-press-feedback="surface"]:active {
 }
 
 @media (max-width: 767px) {
-  /* Keep the same button, permissions, tour target and focus return at both widths. */
+  /* The page's create button is a round control beside its title: the same button,
+     permissions, tour target and focus return at both widths. */
   [data-drawer-page] :is(button, a)[data-phone-create] {
-    position: fixed;
-    z-index: 25;
-    inset-inline-end: max(1rem, env(safe-area-inset-right));
-    inset-block-end: calc(1rem + var(--safe-bottom, 0px));
-    inline-size: 3rem;
-    block-size: 3rem;
+    flex-shrink: 0;
+    inline-size: 2.75rem;
+    block-size: 2.75rem;
     border-radius: 50%;
     padding: 0;
-    box-shadow: 0 4px 16px rgb(0 0 0 / 18%);
+    border: 0;
+    box-shadow: none;
+    background-color: var(--color-control);
+    color: var(--color-foreground);
+  }
+  /* A list's few filters beside the title are as large as the title's own actions. */
+  [data-drawer-page] [data-page-toolbar] :is(button, [role="combobox"]) {
+    min-inline-size: 2.75rem;
+    block-size: 2.75rem;
+    border-radius: 999px;
+  }
+  [data-drawer-page] .page-actions > [data-tour="page-secondary-actions"] {
+    inline-size: 2.75rem;
+    block-size: 2.75rem;
+  }
+  /* The title sits on the line of its 44px actions, one line or two, and at the
+     same height on a page that has none: titles jumped between pages. */
+  [data-drawer-page] [data-page-heading]:not([data-detail-heading] *) {
+    align-items: center;
+    min-height: 2.75rem;
+  }
+  [data-drawer-page] :is(button, a)[data-phone-create]:active {
+    background-color: var(--color-control-active);
   }
   [data-drawer-page] :is(button, a)[data-phone-create] > svg {
-    width: 1.5rem;
-    height: 1.5rem;
+    width: 1.375rem;
+    height: 1.375rem;
   }
   [data-drawer-page]:has([data-empty-create]) :is(button, a)[data-phone-create] {
     display: none;
-  }
-  :root[data-typing] :is(button, a)[data-phone-create] {
-    visibility: hidden;
-  }
-  [data-drawer-page]:has([data-phone-create]):not(:has([data-empty-create])) .list-card-content {
-    padding-block-end: calc(4.5rem + var(--safe-bottom, 0px));
-    scroll-padding-block-end: calc(4.5rem + var(--safe-bottom, 0px));
-  }
-  [data-drawer-page]:has([data-phone-create]) [data-list-layout] > .sticky.bottom-0 {
-    padding-inline-end: 5rem;
   }
   /* The opened resource carries the same avatar and audience mark as its row.
      Give long names the remaining space without moving the action to a new line. */
@@ -4280,7 +4621,7 @@ button[data-press-feedback="surface"]:active {
     overflow-wrap: anywhere;
   }
   [data-detail-heading] :is([data-page-summary], [aria-label][role="group"]),
-  [data-workflow-controls] {
+  [data-heading-controls] {
     grid-column: 1 / -1;
     order: 2;
   }
@@ -4307,32 +4648,39 @@ button[data-press-feedback="surface"]:active {
     gap: 0.375rem;
   }
   [data-detail-heading] .page-actions > button:not([data-phone-create]),
-  [data-workflow-controls] ~ button,
+  [data-heading-controls] ~ button,
   [data-detail-heading] [data-split-button] button {
     min-height: 2.75rem;
     min-width: 2.75rem;
     padding-inline: 0.625rem;
   }
   [data-detail-heading] .page-actions > button,
-  [data-workflow-controls] ~ button {
+  [data-heading-controls] ~ button {
     border-radius: 999px;
   }
-  [data-page-heading]:has([data-workflow-controls]) :is(.page-actions, .page-actions > div) {
+  [data-page-heading]:has([data-heading-controls]) :is(.page-actions, .page-actions > div) {
     display: contents;
   }
-  [data-workflow-controls] ~ button {
+  [data-heading-controls] ~ button {
     grid-area: 1 / 2;
     order: 1;
   }
-  [data-workflow-controls] {
+  [data-heading-controls] {
     justify-content: space-between;
   }
   .agent-editor-heading [data-status-ring] {
     margin-inline-start: 0.25rem;
   }
+  /* The version and what can be added share one line; a longer language wraps. */
   [data-case-controls],
-  [data-case-controls] > div {
+  [data-case-controls] > div:only-child {
     flex: 1 1 auto;
+  }
+  [data-case-controls] > div:not(:only-child) {
+    flex: 1 1 8.5rem;
+  }
+  [data-case-controls] > [data-tour="datasets-case-tools"]:not(:only-child) {
+    flex: 0 1 auto;
   }
   [data-case-controls] :is(button, [role="combobox"]):not([data-phone-create]),
   [data-table-view-toolbar] > button,
@@ -4398,9 +4746,9 @@ button[data-press-feedback="surface"]:active {
     height: 1.5rem;
     padding-top: 0.25rem;
   }
-  [data-phone-summary] .font-semibold {
+  [data-phone-summary] > :not(:first-child) .font-semibold {
     font-size: 1.25rem;
-    line-height: 1.4rem;
+    line-height: 1.5rem;
   }
   [data-page-navigation] {
     border: 1px solid var(--color-border);
@@ -4413,29 +4761,11 @@ button[data-press-feedback="surface"]:active {
   [data-page-navigation] button {
     border-radius: 50%;
   }
-  .phone-deck-pager {
-    position: fixed;
-    z-index: 20;
-    inset-inline: 0;
-    bottom: calc(0.75rem + var(--safe-bottom, 0px));
-    pointer-events: none;
-  }
-  .phone-deck-pager [data-page-navigation] {
-    pointer-events: auto;
-  }
-  :root[data-typing] .phone-deck-pager {
-    visibility: hidden;
-  }
   [data-list-layout] > .sticky.bottom-0:has([data-page-navigation]) {
     border: 0;
     background: linear-gradient(transparent, var(--color-background) 72%);
     padding-inline: 0;
-    padding-block: 0.5rem;
-  }
-  [data-drawer-page]:has([data-phone-create])
-    [data-list-layout]
-    > .sticky.bottom-0:has([data-page-navigation]) {
-    padding-inline-end: 4.5rem;
+    padding-block: 0.5rem calc(0.5rem + var(--safe-bottom, 0px));
   }
 }
 
@@ -4459,72 +4789,97 @@ button[data-press-feedback="surface"]:active {
   .kb-document-list
     [data-slot="data-table"]
     tbody
-    tr:not([data-slot="filler"]):has(td:nth-child(4)) {
+    tr:not([data-slot="filler"]):has(td:nth-child(3)) {
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto;
     align-items: center;
   }
-  .kb-document-list td:nth-child(3) {
+  .kb-document-list td:nth-last-child(2) {
     grid-column: 1 / -1;
   }
-  .kb-document-list td:nth-child(4) {
+  .kb-document-list td:nth-last-child(1) {
     grid-area: 1 / 2;
   }
 }
 
 @media (width < 48rem) {
-  /* Dock only page-level searches. Pickers and searches inside sheets stay in flow. */
+  /* The navigation floats over the page's foot. Everything that keeps clear of the
+     phone's bottom edge reads `--safe-bottom`, so the page is told the bar's room
+     there: footers, pagers and lists need no rule of their own. */
   [data-drawer-page] {
-    --phone-dock-height: 3rem;
-    --phone-dock-end: max(1rem, env(safe-area-inset-right));
-    --phone-dock-bottom: calc(1rem + var(--safe-bottom, 0px));
+    --phone-nav-bottom: max(0.875rem, calc(var(--device-safe-bottom) - 0.25rem));
+    --phone-foot: var(--device-safe-bottom);
   }
-  [data-drawer-page]:has([data-phone-create]):not(:has([data-empty-create])) {
-    --phone-dock-end: calc(
-      max(1rem, env(safe-area-inset-right)) + var(--phone-dock-height) + 0.5rem
-    );
+  :root:not([data-typing], [data-test-panel]) [data-drawer-page]:has(> [data-phone-nav]) {
+    --phone-foot: calc(var(--phone-nav-bottom) + 4.625rem);
   }
+  [data-drawer-page] #main {
+    --safe-bottom: var(--phone-foot);
+  }
+  /* What opens over the page covers the bar too. */
+  [data-drawer-page] #main :is(dialog, [role="dialog"]) {
+    --safe-bottom: var(--device-safe-bottom);
+  }
+  /* Panes that end on the edge themselves. */
+  [data-drawer-page]:has(> [data-phone-nav]) [data-own-foot] {
+    padding-block-end: max(0px, calc(var(--phone-foot) - var(--device-safe-bottom)));
+  }
+  [data-phone-nav] {
+    position: absolute;
+    z-index: 30;
+    inset-inline: max(0.875rem, env(safe-area-inset-left)) max(0.875rem, env(safe-area-inset-right));
+    /* At the foot of the screen, not of what the keyboard leaves of it: a closing
+       keyboard uncovers the bar instead of carrying it down over the composer. */
+    bottom: calc(var(--phone-nav-bottom) - var(--keyboard-lift, 0px));
+    height: 4.125rem;
+    padding-inline: 0.375rem;
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(0, 1fr);
+    align-items: center;
+    border-radius: 2.0625rem;
+    background: color-mix(in oklab, var(--color-card) 96%, transparent);
+    -webkit-backdrop-filter: blur(24px);
+    backdrop-filter: blur(24px);
+    box-shadow:
+      0 0 0 1px color-mix(in oklab, var(--color-foreground) 7%, transparent),
+      0 10px 30px rgb(0 0 0 / 14%);
+  }
+  :root:is([data-typing], [data-test-panel]) [data-phone-nav] {
+    display: none;
+  }
+  /* A page-level search takes the whole line under the title. */
   [data-list-toolbar]:has([data-phone-search]) {
     gap: 0;
     padding-block: 0;
     min-height: 0;
     border: 0;
   }
-  /* Page totals repeat the heading on phones. A narrowed result still
-     needs a count, and pagination keeps its own range. */
-  [data-list-toolbar]:not(:has([data-search-input]:not(:placeholder-shown), [data-filters-active]))
-    [data-slot="list-count"] {
-    display: none;
-  }
-  [data-list-toolbar]:has([data-phone-search]) [data-slot="list-count"] {
-    padding-top: 0.25rem;
+  /* The table's own button keeps its place at the end of that line. */
+  [data-list-toolbar]:has([data-phone-search]):has([data-table-sheet], [data-phone-create]) {
+    flex-wrap: nowrap;
+    gap: 0.5rem;
   }
   [data-phone-search] {
-    position: fixed;
-    z-index: 25;
-    inset-inline: max(1rem, env(safe-area-inset-left)) var(--phone-dock-end);
-    bottom: var(--phone-dock-bottom);
-    width: auto;
-    height: var(--phone-dock-height);
+    flex: 1 1 100%;
+    width: 100%;
     flex-wrap: nowrap;
     border-radius: 999px;
     background: var(--color-control);
-    box-shadow: 0 4px 16px rgb(0 0 0 / 10%);
-    transition: none;
   }
   [data-phone-search] > div:has(> [data-search-input]) {
     flex: 1;
     min-width: 0;
   }
   [data-phone-search] :is([data-search-input], button[aria-haspopup]) {
-    min-height: var(--phone-dock-height);
+    min-height: 2.875rem;
     border-radius: 999px;
     border: 1px solid transparent;
     background: transparent;
     box-shadow: none;
   }
   [data-phone-search] button[aria-haspopup] {
-    min-width: var(--phone-dock-height);
+    min-width: 2.875rem;
   }
   [data-phone-search] [data-search-input] {
     padding-inline-start: 2.625rem;
@@ -4544,28 +4899,6 @@ button[data-press-feedback="surface"]:active {
   [data-phone-search]:has([data-search-input]:focus-visible) {
     outline: 1px solid var(--color-ring);
     outline-offset: -1px;
-  }
-  :root[data-typing] [data-phone-search] {
-    bottom: auto;
-    top: calc(var(--app-top, 0px) + var(--app-height, 100dvh) - var(--phone-dock-height) - 0.75rem);
-    inset-inline-end: max(1rem, env(safe-area-inset-right));
-    /* Expand while Create is hidden. On blur it returns in the same frame and needs its space. */
-    transition: inset-inline-end var(--duration-base) var(--ease-out);
-  }
-  :root[data-typing] [data-phone-search]:not(:focus-within) {
-    visibility: hidden;
-  }
-  [data-drawer-page]:has([data-phone-search]) .list-card-content {
-    padding-block-end: calc(5rem + var(--safe-bottom, 0px));
-    scroll-padding-block-end: calc(5rem + var(--safe-bottom, 0px));
-  }
-  [data-drawer-page]:has([data-phone-search])
-    [data-list-layout]
-    > .sticky.bottom-0:has([data-page-navigation]) {
-    padding-inline: 0;
-  }
-  [data-drawer-page]:has([data-phone-search]) .phone-deck-pager {
-    bottom: calc(4.5rem + var(--safe-bottom, 0px));
   }
 
   [data-edge-drawer-panel] :is([data-tour="chat-start"], nav a) {
@@ -4607,7 +4940,13 @@ button[data-press-feedback="surface"]:active {
     border-color: color-mix(in oklab, var(--color-foreground) 7%, transparent);
   }
   [data-settings-layout]
-    :is([data-slot="settings-card"], [data-slot="settings-fold"], [data-ui-card])
+    :is(
+      [data-slot="settings-card"],
+      [data-slot="settings-fold"],
+      [data-slot="service-card"],
+      [data-ui-card],
+      .bg-card.rounded-xl
+    )
     button[data-variant]:not(
       [aria-haspopup="listbox"],
       [role="combobox"],
@@ -4713,7 +5052,7 @@ button[data-press-feedback="surface"]:active {
     border: 0;
     border-radius: 1rem;
     background: transparent;
-    font-size: 0.9375rem;
+    font-size: 1rem;
     font-weight: 500;
     line-height: 1.4;
     box-shadow: none;
@@ -4788,7 +5127,7 @@ button[data-press-feedback="surface"]:active {
   }
   [data-detail-sheet] [data-slot="sheet-title"],
   .console-dialog [data-slot="dialog-title"] {
-    font-size: 1.0625rem;
+    font-size: 1rem;
     line-height: 1.3;
     letter-spacing: -0.02em;
   }
@@ -4827,4 +5166,9 @@ button[data-press-feedback="surface"]:active {
     opacity: 0;
     transform: translateY(1.75rem);
   }
+}
+
+/* One value asked for in the middle of the page: the page steps back behind it. */
+[data-dialog-veil]:has(+ [data-blur-behind]) {
+  backdrop-filter: blur(8px);
 }

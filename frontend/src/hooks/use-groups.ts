@@ -112,7 +112,7 @@ export function useGroupMembers(orgId: string, groupId: string) {
   const tErrors = useTranslations("errors");
   const invalidate = useInvalidateGroups(orgId);
 
-  const { data, isLoading, error } = useQuery({
+  const { data, isLoading, error, refetch } = useQuery({
     queryKey: qk.organizations.groupMembers(orgId, groupId),
     queryFn: () => listGroupMembers(orgId, groupId),
   });
@@ -145,7 +145,7 @@ export function useGroupMembers(orgId: string, groupId: string) {
     onError: (failure) => toast.error(getErrorMessage(failure, tErrors)),
   });
 
-  return { members: data?.items ?? [], isLoading, error, add, remove, setLead };
+  return { members: data?.items ?? [], isLoading, error, refetch, add, remove, setLead };
 }
 
 /**

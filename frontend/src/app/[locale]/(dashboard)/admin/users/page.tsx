@@ -6,6 +6,7 @@ import { ChevronRight, Shield, Search } from "lucide-react";
 
 import { UserDetailDrawer } from "@/components/admin/user-detail-drawer";
 import { ErrorState } from "@/components/states";
+import { SplitView } from "@/components/ui/side-panel";
 import { EntityAvatar } from "@/components/ui/entity-avatar";
 import {
   Badge,
@@ -29,6 +30,7 @@ import { useLocale, useTranslations } from "next-intl";
 const PAGE_SIZE = 50;
 // Keys the backend can sort on (route → service → repo).
 const SORT_KEYS = ["email", "full_name", "conversations", "created_at"] as const;
+const NEWEST = { by: "created_at", dir: "desc" } as const;
 
 export default function AdminUsersPage() {
   const t = useTranslations("pages.admin");
@@ -49,7 +51,7 @@ export default function AdminUsersPage() {
   } = useAdminUsers();
   const [search, setSearch] = useState("");
   const [page, setPage] = useState(0);
-  const { sort, setSort } = useUrlSort(SORT_KEYS, { by: "created_at", dir: "desc" });
+  const { sort, setSort } = useUrlSort(SORT_KEYS, NEWEST);
   // The id, not the row. Holding the object meant it went stale the moment the
   // list refetched, which an effect then copied back over - a second render
   // every time, to arrive where deriving it gets in one.
@@ -97,8 +99,9 @@ export default function AdminUsersPage() {
     () => [
       {
         key: "email",
+        kind: "text",
         header: t("user"),
-        className: "w-full max-w-0 sm:w-[30%] pl-3 sm:pl-5",
+        className: "w-full max-w-0 sm:w-[30%] pl-3 sm:pl-(--card-pad)",
         sortable: true,
         cell: (u) => (
           <div className="flex min-w-0 items-center gap-3">
@@ -106,11 +109,13 @@ export default function AdminUsersPage() {
               seed={u.id}
               name={u.full_name || u.email}
               imageSrc={`/api/users/avatar/${u.id}`}
-              className="h-8 w-8 shrink-0 text-[11px]"
+              hasImage={!!u.avatar_url}
+              colorSlot={u.avatar_color}
+              className="size-9.5 shrink-0 text-sm"
               ariaHidden
             />
             <div className="min-w-0">
-              <div className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5">
+              <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
                 <p
                   title={u.full_name || u.email}
                   className="text-foreground max-w-full truncate text-sm font-medium"
@@ -150,6 +155,7 @@ export default function AdminUsersPage() {
       },
       {
         key: "conversations",
+        kind: "number",
         align: "right",
         hideBelow: "md",
         header: t("conversations"),
@@ -159,12 +165,14 @@ export default function AdminUsersPage() {
       },
       {
         key: "mfa",
+        kind: "choice",
         header: mfa("columnHeading"),
         className: "whitespace-nowrap",
         cell: (u) => <MfaStatusBadge totp={u.totp_enabled} oidcVerified={u.oidc_mfa_verified_at} />,
       },
       {
         key: "last_seen_at",
+        kind: "date",
         hideBelow: "lg",
         header: ta("lastSeen"),
         // Relative, with the exact time on hover: "3h ago" is what the column
@@ -184,6 +192,7 @@ export default function AdminUsersPage() {
       },
       {
         key: "active_sessions",
+        kind: "number",
         hideBelow: "lg",
         header: ta("activeSessions"),
         align: "right",
@@ -191,6 +200,7 @@ export default function AdminUsersPage() {
       },
       {
         key: "created_at",
+        kind: "date",
         hideBelow: "md",
         header: t("joined"),
         sortable: true,
@@ -204,7 +214,7 @@ export default function AdminUsersPage() {
         key: "actions",
         header: "",
         align: "right",
-        className: "w-0 px-1 sm:pe-5",
+        className: "w-0 px-1 sm:pe-6",
         cell: (u) => (
           <Button
             variant="ghost"
@@ -224,12 +234,24 @@ export default function AdminUsersPage() {
   );
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col gap-3">
+    <SplitView
+      panel={
+        <UserDetailDrawer
+          user={drawerUser}
+          open={drawerOpen}
+          onOpenChange={setDrawerOpen}
+          onUpdate={updateUser}
+          onAccessChanged={() => load(page, search, sort.by, sort.dir)}
+          onDelete={deleteUser}
+          onImpersonate={impersonateUser}
+          onEmailConfirmation={(userId, confirmed) => void setEmailConfirmation(userId, confirmed)}
+        />
+      }
+    >
       <ListCard
         fill
         namedByPage
         title={t("usersCard")}
-        counted={isLoading && users.length === 0 ? null : t("totalCount", { count: total })}
         controls={
           <SearchInput
             phoneDock
@@ -257,6 +279,8 @@ export default function AdminUsersPage() {
                   seed={u.id}
                   name={u.full_name || u.email}
                   imageSrc={`/api/users/avatar/${u.id}`}
+                  hasImage={!!u.avatar_url}
+                  colorSlot={u.avatar_color}
                   ariaHidden
                   className="size-10"
                 />
@@ -273,7 +297,8 @@ export default function AdminUsersPage() {
           onRowClick={handleOpenUser}
           sort={sort}
           onSort={setSort}
-          error={error ? <ErrorState description={error} className="m-5" /> : null}
+          defaultSort={NEWEST}
+          error={error ? <ErrorState description={error} className="m-6" /> : null}
           empty={
             search ? (
               <ListCardEmpty
@@ -288,7 +313,6 @@ export default function AdminUsersPage() {
               t("noUsersYet")
             )
           }
-          className="rounded-none border-0 bg-transparent"
         />
 
         {!error && (
@@ -303,17 +327,6 @@ export default function AdminUsersPage() {
           </ListCardFootRow>
         )}
       </ListCard>
-
-      <UserDetailDrawer
-        user={drawerUser}
-        open={drawerOpen}
-        onOpenChange={setDrawerOpen}
-        onUpdate={updateUser}
-        onAccessChanged={() => load(page, search, sort.by, sort.dir)}
-        onDelete={deleteUser}
-        onImpersonate={impersonateUser}
-        onEmailConfirmation={(userId, confirmed) => void setEmailConfirmation(userId, confirmed)}
-      />
-    </div>
+    </SplitView>
   );
 }

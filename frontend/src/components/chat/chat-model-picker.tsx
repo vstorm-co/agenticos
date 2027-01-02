@@ -516,7 +516,7 @@ export function ChatModelPicker({
 
   const credentialPicker = !requiresEndpoint &&
     (providerKeys.length > 1 || (replacingKey && providerKeys.length === 1)) && (
-      <div className="grid gap-1.5">
+      <div className="grid gap-2">
         <Label htmlFor="chat-model-key">{tRoot("vault.key")}</Label>
         <Select value={effectiveKey?.id ?? ""} onValueChange={pickKey}>
           <SelectTrigger id="chat-model-key">
@@ -585,7 +585,13 @@ export function ChatModelPicker({
             ? () => void refetchModels()
             : undefined
         }
-        loadingProviders={loadingPurposes}
+        // Until what is connected is known too: the providers are grouped by it.
+        loadingProviders={
+          loadingPurposes ||
+          loadingProfiles ||
+          loadingSecrets ||
+          personalAccounts.accounts.isLoading
+        }
         configurationForm={endpointForm}
         needsCredential={
           !requiresEndpoint &&
@@ -625,7 +631,7 @@ export function ChatModelPicker({
         }
         failure={
           profilesStatus === "failed" || (!personalSource && secretReadError) ? (
-            <p role="alert" className="text-destructive text-xs">
+            <p role="alert" className="text-destructive-ink text-xs">
               {t("profilesUnavailable")}{" "}
               <Button
                 variant="ghost"
@@ -639,7 +645,7 @@ export function ChatModelPicker({
               </Button>
             </p>
           ) : failure ? (
-            <p role="alert" className="text-destructive text-xs">
+            <p role="alert" className="text-destructive-ink text-xs">
               {failure}
             </p>
           ) : null
@@ -655,7 +661,7 @@ export function ChatModelPicker({
           className="bg-background/60 flex items-center gap-2 rounded-lg border border-transparent px-3 py-2 text-xs"
         >
           {currentSummary}
-          <span className="text-muted-foreground shrink-0 text-[11px]">
+          <span className="text-muted-foreground shrink-0 text-xs">
             {value === null ? t("agentModel") : t("thisChat")}
           </span>
         </p>
@@ -672,7 +678,7 @@ export function ChatModelPicker({
             className={
               compact
                 ? "h-auto min-h-10 w-full justify-start gap-2 rounded-lg px-2 py-2 text-left text-xs"
-                : "h-auto min-h-16 w-full items-start justify-start gap-3 rounded-xl px-3.5 py-3 text-left text-[13px]"
+                : "h-auto min-h-16 w-full items-start justify-start gap-3 rounded-xl px-3.5 py-3 text-left text-sm"
             }
             aria-label={t("changeModel")}
             data-tour="chat-model-picker"
@@ -681,7 +687,7 @@ export function ChatModelPicker({
             onClick={() => setExpanded((open) => !open)}
           >
             {currentSummary}
-            <span className="text-muted-foreground mt-0.5 shrink-0 text-[11px]">
+            <span className="text-muted-foreground mt-0.5 shrink-0 text-xs">
               {value === null ? t("agentModel") : t("thisChat")}
             </span>
             <ChevronDown
@@ -692,10 +698,10 @@ export function ChatModelPicker({
           {expanded && (
             <div
               id={panelId}
-              className="animate-in fade-in space-y-4 pt-5 duration-150 motion-reduce:animate-none"
+              className="animate-in fade-in space-y-4 pt-6 duration-150 motion-reduce:animate-none"
             >
               {(profilesStatus === "failed" || (!personalSource && secretReadError)) && (
-                <p role="alert" className="text-destructive text-xs">
+                <p role="alert" className="text-destructive-ink text-xs">
                   {t("profilesUnavailable")}{" "}
                   <Button
                     type="button"
@@ -710,7 +716,7 @@ export function ChatModelPicker({
                   </Button>
                 </p>
               )}
-              <div className="space-y-1.5">
+              <div className="space-y-2">
                 <Label htmlFor="chat-model-provider">{t("provider")}</Label>
                 <ModelSourceSelect
                   id="chat-model-provider"
@@ -732,7 +738,7 @@ export function ChatModelPicker({
                 <>
                   {catalogConnection}
                   {credentialPicker}
-                  <div className="space-y-1.5">
+                  <div className="space-y-2">
                     <Label htmlFor="chat-model-id">{t("model")}</Label>
                     {/* The Builder's own picker: the provider's catalog, searchable, and
                 still able to carry an id that is not in it. */}
@@ -752,11 +758,11 @@ export function ChatModelPicker({
                       placeholder={placeholderWords(modelPlaceholder(provider?.id), tRoot)}
                     />
                     {catalogError && (
-                      <p role="alert" className="text-destructive text-xs">
+                      <p role="alert" className="text-destructive-ink text-xs">
                         {t("catalogFailed")}
                       </p>
                     )}
-                    {failure !== null && <p className="text-destructive text-xs">{failure}</p>}
+                    {failure !== null && <p className="text-destructive-ink text-xs">{failure}</p>}
                   </div>
 
                   {/* A key can be added here rather than on another page. A picker that can

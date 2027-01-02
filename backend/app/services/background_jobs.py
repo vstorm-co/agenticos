@@ -104,6 +104,19 @@ async def tell_owners_paused(
     )
 
 
+async def _tell_owners_resumed(db: AsyncSession, kind: str, organization_id: UUID | None) -> None:
+    """The kind runs again: what `tell_owners_paused` said of it no longer waits."""
+    from app.repositories import organization_repo
+    from app.services.notifications import NotificationService
+
+    organization = (
+        None if organization_id is None else await organization_repo.get_by_id(db, organization_id)
+    )
+    await NotificationService(db).background_task_resumed(
+        kind, organization_name=None if organization is None else organization.name
+    )
+
+
 _PAGE_LIMIT = 200
 _WORKER_SILENT_AFTER = timedelta(minutes=2)
 # A window and the slice it is charted in: 24 hours, or 28 six-hour slices.
@@ -315,6 +328,7 @@ class BackgroundJobService:
                     "organization_id": None if organization_id is None else str(organization_id),
                 },
             )
+        await _tell_owners_resumed(self.db, kind, organization_id)
         await record_audit(
             self.db,
             actor_user_id=actor_user_id,

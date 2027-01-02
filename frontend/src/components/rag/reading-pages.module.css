@@ -1,0 +1,74 @@
+.pages {
+  display: flex;
+  gap: 0.25rem;
+  padding-block: 0.25rem;
+}
+
+/* A page of text: four lines of writing on a sheet. */
+.page {
+  position: relative;
+  overflow: hidden;
+  inline-size: 1.125rem;
+  block-size: 1.5rem;
+  border: 1px solid color-mix(in oklab, var(--color-foreground) 24%, transparent);
+  border-radius: 0.1875rem;
+  background:
+    linear-gradient(color-mix(in oklab, var(--color-foreground) 24%, transparent) 0 0) 0.1875rem
+      0.25rem / 0.4375rem 1px no-repeat,
+    repeating-linear-gradient(
+        color-mix(in oklab, var(--color-foreground) 24%, transparent) 0 1px,
+        transparent 1px 0.1875rem
+      )
+      0.1875rem 0.5rem / 0.6875rem 0.75rem no-repeat,
+    var(--color-card);
+  opacity: 0.7;
+}
+
+.page[data-page="read"],
+.page[data-page="reading"] {
+  opacity: 1;
+}
+
+.page[data-page="read"] {
+  border-color: color-mix(in oklab, var(--color-foreground) 45%, transparent);
+}
+
+.page[data-page="reading"] {
+  border-color: var(--color-foreground);
+}
+
+.page[data-page="reading"]::after {
+  position: absolute;
+  inset-inline: 0;
+  inset-block-start: 0;
+  block-size: 2px;
+  background: var(--color-foreground);
+  content: "";
+}
+
+:global(:root:not([data-motion="reduce"])) .page {
+  transition:
+    opacity 200ms ease-out,
+    border-color 200ms ease-out;
+}
+
+:global(:root:not([data-motion="reduce"])) .page[data-page="reading"]::after {
+  animation: read 900ms ease-in-out infinite alternate;
+}
+
+:global(:root:not([data-motion="reduce"])) .leaving .page {
+  animation: into-file 380ms var(--ease-out) calc(var(--at) * 35ms) both;
+}
+
+@keyframes read {
+  to {
+    transform: translateY(1.25rem);
+  }
+}
+
+@keyframes into-file {
+  to {
+    opacity: 0;
+    transform: translate(calc(-1.5rem - var(--at) * 1.375rem), -1.75rem) scale(0.2);
+  }
+}

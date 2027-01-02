@@ -67,7 +67,7 @@ test("CSV mapping preserves the chosen value across import, views and reload", a
   await expect(page.getByRole("main").getByText("Preserved value", { exact: true })).toBeVisible();
   await page.getByRole("tab", { name: "List", exact: true }).click();
   await page.getByRole("button", { name: /Preserved value/ }).click();
-  const sheet = page.getByRole("dialog");
+  const sheet = page.getByRole("complementary", { name: "Preserved value" });
   const written = page.waitForResponse(
     (response) =>
       response.request().method() === "PATCH" &&
@@ -82,7 +82,10 @@ test("CSV mapping preserves the chosen value across import, views and reload", a
     (row) => row.id === record.id && recordValues(row).includes("Reviewed value"),
     "the edited CSV record",
   );
-  await sheet.getByRole("button", { name: "Close", exact: true }).click();
+  await page
+    .getByRole("complementary", { name: "Reviewed value" })
+    .getByRole("button", { name: "Close", exact: true })
+    .click();
   await page.getByRole("button", { name: "Add record", exact: true }).first().click();
   const add = page.getByRole("dialog");
   await add.getByRole("textbox", { name: "Name", exact: true }).fill("Manual record");
@@ -227,7 +230,17 @@ test("organization name, budget and voice settings survive guarded navigation", 
   await page.goto(`${path}?tab=profile`);
   const field = page.getByRole("textbox", { name: "Organization name", exact: true });
   const edited = `${name} edited`;
+  // The name saves itself once typing stops; refused, it is held as a change to leave with.
+  await page.route(`**/api/orgs/${org.id}`, (route) =>
+    route.request().method() === "PATCH"
+      ? route.fulfill({ status: 409, json: { detail: "Organization changed elsewhere" } })
+      : route.continue(),
+  );
+  const refused = page.waitForResponse(
+    (response) => response.url().endsWith(`/api/orgs/${org.id}`) && response.status() === 409,
+  );
   await field.fill(edited);
+  await refused;
   const leave = async () => {
     const workspace = page.getByRole("dialog", { name: "Edit workspace", exact: true });
     if (await workspace.isVisible())
@@ -242,11 +255,6 @@ test("organization name, budget and voice settings survive guarded navigation", 
   const guard = page.getByRole("dialog", { name: "You have unsaved changes" });
   await guard.getByRole("button", { name: "Stay", exact: true }).click();
   await expect(field).toHaveValue(edited);
-  await page.route(`**/api/orgs/${org.id}`, (route) =>
-    route.request().method() === "PATCH"
-      ? route.fulfill({ status: 409, json: { detail: "Organization changed elsewhere" } })
-      : route.continue(),
-  );
   await leave();
   await guard.getByRole("button", { name: "Save", exact: true }).click();
   await expect(guard).toBeHidden();

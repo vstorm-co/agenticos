@@ -180,7 +180,6 @@ describe("useOnboardingTour", () => {
       "my-status",
       "dashboard-filters",
       "dashboard-customize",
-      "notification-bell",
       "assistant-widget",
     ]);
   });

@@ -22,23 +22,24 @@ const DECISION_MAX = 500;
 export function DecisionDialog({
   roomId,
   messageId,
-  said,
+  said = "",
   onClose,
 }: {
   roomId: string;
-  messageId: string;
-  said: string;
+  /** The message it was agreed in; without one it is posted as a message. */
+  messageId?: string;
+  said?: string;
   onClose: () => void;
 }) {
   const t = useTranslations("rooms.decision");
   const common = useTranslations("common");
-  const { mark } = useRoomActivityActions(roomId);
+  const { decide } = useRoomActivityActions(roomId);
   const [text, setText] = useState(said.replace(/\s+/g, " ").trim().slice(0, DECISION_MAX));
   return (
     <Dialog open onOpenChange={onClose}>
       <DialogContent className={DIALOG_CONFIRM}>
         <DialogHeader>
-          <DialogTitle>{t("title")}</DialogTitle>
+          <DialogTitle>{t(messageId === undefined ? "new" : "title")}</DialogTitle>
           <DialogDescription>{t("hint")}</DialogDescription>
         </DialogHeader>
         <Textarea
@@ -53,10 +54,8 @@ export function DecisionDialog({
             {common("cancel")}
           </Button>
           <Button
-            disabled={!text.trim() || mark.isPending}
-            onClick={() =>
-              mark.mutate({ id: messageId, kind: "decision", text }, { onSuccess: onClose })
-            }
+            disabled={!text.trim() || decide.isPending}
+            onClick={() => decide.mutate({ id: messageId, text }, { onSuccess: onClose })}
           >
             {t("save")}
           </Button>

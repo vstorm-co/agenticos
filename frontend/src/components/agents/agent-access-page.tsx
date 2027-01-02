@@ -6,7 +6,7 @@ import { useTranslations } from "next-intl";
 import { MessageSquare } from "lucide-react";
 import { AgentAvatar } from "@/components/agents/agent-avatar";
 import { PageHeader } from "@/components/dashboard/page-header";
-import { LoadingState, ErrorState } from "@/components/states";
+import { ErrorState } from "@/components/states";
 import { ResourceUnavailable } from "@/components/states/resource-unavailable";
 import { Button } from "@/components/ui";
 import { useAgentCard } from "@/hooks/use-agent-card";
@@ -18,7 +18,16 @@ import { useAgentSelectionStore } from "@/stores/agent-selection-store";
 import { useConversationStore } from "@/stores/conversation-store";
 
 /** Mount the Builder only after the server has authorized configuration access. */
-export function AgentAccessPage({ agentId, children }: { agentId: string; children: ReactNode }) {
+export function AgentAccessPage({
+  agentId,
+  loading,
+  children,
+}: {
+  agentId: string;
+  /** The Builder's own skeleton: most who open an agent get that page next. */
+  loading: ReactNode;
+  children: ReactNode;
+}) {
   const { data: card, isPending, error, refetch } = useAgentCard(agentId);
   const t = useTranslations("pages.agents");
   const common = useTranslations("common");
@@ -38,7 +47,7 @@ export function AgentAccessPage({ agentId, children }: { agentId: string; childr
   }
   if (error && !card)
     return <ErrorState cta={{ label: common("retry"), onClick: () => void refetch() }} />;
-  if (isPending || !card) return <LoadingState variant="pending" />;
+  if (isPending || !card) return loading;
   if (card.can_view_configuration) return children;
 
   function openChat() {
@@ -86,12 +95,12 @@ export function AgentAccessPage({ agentId, children }: { agentId: string; childr
           actions={phone ? undefined : action}
         />
         {phone && card.description && (
-          <p className="text-muted-foreground mx-auto mt-3 max-w-xs text-[15px] leading-6 text-pretty [overflow-wrap:anywhere] whitespace-pre-line">
+          <p className="text-muted-foreground mx-auto mt-3 max-w-xs text-base leading-6 text-pretty [overflow-wrap:anywhere] whitespace-pre-line">
             {card.description}
           </p>
         )}
         {phone && topics.length > 0 && (
-          <ul className="text-muted-foreground mt-5 flex flex-wrap justify-center gap-2 text-xs">
+          <ul className="text-muted-foreground mt-6 flex flex-wrap justify-center gap-2 text-xs">
             {topics.map((topic) => (
               <li
                 key={topic}
@@ -104,7 +113,7 @@ export function AgentAccessPage({ agentId, children }: { agentId: string; childr
         )}
       </div>
       {phone && action && (
-        <div className="from-background via-background sticky bottom-0 -mb-(--safe-bottom) bg-linear-to-t via-80% to-transparent pt-5 pb-[calc(var(--safe-bottom)+0.25rem)]">
+        <div className="from-background via-background sticky bottom-0 -mb-(--safe-bottom) bg-linear-to-t via-80% to-transparent pt-6 pb-[calc(var(--safe-bottom)+0.25rem)]">
           {action}
         </div>
       )}

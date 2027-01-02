@@ -67,7 +67,7 @@ export function TableListView({
 
   if (records.length === 0) {
     return (
-      <div className="text-muted-foreground px-4 py-12 text-center text-sm [&>*]:border-0 [&>*]:bg-transparent">
+      <div className="text-muted-foreground px-4 py-12 text-center text-sm">
         <EmptyState
           title={tEmpty("title")}
           description={tEmpty("description")}

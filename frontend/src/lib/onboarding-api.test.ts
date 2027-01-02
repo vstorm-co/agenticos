@@ -1,10 +1,13 @@
+import { QueryClient } from "@tanstack/react-query";
 import { beforeEach, expect, it, vi } from "vitest";
 import { apiClient } from "./api-client";
+import { qk } from "./query-keys";
 import {
   previewMemberStart,
   firstChat,
   prepareStarter,
   readOnboarding,
+  refreshStartAfterTurn,
   shouldOfferStart,
   saveOnboarding,
 } from "./onboarding-api";
@@ -107,4 +110,14 @@ it("accepts a setup-only starter without adding it to runnable agents", async ()
 it("keeps older readiness responses compatible when they omit the setup candidate", async () => {
   vi.mocked(apiClient.get).mockResolvedValue({ ...state, setup_agent: undefined });
   expect((await readOnboarding()).setup_agent).toBeNull();
+});
+it.each([
+  { has_result: false, refreshes: true },
+  { has_result: true, refreshes: false },
+])("reads the start again after a turn only before a first result: %o", (data) => {
+  const client = new QueryClient();
+  const key = qk.onboarding.state("u", "org");
+  client.setQueryData(key, { ...state, has_result: data.has_result });
+  refreshStartAfterTurn(client);
+  expect(client.getQueryState(key)?.isInvalidated).toBe(data.refreshes);
 });

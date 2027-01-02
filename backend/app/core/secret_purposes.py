@@ -93,6 +93,15 @@ _CUSTOM = SecretPurpose(
 )
 
 
+# Where the providers the setup card offers by name hand out their keys.
+_KEY_PAGES = {
+    "openai": "https://platform.openai.com/api-keys",
+    "anthropic": "https://console.anthropic.com/settings/keys",
+    "google": "https://aistudio.google.com/app/apikey",
+    "openrouter": "https://openrouter.ai/settings/keys",
+}
+
+
 def _from_providers() -> tuple[SecretPurpose, ...]:
     """One purpose per model provider, built from the resolver's own table.
 
@@ -106,6 +115,7 @@ def _from_providers() -> tuple[SecretPurpose, ...]:
             label=spec.name,
             category=PurposeCategory.MODEL_PROVIDER,
             kind=spec.secret_kind,
+            help_url=_KEY_PAGES.get(spec.id),
             description=f"Run models on {spec.name}.",
         )
         for spec in PROVIDERS.values()

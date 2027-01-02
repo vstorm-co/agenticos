@@ -78,7 +78,7 @@ export function AgentRunCard({
           <p className="text-muted-foreground truncate text-xs">{run.agent_name}</p>
         </div>
       </div>
-      <p className="text-muted-foreground flex items-center gap-1.5 text-xs">
+      <p className="text-muted-foreground flex items-center gap-2 text-xs">
         <Clock className="size-3.5" aria-hidden />
         {formatDateTime(at, locale)}
         {minutes !== null && <span>· {t("about", { minutes })}</span>}

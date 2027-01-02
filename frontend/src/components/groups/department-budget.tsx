@@ -8,7 +8,7 @@ import { Download } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { toast } from "sonner";
 
-import { HeadroomBar } from "@/components/dashboard/widgets/budget-headroom";
+import { CapMeter } from "@/components/dashboard/widgets/spend";
 
 import { ErrorState } from "@/components/states";
 import { Button, Figure, ListCard, Skeleton } from "@/components/ui";
@@ -51,7 +51,6 @@ export function DepartmentBudget({ orgId, group }: { orgId: string; group: Group
   return (
     <ListCard
       title={t("thisMonth")}
-      counted={!spend || error ? null : t("runCount", { count: row?.run_count ?? 0 })}
       controls={
         <Button variant="outline" size="sm" disabled={saving} onClick={() => void download()}>
           <Download className="size-3.5" aria-hidden />
@@ -62,12 +61,9 @@ export function DepartmentBudget({ orgId, group }: { orgId: string; group: Group
       {error ? (
         <ErrorState description={getErrorMessage(error, tErrors)} />
       ) : !spend ? (
-        <div className="space-y-3" role="status" aria-label={tStates("loading")}>
-          <div>
-            <Skeleton className="mt-1 h-8 w-24" />
-            <Skeleton className="mt-1 h-4 w-60" />
-          </div>
-          {cap !== null && <Skeleton className="h-2 rounded-r-sm" />}
+        <div role="status" aria-busy="true" aria-label={tStates("loading")} className="space-y-2">
+          <Skeleton className="h-8 w-28" />
+          <Skeleton className="h-4 w-48" />
         </div>
       ) : (
         <div className="space-y-3">
@@ -82,7 +78,7 @@ export function DepartmentBudget({ orgId, group }: { orgId: string; group: Group
                   })
             }
           />
-          {cap !== null && <HeadroomBar used={used} cap={cap} />}
+          {cap !== null && <CapMeter used={used} cap={cap} />}
           <p className="text-muted-foreground text-xs">
             {t(cap === null ? "spendLeavesOutNoCap" : "spendLeavesOut")}{" "}
             <Link

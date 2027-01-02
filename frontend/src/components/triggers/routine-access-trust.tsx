@@ -34,7 +34,7 @@ export function RoutineAccessTrust({
   return (
     <section
       aria-labelledby={`${id}-heading`}
-      className="border-destructive/40 space-y-2 rounded-lg border p-3"
+      className="border-destructive-ink/40 space-y-2 rounded-lg border p-3"
     >
       <h3 id={`${id}-heading`} className="text-destructive-ink text-sm font-semibold">
         {t("dangerZone")}

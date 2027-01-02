@@ -21,7 +21,7 @@ function wrapper({ children }: { children: ReactNode }) {
 }
 
 async function hook() {
-  const rendered = renderHook(() => useDashboardLayout(), { wrapper });
+  const rendered = renderHook(() => useDashboardLayout("me"), { wrapper });
   await waitFor(() => expect(rendered.result.current.isLoading).toBe(false));
   return rendered.result;
 }
@@ -62,7 +62,7 @@ describe("useDashboardLayout", () => {
       await result.current.save([{ widget: "spend", span: "s6" }]);
     });
 
-    expect(api.putLayout).toHaveBeenCalledWith([{ widget: "spend", span: "s6" }]);
+    expect(api.putLayout).toHaveBeenCalledWith("me", [{ widget: "spend", span: "s6" }]);
     await waitFor(() =>
       expect(result.current.storedEntries).toEqual([{ widget: "spend", span: "s6" }]),
     );
@@ -77,7 +77,7 @@ describe("useDashboardLayout", () => {
       await result.current.reset();
     });
 
-    expect(api.deleteLayout).toHaveBeenCalled();
+    expect(api.deleteLayout).toHaveBeenCalledWith("me");
     await waitFor(() => expect(result.current.storedEntries).toBeNull());
   });
 

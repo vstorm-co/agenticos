@@ -64,6 +64,17 @@ class RoomTaskService:
         await task_repo.flush(self.db)
         return await RoomActivityService(self.db).read(ctx, room_id)
 
+    async def start(self, ctx: AuthContext, room_id: UUID, data: RoomTaskCreate) -> RoomActivity:
+        """Give out work nobody has written about yet: its title is posted as a message.
+
+        Raises:
+            NotFoundError: No such room, or this person is not in it or may not edit tables.
+            BadRequestError: The room is archived, or the person given it is not in the
+                room or cannot edit its tasks.
+        """
+        message_id = await RoomActivityService(self.db).say(ctx, room_id, data.title)
+        return await self.create(ctx, room_id, message_id, data)
+
     async def set_status(
         self, ctx: AuthContext, room_id: UUID, task_id: UUID, status: TaskStatus
     ) -> RoomActivity:

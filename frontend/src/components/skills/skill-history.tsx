@@ -1,5 +1,6 @@
 "use client";
 
+import { FilterChip } from "@/components/ui/filter-chip";
 import { useState, useTransition } from "react";
 import Link from "next/link";
 import { ChevronDown, GitBranch, RotateCcw } from "lucide-react";
@@ -13,7 +14,7 @@ import { useSkillImprovementHistory } from "@/hooks/use-skill-improvement";
 import { useSkillVersions, useSkillVersionWrites } from "@/hooks/use-skill-versions";
 import { getErrorMessage } from "@/lib/api-error";
 import { gitHubAddress } from "@/lib/skill-github-api";
-import { cn, formatDateTime } from "@/lib/utils";
+import { formatDateTime } from "@/lib/utils";
 import { Perm } from "@/types/permissions";
 import type { SkillFork, SkillVersionSummary } from "@/types/skill-versions";
 import { ImproveSessions, sessionHref } from "./improve-sessions";
@@ -72,28 +73,25 @@ export function SkillHistory({
     <div className="space-y-4">
       <ListCard
         title={t("title", { line })}
-        counted={isLoading ? null : t("versionCount", { count: total, line })}
         controls={
           forks.length > 0 && (
-            <div className="flex flex-wrap gap-1.5" role="group" aria-label={t("lines")}>
+            <div
+              className="flex flex-wrap gap-2"
+              role="group"
+              aria-label={t("lines")}
+              data-view-switch
+            >
               {[
                 { id: null, label: t("main") },
                 ...forks.map((fork) => ({ id: fork.id, label: t("fork", { name: fork.name }) })),
               ].map((choice) => (
-                <button
+                <FilterChip
                   key={choice.id ?? "main"}
-                  type="button"
-                  aria-pressed={choice.id === forkId}
+                  active={choice.id === forkId}
                   onClick={() => onLine(choice.id)}
-                  className={cn(
-                    "rounded-full border px-2.5 py-1 text-xs font-medium transition-colors",
-                    choice.id === forkId
-                      ? "bg-primary text-primary-foreground border-transparent"
-                      : "text-muted-foreground hover:bg-accent hover:text-foreground border-border",
-                  )}
                 >
                   {choice.label}
-                </button>
+                </FilterChip>
               ))}
             </div>
           )

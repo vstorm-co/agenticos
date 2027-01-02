@@ -67,7 +67,7 @@ export function SuitePin({ suite }: { suite: EvalSuite }) {
   const latest = pin.latest_dataset_version;
   if (pin.dataset_version === null) {
     return (
-      <div className="space-y-1.5 border-b px-5 py-3 text-xs">
+      <div className="space-y-2 border-b px-6 py-3 text-xs">
         <p>{t("unpinned")}</p>
         {latest !== null && latest > 0 && <PinAction suite={suite} label={t("move", { latest })} />}
       </div>
@@ -75,11 +75,11 @@ export function SuitePin({ suite }: { suite: EvalSuite }) {
   }
   if (latest === null) {
     return (
-      <p className="border-b px-5 py-3 text-xs">{t("pinned", { pinned: pin.dataset_version })}</p>
+      <p className="border-b px-6 py-3 text-xs">{t("pinned", { pinned: pin.dataset_version })}</p>
     );
   }
   return (
-    <div className="space-y-1.5 border-b px-5 py-3 text-xs">
+    <div className="space-y-2 border-b px-6 py-3 text-xs">
       <p>
         {behind(pin)
           ? t("behind", { pinned: pin.dataset_version, latest })

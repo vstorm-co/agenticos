@@ -42,13 +42,13 @@ export function PalettePicker({
     <div
       role="radiogroup"
       aria-labelledby={labelledBy}
-      className="grid grid-cols-2 gap-1.5 @lg:grid-cols-4"
+      className="grid grid-cols-2 gap-2 @lg:grid-cols-4"
     >
       {PALETTES.map((option) => (
         <label
           key={option}
           className={cn(
-            "focus-within:ring-ring hover:bg-accent/70 flex min-h-11 cursor-pointer flex-col items-center justify-center gap-1.5 rounded-xl border px-1 py-2.5 text-center text-xs focus-within:ring-2 @4xl:gap-3 @4xl:text-sm",
+            "focus-within:ring-ring hover:bg-accent/70 flex min-h-11 cursor-pointer flex-col items-center justify-center gap-2 rounded-xl border px-1 py-3 text-center text-xs focus-within:ring-2 @4xl:gap-3 @4xl:text-sm",
             option === value ? "border-action bg-accent/60 font-medium" : "border-border bg-card",
           )}
         >

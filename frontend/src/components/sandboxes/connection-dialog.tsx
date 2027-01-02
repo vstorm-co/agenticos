@@ -595,7 +595,7 @@ export function ConnectionDialog({ editing, onOpenChange, onSubmit }: Connection
         {/* What could not be placed under an input - a refused permission, a
             vault write that failed, a server fault. A refusal that found its
             field is not also announced here. */}
-        {shown.toast !== null && <p className="text-destructive text-sm">{shown.toast}</p>}
+        {shown.toast !== null && <p className="text-destructive-ink text-sm">{shown.toast}</p>}
 
         <DialogFooter>
           <Button variant="outline" onClick={() => onOpenChange(false)}>

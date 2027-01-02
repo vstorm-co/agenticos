@@ -127,9 +127,9 @@ export function CreateApiKeyDialog({
             </div>
           ) : (
             <div className={DIALOG_BODY}>
-              <fieldset disabled={busy} className="min-w-0 space-y-5">
+              <fieldset disabled={busy} className="min-w-0 space-y-6">
                 <legend className="sr-only">{t("createTitle")}</legend>
-                <div className="space-y-1.5">
+                <div className="space-y-2">
                   <Label htmlFor="api-key-name">{t("name")}</Label>
                   <Input
                     id="api-key-name"
@@ -147,7 +147,7 @@ export function CreateApiKeyDialog({
                   id="api-key-preset"
                   disabled={busy}
                 />
-                <div className="space-y-1.5">
+                <div className="space-y-2">
                   <Label htmlFor="api-key-expiry">{t("expires")}</Label>
                   <Select
                     value={expiry}

@@ -13,7 +13,7 @@ export function RoutinePermissions() {
   return (
     <SectionCard title={t("permissionsTitle")} description={t("permissionsDescription")}>
       {grants.isError ? (
-        <p className="text-destructive text-sm">{t("permissionFailed")}</p>
+        <p className="text-destructive-ink text-sm">{t("permissionFailed")}</p>
       ) : grants.isPending ? null : grants.data?.length ? (
         <ul className="space-y-3">
           {grants.data.map((grant) => (

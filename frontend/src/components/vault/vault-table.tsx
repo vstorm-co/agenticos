@@ -9,14 +9,9 @@ import type { ReactNode } from "react";
 import { Lock, Building2, LogIn, RotateCw, Trash2, Users } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { ProviderIcon } from "./provider-icon";
-import {
-  ActionTooltip,
-  Badge,
-  Button,
-  DataTable,
-  EntityAvatar,
-  type Column,
-} from "@/components/ui";
+import { AccessLabel } from "@/components/sharing/access-label";
+import { RowActions } from "@/components/ui/row-actions";
+import { DataTable, EntityAvatar, type Column } from "@/components/ui";
 import type { Secret, SecretPurpose } from "@/types/secrets";
 import type { ConnectedAccount } from "@/types/mirage";
 
@@ -45,25 +40,11 @@ interface VaultTableProps {
   onDisconnectAccount?: (account: ConnectedAccount) => void;
 }
 
-/** An icon-only row action: named on hover, and by its `aria-label` for everyone else. */
-function RowAction({
-  label,
-  onClick,
-  children,
-  variant = "ghost",
-}: {
-  label: string;
-  onClick: () => void;
-  children: ReactNode;
-  variant?: "ghost" | "destructive-ghost";
-}) {
-  return (
-    <ActionTooltip label={label}>
-      <Button variant={variant} size="icon" aria-label={label} onClick={onClick}>
-        {children}
-      </Button>
-    </ActionTooltip>
-  );
+/** Who an entry is for, drawn: one person, some people, or everyone. */
+function accessIcon(row: VaultEntry) {
+  if (row.kind === "account") return row.account.owner === "personal" ? Lock : Building2;
+  if (row.secret.visibility === "private") return Lock;
+  return row.secret.visibility === "team" ? Users : Building2;
 }
 
 /** Keys and OAuth accounts share one inventory; actions still follow each entry's own authority. */
@@ -83,6 +64,7 @@ export function VaultTable({
 }: VaultTableProps) {
   const t = useTranslations("vault");
   const tc = useTranslations("common");
+  const sharing = useTranslations("sharing");
   const ta = useTranslations("pages.vault.connectedAccounts");
   const rows: VaultEntry[] = [
     ...secrets.map((secret) => ({
@@ -118,13 +100,21 @@ export function VaultTable({
               ? "visibilityTeam"
               : "visibilityOrg",
         );
+  /** What the credential is for, in the words its form uses. */
+  const purpose = (row: VaultEntry) =>
+    row.kind === "account"
+      ? ta(`setup.provider.${row.account.provider}`)
+      : !row.secret.purpose || row.secret.purpose === "custom"
+        ? t("customService")
+        : (purposes.find((p) => p.id === row.secret.purpose)?.label ?? row.secret.purpose);
   const columns: Column<VaultEntry>[] = [
     {
       key: "name",
+      kind: "text",
+      value: (row) => row.name,
       header: t("name"),
-      className: "w-full max-w-0 pl-5 sm:w-[30%]",
-      sortable: true,
-      sortValue: (row) => row.name,
+      className: "w-full max-w-0 pl-6 sm:w-[30%]",
+
       cell: (row) => (
         <div className="flex min-w-0 items-center gap-3">
           {providerIcon(row)}
@@ -153,7 +143,7 @@ export function VaultTable({
               <p
                 className={
                   row.account.needs_reconnect || row.account.polling_failed
-                    ? "text-destructive text-xs"
+                    ? "text-destructive-ink text-xs"
                     : "text-muted-foreground text-xs"
                 }
               >
@@ -170,37 +160,21 @@ export function VaultTable({
     },
     {
       key: "for",
+      kind: "choice",
+      value: purpose,
       header: t("for"),
       hideBelow: "sm",
-      cell: (row) => (
-        <span className="text-muted-foreground text-sm">
-          {row.kind === "account"
-            ? ta(`setup.provider.${row.account.provider}`)
-            : !row.secret.purpose || row.secret.purpose === "custom"
-              ? t("customService")
-              : (purposes.find((p) => p.id === row.secret.purpose)?.label ?? row.secret.purpose)}
-        </span>
-      ),
+      cell: (row) => <span className="text-muted-foreground text-sm">{purpose(row)}</span>,
     },
     {
       key: "access",
+      kind: "choice",
+      value: access,
       header: t("access"),
       hideBelow: "sm",
       cell: (row) => (
         <div className="flex flex-col items-start gap-1">
-          <Badge
-            variant={
-              row.kind === "account"
-                ? row.account.owner === "personal"
-                  ? "outline"
-                  : "secondary"
-                : row.secret.visibility === "private"
-                  ? "outline"
-                  : "secondary"
-            }
-          >
-            {access(row)}
-          </Badge>
+          <AccessLabel icon={accessIcon(row)} label={access(row)} />
           {row.kind === "key" &&
             row.secret.visibility !== "org" &&
             (row.secret.shared_with ?? 0) > 0 && (
@@ -213,10 +187,12 @@ export function VaultTable({
     },
     {
       key: "addedBy",
+      kind: "choice",
+      value: (row) => (row.kind === "key" ? row.secret.created_by_email : null),
+      missingLabel: t("notRecorded"),
       header: t("addedBy"),
       hideBelow: "lg",
-      sortable: true,
-      sortValue: (row) => (row.kind === "key" ? (row.secret.created_by_email ?? null) : null),
+
       cell: (row) =>
         row.kind === "account" ||
         (!row.secret.created_by_user_id && !row.secret.created_by_email) ? (
@@ -229,7 +205,7 @@ export function VaultTable({
               seed={row.secret.created_by_user_id ?? row.secret.created_by_email}
               name={row.secret.created_by_email}
               imageSrc={row.secret.created_by_avatar_url ?? undefined}
-              className="size-6 text-[11px]"
+              className="size-6 text-xs"
               ariaHidden
             />
             <span className="text-muted-foreground truncate text-xs">
@@ -242,6 +218,10 @@ export function VaultTable({
     },
     {
       key: "usedBy",
+      kind: "text",
+      value: (row) =>
+        row.kind === "key" ? row.secret.used_by?.map((use) => use.name).join(", ") : null,
+      missingLabel: t("notRecorded"),
       header: t("usedBy"),
       hideBelow: "lg",
       cell: (row) => (
@@ -260,70 +240,69 @@ export function VaultTable({
       key: "actions",
       header: t("actions"),
       align: "right",
-      className: "w-32 pr-5",
-      cell: (row) =>
-        row.kind === "key"
-          ? row.secret.can_edit === true && (
-              <div className="flex justify-end gap-1">
-                <RowAction
-                  label={t("manageAccessTo", { name: row.name })}
-                  onClick={() => onShare(row.secret)}
-                >
-                  <Users className="size-4" />
-                </RowAction>
-                {row.secret.kind === "dropbox_app" &&
-                  row.secret.can_rotate !== false &&
-                  onAuthorizeAgain && (
-                    <RowAction
-                      label={t("dropboxAuthorizeAgainNamed", { name: row.name })}
-                      onClick={() => onAuthorizeAgain(row.secret)}
-                    >
-                      <LogIn className="size-4" />
-                    </RowAction>
-                  )}
-                {row.secret.can_rotate !== false && (
-                  <RowAction
-                    label={t(
-                      isChatGPTSignInKind(row.secret.kind)
-                        ? "chatgptReconnectNamed"
-                        : "rotateNamed",
-                      { name: row.name },
-                    )}
-                    onClick={() => onRotate(row.secret)}
-                  >
-                    <RotateCw className="size-4" />
-                  </RowAction>
-                )}
-                <RowAction
-                  variant="destructive-ghost"
-                  label={tc("deleteNamed", { name: row.name })}
-                  onClick={() => onDelete(row.secret)}
-                >
-                  <Trash2 className="size-4" />
-                </RowAction>
-              </div>
-            )
-          : canManageAccount?.(row.account) && (
-              <div className="flex justify-end gap-1">
-                {(row.account.needs_reconnect || row.account.polling_failed) &&
-                  onReconnectAccount && (
-                    <RowAction
-                      label={ta("reconnectNamed", { email: row.account.email })}
-                      onClick={() => onReconnectAccount(row.account)}
-                    >
-                      <RotateCw className="size-4" />
-                    </RowAction>
-                  )}
-                {onDisconnectAccount && (
-                  <RowAction
-                    label={ta("disconnect", { email: row.account.email })}
-                    onClick={() => onDisconnectAccount(row.account)}
-                  >
-                    <Trash2 className="size-4" />
-                  </RowAction>
-                )}
-              </div>
-            ),
+      className: "w-14 pr-6",
+      cell: (row) => {
+        if (row.kind === "account") {
+          if (!canManageAccount?.(row.account)) return null;
+          return (
+            <RowActions
+              name={row.name}
+              actions={[
+                (row.account.needs_reconnect || row.account.polling_failed) &&
+                  onReconnectAccount && {
+                    key: "reconnect",
+                    label: ta("reconnect"),
+                    icon: RotateCw,
+                    onSelect: () => onReconnectAccount(row.account),
+                  },
+                onDisconnectAccount && {
+                  key: "disconnect",
+                  label: ta("disconnectConfirm"),
+                  icon: Trash2,
+                  destructive: true,
+                  onSelect: () => onDisconnectAccount(row.account),
+                },
+              ]}
+            />
+          );
+        }
+        const { secret } = row;
+        if (secret.can_edit !== true) return null;
+        return (
+          <RowActions
+            name={row.name}
+            actions={[
+              {
+                key: "share",
+                label: sharing("share"),
+                icon: Users,
+                onSelect: () => onShare(secret),
+              },
+              secret.kind === "dropbox_app" &&
+                secret.can_rotate !== false &&
+                onAuthorizeAgain && {
+                  key: "authorize",
+                  label: t("authorizeAgain"),
+                  icon: LogIn,
+                  onSelect: () => onAuthorizeAgain(secret),
+                },
+              secret.can_rotate !== false && {
+                key: "rotate",
+                label: t(isChatGPTSignInKind(secret.kind) ? "chatgptReconnect" : "rotate"),
+                icon: RotateCw,
+                onSelect: () => onRotate(secret),
+              },
+              {
+                key: "delete",
+                label: tc("delete"),
+                icon: Trash2,
+                destructive: true,
+                onSelect: () => onDelete(secret),
+              },
+            ]}
+          />
+        );
+      },
     },
   ];
   return (
@@ -331,6 +310,7 @@ export function VaultTable({
       // Paged only past one page: a "1-3 of 3 · 1/1" bar repeated the count.
       clientPagination
       fillHeight
+      pageList
       columns={columns}
       phoneRow={(row) => (
         <PhoneResourceDetails
@@ -338,16 +318,7 @@ export function VaultTable({
           avatar={<PhoneResourceIcon>{providerIcon(row)}</PhoneResourceIcon>}
           access={{
             label: access(row),
-            icon:
-              row.kind === "account"
-                ? row.account.owner === "personal"
-                  ? Lock
-                  : Building2
-                : row.secret.visibility === "private"
-                  ? Lock
-                  : row.secret.visibility === "team"
-                    ? Users
-                    : Building2,
+            icon: accessIcon(row),
           }}
           subtitle={
             row.kind === "key"
@@ -368,7 +339,6 @@ export function VaultTable({
       loading={loading}
       empty={empty}
       getRowKey={(row) => row.id}
-      className="rounded-none border-0 bg-transparent"
     />
   );
 }

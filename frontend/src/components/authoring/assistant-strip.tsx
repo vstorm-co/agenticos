@@ -137,7 +137,7 @@ export function AssistantStrip({
           <p className="text-sm text-amber-700 dark:text-amber-400">{t("checkQuotesCredential")}</p>
         )}
         {latest?.status === "failed" && (
-          <RequestFailure request={latest} className="text-destructive-ink text-sm" />
+          <RequestFailure request={latest} className="text-destructive text-sm" />
         )}
         {working && (
           <p role="status" className="text-muted-foreground text-sm">

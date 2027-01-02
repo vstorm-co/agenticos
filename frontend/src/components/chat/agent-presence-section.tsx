@@ -38,7 +38,7 @@ const CLOSE_DELAY_MS = 150;
 
 /** The face's expression; a thinking, working or waiting agent keeps a calm one, the dot says it. */
 const MOOD: Partial<Record<PresenceState, AvatarMood>> = {
-  stopped: "stopped",
+  stopped: "failed",
   done: "done",
 };
 
@@ -298,7 +298,7 @@ export function AgentPresenceSection({
           type="button"
           aria-expanded={!folded}
           onClick={() => toggle(AGENTS_BAND, folded)}
-          className="group/band text-muted-foreground hover:text-foreground hover:bg-muted/60 flex min-h-8 w-full items-center gap-1.5 rounded-md px-2 py-1.5 text-left text-xs font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-[-2px]"
+          className="group/band text-muted-foreground hover:text-foreground hover:bg-muted/60 flex min-h-8 w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-xs font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-[-2px]"
         >
           <span>{t("heading")}</span>
           {folded && <span className="text-muted-foreground/70 tabular-nums">{items.length}</span>}
@@ -390,14 +390,15 @@ function AgentRow({
   };
   const elapsed = (run: PresenceRun) =>
     formatElapsed(now - Date.parse(run.step_started_at ?? run.started_at), tSteps);
-  // A row always says something: what it does now, else when it last worked for the
-  // reader, else - never run yet - what it is for.
+  // A row always says something: what it does now, else - never run yet - what it
+  // is for. A quiet agent that has worked takes one line, with when at its end.
+  const quietSince = !top && !agent.draft && agent.last_active_at ? agent.last_active_at : null;
   const status = top
     ? doing(top, t, tTools, action)
     : agent.draft
       ? t("draft")
-      : agent.last_active_at
-        ? t("lastActive", { when: timeAgo(agent.last_active_at, tTime, locale) })
+      : quietSince
+        ? null
         : (agent.description ?? t("ready"));
   const via = top?.place === "delegation" ? where(top, t, nameOf) : (top?.project_name ?? null);
   const screen = agent.runs.find((run) => run.live_view !== null);
@@ -436,9 +437,12 @@ function AgentRow({
               setOpen(true);
             }}
             className={cn(
-              "hover:bg-muted/60 flex min-h-10 w-full items-center gap-2.5 rounded-md px-2 py-1.5 text-left transition-colors focus-visible:outline-2 focus-visible:outline-offset-[-2px]",
-              // Room for the actions that show over the row on hover.
-              screen ? "pr-28" : "pr-24",
+              "hover:bg-muted/60 flex min-h-10 w-full items-center gap-2 rounded-md px-2 py-1.5 text-left transition-colors focus-visible:outline-2 focus-visible:outline-offset-[-2px]",
+              // Room for the actions only while they show over the row.
+              screen
+                ? "group-focus-within/agent:pr-28 group-hover/agent:pr-28"
+                : "group-focus-within/agent:pr-24 group-hover/agent:pr-24",
+              top && inFlight(top.state) && "pr-14",
             )}
           >
             <PresenceRing
@@ -465,7 +469,7 @@ function AgentRow({
                 {agent.runs.length > 1 && (
                   <span
                     data-agent-run-count
-                    className="bg-foreground/[0.07] text-muted-foreground shrink-0 rounded-full px-1.5 text-[11px] leading-4 font-medium tabular-nums"
+                    className="bg-foreground/[0.07] text-muted-foreground shrink-0 rounded-full px-1.5 text-xs leading-4 font-medium tabular-nums"
                   >
                     <span aria-hidden>×{agent.runs.length}</span>
                     <span className="sr-only">{t("runCount", { count: agent.runs.length })}</span>
@@ -486,7 +490,7 @@ function AgentRow({
                     agent.state === "waiting"
                       ? "text-warning-ink"
                       : agent.state === "stopped"
-                        ? "text-destructive"
+                        ? "text-destructive-ink"
                         : agent.state === "done"
                           ? "text-success-ink"
                           : "text-muted-foreground",
@@ -498,6 +502,19 @@ function AgentRow({
                 </span>
               )}
             </span>
+            {quietSince && (
+              <span className="text-muted-foreground shrink-0 text-xs tabular-nums">
+                <span
+                  aria-hidden
+                  className="group-focus-within/agent:hidden group-hover/agent:hidden"
+                >
+                  {timeAgo(quietSince, tTime, locale)}
+                </span>
+                <span className="sr-only">
+                  {t("lastActive", { when: timeAgo(quietSince, tTime, locale) })}
+                </span>
+              </span>
+            )}
           </button>
         </PopoverAnchor>
         <span className="text-muted-foreground pointer-events-none absolute top-1/2 right-2 flex -translate-y-1/2 items-center gap-1 text-xs tabular-nums group-focus-within/agent:hidden group-hover/agent:hidden">

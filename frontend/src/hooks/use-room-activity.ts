@@ -9,6 +9,8 @@ import { getErrorMessage } from "@/lib/api-error";
 import { ROUTES } from "@/lib/constants";
 import { qk } from "@/lib/query-keys";
 import {
+  addRoomDecision,
+  addRoomTask,
   cancelRoomMessage,
   catchUpWithRoom,
   closeRoomPoll,
@@ -88,6 +90,15 @@ export function useRoomActivityActions(roomId: string) {
       keep(markRoomMessage(roomId, id, kind, text)),
     onError,
   });
+  const decide = useMutation({
+    mutationFn: ({ id, text }: { id?: string; text: string }) =>
+      keep(
+        id === undefined
+          ? addRoomDecision(roomId, text)
+          : markRoomMessage(roomId, id, "decision", text),
+      ),
+    onError,
+  });
   const unmark = useMutation({
     mutationFn: ({ id, kind }: { id: string; kind: RoomMarkKind }) =>
       keep(unmarkRoomMessage(roomId, id, kind)),
@@ -107,8 +118,8 @@ export function useRoomActivityActions(roomId: string) {
     onError,
   });
   const makeTask = useMutation({
-    mutationFn: ({ id, task }: { id: string; task: RoomTaskInput }) =>
-      keep(makeRoomTask(roomId, id, task)),
+    mutationFn: ({ id, task }: { id?: string; task: RoomTaskInput }) =>
+      keep(id === undefined ? addRoomTask(roomId, task) : makeRoomTask(roomId, id, task)),
     onError,
   });
   const setTaskStatus = useMutation({
@@ -127,6 +138,7 @@ export function useRoomActivityActions(roomId: string) {
   });
   return {
     mark,
+    decide,
     unmark,
     startPoll,
     vote,

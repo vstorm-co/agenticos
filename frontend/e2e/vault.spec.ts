@@ -7,6 +7,7 @@ import {
   FAKE_KEY_LABEL,
   SEEDED_SECRET_HINT,
   SEEDED_SECRET_NAME,
+  chooseRowAction,
   expectNoRenderedSecret,
   pageHeading,
   submitDialog,
@@ -156,7 +157,7 @@ test.describe("Vault", () => {
     await expect(row(page, name)).toContainText("····AAAA");
     const before = await secretId(page, name);
 
-    await page.getByRole("button", { name: `Rotate ${name}` }).click();
+    await chooseRowAction(page, name, "Rotate");
     const rotate = page.getByRole("dialog");
     // The dialog has to say what it destroys: somebody who has not written the
     // old value down elsewhere needs to know before they find out.
@@ -178,7 +179,7 @@ test.describe("Vault", () => {
     );
     await expectNoRenderedSecret(page);
 
-    await page.getByRole("button", { name: `Delete ${name}` }).click();
+    await chooseRowAction(page, name, "Delete");
     await expect(page.getByRole("main").getByText(name)).toHaveCount(0);
   });
 
@@ -249,7 +250,7 @@ test.describe("Vault", () => {
     await expect(row(page, name)).toContainText("····CCCC");
 
     // Through the UI, so the route interception is not what deletes it.
-    await page.getByRole("button", { name: `Delete ${name}` }).click();
+    await chooseRowAction(page, name, "Delete");
     await expect(page.getByRole("main").getByText(name)).toHaveCount(0);
   });
 });

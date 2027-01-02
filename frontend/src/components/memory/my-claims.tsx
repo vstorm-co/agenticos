@@ -1,9 +1,10 @@
 "use client";
 
+import { Skeleton } from "@/components/ui/skeleton";
 import { useState } from "react";
 import { Brain, CheckCircle2, GitBranch, SlidersHorizontal } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { ErrorState, LoadingState } from "@/components/states";
+import { ErrorState } from "@/components/states";
 import { Badge, ListCard, ListCardEmpty, SearchInput } from "@/components/ui";
 import { useMyClaims } from "@/hooks/use-my-claims";
 import { CLAIMS_PAGE_SIZE, type MemoryClaimFilters } from "@/lib/memory-api";
@@ -33,11 +34,11 @@ export function MyClaims({
       fill
       title={view("memories")}
       namedByPage
-      counted={isLoading || !page ? null : view("count", { count: page.total })}
       contentClassName="p-0"
       headerTour="my-claims"
       controls={
         <SearchInput
+          phoneDock
           value={q}
           onChange={setQ}
           maxLength={200}
@@ -46,7 +47,7 @@ export function MyClaims({
       }
     >
       {isLoading ? (
-        <LoadingState className="flex-1" variant="skeleton-list" rows={4} />
+        <MemoriesLoading />
       ) : error || !page ? (
         <ErrorState className="flex-1" />
       ) : page.items.length === 0 ? (
@@ -59,7 +60,7 @@ export function MyClaims({
           {...(narrowed ? { cta: { label: view("clearFilters"), onClick: reset } } : {})}
         />
       ) : (
-        <ul className="divide-foreground/5 relative min-h-0 flex-1 divide-y overflow-auto overscroll-contain px-2">
+        <ul className="relative grid min-h-0 flex-1 content-start gap-3 overflow-auto overscroll-contain md:grid-cols-2 xl:grid-cols-3">
           {page.items.map((item) => (
             <MemoryRow
               key={item.id}
@@ -80,13 +81,13 @@ export function MyClaims({
               {/* Only what differs from a memory every agent of yours reads: the agent
                   it belongs to, or that it no longer applies. The icon says its kind. */}
               {item.scope !== "profile" && (
-                <span className="inline-flex items-center gap-1.5">
+                <span className="inline-flex items-center gap-2">
                   <MemoryAgentAvatar agent={agents.find((agent) => agent.id === item.agent_id)} />
                   {item.agent_name ?? t("anAgent")}
                 </span>
               )}
               {item.status !== "current" && (
-                <Badge variant="outline" className="text-[11px]">
+                <Badge variant="outline" className="text-xs">
                   {t(`status.${item.status}`)}
                 </Badge>
               )}
@@ -115,5 +116,29 @@ export function MyClaims({
         />
       )}
     </ListCard>
+  );
+}
+
+function MemoriesLoading() {
+  const t = useTranslations("states");
+  return (
+    <div
+      role="status"
+      aria-busy="true"
+      aria-label={t("loading")}
+      className="grid flex-1 content-start gap-3 md:grid-cols-2 xl:grid-cols-3"
+    >
+      {[0, 1, 2, 3, 4, 5].map((card) => (
+        <div
+          key={card}
+          aria-hidden="true"
+          className="bg-card flex h-36 flex-col gap-3 rounded-2xl border p-5"
+        >
+          <Skeleton className="h-4 w-4/5" />
+          <Skeleton className="h-4 w-1/2" />
+          <Skeleton className="mt-auto h-3.5 w-20" />
+        </div>
+      ))}
+    </div>
   );
 }

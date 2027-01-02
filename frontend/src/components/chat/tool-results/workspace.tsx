@@ -189,7 +189,7 @@ export function WorkspaceToolResult({
         resultText !== "" && (
           <p
             className={
-              isError ? "text-destructive text-xs" : "text-muted-foreground text-xs italic"
+              isError ? "text-destructive-ink text-xs" : "text-muted-foreground text-xs italic"
             }
           >
             {resultText.length > 400 ? `${resultText.slice(0, 400)}…` : resultText}

@@ -12,6 +12,21 @@ import { expect, type Locator } from "@playwright/test";
  */
 export async function touchArea(control: Locator) {
   await expect(control).toBeVisible();
+  // A menu grows into place; measured on the way it is a pixel short.
+  await control.evaluate((element) =>
+    Promise.allSettled(
+      document
+        .getAnimations()
+        .filter(({ effect }) => {
+          const target = effect instanceof KeyframeEffect ? effect.target : null;
+          return (
+            target?.contains(element) &&
+            effect?.getComputedTiming().endTime !== Number.POSITIVE_INFINITY
+          );
+        })
+        .map((animation) => animation.finished),
+    ).then(() => undefined),
+  );
   return control.evaluate((element) => {
     const box = element.getBoundingClientRect();
     let { left, top, right, bottom } = box;

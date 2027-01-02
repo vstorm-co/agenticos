@@ -1046,6 +1046,23 @@ describe("useChat - failures and interruptions", () => {
     expect(streaming()?.runError).toBe("Budget exceeded");
   });
 
+  it.each([
+    ["organization", null, "organization's monthly budget"],
+    ["group", "Sales", "Sales department's monthly budget"],
+    ["group", null, "department's monthly budget"],
+    ["run", null, "run's budget"],
+  ])("words a budget stop itself: %s, %s", (scope, subject, words) => {
+    renderHook(() => useChat(), { wrapper });
+    receive("model_request_start", {});
+    receive("error", {
+      message: "Raw server words",
+      budget: { scope, subject, spent_usd: "20.01", limit_usd: "20.00" },
+    });
+    expect(streaming()?.runError).toContain(words);
+    expect(streaming()?.runError).toContain("$20.01 spent of $20.00");
+    expect(streaming()?.runError).not.toContain("Raw server words");
+  });
+
   it("answers a refusal that came before the turn opened a message, instead of dropping it", () => {
     const { result } = renderHook(() => useChat(), { wrapper });
     act(() => result.current.sendMessage("hello"));
@@ -7002,11 +7019,26 @@ describe("useChat - coming back to a turn still being written", () => {
   it("warns that the people a sent message mentioned cannot open the chat and were not told", () => {
     renderHook(() => useChat({ conversationId: "c-1" }), { wrapper });
 
-    receive("mentions_unreached", { conversation_id: "c-1", names: ["Anna", "Ola"] });
+    receive("mentions_unreached", {
+      conversation_id: "c-1",
+      names: ["Anna", "Ola"],
+      people: [],
+    });
 
     expect(toast.warning).toHaveBeenCalledExactlyOnceWith(
       "Anna, Ola can't open this chat and weren't told.",
     );
+  });
+
+  it("warns of nobody the caller offers to add instead", () => {
+    const onMentionsUnreached = vi.fn(() => true);
+    renderHook(() => useChat({ conversationId: "c-1", onMentionsUnreached }), { wrapper });
+    const people = [{ id: "u-anna", name: "Anna" }];
+
+    receive("mentions_unreached", { conversation_id: "c-1", names: ["Anna"], people });
+
+    expect(onMentionsUnreached).toHaveBeenCalledExactlyOnceWith("c-1", people);
+    expect(toast.warning).not.toHaveBeenCalled();
   });
 
   it("warns of each bound skill the turn could not load, naming only what the person may see", () => {
@@ -10352,7 +10384,7 @@ describe("useChat - people writing in a room (#3902)", () => {
       const mentions = [{ kind: "participant", id: "agent-scout", name: "Scout" }];
       receive("turn_prompt", {
         conversation_id: "r-1",
-        message_id: "m-5",
+        message_id: "m-6",
         content: "@Scout review",
         sender: anna,
         agent_id: "agent-scout",
@@ -10360,7 +10392,7 @@ describe("useChat - people writing in a room (#3902)", () => {
         mentions,
       });
       expect(useChatStore.getState().messages[0]).toMatchObject({
-        id: "m-5",
+        id: "m-6",
         files,
         fileIds: ["clip"],
         mentions,
@@ -10372,7 +10404,7 @@ describe("useChat - people writing in a room (#3902)", () => {
       receive("turn_attached", { conversation_id: "r-1" });
       receive("turn_prompt", {
         conversation_id: "r-1",
-        message_id: "m-5",
+        message_id: "m-6",
         content: "@Scout and Monday?",
         sender: anna,
         reply_to: { message_id: "m-3", role: "user", excerpt: "Friday?" },
@@ -10381,7 +10413,7 @@ describe("useChat - people writing in a room (#3902)", () => {
       receive("model_request_start", {});
 
       const [question, answer] = useChatStore.getState().messages;
-      expect(question).toMatchObject({ id: "m-5", replyTo: { messageId: "m-3" } });
+      expect(question).toMatchObject({ id: "m-6", replyTo: { messageId: "m-3" } });
       expect(answer).toMatchObject({ role: "assistant", replyTo: { messageId: "m-3" } });
     });
 
@@ -10457,13 +10489,13 @@ describe("useChat - people writing in a room (#3902)", () => {
           { kind: "participant", id: "agent-scout", name: "Scout" },
         ]),
       );
-      receive("user_prompt", { content: "@Scout status?", message_id: "m-5" });
+      receive("user_prompt", { content: "@Scout status?", message_id: "m-6" });
       receive("model_request_start", {});
 
       const [question, answer] = useChatStore.getState().messages;
-      expect(question).toMatchObject({ id: "m-5" });
+      expect(question).toMatchObject({ id: "m-6" });
       expect(question?.replyTo).toBeUndefined();
-      expect(answer).toMatchObject({ role: "assistant", replyTo: { messageId: "m-5" } });
+      expect(answer).toMatchObject({ role: "assistant", replyTo: { messageId: "m-6" } });
     });
 
     it("draws a followed answer asked in the room's own line under the question", () => {
@@ -10471,14 +10503,14 @@ describe("useChat - people writing in a room (#3902)", () => {
       receive("turn_attached", { conversation_id: "r-1" });
       receive("turn_prompt", {
         conversation_id: "r-1",
-        message_id: "m-5",
+        message_id: "m-6",
         content: "@Scout status?",
         sender: anna,
         agent_id: "agent-scout",
       });
       receive("model_request_start", {});
 
-      expect(useChatStore.getState().messages.at(-1)?.replyTo?.messageId).toBe("m-5");
+      expect(useChatStore.getState().messages.at(-1)?.replyTo?.messageId).toBe("m-6");
     });
 
     it("keeps a question to a thread's agent in its thread while it waits", async () => {
@@ -10995,7 +11027,7 @@ describe("useChat - people writing in a room (#3902)", () => {
     // The turn followed before it asked in another thread.
     receive("turn_prompt", {
       conversation_id: "r-1",
-      message_id: "m-5",
+      message_id: "m-6",
       content: "And Monday?",
       sender: anna,
       reply_to: { message_id: "m-other", role: "user", excerpt: "Monday" },
@@ -11020,7 +11052,7 @@ describe("useChat - people writing in a room (#3902)", () => {
     receive("turn_attached", { conversation_id: "r-1" });
     receive("turn_prompt", {
       conversation_id: "r-1",
-      message_id: "m-5",
+      message_id: "m-6",
       content: "And Monday?",
       sender: anna,
       reply_to: { message_id: "m-other", role: "user", excerpt: "Monday" },

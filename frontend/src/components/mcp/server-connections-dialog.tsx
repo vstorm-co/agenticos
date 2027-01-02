@@ -23,7 +23,7 @@ import { WatchDialog } from "@/components/watches/watch-dialog";
 import { UsedBy } from "@/components/agents/used-by";
 import { SharingPanel } from "@/components/sharing/sharing-panel";
 import { McpCallLog } from "./mcp-call-log";
-import { McpServerIcon } from "./mcp-server-icon";
+import { ServerMark } from "@/components/mcp/mcp-server-mark";
 
 import {
   Button,
@@ -46,6 +46,7 @@ import type { McpServerRow } from "@/lib/mcp-servers";
 import type { McpConnectionRecord } from "@/lib/mcp-connections-api";
 import { cn } from "@/lib/utils";
 import type { Scope } from "./mcp-server-list-types";
+import { EmptyNote } from "@/components/ui/empty-note";
 
 /**
  * Every account on one server, and what each is for.
@@ -134,7 +135,7 @@ export function ServerConnectionsDialog({
 
               {/* `min-w-0`: a grid child keeps its content's width otherwise, and on
                   a phone that pushed every row past the dialog's edge. */}
-              <div className="min-w-0 space-y-5">
+              <div className="min-w-0 space-y-6">
                 <Owners
                   row={row}
                   heading={t("theOrganizations")}
@@ -283,9 +284,7 @@ function Owners({
       </div>
 
       {connections.length === 0 ? (
-        <p className="border-border text-muted-foreground rounded-lg border border-dashed px-3 py-3 text-center text-xs">
-          {t("noneHere")}
-        </p>
+        <EmptyNote>{t("noneHere")}</EmptyNote>
       ) : (
         <ul className="space-y-2">
           {connections.map((connection) => (
@@ -313,26 +312,6 @@ function Owners({
         </ul>
       )}
     </section>
-  );
-}
-
-/** The server's mark on a white tile, as its card draws it. */
-function ServerMark({ row, className }: { row: McpServerRow; className?: string }) {
-  return (
-    <span
-      className={cn(
-        "border-foreground/10 grid shrink-0 place-items-center rounded-xl border bg-white",
-        className,
-      )}
-    >
-      <McpServerIcon
-        icon={row.entry?.icon ?? null}
-        category={row.category}
-        name={row.name}
-        url={row.url}
-        className="size-[60%] text-neutral-900"
-      />
-    </span>
   );
 }
 
@@ -375,11 +354,11 @@ function Account({
   const narrowed = onAudience !== undefined && connection.visibility !== "org";
 
   return (
-    <li className="border-border flex items-center gap-3 rounded-xl border px-3 py-2.5">
+    <li className="border-border flex items-center gap-3 rounded-xl border px-3 py-3">
       <span className="relative shrink-0">
         <ServerMark row={row} className="size-8 rounded-lg" />
         {/* The state as a dot on the mark, the way a person's presence is on
-            their face: green connected, red refused, grey waiting. */}
+            their face: grey connected, dark refused, hollow waiting. */}
         <span
           aria-hidden
           className={cn(
@@ -398,7 +377,7 @@ function Account({
             calls a tool, and a run's calls are recorded under it - so hiding it
             leaves "why did it call `notion-2_search`" unanswerable from the
             page that names the account. */}
-        <span className="flex items-center gap-1.5 truncate text-sm font-medium">
+        <span className="flex items-center gap-2 truncate text-sm font-medium">
           {connection.label ?? connection.name}
           {narrowed && (
             <span className="text-muted-foreground flex items-center gap-0.5 text-xs font-normal">
@@ -427,7 +406,7 @@ function Account({
           />
         )}
         {onNominate && (
-          <label className="mt-1 flex items-center gap-1.5">
+          <label className="mt-1 flex items-center gap-2">
             <Checkbox
               checked={connection.is_default}
               disabled={busy}
@@ -498,10 +477,7 @@ function Account({
                 </DropdownMenuItem>
               )}
               <DropdownMenuSeparator />
-              <DropdownMenuItem
-                onSelect={onDisconnect}
-                className="text-destructive focus:text-destructive"
-              >
+              <DropdownMenuItem onSelect={onDisconnect}>
                 <Unplug className="h-4 w-4" aria-hidden />
                 {t("disconnect")}
               </DropdownMenuItem>

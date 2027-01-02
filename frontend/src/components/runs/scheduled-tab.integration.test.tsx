@@ -112,7 +112,7 @@ describe("ScheduledTab", () => {
     vi.mocked(apiClient.patch).mockResolvedValue(trigger({ is_active: false }));
     render(<ScheduledTab />, { wrapper });
 
-    await user.click(await screen.findByRole("button", { name: "Pause" }));
+    await user.click(await screen.findByRole("switch", { checked: true }));
 
     expect(apiClient.patch).toHaveBeenCalledWith("/agents/a1/triggers/t1", { is_active: false });
   });
@@ -171,6 +171,6 @@ describe("ScheduledTab", () => {
     render(<ScheduledTab />, { wrapper });
 
     await screen.findByText("Nightly");
-    expect(screen.queryByRole("button", { name: "Pause" })).toBeNull();
+    expect(screen.queryByRole("switch", { checked: true })).toBeNull();
   });
 });

@@ -1,8 +1,16 @@
-import { render, screen } from "@testing-library/react";
-import { describe, expect, it, vi } from "vitest";
+import { fireEvent, render, screen } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import * as session from "@/hooks/use-own-session";
+import * as motion from "@/hooks/use-reduced-motion";
+import * as workspace from "../chat-workspace-context";
 import * as shell from "@/hooks/use-shell";
 import { ChatAppCard, parsePublishedArtifact, publishedApps } from "./artifact";
+
+vi.mock("@/components/artifacts/artifact-thumbnail", async (original) => ({
+  ...(await original<object>()),
+  ArtifactThumbnail: () => <span>Cover</span>,
+}));
 
 const PUBLISHED = {
   kind: "artifact",
@@ -144,4 +152,74 @@ it("finds renamed published apps and ignores an external call using the built-in
       { ...common, name: "publish_artifact", tool_id: null, presentation_kind: "generic" },
     ]),
   ).toEqual([]);
+});
+
+describe("opening an app beside the chat", () => {
+  const app = card();
+  const host = {
+    id: "chat",
+    shared: true,
+    apps: [app],
+    activePanel: null as string | null,
+    selectedApp: undefined as typeof app | undefined,
+    showApp: vi.fn(),
+    close: vi.fn(),
+  };
+  const animate = vi.fn();
+  let panel: HTMLElement;
+
+  beforeEach(() => {
+    host.activePanel = null;
+    host.selectedApp = undefined;
+    vi.spyOn(session, "useOwnSession").mockReturnValue(true);
+    vi.spyOn(workspace, "useChatWorkspace").mockReturnValue(
+      host as unknown as ReturnType<typeof workspace.useChatWorkspace>,
+    );
+    vi.stubGlobal("requestAnimationFrame", (run: FrameRequestCallback) => {
+      run(0);
+      return 0;
+    });
+    panel = document.createElement("aside");
+    panel.id = "chat-panel-apps";
+    panel.animate = animate;
+    document.body.append(panel);
+  });
+  afterEach(() => {
+    panel.remove();
+    vi.restoreAllMocks();
+    vi.unstubAllGlobals();
+    animate.mockReset();
+    host.showApp.mockReset();
+    host.close.mockReset();
+  });
+  const press = () => fireEvent.click(screen.getByRole("button", { name: /Weekly report/ }));
+
+  it("grows the panel out of the cover that was pressed", () => {
+    vi.spyOn(panel, "getBoundingClientRect").mockReturnValue(new DOMRect(500, 0, 400, 800));
+    render(<ChatAppCard app={app} />);
+    press();
+    expect(host.showApp).toHaveBeenCalledWith("c", expect.any(HTMLElement));
+    expect(animate).toHaveBeenCalledOnce();
+  });
+
+  it("just opens where the panel has no size, is not there, or motion is reduced", () => {
+    const { unmount } = render(<ChatAppCard app={app} />);
+    press();
+    panel.remove();
+    press();
+    unmount();
+    vi.spyOn(motion, "useReducedMotion").mockReturnValue(true);
+    render(<ChatAppCard app={app} />);
+    press();
+    expect(host.showApp).toHaveBeenCalledTimes(3);
+    expect(animate).not.toHaveBeenCalled();
+  });
+
+  it("closes the panel again from the same card", () => {
+    host.activePanel = "apps";
+    host.selectedApp = app;
+    render(<ChatAppCard app={app} />);
+    press();
+    expect(host.close).toHaveBeenCalledOnce();
+  });
 });

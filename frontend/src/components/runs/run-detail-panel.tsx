@@ -3,9 +3,11 @@
 import { useEffect } from "react";
 import { useTranslations } from "next-intl";
 
+import { FocusedCall } from "@/components/runs/focused-call";
 import { FocusedRun } from "@/components/runs/focused-run";
 import { useResizablePanel } from "@/hooks";
 import { cn } from "@/lib/utils";
+import { openCallId } from "@/types/rag-activity";
 
 const DEFAULT_WIDTH = 560;
 const MIN_WIDTH = 380;
@@ -19,6 +21,7 @@ export function RunDetailPanel({
   runId,
   onFocusRun,
 }: {
+  /** A run's id, or a model call's as `activityRowKey` writes it. */
   runId: string;
   onFocusRun: (runId: string | null) => void;
 }) {
@@ -29,6 +32,9 @@ export function RunDetailPanel({
     min: MIN_WIDTH,
     max: MAX_WIDTH,
   });
+
+  const callId = openCallId(runId);
+  const close = () => onFocusRun(null);
 
   useEffect(() => {
     // What a reader presses to put a panel away. It was free while this was a
@@ -50,7 +56,7 @@ export function RunDetailPanel({
       // applies at the breakpoint where there are two columns and nowhere else.
       style={{ "--run-panel-width": `${width}px` } as React.CSSProperties}
       // A definite parent height keeps the header visible while the body scrolls.
-      className="border-border bg-card @container relative flex h-full w-full shrink-0 flex-col overflow-hidden rounded-xl border lg:w-[var(--run-panel-width)]"
+      className="bg-panel @container relative flex h-full w-full shrink-0 flex-col overflow-hidden rounded-2xl lg:w-[var(--run-panel-width)]"
     >
       {/* The boundary. A button rather than a bare `separator`, because it is a
           control: the arrow keys move it in steps, so the panel is sizeable by
@@ -78,7 +84,11 @@ export function RunDetailPanel({
         <span className="bg-foreground/0 group-hover:bg-foreground/15 absolute top-1/2 left-1/2 h-12 w-1 -translate-x-1/2 -translate-y-1/2 rounded-full transition-colors" />
       </button>
 
-      <FocusedRun runId={runId} onFocusRun={onFocusRun} onClose={() => onFocusRun(null)} />
+      {callId === null ? (
+        <FocusedRun runId={runId} onFocusRun={onFocusRun} onClose={close} />
+      ) : (
+        <FocusedCall callId={callId} onFocusRun={onFocusRun} onClose={close} />
+      )}
     </aside>
   );
 }

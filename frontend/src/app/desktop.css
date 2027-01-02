@@ -203,7 +203,7 @@
   color: var(--color-popover-foreground);
   border: 0.5px solid color-mix(in oklab, var(--color-foreground) 14%, transparent);
   border-radius: 11px;
-  font-size: 12px;
+  font-size: 0.75rem;
   font-weight: 500;
   box-shadow:
     0 0.5px 1px oklch(0% 0 0 / 0.12),
@@ -214,7 +214,7 @@
 .blobby-new-chat {
   background: var(--color-primary);
   color: var(--color-primary-foreground);
-  font-size: 11.5px;
+  font-size: 0.75rem;
   font-weight: 600;
   box-shadow: 0 4px 12px oklch(0% 0 0 / 0.2);
 }
@@ -366,7 +366,8 @@
 /* The bottom edge's room: the system's safe area where it reports one, or what
    the Android app measured for its gesture bar where it does not. */
 :root {
-  --safe-bottom: max(env(safe-area-inset-bottom, 0px), var(--shell-inset-bottom, 0px));
+  --device-safe-bottom: max(env(safe-area-inset-bottom, 0px), var(--shell-inset-bottom, 0px));
+  --safe-bottom: var(--device-safe-bottom);
 }
 
 /* The top a surface covering the whole window keeps clear (lib/safe-area.ts):

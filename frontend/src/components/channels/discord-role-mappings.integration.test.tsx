@@ -1,3 +1,4 @@
+import { chooseRowAction, openRowActions } from "@/test-utils/row-actions";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
@@ -100,7 +101,7 @@ async function choose(user: ReturnType<typeof userEvent.setup>, field: string, o
 }
 
 describe("the bots table", () => {
-  it("offers role mappings on a Discord bot, to somebody who may manage members", () => {
+  it("offers role mappings on a Discord bot, to somebody who may manage members", async () => {
     const onMapRoles = vi.fn();
     const handlers = { onEdit: vi.fn(), onToggleActive: vi.fn(), onDelete: vi.fn() };
     const bots = [bot(), bot({ id: "b-2", platform: "slack", name: "Slacker" })];
@@ -108,13 +109,16 @@ describe("the bots table", () => {
       <ChannelBotsTable bots={bots} busy={false} {...handlers} onMapRoles={onMapRoles} />,
     );
 
-    expect(screen.getAllByRole("button", { name: /Discord roles for/ })).toHaveLength(1);
-    screen.getByRole("button", { name: "Discord roles for Helper" }).click();
+    const slack = await openRowActions("Slacker");
+    expect(slack.queryByRole("menuitem", { name: "Discord roles" })).toBeNull();
+    await userEvent.keyboard("{Escape}");
+    await chooseRowAction("Helper", "Discord roles");
     expect(onMapRoles).toHaveBeenCalledWith(bots[0]);
 
     // The page passes no handler to somebody without `members:manage`.
     rerender(<ChannelBotsTable bots={bots} busy={false} {...handlers} />);
-    expect(screen.queryByRole("button", { name: /Discord roles for/ })).toBeNull();
+    const menu = await openRowActions("Helper");
+    expect(menu.queryByRole("menuitem", { name: "Discord roles" })).toBeNull();
   });
 });
 

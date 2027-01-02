@@ -37,6 +37,8 @@ for (const { preference, system, moving } of [
       "aria-pressed",
       "true",
     );
+    // The view's own panel follows its saved arrangement and whether anything ran.
+    await expect(page.locator('[data-dashboard-view="me"]')).toBeVisible();
     const frames = await strip.evaluate(async (element) => {
       const target = element.querySelector<HTMLButtonElement>('button[aria-pressed="false"]');
       if (!target) throw new Error("Expected another permitted dashboard scope");
@@ -45,30 +47,21 @@ for (const { preference, system, moving } of [
         return transform === "none" ? 0 : new DOMMatrix(transform).m41;
       };
       const initial = x();
-      const initialPanel = document.querySelector<HTMLElement>('[data-dashboard-view="me"]');
-      if (!initialPanel) throw new Error("Expected the initial personal dashboard");
-      const initialAnimation = getComputedStyle(initialPanel).animationName;
       const destination = target.offsetLeft;
       const samples: number[] = [];
-      const contentSamples: { x: number; opacity: number }[] = [];
+      let glided = false;
       await new Promise<void>((resolve, reject) => {
         const started = performance.now();
         const sample = (now: number) => {
           samples.push(x());
-          const panel = document.querySelector<HTMLElement>("[data-dashboard-view]");
-          if (panel && panel !== initialPanel) {
-            const style = getComputedStyle(panel);
-            contentSamples.push({
-              x: style.transform === "none" ? 0 : new DOMMatrix(style.transform).m41,
-              opacity: Number(style.opacity),
-            });
-          }
-          const lastPanel = contentSamples.at(-1);
+          const changing = document.querySelector("[data-changing]") !== null;
+          glided ||= changing;
           const settled =
             target.getAttribute("aria-pressed") === "true" &&
             Math.abs(x() - destination) < 0.01 &&
-            lastPanel?.x === 0 &&
-            lastPanel.opacity === 1;
+            !changing &&
+            document.querySelector("[data-dashboard-view]:not([data-dashboard-view='me'])") !==
+              null;
           // React may commit after the click's first frame on a busy runner.
           // Capture through completion rather than cutting an active transition short.
           if (settled) resolve();
@@ -78,9 +71,15 @@ for (const { preference, system, moving } of [
         target.click();
         requestAnimationFrame(sample);
       });
-      return { initial, initialAnimation, destination, samples, contentSamples, final: x() };
+      return {
+        initial,
+        destination,
+        samples,
+        glided,
+        final: x(),
+        pages: document.querySelectorAll("[data-dashboard-view]").length,
+      };
     });
-    expect(frames.initialAnimation).toBe("none");
     expect(frames.destination).toBeGreaterThan(frames.initial + 1);
     expect(frames.final).toBeCloseTo(frames.destination, 0);
     // A declared transition is insufficient: prove that the marker actually
@@ -89,17 +88,9 @@ for (const { preference, system, moving } of [
       (x) => x > frames.initial + 0.5 && x < frames.destination - 0.5,
     );
     expect(interpolated).toBe(moving);
-    expect(frames.contentSamples.length).toBeGreaterThan(0);
-    // Sample the content itself: a moving marker can hide a missing panel
-    // transition. Full slides and fades; Reduce displays the destination at once.
-    const contentMoves = frames.contentSamples.some(
-      (sample) => sample.x > 0.5 && sample.x < 12 && sample.opacity > 0 && sample.opacity < 1,
-    );
-    expect(contentMoves).toBe(moving);
-    expect(frames.contentSamples.at(-1)).toEqual({ x: 0, opacity: 1 });
-    if (!moving)
-      expect(frames.contentSamples.every((sample) => sample.x === 0 && sample.opacity === 1)).toBe(
-        true,
-      );
+    // A moving marker can hide a missing change of the page: Full glides the cards'
+    // frames, Reduce only fades, and neither leaves the old page behind.
+    expect(frames.glided).toBe(moving);
+    expect(frames.pages).toBe(1);
   });
 }

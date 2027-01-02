@@ -61,10 +61,10 @@ beforeEach(() => {
   state.loading = false;
 });
 
-it("lists compact built-in cards and opens provider setup from Connect", async () => {
+it("lists built-in cards and opens provider setup from Connect", async () => {
   render(<NativeCards />);
-  expect(screen.getAllByText("Built-in", { exact: true })).toHaveLength(5);
-  expect(googleCard().getByText(/Gmail/)).toBeVisible();
+  expect(screen.getAllByRole("group")).toHaveLength(5);
+  expect(screen.getByRole("group", { name: "Google" })).toHaveTextContent(/Gmail/);
   expect(screen.queryByText("Continue with AgenticOS")).not.toBeInTheDocument();
   await userEvent.click(googleCard().getByRole("button", { name: /^Connect$/ }));
   expect(screen.getByRole("dialog", { name: "Connect account" })).toHaveTextContent(
@@ -74,8 +74,8 @@ it("lists compact built-in cards and opens provider setup from Connect", async (
 
 it("finds Google through a product name without surfacing unrelated providers", () => {
   render(<NativeCards query="Gmail" />);
-  expect(googleCard().getByText(/Gmail/)).toBeVisible();
-  expect(screen.getAllByText("Built-in", { exact: true })).toHaveLength(1);
+  expect(screen.getAllByRole("group")).toHaveLength(1);
+  expect(screen.getByRole("group", { name: "Google" })).toBeVisible();
 });
 
 it("shows only the selected provider's accounts and repairs the chosen one", async () => {
@@ -93,6 +93,18 @@ it("shows only the selected provider's accounts and repairs the chosen one", asy
   expect(screen.getByRole("dialog", { name: "Connect account" })).toHaveTextContent(
     "personal:google:second",
   );
+});
+
+it("draws a connected service large, and plugs a new one in once", () => {
+  state.accounts = [account];
+  const { container, rerender } = render(<NativeCards />);
+  expect(googleCard().getByText("Built-in")).toBeVisible();
+  expect(googleCard().getByText("Only you")).toBeVisible();
+  expect(container.querySelector(".plug-in")).toBeNull();
+
+  state.accounts = [{ ...account, created_at: new Date().toISOString() }];
+  rerender(<NativeCards query="" />);
+  expect(container.querySelector(".plug-in")).toBeInTheDocument();
 });
 
 it("requires confirmation to disconnect the selected account", async () => {

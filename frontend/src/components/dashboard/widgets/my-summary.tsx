@@ -1,131 +1,59 @@
 "use client";
 
-import { useMoney } from "@/components/providers/currency-provider";
-
-import Link from "next/link";
 import { useLocale, useTranslations } from "next-intl";
 
-import { AnimatedAmount, AnimatedTally, Figure } from "@/components/ui";
-import { useUsageStats } from "@/hooks";
-import { useWaitingOnMe, waitingOn, type WaitingKind } from "@/hooks/use-waiting-on-me";
-import { ROUTES } from "@/lib/constants";
-import { bucketLabeller, timelineOf } from "@/lib/dashboard/timeline";
-import { completedSeries } from "@/lib/run-outcomes";
-import { useAuthStore } from "@/stores";
-
-import { FinishedFigure } from "../finished-figure";
+import { useMoney } from "@/components/providers/currency-provider";
+import { AnimatedAmount } from "@/components/ui";
+import type { UsageStats } from "@/types/stats";
+import { CardFigure } from "../primitives/card-figure";
+import { DayBars } from "../primitives/day-bars";
+import { UsageTabs, useUsageBars } from "../usage-tabs";
 import { WidgetFrame } from "../widget-frame";
-import { WidgetErrorBody, WidgetSkeleton } from "../widget-states";
 import type { DashboardWidgetProps } from "./types";
-
-const MIN_RUNS_FOR_TREND = 5;
+import { UsageBody } from "./usage-body";
 
 /**
- * A person's own period at a glance: their runs, how many finished, what is
- * waiting on a decision and what it cost - four measures, each in its own
- * colour, so they are told apart before they are read.
- *
- * The organization's summary answers the same four questions for everybody;
- * this is the one a member opens their dashboard on. Read from the caller's own
- * usage (`scope=own`), and what waits from the lists Inbox shows. It counts the
- * same as the dashboard's greeting: approvals the reader may decide, parked
- * questions and personal Inbox proposals. An empty period still draws
- * the four figures at zero: a person with no runs yet is told so by numbers, not
- * by a card that says nothing. It counts what waits only once every list behind
- * that figure answered, and fails as a whole when one of them is refused.
+ * The person's own period. In a third of the page it is what it cost and when;
+ * wider, the same three figures the organization's summary leads with.
  */
-export function MySummaryWidget({ title, hint, period, seeAll, options }: DashboardWidgetProps) {
-  const t = useTranslations("dashboard.widgets.my-summary");
-  const locale = useLocale();
-  const { format: formatMoney } = useMoney();
-  const userId = useAuthStore((state) => state.user?.id);
-  const others = useWaitingOnMe();
-  const { usage, isLoading, isStale, error, refetch } = useUsageStats(
-    { from: period.from, to: period.to },
-    { scope: "own" },
-  );
-
-  const labels = timelineOf(usage).map(bucketLabeller(usage, locale));
-  const waiting = waitingOn(others);
-  const onlyWaitingKind = waiting.length === 1 ? waiting[0]?.[0] : undefined;
-  // A line through two runs is a drop and a flat tail, which reads as a trend
-  // that is not there; below a handful the figures stand alone.
-  const trend = (usage?.total_runs ?? 0) >= MIN_RUNS_FOR_TREND;
-
+export function MySummaryWidget({ title, period, seeAll, options }: DashboardWidgetProps) {
   return (
-    <WidgetFrame title={title} hint={hint} seeAll={seeAll} options={options} isStale={isStale}>
-      {error || others.failed ? (
-        <WidgetErrorBody
-          onRetry={() => {
-            if (error) void refetch();
-            others.retry();
-          }}
-        />
-      ) : isLoading || !others.settled ? (
-        <WidgetSkeleton variant="metrics" />
-      ) : (
-        <div
-          data-phone-summary
-          className="max-md:[&>*]:border-border/70 max-md:[&>*]:bg-card grid flex-1 grid-cols-2 gap-5 max-md:gap-2 @min-[36rem]/widget:grid-cols-4 max-md:[&>*]:rounded-2xl max-md:[&>*]:border max-md:[&>*]:p-3"
-        >
-          <Figure
-            tone="indigo"
-            label={t("runs")}
-            value={<AnimatedTally value={usage?.total_runs ?? 0} />}
-            spark={trend ? timelineOf(usage).map((step) => step.runs) : undefined}
-            sparkLabels={labels}
-          />
-          <FinishedFigure
-            label={t("finished")}
-            byStatus={usage?.by_status ?? []}
-            partialRuns={usage?.partial_runs}
-            period={period}
-            card={{ userId }}
-            spark={trend ? completedSeries(timelineOf(usage)) : undefined}
-            sparkLabels={labels}
-          />
-          <Figure
-            tone="amber"
-            label={onlyWaitingKind ? t(`waitingLabel.${onlyWaitingKind}`) : t("waiting")}
-            value={<AnimatedTally value={waiting.reduce((sum, [, count]) => sum + count, 0)} />}
-            caption={waiting.length > 0 ? <WaitingParts waiting={waiting} /> : undefined}
-          />
-          <Figure
-            tone="violet"
-            label={t("spent")}
-            value={
-              <AnimatedAmount
-                value={usage?.cost?.period_usd}
-                label={t("spentLabel", { amount: formatMoney(usage?.cost?.period_usd, locale) })}
-              />
-            }
-            spark={trend ? timelineOf(usage).map((step) => Number(step.cost_usd)) : undefined}
-            sparkLabels={labels}
-            sparkFormat={(value) => formatMoney(value, locale)}
-          />
-        </div>
-      )}
+    <WidgetFrame title={title} seeAll={seeAll} options={options}>
+      <UsageBody widget="my-summary" period={period} options={options} scope="own">
+        {(usage) => (
+          <>
+            <div className="flex flex-1 flex-col @min-[34rem]/widget:hidden">
+              <MyCosts usage={usage} period={period} />
+            </div>
+            <div className="hidden flex-1 flex-col @min-[34rem]/widget:flex">
+              <UsageTabs usage={usage} />
+            </div>
+          </>
+        )}
+      </UsageBody>
     </WidgetFrame>
   );
 }
 
-/** What waits, as one list, each part a link to the Inbox that answers it. */
-function WaitingParts({ waiting }: { waiting: [WaitingKind, number][] }) {
-  const t = useTranslations("dashboard.greeting.waiting");
+function MyCosts({ usage, period }: { usage: UsageStats; period: DashboardWidgetProps["period"] }) {
+  const t = useTranslations("dashboard.period");
+  const tTabs = useTranslations("dashboard.usageTabs");
   const locale = useLocale();
-  const parts = new Intl.ListFormat(locale, { type: "conjunction" }).formatToParts(
-    waiting.map(([kind, count]) => t(kind, { count })),
-  );
-  return parts.map((part, index) => {
-    if (part.type !== "element") return part.value;
-    return (
-      <Link
-        key={index}
-        href={ROUTES.INBOX}
-        className="hover:text-foreground underline underline-offset-2"
+  const { format: formatMoney } = useMoney();
+  const spent = useUsageBars(usage)("spent");
+  return (
+    <>
+      <CardFigure
+        value={
+          <AnimatedAmount
+            value={usage.cost?.period_usd}
+            label={formatMoney(usage.cost?.period_usd, locale)}
+          />
+        }
       >
-        {part.value}
-      </Link>
-    );
-  });
+        {period.preset === "custom" ? null : t(period.preset)}
+      </CardFigure>
+      <DayBars className="mt-4 min-h-32 flex-1" label={tTabs("spent")} bars={spent} whole={false} />
+    </>
+  );
 }

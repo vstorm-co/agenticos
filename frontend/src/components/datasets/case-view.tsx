@@ -14,7 +14,7 @@ import type { DatasetCaseContent } from "@/types/datasets";
 
 function Section({ label, children }: { label: string; children: ReactNode }) {
   return (
-    <section className="space-y-3 border-t pt-5">
+    <section className="space-y-3 border-t pt-6">
       <h3 className="text-sm font-medium">{label}</h3>
       {children}
     </section>
@@ -49,7 +49,7 @@ export function CaseView({ content }: { content: DatasetCaseContent & { masked?:
           <div className="space-y-2">
             {content.expected_tool_calls.map((call, index) => (
               <NativeDisclosure key={index} className="group border-border rounded-xl border">
-                <summary className="flex cursor-pointer items-center gap-2 px-3 py-2.5 text-sm">
+                <summary className="flex cursor-pointer items-center gap-2 px-3 py-3 text-sm">
                   <Wrench className="text-muted-foreground size-3.5 shrink-0" />
                   <span className="min-w-0 font-medium break-all">{call.tool}</span>
                 </summary>
@@ -79,7 +79,7 @@ export function CaseView({ content }: { content: DatasetCaseContent & { masked?:
       )}
       {content.tags.length > 0 && (
         <Section label={t("field.tags")}>
-          <div className="flex flex-wrap gap-1.5">
+          <div className="flex flex-wrap gap-2">
             {content.tags.map((tag) => (
               <Badge
                 key={tag}

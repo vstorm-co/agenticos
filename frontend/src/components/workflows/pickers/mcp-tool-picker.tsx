@@ -120,7 +120,7 @@ function ConnectionSelect({
         </>
       )}
       {orphaned && <p className="text-foreground/70 text-xs">{t("pickerMcpOrphaned")}</p>}
-      {error !== undefined && <p className="text-destructive text-xs">{error}</p>}
+      {error !== undefined && <p className="text-destructive-ink text-xs">{error}</p>}
     </div>
   );
 }
@@ -205,7 +205,7 @@ function ToolField({
                 type="button"
                 variant="ghost"
                 size="sm"
-                className="h-7 gap-1.5 px-2 text-xs"
+                className="h-7 gap-2 px-2 text-xs"
                 onClick={() => void refresh(connection.id)}
                 disabled={disabled || testing}
               >
@@ -245,7 +245,7 @@ function ToolField({
               {t(can(Perm.mcpManage) ? "pickerMcpNeverTested" : "pickerMcpNeverTestedEditor")}
             </p>
           )}
-          {toolError !== undefined && <p className="text-destructive text-xs">{toolError}</p>}
+          {toolError !== undefined && <p className="text-destructive-ink text-xs">{toolError}</p>}
         </div>
       )}
     </div>

@@ -84,10 +84,10 @@ export function ImproveCaseDialog({
           <DialogTitle>{t("export")}</DialogTitle>
           <DialogDescription>{t("review")}</DialogDescription>
         </DialogHeader>
-        <div className={cn(DIALOG_BODY, "space-y-5")}>
+        <div className={cn(DIALOG_BODY, "space-y-6")}>
           {error ? (
             <div role="alert" className="space-y-2 text-sm">
-              <p className="text-destructive-ink">{getErrorMessage(error, errors)}</p>
+              <p>{getErrorMessage(error, errors)}</p>
               <Button variant="outline" size="sm" onClick={() => void refetch()}>
                 {tc("retry")}
               </Button>

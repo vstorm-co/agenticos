@@ -4,7 +4,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act, renderHook, waitFor } from "@testing-library/react";
 import { IDBFactory } from "fake-indexeddb";
 import type { ReactNode } from "react";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { toast } from "sonner";
 
 import {
@@ -13,7 +13,6 @@ import {
   useConversationSearch,
   type ConversationQuery,
 } from "./use-conversations";
-import { UNDO_MS } from "./use-deferred-delete";
 import { apiClient } from "@/lib/api-client";
 import { ApiError } from "@/lib/api-error";
 import * as invalidation from "@/lib/coalesced-invalidation";
@@ -29,7 +28,6 @@ import {
   useLiveFeedStore,
   useWorkingStore,
 } from "@/stores";
-import { useConversationPendingStore } from "@/stores/conversation-pending-store";
 import type { Organization, User } from "@/types";
 
 vi.mock("@/lib/api-client", () => ({
@@ -128,7 +126,6 @@ beforeEach(() => {
   useChatStore.setState({ messages: [], isStreaming: false });
   useAgentSelectionStore.setState({ selectedAgentId: null, defaultAgentId: null });
   useOrgStore.setState({ activeOrgId: null });
-  useConversationPendingStore.getState().reset();
   serve();
   vi.mocked(apiClient.post).mockResolvedValue(conversation("c-new"));
   vi.mocked(apiClient.patch).mockResolvedValue({});
@@ -558,6 +555,44 @@ describe("the conversation named in the address bar", () => {
       finish();
       invalidate.mockRestore();
     }
+  });
+
+  it("reads each list once when a page opens, and again on a later visit", async () => {
+    serve({ items: [conversation("c-1")] });
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    client.setQueryData(qk.organizations.list(), [{ id: "fallback", is_personal: true }]);
+    const { result } = renderHook(() => useConversations({}), {
+      wrapper: ({ children }: { children: ReactNode }) => (
+        <QueryClientProvider client={client}>{children}</QueryClientProvider>
+      ),
+    });
+    const invalidate = vi.spyOn(client, "invalidateQueries");
+    // The mount effect runs while the first read is still on its way.
+    await act(async () => result.current.fetchConversations(new AbortController().signal));
+    await waitFor(() => expect(result.current.conversations).toHaveLength(1));
+    expect(invalidate).not.toHaveBeenCalled();
+    await act(async () => result.current.fetchConversations(new AbortController().signal));
+    expect(invalidate).toHaveBeenCalled();
+  });
+
+  it("refreshes the projects only when the thread it reads was unread", async () => {
+    serve({ items: [conversation("c-1", { unread: true })] });
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    client.setQueryData(qk.organizations.list(), [{ id: "fallback", is_personal: true }]);
+    client.setQueryData(qk.projects.all(), []);
+    const { result } = renderHook(() => useConversations({}), {
+      wrapper: ({ children }: { children: ReactNode }) => (
+        <QueryClientProvider client={client}>{children}</QueryClientProvider>
+      ),
+    });
+    await waitFor(() => expect(result.current.conversations).toHaveLength(1));
+    const stale = () => client.getQueryState(qk.projects.all())?.isInvalidated;
+    await act(async () => result.current.markRead("c-1"));
+    await waitFor(() => expect(stale()).toBe(true));
+    client.setQueryData(qk.projects.all(), []);
+    await act(async () => result.current.markRead("c-1"));
+    await new Promise((settle) => setTimeout(settle, 400));
+    expect(stale()).toBe(false);
   });
 
   it("does nothing for a refresh already cancelled", async () => {
@@ -1137,22 +1172,6 @@ describe("creating, renaming and removing a conversation", () => {
 
     expect(toast.error).toHaveBeenCalledWith("Too long");
   });
-});
-
-describe("undoing an archive or a delete (#4567)", () => {
-  type Notice = { duration?: number; action?: { label: string; onClick: () => void } };
-  const lastNotice = (): Notice =>
-    (vi.mocked(toast.success).mock.calls.at(-1)?.[1] ?? {}) as Notice;
-  const undo = () => act(() => lastNotice().action?.onClick());
-  const waitOut = () => act(async () => vi.advanceTimersByTimeAsync(UNDO_MS));
-
-  beforeEach(() => {
-    useConversationPendingStore.getState().reset();
-    vi.useFakeTimers({ shouldAdvanceTime: true });
-  });
-  afterEach(() => {
-    vi.useRealTimers();
-  });
 
   it("offers Undo on the archive notice, and Undo restores the chat", async () => {
     const result = await hook();
@@ -1161,34 +1180,30 @@ describe("undoing an archive or a delete (#4567)", () => {
       await result.current.archiveConversation("c-1");
     });
 
-    expect(toast.success).toHaveBeenCalledWith("Conversation archived", expect.anything());
-    expect(lastNotice().action?.label).toBe("Undo");
-    await act(async () => {
-      lastNotice().action?.onClick();
-      await vi.advanceTimersByTimeAsync(0);
-    });
-    expect(apiClient.patch).toHaveBeenLastCalledWith("/conversations/c-1", { is_archived: false });
+    const notice = vi.mocked(toast.success).mock.calls.at(-1)?.[1] as unknown as {
+      action: { label: string; onClick: () => void };
+    };
+    expect(notice.action.label).toBe("Undo");
+    act(() => notice.action.onClick());
+    await waitFor(() =>
+      expect(apiClient.patch).toHaveBeenLastCalledWith("/conversations/c-1", {
+        is_archived: false,
+      }),
+    );
   });
 
-  it("drops a deleted chat at once, and sends the delete only when Undo has passed", async () => {
-    serve({ items: [conversation("c-1"), conversation("c-2")] });
+  it("drops a deleted conversation, and clears the selection if it was open", async () => {
     const result = await hook();
-    await waitFor(() => expect(result.current.conversations).toHaveLength(2));
     useConversationStore.getState().setCurrentConversationId("c-1");
 
-    act(() => result.current.deleteConversation("c-1"));
+    serve({ items: [] });
+    await act(async () => {
+      await result.current.deleteConversation("c-1");
+    });
 
-    expect(result.current.conversations.map((c) => c.id)).toEqual(["c-2"]);
+    expect(apiClient.delete).toHaveBeenCalledWith("/conversations/c-1");
+    await waitFor(() => expect(result.current.conversations).toEqual([]));
     expect(useConversationStore.getState().currentConversationId).toBeNull();
-    expect(toast.success).toHaveBeenCalledWith("Conversation deleted", expect.anything());
-    expect(lastNotice()).toMatchObject({ duration: UNDO_MS, action: { label: "Undo" } });
-    expect(apiClient.delete).not.toHaveBeenCalled();
-
-    serve({ items: [conversation("c-2")] });
-    await waitOut();
-
-    expect(apiClient.delete).toHaveBeenCalledWith("/conversations/c-1", { organizationId: null });
-    expect(result.current.conversations.map((c) => c.id)).toEqual(["c-2"]);
   });
 
   it("takes a deleted open conversation off the screen and out of the address", async () => {
@@ -1204,12 +1219,14 @@ describe("undoing an archive or a delete (#4567)", () => {
       timestamp: new Date(),
     });
 
-    act(() => result.current.deleteConversation("c-1"));
+    serve({ items: [] });
+    await act(async () => {
+      await result.current.deleteConversation("c-1");
+    });
 
     expect(new URLSearchParams(window.location.search).get("id")).toBeNull();
     expect(useChatStore.getState().messages).toEqual([]);
     expect(useConversationStore.getState().currentMessages).toEqual([]);
-    await waitOut();
   });
 
   it("keeps the selection when a different conversation is deleted", async () => {
@@ -1217,57 +1234,53 @@ describe("undoing an archive or a delete (#4567)", () => {
     const result = await hook();
     useConversationStore.getState().setCurrentConversationId("c-1");
 
-    act(() => result.current.deleteConversation("c-2"));
-    await waitOut();
+    await act(async () => {
+      await result.current.deleteConversation("c-2");
+    });
 
     expect(useConversationStore.getState().currentConversationId).toBe("c-1");
   });
 
-  it("sends nothing after Undo, and puts the chat back in the list and on screen", async () => {
-    serve({ items: [conversation("c-1"), conversation("c-2")] });
-    const result = await hook();
-    await waitFor(() => expect(result.current.conversations).toHaveLength(2));
-    useConversationStore.getState().setCurrentConversationId("c-1");
-
-    act(() => result.current.deleteConversation("c-1"));
-    undo();
-    await waitOut();
-
-    expect(apiClient.delete).not.toHaveBeenCalled();
-    expect(result.current.conversations.map((c) => c.id)).toEqual(["c-1", "c-2"]);
-    expect(useConversationStore.getState().currentConversationId).toBe("c-1");
-  });
-
-  it("leaves another chat open when Undo comes after the person moved on", async () => {
-    serve({ items: [conversation("c-1"), conversation("c-2")] });
-    const result = await hook();
-    useConversationStore.getState().setCurrentConversationId("c-1");
-
-    act(() => result.current.deleteConversation("c-1"));
-    useConversationStore.getState().setCurrentConversationId("c-2");
-    undo();
-
-    expect(useConversationStore.getState().currentConversationId).toBe("c-2");
-    expect(result.current.conversations.map((c) => c.id)).toContain("c-1");
-  });
-
-  it("reports a refused deletion and brings the chat back", async () => {
+  it("reports a refused deletion", async () => {
     const result = await hook();
     vi.mocked(apiClient.delete).mockRejectedValue("boom");
 
-    act(() => result.current.deleteConversation("c-1"));
-    expect(result.current.conversations).toEqual([]);
-    await waitOut();
+    await act(async () => {
+      await result.current.deleteConversation("c-1");
+    });
 
     expect(toast.error).toHaveBeenCalledWith("Failed to delete conversation");
-    expect(result.current.conversations.map((c) => c.id)).toEqual(["c-1"]);
   });
 
-  it("reopens a project chat whose deletion returned 404", async () => {
+  it("reports a project chat deletion returning 404 without clearing the open chat", async () => {
+    const transcript = [
+      {
+        id: "m-1",
+        conversation_id: "c-1",
+        role: "user",
+        content: "hello",
+        created_at: "2026-07-01T00:00:00Z",
+      },
+    ] as const;
     window.history.replaceState(null, "", "/chat?id=c-1");
-    serve({ items: [conversation("c-1", { project_id: "p-1", user_id: "starter" })] });
+    serve({
+      items: [conversation("c-1", { project_id: "p-1", user_id: "starter" })],
+      messages: [...transcript],
+    });
     const result = await hook();
-    useConversationStore.getState().setCurrentConversationId("c-1");
+    await act(async () => {
+      await result.current.fetchConversations();
+    });
+    expect(useConversationStore.getState().currentMessages).toEqual(transcript);
+    act(() => {
+      useChatStore.getState().addMessage({
+        id: "m-1",
+        role: "user",
+        content: "hello",
+        timestamp: new Date(transcript[0].created_at),
+      });
+    });
+    const messages = useChatStore.getState().messages;
     vi.mocked(apiClient.delete).mockRejectedValue(
       new ApiError(404, "Conversation not found", {
         error: {
@@ -1278,28 +1291,16 @@ describe("undoing an archive or a delete (#4567)", () => {
       }),
     );
 
-    act(() => result.current.deleteConversation("c-1"));
-    await waitOut();
+    await act(async () => {
+      await result.current.deleteConversation("c-1");
+    });
 
     expect(toast.error).toHaveBeenCalledExactlyOnceWith("Failed to delete conversation");
-    await waitFor(() => expect(useConversationStore.getState().currentConversationId).toBe("c-1"));
-    expect(result.current.conversations.map((c) => c.id)).toEqual(["c-1"]);
-  });
-
-  it("does not send the delete once the account has changed", async () => {
-    const auth = useAuthStore.getState();
-    useAuthStore.getState().setUser({ id: "u-a", email: "a@example.com" } as never);
-    const result = await hook();
-
-    act(() => result.current.deleteConversation("c-1"));
-    act(() => {
-      useAuthStore.getState().setUser({ id: "u-b", email: "b@example.com" } as never);
-    });
-    await waitOut();
-
-    expect(apiClient.delete).not.toHaveBeenCalled();
-    expect(useConversationPendingStore.getState().deleting).toEqual({});
-    useAuthStore.setState(auth);
+    expect(toast.success).not.toHaveBeenCalled();
+    expect(useConversationStore.getState().currentConversationId).toBe("c-1");
+    expect(useConversationStore.getState().currentMessages).toEqual(transcript);
+    expect(useChatStore.getState().messages).toEqual(messages);
+    expect(window.location.search).toBe("?id=c-1");
   });
 });
 
@@ -2184,6 +2185,39 @@ it("does not roll back a newer read when an older read fails late", async () => 
     await first;
   });
   expect(result.current.conversations[0]?.unread).toBe(false);
+});
+
+it("asks the counts again when a second read overtakes the first", async () => {
+  const invalidate = vi.spyOn(invalidation, "invalidateSoon");
+  serve({ items: [conversation("c-1", { unread: true })] });
+  const result = await hook();
+  let finish: (() => void) | undefined;
+  vi.mocked(apiClient.post).mockImplementationOnce(
+    () =>
+      new Promise<void>((resolve) => {
+        finish = resolve;
+      }),
+  );
+  let first: Promise<void> | undefined;
+  act(() => {
+    first = result.current.markRead("c-1");
+  });
+  await waitFor(() => expect(finish).toBeDefined());
+  await act(async () => result.current.markRead("c-1"));
+  await act(async () => {
+    finish?.();
+    await first;
+  });
+  const counts = () =>
+    invalidate.mock.calls.filter(
+      ([, key]) => JSON.stringify(key) === JSON.stringify(qk.conversations.unreadCount(null)),
+    );
+  expect(counts()).toHaveLength(1);
+
+  // Read already, so there is nothing left to count.
+  await act(async () => result.current.markRead("c-1"));
+  expect(counts()).toHaveLength(1);
+  invalidate.mockRestore();
 });
 
 it("ignores an older successful read after a newer read has completed", async () => {

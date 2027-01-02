@@ -90,20 +90,45 @@ export function ShareResourceButton({
           <span className={cn(compact && "max-md:sr-only")}>{t("share")}</span>
         </Button>
       )}
-      <Dialog open={open} onOpenChange={setOpen}>
-        <DialogContent mobilePresentation="sheet" className={cn(DIALOG_COLUMN, DIALOG_FORM)}>
-          <DialogHeader>
-            <DialogTitle>{t("shareNamed", { name })}</DialogTitle>
-          </DialogHeader>
-          <div className={DIALOG_BODY}>
-            <SharingPanel
-              resourceType={resourceType}
-              resourceId={resourceId}
-              canManage={canManage}
-            />
-          </div>
-        </DialogContent>
-      </Dialog>
+      <ShareResourceDialog
+        open={open}
+        onOpenChange={setOpen}
+        resourceType={resourceType}
+        resourceId={resourceId}
+        name={name}
+        canManage={canManage}
+      />
     </>
+  );
+}
+
+/** The same panel for a caller whose Share sits in a menu, and so opens it itself. */
+export function ShareResourceDialog({
+  open,
+  onOpenChange,
+  resourceType,
+  resourceId,
+  name,
+  canManage,
+}: {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  resourceType: SharingResourceType;
+  resourceId: string;
+  name: string;
+  canManage: boolean;
+}) {
+  const t = useTranslations("sharing");
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent mobilePresentation="sheet" className={cn(DIALOG_COLUMN, DIALOG_FORM)}>
+        <DialogHeader>
+          <DialogTitle>{t("shareNamed", { name })}</DialogTitle>
+        </DialogHeader>
+        <div className={DIALOG_BODY}>
+          <SharingPanel resourceType={resourceType} resourceId={resourceId} canManage={canManage} />
+        </div>
+      </DialogContent>
+    </Dialog>
   );
 }

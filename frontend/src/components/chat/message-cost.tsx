@@ -42,7 +42,7 @@ export function MessageCost({ usage }: MessageCostProps) {
     : t("tokensDetail", tokens);
   return (
     <span className="text-muted-foreground font-mono text-xs" title={withCache(t, detail, usage)}>
-      ↓{usage.input_tokens.toLocaleString()} ↑{usage.output_tokens.toLocaleString()} ·{" "}
+      ↓{usage.input_tokens.toLocaleString(locale)} ↑{usage.output_tokens.toLocaleString(locale)} ·{" "}
       {usage.cost_is_partial ? `≥ ${cost}` : cost}
     </span>
   );

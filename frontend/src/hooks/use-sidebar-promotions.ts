@@ -10,7 +10,6 @@ import { useTenantId } from "./use-organizations";
 import { useMounted } from "./use-mounted";
 import { useShell } from "./use-shell";
 import { getErrorMessage } from "@/lib/api-error";
-import { saveOnboarding } from "@/lib/onboarding-api";
 import { qk } from "@/lib/query-keys";
 import {
   dismissDesktopPromotion,
@@ -166,28 +165,10 @@ export function useSidebarPromotions() {
       if (active(address)) toast.error(getErrorMessage(error, errors));
     },
   });
-  const onboarding = useMutation({
-    mutationFn: async (address: Owner) => {
-      if (!active(address) || !address.organization) throw new Error(errors("sessionExpired"));
-      return saveOnboarding({ dismissed: true }, address.organization);
-    },
-    onSuccess: async (saved, address) => {
-      clientCache.setQueryData(
-        qk.onboarding.state(address.actor ?? "", address.organization ?? ""),
-        saved,
-      );
-      await clientCache.invalidateQueries({
-        queryKey: qk.sidebarPromotions.actor(address.owner, address.actor),
-      });
-    },
-  });
   return {
     data: gate.scope === scope && gate.ready && query.isFetchedAfterMount ? data : undefined,
     error: query.error,
     dismissDesktop: () => desktop.mutate(address),
-    dismissOnboarding: () => onboarding.mutate(address),
     dismissingDesktop: desktop.isPending && desktop.variables.scope === scope,
-    dismissingOnboarding: onboarding.isPending && onboarding.variables.scope === scope,
-    onboardingError: onboarding.isError && onboarding.variables.scope === scope,
   };
 }

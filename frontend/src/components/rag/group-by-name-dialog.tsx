@@ -45,7 +45,7 @@ function PatternHelp({ kind }: { kind: EditionPattern["kind"] }) {
   const t = useTranslations("editions");
   const example = kind === "regex" ? EXPRESSION : EXAMPLE;
   return (
-    <div className="bg-muted/40 space-y-2 rounded-xl border px-3 py-2.5 text-xs">
+    <div className="bg-muted/40 space-y-2 rounded-xl border px-3 py-3 text-xs">
       <p>
         {t("exampleOf")} <code className="font-mono">{example.file}</code> →{" "}
         <code className="font-mono font-medium break-all">{example.template}</code>
@@ -122,7 +122,7 @@ function PatternFields({
           onSubmit();
         }}
       >
-        <div className="space-y-1.5">
+        <div className="space-y-2">
           <Label htmlFor={`${id}-kind`}>{t("patternKind")}</Label>
           <NativeSelect
             id={`${id}-kind`}
@@ -136,7 +136,7 @@ function PatternFields({
             <option value="regex">{t("kindRegex")}</option>
           </NativeSelect>
         </div>
-        <div className="space-y-1.5">
+        <div className="space-y-2">
           <Label htmlFor={`${id}-template`}>{t("template")}</Label>
           <Input
             id={`${id}-template`}
@@ -150,12 +150,12 @@ function PatternFields({
             onChange={(event) => onChange({ template: event.target.value })}
           />
           {problem && (
-            <p id={`${id}-problem`} className="text-destructive text-xs">
+            <p id={`${id}-problem`} className="text-destructive-ink text-xs">
               {problem}
             </p>
           )}
         </div>
-        <div className="space-y-1.5">
+        <div className="space-y-2">
           <Label htmlFor={`${id}-order`}>{t("order")}</Label>
           <NativeSelect
             id={`${id}-order`}

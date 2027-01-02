@@ -9,7 +9,6 @@ import { Alert, AlertDescription, Button, DialogFooter, Input, Label } from "@/c
 import { useUnsavedChanges } from "@/hooks/use-unsaved-changes";
 import { cn } from "@/lib/utils";
 import { FileEditor } from "@/components/files";
-import { ResourceActions } from "@/components/sharing/resource-actions";
 import { ShareResourceButton } from "@/components/sharing/share-resource-button";
 import { ImproveContextButton } from "@/components/authoring/improve-skill-button";
 import { displayName } from "@/components/context/file-name";
@@ -25,9 +24,8 @@ interface ContextEditorProps {
   isSaving: boolean;
   onSave: (edit: ContextEdit) => Promise<void>;
   onCancel: () => void;
-  onDelete?: () => void;
-  /** On the dedicated file page, move commands into the heading above the editor. */
-  renderHeading?: (commands: ReactNode) => ReactNode;
+  /** The page's heading, holding this file's commands. */
+  renderHeading: (commands: ReactNode) => ReactNode;
 }
 
 /**
@@ -54,7 +52,6 @@ export function ContextEditor({
   isSaving,
   onSave,
   onCancel,
-  onDelete,
   renderHeading,
 }: ContextEditorProps) {
   const t = useTranslations("context");
@@ -87,7 +84,6 @@ export function ContextEditor({
   const commands = (
     <>
       <ShareResourceButton
-        compact={!renderHeading}
         resourceType="context"
         resourceId={file.id}
         name={file.name}
@@ -99,7 +95,7 @@ export function ContextEditor({
 
   return (
     <div data-file-editor className="flex min-h-0 flex-1 flex-col gap-3">
-      {renderHeading?.(commands)}
+      {renderHeading(commands)}
       {/* Above the pane rather than inside it: these are facts about the file,
           not about the body being read. Every column is label / control / helper
           from the top, so the controls share one line.
@@ -115,7 +111,7 @@ export function ContextEditor({
           !metadataOpen && "max-md:hidden",
         )}
       >
-        <div className="space-y-1.5">
+        <div className="space-y-2">
           <div className="flex items-center gap-1">
             <Label htmlFor="context-description">{t("description")}</Label>
             <ContextHelp>
@@ -164,14 +160,6 @@ export function ContextEditor({
       )}
 
       <DialogFooter className="shrink-0 flex-row items-center max-md:pt-2">
-        {!renderHeading && (
-          <div className="mr-auto flex items-center gap-2">
-            {commands}
-            {canEdit && onDelete && (
-              <ResourceActions name={file.name} onDelete={onDelete} disabled={isSaving} />
-            )}
-          </div>
-        )}
         <Button variant="outline" onClick={onCancel}>
           {canEdit ? t("cancel") : t("close")}
         </Button>

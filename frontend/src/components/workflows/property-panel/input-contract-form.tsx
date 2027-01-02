@@ -65,7 +65,7 @@ export function InputContractForm(props: InputContractFormProps) {
   if (node.definition_id === "trigger.form") return <InputFieldsForm {...props} />;
   return (
     <div className="space-y-3">
-      <div className="space-y-1.5" data-tour="workflow-input-contract">
+      <div className="space-y-2" data-tour="workflow-input-contract">
         <Label htmlFor="input-contract-format">{t("contractFormat")}</Label>
         <Select
           value={schema === null ? "fields" : "schema"}
@@ -120,7 +120,7 @@ function InputSchemaEditor({ node, disabled, updateNodeConfig }: InputContractFo
     });
   }
   return (
-    <div className="space-y-1.5">
+    <div className="space-y-2">
       <Label htmlFor="trigger-input-schema">{t("jsonSchema")}</Label>
       <p className="text-muted-foreground text-xs">{t("schemaHint")}</p>
       <CodeArea
@@ -139,7 +139,7 @@ function InputSchemaEditor({ node, disabled, updateNodeConfig }: InputContractFo
         }}
       />
       <JsonProblemMessage text={draft.text} />
-      {parsed === null && <p className="text-destructive text-xs">{t("schemaInvalid")}</p>}
+      {parsed === null && <p className="text-destructive-ink text-xs">{t("schemaInvalid")}</p>}
     </div>
   );
 }

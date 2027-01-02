@@ -145,8 +145,7 @@ describe("the tables home", () => {
     vi.mocked(apiClient.get).mockImplementation(() => new Promise(() => {}));
     const view = render(<TablesPage />, { wrapper });
     const busy = view.container.querySelector("[aria-busy='true']");
-    expect(busy?.tagName).toBe("UL");
-    expect(busy?.querySelectorAll('[data-slot="resource-card"]')).toHaveLength(3);
+    expect(busy?.querySelectorAll('[data-slot="resource-card"]')).toHaveLength(6);
     expect(screen.queryByRole("table")).toBeNull();
   });
 
@@ -184,7 +183,7 @@ describe("the tables home", () => {
     });
 
     await showFilters();
-    await user.click(screen.getByRole("combobox", { name: "Which tables" }));
+    await user.click(screen.getByRole("combobox", { name: "Show" }));
     await user.click(screen.getByRole("option", { name: "Archived included" }));
 
     await waitFor(() => expect(lastListParams()).toMatchObject({ include_archived: "true" }));

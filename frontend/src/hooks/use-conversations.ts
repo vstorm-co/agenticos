@@ -13,7 +13,6 @@ import { invalidateSoon } from "@/lib/coalesced-invalidation";
 import { readConversation, readThrough } from "@/lib/offline/device-cache";
 import { qk } from "@/lib/query-keys";
 import type { MobilePushPreferences } from "@/lib/mobile/notifications";
-import { useConversationPendingStore } from "@/stores/conversation-pending-store";
 import { setUrlParam } from "@/lib/utils";
 import {
   useAgentSelectionStore,
@@ -289,6 +288,8 @@ export function useConversations(query: Partial<ConversationQuery> = {}, enabled
   // Which re-read is the latest; an older one answering after it is dropped.
   const rereadRef = useRef(0);
   const readTickets = useRef(new Map<string, number>());
+  /** Threads seen unread whose counts still wait for the read to be acknowledged. */
+  const uncounted = useRef(new Set<string>());
 
   /**
    * Whether the account the caller started as is still the one signed in.
@@ -334,12 +335,7 @@ export function useConversations(query: Partial<ConversationQuery> = {}, enabled
           : RUNNING_POLL_MS
         : false,
   });
-  // A chat deleted here stays out of every list while its Undo window is open.
-  const deleting = useConversationPendingStore((state) => state.deleting);
-  const conversations = useMemo(
-    () => (data?.items ?? []).filter((conversation) => !deleting[conversation.id]),
-    [data, deleting],
-  );
+  const conversations = data?.items ?? [];
   const total = data?.total ?? 0;
 
   // Derived, and only from a measurement of *this* list. A bare flag reset when
@@ -467,7 +463,14 @@ export function useConversations(query: Partial<ConversationQuery> = {}, enabled
           }
         }
       };
-      await Promise.all([invalidateLists(), openAddress()]);
+      // A page just opened is already reading its lists for the first time;
+      // marking them stale would only read them a second time.
+      const firstRead =
+        signal !== undefined &&
+        !queryClient
+          .getQueriesData({ queryKey: qk.conversations.list() })
+          .some(([, held]) => held !== undefined);
+      await Promise.all([firstRead ? undefined : invalidateLists(), openAddress()]);
     },
     [
       invalidateLists,
@@ -482,6 +485,7 @@ export function useConversations(query: Partial<ConversationQuery> = {}, enabled
       setError,
       t,
       tErrors,
+      queryClient,
     ],
   );
 
@@ -853,6 +857,10 @@ export function useConversations(query: Partial<ConversationQuery> = {}, enabled
       const before = queryClient.getQueriesData<ConversationListResponse>({
         predicate: (query) => isConversationList(query.queryKey),
       });
+      const rows = before.flatMap(([, list]) => list?.items.filter((row) => row.id === id) ?? []);
+      // Kept until a read is acknowledged: a second one started meanwhile sees the
+      // badge already cleared, and the first is dropped as the older of the two.
+      if (rows.length === 0 || rows.some((row) => row.unread)) uncounted.current.add(id);
       patchUnread(id, false);
       try {
         await apiClient.post(`/conversations/${id}/read`, through?.length ? { through } : {});
@@ -864,11 +872,15 @@ export function useConversations(query: Partial<ConversationQuery> = {}, enabled
           !stillSameTenant(organization)
         )
           return;
-        invalidateSoon(queryClient, qk.projects.all());
-        // A room's unread count lives on the rooms list, not this one (#3902).
-        const org = useOrgStore.getState().activeOrgId;
-        invalidateSoon(queryClient, qk.rooms.list(org));
-        invalidateSoon(queryClient, qk.conversations.unreadCount(org));
+        // A project's unread count, a room's on the rooms list and the count beside
+        // the navigation (#3902) move only when the thread was unread. A room is in
+        // no list here, so it always counts.
+        if (uncounted.current.delete(id)) {
+          const org = useOrgStore.getState().activeOrgId;
+          void invalidateSoon(queryClient, qk.projects.all());
+          void invalidateSoon(queryClient, qk.rooms.list(org));
+          void invalidateSoon(queryClient, qk.conversations.unreadCount(org));
+        }
         await queryClient.cancelQueries({
           predicate: (query) =>
             isConversationList(query.queryKey) && query.state.data !== undefined,
@@ -976,88 +988,37 @@ export function useConversations(query: Partial<ConversationQuery> = {}, enabled
     [patchFavourite, invalidateConversation, queryClient, setError, t, tErrors],
   );
 
-  const hideDeleted = useConversationPendingStore((state) => state.hide);
-  const unhideDeleted = useConversationPendingStore((state) => state.unhide);
-
-  /**
-   * Delete a chat, with a short window to take it back (#4567).
-   *
-   * Table records already work this way (#1960): the chat leaves every list and
-   * the screen at once, and a notice offers **Undo**. Only when the window
-   * closes is the delete sent, so Undo is simply not sending it. The request is
-   * sent from a timer rather than a component, so leaving the page inside the
-   * window still deletes what was asked. It is sent only if the same person is
-   * still in the same organization; otherwise the chat is kept.
-   */
   const deleteConversation = useCallback(
-    (id: string) => {
-      const startedAs = useAuthStore.getState().user?.id;
-      const organizationId = useOrgStore.getState().activeOrgId;
-      const sameReader = () =>
-        stillSameAccount(startedAs) && useOrgStore.getState().activeOrgId === organizationId;
-      const wasOpen = conversationApi.getState().currentConversationId === id;
-
-      hideDeleted(id);
-      // The open conversation goes off screen with it - its transcript, its id and
-      // the `?id=` too. Leaving the address made every later list fetch and every
-      // reload adopt the deleted id again, so the next message was sent to a
-      // conversation that no longer exists.
-      if (wasOpen) {
-        clearMessages();
-        setCurrentMessages([]);
-        setCurrentConversationId(null);
-        if (!scoped) setUrlParam("id", null);
+    async (id: string) => {
+      try {
+        await apiClient.delete(`/conversations/${id}`);
+        await invalidateLists();
+        // The open conversation goes off screen with it - its transcript, its id and
+        // the `?id=` too. Leaving the address made every later list fetch and every
+        // reload adopt the deleted id again, so the next message was sent to a
+        // conversation that no longer exists.
+        if (conversationApi.getState().currentConversationId === id) {
+          clearMessages();
+          setCurrentMessages([]);
+          setCurrentConversationId(null);
+          if (!scoped) setUrlParam("id", null);
+        }
+      } catch (err) {
+        const fallback = t("failedDeleteConversation");
+        const message =
+          err instanceof ApiError && err.status === 404
+            ? fallback
+            : getErrorMessage(err, tErrors, fallback);
+        setError(message);
+        toast.error(message);
+        return false;
       }
-
-      // Back in the lists, and back on screen if it was open and nothing else
-      // has been opened since.
-      const bringBack = () => {
-        unhideDeleted(id);
-        if (wasOpen && sameReader() && conversationApi.getState().currentConversationId === null) {
-          void selectConversation(id);
-        }
-      };
-
-      const send = async () => {
-        if (!sameReader()) {
-          unhideDeleted(id);
-          return;
-        }
-        try {
-          await apiClient.delete(`/conversations/${id}`, { organizationId });
-          await invalidateLists();
-        } catch (err) {
-          const fallback = t("failedDeleteConversation");
-          const message =
-            err instanceof ApiError && err.status === 404
-              ? fallback
-              : getErrorMessage(err, tErrors, fallback);
-          setError(message);
-          toast.error(message);
-          bringBack();
-        }
-      };
-
-      const timer = setTimeout(() => void send(), UNDO_MS);
-      toast.success(t("conversationDeleted"), {
-        duration: UNDO_MS,
-        action: {
-          label: t("undo"),
-          onClick: () => {
-            clearTimeout(timer);
-            bringBack();
-          },
-        },
-      });
     },
     [
       invalidateLists,
-      selectConversation,
       setCurrentConversationId,
       setCurrentMessages,
       clearMessages,
-      hideDeleted,
-      unhideDeleted,
       scoped,
       setError,
       t,

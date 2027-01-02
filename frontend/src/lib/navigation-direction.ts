@@ -11,9 +11,15 @@ export type NavigationDirection = "forward" | "back";
 let latest: NavigationDirection = "forward";
 
 if (typeof window !== "undefined") {
-  window.addEventListener("popstate", () => {
-    latest = "back";
-  });
+  // Captured, so it runs ahead of the router's own listener: React renders a walk
+  // through history at once, and the page asked before this had said "back".
+  window.addEventListener(
+    "popstate",
+    () => {
+      latest = "back";
+    },
+    true,
+  );
 }
 
 let shown: { pathname: string; direction: NavigationDirection } | null = null;
