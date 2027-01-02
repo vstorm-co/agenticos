@@ -44,6 +44,11 @@ class TestFormatting:
             "set max_retry_count * 2 &amp; go"
         )
 
+    def test_brackets_in_an_address_stay_in_the_link(self):
+        assert to_telegram_html("[Mercury](https://w.org/wiki/Mercury_(planet)) is hot") == (
+            '<a href="https://w.org/wiki/Mercury_(planet)">Mercury</a> is hot'
+        )
+
     def test_list_markers_become_bullets(self):
         assert to_telegram_html("Steps:\n- **one**\n* two\n  + nested") == (
             "Steps:\n• <b>one</b>\n• two\n  • nested"
