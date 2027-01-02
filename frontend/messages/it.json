@@ -4150,7 +4150,7 @@
         "title": "Routine",
         "description": "Cosa parte senza nessuno alla tastiera, a partire dalla più imminente, e com'è andata l'ultima volta.",
         "unnamed": "Routine senza titolo",
-        "cost": "${cost}",
+        "cost": "{cost}",
         "nextFire": "prossima: {at} ({zone})",
         "paused": "in pausa",
         "neverRun": "non ancora eseguita",
@@ -8683,7 +8683,7 @@
       "defaultOrganizationCustomRole": "Un ruolo personalizzato"
     },
     "agentDetail": {
-      "perMonth": "${amount} al mese"
+      "perMonth": "{amount} al mese"
     },
     "agents": {
       "shippedUpdate": {
@@ -8789,7 +8789,7 @@
       "nothingMatches": "Nessun risultato",
       "openChat": "Apri in chat",
       "organizationDefault": "Predefinito dell'organizzazione",
-      "perMonth": "${amount} al mese",
+      "perMonth": "{amount} al mese",
       "publish": "Pubblica",
       "removesAgentEveryVersion": "Rimuove l'agent, tutte le sue versioni e tutte le condivisioni collegate. I run passati vengono conservati nello storico. Se vuoi solo fermarlo, archivialo invece.",
       "removesAgentEveryVersion2": "Rimuove l'agent, tutte le sue versioni e tutte le condivisioni collegate. I run passati vengono conservati nello storico. Se vuoi solo fermarlo, archivialo invece.",
@@ -10013,7 +10013,16 @@
         "accounting": "I costi dei riepiloghi sono inclusi nei totali del run. Un trattino indica utilizzo o prezzo non noto."
       },
       "surfaceZalo": "Zalo",
-      "surfaceImessage": "iMessage"
+      "surfaceImessage": "iMessage",
+      "spendParts": {
+        "mark": "Che cos'è?",
+        "label": "Che cosa sono le singole parti della spesa",
+        "agents": "<b>Il lavoro degli agent</b> è quanto costano gli agent quando le persone chattano con loro e quando li avviano routine, workflow, tabelle o canali. <link>Vedi il costo per agent</link>.",
+        "evals": "<b>Le valutazioni</b> eseguono un agent o un passaggio di workflow su casi di test e valutano le risposte. Le avvia una persona, oppure una suite secondo la sua pianificazione. <link>Vedi questi run</link>.",
+        "improvements": "<b>I miglioramenti</b> sono gli agent della piattaforma che propongono modifiche ai tuoi agent e alle tue skill e ordinano le domande a cui la knowledge base non ha saputo rispondere. Partono da Migliora e da Lacune informative. <link>Vedi questi run</link> oppure limitali in <services>{tab}</services>.",
+        "platform": "<link>Vedilo per tipo e dove limitarlo</link>.",
+        "indexing": "<b>L'indicizzazione</b> prepara i documenti per la ricerca in una knowledge base. Parte quando qualcuno aggiunge un documento o si sincronizza una fonte collegata. <link>Vedi queste chiamate</link>."
+      }
     },
     "sandboxes": {
       "noAccess": "Nessun accesso alle connessioni sandbox",
@@ -12766,7 +12775,7 @@
     "fireCount": "{count, plural, =0 {nessun run} =1 {1 run} other {# run}}",
     "fireStarting": "Avvio in corso…",
     "fireNotStarted": "La richiesta è terminata senza alcun run disponibile nella cronologia.",
-    "fireSummary": "{status} - ${cost}",
+    "fireSummary": "{status} - {cost}",
     "openRun": "Apri run",
     "fireStatus": {
       "completed": "riuscita",

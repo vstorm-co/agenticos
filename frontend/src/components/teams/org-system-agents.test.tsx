@@ -252,7 +252,7 @@ describe("OrgSystemAgents", () => {
     render(<OrgSystemAgents org={ORG} />);
 
     const card = screen.getByTestId("system-agent-memory_maintenance");
-    expect(card).toHaveTextContent("spentOf:$1.5000|$5.0000");
+    expect(card).toHaveTextContent("spentOf:$1.50|$5.00");
     expect(card).toHaveTextContent("Sonnet");
     expect(card).toHaveTextContent("unknownModel");
     expect(card).toHaveTextContent("The model timed out");

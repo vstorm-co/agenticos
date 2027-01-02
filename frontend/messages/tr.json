@@ -3745,7 +3745,7 @@
       }
     },
     "agentDetail": {
-      "perMonth": "Ayda ${amount}"
+      "perMonth": "Ayda {amount}"
     },
     "auth": {
       "backSign": "Girişe dön",
@@ -4804,7 +4804,7 @@
       "nothingMatches": "Eşleşme yok",
       "openChat": "Sohbette aç",
       "organizationDefault": "Kuruluş varsayılanı",
-      "perMonth": "Ayda ${amount}",
+      "perMonth": "Ayda {amount}",
       "publish": "Yayımla",
       "removesAgentEveryVersion": "Bu işlem agentı, tüm sürümlerini ve ona yönlendiren bütün paylaşımları kaldırır. Geçmiş runlar kayıt olarak saklanır. Yalnızca kullanımı durdurmak istiyorsanız arşivleyin.",
       "removesAgentEveryVersion2": "Bu işlem agentı, tüm sürümlerini ve ona yönlendiren bütün paylaşımları kaldırır. Geçmiş runlar kayıt olarak saklanır. Yalnızca kullanımı durdurmak istiyorsanız arşivleyin.",
@@ -6680,7 +6680,16 @@
         "accounting": "Özet maliyeti çalıştırmaya dahildir. Çizgi, kullanım veya fiyatın bilinmediğini gösterir."
       },
       "surfaceZalo": "Zalo",
-      "surfaceImessage": "iMessage"
+      "surfaceImessage": "iMessage",
+      "spendParts": {
+        "mark": "Bu nedir?",
+        "label": "Harcamanın her bölümü nedir",
+        "agents": "<b>Agent işleri</b>, insanlar agentlarla sohbet ettiğinde ve rutinler, iş akışları, tablolar veya kanallar onları başlattığında oluşan maliyettir. <link>Agent başına maliyeti görün</link>.",
+        "evals": "<b>Değerlendirmeler</b>, bir agentı veya iş akışı adımını test örneklerinde çalıştırır ve yanıtları puanlar. Onları bir kişi ya da zamanlamasına göre bir test paketi başlatır. <link>Bu runları görün</link>.",
+        "improvements": "<b>İyileştirmeler</b>, agentlarınız ve skilleriniz için değişiklik öneren ve bilgi tabanınızın yanıtlayamadığı soruları düzenleyen platform agentlarıdır. İyileştir'den ve bilgi boşluklarından başlarlar. <link>Bu runları görün</link> veya <services>{tab}</services> içinde sınırlayın.",
+        "platform": "<link>Türüne göre ve nerede sınırlandığını görün</link>.",
+        "indexing": "<b>Dizinleme</b>, belgeleri bir bilgi tabanında aramaya hazırlar. Biri belge eklediğinde veya bağlı bir kaynak eşitlendiğinde başlar. <link>Bu çağrıları görün</link>."
+      }
     },
     "adminSettingsLayout": {
       "title": "Dağıtım ayarları",
@@ -10643,7 +10652,7 @@
         "title": "Rutinler",
         "description": "Kimse başında değilken çalışan işler, en yakında başlayandan itibaren ve son çalışmanın sonucu.",
         "unnamed": "Adsız rutin",
-        "cost": "${cost}",
+        "cost": "{cost}",
         "nextFire": "sonraki {at} ({zone})",
         "paused": "duraklatıldı",
         "neverRun": "henüz çalışmadı",
@@ -14942,7 +14951,7 @@
     "fireCount": "{count, plural, =0 {run yok} =1 {1 run} other {# run}}",
     "fireStarting": "Başlatılıyor…",
     "fireNotStarted": "İstek sona erdi. Geçmişte kullanılabilir bir ajan çalışması yok.",
-    "fireSummary": "{status} · ${cost}",
+    "fireSummary": "{status} · {cost}",
     "openRun": "Run’ı aç",
     "fireStatus": {
       "completed": "başarılı",

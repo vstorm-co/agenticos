@@ -4143,7 +4143,7 @@
         "title": "Routines",
         "description": "Ce qui s’exécute sans personne au clavier, le plus proche d’abord, et comment s’est passée le dernier run.",
         "unnamed": "Routine sans titre",
-        "cost": "${cost}",
+        "cost": "{cost}",
         "nextFire": "prochaine : {at} ({zone})",
         "paused": "en pause",
         "neverRun": "pas encore exécutée",
@@ -8798,7 +8798,7 @@
       "defaultOrganizationCustomRole": "Un rôle personnalisé"
     },
     "agentDetail": {
-      "perMonth": "${amount} par mois"
+      "perMonth": "{amount} par mois"
     },
     "agents": {
       "shippedUpdate": {
@@ -8904,7 +8904,7 @@
       "nothingMatches": "Aucun résultat",
       "openChat": "Ouvrir dans le chat",
       "organizationDefault": "Par défaut de l’organisation",
-      "perMonth": "${amount} par mois",
+      "perMonth": "{amount} par mois",
       "publish": "Publier",
       "removesAgentEveryVersion": "Cela supprime l’agent, chacune de ses versions et chaque partage qui pointe vers lui. Ses runs passés sont conservés pour mémoire. Archivez-le plutôt si vous voulez seulement l’arrêter.",
       "removesAgentEveryVersion2": "Cela supprime l’agent, chacune de ses versions et chaque partage qui pointe vers lui. Ses runs passés sont conservés pour mémoire. Archivez-le plutôt si vous voulez seulement l’arrêter.",
@@ -10128,7 +10128,16 @@
         "accounting": "Le coût du résumé est inclus dans celui de l’exécution. Un tiret indique un prix ou une consommation inconnus."
       },
       "surfaceZalo": "Zalo",
-      "surfaceImessage": "iMessage"
+      "surfaceImessage": "iMessage",
+      "spendParts": {
+        "mark": "Qu’est-ce que c’est ?",
+        "label": "À quoi correspond chaque part des dépenses",
+        "agents": "<b>Le travail des agents</b> est ce que coûtent les agents quand des personnes discutent avec eux et quand des routines, des workflows, des tables ou des canaux les lancent. <link>Voir le coût par agent</link>.",
+        "evals": "<b>Les évals</b> exécutent un agent ou une étape de workflow sur des cas de test et notent les réponses. Une personne les lance, ou une suite selon son calendrier. <link>Voir ces runs</link>.",
+        "improvements": "<b>Les améliorations</b> sont les agents de la plateforme qui proposent des changements à vos agents et skills et classent les questions auxquelles votre base de connaissances n’a pas su répondre. Elles partent d’Améliorer et de Lacunes de connaissances. <link>Voir ces runs</link>, ou les limiter dans <services>{tab}</services>.",
+        "platform": "<link>Le voir par type, et où le limiter</link>.",
+        "indexing": "<b>L’indexation</b> prépare les documents pour la recherche dans une base de connaissances. Elle démarre quand une personne ajoute un document ou qu’une source connectée se synchronise. <link>Voir ces appels</link>."
+      }
     },
     "sandboxes": {
       "noAccess": "Aucun accès aux connexions sandbox",
@@ -12880,7 +12889,7 @@
     "fireCount": "{count, plural, =0 {aucun run} =1 {1 run} other {# runs}}",
     "fireStarting": "Démarrage…",
     "fireNotStarted": "Cette requête s’est terminée sans run disponible dans l’historique.",
-    "fireSummary": "{status} · {cost} $",
+    "fireSummary": "{status} · {cost}",
     "openRun": "Ouvrir le run",
     "fireStatus": {
       "completed": "réussi",

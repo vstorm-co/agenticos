@@ -4150,7 +4150,7 @@
         "title": "Rutine",
         "description": "Ce rulează fără nimeni la tastatură, în ordinea celei mai apropiate rulări, și cum a decurs ultima.",
         "unnamed": "Rutină fără titlu",
-        "cost": "${cost}",
+        "cost": "{cost}",
         "nextFire": "următoarea {at} ({zone})",
         "paused": "întreruptă",
         "neverRun": "nerulată încă",
@@ -8683,7 +8683,7 @@
       "defaultOrganizationCustomRole": "Un rol personalizat"
     },
     "agentDetail": {
-      "perMonth": "${amount} pe lună"
+      "perMonth": "{amount} pe lună"
     },
     "agents": {
       "shippedUpdate": {
@@ -8789,7 +8789,7 @@
       "nothingMatches": "Nicio potrivire",
       "openChat": "Deschide în chat",
       "organizationDefault": "Implicit pentru organizație",
-      "perMonth": "${amount} pe lună",
+      "perMonth": "{amount} pe lună",
       "publish": "Publică",
       "removesAgentEveryVersion": "Această acțiune elimină agentul, fiecare versiune a sa și fiecare partajare care duce spre el. Run-urile sale trecute sunt păstrate pentru evidență. Arhivează-l în schimb dacă vrei doar să îl oprești.",
       "removesAgentEveryVersion2": "Această acțiune elimină agentul, fiecare versiune a sa și fiecare partajare care duce spre el. Run-urile sale trecute sunt păstrate pentru evidență. Arhivează-l în schimb dacă vrei doar să îl oprești.",
@@ -10013,7 +10013,16 @@
         "accounting": "Costurile rezumatelor sunt incluse în totalurile run-ului. O liniuță înseamnă că utilizarea sau prețul este necunoscut."
       },
       "surfaceZalo": "Zalo",
-      "surfaceImessage": "iMessage"
+      "surfaceImessage": "iMessage",
+      "spendParts": {
+        "mark": "Ce este aceasta?",
+        "label": "Ce este fiecare parte a cheltuielilor",
+        "agents": "<b>Munca agenților</b> este cât costă agenții când oamenii discută cu ei și când îi pornesc rutine, workflow-uri, tabele sau canale. <link>Vezi costul pe agent</link>.",
+        "evals": "<b>Evaluările</b> rulează un agent sau un pas de workflow pe cazuri de test și notează răspunsurile. Le pornește cineva sau o suită, după programul ei. <link>Vezi aceste run-uri</link>.",
+        "improvements": "<b>Îmbunătățirile</b> sunt agenții platformei care propun modificări la agenții și skill-urile tale și ordonează întrebările la care baza de cunoștințe nu a putut răspunde. Pornesc din Îmbunătățește și din Lacune de cunoștințe. <link>Vezi aceste run-uri</link> sau limitează-le în <services>{tab}</services>.",
+        "platform": "<link>Vezi-o pe tipuri și unde o limitezi</link>.",
+        "indexing": "<b>Indexarea</b> pregătește documentele pentru căutarea într-o bază de cunoștințe. Pornește când cineva adaugă un document sau când se sincronizează o sursă conectată. <link>Vezi aceste apeluri</link>."
+      }
     },
     "sandboxes": {
       "noAccess": "Fără acces la conexiunile de sandbox",
@@ -12766,7 +12775,7 @@
     "fireCount": "{count, plural, =0 {niciun run} =1 {1 run} few {# run-uri} other {# de run-uri}}",
     "fireStarting": "Se pornește…",
     "fireNotStarted": "Această solicitare s-a încheiat fără un run disponibil în istoric.",
-    "fireSummary": "{status} · ${cost}",
+    "fireSummary": "{status} · {cost}",
     "openRun": "Deschide run-ul",
     "fireStatus": {
       "completed": "reușit",

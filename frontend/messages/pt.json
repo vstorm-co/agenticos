@@ -4143,7 +4143,7 @@
         "title": "Rotinas",
         "description": "O que roda sem ninguém no teclado, do mais próximo ao mais distante, e como foi a última execução.",
         "unnamed": "Rotina sem título",
-        "cost": "${cost}",
+        "cost": "{cost}",
         "nextFire": "próxima {at} ({zone})",
         "paused": "pausada",
         "neverRun": "ainda não executada",
@@ -8798,7 +8798,7 @@
       "defaultOrganizationCustomRole": "Uma função personalizada"
     },
     "agentDetail": {
-      "perMonth": "${amount} por mês"
+      "perMonth": "{amount} por mês"
     },
     "agents": {
       "shippedUpdate": {
@@ -8904,7 +8904,7 @@
       "nothingMatches": "Nada corresponde",
       "openChat": "Abrir no chat",
       "organizationDefault": "Padrão da organização",
-      "perMonth": "${amount} por mês",
+      "perMonth": "{amount} por mês",
       "publish": "Publicar",
       "removesAgentEveryVersion": "Isso remove o agente, todas as suas versões e todos os compartilhamentos que apontam para ele. As execuções anteriores são mantidas no registro. Arquive se você só quiser que ele pare.",
       "removesAgentEveryVersion2": "Isso remove o agente, todas as suas versões e todos os compartilhamentos que apontam para ele. As execuções anteriores são mantidas no registro. Arquive se você só quiser que ele pare.",
@@ -10128,7 +10128,16 @@
         "accounting": "Os resumos já estão incluídos no custo da execução. Um traço indica uso ou preço desconhecido."
       },
       "surfaceZalo": "Zalo",
-      "surfaceImessage": "iMessage"
+      "surfaceImessage": "iMessage",
+      "spendParts": {
+        "mark": "O que é isto?",
+        "label": "O que é cada parte dos gastos",
+        "agents": "<b>Trabalho dos agentes</b> é o que os agentes custam quando as pessoas conversam com eles e quando rotinas, workflows, tabelas ou canais os iniciam. <link>Ver o custo por agente</link>.",
+        "evals": "<b>Avaliações</b> executam um agente ou uma etapa de workflow em casos de teste e avaliam as respostas. Alguém as inicia, ou uma suíte segundo a sua programação. <link>Ver estas execuções</link>.",
+        "improvements": "<b>Melhorias</b> são os agentes da própria plataforma que propõem mudanças nos seus agentes e skills e organizam as perguntas que a base de conhecimento não soube responder. Elas partem de Melhorar e de Lacunas de conhecimento. <link>Ver estas execuções</link> ou limitá-las em <services>{tab}</services>.",
+        "platform": "<link>Ver por tipo e onde limitar</link>.",
+        "indexing": "<b>Indexação</b> prepara documentos para a busca numa base de conhecimento. Começa quando alguém adiciona um documento ou uma fonte conectada sincroniza. <link>Ver estas chamadas</link>."
+      }
     },
     "sandboxes": {
       "noAccess": "Sem acesso às conexões de sandbox",
@@ -12880,7 +12889,7 @@
     "fireCount": "{count, plural, =0 {nenhuma execução} =1 {1 execução} other {# execuções}}",
     "fireStarting": "Iniciando…",
     "fireNotStarted": "Esta solicitação terminou sem uma execução disponível no histórico.",
-    "fireSummary": "{status} · ${cost}",
+    "fireSummary": "{status} · {cost}",
     "openRun": "Abrir execução",
     "fireStatus": {
       "completed": "concluída",

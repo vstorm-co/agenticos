@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 
+import { useMoney } from "@/components/providers/currency-provider";
 import { StatusList, type StatusRow, type StatusTone } from "../primitives/status-list";
 import { WidgetFrame } from "../widget-frame";
 import { Repeat } from "lucide-react";
@@ -59,6 +60,7 @@ export function RoutinesWidget({ title, hint, seeAll, options }: DashboardWidget
   // minutes" across the product rather than a second copy under this card.
   const tt = useTranslations("triggers");
   const locale = useLocale();
+  const money = useMoney();
   const { can } = usePermissions();
   const mayReadRuns = can(Perm.runsView);
   const { triggers, isLoading, isError, refetch } = useOrgTriggers();
@@ -88,7 +90,9 @@ export function RoutinesWidget({ title, hint, seeAll, options }: DashboardWidget
     )
     .slice(0, SHOWN)
     .map((trigger) =>
-      row(trigger, reasons(trigger), lastRun.get(trigger.last_run_id ?? ""), t, tt, locale),
+      row(trigger, reasons(trigger), lastRun.get(trigger.last_run_id ?? ""), t, tt, locale, (usd) =>
+        money.format(usd, locale),
+      ),
     );
 
   return (
@@ -135,6 +139,7 @@ function row(
   t: Translate,
   tt: Translate,
   locale: string,
+  cost: (usd: string) => string,
 ): StatusRow {
   const [pill, tone] = verdict(trigger, reasons, run, t, tt);
   return {
@@ -143,7 +148,7 @@ function row(
     sub: [
       cadenceText(trigger, tt),
       nextFireText(trigger, t, locale),
-      run ? t("cost", { cost: run.cost_usd }) : null,
+      run ? t("cost", { cost: cost(run.cost_usd) }) : null,
     ]
       .filter((part) => part !== null)
       .join(" · "),

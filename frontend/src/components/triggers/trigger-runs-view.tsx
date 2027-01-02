@@ -6,6 +6,7 @@ import { ArrowUpRight, CheckCircle2, Loader2, PlayCircle, XCircle } from "lucide
 import { useLocale, useTranslations } from "next-intl";
 import Link from "next/link";
 
+import { useMoney } from "@/components/providers/currency-provider";
 import { PartialBadge } from "@/components/runs/partial-badge";
 import { ErrorState, LoadingState } from "@/components/states";
 import {
@@ -246,6 +247,7 @@ function FireRow({ run, trigger }: { run: AgentRun; trigger: Trigger }) {
     run.id,
     run.status === "awaiting_approval" || run.status === "awaiting_answer",
   );
+  const money = useMoney();
   const locale = useLocale();
   // Every way a run ends without finishing its work: the run view is where "why" is.
   const failed = isProblem(run.status);
@@ -286,7 +288,7 @@ function FireRow({ run, trigger }: { run: AgentRun; trigger: Trigger }) {
         <p className="text-muted-foreground flex items-center gap-2 truncate text-xs">
           {t("fireSummary", {
             status: t(`fireStatus.${run.status}`),
-            cost: run.cost_usd,
+            cost: money.format(run.cost_usd, locale),
           })}
           <PartialBadge reason={run.partial_reason} status={run.status} />
         </p>

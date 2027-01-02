@@ -4573,7 +4573,7 @@ class RoutineBudgetSpent(BudgetExceeded):
     def __init__(self, *, limit_usd: Decimal, spent_usd: Decimal) -> None:
         super().__init__(limit_usd=limit_usd, spent_usd=spent_usd, scope=BudgetScope.RUN)
         self.args = (
-            f"Routine monthly budget exhausted: ${spent_usd:.4f} spent of {usd(limit_usd)} limit",
+            f"Routine monthly budget exhausted: {usd(spent_usd)} spent of {usd(limit_usd)} limit",
         )
 
 
