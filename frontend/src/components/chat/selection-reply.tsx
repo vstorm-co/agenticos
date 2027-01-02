@@ -56,6 +56,7 @@ export function SelectionReply({
       block.tabIndex = 0;
       block.setAttribute(
         "aria-keyshortcuts",
+        // i18n-exempt: key names defined by ARIA, read by assistive technology
         "ArrowLeft ArrowRight ArrowUp ArrowDown Shift+ArrowLeft Shift+ArrowRight Shift+ArrowUp Shift+ArrowDown Enter",
       );
     }
