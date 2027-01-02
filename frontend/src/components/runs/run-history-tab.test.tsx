@@ -357,7 +357,7 @@ describe("run history controls", () => {
     await userEvent.click(screen.getByRole("option", { name: "Problems" }));
 
     expect(lastOptions()).toMatchObject({
-      statuses: ["failed", "budget_exceeded", "loop_stopped"],
+      statuses: ["failed", "budget_exceeded", "guardrail_blocked", "loop_stopped"],
     });
   });
 
@@ -368,7 +368,7 @@ describe("run history controls", () => {
     await userEvent.click(screen.getByRole("option", { name: "Problems and partial answers" }));
 
     expect(lastOptions()).toMatchObject({
-      statuses: ["failed", "budget_exceeded", "loop_stopped"],
+      statuses: ["failed", "budget_exceeded", "guardrail_blocked", "loop_stopped"],
       partial: true,
     });
   });

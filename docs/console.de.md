@@ -1,5 +1,5 @@
 ---
-source_sha: "5934fb8b7d8c"
+source_sha: "ea4e2c811418"
 ---
 
 **Modelle aktualisieren** (Refresh models) im Anbieterkatalog lädt die Liste erneut und behält Suche und Auswahl bei. Bei gespeicherten Organisationsmodellen werden stattdessen die gespeicherten Profile neu geladen. Aktualisieren speichert kein Modell und startet keinen Agenten. Endpoint, Vault-Schlüssel, API-Typ und Region erscheinen entsprechend den Fähigkeiten des Anbieters; persönliche Abonnements verwenden die Einstellungen ihres verbundenen Kontos.
@@ -1434,7 +1434,8 @@ Eingabefeld, warum, mit **Erneut versuchen**.
 In **Aktivität (Activity)** ist ein Anruf eine Zeile mit einem Mikrofon-Abzeichen,
 und der Art-Filter (**Text** oder **Sprachanrufe**) grenzt auf Anrufe ein; ein
 Anruf, der sich neu verbunden hat, ist weiterhin eine Zeile, mit Zeit und Kosten
-aller Verbindungen summiert. Die Dashboard-Karte **Sprachminuten (Voice
+aller Verbindungen summiert. Unter **Nach Version (By version)**, über der Liste der
+Runs eines Agents, zählt jede seiner Verbindungen als Run. Die Dashboard-Karte **Sprachminuten (Voice
 minutes)**, im Nutzungsband für jemanden mit `runs:view`, zeigt die
 Anrufminuten und Anrufe des Zeitraums und die drei häufigsten Agents.
 
@@ -1768,7 +1769,13 @@ Grund zu sehen (siehe [Run-Status](concepts.md#run)). Im Dashboard hat **Ergebni
 dafür eine Zeile Partial; die Abschlussanteile in den Karten Summary und Activity
 zählen nur saubere Abschlüsse.
 
-Der Filter **Status** listet sie allein unter **Teilantworten** oder zusammen mit den
+**Probleme** (Problems) im Filter **Status** listet jeden Run, der seine Aufgabe nicht
+erfüllt hat: Er ist fehlgeschlagen, ein Budget oder eine
+[Guardrail](reference/capabilities.md#guardrails) hat ihn gestoppt, oder er wurde
+[gestoppt, weil er sich wiederholte](governance.md#step-limits). Der Verlauf einer Routine
+und das Dashboard nennen dieselben Runs fehlgeschlagen.
+
+Der Filter **Status** listet Teilantworten allein unter **Teilantworten** oder zusammen mit den
 fehlgeschlagenen Runs unter **Probleme und Teilantworten**. Das Zweite zeigt auf dem
 Dashboard die Karte **Letzte Fehlschläge** (Recent failures), und das öffnet ihr **Alle
 ansehen** (See all).

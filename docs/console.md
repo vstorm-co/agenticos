@@ -1307,7 +1307,8 @@ above the composer, with **Try again**.
 
 In **Activity**, a call is one row with a microphone badge, and the kind filter
 (**Text** or **Voice calls**) narrows to calls; a call that reconnected is still
-one row, with every connection's time and cost summed. The **Voice minutes**
+one row, with every connection's time and cost summed. In **By version**, above the
+list of one agent's runs, each of its connections counts as a run. The **Voice minutes**
 dashboard card, in the Usage band for a holder of `runs:view`, shows the
 period's call minutes and calls and the top three agents.
 
@@ -1628,7 +1629,12 @@ chat answer. Hover it for the reason (see
 Partial row for these; the completed shares in the Summary and Activity cards
 count clean completions only.
 
-The **Status** filter lists them alone under **Partial answers**, or beside the runs that
+**Problems** in the **Status** filter lists every run that did not do its job: it failed, a
+budget or a [guardrail](reference/capabilities.md#guardrails) stopped it, or it was
+[stopped for repeating itself](governance.md#step-limits). A routine's history and the
+dashboard mark the same runs as failed.
+
+The **Status** filter lists partial answers alone under **Partial answers**, or beside the runs that
 failed under **Problems and partial answers**. The second is what **Recent failures** on
 the dashboard shows, and what its **See all** opens.
 

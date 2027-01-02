@@ -1,5 +1,5 @@
 ---
-source_sha: "5934fb8b7d8c"
+source_sha: "ea4e2c811418"
 ---
 
 **Refresh models** en el catálogo del proveedor vuelve a obtener la lista y conserva la búsqueda y la selección. Junto a los modelos guardados de la organización, vuelve a cargar los perfiles guardados. Actualizar no guarda un modelo ni inicia un agente. Endpoint, clave de Vault, tipo de API y región aparecen según las capacidades del proveedor; las suscripciones personales utilizan los ajustes de su cuenta conectada.
@@ -1391,7 +1391,8 @@ again**.
 En **Activity**, una llamada es una fila con una insignia de micrófono, y el
 filtro de tipo (**Text** o **Voice calls**) se limita a las llamadas; una llamada
 que se reconectó sigue siendo una fila, con el tiempo y el coste de todas sus
-conexiones sumados. La tarjeta de panel **Voice minutes**, en la banda de Uso
+conexiones sumados. En **By version**, encima de la lista de runs de un agent, cada
+una de sus conexiones cuenta como un run. La tarjeta de panel **Voice minutes**, en la banda de Uso
 para quien tenga `runs:view`, muestra los minutos de llamada y las llamadas del
 periodo y los tres agents principales.
 
@@ -1723,7 +1724,12 @@ los [estados del run](concepts.md#run)). En el dashboard, **Outcomes** tiene una
 Partial para ellos; las cuotas de completados en las tarjetas Summary y Activity
 cuentan solo los completados limpios.
 
-El filtro **Status** los muestra solos en **Partial answers**, o junto a los runs que
+**Problems**, en el filtro **Status**, muestra todos los runs que no hicieron su trabajo:
+fallaron, los detuvo un presupuesto o un [guardrail](reference/capabilities.md#guardrails),
+o [se detuvieron por repetirse](governance.md#step-limits). El historial de una rutina y el
+dashboard marcan como fallidos los mismos runs.
+
+El filtro **Status** muestra las respuestas parciales solas en **Partial answers**, o junto a los runs que
 fallaron en **Problems and partial answers**. Lo segundo es lo que muestra **Recent
 failures** en el dashboard, y lo que abre su **See all**.
 

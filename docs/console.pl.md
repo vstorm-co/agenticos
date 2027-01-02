@@ -1,5 +1,5 @@
 ---
-source_sha: "5934fb8b7d8c"
+source_sha: "ea4e2c811418"
 ---
 
 Selektor modeli utrzymuje nagłówek, karty dostawcy i wyszukiwarkę na miejscu, a listy modeli i dostawców przewijają się niezależnie. Zmiana karty dashboardu zachowuje krótkie przejście; wejście na dashboard ani przywrócenie historii przeglądarki nie animuje całego panelu. Karuzela avatarów pozostaje dostępna także obok wgranego zdjęcia, z wyjaśnieniem, że wybór koloru dotyczy avatara pokazywanego, gdy zdjęcie jest niedostępne.
@@ -1340,7 +1340,8 @@ ogóle się nie zaczęła, mówi dlaczego nad kompozytorem, z **Spróbuj ponowni
 W **Aktywności (Activity)** rozmowa to jeden wiersz z plakietką mikrofonu, a
 filtr rodzaju (**Tekst** albo **Rozmowy głosowe**) zawęża do rozmów; rozmowa,
 która się ponownie połączyła, to nadal jeden wiersz, z czasem i kosztem
-wszystkich połączeń zsumowanymi. Karta pulpitu **Minuty rozmów (Voice minutes)**,
+wszystkich połączeń zsumowanymi. W **Według wersji (By version)**, nad listą runów
+jednego agenta, każde jej połączenie liczy się jako run. Karta pulpitu **Minuty rozmów (Voice minutes)**,
 w pasie Użycie dla posiadacza `runs:view`, pokazuje minuty i liczbę rozmów w
 okresie oraz trzech najczęstszych agentów.
 
@@ -1666,7 +1667,12 @@ odpowiedzią w czacie. Najedź na nią, by zobaczyć powód (zobacz
 Partial; udziały ukończonych w kartach Summary i Activity liczą tylko czyste
 ukończenia.
 
-Filtr **Status** pokazuje je osobno jako **Odpowiedzi częściowe** albo razem z runami,
+**Problemy** (Problems) w filtrze **Status** to wszystkie runy, które nie zrobiły swojego:
+zawiodły, zatrzymał je budżet albo [guardrail](reference/capabilities.md#guardrails), albo
+[zostały zatrzymane za powtarzanie się](governance.md#step-limits). Historia rutyny i
+dashboard oznaczają jako nieudane te same runy.
+
+Filtr **Status** pokazuje odpowiedzi częściowe osobno jako **Odpowiedzi częściowe** albo razem z runami,
 które się nie udały, jako **Problemy i odpowiedzi częściowe**. To drugie pokazuje na
 dashboardzie karta **Ostatnie niepowodzenia** (Recent failures) i to otwiera jej **Zobacz
 wszystko** (See all).

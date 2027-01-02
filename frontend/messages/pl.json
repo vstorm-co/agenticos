@@ -4707,8 +4707,8 @@
       "status": "Status",
       "statusFilter": "Filtruj według statusu",
       "surface": "Powierzchnia",
-      "surfaceApi": "API",
-      "surfaceEmbed": "Embed",
+      "surfaceApi": "HTTP API",
+      "surfaceEmbed": "Widget",
       "surfaceFilter": "Filtruj według powierzchni",
       "surfaceMattermost": "Mattermost",
       "surfaceA2a": "A2A",
@@ -4721,7 +4721,7 @@
       "surfaceSlack": "Slack",
       "surfaceTelegram": "Telegram",
       "surfaceTrigger": "Wyzwalacz",
-      "surfaceWeb": "Web",
+      "surfaceWeb": "Czat web",
       "systemPrompt": "Prompt systemowy",
       "theCostIsAFloor": "Model w tych runach nie miał ceny, więc faktyczny koszt tego agenta może być wyższy",
       "theMoneyWasStill": "Pieniądze i tak zostały wydane. To zawodzi raport, a nie licznik.",
@@ -4744,7 +4744,7 @@
       "version": "wersja",
       "versionFilter": "Filtruj według wersji",
       "versionStripCouldNot": "Nie udało się odczytać podsumowania wersji",
-      "versionsCaption": "Wybrany okres bez ewaluacji, pracy platformy i automatycznych odpowiedzi na kanałach, więc wersja może pokazywać mniej runów niż tabela poniżej. Ukończone liczy każdy status - nic nie jest wykluczone, więc czyta się tak samo jak donut Wyników na dashboardzie. {delegated, select, no {Runy nie obejmują tego, co ta wersja zrobiła jako delegat.} other {Runy obejmują to, co ta wersja zrobiła jako delegat.}} Pozostałe filtry tabeli tu nie działają.",
+      "versionsCaption": "Wybrany okres bez ewaluacji, pracy platformy i automatycznych odpowiedzi na kanałach, więc wersja może pokazywać mniej runów niż tabela poniżej. Rozmowa głosowa połączona ponownie jest tam jednym wierszem, a tutaj każde jej połączenie liczy się jako run. Ukończone liczy każdy status - nic nie jest wykluczone, więc czyta się tak samo jak donut Wyników na dashboardzie. {delegated, select, no {Runy nie obejmują tego, co ta wersja zrobiła jako delegat.} other {Runy obejmują to, co ta wersja zrobiła jako delegat.}} Pozostałe filtry tabeli tu nie działają.",
       "versionsTitle": "Według wersji",
       "whatWentIn": "Co trafiło do modelu",
       "whatYourAgentsDid2": "Co zrobili Twoi agenci, ile to kosztowało i co czeka na człowieka.",
@@ -7021,7 +7021,7 @@
           "title": "Brak niepowodzeń",
           "description": "Każdy run w tym okresie zakończył się czysto."
         },
-        "description": "Runy, które zawiodły lub wyczerpały budżet, od najnowszych.",
+        "description": "Runy, które zawiodły, zatrzymał je budżet, guardrail lub limit pętli, albo dały tylko częściową odpowiedź, od najnowszych.",
         "timesFailed": "{count, plural, other {# razy}}"
       },
       "runs": {
@@ -7129,21 +7129,6 @@
       },
       "surfaces": {
         "title": "Skąd pochodzą runy",
-        "names": {
-          "playground": "Playground",
-          "web": "Czat web",
-          "embed": "Widget",
-          "api": "HTTP API",
-          "slack": "Slack",
-          "telegram": "Telegram",
-          "mattermost": "Mattermost",
-          "schedule": "Harmonogram",
-          "workflow": "Workflow",
-          "follow_ups": "Następne kroki",
-          "table": "Tabela",
-          "whatsapp": "WhatsApp",
-          "zalo": "Zalo"
-        },
         "empty": {
           "title": "Brak uruchomień w tym okresie",
           "description": "Playground, czat web, API, Slack, Telegram, Mattermost i widget lądują tutaj."
