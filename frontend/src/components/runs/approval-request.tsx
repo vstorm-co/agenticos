@@ -11,14 +11,15 @@ import { TableCallReadout } from "@/components/chat/tool-results/table-call";
 import { BrandIcon, isBrandName } from "@/components/icons/brand-icon";
 import { Monogram } from "@/components/icons/monogram";
 import {
-  callSummary,
   destinationArgs,
   isMail,
   outgoingText,
   quotedPrice,
   serviceAction,
   spokenArgs,
+  withoutOutgoing,
 } from "@/lib/approval-view";
+import { isTableTool } from "@/lib/table-tool-calls";
 import { writtenOut } from "@/lib/hidden-characters";
 import { Badge } from "@/components/ui/badge";
 import { MCP_LOGOS } from "@/lib/mcp-logos.generated";
@@ -103,6 +104,63 @@ function ApprovalMessage({ text }: { text: string }) {
     <div dir="auto" className="min-w-0 wrap-anywhere [unicode-bidi:plaintext]">
       <MarkdownContent content={writtenOut(text)} bareCode inertLinks />
     </div>
+  );
+}
+
+/** Past this many characters or lines the text is cut, with a button for the rest. */
+const LONG_TEXT = { characters: 600, lines: 10 };
+
+/**
+ * What the call sends or writes, above the answers: a recipient and a subject alone let
+ * somebody approve a message they never read.
+ */
+function Outgoing({
+  text,
+  formatted,
+  whole,
+  ruled,
+}: {
+  text: string;
+  /** The built-in channel send renders Markdown, so its text is read as it will look. */
+  formatted: boolean;
+  /** The reader unfolded the whole call, its text included. */
+  whole: boolean;
+  /** A hairline above, where rows saying who it goes to stand over it. */
+  ruled: boolean;
+}) {
+  const t = useTranslations("pages.runs");
+  const locale = useLocale();
+  const id = useId();
+  const [shown, setShown] = useState(false);
+  const long =
+    text.length > LONG_TEXT.characters || text.trim().split("\n").length > LONG_TEXT.lines;
+  const cut = long && !shown && !whole;
+  return (
+    <section aria-label={t("approvalOutgoing")} className="space-y-1">
+      <div
+        id={id}
+        className={cn(
+          "text-base leading-relaxed",
+          ruled && "border-border/70 mt-1 border-t pt-3",
+          cut && "max-h-44 overflow-hidden mask-b-from-70%",
+        )}
+      >
+        {formatted ? <ApprovalMessage text={text} /> : <Literal text={text} />}
+      </div>
+      {long && !whole && (
+        <button
+          type="button"
+          aria-expanded={shown}
+          aria-controls={id}
+          onClick={() => setShown((now) => !now)}
+          className="focus-visible:ring-ring touch:min-h-11 inline-flex min-h-8 items-center rounded-sm text-xs font-medium underline underline-offset-4 focus-visible:ring-2 focus-visible:outline-none"
+        >
+          {shown
+            ? t("approvalShowLess")
+            : t("approvalShowAll", { count: text.length.toLocaleString(locale) })}
+        </button>
+      )}
+    </section>
   );
 }
 
@@ -202,9 +260,10 @@ export function Fields({
 }
 
 /**
- * Everything the call will be given, folded until somebody asks.
+ * What the call sends and where, in sight, and everything else it will be given
+ * folded until somebody asks.
  *
- * Channel messages keep both the text and destination here. The empty fields
+ * A channel message keeps its opaque destination folded. The empty fields
  * an MCP schema always sends are left out, and the tool's own id closes it for
  * whoever needs to look it up.
  */
@@ -249,9 +308,10 @@ export function ApprovalDetails({
     folded || named || channelMessage ? [] : destinationArgs(fields);
   if (destinations.length > 0 && isMail(fields))
     destinations.push(["subject", String(fields.subject)]);
-  const text = folded || named || channelMessage ? null : outgoingText(fields);
-  // A one-line message is already the card's summary.
-  const outgoing = text !== null && text.trim() !== callSummary(fields) ? text : null;
+  // A table write is read in its table's own labels instead, and a decided record
+  // keeps its text with the rest of what was decided.
+  const outgoing = folded || named || isTableTool(toolName) ? null : outgoingText(fields);
+  const rest = outgoing === null ? fields : withoutOutgoing(fields, outgoing);
   const price = quotedPrice(toolName, args, platformCall);
   return (
     // A grid, whose gap skips the closed fold: a stack left its margin behind.
@@ -276,14 +336,12 @@ export function ApprovalDetails({
         </dl>
       )}
       {outgoing !== null && (
-        <div
-          className={cn(
-            "max-h-[min(28dvh,18rem)] scrollbar-thin overflow-y-auto text-base leading-relaxed",
-            destinations.length > 0 && "border-border/70 mt-1 border-t pt-3",
-          )}
-        >
-          <Literal text={outgoing} />
-        </div>
+        <Outgoing
+          text={outgoing.text}
+          formatted={channelMessage}
+          whole={open}
+          ruled={destinations.length > 0}
+        />
       )}
       {/* A table write in the table's own labels, above the ids it will run with. */}
       {!named && <TableCallReadout toolName={toolName} args={args} fallback={fallback} />}
@@ -309,9 +367,8 @@ export function ApprovalDetails({
       >
         {open && (
           <>
-            {Object.keys(fields).length > 0 ? (
-              <Fields args={fields} channelMessage={channelMessage} />
-            ) : (
+            {Object.keys(rest).length > 0 && <Fields args={rest} channelMessage={channelMessage} />}
+            {Object.keys(fields).length === 0 && (
               <p className="text-muted-foreground text-xs">{t("approvalNoArguments")}</p>
             )}
             <p className="text-muted-foreground font-mono text-xs">{toolName}</p>

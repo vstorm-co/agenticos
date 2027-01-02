@@ -29,6 +29,7 @@ import { ModalityBadge, SurfaceIcon, surfaceLabel } from "@/components/runs/surf
 import { RunManifest } from "@/components/runs/run-manifest";
 import { RunMoreMenu } from "@/components/runs/run-more-menu";
 import { RunTimeline } from "@/components/runs/run-timeline";
+import { RunWaitsFor } from "@/components/runs/run-waits-for";
 import { UnpricedMark } from "@/components/runs/unpriced-mark";
 import { ProviderIcon } from "@/components/vault/provider-icon";
 import { EmptyState, ErrorState, LoadingState } from "@/components/states";
@@ -345,6 +346,8 @@ export function FocusedRun({
           )}
           {run.skills_used && run.skills_used.length > 0 && <SkillsUsed uses={run.skills_used} />}
         </div>
+
+        {run.status === "awaiting_approval" && !settling && <RunWaitsFor runId={run.id} />}
 
         {/* The three numbers somebody opens a run to check, on one filled
             strip rather than four columns of capitals - a date there wrapped

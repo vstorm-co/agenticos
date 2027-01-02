@@ -26,7 +26,17 @@ import type { PlatformWorkKind, RunSource, RunStatus } from "@/types/runs";
  * The statuses a run ends in when it did not do its job: "What went wrong" as
  * one choice in Activity, and what a summary counts as failed.
  */
-export const PROBLEM_STATUSES: readonly RunStatus[] = ["failed", "budget_exceeded", "loop_stopped"];
+export const PROBLEM_STATUSES: readonly RunStatus[] = [
+  "failed",
+  "budget_exceeded",
+  "guardrail_blocked",
+  "loop_stopped",
+];
+
+/** Whether a run ended without doing its job, by the one rule the console has for it. */
+export function isProblem(status: string | null | undefined): boolean {
+  return PROBLEM_STATUSES.some((problem) => problem === status);
+}
 
 export interface RunFilters {
   /** Everything, what agents did, or one kind of model call for retrieval and summaries. */
@@ -278,7 +288,7 @@ export function cardRunsHref({
 /**
  * What a status filter asks the API.
  *
- * `problems` is the three stopped statuses. `partial` is the completed runs whose
+ * `problems` is every one of {@link PROBLEM_STATUSES}. `partial` is the completed runs whose
  * answer is only partial and `whole` the ones that are not - a partial answer is a
  * `completed` run on the wire, so neither is a status the API has. `attention` is the
  * problems and the partial answers together.

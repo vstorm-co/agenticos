@@ -1,5 +1,5 @@
 ---
-source_sha: "af8ac4d6341c"
+source_sha: "6ccf890fd015"
 ---
 
 **Modelle aktualisieren** (Refresh models) im Anbieterkatalog lädt die Liste erneut und behält Suche und Auswahl bei. Bei gespeicherten Organisationsmodellen werden stattdessen die gespeicherten Profile neu geladen. Aktualisieren speichert kein Modell und startet keinen Agenten. Endpoint, Vault-Schlüssel, API-Typ und Region erscheinen entsprechend den Fähigkeiten des Anbieters; persönliche Abonnements verwenden die Einstellungen ihres verbundenen Kontos.
@@ -57,6 +57,8 @@ Die Gesprächsliste in /chat startet aufgeklappt, oben mit Einklappsteuerung, ne
 Die Panel-Schaltfläche ist ab der ersten Nachricht verfügbar und öffnet oder schließt ein einziges Panel neben dem Chat. Oben stehen, wer antwortet, das Modell und die Kosten; darunter Browser, Computer, Visualisierungen, Apps, Quellen und Dateien des Chats, jeweils erst, wenn etwas vorhanden ist. Ein Klick auf Gesicht oder Namen eines Agents über seiner Antwort öffnet das Panel zu diesem Agent.
 
 In einem Raum beginnt es mit Aufgaben, Entscheidungen, angehefteten und noch zu sendenden Nachrichten. Ein geöffneter Eintrag ersetzt die Liste, der Pfeil in seiner Kopfzeile führt zurück. Das Panel öffnet sich nicht, weil eine Antwort fertig ist, sondern wenn der Agent einen Browser, einen Computer oder eine App zu verwenden beginnt. Ein Klick auf einen Screenshot von Computer use öffnet den Computer.
+
+Anheften hält das Desktop-Panel neben dem Chat offen; Größe ändern und Einklappen bleiben möglich. Der Desktop eines lokalen Computers bleibt in diesem Panel zwischen Nachrichten, solange der letzte Bildschirm verfügbar ist.
 
 Klicken Sie im Chat auf eine App-Karte, um die Vorschau zu öffnen. Ein
 zweiter Klick schließt das Panel. Die Karte erscheint, sobald der Agent
@@ -2160,7 +2162,7 @@ Der Chats-Kopf bietet **Neueste Aktivität zuerst (flache Liste)**. Projektchats
 
 Die Browser-Leiste verwendet ein Symbol für die Eingabesteuerung mit Tooltip und gedrücktem Zustand. Reines Zuschauen zeigt keine sichtbare Statusbeschriftung. Kompakte Links besuchter Seiten stehen gemeinsam am linken Rand und brechen bei Bedarf um; im Composer bleibt Workspace direkt neben dem Agenten.
 
-Im eigenen privaten Chat führt das Panel Browser und Desktop über den Dateien auf. Browser und Desktop sind verfügbar, wenn der ausgewählte veröffentlichte Agent die Capability aktiviert und Sie ihn ausführen dürfen. Ein leerer Projektchat lässt sich ohne Nachricht oder Modellaufruf erstellen. Das Öffnen des Panels stellt keine Umgebung bereit; erst **Umgebung öffnen** (Open environment) startet sie ausdrücklich. Gekoppelte lokale Geräte behalten ihre bisherigen Bedienelemente.
+Im eigenen privaten Chat führt das Panel Browser und Desktop über den Dateien auf. Browser und Desktop sind verfügbar, wenn der ausgewählte veröffentlichte Agent die Capability aktiviert und Sie ihn ausführen dürfen. Ein leerer Projektchat lässt sich ohne Nachricht oder Modellaufruf erstellen. Das Öffnen des Panels stellt keine Umgebung bereit; erst **Umgebung öffnen** (Open environment) startet sie ausdrücklich. Ein gekoppelter lokaler Computer nutzt dasselbe Desktop-Panel: der Live-Bildschirm bleibt neben dem Chat, mit **Übernehmen** und **Zurückgeben**, und das Panel sagt, wenn der Bildschirm startet, getrennt oder nicht verfügbar ist.
 
 Browser zeigt zusätzlich eine Zeile tatsächlich geöffneter Seiten, getrennt von den Workspace-Ansichten. Die Auswahl bewahrt Formulare und JavaScript-Zustand der Seite. Die Liste enthält höchstens acht aktive registrierte Ziele dieses Gesprächs; historische Links und fremde Browserkontexte werden nicht zu Tabs. Metadaten werden über den bestehenden Stream innerhalb von fünf Sekunden aktualisiert. Eine ruhende Seite lässt sich ohne Take over wechseln; Agentensteuerung oder die Eingabelease einer anderen Person verhindern die Auswahl. Vor der Anzeige und Eingabe wartet der Bildschirm auf ein frisches Bild der ausgewählten Seite.
 

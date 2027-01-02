@@ -129,7 +129,6 @@ export interface Organization {
   proactive_timing?: ProactiveTiming;
   /** Whether people may have their own connections watched. On by default. */
   proactive_watches_enabled?: boolean;
-  /** The catalog servers a watch may read, by key; `null` for every one. */
   /** The most often any watch here may run, in minutes. */
   proactive_watch_min_minutes?: number;
   /** Whether a new member gets a direct message from the chat-app bots. Off by default. */

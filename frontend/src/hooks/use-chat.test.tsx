@@ -5097,6 +5097,20 @@ describe("useChat - watching a browse", () => {
     expect(result.current.browses[0]).toMatchObject({ goal: "second" });
   });
 
+  it("keeps the paired desktop screen when a follow-up message is sent", () => {
+    const { result } = renderHook(() => useChat(), { wrapper });
+    browserFrame("browser_opened", { step: 0, run_id: "r-1", local_desktop: true });
+    browserFrame("browser_frame", { step: 1, image: "data:image/jpeg;base64,AAA" });
+    browserFrame("browser_finished", { step: 1, outcome: "done" });
+
+    act(() => result.current.sendMessage("Follow up"));
+
+    expect(sent).toHaveBeenCalledWith(expect.objectContaining({ message: "Follow up" }));
+    expect(result.current.browses).toMatchObject([
+      { callId: "c1", localDesktop: true, image: "data:image/jpeg;base64,AAA", outcome: "done" },
+    ]);
+  });
+
   it("keeps taking frames while the panel somebody opened is closed again", () => {
     const { result } = renderHook(() => useChat(), { wrapper });
     browserFrame("browser_opened", { step: 0, goal: "g" });
@@ -9233,9 +9247,14 @@ describe("useChat live workspace activity", () => {
       tool_name: "my_apps",
       tool_id: "computer_apps",
       tool_call_id: "apps",
+      run_id: "run-1",
       args: {},
     });
-    expect(result.current.workspaceActivity).toMatchObject({ id: "apps", panel: "desktop" });
+    expect(result.current.workspaceActivity).toMatchObject({
+      id: "apps",
+      runId: "run-1",
+      panel: "desktop",
+    });
     expect(result.current.browses).toEqual([]);
   });
 

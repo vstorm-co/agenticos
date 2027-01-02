@@ -85,6 +85,8 @@ interface Workspace {
   width: number;
   /** Null gives the panel its first width back. */
   setWidth: (width: number | null) => void;
+  desktopPinned: boolean;
+  setDesktopPinned: (pinned: boolean) => void;
 }
 
 const Context = createContext<Workspace | null>(null);
@@ -286,6 +288,7 @@ export function ChatWorkspaceProvider({
   }, []);
   const [chosenWidth, setWidth] = useState<number | null>(null);
   const width = chosenWidth ?? (room ? ROOM_PANEL_INITIAL_WIDTH : CHAT_PANEL_INITIAL_WIDTH);
+  const [desktopPinned, setDesktopPinned] = useState(false);
   const [previousBrowserRequest, setPreviousBrowserRequest] = useState(browserRequest);
   const [previousSources, setPreviousSources] = useState(sourcesOpen);
   const [previousConversation, setPreviousConversation] = useState(conversationId);
@@ -319,6 +322,7 @@ export function ChatWorkspaceProvider({
       setEnvironment(null);
       setBrowserEnvironment(false);
       setActivePanel(null);
+      setDesktopPinned(false);
     }
   }
   useEffect(() => {
@@ -367,6 +371,8 @@ export function ChatWorkspaceProvider({
         setSlot,
         width,
         setWidth,
+        desktopPinned,
+        setDesktopPinned,
       }}
     >
       {children}

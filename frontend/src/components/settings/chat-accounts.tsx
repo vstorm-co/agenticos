@@ -7,27 +7,12 @@ import { ErrorState, LoadingState } from "@/components/states";
 import { toast } from "sonner";
 
 import { getErrorMessage } from "@/lib/api-error";
+import { surfaceLabel } from "@/components/runs/surface-icon";
 import { Button } from "@/components/ui";
 import { AgentAvatar } from "@/components/agents/agent-avatar";
 import { SectionCard } from "@/components/settings/settings-section";
 import { listLinkedAccounts, unlinkAccount, type ChannelIdentity } from "@/lib/channel-link-api";
 import { useTranslations } from "next-intl";
-
-const PLATFORM_LABEL: Record<string, string> = {
-  telegram: "Telegram",
-  slack: "Slack",
-  mattermost: "Mattermost",
-  // i18n-exempt: a product\'s own name, written the same in every language
-  teams: "Microsoft Teams",
-  whatsapp: "WhatsApp",
-  discord: "Discord",
-  matrix: "Matrix",
-  // i18n-exempt: a product's own name, written the same in every language
-  google_chat: "Google Chat",
-  zalo: "Zalo",
-  // i18n-exempt: a product's own name, written the same in every language
-  feishu: "Feishu / Lark",
-};
 
 /**
  * The chat accounts this person has connected, and how to disconnect one.
@@ -40,6 +25,7 @@ const PLATFORM_LABEL: Record<string, string> = {
  */
 export function ChatAccounts() {
   const tErrors = useTranslations("errors");
+  const tPlatform = useTranslations("pages.runs");
   const t = useTranslations("pages.settings");
   const [accounts, setAccounts] = useState<ChannelIdentity[] | null>(null);
   const tc = useTranslations("common");
@@ -116,7 +102,7 @@ export function ChatAccounts() {
                     </p>
                   )}
                 <p className="text-muted-foreground text-xs">
-                  {PLATFORM_LABEL[account.platform] ?? account.platform}
+                  {surfaceLabel(account.platform, tPlatform)}
                 </p>
                 {account.server_url && (
                   <p className="text-muted-foreground text-xs [overflow-wrap:anywhere]">

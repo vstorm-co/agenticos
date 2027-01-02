@@ -2948,7 +2948,9 @@
       "close": "Chiudi il workspace",
       "desktop": "Desktop",
       "open": "Apri il workspace",
-      "allVisuals": "Tutti ({count})"
+      "allVisuals": "Tutti ({count})",
+      "pinDesktop": "Fissa il desktop",
+      "unpinDesktop": "Non fissare più il desktop"
     },
     "visuals": {
       "drawing": "Sto disegnando…",
@@ -3897,7 +3899,8 @@
       "all": "Tutte le {count} fonti"
     },
     "answerComing": "Sta rispondendo",
-    "newAnswer": "Nuova risposta"
+    "newAnswer": "Nuova risposta",
+    "undo": "Annulla"
   },
   "approvalFeedback": {
     "savedApproval": "Già approvato: {action}",
@@ -4334,22 +4337,6 @@
         "empty": {
           "title": "Nessun run"
         },
-        "names": {
-          "api": "API HTTP",
-          "follow_ups": "Passaggi successivi",
-          "embed": "Widget",
-          "eval": "Valutazioni",
-          "mattermost": "Mattermost",
-          "playground": "Playground",
-          "schedule": "Pianificazione",
-          "slack": "Slack",
-          "telegram": "Telegram",
-          "web": "Chat web",
-          "workflow": "Workflow",
-          "table": "Tabella",
-          "whatsapp": "WhatsApp",
-          "zalo": "Zalo"
-        },
         "title": "Dove inizia il lavoro",
         "unit": "run",
         "byRuns": "per run"
@@ -4404,7 +4391,7 @@
       "routines": {
         "title": "Routine",
         "unnamed": "Routine senza titolo",
-        "cost": "${cost}",
+        "cost": "{cost}",
         "nextFire": "prossima: {at} ({zone})",
         "paused": "in pausa",
         "neverRun": "non ancora eseguita",
@@ -8842,7 +8829,7 @@
       "checkAgain": "Controlla di nuovo"
     },
     "agentDetail": {
-      "perMonth": "${amount} al mese"
+      "perMonth": "{amount} al mese"
     },
     "agents": {
       "shippedUpdate": {
@@ -8946,7 +8933,7 @@
       "nothingMatches": "Nessun risultato",
       "openChat": "Apri in chat",
       "organizationDefault": "Predefinito dell'organizzazione",
-      "perMonth": "${amount} al mese",
+      "perMonth": "{amount} al mese",
       "publish": "Pubblica",
       "removesAgentEveryVersion": "Rimuove l'agent, tutte le sue versioni e tutte le condivisioni collegate. I run passati vengono conservati nello storico. Se vuoi solo fermarlo, archivialo invece.",
       "removesAgentEveryVersion2": "Rimuove l'agent, tutte le sue versioni e tutte le condivisioni collegate. I run passati vengono conservati nello storico. Se vuoi solo fermarlo, archivialo invece.",
@@ -9913,8 +9900,8 @@
       "typeFilter": "Tipo",
       "anyType": "Tutto",
       "surface": "Canale",
-      "surfaceApi": "API",
-      "surfaceEmbed": "Embed",
+      "surfaceApi": "API HTTP",
+      "surfaceEmbed": "Widget",
       "surfaceFilter": "Canale",
       "surfaceMattermost": "Mattermost",
       "surfaceA2a": "A2A",
@@ -9928,7 +9915,7 @@
       "surfaceSlack": "Slack",
       "surfaceTelegram": "Telegram",
       "surfaceTrigger": "Trigger",
-      "surfaceWeb": "Web",
+      "surfaceWeb": "Chat web",
       "systemPrompt": "Prompt di sistema",
       "theMoneyWasStill": "La spesa è stata comunque sostenuta. È un errore del report, non del contatore.",
       "theRunNamedIn": "Il run indicato in questo link non appartiene a questa organizzazione oppure è stato eliminato.",
@@ -9950,7 +9937,7 @@
       "version": "versione",
       "versionFilter": "Versione",
       "versionStripCouldNot": "Impossibile leggere il riepilogo per versione",
-      "versionsCaption": "Il periodo selezionato, senza i run di valutazione, il lavoro della piattaforma e le risposte automatiche nei canali, quindi una versione può mostrare meno run rispetto alla tabella sotto. Completati include tutti gli stati, senza esclusioni, per corrispondere al grafico a ciambella Esiti nella dashboard. {delegated, select, no {I run non includono quanto svolto da questa versione come delegato.} other {I run includono anche quanto svolto da questa versione come delegato.}} Gli altri filtri della tabella non si applicano qui.",
+      "versionsCaption": "Il periodo selezionato, senza i run di valutazione, il lavoro della piattaforma e le risposte automatiche nei canali, quindi una versione può mostrare meno run rispetto alla tabella sotto. Una chiamata riconnessa lì è una sola riga, mentre qui ogni sua connessione conta come un run. Completati include tutti gli stati, senza esclusioni, per corrispondere al grafico a ciambella Esiti nella dashboard. {delegated, select, no {I run non includono quanto svolto da questa versione come delegato.} other {I run includono anche quanto svolto da questa versione come delegato.}} Gli altri filtri della tabella non si applicano qui.",
       "versionsTitle": "Per versione",
       "whatWentIn": "Dati in ingresso",
       "whatYourAgentsDid2": "Cosa hanno fatto i tuoi agent, quanto è costato e cosa è in attesa di una persona.",
@@ -9963,7 +9950,7 @@
       "testRunsOnly": "Solo run di test",
       "toolState": "{status, select, completed {Completato} error {Non riuscito} running {In corso} pending {In corso} unfinished {Non terminato} awaiting_approval {In attesa di approvazione} awaiting_answer {In attesa di risposta} other {Sconosciuto}}",
       "wantsTo": "<strong>{actor}</strong> vuole eseguire <strong>{tool}</strong>",
-      "askedFor": "Per {email}",
+      "askedFor": "Per conto di {email}",
       "contentHidden": "Ciò che questa chiamata cita dal proprio run è visibile solo a chi può vedere tale run.",
       "approveNeedsTheRun": "Solo chi può vedere il run può approvare. Tu puoi rifiutare.",
       "approveNeedsItsPerson": "Solo la persona per conto della quale agisce questo run può approvare. Tu puoi rifiutare.",
@@ -10015,7 +10002,7 @@
       "surfaceTable": "Tabella",
       "standaloneRequest": "Richiesta al modello",
       "standaloneResponse": "Risposta del modello",
-      "surfaceEval": "Valutazione",
+      "surfaceEval": "Valutazioni",
       "evalCase": "Caso di valutazione: {dataset} - {input}",
       "evalCaseTitle": "Un caso da un run di valutazione",
       "evalCaseBody": "Questo run ha risposto a un caso di un run di valutazione, che non mantiene una conversazione. La risposta e il giudizio si trovano nel run di valutazione.",
@@ -10172,7 +10159,30 @@
       "surfaceWatchCheck": "Controllo del monitoraggio",
       "surfaceChannelReply": "Risposta nel canale",
       "sourcePerson": "Avviati da una persona",
-      "surfaceImessage": "iMessage"
+      "surfaceImessage": "iMessage",
+      "approvalOutgoing": "Testo che invia o scrive",
+      "approvalShowAll": "Mostra tutto il testo ({count} caratteri)",
+      "approvalShowLess": "Mostra meno",
+      "approvableByApprovers": "Può approvare chiunque possa decidere sulle approvazioni.",
+      "approvableByYou": "Solo tu puoi approvare.",
+      "approvableByEither": "Può approvare la persona per conto della quale agisce o chiunque possa decidere sulle approvazioni.",
+      "undecidedCall": "Se nessuno decide entro {when}, la chiamata non viene eseguita e il run termina.",
+      "undecidedPageAction": "Se nessuno decide entro {when}, l’azione non viene eseguita.",
+      "waitsForTitle": "Cosa attende questo run",
+      "waitsForApproval": "In attesa di approvazione: {action}",
+      "openTheRequest": "Apri la richiesta",
+      "waitsForResume": "Tutte le richieste sono decise. Riprendi il run per continuare.",
+      "waitsForSomebodyElse": "In attesa dell’approvazione di chi può decidere sulle approvazioni.",
+      "waitsForUnread": "Impossibile leggere cosa attende questo run.",
+      "spendParts": {
+        "mark": "Che cos'è?",
+        "label": "Che cosa sono le singole parti della spesa",
+        "agents": "<b>Il lavoro degli agent</b> è quanto costano gli agent quando le persone chattano con loro e quando li avviano routine, workflow, tabelle o canali. <link>Vedi il costo per agent</link>.",
+        "evals": "<b>Le valutazioni</b> eseguono un agent o un passaggio di workflow su casi di test e valutano le risposte. Le avvia una persona, oppure una suite secondo la sua pianificazione. <link>Vedi questi run</link>.",
+        "improvements": "<b>I miglioramenti</b> sono gli agent della piattaforma che propongono modifiche ai tuoi agent e alle tue skill e ordinano le domande a cui la knowledge base non ha saputo rispondere. Partono da Migliora e da Lacune informative. <link>Vedi questi run</link> oppure limitali in <services>{tab}</services>.",
+        "platform": "<link>Vedilo per tipo e dove limitarlo</link>.",
+        "indexing": "<b>L'indicizzazione</b> prepara i documenti per la ricerca in una knowledge base. Parte quando qualcuno aggiunge un documento o si sincronizza una fonte collegata. <link>Vedi queste chiamate</link>."
+      }
     },
     "sandboxes": {
       "noAccess": "Nessun accesso alle connessioni sandbox",

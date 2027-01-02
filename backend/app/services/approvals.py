@@ -57,6 +57,7 @@ from app.services import chat_room
 from app.services.approval_policy import (
     answerable_by_person,
     answers_for,
+    approval_audience,
     described_for,
     runs_as_its_person,
 )
@@ -183,6 +184,13 @@ def _notice(run: AgentRun, destination: ChannelDestination, text: str) -> ChatNo
     return ChatNotice(
         organization_id=run.organization_id, run_id=run.id, destination=destination, text=text
     )
+
+
+def _expires_at(row: ApprovalRow) -> datetime | None:
+    """When `expire_stale` will refuse this call, for a card that says so in advance."""
+    if row.status != ApprovalStatus.PENDING.value or row.created_at is None or row.in_voice_call:
+        return None
+    return row.created_at + timedelta(hours=settings.APPROVAL_EXPIRY_HOURS)
 
 
 def _waited(span: timedelta) -> str:
@@ -382,6 +390,12 @@ class ApprovalService:
                     person_id=row.acts_for_user_id,
                     content_hidden=row.content_hidden,
                 ),
+                approvable_by=approval_audience(
+                    always_asks=row.always_asks,
+                    platform_call=row.platform_call,
+                    person_may_answer=row.person_may_answer,
+                ),
+                expires_at=_expires_at(row),
             )
             for row in await self.as_read_by(ctx, rows)
         ], total

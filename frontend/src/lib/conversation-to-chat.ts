@@ -1,6 +1,7 @@
 import type { McpAppData } from "./mcp-apps-api";
 import { settleText } from "./turn-timeline";
 import { storedUsage } from "./message-usage";
+import { isProblem } from "./runs/filter-params";
 import type { MentionKind, Mentionable } from "@/types/mention";
 import type {
   ChannelAccount,
@@ -351,9 +352,7 @@ export function conversationMessageToChatMessage(msg: RawMessage): ChatMessage {
     // Only the one worth drawing. A completed run needs no marker, and a run
     // still going has no answer on screen to mark.
     wasStopped: msg.run_status === "cancelled",
-    runFailed: ["failed", "budget_exceeded", "guardrail_blocked", "loop_stopped"].includes(
-      msg.run_status ?? "",
-    ),
+    runFailed: isProblem(msg.run_status),
     runOverBudget: msg.run_status === "budget_exceeded" || undefined,
     runStepNames: msg.run_step_names?.length ? msg.run_step_names : undefined,
     runError: msg.run_status === "failed" ? (msg.run_error ?? undefined) : undefined,

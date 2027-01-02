@@ -265,7 +265,7 @@ describe("the decided record in the same table", () => {
     expect(await screen.findByText("Rejected")).toBeVisible();
     const row = screen.getByText("Rejected").closest("li") as HTMLElement;
     expect(row).toHaveTextContent("Send email");
-    expect(row).toHaveTextContent("For ada@acme.test");
+    expect(row).toHaveTextContent("On behalf of ada@acme.test");
     expect(row).toHaveTextContent("by grace@acme.test");
     expect(within(row).queryByRole("button", { name: "Approve" })).toBeNull();
     expect(within(row).queryByRole("button", { name: "Reject" })).toBeNull();

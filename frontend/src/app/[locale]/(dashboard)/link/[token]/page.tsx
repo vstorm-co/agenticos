@@ -6,6 +6,7 @@ import { use, useEffect, useState } from "react";
 import Link from "next/link";
 import { Check, Link2, ShieldCheck } from "lucide-react";
 
+import { surfaceLabel } from "@/components/runs/surface-icon";
 import { Button, Card, CardContent, Skeleton } from "@/components/ui";
 import { getErrorMessage } from "@/lib/api-error";
 import { ROUTES } from "@/lib/constants";
@@ -15,22 +16,6 @@ import {
   type ChannelLinkRequest,
 } from "@/lib/channel-link-api";
 import { useTranslations } from "next-intl";
-
-const PLATFORM_LABEL: Record<string, string> = {
-  telegram: "Telegram",
-  slack: "Slack",
-  mattermost: "Mattermost",
-  // i18n-exempt: a product\'s own name, written the same in every language
-  teams: "Microsoft Teams",
-  whatsapp: "WhatsApp",
-  discord: "Discord",
-  matrix: "Matrix",
-  // i18n-exempt: a product's own name, written the same in every language
-  google_chat: "Google Chat",
-  zalo: "Zalo",
-  // i18n-exempt: a product's own name, written the same in every language
-  feishu: "Feishu / Lark",
-};
 
 /**
  * Confirming that a chat account is yours.
@@ -50,6 +35,7 @@ export default function ChannelLinkPage({ params }: { params: Promise<{ token: s
   const { token } = use(params);
   const t = useTranslations("pages.channelLink");
   const tErrors = useTranslations("errors");
+  const tPlatform = useTranslations("pages.runs");
   const [request, setRequest] = useState<ChannelLinkRequest | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [linked, setLinked] = useState(false);
@@ -88,8 +74,7 @@ export default function ChannelLinkPage({ params }: { params: Promise<{ token: s
   }
 
   const awaitingCode = request !== null && request.awaiting_code && request.confirm_code !== null;
-  const platformLabel =
-    request === null ? "" : (PLATFORM_LABEL[request.platform] ?? request.platform);
+  const platformLabel = request === null ? "" : surfaceLabel(request.platform, tPlatform);
   // Where the name is the sender's own claim, the verified handle (a masked
   // number) is the account and the name is shown beside it, labelled.
   const account =

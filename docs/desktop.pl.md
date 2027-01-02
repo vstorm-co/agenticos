@@ -1,5 +1,5 @@
 ---
-source_sha: "6ea39e85f2a5"
+source_sha: "b3308c70df2c"
 ---
 
 # Aplikacja desktopowa { #the-desktop-app }
@@ -495,7 +495,11 @@ czacie pracującym na tym komputerze jego pulpit `auto` - domyślny - to ten ekr
 Każdy pulpit, na którym pracuje run, ten także, jest pokazywany na żywo w czacie i
 w podglądzie runa na żywo, gdzie **Przejmij** oddaje go tobie między krokami
 agenta, a **Oddaj** zwraca. Podgląd ekranu tego komputera jest tylko dla ciebie,
-ktokolwiek inny może oglądać runy.
+ktokolwiek inny może oglądać runy. W czacie ten lokalny ekran może zostać w
+panelu Desktop obok rozmowy. Przypięcie zostawia panel otwarty; zmień szerokość
+albo zwiń go, gdy potrzebujesz miejsca. Panel zostaje przy ostatnim ekranie
+między wiadomościami i mówi, gdy środowisko się uruchamia, jest rozłączone albo
+niedostępne.
 
 ## Logowanie { #signing-in }
 

@@ -3,11 +3,14 @@ import { describe, expect, it } from "vitest";
 import {
   callSummary,
   destinationArgs,
+  messageText,
   outgoingText,
   quotedPrice,
   serviceAction,
   spokenArgs,
+  startsOutgoing,
   summaryArgument,
+  withoutOutgoing,
 } from "./approval-view";
 
 describe("serviceAction", () => {
@@ -37,17 +40,17 @@ describe("serviceAction", () => {
   });
 });
 
-describe("outgoingText", () => {
+describe("messageText", () => {
   it("is what a message to somebody says, also inside a wrapped request", () => {
-    expect(outgoingText({ to: "ada@acme.example", body: "Hi Ada" })).toBe("Hi Ada");
-    expect(outgoingText({ payload: { channel: "general", text: "Lunch at noon" } })).toBe(
+    expect(messageText({ to: "ada@acme.example", body: "Hi Ada" })).toBe("Hi Ada");
+    expect(messageText({ payload: { channel: "general", text: "Lunch at noon" } })).toBe(
       "Lunch at noon",
     );
   });
 
   it("leaves alone what goes to nobody, and a message with no words", () => {
-    expect(outgoingText({ path: "notes.md", content: "Draft" })).toBeNull();
-    expect(outgoingText({ to: "ada@acme.example", body: "  " })).toBeNull();
+    expect(messageText({ path: "notes.md", content: "Draft" })).toBeNull();
+    expect(messageText({ to: "ada@acme.example", body: "  " })).toBeNull();
   });
 });
 
@@ -274,5 +277,36 @@ describe("summaryArgument", () => {
     expect(summaryArgument(invite, "Invites Zofia")).toBeUndefined();
     expect(summaryArgument(invite, null)).toBeUndefined();
     expect(summaryArgument({ query: "umowy" }, "umowy")).toBeUndefined();
+  });
+});
+
+describe("outgoingText", () => {
+  it("finds the text at the top, then inside what wraps the call, plain before HTML", () => {
+    expect(outgoingText({ html: "<p>Hi</p>", body: "Hi" })).toEqual({ path: ["body"], text: "Hi" });
+    expect(outgoingText({ text: " ", payload: { to: "a", message: "Hello" } })).toEqual({
+      path: ["payload", "message"],
+      text: "Hello",
+    });
+    expect(outgoingText({ query: "news", body: { nested: true } })).toBeNull();
+  });
+
+  it("takes only that text out of the rest", () => {
+    const top = { to: "a", body: "Hi" };
+    expect(withoutOutgoing(top, outgoingText(top)!)).toEqual({ to: "a" });
+    const wrapped = { id: 1, payload: { to: "a", body: "Hi" } };
+    expect(withoutOutgoing(wrapped, outgoingText(wrapped)!)).toEqual({
+      id: 1,
+      payload: { to: "a" },
+    });
+    const only = { id: 1, payload: { body: "Hi" } };
+    expect(withoutOutgoing(only, outgoingText(only)!)).toEqual({ id: 1 });
+  });
+
+  it("knows a summary that is only the start of it", () => {
+    const text = { path: ["text"], text: "First line\nSecond" };
+    expect(startsOutgoing("First line", text)).toBe(true);
+    expect(startsOutgoing("First…", text)).toBe(true);
+    expect(startsOutgoing("A subject", text)).toBe(false);
+    expect(startsOutgoing("First line", null)).toBe(false);
   });
 });

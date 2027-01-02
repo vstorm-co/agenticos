@@ -3407,7 +3407,9 @@
       "close": "Workspace sluiten",
       "desktop": "Bureaublad",
       "open": "Workspace openen",
-      "allVisuals": "Alle {count}"
+      "allVisuals": "Alle {count}",
+      "pinDesktop": "Bureaublad vastzetten",
+      "unpinDesktop": "Bureaublad losmaken"
     },
     "environmentView": {
       "agentDriving": "De agent gebruikt deze omgeving. Wacht tot bediening beschikbaar is.",
@@ -3897,7 +3899,8 @@
       "all": "Alle {count} bronnen"
     },
     "answerComing": "Antwoordt",
-    "newAnswer": "Nieuw antwoord"
+    "newAnswer": "Nieuw antwoord",
+    "undo": "Ongedaan maken"
   },
   "approvalFeedback": {
     "savedApproval": "Al goedgekeurd: {action}",
@@ -4334,22 +4337,6 @@
         "empty": {
           "title": "Nog geen runs"
         },
-        "names": {
-          "api": "HTTP-API",
-          "follow_ups": "Follow-ups",
-          "embed": "Widget",
-          "eval": "Evals",
-          "mattermost": "Mattermost",
-          "playground": "Playground",
-          "schedule": "Planning",
-          "slack": "Slack",
-          "telegram": "Telegram",
-          "web": "Webchat",
-          "workflow": "Workflow",
-          "table": "Tabel",
-          "whatsapp": "WhatsApp",
-          "zalo": "Zalo"
-        },
         "title": "Waar werk begint",
         "unit": "runs",
         "byRuns": "op runs"
@@ -4404,7 +4391,7 @@
       "routines": {
         "title": "Routines",
         "unnamed": "Routine zonder titel",
-        "cost": "${cost}",
+        "cost": "{cost}",
         "nextFire": "volgende {at} ({zone})",
         "paused": "gepauzeerd",
         "neverRun": "nog niet uitgevoerd",
@@ -8957,7 +8944,7 @@
       "checkAgain": "Opnieuw controleren"
     },
     "agentDetail": {
-      "perMonth": "${amount} per maand"
+      "perMonth": "{amount} per maand"
     },
     "agents": {
       "shippedUpdate": {
@@ -9061,7 +9048,7 @@
       "nothingMatches": "Niets gevonden",
       "openChat": "Openen in chat",
       "organizationDefault": "Standaard van de organisatie",
-      "perMonth": "${amount} per maand",
+      "perMonth": "{amount} per maand",
       "publish": "Publiceren",
       "removesAgentEveryVersion": "Dit verwijdert de agent, elke versie ervan en elke deling die ernaar verwijst. Zijn eerdere runs blijven bewaard voor het verslag. Archiveer hem als je hem alleen wilt laten stoppen.",
       "removesAgentEveryVersion2": "Dit verwijdert de agent, elke versie ervan en elke deling die ernaar verwijst. Zijn eerdere runs blijven bewaard voor het verslag. Archiveer hem als je hem alleen wilt laten stoppen.",
@@ -10029,8 +10016,8 @@
       "typeFilter": "Type",
       "anyType": "Alles",
       "surface": "Kanaal",
-      "surfaceApi": "API",
-      "surfaceEmbed": "Embed",
+      "surfaceApi": "HTTP-API",
+      "surfaceEmbed": "Widget",
       "surfaceFilter": "Kanaal",
       "surfaceMattermost": "Mattermost",
       "surfaceA2a": "A2A",
@@ -10044,7 +10031,7 @@
       "surfaceSlack": "Slack",
       "surfaceTelegram": "Telegram",
       "surfaceTrigger": "Trigger",
-      "surfaceWeb": "Web",
+      "surfaceWeb": "Webchat",
       "systemPrompt": "Systeemprompt",
       "theMoneyWasStill": "Het geld is nog steeds uitgegeven. Het rapport faalt hier, niet de meter.",
       "theRunNamedIn": "De run die in deze link wordt genoemd, zit niet in deze organisatie, of is verwijderd.",
@@ -10066,7 +10053,7 @@
       "version": "versie",
       "versionFilter": "Versie",
       "versionStripCouldNot": "De samenvatting per versie kon niet worden gelezen",
-      "versionsCaption": "De gekozen periode, zonder evals, werk van het platform en automatische antwoorden in kanalen, dus een versie kan minder runs tonen dan de tabel hieronder. Voltooid telt elke status - niets uitgesloten, zodat het overeenkomt met de donut Uitkomsten op het dashboard. {delegated, select, no {Runs laten weg wat deze versie deed als gedelegeerde.} other {Runs omvatten wat deze versie deed als gedelegeerde.}} De andere filters van de tabel gelden hier niet.",
+      "versionsCaption": "De gekozen periode, zonder evals, werk van het platform en automatische antwoorden in kanalen, dus een versie kan minder runs tonen dan de tabel hieronder. Een gesprek dat opnieuw is verbonden is daar één rij, en hier telt elke verbinding als een run. Voltooid telt elke status - niets uitgesloten, zodat het overeenkomt met de donut Uitkomsten op het dashboard. {delegated, select, no {Runs laten weg wat deze versie deed als gedelegeerde.} other {Runs omvatten wat deze versie deed als gedelegeerde.}} De andere filters van de tabel gelden hier niet.",
       "versionsTitle": "Per versie",
       "whatWentIn": "Wat erin ging",
       "whatYourAgentsDid2": "Wat je agents deden, wat het kostte, en wat op een persoon wacht.",
@@ -10079,7 +10066,7 @@
       "testRunsOnly": "Alleen testruns",
       "toolState": "{status, select, completed {Klaar} error {Mislukt} running {Bezig} pending {Bezig} unfinished {Niet afgerond} awaiting_approval {Wacht op goedkeuring} awaiting_answer {Wacht op een antwoord} other {Onbekend}}",
       "wantsTo": "<strong>{actor}</strong> wil <strong>{tool}</strong>",
-      "askedFor": "Voor {email}",
+      "askedFor": "Namens {email}",
       "contentHidden": "Wat deze aanroep uit zijn run citeert, wordt alleen getoond aan mensen die die run kunnen zien.",
       "approveNeedsTheRun": "Alleen iemand die de run kan zien, kan dit goedkeuren. Je kunt het afwijzen.",
       "approveNeedsItsPerson": "Alleen de persoon voor wie deze run handelt, kan dit goedkeuren. Je kunt het afwijzen.",
@@ -10131,7 +10118,7 @@
       "surfaceTable": "Tabel",
       "standaloneRequest": "Modelverzoek",
       "standaloneResponse": "Modelantwoord",
-      "surfaceEval": "Eval",
+      "surfaceEval": "Evals",
       "evalCase": "Eval-testgeval: {dataset} · {input}",
       "evalCaseTitle": "Een testgeval uit een eval-run",
       "evalCaseBody": "Deze run beantwoordde één testgeval van een eval-run, die geen gesprek bewaart. Het antwoord en hoe het werd beoordeeld, staan bij de eval-run.",
@@ -10287,7 +10274,30 @@
       "surfaceWatchCheck": "Watchcontrole",
       "surfaceChannelReply": "Antwoord in een kanaal",
       "sourcePerson": "Gestart door een persoon",
-      "surfaceImessage": "iMessage"
+      "surfaceImessage": "iMessage",
+      "approvalOutgoing": "Tekst die wordt verzonden of geschreven",
+      "approvalShowAll": "Hele tekst tonen ({count} tekens)",
+      "approvalShowLess": "Minder tonen",
+      "approvableByApprovers": "Iedereen die over goedkeuringen mag beslissen, kan dit goedkeuren.",
+      "approvableByYou": "Alleen jij kunt dit goedkeuren.",
+      "approvableByEither": "De persoon namens wie dit gebeurt, of iedereen die over goedkeuringen mag beslissen, kan dit goedkeuren.",
+      "undecidedCall": "Als niemand vóór {when} beslist, wordt de aanroep niet uitgevoerd en eindigt de run.",
+      "undecidedPageAction": "Als niemand vóór {when} beslist, wordt de actie niet uitgevoerd.",
+      "waitsForTitle": "Waar deze run op wacht",
+      "waitsForApproval": "Wacht op goedkeuring: {action}",
+      "openTheRequest": "Verzoek openen",
+      "waitsForResume": "Alle verzoeken zijn beslist. Hervat de run om door te gaan.",
+      "waitsForSomebodyElse": "Wacht op goedkeuring van iemand die over goedkeuringen mag beslissen.",
+      "waitsForUnread": "Waar deze run op wacht, kon niet worden gelezen.",
+      "spendParts": {
+        "mark": "Wat is dit?",
+        "label": "Wat elk deel van de uitgaven is",
+        "agents": "<b>Werk van agents</b> is wat agents kosten wanneer mensen met ze chatten en wanneer routines, workflows, tabellen of kanalen ze starten. <link>Bekijk de kosten per agent</link>.",
+        "evals": "<b>Evals</b> laten een agent of een workflowstap testgevallen uitvoeren en beoordelen de antwoorden. Iemand start ze, of een suite volgens het schema. <link>Bekijk deze runs</link>.",
+        "improvements": "<b>Verbeteringen</b> zijn de eigen agents van het platform die wijzigingen in je agents en skills voorstellen en de vragen ordenen die je kennisbank niet kon beantwoorden. Ze starten vanuit Verbeteren en Kennislacunes. <link>Bekijk deze runs</link>, of begrens ze in <services>{tab}</services>.",
+        "platform": "<link>Bekijk het per soort, en waar je het begrenst</link>.",
+        "indexing": "<b>Indexeren</b> maakt documenten doorzoekbaar in een kennisbank. Het start wanneer iemand een document toevoegt of een gekoppelde bron synchroniseert. <link>Bekijk deze aanroepen</link>."
+      }
     },
     "sandboxes": {
       "noAccess": "Geen toegang tot sandboxkoppelingen",

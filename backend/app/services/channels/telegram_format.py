@@ -14,26 +14,49 @@ from dataclasses import dataclass
 
 _FENCE = re.compile(r"```[^\n]*\n(.*?)```", re.S)
 _INLINE_CODE = re.compile(r"`([^`\n]+)`")
-_LINK = re.compile(r"\[([^\]\n]+)\]\((https?://[^)\s]+)\)")
+# An address may hold one level of brackets, as Wikipedia's `/wiki/Mercury_(planet)` does.
+_LINK = re.compile(r"\[([^\]\n]+)\]\((https?://(?:[^()\s]|\([^()\s]*\))+)\)")
 _BOLD = re.compile(r"\*\*(.+?)\*\*|__(.+?)__")
 _ITALIC = re.compile(
     r"(?<![*\w])\*(?!\s)([^*\n]+?)(?<!\s)\*(?![*\w])|(?<![_\w])_(?!\s)([^_\n]+?)(?<!\s)_(?![_\w])"
 )
 _HEADING = re.compile(r"^#{1,6}\s+(.+)$", re.M)
 _BULLET = re.compile(r"^([ \t]*)[-*+][ \t]+(?:\[([ xX])\][ \t]+)?", re.M)
+_URL = re.compile(r"https?://[^\s<>()]+")
+_URL_TAIL = "*_~.,;:!?'\""
+_HELD = re.compile(r"\x00(\d+)\x00")
 
 
 def _prose(text: str) -> str:
-    """Escape prose, then turn its Markdown into the handful of tags Telegram knows."""
-    escaped = html.escape(text, quote=False)
+    """Escape prose, then turn its Markdown into the handful of tags Telegram knows.
+
+    Addresses are held out while bold and italic are read: `https://x.io/_a_`
+    would otherwise put an `<i>` inside an `href`, which Telegram refuses as a
+    whole, or split a bare address so it no longer opens.
+    """
+    addresses: list[str] = []
+
+    def hold(address: str) -> str:
+        addresses.append(address)
+        return f"\x00{len(addresses) - 1}\x00"
+
+    def bare(match: re.Match[str]) -> str:
+        # A mark after the address closes the emphasis around it, not the address.
+        address = match.group(0).rstrip(_URL_TAIL)
+        return hold(address) + match.group(0)[len(address) :]
+
+    escaped = html.escape(text.replace("\x00", ""), quote=False)
     # The URL is escaped already, with the rest of the prose; only a quote would
     # still end the attribute early.
     escaped = _LINK.sub(
-        lambda m: f'<a href="{m.group(2).replace(chr(34), "&quot;")}">{m.group(1)}</a>', escaped
+        lambda m: f'<a href="{hold(m.group(2).replace(chr(34), "&quot;"))}">{m.group(1)}</a>',
+        escaped,
     )
+    escaped = _URL.sub(bare, escaped)
     escaped = _HEADING.sub(r"<b>\1</b>", escaped)
     escaped = _BOLD.sub(lambda m: f"<b>{m.group(1) or m.group(2)}</b>", escaped)
-    return _ITALIC.sub(lambda m: f"<i>{m.group(1) or m.group(2)}</i>", escaped)
+    escaped = _ITALIC.sub(lambda m: f"<i>{m.group(1) or m.group(2)}</i>", escaped)
+    return _HELD.sub(lambda m: addresses[int(m.group(1))], escaped)
 
 
 def _with_inline_code(text: str) -> str:

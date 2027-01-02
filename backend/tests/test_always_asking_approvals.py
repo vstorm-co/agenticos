@@ -1,6 +1,8 @@
 """Only full, personal web chat consent can preapprove a mandatory call."""
 
 import uuid
+from dataclasses import replace
+from datetime import UTC, datetime, timedelta
 from typing import Any
 from unittest.mock import AsyncMock, MagicMock, patch
 
@@ -19,11 +21,13 @@ from app.agents.capabilities.approval import (
 from app.agents.capabilities.memory_files._approval import describe_share
 from app.agents.deps import AgentDeps
 from app.agents.spec import AgentSpec
+from app.core.config import settings
 from app.core.exceptions import AuthorizationError, BadRequestError
 from app.core.permissions import AuthContext, OrgRoleName
 from app.db.models.agent_run import ApprovalStatus, RunStatus, ToolApproval
 from app.repositories.agent_run import ApprovalRow
 from app.services.agent_runner import AgentRunnerService, ApprovalChannel, ParkedApproval
+from app.services.approval_policy import approval_audience
 from app.services.approvals import ApprovalService, withhold
 from app.services.memory._runtime import ClaimView
 
@@ -543,3 +547,49 @@ class TestAnAgentNeverDecides:
         assert refused.value.details["url"].endswith(
             f"/runs?tab=approvals&org={ctx.organization_id}"
         )
+
+
+class TestWhatTheCardSaysBeforeAnybodyDecides:
+    """Who may approve a waiting call, and when it is refused if nobody does (#4552)."""
+
+    @pytest.mark.parametrize(
+        ("facts", "audience"),
+        [
+            ({}, "approvers"),
+            ({"always_asks": True}, "approvers"),
+            ({"always_asks": True, "platform_call": True}, "person"),
+            ({"person_may_answer": True}, "person_or_approvers"),
+            (
+                {"always_asks": True, "platform_call": True, "person_may_answer": True},
+                "person",
+            ),
+        ],
+    )
+    def test_it_names_who_may_approve(self, facts: dict[str, bool], audience: str) -> None:
+        call = {"always_asks": False, "platform_call": False, "person_may_answer": False} | facts
+
+        assert approval_audience(**call) == audience
+
+    async def test_the_queue_carries_the_audience_and_the_deadline(self, mock_db_session) -> None:
+        asked = datetime(2026, 12, 1, 9, tzinfo=UTC)
+        waiting = replace(
+            _row(triggered_by=None, capability_tool_id="send_email"), created_at=asked
+        )
+        rows = [
+            waiting,
+            replace(waiting, status=ApprovalStatus.APPROVED.value),
+            replace(waiting, in_voice_call=True),
+            replace(waiting, created_at=None),
+        ]
+
+        with patch(
+            "app.services.approvals.agent_run_repo.list_approvals",
+            new=AsyncMock(return_value=(rows, len(rows))),
+        ):
+            reads, _ = await ApprovalService(mock_db_session).list_approvals(
+                _member(OrgRoleName.OPERATOR.value)
+            )
+
+        assert {read.approvable_by for read in reads} == {"approvers"}
+        deadline = asked + timedelta(hours=settings.APPROVAL_EXPIRY_HOURS)
+        assert [read.expires_at for read in reads] == [deadline, None, None, None]

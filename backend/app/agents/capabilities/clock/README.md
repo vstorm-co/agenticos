@@ -28,16 +28,17 @@ quieter.
 The callable answers once per run, not once per request. A platform run's line
 is its stored start (`AgentDeps.run_started_at`, from the run's row), so a run
 that parks on an approval or a question and is rebuilt on resume - possibly in
-another process - sends the same instructions as before it parked. Anything
-else is keyed on the model run id.
+another process - sends the same line as before it parked. Anything else is
+keyed on the model run id.
 
-The instructions head the provider's prompt cache, so a line that changed every
-second rewrote the cache from that point on every step: a 36-minute run
-cache-wrote 5.6M tokens and read back 1.5M. Frozen for the run, every request
-after the first reads the cached prefix. The next message in the conversation
-is a new run and reads the time again. For the run-id fallback the last 64
-runs are remembered, so a long-lived agent instance does not grow without
-bound.
+On a text run the line is moved out of the system prompt and onto that turn's
+message, then kept there. The system prompt heads the provider's prompt cache,
+so a new second on the next message would otherwise rewrite the cached
+conversation. Frozen for the run, every request after the first still sees the
+same time. The next message is a new run and reads the time again, on its own
+message. A voice call runs no request hook, so it keeps the line in its
+instructions. For the run-id fallback the last 64 runs are remembered, so a
+long-lived agent instance does not grow without bound.
 
 ## Configuration
 

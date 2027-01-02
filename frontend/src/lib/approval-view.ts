@@ -177,6 +177,47 @@ export function destinationArgs(args: Record<string, unknown>): [string, string]
   );
 }
 
+/** Whether a call sends a message with a subject, which reads as a mail: to whom, about what, the text. */
+export function isMail(args: Record<string, unknown>): boolean {
+  return (
+    typeof args.subject === "string" && args.subject.trim() !== "" && outgoingText(args) !== null
+  );
+}
+
+/**
+ * The arguments that hold what a call sends or writes, the plain text of a message
+ * before its HTML.
+ */
+const BODIES = ["text", "body", "content", "message", "markdown", "comment", "description", "html"];
+
+/** What a call sends or writes, with where in the arguments it stands. */
+export interface OutgoingText {
+  /** `["text"]`, or `["payload", "body"]` inside a wrapping object. */
+  path: string[];
+  text: string;
+}
+
+/**
+ * The text a call would send or write, or null when it carries none: the message, the
+ * email, the page. Approving a recipient without it is approving half of the call.
+ */
+export function outgoingText(args: Record<string, unknown>): OutgoingText | null {
+  const scopes: [string[], unknown][] = [
+    [[], args],
+    ...WRAPPERS.map((key): [string[], unknown] => [[key], args[key]]),
+  ];
+  for (const [prefix, scope] of scopes) {
+    if (!isRecord(scope)) continue;
+    for (const name of BODIES) {
+      const value = scope[name];
+      if (typeof value === "string" && value.trim() !== "") {
+        return { path: [...prefix, name], text: value };
+      }
+    }
+  }
+  return null;
+}
+
 /** Who a message goes to: with one of these, the call's text is what they will read. */
 const RECIPIENTS = [
   "to",
@@ -190,28 +231,28 @@ const RECIPIENTS = [
   "chat_id",
 ];
 
-/** Whether a call sends a message with a subject, which reads as a mail: to whom, about what, the text. */
-export function isMail(args: Record<string, unknown>): boolean {
-  return (
-    typeof args.subject === "string" && args.subject.trim() !== "" && outgoingText(args) !== null
-  );
+/** The words a call would send to somebody, or null when they go to nobody in particular. */
+export function messageText(args: Record<string, unknown>): string | null {
+  const outgoing = outgoingText(args);
+  if (outgoing === null) return null;
+  const scope = outgoing.path.length > 1 ? args[outgoing.path[0]!] : args;
+  return isRecord(scope) && RECIPIENTS.some((name) => name in scope) ? outgoing.text : null;
 }
 
-const MESSAGE_TEXT = ["body", "message", "text", "content"];
+/** The arguments without the text shown on its own, so nothing is read twice. */
+export function withoutOutgoing(
+  args: Record<string, unknown>,
+  { path: [name, inner] }: OutgoingText,
+): Record<string, unknown> {
+  const { [name!]: value, ...rest } = args;
+  if (inner === undefined || !isRecord(value)) return rest;
+  const { [inner]: _shown, ...kept } = value;
+  return Object.keys(kept).length > 0 ? { ...rest, [name!]: kept } : rest;
+}
 
-/**
- * The words a call would send to somebody, or null when it sends none. What goes out
- * under a person's name is read before a yes, not behind Details.
- */
-export function outgoingText(args: Record<string, unknown>): string | null {
-  for (const scope of [args, ...WRAPPERS.map((key) => args[key]).filter(isRecord)]) {
-    if (!RECIPIENTS.some((name) => name in scope)) continue;
-    for (const name of MESSAGE_TEXT) {
-      const value = scope[name];
-      if (typeof value === "string" && value.trim() !== "") return value;
-    }
-  }
-  return null;
+/** Whether a call's one-line summary is only the beginning of the text it sends. */
+export function startsOutgoing(summary: string, outgoing: OutgoingText | null): boolean {
+  return outgoing !== null && outgoing.text.trim().startsWith(summary.replace(/…$/, ""));
 }
 
 /** How much of the telling argument the line shows before it stops. */

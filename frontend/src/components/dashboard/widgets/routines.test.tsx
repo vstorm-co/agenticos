@@ -89,7 +89,7 @@ function run(overrides: Partial<AgentRun> = {}): AgentRun {
     provider: null,
     input_tokens: 0,
     output_tokens: 0,
-    cost_usd: "0.0042",
+    cost_usd: "0.300000",
     cost_is_partial: false,
     logfire_trace_id: null,
     error: null,
@@ -240,7 +240,7 @@ describe("the routines widget", () => {
     renderWidget([trigger()]);
 
     expect(screen.getByText(/Every 15 minutes/)).toBeVisible();
-    expect(screen.getByText(/\$0\.0042/)).toBeVisible();
+    expect(screen.getByText(/\$0\.30(?!0)/)).toBeVisible();
   });
 
   it("says when a live schedule fires next, in UTC, with the year when it is far", () => {

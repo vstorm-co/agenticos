@@ -303,7 +303,15 @@ class RunFrames:
                 self.tool_calls.append(call)
                 self.timeline.add_tool(tool_event.part.tool_call_id)
                 pending[tool_event.part.tool_call_id] = call
-                await self.emit("tool_call", {**call, **stamps[tool_event.part.tool_call_id]})
+                run_id = self._deps.run_id if self._deps is not None else None
+                await self.emit(
+                    "tool_call",
+                    {
+                        **call,
+                        **stamps[tool_event.part.tool_call_id],
+                        **({"run_id": str(run_id)} if run_id is not None else {}),
+                    },
+                )
             elif isinstance(tool_event, FunctionToolResultEvent):
                 # `.part`, not `.result`. Pydantic AI 2 renamed the field when
                 # `ToolResultEvent` became the shared base of the function and

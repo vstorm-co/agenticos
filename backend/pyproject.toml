@@ -1,6 +1,6 @@
 [project]
 name = "agenticos"
-version = "1.137.0"
+version = "1.138.0"
 description = "OS for your agents."
 requires-python = ">=3.15"
 license = { text = "Apache-2.0" }
@@ -834,6 +834,7 @@ include = [
     "app/services/office_convert.py",
     "app/services/office_word.py",
     "app/services/office_word_drawn.py",
+    "app/services/office_word_markdown.py",
     "app/services/office_word_math.py",
     "app/services/office_word_notes.py",
     "app/services/office_word_numbering.py",
@@ -2109,6 +2110,7 @@ include = [
     "app/services/office_convert.py",
     "app/services/office_word.py",
     "app/services/office_word_drawn.py",
+    "app/services/office_word_markdown.py",
     "app/services/office_word_math.py",
     "app/services/office_word_notes.py",
     "app/services/office_word_numbering.py",

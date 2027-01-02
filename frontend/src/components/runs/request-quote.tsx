@@ -2,13 +2,13 @@
 
 import { useTranslations } from "next-intl";
 
-import { outgoingText } from "@/lib/approval-view";
+import { messageText } from "@/lib/approval-view";
 import { cn } from "@/lib/utils";
 import type { ToolApproval } from "@/types/runs";
 
 /** The words a waiting call would send to somebody, or null when it sends none or hides them. */
 export function quoteOf(approval: ToolApproval): string | null {
-  return approval.content_hidden ? null : outgoingText(approval.tool_args);
+  return approval.content_hidden ? null : messageText(approval.tool_args);
 }
 
 /** A message read at a glance; pressing it opens the whole request it belongs to. */

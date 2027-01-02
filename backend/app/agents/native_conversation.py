@@ -1,5 +1,6 @@
 """A Desktop-owned ACP conversation as the run's primary Pydantic AI model."""
 
+import asyncio
 import hashlib
 import json
 from collections.abc import AsyncGenerator, AsyncIterator, Awaitable, Callable, Mapping
@@ -9,7 +10,6 @@ from datetime import UTC, datetime
 from uuid import UUID, uuid4
 
 import anyio
-from anyio.abc import TaskStatus
 from anyio.streams.memory import MemoryObjectReceiveStream
 from pydantic import BaseModel, ConfigDict, Field, JsonValue, ValidationError
 from pydantic_ai import RunContext
@@ -194,33 +194,44 @@ class NativeConversationModel(Model):
             model_request_parameters=model_request_parameters, native=self, receiver=receiver
         )
 
-        async def produce(*, task_status: TaskStatus[None]) -> None:
-            with anyio.CancelScope() as scope:
-                stream.cancel_scope = scope
-                task_status.started()
-                try:
+        scope = stream.cancel_scope = anyio.CancelScope()
+        entered = anyio.Event()
+
+        async def produce() -> None:
+            try:
+                with scope:
+                    entered.set()
                     stream.response = await self._run(
                         ctx, messages, model_request_parameters, sender.send
                     )
-                except BaseException as error:
-                    stream.error = error
-                finally:
-                    with anyio.CancelScope(shield=True):
-                        await sender.aclose()
-                        stream.closed.set()
+            except BaseException as error:
+                stream.error = error
+            finally:
+                entered.set()
+                with anyio.CancelScope(shield=True):
+                    await sender.aclose()
+                    stream.closed.set()
 
+        # Pydantic AI enters this context inside one of its event pulls, so a task
+        # group held across the yield would leave the reader's cancel scopes misnested.
+        producer = asyncio.create_task(produce())
         try:
-            async with anyio.create_task_group() as group:
-                await group.start(produce)
-                try:
-                    yield stream
-                finally:
-                    group.cancel_scope.cancel()
-                    await receiver.aclose()
-        except BaseExceptionGroup as errors:
-            if len(errors.exceptions) == 1:
-                raise errors.exceptions[0] from None
-            raise
+            await entered.wait()
+            yield stream
+        finally:
+            scope.cancel()
+            await receiver.aclose()
+            cancelled: asyncio.CancelledError | None = None
+            with anyio.CancelScope(shield=True):
+                while not producer.done():
+                    try:
+                        # A WebSocket Stop can cancel this task directly during Desktop cleanup.
+                        await asyncio.wait((producer,))
+                    except asyncio.CancelledError as error:
+                        cancelled = error
+            producer.result()
+            if cancelled is not None:
+                raise cancelled
 
     async def _run(
         self,
@@ -468,19 +479,27 @@ class NativeStream(StreamedResponse):
                 vendor_part_id="native-answer", content=text
             ):
                 yield event
-        if self.cancelled:
-            return
         if self.error is not None:
             raise self.error
+        if self.cancelled or (self.cancel_scope is not None and self.cancel_scope.cancel_called):
+            return
         if self.response is None:
             raise AcpError("The native conversation stream ended without settlement")
-        self._usage = self.response.usage
 
     async def close_stream(self) -> None:
+        # The continuation wrapper calls this hook directly on cancellation.
+        self._cancelled = True
         if self.cancel_scope is not None:
             self.cancel_scope.cancel()
             with anyio.CancelScope(shield=True), anyio.fail_after(20):
                 await self.closed.wait()
+            if self.error is not None:
+                raise self.error
+
+    @property
+    def usage(self) -> RequestUsage:
+        # Settlement can finish during cancellation, even if the reader never drains.
+        return self.response.usage if self.response is not None else super().usage
 
     def get(self) -> ModelResponse:
         response = super().get()

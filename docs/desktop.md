@@ -481,7 +481,10 @@ a chat working on this computer, its `auto` desktop - the default - is this scre
 Every desktop a run works, this one included, is shown live in the chat and on the
 run's live view, where **Take over** hands it to you between the agent's steps and
 **Give back** returns it. The live view of this computer's screen is yours alone,
-whoever else may watch runs.
+whoever else may watch runs. In chat, that local screen can stay in the Desktop
+pane beside the conversation. Pin keeps the pane open; resize or collapse it when
+you need the room. The pane stays on the last screen between messages, and says
+when the environment is starting, disconnected or unavailable.
 
 ## Signing in
 

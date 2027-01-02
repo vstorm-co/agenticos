@@ -202,7 +202,7 @@ names no author is in the evidence column below.
 | packaging | 26.4 | Apache-2.0 OR BSD-2-Clause | https://github.com/pypa/packaging | License-Expression |
 | pathable | 0.6.0 | Apache-2.0 | https://github.com/p1c2u/pathable | License field |
 | phonenumberslite | 9.0.44 | Apache-2.0 | https://github.com/daviddrysdale/python-phonenumbers | License-Expression |
-| pillow | 13.0.0 | MIT-CMU | https://github.com/python-pillow/Pillow | License-Expression |
+| pillow | 13.1.0 | MIT-CMU | https://github.com/python-pillow/Pillow | License-Expression |
 | platformdirs | 4.14.8 | MIT | https://github.com/tox-dev/platformdirs | License-Expression |
 | primp | 2.0.1 | MIT | https://github.com/deedy5/primp | License field; no licence file, attributed to deedy5 |
 | propcache | 0.5.4 | Apache-2.0 | https://github.com/aio-libs/propcache | License field |

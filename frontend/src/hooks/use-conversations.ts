@@ -6,6 +6,7 @@ import { useQuery, useQueryClient, type QueryKey } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
 import { toast } from "sonner";
 import { ApiError, getErrorMessage } from "@/lib/api-error";
+import { UNDO_MS } from "@/hooks/use-deferred-delete";
 import { useRoomsEnabled, useTenantGuard, useTenantId } from "@/hooks/use-organizations";
 import { apiClient } from "@/lib/api-client";
 import { invalidateSoon } from "@/lib/coalesced-invalidation";
@@ -724,19 +725,38 @@ export function useConversations(query: Partial<ConversationQuery> = {}, enabled
     }
   }, [conversationApi, setCurrentMessages, setError, tenant, stillSameTenant, t, tErrors]);
 
+  const unarchiveConversation = useCallback(
+    async (id: string) => {
+      try {
+        await apiClient.patch(`/conversations/${id}`, { is_archived: false });
+        await invalidateConversation(id);
+        toast.success(t("conversationRestored"));
+      } catch (err) {
+        const message = getErrorMessage(err, tErrors, t("failedRestoreConversation"));
+        setError(message);
+        toast.error(message);
+      }
+    },
+    [invalidateConversation, setError, t, tErrors],
+  );
+
   const archiveConversation = useCallback(
     async (id: string) => {
       try {
         await apiClient.patch(`/conversations/${id}`, { is_archived: true });
         await invalidateConversation(id);
-        toast.success(t("archivedToast"));
+        // Archiving is already reversible, so Undo is simply the restore.
+        toast.success(t("archivedToast"), {
+          duration: UNDO_MS,
+          action: { label: t("undo"), onClick: () => void unarchiveConversation(id) },
+        });
       } catch (err) {
         const message = getErrorMessage(err, tErrors, t("failedArchiveConversation"));
         setError(message);
         toast.error(message);
       }
     },
-    [invalidateConversation, setError, t, tErrors],
+    [invalidateConversation, unarchiveConversation, setError, t, tErrors],
   );
 
   /**
@@ -771,21 +791,6 @@ export function useConversations(query: Partial<ConversationQuery> = {}, enabled
       }
     },
     [invalidateLists, selectConversation, t, tErrors],
-  );
-
-  const unarchiveConversation = useCallback(
-    async (id: string) => {
-      try {
-        await apiClient.patch(`/conversations/${id}`, { is_archived: false });
-        await invalidateConversation(id);
-        toast.success(t("conversationRestored"));
-      } catch (err) {
-        const message = getErrorMessage(err, tErrors, t("failedRestoreConversation"));
-        setError(message);
-        toast.error(message);
-      }
-    },
-    [invalidateConversation, setError, t, tErrors],
   );
 
   /**

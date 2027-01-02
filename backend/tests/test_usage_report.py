@@ -191,7 +191,8 @@ class TestWhatItCostsToMeasure:
 class TestTheLineAChannelCarries:
     def test_tokens_and_cost_are_always_there(self):
         assert "1,500 tokens" in format_footer(_report())
-        assert "$0.0125" in format_footer(_report())
+        assert "$0.01" in format_footer(_report())
+        assert "$0.0042" in format_footer(_report(cost_usd=Decimal("0.0042")))
 
     def test_the_budget_share_is_named_when_there_is_a_cap(self):
         report = _report(period_spend_usd=Decimal("40"), budget_usd=Decimal("100"))

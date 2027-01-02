@@ -35,6 +35,7 @@ import { CacheBustsCard } from "@/components/runs/cache-busts-card";
 import { ExportMenu } from "@/components/runs/export-menu";
 import { SpendSkeleton } from "@/components/runs/spend-skeleton";
 import { PlatformWorkHint } from "@/components/runs/platform-work-hint";
+import { SpendPartsHelp } from "@/components/runs/spend-parts-help";
 import { PlatformWorkLimits } from "@/components/runs/platform-work-limits";
 import { SpendByPerson } from "@/components/runs/spend-by-person";
 import { SpendInNoRow } from "@/components/runs/spend-in-no-row";
@@ -428,7 +429,9 @@ export function SpendTab({
             <p className="text-3xl font-semibold tracking-tight tabular-nums">
               {`${approximate ? "≈ " : ""}${formatMoney(spend.window_cost_usd ?? agentTotal, locale)}`}
             </p>
-            <p className="text-muted-foreground mt-1 text-sm">{windowLabel(spend, t, locale)}</p>
+            <p className="text-muted-foreground mt-1 text-sm">
+              {windowLabel(spend, t, locale)} <SpendPartsHelp period={period} groupId={groupId} />
+            </p>
           </div>
           {org && groupId === undefined && can(Perm.orgSettings) && (
             <Button asChild variant="secondary">

@@ -34,8 +34,7 @@ export function SurfacesWidget({ title, period, options }: DashboardWidgetProps)
       <UsageBody widget="surfaces" period={period} options={options}>
         {(usage) => {
           const rows = (usage.by_surface ?? []).slice(0, 5).map(({ surface_name: name, runs }) => ({
-            // The card says some surfaces its own way, and the rest as the run list does.
-            label: t.has(`names.${name}`) ? t(`names.${name}`) : surfaceLabel(name, tSurfaces),
+            label: surfaceLabel(name, tSurfaces),
             value: runs,
             icon: (
               <span className="bg-foreground/[0.05] text-muted-foreground grid size-7 place-items-center rounded-lg">

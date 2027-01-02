@@ -1851,7 +1851,9 @@
       "close": "Zamknij workspace",
       "desktop": "Pulpit",
       "open": "Otwórz workspace",
-      "allVisuals": "Wszystkie: {count}"
+      "allVisuals": "Wszystkie: {count}",
+      "pinDesktop": "Przypnij pulpit",
+      "unpinDesktop": "Odepnij pulpit"
     },
     "visuals": {
       "drawing": "Rysuje…",
@@ -2800,7 +2802,8 @@
       "all": "Wszystkie źródła: {count}"
     },
     "answerComing": "Odpowiada",
-    "newAnswer": "Nowa odpowiedź"
+    "newAnswer": "Nowa odpowiedź",
+    "undo": "Cofnij"
   },
   "errors": {
     "authorizationFailed": "Autoryzacja nie powiodła się",
@@ -3907,7 +3910,7 @@
       "checkAgain": "Sprawdź ponownie"
     },
     "agentDetail": {
-      "perMonth": "${amount} miesięcznie"
+      "perMonth": "{amount} miesięcznie"
     },
     "agents": {
       "shippedUpdate": {
@@ -4020,7 +4023,7 @@
       "nothingMatches": "Nic nie pasuje",
       "openChat": "Otwórz w czacie",
       "organizationDefault": "Domyślne organizacji",
-      "perMonth": "${amount} miesięcznie",
+      "perMonth": "{amount} miesięcznie",
       "publish": "Opublikuj",
       "removesAgentEveryVersion": "To usuwa agenta, każdą jego wersję i każde udostępnienie, które na niego wskazuje. Jego dawne runy zostają w zapisie. Zarchiwizuj, jeśli chcesz tylko, żeby przestał działać.",
       "removesAgentEveryVersion2": "To usuwa agenta, każdą jego wersję i każde udostępnienie, które na niego wskazuje. Jego dawne runy zostają w zapisie. Zarchiwizuj, jeśli chcesz tylko, żeby przestał działać.",
@@ -4976,8 +4979,8 @@
       "typeFilter": "Typ",
       "anyType": "Wszystko",
       "surface": "Powierzchnia",
-      "surfaceApi": "API",
-      "surfaceEmbed": "Embed",
+      "surfaceApi": "HTTP API",
+      "surfaceEmbed": "Widget",
       "surfaceFilter": "Powierzchnia",
       "surfaceMattermost": "Mattermost",
       "surfaceA2a": "A2A",
@@ -4990,7 +4993,7 @@
       "surfaceSlack": "Slack",
       "surfaceTelegram": "Telegram",
       "surfaceTrigger": "Wyzwalacz",
-      "surfaceWeb": "Web",
+      "surfaceWeb": "Czat web",
       "systemPrompt": "Prompt systemowy",
       "theMoneyWasStill": "Pieniądze i tak zostały wydane. To zawodzi raport, a nie licznik.",
       "theRunNamedIn": "Run wskazany w tym linku nie należy do tej organizacji albo został usunięty.",
@@ -5012,7 +5015,7 @@
       "version": "wersja",
       "versionFilter": "Wersja",
       "versionStripCouldNot": "Nie udało się odczytać podsumowania wersji",
-      "versionsCaption": "Wybrany okres bez ewaluacji, pracy platformy i automatycznych odpowiedzi na kanałach, więc wersja może pokazywać mniej runów niż tabela poniżej. Ukończone liczy każdy status - nic nie jest wykluczone, więc czyta się tak samo jak donut Wyników na dashboardzie. {delegated, select, no {Runy nie obejmują tego, co ta wersja zrobiła jako delegat.} other {Runy obejmują to, co ta wersja zrobiła jako delegat.}} Pozostałe filtry tabeli tu nie działają.",
+      "versionsCaption": "Wybrany okres bez ewaluacji, pracy platformy i automatycznych odpowiedzi na kanałach, więc wersja może pokazywać mniej runów niż tabela poniżej. Rozmowa głosowa połączona ponownie jest tam jednym wierszem, a tutaj każde jej połączenie liczy się jako run. Ukończone liczy każdy status - nic nie jest wykluczone, więc czyta się tak samo jak donut Wyników na dashboardzie. {delegated, select, no {Runy nie obejmują tego, co ta wersja zrobiła jako delegat.} other {Runy obejmują to, co ta wersja zrobiła jako delegat.}} Pozostałe filtry tabeli tu nie działają.",
       "versionsTitle": "Według wersji",
       "whatWentIn": "Co trafiło do modelu",
       "whatYourAgentsDid2": "Co zrobili Twoi agenci, ile to kosztowało i co czeka na człowieka.",
@@ -5025,7 +5028,7 @@
       "testRunsOnly": "Tylko runy testowe",
       "toolState": "{status, select, completed {Gotowe} error {Błąd} running {W toku} pending {W toku} unfinished {Nie dokończone} awaiting_approval {Czeka na zatwierdzenie} awaiting_answer {Czeka na odpowiedź} other {Nieznany}}",
       "wantsTo": "<strong>{actor}</strong> chce: <strong>{tool}</strong>",
-      "askedFor": "Dla {email}",
+      "askedFor": "W imieniu: {email}",
       "contentHidden": "To, co to wywołanie cytuje ze swojego runu, widzą tylko osoby, które mogą zobaczyć ten run.",
       "approveNeedsTheRun": "Zatwierdzić to może tylko osoba, która widzi run. Możesz to odrzucić.",
       "approveNeedsItsPerson": "Zatwierdzić to może tylko osoba, w której imieniu działa ten run. Możesz to odrzucić.",
@@ -5233,7 +5236,30 @@
       "surfaceWatchCheck": "Sprawdzenie obserwacji",
       "surfaceChannelReply": "Odpowiedź na kanale",
       "sourcePerson": "Uruchomione przez osobę",
-      "surfaceImessage": "iMessage"
+      "surfaceImessage": "iMessage",
+      "approvalOutgoing": "Tekst, który wyśle lub zapisze",
+      "approvalShowAll": "Pokaż cały tekst (znaków: {count})",
+      "approvalShowLess": "Pokaż mniej",
+      "approvableByApprovers": "Zatwierdzić może każdy, kto decyduje o zatwierdzeniach.",
+      "approvableByYou": "Tylko Ty możesz to zatwierdzić.",
+      "approvableByEither": "Zatwierdzić może osoba, w której imieniu to działa, albo każdy, kto decyduje o zatwierdzeniach.",
+      "undecidedCall": "Jeśli nikt nie zdecyduje do {when}, wywołanie nie zostanie wykonane, a run się zakończy.",
+      "undecidedPageAction": "Jeśli nikt nie zdecyduje do {when}, działanie nie zostanie wykonane.",
+      "waitsForTitle": "Na co czeka ten run",
+      "waitsForApproval": "Czeka na zatwierdzenie: {action}",
+      "openTheRequest": "Otwórz prośbę",
+      "waitsForResume": "Wszystkie prośby są rozstrzygnięte. Wznów run, aby kontynuować.",
+      "waitsForSomebodyElse": "Czeka na zatwierdzenie przez osobę, która decyduje o zatwierdzeniach.",
+      "waitsForUnread": "Nie udało się odczytać, na co czeka ten run.",
+      "spendParts": {
+        "mark": "Co to jest?",
+        "label": "Co składa się na wydatki",
+        "agents": "<b>Praca agentów</b> to koszt agentów, gdy ludzie z nimi rozmawiają i gdy uruchamiają ich rutyny, workflow, tabele lub kanały. <link>Zobacz koszt według agenta</link>.",
+        "evals": "<b>Ewaluacje</b> uruchamiają agenta lub krok workflow na przypadkach testowych i oceniają odpowiedzi. Uruchamia je człowiek albo suita według harmonogramu. <link>Zobacz te runy</link>.",
+        "improvements": "<b>Ulepszenia</b> to własne agenty platformy, które proponują zmiany w twoich agentach i skillach oraz porządkują pytania, na które baza wiedzy nie znała odpowiedzi. Uruchamiają je Ulepsz i Luki w wiedzy. <link>Zobacz te runy</link> albo ogranicz je w <services>{tab}</services>.",
+        "platform": "<link>Zobacz ją według rodzaju i gdzie ją ograniczyć</link>.",
+        "indexing": "<b>Indeksowanie</b> przygotowuje dokumenty do wyszukiwania w bazie wiedzy. Zaczyna się, gdy ktoś doda dokument albo zsynchronizuje się podłączone źródło. <link>Zobacz te wywołania</link>."
+      }
     },
     "sandboxes": {
       "noAccess": "Brak dostępu do połączeń sandboxów",
@@ -7348,21 +7374,6 @@
         "empty": {
           "title": "Nie ma jeszcze uruchomień"
         },
-        "names": {
-          "api": "HTTP API",
-          "follow_ups": "Następne kroki",
-          "embed": "Widget",
-          "mattermost": "Mattermost",
-          "playground": "Playground",
-          "schedule": "Harmonogram",
-          "slack": "Slack",
-          "telegram": "Telegram",
-          "web": "Czat web",
-          "workflow": "Workflow",
-          "table": "Tabela",
-          "whatsapp": "WhatsApp",
-          "zalo": "Zalo"
-        },
         "title": "Gdzie zaczyna się praca",
         "unit": "uruchomień",
         "byRuns": "według runów"
@@ -7417,7 +7428,7 @@
       "routines": {
         "title": "Rutyny",
         "unnamed": "Rutyna bez nazwy",
-        "cost": "${cost}",
+        "cost": "{cost}",
         "nextFire": "następne {at} ({zone})",
         "paused": "wstrzymana",
         "neverRun": "jeszcze nie uruchomiona",

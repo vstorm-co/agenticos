@@ -145,91 +145,6 @@ Two things are versioned separately from this file and worth knowing about:
 - **New task** and **New decision** in a room's panel start one without a message
   first; what you write is posted and kept. `POST /rooms/{id}/tasks` and
   `POST /rooms/{id}/decisions` do the same over the API.
-- See what the platform's own work costs, apart from what agents did for people.
-  Nightly suggestions, memory maintenance, follow-up suggestions, deciding
-  whether to answer in a channel and a watch's checks that found nothing are now
-  named **Platform work**: on the dashboard's **Spend** card, under each person
-  in **Who is using it**, and apart from the cost in **Activity → Spend**, by
-  agent and by person. The totals still include it, and so do the monthly
-  budgets of the organization and of each agent. See [what the dashboard
-  counts](docs/governance.md#what-the-dashboards-aggregates-show) and
-  [Activity](docs/console.md#activity). (#4382, #4514)
-- **Activity** has new filter choices. Under **Source**, **Platform work** lists
-  only that work, and **Started by a person** only the runs people started
-  themselves. Under **Surface**, **Watch check** and **Channel reply** take the
-  place of **Proactive**. Under **Status**, **Problems and partial answers**
-  lists both together. (#4513, #4515)
-- **Activity** can be narrowed to one group, on **Runs** and on **Spend**. The
-  choice stays when you move between the two tabs, and the address keeps it. A
-  group's runs are the runs of the people who are in it today, as on the group's
-  dashboard, and its spend is what those runs cost. **Export CSV** follows the
-  filter. Figures of the whole organization, such as the month to date and the
-  cost of indexing, are not shown then. The group's name stands beside
-  **Filters** and takes the filter off. **Approvals** is not narrowed, and says
-  so. See [Activity](docs/console.md#activity). (#4521, #4538)
-- `GET /runs`, `GET /runs/export`, `GET /spend` and `GET /spend/export` take
-  `group_id`: only the runs of people who are in that group today. The month to
-  date and each agent's month and cap in `GET /spend` are then null. A group of
-  another organization is not found. (#4521)
-- **By person** in **Activity → Spend** says below the table how much of the
-  spend belongs to nobody in it, for example evals, improvements and indexing.
-  The table and that line add up to the bill. A person's name opens the runs
-  behind the row. **By agent**, **By provider** and **By key** have such a line
-  too. **By person**, **By provider** and **By key** also say which runs their
-  **Runs** column counts. (#4523, #4538)
-- **By person** in **Activity → Spend** has a new column, **Automatic**: what ran
-  in a person's name without them, such as routines, watches and workflows. It
-  and **Runs** add up to the list the person's name opens. The API returns it
-  as `automatic_runs` in `GET /stats/usage?group_by=user`. The sentences under
-  the table say which runs of people without an account count for a person and
-  which belong to nobody. (#4547, #4550)
-- The provider bars on the **Spend** card of the dashboard now show the same
-  amounts as **By provider** in **Activity → Spend**. They left out evals and
-  improvements, and counted a delegated run under the provider of the agent that
-  delegated it. The line under the total says "on agent work" instead of "on
-  models". (#4547)
-- An agent's name in **Activity → Spend → By agent** opens the runs its row
-  counts, in the same period and group. The list leaves out what the agent did
-  for another agent, and **Show that too** adds it. (#4546)
-- The **By version** cards above an agent's runs count what the agent did for
-  another agent only when the list below shows it.
-  `GET /stats/usage?group_by=version` takes `include_delegations=false` for
-  that. (#4550)
-- **Routines** also lists other people's watches, read-only, to those who see
-  their checks in **Activity**: whose it is, which agent runs it, how often and
-  when it last checked. The title and the instructions need access to the
-  agent's configuration, and findings and connections are never shown. The row
-  says that only its owner can change or stop it. A new filter shows the whole
-  list for **Everyone** or only what is **Mine**. In the API, `GET /watches`
-  returns other people's watches. (#4539, #4550)
-- A routine in **Routines** and on its agent's page says who created it, or that
-  it was a former member. Without `members:view` you see this only on your own
-  routines. The lists of routines in the API return it as `created_by_name` and
-  `created_by_left`. (#4550)
-- The list in **Activity** shows under a **Watch check** what the watch looks
-  for, to people with access to its agent's configuration. (#4538)
-- The page of a group links from its month to the group's dashboard, which
-  holds the full spend. (#4538)
-- In **AI & services**, the cards that turn platform work on are marked
-  **Platform work**. (#4538)
-- When only platform work ran for an agent, its **Background** tab says so, and
-  **Show platform work** lists it. Before, the tab called most of that work a
-  **Watch check**, and for follow-ups alone it said that nothing had run on its
-  own. (#4524)
-- **Activity → Spend** shows what platform work was made of. **Platform work**,
-  beside **By agent** and **By person**, has a row for each kind: watch checks
-  that found nothing, the daily briefing, memory maintenance, follow-ups and
-  decisions about joining a channel. **Other platform work** holds older runs
-  that do not say what they were. A name opens the runs its row counts. The line
-  under the table says where each kind is limited or switched off, with links
-  for people who may open those pages. In the API, `GET /spend` returns
-  `by_platform_work`, and `GET /runs` and `GET /runs/export` take
-  `platform_work_kind`. (#4524, #4560)
-- `GET /runs`, `GET /runs/export` and the MCP tool `list_runs` take
-  `include_background=false`, which leaves platform work out. The two lists then
-  say how many runs that was and what they cost. The name of the exported file
-  says that platform work is missing. A run that waits for a person is still
-  listed. (#4386)
 
 ### Changed
 
@@ -539,6 +454,143 @@ Two things are versioned separately from this file and worth knowing about:
   until you rewrite or remove it.
 - On phones the members list shows each role with a capital letter, or the custom
   role's own name, and no longer touches the search field.
+
+### Fixed
+
+- A chat's side panel no longer blinks when switching between Sources and the agent,
+  and a drawing changes between Preview and Code without the whole chat moving.
+- Agents' faces load once: a skeleton stands in their place instead of another colour.
+- Restoring an unsaved edit of a dataset case opens it with the edit again, also
+  when the case already stood open beside the list.
+- A voice call started from the **+** menu keeps the keyboard's focus in its bar.
+- An unread chat on a project's Home no longer washes the whole page blue: the
+  halo of its small dot spread over everything around it.
+- Changing the Overview's view slides the tab marker and keeps the header still.
+- **Stay** in the unsaved-changes question keeps you on the tab you were editing;
+  the question no longer comes straight back.
+- A group's **This month** card no longer shows $0.00 while its spend is read.
+- On phones, the first tap after typing is no longer lost: Save, Cancel or Revoke
+  answered only to a second one while the navigation bar was coming back.
+- On phones, the foot of an organization's **Roles** page scrolls clear of the
+  navigation bar.
+- On a 1024 px wide screen, files, apps and the browser open beside the chat
+  again instead of covering it.
+- Trying another API key in the model setup never replaces the value of a key the
+  vault held already.
+- On phones, Integrations keeps its add button in the search row, and the IMAP
+  mark is visible in the dark theme.
+- A budget stop in chat is worded in the reader's language, with whose budget
+  ran out and how much was spent.
+- The completed share no longer rounds up to 100% while some runs failed, and
+  dashboard numbers follow the console's language.
+- Setup finished without an AI model says so instead of **Setup complete**.
+- On **Activity**, approvals keep their count, text and buttons apart beside an
+  open run. The current page in the sidebar is no longer hidden under its lower
+  edge.
+- A native conversation run no longer fails with a cancel-scope error when the
+  first text arrives. Stopping the stream now ends the run instead of raising
+  `CancelledError`. (#4572)
+
+### Upgrading
+
+- `GET /stats/usage` answers with `first_run_at`, and each bucket of its `timeline`
+  with `failed`. Both are additions.
+- Migration `0527_dashboard_layout_view` adds a view to saved dashboard arrangements.
+  Existing ones stay the organization view's. `/me/dashboard-layout` takes an
+  optional `view`, the organization's when left out.
+
+## [1.138.0] - 2026-12-31
+
+### Added
+
+- See what the platform's own work costs, apart from what agents did for people.
+  Nightly suggestions, memory maintenance, follow-up suggestions, deciding
+  whether to answer in a channel and a watch's checks that found nothing are now
+  named **Platform work**: on the dashboard's **Spend** card, under each person
+  in **Who is using it**, and in a column of its own in **Activity → Spend**, by
+  agent and by person. The totals still include it, and so do the monthly
+  budgets of the organization and of each agent. See [what the dashboard
+  counts](docs/governance.md#what-the-dashboards-aggregates-show) and
+  [Activity](docs/console.md#activity). (#4382, #4514)
+- **Activity** has new filter choices. Under **Source**, **Platform work** lists
+  only that work, and **Started by a person** only the runs people started
+  themselves. Under **Surface**, **Watch check** and **Channel reply** take the
+  place of **Proactive**. Under **Status**, **Problems and partial answers**
+  lists both together. (#4513, #4515)
+- **Activity** can be narrowed to one group, on **Runs** and on **Spend**. The
+  choice stays when you move between the two tabs, and the address keeps it. A
+  group's runs are the runs of the people who are in it today, as on the group's
+  dashboard, and its spend is what those runs cost. **Export CSV** follows the
+  filter. Figures of the whole organization, such as the month to date and the
+  cost of indexing, are not shown then. The group's name stands beside
+  **Filters** and takes the filter off. **Approvals** is not narrowed, and says
+  so. See [Activity](docs/console.md#activity). (#4521, #4538)
+- `GET /runs`, `GET /runs/export`, `GET /spend` and `GET /spend/export` take
+  `group_id`: only the runs of people who are in that group today. The month to
+  date and each agent's month and cap in `GET /spend` are then null. A group of
+  another organization is not found. (#4521)
+- **By person** in **Activity → Spend** says below the table how much of the
+  spend belongs to nobody in it, for example evals, improvements and indexing.
+  The table and that line add up to the bill. A person's name opens the runs
+  behind the row. **By agent**, **By provider** and **By key** have such a line
+  too. **By person**, **By provider** and **By key** also say which runs their
+  **Runs** column counts. (#4523, #4538)
+- **By person** in **Activity → Spend** has a new column, **Automatic**: what ran
+  in a person's name without them, such as routines, watches and workflows. It
+  and **Runs** add up to the list the person's name opens. The API returns it
+  as `automatic_runs` in `GET /stats/usage?group_by=user`. The sentences under
+  the table say which runs of people without an account count for a person and
+  which belong to nobody. (#4547, #4550)
+- The provider bars on the **Spend** card of the dashboard now show the same
+  amounts as **By provider** in **Activity → Spend**. They left out evals and
+  improvements, and counted a delegated run under the provider of the agent that
+  delegated it. The line under the total says "on agent work" instead of "on
+  models". (#4547)
+- An agent's name in **Activity → Spend → By agent** opens the runs its row
+  counts, in the same period and group. The list leaves out what the agent did
+  for another agent, and **Show that too** adds it. (#4546)
+- The **By version** cards above an agent's runs count what the agent did for
+  another agent only when the list below shows it.
+  `GET /stats/usage?group_by=version` takes `include_delegations=false` for
+  that. (#4550)
+- **Routines** also lists other people's watches, read-only, to those who see
+  their checks in **Activity**: whose it is, which agent runs it, how often and
+  when it last checked. The title and the instructions need access to the
+  agent's configuration, and findings and connections are never shown. The row
+  says that only its owner can change or stop it. A new filter shows the whole
+  list for **Everyone** or only what is **Mine**. In the API, `GET /watches`
+  returns other people's watches. (#4539, #4550)
+- A routine in **Routines** and on its agent's page says who created it, or that
+  it was a former member. Without `members:view` you see this only on your own
+  routines. The lists of routines in the API return it as `created_by_name` and
+  `created_by_left`. (#4550)
+- The list in **Activity** shows under a **Watch check** what the watch looks
+  for, to people with access to its agent's configuration. (#4538)
+- The page of a group links from its month to the group's dashboard, which
+  holds the full spend. (#4538)
+- In **AI & services**, the cards that turn platform work on are marked
+  **Platform work**. (#4538)
+- When only platform work ran for an agent, its **Background** tab says so, and
+  **Show platform work** lists it. Before, the tab called most of that work a
+  **Watch check**, and for follow-ups alone it said that nothing had run on its
+  own. (#4524)
+- **Activity → Spend** shows what platform work was made of. **Platform work**,
+  beside **By agent** and **By person**, has a row for each kind: watch checks
+  that found nothing, the daily briefing, memory maintenance, follow-ups and
+  decisions about joining a channel. **Other platform work** holds older runs
+  that do not say what they were. A name opens the runs its row counts. The line
+  under the table says where each kind is limited or switched off, with links
+  for people who may open those pages. In the API, `GET /spend` returns
+  `by_platform_work`, and `GET /runs` and `GET /runs/export` take
+  `platform_work_kind`. (#4524, #4560)
+- `GET /runs`, `GET /runs/export` and the MCP tool `list_runs` take
+  `include_background=false`, which leaves platform work out. The two lists then
+  say how many runs that was and what they cost. The name of the exported file
+  says that platform work is missing. A run that waits for a person is still
+  listed. (#4386)
+
+### Changed
+
 - Work the platform does on its own no longer counts as use. The dashboard and
   the usage reports count fewer runs, for past periods too, while the total cost
   stays the same. The **Needs attention** mark, the **Agents** list beside the
@@ -629,36 +681,6 @@ Two things are versioned separately from this file and worth knowing about:
 
 ### Fixed
 
-- A chat's side panel no longer blinks when switching between Sources and the agent,
-  and a drawing changes between Preview and Code without the whole chat moving.
-- Agents' faces load once: a skeleton stands in their place instead of another colour.
-- Restoring an unsaved edit of a dataset case opens it with the edit again, also
-  when the case already stood open beside the list.
-- A voice call started from the **+** menu keeps the keyboard's focus in its bar.
-- An unread chat on a project's Home no longer washes the whole page blue: the
-  halo of its small dot spread over everything around it.
-- Changing the Overview's view slides the tab marker and keeps the header still.
-- **Stay** in the unsaved-changes question keeps you on the tab you were editing;
-  the question no longer comes straight back.
-- A group's **This month** card no longer shows $0.00 while its spend is read.
-- On phones, the first tap after typing is no longer lost: Save, Cancel or Revoke
-  answered only to a second one while the navigation bar was coming back.
-- On phones, the foot of an organization's **Roles** page scrolls clear of the
-  navigation bar.
-- On a 1024 px wide screen, files, apps and the browser open beside the chat
-  again instead of covering it.
-- Trying another API key in the model setup never replaces the value of a key the
-  vault held already.
-- On phones, Integrations keeps its add button in the search row, and the IMAP
-  mark is visible in the dark theme.
-- A budget stop in chat is worded in the reader's language, with whose budget
-  ran out and how much was spent.
-- The completed share no longer rounds up to 100% while some runs failed, and
-  dashboard numbers follow the console's language.
-- Setup finished without an AI model says so instead of **Setup complete**.
-- On **Activity**, approvals keep their count, text and buttons apart beside an
-  open run. The current page in the sidebar is no longer hidden under its lower
-  edge.
 - An agent's automatic replies in a channel no longer use up the monthly **Limit
   per person** of the member who turned them on. Before, they could stop that
   member's watches and nightly suggestions. (#4383)
@@ -783,11 +805,6 @@ Two things are versioned separately from this file and worth knowing about:
 
 ### Upgrading
 
-- `GET /stats/usage` answers with `first_run_at`, and each bucket of its `timeline`
-  with `failed`. Both are additions.
-- Migration `0527_dashboard_layout_view` adds a view to saved dashboard arrangements.
-  Existing ones stay the organization view's. `/me/dashboard-layout` takes an
-  optional `view`, the organization's when left out.
 - Apply `0525_workflow_started_by_person.py`. It adds
   `workflow_started_by_person` to `agent_runs` and fills it in for the steps of
   workflows and for what those steps delegated. Until it is done, no agent can
@@ -27255,7 +27272,8 @@ installed hook did nothing.
   codebase has diverged from the generator past the point where a 3-way merge
   helps.
 
-[Unreleased]: https://github.com/vstorm-co/agenticos/compare/v1.137.0...HEAD
+[Unreleased]: https://github.com/vstorm-co/agenticos/compare/v1.138.0...HEAD
+[1.138.0]: https://github.com/vstorm-co/agenticos/compare/v1.137.0...v1.138.0
 [1.137.0]: https://github.com/vstorm-co/agenticos/compare/v1.136.0...v1.137.0
 [1.136.0]: https://github.com/vstorm-co/agenticos/compare/v1.135.0...v1.136.0
 [1.135.0]: https://github.com/vstorm-co/agenticos/compare/v1.134.0...v1.135.0

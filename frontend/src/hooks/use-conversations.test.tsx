@@ -1173,6 +1173,25 @@ describe("creating, renaming and removing a conversation", () => {
     expect(toast.error).toHaveBeenCalledWith("Too long");
   });
 
+  it("offers Undo on the archive notice, and Undo restores the chat", async () => {
+    const result = await hook();
+
+    await act(async () => {
+      await result.current.archiveConversation("c-1");
+    });
+
+    const notice = vi.mocked(toast.success).mock.calls.at(-1)?.[1] as unknown as {
+      action: { label: string; onClick: () => void };
+    };
+    expect(notice.action.label).toBe("Undo");
+    act(() => notice.action.onClick());
+    await waitFor(() =>
+      expect(apiClient.patch).toHaveBeenLastCalledWith("/conversations/c-1", {
+        is_archived: false,
+      }),
+    );
+  });
+
   it("drops a deleted conversation, and clears the selection if it was open", async () => {
     const result = await hook();
     useConversationStore.getState().setCurrentConversationId("c-1");

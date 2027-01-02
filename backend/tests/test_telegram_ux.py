@@ -44,6 +44,11 @@ class TestFormatting:
             "set max_retry_count * 2 &amp; go"
         )
 
+    def test_brackets_in_an_address_stay_in_the_link(self):
+        assert to_telegram_html("[Mercury](https://w.org/wiki/Mercury_(planet)) is hot") == (
+            '<a href="https://w.org/wiki/Mercury_(planet)">Mercury</a> is hot'
+        )
+
     def test_list_markers_become_bullets(self):
         assert to_telegram_html("Steps:\n- **one**\n* two\n  + nested") == (
             "Steps:\n• <b>one</b>\n• two\n  • nested"
@@ -63,6 +68,16 @@ class TestFormatting:
 
     def test_a_quote_in_a_url_cannot_end_the_attribute(self):
         assert "&quot;" in to_telegram_html('[x](https://x.io/"onmouseover)')
+
+    def test_emphasis_marks_in_an_address_stay_in_the_address(self):
+        assert to_telegram_html("[docs](https://x.io/_static_/a) or https://x.io/**b**/c") == (
+            '<a href="https://x.io/_static_/a">docs</a> or https://x.io/**b**/c'
+        )
+
+    def test_emphasis_around_a_bare_address_still_closes(self):
+        assert to_telegram_html("**see https://x.io/a_b**, then _https://x.io/_") == (
+            "<b>see https://x.io/a_b</b>, then <i>https://x.io/</i>"
+        )
 
 
 def _words(text: str) -> str:

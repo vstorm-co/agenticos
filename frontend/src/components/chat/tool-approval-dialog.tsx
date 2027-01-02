@@ -31,7 +31,14 @@ import { usePermissions } from "@/hooks";
 import { useActionPhrase } from "@/hooks/use-approval-action";
 import { approvalSummary } from "@/lib/agent-step-captions";
 import { approvalKind, isSmallApproval, type ApprovalKind } from "@/lib/approval-card";
-import { callSummary, isMail, spokenArgs, summaryArgument } from "@/lib/approval-view";
+import {
+  callSummary,
+  isMail,
+  outgoingText,
+  spokenArgs,
+  startsOutgoing,
+  summaryArgument,
+} from "@/lib/approval-view";
 import { OPERATOR_PLAN_TOOL, readOperatorPlan } from "@/lib/operator-plan";
 import { cn } from "@/lib/utils";
 import type { ActionRequest, ReviewConfig, Decision, PendingApproval } from "@/types";
@@ -517,6 +524,8 @@ function GeneralRequest({
       ? (approvalSummary(action.capability_tool_id, action.context, tTools, action.tool_name) ??
         callSummary(args))
       : null;
+  // The whole text stands below, so a line that only starts it says nothing more.
+  const repeated = summary !== null && startsOutgoing(summary, outgoingText(args));
   const summaryField = summaryArgument(args, summary);
   return (
     <div className="flex gap-3">
@@ -543,7 +552,7 @@ function GeneralRequest({
         <CallReason action={action} />
         {/* The one argument that says what the call is about. A command is read
             by its characters, so it keeps a code face. */}
-        {summary !== null && (
+        {summary !== null && !repeated && (
           <p
             className={cn(
               "text-muted-foreground line-clamp-2 text-sm break-words",

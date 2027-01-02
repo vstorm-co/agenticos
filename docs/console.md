@@ -52,6 +52,8 @@ The panel button is available after the first message and opens or closes one pa
 
 In a room it starts with tasks, decisions, pinned messages and messages to send. Opening one replaces the list, and the arrow in its header leads back. The panel never opens because an answer finished; it does when the agent starts to use a browser, a computer or an app. Clicking a Computer use screenshot opens the computer.
 
+Pin keeps the Desktop pane open beside the chat; you can still resize or collapse it. A local computer desktop stays in that pane between messages while its last screen is available.
+
 Select an App card in chat to open its preview. Select it again to close
 the panel. The card appears when the agent starts writing and keeps the
 version from that reply. The panel has shortcuts to edit the current draft,
@@ -2009,7 +2011,7 @@ The Chats header offers **Most recent first (flat list)**. It combines project a
 
 The Browser toolbar uses one input-control icon with a tooltip and pressed state. Passive viewing has no visible status label. Compact visited-page links wrap together at the left edge, and the composer keeps Workspace beside the agent rather than spreading those controls across the row.
 
-In your own private chat, the panel lists Browser and Desktop above the files. Browser and Desktop are available when the selected published agent enables that capability and you can run it. An empty project chat can first be created without sending a message or starting a model. Opening the panel never provisions an environment; **Open environment** explicitly starts one. Paired local-device flows keep their existing controls.
+In your own private chat, the panel lists Browser and Desktop above the files. Browser and Desktop are available when the selected published agent enables that capability and you can run it. An empty project chat can first be created without sending a message or starting a model. Opening the panel never provisions an environment; **Open environment** explicitly starts one. A paired local computer uses the same Desktop pane: the live screen stays beside the chat, with **Take over** and **Give back**, and the pane reports when the screen is starting, disconnected or unavailable.
 
 Browser also has a row of actual open pages, separate from the Workspace views. Select a page to keep its existing form and JavaScript state. The list contains only live registered targets owned by this conversation, with at most eight entries; historical links and foreign browser contexts never become tabs. Page metadata updates on the existing stream, within five seconds. Switching an idle page does not require Take over; agent control or another person’s input lease prevents selection. The screen waits for a fresh frame from the selected page before showing pixels or accepting input.
 

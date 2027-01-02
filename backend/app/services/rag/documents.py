@@ -9,6 +9,8 @@ from abc import ABC, abstractmethod
 from collections.abc import Mapping, Sequence
 from collections.abc import Set as AbstractSet
 from dataclasses import replace
+from itertools import groupby
+from operator import itemgetter
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, cast
 
@@ -20,7 +22,13 @@ from app.core.office_convert import (
     soffice_command,
 )
 from app.services.office_archive import safe_unzip
-from app.services.office_word import WordReader, markdown_row
+from app.services.office_word import (
+    WordReader,
+    markdown_row,
+    paragraph_runs,
+    paragraph_text,
+    run_text,
+)
 from app.services.rag import (
     _figures,
     _picture_regions,
@@ -290,10 +298,10 @@ def _linked_text(paragraph: Any) -> str:
     from docx.text.hyperlink import Hyperlink
 
     parts: list[str] = []
-    for inner in paragraph.iter_inner_content():
-        text = inner.text
-        if isinstance(inner, Hyperlink) and text.strip():
-            url = _hyperlink_url(inner)
+    for link, runs in groupby(paragraph_runs(paragraph), key=itemgetter(1)):
+        text = "".join(run_text(run) for run, _ in runs)
+        if link is not None and text.strip():
+            url = _hyperlink_url(Hyperlink(link, paragraph))
             if url is not None and text.count("[") == text.count("]"):
                 lead, core, trail = _around(text)
                 parts.append(f"{lead}[{core}]({url}){trail}")
@@ -311,7 +319,7 @@ def _around(text: str) -> tuple[str, str, str]:
 
 def _markdown_heading(paragraph: Any) -> str:
     """A paragraph's text, as a markdown heading when its style is one; links kept in a body."""
-    text = paragraph.text.strip()
+    text = paragraph_text(paragraph).strip()
     if not text:
         return ""
     style = (paragraph.style.name if paragraph.style is not None else "") or ""

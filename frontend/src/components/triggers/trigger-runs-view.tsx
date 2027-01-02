@@ -23,6 +23,7 @@ import { useRuns } from "@/hooks";
 import { useTriggerActivation, useTriggerAttempts } from "@/hooks/use-triggers";
 import { useStopParkedRun } from "@/hooks/use-stop-parked-run";
 import { ROUTES } from "@/lib/constants";
+import { isProblem } from "@/lib/runs/filter-params";
 import { cn } from "@/lib/utils";
 import { useAuthStore } from "@/stores";
 import type { AgentRun } from "@/types/runs";
@@ -235,13 +236,6 @@ function RunHistory({
   );
 }
 
-const STOPPED = new Set<AgentRun["status"]>([
-  "failed",
-  "budget_exceeded",
-  "guardrail_blocked",
-  "loop_stopped",
-]);
-
 /**
  * One fire: when it ran, how it went and what it cost. The whole row is the way in:
  * to its chat, or to the run where this person has no chat to read.
@@ -258,10 +252,10 @@ function FireRow({ run, trigger }: { run: AgentRun; trigger: Trigger }) {
     run.id,
     run.status === "awaiting_approval" || run.status === "awaiting_answer",
   );
-  const locale = useLocale();
   const money = useMoney();
+  const locale = useLocale();
   // Every way a run ends without finishing its work.
-  const failed = STOPPED.has(run.status);
+  const failed = isProblem(run.status);
   const Mark = failed ? X : run.status === "completed" ? Check : CircleDashed;
 
   return (

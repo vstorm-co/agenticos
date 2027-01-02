@@ -1,5 +1,5 @@
 ---
-source_sha: "24a17c0e8950"
+source_sha: "f22a08404485"
 ---
 
 # Aplicaciones { #artifacts }
@@ -57,11 +57,16 @@ citas y texto con el editor visual o modifica el código fuente.
 en el documento. Todos los lectores de la versión publicada pueden ver la
 copia. Los cambios en el original no afectan a la copia.
 
-En **DOCX** puedes insertar el texto y las tablas del cuerpo del documento en
-la selección o exportar párrafos y tablas editables. La importación admite
-archivos de hasta 10 MiB. Revisa el formato tras la conversión. Se pierden
-el diseño de página y los archivos multimedia incrustados. En Word cada
-visualización se sustituye por su leyenda.
+En **DOCX** puedes insertar en la selección todo lo que un documento de Word muestra
+como texto: párrafos, tablas, números de lista, notas al pie, casillas marcadas,
+ecuaciones, las cifras de los gráficos y cada encabezado y pie de página una vez. Se
+conservan los títulos, las listas, la negrita, la cursiva y los enlaces a direcciones
+web y de correo. Los comentarios de los revisores no se importan.
+
+La exportación contiene párrafos, listas, enlaces y tablas editables. La importación admite archivos
+de hasta 10 MiB. Revisa el formato tras la conversión. Se pierden el diseño de página
+y los archivos multimedia incrustados: en lugar de una imagen queda su descripción o
+`[Image]`, y en Word cada visualización se sustituye por su leyenda.
 
 **Slides** abre un lienzo de formato 16:9. Añade, duplica o reordena
 diapositivas. Puedes mover y cambiar de tamaño los cuadros de texto, las

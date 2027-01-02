@@ -320,7 +320,7 @@ function Spend({ agent }: { agent: SystemAgent }) {
   const t = useTranslations("teams.systemAgents");
   const display = useMoney();
   const locale = useLocale();
-  const money = (value: string) => display.format(value, locale, 4);
+  const money = (value: string) => display.format(value, locale);
   return (
     <p className="text-foreground flex items-center gap-2 text-sm font-medium tabular-nums">
       <Wallet className="text-muted-foreground size-4 shrink-0" aria-hidden />

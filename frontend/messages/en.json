@@ -2948,7 +2948,9 @@
       "close": "Close workspace",
       "desktop": "Desktop",
       "open": "Open workspace",
-      "allVisuals": "All {count}"
+      "allVisuals": "All {count}",
+      "pinDesktop": "Pin desktop",
+      "unpinDesktop": "Unpin desktop"
     },
     "visuals": {
       "drawing": "Drawing…",
@@ -3897,7 +3899,8 @@
       "all": "All {count} sources"
     },
     "answerComing": "Answering",
-    "newAnswer": "New answer"
+    "newAnswer": "New answer",
+    "undo": "Undo"
   },
   "approvalFeedback": {
     "savedApproval": "Already approved: {action}",
@@ -4334,22 +4337,6 @@
         "empty": {
           "title": "No runs yet"
         },
-        "names": {
-          "api": "HTTP API",
-          "follow_ups": "Follow-ups",
-          "embed": "Widget",
-          "eval": "Evals",
-          "mattermost": "Mattermost",
-          "playground": "Playground",
-          "schedule": "Schedule",
-          "slack": "Slack",
-          "telegram": "Telegram",
-          "web": "Web chat",
-          "workflow": "Workflow",
-          "table": "Table",
-          "whatsapp": "WhatsApp",
-          "zalo": "Zalo"
-        },
         "title": "Where work starts",
         "unit": "runs",
         "byRuns": "by runs"
@@ -4404,7 +4391,7 @@
       "routines": {
         "title": "Routines",
         "unnamed": "Untitled routine",
-        "cost": "${cost}",
+        "cost": "{cost}",
         "nextFire": "next {at} ({zone})",
         "paused": "paused",
         "neverRun": "not run yet",
@@ -9073,7 +9060,7 @@
       "checkAgain": "Check again"
     },
     "agentDetail": {
-      "perMonth": "${amount} per month"
+      "perMonth": "{amount} per month"
     },
     "agents": {
       "shippedUpdate": {
@@ -9177,7 +9164,7 @@
       "nothingMatches": "Nothing matches",
       "openChat": "Open in chat",
       "organizationDefault": "Organization default",
-      "perMonth": "${amount} per month",
+      "perMonth": "{amount} per month",
       "publish": "Publish",
       "removesAgentEveryVersion": "This removes the agent, every version of it and every share pointing at it. Its past runs are kept for the record. Archive instead if you only want it to stop.",
       "removesAgentEveryVersion2": "This removes the agent, every version of it and every share pointing at it. Its past runs are kept for the record. Archive instead if you only want it to stop.",
@@ -10144,8 +10131,8 @@
       "typeFilter": "Type",
       "anyType": "Everything",
       "surface": "Surface",
-      "surfaceApi": "API",
-      "surfaceEmbed": "Embed",
+      "surfaceApi": "HTTP API",
+      "surfaceEmbed": "Widget",
       "surfaceFilter": "Surface",
       "surfaceMattermost": "Mattermost",
       "surfaceA2a": "A2A",
@@ -10159,7 +10146,7 @@
       "surfaceSlack": "Slack",
       "surfaceTelegram": "Telegram",
       "surfaceTrigger": "Trigger",
-      "surfaceWeb": "Web",
+      "surfaceWeb": "Web chat",
       "systemPrompt": "System prompt",
       "theMoneyWasStill": "The money was still spent. This is the report failing, not the meter.",
       "theRunNamedIn": "The run named in this link is not in this organization, or has been deleted.",
@@ -10181,7 +10168,7 @@
       "version": "version",
       "versionFilter": "Version",
       "versionStripCouldNot": "The per-version summary could not be read",
-      "versionsCaption": "The chosen period, without evals, platform work and automatic channel replies, so a version can show fewer runs than the table below. Completed counts every status - nothing excluded, so it reads the same as the dashboard's Outcomes donut. {delegated, select, no {Runs leave out what this version did as a delegate.} other {Runs include what this version did as a delegate.}} The table's other filters do not apply here.",
+      "versionsCaption": "The chosen period, without evals, platform work and automatic channel replies, so a version can show fewer runs than the table below. A call that reconnected is one row there, and here each of its connections counts as a run. Completed counts every status - nothing excluded, so it reads the same as the dashboard's Outcomes donut. {delegated, select, no {Runs leave out what this version did as a delegate.} other {Runs include what this version did as a delegate.}} The table's other filters do not apply here.",
       "versionsTitle": "By version",
       "whatWentIn": "What went in",
       "whatYourAgentsDid2": "What your agents did, what it cost, and what is waiting on a person.",
@@ -10194,7 +10181,7 @@
       "testRunsOnly": "Only test runs",
       "toolState": "{status, select, completed {Done} error {Failed} running {Running} pending {Running} unfinished {Did not finish} awaiting_approval {Waiting for approval} awaiting_answer {Waiting for an answer} other {Unknown}}",
       "wantsTo": "<strong>{actor}</strong> wants to <strong>{tool}</strong>",
-      "askedFor": "For {email}",
+      "askedFor": "On behalf of {email}",
       "contentHidden": "What this call quotes from its run is shown only to people who can see that run.",
       "approveNeedsTheRun": "Only somebody who can see the run can approve this. You can reject it.",
       "approveNeedsItsPerson": "Only the person this run acts for can approve this. You can reject it.",
@@ -10246,7 +10233,7 @@
       "surfaceTable": "Table",
       "standaloneRequest": "Model request",
       "standaloneResponse": "Model response",
-      "surfaceEval": "Eval",
+      "surfaceEval": "Evals",
       "evalCase": "Eval case: {dataset} · {input}",
       "evalCaseTitle": "A case from an eval run",
       "evalCaseBody": "This run answered one case of an eval run, which keeps no conversation. Its answer and how it was graded are on the eval run.",
@@ -10403,7 +10390,30 @@
       "surfaceWatchCheck": "Watch check",
       "surfaceChannelReply": "Channel reply",
       "sourcePerson": "Started by a person",
-      "surfaceImessage": "iMessage"
+      "surfaceImessage": "iMessage",
+      "approvalOutgoing": "Text it sends or writes",
+      "approvalShowAll": "Show all text ({count} characters)",
+      "approvalShowLess": "Show less",
+      "approvableByApprovers": "Anyone who may decide approvals can approve this.",
+      "approvableByYou": "Only you can approve this.",
+      "approvableByEither": "The person it acts for, or anyone who may decide approvals, can approve this.",
+      "undecidedCall": "If nobody decides by {when}, the call is not made and the run ends.",
+      "undecidedPageAction": "If nobody decides by {when}, the action is not performed.",
+      "waitsForTitle": "What this run waits for",
+      "waitsForApproval": "Waiting for approval: {action}",
+      "openTheRequest": "Open the request",
+      "waitsForResume": "Every request is decided. Resume the run to continue it.",
+      "waitsForSomebodyElse": "Waiting for approval from someone who may decide approvals.",
+      "waitsForUnread": "What this run waits for could not be read.",
+      "spendParts": {
+        "mark": "What is this?",
+        "label": "What each part of the spend is",
+        "agents": "<b>Agent work</b> is what agents cost when people chat with them and when routines, workflows, tables or channels start them. <link>See the cost by agent</link>.",
+        "evals": "<b>Evals</b> run an agent or a workflow step on test cases and grade the answers. Somebody starts them, or a suite does on its schedule. <link>See these runs</link>.",
+        "improvements": "<b>Improvements</b> are the platform's own agents that propose changes to your agents and skills and sort the questions your knowledge base could not answer. They start from Improve and from Knowledge gaps. <link>See these runs</link>, or limit them in <services>{tab}</services>.",
+        "platform": "<link>See it by kind, and where to limit it</link>.",
+        "indexing": "<b>Indexing</b> prepares documents for search in a knowledge base. It starts when somebody adds a document or a connected source syncs. <link>See these calls</link>."
+      }
     },
     "sandboxes": {
       "noAccess": "No access to sandbox connections",

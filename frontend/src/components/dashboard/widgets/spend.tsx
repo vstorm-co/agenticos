@@ -4,6 +4,7 @@ import { useLocale, useTranslations } from "next-intl";
 import type { ReactNode } from "react";
 
 import { useMoney } from "@/components/providers/currency-provider";
+import { SpendPartsHelp } from "@/components/runs/spend-parts-help";
 import { AnimatedAmount } from "@/components/ui";
 import { Meter } from "@/components/ui/meter";
 import { ProviderIcon } from "@/components/vault/provider-icon";
@@ -49,16 +50,16 @@ export function SpendWidget(props: DashboardWidgetProps) {
     >
       {narrowed ? (
         <UsageBody widget="spend" isEmpty={costNothing} period={period} options={options}>
-          {(usage) => <WindowCosts usage={usage} />}
+          {(usage) => <WindowCosts usage={usage} period={period} groupId={options?.groupId} />}
         </UsageBody>
       ) : (
-        <MonthCosts />
+        <MonthCosts period={period} />
       )}
     </WidgetFrame>
   );
 }
 
-function MonthCosts() {
+function MonthCosts({ period }: Pick<DashboardWidgetProps, "period">) {
   const t = useTranslations("dashboard.widgets.spend");
   const locale = useLocale();
   const { format: formatMoney } = useMoney();
@@ -78,7 +79,8 @@ function MonthCosts() {
   return (
     <>
       <Amount value={spend.month_to_date_usd}>
-        {cap > 0 ? t("ofCap", { cap: formatMoney(cap, locale) }) : t("thisMonth")}
+        {cap > 0 ? t("ofCap", { cap: formatMoney(cap, locale) }) : t("thisMonth")}{" "}
+        <SpendPartsHelp period={period} />
       </Amount>
       {cap > 0 ? <CapMeter used={used} cap={cap} label={t("capUsed")} className="mt-3" /> : null}
       {agents.length > 0 ? (
@@ -111,7 +113,15 @@ function priciest(spend: CostSummary): { id: string; name: string; cost: number 
     .slice(0, SHOWN);
 }
 
-function WindowCosts({ usage }: { usage: UsageStats }) {
+function WindowCosts({
+  usage,
+  period,
+  groupId,
+}: {
+  usage: UsageStats;
+  period: DashboardWidgetProps["period"];
+  groupId?: string;
+}) {
   const t = useTranslations("dashboard.widgets.spend");
   const locale = useLocale();
   const { format: formatMoney } = useMoney();
@@ -120,7 +130,9 @@ function WindowCosts({ usage }: { usage: UsageStats }) {
   const providers = usage.cost?.by_provider ?? [];
   return (
     <>
-      <Amount value={usage.cost?.period_usd}>{t("inPeriod")}</Amount>
+      <Amount value={usage.cost?.period_usd}>
+        {t("inPeriod")} <SpendPartsHelp period={period} groupId={groupId} />
+      </Amount>
       <div className="mt-3">
         <BarList
           items={providers.slice(0, SHOWN + 1).map((row) => ({

@@ -2948,7 +2948,9 @@
       "close": "Đóng workspace",
       "desktop": "Màn hình",
       "open": "Mở workspace",
-      "allVisuals": "Tất cả ({count})"
+      "allVisuals": "Tất cả ({count})",
+      "pinDesktop": "Ghim màn hình",
+      "unpinDesktop": "Bỏ ghim màn hình"
     },
     "visuals": {
       "drawing": "Đang vẽ…",
@@ -3897,7 +3899,8 @@
       "all": "Tất cả {count} nguồn"
     },
     "answerComing": "Đang trả lời",
-    "newAnswer": "Câu trả lời mới"
+    "newAnswer": "Câu trả lời mới",
+    "undo": "Hoàn tác"
   },
   "approvalFeedback": {
     "savedApproval": "Đã phê duyệt: {action}",
@@ -4334,22 +4337,6 @@
         "empty": {
           "title": "Chưa có run nào"
         },
-        "names": {
-          "api": "HTTP API",
-          "follow_ups": "Theo dõi tiếp",
-          "embed": "Widget",
-          "eval": "Đánh giá",
-          "mattermost": "Mattermost",
-          "playground": "Playground",
-          "schedule": "Lịch",
-          "slack": "Slack",
-          "telegram": "Telegram",
-          "web": "Trò chuyện web",
-          "workflow": "Quy trình",
-          "table": "Bảng",
-          "whatsapp": "Áp dụng những gì",
-          "zalo": "Zalo"
-        },
         "title": "Nơi công việc bắt đầu",
         "unit": "run",
         "byRuns": "theo số run"
@@ -4404,7 +4391,7 @@
       "routines": {
         "title": "Tác vụ định kỳ",
         "unnamed": "Tác vụ định kỳ chưa đặt tên",
-        "cost": "${cost}",
+        "cost": "{cost}",
         "nextFire": "lần tới {at} ({zone})",
         "paused": "đã tạm dừng",
         "neverRun": "chưa chạy lần nào",
@@ -9073,7 +9060,7 @@
       "checkAgain": "Kiểm tra lại"
     },
     "agentDetail": {
-      "perMonth": "${amount} mỗi tháng"
+      "perMonth": "{amount} mỗi tháng"
     },
     "agents": {
       "shippedUpdate": {
@@ -9177,7 +9164,7 @@
       "nothingMatches": "Không có kết quả phù hợp",
       "openChat": "Mở trong chat",
       "organizationDefault": "Mặc định của tổ chức",
-      "perMonth": "${amount} mỗi tháng",
+      "perMonth": "{amount} mỗi tháng",
       "publish": "Xuất bản",
       "removesAgentEveryVersion": "Thao tác này xoá agent, mọi phiên bản của nó và mọi chia sẻ trỏ tới nó. Các run trước đây của nó vẫn được giữ để lưu hồ sơ. Hãy lưu trữ nếu bạn chỉ muốn nó dừng lại.",
       "removesAgentEveryVersion2": "Thao tác này xoá agent, mọi phiên bản của nó và mọi chia sẻ trỏ tới nó. Các run trước đây của nó vẫn được giữ để lưu hồ sơ. Hãy lưu trữ nếu bạn chỉ muốn nó dừng lại.",
@@ -10144,8 +10131,8 @@
       "typeFilter": "Loại",
       "anyType": "Tất cả",
       "surface": "Bề mặt",
-      "surfaceApi": "API",
-      "surfaceEmbed": "Embed",
+      "surfaceApi": "HTTP API",
+      "surfaceEmbed": "Widget",
       "surfaceFilter": "Bề mặt",
       "surfaceMattermost": "Mattermost",
       "surfaceA2a": "A2A",
@@ -10159,7 +10146,7 @@
       "surfaceSlack": "Slack",
       "surfaceTelegram": "Telegram",
       "surfaceTrigger": "Trình kích hoạt",
-      "surfaceWeb": "Web",
+      "surfaceWeb": "Trò chuyện web",
       "systemPrompt": "Prompt hệ thống",
       "theMoneyWasStill": "Tiền vẫn đã được chi. Đây là báo cáo bị lỗi, không phải bộ đo.",
       "theRunNamedIn": "Run được nêu trong liên kết này không thuộc tổ chức này, hoặc đã bị xoá.",
@@ -10181,7 +10168,7 @@
       "version": "phiên bản",
       "versionFilter": "Phiên bản",
       "versionStripCouldNot": "Không thể đọc bản tóm tắt theo phiên bản",
-      "versionsCaption": "Khoảng thời gian đã chọn, không gồm đánh giá, công việc của nền tảng và phản hồi tự động trong kênh, nên một phiên bản có thể hiện ít run hơn bảng bên dưới. Hoàn tất tính mọi trạng thái - không loại trừ gì, nên con số khớp với biểu đồ donut Kết quả của bảng điều khiển. {delegated, select, no {Run không bao gồm những gì phiên bản này làm với tư cách người được uỷ quyền.} other {Run bao gồm cả những gì phiên bản này làm với tư cách người được uỷ quyền.}} Các bộ lọc khác của bảng không áp dụng ở đây.",
+      "versionsCaption": "Khoảng thời gian đã chọn, không gồm đánh giá, công việc của nền tảng và phản hồi tự động trong kênh, nên một phiên bản có thể hiện ít run hơn bảng bên dưới. Một cuộc gọi được kết nối lại là một dòng ở bảng đó, còn ở đây mỗi lần kết nối được tính là một run. Hoàn tất tính mọi trạng thái - không loại trừ gì, nên con số khớp với biểu đồ donut Kết quả của bảng điều khiển. {delegated, select, no {Run không bao gồm những gì phiên bản này làm với tư cách người được uỷ quyền.} other {Run bao gồm cả những gì phiên bản này làm với tư cách người được uỷ quyền.}} Các bộ lọc khác của bảng không áp dụng ở đây.",
       "versionsTitle": "Theo phiên bản",
       "whatWentIn": "Những gì đã đưa vào",
       "whatYourAgentsDid2": "Agent của bạn đã làm gì, tốn bao nhiêu, và điều gì đang chờ một người.",
@@ -10194,7 +10181,7 @@
       "testRunsOnly": "Chỉ run thử nghiệm",
       "toolState": "{status, select, completed {Xong} error {Thất bại} running {Đang chạy} pending {Đang chạy} unfinished {Chưa hoàn tất} awaiting_approval {Chờ phê duyệt} awaiting_answer {Chờ câu trả lời} other {Không rõ}}",
       "wantsTo": "<strong>{actor}</strong> muốn <strong>{tool}</strong>",
-      "askedFor": "Cho {email}",
+      "askedFor": "Thay mặt {email}",
       "contentHidden": "Nội dung lệnh gọi này trích từ run chỉ hiển thị với những người xem được run đó.",
       "approveNeedsTheRun": "Chỉ người có thể xem run mới phê duyệt được. Bạn có thể từ chối.",
       "approveNeedsItsPerson": "Chỉ người mà run này hành động thay mới có thể phê duyệt. Bạn có thể từ chối.",
@@ -10403,7 +10390,30 @@
       "surfaceWatchCheck": "Lượt kiểm tra theo dõi",
       "surfaceChannelReply": "Trả lời trong kênh",
       "sourcePerson": "Do một người bắt đầu",
-      "surfaceImessage": "iMessage"
+      "surfaceImessage": "iMessage",
+      "approvalOutgoing": "Văn bản sẽ gửi hoặc ghi",
+      "approvalShowAll": "Hiện toàn bộ văn bản ({count} ký tự)",
+      "approvalShowLess": "Thu gọn",
+      "approvableByApprovers": "Bất kỳ ai có quyền quyết định phê duyệt đều có thể phê duyệt.",
+      "approvableByYou": "Chỉ bạn mới có thể phê duyệt.",
+      "approvableByEither": "Người được hành động thay, hoặc bất kỳ ai có quyền quyết định phê duyệt, có thể phê duyệt.",
+      "undecidedCall": "Nếu không ai quyết định trước {when}, lệnh gọi sẽ không được thực hiện và run kết thúc.",
+      "undecidedPageAction": "Nếu không ai quyết định trước {when}, hành động sẽ không được thực hiện.",
+      "waitsForTitle": "Run này đang chờ gì",
+      "waitsForApproval": "Đang chờ phê duyệt: {action}",
+      "openTheRequest": "Mở yêu cầu",
+      "waitsForResume": "Mọi yêu cầu đã được quyết định. Tiếp tục run để chạy tiếp.",
+      "waitsForSomebodyElse": "Đang chờ người có quyền quyết định phê duyệt.",
+      "waitsForUnread": "Không đọc được run này đang chờ gì.",
+      "spendParts": {
+        "mark": "Đây là gì?",
+        "label": "Mỗi phần chi tiêu là gì",
+        "agents": "<b>Công việc của agent</b> là chi phí của agent khi mọi người trò chuyện với chúng và khi routine, quy trình làm việc, bảng hoặc kênh khởi chạy chúng. <link>Xem chi phí theo agent</link>.",
+        "evals": "<b>Đánh giá</b> chạy một agent hoặc một bước quy trình trên các ca kiểm thử và chấm câu trả lời. Một người khởi chạy, hoặc một bộ đánh giá theo lịch. <link>Xem các run này</link>.",
+        "improvements": "<b>Cải tiến</b> là các agent của chính nền tảng, đề xuất thay đổi cho agent và skill của bạn và sắp xếp những câu hỏi mà cơ sở tri thức không trả lời được. Chúng bắt đầu từ Cải thiện và Khoảng trống tri thức. <link>Xem các run này</link> hoặc giới hạn chúng trong <services>{tab}</services>.",
+        "platform": "<link>Xem theo loại và nơi giới hạn</link>.",
+        "indexing": "<b>Lập chỉ mục</b> chuẩn bị tài liệu để tìm kiếm trong cơ sở tri thức. Bắt đầu khi có người thêm tài liệu hoặc một nguồn đã kết nối đồng bộ. <link>Xem các lệnh gọi này</link>."
+      }
     },
     "sandboxes": {
       "noAccess": "Không có quyền truy cập kết nối sandbox",

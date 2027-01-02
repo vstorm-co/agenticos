@@ -1,14 +1,19 @@
 """Primary native conversations own their model request, receipt and process lifetime."""
 
+import asyncio
 import json
+from collections.abc import Awaitable, Callable
+from contextlib import nullcontext
 from typing import Literal
 from unittest.mock import AsyncMock, MagicMock
 from uuid import uuid4
 
 import pytest
 from pydantic import ValidationError
+from pydantic_ai import Agent
 from pydantic_ai.messages import ModelRequest, ModelResponse, TextPart
 from pydantic_ai.models import ModelRequestParameters
+from pydantic_ai.usage import RequestUsage
 
 from app.agents import native_conversation as native
 from app.agents.capabilities.coding_agent._harness import CodingReport, Said
@@ -263,6 +268,47 @@ async def test_explicit_stream_stop_waits_for_owned_cleanup_and_never_creates_a_
         _ = [event async for event in stream]
         response = stream.get()
         assert response.state == "interrupted" and response.provider_details is None
+
+
+async def test_task_cancellation_during_stream_teardown_waits_for_desktop_cleanup(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    import anyio
+
+    context = await _private_context()
+    closing, release, closed = anyio.Event(), anyio.Event(), anyio.Event()
+
+    class Pipe(_fake_pipe()):
+        async def close(self) -> None:
+            closing.set()
+            await release.wait()
+            closed.set()
+
+    async def run(pipe, **options) -> CodingReport:
+        await options["shown"]([Said("partial")])
+        await anyio.sleep_forever()
+        raise AssertionError("the runtime should be cancelled")
+
+    monkeypatch.setattr(native, "DevicePipe", Pipe)
+    monkeypatch.setattr(native, "run_task", run)
+    model = NativeConversationModel(harness="codex", epoch=str(uuid4()), access="edit")
+
+    async def consume() -> None:
+        async with model.request_stream(
+            [ModelRequest.user_text_prompt("hi")], None, ModelRequestParameters(), context
+        ) as stream:
+            async for _ in stream:
+                break
+
+    with anyio.fail_after(5):
+        consumer = asyncio.create_task(consume())
+        await closing.wait()
+        consumer.cancel()
+        await anyio.wait_all_tasks_blocked()
+        release.set()
+        with pytest.raises(asyncio.CancelledError):
+            await consumer
+        assert closed.is_set()
 
 
 def test_inactive_native_selection_preserves_existing_local_consent_fingerprints() -> None:
@@ -629,28 +675,121 @@ async def test_the_non_streaming_signature_uses_the_bound_context_and_discards_d
     assert seen == [context] and response.parts == [TextPart("whole")]
 
 
-async def test_several_concurrent_stream_failures_are_not_reduced_to_one(
+async def test_an_agent_stream_delivers_native_text_through_the_continuation_pulls(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    class Group:
-        cancel_scope = MagicMock()
+    """Pydantic AI opens `request_stream` inside an event-pull cancel scope.
 
-        async def __aenter__(self):
-            return self
+    Direct `request_stream` tests never enter that path, so they missed the
+    cancel-scope error that stopped a native run at the first text chunk.
+    """
+    import anyio
 
-        async def start(self, _function) -> None:
-            return None
+    async def run(self, ctx, messages, parameters, text):
+        for chunk in ("Hello ", "world"):
+            await text(chunk)
+            await anyio.sleep(0.02)
+        return ModelResponse([TextPart("Hello world")], usage=RequestUsage(), finish_reason="stop")
 
-        async def __aexit__(self, *_exc) -> None:
-            raise BaseExceptionGroup("both", [ValueError("one"), KeyError("two")])
+    monkeypatch.setattr(NativeConversationModel, "_run", run)
+    agent = Agent(NativeConversationModel(harness="claude_code", epoch=str(uuid4()), access="edit"))
+    async with agent.iter("hi") as streamed:
+        async for node in streamed:
+            if Agent.is_model_request_node(node):
+                async with node.stream(streamed.ctx) as stream:
+                    async for _ in stream:
+                        pass
+    assert streamed.result is not None
+    assert streamed.result.output == "Hello world"
 
-    monkeypatch.setattr(native.anyio, "create_task_group", Group)
+
+@pytest.mark.parametrize("close_fails", [False, True])
+async def test_cancelling_an_agent_stream_reports_desktop_cleanup_failures(
+    monkeypatch: pytest.MonkeyPatch,
+    close_fails: bool,
+) -> None:
+    """The wrapping continuation stream stops a native run with `close_stream` only."""
+    import anyio
+
+    started, stopped = anyio.Event(), anyio.Event()
+
+    async def run(self, ctx, messages, parameters, text):
+        await text("Hello ")
+        started.set()
+        try:
+            await anyio.sleep_forever()
+        finally:
+            stopped.set()
+            if close_fails:
+                raise OSError("Desktop close failed")
+        return ModelResponse([TextPart("Hello ")], usage=RequestUsage(), finish_reason="stop")
+
+    monkeypatch.setattr(NativeConversationModel, "_run", run)
+    agent = Agent(NativeConversationModel(harness="claude_code", epoch=str(uuid4()), access="edit"))
+    with pytest.raises(OSError, match="Desktop close failed") if close_fails else nullcontext():
+        async with agent.iter("hi") as streamed:
+            async for node in streamed:
+                if Agent.is_model_request_node(node):
+                    async with node.stream(streamed.ctx) as stream:
+                        async for _ in stream:
+                            await started.wait()
+                            await stream.cancel()
+    assert stopped.is_set()
+
+
+@pytest.mark.parametrize("drain", [False, True])
+async def test_cancelling_an_agent_stream_during_settled_cleanup_preserves_usage_without_a_receipt(
+    monkeypatch: pytest.MonkeyPatch,
+    drain: bool,
+) -> None:
+    import anyio
+
     context = await _private_context()
-    model = NativeConversationModel(harness="codex", epoch=str(uuid4()), access="edit")
-    with pytest.raises(BaseExceptionGroup) as raised:
-        async with model.request_stream([], None, ModelRequestParameters(), context):
-            pass
-    assert len(raised.value.exceptions) == 2
+    closing, release = anyio.Event(), anyio.Event()
+
+    class Pipe(_fake_pipe()):
+        async def close(self) -> None:
+            closing.set()
+            await release.wait()
+
+    async def run(
+        _pipe: object, *, shown: Callable[[list[Said]], Awaitable[None]], **_options: object
+    ) -> CodingReport:
+        await shown([Said("Hello "), Said("world")])
+        return CodingReport(
+            harness="codex",
+            access="edit",
+            outcome="completed",
+            answer="Hello world",
+            session_id="s",
+        )
+
+    monkeypatch.setattr(native, "DevicePipe", Pipe)
+    monkeypatch.setattr(native, "run_task", run)
+    agent = Agent(NativeConversationModel(harness="codex", epoch=str(uuid4()), access="edit"))
+    with anyio.fail_after(5):
+        async with agent.iter(
+            "hi", deps=context.deps, workspace=context.workspace.backend
+        ) as streamed:
+            async for node in streamed:
+                if Agent.is_model_request_node(node):
+                    async with node.stream(streamed.ctx) as stream:
+                        await anext(aiter(stream))
+                        await closing.wait()
+                        assert stream.response.parts == [TextPart("Hello ")]
+                        async with anyio.create_task_group() as tasks:
+                            tasks.start_soon(stream.cancel)
+                            await anyio.wait_all_tasks_blocked()
+                            release.set()
+                        if drain:
+                            await stream.drain()
+                        response = stream.response
+                        assert response.parts == [TextPart("Hello world" if drain else "Hello ")]
+                        assert response.state == "interrupted"
+                        assert response.provider_details is None
+                        assert response.finish_reason is None
+                        assert response.usage.unmeasured_requests == 1
+                        assert stream.usage.unmeasured_requests == 1
 
 
 async def test_structured_output_is_refused_before_any_native_process(

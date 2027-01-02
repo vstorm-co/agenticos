@@ -1691,7 +1691,7 @@ class TestATurnThatDidNotFinish:
         assert _sent_events(session)[-1] == (
             "error",
             {
-                "message": "Organization monthly budget exhausted: $20.0100 spent of $20.00 limit",
+                "message": "Organization monthly budget exhausted: $20.01 spent of $20.00 limit",
                 "budget": {
                     "scope": "organization",
                     "subject": None,

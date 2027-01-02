@@ -1,5 +1,5 @@
 ---
-source_sha: "24a17c0e8950"
+source_sha: "f22a08404485"
 ---
 
 # Aplikacje { #artifacts }
@@ -59,10 +59,16 @@ formatować tekst, nagłówki, listy i cytaty. Możesz też edytować źródło.
 [wizualizacji](#visuals). Każdy czytelnik opublikowanej wersji zobaczy kopię,
 nawet jeśli później zmienisz oryginał.
 
-W menu **DOCX** możesz wstawić tekst i tabele w miejscu zaznaczenia lub
-pobrać dokument z edytowalnymi akapitami i tabelami. Limit importu wynosi
-10 MiB. Po konwersji sprawdź formatowanie. Układ stron i osadzone multimedia
-nie przechodzą do nowego dokumentu, a wizualizacje w Wordzie zastępują podpisy.
+W menu **DOCX** możesz wstawić w miejscu zaznaczenia wszystko, co dokument Word
+pokazuje jako tekst: akapity, tabele, numery list, przypisy, zaznaczone pola
+formularzy, równania, liczby z wykresów oraz każdy nagłówek i każdą stopkę raz.
+Zachowane zostają tytuły, listy, pogrubienie, kursywa oraz linki do stron i adresów
+e-mail. Komentarze recenzentów są pomijane.
+
+Pobrany dokument ma edytowalne akapity,
+listy, linki i tabele. Limit importu wynosi 10 MiB. Po konwersji sprawdź formatowanie.
+Układ stron i osadzone multimedia nie przechodzą do nowego dokumentu: w miejscu obrazu
+zostaje jego opis albo `[Image]`, a wizualizacje w Wordzie zastępują podpisy.
 
 **Slajdy** otwierają edytor w formacie 16:9. Dodawaj i powielaj slajdy,
 zmieniaj ich kolejność, przesuwaj pola tekstowe, obrazy PNG lub JPEG i wykresy
