@@ -2,13 +2,21 @@
 
 import { useInfiniteQuery } from "@tanstack/react-query";
 
+import { asFirstPage, readThrough } from "@/lib/offline/device-cache";
 import { qk } from "@/lib/query-keys";
 import { listWaitingWorkflowQuestions } from "@/lib/workflows/runs-api";
 
 export function useWaitingWorkflowQuestions() {
   const query = useInfiniteQuery({
     queryKey: qk.workflows.waitingQuestions(),
-    queryFn: ({ pageParam, signal }) => listWaitingWorkflowQuestions(pageParam, signal),
+    queryFn: (context) => {
+      const ask = () => listWaitingWorkflowQuestions(context.pageParam, context.signal);
+      if (context.pageParam > 0) return ask();
+      return readThrough("inbox:workflow-questions", ask, {
+        showFirst: asFirstPage(context),
+      });
+    },
+    networkMode: "offlineFirst",
     initialPageParam: 0,
     getNextPageParam: (last, _pages, offset) => {
       const next = offset + last.items.length;

@@ -4,7 +4,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act, renderHook, waitFor } from "@testing-library/react";
 import { IDBFactory } from "fake-indexeddb";
 import type { ReactNode } from "react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { toast } from "sonner";
 
 import {
@@ -531,6 +531,98 @@ describe("the conversation named in the address bar", () => {
       useAuthStore.setState(auth);
       vi.unstubAllGlobals();
     }
+  });
+
+  describe("with a copy on the device", () => {
+    const messages = (...texts: string[]) => ({
+      items: texts.map((content, index) => ({
+        id: `m-${index}`,
+        conversation_id: "c-1",
+        role: "user",
+        content,
+        created_at: "2026-08-01T10:00:00Z",
+      })),
+      total: texts.length,
+      cost: null,
+    });
+    const texts = () =>
+      useConversationStore.getState().currentMessages.map((message) => message.content);
+    let auth: ReturnType<typeof useAuthStore.getState>;
+    let answer: PromiseWithResolvers<unknown>;
+
+    beforeEach(async () => {
+      auth = useAuthStore.getState();
+      vi.stubGlobal("indexedDB", new IDBFactory());
+      vi.stubGlobal("crypto", webcrypto);
+      vi.stubGlobal("__AGENTICOS_SHELL__", {
+        platform: "ios",
+        version: "0.1.0",
+        window: "main",
+        vibrancy: false,
+      });
+      wipeDeviceCache();
+      useAuthStore.setState({ user: { id: "reader" } as User, isAuthenticated: true });
+      const store = await SealedStore.open<OfflineRecords>("reader");
+      await store.put("messages:c-1", {
+        ...messages("kept"),
+        requires_rooms: false,
+      } as OfflineRecords[`messages:${string}`]);
+      store.close();
+      answer = Promise.withResolvers<unknown>();
+      vi.mocked(apiClient.get).mockImplementation((path: string) =>
+        path.includes("/messages")
+          ? answer.promise
+          : Promise.resolve({ items: [conversation("c-1")], total: 1 }),
+      );
+    });
+
+    afterEach(() => {
+      wipeDeviceCache();
+      useAuthStore.setState(auth);
+      vi.unstubAllGlobals();
+    });
+
+    it("shows a linked thread at once, then what the server says", async () => {
+      window.history.replaceState({}, "", "/chat?id=c-1");
+      const { result } = renderHook(() => useConversations({}, false), { wrapper });
+      let opening!: Promise<void>;
+      act(() => void (opening = result.current.fetchConversations()));
+      await waitFor(() => expect(texts()).toEqual(["kept"]));
+      const mine = { id: "mine", role: "user", content: "more", timestamp: new Date() } as const;
+      act(() => useChatStore.setState({ messages: [mine] }));
+      await act(async () => {
+        answer.resolve(messages("kept", "new"));
+        await opening;
+      });
+      expect(texts()).toEqual(["kept", "new"]);
+      // What the person wrote over the copy is not swept away by the answer.
+      expect(useChatStore.getState().messages).toEqual([mine]);
+    });
+
+    it("asks again for a linked thread left while only the copy was shown", async () => {
+      window.history.replaceState({}, "", "/chat?id=c-1");
+      const { result } = renderHook(() => useConversations({}, false), { wrapper });
+      const visit = new AbortController();
+      act(() => void result.current.fetchConversations(visit.signal));
+      await waitFor(() => expect(texts()).toEqual(["kept"]));
+      act(() => visit.abort());
+      answer.resolve(messages("kept", "new"));
+      await act(async () => result.current.fetchConversations());
+      expect(texts()).toEqual(["kept", "new"]);
+    });
+
+    it("takes the copy off the screen when the thread is no longer theirs", async () => {
+      const { result } = renderHook(() => useConversations({}, false), { wrapper });
+      let opening!: Promise<void>;
+      act(() => void (opening = result.current.selectConversation("c-1")));
+      await waitFor(() => expect(texts()).toEqual(["kept"]));
+      await act(async () => {
+        answer.reject(new ApiError(404, "Not found"));
+        await opening;
+      });
+      expect(texts()).toEqual([]);
+      expect(useConversationStore.getState().error).not.toBeNull();
+    });
   });
 
   it("opens the transcript without waiting for sidebar invalidation", async () => {

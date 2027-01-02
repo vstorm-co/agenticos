@@ -9,7 +9,7 @@ import { ApiError, getErrorMessage } from "@/lib/api-error";
 import { useRoomsEnabled, useTenantGuard, useTenantId } from "@/hooks/use-organizations";
 import { apiClient } from "@/lib/api-client";
 import { invalidateSoon } from "@/lib/coalesced-invalidation";
-import { readConversation, readThrough } from "@/lib/offline/device-cache";
+import { asQueryData, readConversation, readThrough } from "@/lib/offline/device-cache";
 import { qk } from "@/lib/query-keys";
 import type { MobilePushPreferences } from "@/lib/mobile/notifications";
 import { setUrlParam } from "@/lib/utils";
@@ -313,9 +313,13 @@ export function useConversations(query: Partial<ConversationQuery> = {}, enabled
   const { data, isLoading: listLoading } = useQuery({
     queryKey: listKey,
     enabled,
-    queryFn: async () => {
+    queryFn: async (context) => {
       const ask = () => apiClient.get<ConversationListResponse>(`/conversations?${params}`);
-      const response = search.trim() ? await ask() : await readThrough(`list:${params}`, ask);
+      const response = search.trim()
+        ? await ask()
+        : await readThrough(`list:${params}`, ask, {
+            showFirst: asQueryData(context),
+          });
       rememberHasMore(response.items.length >= PAGE_SIZE);
       return response;
     },
@@ -428,17 +432,29 @@ export function useConversations(query: Partial<ConversationQuery> = {}, enabled
         if (!stillCurrent() || !stillAddressed()) return;
         if (urlId && conversationApi.getState().currentConversationId !== urlId) {
           const selectedBefore = conversationApi.getState().currentConversationId;
+          let shown = false;
           const stillSelected = () =>
-            conversationApi.getState().currentConversationId === selectedBefore;
+            conversationApi.getState().currentConversationId === (shown ? urlId : selectedBefore);
+          const show = (read: ConversationMessagesResponse) => {
+            if (!stillCurrent() || !stillAddressed() || !stillSelected()) return;
+            // Over the copy, what was written meanwhile stays.
+            if (!shown) {
+              clearMessages();
+              setCurrentConversationId(urlId);
+            }
+            shown = true;
+            const page = transcriptPage(read);
+            setCurrentMessages(page.items, read.cost, page.hasEarlier);
+          };
+          // Left before the server answered: only the copy was read, so the next visit asks again.
+          const leave = () => {
+            if (shown && stillSelected()) setCurrentConversationId(null);
+          };
+          signal?.addEventListener("abort", leave, { once: true });
           try {
             const fetch = () =>
               apiClient.get<ConversationMessagesResponse>(transcriptPath(urlId), { signal });
-            const msgs = await readConversation(urlId, fetch, roomsEnabled, tenant);
-            if (!stillCurrent() || !stillAddressed() || !stillSelected()) return;
-            clearMessages();
-            setCurrentConversationId(urlId);
-            const page = transcriptPage(msgs);
-            setCurrentMessages(page.items, msgs.cost, page.hasEarlier);
+            show(await readConversation(urlId, fetch, roomsEnabled, tenant, show));
           } catch (error) {
             // The failure belongs to whoever asked. A refusal answering after
             // somebody else has signed in says nothing about the conversation they
@@ -459,6 +475,8 @@ export function useConversations(query: Partial<ConversationQuery> = {}, enabled
             clearMessages();
             setCurrentMessages([]);
             setCurrentConversationId(null);
+          } finally {
+            signal?.removeEventListener("abort", leave);
           }
         }
       };
@@ -573,6 +591,12 @@ export function useConversations(query: Partial<ConversationQuery> = {}, enabled
       if (!scoped) setUrlParam("id", id);
       setLoading(true);
       setError(null);
+      const show = (read: ConversationMessagesResponse) => {
+        // Guard against a superseded request resolving after a newer select.
+        if (!stillSelected()) return;
+        const page = transcriptPage(read);
+        setCurrentMessages(page.items, read.cost, page.hasEarlier);
+      };
       try {
         const response = await readConversation(
           id,
@@ -582,11 +606,9 @@ export function useConversations(query: Partial<ConversationQuery> = {}, enabled
             }),
           roomsEnabled,
           tenant,
+          show,
         );
-        // Guard against a superseded request resolving after a newer select.
-        if (!stillSelected()) return;
-        const page = transcriptPage(response);
-        setCurrentMessages(page.items, response.cost, page.hasEarlier);
+        show(response);
       } catch (err) {
         // Ignore aborted/superseded requests - they're expected on rapid switch.
         if (
@@ -596,6 +618,11 @@ export function useConversations(query: Partial<ConversationQuery> = {}, enabled
           !stillSelected()
         ) {
           return;
+        }
+        // Gone, or no longer theirs: the copy shown meanwhile goes as well.
+        if (err instanceof ApiError && UNREADABLE.has(err.status)) {
+          clearMessages();
+          setCurrentMessages([]);
         }
         const message = getErrorMessage(err, tErrors, t("failedFetchMessages"));
         setError(message);

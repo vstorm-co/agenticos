@@ -11,6 +11,7 @@ import { Button } from "@/components/ui";
 import { useConversationOutcomes, useSettleOutcome } from "@/hooks/use-outcomes";
 import type { OutcomeAction } from "@/lib/outcomes-api";
 import { cn } from "@/lib/utils";
+import { useOfflineStore } from "@/stores/offline-store";
 
 const ACTIONS: readonly OutcomeAction[] = ["acknowledge", "resolve", "mute"];
 
@@ -65,6 +66,9 @@ export function OutcomeCards({
 }) {
   const t = useTranslations("outcomes");
   const { outcomes, error, retry } = useConversationOutcomes(conversationId);
+  // The banner says already that the server does not answer.
+  const unreachable = useOfflineStore((state) => state.savedAt !== null);
+  if (error && unreachable) return null;
   if (error)
     return (
       <ErrorState

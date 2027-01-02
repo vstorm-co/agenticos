@@ -2,6 +2,7 @@
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
+import { asQueryData, readThrough } from "@/lib/offline/device-cache";
 import { qk } from "@/lib/query-keys";
 import {
   acceptSuggestion,
@@ -24,7 +25,11 @@ export function useSuggestions(enabled = true) {
   const client = useQueryClient();
   const { data, isLoading, error, refetch } = useQuery({
     queryKey: qk.suggestions.mine(),
-    queryFn: listSuggestions,
+    queryFn: (context) =>
+      readThrough("inbox:suggestions", listSuggestions, {
+        showFirst: asQueryData(context),
+      }),
+    networkMode: "offlineFirst",
     staleTime: 30_000,
     gcTime: 30 * 60_000,
     // The opening row reads ahead; mounting its card must not restart a failed read.

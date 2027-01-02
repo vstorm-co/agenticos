@@ -1,5 +1,5 @@
 ---
-source_sha: "6c524948152a"
+source_sha: "f6a2a7d09376"
 ---
 
 # La app del móvil { #the-phone-app }
@@ -279,11 +279,14 @@ tapa el acceso en la aplicación nativa.
 
 La app del móvil, la app de escritorio y la consola añadida a la pantalla de inicio
 guardan una copia en el dispositivo durante siete días: la lista de conversaciones,
-las veinte conversaciones abiertas por última vez con sus archivos más nuevos, la
-cola de aprobaciones y el gasto, los fallos y las conversaciones por retomar del
-dashboard. La copia está sellada con una clave que ningún script puede leer y se
-borra al cerrar sesión o al cambiar de organización; una pestaña normal del
-navegador no guarda nada.
+las veinte conversaciones abiertas por última vez con sus archivos más nuevos, el
+Inbox, la cola de aprobaciones y el gasto, los fallos y las conversaciones por
+retomar del dashboard. La copia está sellada con una clave que ningún script puede
+leer y se borra al cerrar sesión, al cambiar de organización o al perder el acceso a
+ella; una pestaña normal del navegador no guarda nada.
+
+Las conversaciones, el Inbox, las aprobaciones y los agentes muestran su copia al
+instante, también con red, y la respuesta del servidor la sustituye cuando llega.
 
 Sin red, la consola muestra la copia guardada y la hora en que se guardó.
 Los mensajes de la cola se conservan al cerrar la app. El chat abierto envía

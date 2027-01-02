@@ -14,6 +14,8 @@
  * reported where a developer looks; it never fails the request it rode on.
  */
 
+import type { QueryFunctionContext } from "@tanstack/react-query";
+
 import { CONSOLE_WORKER } from "@/lib/console-worker";
 import { getFileUrl } from "@/lib/file-url";
 import { readShellInfo } from "@/lib/desktop/shell";
@@ -28,8 +30,16 @@ import type {
 import type { MyPermissions } from "@/types/permissions";
 import type { AgentList } from "@/types/agents";
 import type { Conversation } from "@/types/conversation";
+import { ApiError } from "@/lib/api-error";
+import type { ConsoleExperience } from "@/lib/console-experience-api";
+import type { WaitingChatQuestions } from "@/lib/chat-questions-api";
+import type { NotificationPage } from "@/lib/notifications-api";
+import type { Suggestion } from "@/lib/suggestions-api";
+import type { WorkflowApprovalList } from "@/lib/workflows/types";
+import type { WaitingWorkflowQuestions } from "@/lib/workflows/runs-api";
+import type { AiProcessing } from "@/types/moderation";
 import type { AgentRunList, ApprovalList, CostSummary } from "@/types/runs";
-import { SealedStore, wipeSealedStore } from "./sealed-store";
+import { SealedStore, wipeSealedStore, type Kept } from "./sealed-store";
 
 /** The conversations kept to read offline: the ones opened most recently. */
 export const RECENT_CONVERSATIONS = 20;
@@ -49,6 +59,10 @@ export interface OfflineRecords {
   /** What the person may do, so the console offline draws what it draws online. */
   permissions: MyPermissions;
   organizations: OrganizationList;
+  /** What the person and the organization show in the menus and the chat. */
+  experience: ConsoleExperience;
+  /** The agreement the phone app's composer waits for. */
+  "ai-processing": AiProcessing;
   /**
    * The agents, unfiltered: `agents:all` with the archived (the chat's picker,
    * and the names and faces beside old answers), `agents:active` without.
@@ -56,10 +70,19 @@ export interface OfflineRecords {
   "agents:all": AgentList;
   "agents:active": AgentList;
   approvals: ApprovalList;
+  /** The first page of each queue the Inbox draws. */
+  "inbox:approvals": ApprovalList;
+  "inbox:steps": WorkflowApprovalList;
+  "inbox:questions": WaitingChatQuestions;
+  "inbox:workflow-questions": WaitingWorkflowQuestions;
+  "inbox:suggestions": Suggestion[];
+  [notifications: `inbox:notifications:${string}`]: NotificationPage;
   /** Conversation ids, most recently opened first. */
   recent: string[];
   [list: `list:${string}`]: ConversationListResponse;
   [messages: `messages:${string}`]: ConversationMessagesResponse;
+  /** What the person may do in a conversation that is not their own. */
+  [access: `access:${string}`]: Conversation;
   /** A conversation's outbox; `outbox:new` is a new chat's, before it has an id. */
   [outbox: `outbox:${string}`]: QueuedMessage[];
   /** The ids of the files kept for a conversation, deleted with it. */
@@ -84,6 +107,13 @@ export function offlineAvailable(): boolean {
 /** A request that never reached the server - what `fetch` rejects with offline. */
 export function isNetworkFailure(error: unknown): boolean {
   return error instanceof TypeError;
+}
+
+/** The same, or a gateway's word that the server behind it does not answer. */
+function unreachable(error: unknown): boolean {
+  return (
+    isNetworkFailure(error) || (error instanceof ApiError && [502, 503, 504].includes(error.status))
+  );
 }
 
 function report(what: string, error: unknown): void {
@@ -190,25 +220,71 @@ async function keep<K extends RecordName>(
   await save();
 }
 
+/** Whether the server says this is gone, or no longer theirs to read. */
+function refused(error: unknown): boolean {
+  return error instanceof ApiError && (error.status === 403 || error.status === 404);
+}
+
+async function forget(asked: Ticket, name: RecordName): Promise<void> {
+  try {
+    const store = await storeFor(asked.owner);
+    if (current(asked)) await store.delete(name);
+  } catch (error) {
+    // i18n-exempt: a developer's log label, never shown
+    report(`forget ${name}`, error);
+  }
+}
+
+interface ReadOptions<T> {
+  /** More to keep beside the answer, once it is kept. */
+  then?: (
+    store: SealedStore<OfflineRecords>,
+    value: T,
+    stillCurrent: () => boolean,
+  ) => Promise<void>;
+  /** Whether the copy may still be shown. */
+  canUseCopy?: (store: SealedStore<OfflineRecords>, value: T) => Promise<boolean>;
+  /** Draws the copy while the server is asked. Not called once it has answered. */
+  showFirst?: (copy: T) => void;
+}
+
+/** The copy the person who asked may be shown, or null. */
+async function usableCopy<K extends RecordName>(
+  asked: Ticket,
+  name: K,
+  canUseCopy: ReadOptions<OfflineRecords[K]>["canUseCopy"],
+): Promise<Kept<OfflineRecords[K]> | null> {
+  const store = await storeFor(asked.owner);
+  const kept = await store.get(name, KEEP_FOR_MS);
+  if (!kept || (canUseCopy && !(await canUseCopy(store, kept.value)))) return null;
+  return current(asked) && !(name === "permissions" && permissionsStale) ? kept : null;
+}
+
 /**
  * The server's answer, kept on the device; or, when the server cannot be
  * reached, the copy kept last time - and the offline banner told the screen is
- * a copy. With no copy, or any failure but the network's, the failure stands.
+ * a copy. With no copy, or any other failure, the failure stands.
  */
 export async function readThrough<K extends RecordName>(
   name: K,
   fetch: () => Promise<OfflineRecords[K]>,
-  then?: (
-    store: SealedStore<OfflineRecords>,
-    value: OfflineRecords[K],
-    stillCurrent: () => boolean,
-  ) => Promise<void>,
-  canUseCopy?: (store: SealedStore<OfflineRecords>, value: OfflineRecords[K]) => Promise<boolean>,
+  { then, canUseCopy, showFirst }: ReadOptions<OfflineRecords[K]> = {},
 ): Promise<OfflineRecords[K]> {
   const asked = ticket();
   if (asked && name === "permissions") asked.permissionsRevision = permissionsRevision;
+  let settled = false;
+  if (asked && showFirst) {
+    usableCopy(asked, name, canUseCopy).then(
+      (kept) => {
+        if (kept && !settled) showFirst(kept.value);
+      },
+      // i18n-exempt: a developer's log label, never shown
+      (error: unknown) => report(`show ${name}`, error),
+    );
+  }
   try {
     const value = await fetch();
+    settled = true;
     if (asked) {
       void keep(asked, name, value, then);
       // The server answers again: the screen is on its way back to its answers.
@@ -216,18 +292,18 @@ export async function readThrough<K extends RecordName>(
     }
     return value;
   } catch (error) {
-    if (!asked || !isNetworkFailure(error)) throw error;
+    settled = true;
+    if (asked && refused(error)) void forget(asked, name);
+    if (!asked || !unreachable(error)) throw error;
     let kept;
     try {
-      const store = await storeFor(asked.owner);
-      kept = await store.get(name, KEEP_FOR_MS);
-      if (kept && canUseCopy && !(await canUseCopy(store, kept.value))) kept = null;
+      kept = await usableCopy(asked, name, canUseCopy);
     } catch (readError) {
       // i18n-exempt: a developer's log label, never shown
       report(`read ${name}`, readError);
       throw error;
     }
-    if (!kept || !current(asked) || (name === "permissions" && permissionsStale)) throw error;
+    if (!kept) throw error;
     useOfflineStore.getState().servedFromDevice(kept.savedAt);
     return kept.value;
   }
@@ -239,15 +315,16 @@ export function readConversation(
   fetch: () => Promise<ConversationMessagesResponse>,
   roomsEnabled = true,
   organizationId: string | null = null,
+  showFirst?: (copy: ConversationMessagesResponse) => void,
 ): Promise<ConversationMessagesResponse> {
-  return readThrough(
-    `messages:${id}`,
-    fetch,
-    async (store, thread, stillCurrent) => {
+  return readThrough(`messages:${id}`, fetch, {
+    showFirst,
+    then: async (store, thread, stillCurrent) => {
       const recent = (await store.get("recent"))?.value ?? [];
       const next = [id, ...recent.filter((kept) => kept !== id)];
       for (const dropped of next.slice(RECENT_CONVERSATIONS)) {
         await store.delete(`messages:${dropped}`);
+        await store.delete(`access:${dropped}`);
         for (const file of (await store.get(`attachments:${dropped}`))?.value ?? []) {
           await store.delete(`file:${file}`);
         }
@@ -256,7 +333,7 @@ export function readConversation(
       await store.put("recent", next.slice(0, RECENT_CONVERSATIONS));
       await keepAttachments(store, id, thread, stillCurrent);
     },
-    async (store, thread) => {
+    canUseCopy: async (store, thread) => {
       if (thread.requires_rooms === false) return true;
       // A link can load before the organization query has restored its saved policy.
       const orgs = (await store.get("organizations", KEEP_FOR_MS))?.value.items ?? [];
@@ -271,7 +348,27 @@ export function readConversation(
       // until it is read online again.
       return false;
     },
-  );
+  });
+}
+
+type QueryOf = Pick<QueryFunctionContext, "client" | "queryKey">;
+
+/**
+ * `showFirst` for a query: what the device kept is its data until the server answers.
+ * A query that has data already keeps it, since that is newer.
+ */
+export function asQueryData<T>(
+  { client, queryKey }: QueryOf,
+  draw: (copy: T) => unknown = (copy) => copy,
+): (copy: T) => void {
+  return (copy) => {
+    if (client.getQueryData(queryKey) === undefined) client.setQueryData(queryKey, draw(copy));
+  };
+}
+
+/** The same for a query read page by page, of which the device keeps the first. */
+export function asFirstPage<T>(query: QueryOf & { pageParam: unknown }): (copy: T) => void {
+  return asQueryData<T>(query, (copy) => ({ pages: [copy], pageParams: [query.pageParam] }));
 }
 
 async function base64(blob: Blob): Promise<string> {

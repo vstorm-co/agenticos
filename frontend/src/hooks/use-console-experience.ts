@@ -5,6 +5,7 @@ import { useTranslations } from "next-intl";
 import { toast } from "sonner";
 import { useAuthStore, useOrgStore } from "@/stores";
 import { useTenantId } from "@/hooks/use-organizations";
+import { asQueryData, readThrough } from "@/lib/offline/device-cache";
 import { qk } from "@/lib/query-keys";
 import { getErrorMessage } from "@/lib/api-error";
 import {
@@ -24,11 +25,14 @@ export function useConsoleExperience() {
   const query = useQuery({
     queryKey: key,
     enabled: userId !== null && organizationId !== null,
-    queryFn: () => {
+    queryFn: (context) => {
       if (!organizationId || useAuthStore.getState().user?.id !== userId)
         throw new Error(tErrors("sessionExpired"));
-      return readConsoleExperience(organizationId);
+      return readThrough("experience", () => readConsoleExperience(organizationId), {
+        showFirst: asQueryData(context),
+      });
     },
+    networkMode: "offlineFirst",
     // Local writes update the cache directly. Poll only for changes from elsewhere.
     staleTime: 30_000,
     refetchInterval: 5 * 60_000,

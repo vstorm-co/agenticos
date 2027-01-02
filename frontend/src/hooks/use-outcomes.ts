@@ -16,6 +16,8 @@ export function useConversationOutcomes(conversationId: string | null) {
     queryKey: qk.outcomes.conversation(conversationId ?? ""),
     queryFn: () => listConversationOutcomes(conversationId as string),
     enabled: conversationId !== null,
+    // Once the server answers again, so does this.
+    refetchInterval: ({ state }) => (state.error ? 15_000 : false),
   });
   return {
     outcomes: (query.data ?? []).filter((item) => item.status === "open"),

@@ -11,7 +11,7 @@ import { apiClient } from "@/lib/api-client";
 import { ApiError, fieldProblems, getErrorMessage, problemList } from "@/lib/api-error";
 import type { FieldProblem } from "@/lib/api-error";
 import { invalidateSpeechSettings } from "@/lib/dictation-api";
-import { readThrough } from "@/lib/offline/device-cache";
+import { asQueryData, readThrough } from "@/lib/offline/device-cache";
 import { qk } from "@/lib/query-keys";
 import { specFixes, type SpecFix } from "@/lib/spec-fixes";
 import { useOnboardingStore } from "@/stores/onboarding-store";
@@ -155,13 +155,15 @@ export function useAgents({
     queryKey: projectId
       ? [...qk.agents.list(includeArchived, facetCategories, facetTags), { projectId }]
       : qk.agents.list(includeArchived, facetCategories, facetTags),
-    queryFn: () => {
+    queryFn: (context) => {
       const ask = () =>
         everyAgent(agentListParams(includeArchived, facetCategories, facetTags, projectId));
       // The unfiltered list - the chat's picker, an agent's name and face
       // beside its answers - is kept on the device in the apps (#2097).
       if (projectId || facetCategories.length > 0 || facetTags.length > 0) return ask();
-      return readThrough(includeArchived ? "agents:all" : "agents:active", ask);
+      return readThrough(includeArchived ? "agents:all" : "agents:active", ask, {
+        showFirst: asQueryData(context),
+      });
     },
     networkMode: "offlineFirst",
     // How a surface without agents:view stays out of the network log - the

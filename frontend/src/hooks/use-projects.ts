@@ -26,7 +26,6 @@ import {
   listProjects,
   moveProjectPath,
   moveProjectWorkspace,
-  getConversationMetadata,
   removeProjectPath,
   updateProject,
   uploadProjectFile,
@@ -37,6 +36,7 @@ import type { ProjectUpload } from "@/lib/project-drop";
 import { useTenantId } from "@/hooks/use-organizations";
 import { qk } from "@/lib/query-keys";
 import { toastDone } from "@/lib/toast";
+import { conversationMetadata } from "@/hooks/use-conversation-shares";
 import { useOrgStore } from "@/stores/org-store";
 import type { Project, ProjectCreate, ProjectUpdate } from "@/types/projects";
 
@@ -274,8 +274,7 @@ export function useProjectOfConversation(conversationId: string | null) {
   const orgId = useOrgStore((state) => state.activeOrgId);
   // The same read, under the same key, as the thread's own access check.
   return useQuery({
-    queryKey: qk.conversationShares.access(conversationId ?? "", orgId),
-    queryFn: () => getConversationMetadata(conversationId as string),
+    ...conversationMetadata(conversationId, orgId),
     select: (conversation) => conversation.project_id ?? null,
     enabled: conversationId !== null,
   });

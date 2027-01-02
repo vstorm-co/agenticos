@@ -6,7 +6,7 @@ import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tansta
 import { toast } from "sonner";
 import { getErrorMessage } from "@/lib/api-error";
 import { ApiError, apiClient } from "@/lib/api-client";
-import { readThrough } from "@/lib/offline/device-cache";
+import { asQueryData, readThrough } from "@/lib/offline/device-cache";
 import { DASHBOARD_FRESHNESS } from "@/lib/query-freshness";
 import { qk } from "@/lib/query-keys";
 import { runListParams, type RunListQuery } from "@/lib/runs/run-query";
@@ -305,11 +305,14 @@ export function useApprovals(options?: {
   const skip = options?.skip ?? 0;
   const { data, isLoading, error, refetch } = useQuery({
     queryKey: qk.runs.approvals(skip),
-    queryFn: () => {
+    queryFn: (context) => {
       const ask = () =>
         apiClient.get<ApprovalList>("/approvals", { params: { skip: String(skip) } });
       // The first page is what the apps keep to read offline (#2097).
-      return skip === 0 ? readThrough("approvals", ask) : ask();
+      if (skip > 0) return ask();
+      return readThrough("approvals", ask, {
+        showFirst: asQueryData(context),
+      });
     },
     networkMode: "offlineFirst",
     refetchInterval: 30_000,

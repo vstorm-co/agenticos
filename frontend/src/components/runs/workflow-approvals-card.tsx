@@ -24,6 +24,7 @@ import { PageNavigation } from "@/components/ui/pagination-bar";
 import { useWorkflowApprovals } from "@/hooks";
 import { ROUTES } from "@/lib/constants";
 import { DIALOG_BODY, DIALOG_BROAD, DIALOG_COLUMN } from "@/lib/dialog-sizes";
+import { haptic } from "@/lib/mobile/haptics";
 import { cn, formatDate } from "@/lib/utils";
 import { WORKFLOW_APPROVAL_PAGE_SIZE } from "@/lib/workflows/approvals-api";
 import { MAX_PROPOSAL_CHARS, type WorkflowApprovalRead } from "@/lib/workflows/types";
@@ -172,13 +173,23 @@ function StepAnswers({
             key={choice.id}
             size="sm"
             disabled={approveDisabled}
-            onClick={() => decide(true, edit, choice.id)}
+            onClick={() => {
+              haptic("success");
+              decide(true, edit, choice.id);
+            }}
           >
             {choice.label}
           </Button>
         ))
       ) : (
-        <Button size="sm" disabled={approveDisabled} onClick={() => decide(true, edit)}>
+        <Button
+          size="sm"
+          disabled={approveDisabled}
+          onClick={() => {
+            haptic("success");
+            decide(true, edit);
+          }}
+        >
           {t("approve")}
         </Button>
       )}
@@ -186,7 +197,10 @@ function StepAnswers({
         size="sm"
         variant="secondary"
         disabled={deciding || notYours}
-        onClick={() => decide(false)}
+        onClick={() => {
+          haptic("warning");
+          decide(false);
+        }}
       >
         {t("reject")}
       </Button>

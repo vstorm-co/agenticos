@@ -6,7 +6,7 @@ import type { QueryClient } from "@tanstack/react-query";
 import { useConsoleRouter as useRouter } from "@/hooks/use-console-router";
 import { useTranslations } from "next-intl";
 import { toast } from "sonner";
-import { resetSessionState, useAuthStore } from "@/stores";
+import { resetSessionState, useAuthStore, useOfflineStore } from "@/stores";
 import { accessTokenIdentity } from "@/lib/access-token-identity";
 import { isTimeout, SessionChangedError } from "@/lib/api-error";
 import { apiClient, ApiError, forceSignOut, LOGOUT_DEADLINE_MS } from "@/lib/api-client";
@@ -302,11 +302,17 @@ export function useAuth() {
     };
     window.addEventListener("storage", sessionChanged);
     window.addEventListener("online", retry);
+    // A server that was down comes back with no event of the browser's. Without this
+    // check the chat has no token, and what waits in its outbox never leaves.
+    const stopWatching = useOfflineStore.subscribe((now, before) => {
+      if (before.savedAt !== null && now.savedAt === null) retry();
+    });
     window.addEventListener("focus", retry);
     document.addEventListener("visibilitychange", shown);
     return () => {
       window.removeEventListener("storage", sessionChanged);
       window.removeEventListener("online", retry);
+      stopWatching();
       window.removeEventListener("focus", retry);
       document.removeEventListener("visibilitychange", shown);
     };

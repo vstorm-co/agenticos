@@ -9,7 +9,7 @@ import { toast } from "sonner";
 import { apiClient } from "@/lib/api-client";
 import { ApiError, getErrorMessage } from "@/lib/api-error";
 import { invalidateSpeechSettings } from "@/lib/dictation-api";
-import { keepOrganizations, readThrough } from "@/lib/offline/device-cache";
+import { asQueryData, keepOrganizations, readThrough } from "@/lib/offline/device-cache";
 import { roomPolicyQueries } from "@/lib/live-updates";
 import { qk } from "@/lib/query-keys";
 import { useOrgStore } from "@/stores";
@@ -40,13 +40,17 @@ import type {
 export function useOrganizationList(enabled = true) {
   return useQuery({
     queryKey: qk.organizations.list(),
-    queryFn: async ({ signal }) =>
+    queryFn: async (context) =>
       (
-        await readThrough("organizations", async () => {
-          const list = await apiClient.get<OrganizationList>("/orgs");
-          signal.throwIfAborted();
-          return list;
-        })
+        await readThrough(
+          "organizations",
+          async () => {
+            const list = await apiClient.get<OrganizationList>("/orgs");
+            context.signal.throwIfAborted();
+            return list;
+          },
+          { showFirst: asQueryData(context, (copy) => copy.items) },
+        )
       ).items,
     enabled,
     networkMode: "offlineFirst",

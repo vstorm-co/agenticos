@@ -175,11 +175,16 @@ export async function editReplyExpectation(
 }
 
 /** Workflow steps that the signed-in reader can answer from their Inbox. */
+export interface WaitingWorkflowQuestions {
+  items: WaitingWorkflowQuestion[];
+  total: number;
+}
+
 export function listWaitingWorkflowQuestions(skip: number, signal: AbortSignal) {
-  return apiClient.get<{ items: WaitingWorkflowQuestion[]; total: number }>(
-    `${ROOT}/waiting-questions`,
-    { params: { skip: String(skip) }, signal },
-  );
+  return apiClient.get<WaitingWorkflowQuestions>(`${ROOT}/waiting-questions`, {
+    params: { skip: String(skip) },
+    signal,
+  });
 }
 
 /** Pending questions visible to the signed-in person who started the agent step. */

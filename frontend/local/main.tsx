@@ -6,25 +6,24 @@ import "@/app/globals.css";
 import "virtual:local-fonts.css";
 
 import { NextIntlClientProvider } from "next-intl";
-import { useEffect, useState, type ReactNode } from "react";
-import { createRoot } from "react-dom/client";
+import { useEffect, useState } from "react";
+import { createRoot, type Root as ReactRoot } from "react-dom/client";
 
 import { Providers } from "@/app/providers";
 import { LocaleFrame } from "@/components/layout/locale-frame";
 import { BrandingProvider } from "@/components/branding/branding-provider";
 import { PublicConfigProvider } from "@/components/public-config/public-config-provider";
 import { defaultLocale, type Locale } from "@/i18n";
-import { resolveBranding, type Branding, type BrandingResponse } from "@/lib/branding";
+import { resolveBranding } from "@/lib/branding";
 import { ROUTES } from "@/lib/constants";
-import { speaksTo } from "@/lib/console-contract";
 import { localePrefixOf, pathInCurrentLocale } from "@/lib/locale-routing";
-import type { PublicConfig } from "@/lib/public-config";
 
 import { LocalConsole } from "./app";
 import { loadMessages, localeOf, messagesOf } from "./messages";
 import { watchHistory } from "./next/location";
 import { usePathname } from "./next/navigation";
 import { preloadPath } from "./routes";
+import { askSettings, keptSettings, type ServerSettings } from "./settings";
 import { installShell, leaveForServer, leaveUnreachable } from "./shell";
 
 /** The language follows the address, as the `[locale]` segment does on the web. */
@@ -50,40 +49,16 @@ function LocalizedConsole() {
   );
 }
 
-function Root({
-  branding,
-  config,
-  children,
-}: {
-  branding: Branding;
-  config: PublicConfig;
-  children: ReactNode;
-}) {
-  return (
-    <BrandingProvider branding={branding}>
-      <PublicConfigProvider config={config}>{children}</PublicConfigProvider>
-    </BrandingProvider>
+/** Draw the console, or draw it again with the settings the server has now. */
+function draw(root: ReactRoot, { console: server, branding }: ServerSettings): void {
+  if (!server) return leaveForServer();
+  root.render(
+    <BrandingProvider branding={resolveBranding(branding)}>
+      <PublicConfigProvider config={server.config}>
+        <LocalizedConsole />
+      </PublicConfigProvider>
+    </BrandingProvider>,
   );
-}
-
-/** The app wrote this page with settings the server no longer has. */
-let settingsChanged = false;
-
-/** Settings of the server that every visitor is sent, kept to open without a network. */
-async function readPublic(path: string): Promise<unknown> {
-  const key = `agenticos:start:${path}`;
-  const response = await fetch(path, { cache: "no-store" }).catch(() => null);
-  // A server from before this console has no such route.
-  if (response?.status === 404) return null;
-  if (!response?.ok) {
-    const kept = window.localStorage.getItem(key);
-    if (kept === null) throw new Error(`${path} answered ${response?.status ?? "nothing"}`);
-    return JSON.parse(kept);
-  }
-  settingsChanged ||= response.headers.has("x-agenticos-changed");
-  const text = await response.text();
-  window.localStorage.setItem(key, text);
-  return JSON.parse(text);
 }
 
 async function start(): Promise<void> {
@@ -101,24 +76,28 @@ async function start(): Promise<void> {
     const { pathname, search, hash } = window.location;
     window.history.replaceState(null, "", `/${locale}${pathname}${search}${hash}`);
   }
-  const [server, branding, held] = await Promise.all([
-    readPublic("/api/public/console"),
-    readPublic("/api/branding"),
+  const asked = askSettings();
+  const kept = keptSettings();
+  // With settings kept the screens wait for no server, which may not even answer.
+  if (kept) asked.catch((error: unknown) => console.warn(error));
+  const [settings, held] = await Promise.all([
+    kept ?? asked,
     preloadPath(window.location.pathname),
     loadMessages(locale),
   ]);
-  if (!held || !speaksTo(server)) return leaveForServer();
-  if (settingsChanged) return window.location.reload();
+  if (!held) return leaveForServer();
+  if (settings.changed) return window.location.reload();
 
-  const root = document.createElement("div");
+  const element = document.createElement("div");
   // Next renders into `body` itself; the wrapper must not become a box.
-  root.style.display = "contents";
-  document.body.append(root);
-  createRoot(root).render(
-    <Root branding={resolveBranding(branding as BrandingResponse)} config={server.config}>
-      <LocalizedConsole />
-    </Root>,
-  );
+  element.style.display = "contents";
+  document.body.append(element);
+  const root = createRoot(element);
+  draw(root, settings);
+  if (!kept) return;
+  const now = await asked.catch(() => null);
+  if (now?.changed) return window.location.reload();
+  if (now) draw(root, now);
 }
 
 start().catch((error: unknown) => {

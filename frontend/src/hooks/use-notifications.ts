@@ -16,6 +16,7 @@ import {
   type NotificationPage,
   type UnreadCount,
 } from "@/lib/notifications-api";
+import { asFirstPage, readThrough } from "@/lib/offline/device-cache";
 import { qk } from "@/lib/query-keys";
 
 // A badge nobody is staring at does not need faster than a minute - the same
@@ -105,8 +106,14 @@ export function useNotificationInbox(
     refetch,
   } = useInfiniteQuery({
     queryKey: qk.notifications.inbox(part),
-    queryFn: ({ pageParam }: { pageParam: string | undefined }) =>
-      listNotifications(pageParam, part),
+    queryFn: (context) => {
+      const ask = () => listNotifications(context.pageParam, part);
+      if (part === undefined || context.pageParam !== undefined) return ask();
+      return readThrough(`inbox:notifications:${part}`, ask, {
+        showFirst: asFirstPage(context),
+      });
+    },
+    networkMode: "offlineFirst",
     // What waits is counted in the navigation of every page.
     refetchInterval: part === "waiting" ? UNREAD_COUNT_POLL_MS : false,
     enabled,

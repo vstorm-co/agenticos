@@ -32,6 +32,7 @@ import { useActionPhrase } from "@/hooks/use-approval-action";
 import { approvalSummary } from "@/lib/agent-step-captions";
 import { approvalKind, isSmallApproval, type ApprovalKind } from "@/lib/approval-card";
 import { callSummary, isMail, spokenArgs, summaryArgument } from "@/lib/approval-view";
+import { haptic } from "@/lib/mobile/haptics";
 import { OPERATOR_PLAN_TOOL, readOperatorPlan } from "@/lib/operator-plan";
 import { cn } from "@/lib/utils";
 import type { ActionRequest, ReviewConfig, Decision, PendingApproval } from "@/types";
@@ -137,13 +138,15 @@ function Request({
     type: "approve" | "reject",
     scope?: Decision["remember_scope"],
     calls: ActionRequest[] = yours,
-  ) =>
+  ) => {
+    haptic(type === "approve" ? "success" : "warning");
     decide(
       calls.map((_, index) => ({
         type,
         ...(index === 0 && scope ? { remember_scope: scope } : {}),
       })),
     );
+  };
 
   const kind = approvalKind(actionRequests);
   const small = isSmallApproval(actionRequests);

@@ -8,6 +8,7 @@ import messages from "../../../messages/en.json";
 import { DecidedApproval, PendingApproval } from "./approval-cards";
 import type { MarkdownContentProps } from "@/components/chat/markdown-content";
 import { MarkdownContent as RenderMarkdown } from "@/components/chat/markdown-content.impl";
+import { haptic } from "@/lib/mobile/haptics";
 import { getTable } from "@/lib/tables-api";
 import type { ToolApproval } from "@/types/runs";
 import type { TableRead } from "@/types/tables";
@@ -135,6 +136,7 @@ describe("PendingApproval - a request a person reads", () => {
     expect(screen.queryByText(/channel-name/)).not.toBeInTheDocument();
     await userEvent.click(screen.getByRole("button", { name: "Approve" }));
     await waitFor(() => expect(onDecide).toHaveBeenCalledWith(true));
+    expect(haptic).toHaveBeenLastCalledWith("success");
   });
 
   it("keeps a channel message and its destination visible once when unfolded", async () => {

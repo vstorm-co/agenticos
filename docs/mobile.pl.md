@@ -1,5 +1,5 @@
 ---
-source_sha: "6c524948152a"
+source_sha: "f6a2a7d09376"
 ---
 
 # Aplikacja na telefon { #the-phone-app }
@@ -269,10 +269,13 @@ Natywnego logowania nie zasłania baner cookies przeznaczony dla przeglądarki.
 
 Aplikacja na telefon, aplikacja desktopowa i konsola dodana do ekranu głównego
 trzymają na urządzeniu kopię przez siedem dni: listę rozmów, dwadzieścia ostatnio
-otwartych rozmów z ich najnowszymi plikami, kolejkę akceptacji oraz wydatki,
+otwartych rozmów z ich najnowszymi plikami, Inbox, kolejkę akceptacji oraz wydatki,
 błędy i rozmowy do podjęcia z dashboardu. Kopia jest zapieczętowana kluczem,
-którego żaden skrypt nie odczyta, i usuwana przy wylogowaniu albo zmianie
-organizacji; zwykła karta przeglądarki nie trzyma niczego.
+którego żaden skrypt nie odczyta, i usuwana przy wylogowaniu, zmianie organizacji
+albo utracie dostępu do niej; zwykła karta przeglądarki nie trzyma niczego.
+
+Rozmowy, Inbox, akceptacje i agenci pokazują swoją kopię od razu, także gdy sieć
+działa, a odpowiedź serwera zastępuje ją, gdy nadejdzie.
 
 Bez sieci konsola pokazuje zapisaną kopię i godzinę jej zapisu. Wiadomości
 z kolejki przetrwają zamknięcie aplikacji. Otwarta rozmowa wyśle oczekujące

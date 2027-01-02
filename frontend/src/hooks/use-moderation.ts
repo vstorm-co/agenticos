@@ -14,6 +14,7 @@ import {
   reportMessage,
   unblockMember,
 } from "@/lib/moderation-api";
+import { asQueryData, readThrough } from "@/lib/offline/device-cache";
 import { qk } from "@/lib/query-keys";
 
 import type { ContentReportCreate, ReportStatus } from "@/types/moderation";
@@ -88,7 +89,12 @@ export function useAiProcessing(enabled: boolean) {
   const org = useTenantId();
   return useQuery({
     queryKey: qk.moderation.aiProcessing(org),
-    queryFn: readAiProcessing,
+    queryFn: (context) =>
+      readThrough("ai-processing", readAiProcessing, {
+        showFirst: asQueryData(context),
+        // An agreement lasts. A copy from before it would ask again.
+        canUseCopy: async (_store, copy) => copy.consented_at !== null,
+      }),
     // Surface the manual retry after a stalled resume, including when offline.
     networkMode: "always",
     retry: false,

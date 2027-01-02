@@ -3,13 +3,21 @@
 import { useInfiniteQuery } from "@tanstack/react-query";
 
 import { listWaitingChatQuestions } from "@/lib/chat-questions-api";
+import { asFirstPage, readThrough } from "@/lib/offline/device-cache";
 import { qk } from "@/lib/query-keys";
 import { pollBehindFeed } from "@/stores/live-feed-store";
 
 export function useWaitingChatQuestions() {
   const query = useInfiniteQuery({
     queryKey: qk.conversations.waitingQuestions(),
-    queryFn: ({ pageParam }) => listWaitingChatQuestions(pageParam),
+    queryFn: (context) => {
+      const ask = () => listWaitingChatQuestions(context.pageParam);
+      if (context.pageParam > 0) return ask();
+      return readThrough("inbox:questions", ask, {
+        showFirst: asFirstPage(context),
+      });
+    },
+    networkMode: "offlineFirst",
     initialPageParam: 0,
     getNextPageParam: (last, _pages, offset) => {
       const next = offset + last.items.length;

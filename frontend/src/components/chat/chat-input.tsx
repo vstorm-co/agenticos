@@ -82,6 +82,7 @@ import { useChanged } from "@/hooks/use-changed";
 import { useShell } from "@/hooks/use-shell";
 import { isMobileShell, reportShellFailure } from "@/lib/desktop/shell";
 import { openAttachSheet } from "@/lib/mobile/attach";
+import { haptic } from "@/lib/mobile/haptics";
 import type { SharedContent } from "@/lib/mobile/shared";
 import { useFileDrop } from "@/hooks/use-file-drop";
 import { useTranslations } from "next-intl";
@@ -881,6 +882,7 @@ export function ChatInput({
   }, [isProcessing, isUploading]);
 
   const clearSentDraft = useCallback(() => {
+    haptic("selection");
     // The dock keeps focus through a tap. Release it only once the draft is sent.
     if (touchKeyboard()) editorRef.current?.blur();
     cleared.current = message;

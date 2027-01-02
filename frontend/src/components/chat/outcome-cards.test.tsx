@@ -1,7 +1,8 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { toast } from "sonner";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+import { useOfflineStore } from "@/stores/offline-store";
 import { OutcomeActions, OutcomeCards } from "./outcome-cards";
 
 const state = vi.hoisted(() => ({
@@ -117,4 +118,7 @@ it("shows a failed read with a retry instead of an empty chat", () => {
   expect(screen.getByRole("alert")).toHaveTextContent("loadFailed");
   fireEvent.click(screen.getByRole("button", { name: "retry" }));
   expect(state.retry).toHaveBeenCalledOnce();
+  act(() => useOfflineStore.getState().servedFromDevice(new Date()));
+  expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+  act(() => useOfflineStore.getState().backOnline());
 });

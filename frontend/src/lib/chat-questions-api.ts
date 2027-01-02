@@ -9,9 +9,13 @@ export interface WaitingChatQuestion {
   expires_at: string;
 }
 
+export interface WaitingChatQuestions {
+  items: WaitingChatQuestion[];
+  total: number;
+}
+
 export function listWaitingChatQuestions(skip: number) {
-  return apiClient.get<{ items: WaitingChatQuestion[]; total: number }>(
-    "/conversations/waiting-questions",
-    { params: { skip: String(skip) } },
-  );
+  return apiClient.get<WaitingChatQuestions>("/conversations/waiting-questions", {
+    params: { skip: String(skip) },
+  });
 }

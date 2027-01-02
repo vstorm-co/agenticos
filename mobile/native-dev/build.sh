@@ -15,7 +15,9 @@ case "${1:-simulator}" in
     triple=aarch64-apple-ios-sim
     sdk=iphonesimulator
     destination="generic/platform=iOS Simulator"
-    signing=(CODE_SIGNING_ALLOWED=NO)
+    # Signed for this Mac alone: without it the app has no keychain, and WebKit
+    # cannot store the key that seals the copy kept on the device.
+    signing=(CODE_SIGN_IDENTITY=- CODE_SIGN_STYLE=Manual DEVELOPMENT_TEAM=)
     ;;
   *) exit 2 ;;
 esac

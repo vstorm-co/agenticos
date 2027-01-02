@@ -23,6 +23,7 @@ import { approvalSummary } from "@/lib/agent-step-captions";
 import { InviteQuestion } from "@/components/chat/approval-subject";
 import { approvalKind, isSmallApproval, requestOf } from "@/lib/approval-card";
 import { callSummary, summaryArgument } from "@/lib/approval-view";
+import { haptic } from "@/lib/mobile/haptics";
 import { OPERATOR_PLAN_TOOL, readOperatorPlan } from "@/lib/operator-plan";
 import { isTableTool } from "@/lib/table-tool-calls";
 import { cn, formatDateTime, timeAgo } from "@/lib/utils";
@@ -263,7 +264,14 @@ export function PendingApproval({
               ) : (
                 <>
                   {mayApprove ? (
-                    <Button size="sm" disabled={deciding} onClick={() => decide(true)}>
+                    <Button
+                      size="sm"
+                      disabled={deciding}
+                      onClick={() => {
+                        haptic("success");
+                        decide(true);
+                      }}
+                    >
                       {asksInWords ? words.approve : t("approve")}
                     </Button>
                   ) : (
@@ -279,7 +287,10 @@ export function PendingApproval({
                     size="sm"
                     variant="secondary"
                     disabled={deciding}
-                    onClick={() => decide(false)}
+                    onClick={() => {
+                      haptic("warning");
+                      decide(false);
+                    }}
                   >
                     {asksInWords ? words.reject : t("reject")}
                   </Button>

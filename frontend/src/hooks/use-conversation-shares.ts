@@ -1,11 +1,12 @@
 "use client";
 
 import { useCallback, useMemo, useState } from "react";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { queryOptions, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
 import { toast } from "sonner";
 import { getErrorMessage } from "@/lib/api-error";
 import { apiClient } from "@/lib/api-client";
+import { asQueryData, readThrough } from "@/lib/offline/device-cache";
 import { getConversationMetadata } from "@/lib/projects-api";
 import { qk } from "@/lib/query-keys";
 import { useOrgStore } from "@/stores/org-store";
@@ -39,7 +40,9 @@ export function useSharedConversations(enabled: boolean) {
   const orgId = useOrgStore((state) => state.activeOrgId);
   const { data, isLoading, isError, refetch } = useQuery({
     queryKey: qk.conversationShares.sharedWithMe(0, SHARED_IN_SIDEBAR, orgId, false),
-    queryFn: readSharedSidebar,
+    queryFn: (context) =>
+      readThrough("list:shared", readSharedSidebar, { showFirst: asQueryData(context) }),
+    networkMode: "offlineFirst",
     enabled,
     refetchInterval: ACCESS_REFRESH_MS,
   });
@@ -80,13 +83,29 @@ export interface ConversationAccess {
   viewOnly: boolean;
 }
 
+/** One conversation's own row. Every hook that asks for it reads the same copy. */
+export function conversationMetadata(conversationId: string | null, orgId: string | null) {
+  return queryOptions({
+    queryKey: qk.conversationShares.access(conversationId ?? "", orgId),
+    queryFn: (context) => {
+      const id = conversationId as string;
+      return readThrough(`access:${id}`, () => getConversationMetadata(id), {
+        showFirst: asQueryData(context),
+      });
+    },
+    networkMode: "offlineFirst",
+  });
+}
+
 /**
  * Whether the reader may write in a conversation their own listing does not hold.
  *
  * Opened by link or from a notice, or past the first page of shares, a thread
  * has no row to read this from - and a composer offered on a guess is a message
  * the server then refuses. Asked of the conversation itself, only when needed.
- * A failing read keeps writes closed until access can be verified.
+ * A failing read keeps writes closed until access can be verified. Without a server the
+ * apps go by the last answer: what is written waits in the outbox, and the server
+ * decides when it is sent.
  */
 export function useConversationAccess(
   conversationId: string | null,
@@ -94,8 +113,7 @@ export function useConversationAccess(
 ): ConversationAccess {
   const orgId = useOrgStore((state) => state.activeOrgId);
   const { data, isError, refetch } = useQuery({
-    queryKey: qk.conversationShares.access(conversationId ?? "", orgId),
-    queryFn: () => getConversationMetadata(conversationId as string),
+    ...conversationMetadata(conversationId, orgId),
     enabled: enabled && conversationId !== null,
     retry: false,
     refetchInterval: ACCESS_REFRESH_MS,

@@ -138,11 +138,17 @@ behave as they do in the browser, against a server one release older as well.
 ### 3. Chat and inbox on the device
 
 - [ ] Conversation list, chat, and inbox with approvals, on a real iPhone.
-- [ ] Last conversations and inbox kept encrypted on the device, shown first and then
+- [x] Last conversations and inbox kept encrypted on the device, shown first and then
   refreshed. Removed on sign-out and on losing access to an organization.
-- [ ] Messages written without a network leave when it returns. The outbox for this exists.
-- [ ] A notification opens its conversation or case directly.
-- [ ] Haptics on send and approve, menus on long press, swipe to settle a case.
+- [x] The packaged screens open with the server's last known settings and check them
+  behind the scenes. They waited for the server's answer before drawing anything.
+- [x] Messages written without a network leave when it returns, also in a conversation of
+  somebody else's. Tried in the simulator with the server cut off and restored: the
+  message survived a restart, left by itself and was answered.
+- [ ] A notification opens its conversation or case directly. The code for it exists and
+  was not tried on a device in this stage.
+- [x] Haptics on send and approve, swipe to settle a case.
+- [ ] Menus on long press.
 
 **Go on when** the real components hold 50 frames per second on an iPhone and on a slower
 Android phone. If they do not, the chat becomes native on the platform that failed.
@@ -200,6 +206,10 @@ exempt from it, as they are on a device:
 |---|---|---|---|
 | 2026-12-31 | Same computer | 1.3-1.8 s | 1.2-2.1 s |
 | 2026-12-31 | 150 ms, 10 Mbit/s | 3.6-3.8 s | 1.2-1.9 s |
+
+The start of the packaged app in the iPhone simulator, a debug build, every request held for
+8 seconds by a proxy. Before, the screen stayed empty for about 10 seconds; on 2027-01-02 the
+chat, the Inbox row, the navigation and the composer were drawn within about 2 seconds.
 
 All 58 screens without a parameter were opened both ways as an administrator: same
 address and the same text, apart from two whose lists were still loading and which matched

@@ -1,4 +1,5 @@
 import { webcrypto } from "node:crypto";
+import { QueryClient } from "@tanstack/react-query";
 import { IDBFactory } from "fake-indexeddb";
 import { SealedStore } from "./sealed-store";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -7,7 +8,10 @@ import { useAuthStore } from "@/stores/auth-store";
 import { permissionsOf } from "@/test-utils/role-catalog";
 import { useOfflineStore } from "@/stores/offline-store";
 import type { ConversationMessagesResponse, Organization, User } from "@/types";
+import { ApiError } from "@/lib/api-error";
 import {
+  asFirstPage,
+  asQueryData,
   isNetworkFailure,
   keepConsoleCode,
   keepOrganizations,
@@ -526,5 +530,74 @@ describe("wipeDeviceCache", () => {
     wipeDeviceCache();
 
     await vi.waitFor(() => expect(warn).toHaveBeenCalledWith("offline", "wipe", expect.any(Error)));
+  });
+});
+
+describe("the copy shown first", () => {
+  const first = { items: [], total: 1 };
+  const second = { items: [], total: 2 };
+
+  async function keepFirst() {
+    await readThrough("approvals", () => Promise.resolve(first));
+    await vi.waitFor(async () => expect(await keptCopy("approvals")).toEqual(first));
+    useOfflineStore.getState().reset();
+  }
+
+  it("is drawn while the server is asked, and says nothing about the network", async () => {
+    await keepFirst();
+    const answer = Promise.withResolvers<typeof second>();
+    const showFirst = vi.fn();
+    const reading = readThrough("approvals", () => answer.promise, { showFirst });
+    await vi.waitFor(() => expect(showFirst).toHaveBeenCalledExactlyOnceWith(first));
+    expect(useOfflineStore.getState().savedAt).toBeNull();
+    answer.resolve(second);
+    expect(await reading).toEqual(second);
+  });
+
+  it("does not come after the answer, or after the organization was left", async () => {
+    await keepFirst();
+    const showFirst = vi.fn();
+    await readThrough("approvals", () => Promise.resolve(second), { showFirst });
+    const answer = Promise.withResolvers<typeof second>();
+    const left = readThrough("approvals", () => answer.promise, { showFirst });
+    wipeDeviceCache();
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    expect(showFirst).not.toHaveBeenCalled();
+    answer.resolve(second);
+    await left;
+  });
+
+  it("is forgotten when the server refuses what it holds", async () => {
+    await keepFirst();
+    const refusal = new ApiError(403, "no");
+    await expect(readThrough("approvals", () => Promise.reject(refusal))).rejects.toBe(refusal);
+    await vi.waitFor(() => expect(keptCopy("approvals")).rejects.toBeInstanceOf(TypeError));
+  });
+
+  it("is missed without harm where storage is refused", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
+    wipeDeviceCache();
+    storageRefused();
+    const showFirst = vi.fn();
+    const refusal = new ApiError(404, "gone");
+    await expect(
+      readThrough("approvals", () => Promise.reject(refusal), { showFirst }),
+    ).rejects.toBe(refusal);
+    await vi.waitFor(() => {
+      expect(warn).toHaveBeenCalledWith("offline", "show approvals", expect.anything());
+      expect(warn).toHaveBeenCalledWith("offline", "forget approvals", expect.anything());
+    });
+    expect(showFirst).not.toHaveBeenCalled();
+  });
+
+  it("fills an empty query and leaves a newer answer alone", () => {
+    const client = new QueryClient();
+    const show = asQueryData<number>({ client, queryKey: ["n"] }, String);
+    show(1);
+    expect(client.getQueryData(["n"])).toBe("1");
+    show(2);
+    expect(client.getQueryData(["n"])).toBe("1");
+    asFirstPage({ client, queryKey: ["p"], pageParam: 0 })("one");
+    expect(client.getQueryData(["p"])).toEqual({ pages: ["one"], pageParams: [0] });
   });
 });

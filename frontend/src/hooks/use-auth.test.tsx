@@ -15,7 +15,7 @@ import { SessionChangedError } from "@/lib/api-error";
 import { apiClient, ApiError } from "@/lib/api-client";
 import { ROUTES } from "@/lib/constants";
 import { invokeShell } from "@/lib/desktop/shell";
-import { useAuthStore, useConversationStore, useOrgStore } from "@/stores";
+import { useAuthStore, useConversationStore, useOfflineStore, useOrgStore } from "@/stores";
 import type { User } from "@/types";
 import type { ReactNode } from "react";
 
@@ -222,6 +222,20 @@ describe("checking the session without a network (#2097)", () => {
       expect(useAuthStore.getState().isAuthenticated).toBe(true);
     },
   );
+
+  it("checks again once the server answers, which the browser does not announce", async () => {
+    device.keepsCopy = true;
+    useAuthStore.setState({ user: user(), isAuthenticated: true, isLoading: true });
+    vi.mocked(apiClient.get).mockRejectedValueOnce(new TypeError("Failed to fetch"));
+    renderHook(() => useAuth(), { wrapper });
+    await waitFor(() => expect(useAuthStore.getState().isLoading).toBe(false));
+
+    vi.mocked(apiClient.get).mockResolvedValueOnce({ ...user(), access_token: "restored" });
+    act(() => useOfflineStore.getState().servedFromDevice(new Date()));
+    expect(useAuthStore.getState().accessToken).toBeNull();
+    act(() => useOfflineStore.getState().backOnline());
+    await waitFor(() => expect(useAuthStore.getState().accessToken).toBe("restored"));
+  });
 
   it("signs a browser tab out as before, since it keeps nothing to read", async () => {
     useAuthStore.setState({ user: user(), isAuthenticated: true });

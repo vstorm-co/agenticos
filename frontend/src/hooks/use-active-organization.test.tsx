@@ -12,6 +12,7 @@ import {
 } from "./use-active-organization";
 import { apiClient } from "@/lib/api-client";
 import { ApiError } from "@/lib/api-error";
+import * as deviceCache from "@/lib/offline/device-cache";
 import { useAgentSelectionStore, useConversationStore, useOrgStore } from "@/stores";
 
 vi.mock("@/lib/api-client", async () => {
@@ -348,6 +349,7 @@ describe("useActiveOrganizationRecovery", () => {
   it("clears the selection when there is nothing to fall back to", async () => {
     // Removed from their only organization. Clearing is still the right move:
     // with no header the server serves their personal organization.
+    const wipe = vi.spyOn(deviceCache, "wipeDeviceCache");
     useOrgStore.setState({ activeOrgId: STALE });
     answerWith([], organizationRefused(STALE));
 
@@ -355,6 +357,8 @@ describe("useActiveOrganizationRecovery", () => {
 
     await waitFor(() => expect(useOrgStore.getState().refusedOrgIds).toEqual([STALE]));
     expect(useOrgStore.getState().activeOrgId).toBeNull();
+    expect(wipe).toHaveBeenCalled();
+    wipe.mockRestore();
   });
 
   it("adopts the organization a page names, so the page judges its own tenant", async () => {
@@ -369,6 +373,24 @@ describe("useActiveOrganizationRecovery", () => {
     renderHook(() => useActiveOrganizationRecovery(), { wrapper });
 
     await waitFor(() => expect(useOrgStore.getState().activeOrgId).toBe(OTHER));
+  });
+
+  it("drops the device's copy when a link opens another organization, and only then", async () => {
+    const OTHER = "33333333-3333-3333-3333-333333333333";
+    const wipe = vi.spyOn(deviceCache, "wipeDeviceCache");
+    answerWith([{ id: PERSONAL, is_personal: true }], { permissions: [] });
+    useOrgStore.setState({ activeOrgId: PERSONAL });
+    path.mockReturnValue("/chat");
+
+    const own = renderHook(() => useActiveOrganizationRecovery(), { wrapper });
+    await waitFor(() => expect(apiClient.get).toHaveBeenCalled());
+    expect(wipe).not.toHaveBeenCalled();
+    own.unmount();
+
+    search.mockReturnValue(new URLSearchParams(`org=${OTHER}`));
+    renderHook(() => useActiveOrganizationRecovery(), { wrapper });
+    await waitFor(() => expect(wipe).toHaveBeenCalledOnce());
+    wipe.mockRestore();
   });
 
   it("adopts the organization an alert link carries", async () => {

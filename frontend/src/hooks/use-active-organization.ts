@@ -1,11 +1,12 @@
 "use client";
 
-import { useEffect, useLayoutEffect, useRef } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { usePathname, useSearchParams } from "next/navigation";
 import { useQueryClient } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
 import { toast } from "sonner";
 
+import { wipeDeviceCache } from "@/lib/offline/device-cache";
 import { localePrefixOf } from "@/lib/locale-routing";
 import { usePermissions } from "@/hooks/use-permissions";
 import { preferredOrg, serverFallbackOrg, useOrganizationList } from "@/hooks/use-organizations";
@@ -149,6 +150,8 @@ function useTenantCacheReset(adopted: string | null): void {
   // looked like a switch and threw away the queries the page had just loaded.
   const fallbackId = orgs ? (serverFallbackOrg(orgs)?.id ?? null) : null;
   const cacheBelongsTo = useRef<string | null>(null);
+  // Read before a link's organization is adopted: whose copy the device keeps.
+  const [openedIn] = useState(() => useOrgStore.getState().activeOrgId);
 
   useLayoutEffect(() => {
     const tenant = useOrgStore.getState().activeOrgId ?? fallbackId;
@@ -161,6 +164,7 @@ function useTenantCacheReset(adopted: string | null): void {
     // The first tenant this page identifies is the one its cache already
     // belongs to; there is nothing to drop, and dropping it would cancel the
     // queries the page started before the organization list came back.
+    if (previous === null && openedIn !== null && openedIn !== tenant) wipeDeviceCache();
     if (previous !== null && previous !== tenant) {
       queryClient.removeQueries();
       // The cache is not all of it. Conversations, the chat transcript, the
@@ -169,7 +173,7 @@ function useTenantCacheReset(adopted: string | null): void {
       // belongs to the organization just left.
       resetTenantState();
     }
-  }, [activeOrgId, adopted, fallbackId, queryClient]);
+  }, [activeOrgId, adopted, fallbackId, openedIn, queryClient]);
 }
 
 /**
@@ -271,6 +275,8 @@ export function useActiveOrganizationRecovery(): void {
     if (activeOrgId === null || orgs === undefined) return;
     if (!refusesOrganization(error, activeOrgId)) return;
 
+    // Without another organization to move to, nothing else drops the copy.
+    wipeDeviceCache();
     markOrgRefused(activeOrgId);
     const replacement = preferredOrg(orgs, [...refusedOrgIds, activeOrgId]);
     setActiveOrgId(replacement?.id ?? null);

@@ -1,5 +1,5 @@
 ---
-source_sha: "6c524948152a"
+source_sha: "f6a2a7d09376"
 ---
 
 # Die Telefon-App { #the-phone-app }
@@ -283,11 +283,15 @@ wird nicht vom Cookie-Banner des Browsers verdeckt.
 
 Die Telefon-App, die Desktop-App und die zum Startbildschirm hinzugefügte Konsole
 halten sieben Tage lang eine Kopie auf dem Gerät: die Liste der Unterhaltungen, die
-zwanzig zuletzt geöffneten Unterhaltungen mit ihren neuesten Dateien, die
+zwanzig zuletzt geöffneten Unterhaltungen mit ihren neuesten Dateien, die Inbox, die
 Freigabe-Warteschlange und die Ausgaben, Fehler und wieder aufzunehmenden
 Unterhaltungen des Dashboards. Die Kopie ist mit einem Schlüssel versiegelt, den
-kein Skript auslesen kann, und wird beim Abmelden oder beim Wechsel der
-Organisation gelöscht; ein einfacher Browser-Tab hält nichts.
+kein Skript auslesen kann, und wird beim Abmelden, beim Wechsel der Organisation
+oder beim Verlust des Zugriffs auf sie gelöscht; ein einfacher Browser-Tab hält
+nichts.
+
+Unterhaltungen, Inbox, Freigaben und Agents zeigen ihre Kopie sofort, auch mit Netz;
+die Antwort des Servers ersetzt sie, sobald sie eintrifft.
 
 Ohne Netz zeigt die Konsole die gespeicherte Kopie und den Zeitpunkt der
 Speicherung. Nachrichten bleiben nach dem Schließen der App in der Warteschlange.

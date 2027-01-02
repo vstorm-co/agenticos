@@ -223,6 +223,12 @@ Two things are versioned separately from this file and worth knowing about:
 
 ### Changed
 
+- The phone and desktop apps show the saved conversations, Inbox, approvals and agents
+  at once and replace them with the server's answer, instead of waiting for it. The
+  Inbox can now be read without a network as well, and the saved copy is also shown
+  when the server is down behind its gateway.
+- The phone app gives a light tap when a message is sent and when a button approves or
+  rejects a request.
 - The Inbox and the notification bell are one place. **Waiting for you** holds what
   needs an answer, now also failed runs, spent budgets, requests, reports, broken
   imports and servers, each with its two buttons; **New** holds what only informs,
@@ -619,6 +625,13 @@ Two things are versioned separately from this file and worth knowing about:
 
 ### Fixed
 
+- A phone or desktop app opened while the server was down connects its chat once the
+  server is back, so messages waiting in the queue leave without reopening the app.
+- Without a server, the apps let a person write in a conversation shared with them, going
+  by the access they last had. The server decides when the message is sent.
+- The copy an app keeps on the device is deleted when a person loses access to the
+  organization, also when it was their only one, and when a link opens another one. A
+  conversation they may no longer read is dropped from it too.
 - A long answer stays smooth to its end. Finished paragraphs are no longer read again
   for every new word, and a new word no longer restyles the whole page.
 - A console set to dark no longer flashes white before it loads on a light computer or
