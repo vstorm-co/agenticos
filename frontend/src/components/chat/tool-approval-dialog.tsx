@@ -21,7 +21,7 @@ import { Button } from "@/components/ui";
 import { usePermissions } from "@/hooks";
 import { useActionPhrase } from "@/hooks/use-approval-action";
 import { approvalSummary } from "@/lib/agent-step-captions";
-import { callSummary } from "@/lib/approval-view";
+import { callSummary, outgoingText, startsOutgoing } from "@/lib/approval-view";
 import { writtenOut } from "@/lib/hidden-characters";
 import { OPERATOR_PLAN_TOOL, readOperatorPlan } from "@/lib/operator-plan";
 import { cn } from "@/lib/utils";
@@ -160,6 +160,7 @@ export function ToolApprovalDialog({
                     action.tool_name,
                   ) ?? callSummary(args))
                 : null;
+            const repeated = summary !== null && startsOutgoing(summary, outgoingText(args));
             return (
               <li key={action.id} className="flex gap-2.5">
                 <ToolMark toolName={action.tool_name} className="size-7" />
@@ -190,7 +191,7 @@ export function ToolApprovalDialog({
                   )}
                   {/* The one argument that says what the call is about. A command
                     is read by its characters, so it keeps a code face. */}
-                  {summary !== null && (
+                  {summary !== null && !repeated && (
                     <p
                       className={cn(
                         "text-muted-foreground line-clamp-2 text-xs break-words",

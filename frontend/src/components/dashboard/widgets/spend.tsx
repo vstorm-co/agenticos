@@ -7,6 +7,7 @@ import { useLocale, useTranslations } from "next-intl";
 import { AnimatedAmount, DeltaChip, Figure } from "@/components/ui";
 
 import { useProviderCatalog, useSpend } from "@/hooks";
+import { SpendPartsHelp } from "@/components/runs/spend-parts-help";
 import { ProviderIcon } from "@/components/vault/provider-icon";
 import { cardRunsHref } from "@/lib/runs/filter-params";
 import type { UsageStats } from "@/types/stats";
@@ -93,9 +94,12 @@ export function SpendWidget({ title, hint, period, options }: DashboardWidgetPro
                 // who was paid, all of it but the indexing, so the two stay apart -
                 // two splits in one list read as one.
                 caption={
-                  Object.values(parts).some((amount) => amount !== "none")
-                    ? t("split", { agents: formatMoney(cost?.model_usd, locale), ...parts })
-                    : undefined
+                  Object.values(parts).some((amount) => amount !== "none") ? (
+                    <>
+                      {t("split", { agents: formatMoney(cost?.model_usd, locale), ...parts })}{" "}
+                      <SpendPartsHelp period={period} groupId={options?.groupId} />
+                    </>
+                  ) : undefined
                 }
               />
               <BarList

@@ -4,6 +4,7 @@ import type { EnvironmentExecutionTarget } from "./conversation-environments-api
 
 export interface WorkspaceActivity {
   id: string;
+  runId?: string;
   scope: string;
   panel: "browser" | "desktop";
   settled: boolean;

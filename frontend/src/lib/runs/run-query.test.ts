@@ -76,11 +76,13 @@ describe("what Activity asks the server", () => {
     const asked = (status: RunFilters["status"]) =>
       runListParams(undefined, activityQuery({ ...DEFAULT_RUN_FILTERS, status }, PERIOD, false));
 
-    expect(asked("problems")).toMatchObject({ status: "failed,budget_exceeded,loop_stopped" });
+    expect(asked("problems")).toMatchObject({
+      status: "failed,budget_exceeded,guardrail_blocked,loop_stopped",
+    });
     expect(asked("partial")).toMatchObject({ partial: "true" });
     expect(asked("whole")).toMatchObject({ status: "completed", partial: "false" });
     expect(asked("attention")).toMatchObject({
-      status: "failed,budget_exceeded,loop_stopped",
+      status: "failed,budget_exceeded,guardrail_blocked,loop_stopped",
       partial: "true",
     });
   });

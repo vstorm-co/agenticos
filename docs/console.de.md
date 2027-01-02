@@ -1,5 +1,5 @@
 ---
-source_sha: "5934fb8b7d8c"
+source_sha: "d0a11f9fc7d7"
 ---
 
 **Modelle aktualisieren** (Refresh models) im Anbieterkatalog lädt die Liste erneut und behält Suche und Auswahl bei. Bei gespeicherten Organisationsmodellen werden stattdessen die gespeicherten Profile neu geladen. Aktualisieren speichert kein Modell und startet keinen Agenten. Endpoint, Vault-Schlüssel, API-Typ und Region erscheinen entsprechend den Fähigkeiten des Anbieters; persönliche Abonnements verwenden die Einstellungen ihres verbundenen Kontos.
@@ -48,7 +48,7 @@ Die Gesprächsliste in /chat startet aufgeklappt, oben mit Einklappsteuerung, ne
 
 /chat startet auch die Anwendungsnavigation als Symbole, bei jeder Fensterbreite, und überlässt die Breite dem Gespräch. Wird sie dort aufgeklappt, gilt das nur für den Chat; andere Seiten behalten ihre eigene Einstellung.
 
-Der Arbeitsbereich ist ab der ersten Nachricht verfügbar. Die Ordnerschaltfläche öffnet oder schließt das Panel und merkt sich den letzten Tab. Zum Schließen wählen Sie den aktiven Tab oder auf dem Computer das Symbol zum Einklappen über den Tabs. Ist Desktop im Chat verfügbar, öffnet ein Klick auf einen Screenshot von Computer use das Desktop-Panel.
+Der Arbeitsbereich ist ab der ersten Nachricht verfügbar. Die Ordnerschaltfläche öffnet oder schließt das Panel und merkt sich den letzten Tab. Zum Schließen wählen Sie den aktiven Tab oder auf dem Computer das Symbol zum Einklappen über den Tabs. Ist Desktop im Chat verfügbar, öffnet ein Klick auf einen Screenshot von Computer use das Desktop-Panel. Anheften hält das Desktop-Panel neben dem Chat offen; Größe ändern und Einklappen bleiben möglich. Der Desktop eines lokalen Computers bleibt in diesem Panel zwischen Nachrichten, solange der letzte Bildschirm verfügbar ist.
 
 Klicken Sie im Chat auf eine App-Karte, um die Vorschau zu öffnen. Ein
 zweiter Klick schließt das Panel. Die Karte erscheint, sobald der Agent
@@ -360,6 +360,10 @@ Modellanbieter für alles im Zeitraum außer der Indexierung berechnet hat, auch
 Arbeit der Plattform. Für die Organisation und für eine Gruppe sind es die Beträge aus
 **Nach Anbieter** (By provider) unter **Aktivität → Ausgaben**.
 
+**Was ist das?** (What is this?), auf der Karte und unter **Ausgaben** in Aktivität, erklärt
+jeden Teil: was er ist, was ihn startet und wo man ihn ansieht oder begrenzt. Beträge haben
+zwei Nachkommastellen, vier nur unter einem Cent.
+
 Fehlgeschlagene Arbeit der Plattform steht nicht bei den jüngsten Fehlschlägen, und durch
 sie braucht kein Agent Aufmerksamkeit: Um sie zu sehen, wählen Sie unter **Aktivität** die
 Option **Einblenden**. In der Ansicht **Ich** sind die Runs die, die Sie selbst gestartet
@@ -569,6 +573,14 @@ zuerst, woher und wann, und die Antworten in der Zeile. Eine Zeile zeigt eine
 Zeile Beschreibung, und ein Druck darauf klappt den Rest auf; eine
 Freigabeanfrage klappt die Argumente des Aufrufs über die Anfrage selbst auf, mit
 **Freigeben** (Approve) und **Ablehnen** (Reject) auf ihrer Höhe.
+
+Eine Freigabeanfrage zeigt vor den Schaltflächen, wohin der Aufruf geht und welchen Text
+er senden oder schreiben würde; ein langer Text ist gekürzt, und **Ganzen Text anzeigen**
+(Show all text) öffnet den Rest. Darunter steht, wer den Aufruf freigeben darf und bis
+wann: Entscheidet niemand rechtzeitig, wird der Aufruf nicht ausgeführt und der Run
+endet. Dieselbe Karte steht unter **Aktivität → Freigaben**. In **Aktivität** nennt ein
+Run, der auf eine Freigabe wartet, die Aktion, auf die er wartet, und verlinkt die
+Anfrage.
 
 **Offene Fragen an Sie** erscheint unter **Alle** und **Dringend**, wenn ein Agent im Webchat auf Ihre Antwort wartet. Der Eintrag zeigt den Chat, den Agenten und den Ablaufzeitpunkt. Öffnen Sie den Eintrag, um im ursprünglichen Chat zu antworten; durch das Öffnen allein verschwindet er nicht. Die Frage zählt als offen, bis der Lauf fortgesetzt oder abgebrochen wird oder die Frage abläuft. Nur die gefragte Person sieht den Eintrag im Posteingang, unabhängig von ihren Freigaberechten.
 
@@ -1434,7 +1446,8 @@ Eingabefeld, warum, mit **Erneut versuchen**.
 In **Aktivität (Activity)** ist ein Anruf eine Zeile mit einem Mikrofon-Abzeichen,
 und der Art-Filter (**Text** oder **Sprachanrufe**) grenzt auf Anrufe ein; ein
 Anruf, der sich neu verbunden hat, ist weiterhin eine Zeile, mit Zeit und Kosten
-aller Verbindungen summiert. Die Dashboard-Karte **Sprachminuten (Voice
+aller Verbindungen summiert. Unter **Nach Version (By version)**, über der Liste der
+Runs eines Agents, zählt jede seiner Verbindungen als Run. Die Dashboard-Karte **Sprachminuten (Voice
 minutes)**, im Nutzungsband für jemanden mit `runs:view`, zeigt die
 Anrufminuten und Anrufe des Zeitraums und die drei häufigsten Agents.
 
@@ -1443,6 +1456,8 @@ Anrufminuten und Anrufe des Zeitraums und die drei häufigsten Agents.
 Jede Nachricht ist eine Sprechblase: die eines Agenten in einem hellen Ton seiner Avatarfarbe mit einer feinen Linie darin, die eines Teammitglieds auf Weiß und Ihre eigene in sanftem Grau, auf einem einfarbigen Hintergrund. Die Uhrzeit steht über der ersten Nachricht, bei jedem neuen Tag und nach einer Stunde ohne Nachrichten, statt unter jeder Nachricht.
 
 Zeigen Sie auf eine Nachricht, um zu reagieren: Das Gesicht öffnet sechs Emoji (**+** bietet mehr). In derselben Leiste können Sie **Antworten** wählen oder **⋯** öffnen: kopieren, neu erzeugen, einen Skill daraus machen, abzweigen, die Anfrage nach Zeitplan ausführen oder einen Agenten daraus machen, die Antwort bewerten, sie zu einem Dataset hinzufügen oder sie melden. Unten in **⋯** stehen der Zeitpunkt der Nachricht und die Kosten der Antwort.
+
+Markieren Sie Text in einer Nachricht und wählen Sie dann **Antworten** an der Markierung, um diesen Abschnitt zu zitieren statt den Anfang der Nachricht. Das Zitat über dem Nachrichtenfeld zeigt genau, was gesendet wird. Ein Abschnitt länger als 8.000 Zeichen wird dort gekürzt, und das Feld zeigt den gekürzten Text. Ohne Markierung zitiert **Antworten** weiter den Anfang der Nachricht. Der zitierte Abschnitt bleibt bei Ihrer Nachricht, damit er lesbar bleibt, wenn die Antwort neu erzeugt wird.
 
 Nach einer fehlgeschlagenen Übergabe richtet **Erneut versuchen** die gespeicherte Frage mit ihren Anhängen an den Agenten, dessen Antwort fehlgeschlagen ist. Wählen Sie bei einem Modellfehler (HTTP 404) zuerst ein verfügbares Modell.
 
@@ -1768,7 +1783,13 @@ Grund zu sehen (siehe [Run-Status](concepts.md#run)). Im Dashboard hat **Ergebni
 dafür eine Zeile Partial; die Abschlussanteile in den Karten Summary und Activity
 zählen nur saubere Abschlüsse.
 
-Der Filter **Status** listet sie allein unter **Teilantworten** oder zusammen mit den
+**Probleme** (Problems) im Filter **Status** listet jeden Run, der seine Aufgabe nicht
+erfüllt hat: Er ist fehlgeschlagen, ein Budget oder eine
+[Guardrail](reference/capabilities.md#guardrails) hat ihn gestoppt, oder er wurde
+[gestoppt, weil er sich wiederholte](governance.md#step-limits). Der Verlauf einer Routine
+und das Dashboard nennen dieselben Runs fehlgeschlagen.
+
+Der Filter **Status** listet Teilantworten allein unter **Teilantworten** oder zusammen mit den
 fehlgeschlagenen Runs unter **Probleme und Teilantworten**. Das Zweite zeigt auf dem
 Dashboard die Karte **Letzte Fehlschläge** (Recent failures), und das öffnet ihr **Alle
 ansehen** (See all).
@@ -2175,7 +2196,7 @@ Der Chats-Kopf bietet **Neueste Aktivität zuerst (flache Liste)**. Projektchats
 
 Die Browser-Leiste verwendet ein Symbol für die Eingabesteuerung mit Tooltip und gedrücktem Zustand. Reines Zuschauen zeigt keine sichtbare Statusbeschriftung. Kompakte Links besuchter Seiten stehen gemeinsam am linken Rand und brechen bei Bedarf um; im Composer bleibt Workspace direkt neben dem Agenten.
 
-Im eigenen privaten Chat öffnet **Workspace** mit einem Klick die zuletzt verfügbare Ansicht. Ohne vorherige Auswahl öffnet sich ein laufender Browser oder Desktop, andernfalls Files. Browser und Desktop sind verfügbar, wenn der ausgewählte veröffentlichte Agent die Capability aktiviert und Sie ihn ausführen dürfen. Ein leerer Projektchat lässt sich ohne Nachricht oder Modellaufruf erstellen. Das Öffnen des Panels stellt keine Umgebung bereit; erst **Umgebung öffnen** (Open environment) startet sie ausdrücklich. Gekoppelte lokale Geräte behalten ihre bisherigen Bedienelemente.
+Im eigenen privaten Chat öffnet **Workspace** mit einem Klick die zuletzt verfügbare Ansicht. Ohne vorherige Auswahl öffnet sich ein laufender Browser oder Desktop, andernfalls Files. Browser und Desktop sind verfügbar, wenn der ausgewählte veröffentlichte Agent die Capability aktiviert und Sie ihn ausführen dürfen. Ein leerer Projektchat lässt sich ohne Nachricht oder Modellaufruf erstellen. Das Öffnen des Panels stellt keine Umgebung bereit; erst **Umgebung öffnen** (Open environment) startet sie ausdrücklich. Ein gekoppelter lokaler Computer nutzt dasselbe Desktop-Panel: der Live-Bildschirm bleibt neben dem Chat, mit **Übernehmen** und **Zurückgeben**, und das Panel sagt, wenn der Bildschirm startet, getrennt oder nicht verfügbar ist.
 
 Browser zeigt zusätzlich eine Zeile tatsächlich geöffneter Seiten, getrennt von den Workspace-Ansichten. Die Auswahl bewahrt Formulare und JavaScript-Zustand der Seite. Die Liste enthält höchstens acht aktive registrierte Ziele dieses Gesprächs; historische Links und fremde Browserkontexte werden nicht zu Tabs. Metadaten werden über den bestehenden Stream innerhalb von fünf Sekunden aktualisiert. Eine ruhende Seite lässt sich ohne Take over wechseln; Agentensteuerung oder die Eingabelease einer anderen Person verhindern die Auswahl. Vor der Anzeige und Eingabe wartet der Bildschirm auf ein frisches Bild der ausgewählten Seite.
 

@@ -42,7 +42,7 @@ describe("useRecentFailures", () => {
       params: {
         started_from: "2026-07-06T00:00:00.000Z",
         started_to: "2026-08-04T23:59:59.999Z",
-        status: "failed,budget_exceeded,loop_stopped",
+        status: "failed,budget_exceeded,guardrail_blocked,loop_stopped",
         partial: "true",
         include_background: "false",
         limit: "5",

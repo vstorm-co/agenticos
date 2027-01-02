@@ -1,5 +1,5 @@
 ---
-source_sha: "de4dfe04fef7"
+source_sha: "f840d5b490b5"
 ---
 
 # Katalog capability { #the-capability-catalog }
@@ -170,7 +170,7 @@ zatrzymania po przejściu przez granicę sandboxa.
 | `http_files` | Pliki HTTP | integrations | `download_project_file`, `download_project_files`, `upload_project_file` | `projects:read`, `projects:write`, `sandbox:execute`, `web:fetch` | HTTP | hand_off |
 
 Siedem z nich celowo nie ma narzędzi. `thinking` zmienia sposób, w jaki model
-pracuje, a nie to, do czego sięga, `clock` dodaje do instrukcji dzień tygodnia, datę i godzinę,
+pracuje, a nie to, do czego sięga, `clock` podaje agentowi dzień tygodnia, datę i godzinę,
 `tool_search` wnosi swoją funkcję wyszukiwania dopiero wtedy, gdy opakuje zestaw
 narzędzi zawierający narzędzia odroczone — w izolacji nie deklaruje niczego —
 `guardrails` bada i przepisuje tekst płynący przez run, `compaction` przepisuje
@@ -3052,14 +3052,16 @@ niczego nie uruchamia.
 
 ## Data i godzina { #date-and-time }
 
-Bez narzędzi. Wstawia bieżącą datę i godzinę do instrukcji agenta, żeby przestał
-ich zgadywać — porażką, którą to naprawia, jest agent pewnie rozumujący o „tym
-kwartale" na podstawie daty odcięcia swojego treningu.
+Bez narzędzi. Podaje agentowi bieżącą datę i godzinę, żeby przestał ich zgadywać
+— porażką, którą to naprawia, jest agent pewnie rozumujący o „tym kwartale" na
+podstawie daty odcięcia swojego treningu.
 
 Godzina jest odczytywana raz, na początku runu, i pozostaje taka sama w każdym
-żądaniu tego runu, więc instrukcje są identyczne bajt w bajt, a cache promptu
-dostawcy działa przez cały długi run. Kolejna wiadomość w rozmowie to nowy run,
-który odczytuje godzinę ponownie.
+żądaniu tego runu. W runie tekstowym linia trafia do wiadomości tej tury, a nie
+do promptu systemowego, więc nowa sekunda w kolejnej wiadomości nie nadpisuje
+zapamiętanego przez dostawcę przebiegu rozmowy. Kolejna wiadomość to nowy run,
+który odczytuje godzinę ponownie, we własnej wiadomości. Połączenie głosowe
+zostawia linię w instrukcjach.
 
 | Konfiguracja | Domyślnie |  |
 | --- | --- | --- |

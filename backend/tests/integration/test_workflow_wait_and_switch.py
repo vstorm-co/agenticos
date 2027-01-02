@@ -85,7 +85,13 @@ class TestWait:
                     )
                 )
             ).scalar_one()
-        assert row.available_at > datetime.now(UTC) + timedelta(seconds=50)
+            reached = await db.scalar(
+                select(NodeRun.created_at).where(
+                    NodeRun.workflow_run_id == seeded.run.id, NodeRun.node_instance_id == wait.id
+                )
+            )
+        # From when the step was reached: how long this machine took since says nothing.
+        assert row.available_at == reached + timedelta(seconds=60)
 
         # A minute passes: the step was reached a minute ago, and its row is due.
         a_minute_ago = datetime.now(UTC) - timedelta(seconds=61)

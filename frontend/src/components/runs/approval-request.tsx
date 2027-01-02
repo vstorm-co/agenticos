@@ -10,7 +10,15 @@ import { MarkdownContent } from "@/components/chat/markdown-content";
 import { TableCallReadout } from "@/components/chat/tool-results/table-call";
 import { BrandIcon, isBrandName } from "@/components/icons/brand-icon";
 import { Monogram } from "@/components/icons/monogram";
-import { destinationArgs, quotedPrice, serviceAction, spokenArgs } from "@/lib/approval-view";
+import {
+  destinationArgs,
+  outgoingText,
+  quotedPrice,
+  serviceAction,
+  spokenArgs,
+  withoutOutgoing,
+} from "@/lib/approval-view";
+import { isTableTool } from "@/lib/table-tool-calls";
 import { writtenOut } from "@/lib/hidden-characters";
 import { Badge } from "@/components/ui/badge";
 import { MCP_LOGOS } from "@/lib/mcp-logos.generated";
@@ -92,6 +100,59 @@ function ApprovalMessage({ text }: { text: string }) {
     <div dir="auto" className="min-w-0 wrap-anywhere [unicode-bidi:plaintext]">
       <MarkdownContent content={writtenOut(text)} bareCode inertLinks />
     </div>
+  );
+}
+
+/** Past this many characters or lines the text is cut, with a button for the rest. */
+const LONG_TEXT = { characters: 600, lines: 10 };
+
+/**
+ * What the call sends or writes, above the answers: a recipient and a subject alone let
+ * somebody approve a message they never read.
+ */
+function Outgoing({
+  text,
+  formatted,
+  whole,
+}: {
+  text: string;
+  /** The built-in channel send renders Markdown, so its text is read as it will look. */
+  formatted: boolean;
+  /** The reader unfolded the whole call, its text included. */
+  whole: boolean;
+}) {
+  const t = useTranslations("pages.runs");
+  const locale = useLocale();
+  const id = useId();
+  const [shown, setShown] = useState(false);
+  const long =
+    text.length > LONG_TEXT.characters || text.trim().split("\n").length > LONG_TEXT.lines;
+  const cut = long && !shown && !whole;
+  return (
+    <section aria-label={t("approvalOutgoing")} className="space-y-1">
+      <div
+        id={id}
+        className={cn(
+          "bg-muted/40 rounded-lg px-3 py-2 text-sm",
+          cut && "max-h-44 overflow-hidden mask-b-from-70%",
+        )}
+      >
+        {formatted ? <ApprovalMessage text={text} /> : <Literal text={text} />}
+      </div>
+      {long && !whole && (
+        <button
+          type="button"
+          aria-expanded={shown}
+          aria-controls={id}
+          onClick={() => setShown((now) => !now)}
+          className="focus-visible:ring-ring touch:min-h-11 inline-flex min-h-8 items-center rounded-sm text-xs font-medium underline underline-offset-4 focus-visible:ring-2 focus-visible:outline-none"
+        >
+          {shown
+            ? t("approvalShowLess")
+            : t("approvalShowAll", { count: text.length.toLocaleString(locale) })}
+        </button>
+      )}
+    </section>
   );
 }
 
@@ -178,9 +239,10 @@ function Fields({
 }
 
 /**
- * Everything the call will be given, folded until somebody asks.
+ * What the call sends and where, in sight, and everything else it will be given
+ * folded until somebody asks.
  *
- * Channel messages keep both the text and destination here. The empty fields
+ * A channel message keeps its opaque destination folded. The empty fields
  * an MCP schema always sends are left out, and the tool's own id closes it for
  * whoever needs to look it up.
  */
@@ -218,6 +280,10 @@ export function ApprovalDetails({
   const open = controlled ? shownFromOutside : openHere;
   const fields = spokenArgs(args);
   const destinations = folded || channelMessage ? [] : destinationArgs(fields);
+  // A table write is read in its table's own labels instead, and a decided record
+  // keeps its text with the rest of what was decided.
+  const outgoing = folded || isTableTool(toolName) ? null : outgoingText(fields);
+  const rest = outgoing === null ? fields : withoutOutgoing(fields, outgoing);
   const price = quotedPrice(toolName, args, platformCall);
   return (
     <div className="space-y-2">
@@ -242,6 +308,9 @@ export function ApprovalDetails({
       )}
       {/* A table write in the table's own labels, above the ids it will run with. */}
       <TableCallReadout toolName={toolName} args={args} fallback={fallback} />
+      {outgoing !== null && (
+        <Outgoing text={outgoing.text} formatted={channelMessage} whole={open} />
+      )}
       <button
         type="button"
         hidden={controlled}
@@ -264,9 +333,8 @@ export function ApprovalDetails({
       >
         {open && (
           <>
-            {Object.keys(fields).length > 0 ? (
-              <Fields args={fields} channelMessage={channelMessage} />
-            ) : (
+            {Object.keys(rest).length > 0 && <Fields args={rest} channelMessage={channelMessage} />}
+            {Object.keys(fields).length === 0 && (
               <p className="text-muted-foreground text-xs">{t("approvalNoArguments")}</p>
             )}
             <p className="text-muted-foreground font-mono text-xs">{toolName}</p>

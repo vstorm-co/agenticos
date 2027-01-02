@@ -19,6 +19,7 @@ from pydantic_ai.messages import (
     InstructionDeltaPart,
     ModelMessage,
     ModelRequest,
+    ModelRequestPart,
     ModelResponse,
     SystemPromptPart,
     TextPart,
@@ -34,6 +35,7 @@ MODEL_HISTORY_MESSAGES = settings.MODEL_HISTORY_MESSAGES
 MODEL_HISTORY_BYTES = settings.MODEL_HISTORY_MAX_BYTES
 CHANNEL_AUTHORS = "agenticos_channel_authors"
 _LEGACY_SUMMARY_PREFIX = "Summary of previous conversation:\n\n"
+_RELOADED_INSTRUCTION_IDS = ("capability:local-instructions", "capability:context-files")
 HISTORY_TRIMMED = (
     "Earlier conversation messages and tool results were omitted to keep history within its limits. "
     "Rediscover tools whose discovery is no longer present, and read missing evidence again when needed."
@@ -45,22 +47,19 @@ def without_standing_instructions(
 ) -> list[ModelMessage]:
     """Keep turn evidence before offloading media or after restoring stored references.
 
-    The next run supplies its current instructions and capabilities. Drop rendered
-    request instructions and SDK instruction baselines/deltas as well as system
+    The next run supplies its current operator instructions. Drop rendered request
+    instructions, SDK instruction baselines, operator instruction deltas and system
     prompts, so repeated instructions cannot evict evidence at the storage ceiling.
-    Legacy harness summaries used a system part; retain those until a new
-    compaction replaces them.
+    A replayable lowered block stays on its original message to preserve the
+    provider's cached conversation. The next run restates it when its text
+    changes or it is withdrawn. Desktop instructions and injected context files
+    are read anew with the current run's access, so revoked text cannot be
+    replayed. Keep legacy harness summaries until a new compaction replaces them.
     """
     history: list[ModelMessage] = []
     for message in messages:
         if isinstance(message, ModelRequest):
-            parts = [
-                part
-                for part in message.parts
-                if not isinstance(part, (InstructionBaselinePart, InstructionDeltaPart))
-                if not isinstance(part, SystemPromptPart)
-                or part.content.startswith(_LEGACY_SUMMARY_PREFIX)
-            ]
+            parts = [part for part in message.parts if _keep_history_part(part)]
             if parts:
                 metadata = dict(message.metadata or {})
                 if channel_authors:
@@ -81,11 +80,32 @@ def without_standing_instructions(
     return history
 
 
+def _keep_history_part(part: ModelRequestPart) -> bool:
+    """Whether a request part stays in a checkpoint replayed on the next turn."""
+    if isinstance(part, InstructionBaselinePart):
+        return False
+    if isinstance(part, InstructionDeltaPart):
+        return part.authority != "operator" and str(part.id) not in _RELOADED_INSTRUCTION_IDS
+    return not isinstance(part, SystemPromptPart) or part.content.startswith(_LEGACY_SUMMARY_PREFIX)
+
+
+def _stored_lowered_instruction(part: dict[str, JsonValue]) -> bool:
+    if part.get("part_kind") != "instruction-delta":
+        return False
+    authority = part.get("authority")
+    source = part.get("source")
+    if authority in ("user", "none"):
+        return True
+    return isinstance(source, dict) and source.get("authority") in ("user", "none")
+
+
 def _stored_standing_instruction(part: JsonValue) -> bool:
     if not isinstance(part, dict):
         return False
-    if part.get("part_kind") in ("instruction-baseline", "instruction-delta"):
+    if part.get("part_kind") == "instruction-baseline":
         return True
+    if part.get("part_kind") == "instruction-delta":
+        return part.get("id") in _RELOADED_INSTRUCTION_IDS or not _stored_lowered_instruction(part)
     content = part.get("content")
     return (
         part.get("part_kind") == "system-prompt"

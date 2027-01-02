@@ -560,10 +560,9 @@ async def test_failed_reporting_does_not_poison_source_evidence_and_a_retry_can_
     tool = (await bounded.get_tools(ctx))["agenticos_publish_inbox_finding"]
     with pytest.raises(RuntimeError, match="delivery failed"):
         await bounded.call_tool("agenticos_publish_inbox_finding", {}, ctx, tool)
-    assert receipt.failed_reports and not receipt.failed_requests
-    assert not receipt.answered_reports
+    assert not receipt.failed_requests and not receipt.answered_reports
     await bounded.call_tool("agenticos_publish_inbox_finding", {}, ctx, tool)
-    assert not receipt.failed_reports and receipt.completed_calls == 1
+    assert receipt.completed_calls == 1
     assert receipt.answered_reports == {(None, None)}
 
 

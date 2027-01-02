@@ -670,6 +670,79 @@ class TestAcrossRuns:
 
         assert [block.text for block in sent_blocks(seen[-1])] == [PROJECT_TEXT]
 
+    async def test_a_checkpoint_keeps_a_lowered_block_on_the_message_it_was_first_sent_with(
+        self,
+    ) -> None:
+        """The next turn replays a checkpoint, not `all_messages()`. Stripping the
+        block moves it onto the new user message, so the cached conversation no
+        longer matches what the previous turn wrote."""
+        from app.services.message_history import without_standing_instructions
+
+        seen: list[list[ModelMessage]] = []
+
+        def respond(messages: list[ModelMessage], info: AgentInfo) -> ModelResponse:
+            seen.append(messages)
+            return ModelResponse(parts=[TextPart("ok")])
+
+        agent = Agent(
+            FunctionModel(respond), capabilities=[lowered_text("project", PROJECT_TEXT, "user")]
+        )
+        earlier = await agent.run("one")
+        replayed = without_standing_instructions(earlier.all_messages())
+        await agent.run("two", message_history=replayed)
+
+        first, follow_up = seen[-1][0], seen[-1][-1]
+        assert PROJECT_TEXT in str(first)
+        assert PROJECT_TEXT not in str(follow_up)
+        assert [block.text for block in sent_blocks(seen[-1])] == [PROJECT_TEXT]
+
+    @pytest.mark.parametrize("legacy_checkpoint", [False, True])
+    async def test_revoked_desktop_instructions_and_deleted_context_are_absent_on_follow_up(
+        self, legacy_checkpoint: bool
+    ) -> None:
+        from app.services.message_history import (
+            without_standing_instructions,
+            without_stored_standing_instructions,
+        )
+
+        seen: list[list[ModelMessage]] = []
+        local_text = "AGENTS.md: use the private build host. CLAUDE.md: use the internal registry."
+
+        def respond(messages: list[ModelMessage], info: AgentInfo) -> ModelResponse:
+            seen.append(messages)
+            return ModelResponse(parts=[TextPart("ok")])
+
+        context = Context(
+            items=(
+                ContextItem(
+                    name="escalation",
+                    description=None,
+                    content=CONTEXT_TEXT,
+                    mode="inject",
+                    format="md",
+                ),
+            )
+        )
+        capabilities, _ = by_authority(
+            [context], [StandingText("local_instructions", local_text)], realtime=False
+        )
+        model = FunctionModel(respond)
+        earlier = await Agent(model, capabilities=capabilities).run("one")
+        sent = sent_blocks(seen[-1])
+        assert _holding(sent, local_text).authority == "user"
+        assert _holding(sent, CONTEXT_TEXT).authority == "user"
+
+        if legacy_checkpoint:
+            stored = without_stored_standing_instructions(dump_messages(earlier.all_messages()))
+            replayed = ModelMessagesTypeAdapter.validate_python(stored)
+        else:
+            replayed = without_standing_instructions(earlier.all_messages())
+        await Agent(model).run("two", message_history=replayed)
+
+        assert local_text not in str(seen[-1])
+        assert CONTEXT_TEXT not in str(seen[-1])
+        assert typed_prompts(seen[-1]) == ["one", "two"]
+
 
 def _texts(body: dict[str, Any]) -> list[tuple[str, str]]:
     """Every text the request carries, with the voice it is sent in: `system` or `user`.

@@ -1,5 +1,5 @@
 ---
-source_sha: "5934fb8b7d8c"
+source_sha: "d0a11f9fc7d7"
 ---
 
 Selektor modeli utrzymuje nagłówek, karty dostawcy i wyszukiwarkę na miejscu, a listy modeli i dostawców przewijają się niezależnie. Zmiana karty dashboardu zachowuje krótkie przejście; wejście na dashboard ani przywrócenie historii przeglądarki nie animuje całego panelu. Karuzela avatarów pozostaje dostępna także obok wgranego zdjęcia, z wyjaśnieniem, że wybór koloru dotyczy avatara pokazywanego, gdy zdjęcie jest niedostępne.
@@ -46,7 +46,7 @@ Lista rozmów w /chat startuje rozwinięta, z przyciskiem zwinięcia, nowym czat
 
 /chat startuje też z nawigacją aplikacji zwiniętą do ikon, przy każdej szerokości okna, zostawiając szerokość rozmowie. Rozwinięcie jej tutaj jest zapamiętywane tylko dla czatu; inne strony zachowują własne ustawienie.
 
-Panel roboczy jest dostępny od pierwszej wiadomości. Przycisk folderu otwiera lub zamyka panel i zapamiętuje ostatnią zakładkę. Panel można też zamknąć, wybierając aktywną zakładkę lub klikając ikonę zwijania nad zakładkami na komputerze. Jeśli w czacie dostępny jest pulpit, kliknięcie zrzutu ekranu z Computer use otwiera ten panel.
+Panel roboczy jest dostępny od pierwszej wiadomości. Przycisk folderu otwiera lub zamyka panel i zapamiętuje ostatnią zakładkę. Panel można też zamknąć, wybierając aktywną zakładkę lub klikając ikonę zwijania nad zakładkami na komputerze. Jeśli w czacie dostępny jest pulpit, kliknięcie zrzutu ekranu z Computer use otwiera ten panel. Przypięcie zostawia panel Desktop otwarty obok czatu; nadal można zmienić jego szerokość albo go zwinąć. Pulpit lokalnego komputera zostaje w tym panelu między wiadomościami, dopóki dostępny jest ostatni ekran.
 
 Kliknij kartę aplikacji w czacie, żeby otworzyć podgląd. Kliknij ponownie,
 żeby zamknąć panel. Karta pojawia się, gdy agent zaczyna pisać, i zachowuje
@@ -351,6 +351,10 @@ pokazują, ile policzył każdy dostawca modeli za wszystko w tym okresie poza i
 także za ewaluacje i pracę platformy. Dla organizacji i dla grupy są to kwoty z tabeli
 **Według dostawcy** (By provider) w **Aktywność → Wydatki**.
 
+**Co to jest?** (What is this?), na tej karcie i w **Wydatkach** w Aktywności, objaśnia każdą
+część: czym jest, co ją uruchamia i gdzie ją zobaczyć albo ograniczyć. Kwoty mają dwa
+miejsca po przecinku, a cztery tylko poniżej jednego centa.
+
 Nieudana praca platformy nie trafia do ostatnich błędów i nie oznacza agenta jako
 wymagającego uwagi: aby ją zobaczyć, wybierz **Pokaż je** w **Aktywności**. W widoku
 **Ja** runy to te uruchomione przez ciebie, a koszt obejmuje wszystko, co powstało w twoim
@@ -550,6 +554,13 @@ otwórz **Załatwione**, żeby zobaczyć, co już przyjąłeś lub odrzuciłeś,
 przywrócić odrzucone. **Co znalazły** na karcie Obserwacje w Rutynach otwiera go
 zawężonego do obserwacji. Krótsze wiersze otwierają twój dashboard jako
 **Briefing**. Linijka Inboxa w nowym czacie podaje pierwsze z nich, po jednym.
+
+Prośba o zatwierdzenie pokazuje przed przyciskami, dokąd trafi wywołanie i jaki tekst
+wyśle lub zapisze; długi tekst jest skrócony, a **Pokaż cały tekst** (Show all text)
+otwiera resztę. Niżej widać, kto może zatwierdzić wywołanie i do kiedy: jeśli nikt nie
+zdecyduje na czas, wywołanie nie zostanie wykonane, a run się zakończy. Ta sama karta
+jest w **Aktywność → Zatwierdzenia**. W **Aktywności** run czekający na zatwierdzenie
+podaje działanie, na które czeka, i prowadzi do prośby.
 
 **Pytania czekające na odpowiedź** pojawiają się w widokach **Wszystkie** i **Pilne**, gdy agent w czacie internetowym czeka na Twoją odpowiedź. Wiersz pokazuje czat, agenta i termin wygaśnięcia. Otwórz go, aby odpowiedzieć w pierwotnym czacie; samo otwarcie nie usuwa wpisu. Pytanie liczy się jako oczekujące, dopóki wykonanie nie zostanie wznowione lub anulowane albo pytanie nie wygaśnie. Wpis w Inbox widzi tylko osoba, do której skierowano pytanie, niezależnie od uprawnień do zatwierdzania.
 
@@ -1340,7 +1351,8 @@ ogóle się nie zaczęła, mówi dlaczego nad kompozytorem, z **Spróbuj ponowni
 W **Aktywności (Activity)** rozmowa to jeden wiersz z plakietką mikrofonu, a
 filtr rodzaju (**Tekst** albo **Rozmowy głosowe**) zawęża do rozmów; rozmowa,
 która się ponownie połączyła, to nadal jeden wiersz, z czasem i kosztem
-wszystkich połączeń zsumowanymi. Karta pulpitu **Minuty rozmów (Voice minutes)**,
+wszystkich połączeń zsumowanymi. W **Według wersji (By version)**, nad listą runów
+jednego agenta, każde jej połączenie liczy się jako run. Karta pulpitu **Minuty rozmów (Voice minutes)**,
 w pasie Użycie dla posiadacza `runs:view`, pokazuje minuty i liczbę rozmów w
 okresie oraz trzech najczęstszych agentów.
 
@@ -1349,6 +1361,8 @@ okresie oraz trzech najczęstszych agentów.
 Każda wiadomość jest dymkiem: wiadomość agenta w jasnym odcieniu koloru jego awatara z cienką obwódką w tym kolorze, członka zespołu na białym tle, a twoja na jasnoszarym, na jednolitym tle. Godzina pojawia się nad pierwszą wiadomością, przy każdym nowym dniu i po godzinie bez wiadomości, a nie pod każdą wiadomością.
 
 Najedź na wiadomość, żeby zareagować: buźka otwiera sześć emoji (**+** pokazuje więcej). W tym samym rzędzie możesz wybrać **Odpowiedz** albo otworzyć **⋯**: kopiowanie, ponowne wygenerowanie, utworzenie skilla, rozgałęzienie, uruchamianie prośby według harmonogramu albo zrobienie z niej agenta, ocenę odpowiedzi, dodanie jej do datasetu i zgłoszenie. Dół menu **⋯** pokazuje, kiedy wiadomość powstała i ile kosztowała odpowiedź.
+
+Zaznacz tekst w wiadomości, a potem wybierz **Odpowiedz** przy zaznaczeniu, żeby zacytować ten fragment, a nie początek wiadomości. Cytat nad polem wiadomości pokazuje dokładnie to, co zostanie wysłane. Fragment dłuższy niż 8000 znaków jest tam ucinany, a pole pokazuje ucięty tekst. Bez zaznaczenia **Odpowiedz** nadal cytuje początek wiadomości. Zacytowany fragment zostaje przy twojej wiadomości, więc pozostaje czytelny, gdy odpowiedź zostanie wygenerowana ponownie.
 
 Jeśli po przekazaniu rozmowy wystąpi błąd, **Ponów** kieruje pytanie do agenta, który przerwał odpowiedź. Używa zapisanej wiadomości i jej załączników. Przy błędzie modelu (HTTP 404) przed ponowieniem wybierz dostępny model.
 
@@ -1666,7 +1680,12 @@ odpowiedzią w czacie. Najedź na nią, by zobaczyć powód (zobacz
 Partial; udziały ukończonych w kartach Summary i Activity liczą tylko czyste
 ukończenia.
 
-Filtr **Status** pokazuje je osobno jako **Odpowiedzi częściowe** albo razem z runami,
+**Problemy** (Problems) w filtrze **Status** to wszystkie runy, które nie zrobiły swojego:
+zawiodły, zatrzymał je budżet albo [guardrail](reference/capabilities.md#guardrails), albo
+[zostały zatrzymane za powtarzanie się](governance.md#step-limits). Historia rutyny i
+dashboard oznaczają jako nieudane te same runy.
+
+Filtr **Status** pokazuje odpowiedzi częściowe osobno jako **Odpowiedzi częściowe** albo razem z runami,
 które się nie udały, jako **Problemy i odpowiedzi częściowe**. To drugie pokazuje na
 dashboardzie karta **Ostatnie niepowodzenia** (Recent failures) i to otwiera jej **Zobacz
 wszystko** (See all).
@@ -2052,7 +2071,7 @@ Nagłówek Chatów oferuje **Ostatnią aktywność (płaską listę)**. Łączy 
 
 Pasek Browser ma jedną ikonę sterowania z podpowiedzią i stanem wciśnięcia. Sam podgląd nie dodaje widocznej etykiety statusu. Kompaktowe linki odwiedzonych stron zawijają się razem przy lewej krawędzi, a composer trzyma Workspace obok agenta zamiast rozsuwać te kontrolki na cały wiersz.
 
-We własnym prywatnym czacie **Workspace** otwiera ostatni dostępny panel jednym kliknięciem. Jeśli wcześniej nic nie wybrano, otwiera działający Browser lub Desktop, a w przeciwnym razie Files. Browser i Desktop są dostępne, gdy wybrany opublikowany agent ma daną capability, a Ty możesz go uruchamiać. Pusty czat projektu można najpierw utworzyć bez wiadomości i bez modelu. Otwarcie panelu nie tworzy środowiska; uruchamia je jawne **Otwórz środowisko** (Open environment). Sparowane lokalne urządzenia zachowują dotychczasowe sterowanie.
+We własnym prywatnym czacie **Workspace** otwiera ostatni dostępny panel jednym kliknięciem. Jeśli wcześniej nic nie wybrano, otwiera działający Browser lub Desktop, a w przeciwnym razie Files. Browser i Desktop są dostępne, gdy wybrany opublikowany agent ma daną capability, a Ty możesz go uruchamiać. Pusty czat projektu można najpierw utworzyć bez wiadomości i bez modelu. Otwarcie panelu nie tworzy środowiska; uruchamia je jawne **Otwórz środowisko** (Open environment). Sparowany lokalny komputer korzysta z tego samego panelu Desktop: żywy ekran zostaje obok czatu, z **Take over** i **Give back**, a panel mówi, gdy ekran się uruchamia, jest rozłączony albo niedostępny.
 
 Browser ma też wiersz rzeczywiście otwartych stron, oddzielny od widoków Workspace. Wybór strony zachowuje jej formularze i stan JavaScript. Lista zawiera do ośmiu żywych, zarejestrowanych kart należących do tej rozmowy; linki z historii i obce konteksty przeglądarki nie stają się zakładkami. Metadane stron odświeżają się w istniejącym strumieniu w ciągu pięciu sekund. Przełączenie bezczynnej strony nie wymaga Take over; sterowanie agenta lub dzierżawa wejścia innej osoby blokuje wybór. Obraz czeka na świeżą klatkę wybranej strony przed pokazaniem pikseli i przyjęciem komend.
 

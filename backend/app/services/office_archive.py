@@ -7,6 +7,8 @@ importing the chat's attachment pipeline to reach it.
 
 import io
 import zipfile
+from contextlib import suppress
+from xml.parsers import expat
 
 from app.core.config import settings
 
@@ -98,6 +100,38 @@ def check_app_import(data: bytes) -> None:
             raise ValueError("Office file expands beyond the import limit")
         if sum(max(0, p.file_size - 150 * p.compress_size) for p in parts) > 1024 * 1024:
             raise ValueError("Office compression ratio exceeds the import limit")
+
+
+class _TooManyElements(Exception):
+    """Ends a count that has gone over its limit."""
+
+
+def has_too_many_xml_elements(archive: io.BytesIO, limit: int) -> bool:
+    """Count the elements of every part of an office file, whatever its name says it is.
+
+    Each becomes an object in memory once the file is opened. The package decides which
+    parts are XML, not their names. One that is not, such as a picture, stops being
+    counted where it stops being XML, and so does the tree of a broken one.
+    """
+    count = 0
+
+    def start(_name: str, _attributes: dict[str, str]) -> None:
+        nonlocal count
+        count += 1
+        if count > limit:
+            raise _TooManyElements
+
+    with zipfile.ZipFile(archive) as parts:
+        for name in parts.namelist():
+            parser = expat.ParserCreate()
+            parser.StartElementHandler = start
+            try:
+                with parts.open(name) as member, suppress(expat.ExpatError):
+                    while chunk := member.read(64 * 1024):
+                        parser.Parse(chunk, False)
+            except _TooManyElements:
+                return True
+    return False
 
 
 def safe_unzip(data: bytes) -> io.BytesIO:

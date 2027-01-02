@@ -2751,7 +2751,8 @@
       "inReplyTo": "Em resposta a {name}",
       "inReplyToYou": "Em resposta a você",
       "replyingTo": "Respondendo a <strong>{name}</strong>",
-      "replyingToYourself": "Respondendo a você mesmo"
+      "replyingToYourself": "Respondendo a você mesmo",
+      "replyToSelection": "Responder ao texto selecionado"
     },
     "room": {
       "here": "{count, plural, =1 {{name} também está aqui} other {# pessoas estão aqui com você}}",
@@ -2821,6 +2822,7 @@
     "sendNowHint": "Envia para a tarefa em execução agora, em vez de depois da resposta",
     "sendNowNotWithFiles": "Uma mensagem com arquivos aguarda a resposta",
     "sendNowNotWithMentions": "Uma mensagem que aponta para algo aguarda a resposta",
+    "sendNowNotWithQuote": "Uma mensagem que cita um trecho aguarda a resposta",
     "queuedCount": "{count, plural, =1 {1 mensagem na fila} other {# mensagens na fila}}",
     "sentIntoTask": "enviado para a tarefa",
     "moveUp": "Mover para cima",
@@ -3349,7 +3351,9 @@
       "allFiles": "Voltar para todos os arquivos",
       "close": "Fechar workspace",
       "desktop": "Ambiente de trabalho",
-      "open": "Abrir workspace"
+      "open": "Abrir workspace",
+      "pinDesktop": "Fixar ambiente de trabalho",
+      "unpinDesktop": "Desafixar ambiente de trabalho"
     },
     "environmentView": {
       "agentDriving": "O agente está a utilizar este ambiente. Aguarde até o controlo estar disponível.",
@@ -3976,7 +3980,7 @@
         "open": "Abrir execução",
         "title": "Falhas recentes",
         "unknownAgent": "Agente desconhecido",
-        "description": "Execuções que falharam ou excederam o orçamento, da mais recente para a mais antiga.",
+        "description": "Execuções que falharam, foram paradas por um orçamento, um guardrail ou o limite de ciclo, ou deram só uma resposta parcial, da mais recente para a mais antiga.",
         "timesFailed": "{count, plural, other {# vezes}}"
       },
       "runs": {
@@ -4087,22 +4091,6 @@
           "description": "Playground, chat web, API, Slack, Telegram, Mattermost e o widget incorporado aparecerão aqui.",
           "title": "Nenhuma execução neste período"
         },
-        "names": {
-          "api": "API HTTP",
-          "follow_ups": "Acompanhamentos",
-          "embed": "Widget",
-          "eval": "Avaliações",
-          "mattermost": "Mattermost",
-          "playground": "Playground",
-          "schedule": "Agendamento",
-          "slack": "Slack",
-          "telegram": "Telegram",
-          "web": "Chat web",
-          "workflow": "Workflow",
-          "table": "Tabela",
-          "whatsapp": "WhatsApp",
-          "zalo": "Zalo"
-        },
         "title": "De onde vêm as execuções",
         "description": "De onde vêm as execuções: chat web, API, canais.",
         "unit": "execuções"
@@ -4157,7 +4145,7 @@
         "title": "Rotinas",
         "description": "O que roda sem ninguém no teclado, do mais próximo ao mais distante, e como foi a última execução.",
         "unnamed": "Rotina sem título",
-        "cost": "${cost}",
+        "cost": "{cost}",
         "nextFire": "próxima {at} ({zone})",
         "paused": "pausada",
         "neverRun": "ainda não executada",
@@ -8812,7 +8800,7 @@
       "defaultOrganizationCustomRole": "Uma função personalizada"
     },
     "agentDetail": {
-      "perMonth": "${amount} por mês"
+      "perMonth": "{amount} por mês"
     },
     "agents": {
       "shippedUpdate": {
@@ -8918,7 +8906,7 @@
       "nothingMatches": "Nada corresponde",
       "openChat": "Abrir no chat",
       "organizationDefault": "Padrão da organização",
-      "perMonth": "${amount} por mês",
+      "perMonth": "{amount} por mês",
       "publish": "Publicar",
       "removesAgentEveryVersion": "Isso remove o agente, todas as suas versões e todos os compartilhamentos que apontam para ele. As execuções anteriores são mantidas no registro. Arquive se você só quiser que ele pare.",
       "removesAgentEveryVersion2": "Isso remove o agente, todas as suas versões e todos os compartilhamentos que apontam para ele. As execuções anteriores são mantidas no registro. Arquive se você só quiser que ele pare.",
@@ -9907,8 +9895,8 @@
       "status": "Status",
       "statusFilter": "Filtrar por status",
       "surface": "Superfície",
-      "surfaceApi": "API",
-      "surfaceEmbed": "Incorporado",
+      "surfaceApi": "API HTTP",
+      "surfaceEmbed": "Widget",
       "surfaceFilter": "Filtrar por superfície",
       "surfaceMattermost": "Mattermost",
       "surfaceA2a": "A2A",
@@ -9922,7 +9910,7 @@
       "surfaceSlack": "Slack",
       "surfaceTelegram": "Telegram",
       "surfaceTrigger": "Gatilho",
-      "surfaceWeb": "Web",
+      "surfaceWeb": "Chat web",
       "systemPrompt": "Prompt de sistema",
       "theCostIsAFloor": "Um modelo nestas execuções não tinha preço, então o custo real deste agente pode ser maior",
       "theMoneyWasStill": "O dinheiro foi gasto mesmo assim. Isto é uma falha no relatório, não no medidor.",
@@ -9945,7 +9933,7 @@
       "version": "versão",
       "versionFilter": "Filtrar por versão",
       "versionStripCouldNot": "Não foi possível ler o resumo por versão",
-      "versionsCaption": "O período escolhido, sem avaliações, trabalho da plataforma e respostas automáticas em canais, por isso uma versão pode mostrar menos execuções do que a tabela abaixo. Concluídas conta todos os status, sem exclusões, então coincide com o gráfico de Resultados do painel. {delegated, select, no {As execuções não incluem o que esta versão fez como delegada.} other {As execuções incluem o que esta versão fez como delegada.}} Os outros filtros da tabela não se aplicam aqui.",
+      "versionsCaption": "O período escolhido, sem avaliações, trabalho da plataforma e respostas automáticas em canais, por isso uma versão pode mostrar menos execuções do que a tabela abaixo. Uma chamada reconectada é uma única linha lá, e aqui cada uma das suas conexões conta como uma execução. Concluídas conta todos os status, sem exclusões, então coincide com o gráfico de Resultados do painel. {delegated, select, no {As execuções não incluem o que esta versão fez como delegada.} other {As execuções incluem o que esta versão fez como delegada.}} Os outros filtros da tabela não se aplicam aqui.",
       "versionsTitle": "Por versão",
       "whatWentIn": "O que foi enviado",
       "whatYourAgentsDid2": "O que seus agentes fizeram, quanto custou e o que está aguardando uma pessoa.",
@@ -9959,7 +9947,21 @@
       "testRunsOnly": "Somente execuções de teste",
       "toolState": "{status, select, completed {Concluído} error {Falhou} running {Em execução} pending {Em execução} unfinished {Não foi concluído} awaiting_approval {Aguardando aprovação} awaiting_answer {Aguardando uma resposta} other {Desconhecido}}",
       "wantsTo": "<strong>{actor}</strong> quer <strong>{tool}</strong>",
-      "askedFor": "Para {email}",
+      "askedFor": "Em nome de {email}",
+      "approvalOutgoing": "Texto que será enviado ou gravado",
+      "approvalShowAll": "Mostrar todo o texto ({count} caracteres)",
+      "approvalShowLess": "Mostrar menos",
+      "approvableByApprovers": "Qualquer pessoa que possa decidir aprovações pode aprovar isto.",
+      "approvableByYou": "Somente você pode aprovar isto.",
+      "approvableByEither": "A pessoa em nome de quem isto age, ou qualquer pessoa que possa decidir aprovações, pode aprovar isto.",
+      "undecidedCall": "Se ninguém decidir até {when}, a chamada não será feita e a execução terminará.",
+      "undecidedPageAction": "Se ninguém decidir até {when}, a ação não será realizada.",
+      "waitsForTitle": "O que esta execução aguarda",
+      "waitsForApproval": "Aguardando aprovação: {action}",
+      "openTheRequest": "Abrir a solicitação",
+      "waitsForResume": "Todas as solicitações foram decididas. Retome a execução para continuar.",
+      "waitsForSomebodyElse": "Aguardando a aprovação de alguém que possa decidir aprovações.",
+      "waitsForUnread": "Não foi possível ler o que esta execução aguarda.",
       "contentHidden": "O que esta chamada cita da sua execução é mostrado somente para quem pode ver essa execução.",
       "approveNeedsTheRun": "Somente quem pode ver a execução pode aprovar isto. Você pode rejeitar.",
       "approveNeedsItsPerson": "Somente a pessoa em nome de quem esta execução age pode aprovar isto. Você pode rejeitar.",
@@ -10014,7 +10016,7 @@
       "surfaceTable": "Tabela",
       "standaloneRequest": "Requisição ao modelo",
       "standaloneResponse": "Resposta do modelo",
-      "surfaceEval": "Avaliação",
+      "surfaceEval": "Avaliações",
       "evalCase": "Caso de avaliação: {dataset} · {input}",
       "evalCaseTitle": "Um caso de uma execução de avaliação",
       "evalCaseBody": "Esta execução respondeu a um caso de uma execução de avaliação, que não mantém conversa. A resposta e a avaliação dela estão na execução de avaliação.",
@@ -10128,7 +10130,16 @@
         "accounting": "Os resumos já estão incluídos no custo da execução. Um traço indica uso ou preço desconhecido."
       },
       "surfaceZalo": "Zalo",
-      "surfaceImessage": "iMessage"
+      "surfaceImessage": "iMessage",
+      "spendParts": {
+        "mark": "O que é isto?",
+        "label": "O que é cada parte dos gastos",
+        "agents": "<b>Trabalho dos agentes</b> é o que os agentes custam quando as pessoas conversam com eles e quando rotinas, workflows, tabelas ou canais os iniciam. <link>Ver o custo por agente</link>.",
+        "evals": "<b>Avaliações</b> executam um agente ou uma etapa de workflow em casos de teste e avaliam as respostas. Alguém as inicia, ou uma suíte segundo a sua programação. <link>Ver estas execuções</link>.",
+        "improvements": "<b>Melhorias</b> são os agentes da própria plataforma que propõem mudanças nos seus agentes e skills e organizam as perguntas que a base de conhecimento não soube responder. Elas partem de Melhorar e de Lacunas de conhecimento. <link>Ver estas execuções</link> ou limitá-las em <services>{tab}</services>.",
+        "platform": "<link>Ver por tipo e onde limitar</link>.",
+        "indexing": "<b>Indexação</b> prepara documentos para a busca numa base de conhecimento. Começa quando alguém adiciona um documento ou uma fonte conectada sincroniza. <link>Ver estas chamadas</link>."
+      }
     },
     "sandboxes": {
       "noAccess": "Sem acesso às conexões de sandbox",
@@ -12880,7 +12891,7 @@
     "fireCount": "{count, plural, =0 {nenhuma execução} =1 {1 execução} other {# execuções}}",
     "fireStarting": "Iniciando…",
     "fireNotStarted": "Esta solicitação terminou sem uma execução disponível no histórico.",
-    "fireSummary": "{status} · ${cost}",
+    "fireSummary": "{status} · {cost}",
     "openRun": "Abrir execução",
     "fireStatus": {
       "completed": "concluída",

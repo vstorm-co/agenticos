@@ -25,7 +25,6 @@ class WatchReadReceipt:
     completed_calls: int = 0
     check: RoutineCheck | None = None
     failed_requests: set[str] = field(default_factory=set)
-    failed_reports: set[str] = field(default_factory=set)
     answered_reports: set[tuple[str | None, str | None]] = field(default_factory=set)
     """Reports the platform took, each as its tool call id and its finding's key."""
     activation_at: datetime | None = None
@@ -83,17 +82,9 @@ class WatchSourceTools[DepsT](WrapperToolset[DepsT]):
                 raise BadRequestError(
                     message="Read the watched source successfully before reporting a finding."
                 )
-            request = hashlib.sha256(
-                json.dumps(_ARGUMENTS.validate_python(tool_args), sort_keys=True).encode()
-            ).hexdigest()
             attempt = (ctx.tool_call_id, _finding_key(tool_args))
             self.receipt.answered_reports.discard(attempt)
-            try:
-                result = await self.wrapped.call_tool(name, tool_args, ctx, tool)
-            except Exception:
-                self.receipt.failed_reports.add(request)
-                raise
-            self.receipt.failed_reports.discard(request)
+            result = await self.wrapped.call_tool(name, tool_args, ctx, tool)
             if not _refused(result):
                 self.receipt.answered_reports.add(attempt)
             return result
