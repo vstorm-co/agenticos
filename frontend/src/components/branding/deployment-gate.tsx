@@ -84,7 +84,13 @@ export function DeploymentNotices() {
   return (
     <>
       {closed && (
-        <div role="status" className={noticeStyles.notice} data-level="warning" data-shell-strip>
+        <div
+          role="status"
+          className={noticeStyles.notice}
+          data-level="warning"
+          data-shell-strip
+          data-tauri-drag-region="deep"
+        >
           <span className={noticeStyles.mark} aria-hidden>
             <Wrench className="size-4" />
           </span>

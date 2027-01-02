@@ -140,6 +140,8 @@ function Strip({ children }: { children: ReactNode }) {
   return (
     <div
       role="status"
+      data-shell-strip
+      data-tauri-drag-region="deep"
       className="bg-muted text-foreground flex flex-wrap items-center gap-x-3 gap-y-1 border-b px-4 py-2 text-sm"
     >
       {children}

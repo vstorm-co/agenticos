@@ -40,6 +40,8 @@ mod local_services;
 mod local_skills;
 mod local_stack;
 mod local_work;
+#[cfg(target_os = "macos")]
+mod mac_window;
 mod managed;
 mod native_browser;
 #[cfg(all(target_os = "linux", feature = "arch-package"))]
@@ -121,10 +123,6 @@ const PROBE_TIMEOUT: Duration = Duration::from_secs(1);
 const PROBE_DEADLINE: Duration = Duration::from_secs(2);
 const OAUTH_DISCOVERY_TIMEOUT: Duration = Duration::from_secs(10);
 const PENDING_SCREENSHOT_TTL: Duration = Duration::from_secs(120);
-/// Where the traffic lights sit on macOS: inset into the console's own sidebar
-/// header, vertically centred on its 56px row, the way Finder and Notes put them.
-#[cfg(target_os = "macos")]
-const TRAFFIC_LIGHTS: (f64, f64) = (18.0, 22.0);
 /// The console's background in each mode, painted behind the page while it loads.
 /// A transparent window with nothing painted yet shows the desktop through it.
 const LOADING_LIGHT: Color = Color(247, 247, 248, 255);
@@ -1301,8 +1299,7 @@ fn open_window(app: &AppHandle, url: WebviewUrl) -> tauri::Result<WebviewWindow>
                 tauri::webview::NewWindowResponse::Deny
             })
             .title_bar_style(tauri::TitleBarStyle::Overlay)
-            .hidden_title(true)
-            .traffic_light_position(tauri::LogicalPosition::new(TRAFFIC_LIGHTS.0, TRAFFIC_LIGHTS.1));
+            .hidden_title(true);
     }
     if let Some(effects) = appearance::effects(Surface::Console, appearance.look) {
         builder = builder.effects(effects);
@@ -1332,6 +1329,10 @@ fn open_window(app: &AppHandle, url: WebviewUrl) -> tauri::Result<WebviewWindow>
             }
             if !matches!(payload.event(), PageLoadEvent::Finished) {
                 return;
+            }
+            #[cfg(target_os = "macos")]
+            if window.is_fullscreen().unwrap_or(false) {
+                mac_window::say_full_screen(&window, true);
             }
             let app = window.app_handle();
             app.state::<Local>().loaded(WINDOW, payload.url());
@@ -1375,12 +1376,18 @@ fn open_window(app: &AppHandle, url: WebviewUrl) -> tauri::Result<WebviewWindow>
     if let Ok(system) = window.theme() {
         window.set_background_color(Some(loading_color(appearance, system)))?;
     }
+    #[cfg(target_os = "macos")]
+    mac_window::watch(&window)?;
     let keeper = window.clone();
     window.on_window_event(move |event| {
         if let WindowEvent::CloseRequested { api, .. } = event {
             if settings::current(keeper.app_handle()).window.keep_running {
                 api.prevent_close();
-                if let Err(e) = keeper.hide() {
+                #[cfg(target_os = "macos")]
+                let hidden = mac_window::hide(&keeper);
+                #[cfg(not(target_os = "macos"))]
+                let hidden = keeper.hide();
+                if let Err(e) = hidden {
                     eprintln!("close: {e}");
                 }
             } else {
@@ -2068,6 +2075,11 @@ pub fn run() {
             };
             app.manage(StartupNotice(Mutex::new(notice.or(unreadable))));
             app.manage(blobby::Arrival::default());
+            #[cfg(target_os = "macos")]
+            {
+                app.manage(mac_window::Closing::default());
+                mac_window::follow_cursor(app.handle(), blobby::WINDOW);
+            }
             app.manage(PendingScreenshot(Mutex::new(None)));
             let reached = !matches!(start, WebviewUrl::App(_));
             if let (true, Some(server)) = (reached, settings.server_url.as_ref()) {

@@ -324,6 +324,13 @@ pub fn open(app: &AppHandle, server: &Url, blobby: &BlobbySettings) -> tauri::Re
         .minimizable(false)
         .focused(false)
         .accept_first_mouse(true);
+    // The menu's commands go to the app's key window: a click on blobby would take ⌘W
+    // and full screen away from the console. Elsewhere a window that takes no focus
+    // can miss its clicks as well.
+    #[cfg(target_os = "macos")]
+    {
+        builder = builder.focusable(false);
+    }
     if let Some((x, y)) = blobby
         .position
         .map(|p| (p.x, p.y))

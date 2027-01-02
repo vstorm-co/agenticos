@@ -191,6 +191,8 @@ export const SHELL_EVENTS = {
   /** Files were dropped on blobby or the Dock icon: they wait in `take_shared`. */
   dropped: "desktop:dropped",
   /** A file is being dragged over blobby: `"enter"`. */
+  /** Where the cursor is over blobby, `{x, y}` in its window, or null once it leaves. */
+  blobbyCursor: "blobby:cursor",
   blobbyDrop: "desktop:blobby-drop",
   /** The phone app: a live activity's button is waiting in `take_activity_action`. */
   activity: "mobile:activity",

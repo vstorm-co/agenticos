@@ -12,6 +12,7 @@ import { useEffect, useRef } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useLocale, useTranslations } from "next-intl";
 
+import { useAppContextMenu } from "@/hooks/use-app-context-menu";
 import { useArrivalsOver } from "@/hooks/use-arrival";
 import { useAssistantSignals } from "@/hooks/use-assistant-signals";
 import { useShellEvent } from "@/hooks/use-desktop";
@@ -63,8 +64,10 @@ const APPROVALS_PATH = "/runs?tab=approvals";
  */
 export function DesktopBridge() {
   const shell = useShell();
-  useDesktopSmoothScroll(isDesktopShell(shell) && shell.window === "main");
-  return isDesktopShell(shell) && shell.window === "main" ? <Bridge shell={shell} /> : null;
+  const inConsole = isDesktopShell(shell) && shell.window === "main";
+  useDesktopSmoothScroll(inConsole);
+  useAppContextMenu(inConsole);
+  return inConsole ? <Bridge shell={shell} /> : null;
 }
 
 function Bridge({ shell }: { shell: ShellInfo }) {

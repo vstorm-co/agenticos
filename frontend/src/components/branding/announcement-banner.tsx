@@ -109,7 +109,13 @@ export function AnnouncementBanner({ notice }: { notice: NoticeResponse | undefi
   const Mark = ICON[level];
 
   return (
-    <div role="status" className={styles.notice} data-level={level} data-shell-strip>
+    <div
+      role="status"
+      className={styles.notice}
+      data-level={level}
+      data-shell-strip
+      data-tauri-drag-region="deep"
+    >
       <span className={styles.mark} aria-hidden>
         <Mark className="size-4" />
       </span>

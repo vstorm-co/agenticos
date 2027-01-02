@@ -229,6 +229,7 @@ Two things are versioned separately from this file and worth knowing about:
 ### Changed
 
 - Open one window at a time after signing in, on the web, the desktop and the phone: first the permissions the app needs, then what is new, then the Architect's hint and the offer to install. Blobby comes out last. Blobby is now drawn as the blob the agents wear, and Quick Ask looks like the chat, with a greeting, the same composer and a single header row.
+- Level the macOS app's close, minimise and zoom buttons with the page's header and keep them there; the sidebar's fold button joins them on that line, the row goes away in full screen, and an announcement or the offline notice leaves room for them. Right-clicking empty space or the sidebar no longer offers Reload, and a sidebar row no longer lifts as a dragged link. Blobby shows its New chat button and enjoys a stroke while another app is in use.
 - The phone and desktop apps show the saved conversations, rooms, Inbox and agents
   at once and replace them with the server's answer, instead of waiting for it. The
   Inbox can now be read without a network as well, and the saved copy is also shown
@@ -631,6 +632,7 @@ Two things are versioned separately from this file and worth knowing about:
 
 ### Fixed
 
+- Closing the macOS app in full screen no longer leaves a black screen behind, and the menu's Close and Full Screen act on the console rather than on blobby.
 - The phone and desktop apps go on keeping their offline copy after the system drops the
   app's storage connection, as it may while the app is in the background.
 - Signing out no longer flashes a notice that the server is unavailable.

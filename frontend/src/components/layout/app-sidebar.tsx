@@ -366,6 +366,7 @@ export function AppSidebar() {
   const collapseControl = (
     <button
       type="button"
+      data-sidebar-toggle
       onClick={
         automatic
           ? useSidebarStore.getState().open
@@ -398,7 +399,7 @@ export function AppSidebar() {
       data-app-sidebar
       data-collapsed={collapsed ? "" : undefined}
       className={cn(
-        "bg-sidebar hidden shrink-0 md:flex md:flex-col",
+        "bg-sidebar relative hidden shrink-0 md:flex md:flex-col",
         motionReady && !automatic && "sidebar-width-motion",
         collapsed ? "w-17" : "w-64",
       )}

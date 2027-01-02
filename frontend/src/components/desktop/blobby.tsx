@@ -7,6 +7,7 @@ import { Plus } from "lucide-react";
 import { BlobbyFace } from "@/components/desktop/blobby-face";
 import { useBlobbyMotion } from "@/hooks/use-blobby-motion";
 import { useBlobbyResize } from "@/hooks/use-blobby-resize";
+import { useShellEvent } from "@/hooks/use-desktop";
 import { faceOf, pickLine, voiceOf } from "@/lib/desktop/blobby-cast";
 import {
   ACTIVITY_SAY_MS,
@@ -27,6 +28,7 @@ import {
   showConsole,
   type BlobbySettings,
 } from "@/lib/desktop/commands";
+import { SHELL_EVENTS } from "@/lib/desktop/shell";
 import { reportShellFailure } from "@/lib/desktop/shell";
 import { cn } from "@/lib/utils";
 
@@ -72,6 +74,14 @@ function useFresh(key: string | null, ms: number): boolean {
     return () => clearTimeout(timer);
   }, [key, ms]);
   return key !== null && expired !== key;
+}
+
+/** The point the shell reports, or null where the cursor has left. */
+function pointOf(payload: unknown): { x: number; y: number } | null {
+  if (!payload || typeof payload !== "object" || !("x" in payload) || !("y" in payload))
+    return null;
+  const { x, y } = payload;
+  return typeof x === "number" && typeof y === "number" ? { x, y } : null;
 }
 
 function run(what: string, command: () => Promise<void>) {
@@ -146,6 +156,7 @@ export function Blobby({
   // would take its first click for the second of a double.
   const lastClick = useRef(Number.NEGATIVE_INFINITY);
   const stroking = useRef(NO_STROKE);
+  const [hovered, setHovered] = useState(false);
 
   const greet = () => {
     motion.react("wave", WAVE_MS);
@@ -163,14 +174,25 @@ export function Blobby({
     pressed.current = { x: event.clientX, y: event.clientY };
   };
 
+  const passOver = (x: number) => {
+    stroking.current = stroke(stroking.current, x, performance.now());
+    if (!stroking.current.pleased) return;
+    stroking.current = NO_STROKE;
+    motion.react("happy", HAPPY_MS);
+  };
+
+  // On macOS blobby's window never takes the keyboard from the one in use, and a
+  // page in such a window is told of no cursor over it. The shell says where it is.
+  useShellEvent(SHELL_EVENTS.blobbyCursor, (payload) => {
+    const at = pointOf(payload);
+    setHovered(at !== null);
+    if (at && document.elementFromPoint(at.x, at.y)?.closest(".blobby-body")) passOver(at.x);
+  });
+
   const onPointerMove = (event: PointerEvent) => {
     const from = pressed.current;
     if (!from) {
-      stroking.current = stroke(stroking.current, event.clientX, performance.now());
-      if (stroking.current.pleased) {
-        stroking.current = NO_STROKE;
-        motion.react("happy", HAPPY_MS);
-      }
+      passOver(event.clientX);
       return;
     }
     if (Math.hypot(event.clientX - from.x, event.clientY - from.y) < DRAG_THRESHOLD) return;
@@ -202,6 +224,7 @@ export function Blobby({
   return (
     <div
       ref={resizeRef}
+      data-hovered={hovered || undefined}
       className="blobby group flex h-full flex-col items-center justify-end pb-2 select-none"
     >
       <div role="status" className="relative z-10 h-16 w-full">
@@ -223,7 +246,7 @@ export function Blobby({
               motion.react("hop", HOP_MS);
               run("could not open a new chat", openChat);
             }}
-            className="blobby-new-chat absolute inset-x-0 bottom-0 mx-auto flex w-fit items-center gap-1.5 rounded-full px-3.5 py-1.5 opacity-0 transition-opacity group-hover:opacity-100 focus-visible:opacity-100"
+            className="blobby-new-chat absolute inset-x-0 bottom-0 mx-auto flex w-fit items-center gap-1.5 rounded-full px-3.5 py-1.5 opacity-0 transition-opacity group-hover:opacity-100 group-data-hovered:opacity-100 focus-visible:opacity-100"
           >
             <Plus className="size-3.5" aria-hidden />
             {t("newChat")}

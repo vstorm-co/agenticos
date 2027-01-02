@@ -23,6 +23,7 @@ const env = vi.hoisted(() => ({
   },
   report: vi.fn(),
   face: vi.fn(),
+  cursor: (_at: unknown) => {},
 }));
 vi.mock("@/hooks/use-blobby-motion", () => ({
   useBlobbyMotion: (options: { onQuip: () => void; still: boolean }) => {
@@ -30,11 +31,19 @@ vi.mock("@/hooks/use-blobby-motion", () => ({
     return env.motion;
   },
 }));
+vi.mock("@/hooks/use-desktop", () => ({
+  useShellEvent: (_event: string, handler: (payload: unknown) => void) => {
+    env.cursor = handler;
+  },
+}));
 vi.mock("@/lib/desktop/commands", () => env.commands);
 vi.mock("@/hooks/use-blobby-resize", () => ({
   useBlobbyResize: (size: number) => ({ ref: { current: null }, size }),
 }));
-vi.mock("@/lib/desktop/shell", () => ({ reportShellFailure: env.report }));
+vi.mock("@/lib/desktop/shell", async (original) => ({
+  ...(await original<typeof import("@/lib/desktop/shell")>()),
+  reportShellFailure: env.report,
+}));
 vi.mock("@/components/desktop/blobby-face", () => ({
   BlobbyFace: (props: { expression: string }) => {
     env.face(props);
@@ -77,6 +86,24 @@ beforeEach(() => {
 afterEach(() => vi.useRealTimers());
 
 describe("Blobby", () => {
+  it("shows its button and enjoys a stroke by the cursor the app reports", () => {
+    show();
+    const root = body().closest(".blobby")!;
+    const under = vi.fn<(x: number, y: number) => Element | null>(() => body());
+    document.elementFromPoint = under;
+    for (const x of [20, 90, 20, 90, 20, 90, 20, 90]) act(() => env.cursor({ x, y: 60 }));
+    expect(root).toHaveAttribute("data-hovered");
+    expect(env.motion.react).toHaveBeenCalledWith("happy", expect.any(Number));
+    env.motion.react.mockClear();
+    under.mockReturnValue(null);
+    for (const x of [20, 90, 20, 90, 20, 90, 20, 90]) act(() => env.cursor({ x, y: 5 }));
+    expect(env.motion.react).not.toHaveBeenCalled();
+    for (const nothing of [null, { x: 1 }, { x: "1", y: 2 }]) {
+      act(() => env.cursor(nothing));
+      expect(root).not.toHaveAttribute("data-hovered");
+    }
+  });
+
   it("waves and says one of its lines when clicked, and the line goes after a while", () => {
     show();
     fireEvent.pointerDown(body(), { button: 0, clientX: 10, clientY: 10 });

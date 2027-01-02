@@ -34,6 +34,8 @@ export function ImpersonationBanner() {
   return (
     <div
       role="status"
+      data-shell-strip
+      data-tauri-drag-region="deep"
       className="border-warning/40 bg-warning/10 text-foreground flex flex-wrap items-center gap-x-3 gap-y-2 border-b px-4 py-2 text-sm"
     >
       <UserCog className="h-4 w-4 shrink-0" aria-hidden />

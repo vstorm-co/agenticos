@@ -38,6 +38,8 @@ export function StaleReadBanner() {
   return (
     <div
       role="alert"
+      data-shell-strip
+      data-tauri-drag-region="deep"
       className="bg-card text-foreground flex flex-wrap items-center gap-x-3 gap-y-1 border-b px-4 py-2 text-sm"
     >
       <CircleAlert className="text-destructive h-4 w-4 shrink-0" aria-hidden />

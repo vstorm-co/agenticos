@@ -95,31 +95,73 @@
   cursor: default;
 }
 
-/* Keep the native controls above the brand and navigation, with a draggable
-   surface of their own. The shell places the lights at (18, 22). */
+/* Dragging a row of the sidebar moves nothing: without this it lifts a picture
+   of the link, the way a page does. Rows that can be moved say so themselves. */
+:root[data-shell] :is(aside, nav) a:not([draggable="true"]),
+:root[data-shell] [data-titlebar] img {
+  -webkit-user-drag: none;
+}
+
+/* The app puts the close, minimise and zoom buttons level with the header of the
+   sheet beside the sidebar: `CENTER` in the app's `mac_window.rs` is this line. */
+:root[data-shell="macos"][data-shell-window="main"]:not([data-full-screen]) {
+  --window-controls-center: 2.0625rem;
+}
+
+/* A row of their own above the brand and navigation, which also drags the window.
+   In full screen nothing stands there, so the row goes. */
 .macos-window-controls {
   display: none;
 }
 
-:root[data-shell="macos"][data-shell-window="main"] .macos-window-controls {
+:root[data-shell="macos"][data-shell-window="main"]:not([data-full-screen]) .macos-window-controls {
   display: block;
   flex-shrink: 0;
-  block-size: 2rem;
+  block-size: 3.25rem;
 }
 
-/* Sign-in has no sidebar to reserve the traffic lights' space. Keep its brand
-   on the same title row, beyond the native controls, including before sign-in. */
-:root[data-shell="macos"][data-shell-window="main"] [data-auth-titlebar] {
+/* Beside them, as in Finder and Notes, the control that folds the sidebar. */
+:root[data-shell="macos"][data-shell-window="main"]:not([data-full-screen])
+  aside:not([data-collapsed])
+  [data-sidebar-toggle] {
+  position: absolute;
+  inset-block-start: calc(var(--window-controls-center) - 1.125rem);
+  inset-inline-end: 0.75rem;
+}
+
+/* Sign-in has no sidebar to reserve the buttons' space. Keep its brand on the
+   same line, beyond them, including before sign-in. */
+:root[data-shell="macos"][data-shell-window="main"]:not([data-full-screen]) [data-auth-titlebar] {
+  min-block-size: calc(var(--window-controls-center) * 2);
   padding-inline-start: 6.5rem;
 }
 
-/* A strip across the top of the window (an announcement) sits under the
-   native controls: its text starts beyond them. */
-:root[data-shell="macos"][data-shell-window="main"] [data-shell-strip] {
+/* The first strip across the top of the window (an announcement, offline) holds
+   the buttons itself: its text starts beyond them, on their line, and the sidebar
+   below needs no row for them. */
+:root[data-shell="macos"][data-shell-window="main"]:not([data-full-screen])
+  [data-shell-strip]:not([data-shell-strip] ~ *, .macos-window-controls ~ *) {
+  min-block-size: 3.875rem;
+  padding-block: 0.5625rem 0.25rem;
   padding-inline-start: 6.5rem;
 }
 
-/* The three native controls must still fit when navigation becomes a rail. */
+:root[data-shell="macos"][data-shell-window="main"]
+  [data-shell-strip]
+  ~ [data-chat-shell]
+  .macos-window-controls {
+  display: none;
+}
+
+:root[data-shell="macos"][data-shell-window="main"]
+  [data-shell-strip]
+  ~ [data-chat-shell]
+  aside
+  [data-sidebar-toggle] {
+  position: static;
+}
+
+/* The three buttons must still fit when navigation becomes a rail. */
 :root[data-shell="macos"][data-shell-window="main"] aside[data-collapsed] {
   width: 5.25rem;
 }
@@ -290,11 +332,12 @@
   transition: transform 220ms var(--ease-spring);
 }
 
-.blobby-body:hover svg {
+.blobby-body:hover svg,
+.blobby[data-hovered] .blobby-body svg {
   transform: scale(1.04);
 }
 
-.blobby-body:active svg {
+.blobby .blobby-body:active svg {
   transform: scale(0.97);
 }
 
