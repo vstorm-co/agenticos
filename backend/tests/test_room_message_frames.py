@@ -17,6 +17,7 @@ from uuid import UUID, uuid4
 import pytest
 
 from app.core.exceptions import BadRequestError, NotFoundError
+from app.repositories import room as room_repo
 from app.schemas.conversation import ChatPerson, MessageRead
 from app.schemas.mention import Mentionable, MentionRequest
 from app.services import agent_session, rate_limit
@@ -436,3 +437,11 @@ async def test_a_quote_of_a_message_its_reader_hid_loses_its_words() -> None:
         "excerpt": "Plan?",
         "quoted": {**inner, "excerpt": ""},
     }
+
+
+async def test_no_messages_means_nothing_hidden_and_no_query() -> None:
+    db = AsyncMock()
+
+    assert await room_repo.hidden_ids(db, [], uuid4()) == set()
+
+    db.scalars.assert_not_awaited()

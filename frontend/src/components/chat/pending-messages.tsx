@@ -108,6 +108,7 @@ export function PendingMessages({
             const fileCount = message.files?.length ?? 0;
             const held = message.refused !== undefined || message.roomUnconfirmed;
             const pointsAt = message.mentions?.length ?? 0;
+            const quoted = message.replyTo !== undefined;
             return (
               <li
                 key={message.id}
@@ -186,15 +187,19 @@ export function PendingMessages({
                       onClick={() => onSendNow(message.id)}
                       // Neither a file nor a mention can ride along into a running task,
                       // and a thread's reply is for that thread's agent.
-                      disabled={fileCount > 0 || pointsAt > 0 || message.thread !== undefined}
+                      disabled={
+                        fileCount > 0 || pointsAt > 0 || quoted || message.thread !== undefined
+                      }
                       title={
                         fileCount > 0
                           ? t("sendNowNotWithFiles")
                           : pointsAt > 0
                             ? t("sendNowNotWithMentions")
-                            : message.thread !== undefined
-                              ? t("sendNowNotInThread")
-                              : t("sendNowHint")
+                            : quoted
+                              ? t("sendNowNotWithQuote")
+                              : message.thread !== undefined
+                                ? t("sendNowNotInThread")
+                                : t("sendNowHint")
                       }
                       className={ACTION}
                     >

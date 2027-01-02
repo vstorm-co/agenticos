@@ -77,6 +77,8 @@ import { TurnExtras } from "./turn-extras";
 import { BubbleVoiceProvider, personBubble, type BubbleVoice } from "./chat-bubble";
 import { StartingLine, useTurnElapsed } from "./work-fold";
 import { MessageMeta, MessageSheet, MessageToolbar, useMessageActions } from "./message-actions";
+import { selectedPassage, selectedPassageMessageId } from "./reply-quote";
+import { SelectionReply } from "./selection-reply";
 import { ReactionChips } from "./reaction-chips";
 import { useToggleReaction } from "@/hooks/use-message-reactions";
 import { useMessageTouch } from "@/hooks/use-message-touch";
@@ -277,6 +279,9 @@ export const MessageItem = memo(function MessageItem({
     (!isUser && ((message.parts?.length ?? 0) > 0 || message.runFailed === true));
   const sources = !isUser ? extractSources(message, t) : [];
   const canShowActions = !message.isStreaming && hasBody && endsTurn;
+  // Footer actions belong on the segment that ends the turn. A passage in an
+  // earlier saved segment is still selectable, and Reply quotes that segment.
+  const canQuotePassage = !message.isStreaming && hasBody;
   const hasSources = sources.length > 0 && !message.isStreaming;
   const ownSession = useOwnSession();
   const appCards = useMemo(
@@ -339,7 +344,8 @@ export const MessageItem = memo(function MessageItem({
   const plainOwn = right && !teammate && !former && !account && !message.speaking;
   const faceSize = compact ? "h-6 w-6" : right ? "h-7 w-7" : "h-9 w-9";
   const react = useToggleReaction(message);
-  const { actions, dialogs, reply, copyInline } = useMessageActions({
+  const rowRef = useRef<HTMLDivElement>(null);
+  const { actions, dialogs, reply, copyInline, quotePassage } = useMessageActions({
     message: visibleText === message.content ? message : { ...message, content: visibleText },
     isUser,
     teammate,
@@ -352,6 +358,8 @@ export const MessageItem = memo(function MessageItem({
     request,
     asked,
     onRate: () => setRating(true),
+    selectedPassage: () => selectedPassage(rowRef.current),
+    selectedPassageMessageId: () => selectedPassageMessageId(rowRef.current),
   });
   const reachable = canShowActions && (react !== null || actions.length > 0);
   // The reader's own messages sit on the right and are pulled the other way.
@@ -364,7 +372,6 @@ export const MessageItem = memo(function MessageItem({
     <MessageMeta timestamp={message.timestamp} usage={isUser ? undefined : footerUsage} />
   );
   const [measured, tall] = useTall(reachable && !isUser);
-  const rowRef = useRef<HTMLDivElement>(null);
   const sentText = isUser ? message.content : null;
   useLayoutEffect(() => {
     const row = rowRef.current;
@@ -485,10 +492,10 @@ export const MessageItem = memo(function MessageItem({
   );
   const row = (
     <div
+      ref={rowRef}
       // The anchor the turn rail scrolls to. On the row rather than on a wrapper
       // of its own, so the rail lands on the top of the turn and not on a box
       // drawn around it.
-      ref={rowRef}
       data-message-id={message.id}
       data-room-row={flat || undefined}
       data-room-follow-up={followUp || undefined}
@@ -1013,6 +1020,9 @@ export const MessageItem = memo(function MessageItem({
           end={own}
         />
       )}
+      {quotePassage && (
+        <SelectionReply host={rowRef} enabled={canQuotePassage} onReply={quotePassage} />
+      )}
     </div>
   );
   // A teammate the reader blocked: folded away until the reader asks to see it.
@@ -1044,9 +1054,10 @@ function MessageBody({
   endsTurn: boolean;
   onCiteClick?: (index: number) => void;
 }) {
-  // A room's reply is read in its thread, so it quotes only another reply there.
+  // In a room the thread root is already visible, but a selected passage of it is a quote.
   const inRoom = useRoomThreads() !== null;
-  const quote = isUser ? (inRoom ? message.replyTo?.quoted : message.replyTo) : undefined;
+  const reply = message.replyTo;
+  const quote = isUser && reply ? (inRoom && !reply.passage ? reply.quoted : reply) : undefined;
   const workingSince = useWorkingStore((state) =>
     message.isStreaming && message.conversationId ? state.since[message.conversationId] : undefined,
   );
@@ -1114,6 +1125,7 @@ function MessageBody({
               isUser={isUser}
               onCiteClick={onCiteClick}
               mentions={isUser ? message.mentions : undefined}
+              sourceMessageId={message.id}
             />
           )}
         </>

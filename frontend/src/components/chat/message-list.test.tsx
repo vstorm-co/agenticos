@@ -762,6 +762,12 @@ it("joins commentary and tool segments into one stable run without changing thei
   expect(combined?.id).toBe("final");
   expect(combined?.content).toBe("Comparison.");
   expect(combined?.parts?.map((part) => part.id)).toEqual(["intro", "tool", "progress", "answer"]);
+  expect(combined?.parts?.map((part) => part.sourceMessageId)).toEqual([
+    "first",
+    "work",
+    "work",
+    "final",
+  ]);
   expect(first.parts).toHaveLength(1);
 });
 

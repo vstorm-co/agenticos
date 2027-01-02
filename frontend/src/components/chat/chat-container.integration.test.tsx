@@ -4537,3 +4537,45 @@ it("sends a message naming another agent as that agent, past this computer's che
     useWorkOnStore.getState().rememberForAgent("a-1", null);
   }
 });
+
+it("regenerates a successful answer with the saved passage of its question", async () => {
+  chooseAgent();
+  useConversationStore.getState().setCurrentConversationId("c-quote");
+  useConversationStore.getState().setCurrentMessages([
+    {
+      id: "question",
+      conversation_id: "c-quote",
+      role: "user",
+      content: "Change the dates",
+      created_at: "2026-10-01T12:00:00Z",
+      sender: { user_id: "u-1", name: "Kacper", has_avatar: false, avatar_color: null },
+      reply_to: {
+        message_id: "answer-1",
+        role: "assistant",
+        excerpt: "step two about dates",
+        passage: true,
+      },
+    },
+    {
+      id: "answer-2",
+      conversation_id: "c-quote",
+      role: "assistant",
+      content: "The dates now run in May.",
+      created_at: "2026-10-01T12:00:05Z",
+    },
+  ] as never);
+  mount();
+  await screen.findByText("The dates now run in May.");
+  receive("session_ready", {});
+  await openLastMenu();
+  await userEvent.click(screen.getByRole("menuitem", { name: "Regenerate response" }));
+  await waitFor(() =>
+    expect(socket.send).toHaveBeenCalledWith(
+      expect.objectContaining({
+        message: "Change the dates",
+        reply_to: "answer-1",
+        quoted_excerpt: "step two about dates",
+      }),
+    ),
+  );
+});

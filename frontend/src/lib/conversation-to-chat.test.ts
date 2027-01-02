@@ -130,6 +130,21 @@ describe("conversationMessageToChatMessage", () => {
     expect(conversationMessageToChatMessage(raw({})).senderGone).toBeUndefined();
   });
 
+  it("keeps a saved selected passage as plain text in a nested reply", () => {
+    const excerpt = "  a__b = 1\n\nprint(a__b)";
+    const message = conversationMessageToChatMessage(
+      raw({
+        reply_to: {
+          message_id: "m-root",
+          role: "user",
+          excerpt: "The plan",
+          quoted: { message_id: "m-reply", role: "assistant", excerpt, passage: true },
+        },
+      }),
+    );
+    expect(message.replyTo?.quoted).toMatchObject({ excerpt, passage: true });
+  });
+
   it("carries the chat account a channel's message came from, on the message and in a quote", () => {
     const author = { platform: "slack", display_name: null, username: "ada", user_id: "u-2" };
     const account = { platform: "slack", name: "@ada", userId: "u-2" };

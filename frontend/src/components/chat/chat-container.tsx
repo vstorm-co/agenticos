@@ -1105,6 +1105,8 @@ export function ChatContainer({
             m.files,
             mentions,
             retryOf,
+            undefined,
+            m.replyTo ?? null,
           ];
           if (target && target !== selectedAgentId) {
             selectAgent(target);

@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { avatarPalette } from "@/lib/avatar-color";
 import { MessageItem } from "./message-item";
-import { MessageList } from "./message-list";
+import { coalesceActivity, MessageList } from "./message-list";
 import { MainChatContext } from "./main-chat-context";
 import { RoomThreadsContext, type RoomThreads } from "./room-threads";
 import { draftsAsText, draftsOf } from "@/lib/drafts";
@@ -1230,6 +1230,229 @@ describe("what a person attached", () => {
     // Its own id is this tab's: nothing can be addressed to it yet.
     expect(screen.queryByRole("button", { name: "Reply" })).toBeNull();
   });
+
+  it("quotes a selected passage of an answer, not the start of the message", async () => {
+    useAuthStore.setState({ user: { id: "u-1", email: "k@example.com" } as never });
+    item({
+      id: "m-2",
+      role: "assistant",
+      content: "Plan: step one, then step two about dates, then step three",
+      conversationId: "c-1",
+    });
+    Range.prototype.getBoundingClientRect = () =>
+      ({
+        x: 8,
+        y: 8,
+        top: 8,
+        left: 8,
+        bottom: 24,
+        right: 80,
+        width: 72,
+        height: 16,
+        toJSON() {
+          return {};
+        },
+      }) as DOMRect;
+    const body = document.querySelector("[data-message-text]");
+    expect(body).not.toBeNull();
+    const walker = document.createTreeWalker(body!, NodeFilter.SHOW_TEXT);
+    let node: Node | null = walker.nextNode();
+    let found = false;
+    while (node) {
+      const at = node.textContent?.indexOf("step two about dates") ?? -1;
+      if (at >= 0) {
+        const range = document.createRange();
+        range.setStart(node, at);
+        range.setEnd(node, at + "step two about dates".length);
+        window.getSelection()?.removeAllRanges();
+        window.getSelection()?.addRange(range);
+        found = true;
+        break;
+      }
+      node = walker.nextNode();
+    }
+    expect(found).toBe(true);
+    fireEvent(document, new Event("selectionchange"));
+    fireEvent.pointerUp(body!);
+
+    await userEvent.click(screen.getByRole("button", { name: "Reply to selected text" }));
+    expect(useChatStore.getState().replyTo).toMatchObject({
+      messageId: "m-2",
+      role: "assistant",
+      excerpt: "step two about dates",
+      passage: true,
+    });
+  });
+
+  it("offers Reply on a selected passage of an earlier saved segment", async () => {
+    useAuthStore.setState({ user: { id: "u-1", email: "k@example.com" } as never });
+    item(
+      {
+        id: "m-2",
+        role: "assistant",
+        content: "Plan: step one, then step two about dates, then step three",
+        conversationId: "c-1",
+      },
+      { endsTurn: false },
+    );
+    Range.prototype.getBoundingClientRect = () =>
+      ({
+        x: 8,
+        y: 8,
+        top: 8,
+        left: 8,
+        bottom: 24,
+        right: 80,
+        width: 72,
+        height: 16,
+        toJSON() {
+          return {};
+        },
+      }) as DOMRect;
+    const body = document.querySelector("[data-message-text]");
+    expect(body).not.toBeNull();
+    const walker = document.createTreeWalker(body!, NodeFilter.SHOW_TEXT);
+    let node: Node | null = walker.nextNode();
+    let found = false;
+    while (node) {
+      const at = node.textContent?.indexOf("step two about dates") ?? -1;
+      if (at >= 0) {
+        const range = document.createRange();
+        range.setStart(node, at);
+        range.setEnd(node, at + "step two about dates".length);
+        window.getSelection()?.removeAllRanges();
+        window.getSelection()?.addRange(range);
+        found = true;
+        break;
+      }
+      node = walker.nextNode();
+    }
+    expect(found).toBe(true);
+    fireEvent(document, new Event("selectionchange"));
+    fireEvent.pointerUp(body!);
+
+    expect(screen.queryByRole("button", { name: "Reply" })).toBeNull();
+    await userEvent.click(screen.getByRole("button", { name: "Reply to selected text" }));
+    expect(useChatStore.getState().replyTo).toMatchObject({
+      messageId: "m-2",
+      excerpt: "step two about dates",
+      passage: true,
+    });
+  });
+
+  it("quotes a selected passage from an earlier segment of a merged answer", async () => {
+    useAuthStore.setState({ user: { id: "u-1", email: "k@example.com" } as never });
+    const first = message({
+      id: "m-early",
+      role: "assistant",
+      runId: "run-1",
+      content: "Checking the unique Poland dates.",
+      conversationId: "c-1",
+    });
+    const last = message({
+      id: "m-final",
+      role: "assistant",
+      runId: "run-1",
+      content: "Finished the plan.",
+      conversationId: "c-1",
+    });
+    const [merged] = coalesceActivity([first, last]);
+    expect(merged?.id).toBe("m-final");
+    item(merged!);
+    Range.prototype.getBoundingClientRect = () =>
+      ({
+        x: 8,
+        y: 8,
+        top: 8,
+        left: 8,
+        bottom: 24,
+        right: 80,
+        width: 72,
+        height: 16,
+        toJSON() {
+          return {};
+        },
+      }) as DOMRect;
+    const bodies = [...document.querySelectorAll("[data-message-text]")];
+    const body = bodies.find((node) => node.textContent?.includes("unique Poland dates"));
+    expect(body).toBeTruthy();
+    const walker = document.createTreeWalker(body!, NodeFilter.SHOW_TEXT);
+    let node: Node | null = walker.nextNode();
+    let found = false;
+    while (node) {
+      const at = node.textContent?.indexOf("unique Poland dates") ?? -1;
+      if (at >= 0) {
+        const range = document.createRange();
+        range.setStart(node, at);
+        range.setEnd(node, at + "unique Poland dates".length);
+        window.getSelection()?.removeAllRanges();
+        window.getSelection()?.addRange(range);
+        found = true;
+        break;
+      }
+      node = walker.nextNode();
+    }
+    expect(found).toBe(true);
+    fireEvent(document, new Event("selectionchange"));
+    fireEvent.pointerUp(body!);
+
+    await userEvent.click(screen.getByRole("button", { name: "Reply to selected text" }));
+    expect(useChatStore.getState().replyTo).toMatchObject({
+      messageId: "m-early",
+      excerpt: "unique Poland dates",
+      passage: true,
+    });
+  });
+
+  it.each([false, true])(
+    "ignores the previous passage after the selection collapses (%s)",
+    async (collapse) => {
+      useAuthStore.setState({ user: { id: "u-1", email: "k@example.com" } as never });
+      item({
+        id: "m-2",
+        role: "assistant",
+        content: "Plan: step one, then step two about dates, then step three",
+        conversationId: "c-1",
+      });
+      Range.prototype.getBoundingClientRect = () =>
+        ({
+          x: 8,
+          y: 8,
+          top: 8,
+          left: 8,
+          bottom: 24,
+          right: 80,
+          width: 72,
+          height: 16,
+          toJSON() {
+            return {};
+          },
+        }) as DOMRect;
+      const body = document.querySelector("[data-message-text]");
+      const walker = document.createTreeWalker(body!, NodeFilter.SHOW_TEXT);
+      const node = walker.nextNode()!;
+      const at = node.textContent!.indexOf("step two about dates");
+      const range = document.createRange();
+      range.setStart(node, at);
+      range.setEnd(node, at + "step two about dates".length);
+      window.getSelection()?.removeAllRanges();
+      window.getSelection()?.addRange(range);
+      fireEvent(document, new Event("selectionchange"));
+
+      if (collapse) {
+        window.getSelection()?.collapse(node, at);
+        fireEvent(document, new Event("selectionchange"));
+      }
+      await userEvent.click(screen.getByRole("button", { name: "Reply" }));
+      expect(useChatStore.getState().replyTo).toMatchObject({
+        messageId: "m-2",
+        excerpt: collapse
+          ? "Plan: step one, then step two about dates, then step three"
+          : "step two about dates",
+        passage: collapse ? undefined : true,
+      });
+    },
+  );
 
   it("in a room opens a message's thread on Reply, and quotes nothing it answers", async () => {
     const open = vi.fn();
@@ -2914,6 +3137,25 @@ describe("a message in a room (#3902)", () => {
     expect(name).toHaveClass("pl-11");
     expect(name.querySelector("[data-room-face]")).toHaveClass("absolute");
     expect(container.querySelector("[data-message-id]")).toHaveClass("gap-0.5");
+  });
+
+  it.each([false, true])("renders the saved room passage (nested: %s)", (nested) => {
+    const passage = {
+      messageId: "source",
+      role: "assistant" as const,
+      excerpt: "The saved passage",
+      passage: true,
+    };
+    roomItem({
+      role: "user",
+      content: "Can you explain?",
+      replyTo: nested
+        ? { messageId: "root", role: "user", excerpt: "Thread root", quoted: passage }
+        : passage,
+    });
+
+    expect(screen.getByText("The saved passage")).toBeVisible();
+    expect(screen.queryByText("Thread root")).toBeNull();
   });
 
   it("draws what its run waits on inside the answer, above the question whether it helped", () => {

@@ -495,7 +495,7 @@ Two things are versioned separately from this file and worth knowing about:
 
 - `GET /stats/usage` answers with `first_run_at`, and each bucket of its `timeline`
   with `failed`. Both are additions.
-- Migration `0527_dashboard_layout_view` adds a view to saved dashboard arrangements.
+- Migration `0528_dashboard_layout_view` adds a view to saved dashboard arrangements.
   Existing ones stay the organization view's. `/me/dashboard-layout` takes an
   optional `view`, the organization's when left out.
 

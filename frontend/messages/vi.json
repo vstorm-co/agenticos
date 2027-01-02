@@ -2805,7 +2805,8 @@
       "inReplyTo": "Trả lời {name}",
       "inReplyToYou": "Trả lời bạn",
       "replyingTo": "Đang trả lời <strong>{name}</strong>",
-      "replyingToYourself": "Đang trả lời chính mình"
+      "replyingToYourself": "Đang trả lời chính mình",
+      "replyToSelection": "Trả lời đoạn văn bản đã chọn"
     },
     "room": {
       "here": "{count, plural, =1 {{name} cũng đang ở đây} other {# người đang ở đây cùng bạn}}",
@@ -2872,6 +2873,7 @@
     "sendNowHint": "Gửi ngay vào tác vụ đang chạy, thay vì sau khi có câu trả lời",
     "sendNowNotWithFiles": "Tin nhắn có tệp sẽ chờ câu trả lời",
     "sendNowNotWithMentions": "Tin nhắn có chỉ đến một mục sẽ chờ câu trả lời",
+    "sendNowNotWithQuote": "Tin nhắn trích một đoạn sẽ chờ câu trả lời",
     "queuedCount": "{count, plural, =1 {1 tin nhắn đang chờ} other {# tin nhắn đang chờ}}",
     "sentIntoTask": "đã gửi vào tác vụ",
     "moveUp": "Di chuyển lên",

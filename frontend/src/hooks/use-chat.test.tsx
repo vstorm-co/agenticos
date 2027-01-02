@@ -252,6 +252,114 @@ describe("useChat - replying to a message", () => {
     // Spent: the next turn answers nothing in particular.
     expect(useChatStore.getState().replyTo).toBeNull();
   });
+
+  it("sends the selected passage with the message it answers", () => {
+    const reply = {
+      messageId: "m-2",
+      role: "assistant" as const,
+      excerpt: "step two about dates",
+      passage: true,
+    };
+    act(() => useChatStore.getState().setReplyTo(reply));
+    const { result } = renderHook(() => useChat(), { wrapper });
+
+    act(() => result.current.sendMessage("change the dates"));
+
+    expect(lastFrame()).toMatchObject({
+      message: "change the dates",
+      reply_to: "m-2",
+      quoted_excerpt: "step two about dates",
+    });
+  });
+
+  it("keeps a queued passage when a later selection replaces the composer quote", async () => {
+    vi.useFakeTimers();
+    try {
+      const submitted = {
+        messageId: "m-2",
+        role: "assistant" as const,
+        excerpt: "step two about dates",
+        passage: true,
+      };
+      const later = {
+        messageId: "m-3",
+        role: "assistant" as const,
+        excerpt: "step three about owners",
+        passage: true,
+      };
+      const { result } = renderHook(() => useChat(), { wrapper });
+      act(() => result.current.sendMessage("first"));
+      receive("model_request_start", {});
+      act(() => useChatStore.getState().setReplyTo(submitted));
+      act(() => result.current.sendMessage("change the dates"));
+      expect(result.current.queuedMessages[0]?.replyTo).toEqual(submitted);
+      expect(useChatStore.getState().replyTo).toBeNull();
+
+      act(() => useChatStore.getState().setReplyTo(later));
+      receive("final_result", { output: "answer" });
+      receive("message_saved", { message_id: "saved" });
+      receive("complete", {});
+      receive("session_ready", {});
+      await act(async () => vi.advanceTimersByTimeAsync(100));
+
+      const queued = sent.mock.calls
+        .map(([value]) => value as Record<string, unknown>)
+        .find((value) => value.message === "change the dates");
+      expect(queued).toMatchObject({
+        message: "change the dates",
+        reply_to: "m-2",
+        quoted_excerpt: "step two about dates",
+      });
+      expect(useChatStore.getState().replyTo).toEqual(later);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("does not steer a queued passage into the running task", () => {
+    const reply = {
+      messageId: "m-2",
+      role: "assistant" as const,
+      excerpt: "step two about dates",
+      passage: true,
+    };
+    const { result } = renderHook(() => useChat(), { wrapper });
+    act(() => result.current.sendMessage("first"));
+    receive("model_request_start", {});
+    act(() => useChatStore.getState().setReplyTo(reply));
+    act(() => result.current.sendMessage("change the dates"));
+    const id = result.current.queuedMessages[0]!.id;
+    act(() => result.current.sendQueuedNow(id));
+    expect(result.current.queuedMessages).toHaveLength(1);
+    expect(result.current.queuedMessages[0]?.replyTo).toEqual(reply);
+    expect(sent.mock.calls.some(([value]) => value.type === "steer")).toBe(false);
+  });
+
+  it("resends a saved passage when regenerating asks the same question again", () => {
+    const reply = {
+      messageId: "m-2",
+      role: "assistant" as const,
+      excerpt: "step two about dates",
+      passage: true,
+    };
+    const { result } = renderHook(() => useChat(), { wrapper });
+    act(() =>
+      result.current.sendMessage(
+        "change the dates",
+        undefined,
+        undefined,
+        undefined,
+        undefined,
+        undefined,
+        reply,
+      ),
+    );
+    expect(lastFrame()).toMatchObject({
+      message: "change the dates",
+      reply_to: "m-2",
+      quoted_excerpt: "step two about dates",
+    });
+  });
 });
 
 describe("useChat - attributing the answer", () => {
@@ -9802,6 +9910,33 @@ describe("useChat - people writing in a room (#3902)", () => {
   it("attaches to a loaded room even before its first message", () => {
     room();
     expect(sent).toHaveBeenCalledWith({ type: "attach", conversation_id: "r-1" });
+  });
+
+  it.each([undefined, "agent-a"])("sends the nested passage in a room thread (%s)", (agentId) => {
+    const { result } = room();
+    act(() =>
+      result.current.sendMessage("Change the dates", undefined, undefined, undefined, undefined, {
+        root: {
+          messageId: "m-root",
+          role: "user",
+          excerpt: "The plan",
+          quoted: {
+            messageId: "m-reply",
+            role: "assistant",
+            excerpt: "step two about dates",
+            passage: true,
+          },
+        },
+        agentId,
+      }),
+    );
+
+    const frame = agentId ? sent.mock.lastCall?.[0] : roomFrames()[0];
+    expect(frame).toMatchObject({
+      message: "Change the dates",
+      reply_to: "m-reply",
+      quoted_excerpt: "step two about dates",
+    });
   });
 
   it("sends a person's words to the room, with no agent, and no turn to wait for", () => {
