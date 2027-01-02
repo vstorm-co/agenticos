@@ -19,6 +19,14 @@ Two things are versioned separately from this file and worth knowing about:
 
 ## [Unreleased]
 
+### Fixed
+
+- A native conversation run no longer fails with a cancel-scope error when the
+  first text arrives. Stopping the stream now ends the run instead of raising
+  `CancelledError`. (#4572)
+
+## [1.138.0] - 2026-12-31
+
 ### Added
 
 - See what the platform's own work costs, apart from what agents did for people.
@@ -305,6 +313,21 @@ Two things are versioned separately from this file and worth knowing about:
 - The **Memory maintenance** card in **AI & services** no longer shows the text
   about suggestions while it waits for a model. It says that chats which finish
   before one is chosen are not read, not even later. (#4550)
+- Read the headers, footers and text boxes of a Word document attached to a chat, and
+  text inserted with Track Changes. They were left out without a word. Deleted text
+  and rows stay out.
+- Read the tables, headers, footers and text boxes of a Word document in the
+  `text.extract` workflow step, which returned its loose paragraphs alone.
+- Write what a Word document draws rather than writes, in a chat, a knowledge base and
+  a workflow: the numbers of its lists and headings, footnotes and endnotes, ticks and
+  lists of older forms, symbols, equations, the figures of a chart, the text of a
+  SmartArt drawing, a watermark, and where a picture stands. A chat also reads the
+  comments of its reviewers.
+- Read a table inside a table cell, content controls, text boxes and tracked
+  insertions when a Word document is added to a knowledge base with the built-in
+  reader. A cell merged across columns is written once instead of repeated, and one
+  merged down still names every row. Documents already indexed keep their text until
+  they are ingested again.
 
 ### Upgrading
 
@@ -26775,7 +26798,8 @@ installed hook did nothing.
   codebase has diverged from the generator past the point where a 3-way merge
   helps.
 
-[Unreleased]: https://github.com/vstorm-co/agenticos/compare/v1.137.0...HEAD
+[Unreleased]: https://github.com/vstorm-co/agenticos/compare/v1.138.0...HEAD
+[1.138.0]: https://github.com/vstorm-co/agenticos/compare/v1.137.0...v1.138.0
 [1.137.0]: https://github.com/vstorm-co/agenticos/compare/v1.136.0...v1.137.0
 [1.136.0]: https://github.com/vstorm-co/agenticos/compare/v1.135.0...v1.136.0
 [1.135.0]: https://github.com/vstorm-co/agenticos/compare/v1.134.0...v1.135.0

@@ -6,12 +6,14 @@ import { useQuery, useQueryClient, type QueryKey } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
 import { toast } from "sonner";
 import { ApiError, getErrorMessage } from "@/lib/api-error";
+import { UNDO_MS } from "@/hooks/use-deferred-delete";
 import { useRoomsEnabled, useTenantGuard, useTenantId } from "@/hooks/use-organizations";
 import { apiClient } from "@/lib/api-client";
 import { invalidateSoon } from "@/lib/coalesced-invalidation";
 import { readConversation, readThrough } from "@/lib/offline/device-cache";
 import { qk } from "@/lib/query-keys";
 import type { MobilePushPreferences } from "@/lib/mobile/notifications";
+import { useConversationPendingStore } from "@/stores/conversation-pending-store";
 import { setUrlParam } from "@/lib/utils";
 import {
   useAgentSelectionStore,
@@ -332,7 +334,12 @@ export function useConversations(query: Partial<ConversationQuery> = {}, enabled
           : RUNNING_POLL_MS
         : false,
   });
-  const conversations = data?.items ?? [];
+  // A chat deleted here stays out of every list while its Undo window is open.
+  const deleting = useConversationPendingStore((state) => state.deleting);
+  const conversations = useMemo(
+    () => (data?.items ?? []).filter((conversation) => !deleting[conversation.id]),
+    [data, deleting],
+  );
   const total = data?.total ?? 0;
 
   // Derived, and only from a measurement of *this* list. A bare flag reset when
@@ -714,19 +721,38 @@ export function useConversations(query: Partial<ConversationQuery> = {}, enabled
     }
   }, [conversationApi, setCurrentMessages, setError, tenant, stillSameTenant, t, tErrors]);
 
+  const unarchiveConversation = useCallback(
+    async (id: string) => {
+      try {
+        await apiClient.patch(`/conversations/${id}`, { is_archived: false });
+        await invalidateConversation(id);
+        toast.success(t("conversationRestored"));
+      } catch (err) {
+        const message = getErrorMessage(err, tErrors, t("failedRestoreConversation"));
+        setError(message);
+        toast.error(message);
+      }
+    },
+    [invalidateConversation, setError, t, tErrors],
+  );
+
   const archiveConversation = useCallback(
     async (id: string) => {
       try {
         await apiClient.patch(`/conversations/${id}`, { is_archived: true });
         await invalidateConversation(id);
-        toast.success(t("archivedToast"));
+        // Archiving is already reversible, so Undo is simply the restore.
+        toast.success(t("archivedToast"), {
+          duration: UNDO_MS,
+          action: { label: t("undo"), onClick: () => void unarchiveConversation(id) },
+        });
       } catch (err) {
         const message = getErrorMessage(err, tErrors, t("failedArchiveConversation"));
         setError(message);
         toast.error(message);
       }
     },
-    [invalidateConversation, setError, t, tErrors],
+    [invalidateConversation, unarchiveConversation, setError, t, tErrors],
   );
 
   /**
@@ -761,21 +787,6 @@ export function useConversations(query: Partial<ConversationQuery> = {}, enabled
       }
     },
     [invalidateLists, selectConversation, t, tErrors],
-  );
-
-  const unarchiveConversation = useCallback(
-    async (id: string) => {
-      try {
-        await apiClient.patch(`/conversations/${id}`, { is_archived: false });
-        await invalidateConversation(id);
-        toast.success(t("conversationRestored"));
-      } catch (err) {
-        const message = getErrorMessage(err, tErrors, t("failedRestoreConversation"));
-        setError(message);
-        toast.error(message);
-      }
-    },
-    [invalidateConversation, setError, t, tErrors],
   );
 
   /**
@@ -965,37 +976,88 @@ export function useConversations(query: Partial<ConversationQuery> = {}, enabled
     [patchFavourite, invalidateConversation, queryClient, setError, t, tErrors],
   );
 
+  const hideDeleted = useConversationPendingStore((state) => state.hide);
+  const unhideDeleted = useConversationPendingStore((state) => state.unhide);
+
+  /**
+   * Delete a chat, with a short window to take it back (#4567).
+   *
+   * Table records already work this way (#1960): the chat leaves every list and
+   * the screen at once, and a notice offers **Undo**. Only when the window
+   * closes is the delete sent, so Undo is simply not sending it. The request is
+   * sent from a timer rather than a component, so leaving the page inside the
+   * window still deletes what was asked. It is sent only if the same person is
+   * still in the same organization; otherwise the chat is kept.
+   */
   const deleteConversation = useCallback(
-    async (id: string) => {
-      try {
-        await apiClient.delete(`/conversations/${id}`);
-        await invalidateLists();
-        // The open conversation goes off screen with it - its transcript, its id and
-        // the `?id=` too. Leaving the address made every later list fetch and every
-        // reload adopt the deleted id again, so the next message was sent to a
-        // conversation that no longer exists.
-        if (conversationApi.getState().currentConversationId === id) {
-          clearMessages();
-          setCurrentMessages([]);
-          setCurrentConversationId(null);
-          if (!scoped) setUrlParam("id", null);
-        }
-        toast.success(t("conversationDeleted"));
-      } catch (err) {
-        const fallback = t("failedDeleteConversation");
-        const message =
-          err instanceof ApiError && err.status === 404
-            ? fallback
-            : getErrorMessage(err, tErrors, fallback);
-        setError(message);
-        toast.error(message);
+    (id: string) => {
+      const startedAs = useAuthStore.getState().user?.id;
+      const organizationId = useOrgStore.getState().activeOrgId;
+      const sameReader = () =>
+        stillSameAccount(startedAs) && useOrgStore.getState().activeOrgId === organizationId;
+      const wasOpen = conversationApi.getState().currentConversationId === id;
+
+      hideDeleted(id);
+      // The open conversation goes off screen with it - its transcript, its id and
+      // the `?id=` too. Leaving the address made every later list fetch and every
+      // reload adopt the deleted id again, so the next message was sent to a
+      // conversation that no longer exists.
+      if (wasOpen) {
+        clearMessages();
+        setCurrentMessages([]);
+        setCurrentConversationId(null);
+        if (!scoped) setUrlParam("id", null);
       }
+
+      // Back in the lists, and back on screen if it was open and nothing else
+      // has been opened since.
+      const bringBack = () => {
+        unhideDeleted(id);
+        if (wasOpen && sameReader() && conversationApi.getState().currentConversationId === null) {
+          void selectConversation(id);
+        }
+      };
+
+      const send = async () => {
+        if (!sameReader()) {
+          unhideDeleted(id);
+          return;
+        }
+        try {
+          await apiClient.delete(`/conversations/${id}`, { organizationId });
+          await invalidateLists();
+        } catch (err) {
+          const fallback = t("failedDeleteConversation");
+          const message =
+            err instanceof ApiError && err.status === 404
+              ? fallback
+              : getErrorMessage(err, tErrors, fallback);
+          setError(message);
+          toast.error(message);
+          bringBack();
+        }
+      };
+
+      const timer = setTimeout(() => void send(), UNDO_MS);
+      toast.success(t("conversationDeleted"), {
+        duration: UNDO_MS,
+        action: {
+          label: t("undo"),
+          onClick: () => {
+            clearTimeout(timer);
+            bringBack();
+          },
+        },
+      });
     },
     [
       invalidateLists,
+      selectConversation,
       setCurrentConversationId,
       setCurrentMessages,
       clearMessages,
+      hideDeleted,
+      unhideDeleted,
       scoped,
       setError,
       t,

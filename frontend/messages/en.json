@@ -1914,6 +1914,7 @@
     },
     "conversationArchived": "This conversation is archived",
     "conversationDeleted": "Conversation deleted",
+    "undo": "Undo",
     "conversationRenamed": "Conversation renamed",
     "conversationRestored": "Conversation restored",
     "conversationShared": "Conversation shared",
