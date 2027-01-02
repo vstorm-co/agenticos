@@ -545,6 +545,13 @@ export interface ToolApproval {
    */
   may_approve?: boolean;
   /**
+   * Who may approve it: holders of `approvals:decide`, only the person the run acts
+   * for, or either. Absent on the row a decision returns.
+   */
+  approvable_by?: "approvers" | "person" | "person_or_approvers" | null;
+  /** When the call is refused and its run ends if nobody decided; null when neither applies. */
+  expires_at?: string | null;
+  /**
    * Which of a service's accounts the call acts as - a labelled connection, or one of
    * several accounts on one service. Null where there is nothing to tell apart.
    */

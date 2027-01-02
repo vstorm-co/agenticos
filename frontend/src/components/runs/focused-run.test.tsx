@@ -47,6 +47,9 @@ vi.mock("@/components/runs/run-timeline", () => ({
 vi.mock("@/components/runs/run-manifest", () => ({
   RunManifest: () => <div data-testid="manifest" />,
 }));
+vi.mock("@/components/runs/run-waits-for", () => ({
+  RunWaitsFor: ({ runId }: { runId: string }) => <div data-testid="waits-for">{runId}</div>,
+}));
 vi.mock("@/stores", () => ({ useAuthStore: () => null }));
 const datasets = vi.hoisted(() => ({ runnable: false }));
 vi.mock("@/hooks/use-eval-runs", () => ({
@@ -597,4 +600,17 @@ it("does not invent a failure reason for a completed run", () => {
   serve({ run: run() });
   renderRun();
   expect(screen.queryByRole("region", { name: "Why this run stopped" })).not.toBeInTheDocument();
+});
+
+describe("a run parked on an approval", () => {
+  it("says what it waits for, and a finished run does not", () => {
+    serve({ run: run({ status: "awaiting_approval" }) });
+    renderRun();
+    expect(screen.getByTestId("waits-for")).toHaveTextContent("run-2");
+    cleanup();
+
+    serve({ run: run() });
+    renderRun();
+    expect(screen.queryByTestId("waits-for")).toBeNull();
+  });
 });
