@@ -5,7 +5,7 @@ import { useAuthStore } from "@/stores";
 import { FinishSetup } from "./finish-setup";
 
 /**
- * What the owner's quick setup left at its defaults: two items that know when
+ * What the owner's quick setup left at its defaults: the items that know when
  * they are done, the rest done once opened, all of it kept in this browser.
  */
 
@@ -14,6 +14,7 @@ const env = vi.hoisted(() => ({
   completed: true,
   personal: false,
   requireMfa: false,
+  monthlyBudget: null as string | null,
   profiles: [] as { id: string }[],
   members: 1,
 }));
@@ -26,7 +27,12 @@ vi.mock("@/hooks/use-start", () => ({
 }));
 vi.mock("@/hooks/use-organizations", () => ({
   useOrganizations: () => ({
-    activeOrg: { id: "o1", is_personal: env.personal, require_mfa: env.requireMfa },
+    activeOrg: {
+      id: "o1",
+      is_personal: env.personal,
+      require_mfa: env.requireMfa,
+      monthly_budget_usd: env.monthlyBudget,
+    },
   }),
 }));
 vi.mock("@/hooks/use-model-providers", () => ({
@@ -41,6 +47,7 @@ beforeEach(() => {
     completed: true,
     personal: false,
     requireMfa: false,
+    monthlyBudget: null,
     profiles: [],
     members: 1,
   });
@@ -91,6 +98,13 @@ it("knows a connected model, a second member and required two-step verification 
   expect(within(list()).queryByRole("link", { name: /two-step verification/ })).toBeNull();
   expect(item(/Set the monthly budget/)).toHaveAttribute("href", "/orgs/o1/members?tab=governance");
   expect(screen.getByText("3 of 6 done")).toBeVisible();
+});
+
+it("knows a monthly limit set anywhere, without its link ever opened here", () => {
+  env.monthlyBudget = "50.000000";
+  render(<FinishSetup orgId="o1" />);
+  expect(within(list()).queryByRole("link", { name: /Set the monthly budget/ })).toBeNull();
+  expect(screen.getByText("1 of 6 done")).toBeVisible();
 });
 
 it("counts a decision as made once it is opened, and remembers it in this browser", async () => {
