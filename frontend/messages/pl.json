@@ -8522,7 +8522,8 @@
     },
     "selectAll": "Zaznacz wszystko",
     "selectNamed": "Zaznacz {name}",
-    "selectedCount": "Zaznaczono ({count})"
+    "selectedCount": "Zaznaczono ({count})",
+    "mediaFailed": "Nie udało się pokazać tego pliku"
   },
   "ragStatus": {
     "processing": "Przetwarzanie",

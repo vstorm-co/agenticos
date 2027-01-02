@@ -71,6 +71,7 @@ export function DelegationSheet({
   const money = useMoney();
   const locale = useLocale();
   const tTools = useTranslations("chat.tools");
+  const tNode = useTranslations("workflowNodes.node");
   // Live task frames can be replaced by saved tool calls while the sheet is
   // open. Their keys differ; keep the sheet usable when that transition lands.
   const item = items.find((each) => each.key === opened) ?? items[0]!;
@@ -168,13 +169,14 @@ export function DelegationSheet({
                 {item.steps.map((step) => {
                   // The frames carry no arguments and no result, so a step is a
                   // line and nothing opens under it.
-                  const shown = delegationStep(step, tTools);
+                  const shown = delegationStep(step, tTools, tNode);
                   return (
                     <AgentStep
                       key={step.id}
                       label={shown.label}
                       detail={shown.detail}
                       kind={shown.kind}
+                      brand={shown.brand}
                       state={step.ok === null ? "running" : step.ok ? "done" : "error"}
                       expanded={false}
                     />

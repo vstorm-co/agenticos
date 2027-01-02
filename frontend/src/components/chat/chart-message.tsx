@@ -4,6 +4,7 @@ import dynamic from "next/dynamic";
 import { z } from "zod";
 
 import type { ChartSpec } from "@/types";
+import { ChartSkeleton } from "./chart-skeleton";
 
 const chartPayload = z.object({
   kind: z.literal("chart"),
@@ -69,15 +70,15 @@ export function parseChartResult(result: unknown): ChartSpec | null {
  * `ssr: false` because Recharts' ResponsiveContainer measures the DOM. The
  * placeholder matches the chart card's height to avoid layout shift.
  */
-export const ChartMessage = dynamic(
-  () => import("./chart-message.impl").then((m) => m.ChartMessage),
-  {
-    ssr: false,
-    loading: () => (
-      <div className="bg-card overflow-hidden rounded-2xl border p-4 sm:p-5">
-        <div className="bg-foreground/10 mb-4 h-11 w-40 animate-pulse rounded-md" />
-        <div className="bg-foreground/5 h-[300px] w-full animate-pulse rounded-md" />
-      </div>
-    ),
-  },
-);
+const load = () => import("./chart-message.impl");
+
+/** Fetch the renderer ahead of the chart: an agent drawing one will need it in a moment. */
+export function warmChart(): void {
+  // Offline, the chart asks again when it is drawn and says so itself.
+  void load().catch(() => undefined);
+}
+
+export const ChartMessage = dynamic(() => load().then((m) => m.ChartMessage), {
+  ssr: false,
+  loading: () => <ChartSkeleton />,
+});

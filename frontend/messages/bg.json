@@ -5111,7 +5111,8 @@
     },
     "selectAll": "Избиране на всички",
     "selectNamed": "Избиране на {name}",
-    "selectedCount": "Избрани ({count})"
+    "selectedCount": "Избрани ({count})",
+    "mediaFailed": "Файлът не може да бъде показан"
   },
   "hosted": {
     "placeholder": "Задайте въпрос…",

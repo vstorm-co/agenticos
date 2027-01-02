@@ -973,7 +973,8 @@
     },
     "selectAll": "Tümünü seç",
     "selectNamed": "{name} dosyasını seç",
-    "selectedCount": "Seçilenler ({count})"
+    "selectedCount": "Seçilenler ({count})",
+    "mediaFailed": "Bu dosya gösterilemedi"
   },
   "invitations": {
     "acceptSuccess": "Kuruluşa katıldınız!",

@@ -6,7 +6,7 @@ import {
   CHART_TOOLTIP_ITEM as TOOLTIP_ITEM,
 } from "@/lib/chart-styles";
 
-import { memo, useMemo, useState } from "react";
+import { memo, useId, useMemo, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { ChartNoAxesColumn, Hash, Table2, type LucideIcon } from "lucide-react";
 import {
@@ -40,14 +40,7 @@ import { useChartSources } from "./chart-sources";
 // can override per-series colors or the whole palette via spec.style.palette.
 const DEFAULT_PALETTE = [
   "var(--color-foreground)",
-  "#6366f1",
-  "#10b981",
-  "#f59e0b",
-  "#ef4444",
-  "#8b5cf6",
-  "#06b6d4",
-  "#ec4899",
-  "#84cc16",
+  ...Array.from({ length: 8 }, (_, index) => `var(--color-series-${index + 1})`),
 ];
 
 // Recharts renders raw SVG, so it can't use Tailwind classes - it must read
@@ -117,6 +110,9 @@ function ChartMessageInner({ spec }: { spec: ChartSpec }) {
   const locale = useLocale();
   const [reading, setReading] = useState<Reading>("chart");
   const sources = useChartSources(spec);
+  // Two area charts in one answer each need their own fill.
+  const fillId = useId();
+  const number = new Intl.NumberFormat(locale);
   // Two lines have two highest points, and a label on each is a chart nobody can read.
   const key = spec.series.length === 1 ? keyPoint(spec, "peak") : null;
   const byNumber = useMemo(() => numbered(spec), [spec]);
@@ -125,12 +121,12 @@ function ChartMessageInner({ spec }: { spec: ChartSpec }) {
     <ReferenceDot
       x={byNumber ? Number(key.x) : key.x}
       y={key.value}
-      r={4}
+      r={spec.chart_type === "bar" ? 0 : 4}
       fill="var(--color-foreground)"
       stroke="var(--color-card)"
       strokeWidth={2}
       label={{
-        value: new Intl.NumberFormat(locale).format(key.value),
+        value: number.format(key.value),
         position: "top",
         fill: "var(--color-foreground)",
         fontSize: 12,
@@ -151,6 +147,12 @@ function ChartMessageInner({ spec }: { spec: ChartSpec }) {
   // The line under the title already names a lone series; a pie's legend names its slices.
   const showLegend =
     spec.style?.legend !== false && (spec.series.length > 1 || spec.chart_type === "pie");
+  // What a slice is of the whole, beside its name: an angle is hard to read off.
+  const sliceKey = spec.series[0]?.key ?? "value";
+  const sliceOf = (row: unknown) => Number((row as Record<string, unknown>)[sliceKey]);
+  const parts = spec.chart_type === "pie" ? spec.data.map(sliceOf) : [];
+  const whole = parts.every((part) => part >= 0) ? parts.reduce((sum, part) => sum + part, 0) : 0;
+  const percent = new Intl.NumberFormat(locale, { style: "percent" });
   const stacked = spec.style?.stacked === true;
   const scatter = spec.chart_type === "scatter";
   // What is measured, in words under the title rather than turned on its side by the
@@ -214,9 +216,7 @@ function ChartMessageInner({ spec }: { spec: ChartSpec }) {
     <YAxis tick={AXIS_TICK} tickLine={false} axisLine={false} tickFormatter={compact} width={44} />
   );
 
-  const grid = showGrid ? (
-    <CartesianGrid strokeDasharray="3 3" stroke={GRID_STROKE} vertical={false} />
-  ) : null;
+  const grid = showGrid ? <CartesianGrid stroke={GRID_STROKE} vertical={false} /> : null;
 
   const tooltip = (cursor: object) => (
     <Tooltip
@@ -224,6 +224,7 @@ function ChartMessageInner({ spec }: { spec: ChartSpec }) {
       labelStyle={TOOLTIP_LABEL}
       itemStyle={TOOLTIP_ITEM}
       cursor={cursor}
+      formatter={(value) => (typeof value === "number" ? number.format(value) : value)}
     />
   );
 
@@ -232,7 +233,19 @@ function ChartMessageInner({ spec }: { spec: ChartSpec }) {
       wrapperStyle={LEGEND_STYLE}
       iconType="circle"
       iconSize={9}
-      formatter={(value: string) => <span className="text-foreground">{value}</span>}
+      // In the order the agent gave them, not by name.
+      itemSorter={null}
+      formatter={(value: string, entry) => (
+        <span className="text-foreground">
+          {value}
+          {whole > 0 && (
+            <span className="text-muted-foreground tabular-nums">
+              {" "}
+              {percent.format(sliceOf(entry.payload) / whole)}
+            </span>
+          )}
+        </span>
+      )}
     />
   ) : null;
 
@@ -253,10 +266,14 @@ function ChartMessageInner({ spec }: { spec: ChartSpec }) {
                 name={s.label ?? s.key}
                 fill={colorFor(i, s.color)}
                 stackId={stacked ? "stack" : undefined}
-                radius={[4, 4, 0, 0]}
-                maxBarSize={56}
+                // Only the end of a stack is its end; its parts are told apart by a gap.
+                radius={!stacked || i === spec.series.length - 1 ? [4, 4, 0, 0] : 0}
+                stroke={stacked ? "var(--color-card)" : undefined}
+                strokeWidth={stacked ? 2 : 0}
+                maxBarSize={40}
               />
             ))}
+            {peak}
           </BarChart>
         );
       case "area":
@@ -264,7 +281,7 @@ function ChartMessageInner({ spec }: { spec: ChartSpec }) {
           <AreaChart data={data} margin={margin} onClick={sources.onAxisClick}>
             <defs>
               {spec.series.map((s, i) => (
-                <linearGradient key={s.key} id={`area-${i}`} x1="0" y1="0" x2="0" y2="1">
+                <linearGradient key={s.key} id={`${fillId}-${i}`} x1="0" y1="0" x2="0" y2="1">
                   <stop offset="5%" stopColor={colorFor(i, s.color)} stopOpacity={0.18} />
                   <stop offset="95%" stopColor={colorFor(i, s.color)} stopOpacity={0.02} />
                 </linearGradient>
@@ -283,7 +300,7 @@ function ChartMessageInner({ spec }: { spec: ChartSpec }) {
                 name={s.label ?? s.key}
                 stroke={colorFor(i, s.color)}
                 strokeWidth={2}
-                fill={`url(#area-${i})`}
+                fill={`url(#${fillId}-${i})`}
                 stackId={stacked ? "stack" : undefined}
               />
             ))}
@@ -291,7 +308,6 @@ function ChartMessageInner({ spec }: { spec: ChartSpec }) {
           </AreaChart>
         );
       case "pie": {
-        const valueKey = spec.series[0]?.key ?? "value";
         return (
           <PieChart>
             {tooltip({})}
@@ -299,7 +315,7 @@ function ChartMessageInner({ spec }: { spec: ChartSpec }) {
             <Pie
               onClick={sources.onSliceClick}
               data={spec.data}
-              dataKey={valueKey}
+              dataKey={sliceKey}
               nameKey={spec.x_key}
               cx="50%"
               cy="50%"
@@ -374,7 +390,7 @@ function ChartMessageInner({ spec }: { spec: ChartSpec }) {
         if (seriesAreYFields) {
           return (
             <ScatterChart margin={margin}>
-              {showGrid && <CartesianGrid strokeDasharray="3 3" stroke={GRID_STROKE} />}
+              {showGrid && <CartesianGrid stroke={GRID_STROKE} />}
               {scatterXAxis}
               {scatterYAxis}
               {tooltip(LINE_CURSOR)}
@@ -409,7 +425,7 @@ function ChartMessageInner({ spec }: { spec: ChartSpec }) {
         if (categoryField && spec.series.length > 1) {
           return (
             <ScatterChart margin={margin}>
-              {showGrid && <CartesianGrid strokeDasharray="3 3" stroke={GRID_STROKE} />}
+              {showGrid && <CartesianGrid stroke={GRID_STROKE} />}
               {scatterXAxis}
               {scatterYAxis}
               {tooltip(LINE_CURSOR)}
@@ -429,7 +445,7 @@ function ChartMessageInner({ spec }: { spec: ChartSpec }) {
         // Fallback: single scatter with all points
         return (
           <ScatterChart margin={margin}>
-            {showGrid && <CartesianGrid strokeDasharray="3 3" stroke={GRID_STROKE} />}
+            {showGrid && <CartesianGrid stroke={GRID_STROKE} />}
             {scatterXAxis}
             {scatterYAxis}
             {tooltip(LINE_CURSOR)}

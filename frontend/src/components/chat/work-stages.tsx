@@ -7,9 +7,11 @@ import { useTranslations } from "next-intl";
 import { DisclosureContent } from "@/components/ui/disclosure-content";
 import { Spinner } from "@/components/ui/spinner";
 import type { StepKind } from "@/lib/tool-catalog";
-import { toolStep, type McpServerRef } from "@/lib/tool-steps";
+import { useToolStep } from "@/hooks/use-tool-step";
+import type { McpServerRef } from "@/lib/tool-steps";
 import { cn } from "@/lib/utils";
 import type { ToolCall } from "@/types";
+import { ServiceMarks, serviceOf } from "./service-mark";
 
 /** What a stretch of steps was for, whichever tools it took. */
 type Goal = "look" | "make" | "compute" | "ask" | "act";
@@ -72,7 +74,7 @@ export function WorkStageRow({
   children: ReactNode;
 }) {
   const t = useTranslations("chat.steps");
-  const tTools = useTranslations("chat.tools");
+  const stepOf = useToolStep(mcpServers);
   const [chosen, setChosen] = useState<boolean | null>(null);
   const running = stage.calls.some(
     (call) => call.status === "running" || call.status === "pending",
@@ -83,15 +85,9 @@ export function WorkStageRow({
   );
   // A step that needs the reader is never behind a closed heading.
   const open = chosen ?? asks;
-  const labels = [
-    ...new Set(
-      stage.calls.map(
-        (call) =>
-          toolStep(call.name, call.args, call.status === "completed", tTools, mcpServers, call)
-            .label,
-      ),
-    ),
-  ];
+  const steps = stage.calls.map((call) => stepOf(call, call.status === "completed"));
+  // Beside its logo a service needs no name: "Search threads", not "Gmail · Search threads".
+  const labels = [...new Set(steps.map((step) => (serviceOf(step) && step.action) || step.label))];
   const id = `work-stage-${stage.calls[0]!.id}`;
   return (
     <div>
@@ -112,6 +108,7 @@ export function WorkStageRow({
           )}
         </span>
         <span className="text-foreground/85 shrink-0">{t("goal", { goal: stage.goal })}</span>
+        <ServiceMarks steps={steps} />
         <span className="min-w-0 truncate text-xs" title={labels.join(", ")}>
           {labels.slice(0, NAMED).join(", ")}
           {labels.length > NAMED && ` +${labels.length - NAMED}`}

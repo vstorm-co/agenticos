@@ -5111,7 +5111,8 @@
     },
     "selectAll": "Select all",
     "selectNamed": "Select {name}",
-    "selectedCount": "Selected ({count})"
+    "selectedCount": "Selected ({count})",
+    "mediaFailed": "This file could not be shown"
   },
   "hosted": {
     "placeholder": "Ask a question…",

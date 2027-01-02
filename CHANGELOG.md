@@ -21,6 +21,16 @@ Two things are versioned separately from this file and worth knowing about:
 
 ### Added
 
+- Chat shows which service an agent worked in: its logo stands on every step of an MCP
+  server and of the built-in connections such as Gmail, Google Calendar, Slack or Excel,
+  on the folded line above them and while the step runs. Built-in connections say what
+  they did and to what ("Gmail · Send message"), not only "Read" or "Wrote".
+- Pictures, videos, speech and charts hold their place in the answer from the moment the
+  agent starts making them, with a skeleton that becomes the finished result. A video
+  waits on a picture from the clip instead of black, and a clip's player no longer changes shape.
+- Charts use one checked set of series colours with its own steps in dark themes, pie
+  charts write each share in the legend, and two area charts in one answer no longer
+  borrow each other's fill.
 - Result cards in chat show what happened: a new row slides into its table, filled
   cells are written one by one, tasks can be dragged between columns, an evaluation
   leads with its decision and compares the broken answer word by word, and tests are

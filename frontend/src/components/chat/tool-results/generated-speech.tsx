@@ -11,9 +11,10 @@ export interface GeneratedSpeechPayload {
   /**
    * Where the browser fetches the clip, on the surface it is shown on - see
    * `generatedMediaUrl`. Null when the clip was made but not stored (a run with no
-   * organization to scope it to), in which case there is nothing to play.
+   * organization to scope it to), in which case there is nothing to play; undefined
+   * while it is being recorded, which holds its place.
    */
-  url: string | null;
+  url: string | null | undefined;
 }
 
 /** Parse a structured `generate_speech` result, or null if it isn't one
@@ -57,11 +58,7 @@ export function GeneratedSpeechResult({
 
   return (
     <figure className="py-1">
-      {transcript?.trim() ? (
-        <SpeechPlayer key={data.url} url={data.url} text={transcript} />
-      ) : (
-        <audio src={data.url} controls preload="metadata" className="w-full max-w-md" />
-      )}
+      <SpeechPlayer url={data.url} text={transcript ?? ""} />
       {data.voice && (
         <figcaption className="text-muted-foreground mt-1 text-xs leading-relaxed">
           {t("spokenBy", { voice: data.voice })}

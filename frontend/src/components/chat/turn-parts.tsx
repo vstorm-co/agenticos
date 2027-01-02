@@ -5,14 +5,16 @@ import { NativeDisclosure } from "@/components/ui/native-disclosure";
 
 import { toolLookupName } from "@/lib/tool-identity";
 
-import { memo, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { ChartNoAxesColumn, Lightbulb, UserRound } from "lucide-react";
 import { BubbleVoiceProvider, personBubble, useBubbleVoice } from "./chat-bubble";
 import { useTranslations } from "next-intl";
 
 import { useSmoothText } from "@/hooks/use-smooth-text";
+import { useToolStep } from "@/hooks/use-tool-step";
+import { ServiceMarks } from "./service-mark";
 import { BROWSER_TOOLS, DESKTOP_TOOLS } from "@/lib/browse";
-import { TurnProducedOutputs, producedCalls } from "./turn-produced-outputs";
+import { makingMedia, TurnProducedOutputs, producedCalls } from "./turn-produced-outputs";
 import type { TurnFileSource } from "@/types/chat";
 import {
   settleText,
@@ -28,7 +30,7 @@ import { isVisualTool } from "@/lib/visuals";
 import { cn } from "@/lib/utils";
 import { useInChatScope } from "@/stores/chat-scope-context";
 import type { DelegateRef } from "@/lib/delegations";
-import { toolStep, type McpServerRef, type ToolStep } from "@/lib/tool-steps";
+import type { McpServerRef, ToolStep } from "@/lib/tool-steps";
 import { joinMessage } from "@/lib/send-motion";
 import type { MessagePart, MessageReply, SteerSender, ToolCall } from "@/types";
 import type { Mentionable } from "@/types/mention";
@@ -48,7 +50,8 @@ import { PhoneCallCard } from "@/components/phone/phone-call-card";
 import { ModelSetupCard } from "./model-setup-card";
 import { WorkflowRunCard } from "./workflow-run-card";
 import { TurnVisuals } from "./visual-panel";
-import { ChartMessage, parseChartResult } from "./chart-message";
+import { ChartMessage, parseChartResult, warmChart } from "./chart-message";
+import { ChartSkeleton } from "./chart-skeleton";
 import { PersonFace } from "./person-face";
 import { useRoomThreads } from "./room-threads";
 import { useSteerAuthor } from "./use-steer-author";
@@ -144,6 +147,7 @@ export function TurnParts({
   const elapsed = useTurnElapsed(startedAt, isStreaming && !waiting);
   const tTools = useTranslations("chat.tools");
   const tSteps = useTranslations("chat.steps");
+  const stepOf = useToolStep(mcpServers);
   const hasQuestion =
     (interaction !== null && interaction.messageId === messageId) ||
     runs.some(
@@ -154,17 +158,14 @@ export function TurnParts({
   const latest = parts.at(-1);
   const acted = parts.findLast((part) => part.toolCall)?.toolCall;
   const heading = latest?.type === "thinking" ? reasoningHeadline(latest.content) : null;
+  const acting = acted && stepOf(acted, false);
   const activity =
     heading ??
-    (acted
-      ? stepLine(toolStep(acted.name, acted.args, false, tTools, mcpServers, acted))
-      : latest?.type === "thinking"
-        ? tSteps("thinking")
-        : undefined);
+    (acting ? stepLine(acting) : latest?.type === "thinking" ? tSteps("thinking") : undefined);
   const stages = (run: Extract<PartRun, { kind: "tools" }>) =>
     stagesOf(
       run.parts.map((part) => part.toolCall!),
-      (call) => toolStep(call.name, call.args, true, tTools, mcpServers, call).kind,
+      (call) => stepOf(call, true).kind,
     );
   // A browse is shown in the turn whether or not the steps around it fold:
   // inside a folded run it would be a live browser nobody can see is running.
@@ -304,8 +305,10 @@ export function TurnParts({
     // answer is what came of it, and "Thought for 3s" over it said nothing the
     // answer does not. While it thinks, the line says what about.
     if (steps === 0 && !live && !(latestWork && (stopped || failed))) return [];
-    const charts = chartCalls(group.runs);
-    const outputs = groupCalls.filter((call) => outputIds.has(call.id));
+    const charts = chartCalls(group.runs, isStreaming);
+    const outputs = groupCalls.filter(
+      (call) => outputIds.has(call.id) || (isStreaming && makingMedia(call)),
+    );
     const visuals = visualCalls(group.runs);
     const drafts = draftCalls(group.runs);
     // What the work made stands beside its fold, not in it, each under a key of
@@ -324,6 +327,17 @@ export function TurnParts({
           failed={latestWork && failed}
           running={live && isStreaming && !waiting}
           activity={live ? activity : undefined}
+          marks={
+            <ServiceMarks
+              steps={
+                live
+                  ? acting && !heading
+                    ? [acting]
+                    : []
+                  : groupCalls.map((call) => stepOf(call, true))
+              }
+            />
+          }
           outcome={live ? null : workOutcome(groupCalls, tSteps, tTools, mcpServers)}
           waiting={live && !(hasQuestion && waiting === "awaiting_answer") ? waiting : undefined}
         >
@@ -667,13 +681,14 @@ export function browseCalls(runs: PartRun[]): ToolCall[] {
  * a drawing is shown whether or not the steps around it fold: it is what the
  * turn produced, not a step of the work.
  */
-export function chartCalls(runs: PartRun[]): ToolCall[] {
+/** The charts of a turn; while it is `live`, also the one being drawn, which holds its place. */
+export function chartCalls(runs: PartRun[], live = false): ToolCall[] {
   return runs.flatMap((run) =>
     run.kind === "tools"
       ? run.parts.flatMap((part) =>
           part.toolCall &&
           toolLookupName(part.toolCall) === "create_chart" &&
-          part.toolCall.status === "completed"
+          (part.toolCall.status === "completed" || (live && part.toolCall.status === "running"))
             ? [part.toolCall]
             : [],
         )
@@ -688,6 +703,17 @@ function TurnCharts({ calls }: { calls: ToolCall[] }) {
 const TurnChart = memo(function TurnChart({ call }: { call: ToolCall }) {
   const t = useTranslations("chat.tools");
   const spec = useMemo(() => parseChartResult(call.result), [call.result]);
+  const drawing = call.status === "running";
+  useEffect(() => {
+    if (drawing) warmChart();
+  }, [drawing]);
+  if (drawing) {
+    return (
+      <div className="my-4">
+        <ChartSkeleton title={typeof call.args.title === "string" ? call.args.title : undefined} />
+      </div>
+    );
+  }
   return spec === null ? (
     <p className="text-muted-foreground border-border my-3 flex items-center gap-2 rounded-lg border px-3 py-2 text-sm">
       <ChartNoAxesColumn className="size-4 shrink-0" aria-hidden />

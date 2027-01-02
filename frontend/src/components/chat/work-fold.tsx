@@ -104,6 +104,7 @@ export function WorkFold({
   children,
   activity,
   outcome,
+  marks,
 }: {
   /** Tool calls folded away; none means the turn only thought. */
   steps: number;
@@ -118,6 +119,8 @@ export function WorkFold({
   activity?: string;
   /** What the finished work left behind, from `workOutcome`; leads the line when set. */
   outcome?: string | null;
+  /** The logos of the services the work went through, before its line. */
+  marks?: ReactNode;
 }) {
   const t = useTranslations("chat.steps");
   const tChat = useTranslations("chat");
@@ -183,6 +186,7 @@ export function WorkFold({
         {Mark && (
           <Mark className={cn("size-3.5 shrink-0", failed && "text-destructive")} aria-hidden />
         )}
+        {marks}
         <span
           // Keyed on what it says: the step rolls over in place as the next one starts.
           key={running ? label : "settled"}

@@ -143,6 +143,7 @@ function DelegationPanel({
   const locale = useLocale();
   const costsVisible = useChatCostsVisible();
   const tTools = useTranslations("chat.tools");
+  const tNode = useTranslations("workflowNodes.node");
   const { can } = usePermissions();
   // Closed even while it works: three delegates streaming their briefs, steps and
   // drafts at once was a wall nobody could follow. The header says who, where
@@ -251,13 +252,14 @@ function DelegationPanel({
                 // rather than a rendering choice: the frames carry no arguments and
                 // no result, so there is nothing behind a chevron. See
                 // `DelegationStep`.
-                const shown = delegationStep(step, tTools);
+                const shown = delegationStep(step, tTools, tNode);
                 return (
                   <AgentStep
                     key={step.id}
                     label={shown.label}
                     detail={shown.detail}
                     kind={shown.kind}
+                    brand={shown.brand}
                     state={step.ok === null ? "running" : step.ok ? "done" : "error"}
                     expanded={false}
                   />

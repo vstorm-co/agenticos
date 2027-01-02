@@ -4901,7 +4901,8 @@
     },
     "selectAll": "全選",
     "selectNamed": "選擇 {name}",
-    "selectedCount": "已選（{count}）"
+    "selectedCount": "已選（{count}）",
+    "mediaFailed": "無法顯示此檔案"
   },
   "hosted": {
     "placeholder": "提問…",

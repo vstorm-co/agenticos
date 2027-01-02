@@ -4,11 +4,9 @@ import { useTranslations } from "next-intl";
 import { useCallback } from "react";
 
 import { serviceAction } from "@/lib/approval-view";
+import { productAction } from "@/lib/product-tools";
 import { toolEntry, toolLabel } from "@/lib/tool-catalog";
 import { titleWords } from "@/lib/tool-steps";
-
-/** "Gmail: send message" in its two halves; French puts a space before the colon, Chinese uses a wide one. */
-const NODE_NAME = /^(.+?)\s*[:：]\s*(.+)$/;
 
 /**
  * The action an approval would perform, as a translated display label.
@@ -22,13 +20,8 @@ export function useActionPhrase(): (toolName: string) => string {
   const tNode = useTranslations("workflowNodes.node");
   return useCallback(
     (toolName: string) => {
-      const key = `integration_${toolName}.name`;
-      const [, product, verb] = (tNode.has(key) && NODE_NAME.exec(tNode(key))) || [];
-      if (product && verb)
-        return t("actionInService", {
-          action: verb.charAt(0).toLocaleUpperCase() + verb.slice(1),
-          service: product,
-        });
+      const own = productAction(toolName, tNode);
+      if (own !== null) return t("actionInService", { action: own.action, service: own.product });
       const { service, action } = serviceAction(toolName, toolEntry(toolName) !== null);
       return service === null
         ? toolLabel(toolName, tTools)

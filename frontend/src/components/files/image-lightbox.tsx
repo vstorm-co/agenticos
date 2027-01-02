@@ -185,7 +185,10 @@ export function ZoomableImage({
   name,
   className,
   children,
-}: LightboxImage & {
+}: {
+  /** Undefined while the picture is still being made: there is nothing to open yet. */
+  src: string | undefined;
+  name: string;
   className?: string;
   /** The picture as this place draws it. */ children: ReactNode;
 }) {
@@ -195,19 +198,24 @@ export function ZoomableImage({
     <>
       <button
         type="button"
+        disabled={src === undefined}
         onClick={() => setOpen(true)}
         aria-label={t("openFullScreen", { name })}
         className={cn(
-          "group/zoom focus-visible:ring-ring relative block w-fit max-w-full cursor-zoom-in rounded-xl focus-visible:ring-2 focus-visible:outline-none",
+          "group/zoom focus-visible:ring-ring relative block w-fit max-w-full cursor-zoom-in rounded-xl focus-visible:ring-2 focus-visible:outline-none disabled:cursor-default",
           className,
         )}
       >
         {children}
-        <span className="touch:opacity-100 absolute top-2 right-2 grid size-8 place-items-center rounded-lg bg-black/55 text-white opacity-0 transition-opacity group-hover/zoom:opacity-100 group-focus-visible/zoom:opacity-100">
-          <Expand className="size-4" aria-hidden />
-        </span>
+        {src !== undefined && (
+          <span className="touch:opacity-100 absolute top-2 right-2 grid size-8 place-items-center rounded-lg bg-black/55 text-white opacity-0 transition-opacity group-hover/zoom:opacity-100 group-focus-visible/zoom:opacity-100">
+            <Expand className="size-4" aria-hidden />
+          </span>
+        )}
       </button>
-      {open && <ImageLightbox images={[{ src, name }]} index={0} onClose={() => setOpen(false)} />}
+      {open && src !== undefined && (
+        <ImageLightbox images={[{ src, name }]} index={0} onClose={() => setOpen(false)} />
+      )}
     </>
   );
 }

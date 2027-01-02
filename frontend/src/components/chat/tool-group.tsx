@@ -5,12 +5,14 @@ import { NativeDisclosure } from "@/components/ui/native-disclosure";
 
 import { toolLookupName } from "@/lib/tool-identity";
 
+import { useToolStep } from "@/hooks/use-tool-step";
 import { createElement, type ReactNode } from "react";
 import { useTranslations } from "next-intl";
 
 import { toolIcon } from "@/lib/step-icons";
-import { toolStep, type McpServerRef } from "@/lib/tool-steps";
+import type { McpServerRef } from "@/lib/tool-steps";
 import type { ToolCall } from "@/types";
+import { ServiceMark } from "./service-mark";
 
 /** Consecutive calls share one quiet row; agent messages delimit the groups. */
 export function ToolGroup({
@@ -25,13 +27,11 @@ export function ToolGroup({
   collapsible?: boolean;
 }) {
   const t = useTranslations("chat.steps");
-  const tTools = useTranslations("chat.tools");
+  const stepOf = useToolStep(mcpServers);
   const runText = useTranslations("pages.runs");
   if (!collapsible || calls.length < 2) return children;
   const finished = calls.every((call) => call.status === "completed");
-  const steps = calls.map((call) =>
-    toolStep(call.name, call.args, finished, tTools, mcpServers, call),
-  );
+  const steps = calls.map((call) => stepOf(call, finished));
   const labels = [...new Set(steps.map((step) => step.label))];
   const Icon = toolIcon(
     steps[0]!.kind === "mcp" ? calls[0]!.name : toolLookupName(calls[0]!),
@@ -52,7 +52,10 @@ export function ToolGroup({
           {running ? (
             <Spinner className="text-foreground size-3.5 motion-safe:animate-spin" />
           ) : (
-            createElement(Icon, { className: "size-3.5" })
+            <ServiceMark
+              step={steps[0]!}
+              fallback={createElement(Icon, { className: "size-3.5" })}
+            />
           )}
         </span>
         <span className="min-w-0 truncate" title={labels.join(", ")}>

@@ -457,6 +457,17 @@
   --color-chart-fill: oklch(66% 0.16 277);
   --color-track: oklch(95% 0.022 277);
 
+  /* Series of a chart after the first, which wears the page's ink. One fixed order,
+     checked as a set for contrast and colour blindness; dark has steps of its own. */
+  --color-series-1: #257de0;
+  --color-series-2: #f47230;
+  --color-series-3: #00b894;
+  --color-series-4: #f2a600;
+  --color-series-5: #ee7fac;
+  --color-series-6: #008a17;
+  --color-series-7: #6a4ce2;
+  --color-series-8: #ec4647;
+
   /* Neutral page chrome. Page, card and floating surfaces have separate roles;
      fields share the raised surface so they stay legible on the page and in dialogs. */
   --color-sidebar: #f4f4f6;
@@ -701,6 +712,14 @@
     --color-success-ink: #b5b5bf;
     --color-chart: oklch(74% 0.14 277);
     --color-chart-fill: oklch(60% 0.16 277);
+    --color-series-1: #338ced;
+    --color-series-2: #e76624;
+    --color-series-3: #00a888;
+    --color-series-4: #d28e05;
+    --color-series-5: #e24d8b;
+    --color-series-6: #0aac23;
+    --color-series-7: #9887ef;
+    --color-series-8: #eb6263;
     --color-track: oklch(31% 0.035 277);
     --color-success: oklch(68% 0 0);
     --color-warning: oklch(78% 0.1 78);
@@ -757,6 +776,14 @@
   --color-success-ink: #b5b5bf;
   --color-chart: oklch(74% 0.14 277);
   --color-chart-fill: oklch(60% 0.16 277);
+  --color-series-1: #338ced;
+  --color-series-2: #e76624;
+  --color-series-3: #00a888;
+  --color-series-4: #d28e05;
+  --color-series-5: #e24d8b;
+  --color-series-6: #0aac23;
+  --color-series-7: #9887ef;
+  --color-series-8: #eb6263;
   --color-track: oklch(31% 0.035 277);
   --color-success: oklch(68% 0 0);
   --color-warning: oklch(78% 0.1 78);
@@ -814,6 +841,14 @@
   --color-brand-line: var(--brand-300);
   --color-chart: oklch(55% 0.19 277);
   --color-chart-fill: oklch(66% 0.16 277);
+  --color-series-1: #257de0;
+  --color-series-2: #f47230;
+  --color-series-3: #00b894;
+  --color-series-4: #f2a600;
+  --color-series-5: #ee7fac;
+  --color-series-6: #008a17;
+  --color-series-7: #6a4ce2;
+  --color-series-8: #ec4647;
   --color-track: oklch(95% 0.022 277);
   --color-success: oklch(58% 0 0);
   --color-warning: oklch(64% 0.1 72);
@@ -862,6 +897,14 @@
   --color-brand-line: var(--brand-800);
   --color-chart: oklch(74% 0.14 277);
   --color-chart-fill: oklch(60% 0.16 277);
+  --color-series-1: #338ced;
+  --color-series-2: #e76624;
+  --color-series-3: #00a888;
+  --color-series-4: #d28e05;
+  --color-series-5: #e24d8b;
+  --color-series-6: #0aac23;
+  --color-series-7: #9887ef;
+  --color-series-8: #eb6263;
   --color-track: oklch(31% 0.035 277);
   --color-success: oklch(68% 0 0);
   --color-warning: oklch(78% 0.1 78);
@@ -1366,6 +1409,9 @@
   );
   transform: translateX(-100%);
   animation: skeleton-sheen 1.8s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+}
+.skeleton-sheen[data-leaving]::after {
+  animation: none !important;
 }
 @keyframes skeleton-sheen {
   to {

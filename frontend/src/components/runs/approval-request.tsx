@@ -22,6 +22,7 @@ import {
 import { writtenOut } from "@/lib/hidden-characters";
 import { Badge } from "@/components/ui/badge";
 import { MCP_LOGOS } from "@/lib/mcp-logos.generated";
+import { productBrand } from "@/lib/product-tools";
 import { toolIcon } from "@/lib/step-icons";
 import { toolEntry } from "@/lib/tool-catalog";
 import { titleWords } from "@/lib/tool-steps";
@@ -34,24 +35,6 @@ function serviceLogo(service: string): string | null {
   return host === undefined ? null : MCP_LOGOS[host]!;
 }
 
-/** The tools of the products AgenticOS connects itself, by the brand they act in. */
-const PRODUCTS = [
-  ["gmail_", "gmail"],
-  ["google_calendar_", "googlecalendar"],
-  ["google_drive_", "gdrive"],
-  ["google_docs_", "googledocs"],
-  ["google_sheets_", "googlesheets"],
-  ["google_slides_", "googleslides"],
-  ["outlook_mail_", "outlook"],
-  ["outlook_calendar_", "outlookcalendar"],
-  ["microsoft_files_", "onedrive"],
-  ["word_", "word"],
-  ["excel_", "excel"],
-  ["teams_", "microsoftteams"],
-  ["slack_", "slack"],
-  ["odoo_", "odoo"],
-] as const;
-
 /**
  * The mark of what is asking: the service's logo for a tool from an MCP server,
  * the kind of thing a built-in tool does for one of ours.
@@ -59,8 +42,7 @@ const PRODUCTS = [
 export function ToolMark({ toolName, className }: { toolName: string; className?: string }) {
   const entry = toolEntry(toolName);
   // A connected product's own tool is in the catalog, and is still the product's.
-  const product =
-    entry === null ? undefined : PRODUCTS.find(([prefix]) => toolName.startsWith(prefix))?.[1];
+  const product = entry === null ? null : productBrand(toolName);
   const service = product ?? serviceAction(toolName, entry !== null).service;
   const tile = cn(
     "bg-muted/35 border-border/70 flex size-8 shrink-0 items-center justify-center rounded-lg border",

@@ -5099,7 +5099,8 @@
     },
     "selectAll": "Tout sélectionner",
     "selectNamed": "Sélectionner {name}",
-    "selectedCount": "Sélection ({count})"
+    "selectedCount": "Sélection ({count})",
+    "mediaFailed": "Impossible d'afficher ce fichier"
   },
   "hosted": {
     "placeholder": "Posez une question…",

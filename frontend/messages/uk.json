@@ -5111,7 +5111,8 @@
     },
     "selectAll": "Вибрати все",
     "selectNamed": "Вибрати {name}",
-    "selectedCount": "Вибрано ({count})"
+    "selectedCount": "Вибрано ({count})",
+    "mediaFailed": "Не вдалося показати цей файл"
   },
   "hosted": {
     "placeholder": "Поставте запитання…",

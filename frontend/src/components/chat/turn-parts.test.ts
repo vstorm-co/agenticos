@@ -348,15 +348,15 @@ it("uses stable chart identity and excludes pending, failed and external calls",
   external.toolCall = { ...external.toolCall!, presentation_kind: "generic" };
   const pending = tool("pending", "create_chart");
   pending.toolCall = { ...pending.toolCall!, status: "running" };
-  expect(
-    chartCalls([
-      {
-        kind: "tools",
-        parts: [renamed, external, pending, { id: "empty", type: "tool" }],
-        isLast: true,
-      },
-    ]).map((c) => c.id),
-  ).toEqual(["renamed-chart"]);
+  const runs: PartRun[] = [
+    {
+      kind: "tools",
+      parts: [renamed, external, pending, { id: "empty", type: "tool" }],
+      isLast: true,
+    },
+  ];
+  expect(chartCalls(runs).map((c) => c.id)).toEqual(["renamed-chart"]);
+  expect(chartCalls(runs, true).map((c) => c.id)).toEqual(["renamed-chart", "pending"]);
 });
 
 function pendingQuestion(toolCallIds: string[]): QuestionInteraction {
@@ -474,10 +474,10 @@ it("keeps a speech clip and its transcript available outside collapsed tool step
   expect(screen.queryByRole("region")).toBeNull();
   view.rerender(draw(false, speech));
   expect(screen.queryByText("Good")).toBeNull();
-  expect(view.container.querySelector("audio")).toHaveAttribute("controls");
+  expect(screen.getByRole("button", { name: "Play" })).toBeEnabled();
   view.rerender(draw(true, { ...speech, args: {}, result: JSON.stringify(speech.result) }));
   expect(screen.queryByText("Good")).toBeNull();
-  expect(view.container.querySelector("audio")).toHaveAttribute("controls");
+  expect(screen.getByRole("button", { name: "Play" })).toBeEnabled();
   view.rerender(draw(true, { ...speech, result: undefined }));
   expect(view.container.querySelector("audio")).toBeNull();
 });

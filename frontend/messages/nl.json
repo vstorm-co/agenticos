@@ -5111,7 +5111,8 @@
     },
     "selectAll": "Alles selecteren",
     "selectNamed": "{name} selecteren",
-    "selectedCount": "Geselecteerd ({count})"
+    "selectedCount": "Geselecteerd ({count})",
+    "mediaFailed": "Dit bestand kan niet worden weergegeven"
   },
   "hosted": {
     "placeholder": "Stel een vraag…",

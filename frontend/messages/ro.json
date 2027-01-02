@@ -5111,7 +5111,8 @@
     },
     "selectAll": "Selectează tot",
     "selectNamed": "Selectează {name}",
-    "selectedCount": "Selectate ({count})"
+    "selectedCount": "Selectate ({count})",
+    "mediaFailed": "Acest fișier nu a putut fi afișat"
   },
   "hosted": {
     "placeholder": "Pune o întrebare…",

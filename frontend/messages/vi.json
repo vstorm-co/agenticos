@@ -5111,7 +5111,8 @@
     },
     "selectAll": "Chọn tất cả",
     "selectNamed": "Chọn {name}",
-    "selectedCount": "Đã chọn ({count})"
+    "selectedCount": "Đã chọn ({count})",
+    "mediaFailed": "Không thể hiển thị tệp này"
   },
   "hosted": {
     "placeholder": "Đặt một câu hỏi…",

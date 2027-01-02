@@ -5,7 +5,7 @@ import { memo, useMemo, useState, type ReactNode } from "react";
 import { Code2 } from "lucide-react";
 import { toolIcon } from "@/lib/step-icons";
 import { REDACTED_RESULT, type ToolCall } from "@/types";
-import { toolStep } from "@/lib/tool-steps";
+import { useToolStep } from "@/hooks/use-tool-step";
 import { toolEntry, type ToolRenderer } from "@/lib/tool-catalog";
 import { isTableTool } from "@/lib/table-tool-calls";
 import { cn } from "@/lib/utils";
@@ -68,6 +68,7 @@ export const ToolCallCard = memo(function ToolCallCard({
   agents = [],
 }: ToolCallCardProps) {
   const t = useTranslations("chat.tools");
+  const stepOf = useToolStep(mcpServers);
   const renderer = toolEntry(toolLookupName(toolCall))?.render;
   const [expanded, setExpanded] = useState(false);
   const [raw, setRaw] = useState(false);
@@ -87,14 +88,7 @@ export const ToolCallCard = memo(function ToolCallCard({
   // The servers are what turn `linear_create_issue` into "Linear · Create issue".
   // Nothing on a tool call says where it came from, so the prefix is matched against
   // the connections this caller has - see `useMcpToolServers`.
-  const step = toolStep(
-    toolCall.name,
-    toolCall.args,
-    !isRunning && !isParked,
-    t,
-    mcpServers,
-    toolCall,
-  );
+  const step = stepOf(toolCall, !isRunning && !isParked);
 
   const hidden = hiddenCallNote(toolCall);
 
@@ -129,6 +123,7 @@ export const ToolCallCard = memo(function ToolCallCard({
       kind={step.kind}
       icon={toolIcon(step.kind === "mcp" ? toolCall.name : toolLookupName(toolCall), step.kind)}
       logoDomain={step.logoDomain}
+      brand={step.brand}
       mark={
         delegate === null ? undefined : (
           <AgentAvatar
