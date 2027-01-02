@@ -778,6 +778,41 @@ describe("the workspace panel", () => {
     expect(await screen.findByRole("button", { name: /report\.csv/ })).toBeVisible();
   });
 
+  it("puts an open file away for the panel's home, and for another reader", async () => {
+    vi.mocked(apiClient.get).mockImplementation(async (path: string) =>
+      path.includes("/file")
+        ? { path: "/report.csv", content: "month,total", truncated: false }
+        : workspace(),
+    );
+    function Home() {
+      return <button onClick={useRequiredChatWorkspace().openHome}>Panel home</button>;
+    }
+    draw(
+      <>
+        <Home />
+        <WorkspaceFiles
+          buttonSlot={document.body}
+          conversationId="c1"
+          attachments={[]}
+          revision={0}
+        />
+      </>,
+    );
+    await openPanel();
+    const opens = async () => {
+      await userEvent.click(await screen.findByRole("button", { name: /report\.csv/ }));
+      expect(await screen.findByRole("heading", { name: "report.csv" })).toBeVisible();
+    };
+
+    await opens();
+    await userEvent.click(screen.getByRole("button", { name: "Panel home" }));
+    expect(screen.queryByRole("heading", { name: "report.csv" })).toBeNull();
+
+    await opens();
+    act(() => useAuthStore.setState({ sessionOwnerId: "another-reader" }));
+    expect(screen.queryByRole("heading", { name: "report.csv" })).toBeNull();
+  });
+
   it("says when the file changed, which only the listing knows (#500)", async () => {
     // The viewer's header read `MD · 3 B` and stopped: `ViewerFile.modifiedAt`
     // existed and the header rendered it, but the workspace listing had no time
@@ -1119,6 +1154,27 @@ describe("the workspace panel", () => {
       expect(vi.mocked(apiClient.raw).mock.calls.at(-1)?.[0]).toBe(
         "/conversations/c1/workspace/archive?path=uploads%2Faaaaaaaa-repo",
       );
+    });
+
+    it("folds a folder of the list and opens it again", async () => {
+      vi.mocked(apiClient.get).mockResolvedValue(repo());
+      draw(
+        <WorkspaceFiles
+          buttonSlot={document.body}
+          conversationId="c1"
+          attachments={[]}
+          revision={0}
+        />,
+      );
+      await openPanel();
+      await asList();
+      const folder = await screen.findByTitle("uploads/aaaaaaaa-repo");
+      const row = folder.closest("[role=treeitem]");
+      expect(row).toHaveAttribute("aria-expanded", "true");
+      await userEvent.click(folder);
+      expect(row).toHaveAttribute("aria-expanded", "false");
+      await userEvent.click(folder);
+      expect(row).toHaveAttribute("aria-expanded", "true");
     });
 
     it("offers the whole workspace as one zip", async () => {

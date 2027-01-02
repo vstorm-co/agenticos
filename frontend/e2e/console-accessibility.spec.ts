@@ -19,11 +19,10 @@ test("search retains keyboard focus in Windows high contrast", async ({ page }) 
 test("the Builder loading state fits a phone before the agent arrives", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/agents");
-  const card = agentCard(page, SEEDED_AGENT_NAME);
-  await expect(card).toBeVisible();
-  const href = await card
-    .getByRole("link", { name: `Open ${SEEDED_AGENT_NAME}`, exact: true })
-    .getAttribute("href");
+  // A phone lists agents as rows, each one a link, rather than as cards.
+  const row = page.getByRole("link", { name: `Open ${SEEDED_AGENT_NAME}`, exact: true });
+  await expect(row).toBeVisible();
+  const href = await row.getAttribute("href");
   if (!href) throw new Error("The seeded agent has no Builder link");
   const gate = Promise.withResolvers<void>();
   await page.route(`**/api${href}`, async (route) => {
