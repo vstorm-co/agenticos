@@ -18,7 +18,6 @@ vi.mock("@/hooks", () => ({
   useAgents: () => ({ agents: [] }),
   useMembers: () => ({ members: [] }),
   useSpend: (...args: unknown[]) => useSpendMock(...args),
-  usePermissions: () => ({ can: () => true }),
 }));
 
 const PERIOD: Period = { preset: "30d", from: "2026-12-01", to: "2026-12-28" };

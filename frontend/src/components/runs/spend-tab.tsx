@@ -37,7 +37,6 @@ import { CacheBustsCard } from "@/components/runs/cache-busts-card";
 import { ExportMenu } from "@/components/runs/export-menu";
 import { SpendSkeleton } from "@/components/runs/spend-skeleton";
 import { PlatformWorkHint } from "@/components/runs/platform-work-hint";
-import { SpendPartsHelp } from "@/components/runs/spend-parts-help";
 import { PlatformWorkLimits } from "@/components/runs/platform-work-limits";
 import { SpendByPerson } from "@/components/runs/spend-by-person";
 import { SpendInNoRow } from "@/components/runs/spend-in-no-row";
@@ -495,16 +494,13 @@ export function SpendTab({
             label={t("spendWindow")}
             value={`${approximate ? "≈ " : ""}${formatMoney(spend.window_cost_usd ?? agentTotal, locale)}`}
             caption={
-              <>
-                {approximate && spend.window_retained_usd
-                  ? `${t("retainedMonthlySpend", {
-                      amount: formatMoney(spend.window_retained_usd, locale),
-                    })} `
-                  : spend.window_cost_usd !== undefined && month !== null
-                    ? `${t("organizationSpendIncludes")} `
-                    : null}
-                <SpendPartsHelp period={period} groupId={groupId} />
-              </>
+              approximate && spend.window_retained_usd
+                ? t("retainedMonthlySpend", {
+                    amount: formatMoney(spend.window_retained_usd, locale),
+                  })
+                : spend.window_cost_usd !== undefined && month !== null
+                  ? t("organizationSpendIncludes")
+                  : undefined
             }
           />
           {month !== null && <Figure label={t("monthToDate")} value={formatMoney(month, locale)} />}

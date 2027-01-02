@@ -74,7 +74,6 @@ from app.repositories import room_call as room_call_repo
 from app.schemas.agent import QuestionAnswers
 from app.schemas.base import BaseSchema
 from app.schemas.conversation import (
-    QUOTED_EXCERPT_MAX_CHARS,
     ChatPerson,
     ConversationMessageFileSource,
     LocalMessageFileSource,
@@ -1425,7 +1424,6 @@ class AgentSession:
                     "file_ids": data.get("file_ids", []),
                     "client_message_id": client_message_id,
                     "reply_to_message_id": UUID(reply_to) if reply_to is not None else None,
-                    "quoted_excerpt": _wire_text(data.get("quoted_excerpt")),
                 }
             )
             refs = requested_mentions(data)
@@ -1563,13 +1561,6 @@ class AgentSession:
         self._turn_redacts = False
         user_message = data.get("message", "")
         file_ids = data.get("file_ids", [])
-        quoted_excerpt = _wire_text(data.get("quoted_excerpt"))
-        if quoted_excerpt is not None and len(quoted_excerpt) > QUOTED_EXCERPT_MAX_CHARS:
-            await self._emit(
-                "error",
-                {"message": f"Quoted text must be at most {QUOTED_EXCERPT_MAX_CHARS} characters"},
-            )
-            return
         retry_of = _wire_text(data.get("retry_of"))
         if "retry_of" in data and (
             retry_of is None
@@ -1747,7 +1738,6 @@ class AgentSession:
                 project_id=_wire_text(data.get("project_id")),
                 # The message this turn answers, where the person replied to one.
                 reply_to=_wire_text(data.get("reply_to")),
-                quoted_excerpt=quoted_excerpt,
                 mentions=mentioned,
                 participant_agent_ids=participant_agent_ids,
                 retry_of=retry_of,
@@ -1804,12 +1794,17 @@ class AgentSession:
         thread = None
         if in_room:
             thread = prompt.message_id if prompt.reply is None else prompt.reply.message_id
+        model_input = prompt.for_model or user_message
+        if mention_note is not None:
+            model_input = f"{model_input}\n\n{mention_note}"
+        if page_note is not None:
+            model_input = f"{model_input}\n\n{page_note}"
         answered = await self._answer(
             data,
             agent_id=agent_id,
             prompt=prompt,
             user_message=user_message,
-            notes=(mention_note, page_note),
+            model_input=model_input,
             file_ids=file_ids,
             model_profile_id=model_profile_id,
             handover=None,
@@ -1839,6 +1834,9 @@ class AgentSession:
                 agent_id=handover.to.agent_id,
                 prompt=prompt,
                 user_message=user_message,
+                model_input=_handover_prompt(
+                    handover, question=(prompt.for_model or user_message) if in_room else None
+                ),
                 file_ids=file_ids,
                 model_profile_id=model_profile_id,
                 handover=handover,
@@ -1853,12 +1851,12 @@ class AgentSession:
         agent_id: UUID,
         prompt: PersistedPrompt,
         user_message: str,
+        model_input: str,
         file_ids: list[Any],
         model_profile_id: UUID | None,
         handover: Handover | None,
         handovers_left: int,
         thread: UUID | None = None,
-        notes: tuple[str | None, ...] = (),
     ) -> _Answered:
         """Run one agent's answer to the thread, streamed and written down.
 
@@ -2018,12 +2016,10 @@ class AgentSession:
             # token for nothing (#2248). `finish` writes back to the row
             # `prepare` opened.
             async with get_db_context() as db:
-                question = prompt.for_model or user_message
                 # A room may have lost a member since the previous answer. Lock
                 # before reading the new posts and hold through run admission.
                 if self._turn_room and self.current_conversation_id is not None:
-                    conversations = ConversationService(db)
-                    room = await conversations.get_conversation(
+                    await ConversationService(db).get_conversation(
                         UUID(self.current_conversation_id),
                         organization_id=self.organization_id,
                         user_id=self.user.id,
@@ -2031,20 +2027,6 @@ class AgentSession:
                         turn=True,
                         include_favourite=False,
                     )
-                    quote = prompt.reply
-                    if (
-                        prompt.message_id is not None
-                        and quote is not None
-                        and (quote.passage or (quote.quoted is not None and quote.quoted.passage))
-                    ):
-                        # Withdrawal clears the excerpt on the saved reply under this lock.
-                        message = await conversations.get_message(prompt.message_id)
-                        question = await conversations.model_text(message, room)
-                model_input = (
-                    "\n\n".join([question, *(note for note in notes if note is not None)])
-                    if handover is None
-                    else _handover_prompt(handover, question=question if self._turn_room else None)
-                )
                 model_history = await self._history(
                     db,
                     prompt.message_id if handover is None or self._turn_room else None,

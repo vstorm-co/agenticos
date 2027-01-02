@@ -106,7 +106,7 @@ function run(overrides: Record<string, unknown> = {}) {
     provider: null,
     input_tokens: 0,
     output_tokens: 0,
-    cost_usd: "0.300000",
+    cost_usd: "0.0042",
     cost_is_partial: false,
     logfire_trace_id: null,
     error: null,
@@ -248,7 +248,7 @@ describe("TriggerRow run list", () => {
 
     await userEvent.click(screen.getByRole("button", OPEN));
 
-    expect(within(await screen.findByRole("dialog")).getByText(/\$0\.30(?!0)/)).toBeVisible();
+    expect(within(await screen.findByRole("dialog")).getByText(/\$0\.0042/)).toBeVisible();
   });
 
   it("links each fire to its own run detail and execution chat", async () => {

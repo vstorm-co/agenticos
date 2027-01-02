@@ -1,12 +1,21 @@
 """Telling an agent what time it is."""
 
 from collections.abc import Callable
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from datetime import UTC, datetime
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from pydantic_ai import RunContext
 from pydantic_ai.capabilities import AbstractCapability
+from pydantic_ai.messages import (
+    CompactionSurvival,
+    DataCapabilityPart,
+    InstructionPart,
+    ModelMessage,
+    ModelRequest,
+    OperatorSource,
+)
+from pydantic_ai.models import ModelRequestContext
 from pydantic_ai.tools import AgentDepsT
 
 # Weekday, date, time, offset and zone name, in an unambiguous order. ISO-8601 rather
@@ -15,6 +24,20 @@ from pydantic_ai.tools import AgentDepsT
 _FORMAT = "%A, %Y-%m-%d %H:%M:%S %z (%Z)"
 
 _RUNS_REMEMBERED = 64
+
+CLOCK_INSTRUCTION = "now"
+"""The instruction part name `Clock` moves out of the system prompt on a text run."""
+
+
+@dataclass(repr=False, kw_only=True)
+class ClockPart(
+    DataCapabilityPart[str],
+    namespace="agenticos",
+    tag="clock",
+    note="The accompanying {frame} gives the platform's current date and time for this turn.",
+    compaction_survival=CompactionSurvival(keep_latest_by=()),
+):
+    """Platform time kept with the turn that first received it."""
 
 
 @dataclass
@@ -32,13 +55,16 @@ class Clock(AbstractCapability[AgentDepsT]):
     time. A conversation open for an hour would otherwise keep repeating the
     minute it started with, which is the same bug wearing a smaller hat.
 
-    Per run, not per request: the instructions are the system prompt, which
-    sits ahead of the whole conversation in the provider's prompt cache. A line
-    that changed every second rewrote the cache from that point on every
-    request, so a long run paid to cache-write its entire history on every
-    step and read back only the tool definitions. Frozen for the run, every
-    request after the first reads the prefix instead. The next message in the
-    conversation is a new run and reads the time again.
+    Per run, not per request: a line that changed every second would rewrite
+    the request on every step. Frozen for the run, every request after the
+    first sees the same time. The next message in the conversation is a new
+    run and reads the time again.
+
+    On a text run the line is moved out of the system prompt and into that
+    turn's message, then kept there. The system prompt heads the provider's
+    prompt cache, so a new second on the next turn would otherwise rewrite the
+    cached conversation. A realtime call runs no request hook, so it keeps the
+    line in its instructions.
 
     Timezone is configuration because "today" is not a UTC question. For a team
     in Warsaw a run at 00:30 CEST is still the previous day in UTC, and an
@@ -66,9 +92,59 @@ class Clock(AbstractCapability[AgentDepsT]):
         """The current time in the configured zone."""
         return datetime.now(UTC).astimezone(self._zone)
 
-    def get_instructions(self) -> Callable[[RunContext[AgentDepsT]], str]:
+    def get_instructions(self) -> Callable[[RunContext[AgentDepsT]], InstructionPart]:
         """A callable, not a string - so each run gets the time it started at."""
-        return self._line
+        return self._part
+
+    def _part(self, ctx: RunContext[AgentDepsT]) -> InstructionPart:
+        return InstructionPart(self._line(ctx), name=CLOCK_INSTRUCTION, dynamic=True)
+
+    async def before_model_request(
+        self, ctx: RunContext[AgentDepsT], request_context: ModelRequestContext
+    ) -> ModelRequestContext:
+        parameters = request_context.model_request_parameters
+        parts = parameters.instruction_parts or []
+        clock_parts = [part for part in parts if part.name == CLOCK_INSTRUCTION]
+        if not clock_parts:
+            return request_context
+        line = clock_parts[-1].content
+        kept = [part for part in parts if part.name != CLOCK_INSTRUCTION]
+        history_tail = ctx.messages[-1] if ctx.messages else None
+        messages = list(request_context.messages)
+        tail = messages[-1]
+        if isinstance(tail, ModelRequest):
+            self._state(messages, tail, line, history_tail)
+            prompt = [
+                part for part in kept if parameters.instruction_visibility_of(part) != "via_history"
+            ]
+            messages[-1] = replace(tail, instructions=InstructionPart.join(prompt))
+        return replace(
+            request_context,
+            messages=messages,
+            model_request_parameters=replace(parameters, instruction_parts=kept),
+        )
+
+    def _state(
+        self,
+        messages: list[ModelMessage],
+        tail: ModelRequest,
+        line: str,
+        history_tail: ModelMessage | None,
+    ) -> None:
+        """Keep the time on the request that first carried it, or add it to the tail."""
+        if _contains(messages, line):
+            return
+        part = ClockPart(content=line, source=OperatorSource())
+        tail.parts = [*tail.parts, part]
+        # TurnNotices copies the request to keep its notice out of history.
+        # Keep the clock line on the corresponding saved request as well.
+        if (
+            isinstance(history_tail, ModelRequest)
+            and history_tail is not tail
+            and history_tail.timestamp == tail.timestamp
+            and not _contains([history_tail], line)
+        ):
+            history_tail.parts = [*history_tail.parts, part]
 
     def _line(self, ctx: RunContext[AgentDepsT]) -> str:
         # A platform run carries its start on its deps, read from its row. A run
@@ -95,3 +171,12 @@ class Clock(AbstractCapability[AgentDepsT]):
 
     def _format(self, moment: datetime) -> str:
         return f"The current date and time is {moment.astimezone(self._zone).strftime(_FORMAT)}."
+
+
+def _contains(messages: list[ModelMessage], stated: str) -> bool:
+    return any(
+        isinstance(part, ClockPart) and part.content == stated
+        for message in messages
+        if isinstance(message, ModelRequest)
+        for part in message.parts
+    )

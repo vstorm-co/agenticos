@@ -1914,6 +1914,7 @@
     },
     "conversationArchived": "Cette conversation est archivée",
     "conversationDeleted": "Conversation supprimée",
+    "undo": "Annuler",
     "conversationRenamed": "Conversation renommée",
     "conversationRestored": "Conversation restaurée",
     "conversationShared": "Conversation partagée",
@@ -2750,8 +2751,7 @@
       "inReplyTo": "En réponse à {name}",
       "inReplyToYou": "En réponse à vous",
       "replyingTo": "Réponse à <strong>{name}</strong>",
-      "replyingToYourself": "Réponse à vous-même",
-      "replyToSelection": "Répondre au texte sélectionné"
+      "replyingToYourself": "Réponse à vous-même"
     },
     "room": {
       "here": "{count, plural, =1 {{name} est là aussi} other {# personnes sont là avec vous}}",
@@ -2821,7 +2821,6 @@
     "sendNowHint": "L’envoyer dans la tâche en cours maintenant, plutôt qu’après la réponse",
     "sendNowNotWithFiles": "Un message avec des fichiers attend la réponse",
     "sendNowNotWithMentions": "Un message qui désigne quelque chose attend la réponse",
-    "sendNowNotWithQuote": "Un message qui cite un passage attend la réponse",
     "queuedCount": "{count, plural, =1 {1 message en file} other {# messages en file}}",
     "sentIntoTask": "envoyé dans la tâche",
     "moveUp": "Monter",
@@ -3979,7 +3978,7 @@
         "open": "Ouvrir le run",
         "title": "Échecs récents",
         "unknownAgent": "Agent inconnu",
-        "description": "Runs en échec, arrêtés par un budget, un guardrail ou la limite de boucle, ou dont la réponse n’est que partielle, les plus récents d’abord.",
+        "description": "Runs en échec ou à court de budget, les plus récentes d’abord.",
         "timesFailed": "{count, plural, other {# fois}}"
       },
       "runs": {
@@ -4090,6 +4089,22 @@
           "description": "Le playground, le chat web, l’API, Slack, Telegram, Mattermost et le widget intégré s’affichent ici.",
           "title": "Aucun run sur cette période"
         },
+        "names": {
+          "api": "API HTTP",
+          "follow_ups": "Relances",
+          "embed": "Widget",
+          "eval": "Évals",
+          "mattermost": "Mattermost",
+          "playground": "Playground",
+          "schedule": "Planification",
+          "slack": "Slack",
+          "telegram": "Telegram",
+          "web": "Chat web",
+          "workflow": "Workflow",
+          "table": "Table",
+          "whatsapp": "WhatsApp",
+          "zalo": "Zalo"
+        },
         "title": "D’où viennent les runs",
         "description": "D’où viennent les runs : chat web, API, canaux.",
         "unit": "runs"
@@ -4144,7 +4159,7 @@
         "title": "Routines",
         "description": "Ce qui s’exécute sans personne au clavier, le plus proche d’abord, et comment s’est passée le dernier run.",
         "unnamed": "Routine sans titre",
-        "cost": "{cost}",
+        "cost": "${cost}",
         "nextFire": "prochaine : {at} ({zone})",
         "paused": "en pause",
         "neverRun": "pas encore exécutée",
@@ -8799,7 +8814,7 @@
       "defaultOrganizationCustomRole": "Un rôle personnalisé"
     },
     "agentDetail": {
-      "perMonth": "{amount} par mois"
+      "perMonth": "${amount} par mois"
     },
     "agents": {
       "shippedUpdate": {
@@ -8905,7 +8920,7 @@
       "nothingMatches": "Aucun résultat",
       "openChat": "Ouvrir dans le chat",
       "organizationDefault": "Par défaut de l’organisation",
-      "perMonth": "{amount} par mois",
+      "perMonth": "${amount} par mois",
       "publish": "Publier",
       "removesAgentEveryVersion": "Cela supprime l’agent, chacune de ses versions et chaque partage qui pointe vers lui. Ses runs passés sont conservés pour mémoire. Archivez-le plutôt si vous voulez seulement l’arrêter.",
       "removesAgentEveryVersion2": "Cela supprime l’agent, chacune de ses versions et chaque partage qui pointe vers lui. Ses runs passés sont conservés pour mémoire. Archivez-le plutôt si vous voulez seulement l’arrêter.",
@@ -9894,8 +9909,8 @@
       "status": "Statut",
       "statusFilter": "Filtrer par statut",
       "surface": "Surface",
-      "surfaceApi": "API HTTP",
-      "surfaceEmbed": "Widget",
+      "surfaceApi": "API",
+      "surfaceEmbed": "Embed",
       "surfaceFilter": "Filtrer par surface",
       "surfaceMattermost": "Mattermost",
       "surfaceA2a": "A2A",
@@ -9909,7 +9924,7 @@
       "surfaceSlack": "Slack",
       "surfaceTelegram": "Telegram",
       "surfaceTrigger": "Déclencheur",
-      "surfaceWeb": "Chat web",
+      "surfaceWeb": "Web",
       "systemPrompt": "Prompt système",
       "theCostIsAFloor": "Un modèle de ces runs n’avait pas de prix, le coût réel de cet agent peut donc être plus élevé",
       "theMoneyWasStill": "L’argent a quand même été dépensé. C’est le rapport qui échoue, pas le compteur.",
@@ -9932,7 +9947,7 @@
       "version": "version",
       "versionFilter": "Filtrer par version",
       "versionStripCouldNot": "Le résumé par version n’a pas pu être lu",
-      "versionsCaption": "La période choisie, sans les évals, le travail de la plateforme ni les réponses automatiques dans les canaux, une version peut donc afficher moins de runs que le tableau ci-dessous. Un appel reconnecté y occupe une seule ligne, alors qu’ici chacune de ses connexions compte comme un run. Terminés compte tous les statuts - rien n’est exclu, donc cela se lit comme le donut Résultats du tableau de bord. {delegated, select, no {Les runs n’incluent pas ce que cette version a fait comme délégué.} other {Les runs incluent ce que cette version a fait comme délégué.}} Les autres filtres du tableau ne s’appliquent pas ici.",
+      "versionsCaption": "La période choisie, sans les évals, le travail de la plateforme ni les réponses automatiques dans les canaux, une version peut donc afficher moins de runs que le tableau ci-dessous. Terminés compte tous les statuts - rien n’est exclu, donc cela se lit comme le donut Résultats du tableau de bord. {delegated, select, no {Les runs n’incluent pas ce que cette version a fait comme délégué.} other {Les runs incluent ce que cette version a fait comme délégué.}} Les autres filtres du tableau ne s’appliquent pas ici.",
       "versionsTitle": "Par version",
       "whatWentIn": "Ce qui est entré",
       "whatYourAgentsDid2": "Ce que vos agents ont fait, ce que cela a coûté, et ce qui attend une personne.",
@@ -9947,6 +9962,20 @@
       "toolState": "{status, select, completed {Terminé} error {Échec} running {En cours} pending {En cours} unfinished {Non terminé} awaiting_approval {En attente d’approbation} awaiting_answer {En attente d’une réponse} other {Inconnu}}",
       "wantsTo": "<strong>{actor}</strong> veut <strong>{tool}</strong>",
       "askedFor": "Au nom de {email}",
+      "approvalOutgoing": "Texte envoyé ou écrit",
+      "approvalShowAll": "Afficher tout le texte ({count} caractères)",
+      "approvalShowLess": "Afficher moins",
+      "approvableByApprovers": "Toute personne autorisée à décider des approbations peut approuver ceci.",
+      "approvableByYou": "Vous seul pouvez approuver ceci.",
+      "approvableByEither": "La personne au nom de qui cela agit, ou toute personne autorisée à décider des approbations, peut approuver ceci.",
+      "undecidedCall": "Si personne ne décide avant le {when}, l’appel n’est pas effectué et le run se termine.",
+      "undecidedPageAction": "Si personne ne décide avant le {when}, l’action n’est pas effectuée.",
+      "waitsForTitle": "Ce que ce run attend",
+      "waitsForApproval": "En attente d’approbation : {action}",
+      "openTheRequest": "Ouvrir la demande",
+      "waitsForResume": "Toutes les demandes sont décidées. Reprenez le run pour continuer.",
+      "waitsForSomebodyElse": "En attente de l’approbation d’une personne autorisée à décider.",
+      "waitsForUnread": "Impossible de lire ce que ce run attend.",
       "contentHidden": "Ce que cet appel cite de son run n’est montré qu’aux personnes qui peuvent voir ce run.",
       "approveNeedsTheRun": "Seule une personne qui peut voir le run peut approuver ceci. Vous pouvez le rejeter.",
       "approveNeedsItsPerson": "Seule la personne pour qui ce run agit peut approuver ceci. Vous pouvez le rejeter.",
@@ -10001,7 +10030,7 @@
       "surfaceTable": "Table",
       "standaloneRequest": "Requête au modèle",
       "standaloneResponse": "Réponse du modèle",
-      "surfaceEval": "Évals",
+      "surfaceEval": "Éval",
       "evalCase": "Cas d’éval : {dataset} · {input}",
       "evalCaseTitle": "Un cas d’un run d’éval",
       "evalCaseBody": "Ce run a répondu à un cas d’un run d’éval, qui ne conserve aucune conversation. Sa réponse et la façon dont elle a été notée se trouvent sur le run d’éval.",
@@ -10115,30 +10144,7 @@
         "accounting": "Le coût du résumé est inclus dans celui de l’exécution. Un tiret indique un prix ou une consommation inconnus."
       },
       "surfaceZalo": "Zalo",
-      "surfaceImessage": "iMessage",
-      "approvalOutgoing": "Texte envoyé ou écrit",
-      "approvalShowAll": "Afficher tout le texte ({count} caractères)",
-      "approvalShowLess": "Afficher moins",
-      "approvableByApprovers": "Toute personne autorisée à décider des approbations peut approuver ceci.",
-      "approvableByYou": "Vous seul pouvez approuver ceci.",
-      "approvableByEither": "La personne au nom de qui cela agit, ou toute personne autorisée à décider des approbations, peut approuver ceci.",
-      "undecidedCall": "Si personne ne décide avant le {when}, l’appel n’est pas effectué et le run se termine.",
-      "undecidedPageAction": "Si personne ne décide avant le {when}, l’action n’est pas effectuée.",
-      "waitsForTitle": "Ce que ce run attend",
-      "waitsForApproval": "En attente d’approbation : {action}",
-      "openTheRequest": "Ouvrir la demande",
-      "waitsForResume": "Toutes les demandes sont décidées. Reprenez le run pour continuer.",
-      "waitsForSomebodyElse": "En attente de l’approbation d’une personne autorisée à décider.",
-      "waitsForUnread": "Impossible de lire ce que ce run attend.",
-      "spendParts": {
-        "mark": "Qu’est-ce que c’est ?",
-        "label": "À quoi correspond chaque part des dépenses",
-        "agents": "<b>Le travail des agents</b> est ce que coûtent les agents quand des personnes discutent avec eux et quand des routines, des workflows, des tables ou des canaux les lancent. <link>Voir le coût par agent</link>.",
-        "evals": "<b>Les évals</b> exécutent un agent ou une étape de workflow sur des cas de test et notent les réponses. Une personne les lance, ou une suite selon son calendrier. <link>Voir ces runs</link>.",
-        "improvements": "<b>Les améliorations</b> sont les agents de la plateforme qui proposent des changements à vos agents et skills et classent les questions auxquelles votre base de connaissances n’a pas su répondre. Elles partent d’Améliorer et de Lacunes de connaissances. <link>Voir ces runs</link>, ou les limiter dans <services>{tab}</services>.",
-        "platform": "<link>Le voir par type, et où le limiter</link>.",
-        "indexing": "<b>L’indexation</b> prépare les documents pour la recherche dans une base de connaissances. Elle démarre quand une personne ajoute un document ou qu’une source connectée se synchronise. <link>Voir ces appels</link>."
-      }
+      "surfaceImessage": "iMessage"
     },
     "sandboxes": {
       "noAccess": "Aucun accès aux connexions sandbox",
@@ -12890,7 +12896,7 @@
     "fireCount": "{count, plural, =0 {aucun run} =1 {1 run} other {# runs}}",
     "fireStarting": "Démarrage…",
     "fireNotStarted": "Cette requête s’est terminée sans run disponible dans l’historique.",
-    "fireSummary": "{status} · {cost}",
+    "fireSummary": "{status} · {cost} $",
     "openRun": "Ouvrir le run",
     "fireStatus": {
       "completed": "réussi",

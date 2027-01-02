@@ -1914,6 +1914,7 @@
     },
     "conversationArchived": "Această conversație este arhivată",
     "conversationDeleted": "Conversație ștearsă",
+    "undo": "Anulează",
     "conversationRenamed": "Conversație redenumită",
     "conversationRestored": "Conversație restaurată",
     "conversationShared": "Conversație partajată",
@@ -2750,8 +2751,7 @@
       "inReplyTo": "Ca răspuns la {name}",
       "inReplyToYou": "Ca răspuns la tine",
       "replyingTo": "Răspunzi la <strong>{name}</strong>",
-      "replyingToYourself": "Îți răspunzi ție",
-      "replyToSelection": "Răspunde la textul selectat"
+      "replyingToYourself": "Îți răspunzi ție"
     },
     "room": {
       "here": "{count, plural, =1 {Și {name} este aici} few {# persoane sunt aici cu tine} other {# de persoane sunt aici cu tine}}",
@@ -2821,7 +2821,6 @@
     "sendNowHint": "Trimite-l acum în sarcina care rulează, nu după răspuns",
     "sendNowNotWithFiles": "Un mesaj cu fișiere așteaptă răspunsul",
     "sendNowNotWithMentions": "Un mesaj care indică spre ceva așteaptă răspunsul",
-    "sendNowNotWithQuote": "Un mesaj care citează un pasaj așteaptă răspunsul",
     "queuedCount": "{count, plural, =1 {1 mesaj în coadă} few {# mesaje în coadă} other {# de mesaje în coadă}}",
     "sentIntoTask": "trimis în sarcină",
     "moveUp": "Mută în sus",
@@ -3979,7 +3978,7 @@
         "open": "Deschide run-ul",
         "title": "Eșecuri recente",
         "unknownAgent": "Agent necunoscut",
-        "description": "Run-uri care au eșuat, au fost oprite de un buget, de un guardrail sau de limita de buclă ori au dat doar un răspuns parțial, cele mai recente primele.",
+        "description": "Run-uri care au eșuat sau au rămas fără budget, cele mai recente primele.",
         "timesFailed": "{count, plural, one {# dată} few {# ori} other {# de ori}}"
       },
       "runs": {
@@ -4090,6 +4089,22 @@
           "description": "Playground, chat web, API, Slack, Telegram, Mattermost și widgetul încorporat apar aici.",
           "title": "Niciun run în această perioadă"
         },
+        "names": {
+          "api": "HTTP API",
+          "follow_ups": "Pași următori",
+          "embed": "Widget",
+          "eval": "Evaluări",
+          "mattermost": "Mattermost",
+          "playground": "Playground",
+          "schedule": "Programare",
+          "slack": "Slack",
+          "telegram": "Telegram",
+          "web": "Chat web",
+          "workflow": "Workflow",
+          "table": "Tabel",
+          "whatsapp": "WhatsApp",
+          "zalo": "Zalo"
+        },
         "title": "De unde vin run-urile",
         "description": "De unde vin run-urile — chat web, API, canale.",
         "unit": "run-uri"
@@ -4151,7 +4166,7 @@
         "title": "Rutine",
         "description": "Ce rulează fără nimeni la tastatură, în ordinea celei mai apropiate rulări, și cum a decurs ultima.",
         "unnamed": "Rutină fără titlu",
-        "cost": "{cost}",
+        "cost": "${cost}",
         "nextFire": "următoarea {at} ({zone})",
         "paused": "întreruptă",
         "neverRun": "nerulată încă",
@@ -8684,7 +8699,7 @@
       "defaultOrganizationCustomRole": "Un rol personalizat"
     },
     "agentDetail": {
-      "perMonth": "{amount} pe lună"
+      "perMonth": "${amount} pe lună"
     },
     "agents": {
       "shippedUpdate": {
@@ -8790,7 +8805,7 @@
       "nothingMatches": "Nicio potrivire",
       "openChat": "Deschide în chat",
       "organizationDefault": "Implicit pentru organizație",
-      "perMonth": "{amount} pe lună",
+      "perMonth": "${amount} pe lună",
       "publish": "Publică",
       "removesAgentEveryVersion": "Această acțiune elimină agentul, fiecare versiune a sa și fiecare partajare care duce spre el. Run-urile sale trecute sunt păstrate pentru evidență. Arhivează-l în schimb dacă vrei doar să îl oprești.",
       "removesAgentEveryVersion2": "Această acțiune elimină agentul, fiecare versiune a sa și fiecare partajare care duce spre el. Run-urile sale trecute sunt păstrate pentru evidență. Arhivează-l în schimb dacă vrei doar să îl oprești.",
@@ -9778,8 +9793,8 @@
       "status": "Stare",
       "statusFilter": "Filtrează după stare",
       "surface": "Suprafață",
-      "surfaceApi": "HTTP API",
-      "surfaceEmbed": "Widget",
+      "surfaceApi": "API",
+      "surfaceEmbed": "Embed",
       "surfaceFilter": "Filtrează după suprafață",
       "surfaceMattermost": "Mattermost",
       "surfaceA2a": "A2A",
@@ -9793,7 +9808,7 @@
       "surfaceSlack": "Slack",
       "surfaceTelegram": "Telegram",
       "surfaceTrigger": "Declanșator",
-      "surfaceWeb": "Chat web",
+      "surfaceWeb": "Web",
       "systemPrompt": "Prompt de sistem",
       "theCostIsAFloor": "Un model din aceste run-uri nu a avut un preț setat, deci costul real al acestui agent poate fi mai mare",
       "theMoneyWasStill": "Banii au fost totuși cheltuiți. Raportul a eșuat, nu contorul.",
@@ -9816,7 +9831,7 @@
       "version": "versiune",
       "versionFilter": "Filtrează după versiune",
       "versionStripCouldNot": "Rezumatul pe versiuni nu a putut fi citit",
-      "versionsCaption": "Perioada selectată, fără run-urile de evaluare, fără munca platformei și fără răspunsurile automate pe canale, astfel încât o versiune poate afișa mai puține run-uri decât tabelul de mai jos. Un apel reconectat este acolo un singur rând, iar aici fiecare conexiune a lui se numără ca un run. Finalizate numără fiecare stare - fără excluderi, deci corespunde cu diagrama Rezultate din tabloul de bord. {delegated, select, no {Run-urile nu includ ce a făcut această versiune ca delegat.} other {Run-urile includ și ce a făcut această versiune ca delegat.}} Celelalte filtre ale tabelului nu se aplică aici.",
+      "versionsCaption": "Perioada selectată, fără run-urile de evaluare, fără munca platformei și fără răspunsurile automate pe canale, astfel încât o versiune poate afișa mai puține run-uri decât tabelul de mai jos. Finalizate numără fiecare stare - fără excluderi, deci corespunde cu diagrama Rezultate din tabloul de bord. {delegated, select, no {Run-urile nu includ ce a făcut această versiune ca delegat.} other {Run-urile includ și ce a făcut această versiune ca delegat.}} Celelalte filtre ale tabelului nu se aplică aici.",
       "versionsTitle": "După versiune",
       "whatWentIn": "Date de intrare",
       "whatYourAgentsDid2": "Ce au făcut agenții tăi, cât a costat și ce așteaptă aprobarea unei persoane.",
@@ -9831,6 +9846,20 @@
       "toolState": "{status, select, completed {Finalizat} error {Eșuat} running {Rulează} pending {Rulează} unfinished {Neterminat} awaiting_approval {Așteaptă aprobare} awaiting_answer {Așteaptă un răspuns} other {Necunoscut}}",
       "wantsTo": "<strong>{actor}</strong> vrea să apeleze <strong>{tool}</strong>",
       "askedFor": "În numele {email}",
+      "approvalOutgoing": "Textul trimis sau scris",
+      "approvalShowAll": "Afișează tot textul ({count} caractere)",
+      "approvalShowLess": "Afișează mai puțin",
+      "approvableByApprovers": "Oricine poate decide aprobările poate aproba acest lucru.",
+      "approvableByYou": "Doar tu poți aproba acest lucru.",
+      "approvableByEither": "Persoana pentru care acționează sau oricine poate decide aprobările poate aproba acest lucru.",
+      "undecidedCall": "Dacă nimeni nu decide până la {when}, apelul nu este efectuat și run-ul se încheie.",
+      "undecidedPageAction": "Dacă nimeni nu decide până la {when}, acțiunea nu este efectuată.",
+      "waitsForTitle": "Ce așteaptă acest run",
+      "waitsForApproval": "Așteaptă aprobarea: {action}",
+      "openTheRequest": "Deschide cererea",
+      "waitsForResume": "Toate cererile sunt decise. Reia run-ul pentru a continua.",
+      "waitsForSomebodyElse": "Așteaptă aprobarea cuiva care poate decide aprobările.",
+      "waitsForUnread": "Nu s-a putut citi ce așteaptă acest run.",
       "contentHidden": "Ceea ce citează acest apel din run-ul său este afișat doar persoanelor care pot vedea acel run.",
       "approveNeedsTheRun": "Doar cineva care poate vedea run-ul poate aproba acest lucru. Îl poți respinge.",
       "approveNeedsItsPerson": "Doar persoana pentru care acționează acest run poate aproba acest lucru. Îl poți respinge.",
@@ -9885,7 +9914,7 @@
       "surfaceTable": "Tabel",
       "standaloneRequest": "Solicitare către model",
       "standaloneResponse": "Răspuns de la model",
-      "surfaceEval": "Evaluări",
+      "surfaceEval": "Evaluare",
       "evalCase": "Caz de evaluare: {dataset} · {input}",
       "evalCaseTitle": "Un caz dintr-un run de evaluare",
       "evalCaseBody": "Acest run a răspuns la un caz al unui run de evaluare, care nu păstrează o conversație. Răspunsul său și modul în care a fost notat se află pe run-ul de evaluare.",
@@ -10000,30 +10029,7 @@
         "accounting": "Costurile rezumatelor sunt incluse în totalurile run-ului. O liniuță înseamnă că utilizarea sau prețul este necunoscut."
       },
       "surfaceZalo": "Zalo",
-      "surfaceImessage": "iMessage",
-      "approvalOutgoing": "Textul trimis sau scris",
-      "approvalShowAll": "Afișează tot textul ({count} caractere)",
-      "approvalShowLess": "Afișează mai puțin",
-      "approvableByApprovers": "Oricine poate decide aprobările poate aproba acest lucru.",
-      "approvableByYou": "Doar tu poți aproba acest lucru.",
-      "approvableByEither": "Persoana pentru care acționează sau oricine poate decide aprobările poate aproba acest lucru.",
-      "undecidedCall": "Dacă nimeni nu decide până la {when}, apelul nu este efectuat și run-ul se încheie.",
-      "undecidedPageAction": "Dacă nimeni nu decide până la {when}, acțiunea nu este efectuată.",
-      "waitsForTitle": "Ce așteaptă acest run",
-      "waitsForApproval": "Așteaptă aprobarea: {action}",
-      "openTheRequest": "Deschide cererea",
-      "waitsForResume": "Toate cererile sunt decise. Reia run-ul pentru a continua.",
-      "waitsForSomebodyElse": "Așteaptă aprobarea cuiva care poate decide aprobările.",
-      "waitsForUnread": "Nu s-a putut citi ce așteaptă acest run.",
-      "spendParts": {
-        "mark": "Ce este aceasta?",
-        "label": "Ce este fiecare parte a cheltuielilor",
-        "agents": "<b>Munca agenților</b> este cât costă agenții când oamenii discută cu ei și când îi pornesc rutine, workflow-uri, tabele sau canale. <link>Vezi costul pe agent</link>.",
-        "evals": "<b>Evaluările</b> rulează un agent sau un pas de workflow pe cazuri de test și notează răspunsurile. Le pornește cineva sau o suită, după programul ei. <link>Vezi aceste run-uri</link>.",
-        "improvements": "<b>Îmbunătățirile</b> sunt agenții platformei care propun modificări la agenții și skill-urile tale și ordonează întrebările la care baza de cunoștințe nu a putut răspunde. Pornesc din Îmbunătățește și din Lacune de cunoștințe. <link>Vezi aceste run-uri</link> sau limitează-le în <services>{tab}</services>.",
-        "platform": "<link>Vezi-o pe tipuri și unde o limitezi</link>.",
-        "indexing": "<b>Indexarea</b> pregătește documentele pentru căutarea într-o bază de cunoștințe. Pornește când cineva adaugă un document sau când se sincronizează o sursă conectată. <link>Vezi aceste apeluri</link>."
-      }
+      "surfaceImessage": "iMessage"
     },
     "sandboxes": {
       "noAccess": "Fără acces la conexiunile de sandbox",
@@ -12776,7 +12782,7 @@
     "fireCount": "{count, plural, =0 {niciun run} =1 {1 run} few {# run-uri} other {# de run-uri}}",
     "fireStarting": "Se pornește…",
     "fireNotStarted": "Această solicitare s-a încheiat fără un run disponibil în istoric.",
-    "fireSummary": "{status} · {cost}",
+    "fireSummary": "{status} · ${cost}",
     "openRun": "Deschide run-ul",
     "fireStatus": {
       "completed": "reușit",

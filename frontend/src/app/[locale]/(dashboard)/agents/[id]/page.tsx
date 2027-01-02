@@ -223,7 +223,7 @@ import { forSystemAgent, isSystemAgent } from "@/lib/system-agents";
 // The module, not the `@/stores` barrel, which this page's tests stub in part.
 import { useOnboardingStore } from "@/stores/onboarding-store";
 import { Perm } from "@/types/permissions";
-import { useLocale, useTranslations } from "next-intl";
+import { useTranslations } from "next-intl";
 import { toast } from "sonner";
 import { DIALOG_CANVAS, DIALOG_FORM, DIALOG_SCROLL } from "@/lib/dialog-sizes";
 import { applyMcpToolSelection, bindingKey } from "@/lib/mcp-servers";
@@ -280,7 +280,6 @@ function AgentBuilderPage({ params }: PageProps) {
   const phone = usePhoneLayout();
   const monetary = useMonetaryInputs();
   const money = useMoney();
-  const locale = useLocale();
   const t = useTranslations("pages.agents");
   // The reader's own MCP accounts: the tools of a server bound only through each
   // person's account are listed from theirs.
@@ -849,7 +848,7 @@ function AgentBuilderPage({ params }: PageProps) {
           ? [
               {
                 key: "budget",
-                label: t("perMonth", { amount: money.format(spec.budget.monthly_usd, locale) }),
+                label: t("perMonth", { amount: spec.budget.monthly_usd }),
                 icon: MAP_ICONS.budget,
               },
             ]
@@ -982,8 +981,6 @@ function AgentBuilderPage({ params }: PageProps) {
     return nodes;
   }, [
     spec,
-    money,
-    locale,
     exposures,
     embeds,
     collections,

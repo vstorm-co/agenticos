@@ -53,7 +53,7 @@ describe("the answer quality widget (#2084)", () => {
     renderWidget();
 
     expect(screen.getByText("Slack: 75% positive")).toBeInTheDocument();
-    expect(screen.getByText("Web chat: 83% positive")).toBeInTheDocument();
+    expect(screen.getByText("Web: 83% positive")).toBeInTheDocument();
   });
 
   it("tells a watch check from a channel reply, which share a surface", () => {

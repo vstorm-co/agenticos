@@ -35,7 +35,8 @@ export function SurfacesWidget({ title, hint, period, options }: DashboardWidget
       <UsageBody period={period} emptyKey="surfaces" loadingVariant="bars" options={options}>
         {(usage) => {
           const rows = (usage.by_surface ?? []).map(({ surface_name: name, runs }) => ({
-            label: surfaceLabel(name, tSurfaces),
+            // The card says some surfaces its own way, and the rest as the run list does.
+            label: t.has(`names.${name}`) ? t(`names.${name}`) : surfaceLabel(name, tSurfaces),
             value: runs,
             icon: <SurfaceIcon surface={name} />,
             // The runs behind this bar, over the window this bar counted -

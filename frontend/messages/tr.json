@@ -3745,7 +3745,7 @@
       }
     },
     "agentDetail": {
-      "perMonth": "Ayda {amount}"
+      "perMonth": "Ayda ${amount}"
     },
     "auth": {
       "backSign": "Girişe dön",
@@ -4804,7 +4804,7 @@
       "nothingMatches": "Eşleşme yok",
       "openChat": "Sohbette aç",
       "organizationDefault": "Kuruluş varsayılanı",
-      "perMonth": "Ayda {amount}",
+      "perMonth": "Ayda ${amount}",
       "publish": "Yayımla",
       "removesAgentEveryVersion": "Bu işlem agentı, tüm sürümlerini ve ona yönlendiren bütün paylaşımları kaldırır. Geçmiş runlar kayıt olarak saklanır. Yalnızca kullanımı durdurmak istiyorsanız arşivleyin.",
       "removesAgentEveryVersion2": "Bu işlem agentı, tüm sürümlerini ve ona yönlendiren bütün paylaşımları kaldırır. Geçmiş runlar kayıt olarak saklanır. Yalnızca kullanımı durdurmak istiyorsanız arşivleyin.",
@@ -6494,8 +6494,8 @@
       "status": "Durum",
       "statusFilter": "Duruma göre filtrele",
       "surface": "Erişim noktası",
-      "surfaceApi": "HTTP API",
-      "surfaceEmbed": "Widget",
+      "surfaceApi": "API",
+      "surfaceEmbed": "Embed",
       "surfaceFilter": "Erişim noktasına göre filtrele",
       "surfaceMattermost": "Mattermost",
       "surfaceA2a": "A2A",
@@ -6509,7 +6509,7 @@
       "surfaceSlack": "Slack",
       "surfaceTelegram": "Telegram",
       "surfaceTrigger": "Tetikleyici",
-      "surfaceWeb": "Web sohbeti",
+      "surfaceWeb": "Web",
       "systemPrompt": "Sistem promptu",
       "theCostIsAFloor": "Bu runlardaki modellerden birinin fiyatı belirtilmemiş; bu nedenle bu agentın gerçek maliyeti daha yüksek olabilir.",
       "theMoneyWasStill": "Para yine de harcandı. Başarısız olan sayaç değil, rapordur.",
@@ -6532,7 +6532,7 @@
       "version": "sürüm",
       "versionFilter": "Sürüme göre filtrele",
       "versionStripCouldNot": "Sürüme göre özet okunamadı",
-      "versionsCaption": "Seçilen dönem; eval'ler, platform işleri ve kanallardaki otomatik yanıtlar hariç. Bu nedenle sürümün run sayısı aşağıdaki tablodakinden az olabilir. Yeniden bağlanan bir arama orada tek satırdır, burada ise her bağlantısı bir run sayılır. Tamamlananlar tüm durumları sayar; hiçbiri hariç tutulmaz ve bu nedenle Kontrol Panelindeki Sonuçlar halkasıyla eşleşir. {delegated, select, no {Runlara, bu sürümün temsilci olarak yaptığı işler dahil değildir.} other {Runlara, bu sürümün temsilci olarak yaptığı işler de dahildir.}} Tablonun diğer filtreleri burada geçerli değildir.",
+      "versionsCaption": "Seçilen dönem; eval'ler, platform işleri ve kanallardaki otomatik yanıtlar hariç. Bu nedenle sürümün run sayısı aşağıdaki tablodakinden az olabilir. Tamamlananlar tüm durumları sayar; hiçbiri hariç tutulmaz ve bu nedenle Kontrol Panelindeki Sonuçlar halkasıyla eşleşir. {delegated, select, no {Runlara, bu sürümün temsilci olarak yaptığı işler dahil değildir.} other {Runlara, bu sürümün temsilci olarak yaptığı işler de dahildir.}} Tablonun diğer filtreleri burada geçerli değildir.",
       "versionsTitle": "Sürüme göre",
       "whatWentIn": "Neler girdi",
       "whatYourAgentsDid2": "Agentlarınızın yaptıkları, maliyetleri ve kullanıcı bekleyen işler.",
@@ -6547,6 +6547,20 @@
       "toolState": "{status, select, completed {Tamamlandı} error {Başarısız} running {Çalışıyor} pending {Çalışıyor} unfinished {Tamamlanmadı} awaiting_approval {Onay bekliyor} awaiting_answer {Yanıt bekliyor} other {Bilinmiyor}}",
       "wantsTo": "<strong>{actor}</strong>, <strong>{tool}</strong> aracını kullanmak istiyor",
       "askedFor": "{email} adına",
+      "approvalOutgoing": "Gönderdiği veya yazdığı metin",
+      "approvalShowAll": "Tüm metni göster ({count} karakter)",
+      "approvalShowLess": "Daha az göster",
+      "approvableByApprovers": "Onaylara karar verebilen herkes bunu onaylayabilir.",
+      "approvableByYou": "Bunu yalnızca siz onaylayabilirsiniz.",
+      "approvableByEither": "Bunu, adına işlem yapılan kişi veya onaylara karar verebilen herkes onaylayabilir.",
+      "undecidedCall": "{when} tarihine kadar kimse karar vermezse çağrı yapılmaz ve run sona erer.",
+      "undecidedPageAction": "{when} tarihine kadar kimse karar vermezse işlem yapılmaz.",
+      "waitsForTitle": "Bu run neyi bekliyor",
+      "waitsForApproval": "Onay bekliyor: {action}",
+      "openTheRequest": "İsteği aç",
+      "waitsForResume": "Tüm istekler karara bağlandı. Devam etmek için run’ı sürdürün.",
+      "waitsForSomebodyElse": "Onaylara karar verebilen birinin onayını bekliyor.",
+      "waitsForUnread": "Bu run’ın neyi beklediği okunamadı.",
       "contentHidden": "Bu çağrının run’ından alıntıladığı içeriği yalnızca o run’ı görebilenler görür.",
       "approveNeedsTheRun": "Bunu yalnızca run’ı görebilen biri onaylayabilir. Reddedebilirsiniz.",
       "approveNeedsItsPerson": "Bunu yalnızca bu run’ın adına çalıştığı kişi onaylayabilir. Reddedebilirsiniz.",
@@ -6666,30 +6680,7 @@
         "accounting": "Özet maliyeti çalıştırmaya dahildir. Çizgi, kullanım veya fiyatın bilinmediğini gösterir."
       },
       "surfaceZalo": "Zalo",
-      "surfaceImessage": "iMessage",
-      "approvalOutgoing": "Gönderdiği veya yazdığı metin",
-      "approvalShowAll": "Tüm metni göster ({count} karakter)",
-      "approvalShowLess": "Daha az göster",
-      "approvableByApprovers": "Onaylara karar verebilen herkes bunu onaylayabilir.",
-      "approvableByYou": "Bunu yalnızca siz onaylayabilirsiniz.",
-      "approvableByEither": "Bunu, adına işlem yapılan kişi veya onaylara karar verebilen herkes onaylayabilir.",
-      "undecidedCall": "{when} tarihine kadar kimse karar vermezse çağrı yapılmaz ve run sona erer.",
-      "undecidedPageAction": "{when} tarihine kadar kimse karar vermezse işlem yapılmaz.",
-      "waitsForTitle": "Bu run neyi bekliyor",
-      "waitsForApproval": "Onay bekliyor: {action}",
-      "openTheRequest": "İsteği aç",
-      "waitsForResume": "Tüm istekler karara bağlandı. Devam etmek için run’ı sürdürün.",
-      "waitsForSomebodyElse": "Onaylara karar verebilen birinin onayını bekliyor.",
-      "waitsForUnread": "Bu run’ın neyi beklediği okunamadı.",
-      "spendParts": {
-        "mark": "Bu nedir?",
-        "label": "Harcamanın her bölümü nedir",
-        "agents": "<b>Agent işleri</b>, insanlar agentlarla sohbet ettiğinde ve rutinler, iş akışları, tablolar veya kanallar onları başlattığında oluşan maliyettir. <link>Agent başına maliyeti görün</link>.",
-        "evals": "<b>Değerlendirmeler</b>, bir agentı veya iş akışı adımını test örneklerinde çalıştırır ve yanıtları puanlar. Onları bir kişi ya da zamanlamasına göre bir test paketi başlatır. <link>Bu runları görün</link>.",
-        "improvements": "<b>İyileştirmeler</b>, agentlarınız ve skilleriniz için değişiklik öneren ve bilgi tabanınızın yanıtlayamadığı soruları düzenleyen platform agentlarıdır. İyileştir'den ve bilgi boşluklarından başlarlar. <link>Bu runları görün</link> veya <services>{tab}</services> içinde sınırlayın.",
-        "platform": "<link>Türüne göre ve nerede sınırlandığını görün</link>.",
-        "indexing": "<b>Dizinleme</b>, belgeleri bir bilgi tabanında aramaya hazırlar. Biri belge eklediğinde veya bağlı bir kaynak eşitlendiğinde başlar. <link>Bu çağrıları görün</link>."
-      }
+      "surfaceImessage": "iMessage"
     },
     "adminSettingsLayout": {
       "title": "Dağıtım ayarları",
@@ -10480,7 +10471,7 @@
         "open": "Run'ı aç",
         "title": "Son başarısızlıklar",
         "unknownAgent": "Bilinmeyen agent",
-        "description": "Başarısız olan, bir budget, guardrail veya döngü sınırı tarafından durdurulan ya da yalnızca kısmi yanıt veren runlar, en yeniden başlayarak.",
+        "description": "En yeniden başlayarak başarısız olan veya budgetı tükenen runlar.",
         "timesFailed": "{count, plural, other {# kez}}"
       },
       "runs": {
@@ -10591,6 +10582,20 @@
           "description": "Playground, web sohbeti, API, Slack, Telegram, Mattermost ve gömülü widget burada görünür.",
           "title": "Bu dönemde run yok"
         },
+        "names": {
+          "api": "HTTP API",
+          "embed": "Widget",
+          "mattermost": "Mattermost",
+          "playground": "Playground",
+          "schedule": "Zamanlama",
+          "slack": "Slack",
+          "telegram": "Telegram",
+          "web": "Web sohbeti",
+          "workflow": "Workflow",
+          "follow_ups": "Takip mesajları",
+          "table": "Tablo",
+          "zalo": "Zalo"
+        },
         "title": "Runların başlangıç noktaları",
         "description": "Runların nereden geldiği: web sohbeti, API ve kanallar.",
         "unit": "run"
@@ -10652,7 +10657,7 @@
         "title": "Rutinler",
         "description": "Kimse başında değilken çalışan işler, en yakında başlayandan itibaren ve son çalışmanın sonucu.",
         "unnamed": "Adsız rutin",
-        "cost": "{cost}",
+        "cost": "${cost}",
         "nextFire": "sonraki {at} ({zone})",
         "paused": "duraklatıldı",
         "neverRun": "henüz çalışmadı",
@@ -12373,6 +12378,7 @@
     },
     "conversationArchived": "Bu konuşma arşivlendi",
     "conversationDeleted": "Konuşma silindi",
+    "undo": "Geri al",
     "conversationRenamed": "Konuşmanın adı değiştirildi",
     "conversationRestored": "Konuşma geri yüklendi",
     "conversationShared": "Konuşma paylaşıldı",
@@ -13175,8 +13181,7 @@
       "inReplyTo": "{name} kişisine yanıt",
       "inReplyToYou": "Size yanıt",
       "replyingTo": "<strong>{name}</strong> kişisine yanıt veriliyor",
-      "replyingToYourself": "Kendinize yanıt veriyorsunuz",
-      "replyToSelection": "Seçili metni yanıtla"
+      "replyingToYourself": "Kendinize yanıt veriyorsunuz"
     },
     "room": {
       "here": "{count, plural, =1 {{name} de burada} other {# kişi sizinle burada}}",
@@ -13246,7 +13251,6 @@
     "sendNowHint": "Yanıt sonrasını beklemek yerine şu anda çalışan göreve gönder",
     "sendNowNotWithFiles": "Dosya içeren mesaj için yanıt beklenir",
     "sendNowNotWithMentions": "Bir öğeye işaret eden mesaj için yanıt beklenir",
-    "sendNowNotWithQuote": "Bir pasajı alıntılayan ileti yanıtı bekler",
     "queuedCount": "{count, plural, =1 {1 mesaj sıraya alındı} other {# mesaj sıraya alındı}}",
     "sentIntoTask": "göreve gönderildi",
     "moveUp": "Yukarı taşı",
@@ -14952,7 +14956,7 @@
     "fireCount": "{count, plural, =0 {run yok} =1 {1 run} other {# run}}",
     "fireStarting": "Başlatılıyor…",
     "fireNotStarted": "İstek sona erdi. Geçmişte kullanılabilir bir ajan çalışması yok.",
-    "fireSummary": "{status} · {cost}",
+    "fireSummary": "{status} · ${cost}",
     "openRun": "Run’ı aç",
     "fireStatus": {
       "completed": "başarılı",

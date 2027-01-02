@@ -131,7 +131,7 @@ class BudgetExceeded(Exception):
         # alone would not say whose cap to go and ask about.
         label = f"{subject} department monthly" if subject else scope.label
         super().__init__(
-            f"{label} budget exhausted: {usd(spent_usd)} spent of {usd(limit_usd)} limit"
+            f"{label} budget exhausted: ${spent_usd:.4f} spent of {usd(limit_usd)} limit"
         )
 
 

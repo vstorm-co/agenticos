@@ -2,14 +2,7 @@ import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import {
-  ReplyQuote,
-  ReplyingTo,
-  replyExcerpt,
-  replyPassage,
-  selectedPassage,
-  selectedPassageMessageId,
-} from "./reply-quote";
+import { ReplyQuote, ReplyingTo, replyExcerpt } from "./reply-quote";
 import { useAuthStore } from "@/stores";
 
 const anna = { user_id: "u-2", name: "Anna", has_avatar: false, avatar_color: null };
@@ -73,23 +66,6 @@ describe("ReplyQuote", () => {
     await userEvent.click(screen.getByRole("button", { name: /old/ }));
   });
 
-  it("expands the full saved passage when its source is gone", async () => {
-    const excerpt = "First line\nSecond line\nLast saved line";
-    render(<ReplyQuote reply={{ messageId: "gone", role: "assistant", excerpt, passage: true }} />);
-    const passage = screen.getByText(excerpt, { normalizer: (text) => text });
-    const more = screen.getByRole("button", { name: "Show more" });
-    expect(passage).toHaveClass("line-clamp-2");
-    expect(more).toHaveAttribute("aria-expanded", "false");
-
-    await userEvent.click(more);
-    expect(passage).not.toHaveClass("line-clamp-2");
-    const less = screen.getByRole("button", { name: "Show less" });
-    expect(less).toHaveAttribute("aria-expanded", "true");
-
-    await userEvent.click(less);
-    expect(passage).toHaveClass("line-clamp-2");
-  });
-
   it("jumps without animation when reduced motion is requested", async () => {
     const media = window.matchMedia("");
     const match = vi.spyOn(window, "matchMedia").mockReturnValue({ ...media, matches: true });
@@ -112,49 +88,6 @@ describe("ReplyQuote", () => {
     expect(replyExcerpt("a\n\n  b")).toBe("a b");
     expect(replyExcerpt("x".repeat(300))).toBe(`${"x".repeat(280)}…`);
   });
-
-  it("keeps a selected passage past the whole-message excerpt", () => {
-    expect(replyPassage("  step two\n\n about dates  ")).toBe("  step two\n\n about dates  ");
-    expect(replyPassage("x".repeat(300))).toBe("x".repeat(300));
-    expect(replyPassage("y".repeat(8000))).toBe("y".repeat(8000));
-    expect(replyPassage("y".repeat(8001))).toBe(`${"y".repeat(7999)}…`);
-    expect(replyPassage("🙂".repeat(8000))).toBe("🙂".repeat(8000));
-  });
-
-  it("reads a selection only when it sits inside the message", () => {
-    const root = document.createElement("p");
-    root.setAttribute("data-message-text", "");
-    root.textContent = "Plan: step two about dates";
-    document.body.append(root);
-    expect(selectedPassage(null)).toBeNull();
-    expect(selectedPassage(root)).toBeNull();
-
-    const range = document.createRange();
-    range.selectNodeContents(root);
-    window.getSelection()?.removeAllRanges();
-    window.getSelection()?.addRange(range);
-    expect(selectedPassage(root)).toBe("Plan: step two about dates");
-    root.setAttribute("data-source-message-id", "m-early");
-    expect(selectedPassageMessageId(root)).toBe("m-early");
-
-    const outside = document.createElement("p");
-    outside.textContent = "elsewhere";
-    document.body.append(outside);
-    const other = document.createRange();
-    other.selectNodeContents(outside);
-    window.getSelection()?.removeAllRanges();
-    window.getSelection()?.addRange(other);
-    expect(selectedPassage(root)).toBeNull();
-
-    root.textContent = "   ";
-    const blank = document.createRange();
-    blank.selectNodeContents(root);
-    window.getSelection()?.removeAllRanges();
-    window.getSelection()?.addRange(blank);
-    expect(selectedPassage(root)).toBeNull();
-    root.remove();
-    outside.remove();
-  });
 });
 
 describe("ReplyingTo", () => {
@@ -174,20 +107,5 @@ describe("ReplyingTo", () => {
       <ReplyingTo reply={{ messageId: "m", role: "user", excerpt: "x" }} onCancel={cancel} />,
     );
     expect(screen.getByText("Replying to yourself")).toBeInTheDocument();
-
-    rerender(
-      <ReplyingTo
-        reply={{
-          messageId: "m",
-          role: "assistant",
-          excerpt: "a__b  = 1\n\nprint(a__b)",
-          passage: true,
-        }}
-        onCancel={cancel}
-      />,
-    );
-    expect(
-      screen.getByText("a__b  = 1\n\nprint(a__b)", { normalizer: (text) => text }),
-    ).toHaveClass("whitespace-pre-wrap");
   });
 });

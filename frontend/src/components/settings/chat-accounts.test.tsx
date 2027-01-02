@@ -56,17 +56,6 @@ describe("connected chat accounts", () => {
     expect(screen.getByText("Mattermost")).toBeVisible();
   });
 
-  it.each([
-    ["sms", "SMS"],
-    ["email", "Email"],
-    ["imessage", "iMessage"],
-  ])("names an account linked over %s", async (platform, name) => {
-    vi.mocked(listLinkedAccounts).mockResolvedValue([account({ platform })]);
-    render(<ChatAccounts />);
-
-    expect(await screen.findByText(name)).toBeVisible();
-  });
-
   it("falls back to the username when there is no display name", async () => {
     vi.mocked(listLinkedAccounts).mockResolvedValue([account({ platform_display_name: null })]);
     render(<ChatAccounts />);

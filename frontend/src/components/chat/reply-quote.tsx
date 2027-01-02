@@ -3,7 +3,6 @@
 import { markdownAsText } from "@/lib/markdown-text";
 import { CornerUpLeft, X } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { useId, useState } from "react";
 
 import { accountName, namedAccount } from "@/lib/channel-account";
 import { jumpToMessage } from "@/lib/jump-to-message";
@@ -17,45 +16,10 @@ type NamedAgent = { id: string | null; name: string };
 /** How much of a message a reply quotes - the server cuts the same. */
 const EXCERPT_CHARS = 280;
 
-/** How much of a selected passage a reply keeps - the server cuts the same. */
-const PASSAGE_CHARS = 8000;
-
 /** A message as one short line, the way the server quotes it. */
 export function replyExcerpt(text: string): string {
   const flat = markdownAsText(text).split(/\s+/).filter(Boolean).join(" ");
   return flat.length <= EXCERPT_CHARS ? flat : `${flat.slice(0, EXCERPT_CHARS)}…`;
-}
-
-/** A selected passage, kept past the whole-message excerpt. */
-export function replyPassage(text: string): string {
-  if (text.length <= PASSAGE_CHARS) return text;
-  const characters = Array.from(text);
-  return characters.length <= PASSAGE_CHARS
-    ? text
-    : `${characters.slice(0, PASSAGE_CHARS - 1).join("")}…`;
-}
-
-/** The passage selected inside `root`, or nothing when the selection is elsewhere. */
-export function selectedPassage(root: Element | null): string | null {
-  const selected = window.getSelection();
-  if (!root || !selected || selected.isCollapsed || selected.rangeCount === 0) return null;
-  const anchor = selected.anchorNode;
-  const origin = anchor instanceof Element ? anchor : anchor?.parentElement;
-  const body = origin?.closest("[data-message-text]");
-  if (!body || !root.contains(body) || !body.contains(selected.focusNode)) return null;
-  const text = selected.toString();
-  return text.trim() ? replyPassage(text) : null;
-}
-
-/** The saved message a selection belongs to, when a merged turn kept that id. */
-export function selectedPassageMessageId(root: Element | null): string | null {
-  const selected = window.getSelection();
-  if (!root || !selected || selected.isCollapsed || selected.rangeCount === 0) return null;
-  const anchor = selected.anchorNode;
-  const origin = anchor instanceof Element ? anchor : anchor?.parentElement;
-  const body = origin?.closest("[data-message-text]");
-  if (!body || !root.contains(body) || !body.contains(selected.focusNode)) return null;
-  return body.getAttribute("data-source-message-id");
 }
 
 /** Who wrote the quoted message: the reader, a teammate, a chat account, or an agent by its name. */
@@ -92,10 +56,7 @@ export function ReplyQuote({
   embedded?: boolean;
 }) {
   const t = useTranslations("chat.reply");
-  const tChat = useTranslations("chat");
   const author = useQuotedAuthor(reply, agents);
-  const [expanded, setExpanded] = useState(false);
-  const excerptId = useId();
 
   return (
     <div
@@ -120,28 +81,10 @@ export function ReplyQuote({
             {author.mine ? t("inReplyToYou") : t("inReplyTo", { name: author.name })}
           </span>
         </span>
-        <span
-          id={excerptId}
-          className={cn(
-            "text-muted-foreground block text-xs leading-relaxed break-words",
-            !expanded && "line-clamp-2",
-            reply.passage && "whitespace-pre-wrap",
-          )}
-        >
-          {reply.passage ? reply.excerpt : markdownAsText(reply.excerpt)}
+        <span className="text-muted-foreground line-clamp-2 text-xs leading-relaxed break-words">
+          {markdownAsText(reply.excerpt)}
         </span>
       </button>
-      {reply.passage && reply.excerpt && (
-        <button
-          type="button"
-          aria-controls={excerptId}
-          aria-expanded={expanded}
-          className="text-muted-foreground hover:text-foreground ml-3 text-xs underline"
-          onClick={() => setExpanded((open) => !open)}
-        >
-          {expanded ? tChat("showLess") : tChat("showMore")}
-        </button>
-      )}
     </div>
   );
 }
@@ -167,13 +110,8 @@ export function ReplyingTo({ reply, onCancel }: { reply: MessageReply; onCancel:
                 strong: (chunks) => <span className="font-semibold">{chunks}</span>,
               })}
         </p>
-        <p
-          className={cn(
-            "text-muted-foreground text-xs leading-relaxed break-words",
-            reply.passage ? "max-h-40 overflow-y-auto whitespace-pre-wrap" : "line-clamp-2",
-          )}
-        >
-          {reply.passage ? reply.excerpt : markdownAsText(reply.excerpt)}
+        <p className="text-muted-foreground line-clamp-2 text-xs leading-relaxed break-words">
+          {markdownAsText(reply.excerpt)}
         </p>
       </div>
       <button
