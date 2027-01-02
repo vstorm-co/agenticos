@@ -19,6 +19,8 @@ Two things are versioned separately from this file and worth knowing about:
 
 ## [Unreleased]
 
+## [1.139.0] - 2027-01-02
+
 ### Added
 
 - An approval request shows the text a call would send or write before **Approve**
@@ -26861,7 +26863,8 @@ installed hook did nothing.
   codebase has diverged from the generator past the point where a 3-way merge
   helps.
 
-[Unreleased]: https://github.com/vstorm-co/agenticos/compare/v1.138.0...HEAD
+[Unreleased]: https://github.com/vstorm-co/agenticos/compare/v1.139.0...HEAD
+[1.139.0]: https://github.com/vstorm-co/agenticos/compare/v1.138.0...v1.139.0
 [1.138.0]: https://github.com/vstorm-co/agenticos/compare/v1.137.0...v1.138.0
 [1.137.0]: https://github.com/vstorm-co/agenticos/compare/v1.136.0...v1.137.0
 [1.136.0]: https://github.com/vstorm-co/agenticos/compare/v1.135.0...v1.136.0
