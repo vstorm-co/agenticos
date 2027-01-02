@@ -696,6 +696,39 @@ class TestAcrossRuns:
         assert PROJECT_TEXT not in str(follow_up)
         assert [block.text for block in sent_blocks(seen[-1])] == [PROJECT_TEXT]
 
+    @pytest.mark.parametrize("legacy_checkpoint", [False, True])
+    async def test_revoked_desktop_instructions_are_absent_from_the_next_model_request(
+        self, legacy_checkpoint: bool
+    ) -> None:
+        from app.services.message_history import (
+            without_standing_instructions,
+            without_stored_standing_instructions,
+        )
+
+        seen: list[list[ModelMessage]] = []
+        local_text = "AGENTS.md: use the private build host. CLAUDE.md: use the internal registry."
+
+        def respond(messages: list[ModelMessage], info: AgentInfo) -> ModelResponse:
+            seen.append(messages)
+            return ModelResponse(parts=[TextPart("ok")])
+
+        capabilities, _ = by_authority(
+            [], [StandingText("local_instructions", local_text)], realtime=False
+        )
+        model = FunctionModel(respond)
+        earlier = await Agent(model, capabilities=capabilities).run("one")
+        assert [block.text for block in sent_blocks(seen[-1])] == [local_text]
+
+        if legacy_checkpoint:
+            stored = without_stored_standing_instructions(dump_messages(earlier.all_messages()))
+            replayed = ModelMessagesTypeAdapter.validate_python(stored)
+        else:
+            replayed = without_standing_instructions(earlier.all_messages())
+        await Agent(model).run("two", message_history=replayed)
+
+        assert local_text not in str(seen[-1])
+        assert typed_prompts(seen[-1]) == ["one", "two"]
+
 
 def _texts(body: dict[str, Any]) -> list[tuple[str, str]]:
     """Every text the request carries, with the voice it is sent in: `system` or `user`.

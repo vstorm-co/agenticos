@@ -141,13 +141,15 @@ class TestPerRun:
         assert "09:00:00" in early
         assert "10:30:00" in late
 
-    def test_a_follow_up_keeps_the_system_prompt_when_the_clock_moves(self):
+    @pytest.mark.parametrize("outage", [False, True])
+    def test_a_follow_up_keeps_the_system_prompt_when_the_clock_moves(self, outage):
         """Each chat turn is a new run. A new second in the system prompt rewrites
         the provider's cached prefix, even when the previous turn was moments ago."""
         from pydantic_ai import Agent
         from pydantic_ai.messages import ModelResponse, TextPart
         from pydantic_ai.models.function import AgentInfo, FunctionModel
 
+        from app.agents.turn_notices import TurnNotices
         from app.services.message_history import without_standing_instructions
 
         seen: list[tuple[list[object], str | None]] = []
@@ -156,9 +158,13 @@ class TestPerRun:
             seen.append((messages, info.instructions))
             return ModelResponse(parts=[TextPart("ok")])
 
+        notice = "The MCP server did not answer."
+        notices = TurnNotices(texts=[notice] if outage else [])
         with pytest.MonkeyPatch.context() as patched:
             patched.setattr(Clock, "now", lambda self: datetime(2026, 7, 27, 9, 0, 0, tzinfo=UTC))
-            first = Agent(FunctionModel(respond), instructions="Be brief.", capabilities=[Clock()])
+            first = Agent(
+                FunctionModel(respond), instructions="Be brief.", capabilities=[notices, Clock()]
+            )
             earlier = first.run_sync("hello")
 
         with pytest.MonkeyPatch.context() as patched:
@@ -172,6 +178,8 @@ class TestPerRun:
         first_prompt, follow_prompt = seen[0][1], seen[1][1]
         assert first_prompt == follow_prompt
         assert first_prompt is not None and "09:00:00" not in first_prompt
+        assert (notice in str(seen[0][0])) == outage
+        assert notice not in str(seen[1][0])
         assert "09:00:00" in str(seen[0][0])
         assert "09:00:05" in str(seen[1][0][-1])
         assert "09:00:00" in str(seen[1][0][0])

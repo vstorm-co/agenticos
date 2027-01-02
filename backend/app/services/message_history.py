@@ -35,6 +35,7 @@ MODEL_HISTORY_MESSAGES = settings.MODEL_HISTORY_MESSAGES
 MODEL_HISTORY_BYTES = settings.MODEL_HISTORY_MAX_BYTES
 CHANNEL_AUTHORS = "agenticos_channel_authors"
 _LEGACY_SUMMARY_PREFIX = "Summary of previous conversation:\n\n"
+_LOCAL_INSTRUCTIONS_ID = "capability:local-instructions"
 HISTORY_TRIMMED = (
     "Earlier conversation messages and tool results were omitted to keep history within its limits. "
     "Rediscover tools whose discovery is no longer present, and read missing evidence again when needed."
@@ -49,11 +50,11 @@ def without_standing_instructions(
     The next run supplies its current operator instructions. Drop rendered request
     instructions, SDK instruction baselines, operator instruction deltas and system
     prompts, so repeated instructions cannot evict evidence at the storage ceiling.
-    A lowered block stays on the message it was first sent with: stripping it would
-    move it onto the next turn's user message and rewrite the provider's cached
-    conversation. The next run restates a block only when its text changes or it
-    is withdrawn. Legacy harness summaries used a system part; retain those until
-    a new compaction replaces them.
+    A replayable lowered block stays on its original message to preserve the
+    provider's cached conversation. The next run restates it when its text
+    changes or it is withdrawn. Desktop instructions are read anew with the
+    current run's source choices and folder access. Keep legacy harness
+    summaries until a new compaction replaces them.
     """
     history: list[ModelMessage] = []
     for message in messages:
@@ -84,7 +85,7 @@ def _keep_history_part(part: ModelRequestPart) -> bool:
     if isinstance(part, InstructionBaselinePart):
         return False
     if isinstance(part, InstructionDeltaPart):
-        return part.authority != "operator"
+        return part.authority != "operator" and str(part.id) != _LOCAL_INSTRUCTIONS_ID
     return not isinstance(part, SystemPromptPart) or part.content.startswith(_LEGACY_SUMMARY_PREFIX)
 
 
@@ -104,7 +105,7 @@ def _stored_standing_instruction(part: JsonValue) -> bool:
     if part.get("part_kind") == "instruction-baseline":
         return True
     if part.get("part_kind") == "instruction-delta":
-        return not _stored_lowered_instruction(part)
+        return part.get("id") == _LOCAL_INSTRUCTIONS_ID or not _stored_lowered_instruction(part)
     content = part.get("content")
     return (
         part.get("part_kind") == "system-prompt"

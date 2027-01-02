@@ -102,7 +102,8 @@ class Clock(AbstractCapability[AgentDepsT]):
         line = clock_parts[-1].content
         self._stating = wrap_reminder(line, "system-reminder")
         kept = [part for part in parts if part.name != CLOCK_INSTRUCTION]
-        messages = self._stated(list(request_context.messages), self._stating)
+        history_tail = ctx.messages[-1] if ctx.messages else None
+        messages = self._stated(list(request_context.messages), self._stating, history_tail)
         tail = messages[-1]
         if isinstance(tail, ModelRequest):
             prompt = [
@@ -124,19 +125,27 @@ class Clock(AbstractCapability[AgentDepsT]):
             return messages
         return self._stated(messages, self._stating)
 
-    def _stated(self, messages: list[ModelMessage], stated: str) -> list[ModelMessage]:
+    def _stated(
+        self, messages: list[ModelMessage], stated: str, history_tail: ModelMessage | None = None
+    ) -> list[ModelMessage]:
         """Keep `stated` on the request that first carried it, or add it to the tail."""
         if _contains(messages, stated):
             return messages
         tail = messages[-1]
         if not isinstance(tail, ModelRequest):
             return messages
-        placed = replace(tail, parts=[*tail.parts, UserPromptPart(stated)])
-        # The graph shares request objects with history. Replacing the tail in
-        # this list alone would send the line and then drop it from the
-        # checkpoint, so the next turn would rewrite the cached conversation.
-        tail.parts = placed.parts
-        return [*messages[:-1], tail]
+        part = UserPromptPart(stated)
+        tail.parts = [*tail.parts, part]
+        # TurnNotices copies the request to keep its notice out of history.
+        # Keep the clock line on the corresponding saved request as well.
+        if (
+            isinstance(history_tail, ModelRequest)
+            and history_tail is not tail
+            and history_tail.timestamp == tail.timestamp
+            and not _contains([history_tail], stated)
+        ):
+            history_tail.parts = [*history_tail.parts, part]
+        return messages
 
     def _line(self, ctx: RunContext[AgentDepsT]) -> str:
         # A platform run carries its start on its deps, read from its row. A run
