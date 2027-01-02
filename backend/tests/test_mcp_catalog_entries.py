@@ -160,3 +160,11 @@ def test_battle_training_uses_hosted_streamable_http_mcp() -> None:
     assert len(checks) == 1
     assert checks[0]["outcome"] == "open"
     assert checks[0]["tools"] >= 1
+
+
+def test_claude_mem_uses_the_hosted_oauth_server() -> None:
+    entry = BY_KEY["claude-mem"]
+    assert entry.category == "knowledge"
+    assert entry.auth == "oauth" and entry.url == "https://cmem.ai/api/mcp"
+    assert entry.docs_url == "https://cmem.ai/docs/claude"
+    assert not entry.token_hint

@@ -15,6 +15,7 @@
 {"key":"calendly","source":"catalog","outcome":"sign_in","checked_at":"2026-10-12T17:50:59.032801Z","auth":"oauth"},
 {"key":"canva","source":"catalog","outcome":"sign_in","checked_at":"2026-10-12T17:50:59.032801Z","auth":"oauth"},
 {"key":"circleci","source":"catalog","outcome":"sign_in","checked_at":"2026-10-12T17:50:59.032801Z","auth":"oauth"},
+{"key":"claude-mem","source":"catalog","outcome":"sign_in","checked_at":"2027-01-02T00:10:00Z","auth":"oauth"},
 {"key":"clerk","source":"catalog","outcome":"sign_in","checked_at":"2026-10-12T17:50:59.032801Z","auth":"oauth"},
 {"key":"clickup","source":"catalog","outcome":"sign_in","checked_at":"2026-10-12T17:50:59.032801Z","auth":"oauth"},
 {"key":"cloudflare-docs","source":"catalog","outcome":"open","checked_at":"2026-10-12T17:50:59.032801Z","auth":"none","tools":2,"read_only_tools":2},
