@@ -1816,7 +1816,9 @@
       "allFiles": "Wróć do wszystkich plików",
       "close": "Zamknij workspace",
       "desktop": "Pulpit",
-      "open": "Otwórz workspace"
+      "open": "Otwórz workspace",
+      "pinDesktop": "Przypnij pulpit",
+      "unpinDesktop": "Odepnij pulpit"
     },
     "visuals": {
       "drawing": "Rysuje…",

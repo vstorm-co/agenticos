@@ -2895,7 +2895,9 @@
       "allFiles": "Înapoi la toate fișierele",
       "close": "Închide workspace-ul",
       "desktop": "Desktop",
-      "open": "Deschide workspace-ul"
+      "open": "Deschide workspace-ul",
+      "pinDesktop": "Fixează desktopul",
+      "unpinDesktop": "Anulează fixarea desktopului"
     },
     "visuals": {
       "drawing": "Se desenează…",

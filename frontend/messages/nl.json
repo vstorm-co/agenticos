@@ -3348,7 +3348,9 @@
       "allFiles": "Terug naar alle bestanden",
       "close": "Workspace sluiten",
       "desktop": "Bureaublad",
-      "open": "Workspace openen"
+      "open": "Workspace openen",
+      "pinDesktop": "Bureaublad vastzetten",
+      "unpinDesktop": "Bureaublad losmaken"
     },
     "environmentView": {
       "agentDriving": "De agent gebruikt deze omgeving. Wacht tot bediening beschikbaar is.",

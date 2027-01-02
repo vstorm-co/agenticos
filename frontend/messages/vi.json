@@ -3314,7 +3314,9 @@
       "allFiles": "Quay lại tất cả tệp",
       "close": "Đóng workspace",
       "desktop": "Màn hình",
-      "open": "Mở workspace"
+      "open": "Mở workspace",
+      "pinDesktop": "Ghim màn hình",
+      "unpinDesktop": "Bỏ ghim màn hình"
     },
     "queuedPaused": "Hàng đợi đã tạm dừng",
     "resumeQueue": "Tiếp tục hàng đợi",

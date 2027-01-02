@@ -2895,7 +2895,9 @@
       "allFiles": "Назад към всички файлове",
       "close": "Затваряне на workspace-а",
       "desktop": "Настолен компютър",
-      "open": "Отваряне на workspace-а"
+      "open": "Отваряне на workspace-а",
+      "pinDesktop": "Закачане на настолния компютър",
+      "unpinDesktop": "Откачане на настолния компютър"
     },
     "visuals": {
       "drawing": "Чертаене…",
