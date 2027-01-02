@@ -1,5 +1,5 @@
 ---
-source_sha: "d2574e208566"
+source_sha: "cdc670b75370"
 ---
 
 # Apps { #artifacts }
@@ -63,11 +63,17 @@ Listen, Zitate und Text im visuellen Editor oder bearbeiten Sie den Quelltext.
 [Visualisierungen](#visuals) in das Dokument. Alle Leser der veröffentlichten
 Version sehen die Kopie. Sie bleibt auch bei Änderungen am Original erhalten.
 
-Über **DOCX** fügen Sie Text und Tabellen aus dem Hauptteil am Ort der Auswahl
-ein oder exportieren bearbeitbare Absätze und Tabellen. Der Import akzeptiert
+Über **DOCX** fügen Sie alles, was ein Word-Dokument als Text zeigt, am Ort der
+Auswahl ein: Absätze, Tabellen, Listennummern, Fußnoten, Häkchen in Formularen,
+Formeln, die Zahlen aus Diagrammen sowie jede Kopf- und Fußzeile einmal.
+Überschriften, Listen, Fett- und Kursivschrift sowie Links zu Web- und
+E-Mail-Adressen bleiben erhalten. Kommentare von Prüfern werden nicht übernommen.
+
+Der Export enthält bearbeitbare Absätze, Listen, Links und Tabellen. Der Import akzeptiert
 Dateien bis 10 MiB. Prüfen Sie die Formatierung nach der Konvertierung.
-Seitenlayout und eingebettete Medien gehen verloren. In Word erscheint zu
-jeder Visualisierung die Beschriftung.
+Seitenlayout und eingebettete Medien gehen verloren: An der Stelle eines Bildes steht
+seine Beschreibung oder `[Image]`, und in Word erscheint zu jeder Visualisierung die
+Beschriftung.
 
 **Folien** öffnet eine Arbeitsfläche im Format 16:9. Sie können Folien
 hinzufügen, duplizieren und umsortieren. Textfelder, PNG- und JPEG-Bilder

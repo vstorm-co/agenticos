@@ -1887,6 +1887,7 @@
     },
     "conversationArchived": "Ця розмова архівована",
     "conversationDeleted": "Розмова вилучено",
+    "undo": "Скасувати",
     "conversationRenamed": "Розмова перейменовано",
     "conversationRestored": "Розмова відновилася",
     "conversationShared": "Спільна розмова",

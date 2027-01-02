@@ -1910,6 +1910,7 @@
     },
     "conversationArchived": "Diese Unterhaltung ist archiviert",
     "conversationDeleted": "Unterhaltung gelöscht",
+    "undo": "Rückgängig",
     "conversationRenamed": "Unterhaltung umbenannt",
     "conversationRestored": "Unterhaltung wiederhergestellt",
     "conversationShared": "Unterhaltung geteilt",

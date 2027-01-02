@@ -1914,6 +1914,7 @@
     },
     "conversationArchived": "Този разговор е архивиран",
     "conversationDeleted": "Разговорът е изтрит",
+    "undo": "Отмяна",
     "conversationRenamed": "Разговорът е преименуван",
     "conversationRestored": "Разговорът е възстановен",
     "conversationShared": "Разговорът е споделен",

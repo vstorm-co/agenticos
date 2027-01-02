@@ -4,7 +4,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act, renderHook, waitFor } from "@testing-library/react";
 import { IDBFactory } from "fake-indexeddb";
 import type { ReactNode } from "react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { toast } from "sonner";
 
 import {
@@ -13,6 +13,7 @@ import {
   useConversationSearch,
   type ConversationQuery,
 } from "./use-conversations";
+import { UNDO_MS } from "./use-deferred-delete";
 import { apiClient } from "@/lib/api-client";
 import { ApiError } from "@/lib/api-error";
 import * as invalidation from "@/lib/coalesced-invalidation";
@@ -28,6 +29,7 @@ import {
   useLiveFeedStore,
   useWorkingStore,
 } from "@/stores";
+import { useConversationPendingStore } from "@/stores/conversation-pending-store";
 import type { Organization, User } from "@/types";
 
 vi.mock("@/lib/api-client", () => ({
@@ -126,6 +128,7 @@ beforeEach(() => {
   useChatStore.setState({ messages: [], isStreaming: false });
   useAgentSelectionStore.setState({ selectedAgentId: null, defaultAgentId: null });
   useOrgStore.setState({ activeOrgId: null });
+  useConversationPendingStore.getState().reset();
   serve();
   vi.mocked(apiClient.post).mockResolvedValue(conversation("c-new"));
   vi.mocked(apiClient.patch).mockResolvedValue({});
@@ -1134,19 +1137,58 @@ describe("creating, renaming and removing a conversation", () => {
 
     expect(toast.error).toHaveBeenCalledWith("Too long");
   });
+});
 
-  it("drops a deleted conversation, and clears the selection if it was open", async () => {
+describe("undoing an archive or a delete (#4567)", () => {
+  type Notice = { duration?: number; action?: { label: string; onClick: () => void } };
+  const lastNotice = (): Notice =>
+    (vi.mocked(toast.success).mock.calls.at(-1)?.[1] ?? {}) as Notice;
+  const undo = () => act(() => lastNotice().action?.onClick());
+  const waitOut = () => act(async () => vi.advanceTimersByTimeAsync(UNDO_MS));
+
+  beforeEach(() => {
+    useConversationPendingStore.getState().reset();
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it("offers Undo on the archive notice, and Undo restores the chat", async () => {
     const result = await hook();
-    useConversationStore.getState().setCurrentConversationId("c-1");
 
-    serve({ items: [] });
     await act(async () => {
-      await result.current.deleteConversation("c-1");
+      await result.current.archiveConversation("c-1");
     });
 
-    expect(apiClient.delete).toHaveBeenCalledWith("/conversations/c-1");
-    await waitFor(() => expect(result.current.conversations).toEqual([]));
+    expect(toast.success).toHaveBeenCalledWith("Conversation archived", expect.anything());
+    expect(lastNotice().action?.label).toBe("Undo");
+    await act(async () => {
+      lastNotice().action?.onClick();
+      await vi.advanceTimersByTimeAsync(0);
+    });
+    expect(apiClient.patch).toHaveBeenLastCalledWith("/conversations/c-1", { is_archived: false });
+  });
+
+  it("drops a deleted chat at once, and sends the delete only when Undo has passed", async () => {
+    serve({ items: [conversation("c-1"), conversation("c-2")] });
+    const result = await hook();
+    await waitFor(() => expect(result.current.conversations).toHaveLength(2));
+    useConversationStore.getState().setCurrentConversationId("c-1");
+
+    act(() => result.current.deleteConversation("c-1"));
+
+    expect(result.current.conversations.map((c) => c.id)).toEqual(["c-2"]);
     expect(useConversationStore.getState().currentConversationId).toBeNull();
+    expect(toast.success).toHaveBeenCalledWith("Conversation deleted", expect.anything());
+    expect(lastNotice()).toMatchObject({ duration: UNDO_MS, action: { label: "Undo" } });
+    expect(apiClient.delete).not.toHaveBeenCalled();
+
+    serve({ items: [conversation("c-2")] });
+    await waitOut();
+
+    expect(apiClient.delete).toHaveBeenCalledWith("/conversations/c-1", { organizationId: null });
+    expect(result.current.conversations.map((c) => c.id)).toEqual(["c-2"]);
   });
 
   it("takes a deleted open conversation off the screen and out of the address", async () => {
@@ -1162,14 +1204,12 @@ describe("creating, renaming and removing a conversation", () => {
       timestamp: new Date(),
     });
 
-    serve({ items: [] });
-    await act(async () => {
-      await result.current.deleteConversation("c-1");
-    });
+    act(() => result.current.deleteConversation("c-1"));
 
     expect(new URLSearchParams(window.location.search).get("id")).toBeNull();
     expect(useChatStore.getState().messages).toEqual([]);
     expect(useConversationStore.getState().currentMessages).toEqual([]);
+    await waitOut();
   });
 
   it("keeps the selection when a different conversation is deleted", async () => {
@@ -1177,53 +1217,57 @@ describe("creating, renaming and removing a conversation", () => {
     const result = await hook();
     useConversationStore.getState().setCurrentConversationId("c-1");
 
-    await act(async () => {
-      await result.current.deleteConversation("c-2");
-    });
+    act(() => result.current.deleteConversation("c-2"));
+    await waitOut();
 
     expect(useConversationStore.getState().currentConversationId).toBe("c-1");
   });
 
-  it("reports a refused deletion", async () => {
+  it("sends nothing after Undo, and puts the chat back in the list and on screen", async () => {
+    serve({ items: [conversation("c-1"), conversation("c-2")] });
+    const result = await hook();
+    await waitFor(() => expect(result.current.conversations).toHaveLength(2));
+    useConversationStore.getState().setCurrentConversationId("c-1");
+
+    act(() => result.current.deleteConversation("c-1"));
+    undo();
+    await waitOut();
+
+    expect(apiClient.delete).not.toHaveBeenCalled();
+    expect(result.current.conversations.map((c) => c.id)).toEqual(["c-1", "c-2"]);
+    expect(useConversationStore.getState().currentConversationId).toBe("c-1");
+  });
+
+  it("leaves another chat open when Undo comes after the person moved on", async () => {
+    serve({ items: [conversation("c-1"), conversation("c-2")] });
+    const result = await hook();
+    useConversationStore.getState().setCurrentConversationId("c-1");
+
+    act(() => result.current.deleteConversation("c-1"));
+    useConversationStore.getState().setCurrentConversationId("c-2");
+    undo();
+
+    expect(useConversationStore.getState().currentConversationId).toBe("c-2");
+    expect(result.current.conversations.map((c) => c.id)).toContain("c-1");
+  });
+
+  it("reports a refused deletion and brings the chat back", async () => {
     const result = await hook();
     vi.mocked(apiClient.delete).mockRejectedValue("boom");
 
-    await act(async () => {
-      await result.current.deleteConversation("c-1");
-    });
+    act(() => result.current.deleteConversation("c-1"));
+    expect(result.current.conversations).toEqual([]);
+    await waitOut();
 
     expect(toast.error).toHaveBeenCalledWith("Failed to delete conversation");
+    expect(result.current.conversations.map((c) => c.id)).toEqual(["c-1"]);
   });
 
-  it("reports a project chat deletion returning 404 without clearing the open chat", async () => {
-    const transcript = [
-      {
-        id: "m-1",
-        conversation_id: "c-1",
-        role: "user",
-        content: "hello",
-        created_at: "2026-07-01T00:00:00Z",
-      },
-    ] as const;
+  it("reopens a project chat whose deletion returned 404", async () => {
     window.history.replaceState(null, "", "/chat?id=c-1");
-    serve({
-      items: [conversation("c-1", { project_id: "p-1", user_id: "starter" })],
-      messages: [...transcript],
-    });
+    serve({ items: [conversation("c-1", { project_id: "p-1", user_id: "starter" })] });
     const result = await hook();
-    await act(async () => {
-      await result.current.fetchConversations();
-    });
-    expect(useConversationStore.getState().currentMessages).toEqual(transcript);
-    act(() => {
-      useChatStore.getState().addMessage({
-        id: "m-1",
-        role: "user",
-        content: "hello",
-        timestamp: new Date(transcript[0].created_at),
-      });
-    });
-    const messages = useChatStore.getState().messages;
+    useConversationStore.getState().setCurrentConversationId("c-1");
     vi.mocked(apiClient.delete).mockRejectedValue(
       new ApiError(404, "Conversation not found", {
         error: {
@@ -1234,16 +1278,28 @@ describe("creating, renaming and removing a conversation", () => {
       }),
     );
 
-    await act(async () => {
-      await result.current.deleteConversation("c-1");
-    });
+    act(() => result.current.deleteConversation("c-1"));
+    await waitOut();
 
     expect(toast.error).toHaveBeenCalledExactlyOnceWith("Failed to delete conversation");
-    expect(toast.success).not.toHaveBeenCalled();
-    expect(useConversationStore.getState().currentConversationId).toBe("c-1");
-    expect(useConversationStore.getState().currentMessages).toEqual(transcript);
-    expect(useChatStore.getState().messages).toEqual(messages);
-    expect(window.location.search).toBe("?id=c-1");
+    await waitFor(() => expect(useConversationStore.getState().currentConversationId).toBe("c-1"));
+    expect(result.current.conversations.map((c) => c.id)).toEqual(["c-1"]);
+  });
+
+  it("does not send the delete once the account has changed", async () => {
+    const auth = useAuthStore.getState();
+    useAuthStore.getState().setUser({ id: "u-a", email: "a@example.com" } as never);
+    const result = await hook();
+
+    act(() => result.current.deleteConversation("c-1"));
+    act(() => {
+      useAuthStore.getState().setUser({ id: "u-b", email: "b@example.com" } as never);
+    });
+    await waitOut();
+
+    expect(apiClient.delete).not.toHaveBeenCalled();
+    expect(useConversationPendingStore.getState().deleting).toEqual({});
+    useAuthStore.setState(auth);
   });
 });
 

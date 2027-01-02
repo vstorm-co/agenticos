@@ -25,6 +25,8 @@ import { MainChatContext } from "./main-chat-context";
 import { ResponsiveChatShell } from "@/components/layout/responsive-chat-shell";
 import { ConversationSidebar } from "./conversation-sidebar";
 import { apiClient } from "@/lib/api-client";
+import { UNDO_MS } from "@/hooks/use-deferred-delete";
+import { useConversationPendingStore } from "@/stores/conversation-pending-store";
 import { ChatWorkspaceProvider, useRequiredChatWorkspace } from "./chat-workspace-context";
 import { useSourcesPanelStore } from "@/stores/sources-panel-store";
 import { useChatListPreferencesStore } from "@/stores/chat-sidebar-store";
@@ -195,6 +197,7 @@ function list(): HTMLElement {
 afterEach(() => vi.useRealTimers());
 
 beforeEach(() => {
+  useConversationPendingStore.getState().reset();
   vi.clearAllMocks();
   useAuthStore.setState({ user: null });
   useAgentSelectionStore.setState({ selectedAgentId: null });
@@ -1175,8 +1178,17 @@ describe("the favourites band", () => {
       const myMenu = within(screen.getByRole("menu"));
       expect(myMenu.getByRole("menuitem", { name: "Rename" })).toBeVisible();
       expect(myMenu.getByRole("menuitem", { name: archiveAction })).toBeVisible();
-      await userEvent.click(myMenu.getByRole("menuitem", { name: "Delete" }));
-      expect(apiClient.delete).toHaveBeenCalledWith("/conversations/mine");
+      vi.useFakeTimers({ shouldAdvanceTime: true });
+      try {
+        await userEvent.click(myMenu.getByRole("menuitem", { name: "Delete" }));
+        // Sent once the Undo window has passed (#4567), and gone from the list at once.
+        expect(within(list()).queryByRole("button", { name: "My plan" })).toBeNull();
+        expect(apiClient.delete).not.toHaveBeenCalled();
+        await act(async () => vi.advanceTimersByTimeAsync(UNDO_MS));
+        expect(apiClient.delete).toHaveBeenCalledWith("/conversations/mine", expect.anything());
+      } finally {
+        vi.useRealTimers();
+      }
     },
   );
 

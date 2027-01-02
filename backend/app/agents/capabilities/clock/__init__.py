@@ -24,7 +24,7 @@ class ClockConfig(BaseModel):
     name="Date and time",
     category="utility",
     description="Tell the agent today's date and time, so it stops assuming one.",
-    # No tools by design: the time goes into the instructions, so there is
+    # No tools by design: the agent is told the time, so there is
     # nothing here for a person to approve. See `clock/_capability.py`.
     tools=(),
     config_schema=ClockConfig,

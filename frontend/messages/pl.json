@@ -836,6 +836,7 @@
     },
     "conversationArchived": "Ta rozmowa jest zarchiwizowana",
     "conversationDeleted": "Rozmowa usunięta",
+    "undo": "Cofnij",
     "conversationRenamed": "Nazwa rozmowy zmieniona",
     "conversationRestored": "Rozmowa przywrócona",
     "conversationShared": "Konwersacja udostępniona",
