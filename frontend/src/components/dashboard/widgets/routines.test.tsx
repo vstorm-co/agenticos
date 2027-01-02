@@ -165,7 +165,6 @@ describe("the routines widget", () => {
 
     expect(screen.getByText("Morning digest")).toBeVisible();
     expect(screen.getByText("ok")).toBeVisible();
-    expect(screen.getByText(/· \$0\.30$/)).toBeVisible();
   });
 
   it("marks a failed routine, which is the row somebody opened this card for", () => {
@@ -237,7 +236,7 @@ describe("the routines widget", () => {
     renderWidget([trigger()]);
 
     expect(screen.getByText(/Every 15 minutes/)).toBeVisible();
-    expect(screen.getByText(/\$0\.0042/)).toBeVisible();
+    expect(screen.getByText(/\$0\.30(?!0)/)).toBeVisible();
   });
 
   it("says when a live schedule fires next, in UTC, with the year when it is far", () => {

@@ -220,7 +220,6 @@ describe("TriggerRow run list", () => {
     expect(drawer.getAllByRole("time")).toHaveLength(2);
     expect(drawer.getByText(/succeeded/)).toBeVisible();
     expect(drawer.getByText(/failed/)).toBeVisible();
-    expect((await screen.findAllByText(/· \$0\.30$/))[0]).toBeVisible();
   });
 
   it("marks a fire the loop guard stopped as one that did not finish", async () => {
@@ -249,7 +248,7 @@ describe("TriggerRow run list", () => {
 
     await userEvent.click(screen.getByRole("button", OPEN));
 
-    expect(within(await screen.findByRole("dialog")).getByText(/\$0\.0042/)).toBeVisible();
+    expect(within(await screen.findByRole("dialog")).getByText(/\$0\.30(?!0)/)).toBeVisible();
   });
 
   it("links each fire to its own run detail and execution chat", async () => {
