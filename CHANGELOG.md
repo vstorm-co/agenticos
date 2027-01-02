@@ -21,12 +21,9 @@ Two things are versioned separately from this file and worth knowing about:
 
 ### Fixed
 
-- Follow-up messages keep the provider's prompt cache. Lowered instruction
-  blocks (`person`, `skill-catalog`, `delegates`, `accounts-*`) stayed on the
-  message they were first sent with, instead of being stripped from the
-  checkpoint and restated on the new user message. Clock's line moved out of
-  the system prompt onto that turn's message, so a new second on the next run
-  no longer rewrote the cached conversation. (#4575)
+- A native conversation run no longer fails with a cancel-scope error when the
+  first text arrives. Stopping the stream now ends the run instead of raising
+  `CancelledError`. (#4572)
 
 ## [1.138.0] - 2026-12-31
 
