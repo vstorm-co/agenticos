@@ -87,7 +87,7 @@ export function ConversationAgents({
         ...codingAgents.map((harness) => tHarness(harness === "codex" ? "codex" : "claudeCode")),
       ].join(" → ")}
     >
-      <span className="group/stack flex shrink-0">
+      <span className="group/stack isolate flex shrink-0">
         {shown.map((face, index) => {
           const stack = cn(
             "transition-[margin] duration-200 ease-out motion-reduce:transition-none",

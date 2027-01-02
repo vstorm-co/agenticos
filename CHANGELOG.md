@@ -457,6 +457,7 @@ Two things are versioned separately from this file and worth knowing about:
 
 ### Fixed
 
+- Agents' faces no longer show over a table's pinned header while its rows scroll.
 - A chat's side panel no longer blinks when switching between Sources and the agent,
   and a drawing changes between Preview and Code without the whole chat moving.
 - Agents' faces load once: a skeleton stands in their place instead of another colour.

@@ -459,7 +459,12 @@ export function DataTable<T>({
               {iconColumn && <th className="w-12 py-1 ps-0 pe-2">{columnsMenu}</th>}
             </tr>
           </thead>
-          <tbody role={stackOnNarrow ? "rowgroup" : undefined}>
+          <tbody
+            role={stackOnNarrow ? "rowgroup" : undefined}
+            // Layers inside a row stay among the rows: an overlapped stack of faces
+            // would otherwise be drawn over the pinned header.
+            className="isolate"
+          >
             {loading &&
               Array.from({ length: skeletonRows }).map((_, i) => (
                 <tr

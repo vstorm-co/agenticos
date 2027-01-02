@@ -151,6 +151,12 @@ describe("DataTable", () => {
     expect(action?.previousElementSibling).toHaveTextContent("Existing row");
   });
 
+  it("keeps layers inside the rows under the pinned header", () => {
+    const view = renderTable({ fillHeight: true });
+    expect(view.container.querySelector("thead")).toHaveClass("sticky", "z-10");
+    expect(view.container.querySelector("tbody")).toHaveClass("isolate");
+  });
+
   it("pins the add action and the figures to the bottom of a filling table", () => {
     const view = renderTable({
       fillHeight: true,
