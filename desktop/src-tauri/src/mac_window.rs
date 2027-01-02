@@ -27,6 +27,10 @@ pub struct Closing(AtomicBool);
 /// The left edge of the first button, which centres the three over the 84 px rail
 /// (`aside[data-collapsed]` in the console's `desktop.css`).
 const INSET: f64 = 15.0;
+/// From one button's left edge to the next one's, as macOS draws them. Fixed, not
+/// measured: AppKit moves them one at a time, and a measure taken between two
+/// moves left the three touching.
+const SPACING: f64 = 20.0;
 /// The middle of the buttons, level with a chat's header in the sheet beside them.
 /// `desktop.css` names it `--window-controls-center`.
 const CENTER: f64 = 33.0;
@@ -69,9 +73,9 @@ unsafe impl Encode for Rect {
 }
 
 /// Where a button of this size goes in a title bar as tall as `CENTER` twice over.
-fn place(index: usize, spacing: f64, size: Size) -> Point {
+fn place(index: usize, size: Size) -> Point {
     Point {
-        x: INSET + index as f64 * spacing,
+        x: INSET + index as f64 * SPACING,
         y: CENTER - size.height / 2.0,
     }
 }
@@ -113,12 +117,9 @@ unsafe fn arrange(window: &AnyObject) {
         bounds.origin.y = top;
         let _: () = msg_send![container.as_ref(), setFrame: bounds];
     }
-    let first: Rect = msg_send![close.as_ref(), frame];
-    let second: Rect = msg_send![minimize.as_ref(), frame];
-    let spacing = (second.origin.x - first.origin.x).abs();
     for (index, button) in [close, minimize, zoom].into_iter().enumerate() {
         let now: Rect = msg_send![button.as_ref(), frame];
-        let there = place(index, spacing, now.size);
+        let there = place(index, now.size);
         if apart(now.origin, there) {
             let _: () = msg_send![button.as_ref(), setFrameOrigin: there];
         }
@@ -275,14 +276,15 @@ mod tests {
 
     #[test]
     fn the_buttons_stand_in_the_middle_of_the_rail_on_the_headers_line() {
-        // macOS 26 draws them 14 points wide and 20 apart; the rail is 84 wide.
+        // macOS 26 draws them 14 points wide; the rail is 84 wide.
         let size = Size {
             width: 14.0,
             height: 14.0,
         };
-        let last = place(2, 20.0, size);
+        let last = place(2, size);
         assert_eq!(INSET, 84.0 - (last.x + size.width));
         assert_eq!(last.y + size.height / 2.0, CENTER);
+        assert!(place(1, size).x - place(0, size).x > size.width);
     }
 
     #[test]
