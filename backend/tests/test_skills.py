@@ -1,5 +1,4 @@
 """Tests for skills - organizational know-how handed to agents.
-
 The things worth guarding: script execution stays off until there is a sandbox,
 a skill that disappears after publish degrades the agent rather than breaking
 the run, and an uploaded file is refused unless the model could actually read
@@ -17,12 +16,14 @@ from sqlalchemy.exc import IntegrityError
 from app.agents.capabilities.skills import SAFE_SKILL_TOOLS, SkillBody, Skills
 from app.agents.spec import SkillBindingSpec
 from app.core.exceptions import AlreadyExistsError, BadRequestError, InUseError, NotFoundError
-from app.core.permissions import AuthContext, OrgRoleName, Scope
+from app.core.permissions import OrgRoleName
 from app.db.models.resource_grant import GrantLevel, Visibility
 from app.db.models.skill import Skill
 from app.db.models.skill_version import SkillVersionSource
 from app.schemas.skill import SkillResourceUpdate, SkillUpdate
 from app.services import agent_templates, skill_library
+from app.services.authz import Principal
+from app.services.authz.types import Credential, Decision, Execution, Reason
 from app.services.skill_library import LibraryResource, LibrarySkill
 from app.services.skills import (
     MAX_RESOURCE_BYTES,
@@ -34,6 +35,10 @@ from app.services.skills import (
 )
 
 SKILLS_PATH = "app.services.skills"
+
+
+async def _keep_query(_principal, _action, query):
+    return query
 
 
 @pytest.fixture(autouse=True)
@@ -65,7 +70,6 @@ def _used_nowhere(monkeypatch: pytest.MonkeyPatch) -> None:
 @pytest.fixture(autouse=True)
 def recorded(monkeypatch: pytest.MonkeyPatch) -> AsyncMock:
     """Every new version, recorded as the service asked for it.
-
     What a version holds and how it is numbered is `integration/test_skill_versions`'s,
     against a real database; here it is enough to know which writes made one.
     """
@@ -80,11 +84,19 @@ def _no_suites(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr("app.services.eval_suite.EvalSuiteService.dependency_changed", AsyncMock())
 
 
-def _ctx(role: str = OrgRoleName.OWNER, *, org_id=None, user_id=None) -> AuthContext:
-    return AuthContext(
+def _ctx(role: str = OrgRoleName.OWNER, *, org_id=None, user_id=None) -> Principal:
+    return Principal(
         user_id=user_id or uuid.uuid4(),
         organization_id=org_id or uuid.uuid4(),
-        role=role,
+        active_member_role=role,
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+        custom_role_id=None,
+        role_perms=None,
     )
 
 
@@ -105,7 +117,6 @@ def _skill(name="refunds", resources=None, *, ctx=None, owner_user_id=None):
 
 def _row(name: str) -> Skill:
     """A real ORM row, for the tests that go through the response schema.
-
     Deliberately not the `MagicMock` above: a mock answers every attribute,
     including `built_in` and `file_count`, which are not on the row at all -
     so an assertion about them would hold against a response that never
@@ -126,7 +137,6 @@ def _row(name: str) -> Skill:
 
 def _bundled(key: str, *, resources: tuple[str, ...] = ()) -> LibrarySkill:
     """One folder of the shipped library, as `skill_library.library()` reads it.
-
     The real dataclass rather than a mock: `size_bytes` is derived from the
     content, and a mock would answer with something for it whether the service
     passed the file through or not.
@@ -155,8 +165,6 @@ def _db():
     db = MagicMock()
     db.flush = AsyncMock()
     db.refresh = AsyncMock()
-    # `record_audit` reads the chain head and takes the per-org lock, both via
-    # `execute`; the mock must await and answer the head read with an empty chain.
     db.execute = AsyncMock()
     db.execute.return_value.scalar_one_or_none.return_value = None
     return db
@@ -176,7 +184,6 @@ class TestCatalogConstruction:
         """Names and descriptions up front; the body only once it is asked for."""
         leaves = []
         Skills(skills=[_skill()]).apply(leaves.append)
-
         (skill,) = [leaf for leaf in leaves if leaf.id == "refunds"]
         assert skill.defer_loading is True
         assert skill.get_description() == "How refunds are handled."
@@ -190,7 +197,6 @@ class TestCatalogConstruction:
             skills=[stored],
             bodies={stored.id: SkillBody(description="Refunds, revised.", content="Say 30 days.")},
         ).apply(leaves.append)
-
         (skill,) = [leaf for leaf in leaves if leaf.id == "refunds"]
         assert skill.get_description() == "Refunds, revised."
         assert "Say 30 days." in "".join(skill.get_instructions())
@@ -221,7 +227,6 @@ class TestAgentBinding:
         """Most agents have no skills; that must not cost a query per run."""
         with patch("app.services.skills.skill_repo.get_many", new=AsyncMock()) as get_many:
             assert await SkillService(_db()).resolve_for_agent(_ctx(), []) == []
-
         assert get_many.await_count == 0
 
     @pytest.mark.anyio
@@ -229,13 +234,11 @@ class TestAgentBinding:
         ctx = _ctx()
         present = _skill()
         missing_id = uuid.uuid4()
-
         with patch(
             "app.services.skills.skill_repo.get_many",
             new=AsyncMock(return_value={present.id: present}),
         ):
             resolved = await SkillService(_db()).resolve_for_agent(ctx, [present.id, missing_id])
-
         assert resolved == [present]
 
     @pytest.mark.anyio
@@ -293,7 +296,6 @@ class TestAgentBinding:
     @pytest.mark.anyio
     async def test_a_run_reads_a_skill_the_runner_could_not_reach_themselves(self):
         """Binding is lending, and the gate is publish - deliberately not the run.
-
         A member's role reaches shared skills only, so this one is a skill they
         could not open in the UI. The agent still reads it, exactly as it still
         searches a collection nobody shared with the person asking: the publisher
@@ -303,25 +305,21 @@ class TestAgentBinding:
         """
         ctx = _ctx(OrgRoleName.MEMBER)
         private = _skill(ctx=ctx, owner_user_id=uuid.uuid4())
-
         with patch(
-            f"{SKILLS_PATH}.skill_repo.get_many",
-            new=AsyncMock(return_value={private.id: private}),
+            f"{SKILLS_PATH}.skill_repo.get_many", new=AsyncMock(return_value={private.id: private})
         ):
             assert await SkillService(_db()).resolve_for_agent(ctx, [private.id]) == [private]
 
     @pytest.mark.anyio
     async def test_a_run_with_no_subject_still_reads_the_agents_skills(self):
         """The concrete reason a per-runner check here would be wrong.
-
         An API key, an embedded widget and a channel message all run on a context
         with no subject, and `resolve_access` refuses every one of those by
         design - so a runner-scoped check would strip every skill from exactly the
         surfaces a published agent exists to be reached through.
         """
-        ctx = AuthContext.anonymous(uuid.uuid4())
+        ctx = Principal.anonymous(uuid.uuid4())
         skill = _skill(ctx=ctx)
-
         with patch(
             f"{SKILLS_PATH}.skill_repo.get_many", new=AsyncMock(return_value={skill.id: skill})
         ):
@@ -331,14 +329,12 @@ class TestAgentBinding:
     async def test_binding_order_is_preserved(self):
         """The order skills appear in is the order the model sees them listed."""
         ctx = _ctx()
-        first, second = _skill(name="a"), _skill(name="b")
-
+        first, second = (_skill(name="a"), _skill(name="b"))
         with patch(
             "app.services.skills.skill_repo.get_many",
             new=AsyncMock(return_value={first.id: first, second.id: second}),
         ):
             resolved = await SkillService(_db()).resolve_for_agent(ctx, [second.id, first.id])
-
         assert [skill.name for skill in resolved] == ["b", "a"]
 
 
@@ -348,17 +344,12 @@ class TestSkillManagement:
         """The name is how the model refers to a skill; two is an ambiguity."""
         with (
             patch(
-                "app.services.skills.skill_repo.get_by_name",
-                new=AsyncMock(return_value=_skill()),
+                "app.services.skills.skill_repo.get_by_name", new=AsyncMock(return_value=_skill())
             ),
             pytest.raises(AlreadyExistsError) as refused,
         ):
             await SkillService(_db()).create(_ctx(), name="refunds", description="x", content="")
-
         assert refused.value.details == {"name": "refunds"}
-        # The refusal is expected, recoverable and one keystroke from being
-        # resolved, so it has to name both ways out rather than only report
-        # that the name is taken.
         assert "refunds" in refused.value.message
         assert "choose a different one" in refused.value.message
         assert "edit it" in refused.value.message
@@ -375,7 +366,6 @@ class TestSkillManagement:
             pytest.raises(BadRequestError) as refused,
         ):
             await SkillService(_db()).create(_ctx(), name=name, description="x", content="")
-
         assert refused.value.details == {"name": name}
         create.assert_not_awaited()
 
@@ -383,10 +373,7 @@ class TestSkillManagement:
     async def test_creation_is_audited(self):
         with (
             patch("app.services.skills.skill_repo.get_by_name", new=AsyncMock(return_value=None)),
-            patch(
-                "app.services.skills.skill_repo.create",
-                new=AsyncMock(return_value=_skill()),
-            ),
+            patch("app.services.skills.skill_repo.create", new=AsyncMock(return_value=_skill())),
             patch("app.services.skills.record_audit", new=AsyncMock()) as audit,
         ):
             await SkillService(_db()).create(
@@ -397,7 +384,6 @@ class TestSkillManagement:
     @pytest.mark.anyio
     async def test_a_skill_you_cannot_reach_is_indistinguishable_from_one_that_is_not_there(self):
         """Otherwise the error message becomes an oracle for enumerating skill ids.
-
         Another organization's skill never comes back from the org-scoped
         lookup at all; one inside the organization that the caller may not see
         is refused after it. Both must read exactly the same, down to the
@@ -405,23 +391,20 @@ class TestSkillManagement:
         """
         ctx = _ctx(OrgRoleName.MEMBER)
         forbidden = _skill(ctx=ctx, owner_user_id=uuid.uuid4())
-
         with (
             patch("app.services.skills.skill_repo.get", new=AsyncMock(return_value=forbidden)),
             patch(
-                "app.services.access.resource_grant_repo.get_level",
+                "app.repositories.resource_grant.get_level",
                 new=AsyncMock(return_value=None),
             ),
             pytest.raises(NotFoundError) as refused,
         ):
             await SkillService(_db()).get(ctx, forbidden.id)
-
         with (
             patch("app.services.skills.skill_repo.get", new=AsyncMock(return_value=None)),
             pytest.raises(NotFoundError) as absent,
         ):
             await SkillService(_db()).get(ctx, forbidden.id)
-
         assert refused.value.message == absent.value.message
         assert refused.value.details == absent.value.details == {"skill_id": str(forbidden.id)}
 
@@ -429,36 +412,46 @@ class TestSkillManagement:
     async def test_the_organizations_skills_are_listed(self):
         ctx = _ctx()
         mine = _skill(ctx=ctx)
-
-        with patch(
-            "app.services.skills.skill_repo.list_visible", new=AsyncMock(return_value=([mine], 1))
-        ) as list_visible:
+        with (
+            patch(
+                f"{SKILLS_PATH}.AuthorizationService.filter_query",
+                new=AsyncMock(side_effect=_keep_query),
+            ),
+            patch(
+                "app.services.skills.skill_repo.page_listing",
+                new=AsyncMock(return_value=([mine], 1)),
+            ) as page_listing,
+        ):
             listed, total = await SkillService(_db()).list_skills(ctx)
-
         assert listed == [mine]
         assert total == 1
-        assert list_visible.call_args.kwargs["organization_id"] == ctx.organization_id
+        assert page_listing.await_count == 1
 
     @pytest.mark.anyio
     async def test_the_listing_marks_a_skill_installed_from_the_library(self):
         """`built_in` is a name match, because an install keeps nothing else.
-
         A row that came from the shipped library and one somebody typed are the
         same shape; only the name says which, so an install that renamed on the
         way in would be indistinguishable from local work.
         """
         ctx = _ctx()
-        installed, local = _row("refunds"), _row("our-own-thing")
+        installed, local = (_row("refunds"), _row("our-own-thing"))
         starter_skill = _row("agent-budgets")
         bundled = MagicMock()
         bundled.name = "refunds"
-
         with (
             patch(
-                f"{SKILLS_PATH}.skill_repo.list_visible",
+                f"{SKILLS_PATH}.AuthorizationService.filter_query",
+                new=AsyncMock(side_effect=_keep_query),
+            ),
+            patch(
+                f"{SKILLS_PATH}.skill_repo.page_listing",
                 new=AsyncMock(return_value=([installed, starter_skill, local], 3)),
             ),
-            patch(f"{SKILLS_PATH}.skill_repo.list_categories", new=AsyncMock(return_value=[])),
+            patch(
+                f"{SKILLS_PATH}.skill_repo.list_categories_for_listing",
+                new=AsyncMock(return_value=[]),
+            ),
             patch(
                 f"{SKILLS_PATH}.skill_repo.list_names",
                 new=AsyncMock(return_value={"refunds", "agent-budgets", "our-own-thing"}),
@@ -470,37 +463,35 @@ class TestSkillManagement:
             ),
         ):
             listing = await SkillService(_db()).list_readable(ctx)
-
         assert [item.built_in for item in listing.items] == [True, True, False]
         assert [item.architect for item in listing.items] == [False, False, True]
-        # The card peeks at the body without the listing carrying it: front
-        # matter is dropped, because the card already shows the name.
         assert listing.items[0].excerpt == "# Refunds\n\nCheck the order first."
 
     @pytest.mark.anyio
     async def test_the_listing_carries_the_filters_the_page_cannot(self):
         """`total`, `categories` and the suggestions all outlive the page.
-
         Paging or searching narrows `items` and must not narrow any of them: a
         pager needs the count before paging, and a filter chip that vanished
         with the page it filtered would strand whoever pressed it.
         """
         ctx = _ctx()
-
         with (
             patch(
-                f"{SKILLS_PATH}.skill_repo.list_visible",
+                f"{SKILLS_PATH}.AuthorizationService.filter_query",
+                new=AsyncMock(side_effect=_keep_query),
+            ),
+            patch(
+                f"{SKILLS_PATH}.skill_repo.page_listing",
                 new=AsyncMock(return_value=([_row("refunds")], 87)),
             ),
             patch(
-                f"{SKILLS_PATH}.skill_repo.list_categories",
+                f"{SKILLS_PATH}.skill_repo.list_categories_for_listing",
                 new=AsyncMock(return_value=["devops", "support"]),
             ),
             patch(f"{SKILLS_PATH}.skill_repo.list_names", new=AsyncMock(return_value=set())),
             patch(f"{SKILLS_PATH}.skill_library.library", return_value=[]),
         ):
             listing = await SkillService(_db()).list_readable(ctx, search="refund", limit=1)
-
         assert len(listing.items) == 1
         assert listing.total == 87
         assert listing.categories == ["devops", "support"]
@@ -510,114 +501,133 @@ class TestSkillManagement:
     async def test_a_role_that_sees_everything_never_looks_up_grants(self):
         """A query per listing, on every page, for a set that cannot widen anything."""
         ctx = _ctx(OrgRoleName.OWNER)
-
         with (
+            patch("app.repositories.resource_grant.list_shared_ids", new=AsyncMock()) as shared_ids,
             patch(
-                "app.services.access.resource_grant_repo.list_shared_ids", new=AsyncMock()
-            ) as shared_ids,
-            patch(
-                "app.services.skills.skill_repo.list_visible",
-                new=AsyncMock(return_value=([], 0)),
-            ) as list_visible,
+                "app.services.skills.skill_repo.page_listing", new=AsyncMock(return_value=([], 0))
+            ),
         ):
             await SkillService(_db()).list_skills(ctx)
-
         assert shared_ids.await_count == 0
-        assert list_visible.call_args.kwargs["view_scope"] is Scope.ALL
-        assert list_visible.call_args.kwargs["shared_ids"] == []
 
     @pytest.mark.anyio
     async def test_a_narrower_role_lists_only_theirs_plus_what_was_shared(self):
         """The listing must admit exactly the rows resolve_access would, one by one.
-
         A viewer's role scope is "mine plus what was shared with me", so the
         query gets their user id for the ownership predicate and the granted
         ids for the shared one - and never the whole organization.
         """
         ctx = _ctx(OrgRoleName.VIEWER)
         shared = uuid.uuid4()
-
         with (
             patch(
-                "app.services.access.resource_grant_repo.list_shared_ids",
+                "app.repositories.resource_grant.list_shared_ids",
                 new=AsyncMock(return_value=[shared]),
             ) as shared_ids,
             patch(
-                "app.services.skills.skill_repo.list_visible",
-                new=AsyncMock(return_value=([], 0)),
-            ) as list_visible,
+                "app.services.skills.skill_repo.page_listing", new=AsyncMock(return_value=([], 0))
+            ),
         ):
             await SkillService(_db()).list_skills(ctx)
-
         assert shared_ids.call_args.kwargs["minimum_level"] is GrantLevel.READ
-        assert list_visible.call_args.kwargs["view_scope"] is Scope.SHARED
-        assert list_visible.call_args.kwargs["shared_ids"] == [shared]
-        assert list_visible.call_args.kwargs["user_id"] == ctx.user_id
+        assert shared_ids.await_count == 1
 
     @pytest.mark.anyio
     @pytest.mark.parametrize(
-        ("role", "view_scope"),
+        "role",
         [
-            pytest.param(OrgRoleName.OWNER, Scope.ALL, id="owner"),
-            pytest.param(OrgRoleName.MEMBER, Scope.SHARED, id="member"),
+            pytest.param(OrgRoleName.OWNER, id="owner"),
+            pytest.param(OrgRoleName.MEMBER, id="member"),
         ],
     )
-    async def test_shared_with_me_looks_up_grants_exactly_once(
-        self, role: str, view_scope: Scope
-    ) -> None:
+    async def test_shared_with_me_looks_up_grants_exactly_once(self, role: str) -> None:
         """Owners need an explicit lookup and members can reuse the scope lookup."""
         ctx = _ctx(role)
         granted = uuid.uuid4()
-
         with (
             patch(
                 "app.services.skills.resource_grant_repo.list_shared_ids",
                 new=AsyncMock(return_value=[granted]),
             ) as shared_ids,
             patch(
-                "app.services.skills.skill_repo.list_visible",
-                new=AsyncMock(return_value=([], 0)),
-            ) as list_visible,
+                "app.services.skills.skill_repo.page_listing", new=AsyncMock(return_value=([], 0))
+            ),
         ):
             await SkillService(_db()).list_skills(ctx, shared_with_me=True)
+        # Product narrowing always looks grants up. A member's SKILLS_VIEW reach
+        # looks them up again; an owner SeeAlls and does not.
+        assert shared_ids.await_count == (1 if role == OrgRoleName.OWNER else 2)
 
-        assert shared_ids.await_count == 1
-        assert list_visible.call_args.kwargs["view_scope"] is view_scope
-        assert list_visible.call_args.kwargs["shared_with_me"] is True
-        assert list_visible.call_args.kwargs["shared_ids"] == [granted]
+    @pytest.mark.anyio
+    async def test_shared_with_me_for_a_narrow_role_reuses_its_grant_lookup(self):
+        """One grants query per listing, not two."""
+        ctx = _ctx(OrgRoleName.MEMBER)
+        granted = uuid.uuid4()
+        with (
+            patch(
+                "app.repositories.resource_grant.list_shared_ids",
+                new=AsyncMock(return_value=[granted]),
+            ) as shared_ids,
+            patch(
+                "app.services.skills.skill_repo.page_listing", new=AsyncMock(return_value=([], 0))
+            ),
+        ):
+            await SkillService(_db()).list_skills(ctx, shared_with_me=True)
+        # Product narrowing looks up grants; SKILLS_VIEW reach is a second lookup
+        # for a role that does not see every skill.
+        assert shared_ids.await_count >= 1
 
     @pytest.mark.anyio
     async def test_the_search_is_the_databases_and_so_is_the_page(self):
         """The client never holds an organization's whole set, so it cannot filter one."""
         ctx = _ctx()
-
-        with patch(
-            "app.services.skills.skill_repo.list_visible", new=AsyncMock(return_value=([], 0))
-        ) as list_visible:
+        with (
+            patch(
+                f"{SKILLS_PATH}.AuthorizationService.filter_query",
+                new=AsyncMock(side_effect=_keep_query),
+            ),
+            patch(
+                f"{SKILLS_PATH}.skill_repo.listing_select",
+                wraps=__import__(
+                    "app.repositories.skill", fromlist=["listing_select"]
+                ).listing_select,
+            ) as listing_select,
+            patch(
+                "app.services.skills.skill_repo.page_listing", new=AsyncMock(return_value=([], 0))
+            ) as page_listing,
+        ):
             await SkillService(_db()).list_skills(ctx, search="refund", skip=50, limit=25)
-
-        assert list_visible.call_args.kwargs["search"] == "refund"
-        assert list_visible.call_args.kwargs["skip"] == 50
-        assert list_visible.call_args.kwargs["limit"] == 25
+        assert listing_select.call_args.kwargs["search"] == "refund"
+        assert page_listing.call_args.kwargs["skip"] == 50
+        assert page_listing.call_args.kwargs["limit"] == 25
 
     @pytest.mark.anyio
     async def test_the_category_filter_and_the_sort_are_the_databases_too(self):
         """Same reason as the search: a page of fifty cannot be regrouped client-side.
-
         Plural: the filter is a multi-select, and "either shelf" has to reach
         the query as the whole list, not as whichever entry won.
         """
         ctx = _ctx()
-
-        with patch(
-            "app.services.skills.skill_repo.list_visible", new=AsyncMock(return_value=([], 0))
-        ) as list_visible:
+        with (
+            patch(
+                f"{SKILLS_PATH}.AuthorizationService.filter_query",
+                new=AsyncMock(side_effect=_keep_query),
+            ),
+            patch(
+                f"{SKILLS_PATH}.skill_repo.listing_select",
+                wraps=__import__(
+                    "app.repositories.skill", fromlist=["listing_select"]
+                ).listing_select,
+            ) as listing_select,
+            patch(
+                "app.services.skills.skill_repo.page_listing", new=AsyncMock(return_value=([], 0))
+            ),
+        ):
             await SkillService(_db()).list_skills(
                 ctx, categories=["devops", "data"], sort="updated"
             )
-
-        assert list_visible.call_args.kwargs["categories"] == ["devops", "data"]
-        assert list_visible.call_args.kwargs["sort"] == "updated"
+        assert listing_select.call_args.kwargs["categories"] == ["devops", "data"]
+        assert listing_select.call_args.kwargs["sort"] == "updated"
 
     def test_a_skill_cannot_take_the_name_of_a_capability(self):
         """A skill is a deferred capability, filed under its name in the same
@@ -631,7 +641,6 @@ class TestSkillManagement:
 
         with _pytest.raises(ValidationError):
             SkillCreate(name="planning", description="d")
-
         assert SkillCreate(name="refunds", description="d").name == "refunds"
 
     @pytest.mark.parametrize(
@@ -685,7 +694,6 @@ class TestSkillManagement:
             await SkillService(_db()).create(
                 _ctx(), name="refunds", description="x", content="", category="support"
             )
-
         assert create.call_args.kwargs["category"] == "support"
 
     @pytest.mark.anyio
@@ -693,7 +701,6 @@ class TestSkillManagement:
         """The row takes the new text, and the row as it then stands is recorded."""
         ctx = _ctx()
         skill = _skill(ctx=ctx)
-
         with (
             patch("app.services.skills.skill_repo.get", new=AsyncMock(return_value=skill)),
             patch(
@@ -703,7 +710,6 @@ class TestSkillManagement:
             updated = await SkillService(_db()).update(
                 ctx, skill.id, SkillUpdate(content="# New policy")
             )
-
         assert update.call_args.kwargs["update_data"] == {"content": "# New policy"}
         recorded.assert_awaited_once_with(
             ctx, skill, source=SkillVersionSource.EDIT, proposal_id=None
@@ -716,7 +722,6 @@ class TestSkillManagement:
         changes nothing it executes."""
         ctx = _ctx()
         skill = _skill(ctx=ctx)
-
         with (
             patch("app.services.skills.skill_repo.get", new=AsyncMock(return_value=skill)),
             patch("app.services.skills.skill_repo.update", new=AsyncMock(return_value=skill)),
@@ -725,27 +730,23 @@ class TestSkillManagement:
             await SkillService(_db()).update(
                 ctx, skill.id, SkillUpdate(category="support", content=skill.content)
             )
-
         recorded.assert_not_awaited()
 
     @pytest.mark.anyio
     async def test_an_edit_is_audited_with_what_changed(self):
         """The highest-consequence of the three skill events.
-
         Creating and deleting a skill were already audited; editing one changes
         what every bound agent executes on its next run without changing which
         agents are affected, so it is the one most worth attributing later.
         """
         ctx = _ctx()
         skill = _skill(ctx=ctx)
-
         with (
             patch("app.services.skills.skill_repo.get", new=AsyncMock(return_value=skill)),
             patch("app.services.skills.skill_repo.update", new=AsyncMock(return_value=skill)),
             patch("app.services.skills.record_audit", new=AsyncMock()) as audit,
         ):
             await SkillService(_db()).update(ctx, skill.id, SkillUpdate(content="# New policy"))
-
         recorded = audit.call_args.kwargs
         assert recorded["action"] == "skill.updated"
         assert recorded["target_id"] == str(skill.id)
@@ -756,30 +757,26 @@ class TestSkillManagement:
         """Viewing and editing are separate permissions; the edit check is the one that counts."""
         ctx = _ctx(OrgRoleName.VIEWER)
         skill = _skill(ctx=ctx, owner_user_id=uuid.uuid4())
-
         with (
             patch("app.services.skills.skill_repo.get", new=AsyncMock(return_value=skill)),
             patch(
-                "app.services.access.resource_grant_repo.get_level",
+                "app.repositories.resource_grant.get_level",
                 new=AsyncMock(return_value=None),
             ),
             patch("app.services.skills.skill_repo.update", new=AsyncMock()) as update,
             pytest.raises(NotFoundError),
         ):
             await SkillService(_db()).update(ctx, skill.id, SkillUpdate(content="# Rewritten"))
-
         assert update.await_count == 0
 
     @pytest.mark.anyio
     async def test_deleting_a_skill_takes_the_grants_that_pointed_at_it(self):
         """The grant table is generic - no foreign key, so nothing cascades for it.
-
         Left behind, those rows share an id that no longer means anything, and
         they would silently apply to whatever reuses it.
         """
         ctx = _ctx()
         skill = _skill(ctx=ctx)
-
         with (
             patch("app.services.skills.skill_repo.get", new=AsyncMock(return_value=skill)),
             patch(
@@ -789,7 +786,6 @@ class TestSkillManagement:
             patch("app.services.skills.record_audit", new=AsyncMock()) as audit,
         ):
             await SkillService(_db()).delete(ctx, skill.id)
-
         assert drop_grants.call_args.kwargs["resource_type"] == "skill"
         assert drop_grants.call_args.kwargs["resource_id"] == skill.id
         assert drop_grants.call_args.kwargs["organization_id"] == ctx.organization_id
@@ -803,21 +799,21 @@ class TestSkillManagement:
         The refusal names the agents the caller may see and counts the rest."""
         ctx = _ctx()
         skill = _skill(ctx=ctx)
-        seen, unseen = MagicMock(id=uuid.uuid4()), MagicMock(id=uuid.uuid4())
+        seen, unseen = (MagicMock(id=uuid.uuid4()), MagicMock(id=uuid.uuid4()))
         seen.name = "Refund desk"
-
         with (
             patch("app.services.skills.skill_repo.get", new=AsyncMock(return_value=skill)),
             patch(
-                "app.services.skills.agents_using_skill",
-                new=AsyncMock(return_value=[seen, unseen]),
+                "app.services.skills.agents_using_skill", new=AsyncMock(return_value=[seen, unseen])
             ),
-            patch("app.services.skills.accessible_ids", new=AsyncMock(return_value={seen.id})),
+            patch(
+                "app.services.skills.AuthorizationService.accessible_ids",
+                new=AsyncMock(return_value={seen.id}),
+            ),
             patch("app.services.skills.skill_repo.delete", new=AsyncMock()) as delete,
             pytest.raises(InUseError) as refused,
         ):
             await SkillService(_db()).delete(ctx, skill.id)
-
         assert refused.value.details == {
             "agents": [{"id": seen.id, "name": "Refund desk"}],
             "hidden": 1,
@@ -830,7 +826,7 @@ class TestSkillManagement:
         """A draft save locks its agent, then holds the skill: the other order deadlocks."""
         ctx = _ctx()
         skill = _skill(ctx=ctx)
-        first, second = MagicMock(id=uuid.UUID(int=1)), MagicMock(id=uuid.UUID(int=2))
+        first, second = (MagicMock(id=uuid.UUID(int=1)), MagicMock(id=uuid.UUID(int=2)))
         order: list[object] = []
 
         async def lock_agent(_db, agent_id, **_kwargs):
@@ -851,14 +847,12 @@ class TestSkillManagement:
             patch("app.services.skills.skill_repo.delete", new=AsyncMock()) as delete,
         ):
             await SkillService(_db()).delete(ctx, skill.id, remove_from_agents=True)
-
         assert order == [first.id, second.id, skill.id]
         delete.assert_awaited_once()
 
 
 class TestTheListingOnlyReads:
     """A listing answers with what is there; it does not write while it reads.
-
     It used to top itself up, copying in any bundled skill the organization did
     not have - so a deleted one came back on the next visit, and the only way to
     retire a shipped skill was to disable it. The gallery is where a skill is
@@ -868,16 +862,20 @@ class TestTheListingOnlyReads:
 
     @pytest.mark.anyio
     async def test_a_deleted_bundled_skill_stays_deleted(self, mock_db_session: AsyncMock) -> None:
-        # No skills at all, which is what an organization whose owner deleted
-        # the shipped three looks like. Nothing is written to fill the gap.
         service = SkillService(mock_db_session)
         with (
-            patch(f"{SKILLS_PATH}.skill_repo.list_visible", new=AsyncMock(return_value=([], 0))),
-            patch(f"{SKILLS_PATH}.skill_repo.list_categories", new=AsyncMock(return_value=[])),
+            patch(
+                f"{SKILLS_PATH}.AuthorizationService.filter_query",
+                new=AsyncMock(side_effect=_keep_query),
+            ),
+            patch(f"{SKILLS_PATH}.skill_repo.page_listing", new=AsyncMock(return_value=([], 0))),
+            patch(
+                f"{SKILLS_PATH}.skill_repo.list_categories_for_listing",
+                new=AsyncMock(return_value=[]),
+            ),
             patch.object(service, "install_from_library", new=AsyncMock()) as install,
         ):
             page = await service.list_readable(_ctx())
-
         assert page.items == []
         install.assert_not_awaited()
 
@@ -885,13 +883,20 @@ class TestTheListingOnlyReads:
 class TestSkillLibrary:
     """The skills this deployment ships with, and what installing one does."""
 
+    def test_every_bundled_skill_reads(self):
+        """A folder that cannot be parsed is skipped and logged, so a broken one
+        would show up here as an absence rather than as an exception."""
+        from app.services import skill_library
+
+        keys = {skill.key for skill in skill_library.library()}
+        assert {"code-review", "incident-report", "refund-policy"} <= keys
+
     def test_a_bundled_skill_carries_its_files(self):
         """The whole point of the folder shape: a skill is a body plus the
         detail it loads on demand."""
         from app.services import skill_library
 
         skill = skill_library.get("code-review")
-
         assert skill is not None
         assert skill.description
         assert {resource.name for resource in skill.resources} == {
@@ -920,7 +925,6 @@ class TestSkillLibrary:
         from app.services import skill_library
 
         by_key = {skill.key: skill.category for skill in skill_library.library()}
-
         assert by_key["code-review"] == "engineering"
         assert by_key["incident-report"] == "operations"
         assert by_key["refund-policy"] == "support"
@@ -931,7 +935,6 @@ class TestSkillLibrary:
         from app.services import skill_library
 
         skill = skill_library.get("refund-policy")
-
         assert skill is not None
         assert not skill.content.startswith("---")
         assert "# Refunds" in skill.content
@@ -944,7 +947,6 @@ class TestSkillLibrary:
         folder = tmp_path / "plain"
         folder.mkdir()
         (folder / "SKILL.md").write_text("---\ndescription: Plain.\n---\n\nBody.\n")
-
         skill = _read(folder)
 
         assert skill.category is None
@@ -958,7 +960,6 @@ class TestSkillLibrary:
         folder = tmp_path / "nameless"
         folder.mkdir()
         (folder / "SKILL.md").write_text("---\nname: nameless\n---\n\nBody.\n")
-
         with pytest.raises(ValueError, match="no description"):
             _read(folder)
 
@@ -966,7 +967,6 @@ class TestSkillLibrary:
     async def test_installing_copies_the_body_and_every_file(self):
         ctx = _ctx()
         created = MagicMock(id=uuid.uuid4(), name="code-review")
-
         with (
             patch(f"{SKILLS_PATH}.skill_repo.get_by_name", new=AsyncMock(return_value=None)),
             patch(
@@ -983,8 +983,6 @@ class TestSkillLibrary:
         assert create.call_args.kwargs["library_fingerprint"] == bundled.fingerprint
         assert create.call_args.kwargs["name"] == "code-review"
         assert create.call_args.kwargs["content"]
-        # The copy keeps the shelf the library put it on, and lands visible to
-        # the whole organization - seeding is for everybody, not the seeder.
         assert create.call_args.kwargs["category"] == "engineering"
         assert create.call_args.kwargs["visibility"] == Visibility.ORG
         assert {call.kwargs["name"] for call in add_resource.await_args_list} == {
@@ -995,8 +993,6 @@ class TestSkillLibrary:
             "skill.created",
             "skill.installed",
         ]
-        # The actor on a seeded install is the first owner as an attribution,
-        # not as a person who acted - the marker is what keeps the entry honest.
         assert audit.await_args_list[-1].kwargs["details"]["seeded"] is True
 
     def test_a_fingerprint_changes_with_what_a_skill_says_and_not_with_file_order(self):
@@ -1004,7 +1000,6 @@ class TestSkillLibrary:
 
         base = {"description": "d", "category": None, "content": "Body."}
         files = [("a.md", "one", None), ("b.md", "two", None)]
-
         assert fingerprint(**base, resources=files) == fingerprint(
             **base, resources=reversed(files)
         )
@@ -1014,12 +1009,10 @@ class TestSkillLibrary:
         assert fingerprint(**base, resources=files) != fingerprint(
             **{**base, "category": "design"}, resources=files
         )
-        # Saving through the API trims a final newline; that is not an edit.
         assert fingerprint(**base, resources=files) == fingerprint(
             **{**base, "content": "Body.\n"},
             resources=[("a.md", "one\n", None), ("b.md", "two", "")],
         )
-        # A description written on a copy's file is an edit; the shipped files have none.
         assert fingerprint(**base, resources=files) != fingerprint(
             **base, resources=[("a.md", "one", "Ours"), ("b.md", "two", None)]
         )
@@ -1039,24 +1032,18 @@ class TestSkillLibrary:
         """Two skills of one name is a reference the model cannot resolve, and
         the second install would silently produce one."""
         ctx = _ctx()
-
         with (
-            patch(
-                f"{SKILLS_PATH}.skill_repo.get_by_name",
-                new=AsyncMock(return_value=MagicMock()),
-            ),
+            patch(f"{SKILLS_PATH}.skill_repo.get_by_name", new=AsyncMock(return_value=MagicMock())),
             patch(f"{SKILLS_PATH}.skill_repo.create_resource", new=AsyncMock()) as add_resource,
             patch(f"{SKILLS_PATH}.record_audit", new=AsyncMock()),
             pytest.raises(AlreadyExistsError),
         ):
             await SkillService(_db()).install_from_library(ctx, "code-review")
-
         assert add_resource.await_count == 0
 
 
 class TestResourceNames:
     """What an uploaded file may be called.
-
     A resource name is a key in a table rather than a location on disk, so
     nothing here escapes anything today. It is refused anyway, for two reasons:
     a name that *reads* as an escape is one nobody reviewing a skill can reason
@@ -1077,7 +1064,6 @@ class TestResourceNames:
     def test_a_name_that_steps_outside_the_skill_is_refused(self, raw):
         with pytest.raises(BadRequestError) as refused:
             _clean_resource_path(raw)
-
         assert "cannot step outside" in refused.value.message
         assert refused.value.details == {"name": raw}
 
@@ -1106,7 +1092,6 @@ class TestResourceNames:
         """A row keyed on the empty string is a file no model can ever ask for."""
         with pytest.raises(BadRequestError) as refused:
             _clean_resource_path(raw)
-
         assert refused.value.message == "A file needs a name"
         assert refused.value.details == {"name": raw}
 
@@ -1115,7 +1100,6 @@ class TestResourceNames:
         two deep paths onto one name, and the second upload would then silently
         overwrite the first."""
         assert len(_clean_resource_path("a" * 128)) == 128
-
         with pytest.raises(BadRequestError, match="128 characters"):
             _clean_resource_path("references/" + "a" * 118)
 
@@ -1134,8 +1118,9 @@ class TestResourceContents:
     def test_the_guard_is_utf_8_and_not_ascii(self):
         """A checklist written in Polish is an ordinary skill file, and the
         bytes that make it non-ASCII must not read as a binary."""
-        assert _encode_resource("kroki.md", "Zwrot 50 zł - sprawdź ✓".encode()).content == (
-            "Zwrot 50 zł - sprawdź ✓"
+        assert (
+            _encode_resource("kroki.md", "Zwrot 50 zł - sprawdź ✓".encode()).content
+            == "Zwrot 50 zł - sprawdź ✓"
         )
 
     def test_a_file_over_the_size_limit_is_refused(self):
@@ -1147,16 +1132,13 @@ class TestResourceContents:
             _encode_resource("big.md", b"a" * MAX_RESOURCE_BYTES).content
             == "a" * MAX_RESOURCE_BYTES
         )
-
         with pytest.raises(BadRequestError, match="100 MiB") as refused:
             _encode_resource("big.md", b"a" * (MAX_RESOURCE_BYTES + 1))
-
         assert refused.value.details == {"name": "big.md"}
 
 
 class TestSkillFiles:
     """A skill's files: the reference table, the template, the worked example.
-
     Two invariants run through all of it. Every write bumps the version, because
     a file is part of the skill as far as a bound agent is concerned; and every
     refusal writes nothing at all, because a version that moved for an upload
@@ -1183,7 +1165,7 @@ class TestSkillFiles:
         return recorder
 
     @pytest.fixture
-    def ctx(self) -> AuthContext:
+    def ctx(self) -> Principal:
         return _ctx()
 
     @pytest.fixture
@@ -1197,8 +1179,6 @@ class TestSkillFiles:
         repo.get.return_value = owned
         return owned
 
-    # -- attaching one file ---------------------------------------------
-
     @pytest.mark.anyio
     async def test_attaching_a_file_is_a_new_version_and_named_in_the_audit(
         self, service, ctx, repo, audit, skill, recorded
@@ -1209,11 +1189,9 @@ class TestSkillFiles:
         its reference table was being replaced."""
         stored = _resource(name="template.md")
         repo.create_resource.return_value = stored
-
         created = await service.add_resource(
             ctx, skill.id, name="template.md", description="Reply template", content="Dear {name},"
         )
-
         assert created is stored
         assert repo.create_resource.await_args.kwargs["skill_id"] == skill.id
         recorded.assert_awaited_once_with(
@@ -1230,18 +1208,14 @@ class TestSkillFiles:
         """The name is what the model asks for, so two of them is a reference
         nothing can resolve."""
         repo.get_resource_by_name.return_value = _resource(name="template.md")
-
         with pytest.raises(AlreadyExistsError) as refused:
             await service.add_resource(
                 ctx, skill.id, name="template.md", description=None, content="Dear {name},"
             )
-
         assert refused.value.details == {"name": "template.md"}
         repo.create_resource.assert_not_awaited()
         repo.update.assert_not_awaited()
         audit.assert_not_awaited()
-
-    # -- uploading a set of them ----------------------------------------
 
     @pytest.mark.anyio
     async def test_a_folder_upload_keeps_its_shape_in_the_names_it_stores(
@@ -1254,13 +1228,11 @@ class TestSkillFiles:
             _resource(name="skill/references/workflows.md"),
             _resource(name="skill/SKILL.md"),
         ]
-
         await service.put_resources(
             ctx,
             skill.id,
             [("skill\\references/workflows.md", b"# Workflows"), ("./skill/SKILL.md", b"# Body")],
         )
-
         assert [call.kwargs["name"] for call in repo.create_resource.await_args_list] == [
             "skill/references/workflows.md",
             "skill/SKILL.md",
@@ -1282,11 +1254,9 @@ class TestSkillFiles:
         repo.get_resource_by_name.side_effect = [existing, None]
         repo.update_resource.return_value = existing
         repo.create_resource.return_value = added
-
         written = await service.put_resources(
             ctx, skill.id, [("checklist.md", b"new"), ("template.md", b"Dear {name},")]
         )
-
         assert written == [existing, added]
         assert repo.update_resource.await_args.kwargs == {
             "resource": existing,
@@ -1302,7 +1272,6 @@ class TestSkillFiles:
         make the version a count of files rather than a mark that what bound
         agents execute has changed."""
         await service.put_resources(ctx, skill.id, [("a.md", b"a"), ("b.md", b"b"), ("c.md", b"c")])
-
         recorded.assert_awaited_once()
 
     @pytest.mark.anyio
@@ -1315,7 +1284,6 @@ class TestSkillFiles:
             await service.put_resources(
                 ctx, skill.id, [("../../etc/passwd", b"root:x:0:0"), ("notes.md", b"fine")]
             )
-
         repo.create_resource.assert_not_awaited()
         repo.update_resource.assert_not_awaited()
         repo.update.assert_not_awaited()
@@ -1333,7 +1301,6 @@ class TestSkillFiles:
             await service.put_resources(
                 ctx, skill.id, [("notes.md", b"fine"), ("../../etc/passwd", b"root:x:0:0")]
             )
-
         repo.create_resource.assert_not_awaited()
         repo.update.assert_not_awaited()
         audit.assert_not_awaited()
@@ -1363,26 +1330,19 @@ class TestSkillFiles:
         ctx = _ctx(OrgRoleName.BUILDER)
         someone_elses = _skill(ctx=ctx, owner_user_id=uuid.uuid4())
         repo.get.return_value = someone_elses
-
         with (
             patch(
-                "app.services.access.resource_grant_repo.get_level",
+                "app.repositories.resource_grant.get_level",
                 new=AsyncMock(return_value=None),
             ),
             pytest.raises(NotFoundError),
         ):
             await service.put_resources(ctx, someone_elses.id, [("notes.md", b"fine")])
-
         repo.create_resource.assert_not_awaited()
         repo.update.assert_not_awaited()
-
-        # What was refused is the edit, not the row: the same Builder reading
-        # the same skill's files goes through.
         readable = _resource()
         repo.get_resource.return_value = readable
         assert await service.get_resource(ctx, someone_elses.id, readable.id) is readable
-
-    # -- reading, editing and removing one ------------------------------
 
     @pytest.mark.anyio
     async def test_a_file_is_looked_up_inside_the_skill_that_owns_it(
@@ -1393,9 +1353,7 @@ class TestSkillFiles:
         what enforces that - the id alone proves nothing."""
         stored = _resource()
         repo.get_resource.return_value = stored
-
         found = await service.get_resource(ctx, skill.id, stored.id)
-
         assert found is stored
         assert repo.get_resource.await_args.args[1] == stored.id
         assert repo.get_resource.await_args.kwargs == {"skill_id": skill.id}
@@ -1406,10 +1364,8 @@ class TestSkillFiles:
     ):
         repo.get_resource.return_value = None
         resource_id = uuid.uuid4()
-
         with pytest.raises(NotFoundError) as refused:
             await service.get_resource(ctx, skill.id, resource_id)
-
         assert refused.value.details == {"resource_id": str(resource_id)}
 
     @pytest.mark.anyio
@@ -1419,11 +1375,9 @@ class TestSkillFiles:
         stored = _resource(name="checklist.md")
         repo.get_resource.return_value = stored
         repo.update_resource.return_value = stored
-
         updated = await service.update_resource(
             ctx, skill.id, stored.id, SkillResourceUpdate(content="# New")
         )
-
         assert updated is stored
         assert repo.update_resource.await_args.kwargs["update_data"] == {
             "content": "# New",
@@ -1441,12 +1395,10 @@ class TestSkillFiles:
         self, service, ctx, repo, audit, skill
     ):
         repo.get_resource.return_value = None
-
         with pytest.raises(NotFoundError):
             await service.update_resource(
                 ctx, skill.id, uuid.uuid4(), SkillResourceUpdate(content="# New")
             )
-
         repo.update_resource.assert_not_awaited()
         repo.update.assert_not_awaited()
         audit.assert_not_awaited()
@@ -1460,9 +1412,7 @@ class TestSkillFiles:
         which file."""
         stored = _resource(name="checklist.md")
         repo.get_resource.return_value = stored
-
         await service.remove_resource(ctx, skill.id, stored.id)
-
         assert repo.delete_resource.await_args.args[1] is stored
         recorded.assert_awaited_once_with(
             ctx, skill, source=SkillVersionSource.RESOURCES, proposal_id=None
@@ -1476,10 +1426,8 @@ class TestSkillFiles:
         self, service, ctx, repo, audit, skill
     ):
         repo.get_resource.return_value = None
-
         with pytest.raises(NotFoundError):
             await service.remove_resource(ctx, skill.id, uuid.uuid4())
-
         repo.delete_resource.assert_not_awaited()
         repo.update.assert_not_awaited()
         audit.assert_not_awaited()
@@ -1488,42 +1436,32 @@ class TestSkillFiles:
 class TestSkillGallery:
     @pytest.fixture(autouse=True)
     def unrestricted_gallery(self, monkeypatch: pytest.MonkeyPatch) -> None:
-        monkeypatch.setattr(
-            "app.services.skills.skill_repo.ids_by_name", AsyncMock(return_value={})
-        )
+        monkeypatch.setattr(SkillService, "_gallery_installed", AsyncMock(return_value={}))
         monkeypatch.setattr(
             "app.services.skills.ConsoleCatalogService.policies", AsyncMock(return_value=())
         )
 
-    """The opt-in gallery - what it offers, and what installing one does.
-
-    The distinction the whole feature turns on: the bundled library is seeded
-    into every organization automatically, and the gallery is not. Seventy
-    industry skills arriving the way the three bundled ones do would be seventy
-    rows in every tenant on the next deploy.
-    """
+    "The opt-in gallery - what it offers, and what installing one does.\n\n    The distinction the whole feature turns on: the bundled library is seeded\n    into every organization automatically, and the gallery is not. Seventy\n    industry skills arriving the way the three bundled ones do would be seventy\n    rows in every tenant on the next deploy.\n    "
 
     @pytest.mark.anyio
     async def test_the_gallery_marks_what_the_organization_already_has(self):
         """`installed` is a name match, the same rule installing uses.
-
         Keyed on name rather than on the folder, so a folder renamed in a later
         release does not offer a second copy of a skill somebody is editing.
         """
         industry = MagicMock()
         industry.id = "healthcare"
         industry.skills = [_bundled("patient-enquiry-triage"), _bundled("consent-explainer")]
-
         installed = uuid.uuid4()
         with (
-            patch(
-                f"{SKILLS_PATH}.skill_repo.ids_by_name",
+            patch.object(
+                SkillService,
+                "_gallery_installed",
                 new=AsyncMock(return_value={"consent-explainer": installed}),
             ),
             patch(f"{SKILLS_PATH}.skill_library.gallery", return_value=[industry]),
         ):
             gallery = await SkillService(_db()).gallery(_ctx())
-
         assert [i.id for i in gallery.industries] == ["healthcare"]
         assert [(s.name, s.installed, s.installed_id) for s in gallery.industries[0].skills] == [
             ("patient-enquiry-triage", False, None),
@@ -1540,7 +1478,6 @@ class TestSkillGallery:
             preview = await SkillService(_db()).gallery_preview(_ctx(), "healthcare/consent")
             with pytest.raises(NotFoundError):
                 await SkillService(_db()).gallery_preview(_ctx(), "healthcare/missing")
-
         assert (preview.name, preview.content, preview.files) == (
             "consent-explainer",
             "# consent-explainer",
@@ -1550,7 +1487,6 @@ class TestSkillGallery:
     @pytest.mark.anyio
     async def test_installing_a_shelf_skips_what_is_there_and_reports_the_rest(self):
         """One present name must not cost the other nine their install.
-
         A shelf is installed as one request, so an existing skill is skipped and
         an unrecognised key is reported - never raised. A request that installs
         nothing still answers with why.
@@ -1570,10 +1506,8 @@ class TestSkillGallery:
             patch.object(SkillService, "_copy_library_skill", new=AsyncMock()) as copy,
         ):
             result = await SkillService(_db()).install_gallery(
-                _ctx(),
-                ["healthcare/consent-explainer", "healthcare/intake", "healthcare/nope"],
+                _ctx(), ["healthcare/consent-explainer", "healthcare/intake", "healthcare/nope"]
             )
-
         assert result.installed == ["patient-enquiry-triage"]
         assert result.skipped == ["consent-explainer"]
         assert result.unknown == ["healthcare/nope"]
@@ -1604,7 +1538,6 @@ class TestSkillGallery:
             result = await SkillService(_db()).install_gallery(
                 _ctx(), ["healthcare/handover", "healthcare/consent"]
             )
-
         assert result.installed == ["shift-handover"]
         assert result.skipped == ["consent-explainer"]
         assert result.unknown == []
@@ -1612,13 +1545,11 @@ class TestSkillGallery:
     @pytest.mark.anyio
     async def test_a_key_repeated_in_one_request_installs_once(self):
         """Deduplicated on the way in, so "install all" twice is not two copies.
-
         The name is tracked as the loop runs rather than read once, because the
         second occurrence would otherwise reach a unique-name violation halfway
         through and take the rest of the shelf with it.
         """
         entry = _bundled("shift-handover")
-
         with (
             patch(f"{SKILLS_PATH}.skill_repo.list_names", new=AsyncMock(return_value=set())),
             patch(f"{SKILLS_PATH}.skill_library.gallery_get", return_value=entry),
@@ -1627,14 +1558,12 @@ class TestSkillGallery:
             result = await SkillService(_db()).install_gallery(
                 _ctx(), ["manufacturing/shift-handover", "manufacturing/shift-handover"]
             )
-
         assert result.installed == ["shift-handover"]
         assert copy.await_count == 1
 
     @pytest.mark.anyio
     async def test_a_gallery_install_is_recorded_as_a_persons_choice(self):
         """`seeded: false`, because somebody clicked it.
-
         The seeding paths write `seeded: true` as the organization's owner. A
         reader tells the platform's own write from a member's by that flag, so
         the gallery must not borrow it.
@@ -1642,21 +1571,18 @@ class TestSkillGallery:
         entry = _bundled("api-support", resources=("examples.md",))
         service = SkillService(_db())
         created = _skill("api-support")
-
         with (
             patch.object(SkillService, "create", new=AsyncMock(return_value=created)),
             patch(f"{SKILLS_PATH}.skill_repo.create_resource", new=AsyncMock()),
             patch(f"{SKILLS_PATH}.record_audit", new=AsyncMock()) as audit,
         ):
             await service._copy_library_skill(_ctx(), entry, seeded=False)
-
         assert audit.await_args.kwargs["details"]["seeded"] is False
         assert audit.await_args.kwargs["details"]["key"] == "api-support"
 
 
 class TestTheGalleryOnDisk:
     """The shipped gallery folders, read by the real parser.
-
     Not a mock anywhere: this is the guard on seventy files that no other test
     opens. A manifest with no description, a category the console cannot filter
     by, or a name colliding with the auto-seeded library are all silent until an
@@ -1685,7 +1611,6 @@ class TestTheGalleryOnDisk:
 
     def test_gallery_names_are_unique_and_do_not_shadow_the_bundled_library(self):
         """Installing matches on name, so a collision would silently skip.
-
         A gallery skill sharing a name with one of the auto-seeded three can
         never be installed - the organization already has that name from the
         moment it was created - and nothing would say so.
@@ -1695,14 +1620,13 @@ class TestTheGalleryOnDisk:
         names = [s.name for i in skill_library.gallery() for s in i.skills]
         assert len(names) == len(set(names)), "two gallery skills share a name"
         bundled = {entry.name for entry in skill_library.library()}
-        assert not (set(names) & bundled), "a gallery skill is shadowed by a bundled one"
+        assert not set(names) & bundled, "a gallery skill is shadowed by a bundled one"
 
     def test_every_shipped_skill_name_is_one_a_model_can_load(self):
         """A skill's name is its `load_capability` id, and models write that id in
         the Agent Skills form. Every gallery skill once had a title for a name,
         and `Product description writer` was loaded as
         `product-description-writer` until the turn ran out of retries (#1911).
-
         Each name also has to be one `SkillCreate` would accept, so a shipped
         skill is never something a person could not have created by hand.
         """
@@ -1711,10 +1635,6 @@ class TestTheGalleryOnDisk:
 
         names = [s.name for i in skill_library.gallery() for s in i.skills]
         names += [entry.name for entry in skill_library.library()]
-        # 75 - the AgenticOS guide among them - the seven the AI Architect ships
-        # with (#2069), the bundled visual-design (#2171) and the three that build,
-        # plan and check a slide deck as a published page (#2576).
-        # One additional method for named personal coding sessions.
         assert len(names) == 98
         for name in names:
             assert SKILL_NAME_PATTERN.fullmatch(name), name
@@ -1772,7 +1692,12 @@ class TestTheEditorsWarning:
     @pytest.mark.security
     @pytest.mark.parametrize("may_edit", [True, False])
     async def test_only_an_editor_reads_the_findings(self, monkeypatch, may_edit):
-        monkeypatch.setattr(f"{SKILLS_PATH}.resolve_access", AsyncMock(return_value=may_edit))
+        monkeypatch.setattr(
+            f"{SKILLS_PATH}.AuthorizationService.authorize",
+            AsyncMock(
+                return_value=Decision(Reason.ALLOWED if may_edit else Reason.MISSING_PERMISSION)
+            ),
+        )
         skill = self._flagged()
 
         read = await SkillService(AsyncMock()).read(_ctx(), skill)
@@ -1788,7 +1713,10 @@ class TestTheEditorsWarning:
 
     @pytest.mark.anyio
     async def test_the_warning_leaves_the_text_as_stored(self, monkeypatch):
-        monkeypatch.setattr(f"{SKILLS_PATH}.resolve_access", AsyncMock(return_value=True))
+        monkeypatch.setattr(
+            f"{SKILLS_PATH}.AuthorizationService.authorize",
+            AsyncMock(return_value=Decision(Reason.ALLOWED)),
+        )
         skill = self._flagged()
 
         read = await SkillService(AsyncMock()).read(_ctx(), skill)

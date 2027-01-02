@@ -22,7 +22,7 @@ from pydantic import TypeAdapter, ValidationError
 
 from app.core.config import settings
 from app.core.exceptions import BadRequestError, RateLimitError
-from app.core.permissions import AuthContext, OrgRoleName
+from app.core.permissions import OrgRoleName
 from app.core.vault import VaultScope, rewrap, seal_fields
 from app.db.models.agent_run import RunSurface
 from app.repositories import conversation_repo
@@ -35,6 +35,7 @@ from app.schemas.agent_embed import (
     WidgetConfig,
 )
 from app.services.agent_embed import Admission, AgentEmbedService, EmbedDenied, _origin_of
+from app.services.authz.types import Credential, Execution, Principal
 from app.services.embed_session import (
     HISTORY_MESSAGES,
     EmbedSession,
@@ -96,8 +97,16 @@ def _service(embed=None) -> AgentEmbedService:
 @pytest.mark.parametrize("configured", [True, False])
 async def test_widget_discovery_withholds_keys_and_context(configured: bool) -> None:
     embed = _embed(context="internal", created_at=_AT, updated_at=_AT)
-    ctx = AuthContext(
-        user_id=uuid.uuid4(), organization_id=embed.organization_id, role=OrgRoleName.VIEWER
+    ctx = Principal(
+        user_id=uuid.uuid4(),
+        organization_id=embed.organization_id,
+        active_member_role=OrgRoleName.VIEWER,
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
     )
     service = _service()
     with (
@@ -163,6 +172,10 @@ def _turns(answer: str = "hi", history: list[MagicMock] | None = None):
         patch(
             "app.repositories.member.get_active",
             new=AsyncMock(return_value=MagicMock(role="builder")),
+        ),
+        patch(
+            "app.repositories.user.get_by_id",
+            new=AsyncMock(return_value=MagicMock(is_app_admin=False)),
         ),
     ):
         runner_cls.return_value.execute = AsyncMock(return_value=(answer, MagicMock()))

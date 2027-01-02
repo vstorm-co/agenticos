@@ -7,8 +7,8 @@ from uuid import uuid4
 import pytest
 
 from app.core.exceptions import AuthorizationError, ConflictError
-from app.core.permissions import AuthContext
 from app.services import conversation_environment_driver as drivers
+from app.services.authz.types import Credential, Execution, Principal
 
 pytestmark = [pytest.mark.anyio, pytest.mark.security]
 
@@ -42,8 +42,18 @@ def case(monkeypatch):
 
         operation.side_effect = effect
         monkeypatch.setattr(drivers.environments, name, operation)
-    ctx = AuthContext(user_id=uuid4(), organization_id=uuid4(), role="owner")
-    return drivers.EnvironmentDriver("same-physical-screen", ctx, "human", validate), check
+    ctx = Principal(
+        user_id=uuid4(),
+        organization_id=uuid4(),
+        active_member_role="owner",
+        credential=Credential.SESSION,
+        execution=Execution.REQUEST,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+        account_is_app_admin=False,
+    )
+    return (drivers.EnvironmentDriver("same-physical-screen", ctx, "human", validate), check)
 
 
 async def test_claim_renew_and_release_are_fenced_and_cleanup_is_idempotent(case):

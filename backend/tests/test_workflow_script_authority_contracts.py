@@ -7,7 +7,7 @@ import pytest
 from pydantic import ValidationError
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.permissions import AuthContext, Perm
+from app.core.permissions import Perm
 from app.db.models.organization import OrganizationMember
 from app.db.models.user import User
 from app.db.models.virtual_table import VirtualTable
@@ -15,6 +15,8 @@ from app.db.models.workflow import WorkflowVersion
 from app.db.models.workflow_run import NodeRun, WorkflowRun
 from app.repositories import member_repo, user_repo, virtual_table_repo
 from app.repositories import task as task_repo
+from app.services.authz import Principal
+from app.services.authz.types import Credential, Execution
 from app.services.virtual_tables.facade import VirtualTableService
 from app.services.workflow_execution import dispatcher, resume, script_calls
 from app.services.workflow_execution.exceptions import (
@@ -40,10 +42,8 @@ def test_a_corrupt_saved_action_is_refused_as_an_invalid_binding() -> None:
             "actions": {"lookup": {"type": "table.record.get", "config": {}}},
         },
     )
-
     with pytest.raises(InvalidBindingError) as refused:
         dispatcher._script_binding(node, "lookup")
-
     assert refused.value.code == "INVALID_BINDING"
     assert refused.value.details is not None
     assert refused.value.details["node_instance_id"] == node.id
@@ -69,7 +69,6 @@ async def test_an_action_scope_on_a_non_script_cannot_receive_a_resume_callback(
         scope_path=[{"action": "wait"}],
         resume_payload=None,
     )
-
     assert script_calls.configured_step({node.id: node}, child) is None
     assert not await resume._accepts_callback(mock_db_session, run, {node.id: node}, child)
 
@@ -92,9 +91,19 @@ async def test_direct_table_calls_keep_the_publishers_resource_authority(
     publisher_scopes: frozenset[Perm] | None,
     permitted: bool,
 ) -> None:
-    organization_id, runner_id, table_id = uuid4(), uuid4(), uuid4()
+    organization_id, runner_id, table_id = (uuid4(), uuid4(), uuid4())
     publisher_id = runner_id if publisher_is_runner else uuid4()
-    runner = AuthContext(user_id=runner_id, organization_id=organization_id, role="owner")
+    runner = Principal(
+        user_id=runner_id,
+        organization_id=organization_id,
+        active_member_role="owner",
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+    )
     binding = ActionBinding(
         type="table.record.get", direct=True, publisher_key_scopes=publisher_scopes
     )
@@ -164,7 +173,6 @@ async def test_direct_table_calls_keep_the_publishers_resource_authority(
     )
     external_read = AsyncMock()
     monkeypatch.setattr(VirtualTableService, "get_record_by_external_id", external_read)
-
     if permitted:
         call = await dispatcher._script_action_call(
             mock_db_session, run, child, graph, node, "lookup", runner

@@ -49,8 +49,8 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.agents.capabilities.sandbox._opensandbox import OpenSandboxWorkspace
 from app.core.exceptions import AppException
-from app.core.permissions import AuthContext
 from app.db.session import get_worker_db_context
+from app.services.authz import Principal
 from app.services.sandbox_connection import ResolvedConnection, SandboxConnectionService
 from app.services.workflow_execution import context
 from app.services.workflow_execution.exceptions import WorkflowFileQuotaError
@@ -121,13 +121,13 @@ def session_key(idempotency_key: str) -> str:
     return "wf-" + hashlib.sha256(idempotency_key.encode()).hexdigest()[:32]
 
 
-async def _connection(ctx: AuthContext, connection_id: UUID | None) -> ResolvedConnection:
+async def _connection(ctx: Principal, connection_id: UUID | None) -> ResolvedConnection:
     async with get_worker_db_context() as db:
         return await SandboxConnectionService(db).resolve(ctx, connection_id)
 
 
 async def check_connection(
-    db: AsyncSession, ctx: AuthContext, connection_id: UUID | None
+    db: AsyncSession, ctx: Principal, connection_id: UUID | None
 ) -> list[tuple[str, str]]:
     """Check that the graph can use the selected host for workflow scripts."""
     try:

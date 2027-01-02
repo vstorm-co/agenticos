@@ -14,7 +14,6 @@ import pytest
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncEngine, async_sessionmaker
 
-from app.core.permissions import AuthContext
 from app.db.models.notification import (
     Notification,
     NotificationChannel,
@@ -24,6 +23,8 @@ from app.db.models.notification_delivery import NotificationDelivery
 from app.db.models.organization import Organization, OrganizationMember
 from app.db.models.user import User
 from app.db.models.workflow_run import WorkflowRunStatus
+from app.services.authz import Principal
+from app.services.authz.types import Credential, Execution
 from app.services.workflow_execution import context
 from app.workflows.contracts.io import Binding, LiteralValue
 from app.workflows.graph.errors import GraphValidationError
@@ -199,7 +200,20 @@ async def test_a_retried_attempt_writes_no_second_notification(engine: AsyncEngi
         node_run_id=uuid.uuid4(),
         node_instance_id=uuid.uuid4(),
         attempt_no=1,
-        auth=AuthContext(user_id=owner[0].id, organization_id=owner[1].id, role="owner"),
+        auth=Principal(
+            active_member_role="owner",
+            account_is_app_admin=False,
+            execution=Execution.REQUEST,
+            credential=Credential.NONE
+            if Execution.REQUEST
+            in (Execution.JOB, Execution.TRIGGER_FIRE, Execution.WORKFLOW_DISPATCH)
+            else Credential.SESSION,
+            impersonator_id=None,
+            key_scopes=None,
+            deployment_admin_granted=False,
+            user_id=owner[0].id,
+            organization_id=owner[1].id,
+        ),
         resumed_agent_run_id=None,
         workflow_id=seeded.run.workflow_id,
         idempotency_key=f"{owner[1].id}:{seeded.run.id}:{uuid.uuid4()}:{scope}",

@@ -9,7 +9,7 @@ import pytest
 
 from app.agents.untrusted_text import unfenced
 from app.core.exceptions import BadRequestError, ConflictError, NotFoundError
-from app.core.permissions import AuthContext, Perm
+from app.core.permissions import Perm
 from app.db.models.record_comment import MAX_COMMENT_LENGTH
 from app.schemas.agent import AgentRunResult
 from app.schemas.virtual_table import (
@@ -23,6 +23,7 @@ from app.schemas.virtual_table import (
     RecordSource,
     RecordUpdate,
 )
+from app.services.authz.types import Credential, Execution, Principal
 from app.services.virtual_tables import VirtualTableService, record_sources
 from app.services.virtual_tables.drafts import (
     MAX_DOCUMENT_CHARS,
@@ -73,12 +74,18 @@ def _record(document: str = "## Plan\nCall on Monday.", **links) -> RecordRead:
     )
 
 
-def _ctx(**fields) -> AuthContext:
-    return AuthContext(
+def _ctx(**fields) -> Principal:
+    return Principal(
         user_id=fields.get("user_id", uuid.uuid4()),
         organization_id=uuid.uuid4(),
-        role="member",
+        active_member_role="member",
         api_key_id=fields.get("api_key_id"),
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
     )
 
 
@@ -196,17 +203,33 @@ class TestAcceptingADraft:
     @pytest.mark.parametrize(
         "ctx",
         [
-            AuthContext(user_id=None, organization_id=uuid.uuid4(), role="member"),
-            AuthContext(
+            Principal(
+                user_id=None,
+                organization_id=uuid.uuid4(),
+                active_member_role="member",
+                account_is_app_admin=False,
+                execution=Execution.REQUEST,
+                credential=Credential.SESSION,
+                impersonator_id=None,
+                key_scopes=None,
+                deployment_admin_granted=False,
+            ),
+            Principal(
                 user_id=uuid.uuid4(),
                 organization_id=uuid.uuid4(),
-                role="member",
+                active_member_role="member",
                 api_key_id=uuid.uuid4(),
+                account_is_app_admin=False,
+                execution=Execution.REQUEST,
+                credential=Credential.SESSION,
+                impersonator_id=None,
+                key_scopes=None,
+                deployment_admin_granted=False,
             ),
         ],
         ids=["no person", "a key"],
     )
-    async def test_only_a_person_accepts_a_draft(self, ctx: AuthContext) -> None:
+    async def test_only_a_person_accepts_a_draft(self, ctx: Principal) -> None:
         data = RecordUpdate(expected_revision=4, values={}, drafted_by_run_id=uuid.uuid4())
         with pytest.raises(BadRequestError):
             await VirtualTableService(MagicMock()).update_record(
@@ -365,7 +388,7 @@ def _result(output: str = "Call Acme on Monday.", status: str = "completed") -> 
 class _Ask:
     """One record, its table, and a run asked from its comments, behind a patched service."""
 
-    def __init__(self, ctx: AuthContext, *, result: AgentRunResult | None = None, **job) -> None:
+    def __init__(self, ctx: Principal, *, result: AgentRunResult | None = None, **job) -> None:
         self.ctx = ctx
         self.service = VirtualTableService(MagicMock())
         self.table = SimpleNamespace(id=uuid.uuid4())
@@ -494,7 +517,17 @@ class TestTheAnswerWaitsForItsAsker:
 
     async def test_a_caller_who_is_no_person_has_no_asks(self) -> None:
         ask = _Ask(_ctx())
-        nobody = AuthContext(user_id=None, organization_id=uuid.uuid4(), role="member")
+        nobody = Principal(
+            user_id=None,
+            organization_id=uuid.uuid4(),
+            active_member_role="member",
+            account_is_app_admin=False,
+            execution=Execution.REQUEST,
+            credential=Credential.SESSION,
+            impersonator_id=None,
+            key_scopes=None,
+            deployment_admin_granted=False,
+        )
         with ask.patches():
             listed = await ask.service.comment_answers(nobody, ask.table.id, ask.record.id)
         assert listed.items == []

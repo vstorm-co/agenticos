@@ -22,13 +22,14 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.exceptions import AuthorizationError, BadRequestError
 from app.core.memory_keys import organization_owner_key
-from app.core.permissions import AuthContext, Perm, Scope
+from app.core.permissions import Perm, Scope
 from app.db.models.memory_claim import MemoryMailEvent
 from app.db.models.workflow_exposure import WorkflowWebhookDelivery
 from app.db.models.workflow_run import WorkflowRun, WorkflowRunMode, WorkflowRunTrigger
 from app.repositories import mcp_connection_repo, memory_claim, workflow_exposure, workflow_run
 from app.schemas.memory import MemoryObjectKind, MemoryObjectRef, MemoryValue
 from app.services.authz import PrincipalService
+from app.services.authz.types import Principal
 from app.services.mcp_connection import GRANT_REVOKED
 from app.services.memory import _claims
 from app.services.memory.sources import SourceObservation, apply_observation
@@ -97,7 +98,7 @@ class MemoryObservationOutput(BaseModel):
     claim_id: UUID | None = None
 
 
-def require_editor(auth: AuthContext) -> None:
+def require_editor(auth: Principal) -> None:
     if (
         auth.key_scopes is not None
         or auth.subject_is_publisher_fallback
@@ -176,7 +177,7 @@ def _webhook_object(
 async def record_observation(
     db: AsyncSession,
     *,
-    auth: AuthContext,
+    auth: Principal,
     run_id: UUID,
     config: MemoryObservationConfig,
 ) -> MemoryObservationOutput:

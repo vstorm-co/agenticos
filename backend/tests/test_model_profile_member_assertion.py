@@ -7,6 +7,7 @@ rather than sending them unsigned.
 """
 
 import uuid
+from types import SimpleNamespace
 from typing import Any
 from unittest.mock import AsyncMock, MagicMock, patch
 
@@ -15,12 +16,12 @@ from pydantic import SecretStr
 
 from app.agents.member_assertion import MEMBER_ASSERTION_PURPOSE, MemberAssertionSigner
 from app.core.exceptions import BadRequestError
-from app.core.permissions import Perm
 from app.core.secret_kinds import (
     NOT_STORED_FOR_ADDRESS_REASON,
     MemberAssertionKeySecret,
 )
 from app.schemas.model_profile import MemberAssertion, ModelProfileRead, ModelProfileUpdate
+from app.services.authz import Action
 from app.services.model_profile import ModelProfileService
 from tests.test_model_profiles import _ctx, _db, _profile, _vault_secret
 
@@ -54,7 +55,10 @@ async def _create(
             f"{MODULE}.organization_secret_repo.get",
             new=AsyncMock(side_effect=lambda _db, secret_id, **_: secrets.get(secret_id)),
         ),
-        patch(f"{MODULE}.resolve_access", new=AsyncMock(return_value=True)) as access,
+        patch(
+            f"{MODULE}.AuthorizationService.authorize",
+            new=AsyncMock(return_value=SimpleNamespace(allowed=True)),
+        ) as access,
         patch(f"{MODULE}._checked_endpoint", new=AsyncMock(side_effect=lambda _spec, url: url)),
         patch(f"{MODULE}.ModelProfileService._listed_model", new=AsyncMock(return_value=None)),
         patch(
@@ -94,7 +98,8 @@ async def test_an_assertion_signed_with_a_key_stored_for_the_gateway_is_kept() -
     }
     # The caller has to be able to see the key they lend the profile.
     assert any(
-        call.args[2] is key and call.args[3] is Perm.SECRETS_VIEW for call in access.await_args_list
+        call.args[1] is Action.SECRETS_VIEW and call.args[2].row is key
+        for call in access.await_args_list
     )
 
 
@@ -138,8 +143,8 @@ async def test_a_key_the_caller_cannot_see_is_refused_like_one_that_does_not_exi
     key = _signing_key(ctx)
     provider_key = _vault_secret(ctx, purpose="openai_compatible", endpoints=[GATEWAY])
 
-    async def visible(_db, _ctx, secret, *_args, **_kwargs) -> bool:
-        return secret is provider_key
+    async def visible(_principal, _action, target) -> SimpleNamespace:
+        return SimpleNamespace(allowed=target.row is provider_key)
 
     with (
         patch(
@@ -151,7 +156,7 @@ async def test_a_key_the_caller_cannot_see_is_refused_like_one_that_does_not_exi
                 }.get(secret_id)
             ),
         ),
-        patch(f"{MODULE}.resolve_access", new=AsyncMock(side_effect=visible)),
+        patch(f"{MODULE}.AuthorizationService.authorize", new=AsyncMock(side_effect=visible)),
         patch(f"{MODULE}._checked_endpoint", new=AsyncMock(side_effect=lambda _spec, url: url)),
         pytest.raises(BadRequestError, match="not in this organization's vault"),
     ):
@@ -214,7 +219,10 @@ async def _update(ctx, profile, changes: dict[str, Any], key: MagicMock | None):
             f"{MODULE}.organization_secret_repo.get",
             new=AsyncMock(side_effect=lambda _db, secret_id, **_: secrets.get(secret_id)),
         ),
-        patch(f"{MODULE}.resolve_access", new=AsyncMock(return_value=True)),
+        patch(
+            f"{MODULE}.AuthorizationService.authorize",
+            new=AsyncMock(return_value=SimpleNamespace(allowed=True)),
+        ),
         patch(f"{MODULE}._checked_endpoint", new=AsyncMock(side_effect=lambda _spec, url: url)),
         patch(
             f"{MODULE}.credential_repo.update_profile",

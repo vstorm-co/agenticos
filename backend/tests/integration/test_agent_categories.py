@@ -14,14 +14,16 @@ from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.agents.spec import AgentSpec
-from app.core.permissions import AuthContext, OrgRoleName, Scope
+from app.core.permissions import OrgRoleName
 from app.db.models.agent import Agent, AgentStatus
 from app.db.models.organization import Organization
-from app.db.models.resource_grant import Visibility
+from app.db.models.resource_grant import GrantLevel, ResourceGrant, Visibility
 from app.db.models.user import User
 from app.repositories import agent as agent_repo
 from app.schemas.agent import MAX_TAGS, AgentMetadataRequest, normalize_labels_query
 from app.services.agent_registry import AgentRegistryService
+from app.services.authz import Action, AuthorizationService
+from app.services.authz.types import Credential, Execution, Principal
 
 pytestmark = pytest.mark.anyio
 
@@ -84,12 +86,10 @@ async def _visible(
     categories: Sequence[str] = (),
     tags: Sequence[str] = (),
 ) -> tuple[list[Agent], int]:
-    return await agent_repo.list_visible(
+    query = agent_repo.listing_select(organization_id=org.id, user_id=owner.id)
+    return await agent_repo.paginate_listing(
         db,
-        organization_id=org.id,
-        user_id=owner.id,
-        view_scope=Scope.ALL,
-        shared_ids=[],
+        query,
         categories=list(categories),
         tags=list(tags),
     )
@@ -185,9 +185,8 @@ async def test_the_filter_choices_are_every_distinct_label_sorted(db: AsyncSessi
     await _agent(db, org, owner, "B", categories=["sales", "support"], tags=["eu"])
     await _agent(db, org, owner, "C")
 
-    labels = await agent_repo.list_visible_labels(
-        db, organization_id=org.id, user_id=owner.id, view_scope=Scope.ALL, shared_ids=[]
-    )
+    query = agent_repo.listing_select(organization_id=org.id, user_id=owner.id)
+    labels = await agent_repo.listing_labels(db, query)
 
     assert labels == (["sales", "support"], ["eu", "vip"])
 
@@ -198,16 +197,12 @@ async def test_archived_agents_offer_choices_only_when_listed(db: AsyncSession) 
     archived.status = AgentStatus.ARCHIVED.value
     await db.flush()
 
-    hidden = await agent_repo.list_visible_labels(
-        db, organization_id=org.id, user_id=owner.id, view_scope=Scope.ALL, shared_ids=[]
+    hidden = await agent_repo.listing_labels(
+        db, agent_repo.listing_select(organization_id=org.id, user_id=owner.id)
     )
-    shown = await agent_repo.list_visible_labels(
+    shown = await agent_repo.listing_labels(
         db,
-        organization_id=org.id,
-        user_id=owner.id,
-        view_scope=Scope.ALL,
-        shared_ids=[],
-        include_archived=True,
+        agent_repo.listing_select(organization_id=org.id, user_id=owner.id, include_archived=True),
     )
 
     assert hidden == ([], [])
@@ -227,13 +222,30 @@ async def test_the_filter_choices_never_disclose_an_unseen_agent(db: AsyncSessio
     await _agent(db, other_org, other_owner, "Elsewhere", tags=["elsewhere"])
     await db.flush()
 
-    labels = await agent_repo.list_visible_labels(
-        db,
-        organization_id=org.id,
-        user_id=member.id,
-        view_scope=Scope.SHARED,
-        shared_ids=[shared.id],
+    db.add(
+        ResourceGrant(
+            organization_id=org.id,
+            subject_user_id=member.id,
+            resource_type="agent",
+            resource_id=shared.id,
+            level=GrantLevel.READ.value,
+        )
     )
+    await db.flush()
+    ctx = Principal(
+        user_id=member.id,
+        organization_id=org.id,
+        active_member_role=OrgRoleName.MEMBER,
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+    )
+    query = agent_repo.listing_select(organization_id=org.id, user_id=member.id)
+    query = await AuthorizationService(db).filter_query(ctx, Action.AGENTS_VIEW, query)
+    labels = await agent_repo.listing_labels(db, query)
 
     assert labels == ([], ["granted", "public"])
 
@@ -243,7 +255,17 @@ async def test_metadata_round_trips_stored_normalized(db: AsyncSession) -> None:
     org, owner = await _org(db)
     agent = await _agent(db, org, owner, "Support")
     agent_id, org_id = agent.id, org.id
-    ctx = AuthContext(user_id=owner.id, organization_id=org_id, role=OrgRoleName.OWNER)
+    ctx = Principal(
+        user_id=owner.id,
+        organization_id=org_id,
+        active_member_role=OrgRoleName.OWNER,
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+    )
     body = AgentMetadataRequest(categories=["Sales", "sales", "  "], tags=["EU", "eu", "Vip"])
 
     service = AgentRegistryService(db)
@@ -268,7 +290,17 @@ async def test_a_clone_starts_untagged(db: AsyncSession) -> None:
     """Clone copies the draft spec, not the row metadata (Codex #6)."""
     org, owner = await _org(db)
     tagged = await _agent(db, org, owner, "Support", categories=["support"], tags=["eu"])
-    ctx = AuthContext(user_id=owner.id, organization_id=org.id, role=OrgRoleName.OWNER)
+    ctx = Principal(
+        user_id=owner.id,
+        organization_id=org.id,
+        active_member_role=OrgRoleName.OWNER,
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+    )
 
     clone = await AgentRegistryService(db).clone(ctx, tagged.id)
 
@@ -282,7 +314,17 @@ async def test_importing_a_spec_leaves_the_targets_metadata_unchanged(db: AsyncS
     org, owner = await _org(db)
     tagged = await _agent(db, org, owner, "Support", categories=["support"], tags=["eu"])
     agent_id, org_id = tagged.id, org.id
-    ctx = AuthContext(user_id=owner.id, organization_id=org_id, role=OrgRoleName.OWNER)
+    ctx = Principal(
+        user_id=owner.id,
+        organization_id=org_id,
+        active_member_role=OrgRoleName.OWNER,
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+    )
 
     yaml_text = AgentSpec(name="Renamed").to_yaml()
     await AgentRegistryService(db).import_spec(ctx, agent_id, yaml_text)

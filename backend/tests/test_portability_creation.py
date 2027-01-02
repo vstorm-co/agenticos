@@ -8,8 +8,9 @@ import pytest
 from pydantic import JsonValue
 
 from app.core.exceptions import BadRequestError
-from app.core.permissions import AuthContext
 from app.schemas.resource_bundle import BundleContentLayer, BundleResource, BundleResourceKind
+from app.services.authz import Principal
+from app.services.authz.types import Credential, Execution
 from app.services.portability.contracts import (
     binding_omissions,
     definition_model,
@@ -71,7 +72,17 @@ async def test_create_is_private_and_does_not_publish_run_or_export_credentials(
     payload: dict[str, JsonValue],
 ) -> None:
     identity = uuid4()
-    ctx = AuthContext(user_id=uuid4(), organization_id=uuid4(), role="owner")
+    ctx = Principal(
+        user_id=uuid4(),
+        organization_id=uuid4(),
+        active_member_role="owner",
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+    )
     create = AsyncMock(return_value=SimpleNamespace(id=identity))
     monkeypatch.setattr(f"app.services.portability.facade.{method}", create)
     update = AsyncMock()
@@ -116,7 +127,17 @@ async def test_invalid_or_unsupported_creations_are_explicit_refusals(
 ) -> None:
     with pytest.raises(BadRequestError):
         await PortabilityService(mock_db_session)._create(
-            AuthContext(user_id=uuid4(), organization_id=uuid4(), role="owner"),
+            Principal(
+                user_id=uuid4(),
+                organization_id=uuid4(),
+                active_member_role="owner",
+                account_is_app_admin=False,
+                execution=Execution.REQUEST,
+                credential=Credential.SESSION,
+                impersonator_id=None,
+                key_scopes=None,
+                deployment_admin_granted=False,
+            ),
             BundleResourceKind(kind),
             payload,
         )
@@ -144,7 +165,17 @@ async def test_an_imported_model_is_created_with_the_assertion_its_definition_ca
             "include_email": True,
         }
     await PortabilityService(mock_db_session)._create(
-        AuthContext(user_id=uuid4(), organization_id=uuid4(), role="owner"),
+        Principal(
+            user_id=uuid4(),
+            organization_id=uuid4(),
+            active_member_role="owner",
+            account_is_app_admin=False,
+            execution=Execution.REQUEST,
+            credential=Credential.SESSION,
+            impersonator_id=None,
+            key_scopes=None,
+            deployment_admin_granted=False,
+        ),
         BundleResourceKind.MODEL_PROFILE,
         payload,
     )
@@ -175,7 +206,17 @@ async def test_an_imported_assertion_without_include_email_does_not_send_the_ema
         "member_assertion": {"secret_id": str(uuid4()), "header": "X-Team-Member"},
     }
     await PortabilityService(mock_db_session)._create(
-        AuthContext(user_id=uuid4(), organization_id=uuid4(), role="owner"),
+        Principal(
+            user_id=uuid4(),
+            organization_id=uuid4(),
+            active_member_role="owner",
+            account_is_app_admin=False,
+            execution=Execution.REQUEST,
+            credential=Credential.SESSION,
+            impersonator_id=None,
+            key_scopes=None,
+            deployment_admin_granted=False,
+        ),
         BundleResourceKind.MODEL_PROFILE,
         payload,
     )

@@ -28,8 +28,10 @@ from app.api import deps
 from app.api.routes.v1 import invitations as invitation_routes
 from app.core.config import settings
 from app.core.exceptions import AuthorizationError, NotFoundError, PaymentRequiredError
-from app.core.permissions import AuthContext, OrgRoleName
+from app.core.permissions import OrgRoleName
 from app.main import app
+from app.services.authz import Principal
+from app.services.authz.types import Credential, Execution
 
 pytestmark = pytest.mark.anyio
 
@@ -115,8 +117,16 @@ async def client(service: MagicMock, staging: MagicMock) -> AsyncIterator[AsyncC
     """
     caller = uuid4()
     app.dependency_overrides[deps.get_current_user] = lambda: SimpleNamespace(id=caller)
-    app.dependency_overrides[deps.get_path_org_context] = lambda: AuthContext(
-        user_id=caller, organization_id=_ORGANIZATION_ID, role=OrgRoleName.ADMIN
+    app.dependency_overrides[deps.get_path_org_context] = lambda: Principal(
+        user_id=caller,
+        organization_id=_ORGANIZATION_ID,
+        active_member_role=OrgRoleName.ADMIN,
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
     )
     app.dependency_overrides[deps.get_invitation_service] = lambda: service
     app.dependency_overrides[deps.get_invitation_staging_service] = lambda: staging
@@ -216,7 +226,10 @@ class TestRevokingAsAnAdministrator:
         assert response.status_code == 204
         org_id, invitation_id, authority = service.revoke_by_id.await_args.args
         assert (org_id, invitation_id) == (_ORGANIZATION_ID, _INVITATION_ID)
-        assert authority.organization_id == org_id and authority.role == OrgRoleName.ADMIN
+        assert (
+            authority.organization_id == org_id
+            and authority.active_member_role == OrgRoleName.ADMIN
+        )
 
     async def test_a_token_cannot_be_passed_where_the_id_goes(self, client: AsyncClient) -> None:
         """The segment is typed as a UUID, so this route can never carry a credential.
@@ -407,8 +420,16 @@ async def test_a_member_without_members_manage_cannot_invite(
 ) -> None:
     """The gate is a permission on the caller's context, so an API key issued
     without `members:manage` is refused here exactly as a Member is (#2057)."""
-    app.dependency_overrides[deps.get_path_org_context] = lambda: AuthContext(
-        user_id=uuid4(), organization_id=uuid4(), role=OrgRoleName.MEMBER
+    app.dependency_overrides[deps.get_path_org_context] = lambda: Principal(
+        user_id=uuid4(),
+        organization_id=uuid4(),
+        active_member_role=OrgRoleName.MEMBER,
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
     )
 
     response = await client.post(

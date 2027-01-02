@@ -29,14 +29,24 @@ from app.agents.spec import (
     PlatformMcpServerRef,
 )
 from app.core.exceptions import BadRequestError
-from app.core.permissions import AuthContext
+from app.services.authz.types import Credential, Execution, Principal
 from app.services.voice.tool_authority import CallToolAuthority
 
 pytestmark = [pytest.mark.anyio, pytest.mark.security]
 _M = "app.services.voice.tool_authority"
 
 _ORG = uuid4()
-_CTX = AuthContext(user_id=uuid4(), organization_id=_ORG, role="member")
+_CTX = Principal(
+    user_id=uuid4(),
+    organization_id=_ORG,
+    active_member_role="member",
+    account_is_app_admin=False,
+    execution=Execution.REQUEST,
+    credential=Credential.SESSION,
+    impersonator_id=None,
+    key_scopes=None,
+    deployment_admin_granted=False,
+)
 _SERVER = uuid4()
 _GENERATION = uuid4()
 _MCP_TOOL = "crm_delete_contact"
@@ -140,7 +150,7 @@ class _World:
         self.account: SimpleNamespace | None = _account()
         self.keys_allowed = True
         self.policy_allows = True
-        self.ctx: AuthContext | None = _CTX
+        self.ctx: Principal | None = _CTX
         self.spec_error: Exception | None = None
         self.runnable = AsyncMock(side_effect=self._runnable)
         self.pinned = AsyncMock(side_effect=self._runnable)
@@ -159,12 +169,12 @@ class _World:
     async def _get_connection(self, _db: object, connection_id: UUID, *, fresh: bool = False):
         return self.account if connection_id == _ACCOUNT else self.connection
 
-    async def _runnable(self, ctx: AuthContext, agent_id: UUID, *_args: object, **_kwargs: object):
+    async def _runnable(self, ctx: Principal, agent_id: UUID, *_args: object, **_kwargs: object):
         if self.spec_error is not None:
             raise self.spec_error
         return SimpleNamespace(id=agent_id), self.spec, uuid4()
 
-    async def reauthorize(self, _db: object) -> AuthContext | None:
+    async def reauthorize(self, _db: object) -> Principal | None:
         self.reads += 1
         return self.ctx
 

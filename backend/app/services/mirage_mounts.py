@@ -40,10 +40,10 @@ from app.agents.capabilities.mirage import (
 )
 from app.core.config import settings
 from app.core.exceptions import BadRequestError, ConfigurationError
-from app.core.permissions import AuthContext
 from app.core.secret_kinds import ApiKeySecret, EntraAppSecret
 from app.db.models.mcp_connection import McpConnection
 from app.repositories import mcp_connection_repo, organization_secret_repo
+from app.services.authz.types import Principal
 from app.services.mcp_connection import (
     AccountGrant,
     McpConnectionService,
@@ -84,7 +84,7 @@ class MirageMountService:
         self.connections = McpConnectionService(db)
 
     async def authority(
-        self, ctx: AuthContext, config: MirageConfig, *, person_id: UUID | None
+        self, ctx: Principal, config: MirageConfig, *, person_id: UUID | None
     ) -> str:
         """An opaque identity of the accounts and credential generations a terminal can reach."""
         material: list[tuple[str, str]] = []
@@ -116,7 +116,7 @@ class MirageMountService:
         return hashlib.sha256(json.dumps(sorted(material)).encode()).hexdigest()
 
     async def resolve(
-        self, ctx: AuthContext, config: MirageConfig, *, person_id: UUID | None
+        self, ctx: Principal, config: MirageConfig, *, person_id: UUID | None
     ) -> ResolvedTerminal:
         """Every folder the spec names that can be built for this run.
 
@@ -150,7 +150,7 @@ class MirageMountService:
 
     async def _build(
         self,
-        ctx: AuthContext,
+        ctx: Principal,
         mount: MirageMount,
         info: BackendInfo,
         purposes: Mapping[UUID, str],
@@ -195,7 +195,7 @@ class MirageMountService:
 
     async def _google(
         self,
-        ctx: AuthContext,
+        ctx: Principal,
         mount: MirageMount,
         info: BackendInfo,
         options: dict[str, MountValue],
@@ -238,7 +238,7 @@ class MirageMountService:
         return resolved
 
     async def _accounts(
-        self, ctx: AuthContext, mount: MirageMount, person_id: UUID | None
+        self, ctx: Principal, mount: MirageMount, person_id: UUID | None
     ) -> Sequence[McpConnection]:
         if isinstance(mount.account, OrganizationAccount):
             account = await mcp_connection_repo.get_account(self.db, mount.account.connection_id)

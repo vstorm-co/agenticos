@@ -10,13 +10,14 @@ from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, async_sessionmaker
 from app.agents.capabilities.sandbox._capped import CappedStateBackend
 from app.agents.spec import SkillBindingSpec
 from app.core.exceptions import BadRequestError, NotFoundError
-from app.core.permissions import CUSTOM_ROLE, AuthContext, OrgRoleName, Perm, Scope
+from app.core.permissions import CUSTOM_ROLE, OrgRoleName, Perm, Scope
 from app.core.skill_files import decode_skill_file
 from app.db.models.skill import Skill
 from app.db.models.skill_version import SkillFile, SkillVersion
 from app.repositories import skill_version_repo
 from app.schemas.skill import SkillUpdate
 from app.schemas.skill_version import SkillVersionRestore
+from app.services.authz.types import Credential, Execution, Principal
 from app.services.skill_package import SkillPackageService
 from app.services.skill_versions import SkillVersionService
 from app.services.skill_workspace import materialise
@@ -96,12 +97,18 @@ async def test_package_create_permission_includes_files_only_for_the_first_versi
     db: AsyncSession,
 ) -> None:
     member = await _member(db, await _owner(db), OrgRoleName.MEMBER)
-    creator = AuthContext(
+    creator = Principal(
         organization_id=member.organization_id,
         user_id=member.user_id,
-        role=CUSTOM_ROLE,
+        active_member_role=CUSTOM_ROLE,
         custom_role_id=uuid4(),
         role_perms=((Perm.SKILLS_CREATE, Scope.ALL),),
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
     )
     packages = SkillPackageService(db)
     preview = await packages.preview(creator, FILES, archive=False)

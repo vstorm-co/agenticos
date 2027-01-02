@@ -28,7 +28,6 @@ from app.agents.capabilities.channel_tools import (
 from app.agents.capabilities.channel_tools._directory import HistoryPage
 from app.agents.model_resolver import ModelRequestSpec
 from app.agents.spec import AgentSpec, CapabilityBindingSpec
-from app.core.permissions import AuthContext
 from app.db.models.agent_exposure import AgentExposure
 from app.db.models.agent_run import AgentRun
 from app.db.models.channel_bot import ChannelBot
@@ -38,6 +37,7 @@ from app.db.models.credential import ModelProfile
 from app.schemas.conversation import MessageRead
 from app.services import channels
 from app.services.agent_registry import AgentRegistryService
+from app.services.authz.types import Credential, Execution, Principal
 from app.services.channel_bot import seal_bot_token
 from app.services.channels.base import IncomingMessage, OutgoingMessage
 from app.services.channels.ingress import queue_message
@@ -115,7 +115,17 @@ class _Chat:
         user, org = await seed_member(self.db)
         user.full_name = "Ada Member"
         self.member_id = user.id
-        ctx = AuthContext(user_id=user.id, organization_id=org.id, role="owner")
+        ctx = Principal(
+            user_id=user.id,
+            organization_id=org.id,
+            active_member_role="owner",
+            account_is_app_admin=False,
+            execution=Execution.REQUEST,
+            credential=Credential.SESSION,
+            impersonator_id=None,
+            key_scopes=None,
+            deployment_admin_granted=False,
+        )
         profile = ModelProfile(
             organization_id=org.id,
             label="Default",

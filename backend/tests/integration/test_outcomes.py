@@ -10,7 +10,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.exceptions import AuthorizationError, ConflictError, NotFoundError
-from app.core.permissions import AuthContext, OrgRoleName
+from app.core.permissions import OrgRoleName
 from app.db.models.notification import Notification, NotificationEventType
 from app.db.models.notification_delivery import NotificationDelivery
 from app.db.models.organization import Organization, OrganizationMember
@@ -19,6 +19,7 @@ from app.db.models.suggestion import Suggestion
 from app.db.models.user import User
 from app.repositories import outcome_repo, suggestion_repo
 from app.services.approvals import ApprovalService
+from app.services.authz.types import Credential, Execution, Principal
 from app.services.notification_center import NotificationCenterService
 from app.services.notification_delivery import NotificationDeliveryService
 from app.services.outcome import OutcomeService, cause_of
@@ -41,7 +42,18 @@ async def _world(db: AsyncSession):
         db.add(OrganizationMember(organization_id=org.id, user_id=user.id, role="owner"))
     await db.flush()
     ctxs = [
-        AuthContext(user_id=u.id, organization_id=org.id, role=OrgRoleName.OWNER) for u in users
+        Principal(
+            user_id=u.id,
+            organization_id=org.id,
+            active_member_role=OrgRoleName.OWNER,
+            account_is_app_admin=False,
+            execution=Execution.REQUEST,
+            credential=Credential.SESSION,
+            impersonator_id=None,
+            key_scopes=None,
+            deployment_admin_granted=False,
+        )
+        for u in users
     ]
     return org, users, ctxs
 
@@ -350,7 +362,17 @@ async def test_a_caller_who_is_nobody_has_no_outcomes(db: AsyncSession) -> None:
     from app.core.exceptions import AuthorizationError
 
     org, _, _ = await _world(db)
-    anonymous = AuthContext(user_id=None, organization_id=org.id, role=OrgRoleName.OWNER)
+    anonymous = Principal(
+        user_id=None,
+        organization_id=org.id,
+        active_member_role=OrgRoleName.OWNER,
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+    )
 
     with pytest.raises(AuthorizationError):
         await OutcomeService(db).list_mine(anonymous, open_only=True, conversation_id=None)

@@ -41,9 +41,9 @@ if TYPE_CHECKING:
 
     from sqlalchemy.ext.asyncio import AsyncSession
 
-    from app.core.permissions import AuthContext
     from app.db.models.audit_checkpoint import AppAdminAuditCheckpoint
     from app.db.models.audit_log import AppAdminAuditLog
+    from app.services.authz import Principal
 
 # What the export ships, matching the fields the read model exposes on the tab -
 # `ip_address` is stored but not surfaced there, so it is not exported either
@@ -165,7 +165,7 @@ class AuditService:
         self.db = db
 
     async def list_for_organization(
-        self, ctx: AuthContext, *, skip: int = 0, limit: int = 50
+        self, ctx: Principal, *, skip: int = 0, limit: int = 50
     ) -> AuditEntryList:
         """This organization's entries, newest first, and how many there are.
 
@@ -209,7 +209,7 @@ class AuditService:
 
     async def member_account_activity(
         self,
-        ctx: AuthContext,
+        ctx: Principal,
         *,
         user_id: UUID | None = None,
         skip: int = 0,
@@ -258,7 +258,7 @@ class AuditService:
 
     async def export(
         self,
-        ctx: AuthContext,
+        ctx: Principal,
         *,
         since: datetime | None,
         until: datetime | None,

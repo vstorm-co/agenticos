@@ -1,5 +1,4 @@
 """The refusals a node makes before it reaches anything: configs, guards, narrowings.
-
 A graph that passed validation never reaches most of these - the dispatcher hands a
 handler exactly the config and input its schemas validated - so they are proved
 here directly rather than through a run that could not produce them.
@@ -14,9 +13,10 @@ import pytest
 from pydantic import BaseModel, ValidationError
 
 from app.core.exceptions import BadRequestError
-from app.core.permissions import AuthContext
 from app.core.secret_kinds import ApiKeySecret, HttpCredentialSecret, seal_secret, unseal_kind
 from app.core.vault import VaultScope
+from app.services.authz import Principal
+from app.services.authz.types import Credential, Execution
 from app.workflows.contracts.results import Failed
 from app.workflows.nodes._http import is_http_url
 from app.workflows.nodes.agent_run import AgentRunConfig
@@ -34,8 +34,18 @@ class _Other(BaseModel):
     """A config of some other node - what a guard is there to turn away."""
 
 
-def _ctx() -> AuthContext:
-    return AuthContext(user_id=uuid.uuid4(), organization_id=uuid.uuid4(), role="owner")
+def _ctx() -> Principal:
+    return Principal(
+        user_id=uuid.uuid4(),
+        organization_id=uuid.uuid4(),
+        active_member_role="owner",
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+    )
 
 
 @pytest.mark.parametrize(
@@ -97,8 +107,11 @@ class TestHttpConfig:
         with pytest.raises(ValidationError, match="cannot carry the operation key"):
             config_type(url="https://a.example", idempotency_key_header=name)
         assert (
-            config_type(url="https://a.example", idempotency_key_header="Idempotency-Key")
-        ).idempotency_key_header == "Idempotency-Key"
+            config_type(
+                url="https://a.example", idempotency_key_header="Idempotency-Key"
+            ).idempotency_key_header
+            == "Idempotency-Key"
+        )
 
     def test_a_url_the_parser_cannot_read_is_not_an_http_url(self):
         assert is_http_url("http://[::1") is False
@@ -142,10 +155,8 @@ class TestAgentRunConfig:
 def test_an_envelope_that_is_not_the_kind_asked_for_is_refused_without_its_content():
     scope = VaultScope.organization(uuid.uuid4())
     sealed = seal_secret(
-        HttpCredentialSecret(token="tok-abcdef-123456", origins=("https://a.example",)),
-        scope=scope,
+        HttpCredentialSecret(token="tok-abcdef-123456", origins=("https://a.example",)), scope=scope
     )
-
     with pytest.raises(BadRequestError) as refused:
         unseal_kind(
             sealed.ciphertext, model=ApiKeySecret, scope=scope, key_version=sealed.key_version

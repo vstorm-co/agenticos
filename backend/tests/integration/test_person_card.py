@@ -13,7 +13,7 @@ import pytest
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.exceptions import NotFoundError
-from app.core.permissions import AuthContext, Perm, Scope
+from app.core.permissions import Perm, Scope
 from app.db.models.custom_role import CustomRole
 from app.db.models.group import Group, GroupMember
 from app.db.models.organization import Organization, OrganizationMember
@@ -21,6 +21,7 @@ from app.db.models.project import Project
 from app.db.models.resource_grant import GrantLevel, Visibility
 from app.db.models.user import User
 from app.repositories import project_repo, resource_grant_repo
+from app.services.authz.types import Credential, Execution, Principal
 from app.services.person_card import SHARED_PROJECTS_SHOWN, PersonCardService
 
 pytestmark = pytest.mark.anyio
@@ -100,8 +101,18 @@ async def _share_with_group(db: AsyncSession, project: Project, *users: User) ->
     )
 
 
-def _reader(org: Organization, user: User, role: str) -> AuthContext:
-    return AuthContext(organization_id=org.id, user_id=user.id, role=role)
+def _reader(org: Organization, user: User, role: str) -> Principal:
+    return Principal(
+        organization_id=org.id,
+        user_id=user.id,
+        active_member_role=role,
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+    )
 
 
 async def test_a_card_names_who_the_person_is_and_the_projects_both_can_open(
@@ -165,11 +176,17 @@ async def test_custom_reader_sees_only_granted_projects_without_project_scope(
     await _project(db, org, colleague, "Directory", Visibility.ORG)
     shared = await _project(db, org, colleague, "Launch", Visibility.PRIVATE)
     await _share(db, shared, reader)
-    ctx = AuthContext(
+    ctx = Principal(
         organization_id=org.id,
         user_id=reader.id,
-        role="custom",
+        active_member_role="custom",
         role_perms=((Perm.MEMBERS_VIEW, Scope.ALL),),
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
     )
 
     card = await PersonCardService(db).read(ctx, colleague.id)

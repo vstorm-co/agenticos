@@ -25,10 +25,11 @@ import pytest
 
 from app.core.config import settings
 from app.core.exceptions import AlreadyExistsError, BadRequestError, NotFoundError
-from app.core.permissions import AuthContext
 from app.repositories import rag_document_repo
 from app.repositories import sync_log as sync_log_repo
 from app.repositories import sync_source as sync_source_repo
+from app.services.authz import Principal
+from app.services.authz.types import Credential, Execution
 from app.services.file_storage import LocalFileStorage
 from app.services.ingestion_config import IngestionConfig, IngestionConfigService, IngestionOverride
 from app.services.rag_document import RAGDocumentService
@@ -309,7 +310,17 @@ async def test_an_uploaded_document_is_queued_for_parsing_on_the_session_that_wr
 
     monkeypatch.setattr(session, "scalar", AsyncMock(return_value=None))
     accepted = await RAGDocumentService(session).dispatch_upload(
-        ctx=AuthContext(user_id=uuid4(), organization_id=uuid4(), role="owner"),
+        ctx=Principal(
+            user_id=uuid4(),
+            organization_id=uuid4(),
+            active_member_role="owner",
+            account_is_app_admin=False,
+            execution=Execution.REQUEST,
+            credential=Credential.SESSION,
+            impersonator_id=None,
+            key_scopes=None,
+            deployment_admin_granted=False,
+        ),
         collection=collection,
         file_data=b"a policy nobody reads",
         filename="policy.txt",
@@ -362,7 +373,17 @@ async def test_a_streamed_upload_is_stored_and_queued_without_being_held_whole(
         tracemalloc.start()
         try:
             await RAGDocumentService(session).dispatch_upload(
-                ctx=AuthContext(user_id=uuid4(), organization_id=uuid4(), role="owner"),
+                ctx=Principal(
+                    user_id=uuid4(),
+                    organization_id=uuid4(),
+                    active_member_role="owner",
+                    account_is_app_admin=False,
+                    execution=Execution.REQUEST,
+                    credential=Credential.SESSION,
+                    impersonator_id=None,
+                    key_scopes=None,
+                    deployment_admin_granted=False,
+                ),
                 collection=collection,
                 file_data=upload,
                 filename="policy.txt",
@@ -404,7 +425,17 @@ async def test_an_upload_to_a_name_mid_teardown_is_refused(session, monkeypatch)
 
     with pytest.raises(AlreadyExistsError):
         await RAGDocumentService(session).dispatch_upload(
-            ctx=AuthContext(user_id=uuid4(), organization_id=uuid4(), role="owner"),
+            ctx=Principal(
+                user_id=uuid4(),
+                organization_id=uuid4(),
+                active_member_role="owner",
+                account_is_app_admin=False,
+                execution=Execution.REQUEST,
+                credential=Credential.SESSION,
+                impersonator_id=None,
+                key_scopes=None,
+                deployment_admin_granted=False,
+            ),
             collection=collection,
             file_data=b"a policy nobody reads",
             filename="policy.txt",

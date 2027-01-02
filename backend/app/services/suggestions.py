@@ -12,12 +12,12 @@ from uuid import UUID
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.exceptions import AuthenticationError, NotFoundError
-from app.core.permissions import AuthContext
 from app.db.models.suggestion import Suggestion, SuggestionKind, SuggestionStatus
 from app.db.models.user import User
 from app.db.updates import writable
 from app.repositories import member_repo, suggestion_repo, user_repo
 from app.schemas.user import UserUpdate
+from app.services.authz import Principal
 from app.services.outcome import OutcomeService
 from app.services.proactive import ProactiveService
 
@@ -30,12 +30,12 @@ class SuggestionService:
         self.db = db
 
     @staticmethod
-    def _person(ctx: AuthContext) -> UUID:
+    def _person(ctx: Principal) -> UUID:
         if ctx.user_id is None:
             raise AuthenticationError(message="Suggestions are made to a signed-in person")
         return ctx.user_id
 
-    async def list_mine(self, ctx: AuthContext, *, decided: bool = False) -> list[Suggestion]:
+    async def list_mine(self, ctx: Principal, *, decided: bool = False) -> list[Suggestion]:
         """The person's open proposals - or, with `decided`, every one, answered or not."""
         if decided:
             return await suggestion_repo.list_all(
@@ -48,14 +48,14 @@ class SuggestionService:
             self.db, organization_id=ctx.organization_id, user_id=self._person(ctx)
         )
 
-    async def starters(self, ctx: AuthContext) -> list[str]:
+    async def starters(self, ctx: Principal) -> list[str]:
         """The first messages written for the person in this organization, or none yet."""
         member = await member_repo.get(
             self.db, organization_id=ctx.organization_id, user_id=self._person(ctx)
         )
         return list(member.personal_starters or []) if member is not None else []
 
-    async def restore(self, ctx: AuthContext, suggestion_id: UUID) -> Suggestion:
+    async def restore(self, ctx: Principal, suggestion_id: UUID) -> Suggestion:
         """Bring back one the person dismissed, to answer again.
 
         Only a dismissed one: an accepted proposal has been acted on - a profile
@@ -75,7 +75,7 @@ class SuggestionService:
             await OutcomeService(self.db).restore_finding(ctx, suggestion)
         return await suggestion_repo.reopen(self.db, suggestion=suggestion)
 
-    async def _own_open(self, ctx: AuthContext, suggestion_id: UUID) -> Suggestion:
+    async def _own_open(self, ctx: Principal, suggestion_id: UUID) -> Suggestion:
         suggestion = await suggestion_repo.get_own(
             self.db,
             suggestion_id,
@@ -89,7 +89,7 @@ class SuggestionService:
             )
         return suggestion
 
-    async def dismiss(self, ctx: AuthContext, suggestion_id: UUID) -> Suggestion:
+    async def dismiss(self, ctx: Principal, suggestion_id: UUID) -> Suggestion:
         """Decline it - and, kept as dismissed, it is not proposed again."""
         suggestion = await self._own_open(ctx, suggestion_id)
         await ProactiveService(self.db).queue_context_change(ctx.organization_id, self._person(ctx))
@@ -100,7 +100,7 @@ class SuggestionService:
             self.db, suggestion=suggestion, status=SuggestionStatus.DISMISSED
         )
 
-    async def accept(self, ctx: AuthContext, suggestion_id: UUID) -> Suggestion:
+    async def accept(self, ctx: Principal, suggestion_id: UUID) -> Suggestion:
         """Take it: write a profile update, queue a role pack, or record the decision.
 
         Raises:
@@ -134,7 +134,7 @@ class SuggestionService:
         }
         await user_repo.update(self.db, db_user=user, update_data=changes)
 
-    async def _settle_finding(self, ctx: AuthContext, finding: Suggestion, *, mute: bool) -> None:
+    async def _settle_finding(self, ctx: Principal, finding: Suggestion, *, mute: bool) -> None:
         outcomes = OutcomeService(self.db)
         outcome = await outcomes.track_finding(finding)
         await outcomes.settle(ctx, outcome.id, "mute" if mute else "resolve", via="inbox")

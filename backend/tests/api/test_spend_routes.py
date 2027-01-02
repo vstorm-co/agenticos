@@ -13,10 +13,11 @@ import pytest
 from httpx import AsyncClient
 
 from app.api import deps
-from app.core.permissions import AuthContext, OrgRoleName
+from app.core.permissions import OrgRoleName
 from app.db.models.agent_run import PlatformWorkKind
 from app.main import app
 from app.repositories.agent_run import AgentSpendRow
+from app.services.authz.types import Credential, Execution, Principal
 from app.services.spend import OrganizationSpend
 
 pytestmark = pytest.mark.anyio
@@ -55,8 +56,16 @@ async def test_each_figure_of_an_agent_arrives_under_its_own_name(client: AsyncC
         ),
     )
     app.dependency_overrides[deps.get_agent_runner_service] = lambda: service
-    app.dependency_overrides[deps.get_auth_context] = lambda: AuthContext(
-        user_id=uuid4(), organization_id=uuid4(), role=OrgRoleName.OWNER.value
+    app.dependency_overrides[deps.get_auth_context] = lambda: Principal(
+        user_id=uuid4(),
+        organization_id=uuid4(),
+        active_member_role=OrgRoleName.OWNER.value,
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
     )
 
     answer = await client.get("/api/v1/spend")

@@ -10,7 +10,6 @@ from pydantic_ai_backends import FileData, StateBackend
 from sqlalchemy import (
     Select,
     String,
-    and_,
     cast,
     false,
     func,
@@ -28,7 +27,7 @@ from sqlalchemy.orm.attributes import set_committed_value
 
 from app.db.models.agent_run import AgentRun
 from app.db.models.agent_workspace import AgentWorkspace
-from app.db.models.conversation import Conversation, Message
+from app.db.models.conversation import Conversation
 from app.db.models.project import Project
 from app.schemas.workspace import RunWorkspaceOrigin
 
@@ -410,41 +409,18 @@ async def project_recovery_candidates(
     return list(result.scalars().all())
 
 
-async def list_for_reader(
-    db: AsyncSession,
+def listing_select(
     *,
     organization_id: UUID,
-    user_id: UUID | None,
-    see_all: bool,
     workspace_ids: Sequence[UUID] | None = None,
     readable_conversation_id: UUID | None = None,
-) -> list[AgentWorkspace]:
-    """The workspaces one person may see, most recently used first.
+) -> Select[AgentWorkspace]:
+    """Product `Select` for agent workspaces, most recently used first.
 
-    `see_all` is for a caller holding `connections:manage`: org-wide agent,
-    channel, user and run workspaces. Conversation-scoped rows still require the
-    caller to be in that conversation (same as `_may_read`), so operators do not
-    see private-chat titles they cannot open (F-203).
-
-    Everybody else sees the workspaces they are actually part of, and the three
-    predicates are the three ways a person reaches one:
-
-    - `owner_ref` matching them, which is a `user`-scoped workspace of their own;
-    - a workspace belonging to a conversation of theirs, which covers `conversation`
-      scope and the `run` rows that outlive a crash;
-    - an `agent`-scoped workspace of an agent they have talked to. Deliberately
-      "have talked to" rather than "could open": that scope shares one workspace
-      across an agent's users, and the chat panel already shows those files to
-      anybody in a conversation with it. Being *able* to open the agent is a wider
-      claim, and this listing is not the place to widen it.
-
-    `channel` scope is absent from all three, which is correct rather than an
-    oversight: it is keyed on a Slack or Telegram chat, so the people sharing it
-    are identified by that platform and not by a row in `users`. It is visible to
-    an operator only.
+    Reach is `filter_query(workspaces:list)`. A project's container is listed on
+    the project's own page, to whoever the project is shared with - not here,
+    where a workspace is one agent's.
     """
-    # A project's container is listed on the project's own page, to whoever the
-    # project is shared with - not here, where a workspace is one agent's.
     query = select(AgentWorkspace).where(
         AgentWorkspace.organization_id == organization_id, AgentWorkspace.project_id.is_(None)
     )
@@ -457,70 +433,21 @@ async def list_for_reader(
                 else false(),
             )
         )
-    from app.db.models.coding_account import CodingAccount
-
-    personal_owner = select(CodingAccount.id).where(
-        CodingAccount.organization_id == organization_id,
-        CodingAccount.user_id == user_id,
-    )
-    query = query.where(
-        or_(
-            AgentWorkspace.coding_account_id.is_(None),
-            AgentWorkspace.coding_account_id.in_(personal_owner)
-            if user_id is not None
-            else false(),
-        )
-    )
-    if see_all:
-        # Operators see org-wide agent/channel/user/run workspaces, but not
-        # colleagues' private conversation workspaces: `_may_read` sends those
-        # through ConversationService, which has no connections:manage branch
-        # (F-203). Listing them would disclose titles the read-by-id then refuses.
-        mine = (
-            select(Conversation.id).where(Conversation.user_id == user_id)
-            if user_id is not None
-            else None
-        )
-        query = query.where(
-            or_(
-                AgentWorkspace.scope != "conversation",
-                AgentWorkspace.conversation_id.in_(mine) if mine is not None else false(),
-                AgentWorkspace.conversation_id == readable_conversation_id
-                if readable_conversation_id is not None
-                else false(),
-            )
-        )
-    else:
-        if user_id is None:
-            # An anonymous caller is part of no conversation, so the honest answer
-            # is nothing at all - never the organization's whole listing.
-            return []
-        mine = select(Conversation.id).where(Conversation.user_id == user_id)
-        # Through `messages`, because a conversation is not had with one agent -
-        # the picker can be changed mid-thread, which is why `agent_id` is on the
-        # message and not on the conversation.
-        my_agents = (
-            select(Message.agent_id)
-            .join(Conversation, Conversation.id == Message.conversation_id)
-            .where(Conversation.user_id == user_id, Message.agent_id.is_not(None))
-        )
-        query = query.where(
-            or_(
-                AgentWorkspace.owner_ref == str(user_id),
-                AgentWorkspace.conversation_id.in_(mine),
-                AgentWorkspace.conversation_id == readable_conversation_id
-                if readable_conversation_id is not None
-                else false(),
-                and_(AgentWorkspace.scope == "agent", AgentWorkspace.agent_id.in_(my_agents)),
-            )
-        )
     # The stored files are left behind (#2248): a stored workspace's whole content
     # is that column, up to `SANDBOX_STATE_MAX_BYTES` each, and a listing of every
     # workspace a person can see read all of it to show a page of 25 - or, for an
     # access check, none. `files_for` reads it for the rows that need it.
-    result = await db.execute(
-        query.options(*_WITHOUT_DOCUMENT).order_by(AgentWorkspace.last_used_at.desc().nullslast())
+    return query.options(*_WITHOUT_DOCUMENT).order_by(
+        AgentWorkspace.last_used_at.desc().nullslast()
     )
+
+
+async def list_for_reader(
+    db: AsyncSession,
+    query: Select[AgentWorkspace],
+) -> list[AgentWorkspace]:
+    """Execute a product workspace listing `Select`."""
+    result = await db.execute(query)
     return list(result.scalars().all())
 
 

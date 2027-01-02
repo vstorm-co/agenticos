@@ -14,9 +14,11 @@ from uuid import UUID, uuid4
 import pytest
 
 from app.core.exceptions import BadRequestError, NotFoundError
-from app.core.permissions import AuthContext, OrgRoleName, Perm
+from app.core.permissions import OrgRoleName, Perm
 from app.repositories.agent_run import RunStarter
 from app.schemas.conversation import MessageCreate, MessagePartRead, ProjectChatRead
+from app.services.authz import Principal
+from app.services.authz.types import Credential, Execution
 from app.services.conversation import ConversationService
 
 pytestmark = pytest.mark.anyio
@@ -62,11 +64,33 @@ class _Access:
     """Patches the four ways into a conversation; the project's is the one under test."""
 
     def __init__(self, *, member: bool = True, project: bool = True, allows: set[Perm]):
-        self.resolve = AsyncMock(side_effect=lambda _db, _ctx, _p, perm, **_: perm in allows)
+        from app.services.authz import Action
+
+        _perm_for = {
+            Action.PROJECTS_VIEW: Perm.PROJECTS_VIEW,
+            Action.PROJECTS_EDIT: Perm.PROJECTS_EDIT,
+            Action.PROJECTS_USE: Perm.PROJECTS_USE,
+        }
+
+        from app.services.authz.engine import AuthorizationService
+
+        real_authorize = AuthorizationService.authorize
+
+        async def authorize(engine, principal, action, target):
+            if action in (Action.CONVERSATIONS_VIEW, Action.CONVERSATIONS_EDIT):
+                return await real_authorize(engine, principal, action, target)
+            decision = SimpleNamespace(allowed=_perm_for.get(action) in allows)
+            await self.resolve(principal, action, target)
+            return decision
+
+        self.resolve = AsyncMock()
         self.patches = [
-            patch(f"{MODULE}.conversation_share_repo.get_share", AsyncMock(return_value=None)),
             patch(
-                f"{MODULE}.channel_membership.confirms_participation",
+                "app.repositories.conversation_share_repo.get_share",
+                AsyncMock(return_value=None),
+            ),
+            patch(
+                "app.services.channels.membership.confirms_participation",
                 AsyncMock(return_value=False),
             ),
             patch(
@@ -78,10 +102,18 @@ class _Access:
                 ),
             ),
             patch(
-                f"{MODULE}.project_repo.get",
+                "app.services.authz.principals.user_repo.get_by_id",
+                AsyncMock(
+                    return_value=SimpleNamespace(id=TEAMMATE, is_app_admin=False, is_active=True)
+                    if member
+                    else None
+                ),
+            ),
+            patch(
+                "app.repositories.project_repo.get",
                 AsyncMock(return_value=SimpleNamespace(id=uuid4()) if project else None),
             ),
-            patch(f"{MODULE}.resolve_access", self.resolve),
+            patch.object(AuthorizationService, "authorize", authorize),
         ]
 
     def __enter__(self) -> _Access:
@@ -111,7 +143,10 @@ class TestReadingATeammatesChat:
         with _Access(allows={Perm.PROJECTS_VIEW}) as access:
             assert await _get(_service(chat), chat, user_id=TEAMMATE) is chat
 
-        assert access.resolve.await_args.args[3] is Perm.PROJECTS_VIEW
+        from app.services.authz import Action
+
+        # authorize(principal, action, target) — no bound self on the AsyncMock.
+        assert access.resolve.await_args.args[1] is Action.PROJECTS_VIEW
 
     async def test_a_chat_outside_any_project_stays_its_owners(self):
         chat = _chat(project_id=None)
@@ -137,11 +172,21 @@ class TestReadingATeammatesChat:
 
     async def test_a_callers_own_context_is_used_as_it_is(self):
         chat = _chat(project_id=uuid4())
-        ctx = AuthContext(user_id=TEAMMATE, organization_id=ORG, role=OrgRoleName.VIEWER)
+        ctx = Principal(
+            user_id=TEAMMATE,
+            organization_id=ORG,
+            active_member_role=OrgRoleName.VIEWER,
+            account_is_app_admin=False,
+            execution=Execution.REQUEST,
+            credential=Credential.SESSION,
+            impersonator_id=None,
+            key_scopes=None,
+            deployment_admin_granted=False,
+        )
         with _Access(member=False, allows={Perm.PROJECTS_VIEW}) as access:
             await _get(_service(chat), chat, user_id=TEAMMATE, ctx=ctx)
 
-        assert access.resolve.await_args.args[1] is ctx
+        assert access.resolve.await_args.args[0].subject_id == ctx.user_id
 
 
 class TestTheProjectDecidesForItsStarterToo:
@@ -510,7 +555,17 @@ async def test_only_project_editors_manage_ownerless_automation_logs(owner, may_
 async def test_deletion_preserves_the_callers_project_grant_context():
     chat = _chat(project_id=uuid4())
     chat.user_id = None
-    ctx = AuthContext(user_id=TEAMMATE, organization_id=ORG, role=OrgRoleName.VIEWER)
+    ctx = Principal(
+        user_id=TEAMMATE,
+        organization_id=ORG,
+        active_member_role=OrgRoleName.VIEWER,
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+    )
     service = _service(chat)
     with (
         patch.object(service, "get_conversation", AsyncMock(return_value=chat)) as get,

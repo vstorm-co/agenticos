@@ -69,7 +69,12 @@ async def test_import_links_a_readable_workflow_without_project_edit(
         (Perm.WORKFLOWS_VIEW, Scope.OWN),
     )
     ctx = (
-        replace(actor(), role=CUSTOM_ROLE, custom_role_id=uuid4(), role_perms=scopes)
+        replace(
+            actor(),
+            active_member_role=CUSTOM_ROLE,
+            custom_role_id=uuid4(),
+            role_perms=scopes,
+        )
         if credential == "custom"
         else replace(actor(), api_key_id=uuid4(), key_scopes=frozenset(p for p, _ in scopes))
     )
@@ -94,7 +99,7 @@ async def test_import_links_a_readable_workflow_without_project_edit(
     monkeypatch.setattr(ProjectService, "create", AsyncMock(return_value=project))
     monkeypatch.setattr("app.services.project.project_repo.get", AsyncMock(return_value=project))
     monkeypatch.setattr(
-        "app.services.access.resource_grant_repo.get_level", AsyncMock(return_value=None)
+        "app.services.authz.shareable.resource_grant_repo.get_level", AsyncMock(return_value=None)
     )
     lookup = AsyncMock(return_value=workflow)
     add = AsyncMock()
@@ -295,7 +300,10 @@ async def test_project_zip_rebinds_links_and_keeps_drafts_inactive(
         "get_resource",
         AsyncMock(
             return_value=SimpleNamespace(
-                organization_id=ctx.organization_id, owner_user_id=ctx.user_id, visibility="private"
+                id=uuid4(),
+                organization_id=ctx.organization_id,
+                owner_user_id=ctx.user_id,
+                visibility="private",
             )
         ),
     )

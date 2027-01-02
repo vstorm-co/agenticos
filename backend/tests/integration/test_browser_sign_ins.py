@@ -19,7 +19,7 @@ from app.agents.browser_sign_ins import SignIn
 from app.api import deps
 from app.core.config import settings
 from app.core.exceptions import BadRequestError
-from app.core.permissions import AuthContext, OrgRoleName
+from app.core.permissions import OrgRoleName
 from app.core.security import create_access_token
 from app.core.vault import VaultScope, seal, unseal
 from app.db.models.browser_sign_in import BrowserSignIn
@@ -27,6 +27,8 @@ from app.db.models.organization import Organization, OrganizationMember
 from app.db.models.user import User
 from app.main import app
 from app.services import browser_sign_in
+from app.services.authz import Principal
+from app.services.authz.types import Credential, Execution
 
 pytestmark = pytest.mark.anyio
 
@@ -225,7 +227,17 @@ class TestTheServiceDirectly:
         await db.commit()
         await browser_sign_in.remember(acme.id, ada.id, LINKEDIN)
         [row] = (await db.execute(select(BrowserSignIn))).scalars()
-        ctx = AuthContext(user_id=ada.id, organization_id=acme.id, role=OrgRoleName.MEMBER)
+        ctx = Principal(
+            user_id=ada.id,
+            organization_id=acme.id,
+            active_member_role=OrgRoleName.MEMBER,
+            account_is_app_admin=False,
+            execution=Execution.REQUEST,
+            credential=Credential.SESSION,
+            impersonator_id=None,
+            key_scopes=None,
+            deployment_admin_granted=False,
+        )
 
         await browser_sign_in.BrowserSignInService(db).forget(ctx, row.id)
         await db.commit()

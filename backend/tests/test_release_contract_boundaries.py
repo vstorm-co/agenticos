@@ -7,7 +7,8 @@ from uuid import uuid4
 
 import pytest
 
-from app.core.permissions import AuthContext
+from app.services.authz import Principal
+from app.services.authz.types import Credential, Execution
 
 pytestmark = [pytest.mark.anyio, pytest.mark.security]
 
@@ -73,7 +74,19 @@ async def test_run_retention_caps_rag_calls_and_device_waits_independently(monke
 async def test_maintenance_without_an_attribution_agent_never_spends_tokens():
     from app.services.proactive._thinker import ProactiveThinker
 
-    ctx = AuthContext(user_id=uuid4(), organization_id=uuid4(), role="owner")
+    ctx = Principal(
+        user_id=uuid4(),
+        organization_id=uuid4(),
+        active_member_role="owner",
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+        custom_role_id=None,
+        role_perms=None,
+    )
     assert (
         await ProactiveThinker(AsyncMock()).think(
             ctx, feature="maintenance", output_type=str, instructions="Check", prompt="Check"
@@ -99,28 +112,42 @@ async def test_workflow_email_polling_checks_current_active_provider_exposures(m
 async def test_managed_table_scope_overrides_broad_visibility_without_cross_tenant_leaks(
     monkeypatch, same_tenant
 ):
-    from app.core.permissions import Perm
-    from app.repositories import task
-    from app.services import access, task_access
+    from app.repositories import task as task_repo
+    from app.services import task_access
+    from app.services.authz import Action, AuthorizationService
 
-    ctx = AuthContext(user_id=uuid4(), organization_id=uuid4(), role="owner")
+    ctx = Principal(
+        user_id=uuid4(),
+        organization_id=uuid4(),
+        active_member_role="owner",
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+        custom_role_id=None,
+        role_perms=None,
+    )
     resource = SimpleNamespace(
         id=uuid4(),
         organization_id=ctx.organization_id if same_tenant else uuid4(),
         owner_user_id=ctx.user_id,
     )
-    monkeypatch.setattr(access, "visible_resource_ids", AsyncMock(return_value={resource.id}))
+    monkeypatch.setattr(
+        "app.services.authz.list_reach.resource_grant_repo.list_shared_ids",
+        AsyncMock(return_value=[resource.id]),
+    )
     lookup = AsyncMock(return_value={resource.id: SimpleNamespace()} if same_tenant else {})
-    monkeypatch.setattr(task, "for_tables", lookup)
+    monkeypatch.setattr(task_repo, "for_tables", lookup)
     check = AsyncMock(return_value=False)
     monkeypatch.setattr(task_access, "board_allows", check)
     assert (
-        await access.accessible_ids(
-            AsyncMock(), ctx, [resource], Perm.TABLES_VIEW, resource_type=access.TABLE
-        )
+        await AuthorizationService(AsyncMock()).accessible_ids(ctx, Action.TABLES_VIEW, [resource])
         == set()
     )
-    assert lookup.await_args.args[1] == ([resource.id] if same_tenant else [])
+    assert lookup.await_args.args[1] == [resource.id]
+    assert lookup.await_args.args[2] == ctx.organization_id
     assert check.await_count == int(same_tenant)
 
 
@@ -175,7 +202,19 @@ async def test_resolving_a_missing_or_already_final_task_case_does_not_move_it(m
 async def test_invalid_finding_source_metadata_is_not_presented_as_a_resumable_draft(monkeypatch):
     from app.services import outcome
 
-    ctx = AuthContext(user_id=uuid4(), organization_id=uuid4(), role="owner")
+    ctx = Principal(
+        user_id=uuid4(),
+        organization_id=uuid4(),
+        active_member_role="owner",
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+        custom_role_id=None,
+        role_perms=None,
+    )
     monkeypatch.setattr(outcome.OutcomeService, "_require_private_chat", AsyncMock())
     monkeypatch.setattr(
         outcome.suggestion_repo,

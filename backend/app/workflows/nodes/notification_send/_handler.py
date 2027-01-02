@@ -30,13 +30,17 @@ from uuid import UUID
 from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.permissions import AuthContext, Perm
 from app.db.models.notification import NotificationChannel, NotificationEventType
 from app.db.session import get_worker_db_context
 from app.repositories import member as member_repo
 from app.repositories import workflow as workflow_repo
-from app.services.access import WORKFLOW, resolve_access
-from app.services.authz import PrincipalService
+from app.services.authz import (
+    Action,
+    AuthorizationService,
+    Principal,
+    PrincipalService,
+    WorkflowTarget,
+)
 from app.services.notification_center import NotificationCenterService
 from app.services.workflow_execution import context
 from app.workflows.contracts.results import Completed, Failed, NodeResult, WorkflowError
@@ -90,7 +94,7 @@ async def _member_ids(
 
 
 async def check_resources(
-    db: AsyncSession, ctx: AuthContext, config: BaseModel
+    db: AsyncSession, ctx: Principal, config: BaseModel
 ) -> list[tuple[str, str]]:
     """Refuse a recipient who is not a member of the organization."""
     if not isinstance(config, NotificationSendConfig):
@@ -117,10 +121,15 @@ async def _permitted(
     permitted: list[UUID] = []
     principals = PrincipalService(db)
     for user_id in dict.fromkeys(user_ids):
-        reach = await principals.for_member(organization_id=organization_id, user_id=user_id)
-        if reach is None:
+        principal = await principals.for_member(organization_id=organization_id, user_id=user_id)
+        if principal is None:
             continue
-        if await resolve_access(db, reach, workflow, Perm.WORKFLOWS_VIEW, resource_type=WORKFLOW):
+        decision = await AuthorizationService(db).authorize(
+            principal,
+            Action.WORKFLOWS_VIEW,
+            WorkflowTarget(workflow_id=workflow.id, row=workflow),
+        )
+        if decision.allowed:
             permitted.append(user_id)
     return permitted
 

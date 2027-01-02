@@ -1,18 +1,20 @@
 """A member answers a call through their own MCP account, and nobody else's (#4545)."""
 
 import uuid
+from dataclasses import replace
 
 import pytest
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.exceptions import AuthorizationError, BadRequestError
-from app.core.permissions import AuthContext, OrgRoleName
+from app.core.permissions import OrgRoleName
 from app.db.models.agent import Agent
 from app.db.models.agent_run import ApprovalStatus, ToolApproval
 from app.db.models.organization import Organization
 from app.repositories import agent_presence as agent_presence_repo
 from app.schemas.organization import OrganizationUpdate
 from app.services.approvals import ApprovalService
+from app.services.authz.types import Principal
 from app.services.organization import OrganizationService
 from tests.integration.test_platform_approval_owner import (
     _impersonated_by,
@@ -28,7 +30,7 @@ pytestmark = [pytest.mark.anyio, pytest.mark.security]
 async def _own_call(
     db: AsyncSession,
     org: Organization,
-    person: AuthContext,
+    person: Principal,
     *,
     status: ApprovalStatus = ApprovalStatus.PENDING,
 ) -> ToolApproval:
@@ -76,8 +78,9 @@ async def test_another_member_neither_reads_nor_answers_it(db: AsyncSession) -> 
     assert await service.list_approvals(colleague) == ([], 0)
     with pytest.raises(AuthorizationError):
         await service.decide(colleague, own.id, approved=True)
-    with _impersonated_by(uuid.uuid4()), pytest.raises(AuthorizationError):
-        await service.decide(member, own.id, approved=True)
+    impersonator = uuid.uuid4()
+    with _impersonated_by(impersonator), pytest.raises(AuthorizationError):
+        await service.decide(replace(member, impersonator_id=impersonator), own.id, approved=True)
 
 
 async def test_the_member_finds_it_in_their_queue_and_an_approver_still_answers_it(

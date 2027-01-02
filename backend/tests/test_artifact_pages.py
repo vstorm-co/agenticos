@@ -25,7 +25,7 @@ from app.core.exceptions import (
     ConcurrentChangeError,
     NotFoundError,
 )
-from app.core.permissions import CUSTOM_ROLE, AuthContext, OrgRoleName, Perm, Scope
+from app.core.permissions import CUSTOM_ROLE, OrgRoleName, Perm, Scope
 from app.core.security import create_artifact_view_token, get_password_hash
 from app.db.models.agent_environment import AgentEnvironment
 from app.db.models.artifact import Artifact, ArtifactMediaType, ArtifactVersion, ConsentState
@@ -37,6 +37,7 @@ from app.services.artifact_bindings import Refused
 from app.services.artifact_consent import Served, VersionConsent
 from app.services.artifact_lint import KIT_CLASSES, lint_page
 from app.services.authz import PrincipalService
+from app.services.authz.types import Credential, Execution, Principal
 
 pytestmark = pytest.mark.anyio
 
@@ -88,11 +89,21 @@ def _nobody_follows(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(artifact_repo, "follower_ids", AsyncMock(return_value=[]))
 
 
-def _ctx(role: str = OrgRoleName.OWNER) -> AuthContext:
-    return AuthContext(user_id=uuid.uuid4(), organization_id=uuid.uuid4(), role=role)
+def _ctx(role: str = OrgRoleName.OWNER) -> Principal:
+    return Principal(
+        user_id=uuid.uuid4(),
+        organization_id=uuid.uuid4(),
+        active_member_role=role,
+        credential=Credential.SESSION,
+        execution=Execution.REQUEST,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+        account_is_app_admin=False,
+    )
 
 
-def _artifact(ctx: AuthContext, **overrides: Any) -> Artifact:
+def _artifact(ctx: Principal, **overrides: Any) -> Artifact:
     values: dict[str, Any] = {
         "id": uuid.uuid4(),
         "organization_id": ctx.organization_id,
@@ -184,9 +195,7 @@ class TestTheEnvironmentOfARun:
         run = MagicMock(environment_id=environment.id)
         assert await self._environment_of(run, environment, agent_id) == environment.id
 
-    async def test_the_default_environment_named_explicitly_is_still_the_default_slot(
-        self,
-    ) -> None:
+    async def test_the_default_environment_named_explicitly_is_still_the_default_slot(self) -> None:
         agent_id = uuid.uuid4()
         environment = self._environment(agent_id, is_default=True)
         run = MagicMock(environment_id=environment.id)
@@ -215,7 +224,7 @@ class TestPublishingWithAnEnvironmentAndATitle:
         title: str | None,
         expected_version: int | None = None,
         data: bytes = b"<p>new</p>",
-        publisher: AuthContext | None = None,
+        publisher: Principal | None = None,
     ) -> tuple[Any, AsyncMock, AsyncMock]:
         storage = MagicMock()
         storage.save_at = AsyncMock()
@@ -251,13 +260,17 @@ class TestPublishingWithAnEnvironmentAndATitle:
                 expected_version=expected_version,
                 publisher=publisher,
             )
-        return result, environment, locked
+        return (result, environment, locked)
 
     @pytest.mark.security
     async def test_saving_a_visual_to_an_existing_app_checks_edit_on_the_locked_row(self) -> None:
         from dataclasses import replace
 
-        editor = replace(_ctx(CUSTOM_ROLE), role_perms=((Perm.ARTIFACTS_EDIT, Scope.OWN),))
+        editor = replace(
+            _ctx(CUSTOM_ROLE),
+            custom_role_id=uuid.uuid4(),
+            role_perms=((Perm.ARTIFACTS_EDIT, Scope.OWN),),
+        )
         artifact = _artifact(editor)
         latest = _version(artifact)
         result, _, _ = await self._publish(
@@ -342,11 +355,11 @@ class TestLoadingForSharing:
         access = AsyncMock(return_value=may_edit)
         with (
             patch(f"{PATH}.artifact_repo.get", new=AsyncMock(return_value=artifact)) as get,
-            patch(f"{PATH}.resolve_access", new=access),
+            patch(f"{PATH}._authorized", new=access),
         ):
             loaded = await _service().load(ctx, uuid.uuid4())
         assert get.await_args.kwargs["organization_id"] == ctx.organization_id
-        return loaded, access
+        return (loaded, access)
 
     async def test_a_live_page_is_loaded_without_asking_who_may_edit_it(self) -> None:
         artifact = _artifact(_ctx())
@@ -373,7 +386,7 @@ class TestLoadingForSharing:
             await self._load(None)
 
     def test_the_one_rule_hides_an_archived_page_from_whoever_may_not_edit_it(self) -> None:
-        live, archived = _artifact(_ctx()), _artifact(_ctx())
+        live, archived = (_artifact(_ctx()), _artifact(_ctx()))
         archived.archived_at = datetime.now(UTC)
         assert [
             artifacts.archived_hidden(live, can_edit=False),
@@ -414,14 +427,12 @@ class TestMay:
             )
 
     @pytest.mark.security
-    async def test_a_member_is_decided_by_resolve_access_with_the_permission_asked(self) -> None:
+    async def test_a_member_is_decided_by_authorize_with_the_permission_asked(self) -> None:
         with (
             patch.object(
-                PrincipalService,
-                "for_member",
-                new=AsyncMock(return_value=_ctx(OrgRoleName.MEMBER)),
+                PrincipalService, "for_member", new=AsyncMock(return_value=_ctx(OrgRoleName.MEMBER))
             ),
-            patch(f"{PATH}.resolve_access", new=AsyncMock(return_value=True)) as access,
+            patch(f"{PATH}._authorized", new=AsyncMock(return_value=True)) as access,
         ):
             assert await artifacts._may(
                 MagicMock(), _artifact(_ctx()), uuid.uuid4(), Perm.ARTIFACTS_VIEW
@@ -446,13 +457,14 @@ class TestMay:
                 new=AsyncMock(return_value=MagicMock(is_app_admin=app_admin)),
             ),
             patch(
-                "app.services.access.resource_grant_repo.get_level",
+                "app.repositories.resource_grant.get_level",
                 new=AsyncMock(return_value=None),
             ),
         ):
             assert (
                 await artifacts._may(MagicMock(), page, uuid.uuid4(), Perm.ARTIFACTS_EDIT)
-            ) is app_admin
+                is app_admin
+            )
 
 
 def _opened(db: MagicMock) -> MagicMock:
@@ -504,9 +516,7 @@ class TestReadingAPageBack:
         assert (source.version_number, source.text) == (5, "<h1>Café</h1>")
         assert source.media_type is ArtifactMediaType.HTML
 
-    async def test_a_page_whose_bytes_are_gone_says_so_instead_of_crashing_the_tool(
-        self,
-    ) -> None:
+    async def test_a_page_whose_bytes_are_gone_says_so_instead_of_crashing_the_tool(self) -> None:
         artifact = _artifact(_ctx())
         with pytest.raises(NotFoundError, match="lost its content; publish it again"):
             await self._read(artifact, version=_version(artifact), stored=FileNotFoundError("gone"))
@@ -545,20 +555,19 @@ class TestRestore:
         with (
             patch(f"{PATH}.get_file_storage", return_value=storage),
             patch(f"{PATH}.artifact_repo.get", new=AsyncMock(return_value=artifact)),
-            patch(f"{PATH}.resolve_access", new=AsyncMock(return_value=True)) as access,
+            patch(f"{PATH}._authorized", new=AsyncMock(return_value=True)) as access,
             patch(f"{PATH}.artifact_repo.lock", new=AsyncMock(return_value=artifact)),
             patch(f"{PATH}.artifact_repo.get_version", new=AsyncMock(return_value=source)),
             patch(f"{PATH}.artifact_repo.latest_version", new=AsyncMock(return_value=latest)),
             patch(f"{PATH}.consent_for", new=AsyncMock(return_value=_UNBOUND)),
             patch(
-                f"{PATH}._append_version",
-                new=AsyncMock(return_value=_version(artifact, number=9)),
+                f"{PATH}._append_version", new=AsyncMock(return_value=_version(artifact, number=9))
             ) as append,
             patch(f"{PATH}.record_audit", new=audit),
         ):
             await _service().restore_version(ctx, artifact.id, uuid.uuid4())
         assert access.await_args_list[0].args[3] is Perm.ARTIFACTS_EDIT
-        return append, audit
+        return (append, audit)
 
     async def test_restoring_adds_a_version_with_the_kept_one_s_bytes(self) -> None:
         artifact = _artifact(_ctx())
@@ -592,7 +601,7 @@ class TestRestore:
 
 
 def _stored_binding(name: str = "tickets") -> ArtifactBinding:
-    table_id, status = uuid.uuid4(), uuid.uuid4()
+    table_id, status = (uuid.uuid4(), uuid.uuid4())
     return ArtifactBinding(
         name=name,
         table_id=table_id,
@@ -606,7 +615,7 @@ class TestRestoringBindings:
     """A restore keeps a version's page queries and reads what they reach again."""
 
     async def _restore(
-        self, ctx: AuthContext, artifact: Artifact, outcome: Any, *, owner: Any = None
+        self, ctx: Principal, artifact: Artifact, outcome: Any, *, owner: Any = None
     ) -> tuple[AsyncMock, AsyncMock, AsyncMock]:
         source = _version(artifact, number=2, sha="a")
         stored = _stored_binding()
@@ -617,7 +626,7 @@ class TestRestoringBindings:
         with (
             patch(f"{PATH}.get_file_storage", return_value=storage),
             patch(f"{PATH}.artifact_repo.get", new=AsyncMock(return_value=artifact)),
-            patch(f"{PATH}.resolve_access", new=AsyncMock(return_value=True)),
+            patch(f"{PATH}._authorized", new=AsyncMock(return_value=True)),
             patch(f"{PATH}.artifact_repo.lock", new=AsyncMock(return_value=artifact)),
             patch(f"{PATH}.artifact_repo.get_version", new=AsyncMock(return_value=source)),
             patch(
@@ -631,22 +640,19 @@ class TestRestoringBindings:
             patch(f"{PATH}.artifact_repo.environment_names", new=AsyncMock(return_value={})),
             patch(f"{PATH}.consent_for", new=AsyncMock(return_value=_UNBOUND)),
             patch(
-                f"{PATH}._append_version",
-                new=AsyncMock(return_value=_version(artifact, number=9)),
+                f"{PATH}._append_version", new=AsyncMock(return_value=_version(artifact, number=9))
             ) as append,
             patch(f"{PATH}.record_audit", new=AsyncMock()),
         ):
             await _service().restore_version(ctx, artifact.id, uuid.uuid4())
         assert reresolve.await_args.args[1] == stored
-        return append, reresolve, members
+        return (append, reresolve, members)
 
     async def test_the_owner_restoring_is_checked_as_themselves(self) -> None:
         owner = _ctx()
         artifact = _artifact(owner)
         moved_on = _stored_binding()
-
         append, reresolve, members = await self._restore(owner, artifact, moved_on)
-
         assert reresolve.await_args.kwargs == {
             "person": owner,
             "owner": owner,
@@ -655,17 +661,13 @@ class TestRestoringBindings:
         members.assert_not_awaited()
         assert append.await_args.kwargs["bindings"] == [moved_on.model_dump(mode="json")]
 
-    async def test_another_editor_restoring_is_checked_with_the_owner_as_they_are_now(
-        self,
-    ) -> None:
+    async def test_another_editor_restoring_is_checked_with_the_owner_as_they_are_now(self) -> None:
         admin = _ctx(OrgRoleName.ADMIN)
         artifact = _artifact(_ctx())
         owner_now = _ctx(OrgRoleName.MEMBER)
-
         _append, reresolve, members = await self._restore(
             admin, artifact, _stored_binding(), owner=owner_now
         )
-
         assert reresolve.await_args.kwargs == {
             "person": admin,
             "owner": owner_now,
@@ -677,29 +679,27 @@ class TestRestoringBindings:
     async def test_a_version_reading_what_someone_cannot_read_is_not_restored(self) -> None:
         owner = _ctx()
         artifact = _artifact(owner)
-
         with pytest.raises(AuthorizationError) as refused:
             await self._restore(
                 owner,
                 artifact,
                 Refused("Binding tickets reads a table you can't read.", forbidden=True),
             )
-
-        assert refused.value.message == (
-            "Binding tickets reads a table you can't read. So this version can't be restored."
+        assert (
+            refused.value.message
+            == "Binding tickets reads a table you can't read. So this version can't be restored."
         )
 
     async def test_a_query_the_tables_no_longer_answer_is_a_bad_request(self) -> None:
         owner = _ctx()
         artifact = _artifact(owner)
-
         with pytest.raises(BadRequestError) as refused:
             await self._restore(
                 owner, artifact, Refused("Binding tickets: filter 1: Bad.", forbidden=False)
             )
-
-        assert refused.value.message == (
-            "Binding tickets: filter 1: Bad. So this version can't be restored."
+        assert (
+            refused.value.message
+            == "Binding tickets: filter 1: Bad. So this version can't be restored."
         )
 
 
@@ -757,7 +757,6 @@ class TestAppendingAVersion:
         ):
             await artifacts._prune(MagicMock(), artifact)
         assert beyond.await_args.kwargs["kept"] == kept
-        # Asked as the consent check asks it: this owner's membership, after a withdrawal.
         assert consented.await_count == (0 if membership is None else 1)
 
 
@@ -773,7 +772,7 @@ class TestPublicLinkSettings:
                 f"{PATH}.get_file_storage",
                 return_value=MagicMock(exists=AsyncMock(return_value=True)),
             ),
-            patch(f"{PATH}.resolve_access", new=AsyncMock(return_value=True)),
+            patch(f"{PATH}._authorized", new=AsyncMock(return_value=True)),
             patch(f"{PATH}.artifact_repo.update", new=_apply),
             patch(f"{PATH}.artifact_repo.latest_version", new=AsyncMock(return_value=None)),
             patch(
@@ -1007,7 +1006,7 @@ class TestTheEmbed:
             patch(f"{PATH}.artifact_repo.latest_served", new=AsyncMock(return_value=latest)),
             patch(f"{PATH}.artifact_repo.count_public_view", new=counted),
         ):
-            return await _service().embed("k"), counted
+            return (await _service().embed("k"), counted)
 
     async def test_a_link_that_opens_nothing_is_a_document_saying_so(self) -> None:
         embed, counted = await self._embed(None)
@@ -1069,8 +1068,6 @@ class TestTheEmbed:
         assert "/artifact-content/" not in document
         assert "/a/k" in document
         counted.assert_not_awaited()
-        # The embed address answers anyone holding the key, so a title the
-        # password was meant to keep must not be in it either.
         assert "Acme" not in document
         assert "<title>Protected page</title>" in document
 
@@ -1140,14 +1137,15 @@ class TestTheLibrarySet:
         """The map draws from files the deployment serves and from nothing else."""
         data, _ = await artifacts.library_file("world-atlas-2.0.2-110m.js")
         text = data.decode()
-        prefix, suffix = "window.AO_WORLD_110M=", ";\n"
+        prefix, suffix = ("window.AO_WORLD_110M=", ";\n")
         assert text.startswith(prefix) and text.endswith(suffix)
         topology = json.loads(text[len(prefix) : -len(suffix)])
         names = {g["properties"]["name"] for g in topology["objects"]["countries"]["geometries"]}
         assert len(names) == 177 and {"Poland", "Czechia", "United States of America"} <= names
-
         kit = (await artifacts.library_file("agenticos-worldmap-1.js"))[0].decode()
-        assert "fetch(" not in kit and "XMLHttpRequest" not in kit and "leaflet" not in kit.lower()
+        assert (
+            "fetch(" not in kit and "XMLHttpRequest" not in kit and ("leaflet" not in kit.lower())
+        )
         for needed in (
             "d3-7.9.0.min.js",
             "topojson-client-3.1.0.min.js",
@@ -1193,7 +1191,7 @@ class TestTheLibrarySet:
 
         def calls(script: bytes) -> set[str]:
             exported = script.decode()[script.decode().rindex("window.AO = {") :]
-            return set(re.findall(r"^\s+(\w+): \w+,$", exported, re.M))
+            return set(re.findall("^\\s+(\\w+): \\w+,$", exported, re.M))
 
         assert calls(script_2) < calls(script_3)
         assert calls(script_3) - calls(script_2) == {
@@ -1211,13 +1209,11 @@ class TestTheLibrarySet:
 
 
 _SCRIPT = artifacts.base_platform_script()
-"""What the placement tests put in: where it goes does not depend on what it is."""
+"What the placement tests put in: where it goes does not depend on what it is."
 
 
 class TestThePlatformScript:
     def test_it_goes_right_after_the_doctype_before_the_html_tag(self) -> None:
-        # Before <html>, the parser opens the head for it; the page's own <html>
-        # attributes still land on that element.
         document = artifacts.with_platform_script(
             b"<!doctype html><HTML lang=x><Head><title>", _SCRIPT
         )
@@ -1229,7 +1225,6 @@ class TestThePlatformScript:
         assert document.startswith(b"<script data-agenticos")
 
     def test_a_doctype_after_a_mark_whitespace_and_comments_is_kept_first(self) -> None:
-        # A doctype that is not first is ignored, and the page renders in quirks mode.
         document = artifacts.with_platform_script(
             b"\xef\xbb\xbf\n<!-- built by an agent --><!DOCTYPE html><p>x</p>", _SCRIPT
         )
@@ -1265,8 +1260,6 @@ class TestThePlatformScript:
 
     @pytest.mark.security
     def test_the_bridge_writes_only_names_and_the_nonce_into_the_page(self) -> None:
-        # A stored name cannot carry these - the binding-name pattern refuses
-        # them - so this is the escaping alone, asked of the function directly.
         names = ["</script><img src=x onerror=alert(1)>", "a&b", "x\u2028y\u2029z"]
         script = artifacts.platform_script(nonce="n-0_Q", live=True, names=names)
         assert script.startswith(
@@ -1365,7 +1358,6 @@ class TestPageActionsFlag:
 
     @pytest.mark.security
     async def test_an_address_with_no_nonce_leaves_it_off(self) -> None:
-        # Minted before the nonce existed: nothing to match replies on.
         artifact = _artifact(_ctx())
         version = _version(artifact)
         storage = MagicMock()
@@ -1399,7 +1391,6 @@ class TestPageActionsFlag:
         script = artifacts.platform_script(nonce="n0", live=False, names=[])
         assert 'post({ type: "agenticos:follow-up", text: message })' in script
         assert 'post({ type: "agenticos:hello" })' in script
-        # Off until the parent - and only the parent - says it takes follow-ups.
         assert "var host = { followUp: false };" in script
         assert "event.source !== parent" in script
         assert f"message.length > {artifacts.FOLLOW_UP_MAX_CHARS}" in script
@@ -1424,9 +1415,7 @@ class TestPageActionsFlag:
         assert "t.example" not in script
         assert "secret" not in script
         assert '"maxZoom": 18' in script
-        # Written into a script element: an attribution cannot close it.
         assert "<\\/script> & co" in script
-        # The link bridge's own close and the data bridge's: none from the attribution.
         assert script.count("</script>") == 2
 
 
@@ -1434,9 +1423,11 @@ class TestAgentFilter:
     async def test_the_filter_offers_the_publishers_of_what_the_caller_can_see(self) -> None:
         ctx = _ctx(OrgRoleName.MEMBER)
         agent_id = uuid.uuid4()
-        shared = [uuid.uuid4()]
         with (
-            patch(f"{PATH}.visible_resource_ids", new=AsyncMock(return_value=shared)),
+            patch(
+                f"{PATH}.AuthorizationService.filter_query",
+                new=AsyncMock(side_effect=lambda _p, _a, q: q),
+            ) as filtered,
             patch(
                 f"{PATH}.artifact_repo.publishing_agents",
                 new=AsyncMock(
@@ -1457,8 +1448,8 @@ class TestAgentFilter:
             (item.id, item.name, item.slug, item.has_avatar, item.avatar_color)
             for item in result.items
         ] == [(agent_id, "Reporter", "reporter", True, 3)]
-        assert agents.await_args.kwargs["view_scope"] is Scope.SHARED
-        assert agents.await_args.kwargs["shared_ids"] == shared
+        filtered.assert_awaited_once()
+        assert agents.await_count == 1
 
     async def test_the_listing_passes_the_agent_and_names_each_environment(self) -> None:
         ctx = _ctx()
@@ -1466,18 +1457,25 @@ class TestAgentFilter:
         artifact = _artifact(ctx, environment_id=environment_id)
         agent_id = uuid.uuid4()
         with (
-            patch(f"{PATH}.visible_resource_ids", new=AsyncMock(return_value=None)),
             patch(
-                f"{PATH}.artifact_repo.list_visible", new=AsyncMock(return_value=([artifact], 1))
-            ) as listing,
-            patch(f"{PATH}.artifact_repo.latest_versions", new=AsyncMock(return_value={})),
+                f"{PATH}.AuthorizationService.filter_query",
+                new=AsyncMock(side_effect=lambda _p, _a, q: q),
+            ),
+            patch(
+                f"{PATH}.artifact_repo.listing_select", new=MagicMock(return_value=MagicMock())
+            ) as select,
+            patch(
+                f"{PATH}.artifact_repo.page_listing", new=AsyncMock(return_value=([artifact], 1))
+            ),
+            patch(f"{PATH}.served_many", new=AsyncMock(return_value={})),
+            patch(f"{PATH}.groups_sharing", new=AsyncMock(return_value={artifact.id: []})),
             patch(
                 f"{PATH}.artifact_repo.environment_names",
                 new=AsyncMock(return_value={environment_id: "staging"}),
             ),
         ):
             result = await _service().list_readable(ctx, agent_id=agent_id)
-        assert listing.await_args.kwargs["agent_id"] == agent_id
+        assert select.call_args.kwargs["agent_id"] == agent_id
         assert result.items[0].environment_name == "staging"
 
 
@@ -1528,7 +1526,7 @@ class TestTheBundledSkill:
             for resource in self._skill().resources
             if resource.name == "references/design-recipes.md"
         )
-        named = set(re.findall(r"(?<![\w-])ao-[a-z0-9]+(?:-[a-z0-9]+)*", recipes))
+        named = set(re.findall("(?<![\\w-])ao-[a-z0-9]+(?:-[a-z0-9]+)*", recipes))
         assert named == KIT_CLASSES[3]
 
     def test_every_template_uses_the_kit_or_its_own_style_and_passes_the_lint(self) -> None:
@@ -1551,7 +1549,7 @@ class TestTheBundledSkill:
 
         skill = self._skill()
         texts = [skill.content, *(resource.content for resource in skill.resources)]
-        named = {name for text in texts for name in re.findall(r"lib/([\w.-]+\.(?:js|css))", text)}
+        named = {name for text in texts for name in re.findall("lib/([\\w.-]+\\.(?:js|css))", text)}
         assert named
         assert named <= set(artifacts.ARTIFACT_LIBRARY)
 

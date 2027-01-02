@@ -58,15 +58,13 @@ from app.schemas.stats import (
     UsageStats,
     VersionUsageRow,
 )
-from app.services.access import AGENT, accessible_ids
-from app.services.authz import PrincipalService
+from app.services.authz import Action, AuthorizationService, Principal, PrincipalService
 
 if TYPE_CHECKING:
     from uuid import UUID
 
     from sqlalchemy.ext.asyncio import AsyncSession
 
-    from app.core.permissions import AuthContext
 
 UsageScope = Literal["org", "own"]
 
@@ -173,7 +171,7 @@ class StatsService:
     def __init__(self, db: AsyncSession) -> None:
         self.db = db
 
-    def _scope_filter(self, ctx: AuthContext, scope: UsageScope) -> UUID | None:
+    def _scope_filter(self, ctx: Principal, scope: UsageScope) -> UUID | None:
         """None for the organization's rows, the caller's id for their own.
 
         `scope=org` reads everybody's runs and demands `runs:view`; `scope=own`
@@ -197,7 +195,7 @@ class StatsService:
 
     async def _narrow(
         self,
-        ctx: AuthContext,
+        ctx: Principal,
         scope: UsageScope,
         *,
         agent_id: UUID | None,
@@ -240,7 +238,7 @@ class StatsService:
 
     async def usage(
         self,
-        ctx: AuthContext,
+        ctx: Principal,
         *,
         scope: UsageScope = "org",
         from_date: date | None = None,
@@ -448,7 +446,7 @@ class StatsService:
 
     async def usage_by_hour(
         self,
-        ctx: AuthContext,
+        ctx: Principal,
         *,
         scope: UsageScope = "org",
         from_date: date | None = None,
@@ -490,7 +488,7 @@ class StatsService:
 
     async def usage_by_version(
         self,
-        ctx: AuthContext,
+        ctx: Principal,
         *,
         agent_id: UUID,
         scope: UsageScope = "org",
@@ -554,7 +552,7 @@ class StatsService:
 
     async def usage_by_user(
         self,
-        ctx: AuthContext,
+        ctx: Principal,
         *,
         scope: UsageScope = "org",
         from_date: date | None = None,
@@ -609,7 +607,7 @@ class StatsService:
 
     async def ratings_summary(
         self,
-        ctx: AuthContext,
+        ctx: Principal,
         *,
         scope: UsageScope = "org",
         from_date: date | None = None,
@@ -635,7 +633,7 @@ class StatsService:
         )
 
     async def attention(
-        self, ctx: AuthContext, *, from_date: date | None = None, to_date: date | None = None
+        self, ctx: Principal, *, from_date: date | None = None, to_date: date | None = None
     ) -> AgentAttentionList:
         """The agents the caller may see that need a look: answers rated down and
         own runs failed in the window, and eval suites whose latest result alerts.
@@ -684,12 +682,11 @@ class StatsService:
             ).items()
             if agent.kind == AgentKind.AGENT
         }
-        visible = await accessible_ids(
-            self.db, ctx, list(agents.values()), Perm.AGENTS_VIEW, resource_type=AGENT
-        )
-        editable = await accessible_ids(
-            self.db, ctx, list(agents.values()), Perm.AGENTS_EDIT, resource_type=AGENT
-        )
+        principal = ctx
+        authz = AuthorizationService(self.db)
+        candidates = list(agents.values())
+        visible = await authz.accessible_ids(principal, Action.AGENTS_VIEW, candidates)
+        editable = await authz.accessible_ids(principal, Action.AGENTS_EDIT, candidates)
         items = [
             AgentAttention(
                 agent_id=agent.id,

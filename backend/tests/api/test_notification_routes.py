@@ -20,13 +20,15 @@ from httpx import ASGITransport, AsyncClient
 
 from app.api import deps
 from app.core.config import settings
-from app.core.permissions import AuthContext, OrgRoleName
+from app.core.permissions import OrgRoleName
 from app.db.models.notification import Notification, NotificationEventType
 from app.db.models.notification_delivery import NotificationDelivery
 from app.db.models.notification_preference import NotificationChannelPreference
 from app.db.models.user import User
 from app.main import app
 from app.services import notification_center
+from app.services.authz import Principal
+from app.services.authz.types import Credential, Execution
 from app.services.notification_center import NotificationCenterService
 from app.services.notification_delivery import NotificationDeliveryService
 
@@ -71,8 +73,16 @@ def no_telephone_case_notifications(monkeypatch: pytest.MonkeyPatch) -> None:
 
 @pytest.fixture
 def client(mock_redis: MagicMock) -> Iterator[OpenClient]:
-    context = AuthContext(
-        user_id=_USER_ID, organization_id=_ORGANIZATION_ID, role=OrgRoleName.MEMBER
+    context = Principal(
+        user_id=_USER_ID,
+        organization_id=_ORGANIZATION_ID,
+        active_member_role=OrgRoleName.MEMBER,
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
     )
     app.dependency_overrides[deps.get_auth_context] = lambda: context
     app.dependency_overrides[deps.get_redis] = lambda: mock_redis

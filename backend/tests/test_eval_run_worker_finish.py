@@ -23,7 +23,8 @@ from app.db.models.eval_run import (
     EvalRunStatus,
 )
 from app.schemas.eval_run import KnowledgeCheckRecord, ProposalCheckRecord
-from app.services.authz import PrincipalService
+from app.services.authz import Principal, PrincipalService
+from app.services.authz.types import Credential, Execution
 from app.services.eval_run import EvalRunService
 from app.services.eval_run_worker import EvalRunWorker, _candidate
 from app.services.scoring import _kept_answer
@@ -489,11 +490,20 @@ async def test_paired_criteria_read_score_json_in_bounded_batches(mock_db_sessio
 
     from sqlalchemy.ext.asyncio import AsyncSession
 
-    from app.core.permissions import AuthContext
     from app.db.models.case_score import CaseScore
     from app.services.eval_comparison import family_flipped
 
-    ctx = AuthContext(user_id=uuid.uuid4(), organization_id=uuid.uuid4(), role="owner")
+    ctx = Principal(
+        user_id=uuid.uuid4(),
+        organization_id=uuid.uuid4(),
+        active_member_role="owner",
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+    )
     candidate, baseline = EvalRunArm(id=uuid.uuid4()), EvalRunArm(id=uuid.uuid4())
     case_ids = [uuid.uuid4() for _ in range(51)]
     score_cases: dict[UUID, tuple[UUID, bool]] = {}

@@ -18,7 +18,7 @@ from sqlalchemy import delete, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.exceptions import AuthorizationError, NotFoundError
-from app.core.permissions import AuthContext, OrgRoleName
+from app.core.permissions import OrgRoleName
 from app.db.models.agent import Agent
 from app.db.models.agent_run import AgentRun, ApprovalStatus, RunStatus, RunSurface, ToolApproval
 from app.db.models.agent_trigger import AgentTrigger
@@ -37,6 +37,7 @@ from app.schemas.room_activity import RoomTaskCreate
 from app.services import approvals as approvals_module
 from app.services.agent_runner import AgentRunnerService, PausedRunState
 from app.services.approvals import ApprovalService
+from app.services.authz.types import Credential, Execution, Principal
 from app.services.parked_runs import ParkedRunService
 from app.services.room import RoomService, room_input_hidden
 from app.services.room_tasks import RoomTaskService
@@ -51,9 +52,9 @@ _NOW = datetime(2026, 12, 16, 12, 0, tzinfo=UTC)
 class _Org:
     def __init__(self, organization: Organization) -> None:
         self.organization = organization
-        self.people: dict[str, AuthContext] = {}
+        self.people: dict[str, Principal] = {}
 
-    async def person(self, db: AsyncSession, name: str, role: OrgRoleName) -> AuthContext:
+    async def person(self, db: AsyncSession, name: str, role: OrgRoleName) -> Principal:
         user = User(
             email=f"{uuid.uuid4().hex}@example.com",
             full_name=name,
@@ -68,7 +69,17 @@ class _Org:
             )
         )
         await db.flush()
-        ctx = AuthContext(user_id=user.id, organization_id=self.organization.id, role=role.value)
+        ctx = Principal(
+            user_id=user.id,
+            organization_id=self.organization.id,
+            active_member_role=role.value,
+            account_is_app_admin=False,
+            execution=Execution.REQUEST,
+            credential=Credential.SESSION,
+            impersonator_id=None,
+            key_scopes=None,
+            deployment_admin_granted=False,
+        )
         self.people[name] = ctx
         return ctx
 
@@ -88,7 +99,7 @@ async def _org(db: AsyncSession) -> _Org:
 async def _parked_in(
     db: AsyncSession,
     org: _Org,
-    asker: AuthContext,
+    asker: Principal,
     room_id: uuid.UUID,
     *,
     tool_id: str,

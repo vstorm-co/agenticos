@@ -1,5 +1,6 @@
 """Lease admission remains immutable across races, competing owners and revocation."""
 
+from dataclasses import replace
 from datetime import UTC, datetime, timedelta
 from types import SimpleNamespace
 from unittest.mock import AsyncMock
@@ -64,13 +65,7 @@ async def test_missing_owner_cannot_gain_a_manual_filesystem_lease(env):
     authority = env.binding.rows.authority
     env.admission.return_value = (
         env.row,
-        authority.model_copy(
-            update={
-                "actor": authority.actor.__class__(
-                    organization_id=authority.actor.organization_id, user_id=None, role="owner"
-                )
-            }
-        ),
+        authority.model_copy(update={"actor": replace(authority.actor, user_id=None)}),
     )
     with pytest.raises(AuthorizationError, match="owner is unavailable"):
         await issue(env)

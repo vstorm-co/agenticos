@@ -32,7 +32,6 @@ from app.core.exceptions import (
     NotFoundError,
 )
 from app.core.field_errors import refused_field
-from app.core.permissions import AuthContext
 from app.db.models.room_activity import RoomCall
 from app.db.models.user import User
 from app.repositories import conversation_repo, room_activity_repo, room_call_repo, room_repo
@@ -46,6 +45,7 @@ from app.schemas.room_activity import (
     RoomCallRead,
 )
 from app.services import chat_room
+from app.services.authz.types import Principal
 from app.services.change_feed import announce_conversation
 from app.services.room import RoomService
 
@@ -77,7 +77,7 @@ class RoomCallService:
             notes=call.notes,
         )
 
-    async def join(self, ctx: AuthContext, room_id: UUID, socket: str) -> dict[str, UUID]:
+    async def join(self, ctx: Principal, room_id: UUID, socket: str) -> dict[str, UUID]:
         """Take part in the room's call, starting one where there is none.
 
         Returns the browsers already in it, which the caller connects to.
@@ -146,7 +146,7 @@ class RoomCallService:
 
     async def take_notes(
         self,
-        ctx: AuthContext,
+        ctx: Principal,
         room_id: UUID,
         notes: str,
         *,
@@ -181,7 +181,7 @@ class RoomCallService:
         spawn_after_commit(self.db, chat_room.activity(str(room.id)), name="room-activity")
         return shown.model_copy(update={"notes": call.notes})
 
-    async def held(self, ctx: AuthContext, room_id: UUID) -> list[RoomCallHeld]:
+    async def held(self, ctx: Principal, room_id: UUID) -> list[RoomCallHeld]:
         """The calls this member reads of in the room, going on or over."""
         calls = await room_activity_repo.calls(self.db, room_id=room_id, reader_id=ctx.subject_id)
         people = await conversation_repo.users_by_id(
@@ -202,7 +202,7 @@ class RoomCallService:
             if call.message_id is not None
         ]
 
-    async def _tell(self, ctx: AuthContext, room_id: UUID, call: RoomCall) -> None:
+    async def _tell(self, ctx: Principal, room_id: UUID, call: RoomCall) -> None:
         """Say in the room that a call began, as a message of whoever began it.
 
         A message, so it reaches everybody a message reaches: it is unread for whoever

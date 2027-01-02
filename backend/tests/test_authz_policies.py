@@ -24,12 +24,13 @@ def _principal(
     deployment_admin: bool = False,
     key_scopes: frozenset[Perm] | None = None,
 ) -> Principal:
+    resolved_execution = execution if isinstance(execution, Execution) else Execution(execution)
     return Principal(
-        subject_id=_USER,
+        user_id=_USER,
         organization_id=_ORG,
         active_member_role=role,
         account_is_app_admin=app_admin,
-        execution=execution,
+        execution=resolved_execution,
         credential=credential,
         impersonator_id=None,
         key_scopes=key_scopes,
@@ -40,11 +41,10 @@ def _principal(
 def test_job_never_gets_bypass() -> None:
     p = _principal(app_admin=True, execution=Execution.JOB)
     assert not app_admin_bypass(p)
-    assert current_scope(p, Perm.RUNS_VIEW) is Scope.NONE or (
-        current_scope(p, Perm.RUNS_VIEW)
-        == effective_permissions(role=OrgRoleName.MEMBER.value, key_scopes=None, bypass=False).get(
-            Perm.RUNS_VIEW, Scope.NONE
-        )
+    assert current_scope(p, Perm.RUNS_VIEW) is Scope.NONE or current_scope(
+        p, Perm.RUNS_VIEW
+    ) == effective_permissions(role=OrgRoleName.MEMBER.value, key_scopes=None, bypass=False).get(
+        Perm.RUNS_VIEW, Scope.NONE
     )
 
 
@@ -79,33 +79,39 @@ def test_issuance_ignores_app_admin() -> None:
 
 def test_holds_uses_engine_bypass_not_construction_flag() -> None:
     """M6: account admin is a fact; execution decides bypass (not construction flag)."""
-    from app.core.permissions import AuthContext
     from app.services.authz import PrincipalService
     from app.services.authz.types import Execution
 
-    ctx = AuthContext(
+    ctx = Principal(
         user_id=_USER,
         organization_id=_ORG,
-        role=OrgRoleName.VIEWER.value,
-        is_app_admin=True,
+        active_member_role=OrgRoleName.VIEWER.value,
+        account_is_app_admin=True,
+        credential=Credential.SESSION,
+        execution=Execution.REQUEST,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
     )
     assert PrincipalService.holds(ctx, Perm.RUNS_VIEW)
     assert PrincipalService.app_admin_bypass_for(ctx)
-    job = AuthContext(
+    job = Principal(
         user_id=_USER,
         organization_id=_ORG,
-        role=OrgRoleName.VIEWER.value,
-        is_app_admin=True,
-        execution=Execution.JOB.value,
+        active_member_role=OrgRoleName.VIEWER.value,
+        account_is_app_admin=True,
+        execution=Execution.JOB,
+        credential=Credential.NONE,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
     )
     assert not PrincipalService.holds(job, Perm.RUNS_VIEW)
     assert not PrincipalService.app_admin_bypass_for(job)
-    # Explicit override still wins when the bag says request.
     assert not PrincipalService.holds(ctx, Perm.RUNS_VIEW, execution=Execution.JOB)
 
 
 def test_holds_anonymous_is_false() -> None:
-    from app.core.permissions import AuthContext
     from app.services.authz import PrincipalService
 
-    assert not PrincipalService.holds(AuthContext.anonymous(_ORG), Perm.MEMBERS_VIEW)
+    assert not PrincipalService.holds(Principal.anonymous(_ORG), Perm.MEMBERS_VIEW)

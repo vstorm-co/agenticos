@@ -17,17 +17,24 @@ from unittest.mock import AsyncMock, MagicMock, patch
 import pytest
 
 from app.core.audit import chain_hash
-from app.core.permissions import AuthContext, OrgRoleName
+from app.core.permissions import OrgRoleName
 from app.services.audit import AuditService
+from app.services.authz.types import Credential, Execution, Principal
 
 pytestmark = [pytest.mark.anyio, pytest.mark.security]
 
 
-def _ctx(org_id: uuid.UUID | None = None) -> AuthContext:
-    return AuthContext(
+def _ctx(org_id: uuid.UUID | None = None) -> Principal:
+    return Principal(
         user_id=uuid.uuid4(),
         organization_id=org_id or uuid.uuid4(),
-        role=OrgRoleName.OWNER,
+        active_member_role=OrgRoleName.OWNER,
+        credential=Credential.SESSION,
+        execution=Execution.REQUEST,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+        account_is_app_admin=False,
     )
 
 
@@ -51,32 +58,26 @@ async def test_an_impersonated_entry_reports_who_was_acting() -> None:
     account an impersonated action was recorded as."""
     admin_id = uuid.uuid4()
     entry = _entry(action="agent.deleted", impersonator_user_id=admin_id)
-
     with (
         patch(
-            "app.services.audit.audit_log_repo.list_for_org",
-            new=AsyncMock(return_value=[entry]),
+            "app.services.audit.audit_log_repo.list_for_org", new=AsyncMock(return_value=[entry])
         ),
         patch("app.services.audit.audit_log_repo.count_for_org", new=AsyncMock(return_value=1)),
     ):
         page = await AuditService(MagicMock()).list_for_organization(_ctx())
-
     assert page.items[0].impersonator_user_id == admin_id
     assert page.items[0].actor_user_id == entry.actor_user_id
 
 
 async def test_an_entry_is_reported_as_the_page_it_belongs_to() -> None:
     entry = _entry()
-
     with (
         patch(
-            "app.services.audit.audit_log_repo.list_for_org",
-            new=AsyncMock(return_value=[entry]),
+            "app.services.audit.audit_log_repo.list_for_org", new=AsyncMock(return_value=[entry])
         ),
         patch("app.services.audit.audit_log_repo.count_for_org", new=AsyncMock(return_value=1)),
     ):
         page = await AuditService(MagicMock()).list_for_organization(_ctx())
-
     assert [item.action for item in page.items] == ["agent.published"]
     assert page.items[0].details == {"version": 3}
     assert page.total == 1
@@ -85,7 +86,6 @@ async def test_an_entry_is_reported_as_the_page_it_belongs_to() -> None:
 async def test_the_organization_read_is_the_callers_own() -> None:
     """The only tenant boundary this service has, and it is not an argument."""
     ctx = _ctx()
-
     with (
         patch(
             "app.services.audit.audit_log_repo.list_for_org", new=AsyncMock(return_value=[])
@@ -95,7 +95,6 @@ async def test_the_organization_read_is_the_callers_own() -> None:
         ) as counted,
     ):
         await AuditService(MagicMock()).list_for_organization(ctx, skip=20, limit=10)
-
     assert listed.await_args.kwargs == {
         "organization_id": ctx.organization_id,
         "skip": 20,
@@ -119,7 +118,6 @@ async def test_the_total_is_the_whole_log_rather_than_the_page() -> None:
         patch("app.services.audit.audit_log_repo.count_for_org", new=AsyncMock(return_value=207)),
     ):
         page = await AuditService(MagicMock()).list_for_organization(_ctx(), limit=2)
-
     assert len(page.items) == 2
     assert page.total == 207
 
@@ -130,7 +128,6 @@ async def test_an_organization_with_no_entries_answers_empty() -> None:
         patch("app.services.audit.audit_log_repo.count_for_org", new=AsyncMock(return_value=0)),
     ):
         page = await AuditService(MagicMock()).list_for_organization(_ctx())
-
     assert page.items == []
     assert page.total == 0
 
@@ -151,12 +148,11 @@ class TestExport:
             result = await AuditService(MagicMock()).export(
                 _ctx(), since=self._WINDOW[0], until=self._WINDOW[1], fmt=fmt
             )
-        return result, listed, audited
+        return (result, listed, audited)
 
     async def test_csv_carries_the_header_and_the_entry(self) -> None:
         entry = _entry(action="agent.deleted")
         result, _listed, _audited = await self._export(entry, fmt="csv")
-
         lines = result.content.splitlines()
         assert lines[0].startswith("entry_id,created_at,actor_user_id")
         assert "agent.deleted" in lines[1]
@@ -166,14 +162,11 @@ class TestExport:
     async def test_csv_flattens_details_to_a_json_string(self) -> None:
         entry = _entry()
         result, _listed, _audited = await self._export(entry, fmt="csv")
-
-        # `details` is one CSV cell holding JSON, not spread across columns.
         assert '{""version"": 3}' in result.content
 
     async def test_jsonl_keeps_details_a_nested_object(self) -> None:
         entry = _entry()
         result, _listed, _audited = await self._export(entry, fmt="jsonl")
-
         assert result.filename.endswith(".jsonl")
         assert '"details": {"version": 3}' in result.content
         assert result.content.endswith("\n")
@@ -182,7 +175,6 @@ class TestExport:
         """Reading a whole trail is a privileged act; the record of who took it
         away names the window and the count, never a row."""
         _result, _listed, audited = await self._export(_entry(), fmt="csv")
-
         assert audited.await_args.kwargs["action"] == "audit.export"
         details = audited.await_args.kwargs["details"]
         assert details["format"] == "csv"
@@ -201,7 +193,6 @@ class TestExport:
             await AuditService(MagicMock()).export(
                 ctx, since=self._WINDOW[0], until=self._WINDOW[1], fmt="csv"
             )
-
         assert listed.await_args.kwargs["organization_id"] == ctx.organization_id
 
     async def test_a_missing_date_range_is_refused(self) -> None:
@@ -225,9 +216,6 @@ class TestExport:
             await AuditService(MagicMock()).export(
                 _ctx(), since=self._WINDOW[0], until=self._WINDOW[1], fmt="csv"
             )
-
-        # Refused before it read the whole table or recorded a bulk read that did
-        # not happen.
         audited.assert_not_called()
 
 
@@ -289,7 +277,6 @@ async def test_an_intact_chain_verifies_with_no_break() -> None:
         ),
     ):
         result = await AuditService(MagicMock()).verify_chain(org)
-
     assert result.first_break is None
     assert result.entries_checked == 4
     assert result.organization_id == org
@@ -299,12 +286,10 @@ async def test_an_empty_chain_with_no_checkpoint_verifies() -> None:
     with (
         patch("app.services.audit.audit_log_repo.chain_for_org", new=AsyncMock(return_value=[])),
         patch(
-            "app.services.audit.audit_log_repo.checkpoint_for_org",
-            new=AsyncMock(return_value=None),
+            "app.services.audit.audit_log_repo.checkpoint_for_org", new=AsyncMock(return_value=None)
         ),
     ):
         result = await AuditService(MagicMock()).verify_chain(uuid.uuid4())
-
     assert result.first_break is None
     assert result.entries_checked == 0
 
@@ -313,7 +298,7 @@ async def test_a_truncated_chain_is_caught_by_the_checkpoint() -> None:
     """The surviving prefix hashes cleanly, so only the checkpoint - recording a
     head the chain no longer reaches - reveals the tail was dropped."""
     org = uuid.uuid4()
-    entries = _linked_chain(org, 3)  # entries[-1].seq == 3
+    entries = _linked_chain(org, 3)
     with (
         patch(
             "app.services.audit.audit_log_repo.chain_for_org", new=AsyncMock(return_value=entries)
@@ -324,7 +309,6 @@ async def test_a_truncated_chain_is_caught_by_the_checkpoint() -> None:
         ),
     ):
         result = await AuditService(MagicMock()).verify_chain(org)
-
     assert result.first_break is not None
     assert result.first_break.entry_id is None
     assert result.first_break.seq == 5
@@ -342,7 +326,6 @@ async def test_a_whole_chain_deletion_is_caught_by_its_checkpoint() -> None:
         ),
     ):
         result = await AuditService(MagicMock()).verify_chain(org)
-
     assert result.first_break is not None
     assert result.first_break.entry_id is None
     assert "missing" in result.first_break.reason.lower()
@@ -355,18 +338,15 @@ async def test_a_rewritten_entry_is_caught_by_its_own_hash() -> None:
     org = uuid.uuid4()
     entries = _linked_chain(org, 4)
     entries[2].action = "action.tampered"
-
     with (
         patch(
             "app.services.audit.audit_log_repo.chain_for_org", new=AsyncMock(return_value=entries)
         ),
         patch(
-            "app.services.audit.audit_log_repo.checkpoint_for_org",
-            new=AsyncMock(return_value=None),
+            "app.services.audit.audit_log_repo.checkpoint_for_org", new=AsyncMock(return_value=None)
         ),
     ):
         result = await AuditService(MagicMock()).verify_chain(org)
-
     assert result.first_break is not None
     assert result.first_break.seq == entries[2].seq
     assert result.first_break.entry_id == entries[2].id
@@ -380,18 +360,15 @@ async def test_a_broken_link_is_caught_by_prev_hash() -> None:
     org = uuid.uuid4()
     entries = _linked_chain(org, 4)
     entries[2].prev_hash = "0" * 64
-
     with (
         patch(
             "app.services.audit.audit_log_repo.chain_for_org", new=AsyncMock(return_value=entries)
         ),
         patch(
-            "app.services.audit.audit_log_repo.checkpoint_for_org",
-            new=AsyncMock(return_value=None),
+            "app.services.audit.audit_log_repo.checkpoint_for_org", new=AsyncMock(return_value=None)
         ),
     ):
         result = await AuditService(MagicMock()).verify_chain(org)
-
     assert result.first_break is not None
     assert result.first_break.seq == entries[2].seq
     assert "prev_hash" in result.first_break.reason
@@ -399,9 +376,7 @@ async def test_a_broken_link_is_caught_by_prev_hash() -> None:
 
 
 async def test_verify_all_walks_every_chain_with_the_deployment_chain_first() -> None:
-    org_a, org_b = uuid.uuid4(), uuid.uuid4()
-    # org_b has a checkpoint but no entries left: a chain deleted whole, surfaced
-    # only because the checkpoint set is unioned in.
+    org_a, org_b = (uuid.uuid4(), uuid.uuid4())
     chains = {None: _linked_chain(None, 1), org_a: _linked_chain(org_a, 2), org_b: []}
     checkpoints = {
         None: _checkpoint(max_seq=1, entry_count=1),
@@ -428,11 +403,9 @@ async def test_verify_all_walks_every_chain_with_the_deployment_chain_first() ->
         patch("app.services.audit.audit_log_repo.checkpoint_for_org", new=_checkpoint_for_org),
     ):
         results = await AuditService(MagicMock()).verify_all_chains()
-
     by_org = {r.organization_id: r for r in results}
     assert [r.organization_id for r in results] == [None, *sorted([org_a, org_b], key=str)]
     assert by_org[None].first_break is None
     assert by_org[org_a].first_break is None
-    # The deleted chain is surfaced from its checkpoint and flagged.
     assert by_org[org_b].first_break is not None
     assert "missing" in by_org[org_b].first_break.reason.lower()

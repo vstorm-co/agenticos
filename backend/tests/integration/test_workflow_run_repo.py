@@ -20,11 +20,10 @@ from sqlalchemy import func, select, text
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, async_sessionmaker
 
-from app.core.permissions import Scope
 from app.db.models.agent import Agent, AgentVersion
 from app.db.models.agent_run import AgentRun, ApprovalStatus, RunStatus, ToolApproval
-from app.db.models.organization import Organization
-from app.db.models.resource_grant import Visibility
+from app.db.models.organization import Organization, OrganizationMember
+from app.db.models.resource_grant import GrantLevel, ResourceGrant, Visibility
 from app.db.models.user import User
 from app.db.models.workflow import Workflow, WorkflowStatus
 from app.db.models.workflow_run import (
@@ -42,6 +41,8 @@ from app.repositories import agent_run as agent_run_repo
 from app.repositories import background_task_kind as kind_repo
 from app.repositories import workflow_run as workflow_run_repo
 from app.repositories.workflow_run import TaskWorkReader
+from app.services.authz import Action, AuthorizationService, Principal
+from app.services.authz.types import Credential, Execution
 from app.services.workflow_execution import dispatcher
 from app.services.workflow_execution.reconciler import WorkflowReconcilerService
 
@@ -1219,19 +1220,40 @@ class TestListRuns:
         for user_id in (me, colleague):
             db.add(User(id=user_id, email=f"{user_id.hex}@example.com", hashed_password="x"))
         await db.flush()
+        db.add(OrganizationMember(organization_id=org.id, user_id=me, role="member"))
+        await db.flush()
         mine = await _workflow(db, org, owner_user_id=me)
         org_wide = await _workflow(db, org, owner_user_id=colleague, visibility=Visibility.ORG)
         shared = await _workflow(db, org, owner_user_id=colleague)
         private = await _workflow(db, org, owner_user_id=colleague)
+        db.add(
+            ResourceGrant(
+                organization_id=org.id,
+                resource_type="workflow",
+                resource_id=shared.id,
+                subject_user_id=me,
+                level=GrantLevel.READ,
+            )
+        )
+        await db.flush()
         runs = {wf.id: await _run(db, org, wf) for wf in (mine, org_wide, shared, private)}
-
-        items, total = await workflow_run_repo.list_runs(
-            db,
+        reader = Principal(
+            user_id=me,
             organization_id=org.id,
-            visible_to_user_id=me,
-            shared_workflow_ids=[shared.id],
+            active_member_role="member",
+            account_is_app_admin=False,
+            execution=Execution.REQUEST,
+            credential=Credential.SESSION,
+            impersonator_id=None,
+            key_scopes=None,
+            deployment_admin_granted=False,
+        )
+        query = workflow_run_repo.list_runs_select(
+            organization_id=org.id,
             task_reader=TaskWorkReader(every=True),
         )
+        query = await AuthorizationService(db).filter_query(reader, Action.WORKFLOWS_VIEW, query)
+        items, total = await workflow_run_repo.page_runs(db, query)
 
         assert total == 3
         assert {item.id for item in items} == {
@@ -1675,12 +1697,20 @@ class TestWaitingOnPeople:
             waiting_reason=WaitingReason.APPROVAL.value,
         )
 
-        assert (
-            await workflow_run_repo.count_waiting_on_people(
-                db, organization_id=org.id, user_id=user.id, view_scope=Scope.ALL, shared_ids=[]
-            )
-            == 1
+        principal = Principal(
+            user_id=user.id,
+            organization_id=org.id,
+            active_member_role="owner",
+            account_is_app_admin=False,
+            execution=Execution.REQUEST,
+            credential=Credential.SESSION,
+            impersonator_id=None,
+            key_scopes=None,
+            deployment_admin_granted=False,
         )
+        q = workflow_run_repo.count_waiting_on_people_select(organization_id=org.id)
+        q = await AuthorizationService(db).filter_query(principal, Action.WORKFLOWS_VIEW, q)
+        assert await workflow_run_repo.fetch_count(db, q) == 1
         assert sorted(
             await workflow_run_repo.list_live_node_states(db, workflow_run_id=run.id), key=str
         ) == sorted(
@@ -1782,10 +1812,22 @@ class TestLoopScopes:
         )
         assert selected_total == 1 and [row.id for row in selected] == [first.id]
         from app.api.routes.v1.workflow_runs import list_workflow_run_nodes
-        from app.core.permissions import AuthContext
         from app.services.workflow_execution.facade import WorkflowExecutionService
 
-        ctx = AuthContext(user_id=org.created_by_user_id, organization_id=org.id, role="owner")
+        ctx = Principal(
+            active_member_role="owner",
+            account_is_app_admin=False,
+            execution=Execution.REQUEST,
+            credential=Credential.NONE
+            if Execution.REQUEST
+            in (Execution.JOB, Execution.TRIGGER_FIRE, Execution.WORKFLOW_DISPATCH)
+            else Credential.SESSION,
+            impersonator_id=None,
+            key_scopes=None,
+            deployment_admin_granted=False,
+            user_id=org.created_by_user_id,
+            organization_id=org.id,
+        )
         details = await list_workflow_run_nodes(
             run.id, WorkflowExecutionService(db), ctx, node_run_id=first.id, skip=0, limit=1
         )

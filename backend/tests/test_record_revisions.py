@@ -8,8 +8,8 @@ from unittest.mock import AsyncMock, MagicMock, patch
 import pytest
 
 from app.core.exceptions import BadRequestError, NotFoundError
-from app.core.permissions import AuthContext
 from app.schemas.virtual_table import ColumnDef, RecordRestore
+from app.services.authz.types import Credential, Execution, Principal
 from app.services.virtual_tables import VirtualTableService
 from app.services.virtual_tables.exceptions import RevisionConflictError
 
@@ -23,8 +23,18 @@ TITLE, NOTES, TOTAL, OLD = (str(uuid.uuid4()) for _ in range(4))
 SCOUT = {"kind": "agent", "id": str(uuid.uuid4()), "name": "Scout", "slug": "scout"}
 
 
-def _ctx() -> AuthContext:
-    return AuthContext(user_id=ME, organization_id=uuid.uuid4(), role="owner")
+def _ctx() -> Principal:
+    return Principal(
+        user_id=ME,
+        organization_id=uuid.uuid4(),
+        active_member_role="owner",
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+    )
 
 
 def _row(revision: int, operation: str = "update", **fields) -> SimpleNamespace:

@@ -15,7 +15,6 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.background import spawn_after_commit
 from app.core.exceptions import AuthorizationError, BadRequestError, NotFoundError
 from app.core.field_errors import refused_field
-from app.core.permissions import AuthContext
 from app.db.models.conversation import Message
 from app.db.models.room_activity import RoomMark, RoomPoll
 from app.db.models.user import User
@@ -38,6 +37,7 @@ from app.schemas.room_activity import (
     RoomTaskRead,
 )
 from app.services import chat_room, rate_limit
+from app.services.authz.types import Principal
 from app.services.room import OWNER, RoomService
 from app.services.task_access import may_edit_board_table
 from app.services.task_columns import from_cells
@@ -59,7 +59,7 @@ class RoomActivityService:
         self.db = db
         self.rooms = RoomService(db)
 
-    async def read(self, ctx: AuthContext, room_id: UUID) -> RoomActivity:
+    async def read(self, ctx: Principal, room_id: UUID) -> RoomActivity:
         """Everything beside the room's messages, as this member sees it.
 
         Raises:
@@ -89,7 +89,7 @@ class RoomActivityService:
 
     async def mark(
         self,
-        ctx: AuthContext,
+        ctx: Principal,
         room_id: UUID,
         message_id: UUID,
         kind: RoomMarkKind,
@@ -123,7 +123,7 @@ class RoomActivityService:
         return await self._changed(ctx, room_id)
 
     async def unmark(
-        self, ctx: AuthContext, room_id: UUID, message_id: UUID, kind: RoomMarkKind
+        self, ctx: Principal, room_id: UUID, message_id: UUID, kind: RoomMarkKind
     ) -> RoomActivity:
         """Take a pin or a decision back. Any member may, as any member may set one."""
         await self.rooms.entered(ctx, room_id, writing=True)
@@ -132,9 +132,7 @@ class RoomActivityService:
         )
         return await self._changed(ctx, room_id)
 
-    async def start_poll(
-        self, ctx: AuthContext, room_id: UUID, data: RoomPollCreate
-    ) -> RoomActivity:
+    async def start_poll(self, ctx: Principal, room_id: UUID, data: RoomPollCreate) -> RoomActivity:
         """Ask the room a question with answers to choose from, as a message of the asker's.
 
         The answers are in the message's own words too, so the room's search, an
@@ -174,7 +172,7 @@ class RoomActivityService:
         self.announce(message.conversation_id)
 
     async def vote(
-        self, ctx: AuthContext, room_id: UUID, message_id: UUID, choices: Collection[int]
+        self, ctx: Principal, room_id: UUID, message_id: UUID, choices: Collection[int]
     ) -> RoomActivity:
         """Say which answers this member stands behind, in place of what they said before.
 
@@ -196,7 +194,7 @@ class RoomActivityService:
         )
         return await self._changed(ctx, room_id)
 
-    async def close_poll(self, ctx: AuthContext, room_id: UUID, message_id: UUID) -> RoomActivity:
+    async def close_poll(self, ctx: Principal, room_id: UUID, message_id: UUID) -> RoomActivity:
         """End a poll. Whoever asked it may, and so may the room's owners.
 
         Raises:
@@ -212,7 +210,7 @@ class RoomActivityService:
         return await self._changed(ctx, room_id)
 
     async def search(
-        self, ctx: AuthContext, room_id: UUID, query: str, *, skip: int = 0
+        self, ctx: Principal, room_id: UUID, query: str, *, skip: int = 0
     ) -> RoomSearchResults:
         """The room's messages and files holding every word of `query`, newest first."""
         await self.rooms.entered(ctx, room_id)
@@ -240,7 +238,7 @@ class RoomActivityService:
             has_more=len(found) > SEARCH_PAGE,
         )
 
-    async def catch_up(self, ctx: AuthContext, room_id: UUID, since: datetime) -> RoomCatchUp:
+    async def catch_up(self, ctx: Principal, room_id: UUID, since: datetime) -> RoomCatchUp:
         """What this member missed since `since`: decided, asked of them, attached.
 
         Counted and quoted from the room's rows. No model reads them, so it costs
@@ -283,11 +281,11 @@ class RoomActivityService:
     def announce(self, room_id: UUID) -> None:
         spawn_after_commit(self.db, chat_room.activity(str(room_id)), name="room-activity")
 
-    async def _changed(self, ctx: AuthContext, room_id: UUID) -> RoomActivity:
+    async def _changed(self, ctx: Principal, room_id: UUID) -> RoomActivity:
         self.announce(room_id)
         return await self.read(ctx, room_id)
 
-    async def _message(self, ctx: AuthContext, room_id: UUID, message_id: UUID) -> Message:
+    async def _message(self, ctx: Principal, room_id: UUID, message_id: UUID) -> Message:
         message = await room_activity_repo.shown_message(
             self.db, room_id=room_id, message_id=message_id, reader_id=ctx.subject_id
         )
@@ -296,7 +294,7 @@ class RoomActivityService:
         return message
 
     async def _poll(
-        self, ctx: AuthContext, room_id: UUID, message_id: UUID
+        self, ctx: Principal, room_id: UUID, message_id: UUID
     ) -> tuple[RoomPoll, Message]:
         found = await room_activity_repo.lock_poll(
             self.db, room_id=room_id, message_id=message_id, reader_id=ctx.subject_id
@@ -305,14 +303,14 @@ class RoomActivityService:
             raise NotFoundError(message="Poll not found in this room")
         return found
 
-    async def _owns(self, ctx: AuthContext, room_id: UUID) -> bool:
+    async def _owns(self, ctx: Principal, room_id: UUID) -> bool:
         member = await conversation_member_repo.current(
             self.db, conversation_id=room_id, user_id=ctx.subject_id
         )
         return member is not None and member.role == OWNER
 
     async def _marks(
-        self, ctx: AuthContext, room_id: UUID, *, kind: RoomMarkKind, since: datetime | None = None
+        self, ctx: Principal, room_id: UUID, *, kind: RoomMarkKind, since: datetime | None = None
     ) -> list[RoomMarkRead]:
         rows = await room_activity_repo.marks(
             self.db, room_id=room_id, reader_id=ctx.subject_id, kind=kind, since=since
@@ -320,7 +318,7 @@ class RoomActivityService:
         people = await self._people([mark.marked_by for mark, _ in rows], (m for _, m in rows))
         return [_mark_read(mark, message, people) for mark, message in rows]
 
-    async def _polls(self, ctx: AuthContext, room_id: UUID) -> list[RoomPollRead]:
+    async def _polls(self, ctx: Principal, room_id: UUID) -> list[RoomPollRead]:
         rows = await room_activity_repo.polls(self.db, room_id=room_id, reader_id=ctx.subject_id)
         if not rows:
             return []
@@ -349,7 +347,7 @@ class RoomActivityService:
             for poll, _ in rows
         ]
 
-    async def _tasks(self, ctx: AuthContext, room_id: UUID) -> list[RoomTaskRead]:
+    async def _tasks(self, ctx: Principal, room_id: UUID) -> list[RoomTaskRead]:
         rows = [
             (message_id, record, from_cells(board, record.values))
             for message_id, record, board in await room_activity_repo.tasks(
@@ -420,7 +418,7 @@ def _mark_read(mark: RoomMark, message: Message, people: dict[UUID, User]) -> Ro
     )
 
 
-def _may_close(ctx: AuthContext, poll: RoomPoll, *, owns: bool) -> bool:
+def _may_close(ctx: Principal, poll: RoomPoll, *, owns: bool) -> bool:
     return owns or poll.asked_by == ctx.subject_id
 
 

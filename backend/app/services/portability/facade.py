@@ -12,7 +12,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app import __version__
 from app.agents.spec import AgentSpec
 from app.core.exceptions import AuthorizationError, BadRequestError, ConflictError, NotFoundError
-from app.core.permissions import AuthContext, Perm
+from app.core.permissions import Perm
 from app.core.skill_files import decode_skill_file
 from app.db.models.resource_grant import Visibility
 from app.repositories import solution_installation as receipts
@@ -42,6 +42,7 @@ from app.schemas.workflow import (
 )
 from app.services.agent_registry import AgentRegistryService
 from app.services.authz import PrincipalService
+from app.services.authz.types import Principal
 from app.services.context import ContextService
 from app.services.file_storage import BaseFileStorage
 from app.services.knowledge_base import KnowledgeBaseService
@@ -126,12 +127,12 @@ class PortabilityService:
         self.sources = BundleSources(db)
 
     async def destinations(
-        self, ctx: AuthContext, query: BundleDestinationQuery
+        self, ctx: Principal, query: BundleDestinationQuery
     ) -> BundleDestinationList:
         return await BundleDestinations(self.db).list(ctx, query)
 
     async def preview_document(
-        self, ctx: AuthContext, text: str, *, workflow: bool = False
+        self, ctx: Principal, text: str, *, workflow: bool = False
     ) -> BundlePreview:
         bundle = parse_document(text)
         if workflow:
@@ -140,19 +141,17 @@ class PortabilityService:
             require_agent_root(bundle)
         return await self.preview_import(ctx, bundle)
 
-    async def preview_project(self, ctx: AuthContext, text: str) -> BundlePreview:
+    async def preview_project(self, ctx: Principal, text: str) -> BundlePreview:
         bundle = parse_document(text)
         require_project_root(bundle)
         return await self.preview_import(ctx, bundle)
 
-    async def import_project(
-        self, ctx: AuthContext, request: BundleImportCreate
-    ) -> BundleImportRead:
+    async def import_project(self, ctx: Principal, request: BundleImportCreate) -> BundleImportRead:
         require_project_root(request.bundle)
         return await self.import_bundle(ctx, request)
 
     async def download_project(
-        self, ctx: AuthContext, project_id: UUID, selection: BundleDownloadCreate
+        self, ctx: Principal, project_id: UUID, selection: BundleDownloadCreate
     ) -> bytes:
         bundle, _ = await self.selected_agent(
             ctx, project_id, selection, root_kind=BundleResourceKind.PROJECT
@@ -160,13 +159,13 @@ class PortabilityService:
         return document_bytes(bundle, selection.file_format)
 
     async def download_agent(
-        self, ctx: AuthContext, agent_id: UUID, selection: BundleDownloadCreate
+        self, ctx: Principal, agent_id: UUID, selection: BundleDownloadCreate
     ) -> bytes:
         bundle, _ = await self.selected_agent(ctx, agent_id, selection)
         return document_bytes(bundle, selection.file_format)
 
     async def download_workflow(
-        self, ctx: AuthContext, workflow_id: UUID, selection: BundleDownloadCreate
+        self, ctx: Principal, workflow_id: UUID, selection: BundleDownloadCreate
     ) -> bytes:
         bundle, _ = await self.selected_agent(
             ctx, workflow_id, selection, root_kind=BundleResourceKind.WORKFLOW
@@ -175,7 +174,7 @@ class PortabilityService:
 
     async def selected_agent(
         self,
-        ctx: AuthContext,
+        ctx: Principal,
         agent_id: UUID,
         selection: BundleDownloadCreate,
         *,
@@ -319,7 +318,7 @@ class PortabilityService:
 
     async def export_agent(
         self,
-        ctx: AuthContext,
+        ctx: Principal,
         agent_id: UUID,
         *,
         metadata_only: bool = False,
@@ -335,7 +334,7 @@ class PortabilityService:
 
     async def export_resource(
         self,
-        ctx: AuthContext,
+        ctx: Principal,
         kind: BundleResourceKind,
         identity: UUID,
         *,
@@ -414,7 +413,7 @@ class PortabilityService:
         verify_references(result)
         return BundlePreview(bundle=result, options=tuple(options.values()))
 
-    async def preview_import(self, ctx: AuthContext, bundle: ResourceBundle) -> BundlePreview:
+    async def preview_import(self, ctx: Principal, bundle: ResourceBundle) -> BundlePreview:
         bundle = bundle.model_copy(
             update={
                 "resources": tuple(
@@ -444,7 +443,7 @@ class PortabilityService:
 
     async def _source(
         self,
-        ctx: AuthContext,
+        ctx: Principal,
         item: BundleResource,
         *,
         include: bool = True,
@@ -502,7 +501,7 @@ class PortabilityService:
 
     async def import_agent(
         self,
-        ctx: AuthContext,
+        ctx: Principal,
         request: BundleImportCreate,
         *,
         hydrate: Callable[[BundleResource], Awaitable[BundleResource]] | None = None,
@@ -512,14 +511,14 @@ class PortabilityService:
         return await self.import_bundle(ctx, request, hydrate=hydrate, attach=attach)
 
     async def import_workflow(
-        self, ctx: AuthContext, request: BundleImportCreate
+        self, ctx: Principal, request: BundleImportCreate
     ) -> BundleImportRead:
         require_workflow_root(request.bundle)
         return await self.import_bundle(ctx, request)
 
     async def import_bundle(
         self,
-        ctx: AuthContext,
+        ctx: Principal,
         request: BundleImportCreate,
         *,
         hydrate: Callable[[BundleResource], Awaitable[BundleResource]] | None = None,
@@ -682,7 +681,7 @@ class PortabilityService:
 
     async def _reuse(
         self,
-        ctx: AuthContext,
+        ctx: Principal,
         bundle: ResourceBundle,
         resource: BundleResource,
         identity: UUID,
@@ -720,7 +719,7 @@ class PortabilityService:
         )
 
     async def _write_skill_content(
-        self, ctx: AuthContext, skill_id: UUID, content: SkillContent
+        self, ctx: Principal, skill_id: UUID, content: SkillContent
     ) -> BundleDestination:
         service = SkillService(self.db)
         await service.update(
@@ -752,7 +751,7 @@ class PortabilityService:
         return BundleDestination(id=version.id, parent_id=skill_id, version_number=version.number)
 
     async def _create_skill_snapshot(
-        self, ctx: AuthContext, kind: BundleResourceKind, definition: dict[str, JsonValue]
+        self, ctx: Principal, kind: BundleResourceKind, definition: dict[str, JsonValue]
     ) -> BundleDestination:
         content = SkillSnapshotContent.model_validate(definition)
         current = await self.sources.read(
@@ -818,7 +817,7 @@ class PortabilityService:
         return result
 
     async def _create(
-        self, ctx: AuthContext, kind: BundleResourceKind, definition: dict[str, JsonValue]
+        self, ctx: Principal, kind: BundleResourceKind, definition: dict[str, JsonValue]
     ) -> UUID:
         try:
             if kind == BundleResourceKind.APP:

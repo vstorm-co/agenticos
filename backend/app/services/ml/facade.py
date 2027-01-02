@@ -6,7 +6,7 @@ detectors the guardrails enforce, the same transcription client a channel bot
 reaches for a voice note. One implementation serves both, which is the point of
 FA-069 - a second copy behind a standalone API would be a second set of answers.
 
-**The tenant is the caller's, always.** Every method takes the `AuthContext` the
+**The tenant is the caller's, always.** Every method takes the `Principal` the
 route resolved and never an organization id from a body, so a service cannot be
 asked to work in a tenant the caller is not acting in. The one row this reaches
 by id - a registered OCR server - is looked up through the service that scopes
@@ -38,7 +38,7 @@ from app.core.exceptions import (
     NotFoundError,
 )
 from app.core.field_errors import refused_field
-from app.core.permissions import AuthContext, Perm
+from app.core.permissions import Perm
 from app.db.models.agent import Agent, AgentStatus
 from app.db.models.ml_service_call import MLCallStatus, MLServiceCall, TranscriptionSurface
 from app.db.models.organization import Organization
@@ -48,6 +48,7 @@ from app.repositories import organization as organization_repo
 from app.repositories.ml_service_call import CallFilters, UsageSummary
 from app.services import speech_to_text, transcription, transcription_usage
 from app.services.authz import PrincipalService
+from app.services.authz.types import Principal
 from app.services.deployment_settings import DeploymentSettingsService
 from app.services.ml import audio_duration, parsing, pcm_wav, pii
 from app.services.ml.catalog import SERVICE_CATALOG, MLServiceEntry
@@ -158,7 +159,7 @@ class MLService:
 
     async def analyze_document(
         self,
-        ctx: AuthContext,
+        ctx: Principal,
         *,
         content: bytes,
         filename: str,
@@ -200,7 +201,7 @@ class MLService:
 
     async def recognise_document(
         self,
-        ctx: AuthContext,
+        ctx: Principal,
         *,
         content: bytes,
         filename: str,
@@ -232,7 +233,7 @@ class MLService:
 
     async def transcribe(
         self,
-        ctx: AuthContext,
+        ctx: Principal,
         *,
         content: bytes,
         filename: str,
@@ -342,7 +343,7 @@ class MLService:
 
     async def dictate(
         self,
-        ctx: AuthContext,
+        ctx: Principal,
         *,
         agent: Agent,
         content: bytes,
@@ -412,7 +413,7 @@ class MLService:
     ) -> str:
         """Transcribe one dictation for `agent`, past whichever gate its surface has.
 
-        **No `AuthContext`, on purpose.** The composer has a signed-in member; the
+        **No `Principal`, on purpose.** The composer has a signed-in member; the
         hosted page and the widget have a stranger, and nothing about them belongs
         in a context. So the caller decides whether this surface may dictate at
         all - the agent's Dictation switch for the composer, the embed's own
@@ -575,7 +576,7 @@ class MLService:
         )
         return result.text
 
-    async def dictation_status(self, ctx: AuthContext, *, agent: Agent) -> DictationStatus:
+    async def dictation_status(self, ctx: Principal, *, agent: Agent) -> DictationStatus:
         """Whether the composer can dictate to this agent, and on which provider.
 
         Read before the microphone is offered. The composer always has the
@@ -629,7 +630,7 @@ class MLService:
         accepts compressed audio *and* the catalog says this provider takes
         what `MediaRecorder` makes; Mistral is `wav` either way.
 
-        No `AuthContext`: the embed service asks this for an anonymous visitor's
+        No `Principal`: the embed service asks this for an anonymous visitor's
         page, so the organization is the agent's own and never a caller's.
         """
         resolved = await SpeechToTextSettingsService(self.db).for_agent(agent)
@@ -660,7 +661,7 @@ class MLService:
         )
 
     async def detect_personal_data(
-        self, ctx: AuthContext, *, text: str, categories: Sequence[str] | None
+        self, ctx: Principal, *, text: str, categories: Sequence[str] | None
     ) -> pii.PiiReport:
         """Count the personal data in a piece of text and redact it (FA-073)."""
         started = time.monotonic()
@@ -681,7 +682,7 @@ class MLService:
         )
         return report
 
-    async def call_record(self, ctx: AuthContext, call_id: UUID) -> MLServiceCall:
+    async def call_record(self, ctx: Principal, call_id: UUID) -> MLServiceCall:
         """One call's record, or a 404 for a call another tenant made."""
         row = await ml_service_call_repo.get(self.db, call_id, organization_id=ctx.organization_id)
         if row is None:
@@ -690,7 +691,7 @@ class MLService:
 
     async def call_records(
         self,
-        ctx: AuthContext,
+        ctx: Principal,
         *,
         service: str | None,
         skip: int,
@@ -742,7 +743,7 @@ class MLService:
         return rows, total
 
     @staticmethod
-    def sees_attribution(ctx: AuthContext) -> bool:
+    def sees_attribution(ctx: Principal) -> bool:
         """Whether this caller may read which agent, bot and surface a call came from.
 
         `runs:view`, the summary's gate. `ml:invoke` - every Member - lets a
@@ -753,7 +754,7 @@ class MLService:
         """
         return PrincipalService.holds(ctx, Perm.RUNS_VIEW)
 
-    async def usage_summary(self, ctx: AuthContext, *, service: str, days: int) -> UsageSummary:
+    async def usage_summary(self, ctx: Principal, *, service: str, days: int) -> UsageSummary:
         """This organization's successful `service` calls over the last `days`, added up.
 
         By agent and by channel bot with their names, which is why the route
@@ -767,7 +768,7 @@ class MLService:
             since=datetime.now(UTC) - timedelta(days=days),
         )
 
-    async def _ocr_server(self, ctx: AuthContext, ocr_service_id: UUID | None) -> str | None:
+    async def _ocr_server(self, ctx: Principal, ocr_service_id: UUID | None) -> str | None:
         """The address of the OCR server the caller named, or None for the bundled one.
 
         Resolved through the service that owns the rows, so the tenant scoping
@@ -840,7 +841,7 @@ class MLService:
 
     async def _transcription_key(
         self,
-        ctx: AuthContext,
+        ctx: Principal,
         *,
         provider: str,
         secret_id: UUID | None,
@@ -882,7 +883,7 @@ class MLService:
 
     async def _transcription_server(
         self,
-        ctx: AuthContext,
+        ctx: Principal,
         *,
         provider: str,
         service_id: UUID | None,
@@ -951,7 +952,7 @@ class MLService:
 
     async def _record(
         self,
-        ctx: AuthContext,
+        ctx: Principal,
         service: str,
         *,
         input_bytes: int,
@@ -974,7 +975,7 @@ class MLService:
 
     async def _record_failure(
         self,
-        ctx: AuthContext,
+        ctx: Principal,
         service: str,
         *,
         exc: AppException,

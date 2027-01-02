@@ -11,6 +11,7 @@ from app.agents.approval import ApprovalGranted, ApprovalPending, ApprovalReques
 from app.core.platform_tool_policy import ALWAYS_ASKS, plan_may_cover
 from app.schemas.operator_plan import OperatorPlan
 from app.services.agent_runner import ApprovalChannel
+from app.services.authz.types import Credential, Execution, Principal
 from app.services.operator_plan import PlanGrant, is_next_step, read_plan, step_failed
 from app.services.platform_mcp._tools import platform_tools
 
@@ -506,16 +507,23 @@ class TestThePlansConsent:
     ) -> PlanGrant | None:
         from unittest.mock import patch
 
-        from app.core.permissions import AuthContext, OrgRoleName
+        from app.core.permissions import OrgRoleName
         from app.services.approvals import ApprovalService
 
         user = person or (uuid.uuid4() if run is None else run.user_id)
-        ctx = AuthContext(
-            user_id=user,
-            organization_id=uuid.uuid4(),
-            role=OrgRoleName.MEMBER,
-            **(ctx_overrides or {}),
-        )
+        facts = {
+            "user_id": user,
+            "organization_id": uuid.uuid4(),
+            "active_member_role": OrgRoleName.MEMBER,
+            "account_is_app_admin": False,
+            "execution": Execution.REQUEST,
+            "credential": Credential.SESSION,
+            "impersonator_id": None,
+            "key_scopes": None,
+            "deployment_admin_granted": False,
+        }
+        facts.update(ctx_overrides or {})
+        ctx = Principal(**facts)
         repo = "app.services.approvals.agent_run_repo"
         with (
             patch(f"{repo}.get_run", AsyncMock(return_value=run)),
@@ -595,11 +603,15 @@ class TestThePlansConsent:
         assert granted is None
 
     async def test_an_impersonated_session_is_never_covered(self) -> None:
-        from unittest.mock import patch
-
         plan = self._approved(_step("create_routine", ROUTINE_ARGS))
-        with patch("app.services.personal_policy.current_impersonator", return_value=uuid.uuid4()):
-            assert await self._consent(run=self._run(uuid.uuid4()), plans=[plan]) is None
+        assert (
+            await self._consent(
+                run=self._run(uuid.uuid4()),
+                plans=[plan],
+                ctx_overrides={"impersonator_id": uuid.uuid4()},
+            )
+            is None
+        )
 
 
 class TestTheGateTellsThePlan:

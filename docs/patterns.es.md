@@ -1,5 +1,5 @@
 ---
-source_sha: "5f2679674e19"
+source_sha: "3a3507dc985e"
 ---
 
 # Patrones de código { #code-patterns }
@@ -36,7 +36,7 @@ Los alias que conviene conocer, todos en `app/api/deps.py`:
 | `StreamingDBSession` | La misma sesión con `scope="request"`, para una ruta que transmite su cuerpo en streaming |
 | `CurrentUser` | Un usuario autenticado; 401 si no lo hay |
 | `CurrentAppAdmin` | El superadmin del despliegue |
-| `Auth` | El `AuthContext`: quien llama, la organización, el conjunto de permisos |
+| `Auth` | El `Principal`: quien llama, la organización, el conjunto de permisos |
 | `Redis` | El cliente de Redis |
 | `<Domain>Svc` | Uno por servicio, construido a partir de `DBSession` |
 
@@ -54,7 +54,7 @@ class ConversationService:
     def __init__(self, db: AsyncSession):
         self.db = db
 
-    async def create(self, data: ConversationCreate, ctx: AuthContext) -> Conversation:
+    async def create(self, data: ConversationCreate, ctx: Principal) -> Conversation:
         return await conversation_repo.create_conversation(
             self.db,
             organization_id=ctx.organization_id,

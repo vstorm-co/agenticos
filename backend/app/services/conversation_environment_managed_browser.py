@@ -24,7 +24,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.agents.capabilities.browser_use._page import BrowserTarget
 from app.agents.capabilities.browser_use._route import BrowserRoute
 from app.core.exceptions import BadRequestError, ConflictError
-from app.core.permissions import AuthContext
+from app.services.authz.types import Principal
 from app.services.conversation_environment_resources import (
     BrowserEnvironmentResource,
     ManagedBrowserResource,
@@ -46,7 +46,7 @@ class ManagedBrowserAdmission:
 
 
 async def resolve(
-    db: AsyncSession, ctx: AuthContext, connection_id: UUID | None = None
+    db: AsyncSession, ctx: Principal, connection_id: UUID | None = None
 ) -> ManagedBrowserAdmission:
     """Resolve the selected remote host or org default without creating a connection."""
     from app.services.conversation_environment_policy import EnvironmentNotReady
@@ -99,7 +99,7 @@ async def purge_ephemeral(resource: BrowserEnvironmentResource) -> None:
         # Session credentials are intentionally not durable across sandboxd
         # restarts. Teardown can resolve this exact connection, but never open it.
         async with get_worker_db_context() as db:
-            actor = AuthContext.anonymous(resource.organization_id)
+            actor = Principal.anonymous(resource.organization_id)
             connection = await SandboxConnectionService(db).resolve_for_teardown(
                 actor, managed.connection_id
             )

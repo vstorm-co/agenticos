@@ -25,8 +25,8 @@ from pydantic_ai.workspaces import (
 )
 
 from app.agents.capabilities.sandbox._opensandbox import OpenSandboxWorkspace
-from app.core.permissions import AuthContext
 from app.db.models.sandbox_connection import SandboxConnection
+from app.services.authz.types import Credential, Execution, Principal
 from app.services.sandbox_connection import ResolvedConnection, SandboxConnectionService
 from app.services.workflow_execution.context import DispatchContext, dispatching_as
 from app.services.workflow_execution.exceptions import WorkflowFileQuotaError
@@ -371,7 +371,17 @@ def script(request):
 @pytest.fixture
 def open_job(monkeypatch, tmp_path):
     tenant, host = uuid4(), uuid4()
-    auth = AuthContext(user_id=uuid4(), organization_id=tenant, role="owner")
+    auth = Principal(
+        user_id=uuid4(),
+        organization_id=tenant,
+        active_member_role="owner",
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+    )
     current = DispatchContext(
         organization_id=tenant,
         workflow_run_id=uuid4(),

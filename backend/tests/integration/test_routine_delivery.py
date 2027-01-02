@@ -11,7 +11,6 @@ from sqlalchemy import delete, select, text
 from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, async_sessionmaker
 
 from app.core.exceptions import NotFoundError
-from app.core.permissions import AuthContext
 from app.db.models.agent import Agent, AgentVersion
 from app.db.models.agent_run import AgentRun, RunStatus
 from app.db.models.agent_trigger import AgentTrigger
@@ -26,6 +25,7 @@ from app.repositories import routine_delivery as delivery_repo
 from app.schemas.agent_trigger import TriggerUpdate
 from app.services.agent_trigger import AgentTriggerService
 from app.services.authz import PrincipalService
+from app.services.authz.types import Credential, Execution, Principal
 from app.services.routine_delivery import RoutineDeliveryService
 
 pytestmark = [pytest.mark.anyio, pytest.mark.security]
@@ -374,11 +374,21 @@ async def test_conversation_updates_require_current_private_access_and_a_console
     db: AsyncSession, world: World
 ) -> None:
 
-    from app.core.permissions import AuthContext, OrgRoleName, Perm
+    from app.core.permissions import OrgRoleName, Perm
     from app.schemas.change_event import ChangeEvent
     from app.services import change_feed
 
-    ctx = AuthContext(user_id=world.user.id, organization_id=world.org.id, role=OrgRoleName.MEMBER)
+    ctx = Principal(
+        user_id=world.user.id,
+        organization_id=world.org.id,
+        active_member_role=OrgRoleName.MEMBER,
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+    )
     event = ChangeEvent(
         organization_id=world.org.id,
         resource="conversation",
@@ -395,7 +405,7 @@ async def test_conversation_updates_require_current_private_access_and_a_console
         db, replace(ctx, key_scopes=frozenset({Perm.AGENTS_RUN})), event
     )
     assert not await change_feed.visible(
-        db, replace(ctx, user_id=uuid4(), role=OrgRoleName.OWNER), event
+        db, replace(ctx, user_id=uuid4(), active_member_role=OrgRoleName.OWNER), event
     )
     assert not await change_feed.visible(db, ctx, event.model_copy(update={"id": None}))
     assert not await change_feed.visible(db, replace(ctx, organization_id=uuid4()), event)
@@ -432,14 +442,23 @@ async def test_table_quota_does_not_lose_a_routine_finding(
     db: AsyncSession, world: World, monkeypatch: pytest.MonkeyPatch, projection: str
 ) -> None:
     from app.core.config import settings
-    from app.core.permissions import AuthContext
     from app.db.models.outcome import Outcome
     from app.db.models.task_board import TaskBoard
     from app.schemas.routine_notifications import RoutineFinding
     from app.schemas.virtual_table import TableCreate
     from app.services.virtual_tables import VirtualTableService
 
-    ctx = AuthContext(user_id=world.user.id, organization_id=world.org.id, role="owner")
+    ctx = Principal(
+        user_id=world.user.id,
+        organization_id=world.org.id,
+        active_member_role="owner",
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+    )
     await VirtualTableService(db).create_table(ctx, TableCreate(name="Existing data"))
     # Quota audits use a separate committed transaction, as in a later routine run.
     await db.commit()
@@ -735,7 +754,17 @@ async def test_only_a_member_points_a_routine_at_a_room_and_an_agent_only_at_its
 ) -> None:
     room = await _room_with(db, world)
     service = AgentTriggerService(db)
-    ctx = AuthContext(user_id=world.user.id, organization_id=world.org.id, role="owner")
+    ctx = Principal(
+        user_id=world.user.id,
+        organization_id=world.org.id,
+        active_member_role="owner",
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+    )
     await service._delivery_target(ctx, "conversation", room.id)
     await service._delivery_target(
         replace(ctx, source_conversation_id=room.id), "conversation", room.id
@@ -758,7 +787,17 @@ async def test_somebody_elses_edit_takes_a_routine_out_of_the_room(
     db.add(OrganizationMember(organization_id=world.org.id, user_id=other.id, role="owner"))
     await db.flush()
     service = AgentTriggerService(db)
-    theirs = AuthContext(user_id=other.id, organization_id=world.org.id, role="owner")
+    theirs = Principal(
+        user_id=other.id,
+        organization_id=world.org.id,
+        active_member_role="owner",
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+    )
     await service.update(theirs, world.agent.id, world.trigger.id, TriggerUpdate(is_active=False))
     assert world.trigger.delivery_conversation_id == room.id
     await service.update(theirs, world.agent.id, world.trigger.id, TriggerUpdate(prompt="Leak"))

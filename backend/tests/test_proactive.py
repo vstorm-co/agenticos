@@ -34,12 +34,14 @@ from pydantic_ai.usage import RequestUsage, RunUsage
 from app.agents.capabilities.budget import BudgetScope, SpendLimit
 from app.agents.member_assertion import MemberSource
 from app.core.exceptions import BadRequestError
-from app.core.permissions import AuthContext, OrgRoleName
+from app.core.permissions import OrgRoleName
 from app.db.models.agent_run import RunStatus, RunSurface
 from app.db.models.suggestion import SuggestionKind
 from app.repositories.conversation import PersonRequest
 from app.repositories.member import SweepCandidate
 from app.schemas.user import WorkingHours
+from app.services.authz import Principal
+from app.services.authz.types import Credential, Execution
 from app.services.memory import extraction
 from app.services.model_member import RunModelMember
 from app.services.proactive import _role_pack, _thinker, _welcome
@@ -69,8 +71,20 @@ USER = uuid.uuid4()
 MODEL = uuid.uuid4()
 
 
-def _ctx() -> AuthContext:
-    return AuthContext(user_id=USER, organization_id=ORG, role=OrgRoleName.MEMBER)
+def _ctx() -> Principal:
+    return Principal(
+        user_id=USER,
+        organization_id=ORG,
+        active_member_role=OrgRoleName.MEMBER,
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+        custom_role_id=None,
+        role_perms=None,
+    )
 
 
 def _agent(*, published: bool = True) -> MagicMock:
@@ -209,7 +223,19 @@ class TestTheLimits:
             )
 
     async def test_nobody_signed_in_has_no_limit_to_spend_against(self):
-        ctx = AuthContext(user_id=None, organization_id=ORG, role=OrgRoleName.MEMBER)
+        ctx = Principal(
+            user_id=None,
+            organization_id=ORG,
+            active_member_role=OrgRoleName.MEMBER,
+            account_is_app_admin=False,
+            execution=Execution.REQUEST,
+            credential=Credential.SESSION,
+            impersonator_id=None,
+            key_scopes=None,
+            deployment_admin_granted=False,
+            custom_role_id=None,
+            role_perms=None,
+        )
         with patch(
             f"{THINKER}.organization_repo.get_by_id", new=AsyncMock(return_value=_organization())
         ):
@@ -314,7 +340,19 @@ class TestTheLimitsMidway:
         """No organization, no published agent, no person and no maintenance budget."""
         org, proactive, caps, agent_total, org_total = self._repos(organization=_organization("1"))
         thinker = ProactiveThinker(MagicMock())
-        nobody = AuthContext(user_id=None, organization_id=ORG, role=OrgRoleName.MEMBER)
+        nobody = Principal(
+            user_id=None,
+            organization_id=ORG,
+            active_member_role=OrgRoleName.MEMBER,
+            account_is_app_admin=False,
+            execution=Execution.REQUEST,
+            credential=Credential.SESSION,
+            impersonator_id=None,
+            key_scopes=None,
+            deployment_admin_granted=False,
+            custom_role_id=None,
+            role_perms=None,
+        )
         with (
             org,
             proactive,
@@ -1674,12 +1712,12 @@ class TestRolePacks:
         create = AsyncMock()
         with (
             patch(
-                "app.services.authz.principals.user_repo.get_by_id",
-                new=AsyncMock(return_value=_user()),
-            ),
-            patch(
                 "app.services.authz.principals.member_repo.get_active",
                 new=AsyncMock(return_value=MagicMock(role="member")),
+            ),
+            patch(
+                "app.services.authz.principals.user_repo.get_by_id",
+                new=AsyncMock(return_value=_user()),
             ),
             patch.object(ProactiveThinker, "starter_agent", new=AsyncMock(return_value=_agent())),
             patch(
@@ -1700,14 +1738,14 @@ class TestRolePacks:
     async def test_nothing_is_installed_for_an_unknown_pack_a_leaver_or_no_starter(self, missing):
         with (
             patch(
-                "app.services.authz.principals.user_repo.get_by_id",
-                new=AsyncMock(return_value=_user()),
-            ),
-            patch(
                 "app.services.authz.principals.member_repo.get_active",
                 new=AsyncMock(
                     return_value=None if missing == "member" else MagicMock(role="member")
                 ),
+            ),
+            patch(
+                "app.services.authz.principals.user_repo.get_by_id",
+                new=AsyncMock(return_value=_user()),
             ),
             patch.object(
                 ProactiveThinker,

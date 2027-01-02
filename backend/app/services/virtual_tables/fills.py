@@ -54,7 +54,7 @@ from app.core.exceptions import (
     ConflictError,
     NotFoundError,
 )
-from app.core.permissions import AuthContext, Perm
+from app.core.permissions import Perm
 from app.db.models.agent_run import AgentRun, RunStatus, RunSurface
 from app.db.models.table_column_fill import FillState, FillStop, FillTrigger, TableColumnFill
 from app.db.models.virtual_table import VirtualTable, VirtualTableRecord
@@ -79,6 +79,7 @@ from app.schemas.virtual_table import (
     RecordRead,
 )
 from app.services.authz import PrincipalService
+from app.services.authz.types import Principal
 from app.services.background_jobs import enqueue
 from app.services.virtual_tables import quotas
 from app.services.virtual_tables._base import Operations
@@ -410,7 +411,7 @@ async def _queue(
 
 async def runner_context(
     db: AsyncSession, organization_id: UUID, runner: Runner
-) -> AuthContext | None:
+) -> Principal | None:
     """The runner as they stand now, through their key's scopes; `None` once gone."""
     if runner.api_key_id is None:
         return await PrincipalService(db).for_deferred_member(
@@ -426,7 +427,7 @@ async def runner_context(
         return None
 
 
-def runner_for(ctx: AuthContext) -> Runner | None:
+def runner_for(ctx: Principal) -> Runner | None:
     """Who background work `ctx` starts runs as: a member as themselves, or the key they hold.
 
     Not an agent, a routine, a run's own credential or a visitor a publisher stands in
@@ -444,7 +445,7 @@ def runner_for(ctx: AuthContext) -> Runner | None:
     return Runner(ctx.user_id, ctx.api_key_id)
 
 
-async def _may_run(db: AsyncSession, ctx: AuthContext, agent_id: UUID) -> bool:
+async def _may_run(db: AsyncSession, ctx: Principal, agent_id: UUID) -> bool:
     from app.services.agent_registry import AgentRegistryService
 
     try:
@@ -477,7 +478,7 @@ async def stop_changed(
 
 async def react_to_write(
     db: AsyncSession,
-    ctx: AuthContext,
+    ctx: Principal,
     table: VirtualTable,
     columns: Sequence[ColumnDef],
     record: VirtualTableRecord,
@@ -528,7 +529,7 @@ class FillOperations(Operations):
     """Estimate, start, stop and follow a column's fill."""
 
     async def _filled_column(
-        self, ctx: AuthContext, table_id: UUID, column_id: UUID, perm: Perm
+        self, ctx: Principal, table_id: UUID, column_id: UUID, perm: Perm
     ) -> tuple[VirtualTable, ColumnDef, ColumnFill]:
         table = await self._load_table(ctx, table_id, perm)
         column = next((item for item in await self._columns(table) if item.id == column_id), None)
@@ -539,7 +540,7 @@ class FillOperations(Operations):
         return table, column, column.fill
 
     async def _estimate(
-        self, ctx: AuthContext, table: VirtualTable, column: ColumnDef, *, refill: bool, rest: bool
+        self, ctx: Principal, table: VirtualTable, column: ColumnDef, *, refill: bool, rest: bool
     ) -> tuple[FillEstimate, list[UUID], datetime | None]:
         settings = column.fill
         if settings is None:
@@ -582,7 +583,7 @@ class FillOperations(Operations):
         return estimate, ids, since
 
     async def start_fill(
-        self, ctx: AuthContext, table_id: UUID, column_id: UUID, data: FillStart
+        self, ctx: Principal, table_id: UUID, column_id: UUID, data: FillStart
     ) -> FillOutcome:
         """Estimate a fill of the column, and unless `dry_run`, queue its cells.
 
@@ -629,7 +630,7 @@ class FillOperations(Operations):
         )
         return FillOutcome(estimate=estimate, fill=_read(fill))
 
-    async def stop_fill(self, ctx: AuthContext, table_id: UUID, column_id: UUID) -> FillRead:
+    async def stop_fill(self, ctx: Principal, table_id: UUID, column_id: UUID) -> FillRead:
         """Stop the column's running fill; the cells it already wrote stay.
 
         Raises:
@@ -658,7 +659,7 @@ class FillOperations(Operations):
         return _read(fill)
 
     async def cells_to_review(
-        self, ctx: AuthContext, table_id: UUID, column_id: UUID, *, skip: int = 0, limit: int = 50
+        self, ctx: Principal, table_id: UUID, column_id: UUID, *, skip: int = 0, limit: int = 50
     ) -> RecordList:
         """The records whose cell of this agent column waits on a person: answers the
         agent was unsure of, then cells it could not fill. A person's edit to a cell, or
@@ -688,7 +689,7 @@ class FillOperations(Operations):
 
     async def accept_cell(
         self,
-        ctx: AuthContext,
+        ctx: Principal,
         table_id: UUID,
         column_id: UUID,
         record_id: UUID,
@@ -745,7 +746,7 @@ class FillOperations(Operations):
         )
         return read
 
-    async def fill_status(self, ctx: AuthContext, table_id: UUID, column_id: UUID) -> FillStatus:
+    async def fill_status(self, ctx: Principal, table_id: UUID, column_id: UUID) -> FillStatus:
         """The column's latest fill, running or finished, for anyone who may read the table."""
         table = await self._load_table(ctx, table_id, Perm.TABLES_VIEW)
         fill = await fill_repo.latest(
@@ -763,7 +764,7 @@ class _Turn(enum.Enum):
 class _Cell:
     """One cell the worker is about to fill, and what it read to ask for it."""
 
-    ctx: AuthContext
+    ctx: Principal
     fill_id: UUID
     table_id: UUID
     agent_id: UUID
@@ -878,10 +879,10 @@ class ColumnFiller(RecordOperations):
             last_try=entry.tries + 1 >= MAX_TRIES,
         )
 
-    async def _context(self, organization_id: UUID, runner: Runner) -> AuthContext | None:
+    async def _context(self, organization_id: UUID, runner: Runner) -> Principal | None:
         return await runner_context(self.db, organization_id, runner)
 
-    async def _reaches(self, ctx: AuthContext, table_id: UUID, agent_id: UUID) -> bool:
+    async def _reaches(self, ctx: Principal, table_id: UUID, agent_id: UUID) -> bool:
         """Whether `ctx` may still edit the table and run the agent."""
         try:
             await self._load_table(ctx, table_id, Perm.TABLES_EDIT)

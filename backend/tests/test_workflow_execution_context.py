@@ -1,5 +1,4 @@
 """`app.services.workflow_execution.context`: the in/out channel a node handler runs under.
-
 `NodeHandler` (`(config, input) -> NodeResult`) is frozen by #1786; this is
 the out-of-band context a handler reads (`current()`) and reports through
 (`report_waiting_agent_run`) instead of a parameter every other node would
@@ -11,7 +10,9 @@ from decimal import Decimal
 
 import pytest
 
-from app.core.permissions import AuthContext, OrgRoleName
+from app.core.permissions import OrgRoleName
+from app.services.authz import Principal
+from app.services.authz.types import Credential, Execution
 from app.services.workflow_execution import context
 
 
@@ -22,15 +23,21 @@ def _context(**overrides: object) -> context.DispatchContext:
         "node_run_id": uuid.uuid4(),
         "node_instance_id": uuid.uuid4(),
         "attempt_no": 1,
-        "auth": AuthContext(
-            user_id=uuid.uuid4(), organization_id=uuid.uuid4(), role=OrgRoleName.OWNER.value
+        "auth": Principal(
+            user_id=uuid.uuid4(),
+            organization_id=uuid.uuid4(),
+            active_member_role=OrgRoleName.OWNER.value,
+            account_is_app_admin=False,
+            execution=Execution.REQUEST,
+            credential=Credential.SESSION,
+            impersonator_id=None,
+            key_scopes=None,
+            deployment_admin_granted=False,
         ),
         "resumed_agent_run_id": None,
     }
     defaults.update(overrides)
-    # `defaults` is a `dict[str, object]` so overrides can replace any field;
-    # every value in it is the type its field declares.
-    return context.DispatchContext(**defaults)  # type: ignore[arg-type]
+    return context.DispatchContext(**defaults)
 
 
 class TestCurrentOutsideDispatch:
@@ -41,9 +48,6 @@ class TestCurrentOutsideDispatch:
 
 class TestDispatchScopeDirectly:
     def test_exiting_a_scope_that_was_never_entered_is_a_no_op(self):
-        # Defensive: `__exit__` is only ever called by `with`, after
-        # `__enter__` has set both tokens - but it must not explode if that
-        # invariant is somehow violated.
         scope = context.DispatchScope(_context())
         scope.__exit__(None, None, None)
 
@@ -90,8 +94,6 @@ class TestReportWaitingAgentRun:
         assert scope.waiting_agent_run_id is None
 
     def test_a_report_outside_any_dispatch_scope_is_a_no_op(self):
-        # A handler under test, with no dispatcher around it, should not have
-        # to stub this out to exercise its own approval path.
         context.report_waiting_agent_run(uuid.uuid4())
 
     def test_only_the_innermost_scopes_report_is_visible_to_it(self):

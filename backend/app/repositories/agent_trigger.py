@@ -7,8 +7,8 @@ from typing import Any, NamedTuple
 from uuid import UUID
 
 from sqlalchemy import (
-    ColumnElement,
     DateTime,
+    Select,
     and_,
     case,
     cast,
@@ -25,7 +25,6 @@ from sqlalchemy.dialects.postgresql import JSONB, insert
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import aliased
 
-from app.core.permissions import Scope
 from app.db.models.agent import Agent, AgentVersion
 from app.db.models.agent_environment import AgentEnvironment
 from app.db.models.agent_run import AgentRun, RunStatus
@@ -38,7 +37,6 @@ from app.db.models.agent_trigger import (
 )
 from app.db.models.organization import Organization
 from app.db.models.task_board import TaskLink
-from app.repositories._visibility import reached_by_scope
 from app.schemas.agent_trigger import (
     GithubFilteredEvent,
     TriggerAttemptReason,
@@ -296,82 +294,52 @@ async def routine_prompts_for_screening(
     return [RoutinePrompt(row.id, row.prompt, row.spec) for row in rows.all()]
 
 
-def _visible_agent(
-    *, user_id: UUID | None, view_scope: Scope, shared_ids: list[UUID]
-) -> list[ColumnElement[bool]]:
-    """The agent listing's own visibility predicate, applied to a trigger's agent."""
-    if view_scope is Scope.ALL:
-        return []
-    return [
-        reached_by_scope(
-            Agent.owner_user_id,
-            Agent.visibility,
-            AgentTrigger.agent_id,
-            user_id=user_id,
-            scope=view_scope,
-            granted_ids=shared_ids,
+def listing_select(*, organization_id: UUID) -> Select[AgentTrigger, Agent]:
+    """Product-only `Select` for org trigger listing (no visibility authz).
+
+    Joins `Agent` so `AuthorizationService.filter_query(..., Action.AGENTS_VIEW, q)`
+    can AND the agent list predicate. Excludes one-shot rows (creator-only product
+    rule). Pair with :func:`page_listing` after `filter_query`.
+    """
+    return (
+        select(AgentTrigger, Agent)
+        .join(Agent, Agent.id == AgentTrigger.agent_id)
+        .where(
+            AgentTrigger.organization_id == organization_id,
+            AgentTrigger.one_shot.is_(False),
         )
-    ]
+        .order_by(AgentTrigger.created_at.desc())
+    )
 
 
-async def list_for_organization(
+async def page_listing(
     db: AsyncSession,
+    query: Select[AgentTrigger, Agent],
     *,
-    organization_id: UUID,
-    user_id: UUID | None,
-    view_scope: Scope,
-    shared_ids: list[UUID],
     skip: int = 0,
     limit: int = 50,
 ) -> tuple[list[tuple[AgentTrigger, Agent]], int]:
-    """Every trigger the caller may see in the organization, each with its agent.
-
-    Restrict triggers to the same agents the caller may list. The join also
-    supplies the agent name for rows displayed outside its own page.
-    """
-    where = [
-        AgentTrigger.organization_id == organization_id,
-        AgentTrigger.one_shot.is_(False),
-        *_visible_agent(user_id=user_id, view_scope=view_scope, shared_ids=shared_ids),
-    ]
-    total = (
-        await db.execute(
-            select(func.count())
-            .select_from(AgentTrigger)
-            .join(Agent, Agent.id == AgentTrigger.agent_id)
-            .where(*where)
-        )
-    ).scalar_one()
-    result = await db.execute(
-        select(AgentTrigger, Agent)
-        .join(Agent, Agent.id == AgentTrigger.agent_id)
-        .where(*where)
-        .order_by(AgentTrigger.created_at.desc())
-        .offset(skip)
-        .limit(limit)
-    )
-    return [(trigger, agent) for trigger, agent in result.all()], total
+    """Page and count an already-scoped org trigger listing `Select`."""
+    total = await db.scalar(select(func.count()).select_from(query.subquery())) or 0
+    result = await db.execute(query.offset(skip).limit(limit))
+    return [(trigger, agent) for trigger, agent in result.all()], int(total)
 
 
-async def scheduled_before(
-    db: AsyncSession,
+def scheduled_before_select(
     *,
     organization_id: UUID,
     user_id: UUID | None,
-    view_scope: Scope,
-    shared_ids: list[UUID],
     before: datetime,
-    limit: int,
-) -> list[tuple[AgentTrigger, Agent]]:
-    """Active clock-fired triggers the caller may see that next fire before `before`, soonest first.
+) -> Select[AgentTrigger, Agent]:
+    """Product-only `Select` of active clock-fired triggers that next fire before `before`.
 
-    One-shot triggers are included, unlike `list_for_organization`: a task's scheduled
-    agent work is one, and a calendar shows it, leaving the task's own visibility to
-    the caller. Any other one-shot is its creator's alone, as on the agent's page.
-    Visibility is the agent listing's own (`_visible_agent`), so a calendar never
-    shows a routine the Routines page hides.
+    Joins `Agent` so `AuthorizationService.filter_query(..., Action.AGENTS_VIEW, q)`
+    can AND the agent list predicate. One-shot triggers are included, unlike
+    `listing_select`: a task's scheduled agent work is one, and a calendar shows it,
+    leaving the task's own visibility to the caller. Any other one-shot is its
+    creator's alone, as on the agent's page.
     """
-    result = await db.execute(
+    return (
         select(AgentTrigger, Agent)
         .join(Agent, Agent.id == AgentTrigger.agent_id)
         .where(
@@ -385,40 +353,50 @@ async def scheduled_before(
                 AgentTrigger.created_by_user_id == user_id,
                 exists().where(TaskLink.trigger_id == AgentTrigger.id),
             ),
-            *_visible_agent(user_id=user_id, view_scope=view_scope, shared_ids=shared_ids),
         )
         .order_by(AgentTrigger.next_fire_at, AgentTrigger.id)
-        .limit(limit)
     )
+
+
+async def scheduled_before(
+    db: AsyncSession,
+    query: Select[AgentTrigger, Agent],
+    *,
+    limit: int,
+) -> list[tuple[AgentTrigger, Agent]]:
+    """Execute an already-scoped scheduled-trigger `Select`."""
+    result = await db.execute(query.limit(limit))
     return [(trigger, agent) for trigger, agent in result.all()]
 
 
-async def list_visible_by_ids(
-    db: AsyncSession,
+def visible_by_ids_select(
     *,
     organization_id: UUID,
     user_id: UUID | None,
-    view_scope: Scope,
-    shared_ids: list[UUID],
-    trigger_ids: list[UUID],
-) -> list[AgentTrigger]:
-    """The named triggers the caller may see, by the org listing's visibility.
+    trigger_ids: Sequence[UUID],
+) -> Select[AgentTrigger] | None:
+    """Product-only `Select` for named triggers (no visibility authz).
 
-    A one-shot trigger is its creator's alone, as on the agent's own page; ids the
-    caller cannot see, or that name nothing, are left out rather than refused.
+    Joins `Agent` for `Action.AGENTS_VIEW` `filter_query`. A one-shot trigger stays
+    its creator's alone; ids that name nothing are left out by the query. Returns
+    `None` when `trigger_ids` is empty so the caller can short-circuit.
     """
     if not trigger_ids:
-        return []
-    result = await db.execute(
+        return None
+    return (
         select(AgentTrigger)
         .join(Agent, Agent.id == AgentTrigger.agent_id)
         .where(
             AgentTrigger.organization_id == organization_id,
             AgentTrigger.id.in_(trigger_ids),
             or_(AgentTrigger.one_shot.is_(False), AgentTrigger.created_by_user_id == user_id),
-            *_visible_agent(user_id=user_id, view_scope=view_scope, shared_ids=shared_ids),
         )
     )
+
+
+async def fetch_select(db: AsyncSession, query: Select[AgentTrigger]) -> list[AgentTrigger]:
+    """Execute an already-scoped trigger `Select` (e.g. after `filter_query`)."""
+    result = await db.execute(query)
     return list(result.scalars().all())
 
 

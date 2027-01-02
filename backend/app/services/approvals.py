@@ -29,7 +29,7 @@ from app.core.audit import record_audit
 from app.core.background import spawn_after_commit
 from app.core.config import settings
 from app.core.exceptions import AuthorizationError, BadRequestError, NotFoundError
-from app.core.permissions import AuthContext, Perm, Scope
+from app.core.permissions import Perm, Scope
 from app.core.redaction import scrubbed
 from app.db.models.agent_run import (
     CHANNEL_SURFACES,
@@ -54,23 +54,28 @@ from app.repositories.agent_run import ApprovalFilters, ApprovalRow
 from app.schemas.agent_run import ToolConsentRead
 from app.schemas.conversation import ChatPerson
 from app.services import chat_room
-from app.services.approval_policy import (
+from app.services.authz.approval_policy import (
     answerable_by_person,
     answers_for,
     approval_audience,
     described_for,
     runs_as_its_person,
 )
-from app.services.approval_policy import (
+from app.services.authz.approval_policy import (
     may_approve as may_approve,
 )
-from app.services.approval_policy import (
+from app.services.authz.approval_policy import (
     may_decide as may_decide,
 )
-from app.services.approval_policy import (
+from app.services.authz.approval_policy import (
     own_run as _own_run_facts,
 )
-from app.services.authz import PrincipalService
+
+# Re-export for callers that still import from this module (ty needs the bind).
+may_decide = may_decide
+may_approve = may_approve
+from app.services.authz import Principal, PrincipalService
+from app.services.authz.personal_policy import as_themselves
 from app.services.channels.handback import (
     EXPIRED_NOTICE,
     STRANDED_NOTICE,
@@ -81,7 +86,6 @@ from app.services.channels.handback import (
 from app.services.channels.handback_jobs import queue_notices
 from app.services.operator_plan import PLAN_TOOL, PlanGrant, is_next_step
 from app.services.outcome import OutcomeService
-from app.services.personal_policy import as_themselves
 from app.services.room import RoomService, room_input_hidden
 from app.services.transcript import TranscriptService
 from app.services.workflow_execution.approval_wake import wake_after_approval_decision
@@ -130,7 +134,7 @@ def _parked_tool_call_ids(run: AgentRun) -> list[str]:
     return list(parked.values())
 
 
-def _own_run(ctx: AuthContext, run_user_id: UUID | None) -> bool:
+def _own_run(ctx: Principal, run_user_id: UUID | None) -> bool:
     return _own_run_facts(
         user_id=ctx.user_id,
         person_id=run_user_id,
@@ -138,7 +142,7 @@ def _own_run(ctx: AuthContext, run_user_id: UUID | None) -> bool:
     )
 
 
-async def past_own_call(db: AsyncSession, ctx: AuthContext, run: AgentRun) -> bool:
+async def past_own_call(db: AsyncSession, ctx: Principal, run: AgentRun) -> bool:
     """Whether `ctx` is the run's person and its current park holds a call theirs to answer.
 
     Such a person may continue the run past that call without `approvals:decide`.
@@ -337,7 +341,7 @@ class ApprovalService:
 
     async def list_approvals(
         self,
-        ctx: AuthContext,
+        ctx: Principal,
         *,
         filters: ApprovalFilters | None = None,
         oldest_first: bool = True,
@@ -400,7 +404,7 @@ class ApprovalService:
             for row in await self.as_read_by(ctx, rows)
         ], total
 
-    async def as_read_by(self, ctx: AuthContext, rows: Sequence[ApprovalRow]) -> list[ApprovalRow]:
+    async def as_read_by(self, ctx: Principal, rows: Sequence[ApprovalRow]) -> list[ApprovalRow]:
         """Each row as this reader may read it.
 
         The queue is the organization's, but a call such as `share_memory` quotes
@@ -444,7 +448,7 @@ class ApprovalService:
             read.append(row)
         return read
 
-    async def described_to(self, ctx: AuthContext, approval: ToolApproval) -> bool:
+    async def described_to(self, ctx: Principal, approval: ToolApproval) -> bool:
         """Whether this reader may read the call's stored description, as `as_read_by` decides."""
         if not approval.platform_call:
             return True
@@ -455,7 +459,7 @@ class ApprovalService:
             ctx, None if run is None else run.user_id, platform_call=approval.platform_call
         )
 
-    async def hidden_fields(self, ctx: AuthContext, approval: ToolApproval) -> frozenset[str]:
+    async def hidden_fields(self, ctx: Principal, approval: ToolApproval) -> frozenset[str]:
         """The keys of one approval this reader may not see; empty when they may see it all."""
         fields = private_approval_fields(approval.capability_tool_id)
         if not fields:
@@ -469,9 +473,9 @@ class ApprovalService:
         return fields if approval.agent_id in blind else frozenset()
 
     async def _agents_whose_runs_are_hidden(
-        self, ctx: AuthContext, agent_ids: set[UUID]
+        self, ctx: Principal, agent_ids: set[UUID]
     ) -> set[UUID]:
-        from app.services.access import AGENT, resolve_access
+        from app.services.authz import Action, AgentTarget, AuthorizationService
 
         if not agent_ids:
             return set()
@@ -480,16 +484,24 @@ class ApprovalService:
         agents = await agent_repo.get_many(
             self.db, list(agent_ids), organization_id=ctx.organization_id
         )
-        return {
-            agent_id
-            for agent_id in agent_ids
-            if (agent := agents.get(agent_id)) is None
-            or not await resolve_access(self.db, ctx, agent, Perm.AGENTS_VIEW, resource_type=AGENT)
-        }
+        authz = AuthorizationService(self.db)
+        principal = ctx
+        hidden: set[UUID] = set()
+        for agent_id in agent_ids:
+            agent = agents.get(agent_id)
+            if agent is None:
+                hidden.add(agent_id)
+                continue
+            decision = await authz.authorize(
+                principal, Action.AGENTS_VIEW, AgentTarget(agent_id=agent.id, row=agent)
+            )
+            if not decision.allowed:
+                hidden.add(agent_id)
+        return hidden
 
     async def _enforce_parked_decision(
         self,
-        ctx: AuthContext,
+        ctx: Principal,
         *,
         approved: bool,
         approval_id: UUID,
@@ -505,12 +517,11 @@ class ApprovalService:
             Action,
             AuthorizationService,
             ParkedCallTarget,
-            PrincipalService,
         )
         from app.services.authz.types import Reason
 
         decision = await AuthorizationService(self.db).authorize(
-            PrincipalService.context_facts(ctx),
+            ctx,
             Action.APPROVALS_APPROVE if approved else Action.APPROVALS_REJECT,
             ParkedCallTarget(
                 organization_id=ctx.organization_id,
@@ -552,7 +563,7 @@ class ApprovalService:
 
     async def decide(
         self,
-        ctx: AuthContext,
+        ctx: Principal,
         approval_id: UUID,
         *,
         approved: bool,
@@ -706,7 +717,7 @@ class ApprovalService:
         return decided
 
     async def _tell_the_room(
-        self, ctx: AuthContext, conversation_id: UUID, decided: ToolApproval
+        self, ctx: Principal, conversation_id: UUID, decided: ToolApproval
     ) -> None:
         """Queue the news of `decided` for its room, when the run answers in one (#3902)."""
         if not await RoomService(self.db).is_room(ctx.organization_id, conversation_id):
@@ -727,8 +738,8 @@ class ApprovalService:
         )
 
     @staticmethod
-    def can_remember_in_run(ctx: AuthContext, run: AgentRun | None) -> bool:
-        from app.services.approval_policy import can_remember_in_run as policy_can_remember
+    def can_remember_in_run(ctx: Principal, run: AgentRun | None) -> bool:
+        from app.services.authz.approval_policy import can_remember_in_run as policy_can_remember
 
         if run is None:
             return False
@@ -742,7 +753,7 @@ class ApprovalService:
             test_spec=run.test_spec,
         )
 
-    async def _may_remember(self, ctx: AuthContext) -> bool:
+    async def _may_remember(self, ctx: Principal) -> bool:
         from app.services.authz import PrincipalService
 
         if ctx.user_id is None:
@@ -759,7 +770,7 @@ class ApprovalService:
         )
 
     async def remembered_consent(
-        self, ctx: AuthContext, run_id: UUID, *, tool_name: str, account: str | None
+        self, ctx: Principal, run_id: UUID, *, tool_name: str, account: str | None
     ) -> UUID | None:
         """Recheck current authority before consuming a scoped, version-pinned human choice."""
         run = await agent_run_repo.get_run(self.db, run_id, organization_id=ctx.organization_id)
@@ -781,7 +792,7 @@ class ApprovalService:
 
     async def plan_consent(
         self,
-        ctx: AuthContext,
+        ctx: Principal,
         run_id: UUID,
         *,
         tool: str,
@@ -833,7 +844,7 @@ class ApprovalService:
                 return PlanGrant(ctx.user_id, plan.id)
         return None
 
-    async def list_consents(self, ctx: AuthContext) -> list[ToolConsentRead]:
+    async def list_consents(self, ctx: Principal) -> list[ToolConsentRead]:
         if ctx.user_id is None or ctx.api_key_id is not None:
             return []
         rows = await agent_run_repo.list_tool_consents(
@@ -853,7 +864,7 @@ class ApprovalService:
             for row, name in rows
         ]
 
-    async def revoke_consent(self, ctx: AuthContext, approval_id: UUID) -> None:
+    async def revoke_consent(self, ctx: Principal, approval_id: UUID) -> None:
         """The consenting person can withdraw a remembered approval without changing history.
 
         Every click that remembered the same choice goes with it: any one of them

@@ -9,12 +9,13 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncEngine, async_sessionmaker
 
 from app.core.background import discard_deferred
-from app.core.permissions import AuthContext
 from app.db.models.mcp_connection import McpConnection
 from app.db.models.workflow_approval import WorkflowApproval
 from app.db.models.workflow_run import WorkflowRun
 from app.repositories import workflow as workflow_repo
 from app.schemas.workflow import WorkflowCreate, WorkflowDraftUpdate, WorkflowPublish
+from app.services.authz import Principal
+from app.services.authz.types import Credential, Execution
 from app.services.workflow_execution.approvals import WorkflowApprovalService, wake_approval_step
 from app.services.workflow_execution.facade import WorkflowExecutionService
 from app.services.workflow_registry import WorkflowRegistryService
@@ -35,7 +36,20 @@ async def test_published_namespaced_mcp_call_keeps_native_approval_and_current_a
     factory = async_sessionmaker(engine, expire_on_commit=False)
     async with factory() as db:
         principal, org = await seed_member(db)
-        ctx = AuthContext(user_id=principal.id, organization_id=org.id, role="owner")
+        ctx = Principal(
+            active_member_role="owner",
+            account_is_app_admin=False,
+            execution=Execution.REQUEST,
+            credential=Credential.NONE
+            if Execution.REQUEST
+            in (Execution.JOB, Execution.TRIGGER_FIRE, Execution.WORKFLOW_DISPATCH)
+            else Credential.SESSION,
+            impersonator_id=None,
+            key_scopes=None,
+            deployment_admin_granted=False,
+            user_id=principal.id,
+            organization_id=org.id,
+        )
         connection = McpConnection(
             id=uuid4(),
             organization_id=org.id,

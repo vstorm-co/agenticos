@@ -17,11 +17,13 @@ from httpx import AsyncClient
 from app.api import deps
 from app.core.config import settings
 from app.core.exceptions import NotFoundError
-from app.core.permissions import AuthContext, OrgRoleName
+from app.core.permissions import OrgRoleName
 from app.db.models.knowledge_base import KBScope, KnowledgeBase
 from app.db.models.rag_document import DocumentStatus, RAGDocument
 from app.main import app
 from app.schemas.rag import RAGIngestResponse
+from app.services.authz import Principal
+from app.services.authz.types import Credential, Execution
 from app.services.collection_access import CollectionAccessService
 from app.services.knowledge_base import KnowledgeBaseService
 from app.services.rag.ingestion import IngestionService
@@ -30,7 +32,17 @@ from app.services.rag_document import RAGDocumentService
 pytestmark = pytest.mark.anyio
 
 _V1 = settings.API_V1_STR
-_VIEWER = AuthContext(user_id=uuid4(), organization_id=uuid4(), role=OrgRoleName.VIEWER.value)
+_VIEWER = Principal(
+    user_id=uuid4(),
+    organization_id=uuid4(),
+    active_member_role=OrgRoleName.VIEWER.value,
+    account_is_app_admin=False,
+    execution=Execution.REQUEST,
+    credential=Credential.SESSION,
+    impersonator_id=None,
+    key_scopes=None,
+    deployment_admin_granted=False,
+)
 
 
 @dataclass

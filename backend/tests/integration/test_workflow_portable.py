@@ -6,7 +6,6 @@ import pytest
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.exceptions import AuthorizationError, NotFoundError
-from app.core.permissions import AuthContext
 from app.schemas.workflow import (
     WorkflowCreate,
     WorkflowDraftUpdate,
@@ -14,6 +13,8 @@ from app.schemas.workflow import (
     WorkflowUpdate,
 )
 from app.schemas.workflow_portable import WorkflowExport
+from app.services.authz import Principal
+from app.services.authz.types import Credential, Execution
 from app.services.workflow_portable import WorkflowPortableService
 from app.services.workflow_registry import WorkflowRegistryService
 from app.workflows.graph.errors import GraphValidationError
@@ -49,12 +50,24 @@ def _graph(secret_id: str) -> WorkflowGraph:
     return WorkflowGraph(entry_node_id=trigger.id, nodes=(trigger, call), edges=(edge,))
 
 
-async def _ctx(db: AsyncSession, role: str = "owner") -> AuthContext:
+async def _ctx(db: AsyncSession, role: str = "owner") -> Principal:
     user, org = await seed_member(db, role=role)
-    return AuthContext(user_id=user.id, organization_id=org.id, role=role)
+    return Principal(
+        active_member_role=role,
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.NONE
+        if Execution.REQUEST in (Execution.JOB, Execution.TRIGGER_FIRE, Execution.WORKFLOW_DISPATCH)
+        else Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+        user_id=user.id,
+        organization_id=org.id,
+    )
 
 
-async def _workflow(db: AsyncSession, ctx: AuthContext, graph: WorkflowGraph) -> uuid.UUID:
+async def _workflow(db: AsyncSession, ctx: Principal, graph: WorkflowGraph) -> uuid.UUID:
     registry = WorkflowRegistryService(db)
     created = await registry.create(ctx, WorkflowCreate(name="Lead intake", description="Leads"))
     await registry.update(ctx, created.id, WorkflowUpdate(tags=["sales"]))

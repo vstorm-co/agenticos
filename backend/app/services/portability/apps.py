@@ -10,7 +10,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.audit import record_audit
 from app.core.config import settings
 from app.core.exceptions import BadRequestError
-from app.core.permissions import AuthContext, Perm
+from app.core.permissions import Perm
 from app.db.models.artifact import Artifact, ArtifactMediaType, ConsentState
 from app.repositories import artifact as artifact_repo
 from app.schemas.artifact import (
@@ -28,6 +28,7 @@ from app.schemas.virtual_table import ColumnDef
 from app.services import artifact, artifact_actions, artifact_bindings
 from app.services.agent_registry import AgentRegistryService
 from app.services.artifact_consent import VersionConsent
+from app.services.authz.types import Principal
 from app.services.file_storage import get_file_storage
 from app.services.virtual_tables import TableSource, VirtualTableService
 from app.services.virtual_tables.types import OPTION_TYPES
@@ -125,7 +126,7 @@ class TableQuery(BaseModel):
             limit=binding.limit,
         )
 
-    async def resolve(self, db: AsyncSession, ctx: AuthContext) -> ArtifactBinding:
+    async def resolve(self, db: AsyncSession, ctx: Principal) -> ArtifactBinding:
         source = await VirtualTableService(db).table_source(ctx, self.table_id)
 
         def identity(label: str) -> str:
@@ -195,7 +196,7 @@ class AppContent(BaseModel):
         return self
 
 
-async def export_app(db: AsyncSession, ctx: AuthContext, page: Artifact) -> AppContent | None:
+async def export_app(db: AsyncSession, ctx: Principal, page: Artifact) -> AppContent | None:
     if not page.agent_id:
         return None
     latest = await artifact_repo.latest_version(db, page.id)
@@ -238,7 +239,7 @@ async def export_app(db: AsyncSession, ctx: AuthContext, page: Artifact) -> AppC
     )
 
 
-async def create_app(db: AsyncSession, ctx: AuthContext, content: AppContent) -> UUID:
+async def create_app(db: AsyncSession, ctx: Principal, content: AppContent) -> UUID:
     """Keep declarations in history. Restore rechecks every dependency after publication."""
     if not content.source:
         raise BadRequestError(message="The App source file is missing")

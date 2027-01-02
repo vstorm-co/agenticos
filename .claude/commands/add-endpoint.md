@@ -36,15 +36,15 @@ Create in this order:
    201 on POST, 204 + `response_model=None` on DELETE, `skip`/`limit` on lists.
 
    **The gate:**
-   - Collection routes (`GET ""`, `POST ""`) carry
+   - A route with no `{id}` (`GET ""`, `POST ""`) carries
      `dependencies=[Depends(require(Perm.X))]`.
-   - Per-resource routes (`/{id}`, and any action on one row) carry **no** role gate.
-     The service calls `resolve_access(...)`. A role gate cannot see a row's grants and
-     would refuse a Viewer who holds an explicit grant.
-   - Listings need `visible_resource_ids(...)`, or shared rows vanish.
-   - Use `Auth` (`AuthContext`) for anything org-scoped. `CurrentUser` /
-     `CurrentAppAdmin` are the only user aliases; there is no `CurrentAdmin` or
-     `RoleChecker`.
+   - A route with `{id}` carries **no** route gate. The service calls
+     `AuthorizationService.authorize(...)`, which can see a grant on that row.
+   - Listings need `filter_query(...)`.
+   - Per-row UI flags use `accessible_ids(...)`.
+   - Use `Auth` (`Principal`) for anything org-scoped. Resolve deferred
+     identities through `PrincipalService`. `CurrentUser` and
+     `CurrentAppAdmin` are the user aliases.
 
 7. **Register** the router in `backend/app/api/routes/v1/__init__.py`.
 

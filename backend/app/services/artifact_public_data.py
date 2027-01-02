@@ -43,7 +43,7 @@ from app.core.exceptions import (
     ConcurrentChangeError,
 )
 from app.core.field_errors import refused_field
-from app.core.permissions import AuthContext, Perm
+from app.core.permissions import Perm
 from app.db.models.artifact import Artifact, ArtifactVersion
 from app.db.models.organization import Organization
 from app.repositories import artifact_repo, organization_repo
@@ -61,6 +61,7 @@ from app.services import rate_limit
 from app.services.artifact_bindings import BindingRows
 from app.services.artifact_consent import as_themselves, consent_holds, owner_membership_id
 from app.services.artifact_requests import name_of
+from app.services.authz import Principal
 
 if TYPE_CHECKING:
     from app.services.artifact import ArtifactService
@@ -151,7 +152,7 @@ _CLEARED: dict[str, None] = {
 
 async def clear_public_data(
     db: AsyncSession,
-    ctx: AuthContext,
+    ctx: Principal,
     artifact: Artifact,
     *,
     action: str,
@@ -173,7 +174,7 @@ async def clear_public_data(
 
 
 async def void_public_data(
-    db: AsyncSession, ctx: AuthContext, artifact: Artifact, reason: PublicDataVoid
+    db: AsyncSession, ctx: Principal, artifact: Artifact, reason: PublicDataVoid
 ) -> Artifact:
     """Clear the page's public data consent because something changed under it, audited
     `artifact.public_data_voided` with the `reason`. Nothing happens when it has none."""
@@ -308,7 +309,7 @@ class ArtifactPublicDataService:
         return org
 
     async def state(
-        self, ctx: AuthContext, artifact: Artifact, org: Organization | None = None
+        self, ctx: Principal, artifact: Artifact, org: Organization | None = None
     ) -> ArtifactPublicDataRead:
         """Where the consent stands, for a caller who may edit the page."""
         org = org or await self._org(artifact)
@@ -349,7 +350,7 @@ class ArtifactPublicDataService:
             return "Confirm this version's data for members first."
         return None
 
-    async def disclosure(self, ctx: AuthContext, artifact_id: UUID) -> ArtifactPublicDataDisclosure:
+    async def disclosure(self, ctx: Principal, artifact_id: UUID) -> ArtifactPublicDataDisclosure:
         """What confirming would share: the served version's page queries in words, as for the
         members, and who the public link and its embeds reach. For a caller who may confirm.
 
@@ -385,7 +386,7 @@ class ArtifactPublicDataService:
         )
 
     async def confirm(
-        self, ctx: AuthContext, artifact_id: UUID, data: ArtifactPublicDataCreate
+        self, ctx: Principal, artifact_id: UUID, data: ArtifactPublicDataCreate
     ) -> ArtifactDetail:
         """Consent to anyone with the link, and the sites embedding it, reading the data of the
         version the link serves.
@@ -472,7 +473,7 @@ class ArtifactPublicDataService:
         )
         return await self.pages.detail(ctx, artifact)
 
-    async def withdraw(self, ctx: AuthContext, artifact_id: UUID) -> ArtifactDetail:
+    async def withdraw(self, ctx: Principal, artifact_id: UUID) -> ArtifactDetail:
         """Take the consent back: the public page goes on without data until it is confirmed
         again. Narrowing, so any editor may, as themselves. Audited
         `artifact.public_data_withdrawn`; a page with no consent changes nothing.

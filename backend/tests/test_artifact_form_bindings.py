@@ -7,7 +7,7 @@ import pytest
 
 from app.agents.spec import AgentSpec, CapabilityBindingSpec
 from app.core.exceptions import AuthorizationError, NotFoundError
-from app.core.permissions import AuthContext, OrgRoleName
+from app.core.permissions import OrgRoleName
 from app.db.models.artifact import Artifact
 from app.db.models.workflow import Workflow, WorkflowStatus
 from app.db.models.workflow_exposure import ExposureAdapter, WorkflowExposure
@@ -15,6 +15,7 @@ from app.schemas.artifact import ArtifactForm
 from app.schemas.workflow_exposure import WorkflowFormSubmission
 from app.services import artifact_actions, rate_limit
 from app.services.artifact import ArtifactService
+from app.services.authz.types import Credential, Decision, Execution, Principal, Reason
 from app.services.workflow_exposure import WorkflowExposureService
 from app.workflows.triggers import FORM
 
@@ -45,7 +46,17 @@ async def test_restore_rechecks_the_exact_trigger_on_the_current_workflow(
     monkeypatch: pytest.MonkeyPatch, case: str, problem: str | None
 ) -> None:
     org = uuid4()
-    ctx = AuthContext(user_id=uuid4(), organization_id=org, role=OrgRoleName.OWNER)
+    ctx = Principal(
+        user_id=uuid4(),
+        organization_id=org,
+        active_member_role=OrgRoleName.OWNER,
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+    )
     artifact = Artifact(id=uuid4(), organization_id=org)
     workflow = Workflow(
         id=uuid4(),
@@ -73,7 +84,11 @@ async def test_restore_rechecks_the_exact_trigger_on_the_current_workflow(
     service = ArtifactService(MagicMock())
     monkeypatch.setattr(service, "_publishing_spec", AsyncMock(return_value=spec))
     monkeypatch.setattr(artifact_actions.workflow_repo, "get", AsyncMock(return_value=workflow))
-    monkeypatch.setattr(artifact_actions, "resolve_access", AsyncMock(return_value=True))
+    monkeypatch.setattr(
+        artifact_actions.AuthorizationService,
+        "authorize",
+        AsyncMock(return_value=Decision(Reason.ALLOWED)),
+    )
     monkeypatch.setattr(
         artifact_actions.workflow_exposure_repo,
         "list_for_workflow",

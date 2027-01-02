@@ -30,7 +30,6 @@ from uuid import UUID
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.exceptions import AuthorizationError, BadRequestError, NotFoundError
-from app.core.permissions import AuthContext
 from app.db.models.user import User
 from app.repositories import organization_repo, user_repo
 from app.repositories import pre_confirmation as pre_confirmation_repo
@@ -48,6 +47,7 @@ from app.schemas.workflow_exposure import WorkflowExposureUpdate
 from app.services.agent_registry import AgentRegistryService
 from app.services.agent_trigger import AgentTriggerService
 from app.services.authz import PrincipalService
+from app.services.authz.types import Principal
 from app.services.mcp_connection import McpConnectionService
 from app.services.virtual_tables.triggers import TableTriggerService
 from app.services.watches import WatchService
@@ -67,7 +67,7 @@ class PreConfirmationService:
 
     def __init__(self, db: AsyncSession) -> None:
         self.db = db
-        self._contexts: dict[UUID, AuthContext | None] = {}
+        self._contexts: dict[UUID, Principal | None] = {}
         self._organization_names: dict[UUID, str | None] = {}
 
     async def hold(self, user: User) -> None:
@@ -139,11 +139,12 @@ class PreConfirmationService:
         entries += await self._organizations(user_id, before)
         return entries
 
-    async def _context(self, organization_id: UUID, user_id: UUID) -> AuthContext | None:
+    async def _context(self, organization_id: UUID, user_id: UUID) -> Principal | None:
         if organization_id not in self._contexts:
-            self._contexts[organization_id] = await PrincipalService(self.db).for_member(
+            principal = await PrincipalService(self.db).for_member(
                 organization_id=organization_id, user_id=user_id
             )
+            self._contexts[organization_id] = None if principal is None else principal
         return self._contexts[organization_id]
 
     async def _organization_name(self, organization_id: UUID) -> str | None:

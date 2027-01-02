@@ -23,7 +23,7 @@ import pytest
 
 from app.core.audit import set_impersonator
 from app.core.exceptions import AuthorizationError
-from app.core.permissions import AuthContext, Perm
+from app.core.permissions import Perm
 from app.db.models.agent import Agent, AgentKind, AgentVersion
 from app.db.models.agent_run import AgentRun, RunStatus, RunSurface
 from app.db.models.agent_trigger import AgentTrigger
@@ -47,7 +47,7 @@ from app.services.agent_trigger import AgentTriggerService
 from app.services.api_key import ApiKeyService
 from app.services.assistant import AssistantService
 from app.services.authoring import AuthoringService
-from app.services.authz import PrincipalService
+from app.services.authz import Principal, PrincipalService
 from app.services.rag.vectorstore import BaseVectorStore
 from tests.integration import authz_matrix
 from tests.integration.authz_world import FILTERED_OUT, Outcome, World, listed, outcome
@@ -550,7 +550,7 @@ async def _(w: World) -> Outcome:
         set_impersonator(None)
 
 
-async def _conversation_environment(w: World, ctx: AuthContext, agent_id: UUID) -> Outcome:
+async def _conversation_environment(w: World, ctx: Principal, agent_id: UUID) -> Outcome:
     """Prepare a web run in P-MEMBER's private conversation; whether it gets a browser and desktop.
 
     As far as `AgentRunnerService.prepare`, which assembles the agent and opens
@@ -759,7 +759,7 @@ class _StoppedBeforeModel(Exception):
 _NO_DELEGATED_PERSONAL_MCP = "This run cannot use delegated personal MCP"
 
 
-async def _resume_with_personal_key(w: World, ctx: AuthContext) -> Outcome:
+async def _resume_with_personal_key(w: World, ctx: Principal) -> Outcome:
     """Resume P-MEMBER's parked API run, which was admitted with a delegated personal MCP key.
 
     The stored key id goes back into `_assemble` as it is; the refusal under test comes
@@ -863,7 +863,7 @@ async def _(w: World) -> Outcome:
     return await _republishable(w, "P-ADMIN")
 
 
-async def _own_agent(w: World) -> tuple[Agent, AuthContext]:
+async def _own_agent(w: World) -> tuple[Agent, Principal]:
     """A published agent and the context of a run that is that agent itself."""
     agent = await w.agent("P-OWNER", ORG)
     w.acted_as.add("P-AGENT-PRINCIPAL")
@@ -907,7 +907,7 @@ async def _(w: World) -> Outcome:
     return await outcome(lambda: AgentRegistryService(w.db).get_runnable_spec(ctx, other.id))
 
 
-async def _delegates(w: World, principal: str, ctx: AuthContext, delegate: Agent) -> Outcome:
+async def _delegates(w: World, principal: str, ctx: Principal, delegate: Agent) -> Outcome:
     """Whether the catalog a context may delegate to offers `delegate`, against a control.
 
     The control is the same catalog read for a signed-in builder, who is offered the

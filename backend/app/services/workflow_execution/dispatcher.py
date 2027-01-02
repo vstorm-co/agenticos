@@ -57,7 +57,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import settings
 from app.core.exceptions import BadRequestError
-from app.core.permissions import AuthContext, Perm
+from app.core.permissions import Perm
 from app.db.locks import LockScope, hold_subject
 from app.db.models.agent_run import RunStatus
 from app.db.models.workflow_run import (
@@ -79,8 +79,9 @@ from app.repositories import workflow as workflow_repo
 from app.repositories import workflow_approval as workflow_approval_repo
 from app.repositories import workflow_run as workflow_run_repo
 from app.schemas.workflow_run import StepChoice
-from app.services.access import WORKFLOW, resolve_access
-from app.services.authz import PrincipalService
+from app.services.access import WORKFLOW
+from app.services.authz import AuthorizationService, PrincipalService, WorkflowTarget, action_for
+from app.services.authz.types import Principal
 from app.services.workflow_execution import (
     admission,
     budget,
@@ -343,8 +344,8 @@ async def resolve_graph(db: AsyncSession, run: WorkflowRun) -> WorkflowGraph:
         raise WorkflowGraphUnresolvableError(run_id=run.id) from exc
 
 
-async def _principal_context(db: AsyncSession, run: WorkflowRun) -> AuthContext:
-    """The `AuthContext` a node handler acts with, checked again at this dispatch.
+async def _principal_context(db: AsyncSession, run: WorkflowRun) -> Principal:
+    """The principal a node acts as, resolved and checked again at this dispatch.
 
     Who acts is `PrincipalService.for_workflow_dispatch`: the principal pinned at
     admission, re-checked against current state on every dispatch, because a parked
@@ -357,15 +358,22 @@ async def _principal_context(db: AsyncSession, run: WorkflowRun) -> AuthContext:
     Raises:
         PrincipalRevokedError: Any of the above no longer holds.
     """
-    auth = await PrincipalService(db).for_workflow_dispatch(run)
+    principal = await PrincipalService(db).for_workflow_dispatch(run)
     workflow = await workflow_repo.get(db, run.workflow_id, organization_id=run.organization_id)
     if workflow is None:
         raise PrincipalRevokedError()
+    authz = AuthorizationService(db)
     required = [Perm.WORKFLOWS_RUN]
     if run.mode == WorkflowRunMode.TEST.value:
         required.append(Perm.WORKFLOWS_EDIT)
     for perm in required:
-        if not await resolve_access(db, auth, workflow, perm, resource_type=WORKFLOW):
+        action = action_for(WORKFLOW.key, perm)
+        if action is None:
+            raise PrincipalRevokedError()
+        decision = await authz.authorize(
+            principal, action, WorkflowTarget(workflow_id=workflow.id, row=workflow)
+        )
+        if not decision.allowed:
             raise PrincipalRevokedError()
     parent_node_id = run.parent_node_run_id
     visited = {run.id}
@@ -393,13 +401,19 @@ async def _principal_context(db: AsyncSession, run: WorkflowRun) -> AuthContext:
         if ancestor_workflow is None:
             raise WorkflowParentStoppedError(run_id=run.id)
         for permission in ancestor_permissions:
-            if not await resolve_access(
-                db, auth, ancestor_workflow, permission, resource_type=WORKFLOW
-            ):
+            action = action_for(WORKFLOW.key, permission)
+            if action is None:
+                raise WorkflowParentStoppedError(run_id=run.id)
+            decision = await authz.authorize(
+                principal,
+                action,
+                WorkflowTarget(workflow_id=ancestor_workflow.id, row=ancestor_workflow),
+            )
+            if not decision.allowed:
                 raise WorkflowParentStoppedError(run_id=run.id)
         visited.add(parent.id)
         parent_node_id = parent.parent_node_run_id
-    return auth
+    return principal
 
 
 def idempotency_key(
@@ -724,7 +738,7 @@ async def _script_action_call(
     graph: WorkflowGraph,
     node: NodeInstance,
     alias: str,
-    auth: AuthContext,
+    auth: Principal,
 ) -> _ResolvedCall:
     binding = _script_binding(node, alias)
     definition = binding.definition()
@@ -751,16 +765,19 @@ async def _script_action_call(
             )
             publisher_id = version.published_by_user_id if version is not None else None
             if publisher_id != auth.user_id or binding.publisher_key_scopes is not None:
-                publisher = (
+                publisher_principal = (
                     await PrincipalService(db).for_member(
                         organization_id=run.organization_id, user_id=publisher_id
                     )
                     if publisher_id is not None
                     else None
                 )
-                if publisher is None or await definition.resource_check(
-                    db, replace(publisher, key_scopes=binding.publisher_key_scopes), config
-                ):
+                publisher = (
+                    None
+                    if publisher_principal is None
+                    else replace(publisher_principal, key_scopes=binding.publisher_key_scopes)
+                )
+                if publisher is None or await definition.resource_check(db, publisher, config):
                     raise ScriptActionUnavailableError(details={"action": alias})
     if invalid_inputs:
         return _ResolvedCall.failed(
@@ -801,7 +818,7 @@ async def _script_action_call(
 
 
 async def _resolve_call(
-    db: AsyncSession, *, run: WorkflowRun, node_run: NodeRun, auth: AuthContext
+    db: AsyncSession, *, run: WorkflowRun, node_run: NodeRun, auth: Principal
 ) -> _ResolvedCall:
     """Resolve the node `node_run` names: its graph, definition, handler and bindings.
 
@@ -1111,8 +1128,8 @@ async def begin_attempt(
         return None
 
     try:
-        auth = await _principal_context(db, run)
-        call = await _resolve_call(db, run=run, node_run=node_run, auth=auth)
+        principal = await _principal_context(db, run)
+        call = await _resolve_call(db, run=run, node_run=node_run, auth=principal)
     except WorkflowDispatchRefusedError as exc:
         # Deterministic: every future attempt would fail the same way, before
         # any `NodeAttempt` exists to record it. Left to propagate, the claim
@@ -1215,7 +1232,7 @@ async def begin_attempt(
         attempt_no=attempt_no,
         button_wake=await channel_buttons.resume(db, node_run, latest),
         script_resume=call.script_resume,
-        auth=auth,
+        auth=principal,
         resumed_agent_run_id=node_run.waiting_agent_run_id,
         claim=claim if claim is not None else context.ClaimState(),
         workflow_id=run.workflow_id,

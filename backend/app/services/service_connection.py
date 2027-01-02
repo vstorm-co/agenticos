@@ -39,7 +39,7 @@ from app.core.exceptions import (
     NotFoundError,
 )
 from app.core.field_errors import refused_field
-from app.core.permissions import AuthContext, Perm
+from app.core.permissions import Perm
 from app.core.secret_kinds import (
     NOT_STORED_FOR_ADDRESS,
     NOT_STORED_FOR_ADDRESS_REASON,
@@ -66,8 +66,8 @@ from app.schemas.service_connection import (
     ServiceConnectionUpdate,
 )
 from app.services import speech_to_text
-from app.services.access import SECRET, resolve_access
-from app.services.authz import PrincipalService
+from app.services.authz import Action, AuthorizationService, PrincipalService, SecretTarget
+from app.services.authz.types import Principal
 from app.services.embedding_probe_token import ProbeBinding, ProbePurpose, read_probe_token
 from app.services.embedding_resolution import identify_connection, public_address
 from app.services.rag import docling, embedding_providers, markdown_http, vision
@@ -78,6 +78,22 @@ logger = logging.getLogger(__name__)
 
 OCR_PROVIDER = "liteparse"
 """The one parser that sends pages to an OCR server, and so the one `ocr` provider."""
+
+
+async def _authorized(
+    db: AsyncSession,
+    ctx: Principal,
+    secret: OrganizationSecret,
+    perm: Perm = Perm.SECRETS_VIEW,
+    **_: object,
+) -> bool:
+    decision = await AuthorizationService(db).authorize(
+        ctx,
+        Action.SECRETS_VIEW,
+        SecretTarget(secret_id=secret.id, row=secret),
+    )
+    return decision.allowed
+
 
 DOCLING_PROVIDER = "docling"
 VISION_PROVIDER = "openai_vision"
@@ -107,7 +123,7 @@ class ServiceConnectionService:
     def __init__(self, db: AsyncSession) -> None:
         self.db = db
 
-    async def list_visible(self, ctx: AuthContext) -> list[ServiceConnection]:
+    async def list_visible(self, ctx: Principal) -> list[ServiceConnection]:
         """The organization's own services and the deployment's, in that order."""
         return await service_connection_repo.list_visible(
             self.db, organization_id=ctx.organization_id
@@ -115,7 +131,7 @@ class ServiceConnectionService:
 
     async def get_visible(
         self,
-        ctx: AuthContext,
+        ctx: Principal,
         service_id: UUID,
         *,
         for_update: bool = False,
@@ -134,7 +150,7 @@ class ServiceConnectionService:
             )
         return row
 
-    async def create(self, ctx: AuthContext, data: ServiceConnectionCreate) -> ServiceConnection:
+    async def create(self, ctx: Principal, data: ServiceConnectionCreate) -> ServiceConnection:
         """Register a service.
 
         Raises:
@@ -193,7 +209,7 @@ class ServiceConnectionService:
         return row
 
     async def update(
-        self, ctx: AuthContext, service_id: UUID, data: ServiceConnectionUpdate
+        self, ctx: Principal, service_id: UUID, data: ServiceConnectionUpdate
     ) -> ServiceConnection:
         """Edit a connection.
 
@@ -346,7 +362,7 @@ class ServiceConnectionService:
         return updated
 
     async def _viewable_key(
-        self, ctx: AuthContext, secret_id: UUID, *, owner: UUID
+        self, ctx: Principal, secret_id: UUID, *, owner: UUID
     ) -> OrganizationSecret:
         """The vault row, if the caller may view it; otherwise "not in the vault".
 
@@ -354,9 +370,7 @@ class ServiceConnectionService:
         enumerate another member's private secrets.
         """
         row = await organization_secret_repo.get(self.db, secret_id, organization_id=owner)
-        if row is None or not await resolve_access(
-            self.db, ctx, row, Perm.SECRETS_VIEW, resource_type=SECRET
-        ):
+        if row is None or not await _authorized(self.db, ctx, row):
             raise BadRequestError(
                 message="That key is not in this organization's vault",
                 details={"secret_id": str(secret_id)},
@@ -364,7 +378,7 @@ class ServiceConnectionService:
         return row
 
     async def _lendable_key(
-        self, ctx: AuthContext, secret_id: UUID, *, owner: UUID, base_url: str
+        self, ctx: Principal, secret_id: UUID, *, owner: UUID, base_url: str
     ) -> OrganizationSecret:
         """A kept key the caller may view, stored for the address it would now reach.
 
@@ -378,7 +392,7 @@ class ServiceConnectionService:
 
     async def _require_tested(
         self,
-        ctx: AuthContext,
+        ctx: Principal,
         row: ServiceConnection,
         *,
         token: str | None,
@@ -417,7 +431,7 @@ class ServiceConnectionService:
 
     async def _check_key(
         self,
-        ctx: AuthContext,
+        ctx: Principal,
         secret_id: UUID,
         *,
         owner: UUID | None,
@@ -462,7 +476,7 @@ class ServiceConnectionService:
         _refuse_unstored(row, base_url)
 
     async def test(
-        self, ctx: AuthContext, data: ServiceConnectionTest
+        self, ctx: Principal, data: ServiceConnectionTest
     ) -> ServiceConnectionTestResult:
         """Ask a document parser whether it is one, accepts the key and serves the model, storing nothing.
 
@@ -533,7 +547,7 @@ class ServiceConnectionService:
 
     async def _unseal_key(
         self,
-        ctx: AuthContext,
+        ctx: Principal,
         secret_id: UUID,
         *,
         owner: UUID | None,
@@ -569,7 +583,7 @@ class ServiceConnectionService:
             raise refused_field(field, "That vault entry does not hold an API key.")
         return secret.api_key.get_secret_value()
 
-    async def delete(self, ctx: AuthContext, service_id: UUID) -> None:
+    async def delete(self, ctx: Principal, service_id: UUID) -> None:
         """Remove a service.
 
         A collection naming it keeps its row: `knowledge_bases.embedding_endpoint_id`
@@ -612,7 +626,7 @@ class ServiceConnectionService:
 
     async def _editable(
         self,
-        ctx: AuthContext,
+        ctx: Principal,
         service_id: UUID,
         *,
         for_update: bool = False,
@@ -631,7 +645,7 @@ class ServiceConnectionService:
         return row
 
     @staticmethod
-    def _owner_for(ctx: AuthContext, *, deployment_wide: bool) -> UUID | None:
+    def _owner_for(ctx: Principal, *, deployment_wide: bool) -> UUID | None:
         if not deployment_wide:
             return ctx.organization_id
         if not PrincipalService.app_admin_bypass_for(ctx):
@@ -660,7 +674,7 @@ def _address_and_key(base_url: str, secret_id: UUID | None) -> dict[str, str | N
 
 
 def authorize_priced_connection_move(
-    ctx: AuthContext, row: ServiceConnection, *, base_url: str | None, secret_id: UUID | None
+    ctx: Principal, row: ServiceConnection, *, base_url: str | None, secret_id: UUID | None
 ) -> None:
     """Spending at the saved rate on a new endpoint also requires budget authority."""
     if row.price_per_million_tokens is not None and (
@@ -669,7 +683,7 @@ def authorize_priced_connection_move(
         _require_price_authority(ctx)
 
 
-def _require_price_authority(ctx: AuthContext) -> None:
+def _require_price_authority(ctx: Principal) -> None:
     if not PrincipalService.holds(ctx, Perm.BUDGETS_MANAGE):
         raise AuthorizationError(
             message="Changing the price or endpoint of a priced connection requires budgets:manage",

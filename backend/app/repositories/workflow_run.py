@@ -62,7 +62,6 @@ from app.db.models.workflow_run import (
     WorkflowRunMode,
     WorkflowRunStatus,
 )
-from app.repositories import workflow as workflow_repo
 from app.repositories import workflow_file as workflow_file_repo
 from app.repositories._visibility import reached_by_scope
 from app.schemas.workflow_run import WorkflowRunFilters
@@ -353,31 +352,25 @@ class TaskWorkReader:
         )
 
 
-async def list_runs(
-    db: AsyncSession,
+def list_runs_select(
     *,
     organization_id: UUID,
     workflow_id: UUID | None = None,
-    visible_to_user_id: UUID | None = None,
-    view_scope: Scope = Scope.SHARED,
-    shared_workflow_ids: list[UUID] | None = None,
     filters: WorkflowRunFilters | None = None,
     public_only: bool = False,
     task_reader: TaskWorkReader,
-    skip: int = 0,
-    limit: int = 50,
-) -> tuple[list[WorkflowRun], int]:
-    """Runs in `organization_id`, optionally narrowed to one workflow and by `filters`.
+) -> Select[WorkflowRun]:
+    """Product-only runs listing `Select` (no view reach).
 
-    Without `workflow_id`, a `visible_to_user_id` narrows the list to runs of
-    the workflows that user may see - their own, organization-visible ones
-    and `shared_workflow_ids` - by the same condition the workflow listing
-    uses (`workflow_repo.visible_to`). `None` means the caller's role already
-    reaches every workflow.
-
-    A run done for an App task is listed only as `task_reader` reads it.
+    Without `workflow_id`, joins `Workflow` so
+    `AuthorizationService.filter_query(principal, Action.WORKFLOWS_VIEW, q)` can
+    AND workflow reach. A run done for an App task is listed only as
+    `task_reader` reads it.
     """
-    where = [WorkflowRun.organization_id == organization_id, task_reader.readable()]
+    where: list[ColumnElement[bool]] = [
+        WorkflowRun.organization_id == organization_id,
+        task_reader.readable(),
+    ]
     if public_only:
         where.append(WorkflowRun.public_origin.is_(True))
     if filters is not None:
@@ -398,27 +391,54 @@ async def list_runs(
             where.append(WorkflowRun.created_at >= filters.created_after)
         if filters.created_before is not None:
             where.append(WorkflowRun.created_at < filters.created_before)
+    query = select(WorkflowRun)
     if workflow_id is not None:
         where.append(WorkflowRun.workflow_id == workflow_id)
-    elif visible_to_user_id is not None:
-        visible = select(Workflow.id).where(
-            Workflow.organization_id == organization_id,
-            workflow_repo.visible_to(
-                user_id=visible_to_user_id,
-                view_scope=view_scope,
-                shared_ids=shared_workflow_ids or [],
-            ),
-        )
-        where.append(WorkflowRun.workflow_id.in_(visible))
-    total = await db.scalar(select(func.count()).select_from(WorkflowRun).where(*where)) or 0
-    result = await db.execute(
-        select(WorkflowRun)
-        .where(*where)
-        .order_by(WorkflowRun.created_at.desc(), WorkflowRun.id)
-        .offset(skip)
-        .limit(limit)
-    )
+    else:
+        query = query.join(Workflow, Workflow.id == WorkflowRun.workflow_id)
+    return query.where(*where).order_by(WorkflowRun.created_at.desc(), WorkflowRun.id)
+
+
+async def page_runs(
+    db: AsyncSession,
+    query: Select[WorkflowRun],
+    *,
+    skip: int = 0,
+    limit: int = 50,
+) -> tuple[list[WorkflowRun], int]:
+    """Page and count an already-scoped runs listing `Select`."""
+    total = await db.scalar(select(func.count()).select_from(query.order_by(None).subquery())) or 0
+    result = await db.execute(query.offset(skip).limit(limit))
     return list(result.scalars().all()), total
+
+
+async def list_runs(
+    db: AsyncSession,
+    *,
+    organization_id: UUID,
+    workflow_id: UUID | None = None,
+    filters: WorkflowRunFilters | None = None,
+    public_only: bool = False,
+    task_reader: TaskWorkReader,
+    skip: int = 0,
+    limit: int = 50,
+) -> tuple[list[WorkflowRun], int]:
+    """Runs in `organization_id` by product filters only (no view reach).
+
+    Pair org-wide lists with `filter_query` on `list_runs_select` before paging.
+    """
+    return await page_runs(
+        db,
+        list_runs_select(
+            organization_id=organization_id,
+            workflow_id=workflow_id,
+            filters=filters,
+            public_only=public_only,
+            task_reader=task_reader,
+        ),
+        skip=skip,
+        limit=limit,
+    )
 
 
 async def update_run(
@@ -744,15 +764,6 @@ async def step_figures(
     )
 
 
-def _visible_workflows(
-    *, organization_id: UUID, user_id: UUID, view_scope: Scope, shared_ids: list[UUID]
-) -> Select[UUID]:
-    query = select(Workflow.id).where(Workflow.organization_id == organization_id)
-    return query.where(
-        workflow_repo.visible_to(user_id=user_id, view_scope=view_scope, shared_ids=shared_ids)
-    )
-
-
 class WorkflowRunSummary(NamedTuple):
     workflow_id: UUID
     name: str
@@ -761,24 +772,17 @@ class WorkflowRunSummary(NamedTuple):
     cost: Decimal
 
 
-async def runs_by_workflow(
-    db: AsyncSession,
+def runs_by_workflow_select(
     *,
     organization_id: UUID,
-    user_id: UUID,
-    view_scope: Scope,
-    shared_ids: list[UUID],
     since: datetime,
     until: datetime,
-) -> list[WorkflowRunSummary]:
-    """Every visible workflow's real runs in `[since, until)`, grouped in SQL."""
-    visible = _visible_workflows(
-        organization_id=organization_id,
-        user_id=user_id,
-        view_scope=view_scope,
-        shared_ids=shared_ids,
-    )
-    result = await db.execute(
+) -> Select[UUID, str, str, int, Decimal]:
+    """Product-only real-run totals by workflow in `[since, until)`.
+
+    Joins `Workflow` for `filter_query(..., Action.WORKFLOWS_VIEW, q)`.
+    """
+    return (
         select(
             WorkflowRun.workflow_id,
             Workflow.name,
@@ -789,42 +793,36 @@ async def runs_by_workflow(
         .join(Workflow, Workflow.id == WorkflowRun.workflow_id)
         .where(
             WorkflowRun.organization_id == organization_id,
-            WorkflowRun.workflow_id.in_(visible),
             WorkflowRun.mode == "real",
             WorkflowRun.created_at >= since,
             WorkflowRun.created_at < until,
         )
         .group_by(WorkflowRun.workflow_id, Workflow.name, WorkflowRun.status)
     )
+
+
+async def fetch_runs_by_workflow(
+    db: AsyncSession, query: Select[UUID, str, str, int, Decimal]
+) -> list[WorkflowRunSummary]:
+    """Execute a runs-by-workflow aggregate `Select` (after any authz filter)."""
     return [
         WorkflowRunSummary(identifier, name, status, int(count), Decimal(cost))
-        for identifier, name, status, count, cost in result.all()
+        for identifier, name, status, count, cost in (await db.execute(query)).all()
     ]
 
 
-async def count_waiting_on_people(
-    db: AsyncSession,
-    *,
-    organization_id: UUID,
-    user_id: UUID,
-    view_scope: Scope,
-    shared_ids: list[UUID],
-) -> int:
-    """All visible workflows' real runs currently waiting for a person.
+def count_waiting_on_people_select(*, organization_id: UUID) -> Select[int]:
+    """Product-only count of real runs waiting for a person.
 
-    A run is counted once, by its derived status (`run_status.derive_status`): an approval
-    wait beside a branch that is still running is one run waiting for approval.
+    Joins `Workflow` for `filter_query(..., Action.WORKFLOWS_VIEW, q)`. A run is
+    counted once by its derived status (`run_status.derive_status`).
     """
-    visible = _visible_workflows(
-        organization_id=organization_id,
-        user_id=user_id,
-        view_scope=view_scope,
-        shared_ids=shared_ids,
-    )
-    count = await db.scalar(
-        select(func.count()).where(
+    return (
+        select(func.count())
+        .select_from(WorkflowRun)
+        .join(Workflow, Workflow.id == WorkflowRun.workflow_id)
+        .where(
             WorkflowRun.organization_id == organization_id,
-            WorkflowRun.workflow_id.in_(visible),
             WorkflowRun.mode == "real",
             WorkflowRun.status.in_(
                 (
@@ -835,7 +833,11 @@ async def count_waiting_on_people(
             ),
         )
     )
-    return int(count or 0)
+
+
+async def fetch_count(db: AsyncSession, query: Select[int]) -> int:
+    """Scalar count from an already-scoped `Select`."""
+    return int(await db.scalar(query) or 0)
 
 
 async def sum_reserved_node_work(
@@ -1146,7 +1148,7 @@ async def waiting_question_steps(
     *,
     organization_id: UUID,
     user_id: UUID,
-    view: WorkflowScope,
+    view_ids: Select[UUID],
     run: WorkflowScope,
     edit: WorkflowScope,
     task_reader: TaskWorkReader,
@@ -1161,7 +1163,7 @@ async def waiting_question_steps(
         select(
             Workflow.id,
             Workflow.name,
-            _reaches_workflow(user_id, view).label("can_view"),
+            Workflow.id.in_(view_ids).label("can_view"),
             _reaches_workflow(user_id, edit).label("can_edit"),
         )
         .where(Workflow.organization_id == organization_id, _reaches_workflow(user_id, run))

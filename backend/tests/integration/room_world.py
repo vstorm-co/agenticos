@@ -4,10 +4,11 @@ import uuid
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.permissions import AuthContext, OrgRoleName
+from app.core.permissions import OrgRoleName
 from app.db.models.organization import Organization, OrganizationMember
 from app.db.models.user import User
 from app.schemas.room import RoomCreate, RoomMessagePost, RoomRead
+from app.services.authz.types import Credential, Execution, Principal
 from app.services.room import RoomService
 
 
@@ -23,9 +24,17 @@ class RoomWorld:
     def id(self, name: str) -> uuid.UUID:
         return self.people[name].id
 
-    def ctx(self, name: str) -> AuthContext:
-        return AuthContext(
-            user_id=self.id(name), organization_id=self.organization.id, role=OrgRoleName.BUILDER
+    def ctx(self, name: str) -> Principal:
+        return Principal(
+            user_id=self.id(name),
+            organization_id=self.organization.id,
+            active_member_role=OrgRoleName.BUILDER,
+            account_is_app_admin=False,
+            execution=Execution.REQUEST,
+            credential=Credential.SESSION,
+            impersonator_id=None,
+            key_scopes=None,
+            deployment_admin_granted=False,
         )
 
     async def say(self, name: str, content: str, *, reply_to: uuid.UUID | None = None) -> uuid.UUID:

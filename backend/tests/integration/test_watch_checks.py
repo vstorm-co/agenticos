@@ -11,7 +11,6 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.agents.watch_sources import REPORTING_TOOL
 from app.core.exceptions import ConflictError
-from app.core.permissions import AuthContext
 from app.db.models.agent import STARTER_SLUG, Agent
 from app.db.models.agent_run import AgentRun, RunStatus
 from app.db.models.conversation import Conversation, Message
@@ -25,6 +24,7 @@ from app.repositories import agent_run_repo
 from app.repositories.agent_run import RunFilters
 from app.schemas.routine_notifications import RoutineFinding
 from app.services.agent_runner import AgentRunnerService
+from app.services.authz.types import Principal
 from app.services.conversation import ConversationService
 from app.services.proactive._watch import WatchLook
 from app.services.routine_delivery import RoutineFindingService
@@ -44,7 +44,7 @@ async def _check(
     ran: list[AgentRun] = []
 
     async def read(
-        _runner: AgentRunnerService, ctx: AuthContext, agent_id: uuid.UUID, *_: object, **asked
+        _runner: AgentRunnerService, ctx: Principal, agent_id: uuid.UUID, *_: object, **asked
     ) -> tuple[str, AgentRun]:
         run = await agent_run_repo.create_run(
             db,
@@ -199,7 +199,7 @@ class Mailbox:
 
     async def check(self) -> None:
         async def read(
-            _runner: AgentRunnerService, ctx: AuthContext, agent_id: uuid.UUID, *_: object, **asked
+            _runner: AgentRunnerService, ctx: Principal, agent_id: uuid.UUID, *_: object, **asked
         ) -> tuple[str, AgentRun]:
             run = await agent_run_repo.create_run(
                 self.db,

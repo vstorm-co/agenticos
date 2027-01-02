@@ -29,7 +29,7 @@ from app.core.exceptions import (
     PaymentRequiredError,
     SystemAgentUnavailableError,
 )
-from app.core.permissions import AuthContext, Perm
+from app.core.permissions import Perm
 from app.db.models.authoring import AuthoringRequest, AuthoringStatus
 from app.db.models.improvement import ImprovementStatus
 from app.db.models.resource_grant import Visibility
@@ -53,6 +53,7 @@ from app.schemas.skill_improvement import (
 from app.schemas.skill_version import SkillForkRead, SkillVersionCreate
 from app.services import skill_catch_up as skill_catch_up_module
 from app.services.authoring import AuthoringService
+from app.services.authz import Principal
 from app.services.skill_catch_up import SkillCatchUpService
 from app.services.skill_improvement import SkillImprovementService
 from app.services.skill_versions import SkillVersionService
@@ -97,7 +98,7 @@ def call_price(monkeypatch: pytest.MonkeyPatch) -> dict[str, Any]:
 
 
 async def _diverged(
-    db: AsyncSession, ctx: AuthContext, *, conflict: bool = False
+    db: AsyncSession, ctx: Principal, *, conflict: bool = False
 ) -> tuple[Skill, SkillForkRead]:
     """A skill whose fork changed its first line and whose main changed since the fork:
     its last line, or the same first line differently."""
@@ -131,7 +132,7 @@ async def _advance(db: AsyncSession, run: SkillImprovementRun) -> SkillImproveme
 
 
 async def _started(
-    db: AsyncSession, ctx: AuthContext, skill: Skill, fork: SkillForkRead, purpose=CATCH_UP
+    db: AsyncSession, ctx: Principal, skill: Skill, fork: SkillForkRead, purpose=CATCH_UP
 ) -> SkillImprovementRun:
     read = await SkillImprovementService(db).start_merge(
         ctx, skill.id, fork.id, purpose, SkillMergeStart(budget_usd=Decimal("1"))
@@ -140,7 +141,7 @@ async def _started(
 
 
 async def _at_changes(
-    db: AsyncSession, ctx: AuthContext, purpose=CATCH_UP
+    db: AsyncSession, ctx: Principal, purpose=CATCH_UP
 ) -> tuple[SkillImprovementRun, Skill, SkillForkRead]:
     skill, fork = await _diverged(db, ctx)
     run = await _started(db, ctx, skill, fork, purpose)
@@ -151,7 +152,7 @@ async def _at_changes(
 
 
 async def _check_now(
-    db: AsyncSession, ctx: AuthContext, run: SkillImprovementRun, *, main_alone: bool = True
+    db: AsyncSession, ctx: Principal, run: SkillImprovementRun, *, main_alone: bool = True
 ) -> SkillImprovementRead:
     service = SkillImprovementService(db)
     quote = await service.estimate_continuation(
@@ -1012,7 +1013,7 @@ class TestAMergeOverTaken:
 
 
 async def _fork_moves_on(
-    db: AsyncSession, ctx: AuthContext, skill: Skill, fork: SkillForkRead
+    db: AsyncSession, ctx: Principal, skill: Skill, fork: SkillForkRead
 ) -> None:
     row = await db.get(SkillFork, fork.id)
     assert row is not None
@@ -1186,7 +1187,7 @@ async def _alone_id(db: AsyncSession, run: SkillImprovementRun) -> uuid.UUID | N
 
 
 async def _caught_up_and_ready(
-    db: AsyncSession, ctx: AuthContext
+    db: AsyncSession, ctx: Principal
 ) -> tuple[SkillImprovementRun, Skill, SkillForkRead]:
     run, skill, fork = await _at_changes(db, ctx)
     await _check_now(db, ctx, run)
@@ -1357,7 +1358,7 @@ class TestReviewFixes:
         ] == [("skill.improvement_conflicts_left", "budget")]
 
 
-async def _described(db: AsyncSession, ctx: AuthContext) -> tuple[Skill, SkillForkRead]:
+async def _described(db: AsyncSession, ctx: Principal) -> tuple[Skill, SkillForkRead]:
     """A skill whose fork and main each reworded its description differently."""
     skill = await SkillService(db).create(
         ctx,

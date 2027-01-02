@@ -1,5 +1,5 @@
 ---
-source_sha: "7f5441779a15"
+source_sha: "2bb001d1a299"
 ---
 
 # Dateiverarbeitung { #file-processing }
@@ -1777,14 +1777,14 @@ Veröffentlichen lehnt sie ab wie jede Collection außerhalb der Organisation de
 Veröffentlichenden -, während der Knowledge-search-Knoten eines Workflows, der nur
 fragt, wer sie lesen darf, sie durchsuchen kann.
 
-"Die Zeile erreichen" ist `resolve_access`, dieselbe Entscheidung, die jede
+"Die Zeile erreichen" ist `AuthorizationService.authorize`, dieselbe Entscheidung, die jede
 teilbare Ressource trifft: der Geltungsbereich des Aufrufers für diese
 Berechtigung, geweitet durch jeden ausdrücklichen Grant auf genau diese
 Collection. Ein Grant weitet, was eine Rolle erlaubt, und verengt es nie,
 deshalb **kann ein Viewer mit einem ausdrücklichen `edit`-Grant diese Collection
 verwalten** — der Fall, den ein Rollentor ablehnen würde, bevor es überhaupt
-hinsieht. Deshalb tragen die Routen pro Ressource kein `require(...)` und
-übergeben die Entscheidung stattdessen an den Service.
+hinsieht. Deshalb trägt eine Route mit `{id}` kein `require(...)` und
+übergibt die Entscheidung stattdessen an den Service.
 
 Was das je Operation bringt:
 

@@ -7,8 +7,8 @@ from unittest.mock import AsyncMock, MagicMock, patch
 import pytest
 
 from app.core.exceptions import NotFoundError
-from app.core.permissions import AuthContext
 from app.repositories.table_home import ProjectLink
+from app.services.authz.types import Credential, Decision, Execution, Principal, Reason
 from app.services.virtual_tables import VirtualTableService, linked
 
 pytestmark = pytest.mark.anyio
@@ -17,8 +17,18 @@ MODULE = "app.services.virtual_tables.linked"
 TABLE, RECORD, ORG = uuid.uuid4(), uuid.uuid4(), uuid.uuid4()
 
 
-def _ctx() -> AuthContext:
-    return AuthContext(user_id=uuid.uuid4(), organization_id=ORG, role="member")
+def _ctx() -> Principal:
+    return Principal(
+        user_id=uuid.uuid4(),
+        organization_id=ORG,
+        active_member_role="member",
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+    )
 
 
 def _columns(*links: uuid.UUID, archived: uuid.UUID | None = None) -> list[dict]:
@@ -51,8 +61,9 @@ async def _linked_from(tables, rows_by_table, *, readable, projects=()):
     async def records(_db, *, organization_id, table_id, column_ids, record_id, limit):
         return rows_by_table.get(table_id, [])[:limit]
 
-    async def access(_db, _ctx, table, _perm, *, resource_type):
-        return table.id in readable
+    async def access(_svc, _ctx, _action, target):
+        allowed = target.row.id in readable
+        return Decision(Reason.ALLOWED if allowed else Reason.NOT_ADMITTED)
 
     with (
         patch.object(
@@ -64,7 +75,7 @@ async def _linked_from(tables, rows_by_table, *, readable, projects=()):
         ),
         patch(f"{MODULE}.virtual_table_repo.tables_linking_to", AsyncMock(return_value=tables)),
         patch(f"{MODULE}.virtual_table_repo.records_linking", records),
-        patch(f"{MODULE}.resolve_access", access),
+        patch(f"{MODULE}.AuthorizationService.authorize", access),
         patch(
             f"{MODULE}.table_home_repo.belongings",
             AsyncMock(return_value=({}, {TABLE: list(projects)})),

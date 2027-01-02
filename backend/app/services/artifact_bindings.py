@@ -40,7 +40,6 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import settings
 from app.core.exceptions import NotFoundError
-from app.core.permissions import AuthContext
 from app.schemas.artifact import (
     AnyBindingRequest,
     ArtifactBinding,
@@ -69,6 +68,7 @@ from app.schemas.virtual_table import (
 )
 from app.services import artifact_log_bindings as log_bindings
 from app.services.artifact_log_bindings import LogRead
+from app.services.authz import Principal
 from app.services.virtual_tables import (
     BoundRows,
     ReadDeadline,
@@ -200,8 +200,8 @@ async def check_bindings(
     *,
     requested: Mapping[str, AnyBindingRequest] | None,
     previous: Sequence[ArtifactBinding | WorkflowLogBinding],
-    person: AuthContext | None,
-    owner: AuthContext | None,
+    person: Principal | None,
+    owner: Principal | None,
     grants: Mapping[UUID, frozenset[str]],
     workflow_ids: Collection[UUID] = (),
 ) -> list[BindingCheck]:
@@ -257,8 +257,8 @@ async def _check_log(
     name: str,
     request: WorkflowLogRequest,
     prior: ArtifactBinding | WorkflowLogBinding | None,
-    person: AuthContext,
-    owner: AuthContext | None,
+    person: Principal,
+    owner: Principal | None,
     allowed: Collection[UUID],
 ) -> BindingCheck:
     """One requested log binding: resolved as `person`, and for the page's owner when it
@@ -286,8 +286,8 @@ async def reresolve(
     db: AsyncSession,
     binding: ArtifactBinding | WorkflowLogBinding,
     *,
-    person: AuthContext,
-    owner: AuthContext | None,
+    person: Principal,
+    owner: Principal | None,
     workflow_ids: Collection[UUID] = (),
 ) -> ArtifactBinding | WorkflowLogBinding | Refused:
     """A stored query with its reach taken again from the tables now, for a restore.
@@ -340,7 +340,7 @@ def _name_problem(name: str) -> str | None:
 async def _resolve(
     service: VirtualTableService,
     views: TableViewService,
-    person: AuthContext,
+    person: Principal,
     name: str,
     request: BindingRequest,
     grants: Mapping[UUID, frozenset[str]],
@@ -374,7 +374,7 @@ async def _resolve(
 async def _start(
     service: VirtualTableService,
     views: TableViewService,
-    person: AuthContext,
+    person: Principal,
     name: str,
     request: BindingRequest,
     grants: Mapping[UUID, frozenset[str]],
@@ -429,7 +429,7 @@ async def _start(
 
 async def _view_id(
     views: TableViewService,
-    person: AuthContext,
+    person: Principal,
     name: str,
     view: UUID | str,
     grants: Mapping[UUID, frozenset[str]],
@@ -461,7 +461,7 @@ async def _view_id(
 
 async def _table_id(
     service: VirtualTableService,
-    person: AuthContext,
+    person: Principal,
     name: str,
     table: UUID | str,
     grants: Mapping[UUID, frozenset[str]],
@@ -577,7 +577,7 @@ def _invalid(
 
 async def _reach(
     service: VirtualTableService,
-    person: AuthContext,
+    person: Principal,
     query: _Query,
     *,
     grants: Mapping[UUID, frozenset[str]] | None,
@@ -639,8 +639,8 @@ async def _reach(
 
 async def _owner_problem(
     service: VirtualTableService,
-    owner: AuthContext | None,
-    person: AuthContext,
+    owner: Principal | None,
+    person: Principal,
     name: str,
     sources: Mapping[UUID, TableSource],
 ) -> str | None:
@@ -932,7 +932,7 @@ class Unavailable:
 
 async def page_source(
     service: VirtualTableService,
-    owner: AuthContext,
+    owner: Principal,
     binding: ArtifactBinding,
     *,
     deadline: ReadDeadline,

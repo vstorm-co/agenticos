@@ -12,12 +12,12 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.agents.audience import RunAudience
 from app.agents.capabilities.sandbox._stale import StaleSharedFiles
 from app.core.exceptions import NotFoundError
-from app.core.permissions import AuthContext
 from app.db.models.organization import Organization, OrganizationMember
 from app.db.models.project import Project
 from app.db.models.resource_grant import ResourceGrant
 from app.db.models.user import User
 from app.repositories import agent_workspace
+from app.services.authz.types import Credential, Execution, Principal
 from app.services.run_project_workspace import RunProjectWorkspace
 from tests.integration.test_agent_publish_concurrency import _setup
 from tests.workspaces import document_workspace
@@ -100,7 +100,19 @@ async def test_selected_files_persist_and_revoked_membership_blocks_the_next_ope
     )
     db.add(project)
     await db.commit()
-    ctx = AuthContext(user_id=user.id, organization_id=org.id, role="owner")
+    ctx = Principal(
+        user_id=user.id,
+        organization_id=org.id,
+        active_member_role="owner",
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+        custom_role_id=None,
+        role_perms=None,
+    )
     original = document_workspace()
     await original.write_text("private.txt", "keep in conversation")
     selector = RunProjectWorkspace(
@@ -161,7 +173,19 @@ async def test_selection_cannot_cross_tenants_or_private_project_grants(db: Asyn
     await db.commit()
     selector = RunProjectWorkspace(
         document_workspace(),
-        AuthContext(user_id=person.id, organization_id=orgs[0].id, role="member"),
+        Principal(
+            user_id=person.id,
+            organization_id=orgs[0].id,
+            active_member_role="member",
+            account_is_app_admin=False,
+            execution=Execution.REQUEST,
+            credential=Credential.SESSION,
+            impersonator_id=None,
+            key_scopes=None,
+            deployment_admin_granted=False,
+            custom_role_id=None,
+            role_perms=None,
+        ),
         audience=RunAudience(user_id=person.id),
         granted_scopes=frozenset({"projects:read", "projects:write"}),
     )
@@ -216,7 +240,19 @@ async def test_project_staged_uploads_are_visible_and_final_close_preserves_late
     )
     db.add(project)
     await db.commit()
-    ctx = AuthContext(user_id=user.id, organization_id=org.id, role="owner")
+    ctx = Principal(
+        user_id=user.id,
+        organization_id=org.id,
+        active_member_role="owner",
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+        custom_role_id=None,
+        role_perms=None,
+    )
     service = SandboxWorkspaceService(db)
     staged = await service.open_project(ctx, project)
     await staged.workspace.write_text("uploads/input.txt", "staged upload")

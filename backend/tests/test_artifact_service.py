@@ -23,7 +23,7 @@ import pytest
 from sqlalchemy.exc import DBAPIError
 
 from app.core.exceptions import AuthorizationError, DatabaseError, NotFoundError, RateLimitError
-from app.core.permissions import CUSTOM_ROLE, AuthContext, OrgRoleName, Perm, Scope
+from app.core.permissions import CUSTOM_ROLE, OrgRoleName, Perm, Scope
 from app.core.security import create_artifact_view_token, verify_special_token
 from app.db.models.artifact import Artifact, ArtifactMediaType, ArtifactVersion
 from app.db.models.resource_grant import Visibility
@@ -39,7 +39,8 @@ from app.services import rate_limit
 from app.services.artifact import ArtifactService
 from app.services.artifact_bindings import Reason, Unavailable, page_data
 from app.services.artifact_consent import Served
-from app.services.authz import PrincipalService
+from app.services.authz import PrincipalService, SeeAll
+from app.services.authz.types import Credential, Execution, Principal
 from app.services.virtual_tables.exceptions import DeadlineReached, InvalidQueryError
 
 pytestmark = pytest.mark.anyio
@@ -92,11 +93,21 @@ def _nobody_follows(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(artifact_repo, "follower_ids", AsyncMock(return_value=[]))
 
 
-def _ctx(role: str = OrgRoleName.OWNER, *, org_id: uuid.UUID | None = None) -> AuthContext:
-    return AuthContext(user_id=uuid.uuid4(), organization_id=org_id or uuid.uuid4(), role=role)
+def _ctx(role: str = OrgRoleName.OWNER, *, org_id: uuid.UUID | None = None) -> Principal:
+    return Principal(
+        user_id=uuid.uuid4(),
+        organization_id=org_id or uuid.uuid4(),
+        active_member_role=role,
+        credential=Credential.SESSION,
+        execution=Execution.REQUEST,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+        account_is_app_admin=False,
+    )
 
 
-def _artifact(ctx: AuthContext, *, public_key: str | None = None) -> Artifact:
+def _artifact(ctx: Principal, *, public_key: str | None = None) -> Artifact:
     return Artifact(
         id=uuid.uuid4(),
         organization_id=ctx.organization_id,
@@ -181,9 +192,10 @@ class TestPublishProblem:
         assert "limit" in problem
 
     def test_an_empty_page_is_refused(self) -> None:
-        assert artifacts.publish_problem(
-            name="r", media_type=ArtifactMediaType.HTML, data=b"  \n"
-        ) == ("The page is empty. Publish the finished document.")
+        assert (
+            artifacts.publish_problem(name="r", media_type=ArtifactMediaType.HTML, data=b"  \n")
+            == "The page is empty. Publish the finished document."
+        )
 
     def test_bytes_that_are_not_text_are_refused(self) -> None:
         problem = artifacts.publish_problem(
@@ -230,7 +242,7 @@ class TestPublishWrapper:
         opened.__aenter__ = AsyncMock(return_value=session)
         opened.__aexit__ = AsyncMock(return_value=None)
         expected = MagicMock()
-        organization_id, agent_id, run_person = uuid.uuid4(), uuid.uuid4(), uuid.uuid4()
+        organization_id, agent_id, run_person = (uuid.uuid4(), uuid.uuid4(), uuid.uuid4())
         with (
             patch(f"{PATH}.get_db_context", return_value=opened),
             patch(f"{PATH}.request_share_with", new=AsyncMock(return_value=expected)) as inner,
@@ -314,10 +326,16 @@ class TestFirstPublicationPermission:
     async def test_no_insert_for_an_edit_only_or_departed_run_member(
         self, monkeypatch: pytest.MonkeyPatch, departed: bool
     ) -> None:
-        ctx = AuthContext(
+        ctx = Principal(
             user_id=uuid.uuid4(),
             organization_id=uuid.uuid4(),
-            role=CUSTOM_ROLE,
+            active_member_role=CUSTOM_ROLE,
+            account_is_app_admin=False,
+            execution=Execution.REQUEST,
+            credential=Credential.SESSION,
+            impersonator_id=None,
+            key_scopes=None,
+            deployment_admin_granted=False,
             custom_role_id=uuid.uuid4(),
             role_perms=((Perm.AGENTS_RUN, Scope.ALL), (Perm.ARTIFACTS_EDIT, Scope.OWN)),
         )
@@ -378,7 +396,7 @@ class TestFirstPublicationPermission:
     async def test_an_existing_page_still_goes_to_the_edit_check(
         self, monkeypatch: pytest.MonkeyPatch
     ) -> None:
-        editor = _ctx(CUSTOM_ROLE)
+        editor = replace(_ctx(CUSTOM_ROLE), custom_role_id=uuid.uuid4())
         page = _artifact(_ctx(org_id=editor.organization_id))
         monkeypatch.setattr(artifacts.artifact_repo, "get_for_update", AsyncMock(return_value=page))
         may = AsyncMock(return_value=False)
@@ -416,8 +434,7 @@ class TestTheRaceForAFirstPublication:
         db.begin_nested.return_value = nested
         with (
             patch(
-                f"{PATH}.artifact_repo.get_for_update",
-                new=AsyncMock(side_effect=[None, winner]),
+                f"{PATH}.artifact_repo.get_for_update", new=AsyncMock(side_effect=[None, winner])
             ),
             patch(
                 f"{PATH}.artifact_repo.create",
@@ -480,7 +497,7 @@ class TestGet:
         ctx = _ctx(OrgRoleName.VIEWER)
         with (
             patch(f"{PATH}.artifact_repo.get", new=AsyncMock(return_value=_artifact(ctx))),
-            patch(f"{PATH}.resolve_access", new=AsyncMock(return_value=False)),
+            patch(f"{PATH}._authorized", new=AsyncMock(return_value=False)),
             pytest.raises(NotFoundError),
         ):
             await _service().get(ctx, uuid.uuid4())
@@ -490,7 +507,7 @@ class TestGet:
         artifact = _artifact(ctx)
         with (
             patch(f"{PATH}.artifact_repo.get", new=AsyncMock(return_value=artifact)),
-            patch(f"{PATH}.resolve_access", new=AsyncMock(return_value=True)) as access,
+            patch(f"{PATH}._authorized", new=AsyncMock(return_value=True)) as access,
             patch(f"{PATH}.artifact_repo.update", new=AsyncMock(return_value=artifact)),
             patch(f"{PATH}.artifact_repo.latest_version", new=AsyncMock(return_value=None)),
         ):
@@ -506,7 +523,7 @@ class TestRead:
         with (
             patch(f"{PATH}.artifact_repo.latest_served", new=AsyncMock(return_value=version)),
             patch(f"{PATH}.artifact_repo.get", new=AsyncMock(return_value=artifact)),
-            patch(f"{PATH}.resolve_access", new=AsyncMock(return_value=True)),
+            patch(f"{PATH}._authorized", new=AsyncMock(return_value=True)),
             patch(f"{PATH}.artifact_repo.latest_version", new=AsyncMock(return_value=version)),
         ):
             read = await _service().read(ctx, artifact.id)
@@ -515,13 +532,11 @@ class TestRead:
         assert read.current_version.number == 3
         assert read.public_url == f"{artifacts.settings.FRONTEND_URL.rstrip('/')}/a/{'k' * 32}"
 
-    async def test_a_bound_page_reads_as_live_and_shows_its_editor_the_field_names(
-        self,
-    ) -> None:
+    async def test_a_bound_page_reads_as_live_and_shows_its_editor_the_field_names(self) -> None:
         ctx = _ctx()
         artifact = _artifact(ctx)
         table_id = uuid.uuid4()
-        status, title = uuid.uuid4(), uuid.uuid4()
+        status, title = (uuid.uuid4(), uuid.uuid4())
         binding = ArtifactBinding(
             name="tickets",
             table_id=table_id,
@@ -533,7 +548,7 @@ class TestRead:
         version.query_fingerprint = "f" * 64
         with (
             patch(f"{PATH}.artifact_repo.get", new=AsyncMock(return_value=artifact)),
-            patch(f"{PATH}.resolve_access", new=AsyncMock(return_value=True)),
+            patch(f"{PATH}._authorized", new=AsyncMock(return_value=True)),
             patch(f"{PATH}.artifact_repo.latest_version", new=AsyncMock(return_value=version)),
             patch(f"{PATH}.artifact_repo.latest_served", new=AsyncMock(return_value=None)),
             patch(f"{PATH}.member_repo.get_active", new=AsyncMock(return_value=MagicMock())),
@@ -561,7 +576,7 @@ class TestRead:
         artifact = _artifact(ctx)
         with (
             patch(f"{PATH}.artifact_repo.get", new=AsyncMock(return_value=artifact)),
-            patch(f"{PATH}.resolve_access", new=AsyncMock(return_value=True)),
+            patch(f"{PATH}._authorized", new=AsyncMock(return_value=True)),
             patch(f"{PATH}.artifact_repo.latest_version", new=AsyncMock(return_value=None)),
         ):
             read = await _service().read(ctx, artifact.id)
@@ -574,7 +589,7 @@ class TestRead:
         artifact = _artifact(ctx)
         with (
             patch(f"{PATH}.artifact_repo.get", new=AsyncMock(return_value=artifact)),
-            patch(f"{PATH}.resolve_access", new=AsyncMock(side_effect=[True, False])) as access,
+            patch(f"{PATH}._authorized", new=AsyncMock(side_effect=[True, False])) as access,
             patch(f"{PATH}.artifact_repo.latest_version", new=AsyncMock(return_value=None)),
         ):
             read = await _service().read(ctx, artifact.id)
@@ -586,7 +601,7 @@ class TestRead:
         artifact = _artifact(ctx)
         with (
             patch(f"{PATH}.artifact_repo.get", new=AsyncMock(return_value=artifact)),
-            patch(f"{PATH}.resolve_access", new=AsyncMock(return_value=True)),
+            patch(f"{PATH}._authorized", new=AsyncMock(return_value=True)),
             patch(f"{PATH}.artifact_repo.update", new=AsyncMock()) as update,
             patch(f"{PATH}.artifact_repo.latest_version", new=AsyncMock(return_value=None)),
         ):
@@ -599,15 +614,20 @@ class TestListing:
     async def test_a_role_that_reaches_everything_skips_the_grant_filter(self) -> None:
         ctx = _ctx()
         with (
-            patch(f"{PATH}.visible_resource_ids", new=AsyncMock(return_value=None)),
+            patch(f"{PATH}.shareable_list_reach", new=AsyncMock(return_value=SeeAll)),
             patch(
-                f"{PATH}.artifact_repo.list_visible", new=AsyncMock(return_value=([], 0))
-            ) as listing,
-            patch(f"{PATH}.artifact_repo.latest_versions", new=AsyncMock(return_value={})),
+                f"{PATH}.AuthorizationService.filter_query",
+                new=AsyncMock(side_effect=lambda _p, _a, q: q),
+            ) as filtered,
+            patch(f"{PATH}.artifact_repo.listing_select", new=MagicMock(return_value=MagicMock())),
+            patch(f"{PATH}.artifact_repo.page_listing", new=AsyncMock(return_value=([], 0))),
+            patch(f"{PATH}.served_many", new=AsyncMock(return_value={})),
+            patch(f"{PATH}.groups_sharing", new=AsyncMock(return_value={})),
+            patch(f"{PATH}.artifact_repo.environment_names", new=AsyncMock(return_value={})),
         ):
             result = await _service().list_readable(ctx)
         assert result.total == 0
-        assert listing.await_args.kwargs["view_scope"] is Scope.ALL
+        filtered.assert_awaited_once()
 
     async def test_a_project_s_apps_are_asked_for_only_once_the_project_is_seen(self) -> None:
         """A project the caller cannot see answers 404, as opening it does, rather
@@ -617,16 +637,22 @@ class TestListing:
         seen = AsyncMock()
         with (
             patch(f"{PATH}.ProjectService") as projects,
-            patch(f"{PATH}.visible_resource_ids", new=AsyncMock(return_value=None)),
             patch(
-                f"{PATH}.artifact_repo.list_visible", new=AsyncMock(return_value=([], 0))
-            ) as listing,
-            patch(f"{PATH}.artifact_repo.latest_versions", new=AsyncMock(return_value={})),
+                f"{PATH}.AuthorizationService.filter_query",
+                new=AsyncMock(side_effect=lambda _p, _a, q: q),
+            ),
+            patch(
+                f"{PATH}.artifact_repo.listing_select", new=MagicMock(return_value=MagicMock())
+            ) as select,
+            patch(f"{PATH}.artifact_repo.page_listing", new=AsyncMock(return_value=([], 0))),
+            patch(f"{PATH}.served_many", new=AsyncMock(return_value={})),
+            patch(f"{PATH}.groups_sharing", new=AsyncMock(return_value={})),
+            patch(f"{PATH}.artifact_repo.environment_names", new=AsyncMock(return_value={})),
         ):
             projects.return_value.get = seen
             await _service().list_readable(ctx, project_id=project_id)
         seen.assert_awaited_once_with(ctx, project_id)
-        assert listing.await_args.kwargs["project_id"] == project_id
+        assert select.call_args.kwargs["project_id"] == project_id
 
     async def test_shared_with_me_asks_for_grants_even_when_the_role_reaches_everything(
         self,
@@ -634,21 +660,25 @@ class TestListing:
         ctx = _ctx()
         artifact = _artifact(ctx)
         with (
-            patch(f"{PATH}.visible_resource_ids", new=AsyncMock(return_value=None)),
+            patch(f"{PATH}.shareable_list_reach", new=AsyncMock(return_value=SeeAll)),
             patch(
                 f"{PATH}.resource_grant_repo.list_shared_ids",
                 new=AsyncMock(return_value=[artifact.id]),
             ),
             patch(
-                f"{PATH}.artifact_repo.list_visible", new=AsyncMock(return_value=([artifact], 1))
-            ) as listing,
+                f"{PATH}.artifact_repo.listing_select", new=MagicMock(return_value=MagicMock())
+            ) as select,
             patch(
-                f"{PATH}.artifact_repo.latest_versions",
-                new=AsyncMock(return_value={artifact.id: _version(artifact)}),
+                f"{PATH}.artifact_repo.page_listing", new=AsyncMock(return_value=([artifact], 1))
             ),
+            patch(
+                f"{PATH}.served_many", new=AsyncMock(return_value={artifact.id: _version(artifact)})
+            ),
+            patch(f"{PATH}.groups_sharing", new=AsyncMock(return_value={artifact.id: []})),
+            patch(f"{PATH}.artifact_repo.environment_names", new=AsyncMock(return_value={})),
         ):
             result = await _service().list_readable(ctx, shared_with_me=True)
-        assert listing.await_args.kwargs["shared_ids"] == [artifact.id]
+        assert select.call_args.kwargs["shared_ids"] == [artifact.id]
         assert result.items[0].current_version is not None
 
     async def test_versions_are_listed_newest_first(self) -> None:
@@ -657,7 +687,7 @@ class TestListing:
         kept = [_version(artifact, number=2), _version(artifact, number=1)]
         with (
             patch(f"{PATH}.artifact_repo.get", new=AsyncMock(return_value=artifact)),
-            patch(f"{PATH}.resolve_access", new=AsyncMock(return_value=True)),
+            patch(f"{PATH}._authorized", new=AsyncMock(return_value=True)),
             patch(f"{PATH}.artifact_repo.latest_version", new=AsyncMock(return_value=kept[0])),
             patch(f"{PATH}.artifact_repo.list_versions", new=AsyncMock(return_value=kept)),
         ):
@@ -667,7 +697,7 @@ class TestListing:
 
 
 class TestPublicLink:
-    async def _call(self, method: str, artifact: Artifact, ctx: AuthContext) -> MagicMock:
+    async def _call(self, method: str, artifact: Artifact, ctx: Principal) -> MagicMock:
         audit = AsyncMock()
 
         async def _update(_db: object, *, artifact: Artifact, update_data: dict) -> Artifact:
@@ -677,7 +707,7 @@ class TestPublicLink:
 
         with (
             patch(f"{PATH}.artifact_repo.get", new=AsyncMock(return_value=artifact)),
-            patch(f"{PATH}.resolve_access", new=AsyncMock(return_value=True)),
+            patch(f"{PATH}._authorized", new=AsyncMock(return_value=True)),
             patch(f"{PATH}.artifact_repo.update", new=_update),
             patch(f"{PATH}.artifact_repo.latest_version", new=AsyncMock(return_value=None)),
             patch(f"{PATH}.artifact_repo.latest_served", new=AsyncMock(return_value=None)),
@@ -722,7 +752,7 @@ class TestDelete:
         artifact = _artifact(ctx)
         with (
             patch(f"{PATH}.artifact_repo.get", new=AsyncMock(return_value=artifact)),
-            patch(f"{PATH}.resolve_access", new=AsyncMock(return_value=True)),
+            patch(f"{PATH}._authorized", new=AsyncMock(return_value=True)),
             patch(f"{PATH}.resource_grant_repo.delete_for_resource", new=AsyncMock()) as grants,
             patch(f"{PATH}.artifact_repo.lock_for_delete", new=AsyncMock()),
             patch(f"{PATH}.artifact_repo.delete_artifact", new=AsyncMock()) as delete,
@@ -750,7 +780,7 @@ class TestDelete:
         failure = DBAPIError("lock", {}, RuntimeError("broken connection"))
         with (
             patch(f"{PATH}.artifact_repo.get", new=AsyncMock(return_value=artifact)),
-            patch(f"{PATH}.resolve_access", new=AsyncMock(return_value=True)),
+            patch(f"{PATH}._authorized", new=AsyncMock(return_value=True)),
             patch(f"{PATH}.artifact_repo.lock_for_delete", new=AsyncMock(side_effect=failure)),
             patch(f"{PATH}.artifact_repo.delete_artifact", new=AsyncMock()) as delete,
             patch(f"{PATH}.spawn_after_commit") as cleanup,
@@ -769,7 +799,7 @@ class TestView:
         version = _version(artifact, number=4)
         with (
             patch(f"{PATH}.artifact_repo.get", new=AsyncMock(return_value=artifact)),
-            patch(f"{PATH}.resolve_access", new=AsyncMock(return_value=True)),
+            patch(f"{PATH}._authorized", new=AsyncMock(return_value=True)),
             patch(f"{PATH}.artifact_repo.latest_version", new=AsyncMock(return_value=version)),
         ):
             view = await _service().view(ctx, artifact.id)
@@ -783,7 +813,7 @@ class TestView:
         with (
             patch.object(artifacts.settings, "ARTIFACT_ORIGIN", "https://content.example.net/"),
             patch(f"{PATH}.artifact_repo.get", new=AsyncMock(return_value=artifact)),
-            patch(f"{PATH}.resolve_access", new=AsyncMock(return_value=True)),
+            patch(f"{PATH}._authorized", new=AsyncMock(return_value=True)),
             patch(
                 f"{PATH}.artifact_repo.latest_version",
                 new=AsyncMock(return_value=_version(artifact)),
@@ -797,7 +827,7 @@ class TestView:
         artifact = _artifact(ctx)
         with (
             patch(f"{PATH}.artifact_repo.get", new=AsyncMock(return_value=artifact)),
-            patch(f"{PATH}.resolve_access", new=AsyncMock(return_value=True)),
+            patch(f"{PATH}._authorized", new=AsyncMock(return_value=True)),
             patch(
                 f"{PATH}.artifact_repo.latest_version",
                 new=AsyncMock(return_value=_version(artifact)),
@@ -813,7 +843,7 @@ class TestView:
         version = _version(artifact, number=4, bindings=[_binding()])
         with (
             patch(f"{PATH}.artifact_repo.get", new=AsyncMock(return_value=artifact)),
-            patch(f"{PATH}.resolve_access", new=AsyncMock(return_value=True)),
+            patch(f"{PATH}._authorized", new=AsyncMock(return_value=True)),
             patch(f"{PATH}.artifact_repo.latest_version", new=AsyncMock(return_value=version)),
             patch(f"{PATH}.artifact_repo.get_version", new=AsyncMock(return_value=version)),
         ):
@@ -825,7 +855,6 @@ class TestView:
             assert claims["live"] is True
             assert claims["n"] == view.nonce
             assert len(view.nonce) >= 16
-        # A nonce per frame, so a late reply for one load cannot reach the next.
         assert current.nonce != named.nonce
 
     @pytest.mark.security
@@ -835,7 +864,7 @@ class TestView:
         version = _version(artifact, number=4, bindings=[_binding()])
         with (
             patch(f"{PATH}.artifact_repo.get", new=AsyncMock(return_value=artifact)),
-            patch(f"{PATH}.resolve_access", new=AsyncMock(return_value=True)),
+            patch(f"{PATH}._authorized", new=AsyncMock(return_value=True)),
             patch(f"{PATH}.artifact_repo.latest_version", new=AsyncMock(return_value=version)),
             patch.object(PrincipalService, "for_member", new=AsyncMock(return_value=ctx)),
         ):
@@ -858,7 +887,7 @@ class TestView:
         version = _version(artifact, number=4, bindings=[_binding()])
         with (
             patch(f"{PATH}.artifact_repo.get", new=AsyncMock(return_value=artifact)),
-            patch(f"{PATH}.resolve_access", new=AsyncMock(return_value=True)),
+            patch(f"{PATH}._authorized", new=AsyncMock(return_value=True)),
             patch(f"{PATH}.artifact_repo.latest_version", new=AsyncMock(return_value=version)),
             patch.object(PrincipalService, "for_member", new=AsyncMock(return_value=None)),
         ):
@@ -874,13 +903,12 @@ class TestView:
         waiting = Served(version=version, data=False, latest=False)
         with (
             patch(f"{PATH}.artifact_repo.get", new=AsyncMock(return_value=artifact)),
-            patch(f"{PATH}.resolve_access", new=AsyncMock(return_value=True)),
+            patch(f"{PATH}._authorized", new=AsyncMock(return_value=True)),
             patch.object(PrincipalService, "for_member", new=AsyncMock(return_value=ctx)),
             patch.object(ArtifactService, "_served", new=AsyncMock(return_value=waiting)),
         ):
             view = await _service().view(ctx, artifact.id, data=True)
         assert (view.bindings, view.awaiting_consent) == (2, True)
-        # The page is still served its (empty) data: it says the data waits.
         assert view.injected is True
 
     @pytest.mark.security
@@ -891,7 +919,7 @@ class TestView:
         older = _version(artifact, number=3, bindings=[_binding()])
         with (
             patch(f"{PATH}.artifact_repo.get", new=AsyncMock(return_value=artifact)),
-            patch(f"{PATH}.resolve_access", new=AsyncMock(return_value=True)),
+            patch(f"{PATH}._authorized", new=AsyncMock(return_value=True)),
             patch(f"{PATH}.artifact_repo.latest_version", new=AsyncMock(return_value=unbound)),
             patch(f"{PATH}.artifact_repo.get_version", new=AsyncMock(return_value=older)),
             patch.object(PrincipalService, "for_member", new=AsyncMock(return_value=None)),
@@ -909,7 +937,7 @@ class TestView:
         latest = _version(artifact, number=4, bindings=[_binding()])
         with (
             patch(f"{PATH}.artifact_repo.get", new=AsyncMock(return_value=artifact)),
-            patch(f"{PATH}.resolve_access", new=AsyncMock(return_value=True)),
+            patch(f"{PATH}._authorized", new=AsyncMock(return_value=True)),
             patch(f"{PATH}.artifact_repo.latest_version", new=AsyncMock(return_value=latest)),
             patch(f"{PATH}.artifact_repo.get_version", new=AsyncMock(return_value=older)),
         ):
@@ -924,7 +952,7 @@ class TestView:
         version = _version(artifact)
         with (
             patch(f"{PATH}.artifact_repo.get", new=AsyncMock(return_value=artifact)),
-            patch(f"{PATH}.resolve_access", new=AsyncMock(return_value=True)),
+            patch(f"{PATH}._authorized", new=AsyncMock(return_value=True)),
             patch(f"{PATH}.artifact_repo.latest_version", new=AsyncMock(return_value=version)),
         ):
             view = await _service().view(ctx, artifact.id)
@@ -1003,7 +1031,7 @@ class TestPublicView:
         assert _claims(public.view.url)["inj"] is False
         assert "uid" not in _claims(public.view.url)
         assert _claims(public.view.url)["pk"] == hashlib.sha256(b"k").hexdigest()
-        frame = re.search(r'src="([^"]*/artifact-content/[^"]+)"', embed.document.decode())
+        frame = re.search('src="([^"]*/artifact-content/[^"]+)"', embed.document.decode())
         assert frame is not None
         assert _claims(frame.group(1))["live"] is False
 
@@ -1030,8 +1058,9 @@ class TestContent:
             patch(f"{PATH}.get_file_storage", return_value=storage),
         ):
             served = await _service().content(token)
-        assert served.document == (
-            artifacts.platform_script(nonce="n0", live=False, names=[]).encode() + b"<h1>hi</h1>"
+        assert (
+            served.document
+            == artifacts.platform_script(nonce="n0", live=False, names=[]).encode() + b"<h1>hi</h1>"
         )
         assert served.embed_origins == []
         assert lookup.await_args.args[1] == version.id
@@ -1085,7 +1114,6 @@ class TestContent:
             pytest.raises(NotFoundError, match="App not found"),
         ):
             await _service().content(token)
-        # Said out loud, because it is storage and the database disagreeing.
         assert log.warning.call_args.args[0] == "artifact_bytes_missing"
 
     @pytest.mark.security
@@ -1115,8 +1143,9 @@ class TestContent:
             patch(f"{PATH}.get_file_storage", return_value=storage),
         ):
             served = await _service().content(token)
-        assert served.document == (
-            artifacts.platform_script(nonce="", live=False, names=["deals"]).encode()
+        assert (
+            served.document
+            == artifacts.platform_script(nonce="", live=False, names=["deals"]).encode()
             + b"<h1>hi</h1>"
         )
 
@@ -1150,7 +1179,7 @@ class TestContentAudience:
             public_key="k",
             **kwargs,
         )
-        return artifact, version, token
+        return (artifact, version, token)
 
     async def _content(self, artifact: Any, version: Any, token: str) -> Any:
         storage = MagicMock()
@@ -1230,7 +1259,6 @@ class TestContentAudience:
         with patch.object(ArtifactService, "_injection", new=AsyncMock()) as injection:
             served = await self._content(artifact, version, token)
         injection.assert_not_awaited()
-        # No `pw` claim: the public gates refuse it, and every binding is unavailable.
         assert b'"status": "ok"' not in served.document
         assert b'"status": "unavailable"' in served.document
 
@@ -1322,8 +1350,6 @@ class TestThePolicy:
         assert "allow-same-origin" not in directives["sandbox"]
         assert "allow-top-navigation" not in directives["sandbox"]
         assert "allow-forms" not in directives["sandbox"]
-        # `connect-src` does not govern navigation, so a popup would be a way
-        # out to an address the page chose, and escaping the sandbox a worse one.
         assert "allow-popups" not in directives["sandbox"]
         assert "allow-popups-to-escape-sandbox" not in directives["sandbox"]
         assert directives["connect-src"] == ["'none'"]
@@ -1336,7 +1362,6 @@ class TestThePolicy:
                 for source in directives[directive]
                 if source.startswith(("http", "https:", "*"))
             ]
-            # The deployment's own library set, by its path, and nothing else.
             assert remote in ([], [library])
         assert directives["img-src"] == ["data:", "blob:"]
 
@@ -1429,7 +1454,7 @@ class TestUnlinking:
 
 
 def test_the_console_address_is_the_artifact_s_page_in_its_organization() -> None:
-    artifact_id, organization_id = uuid.uuid4(), uuid.uuid4()
+    artifact_id, organization_id = (uuid.uuid4(), uuid.uuid4())
     assert (
         artifacts.console_url_for(artifact_id, organization_id)
         == f"/apps/{artifact_id}?org={organization_id}"
@@ -1478,7 +1503,7 @@ class TestData:
     async def test_a_second_load_in_flight_for_the_same_viewer_is_refused(
         self, claims: _Claims
     ) -> None:
-        viewer, other = _ctx(), _ctx()
+        viewer, other = (_ctx(), _ctx())
         reading = anyio.Event()
         release = anyio.Event()
 
@@ -1504,9 +1529,9 @@ class TestData:
                 with pytest.raises(NotFoundError):
                     await _service().data(other, uuid.uuid4(), uuid.uuid4())
                 release.set()
-
-        assert refused.value.message == (
-            "Your previous data load is still running. Try again in a moment."
+        assert (
+            refused.value.message
+            == "Your previous data load is still running. Try again in a moment."
         )
         assert refused.value.status_code == 429
         assert len(outcomes) == 1
@@ -1533,7 +1558,6 @@ class TestData:
             async with anyio.create_task_group() as group:
                 group.start_soon(full)
                 await reading.wait()
-                # Not a RateLimitError: it got as far as looking for the page.
                 with pytest.raises(NotFoundError):
                     reasons = _service().data(viewer, uuid.uuid4(), uuid.uuid4(), rows=False)
                     release.set()
@@ -1551,7 +1575,7 @@ class TestData:
         with (
             patch(f"{PATH}.artifact_repo.get", new=AsyncMock(return_value=artifact)),
             patch(f"{PATH}.artifact_repo.get_version", new=AsyncMock(return_value=version)),
-            patch(f"{PATH}.resolve_access", new=AsyncMock(return_value=True)),
+            patch(f"{PATH}._authorized", new=AsyncMock(return_value=True)),
             patch(
                 f"{PATH}.served",
                 new=AsyncMock(
@@ -1570,7 +1594,6 @@ class TestData:
             gate.return_value.__aenter__ = AsyncMock(return_value=None)
             gate.return_value.__aexit__ = AsyncMock(return_value=False)
             if locked:
-                # A process as busy as it may be refuses it, as it refuses a full load.
                 with pytest.raises(RateLimitError):
                     await _service().data(ctx, artifact.id, version.id, rows=False)
                 read.assert_not_awaited()
@@ -1681,9 +1704,9 @@ class TestData:
         finally:
             gate.release()
             gate.release()
-
-        assert refused.value.message == (
-            "Too many pages are loading data right now. Try again in a moment."
+        assert (
+            refused.value.message
+            == "Too many pages are loading data right now. Try again in a moment."
         )
         read.assert_not_awaited()
         assert artifacts._load_gate() is gate
@@ -1723,8 +1746,7 @@ class TestData:
             patch(f"{PATH}.artifact_repo.latest_version", new=AsyncMock(return_value=version)),
             patch.object(PrincipalService, "for_member", new=AsyncMock(return_value=ctx)),
             patch(
-                f"{PATH}.virtual_table_repo.statement_timeout",
-                new=AsyncMock(side_effect=stopped),
+                f"{PATH}.virtual_table_repo.statement_timeout", new=AsyncMock(side_effect=stopped)
             ),
         ):
             data = await ArtifactService(_session()).data(ctx, artifact.id, version.id)
@@ -1851,8 +1873,7 @@ class TestData:
             patch(f"{PATH}.artifact_repo.latest_version", new=AsyncMock(return_value=version)),
             patch.object(PrincipalService, "for_member", new=AsyncMock(return_value=ctx)),
             patch(
-                f"{PATH}.virtual_table_repo.statement_timeout",
-                new=AsyncMock(side_effect=broken),
+                f"{PATH}.virtual_table_repo.statement_timeout", new=AsyncMock(side_effect=broken)
             ),
             pytest.raises(DatabaseError),
         ):
@@ -1860,10 +1881,10 @@ class TestData:
 
     async def _served(
         self,
-        viewer: AuthContext,
+        viewer: Principal,
         artifact: Artifact,
         *,
-        owner: AuthContext | None,
+        owner: Principal | None,
         source: Any,
         can_edit: bool = True,
     ) -> tuple[ArtifactData, AsyncMock]:
@@ -1878,27 +1899,23 @@ class TestData:
             patch(f"{PATH}.artifact_repo.get", new=AsyncMock(return_value=artifact)),
             patch(f"{PATH}.artifact_repo.get_version", new=AsyncMock(return_value=version)),
             patch(f"{PATH}.artifact_repo.latest_version", new=AsyncMock(return_value=version)),
-            patch(f"{PATH}.resolve_access", new=access),
+            patch(f"{PATH}._authorized", new=access),
             patch.object(PrincipalService, "for_member", new=AsyncMock(return_value=owner)),
             patch(f"{PATH}.virtual_table_repo.statement_timeout", new=AsyncMock()),
             patch(f"{PATH}.virtual_table_repo.restore_statement_timeout", new=AsyncMock()),
             patch(f"{PATH}.page_source", new=read),
         ):
             data = await ArtifactService(_session()).data(viewer, artifact.id, version.id)
-        return data, read
+        return (data, read)
 
     @pytest.mark.security
-    async def test_a_member_who_is_not_the_owner_awaits_consent_and_nothing_is_read(
-        self,
-    ) -> None:
+    async def test_a_member_who_is_not_the_owner_awaits_consent_and_nothing_is_read(self) -> None:
         """Until the owner consents, a page's data reaches only them and the roles that
         read every table: a Member opening a page shared with them sees it without."""
         owner = _ctx()
         artifact = _artifact(owner)
         member = _ctx(OrgRoleName.MEMBER, org_id=owner.organization_id)
-
         data, read = await self._served(member, artifact, owner=owner, source=None)
-
         assert (data.bindings["deals"].status, data.bindings["deals"].reason) == (
             "unavailable",
             "awaiting_consent",
@@ -1912,11 +1929,9 @@ class TestData:
         owner = _ctx()
         artifact = _artifact(owner)
         viewer = _ctx(role, org_id=owner.organization_id)
-
         data, read = await self._served(
             viewer, artifact, owner=owner, source=Unavailable("creator_lost_access")
         )
-
         assert data.bindings["deals"].reason == "creator_lost_access"
         assert read.await_args.args[1] is owner
 
@@ -1925,9 +1940,7 @@ class TestData:
         admin = _ctx(OrgRoleName.ADMIN)
         artifact = _artifact(admin)
         artifact.owner_user_id = uuid.uuid4()
-
         data, read = await self._served(admin, artifact, owner=None, source=None)
-
         assert data.bindings["deals"].reason == "creator_gone"
         read.assert_not_awaited()
 
@@ -1936,19 +1949,15 @@ class TestData:
         admin = _ctx(OrgRoleName.ADMIN)
         artifact = _artifact(admin)
         artifact.owner_user_id = None
-
         data, _read = await self._served(admin, artifact, owner=admin, source=None)
-
         assert data.bindings["deals"].reason == "creator_gone"
 
     async def test_an_editor_is_told_what_changed_and_a_reader_is_not(self) -> None:
         owner = _ctx()
         artifact = _artifact(owner)
         changed = Unavailable("source_changed", "Status")
-
         told, _ = await self._served(owner, artifact, owner=owner, source=changed)
         untold, _ = await self._served(owner, artifact, owner=owner, source=changed, can_edit=False)
-
         assert (told.bindings["deals"].reason, told.bindings["deals"].changed) == (
             "source_changed",
             "Status",
@@ -1959,7 +1968,7 @@ class TestData:
 class TestInjection:
     """What `content` writes into a member's page, branch by branch, with the reads stubbed."""
 
-    def _claims(self, viewer: AuthContext, *, org: uuid.UUID | None = None) -> dict[str, Any]:
+    def _claims(self, viewer: Principal, *, org: uuid.UUID | None = None) -> dict[str, Any]:
         return {"uid": str(viewer.user_id), "org": str(org or viewer.organization_id)}
 
     async def _run(
@@ -1968,7 +1977,7 @@ class TestInjection:
         claims: dict[str, Any],
         artifact: Artifact,
         version: ArtifactVersion,
-        reader: AuthContext | None,
+        reader: Principal | None,
         found: Artifact | type[NotFoundError] | None = None,
         served_version: ArtifactVersion | None = None,
         allowed: bool = True,
@@ -1998,7 +2007,7 @@ class TestInjection:
                 if found is NotFoundError
                 else AsyncMock(return_value=artifact),
             ),
-            patch(f"{PATH}.resolve_access", new=AsyncMock(return_value=True)),
+            patch(f"{PATH}._authorized", new=AsyncMock(return_value=True)),
             patch(
                 f"{PATH}.served",
                 new=AsyncMock(
@@ -2018,10 +2027,10 @@ class TestInjection:
         self.read = read
         return {name: getattr(value, "reason", value) for name, value in result.items()}
 
-    def _page(self) -> tuple[AuthContext, Artifact, ArtifactVersion]:
+    def _page(self) -> tuple[Principal, Artifact, ArtifactVersion]:
         viewer = _ctx()
         artifact = _artifact(viewer)
-        return viewer, artifact, _version(artifact, bindings=[_binding()])
+        return (viewer, artifact, _version(artifact, bindings=[_binding()]))
 
     @pytest.mark.security
     async def test_a_token_for_another_organization_reads_nothing_and_looks_nobody_up(self) -> None:
@@ -2078,7 +2087,6 @@ class TestInjection:
             reader=viewer,
             served_version=other,
         )
-        # Told to an editor, as on the data route.
         assert result == {"deals": "not_current"}
         self.read.assert_not_awaited()
 
@@ -2209,11 +2217,17 @@ class TestWhoIsToldWhyABindingIsEmpty:
 class TestThePagesOwner:
     async def test_a_page_nobody_owns_has_no_owner_to_read_its_data_as(self) -> None:
         artifact = MagicMock(spec=Artifact, owner_user_id=None, organization_id=uuid.uuid4())
-        person = AuthContext(
-            user_id=uuid.uuid4(), organization_id=artifact.organization_id, role="member"
+        person = Principal(
+            user_id=uuid.uuid4(),
+            organization_id=artifact.organization_id,
+            active_member_role="member",
+            credential=Credential.SESSION,
+            execution=Execution.REQUEST,
+            impersonator_id=None,
+            key_scopes=None,
+            deployment_admin_granted=False,
+            account_is_app_admin=False,
         )
-
         with patch.object(PrincipalService, "for_member", new=AsyncMock()) as lookup:
             assert await artifacts._owner(MagicMock(), artifact, person) is None
-
         lookup.assert_not_awaited()

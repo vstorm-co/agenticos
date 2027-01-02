@@ -38,9 +38,9 @@ import httpx2
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.permissions import AuthContext
 from app.core.pinned_http import PinnedAsyncClient
 from app.core.secret_kinds import HttpCredentialSecret
+from app.services.authz import Principal
 from app.services.workflow_execution import context
 from app.workflows.contracts.definition import RetryGuarantee
 from app.workflows.contracts.results import (
@@ -207,7 +207,7 @@ def retry_guarantee_for(config: BaseModel | None) -> RetryGuarantee:
 
 
 async def check_resources(
-    db: AsyncSession, ctx: AuthContext, config: BaseModel
+    db: AsyncSession, ctx: Principal, config: BaseModel
 ) -> list[tuple[str, str]]:
     """Refuse a credential the graph's author may not use, or of the wrong kind."""
     if not isinstance(config, HttpRequestConfig):

@@ -22,7 +22,7 @@ from httpx import ASGITransport, AsyncClient
 from app.agents.spec import AgentSpec
 from app.api import deps
 from app.core.config import settings
-from app.core.permissions import AuthContext, OrgRoleName, Perm
+from app.core.permissions import OrgRoleName, Perm
 from app.db.models.agent import Agent, AgentKind, AgentStatus, AgentVersion
 from app.db.models.authoring import BatchStatus
 from app.db.models.resource_grant import GrantLevel, Visibility
@@ -30,6 +30,8 @@ from app.main import app
 from app.schemas.agent import agent_draft_revision
 from app.services.agent_defaults import ARCHITECT, STARTER
 from app.services.agent_registry import AgentRegistryService
+from app.services.authz import Principal
+from app.services.authz.types import Credential, Execution
 
 pytestmark = pytest.mark.anyio
 
@@ -60,7 +62,17 @@ def _agent(*, categories: list[str] | None = None, tags: list[str] | None = None
 
 
 def _client_for(role: str) -> Iterator[OpenClient]:
-    context = AuthContext(user_id=uuid.uuid4(), organization_id=_ORGANIZATION_ID, role=role)
+    context = Principal(
+        user_id=uuid.uuid4(),
+        organization_id=_ORGANIZATION_ID,
+        active_member_role=role,
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+    )
     app.dependency_overrides[deps.get_auth_context] = lambda: context
     app.dependency_overrides[deps.get_agent_registry_service] = lambda: AgentRegistryService(
         MagicMock()
@@ -143,7 +155,7 @@ async def test_a_viewer_with_an_edit_grant_reaches_the_route(viewer_client: Open
     with (
         patch(f"{REGISTRY_PATH}.agent_repo.get", new=AsyncMock(return_value=agent)),
         patch(
-            "app.services.access.resource_grant_repo.get_level",
+            "app.services.authz.shareable.resource_grant_repo.get_level",
             new=AsyncMock(return_value=GrantLevel.EDIT),
         ),
         patch(f"{REGISTRY_PATH}.agent_repo.update", new=AsyncMock(return_value=agent)),
@@ -223,12 +235,17 @@ async def test_an_edit_only_key_can_obtain_a_revision_without_reading_the_draft(
     agent = _agent()
     spec = AgentSpec(name="Private instructions", instructions="Do not disclose this")
     agent.draft_spec = spec.model_dump(mode="json")
-    ctx = AuthContext(
+    ctx = Principal(
         user_id=agent.owner_user_id,
         organization_id=_ORGANIZATION_ID,
-        role=OrgRoleName.OWNER,
+        active_member_role=OrgRoleName.OWNER,
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
         api_key_id=uuid.uuid4(),
+        credential=Credential.API_KEY,
+        impersonator_id=None,
         key_scopes=frozenset({Perm.AGENTS_EDIT}),
+        deployment_admin_granted=False,
     )
     app.dependency_overrides[deps.get_auth_context] = lambda: ctx
     with (
@@ -300,7 +317,7 @@ async def test_edit_grant_can_discard_to_the_latest_version_without_publishing(
     with (
         patch(f"{REGISTRY_PATH}.agent_repo.get", new=AsyncMock(return_value=agent)) as read,
         patch(
-            "app.services.access.resource_grant_repo.get_level",
+            "app.services.authz.shareable.resource_grant_repo.get_level",
             new=AsyncMock(return_value=GrantLevel.EDIT),
         ),
         patch(
@@ -414,12 +431,17 @@ async def test_discard_cannot_expose_the_published_spec_to_an_edit_only_key(
     owner_client: OpenClient,
 ) -> None:
     agent = _agent()
-    ctx = AuthContext(
+    ctx = Principal(
         user_id=agent.owner_user_id,
         organization_id=_ORGANIZATION_ID,
-        role=OrgRoleName.OWNER,
+        active_member_role=OrgRoleName.OWNER,
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
         api_key_id=uuid.uuid4(),
+        credential=Credential.API_KEY,
+        impersonator_id=None,
         key_scopes=frozenset({Perm.AGENTS_EDIT}),
+        deployment_admin_granted=False,
     )
     app.dependency_overrides[deps.get_auth_context] = lambda: ctx
     with (

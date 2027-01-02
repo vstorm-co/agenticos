@@ -1,5 +1,4 @@
 """The model steps' own logic around a stubbed request: prompts, ports and refusals.
-
 A real runner and model are `tests/integration/test_workflow_model_steps.py`'s;
 these pin what each step asks for, what it makes of the answer, and the
 configurations it refuses.
@@ -18,8 +17,9 @@ from pydantic import ValidationError
 
 from app.agents.spec import AgentSpec
 from app.core.exceptions import BadRequestError
-from app.core.permissions import AuthContext
 from app.db.models.agent_run import AgentRun, RunStatus
+from app.services.authz import Principal
+from app.services.authz.types import Credential, Execution
 from app.services.workflow_execution import context
 from app.workflows.contracts.results import Completed, Failed
 from app.workflows.nodes import _model_step
@@ -29,7 +29,6 @@ from app.workflows.nodes.ai_prompt import _handler as prompt
 from app.workflows.nodes.ai_rewrite import _handler as rewrite
 
 pytestmark = pytest.mark.anyio
-
 MODEL = str(uuid.uuid4())
 
 
@@ -41,7 +40,17 @@ def _dispatch(*, in_workflow: bool = True) -> context.DispatchContext:
         node_run_id=uuid.uuid4(),
         node_instance_id=uuid.uuid4(),
         attempt_no=1,
-        auth=AuthContext(user_id=uuid.uuid4(), organization_id=org, role="owner"),
+        auth=Principal(
+            user_id=uuid.uuid4(),
+            organization_id=org,
+            active_member_role="owner",
+            account_is_app_admin=False,
+            execution=Execution.REQUEST,
+            credential=Credential.SESSION,
+            impersonator_id=None,
+            key_scopes=None,
+            deployment_admin_granted=False,
+        ),
         resumed_agent_run_id=None,
         workflow_id=uuid.uuid4() if in_workflow else None,
     )
@@ -68,9 +77,7 @@ class TestAskAModel:
     async def test_it_asks_with_the_steps_instructions_and_hands_on_the_text(self, asked):
         asked.return_value = _answer("Warm lead.")
         config = prompt.AiPromptConfig(model_profile_id=MODEL, instructions="Score leads.")
-
         result = await _run(prompt, config, prompt.AiPromptInput(prompt="Acme, 500 seats"))
-
         assert isinstance(result, Completed) and result.output.text == "Warm lead."
         spec: AgentSpec = asked.await_args.args[1]
         assert spec.instructions == "Score leads." and spec.output_schema is None
@@ -96,9 +103,7 @@ class TestAskAModel:
     async def test_a_schema_asks_for_an_object_and_text_instead_fails(self, asked):
         schema = {"type": "object", "properties": {"score": {"type": "integer"}}}
         config = prompt.AiPromptConfig(model_profile_id=MODEL, structured_output_schema=schema)
-
         result = await _run(prompt, config, prompt.AiPromptInput(prompt="x"))
-
         assert asked.await_args.args[1].output_schema == schema
         assert isinstance(result, Failed) and result.error.code == "STRUCTURED_OUTPUT_MISMATCH"
 
@@ -121,9 +126,7 @@ class TestClassify:
 
     async def test_it_branches_on_the_category_the_model_chose(self, asked):
         asked.return_value = _answer(structured={"category": "support", "reason": "A bug"})
-
         result = await _run(classify, self.CONFIG, classify.AiClassifyInput(text="It crashes"))
-
         assert isinstance(result, Completed)
         assert (result.output.category, result.output.reason, result.output.text) == (
             "support",
@@ -143,9 +146,7 @@ class TestClassify:
 
     async def test_an_invented_category_fails_rather_than_taking_no_branch(self, asked):
         asked.return_value = _answer(structured={"category": "billing", "reason": "?"})
-
         result = await _run(classify, self.CONFIG, classify.AiClassifyInput(text="x"))
-
         assert isinstance(result, Failed) and result.error.code == "STRUCTURED_OUTPUT_MISMATCH"
 
     def test_a_port_per_category_then_other(self):
@@ -165,8 +166,6 @@ class TestClassify:
                     model_profile_id=MODEL,
                     categories=tuple(classify.Category(name=n, description="d") for n in names),
                 )
-
-    # -- confidence and the unsure port -------------------------------------------
 
     @staticmethod
     def _with_minimum(minimum: float | None) -> classify.AiClassifyConfig:
@@ -226,9 +225,7 @@ class TestClassify:
             "type": "number",
             "minimum": 0,
             "maximum": 1,
-            "description": (
-                "How sure you are that the category is right, from 0 (a guess) to 1 (certain)."
-            ),
+            "description": "How sure you are that the category is right, from 0 (a guess) to 1 (certain).",
         }
         assert spec.output_schema["required"] == ["category", "reason", "confidence"]
         assert "Give the reason in one sentence. Then say how sure you are" in spec.instructions
@@ -236,11 +233,9 @@ class TestClassify:
     async def test_without_a_minimum_the_step_asks_exactly_what_it_asked_before(self, asked):
         await self._classified(asked, None)
         spec: AgentSpec = asked.await_args.args[1]
-        assert spec.instructions == (
-            "Classify the text you are given into exactly one of these categories:\n"
-            "- sales: Wants to buy\n"
-            "- support: Needs help\n"
-            "If none of them fits, answer other. Give the reason in one sentence."
+        assert (
+            spec.instructions
+            == "Classify the text you are given into exactly one of these categories:\n- sales: Wants to buy\n- support: Needs help\nIf none of them fits, answer other. Give the reason in one sentence."
         )
         assert spec.output_schema == {
             "type": "object",
@@ -274,10 +269,7 @@ class TestClassify:
 
     def test_a_stored_config_from_before_validates(self):
         config = classify.AiClassifyConfig.model_validate(
-            {
-                "model_profile_id": MODEL,
-                "categories": [{"name": "sales", "description": "d"}],
-            }
+            {"model_profile_id": MODEL, "categories": [{"name": "sales", "description": "d"}]}
         )
         assert config.min_confidence is None
 
@@ -303,9 +295,7 @@ class TestExtract:
         config = extract.AiExtractConfig(
             model_profile_id=MODEL, output_schema=self.SCHEMA, instructions="Totals in EUR."
         )
-
         result = await _run(extract, config, extract.AiExtractInput(text="Total: 12.50 EUR"))
-
         assert isinstance(result, Completed) and result.output.data == {"total": 12.5}
         spec = asked.await_args.args[1]
         assert spec.output_schema == self.SCHEMA
@@ -339,9 +329,7 @@ class TestRewrite:
     async def test_the_settings_become_the_instructions(self, asked, settings, expected):
         asked.return_value = _answer("Done.")
         config = rewrite.AiRewriteConfig(model_profile_id=MODEL, **settings)
-
         result = await _run(rewrite, config, rewrite.AiRewriteInput(text="Long text"))
-
         assert isinstance(result, Completed) and result.output.text == "Done."
         assert expected in asked.await_args.args[1].instructions
 
@@ -354,11 +342,7 @@ class TestRewrite:
     ("handler", "config", "node_input"),
     [
         (prompt, prompt.AiPromptConfig(model_profile_id=MODEL), prompt.AiPromptInput(prompt="x")),
-        (
-            classify,
-            TestClassify.CONFIG,
-            classify.AiClassifyInput(text="x"),
-        ),
+        (classify, TestClassify.CONFIG, classify.AiClassifyInput(text="x")),
         (
             extract,
             extract.AiExtractConfig(model_profile_id=MODEL, output_schema=TestExtract.SCHEMA),
@@ -386,9 +370,7 @@ class TestEveryModelStep:
     ):
         service = MagicMock(problems=AsyncMock(return_value=["No access to this model"]))
         monkeypatch.setattr(_model_step, "WorkflowAgentService", lambda _db: service)
-
         problems = await handler.check_resources(MagicMock(), _dispatch().auth, config)
-
         assert problems == [("model_profile_id", "No access to this model")]
         assert await handler.check_resources(MagicMock(), _dispatch().auth, MagicMock()) == []
 
@@ -423,10 +405,8 @@ class TestTheRequest:
     async def test_it_runs_the_steps_agent_and_books_the_cost(self, runner):
         runner.execute.return_value = ("hi", self._run_row(RunStatus.COMPLETED))
         config = prompt.AiPromptConfig(model_profile_id=MODEL, max_cost_usd=0.2)
-
         with context.dispatching_as(_dispatch()) as scope:
             answer = await _model_step.ask(config, AgentSpec(name="x"), "go")
-
         assert isinstance(answer, _model_step.Answer) and answer.text == "hi"
         assert scope.cost == Decimal("0.01")
         assert runner.execute.await_args.kwargs["run_limit_usd"] == Decimal("0.2")
@@ -442,10 +422,8 @@ class TestTheRequest:
     async def test_a_run_that_did_not_complete_fails_with_its_code(self, runner):
         runner.execute.return_value = ("", self._run_row(RunStatus.BUDGET_EXCEEDED, cost="0"))
         config = prompt.AiPromptConfig(model_profile_id=MODEL)
-
         with context.dispatching_as(_dispatch()):
             answer = await _model_step.ask(config, AgentSpec(name="x"), "go")
-
         assert isinstance(answer, Failed) and answer.error.code == "AGENT_BUDGET_EXCEEDED"
         assert runner.execute.await_args.kwargs["run_limit_usd"] is None
 
@@ -459,7 +437,6 @@ class TestTheRequest:
         runner.execute.side_effect = RuntimeError("https://api.example.com/?key=sk-123")
         with context.dispatching_as(_dispatch()):
             broken = await _model_step.ask(config, AgentSpec(name="x"), "go")
-
         assert isinstance(refused, Failed) and refused.error.message == "No model selected"
         assert isinstance(broken, Failed) and "sk-123" not in broken.error.message
         assert "(RuntimeError)" in broken.error.message
@@ -482,10 +459,8 @@ class TestTheRequest:
 
         runner.execute.side_effect = spend_then_raise
         config = prompt.AiPromptConfig(model_profile_id=MODEL)
-
         with context.dispatching_as(_dispatch()) as scope:
             answer = await _model_step.ask(config, AgentSpec(name="x"), "go")
-
         assert isinstance(answer, Failed)
         assert scope.cost == Decimal("0.02")
         assert owned.await_args.args[2] is child
@@ -493,10 +468,8 @@ class TestTheRequest:
     async def test_a_run_that_never_opened_books_nothing(self, runner):
         runner.execute.side_effect = RuntimeError("provider down")
         config = prompt.AiPromptConfig(model_profile_id=MODEL)
-
         with context.dispatching_as(_dispatch()) as scope:
             await _model_step.ask(config, AgentSpec(name="x"), "go")
-
         assert scope.cost == Decimal(0)
 
     @pytest.mark.security

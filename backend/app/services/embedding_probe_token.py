@@ -26,9 +26,9 @@ from enum import StrEnum
 from uuid import UUID
 
 from app.core.field_errors import refused_field
-from app.core.permissions import AuthContext
 from app.core.security import create_embedding_probe_token, verify_special_token
 from app.db.models.knowledge_base import KnowledgeBase
+from app.services.authz.types import Principal
 from app.services.embedding_resolution import TargetIdentity
 
 PROBE_TOKEN_TTL = timedelta(minutes=10)
@@ -126,7 +126,7 @@ class ProbeClaims:
             )
 
 
-def mint_probe_token(ctx: AuthContext, binding: ProbeBinding) -> tuple[str, datetime]:
+def mint_probe_token(ctx: Principal, binding: ProbeBinding) -> tuple[str, datetime]:
     """Sign a proof for `binding`, and say when it stops being good."""
     token = create_embedding_probe_token(
         subject=ctx.subject_id,
@@ -139,7 +139,7 @@ def mint_probe_token(ctx: AuthContext, binding: ProbeBinding) -> tuple[str, date
     return token, datetime.now(UTC) + PROBE_TOKEN_TTL
 
 
-def read_probe_token(token: str | None, *, ctx: AuthContext, purpose: ProbePurpose) -> ProbeClaims:
+def read_probe_token(token: str | None, *, ctx: Principal, purpose: ProbePurpose) -> ProbeClaims:
     """Verify a proof for this caller and this save, or refuse the save.
 
     Raises:

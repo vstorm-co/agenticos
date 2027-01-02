@@ -6,8 +6,8 @@ from uuid import UUID, uuid4
 import pytest
 
 from app.core.permissions import OrgRoleName, Perm
-from app.services.api_key_policy import grantable_scopes
 from app.services.authz import Action, ApiKeyIssuanceTarget, AuthorizationService
+from app.services.authz.api_key_policy import grantable_scopes
 from app.services.authz.types import Credential, Execution, Principal, Reason
 
 pytestmark = pytest.mark.anyio
@@ -25,7 +25,7 @@ def _principal(
     app_admin: bool = False,
 ) -> Principal:
     return Principal(
-        subject_id=_USER,
+        user_id=_USER,
         organization_id=_ORG,
         active_member_role=role,
         account_is_app_admin=app_admin,
@@ -95,6 +95,30 @@ def test_viewer_app_admin_may_read_scope_catalog() -> None:
     )
     assert decision.allowed
     assert Perm.RUNS_VIEW not in grantable_scopes(role=OrgRoleName.VIEWER)
+
+
+def test_app_admin_without_membership_may_read_scope_catalog() -> None:
+    """Live bypass admits catalog even when there is no membership row."""
+    decision = _decide(
+        _principal(role=None, app_admin=True),
+        Action.API_KEY_SCOPE_CATALOG,
+    )
+    assert decision.allowed
+
+
+def test_app_admin_without_membership_cannot_issue_role_scopes() -> None:
+    """F-901: issuance still needs a member role for grantable scopes."""
+    decision = _decide(
+        _principal(role=None, app_admin=True),
+        Action.API_KEY_ISSUE,
+        requested=frozenset({Perm.AGENTS_VIEW}),
+    )
+    assert not decision.allowed and decision.reason is Reason.NO_ACTIVE_MEMBER
+
+
+def test_non_member_without_bypass_cannot_read_scope_catalog() -> None:
+    decision = _decide(_principal(role=None, app_admin=False), Action.API_KEY_SCOPE_CATALOG)
+    assert not decision.allowed and decision.reason is Reason.MISSING_PERMISSION
 
 
 def test_member_may_read_scope_catalog() -> None:

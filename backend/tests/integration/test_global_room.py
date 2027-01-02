@@ -7,13 +7,13 @@ from sqlalchemy import delete, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.exceptions import BadRequestError
-from app.core.permissions import AuthContext
 from app.db.models.conversation import Conversation, Message
 from app.db.models.conversation_member import ConversationMember
 from app.db.models.organization import OrganizationMember
 from app.repositories import conversation_repo, member_repo, room_repo
 from app.schemas.organization import OrganizationCreate
 from app.schemas.room import RoomCreate, RoomMembersAdd, RoomMessagePost, RoomUpdate
+from app.services.authz.types import Credential, Execution, Principal
 from app.services.member import MemberService, end_membership
 from app.services.organization import OrganizationService
 from app.services.room import RoomService
@@ -183,7 +183,17 @@ async def test_the_room_is_handed_over_with_the_organization(db: AsyncSession) -
     service, members = RoomService(db), MemberService(db)
 
     async def transfer(giver: uuid.UUID, taker: uuid.UUID) -> None:
-        ctx = AuthContext(user_id=giver, organization_id=organization, role="owner")
+        ctx = Principal(
+            user_id=giver,
+            organization_id=organization,
+            active_member_role="owner",
+            account_is_app_admin=False,
+            execution=Execution.REQUEST,
+            credential=Credential.SESSION,
+            impersonator_id=None,
+            key_scopes=None,
+            deployment_admin_granted=False,
+        )
         await members.transfer_ownership(organization, taker, ctx=ctx)
 
     # An organization without its room yet has nothing to hand over there.

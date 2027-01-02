@@ -1,5 +1,5 @@
 ---
-source_sha: "115f2cce8a93"
+source_sha: "6dd554de2954"
 ---
 
 # Architektura { #architecture }
@@ -446,10 +446,10 @@ zamiennika i automatycznego powtarzania przerwanych poleceń.
 
 Delegacja jest najostrzejszym przypadkiem tej zasady. Delegat jest wierszem; tak
 samo jego przypięta wersja, jego kolekcje, jego skille i jego sekrety, a każde
-z nich musi przejść przez `resolve_access`, zanim zostanie odczytane. Runner
+z nich musi przejść przez `AuthorizationService.authorize`, zanim zostanie odczytane. Runner
 obchodzi więc całe drzewo — zagnieżdżenie, ograniczenie głębokości, odmowę dla
 delegata już działającego wyżej w tym samym runie — póki wciąż trzyma sesję
-i kontekst uwierzytelnienia, i zostawia po sobie domknięcia budujące już
+i principal, i zostawia po sobie domknięcia budujące już
 rozwiązanego agenta oraz rejestrator zapisujący jeden wiersz. W czasie działania
 dzieje się praca procesora i Pydantic AI.
 
@@ -751,12 +751,15 @@ Dwie zależności, i tylko dwie:
 Wszystko inne idzie przez jedno z:
 
 ```python
-# A permission, on a collection route.
-@router.post("/agents", dependencies=[Depends(require(Perm.AGENTS_EDIT))])
+# A permission on a route with no {id}.
+@router.post("/agents", dependencies=[Depends(require(Perm.AGENTS_CREATE))])
 async def create_agent(...): ...
 
 # A permission on one row, resolved in the service.
-if not await resolve_access(db, ctx, agent, Perm.AGENTS_EDIT, resource_type=AGENT):
+decision = await AuthorizationService(db).authorize(
+    ctx, Action.AGENTS_EDIT, AgentTarget(agent_id=agent.id, row=agent)
+)
+if not decision.allowed:
     raise AuthorizationError(...)
 
 # A permission decided by a parameter, resolved in the service: scope=org
@@ -765,10 +768,10 @@ if not await resolve_access(db, ctx, agent, Perm.AGENTS_EDIT, resource_type=AGEN
 return await service.usage(ctx, scope=scope, ...)
 ```
 
-!!! note "`require(...)` nie należy do route'a działającego na jednym zasobie"
+!!! note "`require(...)` nie należy do route'a z `{id}`"
 
-    Bramka rolowa nie widzi grantów na wierszu, więc odrzuciłaby Viewera
-    z jawnym grantem `edit`, zanim `resolve_access` zdążyłoby poszerzyć jego
+    Bramka na route nie widzi grantów na wierszu, więc odrzuciłaby Viewera
+    z jawnym grantem `edit`, zanim `authorize` zdążyłoby poszerzyć jego
     dostęp. Ten sam kształt obowiązuje, gdy o pytaniu decyduje *parametr* —
     `GET /stats/usage?scope=own` musi być osiągalne dla zwykłego członka, więc
     jego bramka mieszka w serwisie. `tests/api/test_platform_routes.py` pilnuje
@@ -803,11 +806,6 @@ return await service.usage(ctx, scope=scope, ...)
     (`tests/test_dashboard_registry.py` pilnuje równości obu odbić); przy odczycie
     opcje wracają dosłownie, bo agent, który został od tamtej pory usunięty, nie
     może pociągnąć za sobą całego układu.
-
-`UserRole`, `User.has_role()`, `RoleChecker`, `CurrentAdmin` i
-`CurrentSuperuser` były modelem z szablonu i zniknęły, razem z kolumną
-`users.role`, która odeszła wraz ze zgnieceniem migracji w `0001_baseline`. Były trzecią odpowiedzią na pytanie,
-które miało już dwie.
 
 ### Ochrona przed IDOR { #idor-protection }
 
@@ -860,7 +858,7 @@ Cztery konsekwencje, które warto znać:
   postawiła, i nie zmienia w wątku nic, więc ktoś, komu rozmowę udostępniono, może
   ją oznaczyć dokładnie tak jak jej właściciel. `for_write` odmówiłoby tu właśnie
   temu czytelnikowi, dla którego ta funkcja istnieje. Oba route'y niosą `Auth`
-  z tego samego powodu co każdy inny odczyt rozmowy: bez kontekstu
+  z tego samego powodu co każdy inny odczyt rozmowy: bez principala
   `_may_read_trigger_log` odpowiada fałszem, a log przebiegów triggera, który
   wywołujący może otworzyć dzięki `runs:view`, byłby czymś, czego nie mógłby
   oznaczyć gwiazdką (#1254).

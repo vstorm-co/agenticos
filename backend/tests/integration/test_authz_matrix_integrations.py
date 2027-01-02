@@ -1,3 +1,5 @@
+from app.services.authz import Principal
+
 """The integrations characterization matrix, `docs/plans/authz/m0/matrices/integrations.yaml`.
 
 One test per case in the YAML, the pytest id being the case's ID. The YAML holds
@@ -32,7 +34,7 @@ from app.clients.redis import RedisClient
 from app.core.exceptions import AuthorizationError
 from app.core.mail_credential import ImapCredential
 from app.core.odoo_credential import OdooCredential
-from app.core.permissions import AuthContext, OrgRoleName
+from app.core.permissions import OrgRoleName
 from app.core.secret_kinds import SecretKind
 from app.core.security import verify_token
 from app.db.models.agent import AgentVersion
@@ -201,7 +203,7 @@ async def _workflow_run(
 
 async def _binding_author(
     w: World, principal: str, *, agent_run: AgentRun | None, workflow_run: WorkflowRun | None
-) -> AuthContext:
+) -> Principal:
     w.acted_as.add(principal)
     return await authority.run_author(
         w.db,
@@ -252,9 +254,12 @@ async def _(w: World) -> Outcome:
 async def _(w: World) -> Outcome:
     run = await _agent_run(w, version_publisher="P-BUILDER", run_user="P-MEMBER")
 
-    async def rebuilt() -> AuthContext:
+    async def rebuilt() -> Principal:
         ctx = await _binding_author(w, "P-BUILDER", agent_run=run, workflow_run=None)
-        assert ctx.user_id == w.users["P-BUILDER"].id and ctx.role == OrgRoleName.BUILDER.value
+        assert (
+            ctx.user_id == w.users["P-BUILDER"].id
+            and ctx.active_member_role == OrgRoleName.BUILDER.value
+        )
         return ctx
 
     return await outcome(rebuilt)
@@ -271,9 +276,12 @@ async def _(w: World) -> Outcome:
 async def _(w: World) -> Outcome:
     run = await _agent_run(w, version_publisher=None, run_user="P-MEMBER", published=False)
 
-    async def rebuilt() -> AuthContext:
+    async def rebuilt() -> Principal:
         ctx = await _binding_author(w, "P-MEMBER", agent_run=run, workflow_run=None)
-        assert ctx.user_id == w.users["P-MEMBER"].id and ctx.role == OrgRoleName.MEMBER.value
+        assert (
+            ctx.user_id == w.users["P-MEMBER"].id
+            and ctx.active_member_role == OrgRoleName.MEMBER.value
+        )
         return ctx
 
     return await outcome(rebuilt)
@@ -291,9 +299,12 @@ async def _(w: World) -> Outcome:
 async def _(w: World) -> Outcome:
     run = await _workflow_run(w, version_publisher="P-BUILDER", principal="P-MEMBER")
 
-    async def rebuilt() -> AuthContext:
+    async def rebuilt() -> Principal:
         ctx = await _binding_author(w, "P-BUILDER", agent_run=None, workflow_run=run)
-        assert ctx.user_id == w.users["P-BUILDER"].id and ctx.role == OrgRoleName.BUILDER.value
+        assert (
+            ctx.user_id == w.users["P-BUILDER"].id
+            and ctx.active_member_role == OrgRoleName.BUILDER.value
+        )
         return ctx
 
     return await outcome(rebuilt)
@@ -310,9 +321,12 @@ async def _(w: World) -> Outcome:
 async def _(w: World) -> Outcome:
     run = await _workflow_run(w, version_publisher=None, principal="P-BUILDER", published=False)
 
-    async def rebuilt() -> AuthContext:
+    async def rebuilt() -> Principal:
         ctx = await _binding_author(w, "P-BUILDER", agent_run=None, workflow_run=run)
-        assert ctx.user_id == w.users["P-BUILDER"].id and ctx.role == OrgRoleName.BUILDER.value
+        assert (
+            ctx.user_id == w.users["P-BUILDER"].id
+            and ctx.active_member_role == OrgRoleName.BUILDER.value
+        )
         return ctx
 
     return await outcome(rebuilt)
@@ -536,7 +550,7 @@ def _imap() -> ImapCredential:
     )
 
 
-async def _impersonated(w: World, target: str = "P-MEMBER") -> AuthContext:
+async def _impersonated(w: World, target: str = "P-MEMBER") -> Principal:
     """`target`'s context with an app admin's impersonation bound, as the auth dependency leaves it."""
     token = await w.impersonate(target=target)
     payload = verify_token(token)
@@ -623,7 +637,7 @@ async def _(w: World) -> Outcome:
         )
 
 
-async def _slack_token(w: World, ctx: AuthContext) -> Outcome:
+async def _slack_token(w: World, ctx: Principal) -> Outcome:
     identified = AsyncMock(return_value=("Workspace / Bot", ["channels:history"]))
     with patch("app.services.mcp_connection.slack_oauth.identify", new=identified):
         return await outcome(
@@ -789,7 +803,7 @@ async def _held(
 async def _saved(
     w: World,
     service: DropboxAuthorizationService,
-    ctx: AuthContext,
+    ctx: Principal,
     *,
     handle: str,
     hold_id: str,
@@ -919,7 +933,7 @@ async def _(w: World) -> Outcome:
     return await outcome(lambda: _left_in_place(False))
 
 
-async def _managed_account_start(w: World, ctx: AuthContext) -> Outcome:
+async def _managed_account_start(w: World, ctx: Principal) -> Outcome:
     from app.services.integrations import bridge
 
     started = AsyncMock(

@@ -1,5 +1,4 @@
 """The schedule a trigger node accepts, and a chat run's answer (#1792).
-
 The database CHECK says the same things about an exposure's columns; these are
 the problems a publish reports on the node instead of an IntegrityError, and
 the one branch of a chat answer the end-to-end suite does not reach - a run
@@ -13,9 +12,10 @@ import pytest
 from pydantic import ValidationError
 
 from app.core.exceptions import AuthorizationError
-from app.core.permissions import CUSTOM_ROLE, AuthContext, OrgRoleName, Perm, Scope
+from app.core.permissions import CUSTOM_ROLE, OrgRoleName, Perm, Scope
 from app.db.models.workflow_run import WorkflowRunStatus
-from app.repositories import member_repo
+from app.services.authz import Principal
+from app.services.authz.types import Credential, Execution
 from app.services.workflow_execution import delivery
 from app.workflows.nodes._triggers import ScheduleTriggerConfig
 
@@ -47,7 +47,6 @@ def test_a_schedule_trigger_that_could_never_fire_is_refused(fields):
 def test_a_schedule_trigger_defaults_to_hourly():
     config = ScheduleTriggerConfig()
     assert (config.schedule_kind, config.interval_seconds, config.input) == ("interval", 3600, {})
-    # A cron schedule keeps the interval's default, which switching it on ignores.
     assert (
         ScheduleTriggerConfig(schedule_kind="cron", cron_expression="0 9 * * 1-5").cron_expression
         == "0 9 * * 1-5"
@@ -73,7 +72,6 @@ async def test_a_chat_run_with_a_text_answer_says_it_in_the_message():
         await delivery.deliver_result(MagicMock(), run=run)
     kwargs = write.await_args.kwargs
     assert kwargs["content"] == "Three leads are ready."
-    # A workflow deleted under a finishing run leaves the card without a name.
     card, words = kwargs["parts"]
     assert "workflow_name" not in card
     assert card["error"] == "The last step failed"
@@ -83,7 +81,7 @@ async def test_a_chat_run_with_a_text_answer_says_it_in_the_message():
 @pytest.mark.parametrize("name", [None, "Planner"])
 async def test_a_chat_run_is_saved_before_it_finishes(name: str | None):
     run = MagicMock(id=uuid.uuid4(), workflow_id=uuid.uuid4(), status=WorkflowRunStatus.RUNNING)
-    conversation_id, organization_id = uuid.uuid4(), uuid.uuid4()
+    conversation_id, organization_id = (uuid.uuid4(), uuid.uuid4())
     workflow = None if name is None else MagicMock(name=name)
     if workflow is not None:
         workflow.name = name
@@ -134,18 +132,35 @@ def test_shared_mail_requires_organization_scope_at_publish_and_fire() -> None:
     graph = WorkflowGraph(entry_node_id=node.id, nodes=(node,))
     version = WorkflowVersion(id=uuid.uuid4(), graph=graph.model_dump(mode="json"))
     exposure = WorkflowExposure(adapter=ExposureAdapter.OUTLOOK.value, node_instance_id=node.id)
-    ctx = AuthContext(
+    ctx = Principal(
         user_id=uuid.uuid4(),
         organization_id=uuid.uuid4(),
-        role=CUSTOM_ROLE,
+        active_member_role=CUSTOM_ROLE,
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+        custom_role_id=None,
         role_perms=((Perm.MCP_MANAGE, Scope.OWN),),
     )
     service = WorkflowExposureService(MagicMock())
     with pytest.raises(AuthorizationError, match="mcp:manage"):
         service._guard_shared_mailbox(ctx, version, node.id)
     assert not service._still_publishable(ctx, exposure, version)
-    builder = AuthContext(
-        user_id=ctx.user_id, organization_id=ctx.organization_id, role=OrgRoleName.BUILDER
+    builder = Principal(
+        user_id=ctx.user_id,
+        organization_id=ctx.organization_id,
+        active_member_role=OrgRoleName.BUILDER,
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+        custom_role_id=None,
+        role_perms=None,
     )
     service._guard_shared_mailbox(builder, version, node.id)
     assert service._still_publishable(builder, exposure, version)
@@ -158,13 +173,16 @@ async def test_background_authority_refuses_a_user_lost_after_membership_read(mo
     from types import SimpleNamespace
 
     module = importlib.import_module("app.services.workflow_exposure")
+    from app.services.authz import principals as principal_mod
+
     monkeypatch.setattr(
-        member_repo,
+        principal_mod.member_repo,
         "get_active",
         AsyncMock(return_value=SimpleNamespace(role="viewer", role_perms=None)),
     )
     user = None if active is None else SimpleNamespace(is_active=False, is_app_admin=True)
     monkeypatch.setattr(module.user_repo, "get_by_id", AsyncMock(return_value=user))
+    monkeypatch.setattr(principal_mod.user_repo, "get_by_id", AsyncMock(return_value=user))
     exposure = SimpleNamespace(
         execution_principal_user_id=uuid.uuid4(), organization_id=uuid.uuid4()
     )
@@ -189,12 +207,22 @@ async def test_archiving_pauses_only_the_registrations_that_are_running(monkeypa
     )
     monkeypatch.setattr(module.workflow_exposure_repo, "update", update)
     monkeypatch.setattr(module, "record_audit", audit)
-    ctx = AuthContext(user_id=uuid.uuid4(), organization_id=uuid.uuid4(), role=OrgRoleName.OWNER)
-
+    ctx = Principal(
+        user_id=uuid.uuid4(),
+        organization_id=uuid.uuid4(),
+        active_member_role=OrgRoleName.OWNER,
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+        custom_role_id=None,
+        role_perms=None,
+    )
     await module.WorkflowExposureService(MagicMock()).pause(
         ctx, SimpleNamespace(id=running.workflow_id)
     )
-
     assert [call.kwargs["exposure"] for call in update.await_args_list] == [running]
     assert update.await_args.kwargs["update_data"] == {"is_active": False}
     assert [call.kwargs["action"] for call in audit.await_args_list] == ["workflow.exposure_paused"]

@@ -1,15 +1,32 @@
 # AgenticOS – Centralizing Access Control: Analysis and Migration Plan
 
-Status: in progress · Date: 2026-12-03 · Updated: 2026-12-14 (M6 started on
-`authz-centralization` from m5 tip: `PrincipalService.holds` /
-`app_admin_bypass_for`; `AuthContext.permissions` uses engine bypass;
-`require` + F-208 groups/directory/discord migrated) · Target repo:
+Status: in progress · Date: 2026-12-03 · Updated: 2026-12-31 (Q7-A / Q2-as-today
+closed; **M7 F0–F5** landed; Q5 closed **engine-filter-query**; **M8** deleted the
+three legacy helpers; **[M9](#m9-retire-list-reach-kwargs)** landed 2026-12-21;
+**[M10](#m10-resolve-the-principal-once)** in progress (principal resolved once;
+`AuthContext` and `context_facts` retired; exit verification still open);
+leftover conversation, custom-role, and admission rules now decide on the
+engine with the same allow/deny; **[M11](#m11-unify-sharing-decisions)** plans
+named share Actions on the same engine; remaining data paths are in
+[REMAINING_DATA_PATHS.md](REMAINING_DATA_PATHS.md); former
+`OPEN.md` / `FILTER_QUERY_PLAN.md` folded into this plan) · Target repo:
 `agenticos` (backend: `backend/app`)
 
 M0–M3 are done. M4 (execution identities / `org:act` / F-106–F-108) is
 snapshotted as the m5 base; remaining M4 exit items stay on the m4 worktree.
 M5 domain backlog is complete; **M6 in progress** on `authz-centralization`
-(reader + bypass unification, then AuthContext↔Principal collapse — §6 M6).
+(reader + bypass unification). **[M10](#m10-resolve-the-principal-once)** has
+collapsed `AuthContext` into `Principal` and deleted `context_facts`; exit
+verification is still open.
+**M7** shipped engine-owned list reach and the Q5 tenant predicate on 2026-12-16.
+**M8** deleted `resolve_access` / legacy `accessible_ids` / `visible_resource_ids`
+(2026-12-17). **[M9](#m9-retire-list-reach-kwargs)** dropped authz-encoded `see_all` /
+reach `shared_ids` and KB `see_all_org` / `listing_view_reach` (**2026-12-21**):
+list paths are product `Select` + `filter_query` + execute before count/pagination.
+`shareable_list_reach` / `collections_view_reach` remain inside `authz/` for
+`filter_query` / `accessible_ids`. Non-reach product uses (e.g. dataset
+`edit_ids`/`run_ids`, agent `archive_shared_ids`, workflow waiting-question scopes)
+stay as-is.
 
 All numbers below are approximate `grep` counts over `backend/app` (tests excluded),
 taken on 2026-12-03. They indicate scale, not exact totals. Re-check them before
@@ -278,7 +295,7 @@ function. Existing differences between origins are often intentional. For exampl
 | `from_request` | the non-member refusal and the `AuthContext(` in `get_auth_context`, `get_path_org_context` (a key-authenticated request never reaches it: both return `caller.context` from `for_api_key`) | resolved user + membership + org (not `Request`) | signed-in person | current role; a non-member app admin is admitted with an empty role (reachable only from `get_path_org_context`, see the admission table below); otherwise `NotFoundError` |
 | `for_api_key` | the `AuthContext(` in `ApiKeyService._caller` | an authenticated key + its issuer + their membership (already loaded) | the issuer, narrowed to the key's scopes | current role ∩ key scopes; app admin only with `deployment:admin` |
 | `for_member` | `member_context` | organization + user | member, current role | `None` if not an active member |
-| `for_agent_tool` | `acting_member` | agent run's identifiers (text) | run's person, current role | `None` → refused if no longer an active member |
+| `for_agent_tool` | `acting_member` | agent run's identifiers (text) | run's person, current role; admin fact forced off (Q7-A via `for_tool_member`) | `None` → refused if no longer an active member |
 | `for_job` | `job_context` | starter + optional API key | starter, narrowed to the key now | key revoked → `AuthenticationError`; no personal memory |
 | `for_trigger_fire` | `AgentTriggerService._creator_context` | stored trigger creator | creator | event-fired: memory read-only |
 | `for_workflow_dispatch` | the principal part of `_principal_context` | `execution_principal_user_id` | starter | re-checked every node, else `PrincipalRevokedError` |
@@ -326,7 +343,7 @@ their membership row in place (`repositories/member.py`).
 |---|---|
 | `from_request` | a membership row (`get`); otherwise 404. A non-member app admin is admitted with an empty role only from `get_path_org_context`: on `get_auth_context` the branch is unreachable, because `get_active_organization` has already answered 404 to every non-member, app admins included |
 | `for_api_key` | the issuer is an active member of the key's organization. Checked in `_caller`'s authentication part, which stays in `ApiKeyService`; M3 decides whether this check becomes part of `org:act` |
-| `for_member`, `for_agent_tool` | `get_active`; otherwise `None` |
+| `for_member`, `for_agent_tool` / `for_tool_member` | `get_active`; otherwise `None`. Tools force `account_is_app_admin=False` (Q7-A) |
 | `for_job` | `get_active`; otherwise `None`. Started with a key: through `_caller`, a revoked, deleted or foreign key → `AuthenticationError` |
 | `for_trigger_fire` | `get_active`; otherwise `None` |
 | `for_workflow_dispatch` | an active user and `get_active`; otherwise `PrincipalRevokedError` |
@@ -356,12 +373,11 @@ before it returns a context, and refuses there. The rule lives once, in the engi
 the early call is only the enforcement point. The early call goes only when both
 hold: §9 question 5 is done, and every policy checks admission as above.
 
-`for_agent_tool` keeps its own method although today it is `for_member` behind a
-parse of the run's text identifiers. It is a distinct origin (a tool acting for the
-run's person mid-run), and the parse and the "no person, no context" handling belong
-in one place, not in its ≈12 call sites. Its rule is not scheduled to diverge from
-`for_member` by itself: an agent tool runs inside whatever run called it, a live chat
-turn or an unattended trigger fire, API run or telephone call.
+`for_agent_tool` keeps its own method as a parse of the run's text identifiers onto
+`for_tool_member` (Q7-A: tools never get `app_admin_bypass`). It is a distinct origin
+(a tool acting for the run's person mid-run); the parse and the "no person, no
+context" handling belong in one place, not in its ≈12 call sites. Live sockets /
+console keep bypass via `for_socket_member` / `for_member`.
 
 #### The app admin bypass
 
@@ -481,6 +497,12 @@ authorize(principal, action, resource, context=None) -> Decision   # single row
 filter_query(principal, action, query) -> Select                   # lists (today: visible_resource_ids)
 accessible_ids(principal, action, resources) -> set[UUID]          # UI flags (today: accessible_ids)
 ```
+
+Post-M6 implementation: **§6 M7** (`filter_query` F0–F5; Q5 closed
+**engine-filter-query** 2026-12-16). **§6 M8** completes caller migration and
+removes the engine's dependency on the legacy functions.
+Migration workflow: `.claude/skills/authz-engine-migration/` (row → list → UI
+batch per type; do not big-bang all rows before lists).
 
 `Decision`:
 ```python
@@ -947,7 +969,7 @@ them), with `context_facts` as the bridge while both exist.
   moved onto `for_provisioning_owner`, `for_deferred_member` (agent_runner
   resume), `for_notification_visibility`, `for_channel_prompt_reader`, and
   `AuthContext.anonymous` (project teardown). Exit still needs full M0 green,
-  `inventory --final`, and §9 Q5/Q7/Q2 carve-outs listed or closed.
+  `inventory --final`, and carve-outs listed or closed (Q7/Q2/Q5 closed).
 
 **Sequence (required order):**
 
@@ -963,11 +985,10 @@ them), with `context_facts` as the bridge while both exist.
    (`account_is_app_admin`); only `app_admin_bypass(principal)` decides. Prefer
    `request_facts` / explicit facts methods over reconstructing facts from a
    legacy context.
-3. **Collapse `AuthContext` ↔ `Principal`.** Keep thin compatibility methods
-   only while step 1 unfinished. Then remove decision methods from
-   `AuthContext`. Keep `subject_id` as a guarded fact accessor (attribution /
-   audit), not a policy. Field rename / nesting is last and optional if the
-   bag already mirrors `Principal`.
+3. **Prepare for [M10](#m10-resolve-the-principal-once).** Remove decision
+   methods from `AuthContext`. Keep `subject_id` as a guarded fact accessor
+   (attribution / audit), not a policy. M10 retires the remaining conversion
+   and makes `Principal` the single representation.
 4. **Construction allowlist.** Delete remaining hand-built authorization
    contexts outside `services/authz/` (plus the explicit allowlist of
    non-principal sites). Guard tests: no new policy decisions outside
@@ -976,15 +997,16 @@ them), with `context_facts` as the bridge while both exist.
 
 **Carve-outs (do not claim full §1 purity without them):**
 
-Listed in `docs/plans/authz/m6/carve_outs.yaml` (open until product closes them):
+Machine list: `docs/plans/authz/m6/carve_outs.yaml`.
 
-- §9 question 5: early `org:act` / every data access through the engine.
-- §9 question 7: agent-tool live vs deferred bypass.
-- §9 question 2 limits: what deployment admin may read / modify / act-as.
+| ID | Status | Notes |
+|---|---|---|
+| **Q7** | **closed** (Q7-A) | Tools never get `app_admin_bypass`; socket/console live may. |
+| **Q2** | **closed** (Q2-as-today) | Freeze current personal-data surface rules; no admin read-all migration. |
+| **Q5** | **closed** (engine-filter-query) | F5: engine tenant predicate on listables; filters + HTTP/deferred `org:act` retained. |
 
-Until those land, holding an `AuthContext` may still mean "admitted", and some
-origins may still reconstruct authority the old way — keep each carve-out listed
-here and in the inventory.
+Q5 is closed; holding an `AuthContext` may still imply HTTP/deferred admission
+until inventory justifies peeling constructor `org:act` (see `carve_outs.yaml`).
 
 **Harness:** rebuild variant contexts through the principal service; assert
 outcomes through the engine (not via `ctx.has`). Mutation sweep breaks
@@ -993,7 +1015,569 @@ outcomes through the engine (not via `ctx.has`). Mutation sweep breaks
 **Done when:** no decision methods on `AuthContext`; constructors do not set an
 effective-admin flag; only justified sites construct contexts; thin-reader
 grep is empty (or allowlisted with reason); M0 green; inventory `--final`
-passes for the migrated surface; open carve-outs listed or closed.
+passes for the migrated surface; carve-outs listed or closed (Q5 closed via M7 F5).
+
+### M7: Engine-owned `filter_query` and Q5 tenant/admission
+
+**Status:** F0–F5 landed 2026-12-16 on `authz-centralization`; **Q5 closed**
+(**engine-filter-query**). Skill:
+`.claude/skills/authz-engine-migration/` (per-type order `authorize` →
+`filter_query` → `accessible_ids`).
+
+**F0 (2026-12-16):** `AuthorizationService.filter_query`; `SeeAll`/`Empty`
+(`list_reach.py`); listable `COLLECTIONS_VIEW` predicate; engine
+`listing_view_reach` shim on the KB listing path.
+
+**F1 (2026-12-16):** KB list vertical on engine reach — `accessible_select`
+(product scopes only); default `list_accessible` → `filter_query`; public path no
+longer calls `listing_view_reach` / `see_all_org` + `get_accessible`; `Empty`
+predicate drops org rows only (APP/personal stay in product select).
+
+**F2 — complete (2026-12-16, incl. F2.1):**
+
+- `shareable_list_reach` / `shareable_list_predicate` in `list_reach.py` (org
+  tenant + `visible_to_caller`; shareable `Empty` → `false()`).
+- Listable actions: `Action.AGENTS_VIEW`, `Action.WORKFLOWS_VIEW`,
+  `Action.SKILLS_VIEW` on `LISTABLE`; row reads on agents / workflows / skills
+  call `authorize` + typed targets (engine shareable path still uses
+  `resolve_access` internally until policies deepen).
+- Primary lists on `listing_select` + `filter_query`: `agent_registry`
+  (`list_agents` / `list_labels` / `any_visible`), `workflow_registry.list`,
+  skills (`list_skills` / arrange / categories / gallery installed).
+- **F2.1 closed:** `agent_presence._visible` and `group_sharing._candidates`
+  on `filter_query`; no production `visible_resource_ids` outside
+  `access.accessible_ids`.
+- **Accepted shims (not F2 blockers):** agent-adjacent listings that still
+  thread `shareable_list_reach` → repo `see_all` / `shared_ids` (triggers,
+  workflow facade/stats, scoring, conversation); `shared_with_me` grant
+  lookups in agent/skill listing builders; `AGENTS_CONFIGURATION` on
+  non-workflow agents still via `may_view_configuration`.
+
+**F3 (2026-12-16):**
+
+- `LISTABLE` / row `authorize` for artifacts, secrets, datasets, projects,
+  context, event sources, tables (+ `AGENTS_RUN`).
+- Primary lists on `listing_select` + `filter_query` (or
+  `shareable_list_reach` → legacy repo kwargs where Select migration was
+  deferred): artifacts, secrets, datasets, projects, context, event sources,
+  tables; F2 leftovers (presence/triggers/facade/stats/scoring/group_sharing/
+  conversation/agent archive+run grants) cleared of `visible_resource_ids`.
+
+**F4 (2026-12-16):**
+
+- `AuthorizationService.accessible_ids` on shareable actions (`perm_for_action`
+  / `shareable_list_reach` over candidate rows — not N× `authorize`, and not
+  `visible_resource_ids`).
+- `access.accessible_ids` shim: mapped `(resource_type, perm)` → engine;
+  unmapped perms still use the legacy inline path (until those actions register).
+- `visible_resource_ids` remains only in the **unmapped** batch fallback in
+  `access.accessible_ids`. Neither the mapped path nor the engine calls it.
+
+**F5 (2026-12-16) — Q5 `engine-filter-query`:**
+
+- Listable predicates **AND** an engine-owned tenant clause:
+  **shareables** `organization_id == principal.organization_id`;
+  **collections** non-ORG scopes OR matching `organization_id`.
+  `SeeAll` / `Scope.ALL` still skips visibility/grant reach only (tenant still
+  applies).
+- **No Postgres RLS** this milestone. Repository/product `organization_id`
+  filters remain defense-in-depth (~2200 sites).
+- **HTTP admission** (`get_active_organization` / membership) and **deferred**
+  `org:act` on `for_trigger_fire` / `for_workflow_dispatch` **kept** until
+  inventory shows every data access is engine-gated; F5 v1 did **not** drop
+  early `org:act`-only enforcement.
+- Row `authorize` on migrated shareables/KB gains **admission**
+  (member or `app_admin_bypass`) alongside tenant checks.
+
+**Problem:** `authorize(principal, action, resource)` decides one row. Listings
+still use `visible_resource_ids` / `see_all` + grant ids (`None` = role reaches
+everything). Moving that helper into `authz/` is not enough — lists need an
+engine API whose SQL form matches the row policy on `Principal`.
+
+**Goal:** one list API on the authorization engine — same named policy as
+`authorize`, expressed as a SQL predicate — so services stop assembling reach
+from `visible_resource_ids`.
+
+```python
+authorize(principal, action, resource, context=None) -> Decision   # single row
+filter_query(principal, action, query) -> Select                   # lists
+accessible_ids(principal, action, resources) -> set[UUID]          # UI batch
+```
+
+**Invariant:** for every fixture row of a migrated type,
+`authorize` allows ⟺ the row appears in `filter_query`’s result set.
+
+**Non-goals:** list-as-N-`authorize`; collapsing `SeeAll` (`None`) into `[]`;
+putting search/sort/pagination into the policy; requiring every action to have
+a SQL form (only **listable** actions); claiming Q5 closed after reach-only
+work (F0–F4).
+
+**Contracts**
+
+| | Today (list helpers) | Target |
+|---|---|---|
+| Subject | `AuthContext` | `Principal` (bridge via `principal_from_ctx` until readers migrate) |
+| Action | `Perm` + `ResourceType` | Same action catalog as row (`collections:view`, …) |
+| Reach encoding | `None` \| `list[UUID]` to the service | Internal to the engine; services never see `see_all` / grant ids |
+
+Every **listable** action registers a named policy with (1) **row**
+`decide(principal, resource) -> Decision` and (2) **list**
+`predicate(principal, table) -> Clause | SeeAll | Empty`. `SeeAll` = do not AND
+a visibility/grant predicate onto org rows (tenant/admission still apply when
+F5 lands). `Empty` = principal cannot hold the action → `0=1`, never “see all.”
+
+Call-site pattern: services own product filters; the engine owns who may see —
+`q = await authz.filter_query(principal, Action.AGENTS_VIEW, q)`.
+
+**Phases**
+
+| Phase | Deliver | Done when |
+|---|---|---|
+| **F0** | `AuthorizationService.filter_query`; `SeeAll`/`Empty`; registry listable `predicate`; shim one path (e.g. KB `listing_view_reach`) | API exists; one list path uses it; existing list tests pass |
+| **F1** | KB vertical: named policy = today’s `allows_kb` / `get_accessible`; drop `listing_view_reach` / `see_all` kwargs on public path | No KB list site reads `visible_resource_ids` / `listing_view_reach`; list/detail agree on fixtures |
+| **F2** | Default shareable predicate; migrate agents, workflows, skills | Those services no longer call `visible_resource_ids` for list reach |
+| **F3** | Artifacts/pages, secrets, datasets, leftover call sites | `visible_resource_ids` gone from production (or test-only alias) |
+| **F4** | `accessible_ids` via engine (`shareable_list_reach` over candidates, not N `authorize`) — **done 2026-12-16** | Mapped UI batch on engine; shim `access.accessible_ids`; parity tests; `visible_resource_ids` not on batch path |
+| **F5** | **Q5** — engine tenant predicate on listables; row admission on migrated shareables/KB; no RLS; constructor/deferred `org:act` retained — **done 2026-12-16** | `engine-filter-query` shipped; `carve_outs.yaml` Q5 → `closed` |
+
+| Layer | What it centralizes | Closes Q5? |
+|---|---|---|
+| F0–F4 | **Reach** (who sees which rows inside an admitted org) | No |
+| F5 | **Tenant on listables** (+ row admission on migrated types); not all data paths engine-gated yet | Yes (carve-out) |
+
+**Test bar (every migrated type):** row ↔ list equivalence on M0 matrix cases;
+`Scope.ALL` → `SeeAll`; anonymous / no subject → empty never `SeeAll`; key
+ceiling: list must not show what `authorize` would refuse; authz predicate
+before limit/offset.
+
+**Exit checklist**
+
+- [x] `filter_query` public; listable policies registered with predicates (F0–F3, 2026-12-16)
+- [x] KB + default shareables + remaining list sites migrated (F1–F3, 2026-12-16)
+- [x] `visible_resource_ids` gone from production list reach (legacy helper / unmapped batch fallback only)
+- [x] `accessible_ids` on engine (F4, 2026-12-16)
+- [x] Q5 path chosen and shipped — **engine-filter-query** (**F5**, 2026-12-16)
+- [x] §1 [B] list line matches code; `carve_outs.yaml` Q5 updated (closed)
+
+**References:** today’s list encoding `services/access.py`
+`visible_resource_ids`; KB wrapper `collection_policy.listing_view_reach`;
+KB SQL form `repositories/knowledge_base.get_accessible`.
+
+### M8: Retire the three legacy access helpers
+
+**Status:** done (2026-12-17). The three definitions are removed from
+`backend/app/services/access.py`; [dependency baseline](m8/legacy_access.txt) is
+empty; the AST guard passes. Callers use `AuthorizationService.authorize` /
+`filter_query` / `accessible_ids`. The rest of `access.py` (ResourceType
+constants, scope/grant maps, `can_read_workflow_task`, …) remains. Full backend
+suite / M0 matrices / mutation compare still belong in the merge verification
+pass.
+
+**Starting point** ([post-M7 inventory](m7/FULL_COVERAGE_GAP.md), `backend/app`,
+2026-12-17; counts are `await` sites, not distinct policies):
+
+- **Row:** `resolve_access` → `AuthorizationService.authorize`. The 191 calls
+  include the engine's own `_authorize_shareable` and the org KB policy in
+  `collection_policy.allows_kb`. Moving only service callers leaves both dependencies.
+- **List:** `visible_resource_ids` → `AuthorizationService.filter_query` for
+  product queries. M7 removed direct list calls, but some services still pass
+  reach as `see_all` / `shared_ids`. The one remaining helper call is a **batch**
+  fallback; retire it with the batch migration, not with a SQL query.
+- **Batch:** `access.accessible_ids` → `AuthorizationService.accessible_ids`.
+  The 100 direct calls still use the old signature. Mapped calls already delegate;
+  the agent-identity branch and unmapped fallback do not.
+
+**First changes (2026-12-17):**
+
+- `authz/shareable.py` now owns the shared row and agent-grant checks. The engine
+  and org KB policy no longer call `resolve_access`; that function delegates to
+  the shared policy for remaining callers. The policy still takes `AuthContext`.
+- Event source listings use engine SQL and direct batch actions for use/edit.
+  Event source detail and attachment checks still need caller migration.
+- [Dependency baseline](m8/legacy_access.txt): **189** row calls, **98** batch
+  calls and **1** fallback call in `backend/app`. The AST guard also tracks
+  imports and mock targets in Python tests and tooling. After migrating callers,
+  run `uv run python tests/test_authz_legacy_access.py` from `backend/` and review
+  the removed entries. Dynamic arguments are recorded as expressions; verify
+  their possible values and principal origins when migrating each type.
+
+**Migration order**
+
+1. **Inventory and lock behaviour.** Group callers by resource type, action and
+   principal origin, including dynamic `(resource_type, perm)` pairs, imports,
+   aliases, test patches and scripts. Record current outcomes in the M0 matrices
+   or characterization tests. Guard against new legacy dependencies and shrink
+   the baseline as each type moves.
+2. **Move one resource type at a time, row → list → batch.** Finish each
+   applicable step and its tests before moving to the next type.
+   - **Row:** move shared scope/grant rules into engine-owned policies first.
+     Both shareable and org KB decisions use those policies directly, never
+     through a wrapper that would call `authorize` recursively. Migrate callers
+     to `Principal`, `Action` and a typed target; preserve denial and 403/404
+     behaviour. Keep distinct APP/personal KB, managed-table and platform-skill rules.
+   - **List:** replace remaining authorization kwargs with a product `Select`
+     and `filter_query` before counts or pagination. Keep search, sorting and
+     `shared_with_me` narrowing in product SQL; engine reach still applies.
+     Remove obsolete reach parameters once their callers move.
+   - **Batch:** pass the principal, named action and candidate rows directly.
+     Cover every pair actually requested, not every org-level `Perm`. Preserve
+     agent grants and anonymous outcomes explicitly; extend principal facts where
+     necessary rather than inventing a member identity. No fallback to the old
+     helpers or one `authorize` query per candidate.
+3. **Retire the compatibility layer.** Move test doubles, fixtures, scripts and
+   matrix references to the new interfaces. Replace temporary old-vs-new tests
+   with independent expected outcomes. Remove the unmapped fallback and any
+   re-exports; tighten the guard to zero legacy dependencies.
+
+**Exit checklist**
+
+- [x] No production, test or tooling dependency on any of the three legacy
+  functions, including inside the engine. The guard distinguishes the old
+  `access.accessible_ids` from the retained engine method of the same name.
+  (`legacy_access.txt` empty; `test_authz_legacy_access` green, 2026-12-17)
+- [x] For the same principal, action and candidate set, batch IDs equal allowed
+  row IDs; where listable, the filtered query returns those IDs within the same
+  product selection. Cover tenant boundaries, ownership, direct/group grants,
+  key ceilings, live/deferred execution, agent identities and anonymous callers.
+  (characterization + engine accessible_ids / filter_query suites retargeted)
+- [x] Remove all three definitions together. Focused authz suites green with
+  helpers absent (544 tests including legacy guard / resource / workflow /
+  accessible_ids + retargeted patches). **Still before merge:** type checks,
+  full backend coverage gate, M0 matrices and mutation comparison — no
+  replacement aliases or skipped tests.
+
+**Boundary:** M8 retires these APIs, not every tenant data-access path. Keep
+HTTP/socket admission, deferred `org:act` and product tenant filters. Removing
+those checks requires the separate full-coverage inventory (§9 question 5).
+### M9: Retire list-reach kwargs (`see_all` / `shared_ids`)
+
+**Status:** landed **2026-12-21**. **Done means** no service or repository API
+passes **authorization reach** as `see_all`, reach-`shared_ids`, or KB
+`see_all_org` / `listing_view_reach`. Each listable read builds a product
+`Select`, runs `AuthorizationService.filter_query`, then executes before
+count/pagination. Product filters (search, sort, pagination, archive windows,
+`shared_with_me` grant-id narrowing) stay outside the engine; `shared_with_me`
+applies product narrowing, then `filter_query` for reach.
+
+**Why (post-M8):** M7 shipped `filter_query`; M8 moved row/batch callers off the
+legacy helpers. Several list surfaces still ask the engine (or a twin) for reach,
+then **re-encode** it for the repo (`SeeAll` → `see_all=True`, else grant ids →
+`shared_ids=`). That duplicates the list predicate and keeps authz SQL in
+repositories. Inventory of shim files: [m7/FULL_COVERAGE_GAP.md](m7/FULL_COVERAGE_GAP.md)
+(“List shims”).
+
+**Instruction (per path)**
+
+> For list paths that still pass **authz reach** as `see_all` / `shared_ids`
+> (or KB `see_all_org`): drop those kwargs. Build a **product** `Select` →
+> `await authz.filter_query(principal, Action.…, q)` → `db.execute`. Reach lives
+> only in the engine.
+
+**Do**
+
+- Migrate one surface (or small family) at a time; keep row `authorize` parity.
+- Prefer returning / composing a SQLAlchemy `Select` from the repo (or building
+  it in the service); do not pass SQL strings.
+- Join as needed so the listable model’s columns are in scope for the predicate
+  (e.g. triggers join `Agent`, then `Action.AGENTS_VIEW`).
+- Keep product-only uses of grant id lists (notably `shared_with_me`), archive
+  windows, and other non-reach filters — those are not authz encoding.
+- Delete `_visible_*` helpers that only implement owner / org / `shared_ids`
+  once every caller of that repo path is on `filter_query`.
+- Retarget tests that patch `see_all` / `shared_ids` / `listing_view_reach`.
+
+**Do not**
+
+- Delete `shared_ids` everywhere — only where it stands for **list reach**.
+- Put search, sort, limit/offset, or archive product rules inside the policy.
+- Claim full tenant coverage or peel constructor `org:act` (still §9 Q5 /
+  full-coverage inventory).
+
+**Exit checklist**
+
+- [x] No production `see_all=` / reach-`shared_ids=` / `see_all_org=` on list
+  authz paths (`rg` over `backend/app`, 2026-12-21); `listing_view_reach` gone.
+- [x] Migrated lists: product `Select` + `filter_query` before count/pagination.
+- [x] `shared_with_me`: product grant-id narrowing, then `filter_query` (no skip).
+- [x] Docs / `permissions-rbac` / authz-engine-migration skill describe
+  product-`Select` + `filter_query`, not repo reach kwargs.
+- [x] Tests retargeted off repo `see_all` / reach-`shared_ids` / `list_visible`
+  reach kwargs (2026-12-21). Remaining `list_visible` names are eval/service-
+  connection product APIs, not authz reach kwargs.
+- [x] Row ↔ list equivalence on M0 cases re-confirmed per type after M9
+  (2026-12-21): agents, workflows, knowledge bases, artifacts, integrations,
+  routines, plus the remaining characterization matrices.
+
+**Boundary:** M9 finishes list **encoding**. It does not move org admission,
+attribution stamps, or unrelated domains onto the engine.
+
+### M10: Resolve the principal once
+
+**Status:** in progress. `Principal` is the identity type. Origins, helpers,
+policies, and consumers take the resolved principal. `AuthContext`,
+`context_facts`, and `as_auth_context` are gone from `backend/app` and from
+`backend/tests` except the construction allowlist guard. Exit verification
+below is still open, so the checklist stays unchecked.
+**Goal:** call the appropriate `PrincipalService.for_...()`
+once at each identity boundary and pass the returned `Principal` through the
+entire flow. Delete `PrincipalService.context_facts` without replacing it with
+another adapter or a constructor call at every authorization check.
+
+Outcomes below are binding. Type shape, PR slices, and later origin order are
+left to the implementing agent, as long as those outcomes hold.
+
+**Today vs M10**
+
+| | Today | M10 |
+|---|---|---|
+| Identity | `AuthContext` travels; `Principal` is rebuilt at each check | One facts bag, resolved at the identity boundary |
+| Conversion | `context_facts` and reverse `*context(principal)` projections | No adapter, no second identity type |
+| Checks | Engine takes `Principal`; policies and helpers still take `AuthContext` | Engine, helpers, and policies consume the resolved principal |
+| Lifetime | Snapshot vs re-resolve is implicit per origin | Resolve once per boundary; re-resolve on actor change, parked resume, or required membership/credential refresh |
+
+**Contract**
+
+- Resolve fresh facts for each request, job start, trigger fire or workflow
+  dispatch. Re-resolve when the actor changes or a flow requires a fresh
+  membership or credential check. Never reuse a snapshot across parked steps.
+- Carry **all required non-authorization metadata on `Principal` as facts**,
+  including audit and attribution IDs, channel identity, publisher fallback,
+  run and conversation provenance, and routine dispatch metadata. Preserve
+  credential, impersonation, execution and agent-grant facts too. No parallel
+  `AuthContext` or metadata bag, computed permissions or effective bypass flag.
+- Represent anonymous visitors and agents acting without a user explicitly.
+  Keep `subject_id` guarded for operations that require a person.
+- Constructors report facts only. The engine decides; entry points enforce
+  existing admission checks before handing the principal to downstream code.
+  Moving `org:act` out of a constructor does **not** remove the gate (§9 Q5).
+
+**Before starting**
+
+- Close or carve out leftover M6/M4 verification so M10 is not stacked on an
+  unfinished exit.
+- Pin the few product choices that change the type: where the facts bag lives,
+  and which admission/refusal gates stay at the entry point (§9 Q5 / Q8).
+  **Pinned for the first slice (2026-12-21):** `Principal` stays in
+  `services/authz/types.py`; leftover M6/M4 verification is carved out;
+  admission/`org:act` stay at the existing entry points; unmigrated handlers
+  may still receive an `AuthContext` projection of the already-resolved
+  principal until their origin moves.
+
+**The facts bag**
+
+- One principal type carries who acts, whose authority, how they authenticated,
+  and the non-authz metadata consumers already read from `AuthContext`
+  (attribution, channel, fallback, provenance, grants).
+- Subject-less identities are explicit; a person-required operation still fails
+  closed via a guarded subject accessor. No computed permissions or effective
+  bypass on the bag.
+
+**Decisions**
+
+- `authorize`, `filter_query`, `accessible_ids`, permission helpers, and named
+  policies take the resolved principal directly.
+- Engine-internal projection back to `AuthContext` goes away with the adapter;
+  policies must not need a second identity to decide.
+
+**Resolution**
+
+- Each identity boundary resolves fresh facts once and passes that principal
+  through its consumers. Shared services accept it; they do not reload or
+  infer origin.
+- Re-resolve only when the actor changes or the flow requires a fresh
+  membership/credential check (tools, parked steps, resume). Do not freeze a
+  run-start snapshot, and do not rebuild identity at every check.
+
+**Migration**
+
+- Move one origin and its consumers together, starting with
+  `for_workflow_dispatch(run)`: resolve the current member and credential once,
+  preserve the intersection of current and admitted key scopes, and return a
+  `Principal`. The dispatcher enforces `org:act` before loading the workflow,
+  then uses that same principal for workflow and ancestor checks and passes it
+  to node handlers. Later origins may follow in whatever order keeps each PR
+  independently true.
+- Tests and docs move with the origin. Prefer a shrinking allowlist over a
+  big-bang rename. Shared services accept the caller’s principal; they do not
+  infer its origin or reload the identity.
+
+**Exit checklist**
+
+- [ ] `context_facts` and equivalent conversions are gone from `backend/app`
+  and `backend/tests`; one principal per boundary, metadata preserved. No
+  second identity type remains.
+- [ ] `authorize`, `filter_query`, `accessible_ids` and permission helpers
+  consume the resolved principal directly. Tests verify repeated checks within
+  one flow do not trigger another identity resolution. M0 outcomes,
+  admission/denial, impersonation, and fresh role/key checks on resume stay
+  intact.
+
+**Verification todos** (2026-12-24). Leave the exit boxes unchecked until these
+pass. Do not treat the local unit run as milestone exit.
+
+- [ ] Re-run the unit suite where Docker, `jq`, and podman are available. The
+  last local run was `25 failed, 43802 passed, 171 skipped`. Remaining failures
+  were mostly environment: `test_compose_browser_network.py`,
+  `test_images_workflow.py` (`jq` missing), `test_app_release.py` (`jq` missing),
+  `test_release_throughput.py` (`docker buildx`), `test_projectfs_deployment.py`
+  (`docker compose`), and `test_podman_compose.py`. Two non-Principal leftovers
+  also need a decision, not an M10 rewrite: `test_deployment_profile.py`
+  audit-chain (`LOGFIRE_TOKEN` is set, so the mocked scalar order shifts) and
+  `test_bedrock_models.py` cancellation (`_ListingStopped`).
+- [ ] Run the integration suite against the test Postgres on `localhost:5433`
+  (`POSTGRES_HOST=localhost POSTGRES_PORT=5433`). It was not run: the Docker
+  daemon was unreachable and nothing was listening on 5433. Include
+  `tests/integration/test_routine_sources.py` after the grant patch moved to
+  `app.repositories.resource_grant.list_shared_ids`.
+- [ ] Re-run the M0 characterization matrices and confirm admission/denial,
+  impersonation, and fresh role/key checks on resume still match.
+- [ ] Confirm resolve-once beyond the existing conversation case:
+  `tests/test_services_conversation.py::TestConversationServiceListConversations::test_the_requests_context_spares_a_second_membership_read`
+  passed in the unit suite and asserts a passed `Principal` does not call
+  `member_repo.get_active` again. Add or point at coverage that repeated
+  `authorize` / `filter_query` / `accessible_ids` checks in one flow do not
+  resolve identity again.
+- [x] Update the `permissions-rbac` skill. It still describes `AuthContext`,
+  `PrincipalService.context_facts`, and `_context`.
+
+**Boundary:** M10 finishes the dual identity representation. Full tenant-door
+peel and the Q5 full-coverage inventory stay out of this milestone.
+
+### M11: Unify sharing decisions
+
+**Status:** planned. No production move yet.
+**Goal:** every share, unshare, visibility change, and room-membership change
+asks `authorize` and enforces the `Decision`. Writes stay in the service that
+owns the row. Today’s allow and deny stay.
+
+Sharing is a grant question. It asks whether this principal may change who
+reaches this row, for this recipient, at this level. It is not the same
+question as opening or editing the row.
+
+**Today vs M11**
+
+| | Today | M11 |
+|---|---|---|
+| Standard resources | `SharingService` asks `authorize` on the type’s **edit** Action, then writes `resource_grants` | Named `*:share` / `*:share_group` / `*:set_visibility` / `*:unshare` Actions. Policy keeps today’s edit rule |
+| Chat | `ConversationShareService` decides owner-only in the service. No engine Action | `conversations:share`, `conversations:share_link`, `conversations:share_list`, `conversations:share_change`, `conversations:share_revoke` |
+| Room | `RoomService` decides membership in the service | `rooms:add_members`, `rooms:remove_member`, `rooms:join`, `rooms:leave` |
+| Engine call | `authorize(principal, action, target)` | Same three arguments. Compound share facts live on the target |
+| Perms | Share reuses edit, or no Perm (chat owner) | No new Perms. Share Actions reuse today’s rule |
+
+**Contract**
+
+- `authorize` keeps `(principal, action, target) -> Decision`. Do not add a
+  fourth argument.
+- A target names what the decision is about. Operation flags such as
+  `generate_link` are a different Action, not a field on one overloaded
+  `ShareTarget`.
+- Recipient and level stay on the target. “May Pat share C?” is incomplete
+  without Sam and `edit`.
+- One Action family per act. Chat `edit` and agent `edit` stay different
+  levels. The policy refuses a level that type does not allow.
+- Who may share stays per type:
+  - collection, agent, skill, project, and the other standard types: whoever
+    can edit that row, as today;
+  - chat: the owner only;
+  - room: a room owner adds or removes; anyone admitted may join an open room.
+- An edit share on a chat still cannot share that chat onward.
+- A project chat still cannot be shared as a chat. Share the project.
+- MFA, rate limit, org-membership of the recipient, audit, notification, and
+  the grant or share write stay in the service, after `authorize` allows.
+- Pass the request `Principal`. Do not decide from `current_user.id` alone.
+- Keep today’s 403 / 404 wording at the call site. The engine returns
+  `Decision`. The service maps it.
+
+**Targets**
+
+Keep each target small.
+
+| Action | Target facts |
+|---|---|
+| `*:share` | row, `shared_with`, `permission` |
+| `*:share_group` | row, `group_id`, `permission` |
+| `conversations:share_link` | chat row, `permission` |
+| `*:set_visibility` | row, `visibility` |
+| `*:unshare` / `*:unshare_group` | row, recipient |
+| `conversations:share_list` / `conversations:share_change` | chat row; change also carries share id and new `permission` |
+| `conversations:share_revoke` | share row. Policy: owner or recipient |
+| `rooms:add_members` | room row, `user_ids` |
+| `rooms:remove_member` / `rooms:join` / `rooms:leave` | room row, and the person when the act names one |
+
+`ConversationTarget.reader_id` stays the person whose open or write is asked.
+Do not put Sam there for a share.
+
+**Examples that must keep today’s answers**
+
+| Question | Today |
+|---|---|
+| Pat owns chat C. May Pat share C with Sam at edit? | Yes, if Sam is in the org and the other grant checks pass |
+| Sam holds an edit share on C. May Sam share C with Kim? | No |
+| Pat may edit KB K. May Pat share K with Sam at edit? | Yes |
+| Sam holds a view grant on K. May Sam share K? | No |
+| Pat owns a project chat. May Pat share that chat? | No. Share the project |
+| May Sam write in C after an edit share? | Yes. That is `conversations:edit`, which reads the share |
+
+**Out of scope**
+
+- Merging `conversation_shares` into `resource_grants`.
+- Making a chat, room, run, workspace, or memory claim a standard
+  `OwnedResource`.
+- Independent grants on child rows (KB documents, chat files, table views).
+  Those still follow the parent.
+- Personal rows (own memory, coding account, API key, dashboard layout).
+- Memory “share”, which copies a claim into a wider scope.
+- New Perms, and any change to who may share or what a share lets the
+  recipient do.
+- Peeling `get_active_organization`.
+
+**Order of work**
+
+Each slice lands the named Action, the policy, the call-site `authorize`, and
+tests that pin today’s answers. Do not add the Actions without moving the
+call sites.
+
+1. **Chat person share.** `conversations:share` on
+   `ConversationShareService.share_conversation` for a person recipient.
+   Keep owner-only, project-chat refusal, and quoted-room membership.
+2. **Chat link, list, change, revoke.** Separate Actions. Revoke stays
+   owner or recipient.
+3. **Standard resource share.** Replace `SharingService._require_edit` with
+   `authorize` on `*:share` / `*:share_group` / `*:set_visibility` /
+   `*:unshare`. Policy remains today’s edit rule. Keep artifact and secret
+   guards, including deferred page-share requests and `edit_data` confirm.
+4. **Rooms.** Membership Actions on `RoomService`. Do not reuse chat share
+   targets.
+5. **Mentions and other callers** that already call `share_conversation` or
+   `SharingService.share` inherit the engine check. Do not add a second rule
+   at those call sites.
+
+**Before starting**
+
+- Keep M11 behavior-preserving. If a move would change allow or deny, stop
+  and ask.
+- Read `permissions-rbac` and `authz-engine-migration`.
+- Pin characterization cases for the examples above before the first call
+  site moves.
+
+**Exit checklist**
+
+- [ ] Chat person share, link, list, change, and revoke ask `authorize` and
+  enforce `Decision`. Owner-only and revoke rules match today.
+- [ ] Standard resource share, group share, visibility, and unshare ask
+  named share Actions. Who may share still matches today’s edit rule.
+- [ ] Room add, remove, join, and leave ask named room Actions. Membership
+  rules match today.
+- [ ] No new Perms. No `conversation_shares` / `resource_grants` merge.
+- [ ] Call sites pass `Principal`. Conversation share no longer decides from
+  `user_id` alone.
+- [ ] Tests cover the examples in this milestone, including “edit share
+  cannot share onward” and “project chat is refused”.
+- [ ] `docs/permissions.md` and the `permissions-rbac` skill describe share
+  as an engine Action.
+
+**Boundary:** M11 unifies the share **decision**. It does not unify share
+storage, conversation open/list reaches, or the organization door.
 
 ### The M0 matrices and mutation sweep across milestones
 
@@ -1013,7 +1597,13 @@ services, sockets or workers — not the engine's private helpers.
 - Harness touch points: M1 (constructor imports — done), M2 (PLT-072/073 and
   direct-batch entry — done), M3 (KB list/row equivalence), M4 (live vs deferred
   credential cases), M5 (decision-on-context assertions → engine), M6 (thin
-  readers → engine; dual-path bypass gone; AuthContext↔Principal collapse).
+  readers → engine; dual-path bypass gone),
+  M7 (list/`filter_query` parity; Q5 tenant/admission via F5, 2026-12-16),
+  M8 (row/list/batch parity with the three legacy definitions absent),
+  M9 (list paths without `see_all` / reach-`shared_ids`; product `Select` +
+  `filter_query` only), M10 (one principal per identity boundary, metadata
+  preserved, `context_facts` gone), M11 (share / unshare / visibility / room
+  membership ask named Actions; today’s allow and deny stay).
 - Facts need their own unit tests per origin method; matrices keep covering the
   user-visible path.
 
@@ -1027,7 +1617,12 @@ services, sockets or workers — not the engine's private helpers.
   - the 100% coverage gate;
   - **no speculative abstractions**: every milestone must migrate real call sites,
     not only add a layer.
-- Read the `permissions-rbac` skill before each milestone.
+- Read the `permissions-rbac` skill before each milestone (current
+  `require` / `resolve_access` / `visible_resource_ids` shapes).
+- For **M7–M9** (and any type moving onto the engine): read
+  `.claude/skills/authz-engine-migration/` — per-type order
+  `authorize` → `filter_query` → `accessible_ids`; do not big-bang all
+  rows before lists. M9 finishes remaining list kwargs onto `filter_query`.
 - Keep the AGENTS.md rule: `require(...)` on collection routes, per-resource checks via
   the service; a role gate must not reject grant-allowed access.
 - Update `docs/permissions.md` in the same PR as the behavior or structure change.
@@ -1036,12 +1631,11 @@ services, sockets or workers — not the engine's private helpers.
   behavior-preserving with shadow mode. M4/M5 change behaviour only in finding
   fix PRs, each flipping its matrix cases, separate from pure moves.
 - Rules leave constructors and services only once the engine holds them.
-  Admission stays enforced when a context is built until every data access goes
-  through the engine (§9 question 5). Until then holding an `AuthContext` keeps
-  meaning "admitted to this organization".
-- Product note for later fixes: what a deployment admin may **read**, **modify**,
-  or **act as** are separate policies. Preserve today's behaviour during
-  migration; change them only with explicit matrix updates (§9 question 2).
+  Keep early admission until every data access is covered (§9 question 5).
+  In M10 the entry point must enforce that gate before passing the resolved
+  `Principal` downstream; constructing facts alone does not imply admission.
+- Product note: deployment-admin personal-data limits are frozen as **Q2-as-today**
+  (§9 question 2); change them only with explicit matrix updates.
 
 ## 8. Value vs. cost
 
@@ -1061,40 +1655,46 @@ services, sockets or workers — not the engine's private helpers.
 - some rules (approvals, page consent) will move but not become simpler.
 
 **Recommendation:** M0–M3 are done. M4 is snapshotted; finish its remaining exit
-on the m4 worktree. M5 domain backlog is complete. M6 is a real migration
-(reader + bypass unification, then AuthContext↔Principal collapse) — not a
-rename pass. The target remains the end state in §1: a facts-only principal
-and every rule in the engine (decided 2026-12-09; M6 sizing revised
-2026-12-14).
+on the m4 worktree. M5 domain backlog is complete. M6 unifies readers and
+bypass handling. **M7** shipped `filter_query` and closed Q5. **M8** deleted the
+three legacy helpers (2026-12-17); merge still needs the full verification pass
+above. **M9** (2026-12-21) retired authz list-reach kwargs; repositories no longer
+take `see_all` / reach-`shared_ids`. **M10** will replace the dual identity
+representation with one facts-only `Principal` resolved at the entry point.
+**M11** will put share, unshare, visibility, and room membership on named
+engine Actions, without changing today’s allow or deny.
 
 ## 9. Open questions
 
 1. Should forbid rules be allowed in list filtering, or only in single-row decisions
    (with lists post-filtered)?
-2. Is "app admin bypasses everything" still wanted for personal data (personal KBs,
-   memory)? Today it is already refused there. A: app admin should be able to
-   **read** everything in the deployment; modify and act-as remain separate
-   decisions and stay as today until explicitly changed.
+2. ~~Is "app admin bypasses everything" still wanted for personal data (personal KBs,
+   memory)?~~ **Decided 2026-12-16: Q2-as-today** — freeze current surface rules
+   (personal KB owner-only; memory person-inspect may use live bypass; act-as/
+   consent via `personal_policy` only; app KB read-all / write needs bypass).
+   Do not migrate toward the earlier aspirational “admin reads everything.”
 3. Should approve and reject become separate permissions in the `Perm` catalog, or stay
    separate actions (`approval:approve` / `approval:reject`) governed only by their
    named policies?
 4. Should denial decisions be audited, and at what volume?
-5. Does tenant isolation (≈2200 `organization_id` uses) belong in scope? For example, a
-   repository-level guard or Postgres row-level security as a later milestone. This
-   also decides when the early `org:act` call ([A], "Today's refusals, and where they
-   go") can go: only once every data access goes through the engine.
+5. ~~Does tenant isolation (≈2200 `organization_id` uses) belong in scope?~~
+   **Decided 2026-12-16: engine-filter-query** — engine-owned tenant predicate on
+   listables (`filter_query` AND tenant; shareables vs collections rules above).
+   No Postgres RLS this milestone; repository/product `organization_id` filters
+   stay as defense-in-depth. HTTP admission and deferred constructor `org:act`
+   **kept** until inventory proves every data access is engine-gated (F5 v1 did not
+   remove early `org:act`-only). Row `authorize` on migrated shareables/KB adds
+   admission (member or `app_admin_bypass`) with tenant checks.
 6. ~~Should the app admin bypass stay a flag that `AuthContext.permissions` turns into
    every permission, or become a named, audited policy in the decision engine?~~
    Decided 2026-12-09: it becomes the named policy `app_admin_bypass` in M5, as part of
    the end state in §1. The engine decides where it applies (personal data,
    organizations the admin is not a member of) and `Decision.reason` shows when it was
-   used. Still open: those limits.
-7. Is an agent tool in a live web-chat turn eligible for the admin bypass? A
-   socket that checks each message is live, and a chat turn arrives over one, but
-   the tool runs whatever the model chose and the person approved nothing
-   specific. If the answer is "no", agent-tool facts always use job/run execution
-   and need no separate live-tool bypass. Decide before M4 migrates agent tools.
-   Do not key this off token-expiry handling.
+   used. Personal-data limits closed as Q2-as-today (§9.2).
+7. ~~Is an agent tool in a live web-chat turn eligible for the admin bypass?~~
+   **Decided 2026-12-16: Q7-A** — tools never get `app_admin_bypass`; they act as
+   the member (role + grants + key ceiling), limited by agent settings.
+   Socket/console live may still use bypass via `for_socket_member`.
 8. Is admission (`org:act`) the only rule enforced when a context is built, or do
    other principal refusals stay enforced there too once they are policies: a
    revoked key, a departed member's `None`, the publisher's `viewer` fallback? Each

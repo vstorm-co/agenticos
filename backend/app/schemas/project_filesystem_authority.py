@@ -8,7 +8,7 @@ from uuid import UUID
 from pydantic import BaseModel, ConfigDict, SecretStr
 
 from app.agents.audience import RunAudience
-from app.core.permissions import AuthContext
+from app.services.authz import Principal
 
 
 class ProjectFilesystemAuthority(BaseModel):
@@ -16,7 +16,7 @@ class ProjectFilesystemAuthority(BaseModel):
 
     model_config = ConfigDict(extra="forbid", frozen=True)
 
-    actor: AuthContext
+    actor: Principal
     audience: RunAudience
     granted_scopes: frozenset[str]
     conversation_project_id: UUID | None

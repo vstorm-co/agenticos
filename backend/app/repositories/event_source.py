@@ -4,12 +4,11 @@ from dataclasses import dataclass
 from datetime import UTC, datetime
 from uuid import UUID
 
-from sqlalchemy import String, and_, cast, delete, exists, func, or_, select, update
+from sqlalchemy import Select, String, and_, cast, delete, exists, func, select, update
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import aliased
 
-from app.core.permissions import Scope
 from app.db.models.agent import Agent
 from app.db.models.agent_trigger import AgentTrigger
 from app.db.models.background_job import BackgroundJob
@@ -36,33 +35,32 @@ async def get(
     return await db.scalar(query)
 
 
-async def list_sources(
-    db: AsyncSession,
+def listing_select(
     *,
     organization_id: UUID,
-    user_id: UUID,
-    scope: Scope,
-    shared_ids: list[UUID] | None,
+) -> Select[EventSource]:
+    """Product-only `Select` for event-source listing (no visibility authz).
+
+    Pair with `AuthorizationService.filter_query(principal, Action.EVENT_SOURCES_VIEW, q)`.
+    """
+    return (
+        select(EventSource)
+        .where(EventSource.organization_id == organization_id)
+        .order_by(EventSource.name, EventSource.id)
+    )
+
+
+async def page_listing(
+    db: AsyncSession,
+    query: Select[EventSource],
+    *,
     skip: int,
     limit: int,
 ) -> tuple[list[EventSource], int]:
-    where = [EventSource.organization_id == organization_id]
-    if shared_ids is not None:
-        visible = [EventSource.id.in_(shared_ids)]
-        if scope in (Scope.OWN, Scope.TEAM, Scope.SHARED):
-            visible.append(EventSource.owner_user_id == user_id)
-        if scope in (Scope.SHARED, Scope.TEAM):
-            visible.append(EventSource.visibility == "org")
-        where.append(or_(*visible))
-    total = await db.scalar(select(func.count()).select_from(EventSource).where(*where))
-    result = await db.scalars(
-        select(EventSource)
-        .where(*where)
-        .order_by(EventSource.name, EventSource.id)
-        .offset(skip)
-        .limit(limit)
-    )
-    return list(result.all()), total or 0
+    """Page and count an already-scoped event-source listing `Select`."""
+    total = await db.scalar(select(func.count()).select_from(query.subquery())) or 0
+    result = await db.execute(query.offset(skip).limit(limit))
+    return list(result.scalars().all()), total
 
 
 async def save[R: EventSource | EventSourceCredential | EventSubscription | EventDispatch](

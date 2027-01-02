@@ -18,7 +18,7 @@ from app.agents.spec import AgentSpec
 from app.agents.system_agents import CASE_GENERATOR, steps, with_dataset_guidance
 from app.core.audit import record_audit
 from app.core.exceptions import NotFoundError
-from app.core.permissions import AuthContext, Perm
+from app.core.permissions import Perm
 from app.db.models.case_generation import (
     CaseGeneration,
     CaseOrigin,
@@ -41,6 +41,7 @@ from app.schemas.case_generation import (
 from app.schemas.dataset import DatasetCaseContent, DatasetVersionRead
 from app.schemas.dataset_helpers import DatasetHelper, DatasetHelpers
 from app.schemas.token_pricing import TokenPricing
+from app.services.authz.types import Principal
 from app.services.background_jobs import enqueue
 from app.services.case_generation.drafts import split
 from app.services.case_generation.estimate import estimate_cost
@@ -108,7 +109,7 @@ class CaseGenerationService:
         self.sources = SourceGatherer(db, vector_store)
 
     async def plan(
-        self, ctx: AuthContext, dataset_id: UUID, data: CaseGenerationRequest
+        self, ctx: Principal, dataset_id: UUID, data: CaseGenerationRequest
     ) -> tuple[UUID, Material, dict[CaseOrigin, int], str]:
         """The dataset, the material, each source's quota and the prompt for one request.
 
@@ -123,16 +124,14 @@ class CaseGenerationService:
         return dataset.id, material, quotas, prompt
 
     async def _draft(
-        self, ctx: AuthContext, data: CaseGenerationRequest
+        self, ctx: Principal, data: CaseGenerationRequest
     ) -> tuple[Material, dict[CaseOrigin, int], str]:
         sources = [CaseOrigin(source) for source in data.sources]
         quotas = split(data.count, sources)
         material = await self.sources.gather(ctx, data.agent_id, sources)
         return material, quotas, build_prompt(material, quotas)
 
-    async def price_for_agent(
-        self, ctx: AuthContext, data: CaseGenerationRequest
-    ) -> Decimal | None:
+    async def price_for_agent(self, ctx: Principal, data: CaseGenerationRequest) -> Decimal | None:
         """What drafting `data` would cost before any dataset holds the cases.
 
         For an agent's test set, which is created only when it is built. The
@@ -149,7 +148,7 @@ class CaseGenerationService:
         )
 
     async def _helper(
-        self, ctx: AuthContext, data: CaseGenerationRequest, dataset_id: UUID | None = None
+        self, ctx: Principal, data: CaseGenerationRequest, dataset_id: UUID | None = None
     ) -> DatasetHelper:
         helper = DatasetHelper()
         if dataset_id is not None:
@@ -168,7 +167,7 @@ class CaseGenerationService:
 
     async def _price(
         self,
-        ctx: AuthContext,
+        ctx: Principal,
         prompt: str,
         count: int,
         generator_agent_id: UUID | None = None,
@@ -215,7 +214,7 @@ class CaseGenerationService:
         return None if cost is None else cost * requests
 
     async def estimate(
-        self, ctx: AuthContext, dataset_id: UUID, data: CaseGenerationRequest
+        self, ctx: Principal, dataset_id: UUID, data: CaseGenerationRequest
     ) -> CaseGenerationEstimate:
         """What this request would draft from each source, and roughly cost.
 
@@ -241,7 +240,7 @@ class CaseGenerationService:
 
     async def start(
         self,
-        ctx: AuthContext,
+        ctx: Principal,
         dataset_id: UUID,
         data: CaseGenerationRequest,
         *,
@@ -305,7 +304,7 @@ class CaseGenerationService:
         return _generation_read(generation, now=datetime.now(UTC))
 
     async def list_generations(
-        self, ctx: AuthContext, dataset_id: UUID, *, limit: int = 20
+        self, ctx: Principal, dataset_id: UUID, *, limit: int = 20
     ) -> CaseGenerationList:
         """The dataset's newest generations, with how each went."""
         dataset = await self.datasets.get(ctx, dataset_id, perm=Perm.DATASETS_EDIT)
@@ -317,7 +316,7 @@ class CaseGenerationService:
 
     async def list_proposals(
         self,
-        ctx: AuthContext,
+        ctx: Principal,
         dataset_id: UUID,
         *,
         generation_id: UUID | None = None,
@@ -361,9 +360,7 @@ class CaseGenerationService:
             hidden=hidden,
         )
 
-    async def _take(
-        self, ctx: AuthContext, dataset_id: UUID, ids: list[UUID]
-    ) -> list[CaseProposal]:
+    async def _take(self, ctx: Principal, dataset_id: UUID, ids: list[UUID]) -> list[CaseProposal]:
         """Take proposals out of the queue under the dataset's lock.
 
         A draft the caller may not read - one from chats, without `runs:view` -
@@ -388,14 +385,14 @@ class CaseGenerationService:
             )
         return taken
 
-    async def _count(self, ctx: AuthContext, taken: list[CaseProposal], *, accepted: bool) -> None:
+    async def _count(self, ctx: Principal, taken: list[CaseProposal], *, accepted: bool) -> None:
         per_generation = Counter(proposal.generation_id for proposal in taken)
         await case_generation_repo.count_decisions(
             self.db, dict(per_generation), organization_id=ctx.organization_id, accepted=accepted
         )
 
     async def accept(
-        self, ctx: AuthContext, dataset_id: UUID, data: CaseProposalAccept
+        self, ctx: Principal, dataset_id: UUID, data: CaseProposalAccept
     ) -> DatasetVersionRead:
         """Accept drafted cases - as drafted, or as edited - into one new dataset version.
 
@@ -426,7 +423,7 @@ class CaseGenerationService:
         return version
 
     async def accept_drafted(
-        self, ctx: AuthContext, generation: CaseGeneration
+        self, ctx: Principal, generation: CaseGeneration
     ) -> DatasetVersionRead | None:
         """Accept every draft of one generation into one version, as drafted.
 
@@ -475,7 +472,7 @@ class CaseGenerationService:
         )
         return version
 
-    async def dismiss(self, ctx: AuthContext, dataset_id: UUID, data: CaseProposalDismiss) -> None:
+    async def dismiss(self, ctx: Principal, dataset_id: UUID, data: CaseProposalDismiss) -> None:
         """Dismiss drafted cases. Nothing of them is kept, and the dataset does not change.
 
         Raises:

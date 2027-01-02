@@ -3,7 +3,7 @@
 from uuid import uuid4
 
 from app.core.permissions import OrgRoleName, Perm
-from app.services.api_key_policy import (
+from app.services.authz.api_key_policy import (
     grantable_scopes,
     may_issue_scopes,
     refused_scopes,

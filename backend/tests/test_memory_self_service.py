@@ -24,7 +24,9 @@ import pytest
 
 from app.core.exceptions import AuthorizationError, NotFoundError
 from app.core.memory_keys import INDEX_NAME, person_owner_key
-from app.core.permissions import AuthContext, OrgRoleName
+from app.core.permissions import OrgRoleName
+from app.services.authz import Principal
+from app.services.authz.types import Credential, Execution
 from app.services.memory import MemoryService
 
 pytestmark = [pytest.mark.anyio, pytest.mark.security]
@@ -39,8 +41,18 @@ AGENT = uuid.uuid4()
 
 def _ctx(
     user_id: uuid.UUID, *, role: OrgRoleName = OrgRoleName.MEMBER, app_admin: bool = False
-) -> AuthContext:
-    return AuthContext(user_id=user_id, organization_id=ORG, role=role, is_app_admin=app_admin)
+) -> Principal:
+    return Principal(
+        user_id=user_id,
+        organization_id=ORG,
+        active_member_role=role,
+        account_is_app_admin=app_admin,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+    )
 
 
 def _note(**overrides):

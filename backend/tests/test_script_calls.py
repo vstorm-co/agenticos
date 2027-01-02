@@ -1,5 +1,4 @@
 """What a code-mode script called, where it is captured and read beyond the transcript.
-
 The model calls one tool, `run_code`; the agent's real tools are called by the
 script. Everything that judges an answer by its calls reads the script's calls.
 """
@@ -16,8 +15,10 @@ from pydantic_ai_harness.code_mode._toolset import RunCodeExecution
 
 from app.agents.code_checkpoint import ScriptCall
 from app.agents.deps import AgentDeps
-from app.core.permissions import AuthContext, OrgRoleName
+from app.core.permissions import OrgRoleName
 from app.services import dataset as dataset_module
+from app.services.authz import Principal
+from app.services.authz.types import Credential, Execution
 from app.services.dataset import DatasetService
 from app.services.run_stream import RunFrames
 
@@ -28,7 +29,6 @@ def test_the_pinned_harness_still_keeps_a_scripts_calls_where_capture_reads_them
     """Capture reads private state of `pydantic-ai-harness`: its per-script call maps and
     the `<run_code id>__<n>` ids. An upgrade that moves either fails here, not in an eval."""
     execution = RunCodeExecution(parent_tool_call_id="c9")
-
     assert execution.next_tool_call_id(max_tool_calls=5) == "c9__1"
     assert {"nested_calls", "nested_returns", "nested_errors"} <= {
         field.name for field in fields(execution)
@@ -69,10 +69,18 @@ async def test_a_case_drafted_from_a_code_mode_reply_expects_what_its_script_did
     monkeypatch.setattr(
         dataset_module.conversation_repo, "tool_calls_of_messages", AsyncMock(return_value=rows)
     )
-    ctx = AuthContext(user_id=uuid.uuid4(), organization_id=uuid.uuid4(), role=OrgRoleName.OWNER)
-
+    ctx = Principal(
+        user_id=uuid.uuid4(),
+        organization_id=uuid.uuid4(),
+        active_member_role=OrgRoleName.OWNER,
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+    )
     expected = await DatasetService(AsyncMock())._expected_calls(ctx, None, [MagicMock()])
-
     assert expected == ["create_ticket", "notify"]
 
 
@@ -89,8 +97,17 @@ async def test_a_case_drafted_from_a_cut_script_expects_no_calls(monkeypatch) ->
     monkeypatch.setattr(
         dataset_module.conversation_repo, "tool_calls_of_messages", AsyncMock(return_value=rows)
     )
-    ctx = AuthContext(user_id=uuid.uuid4(), organization_id=uuid.uuid4(), role=OrgRoleName.OWNER)
-
+    ctx = Principal(
+        user_id=uuid.uuid4(),
+        organization_id=uuid.uuid4(),
+        active_member_role=OrgRoleName.OWNER,
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+    )
     assert await DatasetService(AsyncMock())._expected_calls(ctx, None, [MagicMock()]) == []
 
 
@@ -129,13 +146,11 @@ async def test_a_streamed_script_keeps_its_calls_however_the_run_ended(failure) 
             {"tool_call_id": "c2", "tool_name": "notify", "args": {}},
         ]
     )
-
     if failure is None:
         await frames.drive(_Ended(deps))
     else:
         with pytest.raises(RuntimeError):
             await frames.drive(_Ended(deps, failure=failure))
-
     script, plain = frames.tool_calls
     assert [entry["tool_name"] for entry in script["script_calls"]["calls"]] == ["lookup"]
     assert "script_calls" not in plain

@@ -1,5 +1,4 @@
 """Watches: the proactive look pointed at a person's own connections (#2301).
-
 What is asserted is what a person or their organization would notice: a watch
 is only set up where the organization allows it, on the person's own
 connection, no more often than allowed; a look offers the model nothing that
@@ -34,13 +33,15 @@ from app.core.exceptions import (
     NotFoundError,
     RunFailedError,
 )
-from app.core.permissions import AuthContext, OrgRoleName, Perm
+from app.core.permissions import OrgRoleName, Perm
 from app.db.models.agent_run import AgentRun, PartialReason, RunStatus
 from app.db.models.watch import Watch, WatchAttemptStatus
 from app.main import app
 from app.schemas.watch import WatchCreate, WatchRead, WatchUpdate
 from app.schemas.watch_sources import WatchSources
 from app.services import mcp_catalog, watch_presets
+from app.services.authz import Principal
+from app.services.authz.types import Credential, Execution
 from app.services.integrations.watch import keep_for_another_read
 from app.services.proactive._watch import WatchLook
 from app.services.proactive.facade import ProactiveService
@@ -51,19 +52,29 @@ from app.worker.jobs import LOOK_THROUGH_WATCH
 from app.worker.tasks import proactive_tasks
 
 pytestmark = pytest.mark.anyio
-
 SERVICE = "app.services.watches"
 LOOK = "app.services.proactive._watch"
 FACADE = "app.services.proactive.facade"
-
 ORG = uuid.uuid4()
 USER = uuid.uuid4()
 AGENT = uuid.uuid4()
 NOW = datetime(2026, 10, 22, 9, 0, tzinfo=UTC)
 
 
-def _ctx(user_id: uuid.UUID | None = USER) -> AuthContext:
-    return AuthContext(user_id=user_id, organization_id=ORG, role=OrgRoleName.MEMBER)
+def _ctx(user_id: uuid.UUID | None = USER) -> Principal:
+    return Principal(
+        user_id=user_id,
+        organization_id=ORG,
+        active_member_role=OrgRoleName.MEMBER,
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+        custom_role_id=None,
+        role_perms=None,
+    )
 
 
 def _organization(*, on: bool = True, floor: int = 60) -> MagicMock:
@@ -96,7 +107,6 @@ def _connection(
         allowed_tools=None,
         include_instructions=False,
     )
-    # `name` is a MagicMock constructor argument, so it is set after.
 
 
 def _named(connection: MagicMock, name: str = "GitHub") -> MagicMock:
@@ -129,7 +139,7 @@ def _watch(**overrides: object) -> Watch:
         "last_run_at": None,
         "created_at": NOW,
     }
-    return Watch(**(fields | overrides))
+    return Watch(**fields | overrides)
 
 
 def _create(**overrides: object) -> WatchCreate:
@@ -197,18 +207,23 @@ class TestSettingOneUp:
     @staticmethod
     def _patches(organization, connection, *, mine=0):
         create = AsyncMock(side_effect=lambda _db, **kwargs: _watch(**kwargs))
-        return create, (
-            patch(
-                f"{SERVICE}.organization_repo.get_by_id", new=AsyncMock(return_value=organization)
+        return (
+            create,
+            (
+                patch(
+                    f"{SERVICE}.organization_repo.get_by_id",
+                    new=AsyncMock(return_value=organization),
+                ),
+                patch(
+                    f"{SERVICE}.mcp_connection_repo.get_by_id",
+                    new=AsyncMock(return_value=connection),
+                ),
+                patch(
+                    f"{SERVICE}.watch_repo.list_own",
+                    new=AsyncMock(return_value=[_watch() for _ in range(mine)]),
+                ),
+                patch(f"{SERVICE}.watch_repo.create", new=create),
             ),
-            patch(
-                f"{SERVICE}.mcp_connection_repo.get_by_id", new=AsyncMock(return_value=connection)
-            ),
-            patch(
-                f"{SERVICE}.watch_repo.list_own",
-                new=AsyncMock(return_value=[_watch() for _ in range(mine)]),
-            ),
-            patch(f"{SERVICE}.watch_repo.create", new=create),
         )
 
     async def test_a_watch_on_ones_own_connection_is_read_within_a_minute(self):
@@ -231,7 +246,6 @@ class TestSettingOneUp:
             read = await WatchService(MagicMock()).create(
                 _ctx(), _create(connection_id=connection.id, preset_key="github-reviews")
             )
-
         assert isinstance(read, WatchRead)
         kwargs = create.await_args.kwargs
         assert kwargs["user_id"] == USER and kwargs["preset_key"] == "github-reviews"
@@ -272,7 +286,6 @@ class TestSettingOneUp:
             pytest.raises(BadRequestError) as refused,
         ):
             await WatchService(MagicMock()).create(_ctx(), _create(**data))
-
         create.assert_not_awaited()
         named = [problem["field"] for problem in (refused.value.details or {}).get("fields", [])]
         assert named == ([] if field is None else [field])
@@ -331,7 +344,7 @@ class TestPersonalConsent:
         ],
     )
     async def test_a_script_or_background_turn_cannot_grant_private_account_reads(
-        self, operation: str, ctx: AuthContext
+        self, operation: str, ctx: Principal
     ) -> None:
         with patch(f"{SERVICE}.organization_repo.get_by_id", new=AsyncMock()) as lookup:
             service = WatchService(MagicMock())
@@ -365,15 +378,15 @@ class TestPersonalConsent:
 
     async def test_impersonation_cannot_set_up_or_rearm_a_watch(self) -> None:
         with (
-            patch("app.services.personal_policy.current_impersonator", return_value=uuid.uuid4()),
             patch(f"{SERVICE}.organization_repo.get_by_id", new=AsyncMock()) as lookup,
         ):
             service = WatchService(MagicMock())
+            impersonated = replace(_ctx(), impersonator_id=uuid.uuid4())
             with pytest.raises(AuthorizationError, match="own consent"):
-                await service.create(_ctx(), _create())
+                await service.create(impersonated, _create())
             with pytest.raises(AuthorizationError, match="own consent"):
                 await service.update(
-                    _ctx(), uuid.uuid4(), WatchUpdate(instructions="Read more mail")
+                    impersonated, uuid.uuid4(), WatchUpdate(instructions="Read more mail")
                 )
         lookup.assert_not_awaited()
 
@@ -391,14 +404,19 @@ class TestChangingOne:
                 }
             )
         )
-        return update, (
-            patch(
-                f"{SERVICE}.organization_repo.get_by_id", new=AsyncMock(return_value=organization)
-            ),
-            patch(f"{SERVICE}.watch_repo.get_own", new=AsyncMock(return_value=watch)),
-            patch(f"{SERVICE}.watch_repo.update_fields", new=update),
-            patch(
-                f"{SERVICE}.mcp_connection_repo.get_by_id", new=AsyncMock(return_value=connection)
+        return (
+            update,
+            (
+                patch(
+                    f"{SERVICE}.organization_repo.get_by_id",
+                    new=AsyncMock(return_value=organization),
+                ),
+                patch(f"{SERVICE}.watch_repo.get_own", new=AsyncMock(return_value=watch)),
+                patch(f"{SERVICE}.watch_repo.update_fields", new=update),
+                patch(
+                    f"{SERVICE}.mcp_connection_repo.get_by_id",
+                    new=AsyncMock(return_value=connection),
+                ),
             ),
         )
 
@@ -411,7 +429,6 @@ class TestChangingOne:
                 watch.id,
                 WatchUpdate(is_active=True, exclusions=[" dependabot ", "", "dependabot"]),
             )
-
         changes = update.await_args.kwargs["changes"]
         assert changes["exclusions"] == ["dependabot"]
         assert changes["consecutive_failures"] == 0
@@ -443,7 +460,6 @@ class TestChangingOne:
             with pytest.raises(NotFoundError):
                 await WatchService(MagicMock()).delete(_ctx(), uuid.uuid4())
             await WatchService(MagicMock()).delete(_ctx(), watch.id)
-
         delete.assert_awaited_once()
         resolve.assert_awaited_once_with(organization_id=ORG, user_id=USER, watch_id=watch.id)
         assert delete.await_args.args[1] is watch
@@ -458,7 +474,7 @@ class TestChangingOne:
 
 class TestListingThem:
     async def test_each_says_why_it_is_not_read_and_one_whose_connection_went_is_left_out(self):
-        kept, orphan = _watch(), _watch()
+        kept, orphan = (_watch(), _watch())
         connection = _named(_connection(enabled=False))
         with (
             patch(
@@ -476,7 +492,6 @@ class TestListingThem:
             ) as waiting,
         ):
             reads = await WatchService(MagicMock()).list_mine(_ctx())
-
         assert waiting.await_args.kwargs["watch_ids"] == [kept.id, orphan.id]
         assert [read.id for read in reads] == [kept.id]
         assert reads[0].stopped == "connection_disabled"
@@ -525,7 +540,7 @@ class TestOneLook:
                 for index, (key, _) in enumerate(reports)
             )
             receipt.integration_cursor = integration_cursor
-            receipt.check = (check or AsyncMock()) if retain_check else None
+            receipt.check = check or AsyncMock() if retain_check else None
             assert "structured" not in kwargs and "output_schema" not in kwargs
             return "Brak nowych istotnych zmian.", AgentRun(
                 id=uuid.uuid4(),
@@ -560,10 +575,32 @@ class TestOneLook:
                 new=AsyncMock(return_value=MagicMock(role="member") if member else None),
             ),
             patch(
+                "app.services.authz.principals.member_repo.get_active",
+                new=AsyncMock(return_value=MagicMock(role="member") if member else None),
+            ),
+            patch(
                 f"{LOOK}.user_repo.get_by_id",
                 new=AsyncMock(
                     return_value=MagicMock(
-                        id=USER, is_active=True, locale="pl", time_zone="Europe/Warsaw"
+                        id=USER,
+                        is_active=True,
+                        is_app_admin=False,
+                        locale="pl",
+                        time_zone="Europe/Warsaw",
+                    )
+                    if user
+                    else None
+                ),
+            ),
+            patch(
+                "app.services.authz.principals.user_repo.get_by_id",
+                new=AsyncMock(
+                    return_value=MagicMock(
+                        id=USER,
+                        is_active=True,
+                        is_app_admin=False,
+                        locale="pl",
+                        time_zone="Europe/Warsaw",
                     )
                     if user
                     else None
@@ -616,7 +653,7 @@ class TestOneLook:
             mark_ran = stack.enter_context(patch(f"{LOOK}.watch_repo.mark_ran", new=AsyncMock()))
             assert await WatchLook(MagicMock()).look(watch.id) == 0
         ctx, agent_id, prompt = execute.await_args.args
-        assert agent_id == AGENT and ctx.user_id == USER and ctx.routine_id == watch.id
+        assert agent_id == AGENT and ctx.user_id == USER and (ctx.routine_id == watch.id)
         assert ctx.routine_kind == "watch" and ctx.fired_as_creator == "schedule"
         assert execute.await_args.kwargs["version_id"] == watch.pinned_version_id
         assert execute.await_args.kwargs["run_limit_usd"] == Decimal("1")
@@ -795,7 +832,6 @@ class TestTheSweep:
             patch(f"{LOOK}.organization_repo.get_by_id", new=get_organization),
         ):
             due = await WatchLook(MagicMock()).due(now=NOW)
-
         assert due == [quick, slow]
         moved = {
             call.kwargs["watch_id"]: call.kwargs["next_run_at"] for call in schedule.await_args_list
@@ -804,7 +840,6 @@ class TestTheSweep:
         assert moved[slow.id] == NOW + timedelta(minutes=240)
         assert moved[stopped.id] == NOW + timedelta(minutes=60)
         assert moved[orphan.id] == NOW + timedelta(minutes=60)
-        # One organization read once, however many of its watches are due.
         assert get_organization.await_count == 3
 
     async def test_the_facade_queues_a_look_per_due_watch_and_the_worker_hands_them_on(self):
@@ -819,9 +854,8 @@ class TestTheSweep:
             service = ProactiveService(MagicMock())
             assert await service.sweep_watches(now=NOW) == 1
             assert await service.look_through(watch.id) == 3
-
         expire.assert_awaited_once_with(now=NOW)
-        (_, task, payload) = enqueue.await_args.args
+        _, task, payload = enqueue.await_args.args
         assert task is LOOK_THROUGH_WATCH and payload.watch_id == watch.id
         assert enqueue.await_args.kwargs["organization_id"] == ORG
         assert enqueue.await_args.kwargs["dedupe_key"] == f"watch:{watch.id}"
@@ -880,7 +914,6 @@ class TestTheRoutes:
         service.update = AsyncMock(return_value=read)
         service.delete = AsyncMock()
         service.presets = MagicMock(return_value=list(watch_presets.PRESETS))
-
         listed = await client.get("/api/v1/me/watches")
         presets = await client.get("/api/v1/me/watches/presets")
         made = await client.post(
@@ -895,7 +928,6 @@ class TestTheRoutes:
         )
         changed = await client.patch(f"/api/v1/me/watches/{read.id}", json={"urgent": True})
         removed = await client.delete(f"/api/v1/me/watches/{read.id}")
-
         assert listed.json()["total"] == 1
         assert presets.json()["total"] == len(watch_presets.PRESETS)
         assert {"key", "server", "instructions", "interval_minutes", "urgent"} <= set(
@@ -923,7 +955,7 @@ class TestTheRoutes:
 async def test_legacy_watches_and_expired_watches_do_not_queue_model_work():
     legacy = _watch(agent_id=None, approved_sources=None)
     expired = _watch(ends_at=NOW - timedelta(seconds=1))
-    update, schedule = AsyncMock(), AsyncMock()
+    update, schedule = (AsyncMock(), AsyncMock())
     with (
         patch(f"{LOOK}.watch_repo.claim_due", new=AsyncMock(return_value=[legacy, expired])),
         patch(f"{LOOK}.organization_repo.get_by_id", new=AsyncMock(return_value=_organization())),
@@ -1017,15 +1049,13 @@ async def test_watch_edits_refresh_sources_only_when_the_person_explicitly_appro
     next_spec = original.model_copy(update={"context_ids": [original_context, uuid.uuid4()]})
     update, patches = TestChangingOne._patches(watch, _organization(), connection)
     data = WatchUpdate(
-        **(
-            {"agent_id": AGENT}
-            if mode == "legacy"
-            else {"agent_id": uuid.uuid4()}
-            if mode == "agent"
-            else {"review_sources": True}
-            if mode == "review"
-            else {"pinned_version_id": uuid.uuid4()}
-        )
+        **{"agent_id": AGENT}
+        if mode == "legacy"
+        else {"agent_id": uuid.uuid4()}
+        if mode == "agent"
+        else {"review_sources": True}
+        if mode == "review"
+        else {"pinned_version_id": uuid.uuid4()}
     )
     with ExitStack() as stack:
         for each in patches:
@@ -1109,7 +1139,7 @@ async def test_a_requested_no_change_report_is_delivered_only_after_a_successful
 ):
     watch = _watch(report_mode=mode, source_conversation_id=uuid.uuid4())
     patches, _ = TestOneLook._patches(watch, source_reads=source_reads)
-    message, report = AsyncMock(), AsyncMock()
+    message, report = (AsyncMock(), AsyncMock())
     with ExitStack() as stack:
         for each in patches:
             stack.enter_context(each)
@@ -1152,7 +1182,7 @@ async def test_a_partial_answer_is_delivered_and_needs_attention_not_a_failed_ch
     watch = _watch(report_mode="every_check", source_conversation_id=uuid.uuid4(), max_failures=3)
     watch.is_active = True
     patches, _ = TestOneLook._patches(watch, partial_reason="request_limit")
-    message, blocked = AsyncMock(), AsyncMock()
+    message, blocked = (AsyncMock(), AsyncMock())
     record = AsyncMock()
     with ExitStack() as stack:
         for each in patches:
@@ -1183,7 +1213,6 @@ async def test_a_partial_answer_is_delivered_and_needs_attention_not_a_failed_ch
             )
         )
         await WatchLook(MagicMock()).look(watch.id)
-
     assert "Brak nowych istotnych zmian" in message.await_args.kwargs["content"]
     assert message.await_args.kwargs["partial_reason"] is PartialReason.REQUEST_LIMIT
     assert record.await_args.kwargs["healthy"] is False
@@ -1212,7 +1241,6 @@ async def test_a_partial_check_does_not_resolve_the_failed_check_as_recovered():
             patch("app.services.routine_health.RoutineHealthService._record", new=AsyncMock())
         )
         await WatchLook(MagicMock()).look(watch.id)
-
     assert "check" not in [call.kwargs["reason"] for call in resolve.await_args_list]
 
 

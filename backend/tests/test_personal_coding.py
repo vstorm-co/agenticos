@@ -1,3 +1,6 @@
+from app.services.authz import Principal
+from app.services.authz.types import Credential, Execution
+
 """A profile credential never falls back to a tool key or shares an execution workspace."""
 
 from collections.abc import AsyncGenerator
@@ -449,12 +452,21 @@ async def test_invalid_session_names_are_refused_before_account_or_workspace_acc
     from app.agents.capabilities.sandbox import SandboxConfig
     from app.agents.spec import AgentSpec
     from app.core.exceptions import BadRequestError
-    from app.core.permissions import AuthContext
     from app.services.personal_coding import PersonalCodingSessionFactory
 
     owner, organization = uuid4(), uuid4()
     factory = PersonalCodingSessionFactory(
-        AuthContext(user_id=owner, organization_id=organization, role="owner"),
+        Principal(
+            user_id=owner,
+            organization_id=organization,
+            active_member_role="owner",
+            account_is_app_admin=False,
+            execution=Execution.REQUEST,
+            credential=Credential.SESSION,
+            impersonator_id=None,
+            key_scopes=None,
+            deployment_admin_granted=False,
+        ),
         AgentSpec(name="Test"),
         SandboxConfig(backend="service"),
         uuid4(),
@@ -600,10 +612,19 @@ async def test_a_departed_member_cannot_mount_a_project_with_a_live_personal_acc
     from unittest.mock import AsyncMock, MagicMock, patch
     from uuid import uuid4
 
-    from app.core.permissions import AuthContext
     from app.services.personal_coding import PersonalCodingSessionFactory
 
-    ctx = AuthContext(user_id=uuid4(), organization_id=uuid4(), role="member")
+    ctx = Principal(
+        user_id=uuid4(),
+        organization_id=uuid4(),
+        active_member_role="member",
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+    )
     factory = PersonalCodingSessionFactory(
         ctx=ctx, spec=MagicMock(), config=MagicMock(), agent_id=uuid4(), project_id=uuid4()
     )

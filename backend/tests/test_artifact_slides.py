@@ -24,7 +24,7 @@ from pydantic import ValidationError
 from app.api import deps
 from app.core.config import settings
 from app.core.exceptions import BadRequestError
-from app.core.permissions import AuthContext, OrgRoleName
+from app.core.permissions import OrgRoleName
 from app.main import app
 from app.schemas.artifact_slides import (
     Plot,
@@ -39,6 +39,7 @@ from app.schemas.artifact_slides import (
     SlideText,
 )
 from app.services import artifact_slides as slides
+from app.services.authz.types import Credential, Execution, Principal
 
 _PATH = f"{settings.API_V1_STR}/apps/slides"
 
@@ -100,7 +101,17 @@ def _deck() -> SlideDeck:
 
 @pytest.mark.anyio
 async def test_editable_pptx_objects_survive_an_api_round_trip(client: AsyncClient) -> None:
-    context = AuthContext(user_id=uuid4(), organization_id=uuid4(), role=OrgRoleName.VIEWER)
+    context = Principal(
+        user_id=uuid4(),
+        organization_id=uuid4(),
+        active_member_role=OrgRoleName.VIEWER,
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+    )
     app.dependency_overrides[deps.get_auth_context] = lambda: context
     deck = _deck()
     exported = await client.post(f"{_PATH}/export", json=deck.model_dump())
@@ -129,7 +140,7 @@ async def test_editable_pptx_objects_survive_an_api_round_trip(client: AsyncClie
 @pytest.mark.anyio
 @pytest.mark.security
 async def test_slide_conversions_require_app_access(client: AsyncClient) -> None:
-    app.dependency_overrides[deps.get_auth_context] = lambda: AuthContext.anonymous(uuid4())
+    app.dependency_overrides[deps.get_auth_context] = lambda: Principal.anonymous(uuid4())
     assert (await client.post(f"{_PATH}/export", json=_deck().model_dump())).status_code == 403
     assert (
         await client.post(f"{_PATH}/import", files={"file": ("a.pptx", b"x")})

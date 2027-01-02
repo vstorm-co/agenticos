@@ -8,9 +8,9 @@ from zoneinfo import ZoneInfo
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.audit import current_impersonator, record_audit
+from app.core.audit import record_audit
 from app.core.exceptions import AuthorizationError, BadRequestError, NotFoundError, RateLimitError
-from app.core.permissions import AuthContext, Perm
+from app.core.permissions import Perm
 from app.db.locks import LockScope, hold_subject
 from app.db.models.agent_embed import AgentEmbed
 from app.db.models.channel_bot import ChannelBot
@@ -27,7 +27,7 @@ from app.schemas.telephony import (
     PhoneSettingsRead,
 )
 from app.services.agent_registry import AgentRegistryService
-from app.services.authz import PrincipalService
+from app.services.authz import Principal, PrincipalService
 from app.services.monetary import MonetaryService
 from app.services.telephony.provider import NUMBER, PhoneCredentials, credentials, url
 
@@ -51,14 +51,17 @@ def endpoint_fingerprint(endpoint: PhoneEndpoint, bot: ChannelBot) -> str:
     ).hexdigest()
 
 
-def _human(ctx: AuthContext) -> None:
+def _human(ctx: Principal) -> None:
+    from app.services.authz import Action, AuthorizationService, TelephonyTarget
+
     if (
-        ctx.user_id is None
-        or ctx.api_key_id is not None
-        or ctx.routine_id is not None
-        or ctx.fired_as_creator is not None
-        or ctx.subject_is_publisher_fallback
-        or current_impersonator() is not None
+        not AuthorizationService()
+        .decide(
+            ctx,
+            Action.TELEPHONY_CONSENT,
+            TelephonyTarget(organization_id=ctx.organization_id, owner_user_id=ctx.user_id),
+        )
+        .allowed
     ):
         raise AuthorizationError(message="Change phone consent from your own console session")
 
@@ -127,7 +130,7 @@ class PhonePolicyService:
             raise RateLimitError(message="The contact's daily phone call limit is reached")
         return number
 
-    async def set_contact(self, ctx: AuthContext, data: PhoneContactConfig) -> PhoneContactRead:
+    async def set_contact(self, ctx: Principal, data: PhoneContactConfig) -> PhoneContactRead:
         _human(ctx)
         await hold_subject(self.db, LockScope.PERSONAL_DATA_PER_USER, ctx.subject_id)
         await hold_subject(self.db, LockScope.PHONE_CALLS_PER_ORG, ctx.organization_id)
@@ -177,7 +180,7 @@ class PhonePolicyService:
         )
 
     async def public_embed(
-        self, ctx: AuthContext, embed_id: UUID, *, editing: bool = False
+        self, ctx: Principal, embed_id: UUID, *, editing: bool = False
     ) -> AgentEmbed:
         embed = await agent_embed_repo.get(self.db, embed_id, organization_id=ctx.organization_id)
         if (
@@ -206,7 +209,7 @@ class PhonePolicyService:
         return embed
 
     async def configure(
-        self, ctx: AuthContext, bot_id: UUID, data: PhoneEndpointConfig
+        self, ctx: Principal, bot_id: UUID, data: PhoneEndpointConfig
     ) -> PhoneEndpointRead:
         _human(ctx)
         if not PrincipalService.holds(ctx, Perm.CHANNELS_MANAGE):
@@ -325,7 +328,7 @@ class PhonePolicyService:
             raise RateLimitError(message="The telephone budget cannot cover this call's worst case")
         return worst
 
-    async def settings(self, ctx: AuthContext) -> PhoneSettingsRead:
+    async def settings(self, ctx: Principal) -> PhoneSettingsRead:
         _human(ctx)
         identities = []
         for identity in await channel_identity_repo.list_for_user(self.db, user_id=ctx.subject_id):

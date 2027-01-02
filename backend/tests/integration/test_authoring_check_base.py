@@ -20,7 +20,6 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.agents.spec import AgentSpec
 from app.core.exceptions import NotFoundError
-from app.core.permissions import AuthContext
 from app.db.models.agent import Agent, AgentVersion
 from app.db.models.agent_run import AgentRun
 from app.db.models.authoring import BatchStatus
@@ -35,6 +34,7 @@ from app.schemas.scoring import ReviewRequest
 from app.services.agent_registry import UnpublishedCandidate
 from app.services.agent_runner import AgentRunnerService
 from app.services.authoring import AuthoringService
+from app.services.authz.types import Principal
 from app.services.dataset import DatasetService
 from app.services.eval_run import EvalRunService
 from app.services.eval_run_worker import EvalRunWorker
@@ -67,8 +67,8 @@ def _reply(spec: AgentSpec, prompt: str) -> str:
     return "Refunds take 30 days." if "30 days" in spec.instructions else "Refunds take 90 days."
 
 
-async def _finish(db: AsyncSession, ctx: AuthContext, run_id: Any) -> None:
-    async def execute(runner: Any, caller: AuthContext, agent_id: Any, prompt: str, **kw: Any):
+async def _finish(db: AsyncSession, ctx: Principal, run_id: Any) -> None:
+    async def execute(runner: Any, caller: Principal, agent_id: Any, prompt: str, **kw: Any):
         candidate = kw["candidate"]
         if isinstance(candidate, UnpublishedCandidate):
             spec = candidate.spec
@@ -98,7 +98,7 @@ async def _finish(db: AsyncSession, ctx: AuthContext, run_id: Any) -> None:
         ).run()
 
 
-async def _shop_dataset(db: AsyncSession, ctx: AuthContext) -> Any:
+async def _shop_dataset(db: AsyncSession, ctx: Principal) -> Any:
     datasets = DatasetService(db)
     dataset = await datasets.create(ctx, DatasetCreate(name="audit-returns"))
     await datasets.add_case(
@@ -144,7 +144,7 @@ def _record(record: ProposalCheckRecord | None, *, base: int | None, draft: bool
     assert not record.measurement.excluded_case_ids
 
 
-async def _publish_held_back(db: AsyncSession, ctx: AuthContext, agent: Agent) -> None:
+async def _publish_held_back(db: AsyncSession, ctx: Principal, agent: Agent) -> None:
     """Publish v2 while production stays on v1, as a failing guard leaves it."""
     spec = {**agent.draft_spec, "instructions": INSTRUCTIONS + CANADA}
     db.add(

@@ -5,7 +5,7 @@ from uuid import UUID
 from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.permissions import AuthContext
+from app.services.authz import Principal
 from app.services.virtual_tables.facade import VirtualTableService
 from app.workflows.contracts.io import TableIORef
 from app.workflows.contracts.results import Completed, NodeResult
@@ -40,7 +40,7 @@ class TableRecordDeleteOutput(BaseModel):
 
 
 async def check_resources(
-    db: AsyncSession, ctx: AuthContext, config: BaseModel
+    db: AsyncSession, ctx: Principal, config: BaseModel
 ) -> list[tuple[str, str]]:
     if not isinstance(config, TableRecordDeleteConfig):
         return []
@@ -54,7 +54,7 @@ async def handle(config: BaseModel | None, node_input: BaseModel | None) -> Node
     ):
         return not_configured("This step needs a table and a bound record id")
 
-    async def work(service: VirtualTableService, auth: AuthContext) -> NodeResult:
+    async def work(service: VirtualTableService, auth: Principal) -> NodeResult:
         await service.delete_record(
             auth,
             config.table.table_id,

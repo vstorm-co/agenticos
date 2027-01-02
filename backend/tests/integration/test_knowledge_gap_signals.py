@@ -21,7 +21,7 @@ from sqlalchemy import select
 
 from app.core.audit import current_impersonator, set_impersonator
 from app.core.exceptions import AuthorizationError, NotFoundError, SystemAgentUnavailableError
-from app.core.permissions import AuthContext, OrgRoleName
+from app.core.permissions import OrgRoleName
 from app.db.models.agent import Agent, AgentVersion
 from app.db.models.agent_run import AgentRun
 from app.db.models.background_job import BackgroundJob
@@ -33,7 +33,8 @@ from app.db.models.organization import Organization
 from app.db.models.user import User
 from app.schemas.knowledge_gap import ClassifiedAnswer
 from app.schemas.knowledge_gap import KnowledgeGapClassification as Report
-from app.services.authz import Principal, PrincipalService
+from app.services.authz import PrincipalService
+from app.services.authz.types import Principal
 from app.services.knowledge_gaps import KnowledgeGapService
 from app.services.personal_data import PersonalDataService
 from app.services.system_agent_runner import SystemAgentResult
@@ -53,7 +54,7 @@ pytestmark = pytest.mark.anyio
 _ANSWER = re.compile(r"## Answer (\d+)\n(.*?)(?=\n## Answer |\Z)", re.S)
 
 
-async def _request_facts(db, ctx: AuthContext) -> Principal:
+async def _request_facts(db, ctx: Principal) -> Principal:
     user = await db.get(User, ctx.subject_id)
     assert user is not None
     return PrincipalService(db).request_facts(
@@ -79,7 +80,7 @@ def _decide(block: str) -> Literal["did_not_know", "missing_information", "no_ga
 def _classifier(run: AgentRun, *, drop: int = 0) -> Iterator[AsyncMock]:
     """A classifier deciding by the words it is shown, that may leave the last answers out."""
 
-    async def classify(ctx: AuthContext, **kwargs: object) -> SystemAgentResult[Report]:
+    async def classify(ctx: Principal, **kwargs: object) -> SystemAgentResult[Report]:
         blocks = _ANSWER.findall(str(kwargs["prompt"]))
         answers = [
             ClassifiedAnswer(number=int(number), signal=_decide(block))
@@ -94,7 +95,7 @@ def _classifier(run: AgentRun, *, drop: int = 0) -> Iterator[AsyncMock]:
 
 async def _asked(
     db,
-    ctx: AuthContext,
+    ctx: Principal,
     agent: Agent,
     *,
     question: str,
@@ -147,7 +148,7 @@ async def _rated_down(db, message: Message, user_id: uuid.UUID, comment: str) ->
     return rating
 
 
-async def _binding(db, ctx: AuthContext, agent: Agent, kb: KnowledgeBase) -> AgentVersion:
+async def _binding(db, ctx: Principal, agent: Agent, kb: KnowledgeBase) -> AgentVersion:
     version = AgentVersion(
         id=uuid.uuid4(),
         agent_id=agent.id,
@@ -160,7 +161,7 @@ async def _binding(db, ctx: AuthContext, agent: Agent, kb: KnowledgeBase) -> Age
     return version
 
 
-async def _classifier_run(db, ctx: AuthContext, agent: Agent) -> AgentRun:
+async def _classifier_run(db, ctx: Principal, agent: Agent) -> AgentRun:
     run = AgentRun(
         id=uuid.uuid4(),
         organization_id=ctx.organization_id,
@@ -176,7 +177,7 @@ async def _classifier_run(db, ctx: AuthContext, agent: Agent) -> AgentRun:
     return run
 
 
-async def _check(db, ctx: AuthContext, kb: KnowledgeBase, run: AgentRun, **kwargs) -> tuple:
+async def _check(db, ctx: Principal, kb: KnowledgeBase, run: AgentRun, **kwargs) -> tuple:
     with _classifier(run, **kwargs) as run_it:
         read = await KnowledgeGapService(db).classify_batch(ctx, kb.id)
     return read, run_it
@@ -314,7 +315,7 @@ async def test_an_answer_whose_asker_is_erased_during_the_check_leaves_no_miss(d
     classifier = await _classifier_run(db, ctx, agent)
     run_id = run.id
 
-    async def erased_meanwhile(_ctx: AuthContext, **kwargs: object) -> SystemAgentResult[Report]:
+    async def erased_meanwhile(_ctx: Principal, **kwargs: object) -> SystemAgentResult[Report]:
         await db.execute(
             AgentRun.__table__.update().where(AgentRun.id == run_id).values(user_id=None)
         )

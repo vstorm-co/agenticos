@@ -29,7 +29,6 @@ from app.core.exceptions import (
     BadRequestError,
     ConflictError,
 )
-from app.core.permissions import AuthContext
 from app.core.secret_kinds import ApiKeySecret
 from app.db.models.agent import Agent
 from app.db.models.agent_run import RunSurface
@@ -44,6 +43,7 @@ from app.schemas.conversation_environment import (
 from app.schemas.project_context import ProjectExecutionTarget
 from app.services import conversation_environment_managed_browser as managed_browser
 from app.services.agent_registry import AgentRegistryService
+from app.services.authz.types import Principal
 from app.services.conversation import ConversationService
 from app.services.conversation_environment_managed_browser import ManagedBrowserAdmission
 from app.services.organization_secret import OrganizationSecretService
@@ -62,7 +62,7 @@ class EnvironmentNotReady(BadRequestError):
 
 @dataclass(frozen=True)
 class EnvironmentAuthority:
-    ctx: AuthContext
+    ctx: Principal
     conversation: Conversation
     agent: Agent
     version_id: UUID
@@ -96,11 +96,14 @@ class DesktopEnvironmentSettings:
 type EnvironmentSettings = BrowserEnvironmentSettings | DesktopEnvironmentSettings
 
 
-async def current_actor(db: AsyncSession, organization_id: UUID, user_id: UUID) -> AuthContext:
+async def current_actor(db: AsyncSession, organization_id: UUID, user_id: UUID) -> Principal:
     """Re-establish the signed-in owner; an API key never inherits their manual session."""
     from app.services.authz import PrincipalService
 
-    ctx = await PrincipalService(db).for_member(organization_id=organization_id, user_id=user_id)
+    principal = await PrincipalService(db).for_member(
+        organization_id=organization_id, user_id=user_id
+    )
+    ctx = principal
     if ctx is None:
         raise AuthenticationError(message="The environment owner no longer has access")
     return ctx
@@ -108,7 +111,7 @@ async def current_actor(db: AsyncSession, organization_id: UUID, user_id: UUID) 
 
 async def authority(
     db: AsyncSession,
-    ctx: AuthContext,
+    ctx: Principal,
     *,
     conversation_id: UUID,
     agent_id: UUID,
@@ -386,7 +389,7 @@ async def settings_for(
 
 async def require_environment_run(
     db: AsyncSession,
-    ctx: AuthContext,
+    ctx: Principal,
     *,
     run_id: UUID,
     conversation_id: UUID,

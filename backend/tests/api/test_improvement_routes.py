@@ -10,9 +10,11 @@ from pydantic import BaseModel
 from app.api import deps
 from app.core.config import settings
 from app.core.exceptions import NotFoundError
-from app.core.permissions import AuthContext, OrgRoleName
+from app.core.permissions import OrgRoleName
 from app.main import app
 from app.schemas.improvement import ImprovementStopRead
+from app.services.authz import Principal
+from app.services.authz.types import Credential, Execution
 from app.services.improvement_pipeline import ImprovementPipelineService
 
 pytestmark = pytest.mark.anyio
@@ -100,7 +102,17 @@ async def test_service_refusals_keep_the_actor_and_frozen_resource_path(
     body: dict[str, object] | None,
     round_number: bool,
 ) -> None:
-    ctx = AuthContext(user_id=uuid4(), organization_id=uuid4(), role=OrgRoleName.VIEWER)
+    ctx = Principal(
+        user_id=uuid4(),
+        organization_id=uuid4(),
+        active_member_role=OrgRoleName.VIEWER,
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+    )
     service = ImprovementPipelineService(mock_db_session)
     app.dependency_overrides[deps.get_auth_context] = lambda: ctx
     app.dependency_overrides[deps.get_improvement_service] = lambda: service
@@ -131,7 +143,17 @@ async def test_service_refusals_keep_the_actor_and_frozen_resource_path(
 async def test_a_session_read_by_its_id_answers_the_services_refusal(
     client: AsyncClient, mock_db_session: MagicMock
 ) -> None:
-    ctx = AuthContext(user_id=uuid4(), organization_id=uuid4(), role=OrgRoleName.VIEWER)
+    ctx = Principal(
+        user_id=uuid4(),
+        organization_id=uuid4(),
+        active_member_role=OrgRoleName.VIEWER,
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+    )
     service = ImprovementPipelineService(mock_db_session)
     app.dependency_overrides[deps.get_auth_context] = lambda: ctx
     app.dependency_overrides[deps.get_improvement_service] = lambda: service
@@ -147,7 +169,17 @@ async def test_a_session_read_by_its_id_answers_the_services_refusal(
 async def test_an_ambiguous_question_source_is_rejected_before_the_service(
     client: AsyncClient, mock_db_session: MagicMock, target: dict[str, str]
 ) -> None:
-    ctx = AuthContext(user_id=uuid4(), organization_id=uuid4(), role=OrgRoleName.OWNER)
+    ctx = Principal(
+        user_id=uuid4(),
+        organization_id=uuid4(),
+        active_member_role=OrgRoleName.OWNER,
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+    )
     app.dependency_overrides[deps.get_auth_context] = lambda: ctx
     service = ImprovementPipelineService(mock_db_session)
     app.dependency_overrides[deps.get_improvement_service] = lambda: service
@@ -161,7 +193,17 @@ async def test_an_ambiguous_question_source_is_rejected_before_the_service(
 async def test_no_route_takes_a_decision_on_one_example(
     client: AsyncClient, mock_db_session: MagicMock
 ) -> None:
-    ctx = AuthContext(user_id=uuid4(), organization_id=uuid4(), role=OrgRoleName.OWNER)
+    ctx = Principal(
+        user_id=uuid4(),
+        organization_id=uuid4(),
+        active_member_role=OrgRoleName.OWNER,
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+    )
     app.dependency_overrides[deps.get_auth_context] = lambda: ctx
     app.dependency_overrides[deps.get_improvement_service] = lambda: ImprovementPipelineService(
         mock_db_session
@@ -177,7 +219,17 @@ async def test_listing_sessions_that_wait_for_a_person_needs_runs_view(
 ) -> None:
     from app.core.permissions import Perm
 
-    ctx = AuthContext(user_id=uuid4(), organization_id=uuid4(), role=OrgRoleName.OWNER)
+    ctx = Principal(
+        user_id=uuid4(),
+        organization_id=uuid4(),
+        active_member_role=OrgRoleName.OWNER,
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+    )
     service = ImprovementPipelineService(mock_db_session)
     app.dependency_overrides[deps.get_improvement_service] = lambda: service
     with patch.object(service, "awaiting", AsyncMock(return_value=[])) as awaiting:
@@ -189,11 +241,16 @@ async def test_listing_sessions_that_wait_for_a_person_needs_runs_view(
         opened = await client.get(f"{settings.API_V1_STR}/improvements", params={"open": "true"})
         assert opened.status_code == 200, opened.text
         awaiting.assert_awaited_with(ctx, open_sessions=True)
-        limited = AuthContext(
+        limited = Principal(
             user_id=uuid4(),
             organization_id=uuid4(),
-            role=OrgRoleName.OWNER,
+            active_member_role=OrgRoleName.OWNER,
+            account_is_app_admin=False,
+            execution=Execution.REQUEST,
+            credential=Credential.SESSION,
+            impersonator_id=None,
             key_scopes=frozenset({Perm.AGENTS_VIEW}),
+            deployment_admin_granted=False,
         )
         app.dependency_overrides[deps.get_auth_context] = lambda: limited
         refused = await client.get(f"{settings.API_V1_STR}/improvements")
@@ -204,7 +261,17 @@ async def test_listing_sessions_that_wait_for_a_person_needs_runs_view(
 async def test_stopping_without_read_access_serializes_only_a_stop_receipt(
     client: AsyncClient, mock_db_session: MagicMock
 ) -> None:
-    ctx = AuthContext(user_id=uuid4(), organization_id=uuid4(), role=OrgRoleName.MEMBER)
+    ctx = Principal(
+        user_id=uuid4(),
+        organization_id=uuid4(),
+        active_member_role=OrgRoleName.MEMBER,
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+    )
     app.dependency_overrides[deps.get_auth_context] = lambda: ctx
     service = ImprovementPipelineService(mock_db_session)
     app.dependency_overrides[deps.get_improvement_service] = lambda: service

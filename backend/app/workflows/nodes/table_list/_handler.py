@@ -9,7 +9,7 @@ from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field
 
-from app.core.permissions import AuthContext
+from app.services.authz import Principal
 from app.services.virtual_tables.facade import VirtualTableService
 from app.workflows.contracts.results import Completed, NodeResult
 from app.workflows.nodes._tables import with_service
@@ -56,7 +56,7 @@ async def handle(config: BaseModel | None, node_input: BaseModel | None) -> Node
     limit = config.limit if isinstance(config, TableListConfig) else 50
     search = node_input.search if isinstance(node_input, TableListInput) else None
 
-    async def work(service: VirtualTableService, auth: AuthContext) -> NodeResult:
+    async def work(service: VirtualTableService, auth: Principal) -> NodeResult:
         page = await service.list_tables(auth, search=search or None, limit=limit)
         return Completed[TableListOutput](
             output=TableListOutput(

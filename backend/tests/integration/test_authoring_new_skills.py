@@ -16,7 +16,7 @@ from app.core.exceptions import (
     ConcurrentChangeError,
     NotFoundError,
 )
-from app.core.permissions import CUSTOM_ROLE, AuthContext, Perm, Scope
+from app.core.permissions import CUSTOM_ROLE, Perm, Scope
 from app.db.models.agent import Agent
 from app.db.models.agent_run import AgentRun
 from app.db.models.authoring import AuthoringRequest
@@ -27,6 +27,7 @@ from app.schemas.eval_run import EvalRunRequest
 from app.services.agent_registry import AgentRegistryService, UnpublishedCandidate
 from app.services.agent_runner import AgentRunnerService
 from app.services.authoring import AuthoringService
+from app.services.authz.types import Principal
 from app.services.eval_run import EvalRunService
 from app.services.eval_run_worker import EvalRunWorker
 from app.services.skills import SkillService
@@ -43,7 +44,7 @@ async def _proposed(
     evidence_count: int = 3,
     quote: str = "You have 90 days.",
     name: str = "return-procedure",
-) -> tuple[AuthContext, Agent, AuthoringRequest]:
+) -> tuple[Principal, Agent, AuthoringRequest]:
     ctx, agent, first = await _setup(db)
     runs = [first, await _rated(db, ctx, agent), await _rated(db, ctx, agent)]
     output = {
@@ -124,7 +125,7 @@ async def test_reaccept_after_undo_binds_only_an_unchanged_readable_skill(db: As
     )
     creator = replace(
         ctx,
-        role=CUSTOM_ROLE,
+        active_member_role=CUSTOM_ROLE,
         custom_role_id=uuid4(),
         role_perms=(*agent_perms, (Perm.SKILLS_CREATE, Scope.ALL), (Perm.SKILLS_VIEW, Scope.OWN)),
     )
@@ -190,7 +191,7 @@ async def test_eval_reads_the_projected_skill_without_creating_a_resource(db: As
 
     async def execute(
         runner: AgentRunnerService,
-        actor: AuthContext,
+        actor: Principal,
         agent_id: UUID,
         prompt: str,
         **kwargs: object,

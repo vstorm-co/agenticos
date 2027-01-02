@@ -11,8 +11,8 @@ from uuid import UUID
 from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.permissions import AuthContext
 from app.schemas.virtual_table import RecordFilter, RecordQuery, RecordSort, TableRead
+from app.services.authz import Principal
 from app.services.virtual_tables.exceptions import InvalidQueryError
 from app.services.virtual_tables.facade import VirtualTableService
 from app.services.virtual_tables.presentation import filters_by_label
@@ -74,7 +74,7 @@ def _resolved_sort(table: TableRead, sort: RecordSort) -> RecordSort:
 
 
 async def check_resources(
-    db: AsyncSession, ctx: AuthContext, config: BaseModel
+    db: AsyncSession, ctx: Principal, config: BaseModel
 ) -> list[tuple[str, str]]:
     if not isinstance(config, TableRecordQueryConfig):
         return []
@@ -94,7 +94,7 @@ async def handle(config: BaseModel | None, node_input: BaseModel | None) -> Node
     if not isinstance(config, TableRecordQueryConfig):
         return not_configured("This step has no table")
 
-    async def work(service: VirtualTableService, auth: AuthContext) -> NodeResult:
+    async def work(service: VirtualTableService, auth: Principal) -> NodeResult:
         table = await service.describe_table(auth, config.table.table_id)
         page = await service.list_records(
             auth,

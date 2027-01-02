@@ -27,7 +27,6 @@ from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, async_sessionmaker
 
 from app.core.background import discard_deferred
 from app.core.exceptions import NotFoundError
-from app.core.permissions import AuthContext
 from app.db.models.audit_log import AppAdminAuditLog
 from app.db.models.organization import Organization
 from app.db.models.service_connection import ServiceConnection
@@ -35,6 +34,7 @@ from app.repositories import organization_repo
 from app.schemas.organization import OrganizationUpdate
 from app.schemas.service_connection import ServiceConnectionUpdate
 from app.services import organization as organization_service
+from app.services.authz.types import Credential, Execution, Principal
 from app.services.organization import OrganizationService
 from app.services.service_connection import ServiceConnectionService
 from app.services.user import UserService
@@ -84,9 +84,27 @@ class _World:
         self.owner_id = owner.id
         self.organization_id = org.id
         self.server_id = server.id
-        self.ctx = AuthContext(user_id=owner.id, organization_id=org.id, role="owner")
-        self.admin_ctx = AuthContext(
-            user_id=admin.id, organization_id=org.id, role="viewer", is_app_admin=True
+        self.ctx = Principal(
+            user_id=owner.id,
+            organization_id=org.id,
+            active_member_role="owner",
+            account_is_app_admin=False,
+            execution=Execution.REQUEST,
+            credential=Credential.SESSION,
+            impersonator_id=None,
+            key_scopes=None,
+            deployment_admin_granted=False,
+        )
+        self.admin_ctx = Principal(
+            user_id=admin.id,
+            organization_id=org.id,
+            active_member_role="viewer",
+            account_is_app_admin=True,
+            execution=Execution.REQUEST,
+            credential=Credential.SESSION,
+            impersonator_id=None,
+            key_scopes=None,
+            deployment_admin_granted=False,
         )
 
     async def delete_organization(self) -> None:
@@ -110,7 +128,7 @@ class _World:
             )
             await s.commit()
 
-    def moving(self, ctx: AuthContext) -> Callable[[], Awaitable[None]]:
+    def moving(self, ctx: Principal) -> Callable[[], Awaitable[None]]:
         async def move() -> None:
             async with self.factory() as s:
                 await ServiceConnectionService(s).update(
@@ -122,7 +140,7 @@ class _World:
 
         return move
 
-    def deleting(self, ctx: AuthContext) -> Callable[[], Awaitable[None]]:
+    def deleting(self, ctx: Principal) -> Callable[[], Awaitable[None]]:
         async def delete() -> None:
             async with self.factory() as s:
                 await ServiceConnectionService(s).delete(ctx, self.server_id)

@@ -14,11 +14,12 @@ from pydantic import ValidationError
 
 from app.api import deps
 from app.core.exceptions import AuthorizationError, BadRequestError, NotFoundError
-from app.core.permissions import AuthContext, OrgRoleName, Perm
+from app.core.permissions import OrgRoleName, Perm
 from app.main import app
 from app.schemas.run_outcome import RunOutcomeCreate
 from app.services import run_outcome as module
 from app.services.authz import PrincipalService
+from app.services.authz.types import Credential, Execution, Principal
 from app.services.outcome import OutcomeService
 from app.services.run_outcome import RunOutcomeService
 
@@ -29,8 +30,15 @@ PERSON = uuid4()
 ENDED = datetime(2026, 12, 9, 10, tzinfo=UTC)
 
 
-def _ctx(role: OrgRoleName = OrgRoleName.OPERATOR, **fields: object) -> AuthContext:
-    return AuthContext(user_id=PERSON, organization_id=ORG, role=role.value, **fields)
+def _ctx(role: OrgRoleName = OrgRoleName.OPERATOR, **fields: object) -> Principal:
+    fields = dict(fields)
+    fields.setdefault("account_is_app_admin", False)
+    fields.setdefault("execution", Execution.REQUEST)
+    fields.setdefault("credential", Credential.SESSION)
+    fields.setdefault("impersonator_id", None)
+    fields.setdefault("key_scopes", None)
+    fields.setdefault("deployment_admin_granted", False)
+    return Principal(user_id=PERSON, organization_id=ORG, active_member_role=role.value, **fields)
 
 
 def _run(*, ended_at: datetime | None = ENDED, status: str = "completed") -> SimpleNamespace:
@@ -70,7 +78,7 @@ class TestTheLabel:
 class TestReporting:
     @staticmethod
     async def _report(
-        ctx: AuthContext,
+        ctx: Principal,
         run: SimpleNamespace | None,
         data: RunOutcomeCreate,
         labels: frozenset[str] = frozenset(),
@@ -166,7 +174,7 @@ class TestReporting:
 
 
 @asynccontextmanager
-async def _client(service: MagicMock, ctx: AuthContext) -> AsyncIterator[AsyncClient]:
+async def _client(service: MagicMock, ctx: Principal) -> AsyncIterator[AsyncClient]:
     app.dependency_overrides[deps.get_auth_context] = lambda: ctx
     app.dependency_overrides[deps.get_run_outcome_service] = lambda: service
     try:

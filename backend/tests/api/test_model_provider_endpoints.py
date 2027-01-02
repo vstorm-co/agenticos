@@ -1,3 +1,6 @@
+from app.services.authz import Principal
+from app.services.authz.types import Credential, Execution
+
 """Regional listings keep connection authority and never forward a vault key."""
 
 from unittest.mock import AsyncMock, MagicMock, patch
@@ -8,7 +11,6 @@ import pytest
 from app.agents.model_resolver import PROVIDERS
 from app.api.routes.v1.model_providers import list_provider_models
 from app.core.exceptions import AuthorizationError, BadRequestError
-from app.core.permissions import AuthContext
 from app.services.model_catalog import CatalogModel
 from app.services.organization_secret import OrganizationSecretService
 from app.services.subscription_accounts import SubscriptionAccountService
@@ -16,8 +18,18 @@ from app.services.subscription_accounts import SubscriptionAccountService
 pytestmark = [pytest.mark.anyio, pytest.mark.security]
 
 
-def context(role: str = "owner") -> AuthContext:
-    return AuthContext(user_id=uuid4(), organization_id=uuid4(), role=role, is_app_admin=False)
+def context(role: str = "owner") -> Principal:
+    return Principal(
+        user_id=uuid4(),
+        organization_id=uuid4(),
+        active_member_role=role,
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+    )
 
 
 async def test_custom_listing_uses_the_endpoint_without_opening_a_vault_key():
@@ -167,9 +179,7 @@ async def test_xindu_rejects_another_providers_key_or_an_unshared_key(
             "app.services.organization_secret.organization_secret_repo.get",
             new=AsyncMock(return_value=secret),
         ),
-        patch(
-            "app.services.organization_secret.resolve_access", new=AsyncMock(return_value=visible)
-        ),
+        patch("app.services.organization_secret._authorized", new=AsyncMock(return_value=visible)),
         patch("app.services.organization_secret.unseal_kind") as unseal,
         patch("app.api.routes.v1.model_providers.models_for", new=AsyncMock()) as listing,
         pytest.raises(BadRequestError),

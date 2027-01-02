@@ -16,7 +16,7 @@ import pytest
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.exceptions import AuthorizationError, BadRequestError, NotFoundError
-from app.core.permissions import AuthContext, OrgRoleName
+from app.core.permissions import OrgRoleName
 from app.core.secret_kinds import ApiKeySecret, GithubOAuthAppSecret, SecretKind, unseal_secret
 from app.core.vault import VaultScope
 from app.db.models.organization import Organization
@@ -25,6 +25,7 @@ from app.db.models.user import User
 from app.repositories import organization_secret as organization_secret_repo
 from app.schemas.model_profile import ModelProfileUpdate
 from app.schemas.token_pricing import TokenPricing
+from app.services.authz.types import Credential, Execution, Principal
 from app.services.model_profile import ModelProfileService
 from app.services.organization_secret import OrganizationSecretService
 from app.services.speech_to_text_settings import SpeechToTextSettingsService
@@ -57,8 +58,18 @@ async def _org(db, *, name: str) -> tuple[Organization, User]:
     return organization, founder
 
 
-def _ctx(organization: Organization, owner: User) -> AuthContext:
-    return AuthContext(user_id=owner.id, organization_id=organization.id, role=OrgRoleName.OWNER)
+def _ctx(organization: Organization, owner: User) -> Principal:
+    return Principal(
+        user_id=owner.id,
+        organization_id=organization.id,
+        active_member_role=OrgRoleName.OWNER,
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+    )
 
 
 async def test_rotating_a_custom_priced_model_key_requires_budget_authority(
@@ -68,9 +79,27 @@ async def test_rotating_a_custom_priced_model_key_requires_budget_authority(
     other_org, _ = await _org(db, name="Other")
     builder = await _member(db)
     admin_ctx = _ctx(org, owner)
-    builder_ctx = AuthContext(user_id=builder.id, organization_id=org.id, role=OrgRoleName.BUILDER)
-    other_ctx = AuthContext(
-        user_id=builder.id, organization_id=other_org.id, role=OrgRoleName.BUILDER
+    builder_ctx = Principal(
+        user_id=builder.id,
+        organization_id=org.id,
+        active_member_role=OrgRoleName.BUILDER,
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+    )
+    other_ctx = Principal(
+        user_id=builder.id,
+        organization_id=other_org.id,
+        active_member_role=OrgRoleName.BUILDER,
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
     )
     vault = OrganizationSecretService(db)
     key = await vault.create(

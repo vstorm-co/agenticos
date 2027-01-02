@@ -9,11 +9,11 @@ from mcp.types import ToolAnnotations
 
 from app.agents.mcp import probe_mcp_server
 from app.agents.spec import AgentSpec, PersonalMcpServerRef
-from app.core.permissions import AuthContext
 from app.db.session import get_db_context
 from app.repositories import agent_repo, organization_repo
 from app.schemas.mcp_connection import McpConnectionCreate
 from app.services.agent_registry import AgentRegistryService
+from app.services.authz.types import Principal
 from app.services.mcp_connection import McpConnectionService
 
 SOURCE_URL = "http://eval-notion:8000/mcp"
@@ -23,9 +23,7 @@ SOURCE_TOOLS = ["search"]
 
 
 @asynccontextmanager
-async def notion_watch_source(
-    ctx: AuthContext, profile_id: UUID
-) -> AsyncIterator[tuple[UUID, UUID]]:
+async def notion_watch_source(ctx: Principal, profile_id: UUID) -> AsyncIterator[tuple[UUID, UUID]]:
     """Publish a watch-compatible agent and attach the fixture for this case only."""
     await probe_mcp_server(SOURCE_URL)
     async with get_db_context() as db:

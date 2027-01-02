@@ -24,13 +24,14 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api import deps
-from app.core.permissions import AuthContext, Perm
+from app.core.permissions import Perm
 from app.db.models.agent import Agent
 from app.db.models.organization import Organization, OrganizationMember
 from app.db.models.user import User
 from app.main import app
 from app.schemas.api_key import ApiKeyCreate
 from app.services.api_key import ApiKeyService
+from app.services.authz.types import Credential, Execution, Principal
 from app.services.platform_mcp import serve_platform_mcp
 
 
@@ -184,7 +185,17 @@ async def _owner_key(db: AsyncSession, *scopes: Perm) -> tuple[str, Organization
     await db.flush()
     db.add(OrganizationMember(organization_id=organization.id, user_id=owner.id, role="owner"))
     await db.flush()
-    ctx = AuthContext(user_id=owner.id, organization_id=organization.id, role="owner")
+    ctx = Principal(
+        user_id=owner.id,
+        organization_id=organization.id,
+        active_member_role="owner",
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+    )
     created = await ApiKeyService(db).create(ctx, ApiKeyCreate(name="mcp", scopes=list(scopes)))
     # The token verifier opens a session of its own, so the key has to be visible
     # outside this test's transaction.
@@ -814,8 +825,16 @@ async def test_watch_chat_tools_preserve_private_consent_and_source_conversation
     )
     db.add(conversation)
     await db.flush()
-    ctx = AuthContext(
-        user_id=organization.created_by_user_id, organization_id=organization.id, role="owner"
+    ctx = Principal(
+        user_id=organization.created_by_user_id,
+        organization_id=organization.id,
+        active_member_role="owner",
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
     )
     private_key = await ApiKeyService(db).issue_for_run(
         ctx, agent_id=agent.id, conversation_id=conversation.id
@@ -873,12 +892,12 @@ async def test_watch_chat_tools_preserve_private_consent_and_source_conversation
 async def test_private_chat_mcp_lists_and_resolves_only_its_own_inbox_cases(
     db: AsyncSession, served: None
 ):
-    from app.core.permissions import AuthContext
     from app.db.models.agent import Agent
     from app.db.models.conversation import Conversation
     from app.db.models.outcome import Outcome
     from app.db.models.suggestion import Suggestion
     from app.services.api_key import ApiKeyService
+    from app.services.authz.types import Principal
 
     ordinary_key, organization = await _owner_key(db, Perm.AGENTS_RUN)
     owner = organization.created_by_user_id
@@ -919,7 +938,17 @@ async def test_private_chat_mcp_lists_and_resolves_only_its_own_inbox_cases(
     )
     db.add(finding)
     await db.flush()
-    ctx = AuthContext(user_id=owner, organization_id=organization.id, role="owner")
+    ctx = Principal(
+        user_id=owner,
+        organization_id=organization.id,
+        active_member_role="owner",
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+    )
     private_key = await ApiKeyService(db).issue_for_run(
         ctx, agent_id=agent.id, conversation_id=chats[0].id
     )
@@ -1059,7 +1088,17 @@ async def test_mcp_never_reads_refused_turns_quotes_or_conversation_titles(
     from app.services.mentions import MentionService
 
     offers = await MentionService(db)._conversations(
-        AuthContext(user_id=org.created_by_user_id, organization_id=org.id, role="owner"),
+        Principal(
+            user_id=org.created_by_user_id,
+            organization_id=org.id,
+            active_member_role="owner",
+            account_is_app_admin=False,
+            execution=Execution.REQUEST,
+            credential=Credential.SESSION,
+            impersonator_id=None,
+            key_scopes=None,
+            deployment_admin_granted=False,
+        ),
         AgentSpec(
             name="Reader",
             model_profile_id=uuid.uuid4(),
@@ -1338,8 +1377,16 @@ async def test_vault_reference_discovery_never_returns_a_hint_or_foreign_key(
     key, org = await _oauth_owner_key(db, Perm.SECRETS_VIEW)
     _other, other_org = await _oauth_owner_key(db, Perm.SECRETS_VIEW)
     for current in [org, other_org]:
-        ctx = AuthContext(
-            user_id=current.created_by_user_id, organization_id=current.id, role="owner"
+        ctx = Principal(
+            user_id=current.created_by_user_id,
+            organization_id=current.id,
+            active_member_role="owner",
+            account_is_app_admin=False,
+            execution=Execution.REQUEST,
+            credential=Credential.SESSION,
+            impersonator_id=None,
+            key_scopes=None,
+            deployment_admin_granted=False,
         )
         await OrganizationSecretService(db).create(
             ctx,
@@ -1885,8 +1932,16 @@ async def test_an_agent_schedules_itself_without_naming_itself_and_a_key_cannot(
     db.add(version)
     await db.flush()
     agent.current_version_id = version.id
-    ctx = AuthContext(
-        user_id=organization.created_by_user_id, organization_id=organization.id, role="owner"
+    ctx = Principal(
+        user_id=organization.created_by_user_id,
+        organization_id=organization.id,
+        active_member_role="owner",
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
     )
     run_key = await ApiKeyService(db).issue_for_run(ctx, agent_id=agent.id)
     assert run_key is not None

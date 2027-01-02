@@ -686,6 +686,7 @@ class TestTheRouter:
             "get_by_platform_user",
             AsyncMock(return_value=identity),
         )
+
         membership = AsyncMock(return_value=SimpleNamespace(role="viewer"))
         monkeypatch.setattr("app.services.authz.principals.member_repo.get_active", membership)
         monkeypatch.setattr(

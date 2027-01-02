@@ -11,12 +11,13 @@ from pydantic import SecretStr, ValidationError
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, async_sessionmaker
 
-from app.core.permissions import AuthContext
 from app.db.models.mcp_connection import McpConnection
 from app.db.models.notification import Notification, NotificationEventType
 from app.db.models.virtual_table import VirtualTable
 from app.schemas.reply_expectation import ReplyMailboxSelection
 from app.schemas.workflow import WorkflowCreate
+from app.services.authz import Principal
+from app.services.authz.types import Credential, Execution
 from app.services.portals.reply_metadata import ReplyMessage
 from app.services.workflow_registry import WorkflowRegistryService
 from app.workflows.graph.errors import GraphValidationError
@@ -44,7 +45,19 @@ async def test_reply_preset_is_private_valid_and_has_no_table_or_outbound_send(
     )
     db.add(grant)
     await db.flush()
-    ctx = AuthContext(user_id=user.id, organization_id=org.id, role="owner")
+    ctx = Principal(
+        active_member_role="owner",
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.NONE
+        if Execution.REQUEST in (Execution.JOB, Execution.TRIGGER_FIRE, Execution.WORKFLOW_DISPATCH)
+        else Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+        user_id=user.id,
+        organization_id=org.id,
+    )
     service = WorkflowRegistryService(db)
     source = ReplyMailboxSelection.model_validate(
         {
@@ -72,7 +85,19 @@ async def test_reply_preset_is_private_valid_and_has_no_table_or_outbound_send(
 
 async def test_reply_preset_cannot_borrow_another_organizations_mailbox(db: AsyncSession):
     user, org = await seed_member(db)
-    ctx = AuthContext(user_id=user.id, organization_id=org.id, role="owner")
+    ctx = Principal(
+        active_member_role="owner",
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.NONE
+        if Execution.REQUEST in (Execution.JOB, Execution.TRIGGER_FIRE, Execution.WORKFLOW_DISPATCH)
+        else Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+        user_id=user.id,
+        organization_id=org.id,
+    )
     with pytest.raises(GraphValidationError):
         await WorkflowRegistryService(db).create(
             ctx,
@@ -115,7 +140,20 @@ async def test_prepared_preset_runs_both_branches_without_duplicate_reminders(
         )
         db.add(grant)
         await db.flush()
-        ctx = AuthContext(user_id=user.id, organization_id=org.id, role="owner")
+        ctx = Principal(
+            active_member_role="owner",
+            account_is_app_admin=False,
+            execution=Execution.REQUEST,
+            credential=Credential.NONE
+            if Execution.REQUEST
+            in (Execution.JOB, Execution.TRIGGER_FIRE, Execution.WORKFLOW_DISPATCH)
+            else Credential.SESSION,
+            impersonator_id=None,
+            key_scopes=None,
+            deployment_admin_granted=False,
+            user_id=user.id,
+            organization_id=org.id,
+        )
         registry = WorkflowRegistryService(db)
         created = await registry.create(
             ctx,

@@ -218,7 +218,7 @@ async def test_each_new_record_is_asked_as_its_writer_and_one_who_left_is_skippe
     writer = await make_user(db)
     db.add(OrganizationMember(organization_id=ctx.organization_id, user_id=writer.id, role="admin"))
     await db.flush()
-    other = replace(ctx, user_id=writer.id, role="admin")
+    other = replace(ctx, user_id=writer.id, active_member_role="admin")
     for who, name in ((ctx, "Acme"), (other, "Globex")):
         await service.create_record(
             who, table.id, RecordCreate(values={cid(table, "Customer"): name})

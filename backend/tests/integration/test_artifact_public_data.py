@@ -23,7 +23,6 @@ from app.core.exceptions import (
     ConcurrentChangeError,
     NotFoundError,
 )
-from app.core.permissions import AuthContext
 from app.db.models.artifact import Artifact
 from app.db.models.organization import OrganizationMember
 from app.db.models.resource_grant import GrantLevel
@@ -41,6 +40,7 @@ from app.services.artifact_public_data import (
     public_data_holds,
     public_version,
 )
+from app.services.authz.types import Principal
 from app.services.file_storage import LocalFileStorage
 from tests.integration.test_artifact_consent import _actions, _World, _world, storage
 
@@ -84,7 +84,7 @@ class _Ready:
         return version.query_fingerprint
 
     async def confirm(
-        self, ctx: AuthContext, *, confirmed: bool = True, audience: str | None = None
+        self, ctx: Principal, *, confirmed: bool = True, audience: str | None = None
     ) -> ArtifactDetail:
         return await self.public.confirm(
             ctx,

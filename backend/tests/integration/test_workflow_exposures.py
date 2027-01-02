@@ -19,6 +19,7 @@ from collections.abc import AsyncGenerator, AsyncIterator
 from contextlib import asynccontextmanager
 from datetime import UTC, datetime, timedelta
 from itertools import pairwise
+from types import SimpleNamespace
 from typing import cast
 from unittest.mock import AsyncMock, MagicMock, patch
 
@@ -37,7 +38,7 @@ from app.core.exceptions import (
     BadRequestError,
     NotFoundError,
 )
-from app.core.permissions import AuthContext, Perm
+from app.core.permissions import Perm
 from app.db.models.audit_log import AppAdminAuditLog
 from app.db.models.background_job import BackgroundJob
 from app.db.models.channel_bot import ChannelBot
@@ -76,7 +77,8 @@ from app.schemas.workflow_exposure import (
 )
 from app.schemas.workflow_run import WorkflowStepTest
 from app.services.api_key import ApiKeyService
-from app.services.authz import PrincipalService
+from app.services.authz import Action, Principal, PrincipalService
+from app.services.authz.types import Credential, Execution
 from app.services.channels.base import IncomingMessage
 from app.services.event_source_samples import EventSourceSampleService
 from app.services.event_sources import EventSourceService
@@ -140,8 +142,22 @@ async def _org(db: AsyncSession, *, owner: User) -> Organization:
     return org
 
 
-def _ctx(user: User, org: Organization, role: str = "owner") -> AuthContext:
-    return AuthContext(user_id=user.id, organization_id=org.id, role=role)
+def _ctx(user: User, org: Organization, role: str = "owner") -> Principal:
+    return Principal(
+        active_member_role=role,
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.NONE
+        if Execution.REQUEST in (Execution.JOB, Execution.TRIGGER_FIRE, Execution.WORKFLOW_DISPATCH)
+        else Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+        user_id=user.id,
+        organization_id=org.id,
+        custom_role_id=None,
+        role_perms=None,
+    )
 
 
 def _graph(definition_id: str = "core.input", config: dict | None = None) -> WorkflowGraph:
@@ -160,7 +176,7 @@ HOURLY = {"schedule_kind": "interval", "interval_seconds": 3600}
 
 
 async def _publish(
-    db: AsyncSession, ctx: AuthContext, workflow: Workflow, graph: WorkflowGraph
+    db: AsyncSession, ctx: Principal, workflow: Workflow, graph: WorkflowGraph
 ) -> WorkflowPublished:
     """Make `graph` the draft and publish it, as a member does in the editor."""
     workflow.draft_graph = graph.model_dump(mode="json")
@@ -207,7 +223,7 @@ def _signed(secret: str, body: bytes, delivery: str | None = "d-1") -> dict[str,
 
 
 async def _webhook(
-    db: AsyncSession, ctx: AuthContext, workflow: Workflow, graph: WorkflowGraph | None = None
+    db: AsyncSession, ctx: Principal, workflow: Workflow, graph: WorkflowGraph | None = None
 ) -> tuple[uuid.UUID, str]:
     published = await _publish(db, ctx, workflow, graph or _graph("trigger.webhook"))
     assert published.exposure is not None and published.webhook_secret is not None
@@ -215,7 +231,7 @@ async def _webhook(
 
 
 async def _schedule(
-    db: AsyncSession, ctx: AuthContext, workflow: Workflow, **config: object
+    db: AsyncSession, ctx: Principal, workflow: Workflow, **config: object
 ) -> uuid.UUID:
     published = await _publish(db, ctx, workflow, _graph("trigger.schedule", {**HOURLY, **config}))
     assert published.exposure is not None
@@ -750,7 +766,12 @@ class TestPublishingSwitchesItOn:
         # must still be refused here, since every fire acts as the publisher.
         with (
             patch(
-                "app.services.workflow_triggers.resolve_access", new=AsyncMock(return_value=False)
+                "app.services.workflow_triggers.AuthorizationService.authorize",
+                new=AsyncMock(
+                    side_effect=lambda principal, action, target: SimpleNamespace(
+                        allowed=action is not Action.WORKFLOWS_RUN
+                    )
+                ),
             ),
             pytest.raises(AuthorizationError),
         ):
@@ -855,8 +876,13 @@ class TestPausingOne:
         exposure_id = await _schedule(db, _ctx(owner, org), workflow)
         with (
             patch(
-                "app.services.workflow_exposure.resolve_access",
-                new=AsyncMock(side_effect=[True, False]),
+                "app.services.workflow_exposure.AuthorizationService.authorize",
+                new=AsyncMock(
+                    side_effect=[
+                        SimpleNamespace(allowed=True),
+                        SimpleNamespace(allowed=False),
+                    ]
+                ),
             ),
             pytest.raises(AuthorizationError),
         ):
@@ -1807,7 +1833,7 @@ class _Redis:
 
 
 async def _listening(
-    db: AsyncSession, ctx: AuthContext, workflow: Workflow, graph: WorkflowGraph | None = None
+    db: AsyncSession, ctx: Principal, workflow: Workflow, graph: WorkflowGraph | None = None
 ) -> tuple[WorkflowWebhookTestService, str, _Redis]:
     workflow.draft_graph = (graph or _graph("trigger.webhook")).model_dump(mode="json")
     await db.flush()
@@ -1948,7 +1974,7 @@ FORM = {
 
 
 async def _form(
-    db: AsyncSession, ctx: AuthContext, workflow: Workflow, config: dict | None = None
+    db: AsyncSession, ctx: Principal, workflow: Workflow, config: dict | None = None
 ) -> WorkflowPublished:
     published = await _publish(db, ctx, workflow, _graph("trigger.form", config or FORM))
     assert published.exposure is not None and published.exposure.form_token is not None
@@ -3833,7 +3859,21 @@ async def test_background_exposure_never_uses_deployment_admin_bypass(db, tenant
         )
     ).scalar_one()
     member.role = "viewer"
-    admin = AuthContext(user_id=owner.id, organization_id=org.id, role="viewer", is_app_admin=True)
+    admin = Principal(
+        active_member_role="viewer",
+        account_is_app_admin=True,
+        execution=Execution.REQUEST,
+        credential=Credential.NONE
+        if Execution.REQUEST in (Execution.JOB, Execution.TRIGGER_FIRE, Execution.WORKFLOW_DISPATCH)
+        else Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+        user_id=owner.id,
+        organization_id=org.id,
+        custom_role_id=None,
+        role_perms=None,
+    )
     exposure_id = await _schedule(db, admin, workflow)
     exposure = await db.get(WorkflowExposure, exposure_id)
     assert exposure is not None
@@ -3847,7 +3887,7 @@ async def test_background_exposure_never_uses_deployment_admin_bypass(db, tenant
     assert await service._fire_context(exposure) is not None
 
 
-async def _workflow_key(db: AsyncSession, owner: User, org: Organization) -> AuthContext:
+async def _workflow_key(db: AsyncSession, owner: User, org: Organization) -> Principal:
     created = await ApiKeyService(db).create(
         _ctx(owner, org),
         ApiKeyCreate(

@@ -37,7 +37,6 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.agents.spec import AgentSpec
 from app.core.audit import record_audit
 from app.core.exceptions import AuthorizationError, BadRequestError, NotFoundError
-from app.core.permissions import AuthContext
 from app.db.models.agent import Agent
 from app.db.models.agent_run import AgentRun, RunStatus
 from app.db.models.app_task import (
@@ -62,6 +61,7 @@ from app.schemas.artifact import (
 )
 from app.schemas.presented_file import PresentedFile, PresentedFileResult
 from app.services import artifact_actions
+from app.services.authz.types import Principal
 from app.services.file_storage import delete_files_best_effort, get_file_storage
 from app.worker.jobs import RUN_AGENT
 
@@ -111,7 +111,7 @@ def task_status_of(run_status: str) -> AppTaskStatus:
     return TASK_STATUS_OF_AGENT_RUN.get(run_status, AppTaskStatus.FAILED)
 
 
-async def runnable_agent(db: AsyncSession, ctx: AuthContext, agent_id: UUID) -> Agent | None:
+async def runnable_agent(db: AsyncSession, ctx: Principal, agent_id: UUID) -> Agent | None:
     """The agent, when `ctx` may run it now: in their organization, theirs to run,
     published and not archived. `None` otherwise, never saying which."""
     # Function-local, as are the run and upload services below: `app.services.artifact`
@@ -126,7 +126,7 @@ async def runnable_agent(db: AsyncSession, ctx: AuthContext, agent_id: UUID) -> 
 
 
 async def bound_agents(
-    db: AsyncSession, allowed: Collection[UUID], person: AuthContext
+    db: AsyncSession, allowed: Collection[UUID], person: Principal
 ) -> dict[UUID, Agent]:
     """The allowlisted agents `person` may run now, by id. Others are left out, so they
     cannot be told from absent ones."""
@@ -170,7 +170,7 @@ def view_of(agent: Agent, label: str) -> ArtifactActionView:
 
 async def start(
     db: AsyncSession,
-    ctx: AuthContext,
+    ctx: Principal,
     artifact: Artifact,
     version: ArtifactVersion,
     agent_id: UUID,
@@ -308,7 +308,7 @@ def _invalid(field: str, message: str) -> BadRequestError:
     return BadRequestError(message=message, details={"field": field})
 
 
-async def _conversation(db: AsyncSession, ctx: AuthContext, task: AppTask | None) -> UUID | None:
+async def _conversation(db: AsyncSession, ctx: Principal, task: AppTask | None) -> UUID | None:
     """The conversation this run continues: the task's, opened on its first run in the
     task's Project; `None` for a run with no task, which opens its own."""
     if task is None:
@@ -333,7 +333,7 @@ async def _conversation(db: AsyncSession, ctx: AuthContext, task: AppTask | None
 
 
 async def _attachments(
-    db: AsyncSession, ctx: AuthContext, task: AppTask, file_ids: list[str], agent_id: UUID
+    db: AsyncSession, ctx: Principal, task: AppTask, file_ids: list[str], agent_id: UUID
 ) -> list[tuple[UUID, str]]:
     """Each named task input as the person's own chat attachment, read as the agent reads.
 
@@ -380,7 +380,7 @@ async def _attachments(
 
 
 async def state(
-    db: AsyncSession, ctx: AuthContext, artifact: Artifact, request_id: UUID
+    db: AsyncSession, ctx: Principal, artifact: Artifact, request_id: UUID
 ) -> ArtifactActionRun:
     """How an agent run this page queued for `ctx` stands, for the page to read.
 
@@ -441,7 +441,7 @@ async def state(
     )
 
 
-async def _questions(db: AsyncSession, ctx: AuthContext, run: AgentRun) -> list[ParkedQuestion]:
+async def _questions(db: AsyncSession, ctx: Principal, run: AgentRun) -> list[ParkedQuestion]:
     # Function-local: the runner reaches the App services through the capabilities.
     from app.services.agent_runner import AgentRunnerService
 

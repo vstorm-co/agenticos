@@ -8,14 +8,24 @@ from httpx import ASGITransport, AsyncClient
 
 from app.api import deps
 from app.core.exceptions import NotFoundError
-from app.core.permissions import AuthContext
 from app.main import app
+from app.services.authz.types import Credential, Execution, Principal
 
 pytestmark = [pytest.mark.anyio, pytest.mark.security]
 
 
 async def test_task_lookup_keeps_the_authenticated_tenant_and_rejects_invalid_ids():
-    ctx = AuthContext(user_id=uuid4(), organization_id=uuid4(), role="viewer")
+    ctx = Principal(
+        user_id=uuid4(),
+        organization_id=uuid4(),
+        active_member_role="viewer",
+        credential=Credential.SESSION,
+        execution=Execution.REQUEST,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+        account_is_app_admin=False,
+    )
     identifier = uuid4()
     read = AsyncMock(side_effect=NotFoundError(message="Task not found"))
     app.dependency_overrides[deps.get_auth_context] = lambda: ctx
@@ -32,7 +42,17 @@ async def test_task_lookup_keeps_the_authenticated_tenant_and_rejects_invalid_id
 
 
 async def test_table_assignment_options_use_authenticated_scope_without_a_collection_gate():
-    ctx = AuthContext(user_id=uuid4(), organization_id=uuid4(), role="viewer")
+    ctx = Principal(
+        user_id=uuid4(),
+        organization_id=uuid4(),
+        active_member_role="viewer",
+        credential=Credential.SESSION,
+        execution=Execution.REQUEST,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+        account_is_app_admin=False,
+    )
     identifier = uuid4()
     options = AsyncMock(return_value=[])
     app.dependency_overrides[deps.get_auth_context] = lambda: ctx
@@ -52,7 +72,17 @@ async def test_table_assignment_options_use_authenticated_scope_without_a_collec
 async def test_a_copy_names_the_task_and_passes_only_its_id_and_terms():
     from app.schemas.task import TaskCopy
 
-    ctx = AuthContext(user_id=uuid4(), organization_id=uuid4(), role="member")
+    ctx = Principal(
+        user_id=uuid4(),
+        organization_id=uuid4(),
+        active_member_role="member",
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+    )
     identifier = uuid4()
     copy = AsyncMock(side_effect=NotFoundError(message="Task not found"))
     app.dependency_overrides[deps.get_auth_context] = lambda: ctx

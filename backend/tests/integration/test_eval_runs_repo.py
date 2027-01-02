@@ -19,7 +19,7 @@ import pytest
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.permissions import AuthContext, OrgRoleName
+from app.core.permissions import OrgRoleName
 from app.db.models.agent import Agent, AgentVersion
 from app.db.models.background_job import BackgroundJob
 from app.db.models.credential import ModelProfile
@@ -38,6 +38,8 @@ from app.repositories import background_task_kind as background_task_kind_repo
 from app.repositories import dataset_repo, eval_run_repo
 from app.repositories.eval_run import RunExecution
 from app.schemas.dataset import DatasetCaseCreate, DatasetCreate
+from app.services.authz import Principal
+from app.services.authz.types import Credential, Execution
 from app.services.background_jobs import enqueue
 from app.services.dataset import DatasetService
 from app.worker.jobs import RUN_EVAL, RunEval
@@ -47,7 +49,7 @@ pytestmark = pytest.mark.anyio
 _NOW = datetime(2026, 10, 14, 12, 0, tzinfo=UTC)
 
 
-async def _owner(db: AsyncSession) -> AuthContext:
+async def _owner(db: AsyncSession) -> Principal:
     user = User(
         id=uuid.uuid4(),
         email=f"{uuid.uuid4().hex}@example.com",
@@ -68,10 +70,20 @@ async def _owner(db: AsyncSession) -> AuthContext:
         OrganizationMember(id=uuid.uuid4(), organization_id=org.id, user_id=user.id, role="owner")
     )
     await db.flush()
-    return AuthContext(user_id=user.id, organization_id=org.id, role=OrgRoleName.OWNER.value)
+    return Principal(
+        user_id=user.id,
+        organization_id=org.id,
+        active_member_role=OrgRoleName.OWNER.value,
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+    )
 
 
-async def _agent(db: AsyncSession, ctx: AuthContext) -> tuple[Agent, list[AgentVersion]]:
+async def _agent(db: AsyncSession, ctx: Principal) -> tuple[Agent, list[AgentVersion]]:
     agent = Agent(
         id=uuid.uuid4(),
         organization_id=ctx.organization_id,
@@ -96,7 +108,7 @@ async def _agent(db: AsyncSession, ctx: AuthContext) -> tuple[Agent, list[AgentV
     return agent, versions
 
 
-async def _dataset(db: AsyncSession, ctx: AuthContext, *, cases: int = 3):
+async def _dataset(db: AsyncSession, ctx: Principal, *, cases: int = 3):
     service = DatasetService(db)
     dataset = await service.create(ctx, DatasetCreate(name=f"refunds-{uuid.uuid4().hex[:6]}"))
     for index in range(cases):
@@ -115,7 +127,7 @@ async def _dataset(db: AsyncSession, ctx: AuthContext, *, cases: int = 3):
 
 async def _run(
     db: AsyncSession,
-    ctx: AuthContext,
+    ctx: Principal,
     *,
     agent: Agent,
     version: AgentVersion,
@@ -517,7 +529,7 @@ async def test_a_live_run_is_failed_with_what_it_had_not_finished(db) -> None:
     assert (again, run.error) == (False, "Stopped.")
 
 
-async def _two_runs(db: AsyncSession, **kwargs) -> tuple[AuthContext, EvalRun, EvalRun]:
+async def _two_runs(db: AsyncSession, **kwargs) -> tuple[Principal, EvalRun, EvalRun]:
     """Two runs of one agent over one dataset, in one organization."""
     ctx, agent, versions, dataset, dataset_version, revisions, run, _arm = await _setup(
         db, **kwargs
@@ -535,7 +547,7 @@ async def _two_runs(db: AsyncSession, **kwargs) -> tuple[AuthContext, EvalRun, E
     return ctx, run, other
 
 
-async def _job(db: AsyncSession, ctx: AuthContext, run: EvalRun, status: str) -> None:
+async def _job(db: AsyncSession, ctx: Principal, run: EvalRun, status: str) -> None:
     job_id = await enqueue(
         db,
         RUN_EVAL,

@@ -44,11 +44,11 @@ from app.agents.spec import (
 )
 from app.agents.voice import ToolAuthority, ToolVerdict
 from app.core.exceptions import AppException
-from app.core.permissions import AuthContext
 from app.core.platform_tool_policy import DEFAULT_APPROVAL_FREE, UNGATED
 from app.repositories import mcp_connection_repo
 from app.services import mcp_policy
 from app.services.agent_registry import AgentRegistryService
+from app.services.authz.types import Principal
 from app.services.integrations import PRODUCTS, AccountSelection
 from app.services.mcp_catalog import binding_name
 from app.services.text_to_speech_settings import TextToSpeechSettingsService
@@ -60,7 +60,7 @@ if TYPE_CHECKING:
 
 logger = logging.getLogger(__name__)
 
-Reauthorize = Callable[[AsyncSession], Awaitable[AuthContext | None]]
+Reauthorize = Callable[[AsyncSession], Awaitable[Principal | None]]
 
 WITHDRAWN_NOTE = (
     "These tools were withdrawn during this call and can no longer be used: {names}. "
@@ -320,7 +320,7 @@ class CallToolAuthority:
         """
         return _CallerAccess(self)
 
-    async def newly_withdrawn(self, db: AsyncSession, ctx: AuthContext) -> list[str]:
+    async def newly_withdrawn(self, db: AsyncSession, ctx: Principal) -> list[str]:
         """The call's tools withdrawn since the last time this was asked, for a note to the model.
 
         Named by what was switched off: a capability, a connection, a server. A tool a
@@ -364,7 +364,7 @@ class CallToolAuthority:
             found.add(f"{PLATFORM_MCP_PREFIX}_*")
         return found
 
-    async def _standing(self, db: AsyncSession, ctx: AuthContext | None) -> _Standing | None:
+    async def _standing(self, db: AsyncSession, ctx: Principal | None) -> _Standing | None:
         """What a call starting now would be allowed, or `None` when it would not start at all."""
         if ctx is None or self._prepared is None:
             return None
@@ -420,7 +420,7 @@ class CallToolAuthority:
         )
 
     async def _live_accounts(
-        self, db: AsyncSession, ctx: AuthContext, personal: Mapping[str, PersonalMcpServerRef]
+        self, db: AsyncSession, ctx: Principal, personal: Mapping[str, PersonalMcpServerRef]
     ) -> dict[UUID, _LiveAccount]:
         """The caller's accounts still theirs, unchanged and bound, with what each still allows."""
         live: dict[UUID, _LiveAccount] = {}

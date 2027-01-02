@@ -70,7 +70,7 @@ class TestWhichRoleAnAnonymousTurnBorrows:
             organization_id=organization.id, publisher_user_id=publisher.id
         )
 
-        assert ctx.role == OrgRoleName.OWNER.value
+        assert ctx.active_member_role == OrgRoleName.OWNER.value
         # `user_id` is the publisher, not whoever is chatting, so a personal-memory write
         # is refused rather than attributing a stranger's note to the owner (#788).
         assert ctx.subject_is_publisher_fallback is True
@@ -89,7 +89,7 @@ class TestWhichRoleAnAnonymousTurnBorrows:
             organization_id=organization.id, publisher_user_id=publisher.id
         )
 
-        assert ctx.role == OrgRoleName.VIEWER.value
+        assert ctx.active_member_role == OrgRoleName.VIEWER.value
         assert ctx.user_id == publisher.id, "still the honest record of who published"
 
     async def test_a_publisher_who_left_lends_nothing(self, db) -> None:
@@ -100,7 +100,7 @@ class TestWhichRoleAnAnonymousTurnBorrows:
             organization_id=organization.id, publisher_user_id=publisher.id
         )
 
-        assert ctx.role == OrgRoleName.VIEWER.value
+        assert ctx.active_member_role == OrgRoleName.VIEWER.value
 
     async def test_a_membership_in_another_organization_lends_nothing_here(self, db) -> None:
         """The join must not widen what the tenant check already decided."""
@@ -112,7 +112,7 @@ class TestWhichRoleAnAnonymousTurnBorrows:
             organization_id=ours.id, publisher_user_id=publisher.id
         )
 
-        assert ctx.role == OrgRoleName.VIEWER.value
+        assert ctx.active_member_role == OrgRoleName.VIEWER.value
 
 
 async def test_a_public_surface_context_is_always_flagged_a_fallback() -> None:
@@ -123,7 +123,7 @@ async def test_a_public_surface_context_is_always_flagged_a_fallback() -> None:
         organization_id=uuid.uuid4(), publisher_user_id=None
     )
     assert ctx.subject_is_publisher_fallback is True
-    assert ctx.role == OrgRoleName.VIEWER.value
+    assert ctx.active_member_role == OrgRoleName.VIEWER.value
 
 
 # A site that *decides* the flag - to a constant, or from a row - rather than one
@@ -138,7 +138,7 @@ def test_only_named_principals_set_the_fallback_flag() -> None:
     constructor that forgot it would run a visitor's turn as the owner without the
     flag, and per-user memory would attribute the visitor's notes to the owner.
     This pins the assignment sites by grep - the same discipline that keeps
-    `AuthContext.anonymous` the sole subject-less constructor - so a new one has to
+    `Principal.anonymous` the sole subject-less constructor - so a new one has to
     be argued for in a diff rather than added quietly.
 
     Three files are legitimate. `services/authz/principals.py` holds the named

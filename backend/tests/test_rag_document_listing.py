@@ -16,12 +16,14 @@ from httpx import ASGITransport, AsyncClient
 
 from app.api import deps
 from app.core.config import settings
-from app.core.permissions import AuthContext, OrgRoleName
+from app.core.permissions import OrgRoleName
 from app.db.models.rag_document import RAGDocument
 from app.main import app
 from app.repositories import rag_document as rag_document_repo
 from app.repositories.rag_document import CollectionScope
 from app.schemas.rag import RAGTrackedDocumentList
+from app.services.authz import Principal
+from app.services.authz.types import Credential, Execution
 from app.services.rag_document import RAGDocumentService, _tracked_item
 
 pytestmark = pytest.mark.anyio
@@ -74,8 +76,16 @@ async def test_the_service_pages_and_reports_the_collection_total(
 
 @pytest.fixture
 def client(mock_db_session: Any, mock_redis: MagicMock) -> Iterator[AsyncClient]:
-    context = AuthContext(
-        user_id=uuid.uuid4(), organization_id=uuid.uuid4(), role=OrgRoleName.OWNER
+    context = Principal(
+        user_id=uuid.uuid4(),
+        organization_id=uuid.uuid4(),
+        active_member_role=OrgRoleName.OWNER,
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
     )
     access = MagicMock(readable_scopes_for=AsyncMock(return_value=[]))
     listing = RAGTrackedDocumentList(

@@ -43,12 +43,14 @@ nothing else" an assertion rather than a hope.
 
 `TestEveryPlatformRouteIsGuarded` is the load-bearing test: it proves the *next*
 route will have a gate at all. If it fails on a route you just added, decide which
-half of the rule applies — collection route gets `require(...)`, per-resource route
-gets none and hands the decision to a service (see the `permissions-rbac` skill).
+half of the rule applies — a route with no `{id}` gets `require(...)`, a route
+with `{id}` gets none and hands the decision to a service that calls
+`AuthorizationService.authorize` (see the `permissions-rbac` skill). Listings
+need `filter_query`.
 
 ```python
-async def test_creating_an_agent_without_agents_edit_is_refused(client):
-    app.dependency_overrides[deps.get_auth_context] = lambda: caller_without(Perm.AGENTS_EDIT)
+async def test_creating_an_agent_without_agents_create_is_refused(client):
+    app.dependency_overrides[deps.get_auth_context] = lambda: caller_without(Perm.AGENTS_CREATE)
     resp = await client.post("/api/v1/agents", json={...})
     assert resp.status_code == 403
 ```

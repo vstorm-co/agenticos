@@ -20,12 +20,12 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.agents.output_schema import runnable_output_schema
 from app.agents.spec import SPEC_VERSION, AgentSpec
 from app.core.exceptions import BadRequestError
-from app.core.permissions import AuthContext
 from app.db.locks import LockScope, hold_subject
 from app.db.models.agent import Agent, AgentStatus
 from app.db.models.resource_grant import Visibility
 from app.repositories import agent_repo
 from app.services.agent_registry import AgentRegistryService
+from app.services.authz import Principal
 
 
 def _frozen(spec: AgentSpec) -> dict[str, object]:
@@ -54,7 +54,7 @@ class WorkflowAgentService:
         self.db = db
         self.registry = AgentRegistryService(db)
 
-    async def problems(self, ctx: AuthContext, spec: AgentSpec) -> list[str]:
+    async def problems(self, ctx: Principal, spec: AgentSpec) -> list[str]:
         """What stops this spec from being published, in the publish check's words."""
         try:
             await self.registry.validate_spec(ctx, _checkable(spec))
@@ -63,7 +63,7 @@ class WorkflowAgentService:
         return []
 
     async def version_for(
-        self, ctx: AuthContext, *, workflow_id: UUID, node_id: UUID, spec: AgentSpec
+        self, ctx: Principal, *, workflow_id: UUID, node_id: UUID, spec: AgentSpec
     ) -> tuple[UUID, UUID]:
         """The agent and version that run this step's spec, publishing it first if it changed.
 
@@ -112,7 +112,7 @@ class WorkflowAgentService:
         return agent.id, version.id
 
     async def _create(
-        self, ctx: AuthContext, *, workflow_id: UUID, node_id: UUID, spec: AgentSpec
+        self, ctx: Principal, *, workflow_id: UUID, node_id: UUID, spec: AgentSpec
     ) -> Agent:
         return await agent_repo.create(
             self.db,

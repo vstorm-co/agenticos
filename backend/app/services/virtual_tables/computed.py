@@ -19,12 +19,13 @@ from uuid import UUID
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.permissions import AuthContext, Perm
+from app.core.permissions import Perm
 from app.db.models.virtual_table import VirtualTableRecord
 from app.repositories import virtual_table_repo
 from app.repositories.virtual_table import RecordCells
 from app.schemas.virtual_table import CellValue, ColumnDef, LinkedRecord, RecordRead
-from app.services.access import TABLE, resolve_access
+from app.services.authz import Principal
+from app.services.virtual_tables._base import _authorized
 from app.services.virtual_tables.deadline import ReadDeadline, arm_if_set
 from app.services.virtual_tables.formula import references, work_out
 from app.services.virtual_tables.types import READ_THROUGH_LINK
@@ -113,7 +114,7 @@ class _Linked:
 
 
 async def linked_table_access(
-    db: AsyncSession, ctx: AuthContext, table_id: UUID, *, deadline: ReadDeadline | None = None
+    db: AsyncSession, ctx: Principal, table_id: UUID, *, deadline: ReadDeadline | None = None
 ) -> LinkedTable | None:
     """`table_id` as `ctx` may read through a link, or `None` when they may not see it.
 
@@ -122,9 +123,7 @@ async def linked_table_access(
     await arm_if_set(db, deadline)
     table = await virtual_table_repo.get_table(db, table_id, organization_id=ctx.organization_id)
     await arm_if_set(db, deadline)
-    if table is None or not await resolve_access(
-        db, ctx, table, Perm.TABLES_VIEW, resource_type=TABLE
-    ):
+    if table is None or not await _authorized(db, ctx, table, Perm.TABLES_VIEW):
         return None
     await arm_if_set(db, deadline)
     version = await virtual_table_repo.get_schema_version(
@@ -144,7 +143,7 @@ def linked_cell_keys(linked: LinkedTable, targets: Iterable[UUID]) -> list[str]:
 
 async def _linked_table(
     db: AsyncSession,
-    ctx: AuthContext,
+    ctx: Principal,
     table_id: UUID,
     ids: set[str],
     *,
@@ -250,7 +249,7 @@ def _work_out(
 
 async def read_through(
     db: AsyncSession,
-    ctx: AuthContext,
+    ctx: Principal,
     columns: Sequence[ColumnDef],
     records: list[RecordRead],
     *,
@@ -306,7 +305,7 @@ def _with_formulas(
 
 async def _with_links(
     db: AsyncSession,
-    ctx: AuthContext,
+    ctx: Principal,
     columns: Sequence[ColumnDef],
     records: list[RecordRead],
     *,

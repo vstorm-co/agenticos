@@ -427,9 +427,9 @@ replacement or automatic replay of interrupted commands.
 
 Delegation is the sharpest case for the rule. A delegate is a row; so are its pinned
 version, its collections, its skills and its secrets, and every one of them has to
-pass `resolve_access` before it is read. So the runner walks the whole tree — the
+pass `AuthorizationService.authorize` before it is read. So the runner walks the whole tree — the
 nesting, the depth bound, the refusal of a delegate already running above it in the
-same run — while it still holds a session and an auth context, and leaves behind
+same run — while it still holds a session and a principal, and leaves behind
 closures that build an already-resolved agent plus a recorder that writes one row.
 What happens at run time is CPU work and Pydantic AI.
 
@@ -708,12 +708,15 @@ Two dependencies, and only two:
 Everything else goes through one of:
 
 ```python
-# A permission, on a collection route.
-@router.post("/agents", dependencies=[Depends(require(Perm.AGENTS_EDIT))])
+# A permission on a route with no {id}.
+@router.post("/agents", dependencies=[Depends(require(Perm.AGENTS_CREATE))])
 async def create_agent(...): ...
 
 # A permission on one row, resolved in the service.
-if not await resolve_access(db, ctx, agent, Perm.AGENTS_EDIT, resource_type=AGENT):
+decision = await AuthorizationService(db).authorize(
+    ctx, Action.AGENTS_EDIT, AgentTarget(agent_id=agent.id, row=agent)
+)
+if not decision.allowed:
     raise AuthorizationError(...)
 
 # A permission decided by a parameter, resolved in the service: scope=org
@@ -722,10 +725,10 @@ if not await resolve_access(db, ctx, agent, Perm.AGENTS_EDIT, resource_type=AGEN
 return await service.usage(ctx, scope=scope, ...)
 ```
 
-!!! note "`require(...)` does not belong on a per-resource route"
+!!! note "`require(...)` does not belong on a route with `{id}`"
 
-    A role gate cannot see the grants on a row, so it would refuse a Viewer
-    holding an explicit `edit` grant before `resolve_access` ever widened their
+    A route gate cannot see the grants on a row, so it would refuse a Viewer
+    holding an explicit `edit` grant before `authorize` ever widened their
     access. The same shape applies when a *parameter* decides the question -
     `GET /stats/usage?scope=own` must be reachable by a plain member, so its
     gate lives in the service. `tests/api/test_platform_routes.py` enforces
@@ -758,11 +761,6 @@ return await service.usage(ctx, scope=scope, ...)
     frontend registry declares (`tests/test_dashboard_registry.py` keeps the two
     mirrors equal); on read, options come back verbatim, because an agent that
     has since been deleted must not take a whole arrangement down with it.
-
-`UserRole`, `User.has_role()`, `RoleChecker`, `CurrentAdmin` and
-`CurrentSuperuser` were the template's model and are gone, along with the
-`users.role` column, which went with the squash into `0001_baseline`. They were a third answer to a question
-that already had two.
 
 ### IDOR protection
 
@@ -813,7 +811,7 @@ Four consequences worth knowing:
   nothing about the thread, so somebody a conversation was shared with may star
   it exactly as its owner may. `for_write` there would refuse the reader the
   feature exists for. Both routes carry `Auth` for the same reason every other
-  read of one does: without a context `_may_read_trigger_log` answers false, and
+  read of one does: without a principal `_may_read_trigger_log` answers false, and
   a trigger's run-log the caller may open through `runs:view` would be one they
   could not star (#1254).
 - **`is_favourite` is the caller's, and it is stamped in `get_conversation`** —

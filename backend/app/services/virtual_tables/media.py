@@ -14,10 +14,11 @@ from uuid import UUID
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.exceptions import BadRequestError, NotFoundError
-from app.core.permissions import AuthContext, Perm
+from app.core.permissions import Perm
 from app.db.models.virtual_table import VirtualTable, VirtualTableMedia
 from app.repositories import virtual_table_repo
 from app.schemas.virtual_table import CellValue, ColumnDef
+from app.services.authz import Principal
 from app.services.file_storage import sniff_image_header
 from app.services.rag_document import RAGDocumentService
 from app.services.virtual_tables._base import Operations
@@ -64,7 +65,7 @@ class PictureCopies:
 
 async def place_pictures(
     db: AsyncSession,
-    ctx: AuthContext,
+    ctx: Principal,
     table: VirtualTable,
     columns: Sequence[ColumnDef],
     values: Mapping[str, CellValue],
@@ -106,7 +107,7 @@ async def place_pictures(
 
 async def _copy(
     db: AsyncSession,
-    ctx: AuthContext,
+    ctx: Principal,
     table: VirtualTable,
     picture_id: UUID,
     copies: PictureCopies,
@@ -145,9 +146,7 @@ async def _copy(
 class MediaOperations(Operations):
     """Atomic bounded uploads retained with the table and its history."""
 
-    async def upload_image(
-        self, ctx: AuthContext, table_id: UUID, data: bytes
-    ) -> VirtualTableMedia:
+    async def upload_image(self, ctx: Principal, table_id: UUID, data: bytes) -> VirtualTableMedia:
         """Authorize the editor, validate bytes and admit their stored size."""
         await lock_storage(self.db, ctx)
         table = await self._load_table(ctx, table_id, Perm.TABLES_EDIT, share=True)
@@ -169,9 +168,7 @@ class MediaOperations(Operations):
             await enforce_storage(self.db, ctx, table)
         return media
 
-    async def read_image(
-        self, ctx: AuthContext, table_id: UUID, media_id: UUID
-    ) -> VirtualTableMedia:
+    async def read_image(self, ctx: Principal, table_id: UUID, media_id: UUID) -> VirtualTableMedia:
         """Recheck table access on every read, including archived tables."""
         await self._load_table(ctx, table_id, Perm.TABLES_VIEW)
         media = await virtual_table_repo.get_media(
@@ -181,7 +178,7 @@ class MediaOperations(Operations):
             raise NotFoundError(message="Table image not found", details={"media_id": media_id})
         return media
 
-    async def discard_image(self, ctx: AuthContext, table_id: UUID, media_id: UUID) -> None:
+    async def discard_image(self, ctx: Principal, table_id: UUID, media_id: UUID) -> None:
         """Release an unused upload without deleting images kept in record history."""
         await lock_storage(self.db, ctx)
         await self._load_table(ctx, table_id, Perm.TABLES_EDIT, share=True)

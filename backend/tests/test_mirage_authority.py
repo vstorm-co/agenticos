@@ -9,12 +9,12 @@ from app.agents.capabilities import get, load_builtins
 from app.agents.capabilities.mirage import MirageConfig
 from app.agents.spec import AgentSpec
 from app.core.exceptions import AuthorizationError
-from app.core.permissions import AuthContext
 from app.repositories import organization_secret_repo
 from app.schemas.routine_sources import RoutineSourcePolicy
 from app.services import mirage_mounts
 from app.services.agent_runner import AgentRunnerService, PausedRunState
-from app.services.authz import PrincipalService
+from app.services.authz import Principal, PrincipalService
+from app.services.authz.types import Credential, Execution
 from app.services.mcp_connection import McpConnectionService
 from app.services.mirage_mounts import MirageMountService
 from app.services.routine_access import routine_effect
@@ -65,7 +65,17 @@ async def test_personal_account_keeps_the_issuing_tenant_and_current_client(monk
 
 
 async def test_personal_mount_does_not_list_an_account_issued_by_another_tenant(monkeypatch):
-    ctx = AuthContext(user_id=uuid4(), organization_id=SOURCE_ORG, role="owner")
+    ctx = Principal(
+        user_id=uuid4(),
+        organization_id=SOURCE_ORG,
+        active_member_role="owner",
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+    )
     own, other = _account(), _account(account_source_organization_id=uuid4())
     monkeypatch.setattr(
         mirage_mounts.mcp_connection_repo, "list_accounts", AsyncMock(return_value=[own, other])
@@ -78,7 +88,17 @@ async def test_personal_mount_does_not_list_an_account_issued_by_another_tenant(
 
 @pytest.mark.parametrize("change", ["same", "swapped", "legacy"])
 async def test_resume_checks_terminal_authority_before_resolving_credentials(monkeypatch, change):
-    ctx = AuthContext(user_id=uuid4(), organization_id=uuid4(), role="owner")
+    ctx = Principal(
+        user_id=uuid4(),
+        organization_id=uuid4(),
+        active_member_role="owner",
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+    )
     spec = AgentSpec(
         name="Terminal",
         capabilities=[
@@ -152,7 +172,17 @@ async def test_routine_terminal_writes_are_effects_even_without_a_mount_approval
 
 @pytest.mark.parametrize("change", ["secret", "account", "client", "disconnect", "legacy", "label"])
 async def test_terminal_identity_tracks_credentials_without_exposing_them(monkeypatch, change):
-    ctx = AuthContext(user_id=uuid4(), organization_id=SOURCE_ORG, role="owner")
+    ctx = Principal(
+        user_id=uuid4(),
+        organization_id=SOURCE_ORG,
+        active_member_role="owner",
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+    )
     secret_id, secret_generation = uuid4(), uuid4()
     account = _account(authorization_generation=uuid4())
     account.oauth_payload = _sealed(account, _payload())
@@ -198,7 +228,17 @@ async def test_terminal_identity_tracks_credentials_without_exposing_them(monkey
 async def test_terminal_authority_digest_is_canonical_and_preserves_legacy_pins(
     monkeypatch, pins_kind
 ):
-    ctx = AuthContext(user_id=uuid4(), organization_id=uuid4(), role="owner")
+    ctx = Principal(
+        user_id=uuid4(),
+        organization_id=uuid4(),
+        active_member_role="owner",
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+    )
     config = {
         "mounts": [
             {

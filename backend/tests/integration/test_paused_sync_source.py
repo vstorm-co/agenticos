@@ -25,7 +25,7 @@ from app.api.routes.v1 import knowledge_bases as kb_routes
 from app.api.routes.v1 import org_integrations as integration_routes
 from app.api.routes.v1 import rag as rag_routes
 from app.core.exceptions import BadRequestError
-from app.core.permissions import AuthContext, OrgRoleName
+from app.core.permissions import OrgRoleName
 from app.db.models.knowledge_base import KBScope, KnowledgeBase
 from app.db.models.organization import Organization, OrganizationMember
 from app.db.models.sync_log import SyncLog
@@ -33,6 +33,7 @@ from app.db.models.sync_source import SyncSource
 from app.db.models.user import User
 from app.repositories import background_job as background_job_repo
 from app.repositories import knowledge_base_repo
+from app.services.authz.types import Credential, Execution, Principal
 from app.services.collection_access import CollectionAccessService
 from app.services.knowledge_base import KnowledgeBaseService
 from app.services.rag_sync import RAGSyncService
@@ -147,7 +148,7 @@ class TestAManualTriggerOfAPausedSource:
 
     async def _estate(
         self, db: AsyncSession, *, is_active: bool
-    ) -> tuple[AuthContext, KnowledgeBase, SyncSource]:
+    ) -> tuple[Principal, KnowledgeBase, SyncSource]:
         organization = await _org(db)
         owner = organization.created_by_user_id
         db.add(
@@ -162,13 +163,21 @@ class TestAManualTriggerOfAPausedSource:
         db.add(kb)
         await db.flush()
         source = await _source(db, organization, is_active=is_active, knowledge_base_id=kb.id)
-        ctx = AuthContext(
-            user_id=owner, organization_id=organization.id, role=OrgRoleName.OWNER.value
+        ctx = Principal(
+            user_id=owner,
+            organization_id=organization.id,
+            active_member_role=OrgRoleName.OWNER.value,
+            account_is_app_admin=False,
+            execution=Execution.REQUEST,
+            credential=Credential.SESSION,
+            impersonator_id=None,
+            key_scopes=None,
+            deployment_admin_granted=False,
         )
         return ctx, kb, source
 
     async def _trigger(
-        self, db: AsyncSession, route: str, ctx: AuthContext, kb: KnowledgeBase, source: SyncSource
+        self, db: AsyncSession, route: str, ctx: Principal, kb: KnowledgeBase, source: SyncSource
     ) -> object:
         sync_source_svc, access = SyncSourceService(db), CollectionAccessService(db)
         if route == "rag":

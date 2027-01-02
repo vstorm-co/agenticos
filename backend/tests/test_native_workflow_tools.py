@@ -14,7 +14,8 @@ from app.agents.audience import RunAudience
 from app.agents.capabilities import _integration_toolset as tools
 from app.agents.deps import AgentDeps
 from app.core.exceptions import AuthorizationError, ExternalServiceError
-from app.core.permissions import AuthContext
+from app.services.authz import Principal
+from app.services.authz.types import Credential, Execution
 from app.services.integrations import AccountSelection, IntegrationService
 from app.services.workflow_execution import context
 from app.workflows.contracts.results import Completed, Failed
@@ -44,7 +45,17 @@ def dispatch(*, public=False):
         node_run_id=uuid4(),
         node_instance_id=uuid4(),
         attempt_no=1,
-        auth=AuthContext(organization_id=org, user_id=uuid4(), role="owner"),
+        auth=Principal(
+            user_id=uuid4(),
+            organization_id=org,
+            active_member_role="owner",
+            account_is_app_admin=False,
+            execution=Execution.REQUEST,
+            credential=Credential.SESSION,
+            impersonator_id=None,
+            key_scopes=None,
+            deployment_admin_granted=False,
+        ),
         resumed_agent_run_id=None,
         public_origin=public,
     )

@@ -1,5 +1,5 @@
 ---
-source_sha: "7f5441779a15"
+source_sha: "2bb001d1a299"
 ---
 
 # Procesamiento de archivos { #file-processing }
@@ -1715,12 +1715,12 @@ vincularla - la publicación la rechaza igual que cualquier colección ajena a l
 organización de quien publica -, mientras que el nodo Knowledge search de un
 workflow, que solo pregunta quién puede leerla, sí puede buscar en ella.
 
-"Alcanzar la fila" es `resolve_access`, la misma decisión que toma cada recurso
+"Alcanzar la fila" es `AuthorizationService.authorize`, la misma decisión que toma cada recurso
 compartible: el ámbito del llamante para ese permiso, ampliado por cualquier grant
 explícito sobre esa colección concreta. Un grant amplía lo que el rol permite y
 nunca lo estrecha, así que **un Viewer con un grant explícito de `edit` puede
 gestionar esa colección** — el caso que una barrera de rol rechazaría antes de
-mirar siquiera. Por eso las rutas por recurso no llevan `require(...)` y le pasan
+mirar siquiera. Por eso una ruta con `{id}` no lleva `require(...)` y le pasa
 la decisión al servicio.
 
 Lo que eso da, por operación:

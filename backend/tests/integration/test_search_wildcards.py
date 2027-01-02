@@ -26,7 +26,6 @@ import uuid
 
 import pytest
 
-from app.core.permissions import Scope
 from app.db.models.conversation import Conversation
 from app.db.models.organization import Organization
 from app.db.models.skill import Skill
@@ -34,6 +33,8 @@ from app.db.models.user import User
 from app.repositories import conversation as conversation_repo
 from app.repositories import skill as skill_repo
 from app.repositories import user as user_repo
+from app.services.authz import Action, AuthorizationService
+from app.services.authz.types import Credential, Execution, Principal
 
 pytestmark = pytest.mark.anyio
 
@@ -86,6 +87,30 @@ async def _skill(db, organization: Organization, *, name: str, description: str)
     db.add(skill)
     await db.flush()
     return skill
+
+
+def _owner_principal(organization: Organization, owner: User) -> Principal:
+    return Principal(
+        user_id=owner.id,
+        organization_id=organization.id,
+        active_member_role="owner",
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+    )
+
+
+async def _skills(db, organization: Organization, owner: User, *, search: str):
+    query = skill_repo.listing_select(
+        organization_id=organization.id, user_id=owner.id, search=search
+    )
+    query = await AuthorizationService(db).filter_query(
+        _owner_principal(organization, owner), Action.SKILLS_VIEW, query
+    )
+    return await skill_repo.page_listing(db, query, skip=0, limit=50)
 
 
 class TestSearchingUsers:
@@ -216,14 +241,7 @@ class TestSearchingSkills:
         await _skill(db, organization, name="refund_policy", description="how to refund")
         await _skill(db, organization, name="refundxpolicy", description="unrelated")
 
-        skills, total = await skill_repo.list_visible(
-            db,
-            organization_id=organization.id,
-            user_id=owner.id,
-            view_scope=Scope.ALL,
-            shared_ids=[],
-            search="refund_policy",
-        )
+        skills, total = await _skills(db, organization, owner, search="refund_policy")
 
         assert [skill.name for skill in skills] == ["refund_policy"]
         assert total == 1
@@ -236,14 +254,7 @@ class TestSearchingSkills:
         # fails the moment the `%` is taken as a pattern again.
         await _skill(db, organization, name="onboarding", description="10 steps for a hire")
 
-        skills, total = await skill_repo.list_visible(
-            db,
-            organization_id=organization.id,
-            user_id=owner.id,
-            view_scope=Scope.ALL,
-            shared_ids=[],
-            search="10%",
-        )
+        skills, total = await _skills(db, organization, owner, search="10%")
 
         assert [skill.name for skill in skills] == ["discounts"]
         assert total == 1
@@ -254,14 +265,7 @@ class TestSearchingSkills:
         await _skill(db, organization, name="windows-paths", description="use C:\\data")
         await _skill(db, organization, name="posix-paths", description="use C:data")
 
-        skills, total = await skill_repo.list_visible(
-            db,
-            organization_id=organization.id,
-            user_id=owner.id,
-            view_scope=Scope.ALL,
-            shared_ids=[],
-            search="C:\\data",
-        )
+        skills, total = await _skills(db, organization, owner, search="C:\\data")
 
         assert [skill.name for skill in skills] == ["windows-paths"]
         assert total == 1

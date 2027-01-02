@@ -24,7 +24,7 @@ from app.core.exceptions import (
     BadRequestError,
     NotFoundError,
 )
-from app.core.permissions import AuthContext, Perm
+from app.core.permissions import Perm
 from app.db.models.group import Group, GroupMember
 from app.db.models.organization import MembershipSource, OrganizationMember
 from app.repositories import (
@@ -49,10 +49,10 @@ from app.services.access import (
     CONTEXT,
     MCP_CONNECTION,
     SKILL,
-    accessible_ids,
 )
-from app.services.authz import PrincipalService
-from app.services.custom_role import choice_of, ctx_role_perms, may_assign
+from app.services.authz import AuthorizationService, PrincipalService, action_for
+from app.services.authz.types import Principal
+from app.services.custom_role import choice_of, may_hand_out
 from app.services.monetary import MonetaryService
 
 
@@ -78,7 +78,7 @@ class GroupService:
             )
         return membership
 
-    async def _require_manage(self, ctx: AuthContext, *, budget: bool = False) -> None:
+    async def _require_manage(self, ctx: Principal, *, budget: bool = False) -> None:
         """`members:manage` to shape a group, and `budgets:manage` to set its cap.
 
         Decided from the request context (F-208), so a path-org app admin and the
@@ -92,7 +92,7 @@ class GroupService:
             )
 
     async def _require_member_manager(
-        self, organization_id: UUID, group_id: UUID, ctx: AuthContext
+        self, organization_id: UUID, group_id: UUID, ctx: Principal
     ) -> None:
         """Who may change who is in a group: `members:manage`, or the group's own lead.
 
@@ -124,7 +124,7 @@ class GroupService:
             raise NotFoundError(message="Group not found", details={"group_id": str(group_id)})
         return group
 
-    async def require_group(self, ctx: AuthContext, group_id: UUID) -> None:
+    async def require_group(self, ctx: Principal, group_id: UUID) -> None:
         """Refuse a group that is not one of the caller's organization's.
 
         Raises:
@@ -132,7 +132,7 @@ class GroupService:
         """
         await self._group(ctx.organization_id, group_id)
 
-    async def list_groups(self, ctx: AuthContext) -> list[tuple[Group, int]]:
+    async def list_groups(self, ctx: Principal) -> list[tuple[Group, int]]:
         """Every group in the organization with its member count. Any member may call this."""
         organization_id = ctx.organization_id
         # Path-org app admins hold `members:view` via bypass without a membership
@@ -143,7 +143,7 @@ class GroupService:
             )
         return await group_repo.list_for_org(self.db, organization_id)
 
-    async def create(self, ctx: AuthContext, data: GroupCreate) -> Group:
+    async def create(self, ctx: Principal, data: GroupCreate) -> Group:
         """Create a group.
 
         Raises:
@@ -189,9 +189,7 @@ class GroupService:
         )
         return group
 
-    async def update(
-        self, ctx: AuthContext, group_id: UUID, data: GroupUpdate
-    ) -> tuple[Group, int]:
+    async def update(self, ctx: Principal, group_id: UUID, data: GroupUpdate) -> tuple[Group, int]:
         """Rename a group or change its description; returns it with its member count."""
         await self._require_manage(ctx, budget="monthly_budget_usd" in data.model_fields_set)
         organization_id, requester_id = ctx.organization_id, ctx.subject_id
@@ -243,7 +241,7 @@ class GroupService:
         )
         return updated, await group_repo.count_members(self.db, updated.id)
 
-    async def delete(self, ctx: AuthContext, group_id: UUID) -> None:
+    async def delete(self, ctx: Principal, group_id: UUID) -> None:
         """Delete a group, and with it every grant made to it and every mapping naming it.
 
         Raises:
@@ -263,7 +261,6 @@ class GroupService:
         group = await self._group(organization_id, group_id, for_update=True)
         # A key must authorize the removal. The membership determines which
         # mapped roles the caller outranks, just as on direct mapping deletion.
-        held = ctx_role_perms(ctx)
         manages_roles = PrincipalService.holds(ctx, Perm.ROLES_MANAGE)
         for mapping in await directory_mapping_repo.list_for_group(self.db, group_id=group.id):
             if not manages_roles:
@@ -271,7 +268,7 @@ class GroupService:
                     message="Removing a directory mapping requires role management permission",
                     details={"group_id": str(group_id)},
                 )
-            if not may_assign(held, choice_of(mapping.role, mapping.custom_role)):
+            if not may_hand_out(ctx, choice_of(mapping.role, mapping.custom_role)):
                 raise AuthorizationError(
                     message=(
                         "A directory mapping to a role your own does not outrank places people "
@@ -289,8 +286,8 @@ class GroupService:
                 )
             if discord_mapping.role is not None and (
                 not manages_roles
-                or not may_assign(
-                    held, choice_of(discord_mapping.role, discord_mapping.custom_role)
+                or not may_hand_out(
+                    ctx, choice_of(discord_mapping.role, discord_mapping.custom_role)
                 )
             ):
                 raise AuthorizationError(
@@ -316,7 +313,7 @@ class GroupService:
         )
 
     async def list_members(
-        self, ctx: AuthContext, group_id: UUID
+        self, ctx: Principal, group_id: UUID
     ) -> list[tuple[GroupMember, str, str | None]]:
         """Who is in one group. Any member of the organization may call this."""
         organization_id = ctx.organization_id
@@ -327,7 +324,7 @@ class GroupService:
         group = await self._group(organization_id, group_id)
         return await group_repo.list_members(self.db, group.id)
 
-    async def resources(self, ctx: AuthContext, group_id: UUID) -> list[GroupResource]:
+    async def resources(self, ctx: Principal, group_id: UUID) -> list[GroupResource]:
         """What one group has been given, among what the caller may see (#2072).
 
         Any member may ask, as with the group's members; each resource is narrowed
@@ -354,26 +351,28 @@ class GroupService:
         files = await context_repo.get_many(self.db, ids(CONTEXT.key), organization_id=org)
         apps = await artifact_repo.get_many(self.db, ids(ARTIFACT.key), organization_id=org)
         names: dict[UUID, str] = {}
+        principal = ctx
+        authz = AuthorizationService(self.db)
         for rows, resource_type in (
             (agents, AGENT),
             (collections, COLLECTION),
             (skills, SKILL),
             (files, CONTEXT),
         ):
-            reachable = await accessible_ids(
-                self.db, ctx, rows.values(), resource_type.view, resource_type=resource_type
-            )
+            action = action_for(resource_type.key, resource_type.view)
+            assert action is not None
+            reachable = await authz.accessible_ids(principal, action, rows.values())
             names.update({key: row.name for key, row in rows.items() if key in reachable})
-        reachable_apps = await accessible_ids(
-            self.db, ctx, apps.values(), ARTIFACT.view, resource_type=ARTIFACT
-        )
+        artifact_action = action_for(ARTIFACT.key, ARTIFACT.view)
+        assert artifact_action is not None
+        reachable_apps = await authz.accessible_ids(principal, artifact_action, apps.values())
         names.update({key: app.title for key, app in apps.items() if key in reachable_apps})
         servers = await mcp_connection_repo.get_org_scoped_by_ids(
             self.db, connection_ids=ids(MCP_CONNECTION.key), organization_id=org
         )
-        reachable_servers = await accessible_ids(
-            self.db, ctx, servers.values(), MCP_CONNECTION.view, resource_type=MCP_CONNECTION
-        )
+        mcp_action = action_for(MCP_CONNECTION.key, MCP_CONNECTION.view)
+        assert mcp_action is not None
+        reachable_servers = await authz.accessible_ids(principal, mcp_action, servers.values())
         names.update(
             {
                 key: server.label or server.name
@@ -395,7 +394,7 @@ class GroupService:
         ]
 
     async def add_member(
-        self, organization_id: UUID, group_id: UUID, user_id: UUID, ctx: AuthContext
+        self, organization_id: UUID, group_id: UUID, user_id: UUID, ctx: Principal
     ) -> tuple[GroupMember, str, str | None]:
         """Put a member of the organization in a group, by hand.
 
@@ -460,7 +459,7 @@ class GroupService:
         return await self._member_row(group.id, user_id)
 
     async def remove_member(
-        self, organization_id: UUID, group_id: UUID, user_id: UUID, ctx: AuthContext
+        self, organization_id: UUID, group_id: UUID, user_id: UUID, ctx: Principal
     ) -> None:
         """Take somebody out of a group, whoever put them there."""
         await self._require_member_manager(organization_id, group_id, ctx)
@@ -488,7 +487,7 @@ class GroupService:
 
     async def set_lead(
         self,
-        ctx: AuthContext,
+        ctx: Principal,
         group_id: UUID,
         user_id: UUID,
         *,

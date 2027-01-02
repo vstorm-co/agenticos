@@ -3,6 +3,7 @@
 import pytest
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.services.authz.types import Principal
 from app.services.routine_sources import RoutineSourcesRequired, RoutineTrustRefused
 from tests.integration.test_routine_access import (
     World,
@@ -169,7 +170,6 @@ async def test_an_admission_refresh_cannot_overwrite_a_review_committed_after_it
     from sqlalchemy.ext.asyncio import AsyncEngine, async_sessionmaker
 
     from app.agents.spec import CapabilityBindingSpec
-    from app.core.permissions import AuthContext
     from app.db.models.agent_trigger import AgentTrigger
     from app.repositories import agent_trigger_repo
     from app.schemas.routine_access import RoutineAccessUpdate
@@ -205,7 +205,7 @@ async def test_an_admission_refresh_cannot_overwrite_a_review_committed_after_it
 
         async def paused_current(
             service: RoutineSourceService,
-            ctx: AuthContext,
+            ctx: Principal,
             target: AgentTrigger,
             *,
             expected_id: UUID | None,
@@ -269,7 +269,6 @@ async def test_two_fires_refreshing_the_same_review_are_both_admitted(
     from sqlalchemy.ext.asyncio import AsyncEngine, async_sessionmaker
 
     from app.agents.spec import CapabilityBindingSpec
-    from app.core.permissions import AuthContext
     from app.db.models.agent_trigger import AgentTrigger
     from app.repositories import agent_trigger_repo
     from app.services.routine_access import RoutineAccessService
@@ -300,7 +299,7 @@ async def test_two_fires_refreshing_the_same_review_are_both_admitted(
 
         async def paused_current(
             service: RoutineSourceService,
-            ctx: AuthContext,
+            ctx: Principal,
             target: AgentTrigger,
             *,
             expected_id: UUID | None,

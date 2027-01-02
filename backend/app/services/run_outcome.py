@@ -12,11 +12,11 @@ from uuid import UUID
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.exceptions import BadRequestError, NotFoundError
-from app.core.permissions import AuthContext
 from app.db.models.agent_run import AgentRun, RunStatus
 from app.db.models.run_outcome import RunOutcomeReport
 from app.repositories import agent_run_repo, run_outcome_repo
 from app.schemas.run_outcome import RunOutcomeCreate
+from app.services.authz.types import Principal
 from app.services.room import room_input_hidden
 
 MAX_OUTCOMES_PER_RUN = 20
@@ -32,7 +32,7 @@ class RunOutcomeService:
     def __init__(self, db: AsyncSession) -> None:
         self.db = db
 
-    async def _run(self, ctx: AuthContext, run_id: UUID, *, lock: bool = False) -> AgentRun:
+    async def _run(self, ctx: Principal, run_id: UUID, *, lock: bool = False) -> AgentRun:
         run = await agent_run_repo.get_run(
             self.db, run_id, organization_id=ctx.organization_id, for_update=lock
         )
@@ -41,7 +41,7 @@ class RunOutcomeService:
         return run
 
     async def report(
-        self, ctx: AuthContext, run_id: UUID, data: RunOutcomeCreate
+        self, ctx: Principal, run_id: UUID, data: RunOutcomeCreate
     ) -> RunOutcomeReport:
         """Attach an outcome to an ended run, replacing one reported under the same label.
 
@@ -87,7 +87,7 @@ class RunOutcomeService:
             observed_at=data.observed_at or datetime.now(UTC),
         )
 
-    async def list_for_run(self, ctx: AuthContext, run_id: UUID) -> list[RunOutcomeReport]:
+    async def list_for_run(self, ctx: Principal, run_id: UUID) -> list[RunOutcomeReport]:
         """The latest outcomes first, or none if the caller cannot read the source rooms.
 
         Raises:

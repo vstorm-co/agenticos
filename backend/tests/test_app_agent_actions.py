@@ -17,7 +17,6 @@ import pytest
 
 from app.agents.spec import AgentSpec
 from app.core.exceptions import AuthorizationError, BadRequestError, NotFoundError
-from app.core.permissions import AuthContext
 from app.db.models.agent import Agent
 from app.db.models.agent_run import AgentRun
 from app.db.models.app_task import AppTask, AppTaskStatus
@@ -28,6 +27,7 @@ from app.schemas.artifact import ActionRequest, ArtifactAction
 from app.schemas.presented_file import PresentedFile, PresentedFileOrigin, PresentedFileResult
 from app.services import app_agent_actions as actions
 from app.services import artifact_actions
+from app.services.authz.types import Credential, Execution, Principal
 from app.worker.jobs import RUN_AGENT, RunAgent
 
 pytestmark = pytest.mark.anyio
@@ -36,8 +36,18 @@ ORG = uuid.uuid4()
 PERSON = uuid.uuid4()
 
 
-def _ctx(user_id: uuid.UUID | None = PERSON) -> AuthContext:
-    return AuthContext(user_id=user_id, organization_id=ORG, role="member")
+def _ctx(user_id: uuid.UUID | None = PERSON) -> Principal:
+    return Principal(
+        user_id=user_id,
+        organization_id=ORG,
+        active_member_role="member",
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+    )
 
 
 def _agent(name: str = "Reviewer", slug: str = "reviewer") -> Agent:

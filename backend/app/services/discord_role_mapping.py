@@ -32,7 +32,7 @@ from app.core.exceptions import (
     NotFoundError,
 )
 from app.core.field_errors import refused_field
-from app.core.permissions import AuthContext, Perm
+from app.core.permissions import Perm
 from app.db.models.channel_bot import ChannelBot
 from app.db.models.discord_role_mapping import DiscordRoleMapping
 from app.repositories import (
@@ -44,17 +44,17 @@ from app.repositories import (
 from app.schemas.discord_role_mapping import DiscordRoleMappingCreate
 from app.services import rate_limit
 from app.services.authz import PrincipalService
+from app.services.authz.personal_policy import as_themselves
+from app.services.authz.types import Principal
 from app.services.channel_bot import unseal_bot_token
 from app.services.channels.discord_protocol import Server
 from app.services.channels.discord_roles import PLATFORM, discord_adapter
 from app.services.custom_role import (
     RoleChoice,
     choice_of,
-    ctx_role_perms,
-    may_assign,
+    may_hand_out,
     resolve_choice,
 )
-from app.services.personal_policy import as_themselves
 
 logger = logging.getLogger(__name__)
 
@@ -67,7 +67,7 @@ class DiscordRoleMappingService:
     def __init__(self, db: AsyncSession) -> None:
         self.db = db
 
-    async def _bot(self, ctx: AuthContext, bot_id: UUID) -> ChannelBot:
+    async def _bot(self, ctx: Principal, bot_id: UUID) -> ChannelBot:
         """One of the organization's Discord bots, for somebody who may manage who is in groups."""
         if not PrincipalService.holds(ctx, Perm.MEMBERS_MANAGE):
             raise AuthorizationError(message="You cannot manage Discord role mappings here")
@@ -83,7 +83,7 @@ class DiscordRoleMappingService:
         return bot
 
     @staticmethod
-    def _may_assign(ctx: AuthContext, choice: RoleChoice | None, *, removing: bool) -> None:
+    def _may_assign(ctx: Principal, choice: RoleChoice | None, *, removing: bool) -> None:
         """Refuse a mapping that admits with a role the requester could not hand out by hand.
 
         Removing one takes the same ceiling as making it: it demotes everybody it
@@ -94,7 +94,7 @@ class DiscordRoleMappingService:
             return
         if not PrincipalService.holds(ctx, Perm.ROLES_MANAGE):
             raise AuthorizationError(message="You cannot assign roles in this organization")
-        if not may_assign(ctx_role_perms(ctx), choice):
+        if not may_hand_out(ctx, choice):
             raise AuthorizationError(
                 message=(
                     "You cannot remove a mapping to a role your own does not outrank"
@@ -124,7 +124,7 @@ class DiscordRoleMappingService:
             ) from exc
         return servers
 
-    async def servers(self, ctx: AuthContext, bot_id: UUID) -> list[Server]:
+    async def servers(self, ctx: Principal, bot_id: UUID) -> list[Server]:
         """The servers the bot is in and the roles in each a mapping may name, read live."""
         bot = await self._bot(ctx, bot_id)
         async with rate_limit.one_in_flight(
@@ -136,7 +136,7 @@ class DiscordRoleMappingService:
             return await self._servers(bot)
 
     async def list_mappings(
-        self, ctx: AuthContext, bot_id: UUID
+        self, ctx: Principal, bot_id: UUID
     ) -> list[tuple[DiscordRoleMapping, str | None]]:
         """Every mapping of the bot, with the name of the group it places people in."""
         bot = await self._bot(ctx, bot_id)
@@ -149,7 +149,7 @@ class DiscordRoleMappingService:
         return [(mapping, names.get(mapping.group_id)) for mapping in mappings]
 
     async def create(
-        self, ctx: AuthContext, bot_id: UUID, data: DiscordRoleMappingCreate
+        self, ctx: Principal, bot_id: UUID, data: DiscordRoleMappingCreate
     ) -> tuple[DiscordRoleMapping, str]:
         """Map a role in one of the bot's servers to a group, and optionally a role, here.
 
@@ -282,7 +282,7 @@ class DiscordRoleMappingService:
         )
         return mapping, group.name
 
-    async def delete(self, ctx: AuthContext, bot_id: UUID, mapping_id: UUID) -> None:
+    async def delete(self, ctx: Principal, bot_id: UUID, mapping_id: UUID) -> None:
         """Delete a mapping.
 
         The people it placed keep what it gave them until the next

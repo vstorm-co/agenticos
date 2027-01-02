@@ -51,7 +51,7 @@ from app.core.exceptions import (
     PaymentRequiredError,
 )
 from app.core.hidden_text import holds_refused
-from app.core.permissions import AuthContext, Perm
+from app.core.permissions import Perm
 from app.core.redaction import holds_credential
 from app.db.models.agent import Agent, AgentStatus
 from app.db.models.authoring import (
@@ -116,19 +116,22 @@ from app.schemas.scoring import DatasetScoring
 from app.schemas.skill import SkillCreate
 from app.services import authoring_fields, authoring_hunks
 from app.services.access import (
-    AGENT,
     CONTEXT,
-    DATASET,
     SKILL,
     OwnedResource,
     ResourceType,
-    accessible_ids,
-    resolve_access,
 )
 from app.services.agent_registry import AgentRegistryService
 from app.services.authoring_config import ConfigurationService, published_spec
 from app.services.authoring_evidence import EvidencePack, EvidenceService
-from app.services.authz import PrincipalService
+from app.services.authz import (
+    Action,
+    AuthorizationService,
+    DatasetTarget,
+    Principal,
+    PrincipalService,
+    action_for,
+)
 from app.services.background_jobs import enqueue
 from app.services.context import ContextService
 from app.services.context_proposal import context_quotes_credential
@@ -301,7 +304,7 @@ class AuthoringService:
         self.models = ModelProfileService(db)
 
     async def _improver(
-        self, ctx: AuthContext, agent_id: UUID | None = None, helper: DatasetHelper | None = None
+        self, ctx: Principal, agent_id: UUID | None = None, helper: DatasetHelper | None = None
     ) -> Agent:
         """The improver, once it is known the caller may run it now.
 
@@ -316,7 +319,7 @@ class AuthoringService:
         )
 
     @staticmethod
-    def _require_runs_view(ctx: AuthContext) -> None:
+    def _require_runs_view(ctx: Principal) -> None:
         if not PrincipalService.holds(ctx, Perm.RUNS_VIEW):
             raise AuthorizationError(
                 message="The assistant reads runs, which needs runs:view",
@@ -324,7 +327,7 @@ class AuthoringService:
             )
 
     async def require_session_datasets(
-        self, ctx: AuthContext, session_ids: Iterable[UUID | None]
+        self, ctx: Principal, session_ids: Iterable[UUID | None]
     ) -> None:
         """Refuse a reader who may not view the dataset one of these Improve sessions used.
 
@@ -344,15 +347,22 @@ class AuthoringService:
             dataset = await dataset_repo.get(
                 self.db, dataset_id, organization_id=ctx.organization_id
             )
-            if dataset is not None and not await resolve_access(
-                self.db, ctx, dataset, Perm.DATASETS_VIEW, resource_type=DATASET
+            if (
+                dataset is not None
+                and not (
+                    await AuthorizationService(self.db).authorize(
+                        ctx,
+                        Action.DATASETS_VIEW,
+                        DatasetTarget(dataset_id=dataset.id, row=dataset),
+                    )
+                ).allowed
             ):
                 raise AuthorizationError(
                     message="These changes were written from a dataset you cannot read",
                     details={"permission": Perm.DATASETS_VIEW.value},
                 )
 
-    async def _editable(self, ctx: AuthContext, agent_id: UUID) -> Agent:
+    async def _editable(self, ctx: Principal, agent_id: UUID) -> Agent:
         agent = await self.registry.get(ctx, agent_id, perm=Perm.AGENTS_EDIT)
         self._require_runs_view(ctx)
         # Its runs are all eval runs, which the assistant never reads as evidence.
@@ -363,7 +373,7 @@ class AuthoringService:
             )
         return agent
 
-    async def _improver_spec(self, ctx: AuthContext, improver: Agent) -> AgentSpec:
+    async def _improver_spec(self, ctx: Principal, improver: Agent) -> AgentSpec:
         """The improver's published spec; `_improver` refused it unless it has one."""
         assert improver.current_version_id is not None
         version = await self.registry.get_version(ctx, improver.id, improver.current_version_id)
@@ -371,7 +381,7 @@ class AuthoringService:
 
     async def estimate_agent(
         self,
-        ctx: AuthContext,
+        ctx: Principal,
         agent_id: UUID,
         body: AuthoringStart,
         *,
@@ -436,7 +446,7 @@ class AuthoringService:
         )
 
     async def estimate_skill(
-        self, ctx: AuthContext, skill_id: UUID, body: AuthoringStart
+        self, ctx: Principal, skill_id: UUID, body: AuthoringStart
     ) -> AuthoringEstimate:
         """What an Improve on this skill would read and cost."""
         self._require_runs_view(ctx)
@@ -454,7 +464,7 @@ class AuthoringService:
         )
 
     async def estimate_context(
-        self, ctx: AuthContext, context_id: UUID, body: AuthoringStart
+        self, ctx: Principal, context_id: UUID, body: AuthoringStart
     ) -> AuthoringEstimate:
         """What an Improve on this context file would read and cost."""
         self._require_runs_view(ctx)
@@ -471,7 +481,7 @@ class AuthoringService:
         )
 
     async def estimate_pack(
-        self, ctx: AuthContext, pack: EvidencePack, *, improver_agent_id: UUID | None = None
+        self, ctx: Principal, pack: EvidencePack, *, improver_agent_id: UUID | None = None
     ) -> AuthoringEstimate:
         """What the improver would cost to read this pack, for a caller with its own evidence.
 
@@ -482,7 +492,7 @@ class AuthoringService:
         return await self._estimate(ctx, improver, pack, None if pack.runs else "no_evidence")
 
     async def estimate_call(
-        self, ctx: AuthContext, *, chars: int, improver_agent_id: UUID | None = None
+        self, ctx: Principal, *, chars: int, improver_agent_id: UUID | None = None
     ) -> AuthoringEstimate:
         """What one improver call reading `chars` of text would cost, for a session's step
         that reads no runs."""
@@ -503,7 +513,7 @@ class AuthoringService:
 
     async def start_for_skill_session(
         self,
-        ctx: AuthContext,
+        ctx: Principal,
         *,
         kind: AuthoringKind,
         skill_id: UUID,
@@ -537,7 +547,7 @@ class AuthoringService:
 
     async def _estimate(
         self,
-        ctx: AuthContext,
+        ctx: Principal,
         improver: Agent,
         pack: EvidencePack,
         reason: str | None,
@@ -570,7 +580,7 @@ class AuthoringService:
         )
 
     async def _per_call(
-        self, ctx: AuthContext, improver: Agent, chars: int, *, helper: DatasetHelper | None = None
+        self, ctx: Principal, improver: Agent, chars: int, *, helper: DatasetHelper | None = None
     ) -> Decimal:
         """One improver call: its recent average, which holds the searches it made, or a
         call this size at its model's price, once per request it may make."""
@@ -603,7 +613,7 @@ class AuthoringService:
                 return Decimal(priced) * steps(published)
         return settings.EVAL_FALLBACK_CASE_COST_USD * steps(published)
 
-    async def _improver_left(self, ctx: AuthContext, improver: Agent) -> Decimal | None:
+    async def _improver_left(self, ctx: Principal, improver: Agent) -> Decimal | None:
         published = await self._improver_spec(ctx, improver)
         cap = None if published.budget is None else published.budget.monthly_usd
         if cap is None:
@@ -613,7 +623,7 @@ class AuthoringService:
         )
         return Decimal(str(cap)) - spent
 
-    async def _org_left(self, ctx: AuthContext) -> Decimal | None:
+    async def _org_left(self, ctx: Principal) -> Decimal | None:
         organization = await organization_repo.get_by_id(self.db, ctx.organization_id)
         if organization is None or organization.monthly_budget_usd is None:
             return None
@@ -622,7 +632,7 @@ class AuthoringService:
 
     async def start_agent(
         self,
-        ctx: AuthContext,
+        ctx: Principal,
         agent_id: UUID,
         body: AuthoringStart,
         *,
@@ -662,7 +672,7 @@ class AuthoringService:
         )
 
     async def start_skill(
-        self, ctx: AuthContext, skill_id: UUID, body: AuthoringStart
+        self, ctx: Principal, skill_id: UUID, body: AuthoringStart
     ) -> AuthoringRequestRead:
         """Queue an Improve on a skill. Raises as :meth:`start_agent` does."""
         estimate = await self.estimate_skill(ctx, skill_id, body)
@@ -676,7 +686,7 @@ class AuthoringService:
         )
 
     async def start_context(
-        self, ctx: AuthContext, context_id: UUID, body: AuthoringStart
+        self, ctx: Principal, context_id: UUID, body: AuthoringStart
     ) -> AuthoringRequestRead:
         """Queue an Improve on a context file. Raises as :meth:`start_agent` does."""
         estimate = await self.estimate_context(ctx, context_id, body)
@@ -692,7 +702,7 @@ class AuthoringService:
 
     async def _start(
         self,
-        ctx: AuthContext,
+        ctx: Principal,
         estimate: AuthoringEstimate,
         body: AuthoringStart,
         *,
@@ -795,7 +805,7 @@ class AuthoringService:
             },
         )
 
-    async def for_agent(self, ctx: AuthContext, agent_id: UUID) -> AgentAuthoringRead:
+    async def for_agent(self, ctx: Principal, agent_id: UUID) -> AgentAuthoringRead:
         """The open batch - or the last one - and the newest requests, for the Builder.
 
         Raises:
@@ -806,13 +816,15 @@ class AuthoringService:
         agent = await self.registry.get(ctx, agent_id)
         return await self._read(ctx, agent)
 
-    async def waiting(self, ctx: AuthContext) -> AuthoringWaiting:
+    async def waiting(self, ctx: Principal) -> AuthoringWaiting:
         """The suggestions waiting on agents the caller may edit, for the dashboard."""
         rows = await authoring_repo.agents_with_pending(
             self.db, organization_id=ctx.organization_id, reader_id=ctx.user_id
         )
-        editable = await accessible_ids(
-            self.db, ctx, [agent for agent, _ in rows], Perm.AGENTS_EDIT, resource_type=AGENT
+        editable = await AuthorizationService(self.db).accessible_ids(
+            ctx,
+            Action.AGENTS_EDIT,
+            [agent for agent, _ in rows],
         )
         skill_files: list[FileWaiting] = []
         new_skills = 0
@@ -857,22 +869,22 @@ class AuthoringService:
 
     async def _editable_files(
         self,
-        ctx: AuthContext,
+        ctx: Principal,
         rows: list[tuple[Skill, int]] | list[tuple[ContextFile, int]],
         resource_type: ResourceType,
     ) -> list[FileWaiting]:
         """The rows whose skill or file the caller may edit, as the dashboard lists them."""
         resources: list[OwnedResource] = [row for row, _ in rows]
-        editable = await accessible_ids(
-            self.db, ctx, resources, resource_type.edit, resource_type=resource_type
-        )
+        action = action_for(resource_type.key, resource_type.edit)
+        assert action is not None
+        editable = await AuthorizationService(self.db).accessible_ids(ctx, action, resources)
         return [
             FileWaiting(id=row.id, name=row.name, changes=changes)
             for row, changes in rows
             if row.id in editable
         ]
 
-    async def for_skill(self, ctx: AuthContext, skill_id: UUID) -> list[AuthoringRequestRead]:
+    async def for_skill(self, ctx: Principal, skill_id: UUID) -> list[AuthoringRequestRead]:
         """The newest requests on one skill, for its page.
 
         A session's steps are left out: the session shows them to its own readers.
@@ -904,13 +916,13 @@ class AuthoringService:
         agents = await agent_repo.get_many(
             self.db, list(set(owners.values())), organization_id=ctx.organization_id
         )
-        visible = await accessible_ids(
-            self.db, ctx, list(agents.values()), Perm.AGENTS_VIEW, resource_type=AGENT
+        visible = await AuthorizationService(self.db).accessible_ids(
+            ctx, Action.AGENTS_VIEW, list(agents.values())
         )
         shown = {run_id for run_id, agent_id in owners.items() if agent_id in visible}
         return [_skill_request(request, shown) for request in requests]
 
-    async def for_context(self, ctx: AuthContext, context_id: UUID) -> list[AuthoringRequestRead]:
+    async def for_context(self, ctx: Principal, context_id: UUID) -> list[AuthoringRequestRead]:
         """The newest requests on one context file, for its page."""
         self._require_runs_view(ctx)
         file = await self.contexts.get(ctx, context_id)
@@ -924,7 +936,7 @@ class AuthoringService:
             )
         ]
 
-    async def _read(self, ctx: AuthContext, agent: Agent) -> AgentAuthoringRead:
+    async def _read(self, ctx: Principal, agent: Agent) -> AgentAuthoringRead:
         """The current cycle: what the assistant produced since the newest publication.
 
         A publication closes the open batch, and whatever was suggested, found or
@@ -993,7 +1005,7 @@ class AuthoringService:
         )
 
     async def _request(
-        self, ctx: AuthContext, agent: Agent, request: AuthoringRequest
+        self, ctx: Principal, agent: Agent, request: AuthoringRequest
     ) -> AuthoringRequestRead:
         """A request as a reader sees it: nothing drawn from one of the agent's skills
         the reader may not see."""
@@ -1004,7 +1016,7 @@ class AuthoringService:
         return read.model_copy(update={"report": report})
 
     async def _without_hidden_skills(
-        self, ctx: AuthContext, agent: Agent, report: dict[str, Any]
+        self, ctx: Principal, agent: Agent, report: dict[str, Any]
     ) -> dict[str, Any]:
         """The report less what the improver drew from a skill the reader may not see.
 
@@ -1018,8 +1030,8 @@ class AuthoringService:
         spec = AgentSpec.model_validate(agent.draft_spec)
         ids = list(dict.fromkeys([*spec.skill_ids, *named]))
         rows = await skill_repo.get_many(self.db, ids, organization_id=ctx.organization_id)
-        visible = await accessible_ids(
-            self.db, ctx, list(rows.values()), Perm.SKILLS_VIEW, resource_type=SKILL
+        visible = await AuthorizationService(self.db).accessible_ids(
+            ctx, Action.SKILLS_VIEW, list(rows.values())
         )
         if all(skill_id in visible for skill_id in ids):
             return dict(report)
@@ -1037,7 +1049,7 @@ class AuthoringService:
             ]
         return shown
 
-    async def _batch(self, ctx: AuthContext, agent: Agent, batch: SpecProposalBatch) -> BatchRead:
+    async def _batch(self, ctx: Principal, agent: Agent, batch: SpecProposalBatch) -> BatchRead:
         spec = AgentSpec.model_validate(agent.draft_spec)
         hunks = await authoring_repo.list_hunks(
             self.db, organization_id=ctx.organization_id, batch_id=batch.id
@@ -1091,7 +1103,7 @@ class AuthoringService:
         )
 
     async def changes_of(
-        self, ctx: AuthContext, agent: Agent, batch_id: UUID, hunk_ids: list[UUID] | None
+        self, ctx: Principal, agent: Agent, batch_id: UUID, hunk_ids: list[UUID] | None
     ) -> list[HunkRead]:
         """Some of one batch's changes as the Builder reads them, open or long closed."""
         self._require_runs_view(ctx)
@@ -1109,7 +1121,7 @@ class AuthoringService:
 
     async def _model_gate(
         self,
-        ctx: AuthContext,
+        ctx: Principal,
         batch: SpecProposalBatch,
         combination: AgentSpec,
         *,
@@ -1224,7 +1236,7 @@ class AuthoringService:
             contains_credential=authoring_hunks.hunk_quotes_credential(hunk),
         )
 
-    async def _locked(self, ctx: AuthContext, agent: Agent) -> Agent:
+    async def _locked(self, ctx: Principal, agent: Agent) -> Agent:
         """The agent locked for this transaction, so its draft is the one a decision writes over."""
         locked = await agent_repo.lock(self.db, agent.id, organization_id=ctx.organization_id)
         if locked is None:
@@ -1232,7 +1244,7 @@ class AuthoringService:
         return locked
 
     async def _readable_batch(
-        self, ctx: AuthContext, agent: Agent, batch_id: UUID, *, lock: bool = False
+        self, ctx: Principal, agent: Agent, batch_id: UUID, *, lock: bool = False
     ) -> SpecProposalBatch:
         batch = await authoring_repo.get_batch(
             self.db, batch_id, organization_id=ctx.organization_id, lock=lock
@@ -1246,7 +1258,7 @@ class AuthoringService:
         return batch
 
     async def _open_batch_of(
-        self, ctx: AuthContext, agent: Agent, batch_id: UUID
+        self, ctx: Principal, agent: Agent, batch_id: UUID
     ) -> SpecProposalBatch:
         batch = await self._readable_batch(ctx, agent, batch_id, lock=True)
         if batch.status != BatchStatus.OPEN.value:
@@ -1260,7 +1272,7 @@ class AuthoringService:
         return batch
 
     async def decide(
-        self, ctx: AuthContext, agent_id: UUID, hunk_id: UUID, decision: HunkDecision
+        self, ctx: Principal, agent_id: UUID, hunk_id: UUID, decision: HunkDecision
     ) -> DecisionRead:
         """Accept, dismiss or undo one hunk, and write the draft when that changes it.
 
@@ -1370,7 +1382,7 @@ class AuthoringService:
 
     async def create_proposed_skill(
         self,
-        ctx: AuthContext,
+        ctx: Principal,
         agent_id: UUID,
         request_id: UUID,
         index: int,
@@ -1431,7 +1443,7 @@ class AuthoringService:
 
     async def decide_idea(
         self,
-        ctx: AuthContext,
+        ctx: Principal,
         agent_id: UUID,
         request_id: UUID,
         index: int,
@@ -1473,7 +1485,7 @@ class AuthoringService:
         return await self._read(ctx, agent)
 
     async def _idea(
-        self, ctx: AuthContext, agent: Agent, request_id: UUID, index: int
+        self, ctx: Principal, agent: Agent, request_id: UUID, index: int
     ) -> tuple[AuthoringRequest, dict[str, Any], list[dict[str, Any]], dict[str, Any]]:
         """A request's new-skill idea at `index`, with the report and list it sits in.
 
@@ -1524,7 +1536,7 @@ class AuthoringService:
 
     async def _accepted_field(
         self,
-        ctx: AuthContext,
+        ctx: Principal,
         spec: AgentSpec,
         batch: SpecProposalBatch,
         hunk: SpecProposalHunk,
@@ -1634,7 +1646,7 @@ class AuthoringService:
 
     async def _move(
         self,
-        ctx: AuthContext,
+        ctx: Principal,
         hunk: SpecProposalHunk,
         expected: HunkStatus,
         status: HunkStatus,
@@ -1656,7 +1668,7 @@ class AuthoringService:
             )
         return moved
 
-    async def dismiss_all(self, ctx: AuthContext, agent_id: UUID) -> AgentAuthoringRead:
+    async def dismiss_all(self, ctx: Principal, agent_id: UUID) -> AgentAuthoringRead:
         """Dismiss every pending hunk of the open batch, each audited as one dismissal is."""
         agent = await self._editable(ctx, agent_id)
         batch = await authoring_repo.get_open_batch(
@@ -1689,7 +1701,7 @@ class AuthoringService:
         return await self._read(ctx, agent)
 
     async def _projection(
-        self, ctx: AuthContext, agent_id: UUID
+        self, ctx: Principal, agent_id: UUID
     ) -> tuple[Agent, SpecProposalBatch, AgentSpec, int]:
         """The agent, its open batch, the draft with every pending suggestion made, and their count."""
         agent = await self._editable(ctx, agent_id)
@@ -1728,7 +1740,7 @@ class AuthoringService:
         return agent, batch, projected, len(pending)
 
     async def _check_request(
-        self, ctx: AuthContext, agent_id: UUID, body: ProposalCheck
+        self, ctx: Principal, agent_id: UUID, body: ProposalCheck
     ) -> _CheckRun:
         """The run a check makes: on the dataset named, or on a suite's dataset and environment.
 
@@ -1763,7 +1775,7 @@ class AuthoringService:
             suite=None,
         )
 
-    async def evidence_run_ids(self, ctx: AuthContext, batch: SpecProposalBatch) -> list[UUID]:
+    async def evidence_run_ids(self, ctx: Principal, batch: SpecProposalBatch) -> list[UUID]:
         from pydantic import TypeAdapter, ValidationError
 
         request = (
@@ -1786,7 +1798,7 @@ class AuthoringService:
             ) from None
 
     async def _agent_check(
-        self, ctx: AuthContext, agent_id: UUID, body: ProposalCheck
+        self, ctx: Principal, agent_id: UUID, body: ProposalCheck
     ) -> tuple[Agent, SpecProposalBatch, AgentSpec, _CheckRun]:
         """The run checking every pending suggestion makes, measured on the draft's base.
 
@@ -1825,7 +1837,7 @@ class AuthoringService:
         )
 
     async def projected_skills(
-        self, ctx: AuthContext, batch_id: UUID, *, hunk_ids: Sequence[UUID] | None = None
+        self, ctx: Principal, batch_id: UUID, *, hunk_ids: Sequence[UUID] | None = None
     ) -> dict[UUID, SkillBody]:
         hunks = await authoring_repo.list_hunks(
             self.db, organization_id=ctx.organization_id, batch_id=batch_id
@@ -1835,7 +1847,7 @@ class AuthoringService:
         )
 
     async def estimate_check(
-        self, ctx: AuthContext, agent_id: UUID, body: ProposalCheck
+        self, ctx: Principal, agent_id: UUID, body: ProposalCheck
     ) -> EvalRunEstimate:
         """What checking the pending suggestions against a dataset would cost."""
         agent, batch, projected, checked = await self._agent_check(ctx, agent_id, body)
@@ -1855,7 +1867,7 @@ class AuthoringService:
         )
 
     async def _skill_check(
-        self, ctx: AuthContext, skill_id: UUID, body: ProposalCheck
+        self, ctx: Principal, skill_id: UUID, body: ProposalCheck
     ) -> tuple[Agent, _CheckRun, dict[UUID, SkillBody], list[UUID]]:
         """The agent a skill change is checked on, the run that checks it, the body, and what to leave out.
 
@@ -1946,7 +1958,7 @@ class AuthoringService:
         )
 
     async def estimate_skill_check(
-        self, ctx: AuthContext, skill_id: UUID, body: ProposalCheck
+        self, ctx: Principal, skill_id: UUID, body: ProposalCheck
     ) -> EvalRunEstimate:
         """What checking a pending skill change on one agent would cost."""
         agent, checked, bodies, evidence = await self._skill_check(ctx, skill_id, body)
@@ -1963,9 +1975,7 @@ class AuthoringService:
             proposal_check=checked.proposal,
         )
 
-    async def check_skill(
-        self, ctx: AuthContext, skill_id: UUID, body: ProposalCheck
-    ) -> EvalRunRead:
+    async def check_skill(self, ctx: Principal, skill_id: UUID, body: ProposalCheck) -> EvalRunRead:
         """Run a dataset on an agent using the skill, with the proposed body in place of its own.
 
         The agent is held still - its published version on both sides - so the
@@ -1988,7 +1998,7 @@ class AuthoringService:
         )
 
     async def _context_check(
-        self, ctx: AuthContext, context_id: UUID, body: ProposalCheck
+        self, ctx: Principal, context_id: UUID, body: ProposalCheck
     ) -> tuple[Agent, _CheckRun, dict[UUID, ContextBody], list[UUID]]:
         """The agent a context change is checked on, the run, the body, and what to leave out.
 
@@ -2073,7 +2083,7 @@ class AuthoringService:
         )
 
     async def estimate_context_check(
-        self, ctx: AuthContext, context_id: UUID, body: ProposalCheck
+        self, ctx: Principal, context_id: UUID, body: ProposalCheck
     ) -> EvalRunEstimate:
         """What checking a pending context change on one agent would cost."""
         agent, checked, bodies, evidence = await self._context_check(ctx, context_id, body)
@@ -2091,7 +2101,7 @@ class AuthoringService:
         )
 
     async def check_context(
-        self, ctx: AuthContext, context_id: UUID, body: ProposalCheck
+        self, ctx: Principal, context_id: UUID, body: ProposalCheck
     ) -> EvalRunRead:
         """Run a dataset on an agent using the file, with the proposed body in place of its own.
 
@@ -2113,7 +2123,7 @@ class AuthoringService:
             proposal_check=checked.proposal,
         )
 
-    async def check(self, ctx: AuthContext, agent_id: UUID, body: ProposalCheck) -> EvalRunRead:
+    async def check(self, ctx: Principal, agent_id: UUID, body: ProposalCheck) -> EvalRunRead:
         """Run a dataset against the draft's base with every pending suggestion made.
 
         The baseline - the latest published version, or the draft when it has

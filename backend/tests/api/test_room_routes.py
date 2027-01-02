@@ -16,11 +16,12 @@ from httpx import ASGITransport, AsyncClient
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api import deps
-from app.core.permissions import AuthContext, OrgRoleName
+from app.core.permissions import OrgRoleName
 from app.main import app
 from app.repositories import room as room_repo
 from app.schemas.conversation import ChatPerson
 from app.schemas.room import RoomList, RoomMemberList, RoomMemberRead, RoomRead
+from app.services.authz.types import Credential, Execution, Principal
 from app.services.room import RoomService
 
 pytestmark = pytest.mark.anyio
@@ -67,7 +68,17 @@ def _service() -> MagicMock:
 async def _client(
     role: str, service: RoomService | MagicMock, mock_redis: MagicMock
 ) -> AsyncIterator[AsyncClient]:
-    context = AuthContext(user_id=PERSON, organization_id=uuid.uuid4(), role=role)
+    context = Principal(
+        user_id=PERSON,
+        organization_id=uuid.uuid4(),
+        active_member_role=role,
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+    )
 
     async def redis_override() -> MagicMock:
         return mock_redis
@@ -75,7 +86,7 @@ async def _client(
     async def service_override() -> RoomService | MagicMock:
         return service
 
-    async def auth_override() -> AuthContext:
+    async def auth_override() -> Principal:
         return context
 
     app.dependency_overrides[deps.get_redis] = redis_override

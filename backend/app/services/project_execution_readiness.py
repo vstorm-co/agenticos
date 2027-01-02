@@ -7,14 +7,31 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.agents.capabilities.sandbox._identity import WorkspaceIdentity
 from app.core.exceptions import AuthorizationError, BadRequestError, NotFoundError
-from app.core.permissions import AuthContext, Perm
+from app.core.permissions import Perm
+from app.db.models.project import Project
 from app.schemas.project import ProjectExecutionReadiness
-from app.services.access import PROJECT, resolve_access
 from app.services.agent_registry import AgentRegistryService
+from app.services.authz import Action, AuthorizationService, ProjectTarget
+from app.services.authz.types import Principal
 from app.services.conversation import ConversationService
 from app.services.project import ProjectService
 from app.services.sandbox_connection import SandboxConnectionService
 from app.services.sandbox_workspace import SandboxWorkspaceService, sandbox_config
+
+
+async def _authorized(
+    db: AsyncSession,
+    ctx: Principal,
+    project: Project,
+    perm: Perm = Perm.PROJECTS_USE,
+    **_: object,
+) -> bool:
+    decision = await AuthorizationService(db).authorize(
+        ctx,
+        Action.PROJECTS_USE,
+        ProjectTarget(project_id=project.id, row=project),
+    )
+    return decision.allowed
 
 
 class ProjectExecutionReadinessService:
@@ -25,16 +42,14 @@ class ProjectExecutionReadinessService:
 
     async def check(
         self,
-        ctx: AuthContext,
+        ctx: Principal,
         project_id: UUID,
         agent_id: UUID,
         *,
         conversation_id: UUID | None = None,
     ) -> ProjectExecutionReadiness:
         project = await ProjectService(self.db).get(ctx, project_id)
-        if not await resolve_access(
-            self.db, ctx, project, Perm.PROJECTS_USE, resource_type=PROJECT
-        ):
+        if not await _authorized(self.db, ctx, project, Perm.PROJECTS_USE):
             raise AuthorizationError(
                 message="You can see this project but not work in it", details={}
             )

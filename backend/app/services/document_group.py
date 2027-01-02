@@ -18,7 +18,6 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.audit import record_audit
 from app.core.exceptions import BadRequestError, ConflictError, NotFoundError
 from app.core.field_errors import refused_field
-from app.core.permissions import AuthContext
 from app.core.security import create_grouping_token, verify_special_token
 from app.db.models.knowledge_base import KnowledgeBase
 from app.db.models.rag_document import EditionDecision
@@ -37,6 +36,7 @@ from app.schemas.document_group import (
     GroupingTotals,
     GroupPreview,
 )
+from app.services.authz.types import Principal
 from app.services.knowledge_base import KnowledgeBaseService
 from app.services.rag.edition_names import EditionPattern, ParsedName, PatternReader
 from app.services.rag.editions import (
@@ -234,7 +234,7 @@ class DocumentGroupService:
     def __init__(self, db: AsyncSession) -> None:
         self.db = db
 
-    async def overview(self, ctx: AuthContext, kb_id: UUID, query: EditionQuery) -> EditionOverview:
+    async def overview(self, ctx: Principal, kb_id: UUID, query: EditionQuery) -> EditionOverview:
         """A page of the base's documents, and a page of the files nobody has decided about."""
         kb = await KnowledgeBaseService(self.db).get(kb_id, ctx=ctx)
         now = await self._stored(kb.id)
@@ -266,9 +266,7 @@ class DocumentGroupService:
             waiting_total=len(waiting),
         )
 
-    async def preview(
-        self, ctx: AuthContext, kb_id: UUID, change: GroupingChange
-    ) -> GroupingPreview:
+    async def preview(self, ctx: Principal, kb_id: UUID, change: GroupingChange) -> GroupingPreview:
         """What saving this change would do, and the token that lets it be saved.
 
         With a pattern in the change, the files that fit it and that nobody has
@@ -315,7 +313,7 @@ class DocumentGroupService:
             ),
         )
 
-    async def save(self, ctx: AuthContext, kb_id: UUID, data: GroupingSave) -> EditionOverview:
+    async def save(self, ctx: Principal, kb_id: UUID, data: GroupingSave) -> EditionOverview:
         """Save a previewed change, all of it or nothing, and answer the base's documents.
 
         Files that arrived since the preview are no reason to refuse: they are
@@ -427,7 +425,7 @@ class DocumentGroupService:
                 },
             )
 
-    async def _writable(self, ctx: AuthContext, kb_id: UUID) -> KnowledgeBase:
+    async def _writable(self, ctx: Principal, kb_id: UUID) -> KnowledgeBase:
         """The base, if this caller may group its files.
 
         Raises:
@@ -496,7 +494,7 @@ class DocumentGroupService:
         )
 
     async def _record(
-        self, ctx: AuthContext, kb: KnowledgeBase, planned: _Planned, now: _Grouping
+        self, ctx: Principal, kb: KnowledgeBase, planned: _Planned, now: _Grouping
     ) -> None:
         left_out, after = now.left_out(), planned.after
         leaving = after.left_out() - left_out
@@ -806,7 +804,7 @@ def _fingerprint(kb_id: UUID, planned: _Planned, now: _Grouping) -> str:
     ).hexdigest()
 
 
-def _read_token(token: str, ctx: AuthContext) -> str:
+def _read_token(token: str, ctx: Principal) -> str:
     """The fingerprint a token was minted for, when it is this caller's and still good."""
     payload = verify_special_token(token, _TOKEN_TYPE, audience=(_TOKEN_PURPOSE,))
     organization = None if ctx.organization_id is None else str(ctx.organization_id)

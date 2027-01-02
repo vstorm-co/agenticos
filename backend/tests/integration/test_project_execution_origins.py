@@ -8,11 +8,11 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.agents.capabilities.sandbox._identity import WorkspaceIdentity
 from app.agents.spec import AgentSpec, CapabilityBindingSpec
 from app.core.exceptions import AuthorizationError, NotFoundError
-from app.core.permissions import AuthContext
 from app.db.models.organization import OrganizationMember
 from app.db.models.project import Project
 from app.db.models.resource_grant import ResourceGrant
 from app.repositories import agent_run_repo, agent_workspace_repo
+from app.services.authz.types import Credential, Execution, Principal
 from app.services.project import ProjectService
 from app.services.sandbox_workspace import OpenWorkspace, SandboxWorkspaceService
 from tests.integration.test_run_history_filters import _agent, _ctx, _org, _run, _user
@@ -22,7 +22,7 @@ pytestmark = [pytest.mark.anyio, pytest.mark.security]
 
 
 async def _agent_files(
-    db: AsyncSession, ctx: AuthContext, agent_id: UUID, conversation_id: UUID, run_id: UUID
+    db: AsyncSession, ctx: Principal, agent_id: UUID, conversation_id: UUID, run_id: UUID
 ) -> OpenWorkspace:
     spec = AgentSpec(
         name="Files",
@@ -48,7 +48,7 @@ async def _agent_files(
     return opened
 
 
-async def _project(db: AsyncSession, ctx: AuthContext) -> Project:
+async def _project(db: AsyncSession, ctx: Principal) -> Project:
     project = Project(
         id=uuid4(),
         organization_id=ctx.organization_id,
@@ -136,7 +136,17 @@ async def test_dynamic_project_origin_disappears_after_its_grant_is_revoked(
     person = await _user(db)
     db.add(OrganizationMember(id=uuid4(), organization_id=org.id, user_id=person.id, role="member"))
     await db.flush()
-    ctx = AuthContext(user_id=person.id, organization_id=org.id, role="member")
+    ctx = Principal(
+        user_id=person.id,
+        organization_id=org.id,
+        active_member_role="member",
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+    )
     project = await _project(db, creator)
     grant = ResourceGrant(
         id=uuid4(),
@@ -237,7 +247,17 @@ async def test_shared_project_conversation_files_recheck_membership_and_grants(
     )
     db.add(grant)
     await db.flush()
-    reader_ctx = AuthContext(user_id=reader.id, organization_id=org.id, role="member")
+    reader_ctx = Principal(
+        user_id=reader.id,
+        organization_id=org.id,
+        active_member_role="member",
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+    )
     await agent_run_repo.record_workspace_origins(
         db, run=run, origins=[{"kind": "agent", "workspace_id": str(opened.row_id)}]
     )

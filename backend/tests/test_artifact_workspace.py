@@ -16,7 +16,6 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.routes.v1 import artifact_workspace as routes
 from app.core.exceptions import AuthorizationError, BadRequestError, ConflictError, NotFoundError
-from app.core.permissions import AuthContext
 from app.db.models.artifact import Artifact, ArtifactMediaType, ArtifactVersion
 from app.db.models.artifact_workspace import ArtifactComment, ArtifactPresence, ArtifactRevision
 from app.db.models.notification import Notification, NotificationEventType
@@ -37,17 +36,28 @@ from app.schemas.artifact_workspace import (
 from app.services import artifact_discussion as discussion
 from app.services import artifact_workspace as workspace
 from app.services.artifact import ArtifactService
+from app.services.authz.types import Credential, Decision, Execution, Principal, Reason
 from app.services.notification_center import NotificationCenterService
 from app.services.notifications import NotificationService
 
 pytestmark = pytest.mark.anyio
 
 
-def _person() -> AuthContext:
-    return AuthContext(user_id=uuid4(), organization_id=uuid4(), role="owner")
+def _person() -> Principal:
+    return Principal(
+        user_id=uuid4(),
+        organization_id=uuid4(),
+        active_member_role="owner",
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+    )
 
 
-def _page(ctx: AuthContext) -> Artifact:
+def _page(ctx: Principal) -> Artifact:
     return Artifact(
         id=uuid4(),
         organization_id=ctx.organization_id,
@@ -111,7 +121,18 @@ def test_overlap_needs_a_decision(current: str, proposed: str) -> None:
 def test_refuse_invalid_requests() -> None:
     with pytest.raises(AuthorizationError):
         workspace.editor_id(
-            AuthContext(user_id=uuid4(), api_key_id=uuid4(), organization_id=uuid4(), role="owner")
+            Principal(
+                user_id=uuid4(),
+                api_key_id=uuid4(),
+                organization_id=uuid4(),
+                active_member_role="owner",
+                account_is_app_admin=False,
+                execution=Execution.REQUEST,
+                credential=Credential.SESSION,
+                impersonator_id=None,
+                key_scopes=None,
+                deployment_admin_granted=False,
+            )
         )
     with pytest.raises(BadRequestError):
         workspace.validate_source("x\\y\x00")
@@ -309,8 +330,17 @@ async def test_history_and_limits() -> None:
     db.execute.side_effect = [None, None, [(uuid4(), None, "private@example.com", "face", 5)]]
     hidden = await repo.heartbeat(db, page, workspace.editor_id(ctx), 0, show_members=False)
     assert hidden[0].name == "" and hidden[0].avatar_url is None and hidden[0].position == 5
-    reader = AuthContext(
-        user_id=uuid4(), organization_id=page.organization_id, role="custom", role_perms=()
+    reader = Principal(
+        user_id=uuid4(),
+        organization_id=page.organization_id,
+        active_member_role="custom",
+        role_perms=(),
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
     )
     assert (
         await workspace.ArtifactWorkspace(db).author_names(reader, {workspace.editor_id(ctx)}) == {}
@@ -572,7 +602,12 @@ async def test_discussion_access_never_follows_a_read_grant_into_a_draft() -> No
     review = discussion.ArtifactDiscussion(MagicMock(spec=AsyncSession))
     version = uuid4()
     with (
-        patch.object(discussion, "resolve_access", return_value=False) as allowed,
+        patch.object(
+            discussion.AuthorizationService,
+            "authorize",
+            new_callable=AsyncMock,
+            return_value=Decision(Reason.MISSING_PERMISSION),
+        ) as allowed,
         patch.object(artifact_repo, "get_version", return_value=None),
         patch.object(
             discussion, "served", return_value=SimpleNamespace(version=SimpleNamespace(id=version))
@@ -582,10 +617,10 @@ async def test_discussion_access_never_follows_a_read_grant_into_a_draft() -> No
         ) as levels,
     ):
         assert await review.access(ctx, page, version) == "hidden"
-        allowed.return_value = True
+        allowed.return_value = Decision(Reason.ALLOWED)
         assert await review.access(ctx, page, version) == "hidden"
         assert await review.access(ctx, page, None) == "edit"
-        allowed.side_effect = [True, False] * 6
+        allowed.side_effect = [Decision(Reason.ALLOWED), Decision(Reason.MISSING_PERMISSION)] * 6
         assert await review.access(ctx, page, None) == "hidden"
         assert await review.access(ctx, page, uuid4()) == "hidden"
         assert await review.access(ctx, page, version) == "comment"

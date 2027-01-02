@@ -22,7 +22,6 @@ from uuid import UUID
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.permissions import AuthContext
 from app.repositories import virtual_table_repo
 from app.schemas.table_view import (
     CalendarConfig,
@@ -50,6 +49,7 @@ from app.schemas.virtual_table import (
     TableTemplateRead,
     TableUpdate,
 )
+from app.services.authz.types import Principal
 from app.services.virtual_tables.facade import TableViewService, VirtualTableService
 
 
@@ -380,7 +380,7 @@ class TableTemplateService:
         self.views = TableViewService(db)
 
     async def create(
-        self, ctx: AuthContext, template: TableTemplateId, data: TableCreate
+        self, ctx: Principal, template: TableTemplateId, data: TableCreate
     ) -> TableRead:
         """The table, its columns and its shared views, with the first view as its default.
 
@@ -421,7 +421,7 @@ class TableTemplateService:
 
     async def _make(
         self,
-        ctx: AuthContext,
+        ctx: Principal,
         data: TableCreate,
         columns: list[ColumnInput],
         views: _Views,
@@ -435,7 +435,7 @@ class TableTemplateService:
         await self.tables.update_table(ctx, table.id, TableUpdate(default_view_id=saved[0].id))
         return table
 
-    async def _free_name(self, ctx: AuthContext, base: str) -> str:
+    async def _free_name(self, ctx: Principal, base: str) -> str:
         """`base`, numbered from 2 while a live table holds it, within the label limit."""
         base = base[: MAX_LABEL - _NUMBER_ROOM].rstrip()
         candidate, number = base, 1

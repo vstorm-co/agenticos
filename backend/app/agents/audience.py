@@ -15,7 +15,7 @@ An audience has at most one person and at most one room:
   channel; the answer is read by all of them.
 - **anonymous** - neither. A public widget or an embed, where the run is carried
   by the publisher rather than by whoever is typing (see
-  `AuthContext.subject_is_publisher_fallback`), and there is no person to
+  `Principal.subject_is_publisher_fallback`), and there is no person to
   attribute anything to. A run started with an API key is the same: the key
   carries its issuer for audit and budget, but a script holding it is not them.
 
@@ -141,7 +141,7 @@ def derive_audience(
     user, whatever surface they arrived on, so web chat and a linked chat account
     reach one store. That is not a lookup - on a channel, a linked
     sender already runs as themselves (`_membership_context` builds the
-    `AuthContext` from `ChannelIdentity.user_id`), so the join is in `user_id`
+    `Principal` from `ChannelIdentity.user_id`), so the join is in `user_id`
     before this is called. Keying on the chat identity first would have split the
     same human into a browser store and a Slack store and left them reporting that
     the agent forgets them between the two.

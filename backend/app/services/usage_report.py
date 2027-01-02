@@ -28,9 +28,9 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.agents.capabilities.budget import usd
 from app.agents.capabilities.compaction import ContextGauge
-from app.core.permissions import AuthContext
 from app.db.models.agent_run import AgentRun, PartialReason
 from app.repositories import agent_workspace_repo
+from app.services.authz import Principal
 from app.services.channels.base import DEFAULT_USAGE_REPORTING
 from app.services.sandbox_connection import SandboxConnectionService
 from app.services.sandbox_workspace import stored_ceiling
@@ -235,7 +235,7 @@ class UsageReportService:
 
     async def for_run(
         self,
-        ctx: AuthContext,
+        ctx: Principal,
         run: AgentRun,
         *,
         period_spend_usd: Decimal | None = None,
@@ -276,7 +276,7 @@ class UsageReportService:
             context=context,
         )
 
-    async def _sandbox(self, ctx: AuthContext, conversation_id: UUID) -> SandboxUsage | None:
+    async def _sandbox(self, ctx: Principal, conversation_id: UUID) -> SandboxUsage | None:
         row = await agent_workspace_repo.kept_for_conversation(
             self.db, organization_id=ctx.organization_id, conversation_id=conversation_id
         )
@@ -290,7 +290,7 @@ class UsageReportService:
             )
         return await self._container(ctx, row)
 
-    async def _container(self, ctx: AuthContext, row: Any) -> SandboxUsage:
+    async def _container(self, ctx: Principal, row: Any) -> SandboxUsage:
         """A container's resident memory, sampled from its host.
 
         The one place this module pays for a round trip, and the reason the caller

@@ -15,12 +15,12 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.clients.redis import RedisClient
 from app.core.exceptions import AuthorizationError, NotFoundError
-from app.core.permissions import AuthContext
 from app.db.models.organization import Organization, OrganizationMember
 from app.db.models.user import User
 from app.schemas.presence import TableViewer
 from app.schemas.virtual_table import RecordCreate, TableCreate, TableRead
 from app.services import table_viewers
+from app.services.authz.types import Credential, Execution, Principal
 from app.services.virtual_tables import VirtualTableService
 from tests.integration.virtual_table_support import column, ctx_for, make_org, make_user
 
@@ -209,8 +209,17 @@ async def test_a_key_is_not_somebody_looking_at_the_table(
     owner = await make_user(db)
     org = await make_org(db, owner=owner)
     table = await _table(db, owner, org, "org")
-    key = AuthContext(
-        user_id=owner.id, organization_id=org.id, role="owner", api_key_id=uuid.uuid4()
+    key = Principal(
+        user_id=owner.id,
+        organization_id=org.id,
+        active_member_role="owner",
+        api_key_id=uuid.uuid4(),
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
     )
 
     with pytest.raises(AuthorizationError):

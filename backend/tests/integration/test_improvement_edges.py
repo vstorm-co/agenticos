@@ -17,7 +17,6 @@ from app.core.exceptions import (
     ConcurrentChangeError,
     NotFoundError,
 )
-from app.core.permissions import AuthContext
 from app.db.models.agent import Agent
 from app.db.models.audit_log import AppAdminAuditLog
 from app.db.models.authoring import AuthoringRequest, AuthoringStatus, BatchStatus, HunkStatus
@@ -31,7 +30,7 @@ from app.schemas.improvement import (
     ImprovementSelection,
     ImprovementStart,
 )
-from app.services.authz import PrincipalService
+from app.services.authz import Principal, PrincipalService
 from app.services.improvement_pipeline import ImprovementPipelineService, KnowledgePlan
 from tests.integration.test_authoring import _environment as _environment
 from tests.integration.test_authoring import _rated, _setup
@@ -56,7 +55,7 @@ pytestmark = [pytest.mark.anyio, pytest.mark.usefixtures("_environment")]
 
 
 async def _candidate_batch(
-    db: AsyncSession, ctx: AuthContext, agent: Agent, run: ImprovementRun
+    db: AsyncSession, ctx: Principal, agent: Agent, run: ImprovementRun
 ) -> UUID:
     batch = await authoring_repo.create_batch(
         db,

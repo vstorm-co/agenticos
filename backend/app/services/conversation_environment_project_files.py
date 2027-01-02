@@ -19,7 +19,6 @@ from app.core.exceptions import (
     ConcurrentChangeError,
     ExternalServiceError,
 )
-from app.core.permissions import AuthContext
 from app.core.secret_kinds import ApiKeySecret, StorableSecret
 from app.db.models.conversation_environment import ConversationEnvironment
 from app.db.models.project import Project
@@ -29,6 +28,7 @@ from app.repositories import conversation_environment as environments
 from app.schemas.project_filesystem import FsFailure
 from app.schemas.project_filesystem_authority import ProjectFilesystemAuthority
 from app.services.agent_registry import DEFAULT_GRANTED_SCOPES
+from app.services.authz.types import Principal
 from app.services.conversation_environment_policy import (
     DesktopEnvironmentSettings,
     EnvironmentNotReady,
@@ -79,7 +79,7 @@ async def authorize(
     binding: ProjectFilesystemBinding,
     lease: ProjectFilesystemLease,
     authority: ProjectFilesystemAuthority,
-) -> tuple[AuthContext, Project, ProjectFilesystemAuthority]:
+) -> tuple[Principal, Project, ProjectFilesystemAuthority]:
     """Fresh READY authority; old run status cannot revive or revoke this path."""
     if lease.environment_id is None or binding.conversation_id is None:
         raise AuthorizationError(message="The desktop Project mount has no owned environment")
@@ -126,7 +126,7 @@ async def _project(
     authority: ProjectFilesystemAuthority,
     project_id: UUID,
     generation: UUID | None,
-) -> tuple[AuthContext, Project]:
+) -> tuple[Principal, Project]:
     actor, project = await ProjectRunAuthority(
         ctx=authority.actor,
         audience=authority.audience,
@@ -201,7 +201,7 @@ async def _workspace(
 async def directory(
     db: AsyncSession,
     *,
-    ctx: AuthContext,
+    ctx: Principal,
     environment_id: UUID,
     binding_id: UUID,
     project_id: UUID,

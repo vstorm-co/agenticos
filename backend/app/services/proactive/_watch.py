@@ -31,7 +31,6 @@ from app.core.exceptions import (
     NotFoundError,
     RunFailedError,
 )
-from app.core.permissions import AuthContext
 from app.db.models.agent_run import AgentRun, PartialReason, RunStatus, RunSurface
 from app.db.models.organization import Organization
 from app.db.models.watch import Watch, WatchAttemptStatus
@@ -49,6 +48,7 @@ from app.repositories import (
 )
 from app.services.agent_runner import AgentRunnerService
 from app.services.authz import PrincipalService
+from app.services.authz.types import Principal
 from app.services.conversation import ConversationService
 from app.services.integrations.watch import keep_for_another_read
 from app.services.notifications import NotificationService
@@ -224,12 +224,13 @@ class WatchLook:
                 self.db, watch_id=watch.id, limit=RECENT_TITLES
             ),
         }
-        deferred = await PrincipalService(self.db).for_deferred_member(
+        principal = await PrincipalService(self.db).for_deferred_member(
             organization_id=organization.id, user_id=user.id
         )
-        if deferred is None:
+        if principal is None:
             await self._mark_attempt(watch=watch, at=now, status=WatchAttemptStatus.ACCESS_REVOKED)
             return 0
+        deferred = principal
         ctx = replace(
             deferred,
             fired_as_creator="schedule",
@@ -380,7 +381,7 @@ class WatchLook:
         *,
         run: AgentRun,
         answer: str,
-        ctx: AuthContext,
+        ctx: Principal,
         check: RoutineCheck,
         scheduled_for: datetime,
     ) -> bool:

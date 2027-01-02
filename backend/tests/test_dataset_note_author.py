@@ -5,8 +5,8 @@ from uuid import uuid4
 
 import pytest
 
-from app.core.permissions import AuthContext
 from app.services import dataset
+from app.services.authz.types import Credential, Execution, Principal
 from app.services.dataset import DatasetService
 
 pytestmark = pytest.mark.anyio
@@ -35,7 +35,17 @@ async def test_a_note_is_its_rater_s_or_its_reporter_s_when_it_repeats_their_wor
     monkeypatch.setattr(
         dataset.run_outcome_repo, "bad_notes_for_runs", AsyncMock(return_value=notes)
     )
-    ctx = AuthContext(user_id=uuid4(), organization_id=uuid4(), role="owner")
+    ctx = Principal(
+        user_id=uuid4(),
+        organization_id=uuid4(),
+        active_member_role="owner",
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+    )
 
     found = await DatasetService(MagicMock())._noter_of(ctx, run_id, note)
 

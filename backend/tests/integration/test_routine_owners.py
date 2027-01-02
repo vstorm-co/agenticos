@@ -7,7 +7,7 @@ import pytest
 from sqlalchemy import delete
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.permissions import CUSTOM_ROLE, AuthContext, Perm, Scope
+from app.core.permissions import CUSTOM_ROLE, Perm, Scope
 from app.db.models.agent import Agent
 from app.db.models.agent_trigger import AgentTrigger
 from app.db.models.organization import Organization, OrganizationMember
@@ -15,6 +15,7 @@ from app.db.models.user import User
 from app.repositories import agent_trigger_repo
 from app.schemas.agent_trigger import TriggerRead
 from app.services.agent_trigger import AgentTriggerService
+from app.services.authz.types import Credential, Execution, Principal
 from tests.integration.virtual_table_support import ctx_for, make_org, make_user
 
 pytestmark = [pytest.mark.anyio, pytest.mark.security]
@@ -62,7 +63,7 @@ async def _agent(db: AsyncSession, org: Organization, owner: User) -> Agent:
 
 
 async def _both_lists(
-    db: AsyncSession, ctx: AuthContext, agent: Agent
+    db: AsyncSession, ctx: Principal, agent: Agent
 ) -> list[dict[uuid.UUID, TriggerRead]]:
     service = AgentTriggerService(db)
     everywhere, _ = await service.list_for_organization(ctx)
@@ -110,10 +111,16 @@ async def test_without_the_right_to_see_members_only_the_readers_own_are_named(
     agent = await _agent(db, org, owner)
     ana, bo = [await _joined(db, org, name) for name in ("Ana Reyes", "Bo Lind")]
     mine, theirs = [await _routine(db, agent, person) for person in (ana, bo)]
-    ctx = AuthContext(
+    ctx = Principal(
         user_id=ana.id,
         organization_id=org.id,
-        role=CUSTOM_ROLE,
+        active_member_role=CUSTOM_ROLE,
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
         custom_role_id=uuid.uuid4(),
         role_perms=((Perm.AGENTS_VIEW, Scope.ALL), (Perm.AGENTS_CONFIGURATION, Scope.ALL)),
     )

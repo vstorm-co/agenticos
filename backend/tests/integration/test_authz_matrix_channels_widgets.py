@@ -40,7 +40,7 @@ from app.agents.audience import derive_audience
 from app.agents.capabilities.channel_tools._directory import ChannelDestination
 from app.agents.memory_scope import memory_owner_key
 from app.core.config import settings
-from app.core.permissions import AuthContext, OrgRoleName
+from app.core.permissions import OrgRoleName
 from app.core.security import create_access_token
 from app.db.models.agent import Agent
 from app.db.models.agent_embed import AgentEmbed
@@ -78,7 +78,7 @@ from app.services.agent_exposure import AgentExposureService
 from app.services.agent_registry import AgentRegistryService
 from app.services.agent_runner import AgentRunnerService
 from app.services.approvals import ApprovalService
-from app.services.authz import PrincipalService
+from app.services.authz import Principal, PrincipalService
 from app.services.channel_binding_requests import ChannelBindingRequestService, file_request
 from app.services.channel_link import ChannelLinkService
 from app.services.channels import continuation, observation
@@ -116,7 +116,7 @@ SETUPS, case = authz_matrix.registry()
 
 
 async def _publish_embed(
-    w: World, ctx: AuthContext, agent: Agent, kind: Literal["widget", "page"] = "widget"
+    w: World, ctx: Principal, agent: Agent, kind: Literal["widget", "page"] = "widget"
 ) -> EmbedRead:
     """Publish `agent` as a widget or hosted page through the console's own service."""
     data = EmbedCreate.model_validate(
@@ -140,7 +140,7 @@ async def _widget(
     return row
 
 
-async def _publisher_ctx(w: World, principal: str, embed: AgentEmbed) -> AuthContext:
+async def _publisher_ctx(w: World, principal: str, embed: AgentEmbed) -> Principal:
     """A visitor's turn on `embed`, built as `EmbedSession._context` builds it."""
     w.acted_as.add(principal)
     return await PrincipalService(w.db).for_public_surface(
@@ -213,7 +213,7 @@ async def _channel_turn(
     *,
     room: bool,
     text: str = "hello",
-    seen: list[AuthContext] | None = None,
+    seen: list[Principal] | None = None,
     platform: str = PLATFORM,
     as_agent: bool = False,
 ) -> Outcome:
@@ -227,7 +227,7 @@ async def _channel_turn(
     w.acted_as.add(principal)
     router = ChannelAgentRouter(w.db)
 
-    async def run_decision(ctx: AuthContext, agent_id: UUID, *_: object, **__: object) -> None:
+    async def run_decision(ctx: Principal, agent_id: UUID, *_: object, **__: object) -> None:
         await AgentRegistryService(w.db).get_runnable_spec(ctx, agent_id)
         if seen is not None:
             seen.append(ctx)
@@ -283,7 +283,7 @@ async def _discord_mapping(w: World, role: str | None) -> tuple[ChannelBot, Disc
     return bot, mapping
 
 
-def _phone_caller(ctx: AuthContext, agent: Agent, *, auth_token: str | None) -> VoiceCaller:
+def _phone_caller(ctx: Principal, agent: Agent, *, auth_token: str | None) -> VoiceCaller:
     """The caller of a call to `agent`, as the telephone runtime (no token) or a console socket builds it."""
     return VoiceCaller(
         ctx=ctx,
@@ -728,7 +728,7 @@ async def _(w: World) -> Outcome:
     bot = await _bot(w)
     await _bind(w, "P-OWNER", agent, bot)
     identity = await _linked(w, bot, "P-MEMBER")
-    seen: list[AuthContext] = []
+    seen: list[Principal] = []
     got = await _channel_turn(w, "P-CHANNEL-IDENTITY", bot, identity, room=False, seen=seen)
     # A linked member runs as themselves, so their memory is their own (#788).
     assert [(ctx.user_id, ctx.subject_is_publisher_fallback) for ctx in seen] == [
@@ -751,7 +751,7 @@ async def _(w: World) -> Outcome:
     agent = await w.agent("P-BUILDER", PRIVATE)
     bot = await _bot(w)
     await _bind(w, "P-BUILDER", agent, bot)
-    seen: list[AuthContext] = []
+    seen: list[Principal] = []
     got = await _channel_turn(
         w, "P-CHANNEL-UNLINKED", bot, await _unlinked(w), room=True, seen=seen
     )
@@ -797,7 +797,7 @@ async def _(w: World) -> Outcome:
     await _bind(w, "P-BUILDER", agent, bot)
     identity = await _linked(w, bot, "P-MEMBER")
     await w.remove("P-MEMBER")
-    seen: list[AuthContext] = []
+    seen: list[Principal] = []
     got = await _channel_turn(w, "P-CHANNEL-IDENTITY", bot, identity, room=True, seen=seen)
     assert identity.user_id == w.users["P-MEMBER"].id, "removal leaves the link in place"
     assert [(ctx.user_id, ctx.subject_is_publisher_fallback) for ctx in seen] == [
@@ -1319,9 +1319,9 @@ async def _public_line(
 
 async def _public_turn(
     w: World, principal: str, bot: ChannelBot, identity: ChannelIdentity
-) -> tuple[Outcome, AuthContext]:
+) -> tuple[Outcome, Principal]:
     """A direct message on the public line as the router hands it on, and the context the run got."""
-    seen: list[AuthContext] = []
+    seen: list[Principal] = []
     got = await _channel_turn(
         w,
         principal,
@@ -1341,7 +1341,7 @@ async def _(w: World) -> Outcome:
     bot, _agent = await _public_line(w)
     other = await w.agent("P-BUILDER", PRIVATE)
     got, ctx = await _public_turn(w, "P-STRANGER-ON-PUBLIC-LINE", bot, await _unlinked(w))
-    assert ctx.acts_as_agent and ctx.user_id is None and ctx.role == "anonymous"
+    assert ctx.acts_as_agent and ctx.user_id is None and ctx.active_member_role is None
     # The binding's creator's standing is not lent: only the served agent is reachable.
     assert await outcome(lambda: AgentRegistryService(w.db).get_runnable_spec(ctx, other.id)) == (
         "not_found"

@@ -16,9 +16,11 @@ from httpx import ASGITransport, AsyncClient
 
 from app.api import deps
 from app.core.config import settings
-from app.core.permissions import AuthContext, OrgRoleName
+from app.core.permissions import OrgRoleName
 from app.main import app
 from app.schemas.mcp_app import McpAppApprovalRead
+from app.services.authz import Principal
+from app.services.authz.types import Credential, Execution
 from app.services.mcp_app import McpAppFrame, McpAppPage
 from app.services.mcp_app_policy import page_policy
 
@@ -52,8 +54,16 @@ def service() -> MagicMock:
 def client(
     service: MagicMock, mock_redis: MagicMock, monkeypatch: pytest.MonkeyPatch
 ) -> Iterator[OpenClient]:
-    context = AuthContext(
-        user_id=uuid.uuid4(), organization_id=uuid.uuid4(), role=OrgRoleName.MEMBER
+    context = Principal(
+        user_id=uuid.uuid4(),
+        organization_id=uuid.uuid4(),
+        active_member_role=OrgRoleName.MEMBER,
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
     )
     # Route contract tests stub the unrelated deployment gate rather than
     # opening a database connection through middleware outside the overrides.

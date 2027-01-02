@@ -27,7 +27,7 @@ from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, async_sessionmaker
 from app.core.background import discard_deferred, drain, start_deferred
 from app.core.config import settings as app_settings
 from app.core.exceptions import AlreadyExistsError, BadRequestError
-from app.core.permissions import AuthContext, OrgRoleName
+from app.core.permissions import OrgRoleName
 from app.db.locks import LockScope, hold_name
 from app.db.models.conversation import Conversation
 from app.db.models.knowledge_base import KBScope, KnowledgeBase
@@ -44,6 +44,8 @@ from app.repositories import (
     project_repo,
     user_repo,
 )
+from app.services.authz import Principal
+from app.services.authz.types import Credential, Execution
 from app.services.file_storage import get_file_storage
 from app.services.knowledge_base import KnowledgeBaseService
 from app.services.member import MemberService
@@ -787,15 +789,20 @@ class TestDeletingAnOrg:
         the victim's still-populated table, and once the cleanup drops it and releases
         the name a fresh claim succeeds against a table that is gone."""
         from app.core.exceptions import AlreadyExistsError
-        from app.core.permissions import AuthContext, OrgRoleName
+        from app.core.permissions import OrgRoleName
         from app.services.collection_access import CollectionAccessService
 
-        def _ctx(user_id: uuid.UUID, org_id: uuid.UUID) -> AuthContext:
-            return AuthContext(
+        def _ctx(user_id: uuid.UUID, org_id: uuid.UUID) -> Principal:
+            return Principal(
                 user_id=user_id,
                 organization_id=org_id,
-                role=OrgRoleName.OWNER.value,
-                is_app_admin=False,
+                active_member_role=OrgRoleName.OWNER.value,
+                account_is_app_admin=False,
+                execution=Execution.REQUEST,
+                credential=Credential.SESSION,
+                impersonator_id=None,
+                key_scopes=None,
+                deployment_admin_granted=False,
             )
 
         store = PgVectorStore(
@@ -967,7 +974,17 @@ class TestConcurrentSelfDeletes:
                 await MemberService(removal).remove(
                     org.id,
                     peer.id,
-                    AuthContext(user_id=owner.id, organization_id=org.id, role=OrgRoleName.OWNER),
+                    Principal(
+                        user_id=owner.id,
+                        organization_id=org.id,
+                        active_member_role=OrgRoleName.OWNER,
+                        account_is_app_admin=False,
+                        execution=Execution.REQUEST,
+                        credential=Credential.SESSION,
+                        impersonator_id=None,
+                        key_scopes=None,
+                        deployment_admin_granted=False,
+                    ),
                 )
                 await removal.commit()
         finally:
@@ -1271,7 +1288,7 @@ _TEARDOWN_ROUTES = pytest.mark.parametrize("route", ["kb_delete", "rag_drop"])
 """Both teardown routes, which share one helper and so must leave the same state (#2568)."""
 
 
-async def _tear_down(s: AsyncSession, route: str, kb_id: uuid.UUID, ctx: AuthContext) -> None:
+async def _tear_down(s: AsyncSession, route: str, kb_id: uuid.UUID, ctx: Principal) -> None:
     """Remove a non-default base the way `DELETE /kb/{id}` or `DELETE /rag/collections/{name}` does."""
     service = KnowledgeBaseService(s)
     if route == "kb_delete":
@@ -1308,7 +1325,17 @@ class TestADeletedBasesChunksOnAKeptTable:
             await s.flush()
             await _filed_table(s, table, {"doomed-0": doomed.id, "kept-0": kept.id})
             await s.commit()
-            ctx = AuthContext(user_id=owner.id, organization_id=org.id, role=OrgRoleName.OWNER)
+            ctx = Principal(
+                user_id=owner.id,
+                organization_id=org.id,
+                active_member_role=OrgRoleName.OWNER,
+                account_is_app_admin=False,
+                execution=Execution.REQUEST,
+                credential=Credential.SESSION,
+                impersonator_id=None,
+                key_scopes=None,
+                deployment_admin_granted=False,
+            )
             doomed_id = doomed.id
 
         try:
@@ -1364,7 +1391,17 @@ class TestADeletedBasesChunksOnAKeptTable:
             await _document_chunk(s, table, "ours-0", "ours-doc", None, org.id)
             await _document_chunk(s, table, "theirs-0", "theirs-doc", None, other_org.id)
             await s.commit()
-            ctx = AuthContext(user_id=owner.id, organization_id=org.id, role=OrgRoleName.OWNER)
+            ctx = Principal(
+                user_id=owner.id,
+                organization_id=org.id,
+                active_member_role=OrgRoleName.OWNER,
+                account_is_app_admin=False,
+                execution=Execution.REQUEST,
+                credential=Credential.SESSION,
+                impersonator_id=None,
+                key_scopes=None,
+                deployment_admin_granted=False,
+            )
             doomed_id, ours_id, theirs_id = doomed.id, ours.id, theirs.id
 
         try:
@@ -1464,7 +1501,17 @@ class TestADeletedBasesChunksOnAKeptTable:
             s.add_all([ours, theirs])
             await _filed_table(s, table, {"doomed-0": doomed.id, "kept-0": kept.id})
             await s.commit()
-            ctx = AuthContext(user_id=owner.id, organization_id=org.id, role=OrgRoleName.OWNER)
+            ctx = Principal(
+                user_id=owner.id,
+                organization_id=org.id,
+                active_member_role=OrgRoleName.OWNER,
+                account_is_app_admin=False,
+                execution=Execution.REQUEST,
+                credential=Credential.SESSION,
+                impersonator_id=None,
+                key_scopes=None,
+                deployment_admin_granted=False,
+            )
             doomed_id, kept_id, ours_id, theirs_id = doomed.id, kept.id, ours.id, theirs.id
 
         try:
@@ -1546,11 +1593,16 @@ class TestADeletedBasesChunksOnAKeptTable:
             s.add_all(documents)
             await _filed_table(s, table, {"doomed-0": doomed.id})
             await s.commit()
-            ctx = AuthContext(
+            ctx = Principal(
                 user_id=owner.id,
                 organization_id=org.id,
-                role=OrgRoleName.OWNER,
-                is_app_admin=holder == "app",
+                active_member_role=OrgRoleName.OWNER,
+                account_is_app_admin=holder == "app",
+                execution=Execution.REQUEST,
+                credential=Credential.SESSION,
+                impersonator_id=None,
+                key_scopes=None,
+                deployment_admin_granted=False,
             )
             doomed_id = doomed.id
             ours = (0, 1) if holder == "org" else (0, 3)
@@ -1972,7 +2024,17 @@ class TestAnIngestRacingItsBasesDelete:
             kept = _org_collection(other_org.id, collection)
             s.add_all([doomed, kept])
             await s.commit()
-            ctx = AuthContext(user_id=owner.id, organization_id=org.id, role=OrgRoleName.OWNER)
+            ctx = Principal(
+                user_id=owner.id,
+                organization_id=org.id,
+                active_member_role=OrgRoleName.OWNER,
+                account_is_app_admin=False,
+                execution=Execution.REQUEST,
+                credential=Credential.SESSION,
+                impersonator_id=None,
+                key_scopes=None,
+                deployment_admin_granted=False,
+            )
 
         async def deleted_between_the_parse_and_the_write() -> bool:
             # The gate answers yes, and the delete commits and its cleanup job
@@ -2133,7 +2195,17 @@ async def test_a_last_base_deleted_after_the_gate_does_not_recreate_its_table(
         base = _org_collection(org.id, collection)
         session.add(base)
         await session.commit()
-        ctx = AuthContext(user_id=owner.id, organization_id=org.id, role=OrgRoleName.OWNER)
+        ctx = Principal(
+            user_id=owner.id,
+            organization_id=org.id,
+            active_member_role=OrgRoleName.OWNER,
+            account_is_app_admin=False,
+            execution=Execution.REQUEST,
+            credential=Credential.SESSION,
+            impersonator_id=None,
+            key_scopes=None,
+            deployment_admin_granted=False,
+        )
 
     async def removed_after_gate() -> bool:
         async with factory() as session:
@@ -2257,7 +2329,17 @@ async def test_removing_a_source_target_never_reassigns_it_by_name(
     await db.flush()
     service = KnowledgeBaseService(db)
     if operation in {"delete", "delete_other"}:
-        ctx = AuthContext(user_id=owner.id, organization_id=org.id, role=OrgRoleName.OWNER)
+        ctx = Principal(
+            user_id=owner.id,
+            organization_id=org.id,
+            active_member_role=OrgRoleName.OWNER,
+            account_is_app_admin=False,
+            execution=Execution.REQUEST,
+            credential=Credential.SESSION,
+            impersonator_id=None,
+            key_scopes=None,
+            deployment_admin_granted=False,
+        )
         await service.delete(
             same_org_fallback.id if operation == "delete_other" else selected.id, ctx=ctx
         )
@@ -2510,7 +2592,17 @@ class TestALastHolderLeavesContentThatIsNotItsOwn:
             s.add(owner)
             await s.flush()
             org = await _org(s, owner)
-            ctx = AuthContext(user_id=owner.id, organization_id=org.id, role=OrgRoleName.OWNER)
+            ctx = Principal(
+                user_id=owner.id,
+                organization_id=org.id,
+                active_member_role=OrgRoleName.OWNER,
+                account_is_app_admin=False,
+                execution=Execution.REQUEST,
+                credential=Credential.SESSION,
+                impersonator_id=None,
+                key_scopes=None,
+                deployment_admin_granted=False,
+            )
             await CollectionAccessService(s).claim(ctx, collection)
             base = _org_collection(org.id, collection)
             s.add(base)
@@ -2589,7 +2681,17 @@ class TestALastHolderLeavesContentThatIsNotItsOwn:
             await _document_chunk(s, table, "member-0", "member-doc", base.id)
             await _document_chunk(s, table, "synced-0", "synced-doc", None)
             await s.commit()
-            ctx = AuthContext(user_id=owner.id, organization_id=org.id, role=OrgRoleName.OWNER)
+            ctx = Principal(
+                user_id=owner.id,
+                organization_id=org.id,
+                active_member_role=OrgRoleName.OWNER,
+                account_is_app_admin=False,
+                execution=Execution.REQUEST,
+                credential=Credential.SESSION,
+                impersonator_id=None,
+                key_scopes=None,
+                deployment_admin_granted=False,
+            )
             base_id = base.id
 
         try:
@@ -2636,7 +2738,17 @@ class TestALastHolderLeavesContentThatIsNotItsOwn:
             await _document_chunk(s, table, "ours-0", "ours-doc", None, org.id)
             await _document_chunk(s, table, "theirs-0", "theirs-doc", None, other_org.id)
             await s.commit()
-            ctx = AuthContext(user_id=owner.id, organization_id=org.id, role=OrgRoleName.OWNER)
+            ctx = Principal(
+                user_id=owner.id,
+                organization_id=org.id,
+                active_member_role=OrgRoleName.OWNER,
+                account_is_app_admin=False,
+                execution=Execution.REQUEST,
+                credential=Credential.SESSION,
+                impersonator_id=None,
+                key_scopes=None,
+                deployment_admin_granted=False,
+            )
             base_id, ours_id, theirs_id = base.id, ours.id, theirs.id
 
         try:
@@ -2686,7 +2798,17 @@ class TestALastHolderLeavesContentThatIsNotItsOwn:
             await _document_chunk(s, table, "rowless-0", "rowless-doc", None, org.id)
             await _document_chunk(s, table, "operator-0", "operator-doc", None)
             await s.commit()
-            ctx = AuthContext(user_id=owner.id, organization_id=org.id, role=OrgRoleName.OWNER)
+            ctx = Principal(
+                user_id=owner.id,
+                organization_id=org.id,
+                active_member_role=OrgRoleName.OWNER,
+                account_is_app_admin=False,
+                execution=Execution.REQUEST,
+                credential=Credential.SESSION,
+                impersonator_id=None,
+                key_scopes=None,
+                deployment_admin_granted=False,
+            )
             base_id = base.id
 
         try:
@@ -2730,7 +2852,17 @@ class TestALastHolderLeavesContentThatIsNotItsOwn:
             await _document_chunk(s, table, "unstamped-0", "filed-doc", None)
             await _document_chunk(s, table, "operator-0", "operator-doc", None)
             await s.commit()
-            ctx = AuthContext(user_id=owner.id, organization_id=None, role=OrgRoleName.OWNER)
+            ctx = Principal(
+                user_id=owner.id,
+                organization_id=None,
+                active_member_role=OrgRoleName.OWNER,
+                account_is_app_admin=False,
+                execution=Execution.REQUEST,
+                credential=Credential.SESSION,
+                impersonator_id=None,
+                key_scopes=None,
+                deployment_admin_granted=False,
+            )
             base_id = base.id
 
         try:
@@ -2764,7 +2896,17 @@ class TestALastHolderLeavesContentThatIsNotItsOwn:
             base = _org_collection(org.id, collection)
             s.add(base)
             await s.commit()
-            ctx = AuthContext(user_id=owner.id, organization_id=org.id, role=OrgRoleName.OWNER)
+            ctx = Principal(
+                user_id=owner.id,
+                organization_id=org.id,
+                active_member_role=OrgRoleName.OWNER,
+                account_is_app_admin=False,
+                execution=Execution.REQUEST,
+                credential=Credential.SESSION,
+                impersonator_id=None,
+                key_scopes=None,
+                deployment_admin_granted=False,
+            )
             base_id = base.id
 
         async with factory() as s:
@@ -2910,7 +3052,17 @@ class TestAnUnfiledWriteInFlightAtTheTeardown:
             s.add(owner)
             await s.flush()
             org = await _org(s, owner)
-            ctx = AuthContext(user_id=owner.id, organization_id=org.id, role=OrgRoleName.OWNER)
+            ctx = Principal(
+                user_id=owner.id,
+                organization_id=org.id,
+                active_member_role=OrgRoleName.OWNER,
+                account_is_app_admin=False,
+                execution=Execution.REQUEST,
+                credential=Credential.SESSION,
+                impersonator_id=None,
+                key_scopes=None,
+                deployment_admin_granted=False,
+            )
             base = _org_collection(org.id, collection)
             s.add(base)
             await s.flush()

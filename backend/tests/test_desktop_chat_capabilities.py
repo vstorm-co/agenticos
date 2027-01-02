@@ -5,6 +5,7 @@ import pytest
 from app.agents.spec import AgentSpec, CapabilityBindingSpec
 from app.schemas.local_target import LocalTarget
 from app.services.agent_runner import _with_local_capabilities
+from app.services.authz.types import Principal
 
 
 @pytest.mark.parametrize(
@@ -56,7 +57,6 @@ async def test_computer_backend_publishes_without_container_and_requires_a_chat_
     from app.agents.capabilities.sandbox import SandboxConfig
     from app.agents.capabilities.sandbox._identity import WorkspaceIdentity
     from app.core.exceptions import BadRequestError
-    from app.core.permissions import AuthContext
     from app.services.agent_registry import _sandbox_problems
     from app.services.sandbox_workspace import SandboxWorkspaceService
 
@@ -68,7 +68,7 @@ async def test_computer_backend_publishes_without_container_and_requires_a_chat_
     assert SandboxConfig().backend == "state"
     assert SandboxConfig(backend="service").backend == "service"
     db = MagicMock(spec=AsyncSession)
-    ctx = MagicMock(spec=AuthContext)
+    ctx = MagicMock(spec=Principal)
     assert await _sandbox_problems(db, ctx, spec) == []
     assert not db.mock_calls
     with pytest.raises(BadRequestError, match="choose a folder or Whole computer"):

@@ -18,7 +18,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api import deps
 from app.core.config import settings
-from app.core.permissions import AuthContext, OrgRoleName, Perm, Scope
+from app.core.permissions import OrgRoleName, Perm, Scope
 from app.db.models.agent import Agent
 from app.db.models.mcp_connection import McpConnection
 from app.db.models.organization import Organization, OrganizationMember
@@ -27,6 +27,7 @@ from app.db.models.user import User
 from app.db.models.watch import Watch, WatchAttemptStatus
 from app.db.models.workflow import Workflow
 from app.main import app
+from app.services.authz.types import Credential, Execution, Principal
 from tests.integration.virtual_table_support import ctx_for, make_org, make_user
 
 pytestmark = [pytest.mark.anyio, pytest.mark.security]
@@ -128,14 +129,14 @@ async def ask(
     monkeypatch.setitem(app.dependency_overrides, deps.get_db_session, lambda: db)
     async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
 
-        async def get(ctx: AuthContext, **asked: int) -> Response:
+        async def get(ctx: Principal, **asked: int) -> Response:
             monkeypatch.setitem(app.dependency_overrides, deps.get_auth_context, lambda: ctx)
             return await client.get(f"{settings.API_V1_STR}/watches", params=asked)
 
         yield get
 
 
-async def _listed(ask: Callable[..., Any], ctx: AuthContext, **asked: int) -> dict[str, Any]:
+async def _listed(ask: Callable[..., Any], ctx: Principal, **asked: int) -> dict[str, Any]:
     answer = await ask(ctx, **asked)
     assert answer.status_code == 200, answer.text
     return answer.json()
@@ -229,10 +230,16 @@ async def test_without_the_run_history_nobody_elses_watch_is_listed(
 
     refused = await ask(ctx_for(office.bo, office.org, "member"))
     assert refused.status_code == 403
-    narrow = AuthContext(
+    narrow = Principal(
         user_id=office.bo.id,
         organization_id=office.org.id,
-        role="custom",
+        active_member_role="custom",
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
         role_perms=((Perm.RUNS_VIEW, Scope.ALL),),
     )
     assert [row["title"] for row in (await _listed(ask, narrow))["items"]] == [None]

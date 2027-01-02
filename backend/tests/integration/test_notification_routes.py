@@ -12,7 +12,6 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from app.core.exceptions import AuthorizationError, NotFoundError
-from app.core.permissions import AuthContext
 from app.db.models.channel_bot import ChannelBot
 from app.db.models.channel_identity import ChannelIdentity
 from app.db.models.channel_session import ChannelSession
@@ -29,6 +28,7 @@ from app.db.models.user import User
 from app.repositories import channel_identity_repo
 from app.repositories import notification_route as route_repo
 from app.schemas.notification_route import NotificationRouteUpdate
+from app.services.authz.types import Credential, Execution, Principal
 from app.services.notification_center import NotificationCenterService
 from app.services.notification_delivery import CLAIM_LEASE, NotificationDeliveryService
 from app.services.notification_routes import NotificationRouteService
@@ -36,7 +36,7 @@ from app.services.notification_routes import NotificationRouteService
 pytestmark = [pytest.mark.anyio, pytest.mark.security]
 
 
-async def person(db: AsyncSession) -> tuple[User, Organization, AuthContext]:
+async def person(db: AsyncSession) -> tuple[User, Organization, Principal]:
     user = User(id=uuid4(), email=f"{uuid4()}@example.com", hashed_password="x", is_active=True)
     db.add(user)
     await db.flush()
@@ -45,7 +45,21 @@ async def person(db: AsyncSession) -> tuple[User, Organization, AuthContext]:
     await db.flush()
     db.add(OrganizationMember(organization_id=org.id, user_id=user.id, role="owner"))
     await db.flush()
-    return user, org, AuthContext(user_id=user.id, organization_id=org.id, role="owner")
+    return (
+        user,
+        org,
+        Principal(
+            user_id=user.id,
+            organization_id=org.id,
+            active_member_role="owner",
+            account_is_app_admin=False,
+            execution=Execution.REQUEST,
+            credential=Credential.SESSION,
+            impersonator_id=None,
+            key_scopes=None,
+            deployment_admin_granted=False,
+        ),
+    )
 
 
 async def destination(
@@ -85,7 +99,7 @@ async def destination(
 
 
 async def queue(
-    db: AsyncSession, ctx: AuthContext, *, context: dict[str, str] | None = None
+    db: AsyncSession, ctx: Principal, *, context: dict[str, str] | None = None
 ) -> list[NotificationDelivery]:
     written = await NotificationCenterService(db).write(
         event_type=NotificationEventType.RUN_COMPLETED,

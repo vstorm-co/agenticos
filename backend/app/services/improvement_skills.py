@@ -15,7 +15,6 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.agents.spec import AgentSpec
 from app.core.exceptions import BadRequestError
-from app.core.permissions import AuthContext, Perm
 from app.db.models.agent import Agent
 from app.db.models.authoring import AuthoringRequest
 from app.db.models.skill import Skill
@@ -28,7 +27,8 @@ from app.schemas.improvement import (
     ImprovementSkills,
 )
 from app.schemas.skill_version import SkillAgentList, SkillBindingRead
-from app.services.access import SKILL, accessible_ids, resolve_access
+from app.services.authz import Action, AuthorizationService, SkillTarget
+from app.services.authz.types import Principal
 from app.services.dataset import redact_credentials
 from app.services.skill_agents import SkillAgentService, lines_of
 
@@ -84,7 +84,7 @@ class ImprovementSkillService:
         self.db = db
 
     async def read(
-        self, ctx: AuthContext, agent: Agent, improvement_run_id: UUID
+        self, ctx: Principal, agent: Agent, improvement_run_id: UUID
     ) -> ImprovementSkills:
         """Every skill the agent's draft reads that the caller may see, with what was found.
 
@@ -94,8 +94,8 @@ class ImprovementSkillService:
         rows = await skill_repo.get_many(
             self.db, spec.skill_ids, organization_id=ctx.organization_id
         )
-        visible = await accessible_ids(
-            self.db, ctx, list(rows.values()), Perm.SKILLS_VIEW, resource_type=SKILL
+        visible = await AuthorizationService(self.db).accessible_ids(
+            ctx, Action.SKILLS_VIEW, list(rows.values())
         )
         requests = await authoring_repo.requests_of_improvement(
             self.db, improvement_run_id, organization_id=ctx.organization_id
@@ -109,7 +109,7 @@ class ImprovementSkillService:
 
     async def seed(
         self,
-        ctx: AuthContext,
+        ctx: Principal,
         agent: Agent,
         improvement_run_id: UUID,
         skill_id: UUID,
@@ -163,7 +163,7 @@ class ImprovementSkillService:
         )
 
     async def _read_fork(
-        self, ctx: AuthContext, agent: Agent, skill_id: UUID, base_version_id: UUID | None
+        self, ctx: Principal, agent: Agent, skill_id: UUID, base_version_id: UUID | None
     ) -> UUID | None:
         version = (
             None
@@ -180,7 +180,7 @@ class ImprovementSkillService:
 
     async def _item(
         self,
-        ctx: AuthContext,
+        ctx: Principal,
         agent: Agent,
         skill: Skill,
         problems: list[ImprovementSkillProblem],
@@ -194,9 +194,13 @@ class ImprovementSkillService:
             agents_on_line=None if binding is None else _on_line(listed, binding),
             hidden_agents=listed.hidden,
             problems=problems,
-            can_improve=await resolve_access(
-                self.db, ctx, skill, Perm.SKILLS_EDIT, resource_type=SKILL
-            ),
+            can_improve=(
+                await AuthorizationService(self.db).authorize(
+                    ctx,
+                    Action.SKILLS_EDIT,
+                    SkillTarget(skill_id=skill.id, row=skill),
+                )
+            ).allowed,
             update=None if binding is None else _update(listed, binding),
         )
 

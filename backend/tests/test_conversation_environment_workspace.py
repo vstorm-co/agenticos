@@ -11,11 +11,11 @@ from pydantic_ai.workspaces import WorkspaceRef
 from app.agents.capabilities.sandbox import WorkspaceIdentity
 from app.agents.spec import AgentSpec, CapabilityBindingSpec
 from app.core.exceptions import NotFoundError
-from app.core.permissions import AuthContext
 from app.db.models.agent_workspace import AgentWorkspace
 from app.db.models.conversation import Conversation
 from app.db.models.sandbox_connection import SandboxConnection
 from app.services import sandbox_workspace as workspaces
+from app.services.authz.types import Credential, Execution, Principal
 from app.services.conversation import ConversationService
 from app.services.sandbox_connection import ResolvedConnection, SandboxConnectionService
 
@@ -24,7 +24,17 @@ pytestmark = [pytest.mark.anyio, pytest.mark.security]
 
 @pytest.fixture
 def case(monkeypatch):
-    ctx = AuthContext(user_id=uuid4(), organization_id=uuid4(), role="owner")
+    ctx = Principal(
+        user_id=uuid4(),
+        organization_id=uuid4(),
+        active_member_role="owner",
+        credential=Credential.SESSION,
+        execution=Execution.REQUEST,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+        account_is_app_admin=False,
+    )
     conversation = Conversation(
         id=uuid4(), organization_id=ctx.organization_id, user_id=ctx.user_id
     )
@@ -134,7 +144,17 @@ async def test_stale_authority_or_physical_identity_never_substitutes_an_executo
     if changed == "conversation":
         case.identity = replace(case.identity, conversation_id=None)
     elif changed == "actor":
-        case.ctx = AuthContext(user_id=None, organization_id=case.ctx.organization_id, role="owner")
+        case.ctx = Principal(
+            user_id=None,
+            organization_id=case.ctx.organization_id,
+            active_member_role="owner",
+            credential=Credential.SESSION,
+            execution=Execution.REQUEST,
+            impersonator_id=None,
+            key_scopes=None,
+            deployment_admin_granted=False,
+            account_is_app_admin=False,
+        )
     elif changed == "sandbox":
         case.spec = AgentSpec(name="No sandbox")
     elif changed == "connection":

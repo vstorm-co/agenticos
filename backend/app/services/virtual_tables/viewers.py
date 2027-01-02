@@ -3,18 +3,19 @@
 from uuid import UUID
 
 from app.core.exceptions import AuthorizationError, NotFoundError
-from app.core.permissions import AuthContext, Perm
+from app.core.permissions import Perm
 from app.repositories import member_repo, user_repo, virtual_table_repo
 from app.schemas.conversation import ChatPerson
 from app.schemas.presence import TableViewer, TableViewerList
 from app.services import table_viewers
+from app.services.authz.types import Principal
 from app.services.virtual_tables._base import Operations
 
 
 class ViewerOperations(Operations):
     async def view_table(
         self,
-        ctx: AuthContext,
+        ctx: Principal,
         table_id: UUID,
         socket: str,
         *,
@@ -46,7 +47,7 @@ class ViewerOperations(Operations):
             table.id, ctx.user_id, socket, record_id=record_id, column_id=column_id
         )
 
-    async def table_viewers(self, ctx: AuthContext, table_id: UUID) -> TableViewerList:
+    async def table_viewers(self, ctx: Principal, table_id: UUID) -> TableViewerList:
         """Who has the table open, and where in it, for a caller who may read it.
 
         Somebody no longer in the organization is left out, though their tab may

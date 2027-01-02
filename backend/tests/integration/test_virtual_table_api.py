@@ -17,9 +17,9 @@ from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, async_sessionmaker
 
 from app.api import deps
 from app.core.config import settings
-from app.core.permissions import AuthContext
 from app.db.models.virtual_table import VirtualTableRecord, VirtualTableRecordHistory
 from app.main import app
+from app.services.authz import Principal
 from tests.integration.virtual_table_support import ctx_for, make_org, make_user
 
 pytestmark = pytest.mark.anyio
@@ -38,7 +38,7 @@ async def http(engine: AsyncEngine, mock_redis: MagicMock):
         stranger = await make_user(setup)
         other_org = await make_org(setup, owner=stranger)
         await setup.commit()
-    caller: list[AuthContext] = [ctx_for(owner, org)]
+    caller: list[Principal] = [ctx_for(owner, org)]
 
     async def session() -> AsyncGenerator[AsyncSession]:
         async with factory() as opened:

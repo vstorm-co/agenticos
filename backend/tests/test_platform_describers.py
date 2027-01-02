@@ -13,9 +13,9 @@ import pytest
 from app.agents.deps import AgentDeps
 from app.agents.platform_describers import _READS, platform_describer
 from app.core.exceptions import NotFoundError
-from app.core.permissions import AuthContext
 from app.schemas.eval_run import EvalRunRequest
-from app.services.authz import PrincipalService
+from app.services.authz import Principal, PrincipalService
+from app.services.authz.types import Credential, Execution
 
 pytestmark = pytest.mark.anyio
 
@@ -29,12 +29,20 @@ def services(monkeypatch: pytest.MonkeyPatch) -> None:
     async def context() -> AsyncIterator[MagicMock]:
         yield MagicMock()
 
-    async def member(
-        _db: object, organization_id: object, user_id: str | None
-    ) -> AuthContext | None:
+    async def member(_db: object, organization_id: object, user_id: str | None) -> Principal | None:
         if user_id is None:
             return None
-        return AuthContext(user_id=uuid.UUID(user_id), organization_id=ORG, role="builder")
+        return Principal(
+            user_id=uuid.UUID(user_id),
+            organization_id=ORG,
+            active_member_role="builder",
+            account_is_app_admin=False,
+            execution=Execution.REQUEST,
+            credential=Credential.SESSION,
+            impersonator_id=None,
+            key_scopes=None,
+            deployment_admin_granted=False,
+        )
 
     monkeypatch.setattr("app.agents.platform_describers.get_db_context", context)
     monkeypatch.setattr(PrincipalService, "for_agent_tool", member)
@@ -198,7 +206,17 @@ async def test_a_run_with_no_person_describes_nothing() -> None:
 async def test_a_reader_without_run_access_gets_no_improvement_details(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    member = AuthContext(user_id=PERSON, organization_id=ORG, role="member")
+    member = Principal(
+        user_id=PERSON,
+        organization_id=ORG,
+        active_member_role="member",
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+    )
     monkeypatch.setattr(PrincipalService, "for_agent_tool", AsyncMock(return_value=member))
     read = AsyncMock()
     monkeypatch.setattr("app.services.improvement_pipeline.ImprovementPipelineService.read", read)
@@ -221,7 +239,17 @@ async def test_invalid_nested_eval_references_do_not_break_the_approval_card(run
 
 
 async def test_an_unjudged_attempt_has_no_verdict(monkeypatch: pytest.MonkeyPatch) -> None:
-    ctx = AuthContext(user_id=PERSON, organization_id=ORG, role="owner", is_app_admin=True)
+    ctx = Principal(
+        user_id=PERSON,
+        organization_id=ORG,
+        active_member_role="owner",
+        account_is_app_admin=True,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+    )
     monkeypatch.setattr(PrincipalService, "for_agent_tool", AsyncMock(return_value=ctx))
     attempt = uuid.uuid4()
     session = SimpleNamespace(

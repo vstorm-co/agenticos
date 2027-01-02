@@ -11,12 +11,13 @@ from unittest.mock import AsyncMock
 import pytest
 
 from app.core.exceptions import AuthorizationError, NotFoundError
-from app.core.permissions import AuthContext, OrgRoleName, Perm
+from app.core.permissions import OrgRoleName, Perm
 from app.db.models.dataset import Dataset
 from app.db.models.improvement import ImprovementRun
 from app.db.models.skill import Skill
 from app.services import criterion_access, improvement_pipeline
-from app.services.authz import PrincipalService
+from app.services.authz import Principal, PrincipalService
+from app.services.authz.types import Credential, Execution
 from app.services.improvement_pipeline import ImprovementPipelineService
 from app.services.improvement_states import (
     NOISE_EXAMPLES,
@@ -29,7 +30,17 @@ pytestmark = pytest.mark.anyio
 
 SOURCE_ID = uuid.uuid4()
 ORG = uuid.uuid4()
-OWNER = AuthContext(user_id=uuid.uuid4(), organization_id=ORG, role=OrgRoleName.OWNER.value)
+OWNER = Principal(
+    user_id=uuid.uuid4(),
+    organization_id=ORG,
+    active_member_role=OrgRoleName.OWNER.value,
+    account_is_app_admin=False,
+    execution=Execution.REQUEST,
+    credential=Credential.SESSION,
+    impersonator_id=None,
+    key_scopes=None,
+    deployment_admin_granted=False,
+)
 
 
 def _case(n: int, baseline=(True,), candidate=(True,)) -> CheckedCase:
@@ -284,11 +295,16 @@ async def test_a_working_session_has_no_signal_and_a_reader_without_runs_view_is
     pipeline, compare, _ = service
     working = await pipeline._read(OWNER, _session("running"))  # type: ignore[arg-type]
     assert working.measurement_noise is None
-    narrowed = AuthContext(
+    narrowed = Principal(
         user_id=OWNER.user_id,
         organization_id=ORG,
-        role=OrgRoleName.OWNER.value,
+        active_member_role=OrgRoleName.OWNER.value,
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
         key_scopes=frozenset({Perm.AGENTS_VIEW}),
+        deployment_admin_granted=False,
     )
     with pytest.raises(AuthorizationError, match="runs:view"):
         await pipeline._read(narrowed, _session("stopped"))  # type: ignore[arg-type]
@@ -374,7 +390,7 @@ async def test_criterion_metadata_needs_its_dataset_and_named_skill(service, mon
         AsyncMock(return_value={} if denied == "missing_dataset" else {dataset.id: dataset}),
     )
     monkeypatch.setattr(
-        criterion_access,
+        criterion_access.AuthorizationService,
         "accessible_ids",
         AsyncMock(return_value=set() if denied in {"dataset", "missing_dataset"} else {dataset.id}),
     )
@@ -410,7 +426,11 @@ async def test_criterion_owner_ids_are_resolved_and_filtered_in_one_tenant(monke
     hidden = Skill(id=uuid.uuid4(), organization_id=ORG, name="hidden")
     fetch = AsyncMock(return_value={visible.id: visible, hidden.id: hidden})
     monkeypatch.setattr(criterion_access.skill_repo, "get_many", fetch)
-    monkeypatch.setattr(criterion_access, "accessible_ids", AsyncMock(return_value={visible.id}))
+    monkeypatch.setattr(
+        criterion_access.AuthorizationService,
+        "accessible_ids",
+        AsyncMock(return_value={visible.id}),
+    )
     db = AsyncMock()
     ids = {visible.id, hidden.id, uuid.uuid4()}
     assert await criterion_access.readable_criterion_skill_ids(db, OWNER, ids) == {visible.id}
@@ -429,7 +449,11 @@ async def test_a_metric_without_named_criteria_keeps_its_shape_for_an_authorized
     monkeypatch.setattr(
         criterion_access.eval_run_repo, "datasets", AsyncMock(return_value={dataset.id: dataset})
     )
-    monkeypatch.setattr(criterion_access, "accessible_ids", AsyncMock(return_value={dataset.id}))
+    monkeypatch.setattr(
+        criterion_access.AuthorizationService,
+        "accessible_ids",
+        AsyncMock(return_value={dataset.id}),
+    )
     read = await pipeline._read(OWNER, run, noise=False)
     assert read.iterations[0].verdict_detail == attempt.verdict_detail
 
@@ -482,7 +506,7 @@ async def test_result_notifications_filter_criterion_evidence_for_the_current_re
         criterion_access.eval_run_repo, "datasets", AsyncMock(return_value={dataset.id: dataset})
     )
     monkeypatch.setattr(
-        criterion_access,
+        criterion_access.AuthorizationService,
         "accessible_ids",
         AsyncMock(return_value=set() if denied in {"dataset", "missing_dataset"} else {dataset.id}),
     )
@@ -526,7 +550,9 @@ async def test_skill_identity_access_batches_exact_resources(monkeypatch, visibl
     fetch = AsyncMock(return_value={skill.id: skill})
     monkeypatch.setattr(criterion_access.skill_repo, "get_many", fetch)
     monkeypatch.setattr(
-        criterion_access, "accessible_ids", AsyncMock(return_value={skill.id} if visible else set())
+        criterion_access.AuthorizationService,
+        "accessible_ids",
+        AsyncMock(return_value={skill.id} if visible else set()),
     )
     db = AsyncMock()
     assert await criterion_access.readable_criterion_skill_ids(db, OWNER, {skill.id}) == (

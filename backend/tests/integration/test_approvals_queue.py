@@ -29,7 +29,7 @@ from pydantic_ai.messages import (
 from sqlalchemy import null, select, update
 from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, async_sessionmaker
 
-from app.core.permissions import ROLE_PERMS, AuthContext, OrgRoleName, Perm
+from app.core.permissions import ROLE_PERMS, OrgRoleName, Perm
 from app.db.models.agent import Agent
 from app.db.models.agent_exposure import AgentExposure
 from app.db.models.agent_run import AgentRun, ApprovalStatus, RunStatus, RunSurface, ToolApproval
@@ -45,6 +45,7 @@ from app.repositories.agent_run import ApprovalFilters, ChatAsker
 from app.schemas.conversation import HistoryProvenance
 from app.services.agent_runner import AgentRunnerService, PausedRunState
 from app.services.approvals import ApprovalService
+from app.services.authz.types import Credential, Execution, Principal
 from app.services.conversation import ConversationService
 
 pytestmark = [pytest.mark.anyio, pytest.mark.security]
@@ -131,19 +132,37 @@ async def _approval(db, org: Organization, run: AgentRun, **overrides) -> ToolAp
     return approval
 
 
-def _ctx(org: Organization, user: User) -> AuthContext:
-    return AuthContext(user_id=user.id, organization_id=org.id, role=OrgRoleName.OWNER)
+def _ctx(org: Organization, user: User) -> Principal:
+    return Principal(
+        user_id=user.id,
+        organization_id=org.id,
+        active_member_role=OrgRoleName.OWNER,
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+    )
 
 
-def _approver(org: Organization, user: User, role: str) -> AuthContext:
+def _approver(org: Organization, user: User, role: str) -> Principal:
     """`user` deciding the queue: their role's reach, plus `approvals:decide`.
 
     A queue approver who reads no runs is what the fact-hiding rules are about,
     and no built-in role decides approvals without reading every run.
     """
     held = frozenset(ROLE_PERMS[OrgRoleName(role)]) | {Perm.APPROVALS_DECIDE}
-    return AuthContext(
-        user_id=user.id, organization_id=org.id, role=OrgRoleName.OWNER, key_scopes=held
+    return Principal(
+        user_id=user.id,
+        organization_id=org.id,
+        active_member_role=OrgRoleName.OWNER,
+        key_scopes=held,
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        deployment_admin_granted=False,
     )
 
 
@@ -214,7 +233,17 @@ async def test_only_the_person_asked_lists_live_web_questions_in_their_workspace
     another_workspace.conversation_id = other_conversation.id
     await db.flush()
     service = ConversationService(db)
-    caller = AuthContext(user_id=owner.id, organization_id=org.id, role=OrgRoleName.MEMBER)
+    caller = Principal(
+        user_id=owner.id,
+        organization_id=org.id,
+        active_member_role=OrgRoleName.MEMBER,
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+    )
 
     first = await service.list_waiting_questions(caller, skip=0, limit=1)
     second = await service.list_waiting_questions(caller, skip=1, limit=1)
@@ -254,7 +283,17 @@ async def test_parked_project_question_is_hidden_after_losing_the_right_to_conti
 
     service = ConversationService(db)
     assert (await service.list_waiting_questions(_ctx(org, owner), skip=0, limit=5)).total == 1
-    viewer = AuthContext(user_id=owner.id, organization_id=org.id, role=OrgRoleName.VIEWER)
+    viewer = Principal(
+        user_id=owner.id,
+        organization_id=org.id,
+        active_member_role=OrgRoleName.VIEWER,
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+    )
     assert (await service.list_waiting_questions(viewer, skip=0, limit=5)).total == 0
 
 
@@ -418,7 +457,17 @@ async def test_archived_edit_shared_question_is_not_an_actionable_inbox_item(db)
     run.ended_at = datetime.now(UTC)
     run.paused_state = _waiting_question_state(agent).model_dump(mode="json")
     await db.flush()
-    ctx = AuthContext(user_id=editor.id, organization_id=org.id, role=OrgRoleName.MEMBER)
+    ctx = Principal(
+        user_id=editor.id,
+        organization_id=org.id,
+        active_member_role=OrgRoleName.MEMBER,
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+    )
     service = ConversationService(db)
     assert (await service.list_waiting_questions(ctx, skip=0, limit=5)).total == 1
     await service.archive_conversation(conversation.id, organization_id=org.id, user_id=owner.id)
@@ -690,11 +739,17 @@ class TestWhatTheQueueSays:
             await _approval(db, org, run)
             runs.append(run)
         person = _ctx(org, owner)
-        key = AuthContext(
+        key = Principal(
             user_id=owner.id,
             organization_id=org.id,
-            role=OrgRoleName.OWNER,
+            active_member_role=OrgRoleName.OWNER,
             api_key_id=uuid.uuid4(),
+            account_is_app_admin=False,
+            execution=Execution.REQUEST,
+            credential=Credential.SESSION,
+            impersonator_id=None,
+            key_scopes=None,
+            deployment_admin_granted=False,
         )
 
         for ctx, expected in ((person, [True, False, False, False, False]), (key, [False] * 5)):
@@ -1126,7 +1181,17 @@ async def _consent_chat(db: AsyncSession):
     run.agent_version_id = version.id
     run.conversation_id = chat.id
     await db.flush()
-    ctx = AuthContext(user_id=user.id, organization_id=org.id, role="owner")
+    ctx = Principal(
+        user_id=user.id,
+        organization_id=org.id,
+        active_member_role="owner",
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+    )
     return org, user, run, ctx
 
 
@@ -1191,7 +1256,18 @@ async def test_remembered_tool_choice_is_scoped_versioned_and_revocable(
     org.chat_may_waive_approvals = True
     with pytest.raises(NotFoundError, match="Remembered approval not found"):
         await service.revoke_consent(
-            AuthContext(user_id=uuid.uuid4(), organization_id=org.id, role="owner"), approval.id
+            Principal(
+                user_id=uuid.uuid4(),
+                organization_id=org.id,
+                active_member_role="owner",
+                account_is_app_admin=False,
+                execution=Execution.REQUEST,
+                credential=Credential.SESSION,
+                impersonator_id=None,
+                key_scopes=None,
+                deployment_admin_granted=False,
+            ),
+            approval.id,
         )
     await service.revoke_consent(ctx, approval.id)
     assert approval.status == "approved"
@@ -1269,11 +1345,13 @@ async def test_remembering_approval_refuses_unattended_or_changed_authority(
         )
         member.role = "member"
     if changed == "key":
-        ctx = replace(ctx, api_key_id=uuid.uuid4())
+        ctx = replace(ctx, api_key_id=uuid.uuid4(), credential=Credential.API_KEY)
     if changed == "fallback":
         ctx = replace(ctx, subject_is_publisher_fallback=True)
     if changed == "impersonation":
-        set_impersonator(uuid.uuid4())
+        impersonator = uuid.uuid4()
+        set_impersonator(impersonator)
+        ctx = replace(ctx, impersonator_id=impersonator)
     await db.flush()
     try:
         with pytest.raises(AppException):

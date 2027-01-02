@@ -18,7 +18,6 @@ from app.core.exceptions import (
     NotFoundError,
 )
 from app.core.field_errors import refused_field
-from app.core.permissions import AuthContext, Perm
 from app.db.models.mcp_connection import McpConnection
 from app.db.models.organization import Organization
 from app.db.models.watch import Watch
@@ -40,8 +39,8 @@ from app.schemas.watch import (
 )
 from app.schemas.watch_sources import WatchSources
 from app.services import watch_presets
-from app.services.access import AGENT, accessible_ids
 from app.services.agent_registry import AgentRegistryService
+from app.services.authz import Action, AuthorizationService, Principal
 from app.services.conversation import ConversationService
 from app.services.mcp_connection import account_source_organization
 from app.services.outcome import OutcomeService
@@ -106,7 +105,7 @@ class WatchService:
     def __init__(self, db: AsyncSession) -> None:
         self.db = db
 
-    async def connections(self, ctx: AuthContext) -> list[WatchConnectionRead]:
+    async def connections(self, ctx: Principal) -> list[WatchConnectionRead]:
         from app.services.mcp_connection import McpConnectionService
 
         person = self._person(ctx)
@@ -152,7 +151,7 @@ class WatchService:
 
     async def _selected_spec(
         self,
-        ctx: AuthContext,
+        ctx: Principal,
         agent_id: UUID,
         *,
         environment_id: UUID | None,
@@ -176,7 +175,7 @@ class WatchService:
         if ends_at is not None and ends_at <= datetime.now(UTC):
             raise refused_field("ends_at", "The end must be in the future")
 
-    async def _source_conversation(self, ctx: AuthContext, agent_id: UUID) -> UUID:
+    async def _source_conversation(self, ctx: Principal, agent_id: UUID) -> UUID:
         if ctx.source_conversation_id is not None:
             conversation = await ConversationService(self.db).get_conversation(
                 ctx.source_conversation_id,
@@ -199,26 +198,26 @@ class WatchService:
         )
 
     @staticmethod
-    def _person(ctx: AuthContext) -> UUID:
+    def _person(ctx: Principal) -> UUID:
         if ctx.user_id is None:
             raise AuthenticationError(message="A watch belongs to a signed-in person")
         return ctx.user_id
 
     @staticmethod
-    def _require_personal_consent(ctx: AuthContext) -> None:
+    def _require_personal_consent(ctx: Principal) -> None:
         """A background turn or an agent's credential cannot grant itself future reads of a private account.
 
         The person may: signed in, through a key or MCP token they issued, or in
         their own private chat.
         """
-        from app.services.personal_policy import consenting_for
+        from app.services.authz.personal_policy import consenting_for
 
         if not consenting_for(ctx):
             raise AuthorizationError(
                 message="Creating or changing a watch requires the person's own consent in a private conversation, signed-in session or their own API key."
             )
 
-    async def _organization(self, ctx: AuthContext) -> Organization:
+    async def _organization(self, ctx: Principal) -> Organization:
         organization = await organization_repo.get_by_id(self.db, ctx.organization_id)
         if organization is None:
             raise NotFoundError(
@@ -254,7 +253,7 @@ class WatchService:
                 f"Your organization allows a watch at most every {floor} minutes",
             )
 
-    async def list_mine(self, ctx: AuthContext) -> list[WatchRead]:
+    async def list_mine(self, ctx: Principal) -> list[WatchRead]:
         person = self._person(ctx)
         organization = await self._organization(ctx)
         watches = await watch_repo.list_own(
@@ -278,7 +277,7 @@ class WatchService:
         return reads
 
     async def list_of_others(
-        self, ctx: AuthContext, *, skip: int = 0, limit: int = 50
+        self, ctx: Principal, *, skip: int = 0, limit: int = 50
     ) -> tuple[list[OthersWatchRead], int]:
         """Everybody else's watches here, for a reader of the organization's run history.
 
@@ -295,12 +294,10 @@ class WatchService:
             limit=limit,
         )
         # A workflow's own agent answers to the workflow, which this check does not ask.
-        readable = await accessible_ids(
-            self.db,
+        readable = await AuthorizationService(self.db).accessible_ids(
             ctx,
+            Action.AGENTS_CONFIGURATION,
             {row.agent for row in rows if row.agent is not None and row.agent.workflow_id is None},
-            Perm.AGENTS_CONFIGURATION,
-            resource_type=AGENT,
         )
         return [
             OthersWatchRead(
@@ -320,7 +317,7 @@ class WatchService:
         ], total
 
     async def _validate_feed_selection(
-        self, ctx: AuthContext, connection: McpConnection, sources: WatchSources
+        self, ctx: Principal, connection: McpConnection, sources: WatchSources
     ) -> None:
         from app.services.integrations import IntegrationService
 
@@ -328,7 +325,7 @@ class WatchService:
             connection, sources.integration_channels, organization_id=ctx.organization_id
         )
 
-    async def create(self, ctx: AuthContext, data: WatchCreate) -> WatchRead:
+    async def create(self, ctx: Principal, data: WatchCreate) -> WatchRead:
         """Set up a watch, first read within a minute.
 
         Raises:
@@ -390,7 +387,7 @@ class WatchService:
         )
         return watch_read(watch, organization=organization, connection=connection)
 
-    async def update(self, ctx: AuthContext, watch_id: UUID, data: WatchUpdate) -> WatchRead:
+    async def update(self, ctx: Principal, watch_id: UUID, data: WatchUpdate) -> WatchRead:
         person = self._person(ctx)
         self._require_personal_consent(ctx)
         organization = await self._organization(ctx)
@@ -449,7 +446,7 @@ class WatchService:
         watch = await watch_repo.update_fields(self.db, watch=watch, changes=changes)
         return watch_read(watch, organization=organization, connection=connection)
 
-    async def delete(self, ctx: AuthContext, watch_id: UUID) -> None:
+    async def delete(self, ctx: Principal, watch_id: UUID) -> None:
         """Remove it, and what it found with it."""
         self._require_personal_consent(ctx)
         watch = await self._own(ctx, self._person(ctx), watch_id, for_update=True)
@@ -465,7 +462,7 @@ class WatchService:
         await watch_repo.delete(self.db, watch)
 
     async def _own(
-        self, ctx: AuthContext, person: UUID, watch_id: UUID, *, for_update: bool = False
+        self, ctx: Principal, person: UUID, watch_id: UUID, *, for_update: bool = False
     ) -> Watch:
         watch = await watch_repo.get_own(
             self.db,

@@ -11,6 +11,7 @@ from app.db.models.conversation import Conversation
 from app.repositories import conversation_repo
 from app.schemas.agent_trigger import TriggerCreate, TriggerUpdate
 from app.services.agent_trigger import AgentTriggerService
+from app.services.authz.types import Credential, Execution, Principal
 from app.services.conversation import ConversationService
 from tests.integration.test_routine_sources import world
 
@@ -82,7 +83,6 @@ async def test_shared_history_is_read_only_and_the_creator_can_fork_an_answer(
 
 
 async def test_another_authorized_reader_cannot_fork_the_creators_history(db: AsyncSession) -> None:
-    from app.core.permissions import AuthContext
     from app.db.models.organization import OrganizationMember
     from app.db.models.user import User
     from app.schemas.conversation import ConversationRead
@@ -101,7 +101,17 @@ async def test_another_authorized_reader_cannot_fork_the_creators_history(db: As
     await db.flush()
     db.add(OrganizationMember(organization_id=ctx.organization_id, user_id=other.id, role="owner"))
     await db.flush()
-    reader = AuthContext(organization_id=ctx.organization_id, user_id=other.id, role="owner")
+    reader = Principal(
+        user_id=other.id,
+        organization_id=ctx.organization_id,
+        active_member_role="owner",
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+    )
     service = ConversationService(db)
     own = await service.get_metadata(
         identifier, organization_id=ctx.organization_id, user_id=ctx.subject_id, ctx=ctx

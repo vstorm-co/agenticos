@@ -19,7 +19,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.agents.spec import AgentSpec
 from app.api import deps
 from app.core.config import settings
-from app.core.permissions import AuthContext, OrgRoleName, Perm
+from app.core.permissions import OrgRoleName, Perm
 from app.db.models.credential import ModelProfile
 from app.db.models.organization import Organization, OrganizationMember
 from app.db.models.user import User
@@ -27,6 +27,7 @@ from app.main import app
 from app.schemas.api_key import ApiKeyCreate
 from app.services.agent_registry import NO_MODEL, AgentRegistryService
 from app.services.api_key import ApiKeyService
+from app.services.authz.types import Credential, Execution, Principal
 from tests.integration._keys import chatgpt_sign_in, provider_key
 
 pytestmark = pytest.mark.anyio
@@ -51,7 +52,7 @@ def client(db: AsyncSession) -> AsyncIterator[Client]:
     app.dependency_overrides.clear()
 
 
-async def _organization(db: AsyncSession) -> tuple[Organization, AuthContext]:
+async def _organization(db: AsyncSession) -> tuple[Organization, Principal]:
     owner = User(email=f"{uuid.uuid4()}@example.com", hashed_password="x", is_active=True)
     db.add(owner)
     await db.flush()
@@ -62,8 +63,16 @@ async def _organization(db: AsyncSession) -> tuple[Organization, AuthContext]:
     await db.flush()
     db.add(OrganizationMember(organization_id=organization.id, user_id=owner.id, role="owner"))
     await db.flush()
-    return organization, AuthContext(
-        user_id=owner.id, organization_id=organization.id, role=OrgRoleName.OWNER
+    return organization, Principal(
+        user_id=owner.id,
+        organization_id=organization.id,
+        active_member_role=OrgRoleName.OWNER,
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
     )
 
 
@@ -87,7 +96,7 @@ async def _profile(
     return profile
 
 
-async def _created_model(db: AsyncSession, ctx: AuthContext) -> uuid.UUID | None:
+async def _created_model(db: AsyncSession, ctx: Principal) -> uuid.UUID | None:
     agent = await AgentRegistryService(db).create(
         ctx, AgentSpec(name=f"Bot {uuid.uuid4().hex[:6]}")
     )
@@ -180,7 +189,7 @@ async def test_another_organizations_model_is_never_chosen(db: AsyncSession) -> 
     assert created != theirs.id
 
 
-async def _issue(db: AsyncSession, ctx: AuthContext) -> dict[str, str]:
+async def _issue(db: AsyncSession, ctx: Principal) -> dict[str, str]:
     created = await ApiKeyService(db).create(
         ctx,
         ApiKeyCreate(

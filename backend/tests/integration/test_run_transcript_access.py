@@ -23,7 +23,7 @@ from sqlalchemy import delete
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.exceptions import NotFoundError
-from app.core.permissions import CUSTOM_ROLE, AuthContext, OrgRoleName, Perm, Scope
+from app.core.permissions import CUSTOM_ROLE, OrgRoleName, Perm, Scope
 from app.db.models.agent import Agent
 from app.db.models.agent_run import AgentRun
 from app.db.models.chat_file import ChatFile
@@ -39,6 +39,7 @@ from app.db.models.workflow import Workflow
 from app.schemas.agent_run import RunTranscriptMessage
 from app.schemas.run_outcome import RunOutcomeCreate
 from app.services.agent_runner import AgentRunnerService
+from app.services.authz.types import Credential, Execution, Principal
 from app.services.conversation import ConversationService
 from app.services.run_outcome import RunOutcomeService
 
@@ -134,10 +135,18 @@ async def _turn(
     return message
 
 
-def _operator(organization: Organization, user_id: uuid.UUID) -> AuthContext:
+def _operator(organization: Organization, user_id: uuid.UUID) -> Principal:
     """A colleague who holds `runs:view` - operator does - and is not the owner."""
-    return AuthContext(
-        user_id=user_id, organization_id=organization.id, role=OrgRoleName.OPERATOR.value
+    return Principal(
+        user_id=user_id,
+        organization_id=organization.id,
+        active_member_role=OrgRoleName.OPERATOR.value,
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
     )
 
 
@@ -412,16 +421,32 @@ async def test_a_check_says_what_it_looks_for_only_to_whoever_may_read_its_agent
     await db.flush()
     service = AgentRunnerService(db)
     ids = [check.id, in_room.id, from_room.id, before.id]
-    builder = AuthContext(
-        user_id=owner.id, organization_id=organization.id, role=OrgRoleName.BUILDER.value
+    builder = Principal(
+        user_id=owner.id,
+        organization_id=organization.id,
+        active_member_role=OrgRoleName.BUILDER.value,
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
     )
 
     assert await service.previews(builder, ids, questions={}) == {
         check.id: "Look for reviews waiting on me"
     }
     assert await service.previews(_operator(organization, owner.id), ids, questions={}) == {}
-    abroad = AuthContext(
-        user_id=owner.id, organization_id=neighbour.id, role=OrgRoleName.OWNER.value
+    abroad = Principal(
+        user_id=owner.id,
+        organization_id=neighbour.id,
+        active_member_role=OrgRoleName.OWNER.value,
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
     )
     assert await service.previews(abroad, ids, questions={}) == {}
 
@@ -444,10 +469,16 @@ async def test_a_check_by_a_workflows_own_agent_does_not_say_what_it_looks_for(d
     db.add(workflow)
     await db.flush()
     check = await _check(db, await _watch(db, organization, owner, agent), agent)
-    ctx = AuthContext(
+    ctx = Principal(
         user_id=reader.id,
         organization_id=organization.id,
-        role=CUSTOM_ROLE,
+        active_member_role=CUSTOM_ROLE,
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
         role_perms=((Perm.RUNS_VIEW, Scope.ALL), (Perm.AGENTS_CONFIGURATION, Scope.ALL)),
     )
     service = AgentRunnerService(db)
@@ -474,7 +505,7 @@ class TestWhoAskedEachQuestion:
             await _run(db, organization, agent, conversation=conversation),
         )
 
-    async def _asked(self, db, ctx: AuthContext, run: AgentRun) -> list[RunTranscriptMessage]:
+    async def _asked(self, db, ctx: Principal, run: AgentRun) -> list[RunTranscriptMessage]:
         service = AgentRunnerService(db)
         got, messages, _ = await service.get_run_transcript(ctx, run.id, whole_conversation=True)
         askers = await service.transcript_askers(ctx, got, messages)
@@ -615,10 +646,16 @@ class TestWhoAskedEachQuestion:
             )
             turn.author_user_id = author_id
         await db.flush()
-        ctx = AuthContext(
+        ctx = Principal(
             user_id=reader.id,
             organization_id=organization.id,
-            role=CUSTOM_ROLE,
+            active_member_role=CUSTOM_ROLE,
+            account_is_app_admin=False,
+            execution=Execution.REQUEST,
+            credential=Credential.SESSION,
+            impersonator_id=None,
+            key_scopes=None,
+            deployment_admin_granted=False,
             role_perms=((Perm.RUNS_VIEW, Scope.ALL),),
         )
 
@@ -762,8 +799,16 @@ async def test_room_transcripts_require_current_membership_even_for_run_turns(
     service = AgentRunnerService(db)
     for reader in (
         _operator(organization, outsider.id),
-        AuthContext(
-            user_id=outsider.id, organization_id=organization.id, role=OrgRoleName.BUILDER.value
+        Principal(
+            user_id=outsider.id,
+            organization_id=organization.id,
+            active_member_role=OrgRoleName.BUILDER.value,
+            account_is_app_admin=False,
+            execution=Execution.REQUEST,
+            credential=Credential.SESSION,
+            impersonator_id=None,
+            key_scopes=None,
+            deployment_admin_granted=False,
         ),
     ):
         _, outside, total = await service.get_run_transcript(
@@ -796,8 +841,16 @@ async def test_room_previews_and_content_disappear_when_the_reader_leaves(db) ->
     public = {ordinary.id: "Schedule"}
     assert await service.previews(reader, ids, questions={}) == {**public, run.id: "Payroll"}
     assert await service.previews(_operator(organization, other.id), ids, questions={}) == public
-    no_person = AuthContext(
-        user_id=None, organization_id=organization.id, role=OrgRoleName.OWNER.value
+    no_person = Principal(
+        user_id=None,
+        organization_id=organization.id,
+        active_member_role=OrgRoleName.OWNER.value,
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
     )
     assert await service.previews(no_person, ids, questions={}) == public
     # Keep a stale membership in the identity map, as a session can do
@@ -866,9 +919,17 @@ async def test_a_run_in_a_private_room_shows_what_its_model_read_only_to_its_mem
     await db.flush()
     service = AgentRunnerService(db)
 
-    def admin(user: User) -> AuthContext:
-        return AuthContext(
-            user_id=user.id, organization_id=organization.id, role=OrgRoleName.ADMIN.value
+    def admin(user: User) -> Principal:
+        return Principal(
+            user_id=user.id,
+            organization_id=organization.id,
+            active_member_role=OrgRoleName.ADMIN.value,
+            account_is_app_admin=False,
+            execution=Execution.REQUEST,
+            credential=Credential.SESSION,
+            impersonator_id=None,
+            key_scopes=None,
+            deployment_admin_granted=False,
         )
 
     outside = await service.get_run_manifest(admin(outsider), run.id)
@@ -909,15 +970,23 @@ async def test_run_outcomes_stay_with_the_room_and_cannot_be_replaced_from_outsi
     data = RunOutcomeCreate(label="refund", verdict="bad", note="Private case", value=Decimal("12"))
     await service.report(reader, run.id, data)
 
-    async def withheld(actor: AuthContext) -> None:
+    async def withheld(actor: Principal) -> None:
         assert await service.list_for_run(actor, run.id) == []
         with pytest.raises(NotFoundError):
             await service.report(actor, run.id, RunOutcomeCreate(label="refund", verdict="good"))
 
     await withheld(_operator(organization, outsider.id))
     await withheld(
-        AuthContext(
-            user_id=outsider.id, organization_id=organization.id, role=OrgRoleName.BUILDER.value
+        Principal(
+            user_id=outsider.id,
+            organization_id=organization.id,
+            active_member_role=OrgRoleName.BUILDER.value,
+            account_is_app_admin=False,
+            execution=Execution.REQUEST,
+            credential=Credential.SESSION,
+            impersonator_id=None,
+            key_scopes=None,
+            deployment_admin_granted=False,
         )
     )
     [original] = await service.list_for_run(reader, run.id)

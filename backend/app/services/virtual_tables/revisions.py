@@ -14,7 +14,7 @@ from uuid import UUID
 from pydantic import ValidationError
 
 from app.core.exceptions import BadRequestError, NotFoundError
-from app.core.permissions import AuthContext, Perm
+from app.core.permissions import Perm
 from app.db.models.virtual_table import (
     VirtualTable,
     VirtualTableRecord,
@@ -31,6 +31,7 @@ from app.schemas.virtual_table import (
     RecordSource,
     RecordUpdate,
 )
+from app.services.authz.types import Principal
 from app.services.virtual_tables.conversions import as_text
 from app.services.virtual_tables.records import RecordOperations, RecordWrite
 from app.services.virtual_tables.types import READ_ONLY_TYPES
@@ -93,7 +94,7 @@ class RevisionOperations(RecordOperations):
     """Read a record's changes and put an earlier revision back."""
 
     async def _record(
-        self, ctx: AuthContext, table: VirtualTable, record_id: UUID
+        self, ctx: Principal, table: VirtualTable, record_id: UUID
     ) -> VirtualTableRecord:
         record = await virtual_table_repo.get_record(
             self.db, record_id, table_id=table.id, organization_id=ctx.organization_id
@@ -103,7 +104,7 @@ class RevisionOperations(RecordOperations):
         return record
 
     async def list_revisions(
-        self, ctx: AuthContext, table_id: UUID, record_id: UUID, *, skip: int = 0, limit: int = 50
+        self, ctx: Principal, table_id: UUID, record_id: UUID, *, skip: int = 0, limit: int = 50
     ) -> RecordRevisionList:
         """The record's changes, newest first, each with who or what made it."""
         table = await self._load_table(ctx, table_id, Perm.TABLES_VIEW)
@@ -154,7 +155,7 @@ class RevisionOperations(RecordOperations):
         return RecordRevisionList(items=items, has_more=len(rows) > len(page))
 
     async def _types_since(
-        self, ctx: AuthContext, table_id: UUID, record_id: UUID, written: VirtualTableRecordHistory
+        self, ctx: Principal, table_id: UUID, record_id: UUID, written: VirtualTableRecordHistory
     ) -> dict[str, set[str]]:
         """Every type each column has had from the schema in force when `written` was.
 
@@ -197,7 +198,7 @@ class RevisionOperations(RecordOperations):
 
     async def restore_revision(
         self,
-        ctx: AuthContext,
+        ctx: Principal,
         table_id: UUID,
         record_id: UUID,
         revision: int,

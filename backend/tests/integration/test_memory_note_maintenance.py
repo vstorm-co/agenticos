@@ -12,7 +12,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.exceptions import BadRequestError, ConflictError, NotFoundError
 from app.core.memory_keys import person_owner_key
-from app.core.permissions import AuthContext, OrgRoleName
+from app.core.permissions import OrgRoleName
 from app.db.models.agent import Agent, AgentVersion
 from app.db.models.agent_run import AgentRun, RunStatus
 from app.db.models.audit_log import AppAdminAuditLog
@@ -29,6 +29,7 @@ from app.schemas.memory import (
     MemoryNoteEdit,
     MemoryNoteRestore,
 )
+from app.services.authz.types import Credential, Execution, Principal
 from app.services.memory import MemoryService, extraction, runtime
 
 pytestmark = [pytest.mark.anyio, pytest.mark.security]
@@ -38,7 +39,7 @@ QUOTE = "Use the rollout checklist at the next handoff."
 
 @dataclass(frozen=True)
 class World:
-    owner: AuthContext
+    owner: Principal
     agent_id: UUID
     version_id: UUID
     note: AgentMemoryFile
@@ -74,7 +75,17 @@ async def world(db: AsyncSession) -> World:
     )
     await db.commit()
     return World(
-        AuthContext(user_id=user.id, organization_id=org.id, role=OrgRoleName.OWNER),
+        Principal(
+            user_id=user.id,
+            organization_id=org.id,
+            active_member_role=OrgRoleName.OWNER,
+            account_is_app_admin=False,
+            execution=Execution.REQUEST,
+            credential=Credential.SESSION,
+            impersonator_id=None,
+            key_scopes=None,
+            deployment_admin_granted=False,
+        ),
         agent.id,
         version.id,
         note,
@@ -174,8 +185,16 @@ async def test_note_overwrite_requires_consent_and_restores_the_prior_body(
     revisions = await svc.note_revisions(data.owner, note.id, skip=0, limit=5)
     assert [row.content for row in revisions.items] == ["New checklist", "Initial content"]
 
-    outsider = AuthContext(
-        user_id=uuid4(), organization_id=data.owner.organization_id, role=OrgRoleName.OWNER
+    outsider = Principal(
+        user_id=uuid4(),
+        organization_id=data.owner.organization_id,
+        active_member_role=OrgRoleName.OWNER,
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
     )
     with pytest.raises(NotFoundError):
         await svc.note_revisions(outsider, note.id, skip=0, limit=5)

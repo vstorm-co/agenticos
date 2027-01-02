@@ -49,10 +49,11 @@ async def list_items(
 - `CurrentUser` — JWT Bearer token (any authenticated user)
 - `CurrentAppAdmin` — JWT + the `is_app_admin` flag (deployment administration)
 - `ValidAPIKey` — API key from header (service-to-service)
-- `require(Perm.X)` — a permission from the catalog, on a collection route
+- `Auth` — the request `Principal` for anything org-scoped
+- `require(Perm.X)` — a permission from the catalog, on a route with no `{id}`
 
-There is no `CurrentAdmin` / `RoleChecker`; authority inside an organization is
-a permission, not a role name on a route.
+A route with `{id}` carries no route gate; the service calls
+`AuthorizationService.authorize`. Listings use `filter_query`.
 
 ```python
 # Protected endpoint
@@ -62,7 +63,7 @@ async def get_profile(user: CurrentUser) -> Any: ...
 async def delete_user(user: CurrentAppAdmin) -> Any: ...
 
 # Gated on a permission, which is how anything org-scoped is done
-@router.post("", dependencies=[Depends(require(Perm.AGENTS_EDIT))])
+@router.post("", dependencies=[Depends(require(Perm.AGENTS_CREATE))])
 async def create_agent(ctx: Auth) -> Any: ...
 
 # API key endpoint

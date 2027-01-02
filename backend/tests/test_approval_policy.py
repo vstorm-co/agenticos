@@ -5,8 +5,9 @@ from uuid import UUID, uuid4
 
 import pytest
 
-from app.core.permissions import AuthContext, OrgRoleName, Perm
-from app.services.approval_policy import (
+from app.core.permissions import OrgRoleName, Perm
+from app.services.authz import Action, AuthorizationService, ParkedCallTarget
+from app.services.authz.approval_policy import (
     can_remember_in_run,
     can_remember_run,
     described_for,
@@ -17,8 +18,6 @@ from app.services.approval_policy import (
     may_resume_parked,
     personal_session,
 )
-from app.services.authz import Action, AuthorizationService, ParkedCallTarget
-from app.services.authz.principals import PrincipalService
 from app.services.authz.types import Credential, Execution, Principal, Reason
 from app.services.workflow_execution.approvals import WorkflowApprovalService
 
@@ -37,15 +36,20 @@ def _ctx(
     api_key_id=None,
     key_scopes: frozenset[Perm] | None = None,
     subject_is_publisher_fallback: bool = False,
-) -> AuthContext:
-    return AuthContext(
+) -> Principal:
+    credential = Credential.API_KEY if api_key_id is not None else Credential.SESSION
+    return Principal(
         user_id=user_id,
         organization_id=_ORG,
-        role=role,
-        is_app_admin=app_admin,
+        active_member_role=role,
+        account_is_app_admin=app_admin,
         api_key_id=api_key_id,
         key_scopes=key_scopes,
         subject_is_publisher_fallback=subject_is_publisher_fallback,
+        credential=credential,
+        execution=Execution.REQUEST,
+        impersonator_id=None,
+        deployment_admin_granted=False,
     )
 
 
@@ -59,7 +63,7 @@ def _principal(
     key_scopes: frozenset[Perm] | None = None,
 ) -> Principal:
     return Principal(
-        subject_id=subject_id,
+        user_id=subject_id,
         organization_id=_ORG,
         active_member_role=role,
         account_is_app_admin=app_admin,
@@ -245,9 +249,9 @@ async def test_deployment_change_needs_app_admin() -> None:
     assert allowed.allowed
 
 
-async def test_context_facts_drive_the_same_person_only_rule() -> None:
+async def test_principal_drives_the_same_person_only_rule() -> None:
     ctx = _ctx(role=OrgRoleName.OWNER.value, user_id=_OTHER)
-    principal = PrincipalService.context_facts(ctx, impersonator_id=None)
+    principal = ctx
     decision = await AuthorizationService(MagicMock()).authorize(
         principal, Action.APPROVALS_APPROVE, _person_only()
     )

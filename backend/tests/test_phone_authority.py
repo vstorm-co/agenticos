@@ -6,17 +6,17 @@ from uuid import uuid4
 import pytest
 
 from app.core.exceptions import AuthorizationError
-from app.core.permissions import AuthContext
 from app.db.models.telephony import PhoneCall, PhoneContact
 from app.schemas.telephony import PhoneContactConfig
-from app.services.authz import PrincipalService
+from app.services.authz import Principal, PrincipalService
+from app.services.authz.types import Credential, Execution
 from app.services.telephony import runtime
 from app.services.telephony.policy import contact_fingerprint
 
 pytestmark = [pytest.mark.anyio, pytest.mark.security]
 
 
-def contact_and_call() -> tuple[PhoneContact, PhoneCall, AuthContext]:
+def contact_and_call() -> tuple[PhoneContact, PhoneCall, Principal]:
     user, org, identity, identifier = uuid4(), uuid4(), uuid4(), uuid4()
     contact = PhoneContact(
         id=identifier,
@@ -37,7 +37,21 @@ def contact_and_call() -> tuple[PhoneContact, PhoneCall, AuthContext]:
         source_required=False,
         source_context_required=False,
     )
-    return contact, row, AuthContext(organization_id=org, user_id=user, role="member")
+    return (
+        contact,
+        row,
+        Principal(
+            user_id=user,
+            organization_id=org,
+            active_member_role="member",
+            account_is_app_admin=False,
+            execution=Execution.REQUEST,
+            credential=Credential.SESSION,
+            impersonator_id=None,
+            key_scopes=None,
+            deployment_admin_granted=False,
+        ),
+    )
 
 
 @pytest.mark.parametrize(

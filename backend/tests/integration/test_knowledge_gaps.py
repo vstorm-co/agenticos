@@ -40,7 +40,7 @@ from app.core.exceptions import (
     NotFoundError,
     SystemAgentRunError,
 )
-from app.core.permissions import AuthContext, OrgRoleName
+from app.core.permissions import OrgRoleName
 from app.db.models.agent import Agent, AgentVersion
 from app.db.models.agent_run import AgentRun
 from app.db.models.conversation import Conversation, Message, ToolCall
@@ -67,6 +67,7 @@ from app.schemas.knowledge_gap import (
     KnowledgeSearchRecord,
 )
 from app.services.agent_runner import AgentRunnerService, PreparedRun
+from app.services.authz.types import Credential, Execution, Principal
 from app.services.dataset import DatasetService
 from app.services.knowledge_gaps import KnowledgeGapService
 from app.services.personal_data import PersonalDataService
@@ -90,7 +91,7 @@ async def _user(db) -> User:
     return user
 
 
-async def _owner(db) -> AuthContext:
+async def _owner(db) -> Principal:
     person = await _user(db)
     org = Organization(
         id=uuid.uuid4(),
@@ -104,11 +105,21 @@ async def _owner(db) -> AuthContext:
         OrganizationMember(id=uuid.uuid4(), organization_id=org.id, user_id=person.id, role="owner")
     )
     await db.flush()
-    return AuthContext(user_id=person.id, organization_id=org.id, role=OrgRoleName.OWNER.value)
+    return Principal(
+        user_id=person.id,
+        organization_id=org.id,
+        active_member_role=OrgRoleName.OWNER.value,
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+    )
 
 
 async def _knowledge_base(
-    db, ctx: AuthContext, name: str = "handbook", *, scope: str = "org"
+    db, ctx: Principal, name: str = "handbook", *, scope: str = "org"
 ) -> KnowledgeBase:
     kb = KnowledgeBase(
         id=uuid.uuid4(),
@@ -126,7 +137,7 @@ async def _knowledge_base(
     return kb
 
 
-async def _agent(db, ctx: AuthContext) -> Agent:
+async def _agent(db, ctx: Principal) -> Agent:
     agent = Agent(
         id=uuid.uuid4(),
         organization_id=ctx.organization_id,
@@ -140,7 +151,7 @@ async def _agent(db, ctx: AuthContext) -> Agent:
 
 
 async def _turn(
-    db, ctx: AuthContext, agent: Agent, *, question: str = "Where do I park?"
+    db, ctx: Principal, agent: Agent, *, question: str = "Where do I park?"
 ) -> tuple[AgentRun, Message]:
     """A conversation with one question and the agent's answer to it."""
     conversation = Conversation(
@@ -177,7 +188,7 @@ async def _turn(
 
 async def _searched(
     db,
-    ctx: AuthContext,
+    ctx: Principal,
     run: AgentRun,
     kb: KnowledgeBase,
     *,
@@ -253,7 +264,7 @@ async def test_deleting_the_conversation_takes_its_searches(db) -> None:
     assert await _search_count(db, run_id) == 0
 
 
-async def _api_run(db, ctx: AuthContext, agent: Agent, user_id: uuid.UUID) -> AgentRun:
+async def _api_run(db, ctx: Principal, agent: Agent, user_id: uuid.UUID) -> AgentRun:
     """A run somebody started over the HTTP API, which keeps no conversation."""
     run = AgentRun(
         id=uuid.uuid4(),
@@ -424,7 +435,7 @@ def _embedding() -> Iterator[MagicMock]:
         yield embedder
 
 
-async def _group(db, ctx: AuthContext, kb: KnowledgeBase) -> int:
+async def _group(db, ctx: Principal, kb: KnowledgeBase) -> int:
     return await KnowledgeGapService(db).group_pending(
         organization_id=ctx.organization_id, knowledge_base_id=kb.id
     )
@@ -703,7 +714,7 @@ async def test_answers_none_of_which_can_be_read_add_no_version(db) -> None:
     assert versions.scalar_one() == 0
 
 
-async def _member(db, ctx: AuthContext, role: OrgRoleName) -> AuthContext:
+async def _member(db, ctx: Principal, role: OrgRoleName) -> Principal:
     person = await _user(db)
     db.add(
         OrganizationMember(
@@ -711,10 +722,20 @@ async def _member(db, ctx: AuthContext, role: OrgRoleName) -> AuthContext:
         )
     )
     await db.flush()
-    return AuthContext(user_id=person.id, organization_id=ctx.organization_id, role=role.value)
+    return Principal(
+        user_id=person.id,
+        organization_id=ctx.organization_id,
+        active_member_role=role.value,
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+    )
 
 
-async def _a_topic(db, ctx: AuthContext) -> tuple[KnowledgeBase, Agent, uuid.UUID]:
+async def _a_topic(db, ctx: Principal) -> tuple[KnowledgeBase, Agent, uuid.UUID]:
     """A knowledge base with one topic of two parking questions, one rated down."""
     kb = await _knowledge_base(db, ctx)
     agent = await _agent(db, ctx)
@@ -1084,7 +1105,7 @@ def _drafter(output: KnowledgeGapDraft, run: AgentRun) -> Iterator[AsyncMock]:
         yield run_it
 
 
-async def _document(db, ctx: AuthContext, kb: KnowledgeBase, filename: str) -> RAGDocument:
+async def _document(db, ctx: Principal, kb: KnowledgeBase, filename: str) -> RAGDocument:
     document = RAGDocument(
         id=uuid.uuid4(),
         collection_name=kb.collection_name,
@@ -1391,14 +1412,14 @@ async def _called(
     await db.flush()
 
 
-async def _drafted_from(db, ctx: AuthContext, agent: Agent, topic_id: uuid.UUID) -> str:
+async def _drafted_from(db, ctx: Principal, agent: Agent, topic_id: uuid.UUID) -> str:
     drafting_run, _ = await _turn(db, ctx, agent)
     with _drafter(KnowledgeGapDraft(title="Parking", content="Level -1."), drafting_run) as run_it:
         await KnowledgeGapService(db).draft(ctx, topic_id)
     return run_it.await_args.kwargs["prompt"]
 
 
-async def _one_question_topic(db, ctx: AuthContext, kb: KnowledgeBase, agent: Agent, **turn):
+async def _one_question_topic(db, ctx: Principal, kb: KnowledgeBase, agent: Agent, **turn):
     run, answer = await _turn(db, ctx, agent, question="Where do visitors park?", **turn)
     await _searched(db, ctx, run, kb, query="visitor parking")
     return run, answer

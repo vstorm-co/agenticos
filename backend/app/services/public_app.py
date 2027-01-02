@@ -13,7 +13,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.audit import record_audit
 from app.core.exceptions import AppException, BadRequestError, NotFoundError, RateLimitError
 from app.core.field_errors import refused_field
-from app.core.permissions import AuthContext, Perm
+from app.core.permissions import Perm
 from app.db.models.artifact import Artifact, ArtifactVersion
 from app.db.models.workflow_run import WorkflowRun, WorkflowRunStatus, WorkflowRunTrigger
 from app.repositories import (
@@ -36,10 +36,12 @@ from app.schemas.artifact import (
     VisitorReceipt,
 )
 from app.services import artifact_actions, rate_limit
-from app.services.access import WORKFLOW, resolve_access
+from app.services.access import WORKFLOW
 from app.services.artifact_consent import as_themselves, owner_membership_id
 from app.services.artifact_public_data import public_version
-from app.services.authz import PrincipalService
+from app.services.authz import AuthorizationService, PrincipalService
+from app.services.authz.list_reach import action_and_target
+from app.services.authz.types import Principal
 from app.services.file_storage import get_file_storage
 from app.services.workflow_execution import WorkflowExecutionService
 from app.services.workflow_execution.staged_files import ALLOWED_SUFFIXES, Upload
@@ -61,7 +63,7 @@ class Action:
     schema_input: bool
 
 
-async def available(db: AsyncSession, ctx: AuthContext, version: ArtifactVersion) -> list[Action]:
+async def available(db: AsyncSession, ctx: Principal, version: ArtifactVersion) -> list[Action]:
     """The owner must still be able to publish and run the exact workflow."""
     actions: list[Action] = []
     for declaration in artifact_actions.actions_of(version.actions):
@@ -71,9 +73,11 @@ async def available(db: AsyncSession, ctx: AuthContext, version: ArtifactVersion
         if (
             workflow is None
             or workflow.current_version_id is None
-            or not await resolve_access(
-                db, ctx, workflow, Perm.WORKFLOWS_EDIT, resource_type=WORKFLOW
-            )
+            or not (
+                await AuthorizationService(db).authorize(
+                    ctx, *action_and_target(WORKFLOW.key, workflow, Perm.WORKFLOWS_EDIT)
+                )
+            ).allowed
         ):
             continue
         current = await workflow_repo.get_version(
@@ -124,7 +128,7 @@ def matches(choice: PublicWorkflowChoice, grant: PublicExecution) -> bool:
 
 
 async def choices(
-    db: AsyncSession, ctx: AuthContext, artifact: Artifact
+    db: AsyncSession, ctx: Principal, artifact: Artifact
 ) -> list[PublicWorkflowChoice]:
     if (
         not as_themselves(ctx)
@@ -138,7 +142,7 @@ async def choices(
 
 
 async def authorize(
-    db: AsyncSession, ctx: AuthContext, artifact: Artifact, request: PublicExecution
+    db: AsyncSession, ctx: Principal, artifact: Artifact, request: PublicExecution
 ) -> Grant:
     membership_id = await owner_membership_id(db, artifact)
     options = await choices(db, ctx, artifact)
@@ -157,7 +161,7 @@ async def authorize(
 class VisitorAction:
     artifact: Artifact
     version: ArtifactVersion
-    actor: AuthContext
+    actor: Principal
     grant: Grant
     action: Action
 

@@ -9,15 +9,14 @@ from uuid import UUID, uuid4
 import pytest
 
 from app.core.exceptions import AuthorizationError, BadRequestError, NotFoundError
-from app.core.permissions import AuthContext
 from app.repositories import conversation_repo, conversation_share_repo
 from app.repositories.conversation import RunOutcome
 from app.schemas.conversation import HistoryCheckpoint, HistoryProvenance
 from app.services import project as project_service
+from app.services.authz.types import Credential, Execution, Principal
 from app.services.conversation import ConversationService
 
 pytestmark = pytest.mark.anyio
-
 ORG_ID = uuid4()
 OWNER_ID = uuid4()
 
@@ -56,12 +55,23 @@ def _message(
     )
 
 
-def _ctx(user_id: UUID = OWNER_ID) -> AuthContext:
-    return AuthContext(user_id=user_id, organization_id=ORG_ID, role="member")
+def _ctx(user_id: UUID = OWNER_ID) -> Principal:
+    return Principal(
+        user_id=user_id,
+        organization_id=ORG_ID,
+        active_member_role="member",
+        credential=Credential.SESSION,
+        execution=Execution.REQUEST,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+        account_is_app_admin=False,
+    )
 
 
 @pytest.fixture
 def service(monkeypatch: pytest.MonkeyPatch) -> ConversationService:
+
     @asynccontextmanager
     async def no_lock_wait(_db: object, **_options: object) -> AsyncGenerator[None]:
         yield
@@ -116,11 +126,7 @@ async def _fork(
     user_id: UUID = OWNER_ID,
 ):
     return await service.fork(
-        source.id,
-        message_id=message_id,
-        organization_id=ORG_ID,
-        user_id=user_id,
-        ctx=_ctx(user_id),
+        source.id, message_id=message_id, organization_id=ORG_ID, user_id=user_id, ctx=_ctx(user_id)
     )
 
 
@@ -134,9 +140,7 @@ class TestTheOwnerForks:
         monkeypatch.setattr(
             conversation_repo, "owned_titles", AsyncMock(return_value={source.id: "Source"})
         )
-
         fork = await _fork(service, source, answer.id)
-
         assert copy.await_args.kwargs == {
             "source": source,
             "through": answer,
@@ -159,9 +163,7 @@ class TestTheOwnerForks:
             "run_outcomes",
             AsyncMock(return_value={answer.run_id: RunOutcome(status="completed", duration_ms=5)}),
         )
-
         await _fork(service, source, answer.id)
-
         assert runs.await_args.kwargs == {"conversation_id": source.id, "ordinal": answer.ordinal}
         assert copy.await_count == 1
 
@@ -172,9 +174,7 @@ class TestTheOwnerForks:
         _forkable(monkeypatch, service, source, answer)
         marked = AsyncMock()
         monkeypatch.setattr(conversation_repo, "mark_read", marked)
-
         fork = await _fork(service, source, answer.id)
-
         assert marked.await_args.kwargs == {"user_id": OWNER_ID, "conversation_id": fork.id}
 
     async def test_a_project_chat_is_forked_only_by_whom_may_start_chats_there(
@@ -186,10 +186,8 @@ class TestTheOwnerForks:
         copy = _forkable(monkeypatch, service, source, answer)
         check = AsyncMock(side_effect=AuthorizationError(message="no", details={}))
         monkeypatch.setattr(project_service.ProjectService, "check_can_start", check)
-
         with pytest.raises(AuthorizationError):
             await _fork(service, source, answer.id)
-
         assert check.await_args.args[-1] == project_id
         assert copy.await_count == 0
 
@@ -198,9 +196,7 @@ class TestTheOwnerForks:
         answer = _message(source)
         copy = _forkable(monkeypatch, service, source, answer)
         monkeypatch.setattr(project_service.ProjectService, "check_can_start", AsyncMock())
-
         await _fork(service, source, answer.id)
-
         assert copy.await_count == 1
 
 
@@ -212,20 +208,16 @@ class TestForkingIsRefused:
         source = _conversation()
         answer = _message(source)
         copy = _forkable(monkeypatch, service, source, answer)
-
         with pytest.raises(NotFoundError):
             await _fork(service, source, answer.id, user_id=uuid4())
-
         assert copy.await_count == 0
 
     async def test_a_thread_nobody_owns_is_not_forked(self, service, monkeypatch):
         source = _conversation(user_id=None)
         answer = _message(source)
         copy = _forkable(monkeypatch, service, source, answer)
-
         with pytest.raises(NotFoundError):
             await _fork(service, source, answer.id)
-
         assert copy.await_count == 0
 
     @pytest.mark.parametrize("found", ["missing", "elsewhere", "user"])
@@ -239,10 +231,8 @@ class TestForkingIsRefused:
             "user": _message(source, role="user"),
         }[found]
         copy = _forkable(monkeypatch, service, source, answer)
-
         with pytest.raises(NotFoundError):
             await _fork(service, source, uuid4())
-
         assert copy.await_count == 0
 
     @pytest.mark.parametrize("status", ["running", "awaiting_approval", "awaiting_answer"])
@@ -262,10 +252,8 @@ class TestForkingIsRefused:
             "run_outcomes",
             AsyncMock(return_value={earlier_run: RunOutcome(status=status, duration_ms=None)}),
         )
-
         with pytest.raises(BadRequestError) as refused:
             await _fork(service, source, answer.id)
-
         assert refused.value.details["run_status"] == status
         assert copy.await_count == 0
 
@@ -276,9 +264,7 @@ class TestTheOriginIsTheOwnersAlone:
         fork = _conversation(forked_from=source_id)
         titles = AsyncMock(return_value={source_id: "Plan"})
         monkeypatch.setattr(conversation_repo, "owned_titles", titles)
-
         await service._attach_fork_origins([fork], user_id=OWNER_ID)
-
         assert titles.await_args.kwargs == {"owner_id": OWNER_ID, "conversation_ids": {source_id}}
         assert fork.forked_from.conversation_id == source_id
         assert fork.forked_from.message_id == fork.forked_from_message_id
@@ -288,9 +274,7 @@ class TestTheOriginIsTheOwnersAlone:
         fork = _conversation(forked_from=uuid4())
         titles = AsyncMock(return_value={})
         monkeypatch.setattr(conversation_repo, "owned_titles", titles)
-
         await service._attach_fork_origins([fork], user_id=uuid4())
-
         assert fork.forked_from is None
         assert titles.await_count == 0
 
@@ -298,9 +282,7 @@ class TestTheOriginIsTheOwnersAlone:
         """`owned_titles` answers only for sources the reader owns; anything else stays unnamed."""
         fork = _conversation(forked_from=uuid4())
         monkeypatch.setattr(conversation_repo, "owned_titles", AsyncMock(return_value={}))
-
         await service._attach_fork_origins([fork], user_id=OWNER_ID)
-
         assert fork.forked_from is None
 
     async def test_a_read_with_no_reader_or_no_fork_asks_nothing(self, service, monkeypatch):
@@ -308,10 +290,8 @@ class TestTheOriginIsTheOwnersAlone:
         monkeypatch.setattr(conversation_repo, "owned_titles", titles)
         fork = _conversation(forked_from=uuid4())
         plain = _conversation()
-
         await service._attach_fork_origins([fork], user_id=None)
         await service._attach_fork_origins([plain], user_id=OWNER_ID)
-
         assert fork.forked_from is None
         assert plain.forked_from is None
         assert titles.await_count == 0
@@ -416,8 +396,8 @@ async def test_externalized_summary_failure_refuses_before_creating_rows(
     elif failure == "size":
         monkeypatch.setattr(conversation_service, "MAX_FORK_BYTES", 100)
     elif failure == "serialized_size":
-        monkeypatch.setattr(conversation_service, "MAX_FORK_BYTES", 10_000)
-        monkeypatch.setattr(conversation_repo, "fork_summary_bytes", AsyncMock(return_value=10_001))
+        monkeypatch.setattr(conversation_service, "MAX_FORK_BYTES", 10000)
+        monkeypatch.setattr(conversation_repo, "fork_summary_bytes", AsyncMock(return_value=10001))
     elif failure == "count":
         monkeypatch.setattr(conversation_service, "MAX_FORK_MEDIA_READS", 0)
     elif failure == "timeout":
@@ -428,11 +408,7 @@ async def test_externalized_summary_failure_refuses_before_creating_rows(
         monkeypatch.setattr(LocalFileStorage, "size", slow)
         monkeypatch.setattr(conversation_service, "FORK_MEDIA_TIMEOUT", 0.001)
     else:
-        # A valid envelope must still refuse an unreadable media reference.
-        malformed = {
-            **checkpoint,
-            "messages": [{"__harness_external_media__": True, "uri": 123}],
-        }
+        malformed = {**checkpoint, "messages": [{"__harness_external_media__": True, "uri": 123}]}
         monkeypatch.setattr(
             conversation_repo,
             "fork_summary",
@@ -576,7 +552,6 @@ async def test_notification_visibility_batches_direct_shares_and_checks_only_rem
     service, monkeypatch
 ):
     from app.repositories import conversation_share_repo
-    from app.services import conversation as conversation_service
 
     owner, shared, revoked, workflow, project, channel, trigger = [
         _conversation(user_id=uuid4()) for _ in range(7)
@@ -595,13 +570,17 @@ async def test_notification_visibility_batches_direct_shares_and_checks_only_rem
     monkeypatch.setattr(
         conversation_repo, "channel_thread_ids", AsyncMock(return_value={channel.id})
     )
-    monkeypatch.setattr(service, "visible_project_ids", AsyncMock(return_value=[]))
-    membership = AsyncMock(return_value=True)
     monkeypatch.setattr(
-        conversation_service.channel_membership, "confirms_participation", membership
+        "app.services.authz.conversation_policy.visible_project_ids_for",
+        AsyncMock(return_value=[]),
     )
+    membership = AsyncMock(return_value=True)
+    monkeypatch.setattr("app.services.channels.membership.confirms_participation", membership)
     monkeypatch.setattr(conversation_repo, "trigger_log_ids", AsyncMock(return_value={trigger.id}))
-    monkeypatch.setattr(service, "_may_read_trigger_log", AsyncMock(return_value=True))
+    monkeypatch.setattr(
+        "app.services.authz.conversation_policy.may_read_trigger_log",
+        AsyncMock(return_value=True),
+    )
     ids = {row.id for row in rows}
     assert await service.visible_conversation_ids(_ctx(), ids) == {
         owner.id,
@@ -613,7 +592,8 @@ async def test_notification_visibility_batches_direct_shares_and_checks_only_rem
     shares.assert_awaited_once()
     membership.assert_awaited_once_with(service.db, conversation_id=channel.id, user_id=OWNER_ID)
     monkeypatch.setattr(
-        service, "visible_project_ids", AsyncMock(return_value=[project.project_id])
+        "app.services.authz.conversation_policy.visible_project_ids_for",
+        AsyncMock(return_value=[project.project_id]),
     )
     assert project.id in await service.visible_conversation_ids(_ctx(), ids)
 
@@ -622,13 +602,35 @@ async def test_notification_visibility_fails_closed_without_a_reader_or_ids(serv
     assert await service.visible_conversation_ids(_ctx(), set()) == set()
     assert (
         await service.visible_conversation_ids(
-            AuthContext(user_id=None, organization_id=ORG_ID, role=None), {uuid4()}
+            Principal(
+                user_id=None,
+                organization_id=ORG_ID,
+                active_member_role=None,
+                credential=Credential.SESSION,
+                execution=Execution.REQUEST,
+                impersonator_id=None,
+                key_scopes=None,
+                deployment_admin_granted=False,
+                account_is_app_admin=False,
+            ),
+            {uuid4()},
         )
         == set()
     )
     assert (
         await service.visible_conversation_ids(
-            AuthContext(user_id=OWNER_ID, organization_id=None, role=None), {uuid4()}
+            Principal(
+                user_id=OWNER_ID,
+                organization_id=None,
+                active_member_role=None,
+                credential=Credential.SESSION,
+                execution=Execution.REQUEST,
+                impersonator_id=None,
+                key_scopes=None,
+                deployment_admin_granted=False,
+                account_is_app_admin=False,
+            ),
+            {uuid4()},
         )
         == set()
     )
@@ -638,7 +640,6 @@ async def test_notification_visibility_does_not_trust_a_former_channel_or_trigge
     service, monkeypatch
 ):
     from app.repositories import conversation_share_repo
-    from app.services import conversation as conversation_service
 
     channel = _conversation(user_id=None)
     channel.origin = None
@@ -648,12 +649,14 @@ async def test_notification_visibility_does_not_trust_a_former_channel_or_trigge
         conversation_repo, "channel_thread_ids", AsyncMock(return_value={channel.id})
     )
     monkeypatch.setattr(
-        conversation_service.channel_membership,
-        "confirms_participation",
+        "app.services.channels.membership.confirms_participation",
         AsyncMock(return_value=False),
     )
     monkeypatch.setattr(conversation_repo, "trigger_log_ids", AsyncMock(return_value={channel.id}))
-    monkeypatch.setattr(service, "_may_read_trigger_log", AsyncMock(return_value=False))
+    monkeypatch.setattr(
+        "app.services.authz.conversation_policy.may_read_trigger_log",
+        AsyncMock(return_value=False),
+    )
     assert await service.visible_conversation_ids(_ctx(), {channel.id}) == set()
     monkeypatch.setattr(conversation_repo, "read_candidates", AsyncMock(return_value=[]))
     assert await service.visible_conversation_ids(_ctx(), {uuid4()}) == set()

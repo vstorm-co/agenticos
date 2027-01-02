@@ -21,8 +21,8 @@ from markdown_it.token import Token
 from pydantic import BaseModel, ConfigDict, Field, JsonValue
 
 from app.core.exceptions import NotFoundError
-from app.core.permissions import AuthContext
 from app.db.session import get_worker_db_context
+from app.services.authz import Principal
 from app.services.rag_document import RAGDocumentService
 from app.services.virtual_tables.facade import VirtualTableService
 from app.services.workflow_execution import context
@@ -64,7 +64,7 @@ class _ImageNotFound(Exception):
 async def _read(
     tables: VirtualTableService,
     documents: RAGDocumentService,
-    auth: AuthContext,
+    auth: Principal,
     address: str,
 ) -> tuple[bytes, str] | None:
     """The image an address names and its media type, `None` for an address left as it is."""

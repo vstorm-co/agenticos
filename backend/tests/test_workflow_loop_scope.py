@@ -1,5 +1,4 @@
 """A loop's body is the steps that name it, not the steps its wires reach (#2770).
-
 Membership used to be derived by walking wires from the loop's `body` port, so
 deleting a wire inside a body dropped what came after it out of the loop, a
 second wire from `body` made a step reachable from the start of every iteration
@@ -15,18 +14,14 @@ from unittest.mock import MagicMock
 import pytest
 from pydantic import ValidationError
 
-from app.core.permissions import AuthContext, OrgRoleName
+from app.core.permissions import OrgRoleName
+from app.services.authz import Principal
+from app.services.authz.types import Credential, Execution
 from app.workflows import _registry
 from app.workflows.contracts.io import Binding, NodeOutputRef
 from app.workflows.graph.errors import GraphValidationError
 from app.workflows.graph.legacy import adopt_named_loop_bodies
-from app.workflows.graph.model import (
-    Edge,
-    NodeInstance,
-    NodePosition,
-    WorkflowGraph,
-    loop_item_of,
-)
+from app.workflows.graph.model import Edge, NodeInstance, NodePosition, WorkflowGraph, loop_item_of
 from app.workflows.graph.validate import (
     analyze_graph,
     derive_scopes,
@@ -39,8 +34,18 @@ from app.workflows.triggers import entry_graph
 pytestmark = pytest.mark.anyio
 
 
-def _ctx() -> AuthContext:
-    return AuthContext(user_id=uuid.uuid4(), organization_id=uuid.uuid4(), role=OrgRoleName.OWNER)
+def _ctx() -> Principal:
+    return Principal(
+        user_id=uuid.uuid4(),
+        organization_id=uuid.uuid4(),
+        active_member_role=OrgRoleName.OWNER,
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+    )
 
 
 def _node(definition_id: str, scope: NodeInstance | None = None, **extra: Any) -> NodeInstance:
@@ -122,9 +127,6 @@ class _Loop:
         )
 
 
-# The definitions
-
-
 def test_a_loop_has_no_port_to_wire_its_body_from():
     foreach = _registry.get("control.foreach", 1)
     assert [port.id for port in foreach.ports if port.kind == "output"] == ["done"]
@@ -133,9 +135,6 @@ def test_a_loop_has_no_port_to_wire_its_body_from():
 def test_a_loop_item_takes_no_wire_in():
     item = _registry.get("loop.item", 1)
     assert [port.id for port in item.ports if port.kind == "input"] == []
-
-
-# Membership
 
 
 def test_a_body_is_the_steps_that_name_their_loop():
@@ -197,9 +196,6 @@ def test_the_loop_item_of_a_loop_is_found_by_membership():
     assert loop_item_of(derive_scopes(shape.graph()), shape.loop.id) == shape.item.id
 
 
-# Publishing
-
-
 async def test_a_loop_without_any_wire_into_its_body_publishes():
     shape = _Loop()
     graph = shape.graph(bindings=(_bind(shape.yield_, "value", shape.entry, "out", "payload"),))
@@ -252,7 +248,7 @@ async def test_a_step_naming_something_that_is_not_a_loop_is_refused():
     shape = _Loop()
     stray = _node("data.map", shape.entry, config=_MAP)
     graph = shape.graph(
-        nodes=(shape.entry, shape.loop, shape.item, shape.step, shape.yield_, shape.out, stray),
+        nodes=(shape.entry, shape.loop, shape.item, shape.step, shape.yield_, shape.out, stray)
     )
     assert any("is not a loop" in p for p in await _problems(graph))
 
@@ -268,7 +264,7 @@ async def test_a_step_naming_a_loop_not_in_the_graph_is_refused():
         scope_id=uuid.uuid4(),
     )
     graph = shape.graph(
-        nodes=(shape.entry, shape.loop, shape.item, shape.step, shape.yield_, shape.out, stray),
+        nodes=(shape.entry, shape.loop, shape.item, shape.step, shape.yield_, shape.out, stray)
     )
     assert any("is not in this graph" in p for p in await _problems(graph))
 
@@ -293,17 +289,11 @@ def test_a_body_step_may_read_what_ran_before_the_loop():
     assert {shape.loop.id, shape.item.id} <= precede[shape.step.id]
 
 
-# A run started from one of several triggers
-
-
 def test_a_run_from_a_trigger_keeps_the_whole_body_of_every_loop_it_reaches():
     shape = _Loop()
     kept = entry_graph(shape.graph(), shape.entry.id)
     ids = {node.id for node in kept.nodes}
     assert {shape.item.id, shape.step.id, shape.yield_.id} <= ids
-
-
-# Graphs written before #2770
 
 
 def _legacy(shape: _Loop, *extra_edges: dict[str, Any]) -> dict[str, Any]:

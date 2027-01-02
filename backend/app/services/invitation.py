@@ -14,7 +14,7 @@ from app.core.exceptions import (
     NotFoundError,
     PaymentRequiredError,
 )
-from app.core.permissions import CUSTOM_ROLE, AuthContext, Perm, role_has
+from app.core.permissions import CUSTOM_ROLE
 from app.db.models.organization import (
     Invitation,
     InvitationStatus,
@@ -23,14 +23,14 @@ from app.db.models.organization import (
 from app.repositories import invitation_repo, member_repo, organization_repo, user_repo
 from app.schemas.organization import ReceivedInvitation, StagedInvitationPreview
 from app.services.authz import Action, AuthorizationService, MembershipTarget
+from app.services.authz.personal_policy import as_themselves
 from app.services.authz.principals import PrincipalService
-from app.services.authz.types import Reason
+from app.services.authz.types import Principal, Reason
 from app.services.custom_role import RoleChoice, label_of, resolve_choice, role_snapshot
 from app.services.deployment_settings import DeploymentSettingsService
 from app.services.email.service import get_email_service
 from app.services.invitation_admission import admits_anyone
 from app.services.mfa import require_organization_session
-from app.services.personal_policy import as_themselves
 from app.services.proactive import ProactiveService
 from app.services.room import RoomService
 from app.services.session import SessionService
@@ -137,7 +137,7 @@ class InvitationService:
 
     async def _offerable(
         self,
-        ctx: AuthContext,
+        ctx: Principal,
         organization_id: UUID,
         role: str,
         custom_role_id: UUID | None,
@@ -153,7 +153,7 @@ class InvitationService:
                 details={"authentication": "session_required"},
             )
         decision = AuthorizationService(self.db).decide(
-            PrincipalService.context_facts(ctx),
+            ctx,
             Action.MEMBER_INVITE,
             MembershipTarget(
                 organization_id=organization_id,
@@ -175,7 +175,7 @@ class InvitationService:
         organization_id: UUID,
         email: str,
         role: str,
-        ctx: AuthContext,
+        ctx: Principal,
         *,
         custom_role_id: UUID | None = None,
     ) -> tuple[Invitation, bool]:
@@ -268,7 +268,7 @@ class InvitationService:
         self,
         organization_id: UUID,
         role: str,
-        ctx: AuthContext,
+        ctx: Principal,
         *,
         custom_role_id: UUID | None = None,
         max_uses: int | None = None,
@@ -316,13 +316,23 @@ class InvitationService:
     async def list_for_org(
         self,
         organization_id: UUID,
-        ctx: AuthContext,
+        ctx: Principal,
         *,
         status: str | None = None,
         skip: int = 0,
         limit: int = 100,
     ):
-        if not PrincipalService.holds(ctx, Perm.MEMBERS_MANAGE):
+        from app.services.authz import InvitationTarget
+
+        if (
+            not AuthorizationService()
+            .decide(
+                ctx,
+                Action.INVITATIONS_LIST,
+                InvitationTarget(organization_id=organization_id),
+            )
+            .allowed
+        ):
             raise AuthorizationError(message="Only Owner or Admin can view invitations")
 
         return await invitation_repo.list_for_org(
@@ -536,7 +546,7 @@ class InvitationService:
         return await invitation_repo.expire_stale(self.db)
 
     async def revoke_by_id(
-        self, organization_id: UUID, invitation_id: UUID, ctx: AuthContext
+        self, organization_id: UUID, invitation_id: UUID, ctx: Principal
     ) -> Invitation:
         """Revoke from the members list, addressing the invitation by its id.
 
@@ -554,7 +564,17 @@ class InvitationService:
         if not invite or invite.organization_id != organization_id:
             raise NotFoundError(message="Invitation not found")
 
-        if not PrincipalService.holds(ctx, Perm.MEMBERS_MANAGE):
+        from app.services.authz import InvitationTarget
+
+        if (
+            not AuthorizationService()
+            .decide(
+                ctx,
+                Action.INVITATIONS_REVOKE,
+                InvitationTarget(organization_id=organization_id),
+            )
+            .allowed
+        ):
             raise AuthorizationError(message="Only Owner or Admin can revoke invitations")
 
         if invite.status != InvitationStatus.PENDING.value:
@@ -591,9 +611,33 @@ class InvitationService:
         )
         accepting_user = await user_repo.get_by_id(self.db, requester_id)
         is_own_invite = accepting_user and accepting_user.email.lower() == invite.email
+        from app.services.authz import InvitationTarget
 
-        if not is_own_invite and (
-            not requester or not role_has(requester.role, Perm.MEMBERS_MANAGE, requester.role_perms)
+        actor = (
+            PrincipalService(self.db).for_membership_role(
+                user_id=requester_id,
+                organization_id=invite.organization_id,
+                role=requester.role,
+                role_perms=requester.role_perms,
+                custom_role_id=(
+                    requester.custom_role_id if requester.role == CUSTOM_ROLE else None
+                ),
+            )
+            if requester is not None
+            else Principal.anonymous(invite.organization_id)
+        )
+        if (
+            not AuthorizationService()
+            .decide(
+                actor,
+                Action.INVITATIONS_REVOKE,
+                InvitationTarget(
+                    organization_id=invite.organization_id,
+                    invitee_email=invite.email,
+                    requester_email=None if accepting_user is None else accepting_user.email,
+                ),
+            )
+            .allowed
         ):
             raise AuthorizationError(message="Only Owner or Admin can revoke invitations")
 

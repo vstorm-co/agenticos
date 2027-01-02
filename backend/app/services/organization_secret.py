@@ -49,7 +49,7 @@ from app.core.exceptions import (
     NotFoundError,
 )
 from app.core.field_errors import refused_field
-from app.core.permissions import AuthContext, Perm
+from app.core.permissions import Perm
 from app.core.secret_kinds import (
     NOT_STORED_FOR_ADDRESS,
     NOT_STORED_FOR_ADDRESS_REASON,
@@ -87,14 +87,15 @@ from app.repositories import (
 )
 from app.schemas.resource_grant import as_visibility
 from app.schemas.secret import SecretSummary, SecretUsage
-from app.services.access import (
-    SECRET,
-    OwnedResource,
-    accessible_ids,
-    resolve_access,
-    visible_resource_ids,
+from app.services.access import SECRET, OwnedResource
+from app.services.authz import (
+    Action,
+    AuthorizationService,
+    PrincipalService,
+    SecretTarget,
+    action_for,
 )
-from app.services.authz import PrincipalService
+from app.services.authz.types import Principal
 from app.services.background_jobs import enqueue
 from app.services.dropbox_oauth import DropboxOAuth, PreviousAuthorization, revoke_authorization
 from app.services.notifications import NotificationService
@@ -106,6 +107,26 @@ if TYPE_CHECKING:
     from app.services.email.service import EmailService
     from app.services.integrations.app_auth import ApplicationGrant
     from app.services.model_catalog import CatalogModel
+
+
+async def _authorized(
+    db: AsyncSession,
+    ctx: Principal,
+    secret: OrganizationSecret,
+    perm: Perm,
+    **_: object,
+) -> bool:
+    """Whether `ctx` may exercise `perm` on `secret` via the authz engine."""
+    action = action_for(SECRET.key, perm)
+    if action is None:
+        raise RuntimeError(f"unmapped secret permission: {perm}")
+    decision = await AuthorizationService(db).authorize(
+        ctx,
+        action,
+        SecretTarget(secret_id=secret.id, row=secret),
+    )
+    return decision.allowed
+
 
 # The credentials a connect flow spends: separate kinds even where the fields are
 # identical, because a kind names what a credential is for.
@@ -163,7 +184,7 @@ class OrganizationSecretService:
             )
 
     async def list_secrets(
-        self, ctx: AuthContext, *, purposes: list[str] | None = None
+        self, ctx: Principal, *, purposes: list[str] | None = None
     ) -> list[SecretSummary]:
         """List visible secrets, their usage and the caller's effective actions.
 
@@ -171,26 +192,22 @@ class OrganizationSecretService:
         members:view can see owner and creator identities. Resolve both in
         one directory lookup for the page when that permission is present.
         """
-        # `None` is the role already reaching every key; anything else is the
-        # extra ids a grant opened up. One call answers both, so the scope is
-        # never read twice and the two answers cannot disagree.
-        shared = await visible_resource_ids(
-            self.db, ctx, resource_type=SECRET, perm=Perm.SECRETS_VIEW
+        if ctx.is_anonymous:
+            return []
+        principal = ctx
+        q = organization_secret_repo.listing_select(
+            organization_id=ctx.organization_id, purposes=purposes
         )
-        secrets = await organization_secret_repo.list_secrets(
-            self.db,
-            organization_id=ctx.organization_id,
-            user_id=ctx.subject_id,
-            view_scope=PrincipalService.scope_for(ctx, Perm.SECRETS_VIEW),
-            shared_ids=[] if shared is None else shared,
-            purposes=purposes,
-        )
+        q = await AuthorizationService(self.db).filter_query(principal, Action.SECRETS_VIEW, q)
+        secrets = await organization_secret_repo.fetch_listing(self.db, q)
         can_view_members = PrincipalService.holds(ctx, Perm.MEMBERS_VIEW)
         people: dict[UUID, member_repo.MemberIdentity] = {}
         if can_view_members:
             people = await member_repo.get_identities_for_users(
                 self.db,
                 organization_id=ctx.organization_id,
+                # Both columns, one lookup: a personal key's owner and whoever
+                # stored it are usually the same person and occasionally are not.
                 user_ids=[
                     user_id
                     for secret in secrets
@@ -214,8 +231,8 @@ class OrganizationSecretService:
             organization_id=ctx.organization_id,
             secret_ids=[secret.id for secret in secrets],
         )
-        editable = await accessible_ids(
-            self.db, ctx, secrets, Perm.SECRETS_EDIT, resource_type=SECRET
+        editable = await AuthorizationService(self.db).accessible_ids(
+            principal, Action.SECRETS_EDIT, secrets
         )
         protected = (
             set()
@@ -262,7 +279,7 @@ class OrganizationSecretService:
 
     async def create(
         self,
-        ctx: AuthContext,
+        ctx: Principal,
         *,
         name: str,
         value: StorableSecret,
@@ -357,7 +374,7 @@ class OrganizationSecretService:
 
     async def update(
         self,
-        ctx: AuthContext,
+        ctx: Principal,
         secret_id: UUID,
         *,
         name: str | None = None,
@@ -380,7 +397,7 @@ class OrganizationSecretService:
 
     async def update_reporting(
         self,
-        ctx: AuthContext,
+        ctx: Principal,
         secret_id: UUID,
         *,
         name: str | None = None,
@@ -505,7 +522,7 @@ class OrganizationSecretService:
         await notifications.security_event(entry, recipients=audience)
         return SecretUpdateOutcome(secret, previous_authorization)
 
-    async def delete(self, ctx: AuthContext, secret_id: UUID) -> None:
+    async def delete(self, ctx: Principal, secret_id: UUID) -> None:
         """Delete a secret.
 
         Agents referencing it are not repointed and not blocked from being
@@ -555,7 +572,7 @@ class OrganizationSecretService:
 
     async def resolve_for_bindings(
         self,
-        ctx: AuthContext,
+        ctx: Principal,
         secret_ids: list[UUID],
         *,
         addresses: dict[UUID, list[str]] | None = None,
@@ -600,7 +617,7 @@ class OrganizationSecretService:
         }
 
     async def check_sendable(
-        self, ctx: AuthContext, secret_id: UUID, url: str | None, *, field: str
+        self, ctx: Principal, secret_id: UUID, url: str | None, *, field: str
     ) -> OrganizationSecret:
         """A key the caller may see, stored for the address a member typed beside it.
 
@@ -617,16 +634,14 @@ class OrganizationSecretService:
         secret = await organization_secret_repo.get(
             self.db, secret_id, organization_id=ctx.organization_id
         )
-        if secret is None or not await resolve_access(
-            self.db, ctx, secret, Perm.SECRETS_VIEW, resource_type=SECRET
-        ):
+        if secret is None or not await _authorized(self.db, ctx, secret, Perm.SECRETS_VIEW):
             raise refused_field("secret_id", "That key is not in this organization's vault")
         if url is not None and not may_send(secret.endpoints, url):
             raise refused_field(field, NOT_STORED_FOR_ADDRESS, reason=NOT_STORED_FOR_ADDRESS_REASON)
         return secret
 
     async def open_for_address(
-        self, ctx: AuthContext, secret_id: UUID, url: str
+        self, ctx: Principal, secret_id: UUID, url: str
     ) -> StorableSecret | None:
         """Unseal a key for a request to an address a member chose, at run time.
 
@@ -655,14 +670,14 @@ class OrganizationSecretService:
             key_version=secret.key_version,
         )
 
-    async def chatgpt_models(self, ctx: AuthContext, secret_id: UUID) -> list[CatalogModel]:
+    async def chatgpt_models(self, ctx: Principal, secret_id: UUID) -> list[CatalogModel]:
         """List only the selected visible official ChatGPT account's models."""
         from app.services.chatgpt_plan import account_models
 
         return await account_models(self.db, ctx, secret_id)
 
     async def bedrock_models(
-        self, ctx: AuthContext, secret_id: UUID, *, refresh: bool = False
+        self, ctx: Principal, secret_id: UUID, *, refresh: bool = False
     ) -> list[CatalogModel]:
         """List Bedrock catalog availability for an AWS key pair, without invoking a model.
 
@@ -674,9 +689,7 @@ class OrganizationSecretService:
         secret = await organization_secret_repo.get(
             self.db, secret_id, organization_id=ctx.organization_id
         )
-        if secret is None or not await resolve_access(
-            self.db, ctx, secret, Perm.SECRETS_VIEW, resource_type=SECRET
-        ):
+        if secret is None or not await _authorized(self.db, ctx, secret, Perm.SECRETS_VIEW):
             raise BadRequestError(message="That key is not in this organization's vault")
         if secret.purpose != "bedrock" or secret.kind != SecretKind.AWS_CREDENTIALS.value:
             raise BadRequestError(message="Choose AWS credentials for this provider")
@@ -692,7 +705,7 @@ class OrganizationSecretService:
 
     async def listing_key(
         self,
-        ctx: AuthContext,
+        ctx: Principal,
         provider: str,
         *,
         secret_id: UUID | None = None,
@@ -711,9 +724,7 @@ class OrganizationSecretService:
             secret = await organization_secret_repo.get(
                 self.db, secret_id, organization_id=ctx.organization_id
             )
-            if secret is None or not await resolve_access(
-                self.db, ctx, secret, Perm.SECRETS_VIEW, resource_type=SECRET
-            ):
+            if secret is None or not await _authorized(self.db, ctx, secret, Perm.SECRETS_VIEW):
                 raise BadRequestError(message="That key is not in this organization's vault")
             if secret.purpose != provider or secret.kind != SecretKind.API_KEY.value:
                 raise BadRequestError(message="Choose an API key for this provider")
@@ -793,7 +804,7 @@ class OrganizationSecretService:
         (`speech_to_text_settings`); nothing here chooses one. The plaintext
         goes to the provider with the recording and nowhere else.
 
-        Takes an organization id rather than an `AuthContext`, because a channel
+        Takes an organization id rather than a `Principal`, because a channel
         bot transcribes before there is a sender to build one for.
 
         The row opened is the row checked, read once: a rotation that changes
@@ -824,7 +835,7 @@ class OrganizationSecretService:
         return cast(ApiKeySecret, value).api_key.get_secret_value()
 
     async def usable_smtp_account(
-        self, ctx: AuthContext, secret_id: UUID
+        self, ctx: Principal, secret_id: UUID
     ) -> OrganizationSecret | None:
         """An SMTP account this principal can use, within the current organization."""
         row = await organization_secret_repo.get(
@@ -832,11 +843,11 @@ class OrganizationSecretService:
         )
         if row is None or row.kind != SecretKind.SMTP_ACCOUNT.value:
             return None
-        if not await resolve_access(self.db, ctx, row, Perm.SECRETS_VIEW, resource_type=SECRET):
+        if not await _authorized(self.db, ctx, row, Perm.SECRETS_VIEW):
             return None
         return row
 
-    async def smtp_email_service(self, ctx: AuthContext, secret_id: UUID) -> EmailService | None:
+    async def smtp_email_service(self, ctx: Principal, secret_id: UUID) -> EmailService | None:
         """Hand a permitted account directly to its SMTP transport; no plaintext leaves it.
 
         Returns None after deletion, a kind mismatch or revoked access. The host is
@@ -900,7 +911,7 @@ class OrganizationSecretService:
             )
 
     async def mcp_oauth_client_identity(
-        self, ctx: AuthContext, server_url: str
+        self, ctx: Principal, server_url: str
     ) -> tuple[McpOAuthClientSecret, UUID, UUID] | None:
         """Spend an org-visible client only in the matching server's OAuth flow."""
         try:
@@ -921,12 +932,12 @@ class OrganizationSecretService:
         assert isinstance(value, McpOAuthClientSecret)
         return value, row.id, row.authorization_generation
 
-    async def oauth_app(self, ctx: AuthContext, *, kind: SecretKind) -> OAuthAppSecret:
+    async def oauth_app(self, ctx: Principal, *, kind: SecretKind) -> OAuthAppSecret:
         value, _, _ = await self.oauth_app_identity(ctx, kind=kind)
         return value
 
     async def oauth_app_identity(
-        self, ctx: AuthContext, *, kind: SecretKind
+        self, ctx: Principal, *, kind: SecretKind
     ) -> tuple[OAuthAppSecret, UUID, UUID]:
         """Unseal the organization's OAuth client credentials for a token exchange.
 
@@ -999,7 +1010,7 @@ class OrganizationSecretService:
         The same read as :meth:`oauth_app` with no caller, for the one path that
         has none: a GitHub App delivery arrives at a shared URL with no session,
         and the organization is already established - it is the one holding the
-        grant the installation id selected (#1072). Taking an `AuthContext` here
+        grant the installation id selected (#1072). Taking a `Principal` here
         would mean fabricating one for a request nobody made, which is worse than
         naming the organization.
 
@@ -1104,9 +1115,10 @@ class OrganizationSecretService:
         """
         from app.agents.pi_keys import NativeRuntimeKey
 
-        ctx = await PrincipalService(self.db).for_member(
+        principal = await PrincipalService(self.db).for_member(
             organization_id=organization_id, user_id=user_id
         )
+        ctx = None if principal is None else principal
         if ctx is None:
             raise NotFoundError(message="Secret not found")
         row = await self.get_usable(ctx, secret_id, kind=SecretKind.API_KEY)
@@ -1159,7 +1171,7 @@ class OrganizationSecretService:
 
     async def get_usable(
         self,
-        ctx: AuthContext,
+        ctx: Principal,
         secret_id: UUID,
         *,
         kind: SecretKind,
@@ -1176,7 +1188,7 @@ class OrganizationSecretService:
             raise NotFoundError(message="Secret not found", details={"secret_id": str(secret_id)})
         return secret
 
-    async def get_metadata(self, ctx: AuthContext, secret_id: UUID) -> OrganizationSecret:
+    async def get_metadata(self, ctx: Principal, secret_id: UUID) -> OrganizationSecret:
         """Read an authorized secret reference without opening its Vault value.
 
         Consumers must project public metadata explicitly; the returned row also
@@ -1185,7 +1197,7 @@ class OrganizationSecretService:
         return await self._get(ctx, secret_id)
 
     async def connector_credential(
-        self, ctx: AuthContext, secret_id: UUID, *, kind: SecretKind
+        self, ctx: Principal, secret_id: UUID, *, kind: SecretKind
     ) -> StorableSecret:
         """Open a sync source's credential for one connection test.
 
@@ -1204,7 +1216,7 @@ class OrganizationSecretService:
         )
 
     async def dropbox_app_for_authorization(
-        self, ctx: AuthContext, secret_id: UUID
+        self, ctx: Principal, secret_id: UUID
     ) -> DropboxAppSecret:
         """Open a Dropbox credential the caller may edit, to authorize it again.
 
@@ -1230,7 +1242,7 @@ class OrganizationSecretService:
             key_version=secret.key_version,
         )
 
-    async def refuse_taken_name(self, ctx: AuthContext, name: str) -> None:
+    async def refuse_taken_name(self, ctx: Principal, name: str) -> None:
         """Refuse a name that is in use, as :meth:`create` would.
 
         For a flow that stores a secret only after a redirect, so a taken name is
@@ -1242,7 +1254,7 @@ class OrganizationSecretService:
         await self._refuse_duplicate_name(ctx, name)
 
     async def _get(
-        self, ctx: AuthContext, secret_id: UUID, *, perm: Perm = Perm.SECRETS_VIEW
+        self, ctx: Principal, secret_id: UUID, *, perm: Perm = Perm.SECRETS_VIEW
     ) -> OrganizationSecret:
         """One secret the caller may reach, or reported as missing.
 
@@ -1254,8 +1266,7 @@ class OrganizationSecretService:
         )
         if secret is None:
             raise NotFoundError(message="Secret not found", details={"secret_id": str(secret_id)})
-        allowed = await resolve_access(self.db, ctx, secret, perm, resource_type=SECRET)
-        if not allowed:
+        if not await _authorized(self.db, ctx, secret, perm):
             raise NotFoundError(message="Secret not found", details={"secret_id": str(secret_id)})
         return secret
 
@@ -1279,7 +1290,7 @@ class OrganizationSecretService:
         return compare_digest(token.encode(), opened.refresh_token.get_secret_value().encode())
 
     async def _retire_dropbox(
-        self, ctx: AuthContext, secret: OrganizationSecret, replacement: DropboxAppSecret | None
+        self, ctx: Principal, secret: OrganizationSecret, replacement: DropboxAppSecret | None
     ) -> PreviousAuthorization | None:
         """Queue the revocation of the authorization `secret` holds, as it is replaced or deleted.
 
@@ -1414,7 +1425,7 @@ class OrganizationSecretService:
         )
         await notifications.security_event(entry, recipients=audience)
 
-    async def _refuse_duplicate_name(self, ctx: AuthContext, name: str) -> None:
+    async def _refuse_duplicate_name(self, ctx: Principal, name: str) -> None:
         existing = await organization_secret_repo.get_by_name(
             self.db, name, organization_id=ctx.organization_id
         )
@@ -1445,7 +1456,7 @@ class SecretSharingGuard:
     """Keep the organization-wide MCP client unique when a private secret is shared."""
 
     async def before_visibility(
-        self, db: AsyncSession, ctx: AuthContext, resource: OwnedResource, visibility: Visibility
+        self, db: AsyncSession, ctx: Principal, resource: OwnedResource, visibility: Visibility
     ) -> None:
         assert isinstance(resource, OrganizationSecret)
         if visibility is Visibility.ORG and resource.kind == SecretKind.MCP_OAUTH_CLIENT.value:
@@ -1455,11 +1466,11 @@ class SecretSharingGuard:
             )
 
     async def before_share(
-        self, db: AsyncSession, ctx: AuthContext, resource: OwnedResource, change: ShareChange
+        self, db: AsyncSession, ctx: Principal, resource: OwnedResource, change: ShareChange
     ) -> Deferred | None:
         return None
 
-    async def adopt(self, db: AsyncSession, ctx: AuthContext, resource: OwnedResource) -> None:
+    async def adopt(self, db: AsyncSession, ctx: Principal, resource: OwnedResource) -> None:
         resource.owner_user_id = ctx.user_id
 
 

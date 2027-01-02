@@ -31,7 +31,7 @@ from app.agents.capabilities.artifacts._toolset import (
 )
 from app.agents.deps import AgentDeps
 from app.core.exceptions import AuthorizationError, BadRequestError
-from app.core.permissions import AuthContext, OrgRoleName, Scope
+from app.core.permissions import OrgRoleName
 from app.db.models.agent import Agent
 from app.db.models.artifact import Artifact, ArtifactMediaType, ArtifactVersion
 from app.db.models.audit_log import AppAdminAuditLog
@@ -53,6 +53,8 @@ from app.schemas.virtual_table import ColumnInput, OptionInput, SchemaUpdate, Ta
 from app.services import artifact as artifacts
 from app.services.artifact import ArtifactService
 from app.services.artifact_bindings import check_bindings, fingerprint
+from app.services.authz import Action, AuthorizationService
+from app.services.authz.types import Credential, Execution, Principal
 from app.services.file_storage import LocalFileStorage
 from app.services.retention import RetentionService
 from app.services.virtual_tables import TableViewService, VirtualTableService
@@ -101,6 +103,30 @@ async def _agent(db: AsyncSession, organization: Organization, user: User) -> Ag
     db.add(agent)
     await db.flush()
     return agent
+
+
+def _owner_principal(organization: Organization, user: User, role: str = "owner") -> Principal:
+    return Principal(
+        user_id=user.id,
+        organization_id=organization.id,
+        active_member_role=role,
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+    )
+
+
+async def _listed(db: AsyncSession, principal: Principal, **kwargs) -> tuple[list[Artifact], int]:
+    query = artifact_repo.listing_select(
+        organization_id=kwargs.pop("organization_id", principal.organization_id),
+        user_id=kwargs.pop("user_id", principal.subject_id),
+        **kwargs,
+    )
+    query = await AuthorizationService(db).filter_query(principal, Action.ARTIFACTS_VIEW, query)
+    return await artifact_repo.page_listing(db, query, skip=0, limit=50)
 
 
 async def _publish(
@@ -569,22 +595,14 @@ class TestListing:
             data=b"<p>b</p>",
         )
 
-        shared, _ = await artifact_repo.list_visible(
+        owner = _owner_principal(organization, user)
+        shared, _ = await _listed(
             db,
-            organization_id=organization.id,
-            user_id=user.id,
-            view_scope=Scope.ALL,
+            owner,
             shared_ids=[mine.artifact_id, theirs.artifact_id],
             shared_with_me=True,
         )
-        found, total = await artifact_repo.list_visible(
-            db,
-            organization_id=organization.id,
-            user_id=user.id,
-            view_scope=Scope.ALL,
-            shared_ids=[],
-            search="quarterly",
-        )
+        found, total = await _listed(db, owner, search="quarterly")
 
         assert [item.id for item in shared] == [theirs.artifact_id]
         assert ([item.id for item in found], total) == ([theirs.artifact_id], 1)
@@ -595,29 +613,23 @@ class TestListing:
     ) -> None:
         organization, user, agent = await _tenant(db)
         published = await _publish(db, organization, user, agent, body="<p>x</p>")
-        colleague = uuid.uuid4()
+        colleague = await _member(db, organization, OrgRoleName.MEMBER)
+        owner = _owner_principal(organization, user, OrgRoleName.MEMBER)
+        other = _owner_principal(organization, colleague, OrgRoleName.MEMBER)
 
-        mine, _ = await artifact_repo.list_visible(
-            db,
-            organization_id=organization.id,
-            user_id=user.id,
-            view_scope=Scope.SHARED,
-            shared_ids=[],
+        mine, _ = await _listed(db, owner)
+        theirs, total = await _listed(db, other)
+        db.add(
+            ResourceGrant(
+                organization_id=organization.id,
+                subject_user_id=colleague.id,
+                resource_type="artifact",
+                resource_id=published.artifact_id,
+                level=GrantLevel.READ.value,
+            )
         )
-        theirs, total = await artifact_repo.list_visible(
-            db,
-            organization_id=organization.id,
-            user_id=colleague,
-            view_scope=Scope.SHARED,
-            shared_ids=[],
-        )
-        granted, _ = await artifact_repo.list_visible(
-            db,
-            organization_id=organization.id,
-            user_id=colleague,
-            view_scope=Scope.SHARED,
-            shared_ids=[published.artifact_id],
-        )
+        await db.flush()
+        granted, _ = await _listed(db, other)
 
         assert [item.id for item in mine] == [published.artifact_id]
         assert (theirs, total) == ([], 0)
@@ -629,13 +641,11 @@ class TestListing:
     ) -> None:
         organization, user, agent = await _tenant(db)
         published = await _publish(db, organization, user, agent, body="<p>x</p>")
-        other, _, _ = await _tenant(db)
+        other, other_user, _ = await _tenant(db)
 
-        items, total = await artifact_repo.list_visible(
+        items, total = await _listed(
             db,
-            organization_id=other.id,
-            user_id=user.id,
-            view_scope=Scope.ALL,
+            _owner_principal(other, other_user),
             shared_ids=[published.artifact_id],
         )
 
@@ -765,7 +775,7 @@ class _Bound:
     db: AsyncSession
     organization: Organization
     owner: User
-    ctx: AuthContext
+    ctx: Principal
     agent: Agent
     tables: VirtualTableService
     table: TableRead
@@ -1443,13 +1453,8 @@ class TestAProjectsApps:
             data=b"<p>else</p>",
         )
 
-        items, total = await artifact_repo.list_visible(
-            db,
-            organization_id=organization.id,
-            user_id=user.id,
-            view_scope=Scope.ALL,
-            shared_ids=[],
-            project_id=project.id,
+        items, total = await _listed(
+            db, _owner_principal(organization, user), project_id=project.id
         )
 
         assert total == 1

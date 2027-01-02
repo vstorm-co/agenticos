@@ -20,7 +20,7 @@ from uuid import UUID
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from app.core.exceptions import AppException, NotFoundError
-from app.core.permissions import AuthContext, Perm
+from app.core.permissions import Perm
 from app.db.models.virtual_table import VirtualTable
 from app.repositories import virtual_table_repo
 from app.repositories.virtual_table import CellChange, SortClause
@@ -42,6 +42,7 @@ from app.schemas.table_view import (
     TableViewConfig,
 )
 from app.schemas.virtual_table import ColumnDef, RecordFilter, RecordRead, RecordUpdate
+from app.services.authz.types import Principal
 from app.services.virtual_tables.calendar import _title
 from app.services.virtual_tables.exceptions import InvalidQueryError, RevisionConflictError
 from app.services.virtual_tables.records import RecordOperations, _filters, _search
@@ -162,7 +163,7 @@ class SprintOperations(TimelineOperations):
     """Reading a sprint board's current sprint, and completing one."""
 
     async def read_sprint(
-        self, ctx: AuthContext, table_id: UUID, view_id: UUID, *, on: date, time_zone: str
+        self, ctx: Principal, table_id: UUID, view_id: UUID, *, on: date, time_zone: str
     ) -> SprintRead:
         """Where the sprint running on `on` stands, its days ending at midnight in `time_zone`.
 
@@ -241,7 +242,7 @@ class SprintOperations(TimelineOperations):
         )
 
     async def complete_sprint(
-        self, ctx: AuthContext, table_id: UUID, view_id: UUID, data: SprintComplete
+        self, ctx: Principal, table_id: UUID, view_id: UUID, data: SprintComplete
     ) -> SprintCompleteResult:
         """Move each named record out of `data.sprint_id`, into `data.move_to` or the backlog.
 
@@ -278,7 +279,7 @@ class SprintOperations(TimelineOperations):
 
     async def _move(
         self,
-        ctx: AuthContext,
+        ctx: Principal,
         writer: RecordOperations,
         board: _Board,
         move: SprintMove,
@@ -318,7 +319,7 @@ class SprintOperations(TimelineOperations):
         return None
 
     async def _board(
-        self, ctx: AuthContext, table_id: UUID, view_id: UUID, permission: Perm
+        self, ctx: Principal, table_id: UUID, view_id: UUID, permission: Perm
     ) -> _Board:
         table = await self._load_table(ctx, table_id, permission)
         view = await self._visible_view(ctx, table_id, view_id)
@@ -361,7 +362,7 @@ class SprintOperations(TimelineOperations):
         )
 
     async def _sprints(
-        self, ctx: AuthContext, board: _Board, *, ending_from: date
+        self, ctx: Principal, board: _Board, *, ending_from: date
     ) -> list[SprintRef]:
         """The board's sprints with both dates that end on `ending_from` or later.
 
@@ -381,7 +382,7 @@ class SprintOperations(TimelineOperations):
         )
         return [sprint for row in rows if (sprint := _sprint_ref(board, row)) is not None]
 
-    async def _sprint(self, ctx: AuthContext, board: _Board, record_id: UUID) -> SprintRef | None:
+    async def _sprint(self, ctx: Principal, board: _Board, record_id: UUID) -> SprintRef | None:
         """One sprint of the board by id, or None when it is not one with both dates."""
         row = await virtual_table_repo.get_record(
             self.db,
@@ -392,7 +393,7 @@ class SprintOperations(TimelineOperations):
         return None if row is None else _sprint_ref(board, RecordRead.model_validate(row))
 
     async def _sprint_records(
-        self, ctx: AuthContext, board: _Board, sprint_id: UUID
+        self, ctx: Principal, board: _Board, sprint_id: UUID
     ) -> tuple[list[RecordRead], bool]:
         config = board.config
         in_sprint = RecordFilter(
@@ -408,7 +409,7 @@ class SprintOperations(TimelineOperations):
         )
 
     async def _open_records(
-        self, ctx: AuthContext, board: _Board, sprint_id: UUID
+        self, ctx: Principal, board: _Board, sprint_id: UUID
     ) -> tuple[list[RecordRead], bool]:
         """The sprint's records outside its done lanes, read apart from the summary's sample.
 

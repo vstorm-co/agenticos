@@ -14,7 +14,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.blocking import run_blocking
 from app.core.exceptions import AuthorizationError, BadRequestError
-from app.core.permissions import AuthContext, Perm
+from app.core.permissions import Perm
 from app.core.skill_files import (
     MAX_SKILL_FILE_BYTES,
     MAX_SKILL_PACKAGE_BYTES,
@@ -29,6 +29,7 @@ from app.schemas.skill import SkillCreate
 from app.schemas.skill_package import SkillPackageApplied, SkillPackageFile, SkillPackagePreview
 from app.services.artifact_scan import ScannedPart, scan_off_loop, skill_parts
 from app.services.authz import PrincipalService
+from app.services.authz.types import Principal
 from app.services.skill_library import split_frontmatter
 
 
@@ -217,7 +218,7 @@ class SkillPackageService:
 
     @staticmethod
     async def _parse(
-        ctx: AuthContext, files: Sequence[tuple[str, bytes]], *, archive: bool
+        ctx: Principal, files: Sequence[tuple[str, bytes]], *, archive: bool
     ) -> SkillPackage:
         if not PrincipalService.holds(ctx, Perm.SKILLS_CREATE):
             raise AuthorizationError(message="Creating a skill requires skills:create")
@@ -228,14 +229,14 @@ class SkillPackageService:
         return await run_blocking(read_package_files, files)
 
     async def preview(
-        self, ctx: AuthContext, files: Sequence[tuple[str, bytes]], *, archive: bool
+        self, ctx: Principal, files: Sequence[tuple[str, bytes]], *, archive: bool
     ) -> SkillPackagePreview:
         package = await self._parse(ctx, files, archive=archive)
         return package.preview(await scan_off_loop(package.parts()))
 
     async def apply(
         self,
-        ctx: AuthContext,
+        ctx: Principal,
         files: Sequence[tuple[str, bytes]],
         *,
         archive: bool,

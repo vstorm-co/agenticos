@@ -12,7 +12,7 @@ import pytest
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.permissions import AuthContext, OrgRoleName
+from app.core.permissions import OrgRoleName
 from app.db.models.agent import Agent
 from app.db.models.agent_run import (
     AgentRun,
@@ -27,6 +27,7 @@ from app.db.models.organization import Organization, OrganizationMember
 from app.db.models.user import User
 from app.repositories import agent_run_repo
 from app.services.approvals import ApprovalService
+from app.services.authz.types import Credential, Execution, Principal
 
 pytestmark = [pytest.mark.anyio, pytest.mark.security]
 
@@ -141,8 +142,16 @@ async def _plan(
 
 
 async def _consent(db: AsyncSession, run: AgentRun, person: User, args: dict | None = None):
-    ctx = AuthContext(
-        user_id=person.id, organization_id=run.organization_id, role=OrgRoleName.MEMBER
+    ctx = Principal(
+        user_id=person.id,
+        organization_id=run.organization_id,
+        active_member_role=OrgRoleName.MEMBER,
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
     )
     return await ApprovalService(db).plan_consent(
         ctx,

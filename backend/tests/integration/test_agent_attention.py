@@ -15,7 +15,7 @@ from sqlalchemy import func, select
 
 from app.agents.spec import AgentSpec
 from app.core.exceptions import AuthorizationError
-from app.core.permissions import ROLE_PERMS, AuthContext, OrgRoleName, Perm, Scope
+from app.core.permissions import ROLE_PERMS, OrgRoleName, Perm, Scope
 from app.db.models.agent import Agent, AgentKind, AgentVersion
 from app.db.models.agent_run import AgentRun, RunSurface
 from app.db.models.conversation import Conversation, Message
@@ -25,6 +25,7 @@ from app.db.models.resource_grant import GrantLevel, ResourceGrant, Visibility
 from app.db.models.user import User
 from app.repositories import agent_run as agent_run_repo
 from app.repositories import message_rating as rating_repo
+from app.services.authz.types import Credential, Execution, Principal
 from app.services.stats import StatsService
 
 pytestmark = pytest.mark.anyio
@@ -190,11 +191,32 @@ async def test_an_agent_the_reader_may_not_view_is_left_out(db, monkeypatch) -> 
     service = StatsService(db)
 
     everything = await service.attention(
-        AuthContext(user_id=world["owner"].id, organization_id=org, role=OrgRoleName.OWNER),
+        Principal(
+            user_id=world["owner"].id,
+            organization_id=org,
+            active_member_role=OrgRoleName.OWNER,
+            account_is_app_admin=False,
+            execution=Execution.REQUEST,
+            credential=Credential.SESSION,
+            impersonator_id=None,
+            key_scopes=None,
+            deployment_admin_granted=False,
+        ),
         **window,
     )
     theirs = await service.attention(
-        AuthContext(user_id=world["reader"].id, organization_id=org, role=_READER), **window
+        Principal(
+            user_id=world["reader"].id,
+            organization_id=org,
+            active_member_role=_READER,
+            account_is_app_admin=False,
+            execution=Execution.REQUEST,
+            credential=Credential.SESSION,
+            impersonator_id=None,
+            key_scopes=None,
+            deployment_admin_granted=False,
+        ),
+        **window,
     )
 
     assert [
@@ -215,10 +237,16 @@ async def test_an_agent_the_reader_may_not_view_is_left_out(db, monkeypatch) -> 
 @pytest.mark.security
 async def test_it_is_refused_without_runs_view(db) -> None:
     world = await _world(db)
-    member = AuthContext(
+    member = Principal(
         user_id=world["reader"].id,
         organization_id=world["organization"].id,
-        role=OrgRoleName.MEMBER,
+        active_member_role=OrgRoleName.MEMBER,
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
     )
 
     with pytest.raises(AuthorizationError):
@@ -244,7 +272,17 @@ async def test_only_agents_people_use_are_named_not_the_platforms_own(db) -> Non
     today = _NOW.date()
 
     result = await StatsService(db).attention(
-        AuthContext(user_id=owner.id, organization_id=organization.id, role=OrgRoleName.OWNER),
+        Principal(
+            user_id=owner.id,
+            organization_id=organization.id,
+            active_member_role=OrgRoleName.OWNER,
+            account_is_app_admin=False,
+            execution=Execution.REQUEST,
+            credential=Credential.SESSION,
+            impersonator_id=None,
+            key_scopes=None,
+            deployment_admin_granted=False,
+        ),
         from_date=today - timedelta(days=1),
         to_date=today + timedelta(days=1),
     )
@@ -259,7 +297,17 @@ async def test_publishing_a_version_clears_what_the_version_before_it_did(db) ->
     await _rated(db, agent, [owner], -1)
     await _run(db, agent, status="failed")
     service = StatsService(db)
-    ctx = AuthContext(user_id=owner.id, organization_id=organization.id, role=OrgRoleName.OWNER)
+    ctx = Principal(
+        user_id=owner.id,
+        organization_id=organization.id,
+        active_member_role=OrgRoleName.OWNER,
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+    )
     today = _NOW.date()
     window = {"from_date": today - timedelta(days=1), "to_date": today + timedelta(days=1)}
 

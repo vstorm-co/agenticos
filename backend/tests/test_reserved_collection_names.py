@@ -31,10 +31,12 @@ import pytest
 
 import app.db.models  # noqa: F401  - registers every table on the metadata
 from app.core.exceptions import BadRequestError
-from app.core.permissions import AuthContext, OrgRoleName
+from app.core.permissions import OrgRoleName
 from app.db.base import Base
 from app.db.vector_tables import VECTOR_TABLE_PREFIX, collides_with_model_table
 from app.schemas.knowledge_base import KnowledgeBaseCreate
+from app.services.authz import Principal
+from app.services.authz.types import Credential, Execution
 from app.services.knowledge_base import KnowledgeBaseService
 from app.services.rag.config import DEFAULT_COLLECTION_NAME
 from app.services.rag.vectorstore import PgVectorStore
@@ -219,12 +221,17 @@ class TestKnowledgeBaseCreate:
     """
 
     @staticmethod
-    def _ctx() -> AuthContext:
-        return AuthContext(
+    def _ctx() -> Principal:
+        return Principal(
             user_id=uuid.uuid4(),
             organization_id=uuid.uuid4(),
-            role=OrgRoleName.OWNER.value,
-            is_app_admin=False,
+            active_member_role=OrgRoleName.OWNER.value,
+            account_is_app_admin=False,
+            execution=Execution.REQUEST,
+            credential=Credential.SESSION,
+            impersonator_id=None,
+            key_scopes=None,
+            deployment_admin_granted=False,
         )
 
     @staticmethod

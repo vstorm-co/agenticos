@@ -12,7 +12,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.agents.spec import AgentSpec
 from app.agents.system_agents import IMPROVER
 from app.core.exceptions import AuthorizationError, NotFoundError
-from app.core.permissions import AuthContext, OrgRoleName, Perm
+from app.core.permissions import OrgRoleName, Perm
 from app.db.models.agent import Agent
 from app.db.models.agent_run import AgentRun
 from app.db.models.resource_grant import GrantLevel, ResourceGrant, Visibility
@@ -23,7 +23,7 @@ from app.schemas.skill import SkillUpdate
 from app.schemas.skill_usage import SkillUseRecord
 from app.schemas.token_pricing import TokenPricing
 from app.services.authoring import AuthoringService
-from app.services.authz import PrincipalService
+from app.services.authz import Principal, PrincipalService
 from app.services.improvement_states import criterion_owners
 from app.services.skills import SKILL_BODY_CHARS, SkillService
 from tests.integration.test_authoring import (
@@ -48,7 +48,7 @@ RETURNS = (
 )
 
 
-async def _skill(db: AsyncSession, ctx: AuthContext, name: str, content: str) -> Skill:
+async def _skill(db: AsyncSession, ctx: Principal, name: str, content: str) -> Skill:
     return await SkillService(db).create(
         ctx, name=name, description=f"How {name} works", content=content, visibility=Visibility.ORG
     )
@@ -68,7 +68,7 @@ def _use(skill: Skill, agent: Agent, version_id: uuid.UUID | None = None) -> Ski
     )
 
 
-async def _used(db: AsyncSession, ctx: AuthContext, run: AgentRun, *uses: SkillUseRecord) -> None:
+async def _used(db: AsyncSession, ctx: Principal, run: AgentRun, *uses: SkillUseRecord) -> None:
     await skill_usage_repo.record_uses(
         db,
         list(uses),
@@ -419,7 +419,7 @@ def _with_runs_view():
     """The caller's role, plus `runs:view` - so only a skill's own access can hide it."""
     held = PrincipalService.holds
 
-    def holds(ctx: AuthContext, perm: Perm, **kwargs: object) -> bool:
+    def holds(ctx: Principal, perm: Perm, **kwargs: object) -> bool:
         return perm == Perm.RUNS_VIEW or held(ctx, perm, **kwargs)
 
     return patch.object(PrincipalService, "holds", holds)

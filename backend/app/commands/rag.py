@@ -24,7 +24,14 @@ import click
 from app.commands import command, error, info, success, warning
 from app.core.background import drain
 from app.core.exceptions import AppException
-from app.core.permissions import AuthContext
+from app.services.authz.types import Principal
+
+
+def _anonymous_cli(organization_id: UUID) -> Principal:
+    """A shell prompt has no person; keep the old anonymous request facts."""
+    return Principal.anonymous(organization_id)
+
+
 from app.db.models.knowledge_base import KBScope
 from app.db.session import get_db_context
 from app.db.vector_tables import VectorScope, VectorWriterKind
@@ -797,7 +804,7 @@ def rag_source_add(
                 # organization, not about whoever hosts it. The tenant check still
                 # applies.
                 source = await svc.create_source(
-                    data, ctx=AuthContext.anonymous(organization_id), knowledge_base=owned[0]
+                    data, ctx=_anonymous_cli(organization_id), knowledge_base=owned[0]
                 )
             except (ValueError, AppException) as e:
                 error(f"Failed to create source: {e}")
@@ -836,9 +843,7 @@ def rag_source_remove(source_id: str, yes: bool) -> None:
                 # context carries no subject either, which is what the audit
                 # entry records: removed, by nobody a session can name (#983).
                 source = await svc.get_source(source_id)
-                await svc.delete_source(
-                    source_id, ctx=AuthContext.anonymous(source.organization_id)
-                )
+                await svc.delete_source(source_id, ctx=_anonymous_cli(source.organization_id))
                 success(f"Sync source '{source_id}' removed.")
             except Exception as e:
                 error(f"Failed to remove source: {e}")

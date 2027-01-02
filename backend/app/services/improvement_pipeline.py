@@ -41,7 +41,7 @@ from app.core.exceptions import (
 )
 from app.core.field_errors import field_details, refused_field
 from app.core.hidden_text import holds_refused
-from app.core.permissions import AuthContext, Perm, Scope
+from app.core.permissions import Perm, Scope
 from app.db.models.agent import Agent, AgentStatus
 from app.db.models.authoring import (
     AuthoringStatus,
@@ -148,12 +148,12 @@ from app.schemas.notification import CriterionSources
 from app.schemas.scoring import DatasetScoring
 from app.services import authoring_fields, authoring_hunks, change_feed
 from app.services import improvement_states as rules
-from app.services.access import DATASET, SKILL, accessible_ids
 from app.services.agent_registry import AgentRegistryService
 from app.services.authoring import AuthoringService, refuse_never_accepted
 from app.services.authoring_config import published_spec
 from app.services.authoring_evidence import MAX_EVIDENCE_RUNS, EvidencePack, PackedRun
-from app.services.authz import PrincipalService
+from app.services.authz import Action, AuthorizationService, PrincipalService
+from app.services.authz.types import Principal
 from app.services.background_jobs import enqueue
 from app.services.collection_access import readable_kb, writable_kb
 from app.services.criterion_access import criterion_source_access
@@ -349,7 +349,7 @@ class ImprovementPipelineService:
         self.authoring = AuthoringService(db)
         self.evals = EvalRunService(db)
 
-    async def _inputs(self, ctx: AuthContext, agent_id: UUID, target: ImprovementTarget) -> Inputs:
+    async def _inputs(self, ctx: Principal, agent_id: UUID, target: ImprovementTarget) -> Inputs:
         agent = await self.registry.get(ctx, agent_id, perm=Perm.AGENTS_EDIT)
         refuse_system_agent(agent, action="an improvement session")
         if not PrincipalService.holds(ctx, Perm.RUNS_VIEW):
@@ -412,14 +412,14 @@ class ImprovementPipelineService:
             helper,
         )
 
-    async def knowledge_sources(self, ctx: AuthContext, run: ImprovementRun) -> KnowledgeSources:
+    async def knowledge_sources(self, ctx: Principal, run: ImprovementRun) -> KnowledgeSources:
         """Writable bound bases and bad answers from the frozen, unerased evidence only."""
         await self.ensure_current(ctx, run.id, allow_finished=True)
         agent = await self.registry.get(ctx, run.agent_id, perm=Perm.AGENTS_EDIT)
         return await self._knowledge_sources(ctx, agent, run.id)
 
     async def _knowledge_sources(
-        self, ctx: AuthContext, agent: Agent, evidence: EvidencePack | UUID
+        self, ctx: Principal, agent: Agent, evidence: EvidencePack | UUID
     ) -> KnowledgeSources:
         """`evidence` is a pack already read, or the session whose frozen pack to read.
 
@@ -460,7 +460,7 @@ class ImprovementPipelineService:
         )
 
     async def _knowledge_branches(
-        self, ctx: AuthContext, run: ImprovementRun
+        self, ctx: Principal, run: ImprovementRun
     ) -> tuple[int, int, list[UUID]]:
         sources = await self.knowledge_sources(ctx, run)
         ids, messages, source_runs = (
@@ -509,7 +509,7 @@ class ImprovementPipelineService:
         ]
         return agent, missing, excluded
 
-    async def _knowledge_exclusions(self, ctx: AuthContext, run: ImprovementRun) -> list[UUID]:
+    async def _knowledge_exclusions(self, ctx: Principal, run: ImprovementRun) -> list[UUID]:
         first = await improvement_repo.get_iteration(
             self.db, organization_id=run.organization_id, run_id=run.id, number=1
         )
@@ -524,7 +524,7 @@ class ImprovementPipelineService:
         return []
 
     async def _knowledge_step(
-        self, ctx: AuthContext, run: ImprovementRun, iteration: ImprovementIteration
+        self, ctx: Principal, run: ImprovementRun, iteration: ImprovementIteration
     ) -> None:
         if run.stage == Stage.DRAFTING:
             # Sessions draft nothing; a row stored in this stage moves on as if its sort just ended.
@@ -604,7 +604,7 @@ class ImprovementPipelineService:
 
     async def _first_measurement(
         self,
-        ctx: AuthContext,
+        ctx: Principal,
         inputs: Inputs,
         request: EvalRunRequest,
         pack: EvidencePack,
@@ -631,7 +631,7 @@ class ImprovementPipelineService:
 
     async def _estimate(
         self,
-        ctx: AuthContext,
+        ctx: Principal,
         inputs: Inputs,
         target: ImprovementTarget,
         pack: EvidencePack,
@@ -720,7 +720,7 @@ class ImprovementPipelineService:
             reason=proposal.reason,
         )
 
-    async def _guidance(self, ctx: AuthContext, helper: DatasetHelper) -> HelperGuidance | None:
+    async def _guidance(self, ctx: Principal, helper: DatasetHelper) -> HelperGuidance | None:
         """The dataset's guidance for the improver, named by a current member's name alone.
 
         A person who left, or whose id is not a member here, is a former member: an
@@ -745,7 +745,7 @@ class ImprovementPipelineService:
         )
 
     async def _evidence(
-        self, ctx: AuthContext, inputs: Inputs, target: ImprovementTarget
+        self, ctx: Principal, inputs: Inputs, target: ImprovementTarget
     ) -> EvidencePack:
         """What a new session would read: one pack, priced and frozen from the same read."""
         return await self.authoring.evidence.for_agent(
@@ -756,13 +756,13 @@ class ImprovementPipelineService:
         )
 
     async def estimate(
-        self, ctx: AuthContext, agent_id: UUID, target: ImprovementTarget
+        self, ctx: Principal, agent_id: UUID, target: ImprovementTarget
     ) -> ImprovementEstimate:
         inputs = await self._inputs(ctx, agent_id, target)
         return await self._estimate(ctx, inputs, target, await self._evidence(ctx, inputs, target))
 
     async def start(
-        self, ctx: AuthContext, agent_id: UUID, data: ImprovementStart
+        self, ctx: Principal, agent_id: UUID, data: ImprovementStart
     ) -> ImprovementRead:
         inputs = await self._inputs(ctx, agent_id, data)
         pack = await self._evidence(ctx, inputs, data)
@@ -843,7 +843,7 @@ class ImprovementPipelineService:
         return await self._read(ctx, run)
 
     async def _check_search(
-        self, ctx: AuthContext, data: ImprovementStart, estimate: ImprovementEstimate
+        self, ctx: Principal, data: ImprovementStart, estimate: ImprovementEstimate
     ) -> None:
         """Refuse a search the dataset or the chosen grading model cannot carry."""
         assert data.search is not None
@@ -902,7 +902,7 @@ class ImprovementPipelineService:
 
     async def _row(
         self,
-        ctx: AuthContext,
+        ctx: Principal,
         agent_id: UUID,
         run_id: UUID,
         *,
@@ -926,7 +926,7 @@ class ImprovementPipelineService:
 
     async def evidence(
         self,
-        ctx: AuthContext,
+        ctx: Principal,
         agent_id: UUID,
         *,
         run_id: UUID | None = None,
@@ -1052,7 +1052,7 @@ class ImprovementPipelineService:
         return (cause.branch, cause.reason) if cause else ("unknown", None)
 
     async def defer_topic(
-        self, ctx: AuthContext, agent_id: UUID, run_id: UUID, topic_id: UUID, data: TopicDeferral
+        self, ctx: Principal, agent_id: UUID, run_id: UUID, topic_id: UUID, data: TopicDeferral
     ) -> ImprovementRead:
         """Set a knowledge document aside for this session with Not now, or bring it back.
 
@@ -1078,7 +1078,7 @@ class ImprovementPipelineService:
         )
         return await self._read(ctx, run)
 
-    async def read(self, ctx: AuthContext, agent_id: UUID, run_id: UUID) -> ImprovementRead:
+    async def read(self, ctx: Principal, agent_id: UUID, run_id: UUID) -> ImprovementRead:
         """One session, for a reader of its agent who also holds `runs:view`.
 
         A session is read from its agent's runs - its notes, verdicts and timeline -
@@ -1088,7 +1088,7 @@ class ImprovementPipelineService:
         self._require_runs(ctx)
         return await self._read(ctx, await self._row(ctx, agent_id, run_id))
 
-    async def skills(self, ctx: AuthContext, agent_id: UUID, run_id: UUID) -> ImprovementSkills:
+    async def skills(self, ctx: Principal, agent_id: UUID, run_id: UUID) -> ImprovementSkills:
         """The agent's skills, with what this session found in each and its line's state.
 
         Raises:
@@ -1099,7 +1099,7 @@ class ImprovementPipelineService:
         run = await self._row(ctx, agent_id, run_id)
         return await ImprovementSkillService(self.db).read(ctx, agent, run.id)
 
-    async def skill_seed(self, ctx: AuthContext, run_id: UUID, skill_id: UUID) -> SkillSeed:
+    async def skill_seed(self, ctx: Principal, run_id: UUID, skill_id: UUID) -> SkillSeed:
         """What a skill's Improve starts from when this session hands the skill over.
 
         Raises:
@@ -1117,15 +1117,15 @@ class ImprovementPipelineService:
         )
 
     async def _skills_of_runs(
-        self, ctx: AuthContext, agent_id: UUID, run_ids: list[UUID]
+        self, ctx: Principal, agent_id: UUID, run_ids: list[UUID]
     ) -> dict[UUID, list[EvidenceSkill]]:
         """The skills the agent itself used in each run, named where the caller may see them."""
         used = await skill_usage_repo.skills_in_runs(
             self.db, organization_id=ctx.organization_id, agent_id=agent_id, run_ids=run_ids
         )
         named = await skill_repo.get_many(self.db, list(used), organization_id=ctx.organization_id)
-        visible = await accessible_ids(
-            self.db, ctx, list(named.values()), Perm.SKILLS_VIEW, resource_type=SKILL
+        visible = await AuthorizationService(self.db).accessible_ids(
+            ctx, Action.SKILLS_VIEW, list(named.values())
         )
         found: dict[UUID, list[EvidenceSkill]] = {}
         for skill in sorted(named.values(), key=lambda skill: skill.name):
@@ -1138,7 +1138,7 @@ class ImprovementPipelineService:
         return found
 
     @staticmethod
-    def _require_runs(ctx: AuthContext) -> None:
+    def _require_runs(ctx: Principal) -> None:
         if not PrincipalService.holds(ctx, Perm.RUNS_VIEW):
             raise AuthorizationError(
                 message="Reading what an improvement found needs runs:view",
@@ -1146,7 +1146,7 @@ class ImprovementPipelineService:
             )
 
     async def awaiting(
-        self, ctx: AuthContext, *, open_sessions: bool = False
+        self, ctx: Principal, *, open_sessions: bool = False
     ) -> list[ImprovementAwaiting]:
         """Sessions waiting for a person, on the agents this caller may read.
 
@@ -1193,7 +1193,7 @@ class ImprovementPipelineService:
             if (name := names[row.agent_id]) is not None
         ]
 
-    async def read_session(self, ctx: AuthContext, run_id: UUID) -> ImprovementRead:
+    async def read_session(self, ctx: Principal, run_id: UUID) -> ImprovementRead:
         """A session by its id alone, read with the same access to its agent as `read`.
 
         For a caller that kept the session and not its agent - the Architect, a
@@ -1207,7 +1207,7 @@ class ImprovementPipelineService:
         return await self.read(ctx, run.agent_id, run_id)
 
     async def changes(
-        self, ctx: AuthContext, agent_id: UUID, run_id: UUID, *, attempt: int | None = None
+        self, ctx: Principal, agent_id: UUID, run_id: UUID, *, attempt: int | None = None
     ) -> list[HunkRead]:
         """The changes the session's chosen round measured, wherever their batch is now; with
         `attempt`, every change that attempt proposed, tested or not.
@@ -1242,7 +1242,7 @@ class ImprovementPipelineService:
             ctx, agent, chosen.batch_id, chosen.included_hunk_ids
         )
 
-    async def list_for_agent(self, ctx: AuthContext, agent_id: UUID) -> list[ImprovementRead]:
+    async def list_for_agent(self, ctx: Principal, agent_id: UUID) -> list[ImprovementRead]:
         """The agent's recent sessions, each without its measurement noise.
 
         The noise re-reads every attempt's check, which a list of up to twenty
@@ -1257,7 +1257,7 @@ class ImprovementPipelineService:
         return [await self._read(ctx, row, noise=False) for row in rows]
 
     async def _read(
-        self, ctx: AuthContext, run: ImprovementRun, *, noise: bool = True
+        self, ctx: Principal, run: ImprovementRun, *, noise: bool = True
     ) -> ImprovementRead:
         self._require_runs(ctx)
         result = ImprovementRead.model_validate(run)
@@ -1362,7 +1362,7 @@ class ImprovementPipelineService:
 
     async def _redact_criteria(
         self,
-        ctx: AuthContext,
+        ctx: Principal,
         run: ImprovementRun,
         iterations: list[ImprovementIterationRead],
     ) -> None:
@@ -1404,7 +1404,7 @@ class ImprovementPipelineService:
                 }
 
     async def _criterion_access(
-        self, ctx: AuthContext, run: ImprovementRun, ids: set[UUID]
+        self, ctx: Principal, run: ImprovementRun, ids: set[UUID]
     ) -> set[UUID] | None:
         """Readable original owners, or None when the measurement itself is private."""
         datasets, owners = await criterion_source_access(
@@ -1425,7 +1425,7 @@ class ImprovementPipelineService:
 
     async def earlier_attempts(
         self,
-        ctx: AuthContext,
+        ctx: Principal,
         run_id: UUID,
         *,
         before: int,
@@ -1463,7 +1463,7 @@ class ImprovementPipelineService:
 
     async def _moved_within(
         self,
-        ctx: AuthContext,
+        ctx: Principal,
         iteration: ImprovementIteration,
         learns_from: Collection[UUID] | None,
     ) -> tuple[CriterionMoveRead, ...] | None:
@@ -1484,7 +1484,7 @@ class ImprovementPipelineService:
         )
 
     async def _checked(
-        self, ctx: AuthContext, run: ImprovementRun, iterations: list[ImprovementIteration]
+        self, ctx: Principal, run: ImprovementRun, iterations: list[ImprovementIteration]
     ) -> list[rules.CheckedAttempt]:
         """Each measured attempt's latest check, as the held-out grades it stored.
 
@@ -1536,7 +1536,7 @@ class ImprovementPipelineService:
         return value if isinstance(value, str) else None
 
     async def cancel(
-        self, ctx: AuthContext, agent_id: UUID, run_id: UUID
+        self, ctx: Principal, agent_id: UUID, run_id: UUID
     ) -> ImprovementRead | ImprovementStopRead:
         run = await self._row(ctx, agent_id, run_id, lock=True, settled=Status.CANCELLED)
         if ctx.subject_id != run.created_by_user_id and not PrincipalService.holds(
@@ -1558,7 +1558,7 @@ class ImprovementPipelineService:
         return await self._read(ctx, run)
 
     async def finish(
-        self, ctx: AuthContext, agent_id: UUID, run_id: UUID, data: ImprovementFinish
+        self, ctx: Principal, agent_id: UUID, run_id: UUID, data: ImprovementFinish
     ) -> ImprovementFinished:
         """Accept the selected round and optionally publish, in one human-confirmed transaction.
 
@@ -1657,7 +1657,7 @@ class ImprovementPipelineService:
         ]
 
     async def _conclude(
-        self, ctx: AuthContext, agent_id: UUID, run: ImprovementRun, data: ImprovementFinish
+        self, ctx: Principal, agent_id: UUID, run: ImprovementRun, data: ImprovementFinish
     ) -> ImprovementFinished:
         if data.automatic_check:
             suites = await EvalSuiteService(self.db).list_for_agent(ctx, agent_id)
@@ -1723,14 +1723,14 @@ class ImprovementPipelineService:
             return run.actor_user_id, run.actor_api_key_id
         return run.created_by_user_id, run.created_by_api_key_id
 
-    async def _require_may_continue(self, ctx: AuthContext, agent_id: UUID) -> None:
+    async def _require_may_continue(self, ctx: Principal, agent_id: UUID) -> None:
         """Refuse unless the caller may start a session on this agent, which is all that taking
         a session's next step, trying again, resuming, retrying or confirming a check asks
         of them."""
         await self.authoring._editable(ctx, agent_id)
         self.authoring._require_runs_view(ctx)
 
-    async def _take_over(self, ctx: AuthContext, run: ImprovementRun) -> None:
+    async def _take_over(self, ctx: Principal, run: ImprovementRun) -> None:
         """Make whoever confirmed a paid step the one the session's later steps run as."""
         await improvement_repo.update_run(
             self.db,
@@ -1751,7 +1751,7 @@ class ImprovementPipelineService:
         )
 
     async def _try_again_blocked(
-        self, ctx: AuthContext, run: ImprovementRun, rounds: Sequence[ImprovementIteration]
+        self, ctx: Principal, run: ImprovementRun, rounds: Sequence[ImprovementIteration]
     ) -> TryAgainBlocked | None:
         """Why Try again would be refused, read without pricing anything: the questions a
         new attempt could be measured on, as the analysis counted them, then the evidence
@@ -1792,7 +1792,7 @@ class ImprovementPipelineService:
             return None
         return None if pack.runs else TryAgainBlocked(reason="nothing_to_learn")
 
-    async def _may_continue(self, ctx: AuthContext, run: ImprovementRun) -> bool:
+    async def _may_continue(self, ctx: Principal, run: ImprovementRun) -> bool:
         agent = await agent_repo.get(self.db, run.agent_id, organization_id=run.organization_id)
         return (
             agent is not None
@@ -1801,7 +1801,7 @@ class ImprovementPipelineService:
             and await self.registry.may_edit(ctx, agent)
         )
 
-    async def _may_see_variants(self, ctx: AuthContext, run: ImprovementRun) -> bool:
+    async def _may_see_variants(self, ctx: Principal, run: ImprovementRun) -> bool:
         """Whether the caller passes every gate of starting the session: a search's variants
         are written from its dataset's questions and reference answers."""
         if not await self._may_continue(ctx, run):
@@ -1812,7 +1812,7 @@ class ImprovementPipelineService:
             return False
         return True
 
-    async def retry(self, ctx: AuthContext, agent_id: UUID, run_id: UUID) -> ImprovementRead:
+    async def retry(self, ctx: Principal, agent_id: UUID, run_id: UUID) -> ImprovementRead:
         """Retry a failed paid step only after a person's explicit request.
 
         The parent lock makes a repeated click idempotent. The old child remains
@@ -1908,7 +1908,7 @@ class ImprovementPipelineService:
                     )
 
     async def _continuation_plan(
-        self, ctx: AuthContext, agent_id: UUID, run_id: UUID, data: ImprovementContinue
+        self, ctx: Principal, agent_id: UUID, run_id: UUID, data: ImprovementContinue
     ) -> ContinuationPlan:
         await self._require_may_continue(ctx, agent_id)
         run = await self._row(ctx, agent_id, run_id, lock=True)
@@ -2040,7 +2040,7 @@ class ImprovementPipelineService:
 
     async def _step_price(
         self,
-        ctx: AuthContext,
+        ctx: Principal,
         inputs: Inputs,
         run: ImprovementRun,
         iteration: ImprovementIteration,
@@ -2148,13 +2148,13 @@ class ImprovementPipelineService:
         return iteration.search["settings"]
 
     async def estimate_continuation(
-        self, ctx: AuthContext, agent_id: UUID, run_id: UUID, data: ImprovementContinue
+        self, ctx: Principal, agent_id: UUID, run_id: UUID, data: ImprovementContinue
     ) -> ContinuationEstimate:
         """Quote a complete next round or a resumed step without changing the session."""
         return (await self._continuation_plan(ctx, agent_id, run_id, data)).quote
 
     async def continue_run(
-        self, ctx: AuthContext, agent_id: UUID, run_id: UUID, data: ContinuationConsent
+        self, ctx: Principal, agent_id: UUID, run_id: UUID, data: ContinuationConsent
     ) -> ImprovementRead:
         """Continue only on fresh consent, preserving source pins, history and hard limits.
 
@@ -2249,7 +2249,7 @@ class ImprovementPipelineService:
         return await self._read(ctx, run)
 
     async def choose_changes(
-        self, ctx: AuthContext, agent_id: UUID, run_id: UUID, data: ImprovementSelection
+        self, ctx: Principal, agent_id: UUID, run_id: UUID, data: ImprovementSelection
     ) -> ImprovementRead:
         """Choose which of the attempt's changes its check measures, while the session waits
         at Changes. Free: the check is priced and started by the next step."""
@@ -2287,7 +2287,7 @@ class ImprovementPipelineService:
         return await self._read(ctx, run)
 
     async def edit_change(
-        self, ctx: AuthContext, agent_id: UUID, run_id: UUID, hunk_id: UUID, data: ChangeEdit
+        self, ctx: Principal, agent_id: UUID, run_id: UUID, hunk_id: UUID, data: ChangeEdit
     ) -> HunkRead:
         """Reword one of the attempt's proposed instructions while the session waits at
         Changes. The check measures the edit, and Accept writes it."""
@@ -2328,7 +2328,7 @@ class ImprovementPipelineService:
         return read
 
     async def discard(
-        self, ctx: AuthContext, agent_id: UUID, run_id: UUID, data: ImprovementDiscard
+        self, ctx: Principal, agent_id: UUID, run_id: UUID, data: ImprovementDiscard
     ) -> ImprovementRead:
         """Dismiss only this session's pending suggestions; never undo an applied change."""
         await self.authoring._editable(ctx, agent_id)
@@ -2492,9 +2492,10 @@ class ImprovementPipelineService:
             return
         user_id, api_key_id = self._acting_as(run)
         try:
-            ctx = await PrincipalService(self.db).for_job(
+            principal = await PrincipalService(self.db).for_job(
                 organization_id=organization_id, user_id=user_id, api_key_id=api_key_id
             )
+            ctx = principal
             if ctx is None:
                 return
             current = await self._inputs(
@@ -2768,9 +2769,10 @@ class ImprovementPipelineService:
         if criteria:
             parsed = [VerdictCriterion.model_validate(item) for item in criteria]
             ids = {item.skill_id for item in parsed if item.skill_id is not None}
-            reader = await PrincipalService(self.db).for_member(
+            principal = await PrincipalService(self.db).for_member(
                 organization_id=run.organization_id, user_id=user_id
             )
+            reader = principal
             owners = None if reader is None else await self._criterion_access(reader, run, ids)
             if owners is None or any(
                 (item.skill is not None or item.skill_id is not None)
@@ -2820,7 +2822,7 @@ class ImprovementPipelineService:
         await self._notify_end(run, end=f"{kind}:{check.id}", reason=kind)
 
     async def ensure_current(
-        self, ctx: AuthContext, run_id: UUID, *, allow_finished: bool = False
+        self, ctx: Principal, run_id: UUID, *, allow_finished: bool = False
     ) -> None:
         """Recheck a queued paid child's authority and pins just before it starts.
 
@@ -2840,7 +2842,7 @@ class ImprovementPipelineService:
             )
         await self._current_inputs(ctx, run)
 
-    async def _current_inputs(self, ctx: AuthContext, run: ImprovementRun) -> Inputs:
+    async def _current_inputs(self, ctx: Principal, run: ImprovementRun) -> Inputs:
         organization = await organization_repo.get_by_id(self.db, ctx.organization_id)
         if organization is None:
             raise AuthorizationError(message="Organization is no longer available")
@@ -2878,9 +2880,10 @@ class ImprovementPipelineService:
             return
         user_id, api_key_id = self._acting_as(run)
         try:
-            ctx = await PrincipalService(self.db).for_job(
+            principal = await PrincipalService(self.db).for_job(
                 organization_id=organization_id, user_id=user_id, api_key_id=api_key_id
             )
+            ctx = principal
         except AuthenticationError:
             ctx = None
         if ctx is None:
@@ -2993,7 +2996,7 @@ class ImprovementPipelineService:
             )
 
     async def _step(
-        self, ctx: AuthContext, inputs: Inputs, run: ImprovementRun, iteration: ImprovementIteration
+        self, ctx: Principal, inputs: Inputs, run: ImprovementRun, iteration: ImprovementIteration
     ) -> None:
         if run.stage is None:
             await self._move(run, rules.Transition(Status.RUNNING, Stage.ANALYZING))
@@ -3242,7 +3245,7 @@ class ImprovementPipelineService:
         await self._move(run, rules.Transition(Status.RUNNING, Stage.FILTERING))
 
     async def choose_variant(
-        self, ctx: AuthContext, agent_id: UUID, run_id: UUID, data: SearchChoice
+        self, ctx: Principal, agent_id: UUID, run_id: UUID, data: SearchChoice
     ) -> ImprovementRead:
         """Bring another of the search's best variants to Changes, while the attempt waits
         there and before its check. Free: nothing is answered or graded."""
@@ -3407,7 +3410,7 @@ class ImprovementPipelineService:
 
     async def _evaluate(
         self,
-        ctx: AuthContext,
+        ctx: Principal,
         inputs: Inputs,
         run: ImprovementRun,
         iteration: ImprovementIteration,
@@ -3514,7 +3517,7 @@ class ImprovementPipelineService:
 
     async def _check_record(
         self,
-        ctx: AuthContext,
+        ctx: Principal,
         run: ImprovementRun,
         iteration: ImprovementIteration,
         batch: SpecProposalBatch,
@@ -3554,7 +3557,7 @@ class ImprovementPipelineService:
         )
 
     async def _questions_of(
-        self, ctx: AuthContext, run: ImprovementRun, case_ids: Collection[UUID]
+        self, ctx: Principal, run: ImprovementRun, case_ids: Collection[UUID]
     ) -> list[str]:
         """The pinned questions of these cases, as an attempt asks them, when the caller may
         read the dataset; none otherwise, since refusing a note would confirm a guess."""
@@ -3563,9 +3566,12 @@ class ImprovementPipelineService:
         dataset = await dataset_repo.get(
             self.db, run.dataset_id, organization_id=run.organization_id
         )
-        if dataset is None or not await accessible_ids(
-            self.db, ctx, [dataset], Perm.DATASETS_VIEW, resource_type=DATASET
-        ):
+        if dataset is None:
+            return []
+        readable = await AuthorizationService(self.db).accessible_ids(
+            ctx, Action.DATASETS_VIEW, [dataset]
+        )
+        if not readable:
             return []
         version = await dataset_repo.get_version(
             self.db, run.dataset_id, run.dataset_version, organization_id=run.organization_id
@@ -3596,7 +3602,7 @@ class ImprovementPipelineService:
         return run.holdout_share, cases
 
     async def _next_draw(
-        self, ctx: AuthContext, inputs: Inputs, run: ImprovementRun, number: int
+        self, ctx: Principal, inputs: Inputs, run: ImprovementRun, number: int
     ) -> tuple[set[UUID], Decimal, list[UUID], list[UUID]]:
         """A new attempt's draw before it exists: the questions its check could measure,
         the share kept aside, the pinned questions and those it would learn from.
@@ -3613,7 +3619,7 @@ class ImprovementPipelineService:
         )
         return measurable, share, cases, [case_id for case_id in cases if case_id not in kept]
 
-    async def _measurable(self, ctx: AuthContext, inputs: Inputs, run: ImprovementRun) -> set[UUID]:
+    async def _measurable(self, ctx: Principal, inputs: Inputs, run: ImprovementRun) -> set[UUID]:
         """The pinned questions a new attempt's check could measure, whichever it keeps aside."""
         pack = await self.authoring.evidence.for_improvement(ctx, run.id)
         plan = await self.evals.plan(
@@ -3749,7 +3755,7 @@ class ImprovementPipelineService:
         reports = [request.report for request in requests]
         return criterion_owners(reports), criterion_skill_ids(reports)
 
-    async def recompute_after_review(self, ctx: AuthContext, check_ids: list[UUID]) -> None:
+    async def recompute_after_review(self, ctx: Principal, check_ids: list[UUID]) -> None:
         """Refresh measured verdicts in the review transaction without new work or publication.
 
         Preserve the person's selected round. Archived checks and attribution
@@ -3777,11 +3783,12 @@ class ImprovementPipelineService:
                 result: rules.CheckResult | None = None
                 try:
                     user_id, api_key_id = self._acting_as(run)
-                    reader = await PrincipalService(self.db).for_job(
+                    principal = await PrincipalService(self.db).for_job(
                         organization_id=ctx.organization_id,
                         user_id=user_id,
                         api_key_id=api_key_id,
                     )
+                    reader = principal
                     if reader is not None:
                         child = await self.evals.get(reader, iteration.eval_run_ids[-1])
                         comparison = await self.evals.compare(reader, child.id)
@@ -3818,7 +3825,7 @@ class ImprovementPipelineService:
                 await self._audit(run, "review_recomputed", actor_user_id=ctx.subject_id)
 
     async def _judge(
-        self, ctx: AuthContext, run: ImprovementRun, iteration: ImprovementIteration
+        self, ctx: Principal, run: ImprovementRun, iteration: ImprovementIteration
     ) -> None:
         child = await self.evals.get(ctx, iteration.eval_run_ids[-1])
         comparison = await self.evals.compare(ctx, child.id)
@@ -3905,7 +3912,7 @@ class ImprovementPipelineService:
         return rules.Transition(Status.READY, Stage.JUDGING)
 
     async def select_round(
-        self, ctx: AuthContext, agent_id: UUID, run_id: UUID, number: int
+        self, ctx: Principal, agent_id: UUID, run_id: UUID, number: int
     ) -> ImprovementRead:
         run, iteration, _ = await self._attribution_target(ctx, agent_id, run_id, number)
         transition = await self._expose(run, iteration)
@@ -3918,7 +3925,7 @@ class ImprovementPipelineService:
         return await self._read(ctx, run)
 
     async def _knowledge_plan(
-        self, ctx: AuthContext, agent_id: UUID, run_id: UUID, data: KnowledgeCheckTarget
+        self, ctx: Principal, agent_id: UUID, run_id: UUID, data: KnowledgeCheckTarget
     ) -> KnowledgePlan | KnowledgeCheckEstimate:
         run, iteration, inputs = await self._finished_round(
             ctx, agent_id, run_id, data.round, allow_knowledge_only=True
@@ -4174,13 +4181,13 @@ class ImprovementPipelineService:
         return KnowledgePlan(run, request, base, candidate, skills, contexts, record, quote)
 
     async def estimate_knowledge(
-        self, ctx: AuthContext, agent_id: UUID, run_id: UUID, data: KnowledgeCheckTarget
+        self, ctx: Principal, agent_id: UUID, run_id: UUID, data: KnowledgeCheckTarget
     ) -> KnowledgeCheckEstimate:
         planned = await self._knowledge_plan(ctx, agent_id, run_id, data)
         return planned.quote if isinstance(planned, KnowledgePlan) else planned
 
     async def start_knowledge(
-        self, ctx: AuthContext, agent_id: UUID, run_id: UUID, data: KnowledgeCheckConsent
+        self, ctx: Principal, agent_id: UUID, run_id: UUID, data: KnowledgeCheckConsent
     ) -> EvalRunRead:
         await self._require_may_continue(ctx, agent_id)
         planned = await self._knowledge_plan(ctx, agent_id, run_id, data)
@@ -4220,7 +4227,7 @@ class ImprovementPipelineService:
         return child
 
     async def _attribution_target(
-        self, ctx: AuthContext, agent_id: UUID, run_id: UUID, number: int
+        self, ctx: Principal, agent_id: UUID, run_id: UUID, number: int
     ) -> tuple[ImprovementRun, ImprovementIteration, Inputs]:
         run, iteration, inputs = await self._finished_round(ctx, agent_id, run_id, number)
         projected, _ = await self._candidate(inputs.agent, run, iteration)
@@ -4236,7 +4243,7 @@ class ImprovementPipelineService:
 
     async def _selection_plan(
         self,
-        ctx: AuthContext,
+        ctx: Principal,
         agent_id: UUID,
         run_id: UUID,
         number: int,
@@ -4289,7 +4296,7 @@ class ImprovementPipelineService:
 
     async def estimate_selection(
         self,
-        ctx: AuthContext,
+        ctx: Principal,
         agent_id: UUID,
         run_id: UUID,
         number: int,
@@ -4299,7 +4306,7 @@ class ImprovementPipelineService:
 
     async def check_selection(
         self,
-        ctx: AuthContext,
+        ctx: Principal,
         agent_id: UUID,
         run_id: UUID,
         number: int,
@@ -4389,7 +4396,7 @@ class ImprovementPipelineService:
 
     async def _finished_round(
         self,
-        ctx: AuthContext,
+        ctx: Principal,
         agent_id: UUID,
         run_id: UUID,
         number: int,
@@ -4424,7 +4431,7 @@ class ImprovementPipelineService:
         return run, iteration, inputs
 
     async def _attribution_changes(
-        self, ctx: AuthContext, run: ImprovementRun, iteration: ImprovementIteration, inputs: Inputs
+        self, ctx: Principal, run: ImprovementRun, iteration: ImprovementIteration, inputs: Inputs
     ) -> list[tuple[UUID, AgentSpec, Decimal]]:
         assert iteration.batch_id is not None
         baseline = AgentSpec.model_validate(inputs.agent.draft_spec)
@@ -4459,7 +4466,7 @@ class ImprovementPipelineService:
         return changes
 
     async def estimate_attribution(
-        self, ctx: AuthContext, agent_id: UUID, run_id: UUID, number: int
+        self, ctx: Principal, agent_id: UUID, run_id: UUID, number: int
     ) -> AttributionEstimate:
         run, iteration, inputs = await self._attribution_target(ctx, agent_id, run_id, number)
         if iteration.attribution_eval_run_ids:
@@ -4483,7 +4490,7 @@ class ImprovementPipelineService:
 
     async def start_attribution(
         self,
-        ctx: AuthContext,
+        ctx: Principal,
         agent_id: UUID,
         run_id: UUID,
         number: int,

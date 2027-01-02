@@ -6,13 +6,13 @@ from uuid import uuid4
 import pytest
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.permissions import AuthContext
 from app.db.models.context import ContextFile
 from app.db.models.organization import Organization, OrganizationMember
 from app.db.models.organization_secret import OrganizationSecret
 from app.db.models.resource_grant import ResourceGrant
 from app.db.models.skill import Skill
 from app.db.models.user import User
+from app.services.authz.types import Credential, Execution, Principal
 from app.services.context import ContextService
 from app.services.organization_secret import OrganizationSecretService
 from app.services.skills import SkillService
@@ -94,7 +94,17 @@ async def test_listing_actions_follow_effective_access(
             )
         )
         await db.flush()
-    ctx = AuthContext(user_id=subject.id, organization_id=organization.id, role=role)
+    ctx = Principal(
+        user_id=subject.id,
+        organization_id=organization.id,
+        active_member_role=role,
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+    )
     if kind == "context":
         rows = (await ContextService(db).list_readable(ctx)).items
     elif kind == "skill":

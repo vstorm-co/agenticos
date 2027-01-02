@@ -24,7 +24,6 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, async_sessionmaker
 
 from app.core.exceptions import BadRequestError, ConcurrentChangeError
-from app.core.permissions import AuthContext
 from app.db.models.audit_log import AppAdminAuditLog
 from app.db.models.organization import Organization
 from app.db.models.service_connection import ServiceConnection
@@ -32,6 +31,7 @@ from app.repositories import organization_repo, service_connection_repo
 from app.schemas.organization import OrganizationUpdate
 from app.schemas.service_connection import ServiceConnectionUpdate
 from app.services import organization as organization_service
+from app.services.authz.types import Credential, Execution, Principal
 from app.services.organization import OrganizationService
 from app.services.service_connection import ServiceConnectionService
 from tests.integration.test_deletion_reconciliation import _org, _user
@@ -74,7 +74,17 @@ class _World:
         self.owner_id = owner.id
         self.organization_id = org.id
         self.server_id = server.id
-        self.ctx = AuthContext(user_id=owner.id, organization_id=org.id, role="owner")
+        self.ctx = Principal(
+            user_id=owner.id,
+            organization_id=org.id,
+            active_member_role="owner",
+            account_is_app_admin=False,
+            execution=Execution.REQUEST,
+            credential=Credential.SESSION,
+            impersonator_id=None,
+            key_scopes=None,
+            deployment_admin_granted=False,
+        )
 
     async def patch(self, data: OrganizationUpdate) -> None:
         async with self.factory() as s:

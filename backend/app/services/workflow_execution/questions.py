@@ -11,7 +11,6 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.exceptions import BadRequestError
-from app.core.permissions import AuthContext
 from app.db.models.agent_run import AgentRun, RunStatus
 from app.db.models.workflow_run import (
     NodeRun,
@@ -26,6 +25,7 @@ from app.repositories import agent_run as agent_run_repo
 from app.repositories import workflow_eval as workflow_eval_repo
 from app.repositories import workflow_run as workflow_run_repo
 from app.schemas.workflow_run import WorkflowQuestionRead
+from app.services.authz.types import Principal
 from app.services.workflow_execution import context, dispatch_queue
 
 _STARTED_BY_HAND = frozenset(
@@ -55,7 +55,7 @@ def ready(run: AgentRun) -> bool:
     return True
 
 
-async def read(db: AsyncSession, ctx: AuthContext, run: WorkflowRun) -> list[WorkflowQuestionRead]:
+async def read(db: AsyncSession, ctx: Principal, run: WorkflowRun) -> list[WorkflowQuestionRead]:
     """Only the execution principal sees questions asked in this workflow run."""
     from app.services.agent_runner import AgentRunnerService
 
@@ -92,7 +92,7 @@ async def read(db: AsyncSession, ctx: AuthContext, run: WorkflowRun) -> list[Wor
 
 async def accept(
     db: AsyncSession,
-    ctx: AuthContext,
+    ctx: Principal,
     *,
     run: WorkflowRun,
     node: NodeRun,

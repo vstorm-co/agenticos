@@ -29,7 +29,7 @@ from app.core.exceptions import (
     NotFoundError,
 )
 from app.core.field_errors import refused_field
-from app.core.permissions import AuthContext, OrgRoleName, Perm
+from app.core.permissions import OrgRoleName, Perm
 from app.db.locks import LockScope, hold_subject
 from app.db.models.agent_run import AgentRun, RunSurface
 from app.db.models.chat_file import ChatFile
@@ -61,6 +61,7 @@ from app.schemas.room import (
 )
 from app.services import chat_room, rate_limit
 from app.services.authz import PrincipalService
+from app.services.authz.types import Principal
 from app.services.background_jobs import enqueue
 from app.worker.jobs import TELL_ROOM, TellRoom
 
@@ -82,7 +83,7 @@ _REQUIRED = {
 
 
 async def hidden_room_sources(
-    db: AsyncSession, ctx: AuthContext, ids: Collection[UUID | None] | None
+    db: AsyncSession, ctx: Principal, ids: Collection[UUID | None] | None
 ) -> bool:
     """Generated text can include any part of a room used in its prompt."""
     return ids is not None and await conversation_member_repo.missing_source_room(
@@ -90,7 +91,7 @@ async def hidden_room_sources(
     )
 
 
-async def room_input_hidden(db: AsyncSession, ctx: AuthContext, run: AgentRun) -> bool:
+async def room_input_hidden(db: AsyncSession, ctx: Principal, run: AgentRun) -> bool:
     """A run can quote a room directly, through a task made from it, or an evaluation."""
     if (
         run.surface == RunSurface.EVAL.value or run.source_room_ids
@@ -119,7 +120,7 @@ class RoomService:
         self.db = db
 
     @staticmethod
-    async def _limit_changes(ctx: AuthContext) -> None:
+    async def _limit_changes(ctx: Principal) -> None:
         # Joining, inviting and editing can all fan out to the same sockets.
         await rate_limit.require_write_budget(
             surface="room_change",
@@ -143,7 +144,7 @@ class RoomService:
         if not await organization_repo.rooms_enabled(self.db, organization_id):
             raise AuthorizationError(message="Rooms are disabled for this organization")
 
-    async def create(self, ctx: AuthContext, data: RoomCreate) -> RoomRead:
+    async def create(self, ctx: Principal, data: RoomCreate) -> RoomRead:
         """Open a room with its creator as its owner and the people named in it.
 
         The gate on `rooms:create` is the route's; who may be put in the room is
@@ -280,7 +281,7 @@ class RoomService:
                 name="room-membership",
             )
 
-    async def direct(self, ctx: AuthContext, user_id: UUID) -> RoomRead:
+    async def direct(self, ctx: Principal, user_id: UUID) -> RoomRead:
         """The conversation this person has with one colleague, begun if there is none.
 
         A private room of exactly two: neither owns it, so nobody can rename it, open
@@ -335,7 +336,7 @@ class RoomService:
 
     async def list_rooms(
         self,
-        ctx: AuthContext,
+        ctx: Principal,
         *,
         include_archived: bool = False,
         joined: bool | None = None,
@@ -356,7 +357,7 @@ class RoomService:
         items = await self._read_many(ctx, rooms)
         return RoomList(items=items, total=total)
 
-    async def get(self, ctx: AuthContext, room_id: UUID) -> RoomRead:
+    async def get(self, ctx: Principal, room_id: UUID) -> RoomRead:
         """One room, for a member or, while it is open, for anybody who may join it.
 
         Raises:
@@ -365,7 +366,7 @@ class RoomService:
         room, _ = await self._visible(ctx, room_id)
         return await self._read(ctx, room)
 
-    async def update(self, ctx: AuthContext, room_id: UUID, data: RoomUpdate) -> RoomRead:
+    async def update(self, ctx: Principal, room_id: UUID, data: RoomUpdate) -> RoomRead:
         """Rename, describe, open, close or archive a room.
 
         Its owners change all of it. An administrator (`org:settings`) may
@@ -428,7 +429,7 @@ class RoomService:
         self._announce(room, previously_open=previously_open)
         return await self._read(ctx, room)
 
-    async def members(self, ctx: AuthContext, room_id: UUID) -> RoomMemberList:
+    async def members(self, ctx: Principal, room_id: UUID) -> RoomMemberList:
         """Who is in a room. Its members' to read, as everything said in it is.
 
         Raises:
@@ -440,7 +441,7 @@ class RoomService:
         return await self._members(room)
 
     async def add_members(
-        self, ctx: AuthContext, room_id: UUID, data: RoomMembersAdd
+        self, ctx: Principal, room_id: UUID, data: RoomMembersAdd
     ) -> RoomMemberList:
         """Put colleagues in a room. Its owners do; somebody already in it stays as they are.
 
@@ -470,7 +471,7 @@ class RoomService:
             await self._note(room, [one for one in wanted if one in added], "joined")
         return await self._members(room)
 
-    async def remove_member(self, ctx: AuthContext, room_id: UUID, user_id: UUID) -> None:
+    async def remove_member(self, ctx: Principal, room_id: UUID, user_id: UUID) -> None:
         """Take somebody out of a room. Its owners do; leaving yourself is `leave`.
 
         Raises:
@@ -498,7 +499,7 @@ class RoomService:
         self._announce(room)
         await self._note(room, [user_id], "left")
 
-    async def join(self, ctx: AuthContext, room_id: UUID) -> RoomRead:
+    async def join(self, ctx: Principal, room_id: UUID) -> RoomRead:
         """Join an open room. Somebody already in it is answered with the room.
 
         Raises:
@@ -522,7 +523,7 @@ class RoomService:
             await self._note(room, [ctx.subject_id], "joined")
         return await self._read(ctx, room)
 
-    async def mute(self, ctx: AuthContext, room_id: UUID, *, muted: bool) -> RoomRead:
+    async def mute(self, ctx: Principal, room_id: UUID, *, muted: bool) -> RoomRead:
         """Choose whether the caller's phone and browser say what is written in the room.
 
         A message naming them is told either way, and it stays unread in the console.
@@ -536,7 +537,7 @@ class RoomService:
         await conversation_member_repo.set_muted(self.db, member, muted=muted)
         return await self._read(ctx, room)
 
-    async def leave(self, ctx: AuthContext, room_id: UUID) -> None:
+    async def leave(self, ctx: Principal, room_id: UUID) -> None:
         """Leave a room.
 
         A room is never left without an owner while anybody is in it: when its
@@ -558,7 +559,7 @@ class RoomService:
         await self._step_out(room, member)
 
     async def remove_message(
-        self, ctx: AuthContext, room_id: UUID, message_id: UUID, *, everyone: bool
+        self, ctx: Principal, room_id: UUID, message_id: UUID, *, everyone: bool
     ) -> list[UUID]:
         """Hide an entire answer for this reader or withdraw it for the room.
 
@@ -602,7 +603,7 @@ class RoomService:
         )
         return ids
 
-    async def preview_link(self, ctx: AuthContext, room_id: UUID, url: str) -> RoomLinkPreview:
+    async def preview_link(self, ctx: Principal, room_id: UUID, url: str) -> RoomLinkPreview:
         """A recipient must open a preview before any request leaves the room."""
         from app.services.room_link import read_preview
 
@@ -619,7 +620,7 @@ class RoomService:
         return await read_preview(url)
 
     async def upload_file(
-        self, ctx: AuthContext, room_id: UUID, name: str, mime: str | None, data: bytes
+        self, ctx: Principal, room_id: UUID, name: str, mime: str | None, data: bytes
     ) -> FileUploadResponse:
         """Stage a file without invoking a model or the organization's external parser."""
         from app.services.artifact_files import media_type
@@ -672,7 +673,7 @@ class RoomService:
 
     async def post_message(
         self,
-        ctx: AuthContext,
+        ctx: Principal,
         room_id: UUID,
         data: RoomMessagePost,
         *,
@@ -997,7 +998,7 @@ class RoomService:
         )
 
     async def entered(
-        self, ctx: AuthContext, room_id: UUID, *, writing: bool = False
+        self, ctx: Principal, room_id: UUID, *, writing: bool = False
     ) -> Conversation:
         """The room, for one of its members and nobody else.
 
@@ -1028,7 +1029,7 @@ class RoomService:
             )
         return room
 
-    async def _room(self, ctx: AuthContext, room_id: UUID) -> Conversation:
+    async def _room(self, ctx: Principal, room_id: UUID) -> Conversation:
         if not await organization_repo.rooms_enabled(self.db, ctx.organization_id):
             raise _missing(room_id)
         room = await room_repo.get(self.db, organization_id=ctx.organization_id, room_id=room_id)
@@ -1037,7 +1038,7 @@ class RoomService:
         return room
 
     async def _visible(
-        self, ctx: AuthContext, room_id: UUID
+        self, ctx: Principal, room_id: UUID
     ) -> tuple[Conversation, ConversationMember | None]:
         """The room and the caller's place in it, if they may see it at all.
 
@@ -1053,7 +1054,7 @@ class RoomService:
         return room, member
 
     async def _require_colleagues(
-        self, ctx: AuthContext, user_ids: list[UUID], *, field: str
+        self, ctx: Principal, user_ids: list[UUID], *, field: str
     ) -> None:
         await user_repo.hold_key_share(self.db, user_ids)
         colleagues = await member_repo.list_member_ids_for(
@@ -1083,10 +1084,10 @@ class RoomService:
         ]
         return RoomMemberList(items=items, total=len(items))
 
-    async def _read(self, ctx: AuthContext, room: Conversation) -> RoomRead:
+    async def _read(self, ctx: Principal, room: Conversation) -> RoomRead:
         return (await self._read_many(ctx, [room]))[0]
 
-    async def _read_many(self, ctx: AuthContext, rooms: list[Conversation]) -> list[RoomRead]:
+    async def _read_many(self, ctx: Principal, rooms: list[Conversation]) -> list[RoomRead]:
         ids = [room.id for room in rooms]
         counts = await conversation_member_repo.counts(self.db, conversation_ids=ids)
         roles = await conversation_member_repo.roles_of(

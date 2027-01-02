@@ -12,10 +12,11 @@ from uuid import UUID
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.exceptions import AuthorizationError, NotFoundError
-from app.core.permissions import AuthContext, Perm
+from app.core.permissions import Perm
 from app.repositories import agent_run_repo, group_repo
 from app.schemas.group import GroupSpendList, GroupSpendRead, as_group_icon
 from app.services.authz import PrincipalService
+from app.services.authz.types import Principal
 from app.services.exporting import MAX_EXPORT_ROWS, ExportResult, csv_document, guard_cap
 from app.services.spend import month_start
 
@@ -28,7 +29,7 @@ class GroupSpendService:
     def __init__(self, db: AsyncSession) -> None:
         self.db = db
 
-    async def month(self, ctx: AuthContext) -> GroupSpendList:
+    async def month(self, ctx: Principal) -> GroupSpendList:
         """Every department's month to date, costliest first, capped or not."""
         since = month_start()
         groups = await group_repo.list_for_org(self.db, ctx.organization_id)
@@ -53,7 +54,7 @@ class GroupSpendService:
         items.sort(key=lambda item: (-item.spent_usd, item.name))
         return GroupSpendList(since=since, items=items)
 
-    async def export(self, ctx: AuthContext, group_id: UUID) -> ExportResult:
+    async def export(self, ctx: Principal, group_id: UUID) -> ExportResult:
         """One department's month as CSV, a row per member and agent.
 
         `runs:view` reads every department's; a department's lead reads their own,
@@ -86,7 +87,7 @@ class GroupSpendService:
         )
 
 
-async def leads_group(db: AsyncSession, ctx: AuthContext, group_id: UUID) -> bool:
+async def leads_group(db: AsyncSession, ctx: Principal, group_id: UUID) -> bool:
     """Whether the caller leads this department - what lets a lead read its figures.
 
     A person's standing, not a permission: through an API key it counts only for

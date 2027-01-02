@@ -13,14 +13,24 @@ from httpx import ASGITransport, AsyncClient
 
 from app.api import deps
 from app.core.config import settings
-from app.core.permissions import AuthContext
 from app.main import app
 from app.schemas.workflow import WorkflowRead
 from app.schemas.workflow_portable import UnresolvedResource, WorkflowExport, WorkflowImported
+from app.services.authz.types import Credential, Execution, Principal
 
 pytestmark = pytest.mark.anyio
 
-_CTX = AuthContext(user_id=uuid.uuid4(), organization_id=uuid.uuid4(), role="owner")
+_CTX = Principal(
+    user_id=uuid.uuid4(),
+    organization_id=uuid.uuid4(),
+    active_member_role="owner",
+    credential=Credential.SESSION,
+    execution=Execution.REQUEST,
+    impersonator_id=None,
+    key_scopes=None,
+    deployment_admin_granted=False,
+    account_is_app_admin=False,
+)
 
 
 @pytest.fixture

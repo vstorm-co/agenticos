@@ -5,12 +5,11 @@ from datetime import datetime
 from typing import Any
 from uuid import UUID
 
-from sqlalchemy import and_, func, or_, select
+from sqlalchemy import Select, and_, func, or_, select
 from sqlalchemy import delete as delete_rows
 from sqlalchemy import update as update_rows
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.permissions import Scope
 from app.db.models.agent_run import AgentRun, RunStatus
 from app.db.models.background_job import BackgroundJob
 from app.db.models.conversation import Conversation, Message
@@ -18,7 +17,6 @@ from app.db.models.conversation_last_read import ConversationLastRead
 from app.db.models.project import Project
 from app.db.models.resource_grant import Visibility
 from app.repositories._search import contains_ci
-from app.repositories._visibility import visible_to_caller
 
 
 async def get(
@@ -47,40 +45,8 @@ async def get_many(
     return list(result.scalars().all())
 
 
-async def list_visible(
-    db: AsyncSession,
-    *,
-    organization_id: UUID,
-    user_id: UUID,
-    view_scope: Scope,
-    shared_ids: list[UUID],
-    search: str | None = None,
-    only_ids: Sequence[UUID] | None = None,
-    skip: int = 0,
-    limit: int = 50,
-) -> tuple[list[Project], int]:
-    """The projects one member may see, most recently changed first, with the total.
-
-    Apply the role scope and explicit grants before counting and paging.
-    """
-    where = [Project.organization_id == organization_id]
-    where.append(
-        visible_to_caller(
-            Project.owner_user_id,
-            Project.visibility,
-            Project.id,
-            user_id=user_id,
-            scope=view_scope,
-            shared_ids=shared_ids,
-        )
-    )
-    if search:
-        where.append(
-            or_(contains_ci(Project.name, search), contains_ci(Project.description, search))
-        )
-    if only_ids is not None:
-        where.append(Project.id.in_(only_ids))
-    latest_chat = (
+def _latest_chat_activity_subquery(*, organization_id: UUID):
+    return (
         select(func.max(func.coalesce(Conversation.updated_at, Conversation.created_at)))
         .where(
             Conversation.project_id == Project.id,
@@ -90,7 +56,27 @@ async def list_visible(
         .correlate(Project)
         .scalar_subquery()
     )
-    items = await db.execute(
+
+
+def listing_select(
+    *,
+    organization_id: UUID,
+    search: str | None = None,
+    only_ids: Sequence[UUID] | None = None,
+) -> Select[Project]:
+    """Product-only `Select` for project listing (no visibility / see-all authz).
+
+    Pair with `AuthorizationService.filter_query(principal, Action.PROJECTS_VIEW, q)`.
+    """
+    where = [Project.organization_id == organization_id]
+    if search:
+        where.append(
+            or_(contains_ci(Project.name, search), contains_ci(Project.description, search))
+        )
+    if only_ids is not None:
+        where.append(Project.id.in_(only_ids))
+    latest_chat = _latest_chat_activity_subquery(organization_id=organization_id)
+    return (
         select(Project)
         .where(*where)
         .order_by(
@@ -100,81 +86,53 @@ async def list_visible(
             Project.name,
             Project.id,
         )
-        .offset(skip)
-        .limit(limit)
     )
-    total = await db.scalar(select(func.count(Project.id)).where(*where))
-    return list(items.scalars().all()), total or 0
+
+
+async def page_listing(
+    db: AsyncSession,
+    query: Select[Project],
+    *,
+    skip: int,
+    limit: int,
+) -> tuple[list[Project], int]:
+    """Page and count an already-scoped project listing `Select`."""
+    total = await db.scalar(select(func.count()).select_from(query.subquery())) or 0
+    result = await db.execute(query.offset(skip).limit(limit))
+    return list(result.scalars().all()), total
 
 
 async def list_shared_with(
     db: AsyncSession,
+    query: Select[Project],
     *,
-    organization_id: UUID,
-    reader_id: UUID,
-    reader_scope: Scope,
-    reader_shared_ids: Sequence[UUID],
     person_id: UUID,
     person_shared_ids: Sequence[UUID],
     limit: int,
 ) -> tuple[list[Project], int]:
-    """The projects a reader may see that another member takes part in, with the total.
+    """Projects from an already-scoped listing that another member takes part in.
 
-    The reader's half is `list_visible`'s rule. Taking part is owning the project
-    or holding a grant on it (`person_shared_ids`), so a project open to the whole
-    organization is not shared with the person by that alone. Most recently
-    changed first.
+    Taking part is owning the project or holding a grant on it (`person_shared_ids`),
+    so a project open to the whole organization is not shared with the person by
+    that alone. Most recently changed first.
     """
-    where = [
-        Project.organization_id == organization_id,
+    query = query.where(
         or_(
             Project.owner_user_id == person_id,
             Project.id.in_(person_shared_ids),
-        ),
-    ]
-    where.append(
-        visible_to_caller(
-            Project.owner_user_id,
-            Project.visibility,
-            Project.id,
-            user_id=reader_id,
-            scope=reader_scope,
-            shared_ids=reader_shared_ids,
         )
+    ).order_by(
+        func.coalesce(Project.updated_at, Project.created_at).desc(), Project.name, Project.id
     )
-    items = await db.execute(
-        select(Project)
-        .where(*where)
-        .order_by(
-            func.coalesce(Project.updated_at, Project.created_at).desc(), Project.name, Project.id
-        )
-        .limit(limit)
-    )
-    total = await db.scalar(select(func.count(Project.id)).where(*where))
-    return list(items.scalars().all()), total or 0
+    total = await db.scalar(select(func.count()).select_from(query.order_by(None).subquery())) or 0
+    result = await db.execute(query.limit(limit))
+    return list(result.scalars().all()), total
 
 
-async def visible_ids(
-    db: AsyncSession,
-    *,
-    organization_id: UUID,
-    user_id: UUID,
-    view_scope: Scope,
-    shared_ids: list[UUID],
-) -> list[UUID]:
-    """Every project one member may see, by id - `list_visible`'s rule, unpaged."""
-    where = [Project.organization_id == organization_id]
-    where.append(
-        visible_to_caller(
-            Project.owner_user_id,
-            Project.visibility,
-            Project.id,
-            user_id=user_id,
-            scope=view_scope,
-            shared_ids=shared_ids,
-        )
-    )
-    result = await db.execute(select(Project.id).where(*where))
+async def visible_ids(db: AsyncSession, query: Select[Project]) -> list[UUID]:
+    """Project ids from an already-scoped listing `Select`."""
+    visible = query.subquery()
+    result = await db.execute(select(visible.c.id))
     return list(result.scalars().all())
 
 

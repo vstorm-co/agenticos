@@ -7,14 +7,14 @@ from typing import Any
 import pytest
 from pydantic import ValidationError
 
-from app.core.permissions import AuthContext
+from app.services.authz import Principal
+from app.services.authz.types import Credential, Execution
 from app.services.workflow_execution import context
 from app.workflows.contracts.results import Completed, Failed
 from app.workflows.nodes._transform import MISSING, ItemsInput, assign, lookup, without
 from app.workflows.nodes.transform import _handler as steps
 
 pytestmark = pytest.mark.anyio
-
 LEADS = [
     {"name": "Ada", "country": "PL", "score": 90, "tags": ["a", "b"]},
     {"name": "Grace", "country": "DE", "score": 70},
@@ -196,7 +196,6 @@ class TestAggregateSplitOutSummarize:
 
 class TestDateTimeAndCrypto:
     async def test_a_moment_is_moved_and_written_out_in_a_timezone(self):
-        # As a bound value arrives: JSON text, here with no timezone of its own.
         moment = steps.DateTimeInput.model_validate({"value": "2026-01-15T12:00:00"})
         added = steps.DateTimeConfig(
             operation="add", amount=2, unit="hours", timezone="Europe/Warsaw", format="%H:%M"
@@ -222,7 +221,17 @@ class TestDateTimeAndCrypto:
             node_run_id=uuid.uuid4(),
             node_instance_id=uuid.uuid4(),
             attempt_no=1,
-            auth=AuthContext(user_id=uuid.uuid4(), organization_id=uuid.uuid4(), role="owner"),
+            auth=Principal(
+                user_id=uuid.uuid4(),
+                organization_id=uuid.uuid4(),
+                active_member_role="owner",
+                account_is_app_admin=False,
+                execution=Execution.REQUEST,
+                credential=Credential.SESSION,
+                impersonator_id=None,
+                key_scopes=None,
+                deployment_admin_granted=False,
+            ),
             resumed_agent_run_id=None,
             timezone="Asia/Tokyo",
         )
@@ -230,9 +239,7 @@ class TestDateTimeAndCrypto:
             assert _out(await steps.date_time(unnamed, moment))["formatted"] == "21:00"
             named = steps.DateTimeConfig(operation="format", format="%H:%M", timezone="UTC")
             assert _out(await steps.date_time(named, moment))["formatted"] == "12:00"
-        # Outside a run - nothing to take it from - it is UTC.
         assert _out(await steps.date_time(unnamed, moment))["formatted"] == "12:00"
-        # A cleared field arrives as an explicit null, which names no timezone either.
         assert steps.DateTimeConfig.model_validate({"timezone": None}).timezone is None
 
     async def test_text_is_hashed_or_encoded_and_ids_are_made(self):
@@ -260,19 +267,10 @@ class TestDateTimeAndCrypto:
 
 async def test_summaries_do_not_overwrite_group_identifiers():
     config = steps.SummarizeConfig.model_validate(
-        {
-            "group_by": ["sum_price"],
-            "summaries": [{"operation": "sum", "field": "price"}],
-        }
+        {"group_by": ["sum_price"], "summaries": [{"operation": "sum", "field": "price"}]}
     )
     result = await steps.summarize(
-        config,
-        _in(
-            [
-                {"sum_price": "north", "price": 2},
-                {"sum_price": "south", "price": 3},
-            ]
-        ),
+        config, _in([{"sum_price": "north", "price": 2}, {"sum_price": "south", "price": 3}])
     )
     assert isinstance(result, Failed) and result.error.code == "SUMMARY_KEY_COLLISION"
     assert result.error.details == {"keys": ["sum_price"]}
@@ -285,7 +283,7 @@ async def test_split_counts_nested_items_before_copying_fields(monkeypatch):
     copy = Mock(side_effect=AssertionError("Expansion must be refused before copying"))
     monkeypatch.setattr(steps, "without", copy)
     config = steps.SplitOutConfig(field="nested.items")
-    result = await steps.split_out(config, _in([{"nested": {"items": [0] * 10_001}}]))
+    result = await steps.split_out(config, _in([{"nested": {"items": [0] * 10001}}]))
     assert isinstance(result, Failed) and result.error.code == "SPLIT_OUTPUT_TOO_LARGE"
     copy.assert_not_called()
 
@@ -296,8 +294,7 @@ async def test_split_bounds_repeated_base_fields_before_materializing_all_items(
 ):
     monkeypatch.setattr(steps.settings, "WORKFLOW_NODE_MAX_OUTPUT_BYTES", 1000)
     result = await steps.split_out(
-        steps.SplitOutConfig(field="items"),
-        _in([{"body": "a" * 500, "items": [element] * 3}]),
+        steps.SplitOutConfig(field="items"), _in([{"body": "a" * 500, "items": [element] * 3}])
     )
     assert isinstance(result, Failed) and result.error.code == "SPLIT_OUTPUT_TOO_LARGE"
 
@@ -305,8 +302,8 @@ async def test_split_bounds_repeated_base_fields_before_materializing_all_items(
 async def test_split_counts_missing_fields_and_keeps_the_exact_item_ceiling():
     config = steps.SplitOutConfig(field="items", keep_other_fields=False)
     result = await steps.split_out(config, _in([{"items": [0] * 9999}, {"other": 1}]))
-    assert len(_items(result)) == 10_000
-    refused = await steps.split_out(config, _in([{"items": [0] * 10_000}, {"other": 1}]))
+    assert len(_items(result)) == 10000
+    refused = await steps.split_out(config, _in([{"items": [0] * 10000}, {"other": 1}]))
     assert isinstance(refused, Failed) and refused.error.code == "SPLIT_OUTPUT_TOO_LARGE"
 
 

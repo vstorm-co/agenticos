@@ -27,13 +27,14 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.agents.prompt_variables import flattened
 from app.core.exceptions import AuthorizationError
-from app.core.permissions import AuthContext, Perm, Scope
+from app.core.permissions import Perm, Scope
 from app.db.models.mcp_connection import McpConnection
 from app.repositories import agent_run_repo
 from app.schemas.agent_trigger import TriggerRead
 from app.schemas.watch import WatchRead
 from app.services.agent_trigger import AgentTriggerService
 from app.services.authz import PrincipalService
+from app.services.authz.types import Principal
 from app.services.mcp_connection import McpConnectionService
 from app.services.outcome import OutcomeService
 from app.services.tasks import TaskService
@@ -56,7 +57,7 @@ class RunStateService:
 
     async def values(
         self,
-        ctx: AuthContext,
+        ctx: Principal,
         *,
         agent_id: UUID,
         names: Iterable[str],
@@ -73,7 +74,7 @@ class RunStateService:
         # One at a time: they share the run's session, which is not concurrency-safe.
         return {name: await readers[name]() for name in names}
 
-    async def _automations(self, ctx: AuthContext, agent_id: UUID, zone: ZoneInfo) -> str:
+    async def _automations(self, ctx: Principal, agent_id: UUID, zone: ZoneInfo) -> str:
         routines = [
             routine
             for routine in await AgentTriggerService(self.db).list_for_agent(ctx, agent_id)
@@ -96,7 +97,7 @@ class RunStateService:
         lines += _more(len(routines), "routines") + _more(len(watches), "watches")
         return "\n".join(lines)
 
-    async def _waiting(self, ctx: AuthContext, now: datetime, zone: ZoneInfo) -> str:
+    async def _waiting(self, ctx: Principal, now: datetime, zone: ZoneInfo) -> str:
         lines: list[str] = []
         try:
             inbox = await OutcomeService(self.db).inbox_items(ctx)
@@ -129,7 +130,7 @@ class RunStateService:
         return "\n".join(lines) or "Nothing is waiting for the person."
 
     async def _due_tasks(
-        self, ctx: AuthContext, now: datetime, zone: ZoneInfo
+        self, ctx: Principal, now: datetime, zone: ZoneInfo
     ) -> tuple[list[str], bool, int]:
         """The person's open tasks due today or earlier, in their own day, soonest
         first; whether a board held more than was read; and how many boards were
@@ -164,7 +165,7 @@ class RunStateService:
         unread = max(len(boards) - _BOARDS, 0)
         return [line for _, line in sorted(due)], uncounted, unread
 
-    async def _connections(self, ctx: AuthContext) -> str:
+    async def _connections(self, ctx: Principal) -> str:
         assert ctx.user_id is not None
         service = McpConnectionService(self.db)
         own, _ = await service.list_for_user(user_id=ctx.user_id)
@@ -179,14 +180,14 @@ class RunStateService:
         lines += _more(len(shared), "organization connections")
         return "\n".join(lines)
 
-    async def _role(self, ctx: AuthContext) -> str:
+    async def _role(self, ctx: Principal) -> str:
         held = sorted(
             (perm.value, scope.value)
             for perm in Perm
             if (scope := PrincipalService.scope_for(ctx, perm)) is not Scope.NONE
         )
         permissions = ", ".join(f"{perm} ({scope})" for perm, scope in held) or "none"
-        return f"Role: {flattened(ctx.role)}. Permissions: {permissions}."
+        return f"Role: {flattened(ctx.active_member_role or '')}. Permissions: {permissions}."
 
 
 def _when(moment: datetime | None, zone: ZoneInfo) -> str:

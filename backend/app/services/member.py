@@ -6,7 +6,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.audit import record_audit
 from app.core.exceptions import AuthorizationError, BadRequestError, NotFoundError
-from app.core.permissions import CUSTOM_ROLE, AuthContext, Perm
+from app.core.permissions import CUSTOM_ROLE, Perm
 from app.db.models.organization import MembershipSource, OrganizationMember, OrgRole
 from app.repositories import (
     agent_trigger_repo,
@@ -24,32 +24,29 @@ from app.repositories import (
 from app.repositories import coding_account as coding_account_repo
 from app.repositories import telephony as telephony_repo
 from app.services.authz import Action, AuthorizationService, MembershipTarget
+from app.services.authz.membership_policy import outranks_role
+from app.services.authz.personal_policy import as_themselves
 from app.services.authz.principals import PrincipalService
-from app.services.authz.types import Credential, Execution, Principal, Reason
+from app.services.authz.types import Principal, Reason
 from app.services.custom_role import label_of, resolve_choice, role_snapshot
-from app.services.membership_policy import outranks_role
 from app.services.organization import OrganizationService
-from app.services.personal_policy import as_themselves
 from app.services.room import RoomService
 
 
 def _requester_principal(
-    requester_id: UUID, organization_id: UUID, requester: OrganizationMember | None
+    db: AsyncSession,
+    requester_id: UUID,
+    organization_id: UUID,
+    requester: OrganizationMember | None,
 ) -> Principal:
-    return Principal(
-        subject_id=requester_id,
+    return PrincipalService(db).for_membership_role(
+        user_id=requester_id,
         organization_id=organization_id,
-        active_member_role=requester.role if requester else None,
+        role=requester.role if requester else "",
         role_perms=requester.role_perms if requester and requester.role == CUSTOM_ROLE else None,
         custom_role_id=requester.custom_role_id
         if requester and requester.role == CUSTOM_ROLE
         else None,
-        account_is_app_admin=False,
-        execution=Execution.REQUEST,
-        credential=Credential.SESSION,
-        impersonator_id=None,
-        key_scopes=None,
-        deployment_admin_granted=False,
     )
 
 
@@ -111,7 +108,7 @@ class MemberService:
 
     async def list_for_org(
         self,
-        ctx: AuthContext,
+        ctx: Principal,
         *,
         skip: int = 0,
         limit: int = 100,
@@ -153,7 +150,11 @@ class MemberService:
         # Match `change_role`: `PrincipalService.holds(ctx, roles:manage)` (bypass included) and the
         # same ceiling the engine uses for app admins (owner's assignable set).
         may_manage = PrincipalService.holds(ctx, Perm.ROLES_MANAGE)
-        ceiling = OrgRole.OWNER.value if PrincipalService.app_admin_bypass_for(ctx) else ctx.role
+        ceiling = (
+            OrgRole.OWNER.value
+            if PrincipalService.app_admin_bypass_for(ctx)
+            else (ctx.active_member_role or "")
+        )
         activity = await audit_log_repo.latest_member_actions(
             self.db, organization_id=organization_id, user_ids=[row[0].user_id for row in rows]
         )
@@ -192,7 +193,7 @@ class MemberService:
         organization_id: UUID,
         target_user_id: UUID,
         new_role: str,
-        ctx: AuthContext,
+        ctx: Principal,
         *,
         custom_role_id: UUID | None = None,
     ) -> tuple[OrganizationMember, str, str | None, str | None, int | None, bool, datetime | None]:
@@ -216,7 +217,7 @@ class MemberService:
             self.db, organization_id=organization_id, user_id=ctx.subject_id
         )
         authz = AuthorizationService(self.db)
-        principal = PrincipalService.context_facts(ctx)
+        principal = ctx
         # `roles:manage`, not `members:manage`: assigning a role is deciding
         # what someone may do, which is a different entitlement from adding and
         # removing people. The built-in roles hold both, so nothing changes for
@@ -327,7 +328,7 @@ class MemberService:
         self,
         organization_id: UUID,
         target_user_id: UUID,
-        ctx: AuthContext,
+        ctx: Principal,
     ) -> None:
         """Remove a member from the org.
 
@@ -342,7 +343,7 @@ class MemberService:
         await user_repo.hold_key_share(self.db, [ctx.subject_id])
         await member_repo.get(self.db, organization_id=organization_id, user_id=ctx.subject_id)
         authz = AuthorizationService(self.db)
-        principal = PrincipalService.context_facts(ctx)
+        principal = ctx
         probe = authz.decide(
             principal,
             Action.MEMBER_REMOVE,
@@ -414,7 +415,7 @@ class MemberService:
 
         total = await member_repo.count_for_org(self.db, organization_id)
         decision = AuthorizationService(self.db).decide(
-            _requester_principal(requester_id, organization_id, membership),
+            _requester_principal(self.db, requester_id, organization_id, membership),
             Action.MEMBER_LEAVE,
             MembershipTarget(organization_id=organization_id, member_count=total),
         )
@@ -431,7 +432,7 @@ class MemberService:
         self,
         organization_id: UUID,
         new_owner_user_id: UUID,
-        ctx: AuthContext,
+        ctx: Principal,
     ) -> None:
         """Transfer OWNER role to another member.
 
@@ -454,7 +455,7 @@ class MemberService:
             self.db, organization_id=organization_id, user_id=ctx.subject_id
         )
         decision = AuthorizationService(self.db).decide(
-            PrincipalService.context_facts(ctx),
+            ctx,
             Action.MEMBER_TRANSFER,
             MembershipTarget(organization_id=organization_id),
         )

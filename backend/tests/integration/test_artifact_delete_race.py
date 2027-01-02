@@ -28,7 +28,6 @@ from sqlalchemy.ext.asyncio import (
 from app.core.background import discard_deferred, drain, start_deferred
 from app.core.config import settings
 from app.core.exceptions import ConcurrentChangeError
-from app.core.permissions import AuthContext
 from app.db.locks import LOCK_NOT_AVAILABLE
 from app.db.models.app_task import AppTask
 from app.db.models.artifact import Artifact
@@ -37,6 +36,7 @@ from app.db.models.workflow_run import WorkflowEvent, WorkflowRun
 from app.repositories import artifact_repo
 from app.repositories import workflow_run as workflow_run_repo
 from app.services.artifact import ArtifactService
+from app.services.authz.types import Credential, Execution, Principal
 from app.services.file_storage import LocalFileStorage
 from tests.integration.workflow_run_support import seed_member
 
@@ -84,7 +84,7 @@ async def schema_engine(
         await maintenance.dispose()
 
 
-async def seed(db: AsyncSession, *, single: bool = False) -> tuple[AuthContext, UUID, UUID, UUID]:
+async def seed(db: AsyncSession, *, single: bool = False) -> tuple[Principal, UUID, UUID, UUID]:
     person, org = await seed_member(db)
     app = Artifact(
         id=uuid4(),
@@ -126,7 +126,22 @@ async def seed(db: AsyncSession, *, single: bool = False) -> tuple[AuthContext, 
         )
         await db.flush()
     await db.commit()
-    return AuthContext(user_id=person.id, organization_id=org.id, role="owner"), app.id, low, high
+    return (
+        Principal(
+            user_id=person.id,
+            organization_id=org.id,
+            active_member_role="owner",
+            account_is_app_admin=False,
+            execution=Execution.REQUEST,
+            credential=Credential.SESSION,
+            impersonator_id=None,
+            key_scopes=None,
+            deployment_admin_granted=False,
+        ),
+        app.id,
+        low,
+        high,
+    )
 
 
 async def wait_for_contention(

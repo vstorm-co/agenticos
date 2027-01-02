@@ -6,7 +6,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import settings
 from app.core.exceptions import AuthorizationError, BadRequestError, ConflictError, NotFoundError
-from app.core.permissions import AuthContext, Perm
+from app.core.permissions import Perm
 from app.db.models.artifact import Artifact, ArtifactMediaType, ArtifactVersion
 from app.db.models.artifact_workspace import ArtifactRevision
 from app.repositories import artifact_repo, member_repo
@@ -27,12 +27,13 @@ from app.schemas.artifact_workspace import (
 from app.services import artifact_files
 from app.services.artifact import ArtifactService, version_source_text
 from app.services.authz import PrincipalService
+from app.services.authz.types import Principal
 
 MAX_DRAFT_APPS_PER_ORG = 10_000
 MAX_DRAFT_BYTES_PER_ORG = 1024 * 1024 * 1024
 
 
-def editor_id(ctx: AuthContext) -> UUID:
+def editor_id(ctx: Principal) -> UUID:
     if ctx.user_id is None or ctx.api_key_id is not None:
         raise AuthorizationError(message="Open this App with a member account", details={})
     return ctx.user_id
@@ -93,9 +94,7 @@ class ArtifactWorkspace:
         self.db = db
         self.apps = ArtifactService(db)
 
-    async def editable(
-        self, ctx: AuthContext, artifact_id: UUID, *, lock: bool = False
-    ) -> Artifact:
+    async def editable(self, ctx: Principal, artifact_id: UUID, *, lock: bool = False) -> Artifact:
         editor_id(ctx)
         if lock:
             # Always check grants and the archive flag after acquiring the publication lock.
@@ -105,7 +104,7 @@ class ArtifactWorkspace:
         return await self.apps.get(ctx, artifact_id, perm=Perm.ARTIFACTS_EDIT)
 
     async def add_file(
-        self, ctx: AuthContext, artifact_id: UUID, name: str, data: bytes
+        self, ctx: Principal, artifact_id: UUID, name: str, data: bytes
     ) -> AppFileRead:
         await self.editable(ctx, artifact_id)
         mime, cover = await artifact_files.prepare(name, data)
@@ -113,7 +112,7 @@ class ArtifactWorkspace:
         return await artifact_files.store(self.db, app, name, data, mime, cover)
 
     async def file(
-        self, ctx: AuthContext, artifact_id: UUID, file_id: UUID, *, cover: bool
+        self, ctx: Principal, artifact_id: UUID, file_id: UUID, *, cover: bool
     ) -> artifact_files.Download:
         app = await self.editable(ctx, artifact_id)
         return await artifact_files.read(self.db, app, file_id, cover=cover, public=False)
@@ -135,7 +134,7 @@ class ArtifactWorkspace:
         cutoff = await self._admit_revision(item.organization_id, item.artifact_id, item.content)
         await repo.append(self.db, item, prune_through=cutoff)
 
-    async def create(self, ctx: AuthContext, data: DraftCreate | TemplateCreate) -> ArtifactDetail:
+    async def create(self, ctx: Principal, data: DraftCreate | TemplateCreate) -> ArtifactDetail:
         user = editor_id(ctx)
         if isinstance(data, TemplateCreate):
             source_id = data.template_id
@@ -175,7 +174,7 @@ class ArtifactWorkspace:
         )
         return await self.apps.detail(ctx, app)
 
-    async def template(self, ctx: AuthContext, artifact_id: UUID) -> DraftCreate:
+    async def template(self, ctx: Principal, artifact_id: UUID) -> DraftCreate:
         """Only published source visible to this reader. No draft, comments, bindings or action grants."""
         editor_id(ctx)
         app = await self.apps.get(ctx, artifact_id)
@@ -215,7 +214,7 @@ class ArtifactWorkspace:
             published=True,
         )
 
-    async def poll(self, ctx: AuthContext, artifact_id: UUID, data: PresenceInput) -> WorkspaceRead:
+    async def poll(self, ctx: Principal, artifact_id: UUID, data: PresenceInput) -> WorkspaceRead:
         app = await self.editable(ctx, artifact_id)
         latest = await artifact_repo.latest_version(self.db, app.id)
         draft = await self.current(app, latest, data.known)
@@ -228,11 +227,11 @@ class ArtifactWorkspace:
         )
         return WorkspaceRead(draft=draft, editors=editors)
 
-    async def save(self, ctx: AuthContext, artifact_id: UUID, data: DraftWrite) -> DraftRead:
+    async def save(self, ctx: Principal, artifact_id: UUID, data: DraftWrite) -> DraftRead:
         app = await self.editable(ctx, artifact_id, lock=True)
         return await self.save_locked(ctx, app, data)
 
-    async def save_locked(self, ctx: AuthContext, app: Artifact, data: DraftWrite) -> DraftRead:
+    async def save_locked(self, ctx: Principal, app: Artifact, data: DraftWrite) -> DraftRead:
         validate_source(data.content)
         latest = await artifact_repo.latest_version(self.db, app.id)
         current = await self.current(app, latest)
@@ -270,7 +269,7 @@ class ArtifactWorkspace:
         return _snapshot(item, data.base_version_id)
 
     async def publish(
-        self, ctx: AuthContext, artifact_id: UUID, data: PublishDraft
+        self, ctx: Principal, artifact_id: UUID, data: PublishDraft
     ) -> ArtifactDetail:
         app = await self.editable(ctx, artifact_id, lock=True)
         item = await repo.revision(self.db, app)
@@ -306,7 +305,7 @@ class ArtifactWorkspace:
         await self.db.flush()
         return await self.apps.detail(ctx, app)
 
-    async def author_names(self, ctx: AuthContext, authors: set[UUID]) -> dict[UUID, str]:
+    async def author_names(self, ctx: Principal, authors: set[UUID]) -> dict[UUID, str]:
         # The member directory falls back to email for accounts without a display name.
         if not PrincipalService.holds(ctx, Perm.MEMBERS_VIEW):
             return {}
@@ -314,7 +313,7 @@ class ArtifactWorkspace:
             self.db, organization_id=ctx.organization_id, user_ids=list(authors)
         )
 
-    async def history(self, ctx: AuthContext, artifact_id: UUID) -> list[ChangeRead]:
+    async def history(self, ctx: Principal, artifact_id: UUID) -> list[ChangeRead]:
         app = await self.editable(ctx, artifact_id)
         rows = await repo.history(self.db, app)
         names = await self.author_names(ctx, {row.author_id for row in rows if row.author_id})
@@ -328,7 +327,7 @@ class ArtifactWorkspace:
             for r in rows
         ]
 
-    async def revision(self, ctx: AuthContext, artifact_id: UUID, number: int) -> DraftRead:
+    async def revision(self, ctx: Principal, artifact_id: UUID, number: int) -> DraftRead:
         app = await self.editable(ctx, artifact_id)
         item = await repo.revision(self.db, app, number)
         if item is None:

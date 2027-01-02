@@ -11,8 +11,8 @@ from decimal import Decimal
 from io import StringIO
 from pathlib import Path
 from types import SimpleNamespace
-from unittest.mock import AsyncMock, patch
-from uuid import uuid4
+from unittest.mock import AsyncMock, MagicMock, patch
+from uuid import UUID, uuid4
 
 import run as runner
 from pydantic_ai import Agent
@@ -22,10 +22,38 @@ from pydantic_ai.models.test import TestModel
 from pydantic_ai.usage import RequestUsage
 from starlette.applications import Starlette
 
-from app.core.permissions import AuthContext, OrgRoleName
+from app.core.permissions import OrgRoleName
 from app.schemas.eval_run import EvalCallRead
+from app.services.authz.types import Credential, Execution, Principal
 from app.services.platform_mcp._api import PlatformApi
 from app.services.platform_mcp._tools import platform_tools
+
+
+def session_principal(
+    *,
+    user_id: UUID,
+    organization_id: UUID,
+    active_member_role: str = OrgRoleName.OWNER,
+    **extra: object,
+) -> Principal:
+    return Principal(
+        user_id=user_id,
+        organization_id=organization_id,
+        active_member_role=active_member_role,
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+        **extra,
+    )
+
+
+def principal_service(ctx: Principal) -> MagicMock:
+    service = MagicMock()
+    service.return_value.for_job = AsyncMock(return_value=ctx)
+    return service
 
 
 class TraceTests(unittest.TestCase):
@@ -441,7 +469,7 @@ class GreetingFixtureTests(unittest.IsolatedAsyncioTestCase):
 
         from app.services.tasks import TaskService
 
-        ctx = AuthContext(user_id=uuid4(), organization_id=uuid4(), role=OrgRoleName.OWNER)
+        ctx = session_principal(user_id=uuid4(), organization_id=uuid4())
         service = TaskService(AsyncMock())
         real_boards = TaskService.boards
         for state, count in [("absent", 0), ("empty", 1), ("priorities", 1)]:
@@ -461,7 +489,7 @@ class GreetingFixtureTests(unittest.IsolatedAsyncioTestCase):
 
         from app.services.tasks import TaskService
 
-        ctx = AuthContext(user_id=uuid4(), organization_id=uuid4(), role=OrgRoleName.OWNER)
+        ctx = session_principal(user_id=uuid4(), organization_id=uuid4())
         service = TaskService(AsyncMock())
         boards = AsyncMock(return_value=[])
         tasks = AsyncMock()
@@ -471,8 +499,16 @@ class GreetingFixtureTests(unittest.IsolatedAsyncioTestCase):
             greeting_task_reads(ctx, "priorities"),
         ):
             for other in [
-                AuthContext(user_id=uuid4(), organization_id=ctx.organization_id, role=ctx.role),
-                AuthContext(user_id=ctx.user_id, organization_id=uuid4(), role=ctx.role),
+                session_principal(
+                    user_id=uuid4(),
+                    organization_id=ctx.organization_id,
+                    active_member_role=ctx.active_member_role or OrgRoleName.OWNER,
+                ),
+                session_principal(
+                    user_id=ctx.user_id,
+                    organization_id=uuid4(),
+                    active_member_role=ctx.active_member_role or OrgRoleName.OWNER,
+                ),
             ]:
                 await service.boards(other)
                 await service.list_tasks(other, TABLE_ID)
@@ -759,7 +795,7 @@ class CLITests(unittest.TestCase):
 class RuntimeTests(unittest.IsolatedAsyncioTestCase):
     async def test_a_recorded_sandbox_failure_keeps_the_next_case(self) -> None:
         version_id, run_id, next_run_id, conversation_id = (uuid4() for _ in range(4))
-        ctx = AuthContext(organization_id=uuid4(), user_id=uuid4(), role=OrgRoleName.OWNER)
+        ctx = session_principal(organization_id=uuid4(), user_id=uuid4())
         cases = {item.id: item for item in runner.load("agenticos")}
         failed_run = SimpleNamespace(
             id=run_id,
@@ -856,10 +892,9 @@ class RuntimeTests(unittest.IsolatedAsyncioTestCase):
             candidate_prompt="starter",
         )
         scenario = next(item for item in runner.load("agenticos") if item.id == "natural-hello")
-        ctx = AuthContext(
+        ctx = session_principal(
             organization_id=args.organization_id,
             user_id=args.user_id,
-            role=OrgRoleName.OWNER,
             subject_is_publisher_fallback=True,
         )
         mcp_started = False
@@ -873,7 +908,7 @@ class RuntimeTests(unittest.IsolatedAsyncioTestCase):
         with (
             patch.dict(runner.os.environ, {"AGENTICOS_PERSONAL_EVAL": "1"}),
             patch.object(runner, "get_db_context", session),
-            patch.object(runner, "job_context", AsyncMock(return_value=ctx)),
+            patch.object(runner, "PrincipalService", principal_service(ctx)),
             patch.object(runner, "serve_eval_mcp", serve),
             patch.object(
                 runner.ConversationService,
@@ -955,7 +990,7 @@ class NativeCandidateTests(unittest.IsolatedAsyncioTestCase):
             model_profile=profile_id,
             max_usd=None,
         )
-        ctx = AuthContext(user_id=user, organization_id=org, role=OrgRoleName.OWNER)
+        ctx = session_principal(user_id=user, organization_id=org)
 
         @asynccontextmanager
         async def session():
@@ -968,7 +1003,7 @@ class NativeCandidateTests(unittest.IsolatedAsyncioTestCase):
         with (
             patch.dict(runner.os.environ, {"AGENTICOS_PERSONAL_EVAL": "1"}),
             patch.object(runner, "get_db_context", session),
-            patch.object(runner, "job_context", AsyncMock(return_value=ctx)),
+            patch.object(runner, "PrincipalService", principal_service(ctx)),
             patch.object(runner.agent_repo, "get", AsyncMock(return_value=agent)),
             patch.object(runner.agent_repo, "get_shipped_starter", AsyncMock()) as managed,
             patch.object(
@@ -1034,7 +1069,7 @@ class NativeCandidateTests(unittest.IsolatedAsyncioTestCase):
             publish.assert_not_awaited()
 
     async def test_candidate_receipt_has_source_and_hash_without_published_credit(self) -> None:
-        ctx = AuthContext(user_id=uuid4(), organization_id=uuid4(), role=OrgRoleName.OWNER)
+        ctx = session_principal(user_id=uuid4(), organization_id=uuid4())
         source, agent_id, run_id, profile_id, chat_id = (uuid4() for _ in range(5))
         candidate = runner.UnpublishedCandidate(
             spec=runner.AgentSpec(name="Fixture", instructions="Candidate policy")
@@ -1141,7 +1176,7 @@ class LiveMemoryTests(unittest.IsolatedAsyncioTestCase):
         from app.schemas.memory import MemoryClaimList, MemoryClaimRead
 
         organization_id, user_id, agent, version, profile = (uuid4() for _ in range(5))
-        ctx = AuthContext(user_id=user_id, organization_id=organization_id, role=OrgRoleName.OWNER)
+        ctx = session_principal(user_id=user_id, organization_id=organization_id)
         original = MemoryClaimRead(
             id=uuid4(),
             statement="Use Incident window",
@@ -1173,7 +1208,7 @@ class LiveMemoryTests(unittest.IsolatedAsyncioTestCase):
         prompts: list[str] = []
         conversation_ids = [uuid4() for _ in range(3)]
 
-        async def execute(_ctx: AuthContext, _agent: object, prompt: str, **options: object):
+        async def execute(_ctx: Principal, _agent: object, prompt: str, **options: object):
             index = len(prompts)
             prompts.append(prompt)
             tool, args, result, answer = expectations[index]

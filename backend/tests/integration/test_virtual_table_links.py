@@ -717,7 +717,7 @@ async def test_a_linked_table_is_checked_once_per_binding(db, monkeypatch):
     )
     bound = await bound_view(db, ctx, orders.id)
     tables = _spy(monkeypatch, virtual_table_repo, "get_table")
-    access = _spy(monkeypatch, computed, "resolve_access")
+    access = _spy(monkeypatch, computed, "_authorized")
 
     read = await _read(
         service, ctx, bound, [uuid.UUID(cid(orders, "Names")), uuid.UUID(cid(orders, "Kinds"))]

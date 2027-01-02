@@ -10,13 +10,12 @@ Review without editing files unless fixes were requested.
 Read the change in the context of the system, not as a diff. For each file, check:
 
 **Authorization** — the half that breaks silently
-- `require(...)` on collection routes only. A per-resource route with a role gate
-  refuses a Viewer holding an explicit grant, before `resolve_access` can widen it
-- Per-resource decisions in the service, via `resolve_access(...)`
-- Listings call `visible_resource_ids(...)` — `None` means "reaches everything", `[]`
-  means "nothing extra"; confusing them leaks or hides rows
-- No `UserRole`, `has_role`, `RoleChecker`, `CurrentAdmin`, `CurrentSuperuser`, no
-  `--role` flag. Those were removed before the migration chain was squashed
+- `require(...)` on routes with no `{id}` only. A `{id}` route with a role gate
+  refuses a Viewer holding an explicit grant, before `AuthorizationService.authorize` can widen it
+- Decisions on one row in the service, via `AuthorizationService.authorize(...)` on a `Principal`
+- Listings call `filter_query(...)` so the engine ANDs the same reach the row check uses
+- Per-row UI flags call `accessible_ids(...)`. A permission lookup stays `PrincipalService.holds`
+- Call sites do not build `Principal(...)`. Resolve it through `PrincipalService`
 - Org-scoped rows: is the tenant actually constrained, in the schema and not only in a
   `WHERE`?
 

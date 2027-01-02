@@ -47,12 +47,16 @@ def db(monkeypatch) -> MagicMock:
 
     monkeypatch.setattr(service, "get_db_context", _context)
     monkeypatch.setattr(
-        service.channel_membership,
-        "confirmed_participant_threads",
+        "app.services.channels.membership.confirmed_participant_threads",
         AsyncMock(return_value={THREAD}),
     )
     monkeypatch.setattr(
-        service.ConversationService, "visible_project_ids", AsyncMock(return_value=[PROJECT])
+        "app.services.authz.conversation_policy.visible_project_ids_for",
+        AsyncMock(return_value=[PROJECT]),
+    )
+    monkeypatch.setattr(
+        "app.services.authz.principals.PrincipalService.for_tool_member",
+        AsyncMock(return_value=MagicMock()),
     )
     return session
 
@@ -65,7 +69,9 @@ class TestWhatMayBeReached:
             )
             == {}
         )
-        service.channel_membership.confirmed_participant_threads.assert_not_awaited()
+        from app.services.channels import membership as channel_membership
+
+        channel_membership.confirmed_participant_threads.assert_not_awaited()
 
     async def test_destination_check_reads_the_organizations_conversation(self, db, monkeypatch):
         shared = AsyncMock(return_value=True)

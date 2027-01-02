@@ -7,7 +7,7 @@ import pytest
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.agents.spec import AgentSpec
-from app.core.permissions import AuthContext, Perm
+from app.core.permissions import Perm
 from app.db.models.agent import Agent, AgentStatus
 from app.db.models.organization import Organization, OrganizationMember
 from app.db.models.resource_grant import GrantLevel, ResourceGrant, Visibility
@@ -15,6 +15,7 @@ from app.db.models.user import User
 from app.repositories import agent_repo
 from app.repositories.agent import BoundResourceField
 from app.services.agent_registry import AgentRegistryService
+from app.services.authz.types import Credential, Execution, Principal
 from app.services.resource_usage import (
     agents_drafting_skills,
     agents_serving_skills,
@@ -31,7 +32,7 @@ async def _person(db: AsyncSession) -> User:
     return user
 
 
-async def _organization(db: AsyncSession) -> tuple[Organization, AuthContext]:
+async def _organization(db: AsyncSession) -> tuple[Organization, Principal]:
     owner = await _person(db)
     organization = Organization(
         name="Acme", slug=f"acme-{uuid.uuid4().hex[:8]}", created_by_user_id=owner.id
@@ -40,8 +41,16 @@ async def _organization(db: AsyncSession) -> tuple[Organization, AuthContext]:
     await db.flush()
     db.add(OrganizationMember(organization_id=organization.id, user_id=owner.id, role="owner"))
     await db.flush()
-    return organization, AuthContext(
-        user_id=owner.id, organization_id=organization.id, role="owner"
+    return organization, Principal(
+        user_id=owner.id,
+        organization_id=organization.id,
+        active_member_role="owner",
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
     )
 
 
@@ -64,7 +73,7 @@ def _spec(
 
 async def _agent(
     db: AsyncSession,
-    ctx: AuthContext,
+    ctx: Principal,
     name: str,
     *,
     skill_ids: list[uuid.UUID] | None = None,
@@ -89,7 +98,7 @@ async def _agent(
     return agent
 
 
-async def _configuration_grant(db: AsyncSession, ctx: AuthContext, agent: Agent) -> None:
+async def _configuration_grant(db: AsyncSession, ctx: Principal, agent: Agent) -> None:
     db.add(
         ResourceGrant(
             organization_id=ctx.organization_id,
@@ -149,7 +158,17 @@ async def test_a_private_agent_is_not_named_to_somebody_who_cannot_see_it(
     member = await _person(db)
     db.add(OrganizationMember(organization_id=organization.id, user_id=member.id, role="member"))
     await db.flush()
-    as_member = AuthContext(user_id=member.id, organization_id=organization.id, role="member")
+    as_member = Principal(
+        user_id=member.id,
+        organization_id=organization.id,
+        active_member_role="member",
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+    )
     refunds = uuid.uuid4()
     await _agent(db, owner, "Private", skill_ids=[refunds], visibility=Visibility.PRIVATE)
     shared = await _agent(db, owner, "Shared", skill_ids=[refunds])
@@ -237,7 +256,17 @@ async def test_a_private_agents_specialist_is_not_named_to_somebody_who_cannot_s
     member = await _person(db)
     db.add(OrganizationMember(organization_id=organization.id, user_id=member.id, role="member"))
     await db.flush()
-    as_member = AuthContext(user_id=member.id, organization_id=organization.id, role="member")
+    as_member = Principal(
+        user_id=member.id,
+        organization_id=organization.id,
+        active_member_role="member",
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+    )
     refunds = uuid.uuid4()
     await _agent(
         db, owner, "Private", skill_ids=[refunds], visibility=Visibility.PRIVATE, specialist=True
@@ -277,7 +306,17 @@ async def test_a_specialist_binding_is_named_only_where_the_caller_may_see_it(
     member = await _person(db)
     db.add(OrganizationMember(organization_id=organization.id, user_id=member.id, role="member"))
     await db.flush()
-    as_member = AuthContext(user_id=member.id, organization_id=organization.id, role="member")
+    as_member = Principal(
+        user_id=member.id,
+        organization_id=organization.id,
+        active_member_role="member",
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+    )
     handbook = uuid.uuid4()
     shared = await _agent(db, owner, "Shared", skill_ids=[handbook], specialist=True, field=field)
     await _configuration_grant(db, as_member, shared)
@@ -338,7 +377,17 @@ async def test_archived_listing_totals_and_facets_follow_configuration_authority
     member = await _person(db)
     db.add(OrganizationMember(organization_id=organization.id, user_id=member.id, role="member"))
     await db.flush()
-    ctx = AuthContext(user_id=member.id, organization_id=organization.id, role="member")
+    ctx = Principal(
+        user_id=member.id,
+        organization_id=organization.id,
+        active_member_role="member",
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+    )
     active = await _agent(db, owner, "Active")
     hidden = await _agent(db, owner, "Hidden", status=AgentStatus.ARCHIVED)
     shared = await _agent(db, owner, "Shared", status=AgentStatus.ARCHIVED)

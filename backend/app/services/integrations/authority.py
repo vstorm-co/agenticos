@@ -5,17 +5,21 @@ from uuid import UUID
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.exceptions import AuthorizationError
-from app.core.permissions import AuthContext, Perm
 from app.db.models.mcp_connection import McpConnection
 from app.repositories import agent_repo, agent_run_repo
 from app.repositories import workflow as workflow_repo
 from app.repositories import workflow_run as workflow_run_repo
-from app.services.access import MCP_CONNECTION, resolve_access
-from app.services.authz import PrincipalService
+from app.services.authz import Action, AuthorizationService, McpConnectionTarget, PrincipalService
+from app.services.authz.types import Principal
 
 
-async def authorize(db: AsyncSession, account: McpConnection, ctx: AuthContext) -> None:
-    if not await resolve_access(db, ctx, account, Perm.MCP_MANAGE, resource_type=MCP_CONNECTION):
+async def authorize(db: AsyncSession, account: McpConnection, ctx: Principal) -> None:
+    decision = await AuthorizationService(db).authorize(
+        ctx,
+        Action.MCP_MANAGE,
+        McpConnectionTarget(connection_id=account.id, row=account),
+    )
+    if not decision.allowed:
         raise AuthorizationError(message="This account is not available for you to bind")
 
 
@@ -26,7 +30,7 @@ async def run_author(
     person_id: UUID | None,
     agent_run_id: UUID | None,
     workflow_run_id: UUID | None,
-) -> AuthContext:
+) -> Principal:
     author = person_id
     if agent_run_id is not None:
         run = await agent_run_repo.get_run(db, agent_run_id, organization_id=organization_id)
@@ -52,13 +56,14 @@ async def run_author(
             author = workflow_version.published_by_user_id if workflow_version else None
         else:
             author = workflow_run.execution_principal_user_id
-    context = (
+    principal = (
         await PrincipalService(db).for_deferred_member(
             organization_id=organization_id, user_id=author
         )
         if author
         else None
     )
+    context = principal
     if context is None:
         raise AuthorizationError(
             message="The integration binding author is no longer authorized in this organization"

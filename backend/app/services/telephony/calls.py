@@ -8,14 +8,19 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.audit import current_impersonator, record_audit
 from app.core.exceptions import AuthorizationError, BadRequestError, ConflictError, NotFoundError
-from app.core.permissions import AuthContext, Perm
+from app.core.permissions import Perm
 from app.db.locks import LockScope, hold_subject
 from app.db.models.telephony import PhoneCall
 from app.repositories import agent_run_repo, conversation_repo
 from app.repositories import telephony as repo
 from app.schemas.telephony import PhoneCallCreate, PhoneCallRead
 from app.services.agent_registry import AgentRegistryService
-from app.services.authz import PrincipalService
+from app.services.authz import (
+    Action,
+    AuthorizationService,
+    OrganizationTarget,
+    Principal,
+)
 from app.services.background_jobs import enqueue
 from app.services.conversation import ConversationService
 from app.services.telephony.policy import PhonePolicyService, contact_fingerprint
@@ -28,7 +33,7 @@ class PhoneCallService:
         self.policy = PhonePolicyService(db)
 
     async def create(
-        self, ctx: AuthContext, data: PhoneCallCreate, *, source_run_id: UUID | None = None
+        self, ctx: Principal, data: PhoneCallCreate, *, source_run_id: UUID | None = None
     ) -> PhoneCallRead:
         if (
             ctx.user_id is None
@@ -302,17 +307,24 @@ class PhoneCallService:
         )
         return await repo.save(self.db, row)
 
-    async def readable(self, ctx: AuthContext, call_id: UUID, *, lock: bool = False) -> PhoneCall:
+    async def readable(self, ctx: Principal, call_id: UUID, *, lock: bool = False) -> PhoneCall:
         row = await repo.call(self.db, call_id, organization_id=ctx.organization_id, lock=lock)
-        if row is None or (
-            row.user_id != ctx.user_id and not PrincipalService.holds(ctx, Perm.CHANNELS_MANAGE)
+        from app.services.authz import Action, AuthorizationService, TelephonyTarget
+
+        if (
+            row is None
+            or not AuthorizationService()
+            .decide(
+                ctx,
+                Action.TELEPHONY_READ,
+                TelephonyTarget(organization_id=ctx.organization_id, owner_user_id=row.user_id),
+            )
+            .allowed
         ):
             raise NotFoundError(message="Telephone call not found")
         return row
 
-    async def controllable(
-        self, ctx: AuthContext, call_id: UUID, *, lock: bool = False
-    ) -> PhoneCall:
+    async def controllable(self, ctx: Principal, call_id: UUID, *, lock: bool = False) -> PhoneCall:
         """Only the initiating member's current session may control a live call."""
         row = await self.readable(ctx, call_id, lock=lock)
         if (
@@ -324,17 +336,23 @@ class PhoneCallService:
             raise AuthorizationError(message="Only the call owner may control this telephone call")
         return row
 
-    async def get(self, ctx: AuthContext, call_id: UUID) -> PhoneCallRead:
+    async def get(self, ctx: Principal, call_id: UUID) -> PhoneCallRead:
         return PhoneCallRead.model_validate(await self.readable(ctx, call_id))
 
-    async def recent(self, ctx: AuthContext) -> list[PhoneCallRead]:
+    async def recent(self, ctx: Principal) -> list[PhoneCallRead]:
         return [
             PhoneCallRead.model_validate(row)
             for row in await repo.recent_calls(
                 self.db,
                 organization_id=ctx.organization_id,
                 user_id=None
-                if PrincipalService.holds(ctx, Perm.CHANNELS_MANAGE)
+                if AuthorizationService()
+                .decide(
+                    ctx,
+                    Action.CHANNELS_MANAGE,
+                    OrganizationTarget(organization_id=ctx.organization_id),
+                )
+                .allowed
                 else ctx.subject_id,
             )
         ]

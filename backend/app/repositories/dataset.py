@@ -14,6 +14,7 @@ from uuid import UUID
 from sqlalchemy import (
     ColumnElement,
     Integer,
+    Select,
     and_,
     case,
     column,
@@ -36,7 +37,7 @@ from app.db.models.dataset import Dataset, DatasetCase, DatasetVersion
 from app.db.models.eval_run import EvalRun, EvalRunStatus
 from app.db.models.eval_suite import EvalSuite
 from app.repositories._search import contains_ci
-from app.repositories._visibility import reached_by_scope, visible_to_caller
+from app.repositories._visibility import reached_by_scope, shared_with_caller
 from app.repositories.organization import rooms_allowed
 from app.schemas.dataset import (
     CaseSourceLiteral,
@@ -127,14 +128,20 @@ async def lock_revision(
     return result.scalar_one_or_none()
 
 
-async def list_visible(
-    db: AsyncSession,
+def _dataset_order_by(sort: DatasetSort) -> tuple[Any, ...]:
+    return (
+        (func.coalesce(Dataset.updated_at, Dataset.created_at).desc(), Dataset.name.asc())
+        if sort == "updated"
+        else (Dataset.name.asc(),)
+    )
+
+
+def _listing_product_clauses(
     *,
     organization_id: UUID,
     user_id: UUID,
-    view_scope: Scope,
-    shared_ids: list[UUID],
-    shared_with_me: bool = False,
+    shared_with_me: bool,
+    shared_ids: Sequence[UUID],
     edit_scope: Scope | None = None,
     edit_ids: Sequence[UUID] = (),
     run_scope: Scope | None = None,
@@ -144,42 +151,19 @@ async def list_visible(
     judge_is_default: bool = False,
     agent_id: UUID | None = None,
     asking: str | None = None,
-    sort: DatasetSort = "name",
-    skip: int = 0,
-    limit: int = 50,
-) -> tuple[list[Dataset], int]:
-    """The datasets one member may see, filtered and paged, with the total.
-
-    Args:
-        view_scope: How far the caller may see before explicit grants.
-        shared_ids: Dataset ids explicitly shared with this member.
-        shared_with_me: Narrow to rows shared with the caller and not their own.
-        edit_scope: Narrow to the rows the caller may also edit: their role's
-            scope for editing, with `edit_ids` granted at edit level. None
-            narrows nothing.
-        run_scope: Narrow, the same way, to the rows the caller may run, with
-            `run_ids` granted at the level running takes - and to those whose
-            newest version holds a case, since there is nothing to run otherwise.
-        judge_id: Narrow to the datasets of this judge: the ones that picked
-            it, grading or not, and when `judge_is_default` the ones that
-            picked none and grade with the judge or the reference comparison.
-        agent_id: Narrow to the datasets that test this agent: made for it, checked
-            by one of its eval suites, or run against it.
-        asking: Narrow to the datasets whose newest version holds a case asking
-            this question, compared as `list_cases`' `same_input` compares.
-    """
-    where = [Dataset.organization_id == organization_id]
-    where.append(
-        visible_to_caller(
-            Dataset.owner_user_id,
-            Dataset.visibility,
-            Dataset.id,
-            user_id=user_id,
-            scope=view_scope,
-            shared_ids=shared_ids,
-            shared_with_me=shared_with_me,
+) -> list[ColumnElement[bool]]:
+    """Product filters for dataset listing; view reach is engine-owned via `filter_query`."""
+    where: list[ColumnElement[bool]] = [Dataset.organization_id == organization_id]
+    if shared_with_me:
+        where.append(
+            shared_with_caller(
+                Dataset.owner_user_id,
+                Dataset.visibility,
+                Dataset.id,
+                user_id=user_id,
+                shared_ids=shared_ids,
+            )
         )
-    )
     if edit_scope is not None:
         where.append(
             reached_by_scope(
@@ -228,7 +212,6 @@ async def list_visible(
         where.append(_tests_agent(agent_id, organization_id=organization_id))
     if asking is not None:
         where.append(
-            # The newest version holds exactly the revisions no change has removed yet.
             exists(
                 select(DatasetCase.id).where(
                     DatasetCase.dataset_id == Dataset.id,
@@ -237,17 +220,65 @@ async def list_visible(
                 )
             )
         )
+    return where
 
-    order_by = (
-        (func.coalesce(Dataset.updated_at, Dataset.created_at).desc(), Dataset.name.asc())
-        if sort == "updated"
-        else (Dataset.name.asc(),)
+
+def listing_select(
+    *,
+    organization_id: UUID,
+    user_id: UUID,
+    shared_with_me: bool = False,
+    shared_ids: Sequence[UUID] = (),
+    edit_scope: Scope | None = None,
+    edit_ids: Sequence[UUID] = (),
+    run_scope: Scope | None = None,
+    run_ids: Sequence[UUID] = (),
+    search: str | None = None,
+    judge_id: UUID | None = None,
+    judge_is_default: bool = False,
+    agent_id: UUID | None = None,
+    asking: str | None = None,
+    sort: DatasetSort = "name",
+) -> Select[Dataset]:
+    """Product-only `Select` for dataset listing (no see-all / grant view authz).
+
+    Pair with `AuthorizationService.filter_query(principal, Action.DATASETS_VIEW, q)`.
+    `shared_with_me`, `edit_*` and `run_*` are product narrowing on top of view reach.
+    """
+    return (
+        select(Dataset)
+        .where(
+            *_listing_product_clauses(
+                organization_id=organization_id,
+                user_id=user_id,
+                shared_with_me=shared_with_me,
+                shared_ids=shared_ids,
+                edit_scope=edit_scope,
+                edit_ids=edit_ids,
+                run_scope=run_scope,
+                run_ids=run_ids,
+                search=search,
+                judge_id=judge_id,
+                judge_is_default=judge_is_default,
+                agent_id=agent_id,
+                asking=asking,
+            )
+        )
+        .order_by(*_dataset_order_by(sort))
     )
-    items = await db.execute(
-        select(Dataset).where(*where).order_by(*order_by).offset(skip).limit(limit)
-    )
-    total = await db.scalar(select(func.count(Dataset.id)).where(*where))
-    return list(items.scalars().all()), total or 0
+
+
+async def page_listing(
+    db: AsyncSession,
+    query: Select[Dataset],
+    *,
+    skip: int,
+    limit: int,
+) -> tuple[list[Dataset], int]:
+    """Page and count an already-scoped dataset listing `Select`."""
+    total = await db.scalar(select(func.count()).select_from(query.subquery())) or 0
+    result = await db.execute(query.offset(skip).limit(limit))
+    return list(result.scalars().all()), total
 
 
 async def create(
@@ -303,7 +334,7 @@ def _tests_agent(agent_id: UUID, *, organization_id: UUID) -> ColumnElement[bool
 async def testing_agent(
     db: AsyncSession, agent_id: UUID, *, organization_id: UUID
 ) -> list[Dataset]:
-    """The datasets that test this agent, as the `agent` filter of `list_visible` reads it.
+    """The datasets that test this agent, as the listing `agent` filter reads it.
 
     The one made for it first, then its suites', then the one it last finished an eval
     run on, so the first is the agent's own questions when it has any.

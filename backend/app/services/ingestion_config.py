@@ -61,7 +61,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.exceptions import BadRequestError
 from app.core.field_errors import field_problems, refused_field
-from app.core.permissions import AuthContext, Perm
+from app.core.permissions import Perm
 from app.core.secret_kinds import (
     NOT_STORED_FOR_ADDRESS,
     ApiKeySecret,
@@ -70,9 +70,11 @@ from app.core.secret_kinds import (
     unseal_secret,
 )
 from app.core.vault import VaultScope
+from app.db.models.organization_secret import OrganizationSecret
 from app.db.models.service_connection import ServiceConnection, ServiceConnectionKind
 from app.repositories import organization_secret_repo, service_connection_repo
-from app.services.access import SECRET, resolve_access
+from app.services.authz import Action, AuthorizationService, SecretTarget
+from app.services.authz.types import Principal
 from app.services.model_profile import ModelProfileService
 from app.services.rag import embedding_providers
 from app.services.rag._pictures import PictureStore
@@ -91,6 +93,22 @@ from app.services.rag.image_describer import (
     PydanticAIImageDescriber,
 )
 from app.services.rag.parser_errors import ParserEndpoint
+
+
+async def _authorized(
+    db: AsyncSession,
+    ctx: Principal,
+    secret: OrganizationSecret,
+    perm: Perm = Perm.SECRETS_VIEW,
+    **_: object,
+) -> bool:
+    decision = await AuthorizationService(db).authorize(
+        ctx,
+        Action.SECRETS_VIEW,
+        SecretTarget(secret_id=secret.id, row=secret),
+    )
+    return decision.allowed
+
 
 __all__ = [
     "ChunkingStrategy",
@@ -891,7 +909,7 @@ class IngestionConfigService:
         )
 
     async def check_llamaparse_secret(
-        self, organization_id: UUID | None, config: IngestionConfig, *, ctx: AuthContext
+        self, organization_id: UUID | None, config: IngestionConfig, *, ctx: Principal
     ) -> None:
         """Refuse a LlamaParse collection with no key, or with one it may not use.
 
@@ -926,9 +944,7 @@ class IngestionConfigService:
         row = await organization_secret_repo.get(
             self.db, config.llamaparse_secret_id, organization_id=organization_id
         )
-        if row is None or not await resolve_access(
-            self.db, ctx, row, Perm.SECRETS_VIEW, resource_type=SECRET
-        ):
+        if row is None or not await _authorized(self.db, ctx, row):
             raise refused_field(
                 "llamaparse_secret_id", "That key is not in this organization's vault."
             )

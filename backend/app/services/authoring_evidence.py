@@ -24,7 +24,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.agents.failures import recorded_failure
 from app.agents.untrusted_text import fence
-from app.core.permissions import AuthContext, Perm
+from app.core.permissions import Perm
 from app.db.models.conversation import Message
 from app.db.models.skill_usage import RunSkillUse
 from app.repositories import (
@@ -43,8 +43,8 @@ from app.schemas.authoring import (
     EvidenceSource,
 )
 from app.schemas.scoring import ScorerResult
-from app.services.access import AGENT, DATASET, accessible_ids
-from app.services.authz import PrincipalService
+from app.services.authz import Action, AuthorizationService, PrincipalService
+from app.services.authz.types import Principal
 from app.services.conversation import ConversationService
 from app.services.dataset import redact_credentials
 from app.services.eval_comparison import Attempt, Outcome
@@ -330,7 +330,7 @@ class EvidenceService:
 
     async def for_agent(
         self,
-        ctx: AuthContext,
+        ctx: Principal,
         agent_id: UUID,
         *,
         window_days: int,
@@ -379,7 +379,7 @@ class EvidenceService:
 
     async def for_improvement(
         self,
-        ctx: AuthContext,
+        ctx: Principal,
         run_id: UUID,
         *,
         excluded_message_ids: Sequence[UUID] = (),
@@ -421,7 +421,7 @@ class EvidenceService:
 
     async def _train(
         self,
-        ctx: AuthContext,
+        ctx: Principal,
         agent_id: UUID,
         *,
         window_days: int,
@@ -442,13 +442,8 @@ class EvidenceService:
             candidates = [item for item in candidates if item.id == dataset_id]
         if not candidates:
             return [], ""
-        allowed = await accessible_ids(
-            self.db,
-            ctx,
-            candidates,
-            Perm.DATASETS_RUN if dataset_id is not None else Perm.DATASETS_VIEW,
-            resource_type=DATASET,
-        )
+        action = Action.DATASETS_RUN if dataset_id is not None else Action.DATASETS_VIEW
+        allowed = await AuthorizationService(self.db).accessible_ids(ctx, action, candidates)
         rows = await authoring_repo.train_answers(
             self.db,
             organization_id=ctx.organization_id,
@@ -603,7 +598,7 @@ class EvidenceService:
 
     async def for_skill(
         self,
-        ctx: AuthContext,
+        ctx: Principal,
         skill_id: UUID,
         *,
         window_days: int,
@@ -637,8 +632,8 @@ class EvidenceService:
         agents = await agent_repo.get_many(
             self.db, [*involved, *unknown], organization_id=ctx.organization_id
         )
-        visible = await accessible_ids(
-            self.db, ctx, agents.values(), Perm.AGENTS_VIEW, resource_type=AGENT
+        visible = await AuthorizationService(self.db).accessible_ids(
+            ctx, Action.AGENTS_VIEW, agents.values()
         )
         rows = await authoring_repo.evidence_runs(
             self.db,
@@ -683,7 +678,7 @@ class EvidenceService:
         )
 
     async def for_skill_handoff(
-        self, ctx: AuthContext, skill_id: UUID, improvement_run_id: UUID
+        self, ctx: Principal, skill_id: UUID, improvement_run_id: UUID
     ) -> list[PackedRun]:
         """The failed training answers an agent's session read that used this skill.
 
@@ -724,7 +719,7 @@ class EvidenceService:
         ]
 
     async def for_context(
-        self, ctx: AuthContext, context_id: UUID, *, window_days: int
+        self, ctx: Principal, context_id: UUID, *, window_days: int
     ) -> EvidencePack:
         """The runs, of the agents whose draft binds the file, that were rated or failed.
 

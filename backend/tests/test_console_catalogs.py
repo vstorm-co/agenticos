@@ -9,11 +9,11 @@ from pydantic import ValidationError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.exceptions import NotFoundError
-from app.core.permissions import AuthContext
 from app.db.models.deployment_settings import DeploymentSettings
 from app.db.models.organization import Organization, OrganizationMember
 from app.repositories import deployment_settings_repo, member_repo, organization_repo
 from app.schemas.console_catalogs import CatalogPolicy, catalog_intersection
+from app.services.authz.types import Credential, Execution, Principal
 from app.services.console_catalogs import ConsoleCatalogService
 
 
@@ -58,11 +58,19 @@ def test_each_catalog_ceiling_can_only_narrow(modes: tuple[str, str, str]) -> No
 @pytest.mark.parametrize("role", ["owner", "builder", "member", "viewer"])
 @pytest.mark.parametrize("kind", ["mcp_gallery", "skill_gallery"])
 async def test_manager_bypass_never_releases_deployment_or_personal_ceiling(
-    monkeypatch: pytest.MonkeyPatch,
-    role: str,
-    kind: str,
+    monkeypatch: pytest.MonkeyPatch, role: str, kind: str
 ) -> None:
-    ctx = AuthContext(user_id=uuid4(), organization_id=uuid4(), role=role)
+    ctx = Principal(
+        user_id=uuid4(),
+        organization_id=uuid4(),
+        active_member_role=role,
+        credential=Credential.SESSION,
+        execution=Execution.REQUEST,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+        account_is_app_admin=False,
+    )
     organization = Organization(
         id=ctx.organization_id,
         name="Gallery",
@@ -82,7 +90,6 @@ async def test_manager_bypass_never_releases_deployment_or_personal_ceiling(
     monkeypatch.setattr(deployment_settings_repo, "get", AsyncMock(return_value=deployment))
     monkeypatch.setattr(member_repo, "get_active", AsyncMock(return_value=member))
     service = ConsoleCatalogService(AsyncMock(spec=AsyncSession))
-    # The kind's literal contract is tested through the two public choices.
     policies = await service.policies(
         ctx, "mcp_gallery" if kind == "mcp_gallery" else "skill_gallery"
     )
@@ -104,17 +111,43 @@ async def test_missing_settings_and_non_personal_contexts_do_not_load_someone_el
     monkeypatch.setattr(member_repo, "get_active", read_member)
     service = ConsoleCatalogService(AsyncMock(spec=AsyncSession))
     for ctx in (
-        AuthContext(user_id=None, organization_id=organization.id, role="member"),
-        AuthContext(
+        Principal(
+            user_id=None,
+            organization_id=organization.id,
+            active_member_role="member",
+            credential=Credential.SESSION,
+            execution=Execution.REQUEST,
+            impersonator_id=None,
+            key_scopes=None,
+            deployment_admin_granted=False,
+            account_is_app_admin=False,
+        ),
+        Principal(
             user_id=uuid4(),
             organization_id=organization.id,
-            role="member",
+            active_member_role="member",
             subject_is_publisher_fallback=True,
+            credential=Credential.SESSION,
+            execution=Execution.REQUEST,
+            impersonator_id=None,
+            key_scopes=None,
+            deployment_admin_granted=False,
+            account_is_app_admin=False,
         ),
     ):
         assert all(policy.mode == "all" for policy in await service.policies(ctx, "mcp_gallery"))
     read_member.assert_not_awaited()
-    ctx = AuthContext(user_id=uuid4(), organization_id=organization.id, role="member")
+    ctx = Principal(
+        user_id=uuid4(),
+        organization_id=organization.id,
+        active_member_role="member",
+        credential=Credential.SESSION,
+        execution=Execution.REQUEST,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+        account_is_app_admin=False,
+    )
     assert all(policy.mode == "all" for policy in await service.policies(ctx, "skill_gallery"))
     read_org.return_value = None
     with pytest.raises(NotFoundError):

@@ -28,9 +28,10 @@ from httpx import ASGITransport, AsyncClient
 from app.api import deps
 from app.core.config import settings
 from app.core.exceptions import NotFoundError
-from app.core.permissions import AuthContext
 from app.main import app
 from app.schemas.console_experience import ChatCostRead
+from app.services.authz import Principal
+from app.services.authz.types import Credential, Execution
 from app.services.chat_cost_visibility import ChatCostVisibilityService
 
 pytestmark = pytest.mark.anyio
@@ -59,8 +60,16 @@ async def _client(
     # The read routes now carry the caller's context too, so a trigger's run-log
     # can resolve against its agent. Stubbed: these tests assert on what the
     # service is asked for, and the context is passed straight through to it.
-    app.dependency_overrides[deps.get_auth_context] = lambda: AuthContext(
-        user_id=user_id, organization_id=organization.id, role="member", is_app_admin=True
+    app.dependency_overrides[deps.get_auth_context] = lambda: Principal(
+        user_id=user_id,
+        organization_id=organization.id,
+        active_member_role="member",
+        account_is_app_admin=True,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
     )
     try:
         async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:

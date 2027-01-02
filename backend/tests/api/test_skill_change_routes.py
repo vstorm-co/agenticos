@@ -18,8 +18,9 @@ from httpx import ASGITransport, AsyncClient
 from app.api import deps
 from app.core.config import settings
 from app.core.exceptions import AlreadyExistsError
-from app.core.permissions import AuthContext, OrgRoleName
+from app.core.permissions import OrgRoleName
 from app.main import app
+from app.services.authz.types import Credential, Execution, Principal
 
 pytestmark = pytest.mark.anyio
 
@@ -67,8 +68,16 @@ def service() -> MagicMock:
 
 @pytest.fixture
 def client(service: MagicMock, mock_redis: MagicMock) -> Iterator[Any]:
-    context = AuthContext(
-        user_id=uuid.uuid4(), organization_id=_ORGANIZATION_ID, role=OrgRoleName.OWNER
+    context = Principal(
+        user_id=uuid.uuid4(),
+        organization_id=_ORGANIZATION_ID,
+        active_member_role=OrgRoleName.OWNER,
+        credential=Credential.SESSION,
+        execution=Execution.REQUEST,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+        account_is_app_admin=False,
     )
     app.dependency_overrides[deps.get_auth_context] = lambda: context
     app.dependency_overrides[deps.get_redis] = lambda: mock_redis
@@ -92,8 +101,16 @@ class TestListing:
     async def test_member_without_run_access_still_gets_an_empty_list(
         self, mock_redis: MagicMock, monkeypatch: pytest.MonkeyPatch
     ) -> None:
-        context = AuthContext(
-            user_id=uuid.uuid4(), organization_id=_ORGANIZATION_ID, role=OrgRoleName.MEMBER
+        context = Principal(
+            user_id=uuid.uuid4(),
+            organization_id=_ORGANIZATION_ID,
+            active_member_role=OrgRoleName.MEMBER,
+            account_is_app_admin=False,
+            execution=Execution.REQUEST,
+            credential=Credential.SESSION,
+            impersonator_id=None,
+            key_scopes=None,
+            deployment_admin_granted=False,
         )
         db = AsyncMock()
         monkeypatch.setitem(app.dependency_overrides, deps.get_auth_context, lambda: context)

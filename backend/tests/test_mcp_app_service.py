@@ -14,6 +14,7 @@ import json
 from contextlib import asynccontextmanager
 from itertools import pairwise
 from pathlib import Path
+from types import SimpleNamespace
 from typing import Any
 from unittest.mock import AsyncMock, MagicMock
 from uuid import UUID, uuid4
@@ -29,11 +30,12 @@ from app.core.exceptions import (
     ExternalServiceError,
     NotFoundError,
 )
-from app.core.permissions import AuthContext, OrgRoleName
+from app.core.permissions import OrgRoleName
 from app.core.security import create_mcp_app_view_token
 from app.db.models.agent import AgentStatus
 from app.services import mcp_app as module
-from app.services.authz import PrincipalService
+from app.services.authz import Principal, PrincipalService
+from app.services.authz.types import Credential, Execution
 from app.services.mcp_app import McpAppService
 
 pytestmark = pytest.mark.anyio
@@ -43,8 +45,18 @@ GENERATION = "6f1c1f4e-1111-4c8a-9a54-0d1e1c1f4e11"
 HTML = "<!doctype html><title>chart</title>"
 
 
-def _ctx(user_id: Any = None) -> AuthContext:
-    return AuthContext(user_id=user_id or uuid4(), organization_id=uuid4(), role=OrgRoleName.MEMBER)
+def _ctx(user_id: Any = None) -> Principal:
+    return Principal(
+        user_id=user_id or uuid4(),
+        organization_id=uuid4(),
+        active_member_role=OrgRoleName.MEMBER,
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+    )
 
 
 def _record(connection_id: Any, **overrides: Any) -> dict[str, Any]:
@@ -69,7 +81,7 @@ def _record(connection_id: Any, **overrides: Any) -> dict[str, Any]:
     }
 
 
-def _connection(ctx: AuthContext, **overrides: Any) -> MagicMock:
+def _connection(ctx: Principal, **overrides: Any) -> MagicMock:
     fields: dict[str, Any] = {
         "id": uuid4(),
         "name": "charts",
@@ -175,8 +187,8 @@ def world(monkeypatch):
     monkeypatch.setattr(PrincipalService, "for_continuation", AsyncMock(return_value=ctx))
     monkeypatch.setattr(module.agent_run_repo, "get_run", AsyncMock(return_value=source_run))
     monkeypatch.setattr(module.agent_repo, "get", AsyncMock(return_value=source_agent))
-    source_access = AsyncMock(return_value=True)
-    monkeypatch.setattr(module, "resolve_access", source_access)
+    source_access = AsyncMock(return_value=SimpleNamespace(allowed=True))
+    monkeypatch.setattr("app.services.authz.engine.AuthorizationService.authorize", source_access)
     monkeypatch.setattr(
         module.conversation_repo, "get_message_by_id", AsyncMock(return_value=message)
     )
@@ -255,8 +267,16 @@ class TestFrame:
             )
 
     async def test_nobody_in_particular_gets_no_page(self, world):
-        anonymous = AuthContext(
-            user_id=None, organization_id=world.ctx.organization_id, role="member"
+        anonymous = Principal(
+            user_id=None,
+            organization_id=world.ctx.organization_id,
+            active_member_role="member",
+            account_is_app_admin=False,
+            execution=Execution.REQUEST,
+            credential=Credential.SESSION,
+            impersonator_id=None,
+            key_scopes=None,
+            deployment_admin_granted=False,
         )
 
         with pytest.raises(NotFoundError):
@@ -773,7 +793,7 @@ class TestResourceRead:
 
     @pytest.mark.security
     async def test_resource_access_rechecks_the_source_agents_run_permission(self, world):
-        world.source_access.return_value = False
+        world.source_access.return_value = SimpleNamespace(allowed=False)
         with pytest.raises(AuthorizationError):
             await world.service.read_resource(
                 world.ctx,
@@ -1048,7 +1068,7 @@ async def test_remote_failure_text_never_reaches_host_logs(
 @pytest.mark.security
 class TestSourceAgentAuthority:
     async def test_a_participant_losing_agent_run_access_cannot_relay(self, world):
-        world.source_access.return_value = False
+        world.source_access.return_value = SimpleNamespace(allowed=False)
         with pytest.raises(AuthorizationError):
             await _relay(world)
         world.action_authorizer.assert_not_awaited()
@@ -1186,10 +1206,9 @@ class TestDelegateLoans:
             assert organization_id == world.ctx.organization_id
             return versions.get(identifier)
 
-        async def allowed(
-            db: object, ctx: AuthContext, agent: Any, *args: object, **kwargs: object
-        ) -> bool:
-            return agent.id == world.source_agent.id
+        async def allowed(*args: object, **kwargs: object) -> SimpleNamespace:
+            target = args[2]
+            return SimpleNamespace(allowed=target.agent_id == world.source_agent.id)
 
         monkeypatch.setattr(module.agent_repo, "get", get_agent)
         monkeypatch.setattr(module.agent_repo, "get_version", get_version)
@@ -1212,9 +1231,9 @@ class TestDelegateLoans:
     async def test_a_private_grandchild_works_through_the_current_pinned_loan(self, world, loan):
         await _relay(world)
         assert world.server.called == ("data_query", {})
-        assert [item.args[2] for item in world.source_access.await_args_list] == [
-            world.source_agent,
-            loan.target,
+        assert [item.args[2].agent_id for item in world.source_access.await_args_list] == [
+            world.source_agent.id,
+            loan.target.id,
         ]
 
     async def test_removing_the_pin_revokes_the_private_delegates_page(self, world, loan):
@@ -1227,7 +1246,7 @@ class TestDelegateLoans:
     async def test_direct_delegate_access_still_works_without_a_publishers_loan(self, world, loan):
         loan.root_version.spec["subagents"] = []
         world.source_access.side_effect = None
-        world.source_access.return_value = True
+        world.source_access.return_value = SimpleNamespace(allowed=True)
         await _relay(world)
         assert world.server.called == ("data_query", {})
 

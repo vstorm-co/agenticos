@@ -26,6 +26,7 @@ from app.db.models.memory import AgentMemoryFile
 from app.db.models.organization import Organization, OrganizationMember
 from app.db.models.user import User
 from app.repositories import memory_repo
+from app.services.authz.types import Credential, Execution, Principal
 
 pytestmark = pytest.mark.anyio
 
@@ -343,7 +344,7 @@ class TestDeleting:
 @pytest.mark.security
 async def test_personal_correction_is_scoped_revision_checked_and_preserves_suppression(db):
     from app.core.exceptions import AlreadyExistsError, NotFoundError
-    from app.core.permissions import AuthContext, OrgRoleName
+    from app.core.permissions import OrgRoleName
     from app.schemas.memory import MemoryNoteEdit
     from app.services.memory import MemoryService
 
@@ -357,7 +358,17 @@ async def test_personal_correction_is_scoped_revision_checked_and_preserves_supp
     await db.refresh(note)
     revision = note.updated_at
     written = note.written_at
-    ctx = AuthContext(user_id=user.id, organization_id=org.id, role=OrgRoleName.OWNER)
+    ctx = Principal(
+        user_id=user.id,
+        organization_id=org.id,
+        active_member_role=OrgRoleName.OWNER,
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+    )
     service = MemoryService(db)
     updated = await service.edit_note(
         ctx,
@@ -372,8 +383,28 @@ async def test_personal_correction_is_scoped_revision_checked_and_preserves_supp
             ctx, note.id, MemoryNoteEdit(content="Stale", expected_updated_at=None)
         )
     for caller in (
-        AuthContext(user_id=other.id, organization_id=org.id, role=OrgRoleName.OWNER),
-        AuthContext(user_id=user.id, organization_id=uuid.uuid4(), role=OrgRoleName.OWNER),
+        Principal(
+            user_id=other.id,
+            organization_id=org.id,
+            active_member_role=OrgRoleName.OWNER,
+            account_is_app_admin=False,
+            execution=Execution.REQUEST,
+            credential=Credential.SESSION,
+            impersonator_id=None,
+            key_scopes=None,
+            deployment_admin_granted=False,
+        ),
+        Principal(
+            user_id=user.id,
+            organization_id=uuid.uuid4(),
+            active_member_role=OrgRoleName.OWNER,
+            account_is_app_admin=False,
+            execution=Execution.REQUEST,
+            credential=Credential.SESSION,
+            impersonator_id=None,
+            key_scopes=None,
+            deployment_admin_granted=False,
+        ),
     ):
         with pytest.raises(NotFoundError):
             await service.edit_note(

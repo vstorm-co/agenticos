@@ -17,9 +17,10 @@ from httpx import ASGITransport, AsyncClient
 
 from app.api import deps
 from app.core.config import settings
-from app.core.permissions import CUSTOM_ROLE, AuthContext, OrgRoleName, Perm, Scope
+from app.core.permissions import CUSTOM_ROLE, OrgRoleName, Perm, Scope
 from app.core.secret_kinds import SecretKind
 from app.main import app
+from app.services.authz.types import Credential, Execution, Principal
 from app.services.dropbox_oauth import PreviousAuthorization
 from app.services.organization_secret import SecretUpdateOutcome
 
@@ -68,8 +69,18 @@ def service() -> MagicMock:
 
 @pytest.fixture
 def client(service: MagicMock, mock_redis: MagicMock) -> Iterator[Any]:
-    context = AuthContext(
-        user_id=uuid.uuid4(), organization_id=_ORGANIZATION_ID, role=OrgRoleName.OWNER
+    context = Principal(
+        user_id=uuid.uuid4(),
+        organization_id=_ORGANIZATION_ID,
+        active_member_role=OrgRoleName.OWNER,
+        credential=Credential.SESSION,
+        execution=Execution.REQUEST,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+        account_is_app_admin=False,
+        custom_role_id=None,
+        role_perms=None,
     )
     app.dependency_overrides[deps.get_auth_context] = lambda: context
     app.dependency_overrides[deps.get_redis] = lambda: mock_redis
@@ -93,10 +104,16 @@ class TestListing:
     async def test_creation_forms_do_not_require_or_grant_listing_stored_secrets(
         self, client, permission: Perm
     ) -> None:
-        ctx = AuthContext(
+        ctx = Principal(
             user_id=uuid.uuid4(),
             organization_id=_ORGANIZATION_ID,
-            role=CUSTOM_ROLE,
+            active_member_role=CUSTOM_ROLE,
+            account_is_app_admin=False,
+            execution=Execution.REQUEST,
+            credential=Credential.SESSION,
+            impersonator_id=None,
+            key_scopes=None,
+            deployment_admin_granted=False,
             custom_role_id=uuid.uuid4(),
             role_perms=((permission, Scope.ALL),),
         )
@@ -334,8 +351,18 @@ class TestSigningInWithChatGPT:
         self, client, codex
     ) -> None:
         """Starting stores nothing; the reconnect it ends in checks the grant."""
-        app.dependency_overrides[deps.get_auth_context] = lambda: AuthContext(
-            user_id=uuid.uuid4(), organization_id=_ORGANIZATION_ID, role=OrgRoleName.VIEWER
+        app.dependency_overrides[deps.get_auth_context] = lambda: Principal(
+            user_id=uuid.uuid4(),
+            organization_id=_ORGANIZATION_ID,
+            active_member_role=OrgRoleName.VIEWER,
+            credential=Credential.SESSION,
+            execution=Execution.REQUEST,
+            impersonator_id=None,
+            key_scopes=None,
+            deployment_admin_granted=False,
+            account_is_app_admin=False,
+            custom_role_id=None,
+            role_perms=None,
         )
         async with client() as opened:
             response = await opened.post(_url("/openai-codex/sign-in"))

@@ -27,7 +27,7 @@ from app.api.routes.v1.artifacts import get_app_file
 from app.clients.redis import RedisClient
 from app.core.config import settings
 from app.core.exceptions import AuthorizationError, BadRequestError, NotFoundError, RateLimitError
-from app.core.permissions import AuthContext, OrgRoleName
+from app.core.permissions import OrgRoleName
 from app.core.security import create_artifact_view_token
 from app.db.models.artifact import Artifact, ArtifactVersion
 from app.db.models.artifact_workspace import ArtifactFile
@@ -37,6 +37,7 @@ from app.services import artifact, rate_limit
 from app.services import artifact_files as files
 from app.services.artifact_documents import export_docx
 from app.services.artifact_workspace import ArtifactWorkspace
+from app.services.authz.types import Credential, Execution, Principal
 
 pytestmark = pytest.mark.anyio
 
@@ -452,7 +453,17 @@ def _upload(data: bytes, field: str = "file") -> Request:
 async def test_reject_app_upload_before_reading_any_bytes(
     client: httpx.AsyncClient, admitted: bool
 ) -> None:
-    ctx = AuthContext(user_id=uuid4(), organization_id=uuid4(), role=OrgRoleName.VIEWER)
+    ctx = Principal(
+        user_id=uuid4(),
+        organization_id=uuid4(),
+        active_member_role=OrgRoleName.VIEWER,
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+    )
     app.dependency_overrides[deps.get_auth_context] = lambda: ctx
     decisions = [rate_limit.Decision(True, 0), rate_limit.Decision(admitted, 12)]
     with (
@@ -480,7 +491,17 @@ async def test_reject_app_upload_before_reading_any_bytes(
 
 @pytest.mark.security
 async def test_upload_enforces_stream_and_spooled_size_before_file_read() -> None:
-    ctx = AuthContext(user_id=uuid4(), organization_id=uuid4(), role=OrgRoleName.OWNER)
+    ctx = Principal(
+        user_id=uuid4(),
+        organization_id=uuid4(),
+        active_member_role=OrgRoleName.OWNER,
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+    )
     db = MagicMock(spec=AsyncSession)
     with (
         patch.object(ArtifactWorkspace, "editable", new=AsyncMock()),
@@ -507,7 +528,17 @@ async def test_upload_enforces_stream_and_spooled_size_before_file_read() -> Non
 
 @pytest.mark.security
 async def test_draft_file_needs_edit_and_rechecks_after_validation(streams: AsyncExitStack) -> None:
-    ctx = AuthContext(user_id=uuid4(), organization_id=uuid4(), role="owner")
+    ctx = Principal(
+        user_id=uuid4(),
+        organization_id=uuid4(),
+        active_member_role="owner",
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+    )
     page = Artifact(id=uuid4(), organization_id=ctx.organization_id)
     db = MagicMock(spec=AsyncSession)
     db.execute.return_value = MagicMock()

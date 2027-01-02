@@ -1,5 +1,4 @@
 """Arranging the skills listing into sections, without a database.
-
 The rows and the agent usage arrive already narrowed to what the caller may see
 (`tests/integration/test_skill_sections.py` proves that half). What is left is
 the sorting: which section a skill lands in, in what order the sections come,
@@ -11,10 +10,12 @@ from unittest.mock import AsyncMock
 
 import pytest
 
-from app.core.permissions import AuthContext, OrgRoleName
+from app.core.permissions import OrgRoleName
 from app.repositories.skill import SkillKey
 from app.schemas.resource_usage import AgentUsage
 from app.services import skill_sections
+from app.services.authz import Principal
+from app.services.authz.types import Credential, Execution
 from app.services.resource_usage import SkillBindings, skill_bindings
 from app.services.skill_sections import (
     arrangement_of,
@@ -46,15 +47,13 @@ def _arranged(keys, *, serving=(), drafting=(), agents=()):
 
 class TestByAgent:
     def test_a_skill_several_agents_serve_sits_under_each_of_them(self):
-        refunds, tone = _key("refunds"), _key("tone")
-        support, billing = _agent("Support"), _agent("billing")
-
+        refunds, tone = (_key("refunds"), _key("tone"))
+        support, billing = (_agent("Support"), _agent("billing"))
         sections = _arranged(
             [refunds, tone],
             serving=[(support, {tone.id, refunds.id}), (billing, {refunds.id})],
             agents=(support, billing),
         )
-
         assert [(section.key, section.skill_ids) for section in sections] == [
             (f"agent:{billing.id}", [refunds.id]),
             (f"agent:{support.id}", [refunds.id, tone.id]),
@@ -62,27 +61,23 @@ class TestByAgent:
         assert sections[0].agent == billing
 
     def test_a_skill_only_a_draft_binds_is_drafted_only(self):
-        drafted, served = _key("drafted"), _key("served")
-        support, builder = _agent("Support"), _agent("Builder")
-
+        drafted, served = (_key("drafted"), _key("served"))
+        support, builder = (_agent("Support"), _agent("Builder"))
         sections = _arranged(
             [drafted, served],
             serving=[(support, {served.id})],
             drafting=[(builder, {drafted.id, served.id})],
             agents=(support, builder),
         )
-
         assert [section.kind for section in sections] == ["agent", "drafted"]
         assert sections[1].skill_ids == [drafted.id]
 
     def test_a_skill_no_agent_uses_falls_last(self):
-        lonely, drafted = _key("lonely"), _key("drafted")
+        lonely, drafted = (_key("lonely"), _key("drafted"))
         builder = _agent("Builder")
-
         sections = _arranged(
             [lonely, drafted], drafting=[(builder, {drafted.id})], agents=(builder,)
         )
-
         assert [(section.key, section.skill_ids) for section in sections] == [
             ("drafted", [drafted.id]),
             ("unused", [lonely.id]),
@@ -97,9 +92,8 @@ class TestByOrigin:
         own = _key("our-tone")
         mine = _key("my-notes", visibility="private")
         platform = _key("refund-policy")
-        finance, ledger = _key("invoice-check"), _key("ledger-close")
+        finance, ledger = (_key("invoice-check"), _key("ledger-close"))
         consent = _key("consent-explainer")
-
         sections = by_origin(
             [own, mine, platform, finance, consent, ledger],
             bundled_names=frozenset({"refund-policy"}),
@@ -109,7 +103,6 @@ class TestByOrigin:
                 "consent-explainer": "healthcare",
             },
         )
-
         assert [(section.key, section.skill_ids) for section in sections] == [
             ("origin:org", [own.id]),
             ("origin:private", [mine.id]),
@@ -121,9 +114,7 @@ class TestByOrigin:
 
     def test_a_skill_shared_with_chosen_groups_is_the_organizations_own(self):
         team = _key("support-tone", visibility="team")
-
         sections = by_origin([team], bundled_names=frozenset(), gallery_industries={})
-
         assert [(section.key, section.skill_ids) for section in sections] == [
             ("origin:org", [team.id])
         ]
@@ -131,31 +122,25 @@ class TestByOrigin:
     def test_a_shipped_name_reads_as_shipped_even_when_private(self):
         """Installing keeps only the name, so the name is what decides."""
         copied = _key("refund-policy", visibility="private")
-
         sections = by_origin(
             [copied], bundled_names=frozenset({"refund-policy"}), gallery_industries={}
         )
-
         assert [section.key for section in sections] == ["origin:platform"]
 
 
 class TestByCategory:
     def test_spellings_differing_in_case_share_one_shelf(self):
-        upper, lower = _key("a", category="Security"), _key("b", category="security ")
+        upper, lower = (_key("a", category="Security"), _key("b", category="security "))
         data = _key("c", category="Data")
-
         sections = by_category([upper, lower, data], suggested=["security"])
-
         assert [(section.key, section.category, section.skill_ids) for section in sections] == [
             ("category:data", "Data", [data.id]),
             ("category:security", "security", [upper.id, lower.id]),
         ]
 
     def test_a_skill_without_a_shelf_is_uncategorized_and_last(self):
-        none, blank, shelved = _key("a"), _key("b", category="  "), _key("c", category="ops")
-
+        none, blank, shelved = (_key("a"), _key("b", category="  "), _key("c", category="ops"))
         sections = by_category([none, blank, shelved], suggested=[])
-
         assert [(section.kind, section.skill_ids) for section in sections] == [
             ("category", [shelved.id]),
             ("uncategorized", [none.id, blank.id]),
@@ -194,24 +179,31 @@ class TestSectionKeys:
 async def test_no_skills_asked_reads_no_agents():
     """A search that matched nothing has nothing to look the agents up for."""
     db = AsyncMock()
-    ctx = AuthContext(user_id=uuid.uuid4(), organization_id=uuid.uuid4(), role=OrgRoleName.OWNER)
-
+    ctx = Principal(
+        user_id=uuid.uuid4(),
+        organization_id=uuid.uuid4(),
+        active_member_role=OrgRoleName.OWNER,
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+    )
     bindings = await skill_bindings(db, ctx, skill_ids=[])
-
     assert (bindings.serving, bindings.drafting, bindings.agents) == ({}, {}, {})
     db.execute.assert_not_awaited()
 
 
 class TestSkillBindings:
     def test_a_skill_is_named_by_the_agents_that_bind_it_in_name_order(self):
-        refunds, tone = uuid.uuid4(), uuid.uuid4()
-        billing, support = _agent("Billing"), _agent("Support")
+        refunds, tone = (uuid.uuid4(), uuid.uuid4())
+        billing, support = (_agent("Billing"), _agent("Support"))
         bindings = SkillBindings(
             serving={billing.id: frozenset({refunds}), support.id: frozenset({refunds, tone})},
             drafting={support.id: frozenset({tone})},
             agents={billing.id: billing, support.id: support},
         )
-
         assert bindings.used_by(refunds) == [billing, support]
         assert bindings.used_by(tone) == [support]
         assert bindings.drafted_by(tone) == [support]

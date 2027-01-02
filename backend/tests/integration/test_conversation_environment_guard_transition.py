@@ -12,11 +12,12 @@ from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, async_sessionmaker
 from app.agents.capabilities.browser_use._page import BrowserTarget
 from app.agents.spec import AgentSpec, CapabilityBindingSpec
 from app.core.config import settings
-from app.core.permissions import AuthContext
 from app.db.models.agent import AgentVersion
 from app.db.models.conversation_environment import ConversationEnvironment
 from app.db.models.organization import OrganizationMember
 from app.services import conversation_environment_browser as browser
+from app.services.authz import Principal
+from app.services.authz.types import Credential, Execution
 from app.services.conversation_environment_policy import authority, settings_for
 from app.services.conversation_environment_resources import BrowserEnvironmentResource
 from app.services.conversation_environments import ConversationEnvironmentService
@@ -62,7 +63,17 @@ async def test_guard_rechecks_ready_transition_in_a_fresh_transaction_without_lo
     db.add(version)
     await db.flush()
     agent.current_version_id = version.id
-    ctx = AuthContext(user_id=user.id, organization_id=org.id, role="owner")
+    ctx = Principal(
+        user_id=user.id,
+        organization_id=org.id,
+        active_member_role="owner",
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+    )
     admitted = await authority(db, ctx, conversation_id=conversation.id, agent_id=agent.id)
     resolved = await settings_for(db, admitted, "browser")
     row = environment(user, org, conversation, agent)

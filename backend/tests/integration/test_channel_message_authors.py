@@ -11,7 +11,7 @@ from datetime import UTC, datetime, timedelta
 
 import pytest
 
-from app.core.permissions import CUSTOM_ROLE, AuthContext, OrgRoleName, Perm, Scope
+from app.core.permissions import CUSTOM_ROLE, OrgRoleName, Perm, Scope
 from app.db.models.agent import Agent
 from app.db.models.agent_run import AgentRun
 from app.db.models.channel_identity import ChannelIdentity
@@ -21,6 +21,7 @@ from app.db.models.user import User
 from app.schemas.agent_run import RunTranscriptMessage
 from app.schemas.conversation import MessageRead
 from app.services.agent_runner import AgentRunnerService
+from app.services.authz.types import Credential, Execution, Principal
 from app.services.conversation import ConversationService
 
 pytestmark = pytest.mark.anyio
@@ -298,12 +299,18 @@ class TestTheRunPanel:
     """The panel of a run in Activity, on messages whose run names nobody."""
 
     async def _asked(
-        self, thread: _Thread, run: AgentRun, ctx: AuthContext | None = None
+        self, thread: _Thread, run: AgentRun, ctx: Principal | None = None
     ) -> list[RunTranscriptMessage]:
-        ctx = ctx or AuthContext(
+        ctx = ctx or Principal(
             user_id=thread.owner.id,
             organization_id=thread.organization.id,
-            role=OrgRoleName.OPERATOR.value,
+            active_member_role=OrgRoleName.OPERATOR.value,
+            account_is_app_admin=False,
+            execution=Execution.REQUEST,
+            credential=Credential.SESSION,
+            impersonator_id=None,
+            key_scopes=None,
+            deployment_admin_granted=False,
         )
         service = AgentRunnerService(thread.db)
         got, messages, _ = await service.get_run_transcript(ctx, run.id, whole_conversation=True)
@@ -354,10 +361,16 @@ class TestTheRunPanel:
         questions = await self._asked(
             thread,
             run,
-            AuthContext(
+            Principal(
                 user_id=thread.owner.id,
                 organization_id=thread.organization.id,
-                role=CUSTOM_ROLE,
+                active_member_role=CUSTOM_ROLE,
+                account_is_app_admin=False,
+                execution=Execution.REQUEST,
+                credential=Credential.SESSION,
+                impersonator_id=None,
+                key_scopes=None,
+                deployment_admin_granted=False,
                 role_perms=((Perm.RUNS_VIEW, Scope.ALL),),
             ),
         )
@@ -376,10 +389,16 @@ class TestTheRunPanel:
         for account in (hers, own):
             run = await thread.run(account, runs_as_agent=True)
             await thread.say(account, run=run)
-        may_not = AuthContext(
+        may_not = Principal(
             user_id=reader.id,
             organization_id=thread.organization.id,
-            role=CUSTOM_ROLE,
+            active_member_role=CUSTOM_ROLE,
+            account_is_app_admin=False,
+            execution=Execution.REQUEST,
+            credential=Credential.SESSION,
+            impersonator_id=None,
+            key_scopes=None,
+            deployment_admin_granted=False,
             role_perms=((Perm.RUNS_VIEW, Scope.ALL),),
         )
 
@@ -421,11 +440,17 @@ class TestTheRunPanel:
         await db.flush()
         db.expire(answer, ["tool_calls"])
 
-        def seen_by(*perms: Perm) -> AuthContext:
-            return AuthContext(
+        def seen_by(*perms: Perm) -> Principal:
+            return Principal(
                 user_id=reader.id,
                 organization_id=thread.organization.id,
-                role=CUSTOM_ROLE,
+                active_member_role=CUSTOM_ROLE,
+                account_is_app_admin=False,
+                execution=Execution.REQUEST,
+                credential=Credential.SESSION,
+                impersonator_id=None,
+                key_scopes=None,
+                deployment_admin_granted=False,
                 role_perms=tuple((perm, Scope.ALL) for perm in perms),
             )
 
@@ -448,10 +473,16 @@ class TestTheRunPanel:
         await thread.answer(await thread.run(hers, runs_as_agent=True))
         run = await thread.run(own, runs_as_agent=True)
         await thread.answer(run)
-        may_not = AuthContext(
+        may_not = Principal(
             user_id=reader.id,
             organization_id=thread.organization.id,
-            role=CUSTOM_ROLE,
+            active_member_role=CUSTOM_ROLE,
+            account_is_app_admin=False,
+            execution=Execution.REQUEST,
+            credential=Credential.SESSION,
+            impersonator_id=None,
+            key_scopes=None,
+            deployment_admin_granted=False,
             role_perms=((Perm.RUNS_VIEW, Scope.ALL),),
         )
 
@@ -484,10 +515,16 @@ class TestTheRunPanel:
         (question,) = await self._asked(
             thread,
             run,
-            AuthContext(
+            Principal(
                 user_id=reader.id,
                 organization_id=thread.organization.id,
-                role=CUSTOM_ROLE,
+                active_member_role=CUSTOM_ROLE,
+                account_is_app_admin=False,
+                execution=Execution.REQUEST,
+                credential=Credential.SESSION,
+                impersonator_id=None,
+                key_scopes=None,
+                deployment_admin_granted=False,
                 role_perms=((Perm.RUNS_VIEW, Scope.ALL),),
             ),
         )

@@ -19,7 +19,7 @@ from httpx import AsyncClient
 from app.api import deps
 from app.core.config import settings
 from app.core.exceptions import AuthorizationError
-from app.core.permissions import AuthContext, OrgRoleName
+from app.core.permissions import OrgRoleName
 from app.main import app
 from app.schemas.group import (
     GroupDownRatedAnswer,
@@ -29,6 +29,8 @@ from app.schemas.group import (
     GroupSpendList,
     GroupSpendRead,
 )
+from app.services.authz import Principal
+from app.services.authz.types import Credential, Execution
 from app.services.exporting import ExportResult
 
 pytestmark = pytest.mark.anyio
@@ -65,8 +67,16 @@ def signed_in() -> None:
     """An Admin of the path's organization: the routes gate writes on
     `members:manage` in that organization before the service is reached (#2057)."""
     app.dependency_overrides[deps.get_current_user] = lambda: CALLER
-    app.dependency_overrides[deps.get_path_org_context] = lambda: AuthContext(
-        user_id=CALLER.id, organization_id=ORG, role=OrgRoleName.ADMIN
+    app.dependency_overrides[deps.get_path_org_context] = lambda: Principal(
+        user_id=CALLER.id,
+        organization_id=ORG,
+        active_member_role=OrgRoleName.ADMIN,
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
     )
 
 

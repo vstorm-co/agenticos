@@ -16,10 +16,12 @@ from httpx import AsyncClient
 
 from app.api import deps
 from app.core.config import settings
-from app.core.permissions import AuthContext, OrgRoleName
+from app.core.permissions import OrgRoleName
 from app.db.models.knowledge_base import KBScope, KnowledgeBase
 from app.db.models.resource_grant import Visibility
 from app.main import app
+from app.services.authz import Principal
+from app.services.authz.types import Credential, Execution
 from app.services.rag.document_lookup import DocumentChoiceError, Reading
 from app.services.rag.editions import CurrentFile, OlderEdition
 from app.services.rag.filters import DocumentSelection, TenantScope
@@ -35,11 +37,18 @@ _SEARCH = f"{settings.API_V1_STR}/rag/search"
 
 @pytest.fixture(autouse=True)
 def caller() -> None:
-    app.dependency_overrides[deps.get_auth_context] = lambda: AuthContext(
+    app.dependency_overrides[deps.get_auth_context] = lambda: Principal(
         user_id=_CALLER,
         organization_id=_ORGANIZATION,
-        role=OrgRoleName.OWNER.value,
-        is_app_admin=False,
+        active_member_role=OrgRoleName.OWNER.value,
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+        custom_role_id=None,
+        role_perms=None,
     )
 
 

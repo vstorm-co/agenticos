@@ -7,8 +7,9 @@ from uuid import uuid4
 import pytest
 
 from app.core.exceptions import BadRequestError, NotFoundError
-from app.core.permissions import AuthContext, OrgRoleName
+from app.core.permissions import OrgRoleName
 from app.schemas.draft_correction import DraftCorrectionCreate
+from app.services.authz.types import Credential, Execution, Principal
 from app.services.memory import corrections as module
 from app.services.memory.corrections import DraftCorrectionService
 from app.worker.jobs import LearnFromCorrection
@@ -25,8 +26,17 @@ CARD = {
 }
 
 
-def _ctx(**fields: object) -> AuthContext:
-    return AuthContext(user_id=PERSON, organization_id=ORG, role=OrgRoleName.MEMBER.value, **fields)
+def _ctx(**fields: object) -> Principal:
+    fields = dict(fields)
+    fields.setdefault("account_is_app_admin", False)
+    fields.setdefault("execution", Execution.REQUEST)
+    fields.setdefault("credential", Credential.SESSION)
+    fields.setdefault("impersonator_id", None)
+    fields.setdefault("key_scopes", None)
+    fields.setdefault("deployment_admin_granted", False)
+    return Principal(
+        user_id=PERSON, organization_id=ORG, active_member_role=OrgRoleName.MEMBER.value, **fields
+    )
 
 
 def _run() -> SimpleNamespace:
@@ -171,7 +181,7 @@ class TestWhetherMemoryMayLearn:
 class TestAcceptingAnEdit:
     @staticmethod
     async def _accept(
-        ctx: AuthContext, text: str, *, found=True, may=True, job=True
+        ctx: Principal, text: str, *, found=True, may=True, job=True
     ) -> tuple[bool, AsyncMock]:
         enqueue = AsyncMock(return_value=object() if job else None)
         edit = module._Edit(_run(), MagicMock(), "Dear Anna,\n\nThanks a lot.") if found else None

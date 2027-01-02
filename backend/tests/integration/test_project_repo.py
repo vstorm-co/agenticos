@@ -13,14 +13,21 @@ import pytest
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.permissions import Scope
 from app.db.models.agent_workspace import AgentWorkspace
 from app.db.models.conversation import Conversation
 from app.db.models.organization import Organization, OrganizationMember
-from app.db.models.resource_grant import Visibility
+from app.db.models.resource_grant import GrantLevel, Visibility
 from app.db.models.user import User
 from app.repositories import agent_workspace as workspace_repo
-from app.repositories import conversation_repo, project_repo, sandbox_connection_repo
+from app.repositories import (
+    conversation_repo,
+    project_repo,
+    resource_grant_repo,
+    sandbox_connection_repo,
+)
+from app.services.access import PROJECT
+from app.services.authz import Action, AuthorizationService
+from app.services.authz.types import Credential, Execution, Principal
 
 pytestmark = pytest.mark.anyio
 
@@ -67,6 +74,35 @@ async def _project(db, org: Organization, owner: User, *, name: str, visibility:
     )
 
 
+def _principal(user: User, org: Organization, role: str) -> Principal:
+    return Principal(
+        user_id=user.id,
+        organization_id=org.id,
+        active_member_role=role,
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+    )
+
+
+async def _listed(
+    db,
+    org: Organization,
+    principal: Principal,
+    *,
+    search: str | None = None,
+    only_ids: list[uuid.UUID] | None = None,
+    skip: int = 0,
+    limit: int = 50,
+):
+    query = project_repo.listing_select(organization_id=org.id, search=search, only_ids=only_ids)
+    query = await AuthorizationService(db).filter_query(principal, Action.PROJECTS_VIEW, query)
+    return await project_repo.page_listing(db, query, skip=skip, limit=limit)
+
+
 async def test_a_reader_sees_their_own_the_organizations_and_what_was_shared(db) -> None:
     alice, bob = await _user(db), await _user(db)
     org = await _org(db, owner=alice)
@@ -75,27 +111,25 @@ async def test_a_reader_sees_their_own_the_organizations_and_what_was_shared(db)
     shared = await _project(db, org, bob, name="Audit", visibility=Visibility.PRIVATE.value)
     hidden = await _project(db, org, bob, name="Secret", visibility=Visibility.PRIVATE.value)
 
-    seen, total = await project_repo.list_visible(
+    await resource_grant_repo.upsert(
         db,
         organization_id=org.id,
-        user_id=alice.id,
-        view_scope=Scope.SHARED,
-        shared_ids=[shared.id],
+        subject_user_id=alice.id,
+        resource_type=PROJECT.key,
+        resource_id=shared.id,
+        level=GrantLevel.READ,
     )
+    seen, total = await _listed(db, org, _principal(alice, org, "member"))
     assert {project.id for project in seen} == {mine.id, everyones.id, shared.id}
     assert total == 3
 
-    everything, _ = await project_repo.list_visible(
-        db, organization_id=org.id, user_id=alice.id, view_scope=Scope.ALL, shared_ids=[]
-    )
+    everything, _ = await _listed(db, org, _principal(alice, org, "owner"))
     assert hidden.id in {project.id for project in everything}
 
-    found, _ = await project_repo.list_visible(
+    found, _ = await _listed(
         db,
-        organization_id=org.id,
-        user_id=alice.id,
-        view_scope=Scope.ALL,
-        shared_ids=[],
+        org,
+        _principal(alice, org, "owner"),
         search="aud",
         only_ids=[shared.id, mine.id],
     )
@@ -289,22 +323,28 @@ async def test_the_projects_a_member_may_see_by_id(db) -> None:
     hidden = await _project(db, org, bob, name="Hidden", visibility=Visibility.PRIVATE.value)
     await _project(db, elsewhere, bob, name="Theirs", visibility=Visibility.ORG.value)
 
-    def visible(*, view_scope: Scope, shared_ids: list[uuid.UUID]):
-        return project_repo.visible_ids(
-            db,
-            organization_id=org.id,
-            user_id=alice.id,
-            view_scope=view_scope,
-            shared_ids=shared_ids,
+    async def visible(*, role: str) -> list[uuid.UUID]:
+        query = project_repo.listing_select(organization_id=org.id)
+        query = await AuthorizationService(db).filter_query(
+            _principal(alice, org, role), Action.PROJECTS_VIEW, query
         )
+        return await project_repo.visible_ids(db, query)
 
-    assert set(await visible(view_scope=Scope.SHARED, shared_ids=[])) == {mine.id, everyones.id}
-    assert set(await visible(view_scope=Scope.SHARED, shared_ids=[shared.id])) == {
+    assert set(await visible(role="member")) == {mine.id, everyones.id}
+    await resource_grant_repo.upsert(
+        db,
+        organization_id=org.id,
+        subject_user_id=alice.id,
+        resource_type=PROJECT.key,
+        resource_id=shared.id,
+        level=GrantLevel.READ,
+    )
+    assert set(await visible(role="member")) == {
         mine.id,
         everyones.id,
         shared.id,
     }
-    assert set(await visible(view_scope=Scope.ALL, shared_ids=[])) == {
+    assert set(await visible(role="owner")) == {
         mine.id,
         everyones.id,
         shared.id,
@@ -430,14 +470,24 @@ async def test_project_file_users_block_transfer_registration_until_commit(db, e
     from sqlalchemy.exc import DBAPIError
     from sqlalchemy.ext.asyncio import async_sessionmaker
 
-    from app.core.permissions import AuthContext, Perm
+    from app.core.permissions import Perm
     from app.services.project import ProjectService
 
     owner = await _user(db)
     org = await _org(db, owner=owner)
     project = await _project(db, org, owner, name="Serialized workspace", visibility="private")
     await db.commit()
-    ctx = AuthContext(user_id=owner.id, organization_id=org.id, role="owner")
+    ctx = Principal(
+        user_id=owner.id,
+        organization_id=org.id,
+        active_member_role="owner",
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+    )
     factory = async_sessionmaker(engine, expire_on_commit=False)
     async with factory() as files, factory() as transfer:
         # Upload, mkdir and remove all enter with PROJECTS_USE; queuing a
@@ -492,14 +542,10 @@ async def test_recent_project_order_and_unread_answers_are_per_reader(db: AsyncS
     await conversation_repo.mark_read(db, user_id=alice.id, conversation_id=chat.id)
     assert await unread(alice) == set()
     assert await unread(bob) == {old.id}
-    projects, total = await project_repo.list_visible(
-        db, organization_id=org.id, user_id=alice.id, view_scope=Scope.ALL, shared_ids=[], limit=1
-    )
+    projects, total = await _listed(db, org, _principal(alice, org, "owner"), limit=1)
     assert total == 2 and [p.id for p in projects] == [old.id]
     chat.is_archived = True
     await db.flush()
     assert await unread(bob) == set()
-    projects, _ = await project_repo.list_visible(
-        db, organization_id=org.id, user_id=alice.id, view_scope=Scope.ALL, shared_ids=[], limit=1
-    )
+    projects, _ = await _listed(db, org, _principal(alice, org, "owner"), limit=1)
     assert [p.id for p in projects] == [newer.id]

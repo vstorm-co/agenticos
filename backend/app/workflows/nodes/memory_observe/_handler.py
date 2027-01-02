@@ -4,8 +4,8 @@ from pydantic import BaseModel
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.exceptions import AuthorizationError, BadRequestError
-from app.core.permissions import AuthContext
 from app.db.session import get_worker_db_context
+from app.services.authz.types import Principal
 from app.services.memory.workflow import (
     MemoryObservationConfig,
     MemoryObservationOutput,
@@ -17,7 +17,7 @@ from app.workflows.contracts.results import Completed, Failed, NodeResult, Workf
 
 
 async def check_resources(
-    db: AsyncSession, ctx: AuthContext, config: BaseModel
+    db: AsyncSession, ctx: Principal, config: BaseModel
 ) -> list[tuple[str, str]]:
     try:
         require_editor(ctx)

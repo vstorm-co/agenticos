@@ -12,7 +12,6 @@ from pydantic import ValidationError
 
 from app.core.chat_costs import ChatCostVisibility, chat_cost_policy
 from app.core.exceptions import NotFoundError
-from app.core.permissions import AuthContext
 from app.db.models.deployment_settings import DeploymentSettings
 from app.db.models.organization import Organization, OrganizationMember
 from app.db.models.user import User
@@ -20,6 +19,7 @@ from app.repositories import deployment_settings_repo, member_repo, organization
 from app.schemas.agent import AgentRunResult
 from app.schemas.console_experience import resolve_chat_costs
 from app.schemas.conversation import ConversationCost, MessageList, MessageRead
+from app.services.authz.types import Credential, Execution, Principal
 from app.services.chat_cost_visibility import ChatCostVisibilityService, cost_bearing_chat_frame
 
 pytestmark = pytest.mark.anyio
@@ -27,7 +27,7 @@ pytestmark = pytest.mark.anyio
 
 @dataclass
 class Costs:
-    ctx: AuthContext
+    ctx: Principal
     member: OrganizationMember
     org: Organization
     deployment: DeploymentSettings
@@ -37,7 +37,17 @@ class Costs:
 
 @pytest.fixture
 def costs(monkeypatch: pytest.MonkeyPatch) -> Costs:
-    ctx = AuthContext(user_id=uuid4(), organization_id=uuid4(), role="member")
+    ctx = Principal(
+        user_id=uuid4(),
+        organization_id=uuid4(),
+        active_member_role="member",
+        credential=Credential.SESSION,
+        execution=Execution.REQUEST,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+        account_is_app_admin=False,
+    )
     member = OrganizationMember(
         user_id=ctx.subject_id, organization_id=ctx.organization_id, role="member"
     )
@@ -139,12 +149,28 @@ async def test_deleted_disabled_and_removed_readers_cannot_receive_spend(
 
 async def test_anonymous_and_publisher_standins_are_ineligible(costs: Costs) -> None:
     for ctx in (
-        AuthContext(user_id=None, organization_id=costs.org.id, role="member"),
-        AuthContext(
+        Principal(
+            user_id=None,
+            organization_id=costs.org.id,
+            active_member_role="member",
+            credential=Credential.SESSION,
+            execution=Execution.REQUEST,
+            impersonator_id=None,
+            key_scopes=None,
+            deployment_admin_granted=False,
+            account_is_app_admin=False,
+        ),
+        Principal(
             user_id=costs.user.id,
             organization_id=costs.org.id,
-            role="owner",
+            active_member_role="owner",
             subject_is_publisher_fallback=True,
+            credential=Credential.SESSION,
+            execution=Execution.REQUEST,
+            impersonator_id=None,
+            key_scopes=None,
+            deployment_admin_granted=False,
+            account_is_app_admin=False,
         ),
     ):
         assert not (await costs.service.read(ctx)).effective
@@ -256,11 +282,16 @@ async def test_key_scope_cannot_borrow_the_owners_spend_permission(costs: Costs)
     costs.org.chat_cost_visibility = "spend_privileged"
     assert not (
         await costs.service.read(
-            AuthContext(
+            Principal(
                 user_id=costs.user.id,
                 organization_id=costs.org.id,
-                role="owner",
+                active_member_role="owner",
                 key_scopes=frozenset(),
+                credential=Credential.SESSION,
+                execution=Execution.REQUEST,
+                impersonator_id=None,
+                deployment_admin_granted=False,
+                account_is_app_admin=False,
             )
         )
     ).effective

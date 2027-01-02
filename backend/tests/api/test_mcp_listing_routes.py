@@ -8,9 +8,11 @@ from httpx import AsyncClient
 
 from app.api import deps
 from app.core.config import settings
-from app.core.permissions import AuthContext, OrgRoleName, Perm
+from app.core.permissions import OrgRoleName, Perm
 from app.main import app
 from app.services import mcp_listing
+from app.services.authz import Principal
+from app.services.authz.types import Credential, Execution
 
 pytestmark = pytest.mark.anyio
 
@@ -18,14 +20,24 @@ URL = f"{settings.API_V1_STR}/agents/mcp-servers"
 
 
 @pytest.fixture
-def caller() -> AuthContext:
-    context = AuthContext(user_id=uuid4(), organization_id=uuid4(), role=OrgRoleName.OWNER)
+def caller() -> Principal:
+    context = Principal(
+        user_id=uuid4(),
+        organization_id=uuid4(),
+        active_member_role=OrgRoleName.OWNER,
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+    )
     app.dependency_overrides[deps.get_auth_context] = lambda: context
     return context
 
 
 async def test_listing_passes_connection_state_and_filters_and_serializes_grouped_account_ids(
-    client: AsyncClient, caller: AuthContext, monkeypatch: pytest.MonkeyPatch
+    client: AsyncClient, caller: Principal, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     account_ids = (uuid4(), uuid4())
     listing = AsyncMock(
@@ -84,7 +96,7 @@ async def test_listing_passes_connection_state_and_filters_and_serializes_groupe
 
 
 async def test_listing_defaults_to_all_servers(
-    client: AsyncClient, caller: AuthContext, monkeypatch: pytest.MonkeyPatch
+    client: AsyncClient, caller: Principal, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     listing = AsyncMock(return_value=mcp_listing.ServerPage(items=(), total=0, registry_total=0))
     monkeypatch.setattr(mcp_listing, "page", listing)
@@ -98,7 +110,7 @@ async def test_listing_defaults_to_all_servers(
 
 
 async def test_an_unknown_connection_state_is_rejected(
-    client: AsyncClient, caller: AuthContext, monkeypatch: pytest.MonkeyPatch
+    client: AsyncClient, caller: Principal, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     listing = AsyncMock()
     monkeypatch.setattr(mcp_listing, "page", listing)
@@ -110,7 +122,7 @@ async def test_an_unknown_connection_state_is_rejected(
 
 
 async def test_a_bookmark_can_resolve_a_registry_key_longer_than_a_hundred_characters(
-    client: AsyncClient, caller: AuthContext, monkeypatch: pytest.MonkeyPatch
+    client: AsyncClient, caller: Principal, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     key = "com.example/" + "long-registry-service-" * 6
     listing = AsyncMock(return_value=mcp_listing.ServerPage(items=(), total=0, registry_total=0))
@@ -123,13 +135,18 @@ async def test_a_bookmark_can_resolve_a_registry_key_longer_than_a_hundred_chara
 
 
 async def test_listing_requires_agents_view_even_for_connected_servers(
-    client: AsyncClient, caller: AuthContext, monkeypatch: pytest.MonkeyPatch
+    client: AsyncClient, caller: Principal, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    scoped_key = AuthContext(
+    scoped_key = Principal(
         user_id=caller.user_id,
         organization_id=caller.organization_id,
-        role=caller.role,
+        active_member_role=caller.active_member_role,
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
         key_scopes=frozenset({Perm.AGENTS_RUN}),
+        deployment_admin_granted=False,
     )
     app.dependency_overrides[deps.get_auth_context] = lambda: scoped_key
     listing = AsyncMock()

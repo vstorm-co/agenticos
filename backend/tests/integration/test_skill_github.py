@@ -26,7 +26,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.api import deps
 from app.core.config import settings
 from app.core.exceptions import ConflictError
-from app.core.permissions import AuthContext, OrgRoleName
+from app.core.permissions import OrgRoleName
 from app.db.models.audit_log import AppAdminAuditLog
 from app.db.models.background_job import BackgroundJob
 from app.db.models.notification import Notification
@@ -45,6 +45,7 @@ from app.schemas.skill_github import GitHubFileChange
 from app.schemas.skill_improvement import SkillImprovementTarget
 from app.services import skill_github, skill_library
 from app.services.authoring import AuthoringService
+from app.services.authz.types import Principal
 from app.services.skill_github import BranchCheck, SkillGitHubService
 from app.services.skill_improvement import SkillImprovementService
 from app.services.skill_proposal import SkillProposalService
@@ -90,7 +91,7 @@ def repo(github: FakeGitHub) -> Repository:
 class Console:
     """The API as one person at a time sees it."""
 
-    def __init__(self, client: AsyncClient, db: AsyncSession, ctx: AuthContext) -> None:
+    def __init__(self, client: AsyncClient, db: AsyncSession, ctx: Principal) -> None:
         self._client = client
         self.db = db
         self.ctx = ctx

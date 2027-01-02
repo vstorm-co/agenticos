@@ -9,11 +9,12 @@ import pytest
 from pydantic import BaseModel, SecretStr, ValidationError
 
 from app.core.exceptions import BadRequestError, ExternalServiceError
-from app.core.permissions import AuthContext
 from app.core.vault import VaultScope, seal, unseal
 from app.db.models.channel_bot import ChannelBot
 from app.schemas.channel_bot import ChannelBotCreate, ChannelBotUpdate
 from app.services import channel_bot as bots
+from app.services.authz import Principal
+from app.services.authz.types import Credential, Execution
 from app.services.channel_bot import ChannelBotService, unseal_bot_token
 from app.services.channels.base import IncomingAttachment, IncomingMessage, OutgoingMessage
 from app.services.channels.exceptions import ChannelNotConfigured
@@ -322,7 +323,19 @@ async def test_replacing_the_mac_also_revokes_its_old_callback_credential(
         else ChannelBotUpdate(token="new-bridge-password")
     )
     await service.update(
-        bot.id, patch, AuthContext(user_id=uuid4(), organization_id=org, role="owner")
+        bot.id,
+        patch,
+        Principal(
+            user_id=uuid4(),
+            organization_id=org,
+            active_member_role="owner",
+            account_is_app_admin=False,
+            execution=Execution.REQUEST,
+            credential=Credential.SESSION,
+            impersonator_id=None,
+            key_scopes=None,
+            deployment_admin_granted=False,
+        ),
     )
     fields = write.await_args.kwargs["update_data"]
     assert "authorization_generation" in fields

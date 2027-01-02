@@ -1,147 +1,131 @@
 ---
 name: permissions-rbac
-description: Gate a route or a service on who may do it — add a permission, wire a role, decide between require() and resolve_access, share a resource with a grant, or debug "this user can see something they should not" and "a Viewer with an edit grant is being refused". Use for any authorization work, any new org-scoped route, and any review of one. There is no UserRole, RoleChecker or CurrentAdmin in this project.
+description: Gate a route or a service on who may do it — add a permission, wire a role, decide between require() and AuthorizationService.authorize, share a resource with a grant, or debug "this user can see something they should not" and "a Viewer with an edit grant is being refused". Use for any authorization work, any new org-scoped route, and any review of one.
 ---
 
-# Permissions — three layers, and one rule people get wrong
+# Permissions
 
-**Read `docs/permissions.md`** for the model and `docs/reference/permissions.md`
-for the generated catalog. `.claude/rules/exceptions-security.md` has the code
-shapes. This file is what to do and what not to.
+Read `docs/permissions.md` for the model and `docs/reference/permissions.md` for
+the generated catalog. `.claude/rules/exceptions-security.md` has the code shapes.
 
-Permissions are defined in code; roles are composed from them. **Call sites check
-permissions, never role names**, so adding or re-shaping a role never means
-editing an endpoint.
+Permissions are defined in `app/core/permissions.py`. Roles are composed from
+them. Call sites check permissions, never role names.
 
-## The rule that gets broken
+## Where the gate goes
 
-> `require(...)` gates belong on **collection** routes, not per-resource ones.
+A route with no `{id}` acts on the type as a whole: list, create, or a catalog.
+Put `require(...)` on that route. There is no single row whose grant could
+change the answer.
 
-| Route shape | Gate |
+A route with `{id}` acts on one row. Leave the route ungated. The service loads
+the row and calls `AuthorizationService.authorize`, which can see a grant on
+that row.
+
+| Route | Gate |
 |---|---|
-| `GET /agents`, `POST /agents`, `GET /agents/capabilities` | `dependencies=[Depends(require(Perm.AGENTS_EDIT))]` |
-| `GET/PATCH/DELETE /agents/{id}`, `POST /agents/{id}/publish` | **No route gate.** The service calls `resolve_access` |
+| `GET /agents`, `POST /agents` | `require(Perm.AGENTS_VIEW)` / `require(Perm.AGENTS_CREATE)` |
+| `GET /agents/{id}`, `PATCH /agents/{id}` | Service calls `authorize` |
 
-A role gate cannot see the grants on a row. Put one on a per-resource route and it
-refuses a Viewer holding an explicit `edit` grant *before* `resolve_access` ever
-widens their access — which directly contradicts the platform's own promise that a
-grant widens what a role allows and never narrows it.
+`require(...)` on a `{id}` route refuses a Viewer who holds an `edit` grant on
+that row, because the route never looks at the grant.
+`tests/api/test_platform_routes.py` enforces both halves.
 
-`tests/api/test_platform_routes.py` enforces both halves. If it fails after you
-added a gate, the gate is the bug.
-
-## The two calls
+## Calls
 
 ```python
-# Collection route — a permission, as a route dependency.
-@router.post("", dependencies=[Depends(require(Perm.AGENTS_EDIT))])
+@router.post("", dependencies=[Depends(require(Perm.AGENTS_CREATE))])
 async def create_agent(ctx: Auth, service: AgentSvc) -> Any: ...
 
-# One row — in the service, never as a route gate.
-if not await resolve_access(self.db, ctx, agent, Perm.AGENTS_EDIT, resource_type=AGENT):
+decision = await AuthorizationService(self.db).authorize(
+    ctx,
+    Action.AGENTS_EDIT,
+    AgentTarget(agent_id=agent.id, row=agent),
+)
+if not decision.allowed:
     raise AuthorizationError(message="...")
 ```
 
-Listings need the third call, or shared rows silently vanish:
+| Need | Call |
+|---|---|
+| Collection permission | `require(Perm.…)` or `require_any(…)` |
+| One row | `AuthorizationService.authorize(principal, action, target)` |
+| Listing | `AuthorizationService.filter_query(principal, action, query)` before count/pagination |
+| UI flags for loaded rows | `AuthorizationService.accessible_ids(principal, action, resources)` |
+| Does this principal hold a permission | `PrincipalService.holds(ctx, perm)` |
+| Shareable `(perm, row)` → `(Action, Target)` | `action_and_target(resource_type.key, row, perm)` |
 
-```python
-extra = await visible_resource_ids(db, ctx, resource_type=AGENT, perm=Perm.AGENTS_VIEW)
-# None means the role already reaches everything — skip the grant lookup.
-# An empty list is NOT the same as None; a context with no subject gets [].
-```
+`Auth` is `Principal`. Pass that principal through the flow.
 
-## The three layers
+## Who acts
 
-1. **`users.is_app_admin`** — the deployment superadmin. `CurrentAppAdmin`.
-   `uv run agenticos cmd create-app-admin <email> [--revoke]`.
-2. **The organization role** — `owner`, `admin`, `builder`, `operator`, `member`,
-   `viewer`, composed from permissions in `app/core/permissions.py` - or an
-   organization's own **custom role** (`custom` + `custom_role_id`), whose
-   permissions travel as `role_perms`. See `references/catalog.md#custom-roles`.
-3. **Visibility and grants** — a grant on one row, to a person or to a group
-   (`docs/directory.md#groups`). `effective = max(role scope,
-   grant on this resource)`.
+Request and API-key callers arrive as `Auth`. Outside a request, resolve with
+`PrincipalService(db)` (`from app.services.authz import PrincipalService`):
 
-Capability **scopes** (`knowledge:read`, `web:read`, `code:execute`) are a separate
-axis, not a fourth layer: they are what an *organization* allows its agents to do,
-checked when an agent is assembled rather than per request. See the
-`agent-capability` skill.
+- `from_request`, `for_api_key`
+- `for_member`, `for_agent_tool`, `for_job`
+- `for_trigger_fire`, `for_workflow_dispatch`
+- `for_public_surface`, `for_continuation`, `for_agent_identity`
 
-Resource permissions carry a `Scope`: `none`, `own`, `shared`, `all`. It answers the
-question a role cannot — not "may this role touch agents?" but *which* agents.
+Each method reads current account, membership, and role. A new identity origin
+is a new method on `PrincipalService`.
 
-## What does not exist
+## Layers
 
-`UserRole`, `User.has_role()`, `RoleChecker`, `CurrentAdmin`, `CurrentSuperuser`.
-The `users.role` column was dropped before the migration chain was squashed, so
-there is no revision to point at: `0001_baseline` simply creates `users` without
-it. Do not reintroduce any of
-them, and do not add `--role` to a CLI command. Authority inside an organization is
-a membership row plus this catalog.
+1. **`users.is_app_admin`** — deployment admin. Gate with `CurrentAppAdmin`.
+   Grant or revoke with `uv run agenticos cmd create-app-admin <email> [--revoke]`.
+2. **Organization role** — `owner`, `admin`, `builder`, `operator`, `member`,
+   `viewer` in `ROLE_PERMS`, or a custom role (`CUSTOM_ROLE` + `custom_role_id`,
+   permissions on `Principal.role_perms`). See `references/catalog.md`.
+3. **Visibility and grants** — a grant on one row, to a person or a group.
+   Effective access is `max(role scope, grant on this resource)`.
 
-Only two user aliases exist: `CurrentUser` and `CurrentAppAdmin`. Anything
-org-scoped goes through `Auth` (`AuthContext`) plus a permission.
+`CurrentUser` is the signed-in `User`. Org-scoped work uses `Auth` plus a
+permission.
 
-## Who acts: `PrincipalService`
+Resource permissions carry a `Scope`: `none`, `own`, `shared`, `team`, `all`.
 
-Outside a request, take the context from `PrincipalService(db)`
-(`from app.services.authz import PrincipalService`), the method for your identity
-origin: `for_member`, `for_agent_tool`, `for_job`, `for_trigger_fire`,
-`for_workflow_dispatch`, `for_public_surface`, `for_continuation`,
-`for_agent_identity` (requests and keys use `from_request` and `for_api_key` through
-`Auth`). Each reads current state - active account, active membership, current role -
-and refuses on its own terms. Do not read a membership and build `AuthContext(...)`
-yourself; a new origin is a new method there, built through `_context`, the one place
-`is_app_admin` is set. See `docs/plans/authz/AGENTICOS_AUTHZ_CENTRALIZATION_PLAN.md`,
-§5 [A].
+Capability scopes (`knowledge:read`, `web:read`, `code:execute`) are what an
+organization allows its agents to do. See the `agent-capability` skill.
 
 ## Adding a permission
 
-1. Add to `Perm` in `app/core/permissions.py`.
-2. Add it to every role in the matrix that should have it — with a `Scope` if it is a
-   resource permission.
-3. Gate the collection routes; hand per-resource decisions to a service.
-4. Test the **refusal**, and test it cross-tenant. Most of this platform's value is
-   in what it refuses.
-5. The frontend reads the effective permission set — check what it hides, and add an
-   integration test that a button is actually gone (see the `frontend-feature` and
-   `e2e-tests` skills).
+1. Add it to `Perm` in `app/core/permissions.py`.
+2. Add it to every role in `ROLE_PERMS` that should hold it, with a `Scope` if
+   it is in `RESOURCE_PERMS`.
+3. Gate routes with no `{id}` using `require`. Hand `{id}` decisions to
+   `authorize`.
+4. Test the refusal, including cross-tenant.
+5. The frontend reads the effective permission set. Check what it hides.
+
+Create is its own permission (`agents:create`, …). Gate adding a row on create,
+not on edit.
+
+## Share
+
+`SharingService.share` and `share_with_group` call `authorize` on the type's
+edit Action, then write `resource_grants`. Chat share stays owner-only in
+`ConversationShareService`. Room membership is decided in `RoomService`.
+
+## Deployment MCP
+
+`DEPLOYMENT_ADMIN_SCOPE` (`deployment:admin`) is outside `Perm`. Global MCP
+authority needs that OAuth grant and the issuer's live `is_app_admin` flag.
+Keep deployment routes behind `require_deployment_mcp_scope` and
+`CurrentAppAdmin`. `change_deployment` stays out of in-process toolsets.
+
+## Agent discovery and configuration
+
+`agents:view` is public metadata (`GET /agents/{id}/card`). Specs, versions,
+exports, and bindings need `agents:configuration`. A `use_only` grant is chat
+without configuration. `read` and `use` keep their meaning.
 
 ## Always test
 
-- **Tenant isolation** — unreachable from another organization *including when the
-  caller owns the row*.
-- **A grant widening, not promoting** — a Viewer with an `edit` grant on one agent
-  edits that agent and nothing else.
-- **A context with no subject** — API key, embed session, channel run. See
-  `docs/permissions.md#contexts-with-no-subject`.
-- **The agent principal** — a public-line WhatsApp stranger runs as the agent: no
-  role, only the spec's grants (`AuthContext.agent_grants`). Reads act as the agent;
-  an approved table write acts as its decider. See
-  `docs/permissions.md#a-surface-with-nobody-in-front-of-it`.
+- Tenant isolation, including when the caller owns the row
+- A Viewer with an `edit` grant edits that row and nothing else
+- A principal with no `user_id` (API key, embed, channel)
+- An agent principal (`Principal.agent_grants`)
 
 ## Depth
 
-`references/catalog.md` — the permission list, the role matrix, and how
-`resolve_access` decides.
-
-
-## External deployment administration
-
-`DEPLOYMENT_ADMIN_SCOPE` is deliberately outside `Perm` and all organization
-presets. Effective global MCP authority requires an external OAuth grant carrying
-`deployment:admin` and the live issuer's app-admin flag. Only the consent screen's
-separate opt-in may grant it. Internal run keys and routines never inherit it;
-`change_deployment` is filtered out of in-process toolsets. Keep deployment routes
-behind `require_deployment_mcp_scope` as well as their existing application-admin
-checks. Test role demotion, an app admin without consent and ordinary/internal keys.
-
-
-## Agent discovery versus configuration
-
-`agents:view` discovers public agent metadata. Read specs, versions, exports and
-binding relationships with `agents:configuration`, through the registry service.
-A new `use_only` grant gives chat without configuration; existing `read` and
-`use` grants retain their meaning. Do not infer configuration access from
-`agents:run` or `runs:view`: raw run manifests need configuration redaction too.
-The complete contract is `docs/permissions.md#agent-profiles-and-configuration`.
+`references/catalog.md` — catalog, scopes, custom roles, and the engine calls.

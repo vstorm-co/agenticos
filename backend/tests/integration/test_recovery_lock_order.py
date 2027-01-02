@@ -12,7 +12,6 @@ from sqlalchemy import func, select
 from sqlalchemy.exc import DBAPIError
 from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, async_sessionmaker
 
-from app.core.permissions import AuthContext
 from app.core.security import create_email_change_token, create_password_reset_token
 from app.db.models.agent_trigger import AgentTrigger
 from app.db.models.audit_log import AppAdminAuditLog
@@ -26,6 +25,7 @@ from app.schemas.event_source import EventSourceCreate, SourceAuth, SourceCreden
 from app.services import credential_revocation as revocation_module
 from app.services import user as user_module
 from app.services.agent_trigger import AgentTriggerService
+from app.services.authz.types import Principal
 from app.services.channel_link import ChannelLinkService
 from app.services.credential_revocation import CredentialRevocationService
 from app.services.event_sources import EventSourceService
@@ -343,7 +343,7 @@ async def test_recovery_locks_later_routines_before_the_first_rotation_audit(
 
     async def rotate_and_probe(
         service: AgentTriggerService,
-        ctx: AuthContext,
+        ctx: Principal,
         agent_id: uuid.UUID,
         trigger_id: uuid.UUID,
         *,

@@ -42,7 +42,7 @@ from app.core.exceptions import (
     SystemAgentRunError,
 )
 from app.core.hidden_text import holds_refused
-from app.core.permissions import AuthContext, Perm
+from app.core.permissions import Perm
 from app.db.models.agent import Agent
 from app.db.models.authoring import (
     AuthoringKind,
@@ -90,7 +90,6 @@ from app.schemas.dataset_helpers import DatasetHelper
 from app.schemas.skill import SkillCreate, skill_name_refusal
 from app.schemas.skill_improvement import MERGE_ASK, MergeTexts, SkillEdits, SkillProblems
 from app.services import authoring_hunks
-from app.services.access import AGENT, CONTEXT, SKILL, resolve_access
 from app.services.authoring_config import ConfigurationService
 from app.services.authoring_evidence import (
     EvidencePack,
@@ -98,7 +97,15 @@ from app.services.authoring_evidence import (
     PackedRun,
     render_runs,
 )
-from app.services.authz import PrincipalService
+from app.services.authz import (
+    Action,
+    AgentTarget,
+    AuthorizationService,
+    ContextTarget,
+    Principal,
+    PrincipalService,
+    SkillTarget,
+)
 from app.services.improvement_pipeline import EarlierAttempt, ImprovementPipelineService
 from app.services.skills import SKILL_BODY_CHARS, SkillService
 from app.services.step_failure import failure_code
@@ -617,7 +624,7 @@ def _proposed(hunk: dict[str, Any]) -> dict[str, Any]:
 class AuthoringRun:
     """One request, carried out on one session as the person who started it."""
 
-    def __init__(self, db: AsyncSession, ctx: AuthContext, request: AuthoringRequest) -> None:
+    def __init__(self, db: AsyncSession, ctx: Principal, request: AuthoringRequest) -> None:
         self.db = db
         self.ctx = ctx
         self.request = request
@@ -719,8 +726,15 @@ class AuthoringRun:
             if agent_id is None
             else await agent_repo.get(self.db, agent_id, organization_id=org)
         )
-        if agent is not None and not await resolve_access(
-            self.db, self.ctx, agent, Perm.AGENTS_EDIT, resource_type=AGENT
+        if (
+            agent is not None
+            and not (
+                await AuthorizationService(self.db).authorize(
+                    self.ctx,
+                    Action.AGENTS_EDIT,
+                    AgentTarget(agent_id=agent.id, row=agent),
+                )
+            ).allowed
         ):
             raise Stopped("no_edit_agent", "Whoever started this may no longer edit the agent.")
         return agent
@@ -877,9 +891,13 @@ class AuthoringRun:
         )
         if skill is None:
             raise Stopped("skill_gone", "The skill is gone.")
-        if not await resolve_access(
-            self.db, self.ctx, skill, Perm.SKILLS_EDIT, resource_type=SKILL
-        ):
+        if not (
+            await AuthorizationService(self.db).authorize(
+                self.ctx,
+                Action.SKILLS_EDIT,
+                SkillTarget(skill_id=skill.id, row=skill),
+            )
+        ).allowed:
             raise Stopped("no_edit_skill", "Whoever started this may no longer edit the skill.")
         pack = await self.evidence.for_skill(
             self.ctx, skill.id, window_days=self.request.window_days
@@ -998,9 +1016,13 @@ class AuthoringRun:
         line = await sessions.line_for_session(self.ctx, session)
         base = await sessions.base_of(session)
         skill = line.skill
-        if not await resolve_access(
-            self.db, self.ctx, skill, Perm.SKILLS_EDIT, resource_type=SKILL
-        ):
+        if not (
+            await AuthorizationService(self.db).authorize(
+                self.ctx,
+                Action.SKILLS_EDIT,
+                SkillTarget(skill_id=skill.id, row=skill),
+            )
+        ).allowed:
             raise Stopped("no_edit_skill", "Whoever started this may no longer edit the skill.")
         if session.purpose != SkillImprovementPurpose.IMPROVE.value:
             await self._merge_conflicts(session)
@@ -1157,9 +1179,13 @@ class AuthoringRun:
         )
         if file is None:
             raise Stopped("context_gone", "The context file is gone.")
-        if not await resolve_access(
-            self.db, self.ctx, file, Perm.CONTEXT_EDIT, resource_type=CONTEXT
-        ):
+        if not (
+            await AuthorizationService(self.db).authorize(
+                self.ctx,
+                Action.CONTEXT_EDIT,
+                ContextTarget(context_id=file.id, row=file),
+            )
+        ).allowed:
             raise Stopped(
                 "no_edit_context", "Whoever started this may no longer edit the context file."
             )
@@ -1725,11 +1751,12 @@ class AuthoringWorker:
             if request is None or request.status != AuthoringStatus.QUEUED.value:
                 return
             try:
-                ctx = await PrincipalService(db).for_job(
+                principal = await PrincipalService(db).for_job(
                     organization_id=request.organization_id,
                     user_id=request.created_by_user_id,
                     api_key_id=request.created_by_api_key_id,
                 )
+                ctx = principal
             except AuthenticationError as refused:
                 await self._fail(db, request, refused.message, "key_revoked")
                 return

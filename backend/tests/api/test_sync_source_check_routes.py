@@ -15,8 +15,9 @@ from httpx import ASGITransport, AsyncClient
 from app.api import deps
 from app.core.config import settings
 from app.core.exceptions import AuthorizationError
-from app.core.permissions import AuthContext, OrgRoleName
+from app.core.permissions import OrgRoleName
 from app.main import app
+from app.services.authz.types import Credential, Execution, Principal
 from app.services.rag.connectors import ConnectionCheck
 
 pytestmark = pytest.mark.anyio
@@ -52,8 +53,16 @@ def client(mock_db_session: Any, mock_redis: MagicMock, fakes: _Fakes) -> Iterat
     app.dependency_overrides[deps.get_db_session] = lambda: mock_db_session
     app.dependency_overrides[deps.get_redis] = lambda: mock_redis
     app.dependency_overrides[deps.get_current_user] = lambda: user
-    app.dependency_overrides[deps.get_auth_context] = lambda: AuthContext(
-        user_id=user.id, organization_id=uuid.uuid4(), role=fakes.role
+    app.dependency_overrides[deps.get_auth_context] = lambda: Principal(
+        user_id=user.id,
+        organization_id=uuid.uuid4(),
+        active_member_role=fakes.role,
+        credential=Credential.SESSION,
+        execution=Execution.REQUEST,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+        account_is_app_admin=False,
     )
     app.dependency_overrides[deps.get_knowledge_base_service] = lambda: fakes.kb_service
     app.dependency_overrides[deps.get_sync_source_service] = lambda: fakes.sources

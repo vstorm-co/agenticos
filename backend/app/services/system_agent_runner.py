@@ -42,13 +42,17 @@ from app.core.exceptions import (
     SystemAgentRunError,
     SystemAgentUnavailableError,
 )
-from app.core.permissions import AuthContext, Perm
 from app.db.models.agent import Agent, AgentStatus
 from app.db.models.agent_run import AgentRun, RunStatus, RunSurface
 from app.repositories import agent_repo, agent_run_repo
-from app.services.access import AGENT, resolve_access
 from app.services.agent_registry import PublishedCandidate
 from app.services.agent_runner import AgentRunnerService
+from app.services.authz import (
+    Action,
+    AgentTarget,
+    AuthorizationService,
+    Principal,
+)
 from app.services.model_profile import ModelProfileService
 from app.services.system_agents import SystemAgentService
 
@@ -115,7 +119,7 @@ class SystemAgentRunner:
 
     async def run[T](
         self,
-        ctx: AuthContext,
+        ctx: Principal,
         *,
         key: str,
         prompt: str,
@@ -259,7 +263,7 @@ class SystemAgentRunner:
 
     async def require_runnable(
         self,
-        ctx: AuthContext,
+        ctx: Principal,
         *,
         key: str,
         agent_id: UUID | None = None,
@@ -304,7 +308,12 @@ class SystemAgentRunner:
                 key=key,
                 reason="unpublished",
             )
-        if not await resolve_access(self.db, ctx, agent, Perm.AGENTS_RUN, resource_type=AGENT):
+        decision = await AuthorizationService(self.db).authorize(
+            ctx,
+            Action.AGENTS_RUN,
+            AgentTarget(agent_id=agent.id, row=agent),
+        )
+        if not decision.allowed:
             raise SystemAgentUnavailableError(
                 message=f"You may not run '{agent.name}'. Ask for access to it.",
                 key=key,
@@ -315,12 +324,17 @@ class SystemAgentRunner:
         await self._require_model(ctx, agent.name, selected_version, key, model_profile_id)
         return agent
 
-    async def _picked(self, ctx: AuthContext, *, key: str, agent_id: UUID) -> Agent:
+    async def _picked(self, ctx: Principal, *, key: str, agent_id: UUID) -> Agent:
         definition = system_agent(key)
         agent = await agent_repo.get(self.db, agent_id, organization_id=ctx.organization_id)
-        if agent is None or not await resolve_access(
-            self.db, ctx, agent, Perm.AGENTS_VIEW, resource_type=AGENT
-        ):
+        if agent is None or ctx.user_id is None:
+            raise NotFoundError(message="Agent not found", details={"agent_id": agent_id})
+        decision = await AuthorizationService(self.db).authorize(
+            ctx,
+            Action.AGENTS_VIEW,
+            AgentTarget(agent_id=agent.id, row=agent),
+        )
+        if not decision.allowed:
             raise NotFoundError(message="Agent not found", details={"agent_id": agent_id})
         if agent.kind != definition.kind.value:
             raise SystemAgentUnavailableError(
@@ -332,7 +346,7 @@ class SystemAgentRunner:
 
     async def _require_model(
         self,
-        ctx: AuthContext,
+        ctx: Principal,
         name: str,
         version_id: UUID,
         key: str,

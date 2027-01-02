@@ -9,18 +9,18 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.blocking import run_blocking_settled
 from app.core.config import settings
 from app.core.exceptions import BadRequestError
-from app.core.permissions import AuthContext
 from app.db.models.project_resource import ProjectResourceKind
 from app.schemas.project import ProjectCreate
 from app.schemas.project_resource import ProjectResourceRef
 from app.schemas.resource_bundle import BundleAsset, BundleContentLayer, BundleResource
+from app.services.authz.types import Principal
 from app.services.portability.content import ProjectContent
 from app.services.project import ProjectService, project_path
 from app.services.project_resources import ProjectResourceService
 
 
 async def create_project(
-    db: AsyncSession, ctx: AuthContext, content: ProjectContent, *, new_default: bool
+    db: AsyncSession, ctx: Principal, content: ProjectContent, *, new_default: bool
 ) -> UUID:
     links = [
         ProjectResourceRef(kind=kind, resource_id=identity)
@@ -69,7 +69,7 @@ def _check_path(name: str) -> None:
 
 async def export_files(
     db: AsyncSession,
-    ctx: AuthContext,
+    ctx: Principal,
     resource: BundleResource,
     paths: tuple[str, ...],
     directory: Path,
@@ -139,7 +139,7 @@ def check_files(assets: tuple[BundleAsset, ...], budget: int) -> int:
 
 async def restore_files(
     db: AsyncSession,
-    ctx: AuthContext,
+    ctx: Principal,
     identity: UUID,
     assets: tuple[BundleAsset, ...],
     files: dict[str, Path],

@@ -16,11 +16,13 @@ from httpx import ASGITransport, AsyncClient
 
 from app.api import deps
 from app.core.config import settings
-from app.core.permissions import AuthContext, OrgRoleName
+from app.core.permissions import OrgRoleName
 from app.db.models.mcp_connection import McpConnection
 from app.main import app
 from app.schemas.mcp_connection import McpToolCallRead
 from app.schemas.resource_usage import AgentUsage
+from app.services.authz import Principal
+from app.services.authz.types import Credential, Execution
 
 pytestmark = pytest.mark.anyio
 
@@ -32,7 +34,17 @@ def service(monkeypatch: pytest.MonkeyPatch) -> Iterator[MagicMock]:
     monkeypatch.setattr("app.core.maintenance._verdict", AsyncMock(return_value=(False, None)))
     fake = MagicMock()
     user = MagicMock(id=uuid.uuid4())
-    context = AuthContext(user_id=user.id, organization_id=uuid.uuid4(), role=OrgRoleName.OWNER)
+    context = Principal(
+        user_id=user.id,
+        organization_id=uuid.uuid4(),
+        active_member_role=OrgRoleName.OWNER,
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+    )
     app.dependency_overrides[deps.get_current_user] = lambda: user
     app.dependency_overrides[deps.get_auth_context] = lambda: context
     app.dependency_overrides[deps.get_mcp_connection_service] = lambda: fake

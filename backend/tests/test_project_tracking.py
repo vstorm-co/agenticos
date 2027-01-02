@@ -7,9 +7,11 @@ import pytest
 
 from app.agents.spec import AgentSpec, CapabilityBindingSpec
 from app.core.exceptions import AuthorizationError, BadRequestError
-from app.core.permissions import CUSTOM_ROLE, AuthContext, Perm, role_perms_of
+from app.core.permissions import CUSTOM_ROLE, Perm, role_perms_of
 from app.db.models.project import Project
 from app.services import task_access
+from app.services.authz import Principal
+from app.services.authz.types import Credential, Execution
 from app.services.project_tracking import ProjectTrackingService, _with_task_table
 
 
@@ -59,7 +61,19 @@ def test_full_table_grants_refuse_extension():
 def test_collection_creation_permissions_are_required():
     with pytest.raises(AuthorizationError):
         ProjectTrackingService._can_create(
-            AuthContext(user_id=uuid4(), organization_id=uuid4(), role="viewer")
+            Principal(
+                user_id=uuid4(),
+                organization_id=uuid4(),
+                active_member_role="viewer",
+                account_is_app_admin=False,
+                execution=Execution.REQUEST,
+                credential=Credential.SESSION,
+                impersonator_id=None,
+                key_scopes=None,
+                deployment_admin_granted=False,
+                custom_role_id=None,
+                role_perms=None,
+            )
         )
 
 
@@ -70,10 +84,16 @@ async def test_tracker_review_needs_edit_on_the_project_board(
 ) -> None:
     permissions = role_perms_of("builder")
     del permissions[Perm.TABLES_EDIT]
-    ctx = AuthContext(
+    ctx = Principal(
         user_id=uuid4(),
         organization_id=uuid4(),
-        role=CUSTOM_ROLE,
+        active_member_role=CUSTOM_ROLE,
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
         custom_role_id=uuid4(),
         role_perms=tuple(permissions.items()),
     )

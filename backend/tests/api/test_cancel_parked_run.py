@@ -11,17 +11,28 @@ from app.api import deps
 from app.api.public_api import is_public_route
 from app.api.routes.v1.runs import router
 from app.core.exceptions import AuthorizationError, BadRequestError, NotFoundError
-from app.core.permissions import AuthContext
 from app.db.models.agent_run import RunStatus
 from app.main import app
 from app.services.agent_runner import AgentRunnerService
+from app.services.authz import Principal
+from app.services.authz.types import Credential, Execution
 
 pytestmark = [pytest.mark.anyio, pytest.mark.security]
 
 
 @pytest.mark.parametrize("status", [200, 400, 403, 404])
 async def test_the_service_decides_whether_the_session_can_stop_the_run(status: int) -> None:
-    ctx = AuthContext(user_id=uuid4(), organization_id=uuid4(), role="viewer")
+    ctx = Principal(
+        user_id=uuid4(),
+        organization_id=uuid4(),
+        active_member_role="viewer",
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+    )
     run_id = uuid4()
     refused = {
         400: BadRequestError(message="Already running"),
@@ -57,7 +68,17 @@ def test_the_console_operation_is_not_exposed_to_organization_keys(path: str) ->
 
 @pytest.mark.parametrize("allowed", [False, True])
 async def test_the_owner_can_discover_stop_without_decision_permissions(allowed: bool) -> None:
-    ctx = AuthContext(user_id=uuid4(), organization_id=uuid4(), role="member")
+    ctx = Principal(
+        user_id=uuid4(),
+        organization_id=uuid4(),
+        active_member_role="member",
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+    )
     run = uuid4()
     service = MagicMock(can_stop_parked=AsyncMock(return_value=allowed))
     app.dependency_overrides[deps.get_auth_context] = lambda: ctx

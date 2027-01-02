@@ -30,8 +30,6 @@ from app.db.session import get_db_context
 from app.repositories import agent as agent_repo
 from app.repositories import conversation_search as search_repo
 from app.repositories import user as user_repo
-from app.services.channels import membership as channel_membership
-from app.services.conversation import ConversationService
 
 MAX_TURNS_PER_READ = 60
 """How many turns one `read_conversation` call returns.
@@ -88,11 +86,9 @@ async def _readable(
     the right way round here too - the alternative is an agent quoting a channel
     somebody was removed from.
     """
-    participant_ids = await channel_membership.confirmed_participant_threads(
-        db, user_id=user_id, organization_id=organization_id
-    )
-    project_ids = await ConversationService(db).visible_project_ids(user_id, organization_id)
-    return search_repo.readable_by(user_id, participant_ids, project_ids)
+    from app.services.authz.conversation_policy import conversation_search_reach
+
+    return await conversation_search_reach(db, user_id=user_id, organization_id=organization_id)
 
 
 async def destination_is_shared(*, organization_id: UUID, conversation_id: UUID) -> bool:

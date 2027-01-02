@@ -7,9 +7,10 @@ import pytest
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.exceptions import NotFoundError
-from app.core.permissions import AuthContext, OrgRoleName
+from app.core.permissions import OrgRoleName
 from app.db.models.conversation import Conversation
 from app.repositories import conversation_repo, conversation_share_repo
+from app.services.authz.types import Credential, Execution, Principal
 from app.services.conversation import ConversationService
 
 pytestmark = pytest.mark.anyio
@@ -20,7 +21,7 @@ pytestmark = pytest.mark.anyio
 async def test_deletion_rechecks_current_authority_after_locking(
     monkeypatch: pytest.MonkeyPatch, outcome: str
 ) -> None:
-    user_id, org_id, conversation_id = uuid4(), uuid4(), uuid4()
+    user_id, org_id, conversation_id = (uuid4(), uuid4(), uuid4())
     row = Conversation(id=conversation_id, organization_id=org_id, user_id=user_id, origin="chat")
     if outcome == "foreign-tenant":
         row.organization_id = uuid4()
@@ -37,7 +38,17 @@ async def test_deletion_rechecks_current_authority_after_locking(
     lock = AsyncMock(side_effect=acquire)
     monkeypatch.setattr(conversation_repo, "lock_for_deletion", lock)
     service = ConversationService(AsyncMock(spec=AsyncSession))
-    ctx = AuthContext(user_id=user_id, organization_id=org_id, role=OrgRoleName.OWNER)
+    ctx = Principal(
+        user_id=user_id,
+        organization_id=org_id,
+        active_member_role=OrgRoleName.OWNER,
+        credential=Credential.SESSION,
+        execution=Execution.REQUEST,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+        account_is_app_admin=False,
+    )
     if outcome == "owned":
         assert (
             await service.lock_for_deletion(

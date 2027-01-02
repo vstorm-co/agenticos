@@ -51,13 +51,13 @@ from app.core.exceptions import (
     ExternalServiceError,
     NotFoundError,
 )
-from app.core.permissions import AuthContext
 from app.db.models.project import Project
 from app.db.session import get_db_context
 from app.repositories import agent_workspace as workspace_repo
 from app.schemas.presented_file import PresentedFile, PresentedFileOrigin, PresentedFileResult
 from app.services.api_key import ApiKeyService
 from app.services.authz import PrincipalService
+from app.services.authz.types import Principal
 from app.services.channels.attachments import workspace_snapshot
 from app.services.project_workspace_guard import project_for_workspace
 from app.services.sandbox_workspace import (
@@ -103,15 +103,15 @@ class _FileProbe:
 class ProjectRunAuthority:
     """Revalidate admitted project access for model tools and mounted filesystem RPC."""
 
-    ctx: AuthContext
+    ctx: Principal
     audience: RunAudience
     granted_scopes: frozenset[str]
     conversation_project_id: UUID | None = None
-    admitted_actor: AuthContext | None = None
+    admitted_actor: Principal | None = None
 
     async def actor(
         self, db: AsyncSession, *, project_scope: bool = True, admitted: bool = False
-    ) -> AuthContext:
+    ) -> Principal:
         if project_scope and "projects:read" not in self.granted_scopes:
             raise AuthorizationError(message="Project access is disabled for this run.", details={})
         original = self.admitted_actor if admitted and self.admitted_actor is not None else self.ctx
@@ -129,7 +129,10 @@ class ProjectRunAuthority:
                 )
             original = replace(
                 original,
-                is_app_admin=original.is_app_admin and current.is_app_admin,
+                active_member_role=current.active_member_role,
+                custom_role_id=current.custom_role_id,
+                role_perms=current.role_perms,
+                account_is_app_admin=original.account_is_app_admin and current.account_is_app_admin,
                 deployment_admin_granted=(
                     original.deployment_admin_granted and current.deployment_admin_granted
                 ),
@@ -142,19 +145,23 @@ class ProjectRunAuthority:
                 ),
                 key_internal=original.key_internal and current.key_internal,
             )
-        member = await PrincipalService(db).for_member(
+        principal = await PrincipalService(db).for_member(
             organization_id=original.organization_id, user_id=user_id
         )
+        member = principal
         if member is None:
             raise AuthorizationError(message="Your organization membership is no longer active")
         # The flag only narrows here: a key without the deployment-admin scope carries
         # none, and the user row must not hand it back; a revoked flag still drops.
         return replace(
-            PrincipalService.with_current_role(original, member),
-            is_app_admin=original.is_app_admin and member.is_app_admin,
+            original,
+            active_member_role=member.active_member_role,
+            custom_role_id=member.custom_role_id,
+            role_perms=member.role_perms,
+            account_is_app_admin=original.account_is_app_admin and member.account_is_app_admin,
         )
 
-    async def project(self, db: AsyncSession, project_id: UUID) -> tuple[AuthContext, Project]:
+    async def project(self, db: AsyncSession, project_id: UUID) -> tuple[Principal, Project]:
         ctx = await self.actor(db, admitted=project_id == self.conversation_project_id)
         if (not self.audience.private or self.audience.shared_transcript) and (
             project_id != self.conversation_project_id or not self.audience.private
@@ -183,7 +190,7 @@ class RunProjectWorkspace(Workspace):
     def __init__(
         self,
         original: Workspace | None,
-        ctx: AuthContext,
+        ctx: Principal,
         *,
         require_project: Callable[[Project], None] | None = None,
         audience: RunAudience,
@@ -193,10 +200,10 @@ class RunProjectWorkspace(Workspace):
         allow_project_execution: bool = True,
         shell_tools_enabled: bool = True,
         execution_target_pin: Literal["agent", "project"] | None = None,
-        open_agent_executor: Callable[[AsyncSession, AuthContext], Awaitable[OpenWorkspace | None]]
+        open_agent_executor: Callable[[AsyncSession, Principal], Awaitable[OpenWorkspace | None]]
         | None = None,
         agent_execution_available: bool | None = None,
-        admitted_actor: AuthContext | None = None,
+        admitted_actor: Principal | None = None,
         run_id: UUID | None = None,
         conversation_id: UUID | None = None,
         filesystem_binding_id: UUID | None = None,
@@ -290,7 +297,7 @@ class RunProjectWorkspace(Workspace):
         self._require_open()
         self.delegation_context_pinned = True
 
-        async def shared_executor(_db: AsyncSession, _actor: AuthContext) -> OpenWorkspace | None:
+        async def shared_executor(_db: AsyncSession, _actor: Principal) -> OpenWorkspace | None:
             async with self._open_agent():
                 return self.agent_workspace
 
@@ -368,12 +375,12 @@ class RunProjectWorkspace(Workspace):
 
     async def _actor(
         self, db: AsyncSession, *, project_scope: bool = True, admitted: bool = False
-    ) -> AuthContext:
+    ) -> Principal:
         return await self.project_authority().actor(
             db, project_scope=project_scope, admitted=admitted
         )
 
-    async def _project(self, db: AsyncSession, project_id: UUID) -> tuple[AuthContext, Project]:
+    async def _project(self, db: AsyncSession, project_id: UUID) -> tuple[Principal, Project]:
         ctx, project = await self.project_authority().project(db, project_id)
         if self.require_project is not None:
             self.require_project(project)

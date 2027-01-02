@@ -23,13 +23,14 @@ from app.core.exceptions import (
     BadRequestError,
     NotFoundError,
 )
-from app.core.permissions import AuthContext, Perm
+from app.core.permissions import Perm
 from app.db.models.directory_mapping import DirectoryGroupMapping
 from app.repositories import directory_mapping_repo, group_repo, organization_repo
 from app.schemas.directory import DirectoryMappingCreate
 from app.services.authz import PrincipalService
-from app.services.custom_role import ctx_role_perms, may_assign, resolve_choice
-from app.services.personal_policy import as_themselves
+from app.services.authz.personal_policy import as_themselves
+from app.services.authz.types import Principal
+from app.services.custom_role import may_hand_out, resolve_choice
 
 
 class DirectoryMappingService:
@@ -38,17 +39,15 @@ class DirectoryMappingService:
     def __init__(self, db: AsyncSession) -> None:
         self.db = db
 
-    def _require_members_manage(self, ctx: AuthContext) -> None:
+    def _require_members_manage(self, ctx: Principal) -> None:
         if not PrincipalService.holds(ctx, Perm.MEMBERS_MANAGE):
             raise AuthorizationError(message="You cannot manage directory mappings here")
 
-    def _require_roles_manage(self, ctx: AuthContext) -> None:
+    def _require_roles_manage(self, ctx: Principal) -> None:
         if not PrincipalService.holds(ctx, Perm.ROLES_MANAGE):
             raise AuthorizationError(message="You cannot assign roles in this organization")
 
-    async def list_mappings(
-        self, ctx: AuthContext
-    ) -> list[tuple[DirectoryGroupMapping, str | None]]:
+    async def list_mappings(self, ctx: Principal) -> list[tuple[DirectoryGroupMapping, str | None]]:
         """Every mapping with the name of the group it places people in."""
         self._require_members_manage(ctx)
         mappings = await directory_mapping_repo.list_for_org(self.db, ctx.organization_id)
@@ -63,7 +62,7 @@ class DirectoryMappingService:
         ]
 
     async def create(
-        self, ctx: AuthContext, data: DirectoryMappingCreate
+        self, ctx: Principal, data: DirectoryMappingCreate
     ) -> tuple[DirectoryGroupMapping, str | None]:
         """Map a directory group to a role, and optionally a group, here.
 
@@ -87,7 +86,7 @@ class DirectoryMappingService:
                 message="Custom roles are given by a signed-in person in their own name",
                 details={"authentication": "session_required"},
             )
-        if not may_assign(ctx_role_perms(ctx), choice):
+        if not may_hand_out(ctx, choice):
             raise AuthorizationError(
                 message="You cannot map a directory group to a role your own does not outrank",
                 details={"role": choice.label},
@@ -147,7 +146,7 @@ class DirectoryMappingService:
         )
         return mapping, group_name
 
-    async def delete(self, ctx: AuthContext, mapping_id: UUID) -> None:
+    async def delete(self, ctx: Principal, mapping_id: UUID) -> None:
         """Delete a mapping.
 
         The people it placed keep their membership until their next sign-in,
@@ -171,7 +170,7 @@ class DirectoryMappingService:
             role=mapping.role,
             custom_role_id=mapping.custom_role_id,
         )
-        if not may_assign(ctx_role_perms(ctx), handed_out):
+        if not may_hand_out(ctx, handed_out):
             raise AuthorizationError(
                 message="You cannot remove a mapping to a role your own does not outrank",
                 details={"role": handed_out.label},

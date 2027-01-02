@@ -7,16 +7,14 @@ look like an ordinary call (see tests/test_org_scope_regression.py).
 
 from uuid import UUID
 
-from sqlalchemy import bindparam, select, text
+from sqlalchemy import Select, bindparam, select, text
 from sqlalchemy import update as sql_update
 from sqlalchemy.dialects.postgresql import UUID as PG_UUID
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.permissions import Scope
 from app.db.models.organization_secret import OrganizationSecret
 from app.db.models.resource_grant import Visibility
 from app.repositories import service_connection as service_connection_repo
-from app.repositories._visibility import reached_by_scope
 
 
 async def get(
@@ -137,39 +135,48 @@ async def get_many(
     return {secret.id: secret for secret in result.scalars().all()}
 
 
+def listing_select(
+    *,
+    organization_id: UUID,
+    purposes: list[str] | None = None,
+) -> Select[OrganizationSecret]:
+    """Product-only `Select` for secret listing (no visibility / see-all authz).
+
+    Pair with `AuthorizationService.filter_query(principal, Action.SECRETS_VIEW, q)`.
+    """
+    where = [OrganizationSecret.organization_id == organization_id]
+    if purposes:
+        where.append(OrganizationSecret.purpose.in_(purposes))
+    return select(OrganizationSecret).where(*where).order_by(OrganizationSecret.name.asc())
+
+
+async def fetch_listing(
+    db: AsyncSession, query: Select[OrganizationSecret]
+) -> list[OrganizationSecret]:
+    """Run an already-scoped secret listing `Select`."""
+    result = await db.execute(query)
+    return list(result.scalars().all())
+
+
 async def list_secrets(
     db: AsyncSession,
     *,
     organization_id: UUID,
-    user_id: UUID | None = None,
-    view_scope: Scope = Scope.ALL,
-    shared_ids: list[UUID] | None = None,
     purposes: list[str] | None = None,
 ) -> list[OrganizationSecret]:
-    """Every secret in one organization, before access is resolved.
+    """Every secret in one organization, before caller view reach is resolved.
 
-    Include keys within the caller's view scope and keys granted individually.
+    Whole-org vault read for internal choosers that spend a matching key. User
+    listings go through `listing_select` + `filter_query(SECRETS_VIEW)`.
 
     `purposes` narrows to the keys a particular slot can use - the Tavily keys
     for a web-search binding, the OpenRouter ones for a model picker. Filtering
     here rather than in the caller keeps "which keys exist for X" one query
     instead of a list comprehension over the whole vault.
     """
-    query = select(OrganizationSecret).where(OrganizationSecret.organization_id == organization_id)
-    if purposes:
-        query = query.where(OrganizationSecret.purpose.in_(purposes))
-    query = query.where(
-        reached_by_scope(
-            OrganizationSecret.owner_user_id,
-            OrganizationSecret.visibility,
-            OrganizationSecret.id,
-            user_id=user_id,
-            scope=view_scope,
-            granted_ids=shared_ids or [],
-        )
+    return await fetch_listing(
+        db, listing_select(organization_id=organization_id, purposes=purposes)
     )
-    result = await db.execute(query.order_by(OrganizationSecret.name.asc()))
-    return list(result.scalars().all())
 
 
 async def create(

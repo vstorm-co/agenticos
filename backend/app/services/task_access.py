@@ -4,7 +4,7 @@ from uuid import UUID
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.permissions import AuthContext, Perm, Scope
+from app.core.permissions import Perm, Scope
 from app.db.models.task_board import TaskBoard
 from app.repositories import (
     agent_repo,
@@ -16,11 +16,18 @@ from app.repositories import (
 )
 from app.repositories import organization as organization_repo
 from app.repositories import task as task_repo
-from app.services.authz import PrincipalService
+from app.services.authz import (
+    Action,
+    AgentTarget,
+    AuthorizationService,
+    PrincipalService,
+    ProjectTarget,
+)
+from app.services.authz.types import Principal
 
 
 async def scope_allows(
-    db: AsyncSession, ctx: AuthContext, kind: str, scope_id: UUID, *, edit: bool
+    db: AsyncSession, ctx: Principal, kind: str, scope_id: UUID, *, edit: bool
 ) -> bool:
     if ctx.user_id is None or ctx.subject_is_publisher_fallback:
         return False
@@ -59,41 +66,33 @@ async def scope_allows(
             return False
         return not edit or await may_edit_board_table(db, ctx, kind, scope_id)
     if kind == "agent":
-        from app.services.access import AGENT, resolve_access
-
         agent = await agent_repo.get(db, scope_id, organization_id=ctx.organization_id)
+        if agent is None or (edit and not await may_edit_board_table(db, ctx, kind, scope_id)):
+            return False
+        action = Action.AGENTS_RUN if edit else Action.AGENTS_VIEW
         return (
-            agent is not None
-            and (not edit or await may_edit_board_table(db, ctx, kind, scope_id))
-            and await resolve_access(
-                db,
+            await AuthorizationService(db).authorize(
                 ctx,
-                agent,
-                Perm.AGENTS_RUN if edit else Perm.AGENTS_VIEW,
-                resource_type=AGENT,
+                action,
+                AgentTarget(agent_id=agent.id, row=agent),
             )
-        )
+        ).allowed
     if kind == "project":
-        from app.services.access import PROJECT, resolve_access
-
         project = await project_repo.get(db, scope_id, organization_id=ctx.organization_id)
+        if project is None or (edit and not await may_edit_board_table(db, ctx, kind, scope_id)):
+            return False
+        action = Action.PROJECTS_USE if edit else Action.PROJECTS_VIEW
         return (
-            project is not None
-            and (not edit or await may_edit_board_table(db, ctx, kind, scope_id))
-            and await resolve_access(
-                db,
+            await AuthorizationService(db).authorize(
                 ctx,
-                project,
-                Perm.PROJECTS_USE if edit else Perm.PROJECTS_VIEW,
-                resource_type=PROJECT,
+                action,
+                ProjectTarget(project_id=project.id, row=project),
             )
-        )
+        ).allowed
     return False
 
 
-async def may_edit_board_table(
-    db: AsyncSession, ctx: AuthContext, kind: str, scope_id: UUID
-) -> bool:
+async def may_edit_board_table(db: AsyncSession, ctx: Principal, kind: str, scope_id: UUID) -> bool:
     """Check the table side of an edit after establishing scope membership.
 
     Project detail and tracker review already know the caller may use the
@@ -122,13 +121,13 @@ async def may_edit_board_table(
     return granted is not None and GRANT_ORDER[granted] >= GRANT_ORDER[GrantLevel.EDIT]
 
 
-async def board_allows(db: AsyncSession, ctx: AuthContext, board: TaskBoard, perm: Perm) -> bool:
+async def board_allows(db: AsyncSession, ctx: Principal, board: TaskBoard, perm: Perm) -> bool:
     return await scope_allows(
         db, ctx, board.scope_kind, board.scope_id, edit=perm is Perm.TABLES_EDIT
     )
 
 
-async def board_manages(db: AsyncSession, ctx: AuthContext, board: TaskBoard) -> bool:
+async def board_manages(db: AsyncSession, ctx: Principal, board: TaskBoard) -> bool:
     """Whether `ctx` may rename, reshape, archive or restore the board itself.
 
     Narrower than `board_allows`, which is adding and editing its tasks: a whole
@@ -152,11 +151,16 @@ async def board_manages(db: AsyncSession, ctx: AuthContext, board: TaskBoard) ->
         )
         return place is not None and place.role == "owner"
     if board.scope_kind == "agent":
-        from app.services.access import AGENT, resolve_access
-
         agent = await agent_repo.get(db, board.scope_id, organization_id=ctx.organization_id)
-        return agent is not None and await resolve_access(
-            db, ctx, agent, Perm.AGENTS_EDIT, resource_type=AGENT
+        return (
+            agent is not None
+            and (
+                await AuthorizationService(db).authorize(
+                    ctx,
+                    Action.AGENTS_EDIT,
+                    AgentTarget(agent_id=agent.id, row=agent),
+                )
+            ).allowed
         )
     if board.scope_kind == "project":
         project = await project_repo.get(db, board.scope_id, organization_id=ctx.organization_id)
@@ -164,20 +168,28 @@ async def board_manages(db: AsyncSession, ctx: AuthContext, board: TaskBoard) ->
     return False
 
 
-async def manages_table(db: AsyncSession, ctx: AuthContext, table_id: UUID) -> bool | None:
+async def manages_table(db: AsyncSession, ctx: Principal, table_id: UUID) -> bool | None:
     """`board_manages` for the board behind `table_id`, or None when it is not a task board."""
     board = await task_repo.for_table(db, table_id, ctx.organization_id)
-    return None if board is None else await board_manages(db, ctx, board)
+    if board is None:
+        return None
+    from app.services.authz.types import TableManageTarget
+
+    return (
+        await AuthorizationService(db).authorize(
+            ctx,
+            Action.TABLES_MANAGE,
+            TableManageTarget(organization_id=ctx.organization_id, board=board),
+        )
+    ).allowed
 
 
-async def table_access(
-    db: AsyncSession, ctx: AuthContext, table_id: UUID, perm: Perm
-) -> bool | None:
+async def table_access(db: AsyncSession, ctx: Principal, table_id: UUID, perm: Perm) -> bool | None:
     board = await task_repo.for_table(db, table_id, ctx.organization_id)
     return None if board is None else await board_allows(db, ctx, board, perm)
 
 
-async def table_audience(db: AsyncSession, ctx: AuthContext) -> tuple[list[UUID], list[UUID]]:
+async def table_audience(db: AsyncSession, ctx: Principal) -> tuple[list[UUID], list[UUID]]:
     allowed: list[UUID] = []
     denied: list[UUID] = []
     for board in await task_repo.boards(db, ctx.organization_id):
@@ -187,7 +199,7 @@ async def table_audience(db: AsyncSession, ctx: AuthContext) -> tuple[list[UUID]
     return allowed, denied
 
 
-async def execution_allows(db: AsyncSession, ctx: AuthContext, trigger_id: UUID) -> bool:
+async def execution_allows(db: AsyncSession, ctx: Principal, trigger_id: UUID) -> bool:
     """A task's audience and lifecycle remain authority boundaries after dispatch."""
     from app.repositories import virtual_table_repo
     from app.services.task_columns import from_cells

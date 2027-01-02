@@ -32,7 +32,7 @@ from app.core.exceptions import (
     NotFoundError,
     SystemAgentUnavailableError,
 )
-from app.core.permissions import AuthContext, Perm
+from app.core.permissions import Perm
 from app.db.models.agent import Agent
 from app.db.models.credential import ModelProfile
 from app.db.models.dataset import Dataset, DatasetCase
@@ -50,9 +50,9 @@ from app.schemas.dataset import AnswerAs, DatasetCreate, DatasetUpdate
 from app.schemas.dataset_helpers import DatasetHelper, DatasetHelpers
 from app.schemas.resource_grant import as_visibility
 from app.schemas.scoring import DatasetScoring, DatasetScoringUpdate
-from app.services.access import DATASET, resolve_access
 from app.services.agent_registry import AgentRegistryService
-from app.services.authz import PrincipalService
+from app.services.authz import Action, AuthorizationService, DatasetTarget, PrincipalService
+from app.services.authz.types import Principal
 from app.services.case_generation import CaseGenerationService
 from app.services.dataset import DatasetService
 from app.services.rag.vectorstore import BaseVectorStore
@@ -133,7 +133,7 @@ class AgentTestSetService:
 
     async def bootstrap_for_agent(
         self,
-        ctx: AuthContext,
+        ctx: Principal,
         agent_id: UUID,
         *,
         since: datetime | None = None,
@@ -182,7 +182,7 @@ class AgentTestSetService:
 
     async def gradable_count(
         self,
-        ctx: AuthContext,
+        ctx: Principal,
         dataset_id: UUID,
         *,
         evidence_conversation_ids: Sequence[UUID] = (),
@@ -202,7 +202,7 @@ class AgentTestSetService:
         return await self._count_gradable(ctx, dataset, evidence_conversation_ids)
 
     async def _count_gradable(
-        self, ctx: AuthContext, dataset: Dataset, evidence_conversation_ids: Sequence[UUID]
+        self, ctx: Principal, dataset: Dataset, evidence_conversation_ids: Sequence[UUID]
     ) -> int:
         version = await dataset_repo.get_version(
             self.db, dataset.id, dataset.latest_version, organization_id=ctx.organization_id
@@ -222,7 +222,7 @@ class AgentTestSetService:
             if case.source_conversation_id not in evidence and is_gradable(case, scoring)
         )
 
-    async def _judge_grades(self, ctx: AuthContext, scoring: DatasetScoring) -> bool:
+    async def _judge_grades(self, ctx: Principal, scoring: DatasetScoring) -> bool:
         """Whether the judge the dataset grades with would run now - published, on a model."""
         if not (scoring.judge.enabled or scoring.reference.enabled):
             return False
@@ -238,7 +238,7 @@ class AgentTestSetService:
         return True
 
     async def estimate_bootstrap(
-        self, ctx: AuthContext, agent_id: UUID, *, more: int | None = None
+        self, ctx: Principal, agent_id: UUID, *, more: int | None = None
     ) -> AgentTestSetEstimate:
         """What writing questions for the test set would cost, at most.
 
@@ -262,14 +262,17 @@ class AgentTestSetService:
             cost_usd=cost or Decimal(0), priced=cost is not None, generate=request.count
         )
 
-    async def _editable_target(self, ctx: AuthContext, agent_id: UUID) -> Dataset | None:
+    async def _editable_target(self, ctx: Principal, agent_id: UUID) -> Dataset | None:
         """Return the editable test set or authorize a new one without writing it."""
         for candidate in await dataset_repo.for_agent(
             self.db, agent_id, organization_id=ctx.organization_id
         ):
-            if await resolve_access(
-                self.db, ctx, candidate, Perm.DATASETS_EDIT, resource_type=DATASET
-            ):
+            decision = await AuthorizationService(self.db).authorize(
+                ctx,
+                Action.DATASETS_EDIT,
+                DatasetTarget(dataset_id=candidate.id, row=candidate),
+            )
+            if decision.allowed:
                 return candidate
         # A new set is private and the build writes its first questions immediately.
         if not (
@@ -281,7 +284,7 @@ class AgentTestSetService:
             )
         return None
 
-    async def _create_dataset(self, ctx: AuthContext, agent: Agent) -> Dataset:
+    async def _create_dataset(self, ctx: Principal, agent: Agent) -> Dataset:
         base = f"{agent.name} - test questions"
         for attempt in range(1, _NAME_TRIES + 1):
             name = base if attempt == 1 else f"{base} ({attempt})"
@@ -312,7 +315,7 @@ class AgentTestSetService:
             details={"agent_id": agent.id},
         )
 
-    async def _held_answers(self, ctx: AuthContext, dataset: Dataset) -> set[UUID]:
+    async def _held_answers(self, ctx: Principal, dataset: Dataset) -> set[UUID]:
         """The answers the newest version already holds as cases."""
         version = await dataset_repo.get_version(
             self.db, dataset.id, dataset.latest_version, organization_id=ctx.organization_id
@@ -324,7 +327,7 @@ class AgentTestSetService:
         )
 
     async def _add_rated(
-        self, ctx: AuthContext, dataset: Dataset, agent_id: UUID, since: datetime | None
+        self, ctx: Principal, dataset: Dataset, agent_id: UUID, since: datetime | None
     ) -> AgentTestSetCounts:
         rated = await agent_run_repo.rated_answers(
             self.db,
@@ -370,7 +373,7 @@ class AgentTestSetService:
                 counts.from_others += 1
         return counts
 
-    async def _profile(self, ctx: AuthContext, agent: Agent | None) -> ModelProfile | None:
+    async def _profile(self, ctx: Principal, agent: Agent | None) -> ModelProfile | None:
         """The model profile an agent answers on: its published spec's, or its draft's."""
         spec = None if agent is None else await self._spec(ctx, agent)
         if spec is None or spec.model_profile_id is None:
@@ -380,7 +383,7 @@ class AgentTestSetService:
         )
 
     async def _grade(
-        self, ctx: AuthContext, dataset: Dataset, agent: Agent, *, created: bool
+        self, ctx: Principal, dataset: Dataset, agent: Agent, *, created: bool
     ) -> AgentTestSetJudge:
         """Compare with the good answers, avoid the bad ones, on a judge of another model.
 
@@ -406,7 +409,7 @@ class AgentTestSetService:
         return _not_independent("shares_model")
 
     async def _report(
-        self, ctx: AuthContext, scoring: DatasetScoring, answers_on: ModelProfile | None
+        self, ctx: Principal, scoring: DatasetScoring, answers_on: ModelProfile | None
     ) -> AgentTestSetJudge:
         """Whether grading as the dataset has it runs on another model than the agent's."""
         if not (scoring.judge.enabled or scoring.reference.enabled):
@@ -437,10 +440,10 @@ class AgentTestSetService:
             )
         return AgentTestSetJudge(agent_id=scoring.judge.agent_id, independent=True, kept=True)
 
-    async def _switch_on(self, ctx: AuthContext, dataset: Dataset, judge_id: UUID | None) -> None:
+    async def _switch_on(self, ctx: Principal, dataset: Dataset, judge_id: UUID | None) -> None:
         await self.scoring.judge_by_reference(ctx, dataset.id, judge_id)
 
-    async def _request(self, ctx: AuthContext, agent: Agent, count: int) -> CaseGenerationRequest:
+    async def _request(self, ctx: Principal, agent: Agent, count: int) -> CaseGenerationRequest:
         spec = await self._spec(ctx, agent)
         sources: list[CaseOriginLiteral] = ["agent"]
         if spec is not None and spec.collection_ids:
@@ -449,7 +452,7 @@ class AgentTestSetService:
             agent_id=agent.id, sources=sources, count=min(MAX_GENERATED, max(count, len(sources)))
         )
 
-    async def _spec(self, ctx: AuthContext, agent: Agent) -> AgentSpec | None:
+    async def _spec(self, ctx: Principal, agent: Agent) -> AgentSpec | None:
         """The published spec, or the draft of an agent never published; `None` for an
         unfinished draft."""
         version = (
@@ -465,7 +468,7 @@ class AgentTestSetService:
             return None
 
     async def _write_more(
-        self, ctx: AuthContext, dataset_id: UUID, agent: Agent, *, gradable: int, more: int | None
+        self, ctx: Principal, dataset_id: UUID, agent: Agent, *, gradable: int, more: int | None
     ) -> tuple[UUID | None, int, GenerationSkipped | None]:
         """Ask the generator for more questions: the generation, how many, or why not."""
         count = more or max(TARGET - gradable, 0)

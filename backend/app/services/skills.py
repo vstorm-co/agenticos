@@ -11,10 +11,11 @@ from collections.abc import Collection, Mapping, Sequence
 from dataclasses import dataclass
 from datetime import UTC, date, datetime, timedelta
 from enum import StrEnum
-from typing import Annotated, Literal, TypedDict
+from typing import Annotated, Literal
 from uuid import UUID
 
 from pydantic import JsonValue, StringConstraints, TypeAdapter
+from sqlalchemy import Select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -32,7 +33,7 @@ from app.core.exceptions import (
 from app.core.excerpt import excerpt
 from app.core.field_errors import refused_field
 from app.core.github_public import GitHubProblem
-from app.core.permissions import AuthContext, Perm, Scope
+from app.core.permissions import Perm
 from app.core.skill_files import (
     MAX_SKILL_FILE_BYTES,
     MAX_SKILL_PACKAGE_BYTES,
@@ -86,15 +87,17 @@ from app.schemas.skill_usage import (
 )
 from app.services import skill_library, skill_sections
 from app.services.access import (
-    AGENT,
     SKILL,
-    accessible_ids,
     platform_skill_write_allowed,
-    resolve_access,
-    visible_resource_ids,
 )
 from app.services.artifact_scan import scan_off_loop, skill_parts
-from app.services.authz import PrincipalService
+from app.services.authz import (
+    Action,
+    AuthorizationService,
+    PrincipalService,
+    SkillTarget,
+)
+from app.services.authz.types import Principal
 from app.services.console_catalogs import ConsoleCatalogService
 from app.services.resource_usage import (
     SkillBindings,
@@ -196,17 +199,6 @@ def _bundled_names() -> frozenset[str]:
     )
 
 
-class _ListingScope(TypedDict):
-    """The caller's reach, as `skill_repo.list_visible` and `list_visible_keys` take it."""
-
-    organization_id: UUID
-    user_id: UUID
-    view_scope: Scope
-    shared_ids: list[UUID]
-    shared_with_me: bool
-    only_ids: Sequence[UUID] | None
-
-
 @dataclass(frozen=True, slots=True)
 class _Arranged:
     """A filtered listing sorted into sections, and the agents read on the way, if any."""
@@ -303,6 +295,12 @@ def _refresh_plan(
     return LibraryRefresh.EDITED
 
 
+_SKILL_PERM_ACTION: dict[Perm, Action] = {
+    Perm.SKILLS_VIEW: Action.SKILLS_VIEW,
+    Perm.SKILLS_EDIT: Action.SKILLS_EDIT,
+}
+
+
 class SkillService:
     """Manage an organization's skills."""
 
@@ -310,17 +308,23 @@ class SkillService:
         self.db = db
         self.versions = SkillVersionService(db)
 
-    async def get(
-        self, ctx: AuthContext, skill_id: UUID, *, perm: Perm = Perm.SKILLS_VIEW
-    ) -> Skill:
+    async def _skill_authorized(self, ctx: Principal, skill: Skill, perm: Perm) -> bool:
+        action = _SKILL_PERM_ACTION[perm]
+        principal = ctx
+        decision = await AuthorizationService(self.db).authorize(
+            principal, action, SkillTarget(skill_id=skill.id, row=skill)
+        )
+        return decision.allowed
+
+    async def get(self, ctx: Principal, skill_id: UUID, *, perm: Perm = Perm.SKILLS_VIEW) -> Skill:
         skill = await skill_repo.get(self.db, skill_id, organization_id=ctx.organization_id)
         if skill is None:
             raise NotFoundError(message="Skill not found", details={"skill_id": str(skill_id)})
-        if not await resolve_access(self.db, ctx, skill, perm, resource_type=SKILL):
+        if not await self._skill_authorized(ctx, skill, perm):
             raise NotFoundError(message="Skill not found", details={"skill_id": str(skill_id)})
         return skill
 
-    async def usage(self, ctx: AuthContext, skill_id: UUID, *, days: int) -> SkillUsageRead:
+    async def usage(self, ctx: Principal, skill_id: UUID, *, days: int) -> SkillUsageRead:
         """How often each agent used the skill over the last `days`, as the skill page shows it.
 
         Read off runs, so it needs `runs:view` as every run reader does. An agent
@@ -343,8 +347,8 @@ class SkillService:
         agents = await agent_repo.get_many(
             self.db, [row.agent_id for row in rows], organization_id=ctx.organization_id
         )
-        visible = await accessible_ids(
-            self.db, ctx, agents.values(), Perm.AGENTS_CONFIGURATION, resource_type=AGENT
+        visible = await AuthorizationService(self.db).accessible_ids(
+            ctx, Action.AGENTS_CONFIGURATION, agents.values()
         )
         shown = [row for row in rows if row.agent_id in visible]
         hidden = [row for row in rows if row.agent_id not in visible]
@@ -399,7 +403,7 @@ class SkillService:
 
     async def list_skills(
         self,
-        ctx: AuthContext,
+        ctx: Principal,
         *,
         shared_with_me: bool = False,
         search: str | None = None,
@@ -421,63 +425,75 @@ class SkillService:
         skills shared with one group, and `section_ids` to one section of an
         arranged listing, which was itself drawn from that narrowed set.
         """
-        scope = await self._listing_scope(
-            ctx, shared_with_me=shared_with_me, group_id=group_id, section_ids=section_ids
-        )
-        return await skill_repo.list_visible(
-            self.db,
-            **scope,
+        query = await self._listing_query(
+            ctx,
+            shared_with_me=shared_with_me,
+            group_id=group_id,
+            section_ids=section_ids,
             search=search,
             categories=categories,
             sort=sort,
-            skip=skip,
-            limit=limit,
+            keys_only=False,
         )
+        if query is None:
+            return [], 0
+        return await skill_repo.page_listing(self.db, query, skip=skip, limit=limit)
 
-    async def _listing_scope(
+    async def _listing_query(
         self,
-        ctx: AuthContext,
+        ctx: Principal,
         *,
         shared_with_me: bool,
         group_id: UUID | None,
-        section_ids: Sequence[UUID] | None = None,
-    ) -> _ListingScope:
-        """Who the listing is for, as the repository's predicate takes it.
+        section_ids: Sequence[UUID] | None,
+        search: str | None,
+        categories: Sequence[str] | None,
+        sort: SkillSort,
+        keys_only: bool,
+    ) -> Select | None:
+        """Product listing `Select`, then `filter_query` for skill view reach.
 
-        One place for the flat page, the arranged sections and a section's own
-        pages, so the three can never disagree about which rows a caller sees.
+        One builder for the flat page, arranged sections, category chips, and
+        gallery markers so those paths cannot disagree about which rows exist.
+        `shared_with_me` is a product narrowing applied before the engine predicate.
         """
-        shared = await visible_resource_ids(
-            self.db, ctx, resource_type=SKILL, perm=Perm.SKILLS_VIEW
+        if ctx.is_anonymous:
+            return None
+        only_ids = (
+            section_ids
+            if section_ids is not None
+            else await shared_with_group(self.db, ctx, resource_type=SKILL, group_id=group_id)
         )
-        grant_ids = [] if shared is None else shared
-        if shared_with_me and shared is None:
-            # A role that reaches everything never looks its grants up - but
-            # "shared with me" is a question about grants and visibility, not
-            # reach, and without them the answer would degenerate into "the
-            # whole organization minus mine".
-            grant_ids = await resource_grant_repo.list_shared_ids(
+        shared_org_ids: list[UUID] = []
+        principal = ctx
+        if shared_with_me:
+            # Product narrowing: org-visible or granted, never the caller's own.
+            # A role that reaches everything still looks grants up here: "shared
+            # with me" is a question about grants and visibility, not reach.
+            shared_org_ids = await resource_grant_repo.list_shared_ids(
                 self.db,
                 organization_id=ctx.organization_id,
                 subject_user_id=ctx.subject_id,
                 resource_type=SKILL.key,
             )
-        return _ListingScope(
+        build = skill_repo.listing_keys_select if keys_only else skill_repo.listing_select
+        query = build(
             organization_id=ctx.organization_id,
             user_id=ctx.subject_id,
-            view_scope=PrincipalService.scope_for(ctx, Perm.SKILLS_VIEW),
-            shared_ids=grant_ids,
             shared_with_me=shared_with_me,
-            only_ids=(
-                section_ids
-                if section_ids is not None
-                else await shared_with_group(self.db, ctx, resource_type=SKILL, group_id=group_id)
-            ),
+            shared_org_ids=shared_org_ids,
+            search=search,
+            categories=categories,
+            only_ids=only_ids,
+            sort=sort,
+        )
+        return await AuthorizationService(self.db).filter_query(
+            principal, Action.SKILLS_VIEW, query
         )
 
     async def list_readable(
         self,
-        ctx: AuthContext,
+        ctx: Principal,
         *,
         shared_with_me: bool = False,
         search: str | None = None,
@@ -560,7 +576,7 @@ class SkillService:
 
     async def list_sections(
         self,
-        ctx: AuthContext,
+        ctx: Principal,
         arrange: SkillArrangement,
         *,
         shared_with_me: bool = False,
@@ -632,7 +648,7 @@ class SkillService:
 
     async def _arrange(
         self,
-        ctx: AuthContext,
+        ctx: Principal,
         arrange: SkillArrangement,
         *,
         shared_with_me: bool,
@@ -646,10 +662,21 @@ class SkillService:
         Only an arrangement by agent reads the agents of the whole library, and
         then as id sets; the others read them later for the cards they show.
         """
-        scope = await self._listing_scope(ctx, shared_with_me=shared_with_me, group_id=group_id)
-        keys = await skill_repo.list_visible_keys(
-            self.db, **scope, search=search, categories=categories, sort=sort
+        query = await self._listing_query(
+            ctx,
+            shared_with_me=shared_with_me,
+            group_id=group_id,
+            section_ids=None,
+            search=search,
+            categories=categories,
+            sort=sort,
+            keys_only=True,
         )
+        if query is None:
+            keys: list[SkillKey] = []
+        else:
+            result = await self.db.execute(query)
+            keys = [SkillKey(*row) for row in result.tuples().all()]
         if arrange == "origin":
             sections = skill_sections.by_origin(
                 keys,
@@ -667,7 +694,7 @@ class SkillService:
         return _Arranged(keys=keys, sections=sections, bindings=bindings)
 
     async def _card_bindings(
-        self, ctx: AuthContext, arranged: _Arranged, card_ids: Sequence[UUID]
+        self, ctx: Principal, arranged: _Arranged, card_ids: Sequence[UUID]
     ) -> SkillBindings:
         """The agents behind the cards an arranged listing shows.
 
@@ -682,7 +709,7 @@ class SkillService:
 
     async def _summaries(
         self,
-        ctx: AuthContext,
+        ctx: Principal,
         skills: Sequence[Skill],
         *,
         bindings: SkillBindings | None = None,
@@ -701,7 +728,9 @@ class SkillService:
             used = {skill_id: bindings.used_by(skill_id) for skill_id in ids}
             drafted = {skill_id: bindings.drafted_by(skill_id) for skill_id in ids}
         groups = await groups_sharing(self.db, ctx, resource_type=SKILL, resource_ids=ids)
-        editable = await accessible_ids(self.db, ctx, skills, Perm.SKILLS_EDIT, resource_type=SKILL)
+        editable = await AuthorizationService(self.db).accessible_ids(
+            ctx, Action.SKILLS_EDIT, skills
+        )
         forks = await skill_version_repo.count_active_forks(
             self.db, organization_id=ctx.organization_id, skill_ids=ids
         )
@@ -727,7 +756,7 @@ class SkillService:
             for skill in skills
         ]
 
-    async def list_categories(self, ctx: AuthContext) -> list[str]:
+    async def list_categories(self, ctx: Principal) -> list[str]:
         """Every distinct category among the skills this caller may see, for the listing's filter.
 
         Scoped like the listing itself, so a chip never names a shelf whose
@@ -735,15 +764,25 @@ class SkillService:
         choice per shelf: spellings differing only in letter case are one shelf,
         which the filter matches in any case.
         """
-        scope = await self._listing_scope(ctx, shared_with_me=False, group_id=None)
-        return skill_sections.fold_categories(
-            await skill_repo.list_categories(self.db, **scope),
-            SUGGESTED_CATEGORIES,
+        query = await self._listing_query(
+            ctx,
+            shared_with_me=False,
+            group_id=None,
+            section_ids=None,
+            search=None,
+            categories=None,
+            sort="name",
+            keys_only=False,
         )
+        if query is None:
+            categories_out: list[str] = []
+        else:
+            categories_out = await skill_repo.list_categories_for_listing(self.db, query)
+        return skill_sections.fold_categories(categories_out, SUGGESTED_CATEGORIES)
 
     async def resolve_for_agent(
         self,
-        ctx: AuthContext,
+        ctx: Principal,
         skill_ids: list[UUID],
         *,
         bindings: Sequence[SkillBindingSpec] = (),
@@ -852,7 +891,7 @@ class SkillService:
         return resolved
 
     async def read_by_improver(
-        self, ctx: AuthContext, agent_id: UUID, spec: AgentSpec, run_ids: Sequence[UUID]
+        self, ctx: Principal, agent_id: UUID, spec: AgentSpec, run_ids: Sequence[UUID]
     ) -> tuple[list[Skill], dict[UUID, set[UUID]]]:
         """The skills an agent's improver reads, and the runs that used each as the agent reads it.
 
@@ -864,7 +903,7 @@ class SkillService:
         may not view is left out: its text would reach them through what is proposed.
         """
         bound = await self.resolve_for_agent(ctx, spec.skill_ids, bindings=spec.skill_bindings)
-        visible = await accessible_ids(self.db, ctx, bound, Perm.SKILLS_VIEW, resource_type=SKILL)
+        visible = await AuthorizationService(self.db).accessible_ids(ctx, Action.SKILLS_VIEW, bound)
         skills = [skill for skill in bound if skill.id in visible]
         used = await skill_usage_repo.skills_in_runs(
             self.db,
@@ -932,7 +971,7 @@ class SkillService:
 
     async def create(
         self,
-        ctx: AuthContext,
+        ctx: Principal,
         *,
         name: str,
         description: str,
@@ -1017,7 +1056,7 @@ class SkillService:
 
     async def update(
         self,
-        ctx: AuthContext,
+        ctx: Principal,
         skill_id: UUID,
         data: SkillUpdate,
         *,
@@ -1060,7 +1099,7 @@ class SkillService:
         )
         return updated
 
-    async def install_from_library(self, ctx: AuthContext, key: str) -> Skill:
+    async def install_from_library(self, ctx: Principal, key: str) -> Skill:
         """Copy a bundled skill into this organization, files and all.
 
         A copy, not a link. From this moment it is an ordinary skill the
@@ -1089,7 +1128,7 @@ class SkillService:
         return await self._copy_library_skill(ctx, bundled, seeded=True)
 
     async def plan_library_refresh(
-        self, ctx: AuthContext, key: str, *, replace_edited: bool = False
+        self, ctx: Principal, key: str, *, replace_edited: bool = False
     ) -> LibraryRefresh:
         """What `refresh_from_library` would do with one bundled skill, writing nothing.
 
@@ -1107,7 +1146,7 @@ class SkillService:
         return plan
 
     async def refresh_from_library(
-        self, ctx: AuthContext, key: str, *, replace_edited: bool = False
+        self, ctx: Principal, key: str, *, replace_edited: bool = False
     ) -> LibraryRefresh:
         """Bring the organization's copy of a bundled skill up to the shipped version.
 
@@ -1132,7 +1171,7 @@ class SkillService:
             ctx, bundled, existing, replace_edited=replace_edited, wait_for_check=True
         )
 
-    async def synchronize_library(self, ctx: AuthContext) -> None:
+    async def synchronize_library(self, ctx: Principal) -> None:
         """Deliver new built-ins and untouched updates under the organization install lock.
 
         Called by the trusted shipped-agent installer as the organization's owner.
@@ -1153,7 +1192,7 @@ class SkillService:
             )
 
     async def refresh_gallery(
-        self, ctx: AuthContext, key: str, *, dry_run: bool = False, replace_edited: bool = False
+        self, ctx: Principal, key: str, *, dry_run: bool = False, replace_edited: bool = False
     ) -> LibraryRefresh:
         """Refresh a gallery copy using the same edit protection as seeded skills.
 
@@ -1204,7 +1243,7 @@ class SkillService:
 
     async def _refresh_bundled(
         self,
-        ctx: AuthContext,
+        ctx: Principal,
         bundled: skill_library.LibrarySkill,
         existing: Skill | None,
         *,
@@ -1243,7 +1282,7 @@ class SkillService:
         return plan
 
     async def _propose_from_library(
-        self, ctx: AuthContext, skill: Skill, bundled: skill_library.LibrarySkill
+        self, ctx: Principal, skill: Skill, bundled: skill_library.LibrarySkill
     ) -> None:
         """Leave the bundled version waiting as a proposal, once per bundled version.
 
@@ -1308,7 +1347,7 @@ class SkillService:
         )
 
     async def _library_pair(
-        self, ctx: AuthContext, key: str
+        self, ctx: Principal, key: str
     ) -> tuple[skill_library.LibrarySkill, Skill | None]:
         bundled = skill_library.get(key)
         if bundled is None:
@@ -1320,7 +1359,7 @@ class SkillService:
 
     async def _overwrite_from_library(
         self,
-        ctx: AuthContext,
+        ctx: Principal,
         skill: Skill,
         bundled: skill_library.LibrarySkill,
         *,
@@ -1373,7 +1412,7 @@ class SkillService:
 
     async def _copy_library_skill(
         self,
-        ctx: AuthContext,
+        ctx: Principal,
         bundled: skill_library.LibrarySkill,
         *,
         seeded: bool,
@@ -1420,7 +1459,7 @@ class SkillService:
         )
         return skill
 
-    async def gallery(self, ctx: AuthContext) -> SkillGallery:
+    async def gallery(self, ctx: Principal) -> SkillGallery:
         """The opt-in gallery, with what this organization already has marked.
 
         `installed` is matched on *name* rather than on key, which is the same
@@ -1452,7 +1491,7 @@ class SkillService:
             ]
         )
 
-    async def used_in_run(self, ctx: AuthContext, run_id: UUID) -> list[RunSkillUseRead]:
+    async def used_in_run(self, ctx: Principal, run_id: UUID) -> list[RunSkillUseRead]:
         """The skills one run opened or read, by name and version, that the caller may see.
 
         The caller's access to the run itself is the route's to check.
@@ -1463,8 +1502,8 @@ class SkillService:
         skills = await skill_repo.get_many(
             self.db, [use.skill_id for use in uses], organization_id=ctx.organization_id
         )
-        visible = await accessible_ids(
-            self.db, ctx, list(skills.values()), Perm.SKILLS_VIEW, resource_type=SKILL
+        visible = await AuthorizationService(self.db).accessible_ids(
+            ctx, Action.SKILLS_VIEW, list(skills.values())
         )
         return [
             RunSkillUseRead(
@@ -1478,20 +1517,25 @@ class SkillService:
             if use.skill_id in visible
         ]
 
-    async def _gallery_installed(self, ctx: AuthContext) -> dict[str, UUID]:
-        shared = await visible_resource_ids(
-            self.db, ctx, resource_type=SKILL, perm=Perm.SKILLS_VIEW
+    async def _gallery_installed(self, ctx: Principal) -> dict[str, UUID]:
+        query = await self._listing_query(
+            ctx,
+            shared_with_me=False,
+            group_id=None,
+            section_ids=None,
+            search=None,
+            categories=None,
+            sort="name",
+            keys_only=False,
         )
-        return await skill_repo.ids_by_name(
-            self.db,
-            organization_id=ctx.organization_id,
-            user_id=ctx.subject_id,
-            view_scope=PrincipalService.scope_for(ctx, Perm.SKILLS_VIEW),
-            shared_ids=shared or [],
-        )
+        if query is None:
+            return {}
+        query = query.with_only_columns(Skill.name, Skill.id)
+        result = await self.db.execute(query)
+        return dict(result.tuples().all())
 
     async def _gallery_keys(
-        self, ctx: AuthContext, installed: Mapping[str, UUID]
+        self, ctx: Principal, installed: Mapping[str, UUID]
     ) -> frozenset[str] | None:
         policies = await ConsoleCatalogService(self.db).policies(ctx, "skill_gallery")
         available = {
@@ -1502,7 +1546,7 @@ class SkillService:
         }
         return catalog_intersection(policies, available=available)
 
-    async def gallery_preview(self, ctx: AuthContext, key: str) -> GallerySkillPreview:
+    async def gallery_preview(self, ctx: Principal, key: str) -> GallerySkillPreview:
         """One gallery skill's body and files, read before it is installed.
 
         Raises:
@@ -1521,7 +1565,7 @@ class SkillService:
             files=[resource.name for resource in entry.resources],
         )
 
-    async def install_gallery(self, ctx: AuthContext, keys: Sequence[str]) -> GalleryInstallResult:
+    async def install_gallery(self, ctx: Principal, keys: Sequence[str]) -> GalleryInstallResult:
         """Copy gallery skills into this organization, as the caller.
 
         Not as the organization's owner, which is what the seeding paths do:
@@ -1575,7 +1619,7 @@ class SkillService:
 
     async def add_resource(
         self,
-        ctx: AuthContext,
+        ctx: Principal,
         skill_id: UUID,
         *,
         name: str,
@@ -1630,7 +1674,7 @@ class SkillService:
 
     async def put_resources(
         self,
-        ctx: AuthContext,
+        ctx: Principal,
         skill_id: UUID,
         files: Sequence[tuple[str, bytes]],
         *,
@@ -1667,7 +1711,7 @@ class SkillService:
 
     async def _write_resources(
         self,
-        ctx: AuthContext,
+        ctx: Principal,
         skill: Skill,
         files: Sequence[SkillUpload],
         *,
@@ -1726,7 +1770,7 @@ class SkillService:
         return written
 
     async def get_resource(
-        self, ctx: AuthContext, skill_id: UUID, resource_id: UUID
+        self, ctx: Principal, skill_id: UUID, resource_id: UUID
     ) -> SkillResource:
         """One file, with its body. Reached only through the skill that owns it."""
         skill = await self.get(ctx, skill_id)
@@ -1736,7 +1780,7 @@ class SkillService:
         return resource
 
     async def update_resource(
-        self, ctx: AuthContext, skill_id: UUID, resource_id: UUID, data: SkillResourceUpdate
+        self, ctx: Principal, skill_id: UUID, resource_id: UUID, data: SkillResourceUpdate
     ) -> SkillResource:
         skill = await self.get(ctx, skill_id, perm=Perm.SKILLS_EDIT)
         resource = await skill_repo.get_resource(self.db, resource_id, skill_id=skill.id)
@@ -1757,7 +1801,7 @@ class SkillService:
         )
         return updated
 
-    async def remove_resource(self, ctx: AuthContext, skill_id: UUID, resource_id: UUID) -> None:
+    async def remove_resource(self, ctx: Principal, skill_id: UUID, resource_id: UUID) -> None:
         skill = await self.get(ctx, skill_id, perm=Perm.SKILLS_EDIT)
         resource = await skill_repo.get_resource(self.db, resource_id, skill_id=skill.id)
         if resource is None:
@@ -1782,7 +1826,7 @@ class SkillService:
         )
 
     async def drop_resources(
-        self, ctx: AuthContext, skill_id: UUID, *, keep: Collection[str]
+        self, ctx: Principal, skill_id: UUID, *, keep: Collection[str]
     ) -> list[str]:
         """Delete every file not named in `keep`, recording no version: the caller writes
         the rest of the change and records it, so the set is one version.
@@ -1810,7 +1854,7 @@ class SkillService:
 
     async def record_files(
         self,
-        ctx: AuthContext,
+        ctx: Principal,
         skill_id: UUID,
         *,
         source: SkillVersionSource,
@@ -1822,7 +1866,7 @@ class SkillService:
 
     async def _files_changed(
         self,
-        ctx: AuthContext,
+        ctx: Principal,
         skill: Skill,
         *,
         source: SkillVersionSource = SkillVersionSource.RESOURCES,
@@ -1851,7 +1895,7 @@ class SkillService:
         )
 
     async def restore_main(
-        self, ctx: AuthContext, skill: Skill, earlier: SkillVersion, files: dict[str, str]
+        self, ctx: Principal, skill: Skill, earlier: SkillVersion, files: dict[str, str]
     ) -> SkillVersion:
         """Make an earlier main version the newest one again, files and all.
 
@@ -1880,7 +1924,7 @@ class SkillService:
 
     async def take_in(
         self,
-        ctx: AuthContext,
+        ctx: Principal,
         skill: Skill,
         *,
         description: str,
@@ -1908,7 +1952,7 @@ class SkillService:
 
     async def publish_github(
         self,
-        ctx: AuthContext,
+        ctx: Principal,
         skill: Skill,
         update: SkillCandidate,
         *,
@@ -1941,7 +1985,7 @@ class SkillService:
 
     async def _replace_main(
         self,
-        ctx: AuthContext,
+        ctx: Principal,
         skill: Skill,
         *,
         description: str,
@@ -2001,13 +2045,13 @@ class SkillService:
         )
         return version
 
-    async def read(self, ctx: AuthContext, skill: Skill) -> SkillRead:
+    async def read(self, ctx: Principal, skill: Skill) -> SkillRead:
         """A skill as its page reads it: what the caller may do, and how many forks it has."""
         forks = await skill_version_repo.count_active_forks(
             self.db, organization_id=ctx.organization_id, skill_ids=[skill.id]
         )
         source = await skill_github_repo.get(self.db, skill.id, organization_id=ctx.organization_id)
-        can_edit = await resolve_access(self.db, ctx, skill, Perm.SKILLS_EDIT, resource_type=SKILL)
+        can_edit = await self._skill_authorized(ctx, skill, Perm.SKILLS_EDIT)
         return SkillRead.model_validate(skill).model_copy(
             update={
                 "can_edit": can_edit,
@@ -2028,7 +2072,7 @@ class SkillService:
         )
 
     async def delete(
-        self, ctx: AuthContext, skill_id: UUID, *, remove_from_agents: bool = False
+        self, ctx: Principal, skill_id: UUID, *, remove_from_agents: bool = False
     ) -> None:
         """Delete a skill nobody uses, with every version and fork it has.
 
@@ -2087,8 +2131,8 @@ class SkillService:
                 self.db, organization_id=ctx.organization_id, skill_id=skill.id
             )
         if using:
-            visible = await accessible_ids(
-                self.db, ctx, using, Perm.AGENTS_CONFIGURATION, resource_type=AGENT
+            visible = await AuthorizationService(self.db).accessible_ids(
+                ctx, Action.AGENTS_CONFIGURATION, using
             )
             named = [agent for agent in using if agent.id in visible]
             raise InUseError(

@@ -13,9 +13,11 @@ from httpx import ASGITransport, AsyncClient
 from app.api import deps
 from app.core.config import settings
 from app.core.exceptions import ConflictError, NotFoundError
-from app.core.permissions import AuthContext, OrgRoleName
+from app.core.permissions import OrgRoleName
 from app.main import app
 from app.schemas.outcome import InboxItems
+from app.services.authz import Principal
+from app.services.authz.types import Credential, Execution
 
 pytestmark = pytest.mark.anyio
 
@@ -39,7 +41,17 @@ def _row(status: str = "open") -> SimpleNamespace:
 
 @asynccontextmanager
 async def _client() -> AsyncIterator[AsyncClient]:
-    ctx = AuthContext(user_id=PERSON, organization_id=ORG, role=OrgRoleName.VIEWER)
+    ctx = Principal(
+        user_id=PERSON,
+        organization_id=ORG,
+        active_member_role=OrgRoleName.VIEWER,
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+    )
     app.dependency_overrides[deps.get_auth_context] = lambda: ctx
     app.dependency_overrides[deps.get_db_session] = lambda: MagicMock()
     try:

@@ -24,7 +24,6 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import settings
 from app.core.exceptions import BadRequestError
-from app.core.permissions import AuthContext, Perm
 from app.db.models.workflow import Workflow
 from app.repositories import workflow as workflow_repo
 from app.schemas.artifact import (
@@ -41,7 +40,8 @@ from app.schemas.workflow_log_entry import (
     is_run_filter,
     is_time_zone,
 )
-from app.services.access import WORKFLOW, resolve_access
+from app.services.authz import Action, AuthorizationService, WorkflowTarget
+from app.services.authz.types import Principal
 from app.services.workflow_execution import WorkflowExecutionService
 from app.workflows import _registry
 
@@ -90,7 +90,7 @@ async def resolve_log(
     db: AsyncSession,
     name: str,
     request: WorkflowLogRequest,
-    person: AuthContext,
+    person: Principal,
     allowed: Collection[UUID],
 ) -> tuple[WorkflowLogBinding, Workflow, str | None] | str:
     """A requested log binding with its workflow and step as ids, resolved as `person`.
@@ -156,16 +156,23 @@ def _request_problem(name: str, request: WorkflowLogRequest) -> str | None:
 
 
 async def _find(
-    db: AsyncSession, reference: UUID | str, person: AuthContext, allowed: Collection[UUID]
+    db: AsyncSession, reference: UUID | str, person: Principal, allowed: Collection[UUID]
 ) -> Workflow | str:
     """The bound workflow a reference names that `person` may view, or why it names none."""
     asked = await _candidates(db, reference, person.organization_id)
-    viewable = [
-        workflow
-        for workflow in asked
-        if workflow.id in allowed
-        and await resolve_access(db, person, workflow, Perm.WORKFLOWS_VIEW, resource_type=WORKFLOW)
-    ]
+    principal = person
+    authz = AuthorizationService(db)
+    viewable: list[Workflow] = []
+    for workflow in asked:
+        if workflow.id not in allowed:
+            continue
+        decision = await authz.authorize(
+            principal,
+            Action.WORKFLOWS_VIEW,
+            WorkflowTarget(workflow_id=workflow.id, row=workflow),
+        )
+        if decision.allowed:
+            viewable.append(workflow)
     if len(viewable) == 1:
         return viewable[0]
     if viewable:
@@ -266,7 +273,7 @@ async def _step(
 
 
 async def owner_problem(
-    db: AsyncSession, owner: AuthContext | None, person: AuthContext, name: str, workflow: Workflow
+    db: AsyncSession, owner: Principal | None, person: Principal, name: str, workflow: Workflow
 ) -> str | None:
     """Whether the page's owner, whose access its data is read with, may view the workflow.
 
@@ -279,7 +286,13 @@ async def owner_problem(
             f"Binding {name}: the page's owner is no longer an active member, and a page's "
             "data is read with its owner's access."
         )
-    if await resolve_access(db, owner, workflow, Perm.WORKFLOWS_VIEW, resource_type=WORKFLOW):
+    principal = owner
+    decision = await AuthorizationService(db).authorize(
+        principal,
+        Action.WORKFLOWS_VIEW,
+        WorkflowTarget(workflow_id=workflow.id, row=workflow),
+    )
+    if decision.allowed:
         return None
     return (
         f"Binding {name}: the page's owner can't view {workflow.name!r}, and a page's "
@@ -291,8 +304,8 @@ async def reresolve_log(
     db: AsyncSession,
     binding: WorkflowLogBinding,
     *,
-    person: AuthContext,
-    owner: AuthContext | None,
+    person: Principal,
+    owner: Principal | None,
     allowed: Collection[UUID],
 ) -> str | None:
     """Why a restored log binding can't stand, in a sentence; `None` when it can.
@@ -303,13 +316,18 @@ async def reresolve_log(
     workflow = await workflow_repo.get(
         db, binding.workflow_id, organization_id=person.organization_id
     )
-    if (
-        workflow is None
-        or binding.workflow_id not in allowed
-        or not await resolve_access(
-            db, person, workflow, Perm.WORKFLOWS_VIEW, resource_type=WORKFLOW
+    if workflow is None or binding.workflow_id not in allowed:
+        return (
+            f"Binding {binding.name} reads a workflow you can't view, or that the agent no "
+            "longer has bound in its Workflows capability."
         )
-    ):
+    principal = person
+    decision = await AuthorizationService(db).authorize(
+        principal,
+        Action.WORKFLOWS_VIEW,
+        WorkflowTarget(workflow_id=workflow.id, row=workflow),
+    )
+    if not decision.allowed:
         return (
             f"Binding {binding.name} reads a workflow you can't view, or that the agent no "
             "longer has bound in its Workflows capability."
@@ -322,15 +340,21 @@ async def reresolve_log(
 
 
 async def availability(
-    db: AsyncSession, owner: AuthContext, binding: WorkflowLogBinding
+    db: AsyncSession, owner: Principal, binding: WorkflowLogBinding
 ) -> Workflow | Gone:
     """The workflow as its owner may view it now, or why the binding reads nothing."""
     workflow = await workflow_repo.get(
         db, binding.workflow_id, organization_id=owner.organization_id
     )
-    if workflow is None or not await resolve_access(
-        db, owner, workflow, Perm.WORKFLOWS_VIEW, resource_type=WORKFLOW
-    ):
+    if workflow is None:
+        return Gone("creator_lost_access")
+    principal = owner
+    decision = await AuthorizationService(db).authorize(
+        principal,
+        Action.WORKFLOWS_VIEW,
+        WorkflowTarget(workflow_id=workflow.id, row=workflow),
+    )
+    if not decision.allowed:
         return Gone("creator_lost_access")
     if binding.node_instance_id is not None and binding.node_instance_id not in await _steps(
         db, workflow
@@ -361,7 +385,7 @@ def _shaped(entry: WorkflowLogEntryRead) -> dict[str, Any]:
     }
 
 
-async def read_log(db: AsyncSession, owner: AuthContext, binding: WorkflowLogBinding) -> LogRead:
+async def read_log(db: AsyncSession, owner: Principal, binding: WorkflowLogBinding) -> LogRead:
     """A log binding read as the page's owner, by the service behind the log's routes.
 
     Raises:
@@ -437,14 +461,20 @@ def disclose_log(parts: WorkflowLogParts) -> WorkflowLogDisclosure:
 
 
 async def workflow_of(
-    db: AsyncSession, reader: AuthContext, binding: WorkflowLogBinding
+    db: AsyncSession, reader: Principal, binding: WorkflowLogBinding
 ) -> Workflow | None:
     """The workflow, when `reader` may view it: to put the binding into words."""
     workflow = await workflow_repo.get(
         db, binding.workflow_id, organization_id=reader.organization_id
     )
-    if workflow is None or not await resolve_access(
-        db, reader, workflow, Perm.WORKFLOWS_VIEW, resource_type=WORKFLOW
-    ):
+    if workflow is None:
+        return None
+    principal = reader
+    decision = await AuthorizationService(db).authorize(
+        principal,
+        Action.WORKFLOWS_VIEW,
+        WorkflowTarget(workflow_id=workflow.id, row=workflow),
+    )
+    if not decision.allowed:
         return None
     return workflow

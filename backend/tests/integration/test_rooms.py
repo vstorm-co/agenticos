@@ -24,7 +24,6 @@ from app.core.exceptions import (
     NotFoundError,
     RateLimitError,
 )
-from app.core.permissions import AuthContext
 from app.db.models.conversation import Conversation, Message
 from app.db.models.conversation_member import ConversationMember
 from app.db.models.organization import Organization, OrganizationMember
@@ -32,6 +31,7 @@ from app.db.models.user import User
 from app.repositories import room_repo
 from app.schemas.room import RoomCreate, RoomMembersAdd, RoomMessagePost, RoomUpdate
 from app.services import rate_limit
+from app.services.authz.types import Credential, Execution, Principal
 from app.services.organization import OrganizationService
 from app.services.room import RoomService
 from tests.integration.room_world import room_world
@@ -56,9 +56,17 @@ class _Org:
         self.organization = organization
         self.people = people
 
-    def ctx(self, name: str, role: str = "member") -> AuthContext:
-        return AuthContext(
-            user_id=self.people[name].id, organization_id=self.organization.id, role=role
+    def ctx(self, name: str, role: str = "member") -> Principal:
+        return Principal(
+            user_id=self.people[name].id,
+            organization_id=self.organization.id,
+            active_member_role=role,
+            account_is_app_admin=False,
+            execution=Execution.REQUEST,
+            credential=Credential.SESSION,
+            impersonator_id=None,
+            key_scopes=None,
+            deployment_admin_granted=False,
         )
 
     def id(self, name: str) -> uuid.UUID:
@@ -270,8 +278,16 @@ async def test_another_organizations_room_is_missing_even_to_its_owner(db: Async
         )
     )
     await db.flush()
-    in_the_other = AuthContext(
-        user_id=org.id("ada"), organization_id=elsewhere.organization.id, role="owner"
+    in_the_other = Principal(
+        user_id=org.id("ada"),
+        organization_id=elsewhere.organization.id,
+        active_member_role="owner",
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
     )
 
     with pytest.raises(NotFoundError):
@@ -463,7 +479,17 @@ async def test_a_chat_is_not_a_room_to_the_room_routes(db: AsyncSession) -> None
 
 async def test_a_context_with_nobody_behind_it_opens_no_room(db: AsyncSession) -> None:
     org = await _org(db, "ada")
-    nobody = AuthContext(user_id=None, organization_id=org.organization.id, role="member")
+    nobody = Principal(
+        user_id=None,
+        organization_id=org.organization.id,
+        active_member_role="member",
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+    )
 
     with pytest.raises(AuthorizationError):
         await RoomService(db).create(nobody, RoomCreate(name="Launch"))
@@ -574,8 +600,16 @@ async def test_leaving_the_organization_takes_somebody_out_of_its_rooms(db: Asyn
     )
     await db.flush()
     theirs = await service.create(
-        AuthContext(
-            user_id=org.id("ada"), organization_id=elsewhere.organization.id, role="member"
+        Principal(
+            user_id=org.id("ada"),
+            organization_id=elsewhere.organization.id,
+            active_member_role="member",
+            account_is_app_admin=False,
+            execution=Execution.REQUEST,
+            credential=Credential.SESSION,
+            impersonator_id=None,
+            key_scopes=None,
+            deployment_admin_granted=False,
         ),
         RoomCreate(name="Elsewhere"),
     )
@@ -624,8 +658,16 @@ async def test_deleting_an_account_steps_its_owner_out_of_every_room(db: AsyncSe
     )
     await db.flush()
     theirs = await service.create(
-        AuthContext(
-            user_id=org.id("ada"), organization_id=elsewhere.organization.id, role="member"
+        Principal(
+            user_id=org.id("ada"),
+            organization_id=elsewhere.organization.id,
+            active_member_role="member",
+            account_is_app_admin=False,
+            execution=Execution.REQUEST,
+            credential=Credential.SESSION,
+            impersonator_id=None,
+            key_scopes=None,
+            deployment_admin_granted=False,
         ),
         RoomCreate(name="Elsewhere"),
     )

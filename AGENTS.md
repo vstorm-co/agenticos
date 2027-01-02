@@ -91,9 +91,11 @@ template-inherited subsystems have different coverage gates, described below.
   `spawn_after_commit`. See
   `docs/architecture.md#dispatching-background-work-from-a-request` and the
   `background-task` skill.
-- Collection routes use `require(...)` gates. Per-resource routes for agents, skills
-  and collections delegate to a service using `resolve_access`; a role gate must
-  not reject access allowed by a resource grant. Follow `permissions-rbac`.
+- A route with no `{id}` uses `require(...)`. A route with `{id}` leaves the
+  route ungated; the service calls `AuthorizationService.authorize` on a
+  `Principal`. Listings use `filter_query`; per-row UI flags use
+  `accessible_ids`. A permission lookup stays `PrincipalService.holds`. Follow
+  `permissions-rbac`.
 - Route handlers return `-> Any` and declare `response_model` for serialization.
   Keep service and repository return types precise.
 - Store credentials through `app/core/vault.py`. Connector sources reference vault
@@ -104,9 +106,7 @@ template-inherited subsystems have different coverage gates, described below.
   `subscription_accounts` volume. Preserve its atomic refresh/recovery contract;
   do not describe it as Vault-encrypted or extend the exception to other keys.
   See `docs/design/subscription-native-credentials.md` and `docs/secrets.md`.
-- Organization authority comes from membership and the permission catalog. Do not
-  restore `UserRole`, `User.has_role()`, `RoleChecker`, `CurrentAdmin`,
-  `CurrentSuperuser` or the old `users.role` column.
+- Organization authority comes from membership and the permission catalog.
 - Use `datetime.now(UTC)` and `secrets.compare_digest()` for API key comparisons.
 - Migration numbering restarted after a baseline squash. Verify references against
   `backend/alembic/versions/` and cite full filenames; use git history for removed
@@ -138,7 +138,8 @@ Skills live in `.claude/skills/<name>/SKILL.md`. Read the skills matching the ta
 | Native SaaS products, provider operations, connected-account OAuth | `native-integration` |
 | A reusable workflow node, ports, retries or handler | `workflow-node` |
 | Changing `AgentSpec`, `SPEC_VERSION` or publish validation | `agent-spec` |
-| Anything authorization | `permissions-rbac` |
+| Anything authorization (current `require` / `authorize` / `holds` shapes) | `permissions-rbac` |
+| Moving a type or leftover rule onto `authorize` / `filter_query` / `accessible_ids` | `authz-engine-migration` |
 | Filling or verifying the M0 authorization inventory | `authz-inventory` |
 | Anything with a credential at rest | `vault-secrets` |
 | MCP servers, or an integration with a SaaS product | `mcp-connections` |

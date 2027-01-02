@@ -1,5 +1,5 @@
 ---
-source_sha: "7f5441779a15"
+source_sha: "2bb001d1a299"
 ---
 
 # Przetwarzanie plików { #file-processing }
@@ -1668,12 +1668,12 @@ odrzuca ją tak samo jak każdą kolekcję spoza organizacji publikującego - na
 węzeł Knowledge search w workflow, który sprawdza tylko, kto może ją czytać, może ją
 przeszukiwać.
 
-„Sięgnięcie po wiersz” to `resolve_access`, ta sama decyzja, którą podejmuje każdy
+„Sięgnięcie po wiersz” to `AuthorizationService.authorize`, ta sama decyzja, którą podejmuje każdy
 udostępnialny zasób: zasięg wywołującego dla tego uprawnienia, poszerzony o
 dowolny jawny grant na tej jednej kolekcji. Grant poszerza to, na co pozwala rola,
 i nigdy tego nie zawęża, więc **Viewer mający jawny grant `edit` może zarządzać tą
 kolekcją** — czyli przypadek, który bramka rolowa odrzuciłaby, zanim w ogóle by
-spojrzała. Dlatego route'y per zasób nie niosą `require(...)` i oddają decyzję
+spojrzała. Dlatego route z `{id}` nie niesie `require(...)` i oddaje decyzję
 serwisowi.
 
 Co to daje, per operacja:

@@ -14,13 +14,14 @@ from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, async_sessionmaker
 
 from app.agents.spec import AgentSpec
 from app.core.exceptions import BadRequestError, InUseError
-from app.core.permissions import AuthContext, OrgRoleName
+from app.core.permissions import OrgRoleName
 from app.db.models.agent import Agent, AgentVersion
 from app.db.models.agent_environment import AgentEnvironment
 from app.db.models.resource_grant import GrantLevel, ResourceGrant
 from app.db.models.skill import Skill
 from app.repositories import agent_repo, promotion_gate_repo, skill_repo
 from app.services.agent_registry import AgentRegistryService
+from app.services.authz import Principal
 from app.services.eval_suite import EvalSuiteService
 from app.services.skills import SkillService
 from tests.integration.test_authoring import _member, _owner, _published
@@ -43,7 +44,7 @@ async def _environment(db: AsyncSession, agent: Agent) -> AgentEnvironment:
     return found
 
 
-async def _following(db: AsyncSession, ctx: AuthContext, name: str, spec: dict[str, Any]) -> Agent:
+async def _following(db: AsyncSession, ctx: Principal, name: str, spec: dict[str, Any]) -> Agent:
     """A published agent whose production follows publishes, serving `spec`."""
     agent = await _serving(db, ctx, name, spec)
     (await _environment(db, agent)).tracks_latest = True
@@ -56,7 +57,7 @@ async def _gone(db: AsyncSession, skill: Skill) -> bool:
     return await db.get(Skill, skill.id) is None
 
 
-async def _delete(db: AsyncSession, ctx: AuthContext, skill: Skill) -> InUseError:
+async def _delete(db: AsyncSession, ctx: Principal, skill: Skill) -> InUseError:
     with pytest.raises(InUseError) as refused:
         await SkillService(db).delete(ctx, skill.id, remove_from_agents=True)
     return refused.value

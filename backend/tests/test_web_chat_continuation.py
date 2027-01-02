@@ -1,5 +1,4 @@
 """A web chat run is continued on the server after its last call is decided.
-
 What has to hold: the continuation runs as the person who decided, once, on its own
 session; a run somebody already continued, or that parked again on other calls, is
 left alone; a decider who may no longer continue it leaves it parked; and nothing
@@ -19,16 +18,16 @@ from app.agents.failures import ASK_ALL_OWNER_LOST_CONFIGURATION
 from app.agents.tool_identity import ask_all_refused
 from app.core.audit import current_impersonator, set_impersonator
 from app.core.exceptions import AuthorizationError, BadRequestError, RunExecutionError
-from app.core.permissions import AuthContext, OrgRoleName
+from app.core.permissions import OrgRoleName
 from app.db.models.agent_run import AgentRun, ApprovalStatus, RunStatus
 from app.repositories import agent_run_repo
 from app.schemas.agent_run import AgentRunRead
-from app.services.authz import PrincipalService
+from app.services.authz import Principal, PrincipalService
+from app.services.authz.types import Credential, Execution
 from app.services.web_chat_continuation import continue_in_web_chat, tell_chat_starter
 from tests.test_partial_reason import _run as _partial_run
 
 pytestmark = pytest.mark.anyio
-
 _MODULE = "app.services.web_chat_continuation"
 ORG = uuid.uuid4()
 RUN = uuid.uuid4()
@@ -52,8 +51,20 @@ def _run(
     )
 
 
-def _decider(role: str = OrgRoleName.OWNER) -> AuthContext:
-    return AuthContext(user_id=DECIDER, organization_id=ORG, role=role)
+def _decider(role: str = OrgRoleName.OWNER) -> Principal:
+    return Principal(
+        user_id=DECIDER,
+        organization_id=ORG,
+        active_member_role=role,
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+        custom_role_id=None,
+        role_perms=None,
+    )
 
 
 class _Patched:
@@ -62,7 +73,7 @@ class _Patched:
     def __init__(self, *, run: Any | None = None, claimed: Any | None = None) -> None:
         self.run = run if run is not None else _run()
         self.claimed = claimed if claimed is not None else self.run
-        self.decider: AuthContext | None = _decider()
+        self.decider: Principal | None = _decider()
         self.pending: list[Any] = []
         self.own_call = False
         self.past_own_call = False
@@ -91,8 +102,7 @@ class _Patched:
                 new=AsyncMock(side_effect=lambda *a, **k: self.run),
             ),
             patch(
-                f"{_MODULE}.agent_repo.get",
-                new=AsyncMock(side_effect=lambda *a, **k: self.agent),
+                f"{_MODULE}.agent_repo.get", new=AsyncMock(side_effect=lambda *a, **k: self.agent)
             ),
             patch(f"{_MODULE}.NotificationService", new=notifications),
             patch(f"{_MODULE}.enqueue", new=self.enqueue),
@@ -280,7 +290,6 @@ async def test_a_terminal_run_queues_notification_on_the_runs_session() -> None:
         await _continue()
         run = _ended(RunStatus.COMPLETED.value)
         await p.resume.await_args.kwargs["on_segment"](MagicMock(run=run))
-
     p.enqueue.assert_awaited_once()
     _, task, payload = p.enqueue.await_args.args
     assert task.kind == "notify-web-chat-completion"

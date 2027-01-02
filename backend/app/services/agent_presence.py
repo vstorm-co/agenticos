@@ -28,7 +28,7 @@ from uuid import UUID
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.exceptions import AuthorizationError, NotFoundError
-from app.core.permissions import AuthContext, Perm
+from app.core.permissions import Perm
 from app.db.models.agent import Agent, AgentStatus
 from app.db.models.agent_run import AgentRun, RunStatus, RunSurface
 from app.repositories import agent_presence_repo, agent_repo, conversation_repo
@@ -42,10 +42,10 @@ from app.schemas.agent_presence import (
     PresenceState,
 )
 from app.services import live_browse
-from app.services.access import AGENT, resolve_access, visible_resource_ids
 from app.services.agent_runner import AgentRunnerService
-from app.services.approval_policy import may_decide
-from app.services.authz import PrincipalService
+from app.services.authz import Action, AgentTarget, AuthorizationService, PrincipalService
+from app.services.authz.approval_policy import may_decide
+from app.services.authz.types import Principal
 
 ACTIVE = (
     RunStatus.RUNNING.value,
@@ -196,25 +196,22 @@ class AgentPresenceService:
     def __init__(self, db: AsyncSession):
         self.db = db
 
-    async def _visible(self, ctx: AuthContext, agent_ids: list[UUID]) -> dict[UUID, Agent]:
+    async def _visible(self, ctx: Principal, agent_ids: list[UUID]) -> dict[UUID, Agent]:
         """Those of `agent_ids` this person may see now, by the agent listing's own rule."""
         if not agent_ids:
             return {}
-        shared = await visible_resource_ids(
-            self.db, ctx, resource_type=AGENT, perm=Perm.AGENTS_VIEW
-        )
-        agents, _total = await agent_repo.list_visible(
-            self.db,
+        principal = ctx
+        q = agent_repo.listing_select(
             organization_id=ctx.organization_id,
             user_id=ctx.subject_id,
-            view_scope=PrincipalService.scope_for(ctx, Perm.AGENTS_VIEW),
-            shared_ids=shared or [],
-            only_ids=agent_ids,
-            limit=len(agent_ids),
+        )
+        q = await AuthorizationService(self.db).filter_query(principal, Action.AGENTS_VIEW, q)
+        agents, _total = await agent_repo.paginate_listing(
+            self.db, q, only_ids=agent_ids, limit=len(agent_ids)
         )
         return {agent.id: agent for agent in agents}
 
-    async def for_person(self, ctx: AuthContext) -> AgentPresenceList:
+    async def for_person(self, ctx: Principal) -> AgentPresenceList:
         """The caller's agents: busy or unopened ones first, then pinned, then recent,
         then the ones they are building, drafts included."""
         now = datetime.now(UTC)
@@ -339,7 +336,7 @@ class AgentPresenceService:
         )
         return AgentPresenceList(items=items, total=len(items))
 
-    async def _waiting_on_reader(self, ctx: AuthContext, runs: list[AgentRun]) -> set[UUID]:
+    async def _waiting_on_reader(self, ctx: Principal, runs: list[AgentRun]) -> set[UUID]:
         """Those of `runs` that wait for this person: a question, or a call they may decide."""
         asked = {run.id for run in runs if run.status == RunStatus.AWAITING_ANSWER.value}
         parked = {run.id: run for run in runs if run.status == RunStatus.AWAITING_APPROVAL.value}
@@ -359,7 +356,7 @@ class AgentPresenceService:
         }
 
     async def _settled(
-        self, ctx: AuthContext, run: PresenceRun, row: AgentRun, heads: dict[UUID, str]
+        self, ctx: Principal, run: PresenceRun, row: AgentRun, heads: dict[UUID, str]
     ) -> PresenceRun:
         """`run` with what it asks of the person, its open screen, or what came of it."""
         if row.status in ACTIVE:
@@ -376,7 +373,7 @@ class AgentPresenceService:
             return run.model_copy(update={"headline": _headline(heads.get(run.run_id))})
         return run
 
-    async def set_pin(self, ctx: AuthContext, agent_id: UUID, *, pinned: bool) -> None:
+    async def set_pin(self, ctx: Principal, agent_id: UUID, *, pinned: bool) -> None:
         """Pin a visible agent or remove the caller's own pin, even after losing access."""
         if not PrincipalService.key_allows(ctx, Perm.AGENTS_VIEW):
             raise AuthorizationError(
@@ -385,9 +382,14 @@ class AgentPresenceService:
             )
         if pinned:
             agent = (await self._visible(ctx, [agent_id])).get(agent_id)
-            if agent is None or not await resolve_access(
-                self.db, ctx, agent, Perm.AGENTS_VIEW, resource_type=AGENT
-            ):
+            if agent is None:
+                raise NotFoundError(message="Agent not found", details={"agent_id": agent_id})
+            decision = await AuthorizationService(self.db).authorize(
+                ctx,
+                Action.AGENTS_VIEW,
+                AgentTarget(agent_id=agent.id, row=agent),
+            )
+            if not decision.allowed:
                 raise NotFoundError(message="Agent not found", details={"agent_id": agent_id})
         await agent_presence_repo.set_pin(
             self.db, user_id=ctx.subject_id, agent_id=agent_id, pinned=pinned

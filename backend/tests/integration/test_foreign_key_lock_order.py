@@ -55,7 +55,6 @@ from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, async_sessionmaker
 
 from app.core.background import discard_deferred
 from app.core.exceptions import ConcurrentChangeError, NotFoundError
-from app.core.permissions import AuthContext
 from app.db.models.audit_log import AppAdminAuditLog
 from app.db.models.chat_file import ChatFile
 from app.db.models.knowledge_base import KBScope, KnowledgeBase
@@ -69,6 +68,7 @@ from app.repositories import knowledge_base_repo, organization_repo, service_con
 from app.schemas.organization import OrganizationUpdate
 from app.schemas.service_connection import ServiceConnectionUpdate
 from app.services import transcription_usage
+from app.services.authz.types import Credential, Execution, Principal
 from app.services.ingestion_config import IngestionConfigService
 from app.services.notifications import NotificationService
 from app.services.organization import OrganizationService
@@ -157,15 +157,23 @@ class _World:
             await s.commit()
         return member.id
 
-    async def add_app_admin(self) -> AuthContext:
+    async def add_app_admin(self) -> Principal:
         """The deployment's administrator, in this organization's context."""
         async with self.factory() as s:
             admin = _user()
             admin.is_app_admin = True
             s.add(admin)
             await s.commit()
-        return AuthContext(
-            user_id=admin.id, organization_id=self.organization_id, role="viewer", is_app_admin=True
+        return Principal(
+            user_id=admin.id,
+            organization_id=self.organization_id,
+            active_member_role="viewer",
+            account_is_app_admin=True,
+            execution=Execution.REQUEST,
+            credential=Credential.SESSION,
+            impersonator_id=None,
+            key_scopes=None,
+            deployment_admin_granted=False,
         )
 
     async def add_connection_created_by(
@@ -198,8 +206,16 @@ class _World:
         return key.id
 
     async def delete_key(self, secret_id: uuid.UUID) -> None:
-        owner = AuthContext(
-            user_id=self.owner_id, organization_id=self.organization_id, role="owner"
+        owner = Principal(
+            user_id=self.owner_id,
+            organization_id=self.organization_id,
+            active_member_role="owner",
+            account_is_app_admin=False,
+            execution=Execution.REQUEST,
+            credential=Credential.SESSION,
+            impersonator_id=None,
+            key_scopes=None,
+            deployment_admin_granted=False,
         )
         async with self.factory() as s:
             await OrganizationSecretService(s).delete(owner, secret_id)
@@ -560,7 +576,17 @@ async def test_a_move_of_an_embedding_connection_waits_for_a_collection_being_at
     world = _World(engine)
     await world.open()
     endpoint = await world.add_connection("embedding", "ollama")
-    owner = AuthContext(user_id=world.owner_id, organization_id=world.organization_id, role="owner")
+    owner = Principal(
+        user_id=world.owner_id,
+        organization_id=world.organization_id,
+        active_member_role="owner",
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+    )
 
     async def moved() -> None:
         async with world.factory() as s:

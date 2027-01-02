@@ -22,7 +22,6 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.api.routes.v1.rooms import preview_room_link, remove_room_message, upload_room_file
 from app.core.config import settings
 from app.core.exceptions import AuthorizationError, BadRequestError, NotFoundError
-from app.core.permissions import AuthContext
 from app.db.models.conversation import Conversation, Message
 from app.db.models.notification import Notification
 from app.db.models.organization import Organization, OrganizationMember
@@ -35,6 +34,7 @@ from app.schemas.room import RoomCreate, RoomLink, RoomLinkPreview, RoomMessageP
 from app.services.agent import persist_user_turn
 from app.services.agent_session import AgentSession
 from app.services.attachments import load_turn_attachments
+from app.services.authz.types import Credential, Execution, Principal
 from app.services.conversation import ConversationService
 from app.services.conversation_mentions import ConversationMentionService
 from app.services.file_storage import get_file_storage
@@ -62,9 +62,17 @@ class _Org:
         self.organization = organization
         self.people = people
 
-    def ctx(self, name: str) -> AuthContext:
-        return AuthContext(
-            user_id=self.people[name].id, organization_id=self.organization.id, role="member"
+    def ctx(self, name: str) -> Principal:
+        return Principal(
+            user_id=self.people[name].id,
+            organization_id=self.organization.id,
+            active_member_role="member",
+            account_is_app_admin=False,
+            execution=Execution.REQUEST,
+            credential=Credential.SESSION,
+            impersonator_id=None,
+            key_scopes=None,
+            deployment_admin_granted=False,
         )
 
     def id(self, name: str) -> uuid.UUID:
@@ -592,7 +600,7 @@ async def test_removal_preserves_threads_and_never_grants_moderation_to_a_member
     await remove_room_message(room.id, root.id, service, member)
     await service.remove_message(member, room.id, root.id, everyone=False)
 
-    async def read(ctx: AuthContext) -> list[MessageRead]:
+    async def read(ctx: Principal) -> list[MessageRead]:
         rows, _, _, _requires_rooms = await ConversationService(db).transcript(
             room.id,
             organization_id=ctx.organization_id,

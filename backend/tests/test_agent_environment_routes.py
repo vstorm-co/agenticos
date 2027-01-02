@@ -21,16 +21,22 @@ from app.api.routes.v1.agent_environments import (
     list_environments,
     update_environment,
 )
-from app.core.permissions import AuthContext, OrgRoleName
-from app.schemas.agent_environment import (
-    EnvironmentCreate,
-    EnvironmentRead,
-    EnvironmentUpdate,
-)
+from app.core.permissions import OrgRoleName
+from app.schemas.agent_environment import EnvironmentCreate, EnvironmentRead, EnvironmentUpdate
+from app.services.authz.types import Credential, Execution, Principal
 
 pytestmark = pytest.mark.anyio
-
-_CTX = AuthContext(user_id=uuid.uuid4(), organization_id=uuid.uuid4(), role=OrgRoleName.OWNER.value)
+_CTX = Principal(
+    user_id=uuid.uuid4(),
+    organization_id=uuid.uuid4(),
+    active_member_role=OrgRoleName.OWNER.value,
+    credential=Credential.SESSION,
+    execution=Execution.REQUEST,
+    impersonator_id=None,
+    key_scopes=None,
+    deployment_admin_granted=False,
+    account_is_app_admin=False,
+)
 
 
 def _read(
@@ -50,9 +56,7 @@ def _read(
 class TestReading:
     async def test_a_listing_reports_its_own_total(self):
         service = MagicMock(list_for_agent=AsyncMock(return_value=[_read(), _read(name="dev")]))
-
         result = await list_environments(uuid.uuid4(), _CTX, service)
-
         assert result.total == 2
 
 
@@ -65,11 +69,9 @@ class TestWriting:
             create=AsyncMock(),
             list_for_agent=AsyncMock(return_value=[_read(), _read(name="dev", version=4)]),
         )
-
         result = await create_environment(
             uuid.uuid4(), EnvironmentCreate(name="dev"), _CTX, service
         )
-
         assert (result.name, result.version) == ("dev", 4)
 
     async def test_an_update_answers_with_the_updated_row(self):
@@ -77,25 +79,15 @@ class TestWriting:
         service = MagicMock(
             update=AsyncMock(),
             list_for_agent=AsyncMock(
-                return_value=[
-                    _read(),
-                    _read(environment_id=environment_id, name="dev", version=12),
-                ]
+                return_value=[_read(), _read(environment_id=environment_id, name="dev", version=12)]
             ),
         )
-
         result = await update_environment(
-            uuid.uuid4(),
-            environment_id,
-            EnvironmentUpdate(version_id=uuid.uuid4()),
-            _CTX,
-            service,
+            uuid.uuid4(), environment_id, EnvironmentUpdate(version_id=uuid.uuid4()), _CTX, service
         )
-
         assert (result.id, result.version) == (environment_id, 12)
 
     async def test_a_delete_answers_with_nothing(self):
         service = MagicMock(delete=AsyncMock())
-
         assert await delete_environment(uuid.uuid4(), uuid.uuid4(), _CTX, service) is None
         service.delete.assert_awaited_once()

@@ -6,10 +6,10 @@ from uuid import UUID
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.permissions import AuthContext
 from app.db.models.workflow_run import WorkflowRun, WorkflowRunStatus
 from app.repositories import workflow_run as workflow_run_repo
 from app.schemas.workflow_run import WorkflowQuestionRead
+from app.services.authz.types import Principal
 from app.services.workflow_execution import questions
 from app.services.workflow_execution.exceptions import WorkflowRunNotFoundError
 from app.workflows.nodes.workflow_run._handler import MAX_CALL_DEPTH
@@ -17,7 +17,7 @@ from app.workflows.nodes.workflow_run._handler import MAX_CALL_DEPTH
 
 async def read(
     db: AsyncSession,
-    ctx: AuthContext,
+    ctx: Principal,
     run: WorkflowRun,
     *,
     load: Callable[[UUID], Awaitable[WorkflowRun]],

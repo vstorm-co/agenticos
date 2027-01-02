@@ -11,12 +11,13 @@ from uuid import UUID
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.exceptions import NotFoundError
-from app.core.permissions import CUSTOM_ROLE, AuthContext, Perm
+from app.core.permissions import CUSTOM_ROLE
 from app.repositories import member_repo, project_repo, resource_grant_repo
 from app.schemas.conversation import ChatPerson
 from app.schemas.person import PersonCardProject, PersonCardRead
-from app.services.access import PROJECT, visible_resource_ids
-from app.services.authz import PrincipalService
+from app.services.access import PROJECT
+from app.services.authz import Action, AuthorizationService
+from app.services.authz.types import Principal
 from app.services.custom_role import label_of
 
 SHARED_PROJECTS_SHOWN = 5
@@ -26,7 +27,7 @@ class PersonCardService:
     def __init__(self, db: AsyncSession) -> None:
         self.db = db
 
-    async def read(self, ctx: AuthContext, user_id: UUID) -> PersonCardRead:
+    async def read(self, ctx: Principal, user_id: UUID) -> PersonCardRead:
         """The card of an active member of the caller's organization.
 
         Raises:
@@ -40,15 +41,14 @@ class PersonCardService:
         if found is None:
             raise NotFoundError(message="Person not found", details={"user_id": user_id})
         member, user = found
-        reader_shared = await visible_resource_ids(
-            self.db, ctx, resource_type=PROJECT, perm=Perm.PROJECTS_VIEW
+        visible = await AuthorizationService(self.db).filter_query(
+            ctx,
+            Action.PROJECTS_VIEW,
+            project_repo.listing_select(organization_id=ctx.organization_id),
         )
         projects, total = await project_repo.list_shared_with(
             self.db,
-            organization_id=ctx.organization_id,
-            reader_id=ctx.subject_id,
-            reader_scope=PrincipalService.scope_for(ctx, Perm.PROJECTS_VIEW),
-            reader_shared_ids=reader_shared or [],
+            visible,
             person_id=user_id,
             person_shared_ids=await resource_grant_repo.list_shared_ids(
                 self.db,

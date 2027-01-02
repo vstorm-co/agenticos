@@ -10,7 +10,6 @@ from uuid import UUID, uuid4
 import pytest
 
 from app.core.exceptions import BadRequestError, ConflictError
-from app.core.permissions import AuthContext
 from app.db.models.knowledge_base import KnowledgeBase
 from app.db.models.rag_document import DocumentStatus, RAGDocument
 from app.schemas.resource_bundle import (
@@ -22,6 +21,8 @@ from app.schemas.resource_bundle import (
 from app.schemas.resource_bundle import (
     BundleContentLayer as Layer,
 )
+from app.services.authz import Principal
+from app.services.authz.types import Credential, Execution
 from app.services.file_storage import LocalFileStorage
 from app.services.ingestion_config import IngestionConfig
 from app.services.portability import knowledge
@@ -65,7 +66,7 @@ def _resource() -> BundleResource:
     )
 
 
-def _kb(resource: BundleResource, ctx: AuthContext) -> KnowledgeBase:
+def _kb(resource: BundleResource, ctx: Principal) -> KnowledgeBase:
     return KnowledgeBase(
         editions_enabled=True,
         id=resource.source_id,
@@ -114,7 +115,17 @@ def test_asset_contract_refuses_undeclared_missing_index_and_mismatched_original
 async def test_export_streams_originals_and_vectors_without_loading_whole_documents(
     mock_db_session: AsyncMock, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    ctx = AuthContext(user_id=uuid4(), organization_id=uuid4(), role="owner")
+    ctx = Principal(
+        user_id=uuid4(),
+        organization_id=uuid4(),
+        active_member_role="owner",
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+    )
     resource = _resource()
     kb = _kb(resource, ctx)
     storage = LocalFileStorage(tmp_path / "storage")
@@ -173,7 +184,17 @@ async def test_export_streams_originals_and_vectors_without_loading_whole_docume
 async def test_export_refuses_changed_original_and_size_overrun(
     mock_db_session: AsyncMock, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    ctx = AuthContext(user_id=uuid4(), organization_id=uuid4(), role="owner")
+    ctx = Principal(
+        user_id=uuid4(),
+        organization_id=uuid4(),
+        active_member_role="owner",
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+    )
     resource = _resource()
     monkeypatch.setattr(
         knowledge.KnowledgeBaseService, "get", AsyncMock(return_value=_kb(resource, ctx))
@@ -201,7 +222,17 @@ async def test_export_refuses_changed_original_and_size_overrun(
 async def test_import_each_document_owns_its_original_and_snapshot_even_for_identical_bytes(
     mock_db_session: AsyncMock, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    ctx = AuthContext(user_id=uuid4(), organization_id=uuid4(), role="owner")
+    ctx = Principal(
+        user_id=uuid4(),
+        organization_id=uuid4(),
+        active_member_role="owner",
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+    )
     resource = _resource()
     kb = _kb(resource, ctx)
     assert kb.id is not None
@@ -257,7 +288,17 @@ async def test_import_each_document_owns_its_original_and_snapshot_even_for_iden
 async def test_parsed_only_and_unavailable_layers_do_not_copy_originals(
     mock_db_session: AsyncMock, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    ctx = AuthContext(user_id=uuid4(), organization_id=uuid4(), role="owner")
+    ctx = Principal(
+        user_id=uuid4(),
+        organization_id=uuid4(),
+        active_member_role="owner",
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+    )
     resource = _resource()
     storage = LocalFileStorage(tmp_path / "storage")
     line = (
@@ -310,7 +351,17 @@ async def test_parsed_only_and_unavailable_layers_do_not_copy_originals(
 async def test_stream_limits_close_reader_and_snapshot_budget_applies_across_documents(
     mock_db_session: AsyncMock, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    ctx = AuthContext(user_id=uuid4(), organization_id=uuid4(), role="owner")
+    ctx = Principal(
+        user_id=uuid4(),
+        organization_id=uuid4(),
+        active_member_role="owner",
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+    )
     resource = _resource()
     storage = LocalFileStorage(tmp_path / "storage")
     monkeypatch.setattr(
@@ -424,7 +475,17 @@ async def test_private_snapshot_creation_checks_permission_and_mapped_endpoint(
     from app.services import knowledge_base as domain
     from app.services.service_connection import ServiceConnectionService
 
-    ctx = AuthContext(user_id=uuid4(), organization_id=uuid4(), role="owner")
+    ctx = Principal(
+        user_id=uuid4(),
+        organization_id=uuid4(),
+        active_member_role="owner",
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+    )
     service = domain.KnowledgeBaseService(mock_db_session)
     secret, endpoint = uuid4(), uuid4()
     row = KnowledgeBase(id=uuid4(), name="Source")
@@ -464,12 +525,32 @@ async def test_private_snapshot_creation_checks_permission_and_mapped_endpoint(
         await service.create_portable_snapshot(ctx=ctx, **arguments)
     with pytest.raises(AuthorizationError):
         await service.create_portable_snapshot(
-            ctx=AuthContext(user_id=uuid4(), organization_id=ctx.organization_id, role="viewer"),
+            ctx=Principal(
+                user_id=uuid4(),
+                organization_id=ctx.organization_id,
+                active_member_role="viewer",
+                account_is_app_admin=False,
+                execution=Execution.REQUEST,
+                credential=Credential.SESSION,
+                impersonator_id=None,
+                key_scopes=None,
+                deployment_admin_granted=False,
+            ),
             **arguments,
         )
     with pytest.raises(AuthorizationError, match="signed-in"):
         await service.create_portable_snapshot(
-            ctx=AuthContext(user_id=None, organization_id=ctx.organization_id, role="owner"),
+            ctx=Principal(
+                user_id=None,
+                organization_id=ctx.organization_id,
+                active_member_role="owner",
+                account_is_app_admin=False,
+                execution=Execution.REQUEST,
+                credential=Credential.SESSION,
+                impersonator_id=None,
+                key_scopes=None,
+                deployment_admin_granted=False,
+            ),
             **arguments,
         )
 
@@ -503,7 +584,17 @@ async def test_selected_layers_require_zip_and_transfer_chunk_cap_is_aggregate(
     selection = BundleDownloadCreate(
         resources={resource.key: frozenset({Layer.DEFINITION, Layer.KB_PARSED_TEXT})}
     )
-    ctx = AuthContext(user_id=uuid4(), organization_id=uuid4(), role="owner")
+    ctx = Principal(
+        user_id=uuid4(),
+        organization_id=uuid4(),
+        active_member_role="owner",
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+    )
     with pytest.raises(BadRequestError, match="ZIP"):
         await service.selected_agent(ctx, uuid4(), selection)
     monkeypatch.setattr(
@@ -522,7 +613,17 @@ async def test_inline_knowledge_definition_can_be_empty_but_never_claim_document
     from app.services.portability.snapshots import agent_snapshot
     from tests.test_portability_flow import receipts
 
-    ctx = AuthContext(user_id=uuid4(), organization_id=uuid4(), role="owner")
+    ctx = Principal(
+        user_id=uuid4(),
+        organization_id=uuid4(),
+        active_member_role="owner",
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+    )
     service = PortabilityService(mock_db_session)
     receipts(monkeypatch)
     monkeypatch.setattr(service, "_create", AsyncMock(side_effect=lambda *_args: uuid4()))
@@ -617,7 +718,17 @@ async def test_expiry_removes_unused_resource_prefix_but_keeps_created_documents
     from app.services.portability.snapshots import agent_snapshot
     from tests.test_portability_transfers import _row
 
-    ctx = AuthContext(user_id=uuid4(), organization_id=uuid4(), role="owner")
+    ctx = Principal(
+        user_id=uuid4(),
+        organization_id=uuid4(),
+        active_member_role="owner",
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+    )
     resource = _resource()
     assert resource.source_id is not None
     bundle = agent_snapshot(
@@ -644,7 +755,17 @@ async def test_expiry_removes_unused_resource_prefix_but_keeps_created_documents
 async def test_export_refuses_concurrent_document_or_vector_replacement(
     mock_db_session: AsyncMock, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    ctx = AuthContext(user_id=uuid4(), organization_id=uuid4(), role="owner")
+    ctx = Principal(
+        user_id=uuid4(),
+        organization_id=uuid4(),
+        active_member_role="owner",
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+    )
     resource = _resource()
     storage = LocalFileStorage(tmp_path / "storage")
     await storage.save_at("original", b"x")
@@ -829,7 +950,17 @@ async def test_docling_binding_keeps_legacy_wire_kind_and_strips_source_identity
     create = AsyncMock(side_effect=lambda *_args: uuid4())
     monkeypatch.setattr(service, "_create", create)
     request = BundleImportCreate(operation_id=uuid4(), bundle=bundle, choices=choices)
-    ctx = AuthContext(user_id=uuid4(), organization_id=uuid4(), role="owner")
+    ctx = Principal(
+        user_id=uuid4(),
+        organization_id=uuid4(),
+        active_member_role="owner",
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+    )
     if mapping == "missing":
         with pytest.raises(BadRequestError):
             await service.import_bundle(ctx, request)
@@ -935,7 +1066,17 @@ async def test_snapshot_docling_mapping_checks_only_visible_connection_identity(
     from app.services import knowledge_base as domain
     from app.services.service_connection import ServiceConnectionService
 
-    ctx = AuthContext(user_id=uuid4(), organization_id=uuid4(), role="owner")
+    ctx = Principal(
+        user_id=uuid4(),
+        organization_id=uuid4(),
+        active_member_role="owner",
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+    )
     connection = uuid4()
     config = IngestionConfig(
         pdf_parser="docling", parser_connection_id=None if mapping == "omitted" else connection
@@ -999,7 +1140,17 @@ async def test_snapshot_member_cannot_name_a_keyed_embedding_connection(
     from app.services import knowledge_base as domain
     from app.services.service_connection import ServiceConnectionService
 
-    ctx = AuthContext(user_id=uuid4(), organization_id=uuid4(), role="member")
+    ctx = Principal(
+        user_id=uuid4(),
+        organization_id=uuid4(),
+        active_member_role="member",
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+    )
     endpoint = uuid4()
     connection = ServiceConnection(
         id=endpoint,

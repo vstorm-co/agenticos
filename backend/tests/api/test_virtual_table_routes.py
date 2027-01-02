@@ -20,7 +20,7 @@ from httpx import ASGITransport, AsyncClient
 from app.api import deps
 from app.core.config import settings
 from app.core.exceptions import BadRequestError, NotFoundError
-from app.core.permissions import AuthContext, OrgRoleName, Perm
+from app.core.permissions import OrgRoleName, Perm
 from app.db.models.table_import import ImportState
 from app.main import app
 from app.schemas.agent import RunRequestRead
@@ -48,6 +48,7 @@ from app.schemas.virtual_table import (
     TableScope,
     TableScopeCounts,
 )
+from app.services.authz.types import Credential, Execution, Principal
 from app.services.virtual_tables import RecordWrite
 from app.services.virtual_tables.exceptions import (
     IdempotencyKeyReuseError,
@@ -150,7 +151,19 @@ def service() -> MagicMock:
 
 @pytest.fixture
 def client(mock_redis: MagicMock, service: MagicMock) -> Iterator[OpenClient]:
-    context = AuthContext(user_id=uuid.uuid4(), organization_id=_ORG, role=OrgRoleName.OWNER)
+    context = Principal(
+        user_id=uuid.uuid4(),
+        organization_id=_ORG,
+        active_member_role=OrgRoleName.OWNER,
+        credential=Credential.SESSION,
+        execution=Execution.REQUEST,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+        account_is_app_admin=False,
+        custom_role_id=None,
+        role_perms=None,
+    )
     app.dependency_overrides[deps.get_auth_context] = lambda: context
     app.dependency_overrides[deps.get_redis] = lambda: mock_redis
     app.dependency_overrides[deps.get_virtual_table_service] = lambda: service
@@ -329,12 +342,19 @@ async def test_an_asked_agent_s_answer_is_listed_posted_and_discarded_by_its_ask
 async def test_a_key_not_issued_for_runs_reaches_no_waiting_answer(client, service):
     """Codex on #3959: an answer not yet posted is run output, which a key reads only
     when issued for `agents:run`, as `GET /run-requests/{id}` asks."""
-    narrow = AuthContext(
+    narrow = Principal(
         user_id=uuid.uuid4(),
         organization_id=_ORG,
-        role=OrgRoleName.OWNER,
-        api_key_id=uuid.uuid4(),
+        active_member_role=OrgRoleName.OWNER,
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.API_KEY,
+        impersonator_id=None,
         key_scopes=frozenset({Perm.TABLES_VIEW, Perm.TABLES_EDIT}),
+        deployment_admin_granted=False,
+        custom_role_id=None,
+        role_perms=None,
+        api_key_id=uuid.uuid4(),
     )
     app.dependency_overrides[deps.get_auth_context] = lambda: narrow
     base = f"/{_TABLE}/records/{_RECORD}/comments/answers"
@@ -962,7 +982,19 @@ async def test_a_role_without_tables_create_gets_the_403_the_document_promises(
     client, service, role
 ):
     """Checked against the real gate, not assumed: the status and the envelope's code."""
-    viewer = AuthContext(user_id=uuid.uuid4(), organization_id=_ORG, role=role)
+    viewer = Principal(
+        user_id=uuid.uuid4(),
+        organization_id=_ORG,
+        active_member_role=role,
+        credential=Credential.SESSION,
+        execution=Execution.REQUEST,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+        account_is_app_admin=False,
+        custom_role_id=None,
+        role_perms=None,
+    )
     app.dependency_overrides[deps.get_auth_context] = lambda: viewer
 
     async with client() as http:
@@ -1023,8 +1055,18 @@ def limiter(monkeypatch) -> Iterator[_CountingLimiter]:
 
 
 def _as(user_id: uuid.UUID, org_id: uuid.UUID = _ORG, role=OrgRoleName.OWNER) -> None:
-    app.dependency_overrides[deps.get_auth_context] = lambda: AuthContext(
-        user_id=user_id, organization_id=org_id, role=role
+    app.dependency_overrides[deps.get_auth_context] = lambda: Principal(
+        user_id=user_id,
+        organization_id=org_id,
+        active_member_role=role,
+        credential=Credential.SESSION,
+        execution=Execution.REQUEST,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+        account_is_app_admin=False,
+        custom_role_id=None,
+        role_perms=None,
     )
 
 

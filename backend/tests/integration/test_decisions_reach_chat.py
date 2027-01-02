@@ -22,7 +22,7 @@ from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, async_sessionmaker
 
 from app.agents.capabilities.channel_tools._directory import ChannelDestination
 from app.core.exceptions import BadRequestError
-from app.core.permissions import AuthContext, OrgRoleName
+from app.core.permissions import OrgRoleName
 from app.db.models.agent import Agent
 from app.db.models.agent_run import AgentRun, ApprovalStatus, RunStatus, ToolApproval
 from app.db.models.channel_bot import ChannelBot
@@ -32,7 +32,8 @@ from app.db.models.user import User
 from app.repositories import agent_run_repo, channel_prompt_repo
 from app.services.agent_runner import AgentRunnerService
 from app.services.approvals import ApprovalService
-from app.services.authz import PrincipalService
+from app.services.authz import Principal, PrincipalService
+from app.services.authz.types import Credential, Execution
 from app.services.channels.continuation import continue_in_chat
 from app.services.channels.router import Admission
 from app.services.parked_runs import ParkedRunService
@@ -54,8 +55,18 @@ class _Chat:
     prompts: list[uuid.UUID]
     destination: ChannelDestination
 
-    def ctx(self, user: User) -> AuthContext:
-        return AuthContext(user_id=user.id, organization_id=self.org.id, role=OrgRoleName.OWNER)
+    def ctx(self, user: User) -> Principal:
+        return Principal(
+            user_id=user.id,
+            organization_id=self.org.id,
+            active_member_role=OrgRoleName.OWNER,
+            account_is_app_admin=False,
+            execution=Execution.REQUEST,
+            credential=Credential.SESSION,
+            impersonator_id=None,
+            key_scopes=None,
+            deployment_admin_granted=False,
+        )
 
 
 async def _chat(db: AsyncSession) -> _Chat:
@@ -323,8 +334,16 @@ async def test_a_continuation_that_finds_the_browser_already_resumed_says_nothin
                 PrincipalService,
                 "for_continuation",
                 new=AsyncMock(
-                    return_value=AuthContext(
-                        user_id=chat.owner.id, organization_id=chat.org.id, role=OrgRoleName.OWNER
+                    return_value=Principal(
+                        user_id=chat.owner.id,
+                        organization_id=chat.org.id,
+                        active_member_role=OrgRoleName.OWNER,
+                        account_is_app_admin=False,
+                        execution=Execution.REQUEST,
+                        credential=Credential.SESSION,
+                        impersonator_id=None,
+                        key_scopes=None,
+                        deployment_admin_granted=False,
                     )
                 ),
             ),
@@ -392,8 +411,16 @@ async def test_a_continuation_that_finds_the_run_re_parked_on_a_question_says_no
                 PrincipalService,
                 "for_continuation",
                 new=AsyncMock(
-                    return_value=AuthContext(
-                        user_id=chat.owner.id, organization_id=chat.org.id, role=OrgRoleName.OWNER
+                    return_value=Principal(
+                        user_id=chat.owner.id,
+                        organization_id=chat.org.id,
+                        active_member_role=OrgRoleName.OWNER,
+                        account_is_app_admin=False,
+                        execution=Execution.REQUEST,
+                        credential=Credential.SESSION,
+                        impersonator_id=None,
+                        key_scopes=None,
+                        deployment_admin_granted=False,
                     )
                 ),
             ),

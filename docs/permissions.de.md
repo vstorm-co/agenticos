@@ -1,5 +1,5 @@
 ---
-source_sha: "9cb048af2233"
+source_sha: "9c5f32b69c3a"
 ---
 
 # Berechtigungen { #permissions }
@@ -19,23 +19,6 @@ einzige Quelle der Wahrheit, und diese Seite erklärt ihn.
     Sie bilden keine Hierarchie, und keine impliziert eine andere. Die meiste
     Verwirrung über Zugriff auf dieser Plattform rührt von der gegenteiligen
     Annahme her.
-
-    Es gab einmal eine vierte - eine Spalte `users.role` mit `admin` | `user`,
-    aus dem Projekt-Template geerbt, mit `User.has_role()`, `RoleChecker` und
-    einem Alias `CurrentAdmin` dahinter. Sie wurde entfernt, bevor die
-    Migrationskette gestaucht wurde. Sie war eine dritte Antwort auf eine Frage,
-    die die beiden unten stehenden bereits beantworteten, und sie stimmte mit
-    keiner von beiden überein: Ein Konto namens `admin@example.com` saß auf
-    `role = 'user'`, was sich wie eine kaputte Installation liest und Menschen
-    dazu brachte, die falsche Schicht zu reparieren.
-
-    Sie war nicht ganz wirkungslos, weshalb ihr Entfernen eine Verhaltensänderung
-    war: `GET /conversations/{id}` und sein Geschwister `/messages` ließen den
-    Eigentümerfilter für jeden fallen, dessen `role` `admin` sagte. Es gibt
-    heute nirgends mehr ein nutzerübergreifendes *Lesen* von Unterhaltungen: Der
-    deploymentweite Browser wurde zugunsten von Activity entfernt, und
-    `/admin/conversations?user_id=` listet die Stränge eines Kontos auf, ohne
-    einen davon zu öffnen.
 
 ```mermaid
 flowchart TD
@@ -465,7 +448,10 @@ verschwindet, sodass Services Grants zusammen mit der Ressource löschen.
 
 ## Wie die Schichten zusammenwirken { #how-the-layers-combine }
 
-Eine Formel, in `app/services/access.py`:
+Eine Formel (umgesetzt in `AuthorizationService.authorize` / Richtlinien unter
+`app/services/authz/`; `app/services/access.py` behält die `ResourceType`-Metadaten,
+die Untergrenzen der Grant-Stufe und unabhängige Helfer wie `can_read_workflow_task` und
+`platform_skill_write_allowed`):
 
 ```
 effective access to one row = max(role scope, grant on that row)
@@ -480,11 +466,18 @@ an die Gruppen, in denen sie ist.
     und die organisationsweite Sicht eines Builders wird ihm nicht durch das
     Fehlen eines Grants genommen.
 
-`resolve_access`, der Reihe nach:
+Verwende für eine einzelne Zeile `AuthorizationService.authorize` mit einem
+`Principal`, einer Aktion und einem typisierten Ziel. Die Engine und die
+Wissensdatenbanken der Organisation nutzen dieselbe Regel in
+`services/authz/shareable.py`. Löse den Principal einmal über
+`PrincipalService` auf und reiche ihn durch den Ablauf. Eine
+Berechtigungsabfrage bleibt `PrincipalService.holds`. Listen nutzen
+`filter_query`. UI-Flags pro Zeile nutzen `accessible_ids`. Für eine Person
+gilt folgender Ablauf:
 
 ```mermaid
 flowchart TD
-    S{"a subject in the context?"} -->|no| R1([refused])
+    S{"a subject on the principal?"} -->|no| R1([refused])
     S -->|yes| T{"same organization<br/>as the row?"}
     T -->|no| R2([refused])
     T -->|yes| Sc{"does the role's scope<br/>reach this row?"}
@@ -494,7 +487,7 @@ flowchart TD
     G -->|no| R3([refused])
 ```
 
-Die Mandantenzugehörigkeit wird vor allem anderen geprüft, und ein Kontext ohne
+Die Mandantenzugehörigkeit wird vor allem anderen geprüft, und ein Principal ohne
 Subjekt wird abgelehnt, was seine Rolle auch sagt.
 
 ### Arbeit, die nach der Anfrage läuft { #work-that-runs-after-the-request }
@@ -550,14 +543,12 @@ wird.
 
 ### Auflistungen { #listings }
 
-`visible_resource_ids` beantwortet dieselbe Frage für eine Liste und hat eine
-Falle, die man kennen sollte: Sie gibt `None` zurück, wenn die Rolle ohnehin
-alles erreicht ("kein Filtern nötig"), und eine **leere Liste** für einen Kontext
-ohne Subjekt. Das ist das Gegenteil voneinander, sodass sie zu verwechseln eine
-Auflistung genau in dem Moment auf die ganze Organisation weiten würde, in dem
-sie auf nichts verengt werden sollte.
+Wende `AuthorizationService.filter_query` vor dem Zählen oder der Seiteneinteilung
+auf die Abfrage an. Die Engine entscheidet, welche Zeilen sichtbar sind, die
+Anwendung übernimmt Suche und Sortierung. Auch bei organisationsweitem Zugriff
+bleibt der Mandantenfilter erhalten.
 
-`accessible_ids` ist das Stapel-Gegenstück zu `resolve_access`: Zu einer Seite
+`AuthorizationService.accessible_ids` ist die Batch-Variante von `authorize`: Zu einer Seite
 bereits geladener Zeilen gibt es die Teilmenge zurück, auf der der Aufrufer eine
 Berechtigung ausüben darf, wendet dieselbe Regel `max(role scope, grant)` je
 Zeile an, liest aber jeden Grant in einem Nachschlagen statt einem je Zeile (und
@@ -571,7 +562,7 @@ Agent-Seite, das Testen eines Drafts und das Stoppen eines Eval-Runs anbietet,
 und `AgentRead.can_publish` für das Veröffentlichen - sodass ein Viewer, dem run
 auf einem Agent gewährt wurde, die Bedienung dort und sonst nirgends sieht.
 
-Ein Kontext ohne Subjekt und eine leere Eingabe lösen beide vor jeder Abfrage
+Ein Principal ohne Subjekt und eine leere Eingabe lösen beide vor jeder Abfrage
 zur leeren Menge auf.
 
 Listen von Kontexten, Skills und Tresorschlüsseln liefern `can_edit` pro Ressource.
@@ -629,7 +620,7 @@ ist, noch Mitglied der Organisation ist - auch ein App-Admin, wie bei jeder
 Anfrage - und noch `workflows:run` auf dem Workflow hat, bei einem `test`-Run
 zusätzlich `workflows:edit`. Hat sich daran etwas geändert, schlägt der Run mit
 `PRINCIPAL_REVOKED` fehl, bevor der Handler des Knotens läuft. Ein Run braucht
-eine Person, in deren Namen er handelt, also kann ein Kontext ohne Subjekt keinen
+eine Person, in deren Namen er handelt, also kann ein Principal ohne Subjekt keinen
 starten.
 
 ## Eine Seite, die Daten liest { #a-page-that-reads-data }
@@ -685,17 +676,16 @@ im Scope `ALL`, weshalb sie zur Zielgruppe jeder Seite gehören.
 
 ## Wo die Tore sitzen { #where-the-gates-go }
 
-!!! danger "`require(...)` gehört an Collection-Routen, nicht an Routen je Ressource"
+!!! danger "`require(...)` gehört an Routen ohne `{id}`"
 
-    Das Auflisten, Anlegen und Lesen eines Katalogs trägt ein Rollentor. Alles,
-    was auf *einem* Agent, Skill oder einer Collection handelt, darf keines
-    tragen.
+    Das Auflisten, Anlegen und Lesen eines Katalogs trägt ein Berechtigungstor.
+    Eine Route mit `{id}` handelt auf einem Agent, Skill oder einer Collection
+    und darf keines tragen.
 
-    Ein Rollentor kann die Grants auf einer Zeile nicht sehen, also würde es
+    Ein Routentor kann die Grants auf einer Zeile nicht sehen, also würde es
     einen Viewer mit einem ausdrücklichen `edit`-Grant ablehnen, bevor
-    `resolve_access` dessen Zugriff je erweitert hätte - was "ein Grant
-    erweitert, was eine Rolle erlaubt" widerspricht. Routen je Ressource
-    übergeben die Entscheidung einem Service, der `resolve_access` aufruft.
+    `authorize` dessen Zugriff je erweitert hätte. Eine `{id}`-Route
+    übergibt die Entscheidung einem Service, der `authorize` aufruft.
 
     `tests/api/test_platform_routes.py` setzt beide Hälften durch.
 
@@ -709,8 +699,8 @@ Mitgliedschaft hinaus.
 
 Ein `require(runs:view)` auf Routenebene würde das `scope=own` eines Mitglieds
 ablehnen, bevor der Parameter je gelesen wurde. Also trägt die Route kein Tor,
-und `StatsService` trifft die Entscheidung — dasselbe Prinzip wie bei Routen je
-Ressource, dass die Schicht entscheidet, die die entscheidende Tatsache sehen
+und `StatsService` trifft die Entscheidung — dasselbe Prinzip wie bei einer
+`{id}`-Route, dass die Schicht entscheidet, die die entscheidende Tatsache sehen
 kann, wobei die Tatsache hier der Scope-Parameter ist statt eines Grants auf
 einer Zeile.
 
@@ -760,7 +750,7 @@ kann.**
 
 Konkret verlangt das Veröffentlichen eines Agents, der einen Delegate benennt,
 dass der Veröffentlichende `AGENTS_RUN` auf der Zeile dieses Delegates hält -
-über `resolve_access`, sodass ein ausdrücklicher Grant zählt und ein Viewer, mit
+über `authorize`, sodass ein ausdrücklicher Grant zählt und ein Viewer, mit
 dem ein Agent geteilt wurde, ihn pinnen kann. Zur Laufzeit wird nichts erneut
 geprüft: Die Delegation handelt als derselbe Nutzer, in derselben Organisation,
 auf den eigenen veröffentlichten Capabilities des Delegates.
@@ -800,20 +790,19 @@ Siehe [Scopes](reference/capabilities.md#scopes).
 
 ## Kontexte ohne Subjekt { #contexts-with-no-subject }
 
-`AuthContext.user_id` ist optional, und das ist eine Aussage und keine
+`Principal.user_id` ist optional, und das ist eine Aussage und keine
 Bequemlichkeit. Jeder Run auf dieser Plattform hat ein Subjekt: Budgets, Grants,
 das Audit-Protokoll und das Approval-Tor schlüsseln alle auf eines.
 
-- `AuthContext.anonymous()` ist der einzige Konstruktor für einen solchen
-  Kontext, sodass "woher kann ein subjektloser Kontext kommen" ein `grep` ist
+- `Principal.anonymous()` ist der einzige Konstruktor für einen solchen
+  Principal, sodass "woher kann ein subjektloser Principal kommen" ein `grep` ist
   statt eines Audits.
-- Seine Rolle ist der String `"anonymous"`, bewusst kein Mitglied von
-  `OrgRoleName` und kein Schlüssel von `ROLE_PERMS`, sodass er nie
-  Berechtigungen aus einer späteren Änderung an einem von beiden aufschnappen
-  kann.
-- `.permissions` gibt `{}` zurück, wenn es kein Subjekt gibt - geprüft am Subjekt
-  statt am Rollenstring, denn ein subjektloser Kontext, der mit `"owner"` gebaut
-  wurde, würde sonst jede Zeile in der Organisation erreichen.
+- Er hat kein `active_member_role`, sodass er nie Berechtigungen aus
+  `ROLE_PERMS` aufschnappen kann.
+- `PrincipalService.effective_permissions` gibt `{}` zurück, wenn es kein Subjekt
+  gibt - geprüft am Subjekt statt am Rollenstring, denn ein subjektloser
+  Principal, der mit `"owner"` gebaut wurde, würde sonst jede Zeile in der
+  Organisation erreichen.
 - `.subject_id` wirft `AuthorizationError`, statt `None` zurückzugeben: Ein
   authentifizierter Pfad, der so weit gekommen ist, hat eine Person, und die
   Abwesenheit weiterreisen zu lassen schreibt einen Eintrag, der niemanden
@@ -839,7 +828,7 @@ deaktivierter oder ausgeschiedener Absender wird stattdessen als unverknüpft
 behandelt: in einer Direktnachricht abgelehnt, in einem Raum unter dem Binding
 ausgeführt.
 
-`AuthContext.channel_identity_id` ist, wer es getippt hat, wenn das ein
+`Principal.channel_identity_id` ist, wer es getippt hat, wenn das ein
 Chat-Konto statt eines Mitglieds ist. Es trägt keine Befugnis - keine
 Berechtigung liest es - und existiert, damit ein Channel-Zug zurechenbar ist: Es
 wird auf `agent_runs` gestempelt, und dieses Chat-Konto später zu verknüpfen
@@ -881,8 +870,10 @@ ausführt, sodass ein Client, der diese APIs ignoriert, nichts gewinnt.
   Mitgliedschaft gelesen.
 - Der effektive Zugriff auf eine Zeile ist `max(role scope, grant)`. **Ein Grant
   erweitert; er verengt nie.**
-- `require(...)` gehört an **Collection**-Routen. Alles, was auf einer Zeile
-  handelt, übergibt die Entscheidung einem Service, der `resolve_access` aufruft.
+- `require(...)` gehört an Routen ohne `{id}`. Eine Route mit `{id}` übergibt
+  die Entscheidung einem Service, der `authorize` aufruft. Listen nutzen
+  `filter_query`.
+- `Auth` ist ein `Principal`.
 - Eine Seite, die Tabellendaten liest, wird mit dem Zugriff ihres **Besitzers**
   gelesen und nur mit dessen Einwilligung geteilt; sie zu erweitern ist Sache des
   Besitzers, und jeder andere stellt eine Anfrage.
@@ -892,7 +883,7 @@ ausführt, sodass ein Client, der diese APIs ignoriert, nichts gewinnt.
 
 ## Referenz { #reference }
 
-[Berechtigungskatalog (`Perm`, `Scope`, `AuthContext`)](reference/permissions.md)
+[Berechtigungskatalog (`Perm`, `Scope`, `Principal`)](reference/permissions.md)
 
 Installationsadministration über MCP erfordert das aktuelle Anwendungsadministrator-Flag und den separat genehmigten OAuth-Bereich `deployment:admin`. Dieser ist weder `Perm` noch Rollenberechtigung oder Vorgabe. Organisationsadministration kann ihn nicht verleihen. Nur ausdrücklich autorisierte externe Clients erhalten ihn; interne Agenten, Routinen und normale API-Schlüssel erben ihn nicht. Bestehende Verbindungen benötigen eine erneute Autorisierung. Siehe [MCP-Administration](mcp.de.md#administration-through-mcp).
 

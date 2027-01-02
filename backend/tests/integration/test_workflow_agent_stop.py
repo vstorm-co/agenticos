@@ -18,12 +18,12 @@ from pydantic_ai.models.function import AgentInfo, FunctionModel
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncEngine, async_sessionmaker
 
-from app.core.permissions import AuthContext
 from app.db.models.agent_run import AgentRun
 from app.db.models.organization import Organization
 from app.db.models.user import User
 from app.db.models.workflow_run import NodeAttempt, NodeRun, WorkflowRun
 from app.repositories import workflow_run as workflow_run_repo
+from app.services.authz.types import Credential, Execution, Principal
 from app.services.workflow_execution import WorkflowExecutionService, agent_stop
 from app.services.workflow_execution.exceptions import (
     WorkflowRunNotFoundError,
@@ -196,7 +196,17 @@ async def test_another_organization_cannot_stop_it(engine: AsyncEngine) -> None:
     async with seeded.factory() as db:
         outsider, elsewhere = await seed_member(db)
         await db.commit()
-        ctx = AuthContext(user_id=outsider.id, organization_id=elsewhere.id, role="owner")
+        ctx = Principal(
+            user_id=outsider.id,
+            organization_id=elsewhere.id,
+            active_member_role="owner",
+            account_is_app_admin=False,
+            execution=Execution.REQUEST,
+            credential=Credential.SESSION,
+            impersonator_id=None,
+            key_scopes=None,
+            deployment_admin_granted=False,
+        )
         with pytest.raises(WorkflowRunNotFoundError):
             await WorkflowExecutionService(db).stop_step_agent(ctx, seeded.run.id, step.id)
         assert not await workflow_run_repo.agent_stop_requested(

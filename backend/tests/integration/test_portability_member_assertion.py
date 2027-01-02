@@ -14,7 +14,6 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.agents.member_assertion import MEMBER_ASSERTION_PURPOSE
 from app.agents.spec import AgentSpec
 from app.core.exceptions import AppException, BadRequestError, NotFoundError
-from app.core.permissions import AuthContext
 from app.core.secret_kinds import (
     NOT_STORED_FOR_ADDRESS_REASON,
     ApiKeySecret,
@@ -25,6 +24,7 @@ from app.schemas.model_profile import MemberAssertion
 from app.schemas.resource_bundle import BundleImportChoice, BundleImportCreate, BundleResourceKind
 from app.services import model_profile
 from app.services.agent_registry import AgentRegistryService
+from app.services.authz.types import Principal
 from app.services.model_profile import ModelProfileService
 from app.services.organization_secret import OrganizationSecretService
 from app.services.portability import PortabilityService
@@ -42,7 +42,7 @@ def offline_gateway(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(ModelProfileService, "_listed_model", AsyncMock(return_value=None))
 
 
-async def _keys(db: AsyncSession, ctx: AuthContext) -> tuple[UUID, UUID]:
+async def _keys(db: AsyncSession, ctx: Principal) -> tuple[UUID, UUID]:
     vault = OrganizationSecretService(db)
     provider = await vault.create(
         ctx,
@@ -62,7 +62,7 @@ async def _keys(db: AsyncSession, ctx: AuthContext) -> tuple[UUID, UUID]:
 
 
 async def _exported_agent(
-    db: AsyncSession, ctx: AuthContext, assertion: dict[str, str | int | bool] | None
+    db: AsyncSession, ctx: Principal, assertion: dict[str, str | int | bool] | None
 ) -> tuple[BundleImportCreate, str, MemberAssertion | None]:
     """An agent on a gateway profile, exported with every copyable dependency."""
     provider, signing = await _keys(db, ctx)

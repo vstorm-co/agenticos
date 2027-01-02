@@ -168,6 +168,12 @@ class _Patched:
                 "app.services.authz.principals.member_repo.get_active",
                 new=AsyncMock(return_value=membership),
             ),
+            patch(
+                "app.services.authz.principals.user_repo.get_by_id",
+                new=AsyncMock(
+                    return_value=SimpleNamespace(id=USER, is_active=True, is_app_admin=False)
+                ),
+            ),
             # The run asked the person pressing, unless a test says otherwise, and
             # is parked on the one call these prompts belong to.
             patch(

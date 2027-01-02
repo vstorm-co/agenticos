@@ -23,12 +23,12 @@ from app.agents.model_resolver import ModelRequestSpec, ResolvedCredential
 from app.agents.spec import AgentSpec, CapabilityBindingSpec
 from app.agents.tool_identity import ASK_ALL_NEEDS_CONFIGURATION, ask_all_refused, hides_tools
 from app.core.exceptions import AppException, AuthorizationError, NotFoundError
-from app.core.permissions import AuthContext
 from app.core.secret_kinds import ApiKeySecret
 from app.db.models.agent import Agent
 from app.services.access import GrantLevel
 from app.services.agent_runner import AgentRunnerService, ApprovalChannel
 from app.services.agent_session import _refusal
+from app.services.authz.types import Credential, Execution, Principal
 
 pytestmark = [pytest.mark.anyio, pytest.mark.security]
 
@@ -57,11 +57,21 @@ def _agent(*, organization_id: uuid.UUID = ORG, owner: uuid.UUID = AUTHOR) -> Ag
 
 
 def _ctx(role: str, *, user_id: uuid.UUID = MEMBER, organization_id: uuid.UUID = ORG):
-    return AuthContext(user_id=user_id, organization_id=organization_id, role=role)
+    return Principal(
+        user_id=user_id,
+        organization_id=organization_id,
+        active_member_role=role,
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+    )
 
 
 async def _ask_all(
-    ctx: AuthContext,
+    ctx: Principal,
     agent: Agent,
     spec: AgentSpec,
     *,
@@ -69,7 +79,7 @@ async def _ask_all(
     requested: ApprovalMode = ApprovalMode.ASK_ALL,
 ) -> tuple[ApprovalMode, AsyncMock]:
     grants = AsyncMock(return_value=granted)
-    with patch("app.services.access.resource_grant_repo.get_level", new=grants):
+    with patch("app.services.authz.shareable.resource_grant_repo.get_level", new=grants):
         mode = await AgentRunnerService(MagicMock())._allowed_to_ask_all(
             ctx, requested, agent=agent, spec=spec
         )
@@ -97,7 +107,7 @@ class TestTheTurnsMode:
         ],
     )
     async def test_somebody_who_may_view_the_configuration_may_ask(
-        self, ctx: AuthContext, owner: uuid.UUID, granted: GrantLevel | None
+        self, ctx: Principal, owner: uuid.UUID, granted: GrantLevel | None
     ) -> None:
         mode, _grants = await _ask_all(ctx, _agent(owner=owner), _spec(), granted=granted)
 
@@ -133,7 +143,7 @@ class TestTheTurnsMode:
         grants = AsyncMock(return_value=GrantLevel.EDIT)
 
         with (
-            patch("app.services.access.resource_grant_repo.get_level", new=grants),
+            patch("app.services.authz.shareable.resource_grant_repo.get_level", new=grants),
             pytest.raises(AuthorizationError),
         ):
             await AgentRunnerService(MagicMock())._allowed_to_ask_all(

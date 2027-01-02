@@ -8,16 +8,28 @@ from httpx import ASGITransport, AsyncClient
 
 from app.api import deps
 from app.core.config import settings
-from app.core.permissions import AuthContext, OrgRoleName
+from app.core.permissions import OrgRoleName
 from app.main import app
 from app.schemas.channel_bot import ChannelBotRead
+from app.services.authz import Principal
+from app.services.authz.types import Credential, Execution
 from tests.test_whatsapp_bot import _row, _whatsapp
 
 pytestmark = pytest.mark.anyio
 
 
 async def _call(method: str, path: str, body: dict, *, role: str = OrgRoleName.ADMIN):
-    ctx = AuthContext(user_id=uuid.uuid4(), organization_id=uuid.uuid4(), role=role)
+    ctx = Principal(
+        user_id=uuid.uuid4(),
+        organization_id=uuid.uuid4(),
+        active_member_role=role,
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+    )
     bot = ChannelBotRead.model_validate(_row(), from_attributes=True)
     service = AsyncMock()
     service.create.return_value = bot

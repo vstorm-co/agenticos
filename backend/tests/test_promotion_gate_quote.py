@@ -9,14 +9,25 @@ from unittest.mock import AsyncMock, MagicMock
 import pytest
 
 from app.core.exceptions import ConcurrentChangeError
-from app.core.permissions import AuthContext
 from app.schemas.promotion_gate import PromotionGateRun
+from app.services.authz import Principal
+from app.services.authz.types import Credential, Execution
 from app.services.promotion_gate import PromotionGateService
 
 pytestmark = pytest.mark.anyio
 
 SUITE, SETTLED_MEANWHILE, VERSION = uuid.uuid4(), uuid.uuid4(), uuid.uuid4()
-CTX = AuthContext(user_id=uuid.uuid4(), organization_id=uuid.uuid4(), role="owner")
+CTX = Principal(
+    user_id=uuid.uuid4(),
+    organization_id=uuid.uuid4(),
+    active_member_role="owner",
+    account_is_app_admin=False,
+    execution=Execution.REQUEST,
+    credential=Credential.SESSION,
+    impersonator_id=None,
+    key_scopes=None,
+    deployment_admin_granted=False,
+)
 
 
 def _reading(*due: uuid.UUID, checking: uuid.UUID | None = None) -> SimpleNamespace:

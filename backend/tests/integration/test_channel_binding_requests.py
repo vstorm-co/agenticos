@@ -29,7 +29,7 @@ from app.core.exceptions import (
     NotFoundError,
     RateLimitError,
 )
-from app.core.permissions import CUSTOM_ROLE, AuthContext, OrgRoleName
+from app.core.permissions import CUSTOM_ROLE, OrgRoleName
 from app.db.models.agent import Agent
 from app.db.models.agent_exposure import AgentExposure
 from app.db.models.audit_log import AppAdminAuditLog
@@ -51,6 +51,7 @@ from app.schemas.channel_bot import ChannelBotUpdate
 from app.schemas.custom_role import CustomRoleCreate
 from app.services.agent_environment import AgentEnvironmentService
 from app.services.agent_exposure import AgentExposureService
+from app.services.authz import Principal
 from app.services.channel_binding_requests import (
     ChannelBindingRequestService,
     deciders,
@@ -82,14 +83,14 @@ class World:
 
     db: AsyncSession
     tenant: Tenant
-    admin: AuthContext
-    builder: AuthContext
-    other_builder: AuthContext
+    admin: Principal
+    builder: Principal
+    other_builder: Principal
     bot: ChannelBot
     agent: Agent
 
     @property
-    def owner(self) -> AuthContext:
+    def owner(self) -> Principal:
         return self.tenant.ctx
 
     @property
@@ -98,7 +99,7 @@ class World:
 
     async def file(
         self,
-        who: AuthContext | None = None,
+        who: Principal | None = None,
         *,
         kind: BindingRequestKind = BindingRequestKind.BIND,
         exposure_id: uuid.UUID | None = None,
@@ -639,7 +640,7 @@ class TestApprovingAtOnce:
                 await asyncio.sleep(0.3)
             return found
 
-        async def approve(who: AuthContext):
+        async def approve(who: Principal):
             async with factory() as session:
                 try:
                     settled = await ChannelBindingRequestService(session).approve(who, request.id)

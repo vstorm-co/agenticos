@@ -1,3 +1,5 @@
+from app.services.authz import Principal
+
 """What the case generator is shown, and what it is refused, against Postgres.
 
 The claims a mocked session cannot make:
@@ -17,7 +19,7 @@ import pytest
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.exceptions import BadRequestError, NotFoundError
-from app.core.permissions import AuthContext, OrgRoleName
+from app.core.permissions import OrgRoleName
 from app.db.models.agent import Agent
 from app.db.models.case_generation import CaseOrigin
 from app.db.models.rag_document import DocumentStatus
@@ -61,7 +63,7 @@ async def _owner(db):
     return await world.member(db, org, OrgRoleName.OWNER, person), org
 
 
-async def _grant_configuration(db: AsyncSession, ctx: AuthContext, agent: Agent) -> None:
+async def _grant_configuration(db: AsyncSession, ctx: Principal, agent: Agent) -> None:
     db.add(
         ResourceGrant(
             organization_id=ctx.organization_id,

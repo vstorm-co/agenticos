@@ -1,23 +1,20 @@
 """Context-file repository (PostgreSQL async).
 
-Listing a context file is not a plain org filter: what a member sees depends on
-their role scope and on what was shared with them, so `list_visible` takes the
-predicate pieces the access layer resolved rather than re-deriving them here -
-the same shape `skill_repo` uses.
+Listing builds a product `Select`; view reach is applied by
+`AuthorizationService.filter_query`.
 """
 
 from collections.abc import Sequence
 from typing import Literal
 from uuid import UUID
 
-from sqlalchemy import func, or_, select
+from sqlalchemy import Select, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.permissions import Scope
 from app.db.models.context import ContextFile
 from app.db.models.resource_grant import Visibility
 from app.repositories._search import contains_ci
-from app.repositories._visibility import visible_to_caller
+from app.repositories._visibility import shared_with_caller
 
 ContextSort = Literal["name", "updated"]
 
@@ -64,48 +61,43 @@ async def get_many(
     return {file.id: file for file in result.scalars().all()}
 
 
-async def list_visible(
-    db: AsyncSession,
+def _order_by(sort: ContextSort):
+    return (
+        (
+            func.coalesce(ContextFile.updated_at, ContextFile.created_at).desc(),
+            ContextFile.name.asc(),
+        )
+        if sort == "updated"
+        else (ContextFile.name.asc(),)
+    )
+
+
+def listing_select(
     *,
     organization_id: UUID,
     user_id: UUID,
-    view_scope: Scope,
-    shared_ids: list[UUID],
     shared_with_me: bool = False,
+    shared_org_ids: Sequence[UUID] = (),
     search: str | None = None,
     only_ids: Sequence[UUID] | None = None,
     sort: ContextSort = "name",
-    skip: int = 0,
-    limit: int = 50,
-) -> tuple[list[ContextFile], int]:
-    """The context files one member may see, filtered and paged, with the total.
+) -> Select[ContextFile]:
+    """Product-only `Select` for context listing (no see-all / grant view authz).
 
-    Args:
-        view_scope: How far the caller may see before explicit grants.
-        shared_ids: File ids explicitly shared with this member.
-        shared_with_me: Narrow to rows deliberately shared with the caller -
-            org-visible or explicitly granted, and not their own.
-        only_ids: Narrow to these rows, on top of the visibility rules - the
-            files shared with one group, when the page is grouped by one.
-
-    Search covers the name and the description because those are what a person
-    remembers about a file - the body is what the *model* reads, and matching on
-    it would return rows whose visible text explains nothing about why they
-    matched. Sorting by "updated" falls back to `created_at`, which is never
-    null, so a file written and never edited still sorts by when it arrived.
+    Pair with `AuthorizationService.filter_query(principal, Action.CONTEXT_VIEW, q)`.
+    `shared_with_me` is a product narrowing; grant ids feed that clause only.
     """
     where = [ContextFile.organization_id == organization_id]
-    where.append(
-        visible_to_caller(
-            ContextFile.owner_user_id,
-            ContextFile.visibility,
-            ContextFile.id,
-            user_id=user_id,
-            scope=view_scope,
-            shared_ids=shared_ids,
-            shared_with_me=shared_with_me,
+    if shared_with_me:
+        where.append(
+            shared_with_caller(
+                ContextFile.owner_user_id,
+                ContextFile.visibility,
+                ContextFile.id,
+                user_id=user_id,
+                shared_ids=shared_org_ids,
+            )
         )
-    )
     if search:
         where.append(
             or_(
@@ -115,20 +107,20 @@ async def list_visible(
         )
     if only_ids is not None:
         where.append(ContextFile.id.in_(only_ids))
+    return select(ContextFile).where(*where).order_by(*_order_by(sort))
 
-    order_by = (
-        (
-            func.coalesce(ContextFile.updated_at, ContextFile.created_at).desc(),
-            ContextFile.name.asc(),
-        )
-        if sort == "updated"
-        else (ContextFile.name.asc(),)
-    )
-    items = await db.execute(
-        select(ContextFile).where(*where).order_by(*order_by).offset(skip).limit(limit)
-    )
-    total = await db.scalar(select(func.count(ContextFile.id)).where(*where))
-    return list(items.scalars().all()), total or 0
+
+async def page_listing(
+    db: AsyncSession,
+    query: Select[ContextFile],
+    *,
+    skip: int,
+    limit: int,
+) -> tuple[list[ContextFile], int]:
+    """Page and count an already-scoped context listing `Select`."""
+    total = await db.scalar(select(func.count()).select_from(query.subquery())) or 0
+    result = await db.execute(query.offset(skip).limit(limit))
+    return list(result.scalars().all()), total
 
 
 async def create(

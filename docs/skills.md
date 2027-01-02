@@ -1153,7 +1153,7 @@ visibility plus per-row grants on top of the role. See
     Every run of the agent reads the body and the files, whoever ran it — so
     publishing requires the **publisher** to hold `skills:view` on that row.
 
-That check goes through `resolve_access`, so a grant counts: a member who was
+That check goes through `AuthorizationService.authorize`, so a grant counts: a member who was
 shared one skill can bind it without being promoted.
 
 A skill they cannot reach is refused as `Skill not found: <id>`, worded identically
@@ -1173,7 +1173,7 @@ already follow, that
 The alternative is worse in two specific ways:
 
 - Every context with no subject — an API key, an embedded widget, a channel message
-  — is refused by `resolve_access` by design, so a per-runner check would strip
+  — is refused by `AuthorizationService.authorize` by design, so a per-runner check would strip
   every skill from exactly those surfaces.
 - Where there _is_ a subject, one published version would give a member — whose
   role reaches shared skills only — thinner instructions than it gives a builder,

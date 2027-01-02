@@ -188,7 +188,7 @@ _KEY = "sk-ant-api03-ABCDEFGHIJKLMNOPQR"
 
 
 def _user() -> MagicMock:
-    return MagicMock(id=uuid.uuid4(), full_name="Ada Lovelace")
+    return MagicMock(id=uuid.uuid4(), full_name="Ada Lovelace", is_app_admin=False)
 
 
 def _db() -> MagicMock:
@@ -612,12 +612,12 @@ class TestWhoTheRunBelongsTo:
             await _run(_db(), user=user, organization_id=organization_id)
 
         ctx = runner.prepare.call_args.args[0]
-        assert (ctx.user_id, ctx.organization_id, ctx.role) == (
+        assert (ctx.user_id, ctx.organization_id, ctx.active_member_role) == (
             user.id,
             organization_id,
             OrgRoleName.VIEWER,
         )
-        assert ctx.is_app_admin is False
+        assert ctx.account_is_app_admin is False
 
     async def test_a_chatter_who_is_no_longer_a_member_never_opens_a_run(self):
         """A socket outlives a membership; the run must not outlive it too."""

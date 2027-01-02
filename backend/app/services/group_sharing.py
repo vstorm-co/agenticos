@@ -14,7 +14,6 @@ from uuid import UUID
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.exceptions import NotFoundError
-from app.core.permissions import AuthContext, Scope
 from app.db.models.group import Group
 from app.db.models.resource_grant import GrantLevel
 from app.repositories import (
@@ -37,10 +36,9 @@ from app.services.access import (
     SKILL,
     OwnedResource,
     ResourceType,
-    accessible_ids,
-    visible_resource_ids,
 )
-from app.services.authz import PrincipalService
+from app.services.authz import Action, AuthorizationService, action_for
+from app.services.authz.types import Principal
 from app.services.sharing import SharingService
 
 _KINDS: dict[str, ResourceType] = {
@@ -64,7 +62,7 @@ class GroupSharingService:
     def __init__(self, db: AsyncSession) -> None:
         self.db = db
 
-    async def shareable(self, ctx: AuthContext, group_id: UUID) -> list[GroupResource]:
+    async def shareable(self, ctx: Principal, group_id: UUID) -> list[GroupResource]:
         """What the caller could share with this group that it does not have yet.
 
         Everything they may edit, of every kind - editing is what sharing takes -
@@ -78,9 +76,13 @@ class GroupSharingService:
             )
         }
         offered: list[GroupResource] = []
+        principal = ctx
+        authz = AuthorizationService(self.db)
         for key, rows in (await self._candidates(ctx)).items():
             kind = _KINDS[key]
-            editable = await accessible_ids(self.db, ctx, rows, kind.edit, resource_type=kind)
+            action = action_for(kind.key, kind.edit)
+            assert action is not None
+            editable = await authz.accessible_ids(principal, action, rows)
             offered.extend(
                 GroupResource.model_validate(
                     {"kind": key, "id": row.id, "name": _name(row), "level": "use"}
@@ -92,7 +94,7 @@ class GroupSharingService:
 
     async def share(
         self,
-        ctx: AuthContext,
+        ctx: Principal,
         group_id: UUID,
         items: Sequence[GroupShareItem],
         *,
@@ -117,7 +119,7 @@ class GroupSharingService:
                 ctx, row, resource_type=_KINDS[item.kind], group_id=group.id, level=level
             )
 
-    async def _group(self, ctx: AuthContext, group_id: UUID) -> Group:
+    async def _group(self, ctx: Principal, group_id: UUID) -> Group:
         group = await group_repo.get(
             self.db, organization_id=ctx.organization_id, group_id=group_id
         )
@@ -125,52 +127,30 @@ class GroupSharingService:
             raise NotFoundError(message="Group not found", details={"group_id": group_id})
         return group
 
-    async def _candidates(self, ctx: AuthContext) -> dict[str, Sequence[OwnedResource]]:
+    async def _candidates(self, ctx: Principal) -> dict[str, Sequence[OwnedResource]]:
         """The caller's visible rows of every kind, before narrowing to what they may edit."""
         org, user_id = ctx.organization_id, ctx.user_id
         if user_id is None:
             return {}
 
-        async def reach(kind: ResourceType) -> tuple[Scope, list[UUID]]:
-            shared = await visible_resource_ids(self.db, ctx, resource_type=kind, perm=kind.view)
-            return PrincipalService.scope_for(ctx, kind.view), shared or []
+        principal = ctx
+        authz = AuthorizationService(self.db)
 
-        view_scope, shared = await reach(AGENT)
-        agents, _ = await agent_repo.list_visible(
-            self.db,
-            organization_id=org,
-            user_id=user_id,
-            view_scope=view_scope,
-            shared_ids=shared,
-            limit=_OFFERED,
-        )
-        view_scope, shared = await reach(SKILL)
-        skills, _ = await skill_repo.list_visible(
-            self.db,
-            organization_id=org,
-            user_id=user_id,
-            view_scope=view_scope,
-            shared_ids=shared,
-            limit=_OFFERED,
-        )
-        view_scope, shared = await reach(CONTEXT)
-        files, _ = await context_repo.list_visible(
-            self.db,
-            organization_id=org,
-            user_id=user_id,
-            view_scope=view_scope,
-            shared_ids=shared,
-            limit=_OFFERED,
-        )
-        view_scope, shared = await reach(ARTIFACT)
-        apps, _ = await artifact_repo.list_visible(
-            self.db,
-            organization_id=org,
-            user_id=user_id,
-            view_scope=view_scope,
-            shared_ids=shared,
-            limit=_OFFERED,
-        )
+        q = agent_repo.listing_select(organization_id=org, user_id=user_id)
+        q = await authz.filter_query(principal, Action.AGENTS_VIEW, q)
+        agents, _ = await agent_repo.paginate_listing(self.db, q, limit=_OFFERED)
+
+        q = skill_repo.listing_select(organization_id=org, user_id=user_id)
+        q = await authz.filter_query(principal, Action.SKILLS_VIEW, q)
+        skills, _ = await skill_repo.page_listing(self.db, q, skip=0, limit=_OFFERED)
+
+        q = context_repo.listing_select(organization_id=org, user_id=user_id)
+        q = await authz.filter_query(principal, Action.CONTEXT_VIEW, q)
+        files, _ = await context_repo.page_listing(self.db, q, skip=0, limit=_OFFERED)
+
+        q = artifact_repo.listing_select(organization_id=org, user_id=user_id)
+        q = await authz.filter_query(principal, Action.ARTIFACTS_VIEW, q)
+        apps, _ = await artifact_repo.page_listing(self.db, q, skip=0, limit=_OFFERED)
         servers, _ = await mcp_connection_repo.list_org_scoped(self.db, organization_id=org)
         return {
             AGENT.key: agents,
@@ -181,9 +161,7 @@ class GroupSharingService:
             MCP_CONNECTION.key: servers,
         }
 
-    async def _load(
-        self, ctx: AuthContext, kind: str, ids: list[UUID]
-    ) -> dict[UUID, OwnedResource]:
+    async def _load(self, ctx: Principal, kind: str, ids: list[UUID]) -> dict[UUID, OwnedResource]:
         """Rows of one kind, by id, inside the caller's organization."""
         org = ctx.organization_id
         if kind == AGENT.key:

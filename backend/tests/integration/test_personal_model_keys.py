@@ -9,7 +9,6 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.exceptions import AuthorizationError, BadRequestError, NotFoundError
-from app.core.permissions import AuthContext
 from app.core.secret_kinds import ApiKeySecret, SecretKind, unseal_secret
 from app.core.vault import VaultScope
 from app.db.models.credential import ModelProfile
@@ -17,13 +16,14 @@ from app.db.models.organization import Organization, OrganizationMember
 from app.db.models.user import User
 from app.repositories import personal_model_key as key_repo
 from app.schemas.personal_model_key import PersonalModelDestination, PersonalModelKeyCreate
+from app.services.authz.types import Credential, Execution, Principal
 from app.services.personal_data import PersonalDataService
 from app.services.personal_model_key import PersonalModelKeyService
 
 pytestmark = [pytest.mark.anyio, pytest.mark.security]
 
 
-async def setup(db: AsyncSession) -> tuple[AuthContext, AuthContext, ModelProfile]:
+async def setup(db: AsyncSession) -> tuple[Principal, Principal, ModelProfile]:
     first = User(email=f"{uuid4()}@example.com", hashed_password="x", is_active=True)
     second = User(email=f"{uuid4()}@example.com", hashed_password="x", is_active=True)
     db.add_all([first, second])
@@ -50,8 +50,28 @@ async def setup(db: AsyncSession) -> tuple[AuthContext, AuthContext, ModelProfil
     db.add(held)
     await db.flush()
     return (
-        AuthContext(user_id=first.id, organization_id=org.id, role="member"),
-        AuthContext(user_id=second.id, organization_id=org.id, role="member"),
+        Principal(
+            user_id=first.id,
+            organization_id=org.id,
+            active_member_role="member",
+            account_is_app_admin=False,
+            execution=Execution.REQUEST,
+            credential=Credential.SESSION,
+            impersonator_id=None,
+            key_scopes=None,
+            deployment_admin_granted=False,
+        ),
+        Principal(
+            user_id=second.id,
+            organization_id=org.id,
+            active_member_role="member",
+            account_is_app_admin=False,
+            execution=Execution.REQUEST,
+            credential=Credential.SESSION,
+            impersonator_id=None,
+            key_scopes=None,
+            deployment_admin_granted=False,
+        ),
         held,
     )
 

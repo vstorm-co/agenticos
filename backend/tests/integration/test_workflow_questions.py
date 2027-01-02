@@ -16,7 +16,7 @@ from app.agents.spec import AgentSpec, CapabilityBindingSpec
 from app.core.background import discard_deferred
 from app.core.config import settings
 from app.core.exceptions import AuthorizationError, BadRequestError
-from app.core.permissions import AuthContext, Perm
+from app.core.permissions import Perm
 from app.db.models.agent_run import AgentRun, RunStatus
 from app.db.models.resource_grant import ResourceGrant
 from app.db.models.workflow_run import (
@@ -30,6 +30,8 @@ from app.repositories import agent_run as agent_run_repo
 from app.repositories import workflow_run as workflow_run_repo
 from app.services.agent_registry import AgentRegistryService
 from app.services.approvals import ApprovalService
+from app.services.authz import Principal
+from app.services.authz.types import Credential, Execution
 from app.services.workflow_execution import WorkflowExecutionService, dispatcher
 from app.services.workflow_execution.reconciler import WorkflowReconcilerService
 from tests.integration.test_workflow_agent_node import _edge, _graph, _profile, _tenant
@@ -87,7 +89,19 @@ async def _seed(
 ) -> tuple[SeededRun, _Planner]:
     member = await _tenant(engine)
     profile = await _profile(engine, member[1])
-    ctx = AuthContext(user_id=member[0].id, organization_id=member[1].id, role="owner")
+    ctx = Principal(
+        active_member_role="owner",
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.NONE
+        if Execution.REQUEST in (Execution.JOB, Execution.TRIGGER_FIRE, Execution.WORKFLOW_DISPATCH)
+        else Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+        user_id=member[0].id,
+        organization_id=member[1].id,
+    )
     from sqlalchemy.ext.asyncio import async_sessionmaker
 
     async with async_sessionmaker(engine, expire_on_commit=False)() as db:
@@ -224,7 +238,20 @@ async def test_an_editor_cannot_answer_as_another_person_and_a_cross_tenant_run_
     async with seeded.factory() as db:
         service = WorkflowExecutionService(db)
         [waiting] = await service.questions(seeded.ctx, seeded.run.id)
-        other = AuthContext(user_id=uuid.uuid4(), organization_id=seeded.org.id, role="owner")
+        other = Principal(
+            active_member_role="owner",
+            account_is_app_admin=False,
+            execution=Execution.REQUEST,
+            credential=Credential.NONE
+            if Execution.REQUEST
+            in (Execution.JOB, Execution.TRIGGER_FIRE, Execution.WORKFLOW_DISPATCH)
+            else Credential.SESSION,
+            impersonator_id=None,
+            key_scopes=None,
+            deployment_admin_granted=False,
+            user_id=uuid.uuid4(),
+            organization_id=seeded.org.id,
+        )
         assert await service.questions(other, seeded.run.id) == []
         assert (await service.list_waiting_questions(other, skip=0, limit=5)).total == 0
         for user_id, api_key_id, key_scopes in (
@@ -232,12 +259,17 @@ async def test_an_editor_cannot_answer_as_another_person_and_a_cross_tenant_run_
             (seeded.principal.id, uuid.uuid4(), None),
             (seeded.principal.id, None, frozenset({Perm.WORKFLOWS_VIEW})),
         ):
-            outside_session = AuthContext(
+            outside_session = Principal(
+                active_member_role="owner",
+                account_is_app_admin=False,
+                execution=Execution.REQUEST,
+                credential=Credential.API_KEY,
+                impersonator_id=None,
+                key_scopes=key_scopes,
+                deployment_admin_granted=False,
                 user_id=user_id,
                 organization_id=seeded.org.id,
-                role="owner",
                 api_key_id=api_key_id,
-                key_scopes=key_scopes,
             )
             assert (
                 await service.list_waiting_questions(outside_session, skip=0, limit=5)
@@ -248,7 +280,20 @@ async def test_an_editor_cannot_answer_as_another_person_and_a_cross_tenant_run_
             )
         from app.services.workflow_execution.exceptions import WorkflowRunNotFoundError
 
-        alien = AuthContext(user_id=seeded.principal.id, organization_id=uuid.uuid4(), role="owner")
+        alien = Principal(
+            active_member_role="owner",
+            account_is_app_admin=False,
+            execution=Execution.REQUEST,
+            credential=Credential.NONE
+            if Execution.REQUEST
+            in (Execution.JOB, Execution.TRIGGER_FIRE, Execution.WORKFLOW_DISPATCH)
+            else Credential.SESSION,
+            impersonator_id=None,
+            key_scopes=None,
+            deployment_admin_granted=False,
+            user_id=seeded.principal.id,
+            organization_id=uuid.uuid4(),
+        )
         assert (await service.list_waiting_questions(alien, skip=0, limit=5)).total == 0
         with pytest.raises(WorkflowRunNotFoundError):
             await service.questions(alien, seeded.run.id)
@@ -262,7 +307,19 @@ async def test_question_controls_follow_current_run_grants_without_a_role_gate(
 
     seeded, planner = await _seed(engine, monkeypatch, rounds=1)
     await drive(seeded)
-    viewer = AuthContext(user_id=seeded.principal.id, organization_id=seeded.org.id, role="viewer")
+    viewer = Principal(
+        active_member_role="viewer",
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.NONE
+        if Execution.REQUEST in (Execution.JOB, Execution.TRIGGER_FIRE, Execution.WORKFLOW_DISPATCH)
+        else Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+        user_id=seeded.principal.id,
+        organization_id=seeded.org.id,
+    )
     async with seeded.factory() as db:
         service = WorkflowExecutionService(db)
         [original] = await service.questions(seeded.ctx, seeded.run.id)

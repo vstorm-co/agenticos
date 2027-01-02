@@ -75,13 +75,19 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.config import settings
 from app.core.exceptions import BadRequestError
 from app.core.field_errors import field_problems
-from app.core.permissions import AuthContext, Perm
 from app.repositories import virtual_table_repo
 from app.repositories import workflow as workflow_repo
 from app.repositories import workflow_file as workflow_file_repo
 from app.repositories import workflow_run as workflow_run_repo
 from app.schemas.virtual_table import ColumnDef, FilterValue
-from app.services.access import TABLE, WORKFLOW, can_read_workflow_task, resolve_access
+from app.services.access import can_read_workflow_task
+from app.services.authz import (
+    Action,
+    AuthorizationService,
+    Principal,
+    TableTarget,
+    WorkflowTarget,
+)
 from app.workflows import _registry
 from app.workflows.contracts.definition import TRIGGER_CATEGORY, NodeDefinition, Port
 from app.workflows.contracts.io import (
@@ -164,7 +170,7 @@ def graph_size_problems(graph: WorkflowGraph) -> Problems:
     return problems
 
 
-async def validate_graph(db: AsyncSession, ctx: AuthContext, graph: WorkflowGraph) -> WorkflowGraph:
+async def validate_graph(db: AsyncSession, ctx: Principal, graph: WorkflowGraph) -> WorkflowGraph:
     """Check every publish-time rule and return the graph with derived scopes.
 
     Raises:
@@ -642,7 +648,7 @@ def _error_port_clash_problems(graph: WorkflowGraph, definitions: DefinitionMap)
 
 
 async def _resource_problems(
-    db: AsyncSession, ctx: AuthContext, graph: WorkflowGraph, definitions: DefinitionMap
+    db: AsyncSession, ctx: Principal, graph: WorkflowGraph, definitions: DefinitionMap
 ) -> Problems:
     """What each node's config names, checked against the graph's author, and the
     publish-time rules its config must meet.
@@ -675,7 +681,7 @@ async def _resource_problems(
 
 
 async def _table_binding_problems(
-    db: AsyncSession, ctx: AuthContext, graph: WorkflowGraph
+    db: AsyncSession, ctx: Principal, graph: WorkflowGraph
 ) -> Problems:
     problems: Problems = []
     for field, ref in graph_table_refs(graph):
@@ -706,9 +712,7 @@ def graph_file_refs(graph: WorkflowGraph) -> Iterator[tuple[str, FileRef]]:
                 yield f"nodes.{node.id}.pinned_output", ref
 
 
-async def file_binding_problems(
-    db: AsyncSession, ctx: AuthContext, graph: WorkflowGraph
-) -> Problems:
+async def file_binding_problems(db: AsyncSession, ctx: Principal, graph: WorkflowGraph) -> Problems:
     """Whether each `FileRef` a binding names is a file its author may hand a run.
 
     A file belongs to its producing run. The author needs access to its workflow
@@ -737,13 +741,20 @@ async def file_binding_problems(
             if run is not None
             else None
         )
+        workflow_ok = False
+        if workflow is not None:
+            workflow_ok = (
+                await AuthorizationService(db).authorize(
+                    ctx,
+                    Action.WORKFLOWS_VIEW,
+                    WorkflowTarget(workflow_id=workflow.id, row=workflow),
+                )
+            ).allowed
         if (
             run is None
             or workflow is None
             or (ctx.api_key_id is not None and not run.public_origin)
-            or not await resolve_access(
-                db, ctx, workflow, Perm.WORKFLOWS_VIEW, resource_type=WORKFLOW
-            )
+            or not workflow_ok
             or not await can_read_workflow_task(db, ctx, run)
         ):
             problems.append((field, "This file does not exist or is not accessible"))
@@ -751,7 +762,7 @@ async def file_binding_problems(
 
 
 async def table_ref_problems(
-    db: AsyncSession, ctx: AuthContext, ref: TableIORef, *, field: str
+    db: AsyncSession, ctx: Principal, ref: TableIORef, *, field: str
 ) -> Problems:
     """Whether `ref` still names a table `ctx` can read, at a schema that fits it.
 
@@ -762,7 +773,16 @@ async def table_ref_problems(
     table = await virtual_table_repo.get_table(
         db, ref.table_id, organization_id=ctx.organization_id
     )
-    if table is None or not await resolve_access(db, ctx, table, TABLE.view, resource_type=TABLE):
+    table_ok = False
+    if table is not None:
+        table_ok = (
+            await AuthorizationService(db).authorize(
+                ctx,
+                Action.TABLES_VIEW,
+                TableTarget(table_id=table.id, row=table),
+            )
+        ).allowed
+    if table is None or not table_ok:
         return [(field, "This table does not exist or is not accessible")]
     if table.schema_version != ref.schema_version:
         return [(field, "This table's schema has changed since this binding was made")]

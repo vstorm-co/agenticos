@@ -88,13 +88,13 @@ async def test_worker_rechecks_the_starters_authority_after_enqueue(
 
         model.assert_awaited_once()
         acting = model.await_args.args[0]
-        assert (acting.user_id, acting.role, acting.execution) == (
+        assert (acting.user_id, acting.active_member_role, acting.execution) == (
             ctx.subject_id,
             OrgRoleName.OPERATOR.value,
             "job",
         )
         # Account-admin may be a fact; deferred execution refuses bypass.
-        assert acting.is_app_admin is True
+        assert acting.account_is_app_admin is True
         assert PrincipalService.app_admin_bypass_for(acting) is False
         assert misses == 1
         assert verdict is not None and verdict.signal == "answer"

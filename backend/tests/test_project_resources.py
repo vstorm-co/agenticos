@@ -6,7 +6,7 @@ from uuid import uuid4
 import pytest
 
 from app.core.exceptions import AuthorizationError, BadRequestError, NotFoundError
-from app.core.permissions import AuthContext, OrgRoleName
+from app.core.permissions import OrgRoleName
 from app.db.models.agent import Agent
 from app.db.models.artifact import Artifact
 from app.db.models.project_resource import ProjectResource
@@ -14,14 +14,36 @@ from app.db.models.project_resource import ProjectResourceKind as Kind
 from app.schemas.project import ProjectCreate
 from app.schemas.project_resource import ProjectResourceRef
 from app.services import project_resources as module
+from app.services.authz import Decision, Principal, Reason
+from app.services.authz.types import Credential, Execution
 from app.services.project_resources import ProjectResourceService
 
 pytestmark = [pytest.mark.anyio, pytest.mark.security]
 
 
+def _allowed() -> Decision:
+    return Decision(Reason.ALLOWED)
+
+
+def _denied() -> Decision:
+    return Decision(Reason.NOT_ADMITTED)
+
+
 @pytest.fixture
 def setup(monkeypatch):
-    ctx = AuthContext(user_id=uuid4(), organization_id=uuid4(), role=OrgRoleName.OWNER)
+    ctx = Principal(
+        user_id=uuid4(),
+        organization_id=uuid4(),
+        active_member_role=OrgRoleName.OWNER,
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+        custom_role_id=None,
+        role_perms=None,
+    )
     project_id = uuid4()
     service = ProjectResourceService(AsyncMock())
     monkeypatch.setattr(service.projects, "get", AsyncMock())
@@ -37,8 +59,12 @@ def setup(monkeypatch):
         setattr(repo, method, AsyncMock())
     repo.list_resources.return_value = []
     monkeypatch.setattr(module, "resource_repo", repo)
-    monkeypatch.setattr(module, "accessible_ids", AsyncMock(return_value=set()))
-    monkeypatch.setattr(module, "resolve_access", AsyncMock(return_value=True))
+    monkeypatch.setattr(
+        module.AuthorizationService, "accessible_ids", AsyncMock(return_value=set())
+    )
+    monkeypatch.setattr(
+        module.AuthorizationService, "authorize", AsyncMock(return_value=_allowed())
+    )
     return service, ctx, project_id, repo
 
 
@@ -57,7 +83,9 @@ async def test_visible_resources_search_and_apps_without_description(setup, monk
     links = [(ProjectResource(is_entrypoint=False), row) for row in (agent, hidden)]
     repo.list_resources.side_effect = [links, [], [(ProjectResource(is_entrypoint=False), app)], []]
     monkeypatch.setattr(
-        module, "accessible_ids", AsyncMock(side_effect=[{agent.id}, set(), {app.id}, set()])
+        module.AuthorizationService,
+        "accessible_ids",
+        AsyncMock(side_effect=[{agent.id}, set(), {app.id}, set()]),
     )
     result = await service.list_resources(ctx, project_id, search="research")
     assert [item.resource_id for item in result.items] == [agent.id]
@@ -67,7 +95,9 @@ async def test_visible_resources_search_and_apps_without_description(setup, monk
     assert result.items[0].avatar_color == 3
     assert "private-picture" not in result.model_dump_json()
     repo.list_resources.side_effect = [[], [], [(ProjectResource(is_entrypoint=False), app)], []]
-    monkeypatch.setattr(module, "accessible_ids", AsyncMock(return_value={app.id}))
+    monkeypatch.setattr(
+        module.AuthorizationService, "accessible_ids", AsyncMock(return_value={app.id})
+    )
     result = await service.list_resources(ctx, project_id)
     assert result.items[0].description is None
     assert result.items[0].name == "Sales dashboard"
@@ -80,8 +110,18 @@ async def test_initial_links_require_creation_and_an_entrypoint_in_the_batch(set
     create = AsyncMock()
     monkeypatch.setattr(service.projects, "create", create)
     data = ProjectCreate(name="New", backend="state")
-    viewer = AuthContext(
-        user_id=ctx.user_id, organization_id=ctx.organization_id, role=OrgRoleName.VIEWER
+    viewer = Principal(
+        user_id=ctx.user_id,
+        organization_id=ctx.organization_id,
+        active_member_role=OrgRoleName.VIEWER,
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+        custom_role_id=None,
+        role_perms=None,
     )
     with pytest.raises(AuthorizationError):
         await service.create_with_resources(viewer, data, resources=[], main_workflow_id=None)
@@ -115,7 +155,11 @@ async def test_add_validates_entire_batch_before_writing(setup, monkeypatch, mis
     service, ctx, project_id, repo = setup
     agent = Agent(id=uuid4(), name="Visible")
     repo.get_resource.side_effect = [agent, None if missing else agent]
-    monkeypatch.setattr(module, "resolve_access", AsyncMock(side_effect=[True, False]))
+    monkeypatch.setattr(
+        module.AuthorizationService,
+        "authorize",
+        AsyncMock(side_effect=[_allowed(), _denied()]),
+    )
     refs = [ProjectResourceRef(kind=Kind.AGENT, resource_id=uuid4()) for _ in range(2)]
     with pytest.raises(NotFoundError):
         await service.add(ctx, project_id, refs)

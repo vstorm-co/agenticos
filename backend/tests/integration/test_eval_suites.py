@@ -39,7 +39,7 @@ from app.core.exceptions import (
     NotFoundError,
     SystemAgentRestrictedError,
 )
-from app.core.permissions import CUSTOM_ROLE, AuthContext, OrgRoleName, Perm, Scope
+from app.core.permissions import CUSTOM_ROLE, OrgRoleName, Perm, Scope
 from app.db.models.agent import Agent, AgentVersion
 from app.db.models.agent_environment import AgentEnvironment
 from app.db.models.agent_run import AgentRun
@@ -64,10 +64,11 @@ from app.schemas.eval_suite import (
 )
 from app.schemas.scoring import DatasetScoring
 from app.schemas.skill import SkillUpdate
-from app.services.access import resolve_access
 from app.services.agent_environment import AgentEnvironmentService
 from app.services.agent_registry import AgentRegistryService, PublishedCandidate
 from app.services.agent_runner import AgentRunnerService
+from app.services.authz import Principal
+from app.services.authz.types import Credential, Execution
 from app.services.dataset import DatasetService
 from app.services.eval_run import EvalRunService
 from app.services.eval_run_worker import EvalRunWorker
@@ -94,7 +95,7 @@ async def _user(db: AsyncSession) -> User:
     return user
 
 
-async def _owner(db: AsyncSession) -> AuthContext:
+async def _owner(db: AsyncSession) -> Principal:
     user = await _user(db)
     org = Organization(
         id=uuid.uuid4(),
@@ -108,10 +109,20 @@ async def _owner(db: AsyncSession) -> AuthContext:
         OrganizationMember(id=uuid.uuid4(), organization_id=org.id, user_id=user.id, role="owner")
     )
     await db.flush()
-    return AuthContext(user_id=user.id, organization_id=org.id, role=OrgRoleName.OWNER.value)
+    return Principal(
+        user_id=user.id,
+        organization_id=org.id,
+        active_member_role=OrgRoleName.OWNER.value,
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+    )
 
 
-async def _member(db: AsyncSession, ctx: AuthContext, role: OrgRoleName) -> AuthContext:
+async def _member(db: AsyncSession, ctx: Principal, role: OrgRoleName) -> Principal:
     user = await _user(db)
     db.add(
         OrganizationMember(
@@ -119,11 +130,21 @@ async def _member(db: AsyncSession, ctx: AuthContext, role: OrgRoleName) -> Auth
         )
     )
     await db.flush()
-    return AuthContext(user_id=user.id, organization_id=ctx.organization_id, role=role.value)
+    return Principal(
+        user_id=user.id,
+        organization_id=ctx.organization_id,
+        active_member_role=role.value,
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+    )
 
 
 async def _agent(
-    db: AsyncSession, ctx: AuthContext, *, spec: dict[str, Any] | None = None
+    db: AsyncSession, ctx: Principal, *, spec: dict[str, Any] | None = None
 ) -> tuple[Agent, AgentVersion]:
     """An agent with one published version, served by its default environment."""
     agent = Agent(
@@ -163,7 +184,7 @@ async def _agent(
 
 async def _dataset(
     db: AsyncSession,
-    ctx: AuthContext,
+    ctx: Principal,
     *,
     cases: int = 4,
     checks: list[dict[str, Any]] | None = None,
@@ -201,7 +222,7 @@ class Model:
         self.answer = answer
         self.calls = 0
 
-    async def execute(self, runner: AgentRunnerService, ctx: AuthContext, agent_id, prompt, **kw):
+    async def execute(self, runner: AgentRunnerService, ctx: Principal, agent_id, prompt, **kw):
         self.calls += 1
         candidate = kw["candidate"]
         started = datetime.now(UTC)
@@ -810,7 +831,9 @@ async def test_suite_owner_email_requires_directory_access(
         )
     else:
         grants = ((Perm.RUNS_VIEW, Scope.ALL), (Perm.AGENTS_VIEW, Scope.SHARED))
-        reader = replace(member, role=CUSTOM_ROLE, custom_role_id=uuid.uuid4(), role_perms=grants)
+        reader = replace(
+            member, active_member_role=CUSTOM_ROLE, custom_role_id=uuid.uuid4(), role_perms=grants
+        )
         agent_grants = (*grants, (Perm.AGENTS_CONFIGURATION, Scope.SHARED))
         agent_reader = replace(reader, role_perms=agent_grants)
         allowed = replace(agent_reader, role_perms=(*agent_grants, (Perm.MEMBERS_VIEW, Scope.ALL)))
@@ -1202,7 +1225,7 @@ async def test_the_results_list_is_newest_first(db) -> None:
     assert read.open_result is not None and read.open_result.id == second.id
 
 
-async def _role(db: AsyncSession, ctx: AuthContext, user_id: uuid.UUID, role: OrgRoleName) -> None:
+async def _role(db: AsyncSession, ctx: Principal, user_id: uuid.UUID, role: OrgRoleName) -> None:
     member = (
         await db.execute(
             select(OrganizationMember).where(
@@ -1399,7 +1422,7 @@ async def test_a_run_within_the_ceiling_starts(db) -> None:
     assert back.environment_name == "staging"
 
 
-async def _settle_failed_cases(db: AsyncSession, ctx: AuthContext, agent: Agent, dataset: Dataset):
+async def _settle_failed_cases(db: AsyncSession, ctx: Principal, agent: Agent, dataset: Dataset):
     """A suite whose last result named failing cases, read back by the caller."""
     service = EvalSuiteService(db)
     suite = await service.create(
@@ -1600,13 +1623,20 @@ async def test_saving_a_suite_needs_permission_to_run_the_agent(db) -> None:
     ctx = await _owner(db)
     agent, _ = await _agent(db, ctx)
     dataset = await _dataset(db, ctx)
-    real = resolve_access
+    from app.services.authz import Action
+    from app.services.authz.engine import AuthorizationService
 
-    async def no_run(db_, ctx_, resource, perm, **kwargs):
-        return False if perm is Perm.AGENTS_RUN else await real(db_, ctx_, resource, perm, **kwargs)
+    real = AuthorizationService.authorize
+
+    async def no_run(self, principal, action, target):
+        if action is Action.AGENTS_RUN:
+            from app.services.authz.types import Decision, Reason
+
+            return Decision(Reason.NOT_ADMITTED)
+        return await real(self, principal, action, target)
 
     with (
-        patch("app.services.eval_suite.resolve_access", new=no_run),
+        patch.object(AuthorizationService, "authorize", new=no_run),
         pytest.raises(AuthorizationError, match="permission to run it"),
     ):
         await EvalSuiteService(db).create(ctx, agent.id, _suite_data(dataset))

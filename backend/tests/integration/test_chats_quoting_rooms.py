@@ -7,7 +7,6 @@ import pytest
 from sqlalchemy import delete, select
 
 from app.core.exceptions import BadRequestError, NotFoundError
-from app.core.permissions import AuthContext
 from app.db.models.agent_run import AgentRun
 from app.db.models.conversation import Conversation
 from app.db.models.conversation_member import ConversationMember
@@ -16,6 +15,7 @@ from app.db.models.organization import OrganizationMember
 from app.repositories import agent_run_repo, conversation_repo, member_repo
 from app.repositories.conversation_search import readable_by
 from app.schemas.dataset import DatasetCaseFromMessage, DatasetCreate
+from app.services.authz.types import Credential, Execution, Principal
 from app.services.conversation import ConversationService
 from app.services.conversation_share import ConversationShareService
 from app.services.dataset import DatasetService
@@ -134,7 +134,17 @@ async def test_nobody_outside_the_room_opens_lists_finds_or_is_given_the_chat(db
     )
     linked = await shares.share_conversation(chat.id, member.id, generate_link=True)
     token = linked["share"].share_token
-    ctx = AuthContext(user_id=outsider.id, organization_id=org, role="viewer")
+    ctx = Principal(
+        user_id=outsider.id,
+        organization_id=org,
+        active_member_role="viewer",
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+    )
 
     async def ways_in() -> list[bool]:
         opened = []

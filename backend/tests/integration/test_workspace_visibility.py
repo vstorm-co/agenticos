@@ -17,6 +17,7 @@ import uuid
 import pytest
 
 from app.agents.spec import AgentSpec
+from app.core.permissions import OrgRoleName
 from app.db.models.agent import Agent
 from app.db.models.agent_workspace import AgentWorkspace
 from app.db.models.conversation import Conversation, Message
@@ -24,6 +25,8 @@ from app.db.models.organization import Organization
 from app.db.models.resource_grant import Visibility
 from app.db.models.user import User
 from app.repositories import agent_workspace_repo
+from app.services.authz import Action, AuthorizationService
+from app.services.authz.types import Credential, Execution, Principal
 
 pytestmark = pytest.mark.anyio
 
@@ -112,11 +115,33 @@ async def _workspace(db, organization: Organization, agent: Agent, **overrides) 
     return workspace
 
 
-async def _visible(db, organization: Organization, user: User) -> set[uuid.UUID]:
-    rows = await agent_workspace_repo.list_for_reader(
-        db, organization_id=organization.id, user_id=user.id, see_all=False
+def _principal(organization: Organization, user: User, *, role: str) -> Principal:
+    return Principal(
+        user_id=user.id,
+        organization_id=organization.id,
+        active_member_role=role,
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
     )
-    return {row.id for row in rows}
+
+
+async def _listed(db, organization: Organization, user: User, *, operator: bool = False):
+    principal = _principal(
+        organization,
+        user,
+        role=OrgRoleName.ADMIN.value if operator else OrgRoleName.MEMBER.value,
+    )
+    query = agent_workspace_repo.listing_select(organization_id=organization.id)
+    query = await AuthorizationService(db).filter_query(principal, Action.WORKSPACES_LIST, query)
+    return await agent_workspace_repo.list_for_reader(db, query)
+
+
+async def _visible(db, organization: Organization, user: User) -> set[uuid.UUID]:
+    return {row.id for row in await _listed(db, organization, user)}
 
 
 class TestWhatAMemberSees:
@@ -199,9 +224,7 @@ class TestWhatAnOperatorSees:
         one = await _workspace(db, organization, agent, conversation_id=theirs.id)
         two = await _workspace(db, organization, agent, scope="channel")
 
-        rows = await agent_workspace_repo.list_for_reader(
-            db, organization_id=organization.id, user_id=operator.id, see_all=True
-        )
+        rows = await _listed(db, organization, operator, operator=True)
 
         assert {row.id for row in rows} == {two.id}
         assert await _visible(db, organization, colleague) == {one.id}
@@ -214,9 +237,7 @@ class TestWhatAnOperatorSees:
         their_agent = await _agent(db, theirs, await _user(db))
         await _workspace(db, theirs, their_agent, scope="agent")
 
-        rows = await agent_workspace_repo.list_for_reader(
-            db, organization_id=mine.id, user_id=operator.id, see_all=True
-        )
+        rows = await _listed(db, mine, operator, operator=True)
 
         assert rows == []
 
@@ -260,9 +281,8 @@ class TestWhatAListingReads:
         )
         db.expunge_all()
 
-        rows = await agent_workspace_repo.list_for_reader(
-            db, organization_id=organization.id, user_id=None, see_all=True
-        )
+        query = agent_workspace_repo.listing_select(organization_id=organization.id)
+        rows = await agent_workspace_repo.list_for_reader(db, query)
         by_id = {row.id: row for row in rows}
 
         # Left out, and loudly: a read of it without `load_files` is a bug, not a query.

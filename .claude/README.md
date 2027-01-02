@@ -57,7 +57,7 @@ nothing until one is relevant.
 | `native-integration` | Native product APIs, account authority and shared capability/workflow operations |
 | `workflow-node` | Typed node contracts, execution effects, retries and stored graph compatibility |
 | `agent-spec` | Changing `AgentSpec`, `SPEC_VERSION`, publish validation, YAML |
-| `permissions-rbac` | Any authorization work. `require()` vs `resolve_access` |
+| `permissions-rbac` | Any authorization work. `require()` vs `authorize` |
 | `authz-inventory` | Filling or verifying the M0 authorization inventory in `docs/plans/authz/m0/` |
 | `vault-secrets` | Any credential at rest; secret kinds; leak review |
 | `mcp-connections` | MCP servers, the catalog, OAuth, prefixing |

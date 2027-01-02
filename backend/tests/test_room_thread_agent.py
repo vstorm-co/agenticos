@@ -7,8 +7,9 @@ from uuid import uuid4
 import pytest
 
 from app.core.exceptions import BadRequestError
-from app.core.permissions import AuthContext
+from app.core.permissions import OrgRoleName
 from app.schemas.room import RoomMessagePost
+from app.services.authz.types import Credential, Execution, Principal
 from app.services.room import RoomService
 
 pytestmark = pytest.mark.anyio
@@ -36,7 +37,17 @@ async def test_a_thread_whose_first_message_was_deleted_is_nobodys() -> None:
 
 async def test_a_room_post_cannot_quote_a_passage_without_a_source() -> None:
     room = SimpleNamespace(id=uuid4(), is_archived=False)
-    ctx = AuthContext(user_id=uuid4(), organization_id=uuid4(), role="owner")
+    ctx = Principal(
+        user_id=uuid4(),
+        organization_id=uuid4(),
+        active_member_role=OrgRoleName.OWNER,
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+    )
 
     with (
         patch("app.services.room.room_repo.lock", AsyncMock()),

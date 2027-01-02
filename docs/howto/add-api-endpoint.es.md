@@ -1,5 +1,5 @@
 ---
-source_sha: "4ad2bb97f109"
+source_sha: "c4869a4f962c"
 ---
 
 # Añade un endpoint de la API { #add-an-api-endpoint }
@@ -238,10 +238,11 @@ async def list_unread(service: NotificationSvc, user: CurrentUser) -> Any:
     porque una anotación fuese a costar una segunda pasada de validación, que no
     lo hace.
 
-Todo lo que está acotado a una organización toma un permiso del catálogo en la
-ruta de **colección** — `dependencies=[Depends(require(Perm.X))]` —, mientras que
-una ruta por recurso entrega la decisión a un servicio que llama a
-`resolve_access`. Consulta [Permisos](../permissions.md).
+Todo lo que está acotado a una organización toma un permiso del catálogo en una
+ruta sin `{id}` — `dependencies=[Depends(require(Perm.X))]`. Una ruta con `{id}`
+entrega la decisión a un servicio que llama a `AuthorizationService.authorize`
+con el `Principal` de la petición. Los listados usan `filter_query`. Consulta
+[Permisos](../permissions.md).
 
 ### 7. Registra el router { #7-register-the-router }
 

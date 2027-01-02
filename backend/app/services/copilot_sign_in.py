@@ -14,7 +14,6 @@ from app.clients.github_copilot import CopilotAccountAPI, CopilotPending
 from app.clients.redis import RedisClient
 from app.core.audit import record_audit
 from app.core.exceptions import BadRequestError, ConflictError, NotFoundError
-from app.core.permissions import AuthContext
 from app.core.secret_kinds import ApiKeySecret, seal_secret
 from app.core.vault import VaultScope
 from app.repositories import personal_model_key as key_repo
@@ -23,6 +22,7 @@ from app.schemas.personal_model_key import (
     CopilotSignInResult,
     PersonalModelDestination,
 )
+from app.services.authz.types import Principal
 from app.services.personal_model_key import PersonalModelKeyService, personal_connection_owner
 
 _PREFIX = "copilot:personal-sign-in:"
@@ -53,7 +53,7 @@ class CopilotSignInService:
         self.keys = PersonalModelKeyService(db)
 
     async def start(
-        self, ctx: AuthContext, agent_id: UUID, expected: PersonalModelDestination
+        self, ctx: Principal, agent_id: UUID, expected: PersonalModelDestination
     ) -> CopilotSignInChallenge:
         owner = personal_connection_owner(ctx)
         destination = await self.keys.destination(ctx, agent_id)
@@ -109,7 +109,7 @@ class CopilotSignInService:
                 code="PERSONAL_MODEL_DESTINATION_CHANGED",
             )
 
-    async def poll(self, ctx: AuthContext, agent_id: UUID, handle: str) -> CopilotSignInResult:
+    async def poll(self, ctx: Principal, agent_id: UUID, handle: str) -> CopilotSignInResult:
         owner = personal_connection_owner(ctx)
         key = _PREFIX + handle
         raw = await self.redis.get(key)

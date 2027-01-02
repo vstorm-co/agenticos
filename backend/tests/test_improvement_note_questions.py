@@ -11,17 +11,29 @@ from unittest.mock import AsyncMock
 
 import pytest
 
-from app.core.permissions import AuthContext, OrgRoleName
+from app.core.permissions import OrgRoleName
 from app.repositories import dataset_repo, improvement_repo
 from app.services import improvement_pipeline, skill_improvement
+from app.services.authz import Principal
+from app.services.authz.types import Credential, Execution
 from app.services.improvement_pipeline import ImprovementPipelineService
 from app.services.skill_improvement import SkillImprovementService
 
 pytestmark = [pytest.mark.anyio, pytest.mark.security]
 
 
-def _ctx() -> AuthContext:
-    return AuthContext(user_id=uuid.uuid4(), organization_id=uuid.uuid4(), role=OrgRoleName.MEMBER)
+def _ctx() -> Principal:
+    return Principal(
+        user_id=uuid.uuid4(),
+        organization_id=uuid.uuid4(),
+        active_member_role=OrgRoleName.MEMBER,
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+    )
 
 
 def _session() -> SimpleNamespace:
@@ -75,7 +87,7 @@ async def test_a_session_whose_dataset_the_caller_may_not_read_checks_nothing(
     monkeypatch.setattr(
         dataset_repo, "get", AsyncMock(return_value=SimpleNamespace(id=session.dataset_id))
     )
-    monkeypatch.setattr(improvement_pipeline, "accessible_ids", _readable())
+    monkeypatch.setattr(improvement_pipeline.AuthorizationService, "accessible_ids", _readable())
     monkeypatch.setattr(dataset_repo, "list_cases", cases)
 
     questions = await ImprovementPipelineService(mock_db_session)._questions_of(
@@ -107,7 +119,9 @@ async def test_a_skill_note_is_checked_against_what_the_next_check_may_ask_and_t
         AsyncMock(side_effect=[[newcomer, hidden], [gone]]),
     )
     monkeypatch.setattr(
-        skill_improvement, "accessible_ids", _readable(test_set.id, newcomer.id, gone.id)
+        skill_improvement.AuthorizationService,
+        "accessible_ids",
+        _readable(test_set.id, newcomer.id, gone.id),
     )
     monkeypatch.setattr(
         dataset_repo,

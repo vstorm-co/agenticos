@@ -82,11 +82,11 @@ def m4_mutation(request, monkeypatch):
         original_workflow = principals.PrincipalService.for_workflow_dispatch
 
         async def workflow_force_admin(self, run):
-            auth = await original_workflow(self, run)
-            user = await user_repo.get_by_id(self.db, auth.user_id)
+            principal = await original_workflow(self, run)
+            user = await user_repo.get_by_id(self.db, principal.user_id)
             if user is not None and user.is_app_admin:
-                return replace(auth, is_app_admin=True)
-            return auth
+                return replace(principal, account_is_app_admin=True)
+            return principal
 
         monkeypatch.setattr(
             principals.PrincipalService, "for_deferred_member", deferred_with_bypass
@@ -108,14 +108,18 @@ def m4_mutation(request, monkeypatch):
             return await original_caller(self, key, now, started_earlier=False)
 
         async def keep_key_bypass(self, run):
-            auth = await original_workflow(self, run)
+            principal = await original_workflow(self, run)
             if run.execution_api_key_id is None:
-                return auth
+                return principal
             # Undo the dispatch-time strip so the key's deployment-admin flag sticks.
             key_ctx = await api_key.ApiKeyService(self.db).context_for_key(
                 run.execution_api_key_id, organization_id=run.organization_id
             )
-            return replace(auth, is_app_admin=key_ctx.is_app_admin)
+            return replace(
+                principal,
+                account_is_app_admin=key_ctx.is_app_admin,
+                deployment_admin_granted=key_ctx.deployment_admin_granted,
+            )
 
         monkeypatch.setattr(api_key.ApiKeyService, "_caller", live_bypass_on_rebuild)
         monkeypatch.setattr(principals.PrincipalService, "for_workflow_dispatch", keep_key_bypass)

@@ -20,7 +20,6 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 from app.agents.spec import AgentSpec
 from app.core.config import settings
 from app.core.exceptions import AppException
-from app.core.permissions import AuthContext
 from app.db.models.agent import Agent
 from app.db.models.agent_run import AgentRun, ApprovalStatus, RunStatus, RunSurface, ToolApproval
 from app.db.models.announcement import Announcement
@@ -31,6 +30,7 @@ from app.db.models.organization import Organization, OrganizationMember
 from app.db.models.user import User
 from app.repositories import deployment_settings_repo
 from app.schemas.room import RoomCreate
+from app.services.authz.types import Credential, Execution, Principal
 from app.services.email.providers.base import SendResult
 from app.services.email.service import EmailKey
 from app.services.email.templates import render_email
@@ -695,7 +695,17 @@ class TestRenderDispatch:
         person = await _member(db, org, role="builder")
         inside = await _member(db, org, role="admin")
         await _user(db, is_app_admin=True)
-        ctx = AuthContext(user_id=person.id, organization_id=org.id, role="builder")
+        ctx = Principal(
+            user_id=person.id,
+            organization_id=org.id,
+            active_member_role="builder",
+            account_is_app_admin=False,
+            execution=Execution.REQUEST,
+            credential=Credential.SESSION,
+            impersonator_id=None,
+            key_scopes=None,
+            deployment_admin_granted=False,
+        )
         rooms = RoomService(db)
         room = await rooms.create(
             ctx, RoomCreate(name="Cases", visibility="private", member_ids=[inside.id])
@@ -745,7 +755,17 @@ class TestRenderDispatch:
         owner = await _user(db)
         org = await _org(db, owner)
         person = await _member(db, org, role="builder")
-        ctx = AuthContext(user_id=person.id, organization_id=org.id, role="builder")
+        ctx = Principal(
+            user_id=person.id,
+            organization_id=org.id,
+            active_member_role="builder",
+            account_is_app_admin=False,
+            execution=Execution.REQUEST,
+            credential=Credential.SESSION,
+            impersonator_id=None,
+            key_scopes=None,
+            deployment_admin_granted=False,
+        )
         rooms = RoomService(db)
         room = await rooms.create(ctx, RoomCreate(name="Cases", visibility="private"))
         call = await _own_platform_call(db, org, person)
@@ -776,7 +796,17 @@ class TestRenderDispatch:
         owner = await _user(db)
         org = await _org(db, owner)
         inside = await _member(db, org, role="operator")
-        ctx = AuthContext(user_id=inside.id, organization_id=org.id, role="operator")
+        ctx = Principal(
+            user_id=inside.id,
+            organization_id=org.id,
+            active_member_role="operator",
+            account_is_app_admin=False,
+            execution=Execution.REQUEST,
+            credential=Credential.SESSION,
+            impersonator_id=None,
+            key_scopes=None,
+            deployment_admin_granted=False,
+        )
         rooms = RoomService(db)
         room = await rooms.create(ctx, RoomCreate(name="Refunds", visibility="private"))
         recipient = inside

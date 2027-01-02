@@ -6,8 +6,8 @@ from pydantic import BaseModel, ConfigDict, Field, JsonValue
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.exceptions import AppException
-from app.core.permissions import AuthContext
 from app.db.session import get_worker_db_context
+from app.services.authz import Principal
 from app.services.integrations import PRODUCTS, AccountSelection, IntegrationService
 from app.services.workflow_execution import context
 from app.workflows.contracts.results import Completed, Failed, NodeResult, WorkflowError
@@ -69,10 +69,8 @@ def handler_for(
 def check_for(
     product_id: str,
     operation_id: str,
-) -> Callable[[AsyncSession, AuthContext, BaseModel], Awaitable[list[tuple[str, str]]]]:
-    async def check(
-        db: AsyncSession, auth: AuthContext, config: BaseModel
-    ) -> list[tuple[str, str]]:
+) -> Callable[[AsyncSession, Principal, BaseModel], Awaitable[list[tuple[str, str]]]]:
+    async def check(db: AsyncSession, auth: Principal, config: BaseModel) -> list[tuple[str, str]]:
         if not isinstance(config, AccountSelection):
             return [("account", "Choose an integration account")]
         try:

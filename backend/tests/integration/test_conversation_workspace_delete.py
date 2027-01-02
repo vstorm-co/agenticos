@@ -15,7 +15,7 @@ from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, async_sessionmaker
 
 from app.api import deps
 from app.core.background import _DEFERRED_KEY
-from app.core.permissions import AuthContext, OrgRoleName
+from app.core.permissions import OrgRoleName
 from app.db.models.agent_workspace import AgentWorkspace
 from app.db.models.conversation import Conversation
 from app.db.models.organization import Organization
@@ -25,6 +25,8 @@ from app.db.models.user import User
 from app.db.session import _managed_session
 from app.main import app
 from app.repositories import conversation_repo
+from app.services.authz import Principal
+from app.services.authz.types import Credential, Execution
 from app.services.sandbox_connection import ResolvedConnection, SandboxConnectionService
 from app.services.sandbox_workspace import SandboxWorkspaceService
 
@@ -81,10 +83,16 @@ async def test_delete_retains_the_remote_ref_before_cascading_its_workspace(
     app.dependency_overrides[deps.get_db_session] = session
     app.dependency_overrides[deps.get_current_user] = lambda: owner
     app.dependency_overrides[deps.get_active_organization] = lambda: SimpleNamespace(id=org.id)
-    app.dependency_overrides[deps.get_auth_context] = lambda: AuthContext(
+    app.dependency_overrides[deps.get_auth_context] = lambda: Principal(
         user_id=owner.id,
         organization_id=org.id,
-        role=OrgRoleName.OWNER,
+        active_member_role=OrgRoleName.OWNER.value,
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
     )
     response = await client.delete(f"/api/v1/conversations/{conversation_id}")
     assert response.status_code == 204
@@ -139,10 +147,20 @@ async def _case(db: AsyncSession) -> tuple[User, Organization, Conversation, Age
     return owner, org, conversation, workspace
 
 
-def _caller(owner: User, org: Organization) -> AuthContext:
+def _caller(owner: User, org: Organization) -> Principal:
     app.dependency_overrides[deps.get_current_user] = lambda: owner
     app.dependency_overrides[deps.get_active_organization] = lambda: SimpleNamespace(id=org.id)
-    ctx = AuthContext(user_id=owner.id, organization_id=org.id, role=OrgRoleName.OWNER)
+    ctx = Principal(
+        user_id=owner.id,
+        organization_id=org.id,
+        active_member_role=OrgRoleName.OWNER.value,
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+    )
     app.dependency_overrides[deps.get_auth_context] = lambda: ctx
     return ctx
 
@@ -164,7 +182,7 @@ async def test_delete_holds_the_parent_before_the_workspace_purge_boundary(
     original = SandboxWorkspaceService.purge_for_conversation
 
     async def paused(
-        self: SandboxWorkspaceService, ctx: AuthContext, *, conversation_id: UUID
+        self: SandboxWorkspaceService, ctx: Principal, *, conversation_id: UUID
     ) -> int:
         reached.set()
         await proceed.wait()
@@ -229,7 +247,7 @@ async def test_a_final_refusal_rolls_back_workspace_tombstone_and_deferred_destr
     original = SandboxWorkspaceService.purge_for_conversation
 
     async def purge_then_revoke(
-        self: SandboxWorkspaceService, caller: AuthContext, *, conversation_id: UUID
+        self: SandboxWorkspaceService, caller: Principal, *, conversation_id: UUID
     ) -> int:
         count = await original(self, caller, conversation_id=conversation_id)
         assert await self.db.scalar(select(PendingSandboxDestroy.id)) is not None
