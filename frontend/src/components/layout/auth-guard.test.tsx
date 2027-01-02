@@ -110,6 +110,27 @@ describe("a session check while the server is unavailable", () => {
   });
 });
 
+describe("a session check that never got an answer", () => {
+  it("is not called an outage at once, since leaving the page looks the same", async () => {
+    vi.mocked(apiClient.get).mockRejectedValue(new TypeError("Failed to fetch"));
+    renderGuard();
+    await act(async () => {});
+    expect(screen.queryByText("Your session could not be checked")).not.toBeInTheDocument();
+    expect(await screen.findByText("Your session could not be checked")).toBeInTheDocument();
+  });
+
+  it("says nothing once a newer check has answered", async () => {
+    vi.mocked(apiClient.get).mockRejectedValueOnce(new TypeError("Failed to fetch"));
+    renderGuard();
+    await act(async () => {});
+    act(() => useAuthStore.setState({ isAuthenticated: true }));
+    vi.mocked(apiClient.get).mockReturnValue(new Promise(() => {}));
+    act(() => useAuthStore.setState({ isAuthenticated: false }));
+    await act(() => new Promise((resolve) => setTimeout(resolve, 1_200)));
+    expect(screen.queryByText("Your session could not be checked")).not.toBeInTheDocument();
+  });
+});
+
 describe("the dashboard guard, refusing", () => {
   it("redirects an already open agent page when the session is revoked", async () => {
     window.history.replaceState(null, "", "/agents/a-1?tab=spec");

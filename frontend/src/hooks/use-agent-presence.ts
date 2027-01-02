@@ -9,6 +9,7 @@ import {
   type AgentPresenceList,
   type QuestionAnswer,
 } from "@/lib/agent-presence-api";
+import { asQueryData, readThrough } from "@/lib/offline/device-cache";
 import { qk } from "@/lib/query-keys";
 import { useOrgStore } from "@/stores";
 import { useAuthStore } from "@/stores/auth-store";
@@ -18,6 +19,12 @@ export const PRESENCE_BUSY_MS = 5_000;
 /** Nothing in flight here: a routine starting, a chat in another tab or a pin elsewhere
  * can still change it, and a turn in this tab asks again at once. */
 export const PRESENCE_IDLE_MS = 15_000;
+
+/** Who is there, without what they were doing: a copy cannot say what is running now. */
+const resting = (list: AgentPresenceList): AgentPresenceList => ({
+  ...list,
+  items: list.items.map((agent) => ({ ...agent, state: "idle", runs: [] })),
+});
 
 /** How soon to ask again: soon while one of the agents works, later otherwise. */
 export function pollEvery(list: AgentPresenceList | undefined): number {
@@ -35,7 +42,14 @@ export function useAgentPresence(enabled = true) {
   const subjectId = useAuthStore((state) => state.sessionOwnerId);
   return useQuery({
     queryKey: qk.agents.presence(organizationId, subjectId),
-    queryFn: fetchAgentPresence,
+    queryFn: async (context) => {
+      const live = fetchAgentPresence();
+      const kept = await readThrough("presence", () => live.then(resting), {
+        showFirst: asQueryData(context),
+      });
+      return live.catch(() => kept);
+    },
+    networkMode: "offlineFirst",
     enabled: enabled && organizationId !== null,
     refetchInterval: (query) => pollEvery(query.state.data),
   });

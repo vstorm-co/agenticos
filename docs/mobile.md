@@ -232,7 +232,7 @@ while the app is locked.
   new chat, **Rooms** and **More**, the full menu. It is gone in an open
   conversation, whose menu is at the top, and while you type. You see only the
   pages you may open.
-- **Phone menu.** Floating buttons open navigation and chat settings. Tap **Reply** below the latest answer or hold the space beside any message to open its actions. Hold the text itself to select it. In the account menu, opening Language closes Appearance and vice versa.
+- **Phone menu.** Floating buttons open navigation and chat settings. Tap **Reply** below the latest answer or hold the space beside any message to open its actions. Hold the text itself to select it. Hold a conversation or a room in a list to open its menu. In the account menu, opening Language closes Appearance and vice versa.
   In the app and in a phone browser, **Chat** keeps search,
   the organization switcher, New chat, Inbox and notifications in reach.
   In a chat, the menu lists your conversations. Your account
@@ -268,12 +268,13 @@ banner.
 
 The phone app, the desktop app and the console added to a home screen keep a copy
 on the device for seven days: the conversation list, the twenty conversations
-opened last with their newest files, the Inbox, the approvals queue, and the
-dashboard's spend, failures and conversations to pick up again. The copy is sealed
+opened last with their newest files, the lists of rooms, projects and agents, the
+Inbox, the approvals queue, and the dashboard's spend, failures and conversations to
+pick up again. The copy is sealed
 with a key no script can read out and deleted on sign-out, on a switch of
 organization or on losing access to it; a plain browser tab keeps nothing.
 
-Conversations, the Inbox, approvals and agents show their copy at once, also with a
+Conversations, rooms, the Inbox, approvals and agents show their copy at once, also with a
 network, and the server's answer replaces it when it arrives.
 
 Offline, the console shows the saved copy and when it was saved. Queued

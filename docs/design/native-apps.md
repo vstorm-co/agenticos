@@ -148,7 +148,7 @@ behave as they do in the browser, against a server one release older as well.
 - [ ] A notification opens its conversation or case directly. The code for it exists and
   was not tried on a device in this stage.
 - [x] Haptics on send and approve, swipe to settle a case.
-- [ ] Menus on long press.
+- [x] Menus on long press: a message, and the rows of conversations and rooms.
 
 **Go on when** the real components hold 50 frames per second on an iPhone and on a slower
 Android phone. If they do not, the chat becomes native on the platform that failed.
@@ -158,6 +158,17 @@ Android phone. If they do not, the chat becomes native on the platform that fail
 Rooms and the More menu, then dashboard, agents, skills, knowledge, tables, workflows,
 settings and administration, in groups. Each group is checked against its web version with
 the same screenshots, in both themes.
+
+- [x] Every screen of the dashboard is in the package since stage 2. An app opened as a page
+  of its own is now too. Onboarding, invitations and consent for an outside client stay on
+  the server: they are opened from a web address or return to one.
+- [x] Compared with the web version at phone size. It found the five organization screens
+  (members, roles, groups, directory, retention) broken in the package: their layout reads the
+  organization from the address, and the stand-in for Next.js gave that to pages only.
+- [x] Rooms, project names and the agents above the chat list are kept on the device. An agent
+  is kept at rest, since a copy cannot know what is running.
+- [ ] Opening the other screens without a network. They say they could not load.
+- [ ] Writing from each screen, compared with the web.
 
 ### 5. Android and desktop
 

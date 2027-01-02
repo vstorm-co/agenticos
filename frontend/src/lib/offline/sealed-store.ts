@@ -229,6 +229,15 @@ export class SealedStore<Records extends object> {
     return keys.filter((key): key is string => typeof key === "string" && key.startsWith(prefix));
   }
 
+  /**
+   * Calls back when the system drops the connection, as iOS does to an app it
+   * suspends: every later read and write on this store would fail. Neither
+   * `close` nor another tab's deletion counts, since those are meant to end it.
+   */
+  onLost(callback: () => void): void {
+    this.db.onclose = callback;
+  }
+
   close(): void {
     this.db.close();
   }

@@ -1,5 +1,5 @@
 ---
-source_sha: "f6a2a7d09376"
+source_sha: "0b232e393a4b"
 ---
 
 # Aplikacja na telefon { #the-phone-app }
@@ -234,7 +234,7 @@ nie jest dołączane, gdy aplikacja jest zablokowana.
   rozmowę, **Pokoje** oraz **Więcej**, czyli pełne menu. Znika w otwartej
   rozmowie, która ma menu na górze, i podczas pisania. Widzisz tylko strony, do
   których masz dostęp.
-- **Menu na telefonie.** Pływające przyciski otwierają menu i ustawienia czatu. Stuknij **Odpowiedz** pod ostatnią odpowiedzią lub przytrzymaj miejsce obok dowolnej wiadomości, aby otworzyć jej akcje. Przytrzymaj tekst, żeby go zaznaczyć. W menu konta otwarcie sekcji Język zamyka sekcję Wygląd i odwrotnie.
+- **Menu na telefonie.** Pływające przyciski otwierają menu i ustawienia czatu. Stuknij **Odpowiedz** pod ostatnią odpowiedzią lub przytrzymaj miejsce obok dowolnej wiadomości, aby otworzyć jej akcje. Przytrzymaj tekst, żeby go zaznaczyć. Przytrzymaj rozmowę lub pokój na liście, aby otworzyć ich menu. W menu konta otwarcie sekcji Język zamyka sekcję Wygląd i odwrotnie.
   W aplikacji i mobilnej przeglądarce tryb **Czat**
   udostępnia wyszukiwarkę, wybór organizacji, nowy czat, skrzynkę odbiorczą
   i powiadomienia. W czacie menu zawiera też listę rozmów. Na dole znajdziesz
@@ -269,12 +269,12 @@ Natywnego logowania nie zasłania baner cookies przeznaczony dla przeglądarki.
 
 Aplikacja na telefon, aplikacja desktopowa i konsola dodana do ekranu głównego
 trzymają na urządzeniu kopię przez siedem dni: listę rozmów, dwadzieścia ostatnio
-otwartych rozmów z ich najnowszymi plikami, Inbox, kolejkę akceptacji oraz wydatki,
+otwartych rozmów z ich najnowszymi plikami, listy pokoi, projektów i agentów, Inbox, kolejkę akceptacji oraz wydatki,
 błędy i rozmowy do podjęcia z dashboardu. Kopia jest zapieczętowana kluczem,
 którego żaden skrypt nie odczyta, i usuwana przy wylogowaniu, zmianie organizacji
 albo utracie dostępu do niej; zwykła karta przeglądarki nie trzyma niczego.
 
-Rozmowy, Inbox, akceptacje i agenci pokazują swoją kopię od razu, także gdy sieć
+Rozmowy, pokoje, Inbox, akceptacje i agenci pokazują swoją kopię od razu, także gdy sieć
 działa, a odpowiedź serwera zastępuje ją, gdy nadejdzie.
 
 Bez sieci konsola pokazuje zapisaną kopię i godzinę jej zapisu. Wiadomości

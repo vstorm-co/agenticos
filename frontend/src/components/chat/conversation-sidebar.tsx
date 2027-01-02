@@ -69,6 +69,7 @@ import {
 } from "@/stores/chat-sidebar-store";
 import { useFillChatBands } from "@/hooks/use-fill-chat-bands";
 import { useProjects } from "@/hooks/use-projects";
+import { useRowPress } from "@/hooks/use-row-press";
 import {
   useLeaveSharedConversation,
   useSharedConversations,
@@ -293,6 +294,8 @@ function ConversationItem({
   }, [handedOff, listed, conversation.id, settleWorking]);
   const agentLabel = useConversationAgentLabel(agents, conversation.coding_agents ?? []);
 
+  const [menu, setMenu] = useState(false);
+  const press = useRowPress(() => setMenu(true));
   const renaming = useRef(false);
   const actionsButton = useRef<HTMLButtonElement>(null);
   const returnToActions = useRef(false);
@@ -345,6 +348,7 @@ function ConversationItem({
         inSheet && "min-h-12 py-1",
       )}
       onClick={onSelect}
+      {...press}
     >
       <button
         type="button"
@@ -475,7 +479,7 @@ function ConversationItem({
         </p>
       </div>
 
-      <DropdownMenu>
+      <DropdownMenu open={menu} onOpenChange={setMenu}>
         <DropdownMenuTrigger asChild>
           <Button
             variant="ghost"

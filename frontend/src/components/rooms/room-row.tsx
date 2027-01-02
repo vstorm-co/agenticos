@@ -15,6 +15,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui";
 import { useRoomActions } from "@/hooks/use-rooms";
+import { useRowPress } from "@/hooks/use-row-press";
 import { cn } from "@/lib/utils";
 import type { Room } from "@/types/room";
 
@@ -68,12 +69,14 @@ export function RoomRow({
 }) {
   const t = useTranslations("rooms");
   const [dialog, setDialog] = useState<"members" | "settings" | null>(null);
+  const [menu, setMenu] = useState(false);
+  const press = useRowPress(() => setMenu(!room.direct));
   const { mute } = useRoomActions();
   // The dialogs are controlled and opened from the menu, so they only ever report closing.
   const close = () => setDialog(null);
 
   return (
-    <li className="group relative">
+    <li className="group relative" {...press}>
       <button
         type="button"
         onClick={onOpen}
@@ -99,7 +102,7 @@ export function RoomRow({
       </button>
       {/* Two people's conversation has nobody to add and nothing to set. */}
       {!room.direct && (
-        <DropdownMenu>
+        <DropdownMenu open={menu} onOpenChange={setMenu}>
           <DropdownMenuTrigger asChild>
             <Button
               variant="ghost"

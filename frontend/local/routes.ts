@@ -14,7 +14,11 @@ export interface LocalRoute {
   }>;
   /** Next hands a page a promise, which has to be the same one on every render. */
   pageParams: Promise<Record<string, string>>;
-  layouts: { key: string; Layout: ComponentType<{ children: ReactNode }> }[];
+  layouts: {
+    key: string;
+    Layout: ComponentType<{ children: ReactNode; params: Promise<Record<string, string>> }>;
+    params: Promise<Record<string, string>>;
+  }[];
 }
 
 const compiled = pages.map((page) => {
@@ -34,6 +38,21 @@ function bare(pathname: string): string {
   const prefix = localePrefixOf(pathname);
   const path = prefix ? pathname.slice(prefix.length + 1) : pathname;
   return path.replace(/\/+$/, "") || "/";
+}
+
+/**
+ * A layout stays while the screens inside it change, so it keeps its promise too:
+ * a new one would make it wait, and empty the page, at every step.
+ */
+const layoutParams = new Map<string, Promise<Record<string, string>>>();
+
+function paramsOf(pattern: string, key: string, params: Record<string, string>) {
+  const kept = layoutParams.get(key);
+  if (kept) return kept;
+  const own = Object.entries(params).filter(([name]) => pattern.includes(`[${name}]`));
+  const made = Promise.resolve(Object.fromEntries(own));
+  layoutParams.set(key, made);
+  return made;
 }
 
 const loaded = new Map<string, LocalRoute>();
@@ -60,10 +79,14 @@ export function preloadPath(pathname: string): Promise<boolean> {
         params,
         Page: Page as LocalRoute["Page"],
         pageParams: Promise.resolve(params),
-        layouts: page.layouts.map(({ pattern }, index) => ({
-          key: pattern === "/" ? "/" : fill(pattern, params),
-          Layout: layouts[index]!.default as ComponentType<{ children: ReactNode }>,
-        })),
+        layouts: page.layouts.map(({ pattern }, index) => {
+          const key = fill(pattern, params);
+          return {
+            key,
+            Layout: layouts[index]!.default as LocalRoute["layouts"][number]["Layout"],
+            params: paramsOf(pattern, key, params),
+          };
+        }),
       });
       return true;
     })

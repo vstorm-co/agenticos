@@ -11,7 +11,13 @@ const SLOP = 10;
 
 interface MessageTouchInput {
   onLongPress: (() => void) | null;
+  /** The whole row can be held, buttons and links in it included - all but its menu's own. */
+  overControls?: boolean;
 }
+
+const CONTROLS =
+  "a, button, input, textarea, select, summary, [role='button'], [contenteditable='true'], [data-message-text]";
+const OWN_MENU = "[aria-haspopup], input, textarea, select";
 
 function selectionOrDrawerActive() {
   return (
@@ -21,7 +27,7 @@ function selectionOrDrawerActive() {
 }
 
 /** Hold the space around a message for actions. Its text belongs to native selection. */
-export function useMessageTouch({ onLongPress }: MessageTouchInput) {
+export function useMessageTouch({ onLongPress, overControls = false }: MessageTouchInput) {
   const press = useRef<{
     row: HTMLElement;
     x: number;
@@ -44,9 +50,7 @@ export function useMessageTouch({ onLongPress }: MessageTouchInput) {
       if (!onLongPress || !touch || selectionOrDrawerActive()) return;
       if (
         event.target instanceof Element &&
-        event.target.closest(
-          "a, button, input, textarea, select, summary, [role='button'], [contenteditable='true'], [data-message-text]",
-        )
+        event.target.closest(overControls ? OWN_MENU : CONTROLS)
       )
         return;
 
@@ -64,7 +68,7 @@ export function useMessageTouch({ onLongPress }: MessageTouchInput) {
         }, LONG_PRESS_MS),
       };
     },
-    [onLongPress, reset],
+    [onLongPress, overControls, reset],
   );
 
   const onTouchMove = useCallback(

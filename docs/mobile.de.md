@@ -1,5 +1,5 @@
 ---
-source_sha: "f6a2a7d09376"
+source_sha: "0b232e393a4b"
 ---
 
 # Die Telefon-App { #the-phone-app }
@@ -246,7 +246,7 @@ Solange die App gesperrt ist, wird nichts angehängt.
   **Posteingang**, einen neuen Chat, **Räume** und **Mehr**, das vollständige
   Menü. In einem geöffneten Gespräch, dessen Menü oben liegt, und beim Tippen
   verschwindet sie. Sie sehen nur Seiten, die Sie öffnen dürfen.
-- **Mobilmenü.** Die schwebenden Schaltflächen öffnen die Navigation und die Chat-Einstellungen. Tippen Sie unter der letzten Antwort auf **Antworten** oder halten Sie den Bereich neben einer Nachricht gedrückt, um die Aktionen zu öffnen. Halten Sie den Text selbst gedrückt, um ihn auszuwählen. Im Kontomenü schließt sich der Abschnitt „Darstellung“, wenn Sie „Sprache“ öffnen, und umgekehrt.
+- **Mobilmenü.** Die schwebenden Schaltflächen öffnen die Navigation und die Chat-Einstellungen. Tippen Sie unter der letzten Antwort auf **Antworten** oder halten Sie den Bereich neben einer Nachricht gedrückt, um die Aktionen zu öffnen. Halten Sie den Text selbst gedrückt, um ihn auszuwählen. Halten Sie eine Unterhaltung oder einen Raum in einer Liste gedrückt, um das zugehörige Menü zu öffnen. Im Kontomenü schließt sich der Abschnitt „Darstellung“, wenn Sie „Sprache“ öffnen, und umgekehrt.
   In der App und im mobilen Browser bietet **Chat** die Suche,
   den Organisationswechsel, einen neuen Chat, den Posteingang und
   Benachrichtigungen. Im Chat listet das Menü Ihre Unterhaltungen auf.
@@ -283,14 +283,14 @@ wird nicht vom Cookie-Banner des Browsers verdeckt.
 
 Die Telefon-App, die Desktop-App und die zum Startbildschirm hinzugefügte Konsole
 halten sieben Tage lang eine Kopie auf dem Gerät: die Liste der Unterhaltungen, die
-zwanzig zuletzt geöffneten Unterhaltungen mit ihren neuesten Dateien, die Inbox, die
+zwanzig zuletzt geöffneten Unterhaltungen mit ihren neuesten Dateien, die Listen der Räume, Projekte und Agents, die Inbox, die
 Freigabe-Warteschlange und die Ausgaben, Fehler und wieder aufzunehmenden
 Unterhaltungen des Dashboards. Die Kopie ist mit einem Schlüssel versiegelt, den
 kein Skript auslesen kann, und wird beim Abmelden, beim Wechsel der Organisation
 oder beim Verlust des Zugriffs auf sie gelöscht; ein einfacher Browser-Tab hält
 nichts.
 
-Unterhaltungen, Inbox, Freigaben und Agents zeigen ihre Kopie sofort, auch mit Netz;
+Unterhaltungen, Räume, Inbox, Freigaben und Agents zeigen ihre Kopie sofort, auch mit Netz;
 die Antwort des Servers ersetzt sie, sobald sie eintrifft.
 
 Ohne Netz zeigt die Konsole die gespeicherte Kopie und den Zeitpunkt der

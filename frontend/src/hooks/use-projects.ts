@@ -34,6 +34,7 @@ import {
 import type { UploadProgress } from "@/hooks/use-knowledge-bases";
 import type { ProjectUpload } from "@/lib/project-drop";
 import { useTenantId } from "@/hooks/use-organizations";
+import { asQueryData, readThrough } from "@/lib/offline/device-cache";
 import { qk } from "@/lib/query-keys";
 import { toastDone } from "@/lib/toast";
 import { conversationMetadata } from "@/hooks/use-conversation-shares";
@@ -65,7 +66,12 @@ export function useProjects({
 
   const { data, isLoading, error, refetch } = useQuery({
     queryKey: qk.projects.list({ search, skip, limit }),
-    queryFn: () => listProjects({ search, skip, limit }),
+    queryFn: (context) => {
+      const ask = () => listProjects({ search, skip, limit });
+      if (search || skip > 0) return ask();
+      return readThrough(`projects:${limit}`, ask, { showFirst: asQueryData(context) });
+    },
+    networkMode: "offlineFirst",
     enabled,
     placeholderData: (previous) => previous,
   });

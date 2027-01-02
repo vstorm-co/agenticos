@@ -6,6 +6,7 @@ import { SessionChangedError } from "@/lib/api-error";
 import { useAuthStore } from "@/stores";
 import { readSession, sessionUnavailable, stayOffline, useAdoptSession } from "@/hooks/use-auth";
 import { ROUTES } from "@/lib/constants";
+import { isNetworkFailure } from "@/lib/offline/device-cache";
 import { isSignInPage } from "@/lib/auth-landing";
 import { CONFIRMATION_REASON, confirmationRequired } from "@/lib/email-confirmation";
 import { invitationTokenFrom, pendingLandingFor } from "@/lib/invitation-links";
@@ -15,6 +16,13 @@ import { MfaSetupGate } from "@/components/layout/mfa-policy-gate";
 import { ErrorState } from "@/components/states";
 import { Spinner } from "@/components/ui";
 import { useTranslations } from "next-intl";
+
+/**
+ * How long a request that never got an answer waits before it is called an outage.
+ * Leaving the page cancels its requests, which looks the same: signing out flashed
+ * "the server is unavailable" on its way to the sign-in page.
+ */
+const LEAVING_MS = 1_000;
 
 export function AuthGuard({
   children,
@@ -146,6 +154,10 @@ export function AuthGuard({
           return;
         }
         if (sessionUnavailable(error)) {
+          if (isNetworkFailure(error)) {
+            await new Promise((resolve) => setTimeout(resolve, LEAVING_MS));
+            if (!check.active) return;
+          }
           setUnavailable(true);
           return;
         }

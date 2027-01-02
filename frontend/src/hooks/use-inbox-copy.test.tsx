@@ -7,20 +7,22 @@ import type { ReactNode } from "react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
 import messages from "../../messages/en.json";
+import { useAgentPresence } from "@/hooks/use-agent-presence";
 import { useConsoleExperience } from "@/hooks/use-console-experience";
 import { useAiProcessing } from "@/hooks/use-moderation";
 import { useConversationAccess, useSharedConversations } from "@/hooks/use-conversation-shares";
 import { useNotificationInbox } from "@/hooks/use-notifications";
 import { useOrganizationList } from "@/hooks/use-organizations";
 import { usePendingApprovals } from "@/hooks/use-pending-approvals";
-import { useProjectOfConversation } from "@/hooks/use-projects";
+import { useProjectOfConversation, useProjects } from "@/hooks/use-projects";
+import { useRooms } from "@/hooks/use-rooms";
 import { useSuggestions } from "@/hooks/use-suggestions";
 import { useWaitingChatQuestions } from "@/hooks/use-waiting-chat-questions";
 import { useWaitingWorkflowQuestions } from "@/hooks/use-waiting-workflow-questions";
 import { DEFAULT_CHAT_HOME } from "@/lib/console-experience-api";
 import { wipeDeviceCache, type OfflineRecords } from "@/lib/offline/device-cache";
 import { SealedStore } from "@/lib/offline/sealed-store";
-import { useAuthStore } from "@/stores";
+import { useAuthStore, useOrgStore } from "@/stores";
 import { permissionsOf } from "@/test-utils/role-catalog";
 import type { User } from "@/types";
 
@@ -56,7 +58,11 @@ beforeEach(async () => {
   ] as const) {
     await store.put(name, page);
   }
+  await store.put("rooms", [row] as never);
+  await store.put("projects:100", page);
+  await store.put("presence", page);
   store.close();
+  useOrgStore.setState({ activeOrgId: "org" });
   server = vi.fn<typeof fetch>();
   vi.stubGlobal("fetch", server);
 });
@@ -64,6 +70,7 @@ beforeEach(async () => {
 afterEach(() => {
   wipeDeviceCache();
   useAuthStore.setState({ user: null, isAuthenticated: false });
+  useOrgStore.setState({ activeOrgId: null });
   vi.unstubAllGlobals();
 });
 
@@ -88,6 +95,9 @@ it.each([
       suggestions: useSuggestions().suggestions,
       waiting: useNotificationInbox(true, "waiting").notifications,
       shared: useSharedConversations(true).items,
+      rooms: useRooms().rooms,
+      projects: useProjects({ limit: 100 }).projects,
+      agents: useAgentPresence().data?.items,
       // Asked for by two hooks, whichever comes first.
       project: useProjectOfConversation("kept").data,
       access: useConversationAccess("kept", true),
@@ -104,6 +114,35 @@ it.each([
     expect(access).toMatchObject({ known: true, conversation: row });
     expect(shell.experience?.effective).toEqual(DEFAULT_CHAT_HOME);
     expect(shell.agreed?.consented_at).toBe("2026-12-01T00:00:00Z");
+  });
+  unmount();
+  client.clear();
+});
+
+it("keeps an agent at work as one at rest, since a copy cannot know", async () => {
+  const working = {
+    agent_id: "a1",
+    name: "Legal",
+    slug: "legal",
+    has_avatar: false,
+    avatar_color: null,
+    pinned: false,
+    state: "working",
+    runs: [],
+  };
+  server.mockImplementation(async () => Response.json({ items: [working], total: 1 }));
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  const { result, unmount } = renderHook(() => useAgentPresence(), {
+    wrapper: ({ children }: { children: ReactNode }) => (
+      <QueryClientProvider client={client}>{children}</QueryClientProvider>
+    ),
+  });
+  await waitFor(() => expect(result.current.data?.items[0]?.state).toBe("working"));
+
+  server.mockImplementation(() => Promise.reject(new TypeError("Failed to fetch")));
+  await waitFor(async () => {
+    await result.current.refetch();
+    expect(result.current.data?.items[0]).toMatchObject({ name: "Legal", state: "idle" });
   });
   unmount();
   client.clear();

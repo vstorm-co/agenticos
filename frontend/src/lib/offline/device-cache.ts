@@ -16,6 +16,7 @@
 
 import type { QueryFunctionContext } from "@tanstack/react-query";
 
+import type { AgentPresenceList } from "@/lib/agent-presence-api";
 import { CONSOLE_WORKER } from "@/lib/console-worker";
 import { getFileUrl } from "@/lib/file-url";
 import { readShellInfo } from "@/lib/desktop/shell";
@@ -38,6 +39,8 @@ import type { Suggestion } from "@/lib/suggestions-api";
 import type { WorkflowApprovalList } from "@/lib/workflows/types";
 import type { WaitingWorkflowQuestions } from "@/lib/workflows/runs-api";
 import type { AiProcessing } from "@/types/moderation";
+import type { ProjectList } from "@/types/projects";
+import type { Room } from "@/types/room";
 import type { AgentRunList, ApprovalList, CostSummary } from "@/types/runs";
 import { SealedStore, wipeSealedStore, type Kept } from "./sealed-store";
 
@@ -69,6 +72,8 @@ export interface OfflineRecords {
    */
   "agents:all": AgentList;
   "agents:active": AgentList;
+  /** The agents the chat list leads with, none of them shown at work. */
+  presence: AgentPresenceList;
   approvals: ApprovalList;
   /** The first page of each queue the Inbox draws. */
   "inbox:approvals": ApprovalList;
@@ -77,6 +82,10 @@ export interface OfflineRecords {
   "inbox:workflow-questions": WaitingWorkflowQuestions;
   "inbox:suggestions": Suggestion[];
   [notifications: `inbox:notifications:${string}`]: NotificationPage;
+  /** The rooms the person is in. What was said in one is kept as a conversation's is. */
+  rooms: Room[];
+  /** The newest projects, by how many were asked for: a menu names its chats after them. */
+  [projects: `projects:${number}`]: ProjectList;
   /** Conversation ids, most recently opened first. */
   recent: string[];
   [list: `list:${string}`]: ConversationListResponse;
@@ -136,7 +145,15 @@ function storeFor(owner: string): Promise<SealedStore<OfflineRecords>> {
       (store) => store.close(),
       () => undefined,
     );
-    opened = { owner, store: wiping.then(() => SealedStore.open<OfflineRecords>(owner)) };
+    const fresh = { owner, store: wiping.then(() => SealedStore.open<OfflineRecords>(owner)) };
+    opened = fresh;
+    fresh.store.then(
+      (store) =>
+        store.onLost(() => {
+          if (opened === fresh) opened = null;
+        }),
+      () => undefined,
+    );
   }
   return opened.store;
 }

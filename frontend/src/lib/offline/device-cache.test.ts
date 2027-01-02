@@ -601,3 +601,48 @@ describe("the copy shown first", () => {
     expect(client.getQueryData(["p"])).toEqual({ pages: ["one"], pageParams: [0] });
   });
 });
+
+describe("a connection the system dropped", () => {
+  /** Every connection opened from now on, and a way to drop one as iOS does. */
+  function connections() {
+    const opened: IDBDatabase[] = [];
+    const open = indexedDB.open.bind(indexedDB);
+    vi.spyOn(indexedDB, "open").mockImplementation((...args) => {
+      const request = open(...args);
+      request.addEventListener("success", () => opened.push(request.result));
+      return request;
+    });
+    const drop = (db: IDBDatabase | undefined) => {
+      if (!db) throw new Error("no connection was opened");
+      db.close();
+      db.onclose?.(new Event("close"));
+    };
+    return { opened, drop };
+  }
+
+  it("is opened again, so the copy goes on being kept and read", async () => {
+    const { opened, drop } = connections();
+    await readThrough("approvals", () => Promise.resolve({ items: [], total: 1 }));
+    await vi.waitFor(async () => expect(await keptCopy("approvals")).toMatchObject({ total: 1 }));
+
+    drop(opened.at(-1));
+
+    expect(await keptCopy("approvals")).toMatchObject({ total: 1 });
+    await readThrough("approvals", () => Promise.resolve({ items: [], total: 2 }));
+    await vi.waitFor(async () => expect(await keptCopy("approvals")).toMatchObject({ total: 2 }));
+  });
+
+  it("leaves the connection that replaced it alone", async () => {
+    const { opened, drop } = connections();
+    await keptCopy("approvals").catch(() => undefined);
+    const before = opened.at(-1);
+    wipeDeviceCache();
+    await keptCopy("approvals").catch(() => undefined);
+    const count = opened.length;
+
+    drop(before);
+    await keptCopy("approvals").catch(() => undefined);
+
+    expect(opened).toHaveLength(count);
+  });
+});

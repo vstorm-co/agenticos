@@ -29,24 +29,30 @@ function isLocal(file: string): boolean {
 }
 
 /**
- * The screens of the dashboard that need nothing from the Next.js server.
+ * The signed-in screens: the dashboard, and an app opened as a page of its own.
+ * Consent for an outside client stays with the server, whose address it returns to.
+ */
+const FOLDERS = ["(dashboard)", "(viewer)/apps"];
+
+/**
+ * The signed-in screens that need nothing from the Next.js server.
  *
  * Read from the files rather than listed by hand, so a new screen is in the app
  * as soon as it exists, and one that starts to need the server leaves it.
  */
 export function localPages(root: string): LocalPage[] {
-  const top = join(root, "(dashboard)");
-  const files = readdirSync(top, { recursive: true, encoding: "utf8" });
+  const files = readdirSync(root, { recursive: true, encoding: "utf8" });
   const pages: LocalPage[] = [];
   for (const name of files) {
-    if (!/(^|\/)page\.tsx$/.test(name) || name.includes("[...")) continue;
+    if (!FOLDERS.some((folder) => name.startsWith(`${folder}/`))) continue;
+    if (!name.endsWith("/page.tsx") || name.includes("[...")) continue;
     // Design previews for a developer's own server.
-    if (name.startsWith("dev/")) continue;
-    const page = join(top, name);
+    if (name.startsWith("(dashboard)/dev/")) continue;
+    const page = join(root, name);
     const layouts: LocalPage["layouts"] = [];
     for (let folder = dirname(page); folder !== root; folder = dirname(folder)) {
       const file = join(folder, "layout.tsx");
-      if (files.includes(relative(top, file)))
+      if (files.includes(relative(root, file)))
         layouts.unshift({ pattern: patternOf(relative(root, folder)), file });
     }
     if ([page, ...layouts.map(({ file }) => file)].every(isLocal))

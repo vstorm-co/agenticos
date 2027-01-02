@@ -1,5 +1,5 @@
 ---
-source_sha: "f6a2a7d09376"
+source_sha: "0b232e393a4b"
 ---
 
 # La app del móvil { #the-phone-app }
@@ -242,7 +242,7 @@ mensaje nuevo. Con la app bloqueada no se adjunta nada.
   **Inbox**, un chat nuevo, **Salas** y **More**, el menú completo. Desaparece
   en una conversación abierta, que tiene su menú arriba, y mientras escribes.
   Solo ves las páginas que puedes abrir.
-- **Menú del móvil.** Los botones flotantes abren el menú y los ajustes del chat. Toca **Responder** debajo de la última respuesta o mantén pulsado el espacio junto a un mensaje para abrir sus acciones. Mantén pulsado el texto para seleccionarlo. En el menú de la cuenta, al abrir Idioma se cierra Apariencia y viceversa.
+- **Menú del móvil.** Los botones flotantes abren el menú y los ajustes del chat. Toca **Responder** debajo de la última respuesta o mantén pulsado el espacio junto a un mensaje para abrir sus acciones. Mantén pulsado el texto para seleccionarlo. Mantén pulsada una conversación o una sala en una lista para abrir su menú. En el menú de la cuenta, al abrir Idioma se cierra Apariencia y viceversa.
   En la app y en el navegador móvil, **Chat** ofrece la
   búsqueda, el selector de organización, un chat nuevo, la bandeja
   de entrada y las notificaciones. En el chat, el menú muestra tus conversaciones.
@@ -279,13 +279,13 @@ tapa el acceso en la aplicación nativa.
 
 La app del móvil, la app de escritorio y la consola añadida a la pantalla de inicio
 guardan una copia en el dispositivo durante siete días: la lista de conversaciones,
-las veinte conversaciones abiertas por última vez con sus archivos más nuevos, el
-Inbox, la cola de aprobaciones y el gasto, los fallos y las conversaciones por
+las veinte conversaciones abiertas por última vez con sus archivos más nuevos, las
+listas de salas, proyectos y agentes, el Inbox, la cola de aprobaciones y el gasto, los fallos y las conversaciones por
 retomar del dashboard. La copia está sellada con una clave que ningún script puede
 leer y se borra al cerrar sesión, al cambiar de organización o al perder el acceso a
 ella; una pestaña normal del navegador no guarda nada.
 
-Las conversaciones, el Inbox, las aprobaciones y los agentes muestran su copia al
+Las conversaciones, las salas, el Inbox, las aprobaciones y los agentes muestran su copia al
 instante, también con red, y la respuesta del servidor la sustituye cuando llega.
 
 Sin red, la consola muestra la copia guardada y la hora en que se guardó.

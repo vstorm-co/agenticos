@@ -3,7 +3,15 @@ import react from "@vitejs/plugin-react";
 import path from "path";
 
 export default defineConfig({
-  plugins: [react()],
+  plugins: [
+    react(),
+    // `local/vite.config.ts` writes this module; its test says what it holds.
+    {
+      name: "local-pages",
+      resolveId: (id) => (id === "virtual:local-pages" ? `\0${id}` : undefined),
+      load: (id) => (id === "\0virtual:local-pages" ? "export const pages = [];" : undefined),
+    },
+  ],
   test: {
     environment: "jsdom",
     globals: true,

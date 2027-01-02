@@ -64,8 +64,10 @@ export function LocalConsole() {
   return (
     <ParamsContext value={params}>
       {layouts.reduceRight<ReactNode>(
-        (children, { key: layoutKey, Layout }) => (
-          <Layout key={layoutKey}>{children}</Layout>
+        (children, { key: layoutKey, Layout, params: own }) => (
+          <Layout key={layoutKey} params={own}>
+            {children}
+          </Layout>
         ),
         page,
       )}

@@ -6,6 +6,7 @@ import { useMemo } from "react";
 import { toast } from "sonner";
 
 import { getErrorMessage } from "@/lib/api-error";
+import { asQueryData, readThrough } from "@/lib/offline/device-cache";
 import { qk } from "@/lib/query-keys";
 import {
   addRoomMembers,
@@ -31,7 +32,11 @@ export function useRooms({ enabled = true }: { enabled?: boolean } = {}) {
   const roomsEnabled = useRoomsEnabled();
   const { data, isLoading, error, refetch } = useQuery({
     queryKey: qk.rooms.list(orgId),
-    queryFn: ({ signal }) => listRooms(orgId, signal),
+    queryFn: (context) =>
+      readThrough("rooms", () => listRooms(orgId, context.signal), {
+        showFirst: asQueryData(context),
+      }),
+    networkMode: "offlineFirst",
     // A former member no longer receives private room events. Refresh stale lists too.
     refetchInterval: 60_000,
     enabled: enabled && roomsEnabled,

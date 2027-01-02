@@ -220,10 +220,11 @@ Two things are versioned separately from this file and worth knowing about:
   say how many runs that was and what they cost. The name of the exported file
   says that platform work is missing. A run that waits for a person is still
   listed. (#4386)
+- Chat and Rooms on a phone: hold a conversation or a room in the list to open its menu.
 
 ### Changed
 
-- The phone and desktop apps show the saved conversations, Inbox, approvals and agents
+- The phone and desktop apps show the saved conversations, rooms, Inbox and agents
   at once and replace them with the server's answer, instead of waiting for it. The
   Inbox can now be read without a network as well, and the saved copy is also shown
   when the server is down behind its gateway.
@@ -625,6 +626,9 @@ Two things are versioned separately from this file and worth knowing about:
 
 ### Fixed
 
+- The phone and desktop apps go on keeping their offline copy after the system drops the
+  app's storage connection, as it may while the app is in the background.
+- Signing out no longer flashes a notice that the server is unavailable.
 - A phone or desktop app opened while the server was down connects its chat once the
   server is back, so messages waiting in the queue leave without reopening the app.
 - Without a server, the apps let a person write in a conversation shared with them, going

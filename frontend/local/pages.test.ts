@@ -18,8 +18,15 @@ describe("the local screens", () => {
     expect(patterns).toEqual(expect.arrayContaining(["/chat", "/inbox", "/agents", "/settings"]));
   });
 
-  it("leave the pages outside the dashboard to the server", () => {
-    // Outside the dashboard: sign-in, setup and public pages.
+  it("hold an app opened as a page of its own, without the sidebar around it", () => {
+    const viewer = pages.find(({ pattern }) => pattern === "/apps/[id]");
+    expect(viewer?.layouts.map(({ file }) => file)).toEqual([
+      resolve(app, "[locale]/(viewer)/layout.tsx"),
+    ]);
+  });
+
+  it("leave sign-in, setup, consent and public pages to the server", () => {
+    expect(patterns).not.toContain("/oauth/consent");
     expect(patterns).not.toContain("/login");
     expect(patterns).not.toContain("/onboarding");
     expect(patterns.filter((pattern) => pattern.startsWith("/dev"))).toEqual([]);
